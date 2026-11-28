@@ -275,6 +275,7 @@ class ReviewStore extends ChangeNotifier {
       final pace = json['pace'];
       if (pace is num && pace.isFinite && pace > 0) _pace = pace.toDouble().clamp(3, 60);
       if (json['focus'] == true) _focus = true;
+      if (json['autoplay'] == false) _autoplay = false;
       final days = json['days'];
       if (days is Map) {
         for (final MapEntry(:key, :value) in days.entries) {
@@ -315,6 +316,26 @@ class ReviewStore extends ChangeNotifier {
   /// How many of [words] are due now, new words included.
   int dueCount(List<VocabularyWord> words, DateTime now) => due(words, now).length;
 
+  /// Of [words] already reviewed: how many are due at [now], how many come
+  /// due within the next day, and how many have waited since before today.
+  /// One pass, so it stays linear however big the book grows.
+  ({int due, int soon, int overdue}) outlook(List<VocabularyWord> words, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = now.add(const Duration(days: 1));
+    var due = 0, soon = 0, overdue = 0;
+    for (final w in words) {
+      final at = _states[w.key]?.due;
+      if (at == null) continue;
+      if (!at.isAfter(now)) {
+        due++;
+        if (at.isBefore(today)) overdue++;
+      } else if (!at.isAfter(tomorrow)) {
+        soon++;
+      }
+    }
+    return (due: due, soon: soon, overdue: overdue);
+  }
+
   /// When the first of [words] not due at [now] comes back.
   DateTime? nextDue(List<VocabularyWord> words, DateTime now) {
     DateTime? next;
@@ -327,6 +348,26 @@ class ReviewStore extends ChangeNotifier {
 
   /// Minutes [count] words will likely take, at least one.
   int minutesFor(int count) => count <= 0 ? 0 : math.max(1, (count * _pace / 60).round());
+
+  /// Whether each card plays its line as it comes up.
+  bool get autoplay => _autoplay;
+  bool _autoplay = true;
+
+  Future<void> setAutoplay(bool value) async {
+    if (_autoplay == value) return;
+    _autoplay = value;
+    notifyListeners();
+    await _save();
+  }
+
+  /// How likely the word is still known at [now], and how stable it is in
+  /// days; null for a word not reviewed yet.
+  ({double recall, double stability})? memoryOf(String key, DateTime now) {
+    final state = _states[key];
+    if (state == null) return null;
+    final days = math.max(0, now.difference(state.last).inSeconds) / 86400;
+    return (recall: Fsrs.retrievability(days, state.stability), stability: state.stability);
+  }
 
   Future<void> setFocus(bool value) async {
     if (_focus == value) return;
@@ -405,6 +446,7 @@ class ReviewStore extends ChangeNotifier {
             'days': _days,
             'pace': double.parse(_pace.toStringAsFixed(2)),
             if (_focus) 'focus': true,
+            if (!_autoplay) 'autoplay': false,
           }));
     } catch (e) {
       logError('Could not save the review schedule', e);

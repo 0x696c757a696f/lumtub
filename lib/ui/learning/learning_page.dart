@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:math' show Random, max;
 
 import 'package:file_selector/file_selector.dart';
@@ -21,6 +22,7 @@ import '../../learning/anki_package.dart';
 import '../../learning/english_dictionary.dart';
 import '../../learning/known_words.dart';
 import '../../learning/learning.dart';
+import '../../learning/learning_log.dart';
 import '../../learning/level_test.dart';
 import '../../learning/level_videos.dart';
 import '../../learning/review.dart';
@@ -55,6 +57,7 @@ import 'review_page.dart' show ReviewPlate, openReview, showSavedWord, watchVoca
 import 'word_card.dart' show englishLearnerLevel, showWordCard;
 
 part 'known_import.dart';
+part 'learning_dashboard.dart';
 part 'learning_drawer_parts.dart';
 part 'learning_home.dart';
 part 'level_test_page.dart';
@@ -703,6 +706,10 @@ Future<void> _importLevelList(BuildContext context, Learning learning, String la
           'No words with a level were found. Each line needs the word, then a level such as B1.'));
     }
     await learning.importLevels(language, levels);
+    if (learning.book case final book?) {
+      unawaited(
+          learningLogOf(book).add(LearningLogKind.levelList, levels.length, detail: language));
+    }
     say(tr('{0} words with their levels brought in', [learning.ownLevels(language)]));
   } catch (e) {
     logWarn('Could not import the word levels: $e');
@@ -1234,6 +1241,7 @@ class _VocabularyPageState extends State<_VocabularyPage> {
       final saved = await saveFileAs('lumtub-vocabulary.apkg', await file.readAsBytes(),
           mime: 'application/octet-stream', label: 'Anki', extension: 'apkg');
       if (saved) {
+        unawaited(learningLogOf(book).add(LearningLogKind.ankiFile, book.words.length));
         messenger?.showSnackBar(SnackBar(
             content: Text(tr('Saved. In Anki, choose File › Import and pick this file.'))));
       }
@@ -1255,7 +1263,10 @@ class _VocabularyPageState extends State<_VocabularyPage> {
       final text = vocabularyCsv(book.words);
       final saved = await saveFileAs('lumtub-vocabulary.csv', utf8.encode(text),
           mime: 'text/csv', label: 'CSV', extension: 'csv');
-      if (saved) messenger?.showSnackBar(SnackBar(content: Text(tr('Vocabulary exported'))));
+      if (saved) {
+        unawaited(learningLogOf(book).add(LearningLogKind.csv, book.words.length));
+        messenger?.showSnackBar(SnackBar(content: Text(tr('Vocabulary exported'))));
+      }
     } catch (e) {
       logError('Could not export the vocabulary book', e);
       messenger

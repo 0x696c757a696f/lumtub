@@ -145,6 +145,8 @@ class _KnownImportDialogState extends State<_KnownImportDialog> {
         return;
       }
       final added = await widget.known.importWords(language, words);
+      unawaited(learningLogOf(widget.book).add(LearningLogKind.knownWords, words.length,
+          detail: _source == _KnownSource.anki ? 'Anki · ${_deck ?? ''}' : language));
       logInfo('Imported ${words.length} known words ($added new) for $language');
       navigator.pop();
       messenger?.showSnackBar(SnackBar(

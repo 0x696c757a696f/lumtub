@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -120,11 +122,16 @@ class _ReviewPageState extends State<ReviewPage> {
     super.dispose();
   }
 
-  Future<void> _playLine() async {
+  /// Plays the word's line, when the learner leaves it to play by itself
+  /// or asks ([force]); otherwise only finds out whether there is one.
+  Future<void> _playLine({bool force = false}) async {
     final word = _word;
     if (word == null) return;
-    final played = await widget.controller.playSoundFile(_book.soundOf(word.key));
-    if (mounted && word == _word) setState(() => _sound = played);
+    final file = _book.soundOf(word.key);
+    final there = force || _store.autoplay
+        ? await widget.controller.playSoundFile(file)
+        : await file.exists();
+    if (mounted && word == _word) setState(() => _sound = there);
   }
 
   Future<void> _grade(ReviewGrade grade) async {
@@ -183,7 +190,7 @@ class _ReviewPageState extends State<ReviewPage> {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.keyR) {
-      unawaited(_playLine());
+      unawaited(_playLine(force: true));
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -198,7 +205,7 @@ class _ReviewPageState extends State<ReviewPage> {
         text: word.sentence,
         at: word.at,
         video: (id: word.videoId, title: word.videoTitle),
-        onHear: _sound ? () => unawaited(_playLine()) : null);
+        onHear: _sound ? () => unawaited(_playLine(force: true)) : null);
     if (mounted) _focus.requestFocus();
   }
 
@@ -267,7 +274,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   sound: _sound,
                   thumbnails: widget.controller.thumbnailDirectory,
                   frame: _book.frameOf(word.key),
-                  onReplay: () => unawaited(_playLine()),
+                  onReplay: () => unawaited(_playLine(force: true)),
                   onOpenVideo: () => _openVideo(word),
                   onExplain: word.sentence.isEmpty ? null : () => unawaited(_explain(word)),
                   onAnki: _touch ? null : () => unawaited(_toAnki(word)),
@@ -276,10 +283,42 @@ class _ReviewPageState extends State<ReviewPage> {
                   word: word,
                   shown: _shown,
                   sound: _sound,
-                  onReplay: () => unawaited(_playLine()),
+                  onReplay: () => unawaited(_playLine(force: true)),
                   onOpenVideo: () => _openVideo(word),
                 ),
         );
+    final stage = learning.unlocked && word != null && scene
+        ? GestureDetector(
+            key: ValueKey('${word.key}#$_done#${_queue.length}'),
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragEnd: !_touch || !_shown
+                ? null
+                : (details) {
+                    final speed = details.primaryVelocity ?? 0;
+                    if (speed.abs() < 300) return;
+                    unawaited(HapticFeedback.selectionClick());
+                    unawaited(_grade(speed > 0 ? ReviewGrade.good : ReviewGrade.again));
+                  },
+            child: _SceneStage(
+              word: word,
+              store: _store,
+              shown: _shown,
+              sound: _sound,
+              done: _done,
+              total: _total,
+              left: _queue.length,
+              thumbnails: widget.controller.thumbnailDirectory,
+              frame: _book.frameOf(word.key),
+              touch: _touch,
+              onShow: () => setState(() => _shown = true),
+              onGrade: (g) => unawaited(_grade(g)),
+              onReplay: () => unawaited(_playLine(force: true)),
+              onOpenVideo: () => _openVideo(word),
+              onExplain: word.sentence.isEmpty ? null : () => unawaited(_explain(word)),
+              onAnki: _touch ? null : () => unawaited(_toAnki(word)),
+            ),
+          )
+        : null;
     return Scaffold(
       appBar: SkinAppBar(AppBar(
         title: Text(tr('Review words')),
@@ -301,62 +340,66 @@ class _ReviewPageState extends State<ReviewPage> {
         focusNode: _focus,
         autofocus: true,
         onKeyEvent: _key,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: scene ? 820 : 620),
-            child: Padding(
-              padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? Space.m : Space.l),
-              child: !learning.unlocked
-                  ? const Center(child: ReviewPlate(child: _ReviewLocked()))
-                  : word == null
-                      ? Center(
-                          child: ReviewPlate(
-                              child: _ReviewDone(store: _store, book: _book, done: _done)))
-                      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          // Focus mode drops the count: only the words.
-                          if (!focus) ...[
-                            ReviewPlate(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: Space.m, vertical: Space.s),
-                              child: _Progress(done: _done, total: _total, left: _queue.length),
-                            ),
-                            const SizedBox(height: Space.m),
-                          ],
-                          Expanded(
-                            child: AnimatedSwitcher(
-                              duration: Motion.of(Ease.move),
-                              switchInCurve: Ease.curve,
-                              transitionBuilder: (child, animation) => FadeTransition(
-                                opacity: animation,
-                                child: SlideTransition(
-                                    position: Tween(begin: const Offset(0.06, 0), end: Offset.zero)
-                                        .animate(animation),
-                                    child: child),
+        child: stage ??
+            Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: scene ? 820 : 620),
+                child: Padding(
+                  padding:
+                      EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? Space.m : Space.l),
+                  child: !learning.unlocked
+                      ? const Center(child: ReviewPlate(child: _ReviewLocked()))
+                      : word == null
+                          ? Center(
+                              child: ReviewPlate(
+                                  child: _ReviewDone(store: _store, book: _book, done: _done)))
+                          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              // Focus mode drops the count: only the words.
+                              if (!focus) ...[
+                                ReviewPlate(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: Space.m, vertical: Space.s),
+                                  child: _Progress(done: _done, total: _total, left: _queue.length),
+                                ),
+                                const SizedBox(height: Space.m),
+                              ],
+                              Expanded(
+                                child: AnimatedSwitcher(
+                                  duration: Motion.of(Ease.move),
+                                  switchInCurve: Ease.curve,
+                                  transitionBuilder: (child, animation) => FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                        position:
+                                            Tween(begin: const Offset(0.06, 0), end: Offset.zero)
+                                                .animate(animation),
+                                        child: child),
+                                  ),
+                                  layoutBuilder: (current, previous) => Stack(
+                                      alignment: Alignment.topCenter,
+                                      children: [...previous, if (current != null) current]),
+                                  child: card(word),
+                                ),
                               ),
-                              layoutBuilder: (current, previous) => Stack(
-                                  alignment: Alignment.topCenter,
-                                  children: [...previous, if (current != null) current]),
-                              child: card(word),
-                            ),
-                          ),
-                          const SizedBox(height: Space.m),
-                          ReviewPlate(
-                            padding: const EdgeInsets.fromLTRB(Space.s, Space.s, Space.s, Space.xs),
-                            child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              answerArea(word),
-                              const SizedBox(height: Space.xs),
-                              Text(
-                                _touch ? touchHint : keyHint,
-                                textAlign: TextAlign.center,
-                                style:
-                                    TextStyle(fontSize: 11, color: context.colors.onSurfaceVariant),
+                              const SizedBox(height: Space.m),
+                              ReviewPlate(
+                                padding:
+                                    const EdgeInsets.fromLTRB(Space.s, Space.s, Space.s, Space.xs),
+                                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                  answerArea(word),
+                                  const SizedBox(height: Space.xs),
+                                  Text(
+                                    _touch ? touchHint : keyHint,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                        fontSize: 11, color: context.colors.onSurfaceVariant),
+                                  ),
+                                ]),
                               ),
                             ]),
-                          ),
-                        ]),
+                ),
+              ),
             ),
-          ),
-        ),
       ),
     );
   }
@@ -774,9 +817,13 @@ class _GradeButtons extends StatelessWidget {
       required this.store,
       required this.word,
       required this.onGrade,
-      this.quiet = false});
+      this.quiet = false,
+      this.vertical = false});
   final ReviewStore store;
   final VocabularyWord word;
+
+  /// On a phone: one full-width row each, the interval on its right.
+  final bool vertical;
 
   /// Focus mode: the grades without the intervals they give.
   final bool quiet;
@@ -817,25 +864,56 @@ class _GradeButtons extends StatelessWidget {
           ],
         ]),
       );
+      final style = ButtonStyle(
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+        foregroundColor: WidgetStatePropertyAll(colors.onSurface),
+        backgroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)
+                ? color.withValues(alpha: 0.10)
+                : colors.onSurface.withValues(alpha: 0.04)),
+        overlayColor: WidgetStatePropertyAll(color.withValues(alpha: 0.08)),
+        side: WidgetStateProperty.resolveWith((states) => BorderSide(
+            color: states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.pressed) ||
+                    states.contains(WidgetState.focused)
+                ? color
+                // A phone's rows keep a hint of their colour, as GPT drew them.
+                : (vertical ? color.withValues(alpha: 0.55) : colors.outlineVariant))),
+      );
+      if (vertical) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: Space.s),
+          child: SizedBox(
+            height: 52,
+            child: OutlinedButton(
+              style: style,
+              onPressed: () => onGrade(grade),
+              child: Row(children: [
+                const SizedBox(width: Space.l),
+                Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                const SizedBox(width: Space.s),
+                Expanded(
+                    child: Text(label,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+                if (!quiet) ...[
+                  Icon(AppIcons.clock, size: 15, color: colors.onSurfaceVariant),
+                  const SizedBox(width: Space.xs),
+                  Text(reviewIntervalLabel(next), style: TextStyle(color: colors.onSurfaceVariant)),
+                ],
+                const SizedBox(width: Space.l),
+              ]),
+            ),
+          ),
+        );
+      }
       return Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: OutlinedButton(
-            style: ButtonStyle(
-              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
-              foregroundColor: WidgetStatePropertyAll(colors.onSurface),
-              backgroundColor: WidgetStateProperty.resolveWith((states) =>
-                  states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)
-                      ? color.withValues(alpha: 0.10)
-                      : colors.onSurface.withValues(alpha: 0.04)),
-              overlayColor: WidgetStatePropertyAll(color.withValues(alpha: 0.08)),
-              side: WidgetStateProperty.resolveWith((states) => BorderSide(
-                  color: states.contains(WidgetState.hovered) ||
-                          states.contains(WidgetState.pressed) ||
-                          states.contains(WidgetState.focused)
-                      ? color
-                      : colors.outlineVariant)),
-            ),
+            style: style,
             onPressed: () => onGrade(grade),
             child: content,
           ),
@@ -843,15 +921,14 @@ class _GradeButtons extends StatelessWidget {
       );
     }
 
-    return SizedBox(
-      height: 64,
-      child: Row(children: [
-        button(ReviewGrade.again, tr('Forgot'), LearningStyle.forgot(colors), '1'),
-        button(ReviewGrade.hard, tr('Hard'), LearningStyle.hardGrade(colors), '2'),
-        button(ReviewGrade.good, tr('Remembered'), LearningStyle.good(colors), '3'),
-        button(ReviewGrade.easy, tr('Easy'), LearningStyle.easy(colors), '4'),
-      ]),
-    );
+    final buttons = [
+      button(ReviewGrade.again, tr('Forgot'), LearningStyle.forgot(colors), '1'),
+      button(ReviewGrade.hard, tr('Hard'), LearningStyle.hardGrade(colors), '2'),
+      button(ReviewGrade.good, tr('Remembered'), LearningStyle.good(colors), '3'),
+      button(ReviewGrade.easy, tr('Easy'), LearningStyle.easy(colors), '4'),
+    ];
+    if (vertical) return Column(mainAxisSize: MainAxisSize.min, children: buttons);
+    return SizedBox(height: 64, child: Row(children: buttons));
   }
 }
 
@@ -961,6 +1038,550 @@ class _ReviewLocked extends StatelessWidget {
         FilledButton(
             onPressed: () => unawaited(buyLearningPack()),
             child: Text(tr('Buy the learning pack'))),
+      ]),
+    ]);
+  }
+}
+
+/// The part of a dictionary meaning that names the word class ("n.",
+/// "vt.", "adj."), and the rest; empty when it names none.
+({String pos, String rest}) _wordClass(String meaning) {
+  final m = RegExp(r'^\s*((?:[a-z]{1,5}\.\s*)+)(.*)$', dotAll: true).firstMatch(meaning);
+  if (m == null) return (pos: '', rest: meaning);
+  return (pos: m.group(1)!.trim(), rest: m.group(2)!.trim());
+}
+
+/// 复习 as GPT drew it: the frame the word was heard in fills the page,
+/// the line under it as the subtitle it was, and the card floats over the
+/// picture on frosted glass. The word large on its front, as Gemini drew
+/// it; its meaning, line, video and the grades on the back. A line of
+/// numbers at the foot: how likely it is still known, how stable, how many
+/// are left. On a phone the picture sits on top and the card under it.
+class _SceneStage extends StatelessWidget {
+  const _SceneStage({
+    required this.word,
+    required this.store,
+    required this.shown,
+    required this.sound,
+    required this.done,
+    required this.total,
+    required this.left,
+    required this.thumbnails,
+    required this.frame,
+    required this.touch,
+    required this.onShow,
+    required this.onGrade,
+    required this.onReplay,
+    required this.onOpenVideo,
+    this.onExplain,
+    this.onAnki,
+  });
+  final VocabularyWord word;
+  final ReviewStore store;
+  final bool shown;
+  final bool sound;
+  final int done;
+  final int total;
+  final int left;
+  final Directory? thumbnails;
+  final File frame;
+  final bool touch;
+  final VoidCallback onShow;
+  final ValueChanged<ReviewGrade> onGrade;
+  final VoidCallback onReplay;
+  final VoidCallback onOpenVideo;
+  final VoidCallback? onExplain;
+  final VoidCallback? onAnki;
+
+  bool get _focus => store.focus;
+
+  Widget _picture() {
+    final cover = Image(
+      image: thumbnailFor(ReviewScene(word.videoId, word.videoTitle, const []).video, thumbnails,
+          width: 1280, size: 'maxresdefault'),
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+    );
+    return Stack(fit: StackFit.expand, children: [
+      const ColoredBox(color: Colors.black),
+      Image.file(frame,
+          key: ValueKey(frame.path),
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          errorBuilder: (context, error, stack) => cover),
+    ]);
+  }
+
+  /// The line as its subtitle, the word lit as a word being learnt is.
+  Widget _line(BuildContext context, double size) {
+    final sentence = word.sentence.isEmpty ? word.word : word.sentence;
+    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    const lit = Color(0xFF5EE0A0);
+    final style = TextStyle(
+        color: Colors.white,
+        fontSize: size,
+        height: 1.4,
+        fontWeight: FontWeight.w600,
+        shadows: const [Shadow(blurRadius: 4), Shadow(offset: Offset(0, 1), blurRadius: 2)]);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text.rich(
+        at < 0
+            ? TextSpan(text: sentence)
+            : TextSpan(children: [
+                TextSpan(text: sentence.substring(0, at)),
+                TextSpan(
+                    text: sentence.substring(at, at + word.word.length),
+                    style: const TextStyle(
+                        color: lit,
+                        decoration: TextDecoration.underline,
+                        decorationColor: lit,
+                        decorationThickness: 2)),
+                TextSpan(text: sentence.substring(at + word.word.length)),
+              ]),
+        textAlign: TextAlign.center,
+        style: style.merge(languageStyle(word.language)),
+      ),
+      AnimatedSize(
+        duration: Motion.of(Ease.move),
+        curve: Ease.curve,
+        child: shown && word.translation.isNotEmpty
+            ? Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(word.translation,
+                    textAlign: TextAlign.center,
+                    style: style.copyWith(
+                        fontSize: size * 0.68,
+                        fontWeight: FontWeight.w400,
+                        color: Colors.white.withValues(alpha: 0.9))),
+              )
+            : const SizedBox(width: double.infinity),
+      ),
+    ]);
+  }
+
+  /// A small rounded label over the card's top: what the card is, where
+  /// it is from, whether it plays by itself.
+  Widget _pill(BuildContext context, {required Widget child, VoidCallback? onTap}) {
+    final colors = context.colors;
+    return Material(
+      color: colors.onSurface.withValues(alpha: 0.06),
+      shape: StadiumBorder(side: BorderSide(color: colors.outlineVariant)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 4),
+          child: DefaultTextStyle.merge(
+              style: context.text.labelMedium?.copyWith(color: colors.onSurfaceVariant),
+              child: child),
+        ),
+      ),
+    );
+  }
+
+  Widget _top(BuildContext context) {
+    final colors = context.colors;
+    return Row(children: [
+      Expanded(
+        child: Wrap(spacing: Space.s, runSpacing: Space.xs, children: [
+          _pill(context,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                        color: LearningStyle.learning(colors), shape: BoxShape.circle)),
+                const SizedBox(width: 6),
+                const Text('FSRS'),
+              ])),
+          _pill(context,
+              onTap: onOpenVideo,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(AppIcons.monitorPlay, size: 14, color: colors.onSurfaceVariant),
+                const SizedBox(width: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: Text(
+                      tr('From: {0}',
+                          [word.videoTitle.isEmpty ? tr('Watch this moment') : word.videoTitle]),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ),
+              ])),
+          _pill(context,
+              onTap: () => unawaited(store.setAutoplay(!store.autoplay)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(AppIcons.speakerHigh, size: 14, color: colors.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Text(tr('Play the line by itself')),
+                const SizedBox(width: 6),
+                SizedBox(
+                  height: 18,
+                  child: FittedBox(
+                    child: Switch(
+                        value: store.autoplay, onChanged: (v) => unawaited(store.setAutoplay(v))),
+                  ),
+                ),
+              ])),
+        ]),
+      ),
+      if (!_focus)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: Space.m),
+          child: Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                    text: '${math.min(done + 1, total)}',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                TextSpan(text: ' / $total', style: TextStyle(color: colors.onSurfaceVariant)),
+              ]),
+              style: context.text.titleSmall),
+        ),
+    ]);
+  }
+
+  /// The word, its reading and a button to hear the line.
+  Widget _head(BuildContext context, {required bool big}) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final title = (big ? theme.textTheme.displayMedium : theme.textTheme.headlineMedium)
+        ?.copyWith(fontWeight: FontWeight.w800, color: colors.onSurface)
+        .merge(languageStyle(word.language));
+    final children = [
+      SelectableText(word.word, style: title, textAlign: big ? TextAlign.center : null),
+      if (word.reading.isNotEmpty)
+        Text(word.reading,
+            style: theme.textTheme.titleMedium?.copyWith(color: colors.onSurfaceVariant)),
+      if (sound)
+        IconButton.outlined(
+          tooltip: tr('Play the line again (R)'),
+          onPressed: onReplay,
+          icon: Icon(AppIcons.speakerHigh, size: 18),
+        ),
+      if (!big) StateChip(tr('Being learnt'), color: LearningStyle.learning(colors)),
+    ];
+    return big
+        ? Column(children: [
+            children.first,
+            const SizedBox(height: Space.xs),
+            Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.m,
+                children: children.skip(1).toList()),
+          ])
+        : Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.m,
+            runSpacing: Space.xs,
+            children: children);
+  }
+
+  /// One labelled line of the back: 意思, 词性, 原句, 译文.
+  Widget _row(BuildContext context, String label, Widget value) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          constraints: const BoxConstraints(minWidth: 52),
+          margin: const EdgeInsetsDirectional.only(top: 2, end: Space.m),
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: Space.s),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+              color: colors.onSurface.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(999)),
+          child:
+              Text(label, style: context.text.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
+        ),
+        Expanded(child: value),
+      ]),
+    );
+  }
+
+  Widget _back(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final (:pos, :rest) = _wordClass(word.meaning);
+    final sentence = word.sentence;
+    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    final green = LearningStyle.learning(colors);
+    final body = theme.textTheme.bodyLarge?.copyWith(height: 1.5);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _head(context, big: false),
+      const SizedBox(height: Space.m),
+      if (rest.isNotEmpty || pos.isNotEmpty)
+        _row(context, tr('Meaning'), Text(rest.isEmpty ? word.meaning : rest, style: body)),
+      if (pos.isNotEmpty) _row(context, tr('Word class'), Text(pos, style: body)),
+      if (sentence.isNotEmpty)
+        _row(
+          context,
+          tr('Line'),
+          Text.rich(
+            at < 0
+                ? TextSpan(text: sentence)
+                : TextSpan(children: [
+                    TextSpan(text: sentence.substring(0, at)),
+                    TextSpan(
+                        text: sentence.substring(at, at + word.word.length),
+                        style: TextStyle(color: green, fontWeight: FontWeight.w700)),
+                    TextSpan(text: sentence.substring(at + word.word.length)),
+                  ]),
+            style: body?.merge(languageStyle(word.language)),
+          ),
+        ),
+      if (word.translation.isNotEmpty)
+        _row(context, tr('Translation'),
+            Text(word.translation, style: body?.copyWith(color: colors.onSurfaceVariant))),
+      const SizedBox(height: Space.xs),
+      // 来自视频: the picture, title and moment, a tap back into it.
+      Material(
+        color: colors.onSurface.withValues(alpha: 0.04),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.l),
+            side: BorderSide(color: colors.outlineVariant)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onOpenVideo,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s),
+            child: Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(Radii.m),
+                child: SizedBox(
+                  width: 112,
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(fit: StackFit.expand, children: [
+                      _picture(),
+                      Center(
+                          child: Icon(AppIcons.playCircle,
+                              color: Colors.white,
+                              size: 28,
+                              shadows: const [Shadow(blurRadius: 6)])),
+                    ]),
+                  ),
+                ),
+              ),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('Heard in the video'),
+                      style: context.text.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
+                  Text(word.videoTitle.isEmpty ? tr('Watch this moment') : word.videoTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(tr('Heard at {0}', [clockOf(word.at)]),
+                      style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+      if (onExplain != null || onAnki != null) ...[
+        const SizedBox(height: Space.m),
+        Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+          if (onExplain != null)
+            FilledButton.icon(
+              style: LearningStyle.soft(colors),
+              onPressed: onExplain,
+              icon: Icon(AppIcons.sparkle, size: 16),
+              label: Text(tr('Explain this line with AI')),
+            ),
+          if (onAnki != null)
+            FilledButton.icon(
+              style: LearningStyle.soft(colors),
+              onPressed: onAnki,
+              icon: Icon(AppIcons.cards, size: 16),
+              label: Text(tr('Send to Anki')),
+            ),
+        ]),
+      ],
+    ]);
+  }
+
+  Widget _front(BuildContext context) {
+    final colors = context.colors;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      const SizedBox(height: Space.m),
+      _head(context, big: true),
+      const SizedBox(height: Space.l),
+      Text(tr('Think of what it means, then turn the card over'),
+          textAlign: TextAlign.center,
+          style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+      const SizedBox(height: Space.l),
+    ]);
+  }
+
+  Widget _showButton(BuildContext context) {
+    final colors = context.colors;
+    return SizedBox(
+      height: 52,
+      child: FilledButton(
+        style: LearningStyle.action(colors),
+        onPressed: onShow,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(AppIcons.eye, size: 18),
+          const SizedBox(width: Space.s),
+          Text(tr('Show the answer')),
+          if (!touch) ...[
+            const SizedBox(width: Space.s),
+            _KeyCap('Space', color: colors.onPrimary),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  /// The card's content: front or back, then the button or the grades.
+  Widget _card(BuildContext context, {required bool phone}) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!phone) ...[_top(context), const SizedBox(height: Space.m)],
+          AnimatedSwitcher(
+            duration: Motion.of(Ease.move),
+            switchInCurve: Ease.curve,
+            transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SizeTransition(
+                    sizeFactor: animation, alignment: Alignment.topCenter, child: child)),
+            child:
+                KeyedSubtree(key: ValueKey(shown), child: shown ? _back(context) : _front(context)),
+          ),
+          const SizedBox(height: Space.l),
+          AnimatedSwitcher(
+            duration: Motion.of(Ease.fade),
+            child: shown
+                ? _GradeButtons(
+                    key: const ValueKey('grades'),
+                    store: store,
+                    word: word,
+                    quiet: _focus,
+                    vertical: phone,
+                    onGrade: onGrade)
+                : KeyedSubtree(key: const ValueKey('show'), child: _showButton(context)),
+          ),
+        ],
+      );
+
+  /// 生词记忆度 · FSRS 稳定度 · 剩余, and the keys.
+  Widget _status(BuildContext context, {required bool onPicture}) {
+    final memory = store.memoryOf(word.key, DateTime.now());
+    final color =
+        onPicture ? Colors.white.withValues(alpha: 0.85) : context.colors.onSurfaceVariant;
+    final parts = [
+      if (!_focus) ...[
+        if (memory != null) ...[
+          tr('Recall {0}%', [(memory.recall * 100).round()]),
+          tr('Stability {0}',
+              [reviewIntervalLabel(Duration(hours: (memory.stability * 24).round()))]),
+        ] else
+          tr('New card'),
+        tr('{0} left', [left]),
+      ],
+      if (!touch)
+        tr('Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode'),
+    ];
+    return Text(parts.join('   ·   '),
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        style: TextStyle(
+            fontSize: 12, color: color, shadows: onPicture ? const [Shadow(blurRadius: 3)] : null));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final colors = context.colors;
+    if (size.width < 700) {
+      // A phone: the picture on top with its line, the card under it.
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (!_focus)
+          LinearProgressIndicator(
+              value: total == 0 ? 0 : done / total,
+              minHeight: 3,
+              color: colors.primary,
+              backgroundColor: colors.onSurface.withValues(alpha: 0.08)),
+        AspectRatio(
+          aspectRatio: 16 / 9,
+          child: Stack(fit: StackFit.expand, children: [
+            _picture(),
+            const DecoratedBox(
+                decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0.4, 1],
+                        colors: [Color(0x00000000), Color(0xC8000000)]))),
+            Positioned(left: Space.m, right: Space.m, bottom: Space.s, child: _line(context, 16)),
+          ]),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Space.m),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _top(context),
+              const SizedBox(height: Space.m),
+              _card(context, phone: true),
+              const SizedBox(height: Space.m),
+              _status(context, onPicture: false),
+            ]),
+          ),
+        ),
+      ]);
+    }
+    final lineSize = (size.width / 52).clamp(18, 28).toDouble();
+    return Stack(fit: StackFit.expand, children: [
+      _picture(),
+      // Dimmed so the card reads, darkest at the foot where the line is.
+      const DecoratedBox(
+        decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0, 0.55, 1],
+                colors: [Color(0x66000000), Color(0x40000000), Color(0xD0000000)])),
+      ),
+      Column(children: [
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(Space.xl, Space.xl, Space.xl, Space.m),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(Radii.xxl),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                    child: Container(
+                      padding: const EdgeInsets.all(Space.xl),
+                      decoration: BoxDecoration(
+                        color: colors.surface.withValues(alpha: 0.84),
+                        borderRadius: BorderRadius.circular(Radii.xxl),
+                        border: Border.all(color: colors.onSurface.withValues(alpha: 0.12)),
+                      ),
+                      child: _card(context, phone: false),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.xxl),
+          child: _line(context, lineSize),
+        ),
+        const SizedBox(height: Space.m),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.m),
+          child: _status(context, onPicture: true),
+        ),
       ]),
     ]);
   }

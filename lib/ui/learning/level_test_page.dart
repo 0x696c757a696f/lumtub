@@ -27,39 +27,6 @@ int _levelTestSetting(String language, int level) => language == 'en'
     ? (level - 1).clamp(0, EnglishLevel.gre.index)
     : level.clamp(1, LevelScale.of(language)!.top);
 
-/// The learning home's card: a test for each language.
-class _LevelTestCard extends StatelessWidget {
-  const _LevelTestCard({required this.controller});
-  final AppController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final learning = controller.learning;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Space.l),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _CardTitle(
-            icon: AppIcons.chartBar,
-            title: tr('Find your level in 2 minutes'),
-            subtitle: tr('Say which words you know. Some are made up, to catch guessing.'),
-          ),
-          const SizedBox(height: Space.m),
-          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-            for (final language in _levelTestOrder(learning))
-              ActionChip(
-                label: Text(learning.levelIn(language) == null
-                    ? _languageName(language)
-                    : '${_languageName(language)} · ${_levelTestName(language, language == 'en' ? learning.levelIn(language)! + 1 : learning.levelIn(language)!)}'),
-                onPressed: () => unawaited(openLevelTest(context, learning, language: language)),
-              ),
-          ]),
-        ]),
-      ),
-    );
-  }
-}
-
 enum _TestStage { pick, loading, missing, intro, asking, done }
 
 class _LevelTestPage extends StatefulWidget {

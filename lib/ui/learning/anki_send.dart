@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import '../../app_log.dart';
 import '../../l10n/l10n.dart';
 import '../../learning/anki_connect.dart';
 import '../../learning/anki_package.dart' show isWebp;
+import '../../learning/learning_log.dart';
 import '../../learning/vocabulary.dart';
 import '../../thumbnail_cache.dart' show CachedThumbnail;
 
@@ -39,6 +41,7 @@ Future<void> sendWordsToAnki(BuildContext context, AppController controller, Voc
     final folder = controller.thumbnailDirectory;
     final added =
         await anki.send(words, book, picture: (videoId) => ankiPictureOf(videoId, folder));
+    if (added > 0) unawaited(learningLogOf(book).add(LearningLogKind.ankiSend, added));
     messenger?.showSnackBar(SnackBar(
         content: Text(added == 0
             ? tr('Nothing new: these words are in the Lumtub deck already')

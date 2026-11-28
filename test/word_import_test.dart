@@ -15,4 +15,9 @@ void main() {
         ['食べる', 'to run']);
     expect(await WordImport.ofFields(['to run'], 'en'), ['run']);
   }, skip: skip);
+
+  test('an exam list gives words and levels', () async {
+    expect(await WordImport.levelsOfList('Wort;Niveau\nder Hund;A1\nGeduld\tB2\nnoch', 'de'),
+        [('Hund', 1), ('Geduld', 4)]);
+  }, skip: skip);
 }

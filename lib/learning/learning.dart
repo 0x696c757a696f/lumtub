@@ -192,6 +192,7 @@ class Learning extends ChangeNotifier {
       _englishLevel,
       Object.hashAllUnordered([for (final e in _myLevels.entries) '${e.key}${e.value}']),
       for (final l in _wordLevels.values) l,
+      for (final l in _ownLevels.values) l,
       for (final p in _packs.values) p.dictionary
     ]);
     if (key != _lastView) {
@@ -379,17 +380,74 @@ class Learning extends ChangeNotifier {
   }
 
   /// Changes whenever a level or the levels read change.
-  String get levelKey => '$_englishLevel|$_myLevels|${_wordLevels.keys.join(',')}';
+  String get levelKey => '$_englishLevel|$_myLevels|${_wordLevels.keys.join(',')}|${[
+        for (final e in _ownLevels.entries) '${e.key}${identityHashCode(e.value)}'
+      ].join(',')}';
 
   /// Whether the word levels of [language] are there to mark words by.
-  bool hasLevels(String language) =>
-      language == 'en' ? english != null : _wordLevels.containsKey(language);
+  bool hasLevels(String language) => language == 'en'
+      ? english != null
+      : _wordLevels.containsKey(language) || _ownLevels.containsKey(language);
 
-  /// [token]'s level on its language's scale (see [levelIn]); null when
-  /// no list has it.
+  /// Exam word lists the learner brought in ([importLevels]), by language:
+  /// they come before the levels Lumtub estimates from word frequency.
+  final _ownLevels = <String, WordLevels>{};
+
+  /// How many words the learner's own list for [language] has; 0 without one.
+  int ownLevels(String language) => _ownLevels[language]?.length ?? 0;
+
+  File? _ownLevelsFileOf(String language) => _directories == null
+      ? null
+      : File(
+          '${_directories!.data.path}${Platform.pathSeparator}learn${Platform.pathSeparator}$language${Platform.pathSeparator}levels-mine.tsv');
+
+  /// Keeps [levels] (words and levels, 1 the easiest, on [LevelScale.of]
+  /// [language]'s scale) as the learner's own list for [language],
+  /// replacing one brought in before.
+  Future<void> importLevels(String language, List<(String, int)> levels) async {
+    final file = _ownLevelsFileOf(language);
+    final scale = LevelScale.of(language);
+    if (file == null || scale == null) return;
+    final kept = {
+      for (final (word, level) in levels)
+        if (!word.contains(RegExp(r'[\t\r\n]')) && level >= 1 && level <= scale.top) word: level
+    };
+    if (kept.isEmpty) return;
+    await file.parent.create(recursive: true);
+    await writeFileAtomic(file, [for (final e in kept.entries) '${e.key}\t${e.value}'].join('\n'));
+    _ownLevels[language] = WordLevels.fromMap(kept);
+    notifyListeners();
+  }
+
+  /// Takes the learner's own list for [language] out; the estimate is back.
+  Future<void> forgetOwnLevels(String language) async {
+    if (_ownLevels.remove(language) == null) return;
+    final file = _ownLevelsFileOf(language);
+    if (file != null && await file.exists()) await file.delete();
+    notifyListeners();
+  }
+
+  Future<void> _openOwnLevels() async {
+    for (final pack in DictionaryPack.values) {
+      final file = _ownLevelsFileOf(pack.language);
+      if (file == null || LevelScale.of(pack.language) == null || !await file.exists()) continue;
+      try {
+        _ownLevels[pack.language] = await WordLevels.read(file, gzipped: false);
+      } catch (e) {
+        logWarn('Could not read the own word levels of ${pack.language}: $e');
+      }
+    }
+    if (_ownLevels.isNotEmpty) notifyListeners();
+  }
+
+  /// [token]'s level on its language's scale (see [levelIn]): from the
+  /// learner's own list first; null when no list has it.
   int? levelOfWord(WordToken token) {
     final language = languageOf(token);
     if (language == 'en') return english?.levelOf(token.key);
+    if (_ownLevels[language] case final own?) {
+      if (own.of(token.key) ?? own.of(token.text) case final level?) return level;
+    }
     final levels = _wordLevels[language];
     if (levels == null) return null;
     final level = levels.of(token.key) ?? levels.of(token.text);
@@ -672,6 +730,8 @@ class Learning extends ChangeNotifier {
     knownWordsOf(_book!).basesOf = basesOf;
     unawaited(videoDifficulty
         .open(File('${directories.data.path}${Platform.pathSeparator}video-difficulty.json')));
+    // Small files, and only where the learner brought a list in.
+    await _openOwnLevels();
     try {
       final file = _settingsFile!;
       if (await file.exists()) {

@@ -87,12 +87,19 @@ class WordLevels {
     return WordLevels._(levels);
   }
 
+  /// Levels the learner brought in themselves ([Learning.importLevels]).
+  static WordLevels fromMap(Map<String, int> levels) => WordLevels._(Map.of(levels));
+
   static WordLevels fromBytes(Uint8List gzipped) =>
       parse(utf8.decode(gzip.decode(gzipped), allowMalformed: true));
 
-  /// Reads [file] away from the window's thread.
-  static Future<WordLevels> read(File file) async {
+  /// Reads [file] away from the window's thread; [gzipped] unless it is
+  /// the learner's own list, kept as plain text.
+  static Future<WordLevels> read(File file, {bool gzipped = true}) async {
     final path = file.path;
-    return Isolate.run(() => fromBytes(File(path).readAsBytesSync()));
+    return Isolate.run(() {
+      final bytes = File(path).readAsBytesSync();
+      return gzipped ? fromBytes(bytes) : parse(utf8.decode(bytes, allowMalformed: true));
+    });
   }
 }

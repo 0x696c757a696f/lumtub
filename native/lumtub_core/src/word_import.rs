@@ -211,6 +211,82 @@ fn unique(words: impl Iterator<Item = String>) -> Vec<String> {
     out
 }
 
+/// A level as a list writes it, 1 the easiest: CEFR `A1`..`C2` (1..6),
+/// JLPT `N5`..`N1` (1..5), `HSK 3` (3), or a digit 1..9.
+pub fn level_of(cell: &str) -> Option<u8> {
+    let cell: String = cell
+        .trim()
+        .to_uppercase()
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
+    let cell = cell.strip_prefix("HSK").unwrap_or(&cell);
+    let mut chars = cell.chars();
+    let (first, second) = (chars.next()?, chars.next());
+    let digit = |c: char| c.to_digit(10).and_then(|d| u8::try_from(d).ok());
+    match (first, second, chars.next()) {
+        ('A', Some(n @ ('1' | '2')), None) => digit(n),
+        ('B', Some(n @ ('1' | '2')), None) => digit(n).map(|d| d + 2),
+        ('C', Some(n @ ('1' | '2')), None) => digit(n).map(|d| d + 4),
+        ('N', Some(n @ '1'..='5'), None) => digit(n).map(|d| 6 - d),
+        (d @ '1'..='9', None, None) => digit(d),
+        _ => None,
+    }
+}
+
+/// The words and levels of a list [text] with the word in its first
+/// column and the level ([level_of]) in its second, each word once (the
+/// first level given wins). At most [MAX_WORDS].
+pub fn levels_of_list(text: &str, language: &str) -> Vec<(String, u8)> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for line in text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        if out.len() >= MAX_WORDS {
+            break;
+        }
+        let mut cells = cells(line).into_iter();
+        let (Some(word), Some(level)) = (cells.next(), cells.next()) else {
+            continue;
+        };
+        let (Some(word), Some(level)) = (word_of(&word, language), level_of(&level)) else {
+            continue;
+        };
+        if seen.insert(word.to_lowercase()) {
+            out.push((word, level));
+        }
+    }
+    out
+}
+
+/// The cells of a list's [line]: split by tabs, else by commas or
+/// semicolons outside quotes; quotes taken off.
+fn cells(line: &str) -> Vec<String> {
+    if line.contains('\t') {
+        return line.split('\t').map(unquoted).collect();
+    }
+    let mut out = Vec::new();
+    let mut cell = String::new();
+    let mut quoted = false;
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' if quoted && chars.peek() == Some(&'"') => {
+                chars.next();
+                cell.push('"');
+            }
+            '"' => quoted = !quoted,
+            ',' | ';' if !quoted => out.push(std::mem::take(&mut cell).trim().to_string()),
+            _ => cell.push(c),
+        }
+    }
+    out.push(cell.trim().to_string());
+    out
+}
+
 #[derive(Deserialize)]
 struct Request {
     language: String,
@@ -220,11 +296,16 @@ struct Request {
     /// Anki fields, as AnkiConnect gives them (HTML).
     #[serde(default)]
     fields: Vec<String>,
+    /// The list has a level in its second column ([levels_of_list]).
+    #[serde(default)]
+    levels: bool,
 }
 
 /// The words of a word list or of Anki fields, from JSON
-/// `{language, list}` or `{language, fields}`; answers `{"words"}` or
-/// `{"error"}`. Free it with [crate::taste::lumtub_string_free].
+/// `{language, list}` or `{language, fields}`, answered as `{"words"}`; or
+/// the words and levels of a list, from `{language, list, levels: true}`,
+/// answered as `{"levels": [[word, level]]}`; `{"error"}` when the request
+/// does not parse. Free it with [crate::taste::lumtub_string_free].
 ///
 /// # Safety
 /// [json] points at [length] readable bytes.
@@ -233,6 +314,12 @@ pub unsafe extern "C" fn lumtub_known_words(json: *const u8, length: usize) -> *
     // SAFETY: the caller passes [length] readable bytes at [json].
     let request = unsafe { text(json, length) };
     give(match serde_json::from_str::<Request>(request) {
+        Ok(Request {
+            language,
+            list: Some(list),
+            levels: true,
+            ..
+        }) => json!({ "levels": levels_of_list(&list, &language) }).to_string(),
         Ok(Request {
             language,
             list: Some(list),
@@ -292,6 +379,29 @@ mod tests {
             "#separator:tab\n#html:true\nHund\tdog\n\"Katze, die\",cat\nhund\n\ndas Haus;house\n";
         assert_eq!(words_of_list(list, "de"), ["Hund", "Katze", "Haus"]);
         assert_eq!(words_of_list("\"say \"\"hi\"\"\",x", "en"), ["say \"hi\""]);
+    }
+
+    #[test]
+    fn levels_are_read_as_lists_write_them() {
+        assert_eq!(level_of("A1"), Some(1));
+        assert_eq!(level_of(" b2 "), Some(4));
+        assert_eq!(level_of("C2"), Some(6));
+        assert_eq!(level_of("N5"), Some(1));
+        assert_eq!(level_of("N1"), Some(5));
+        assert_eq!(level_of("HSK 4"), Some(4));
+        assert_eq!(level_of("7"), Some(7));
+        assert_eq!(level_of("C3"), None);
+        assert_eq!(level_of("0"), None);
+        assert_eq!(level_of("level"), None);
+        let list = "word,level\nder Hund,A1\n\"die Katze, -n\";A2\nhund;B1\nGeduld\tB2\nnoch\n";
+        assert_eq!(
+            levels_of_list(list, "de"),
+            [
+                ("Hund".to_string(), 1),
+                ("Katze".to_string(), 2),
+                ("Geduld".to_string(), 4)
+            ]
+        );
     }
 
     #[test]

@@ -550,6 +550,24 @@ class NativeCore {
     return null;
   }
 
+  /// The words and levels of a word list whose second column is a level
+  /// (word_import.rs `levels_of_list`); null without the core. Linear in
+  /// its length, so run it on another isolate.
+  static List<(String, int)>? wordLevels(String language, String list) {
+    final core = instance;
+    if (core == null) return null;
+    final answer = jsonDecode(core.take(core.withText(
+            jsonEncode({'language': language, 'list': list, 'levels': true}), core._knownWords)) ??
+        '{}');
+    if (answer case {'levels': final List<Object?> levels}) {
+      return [
+        for (final pair in levels)
+          if (pair case [final String word, final int level]) (word, level)
+      ];
+    }
+    return null;
+  }
+
   /// A model's reply to AI 讲这句 read into the explanation's JSON shape
   /// (sentence_explanation.rs); null without the core.
   static Map<String, Object?>? sentenceExplanation(String reply) {

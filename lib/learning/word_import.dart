@@ -12,6 +12,11 @@ abstract final class WordImport {
   static Future<List<String>?> ofList(String text, String language) =>
       Isolate.run(() => NativeCore.knownWords({'language': language, 'list': text}));
 
+  /// The words and levels of an exam word list's [text] (word, then a
+  /// level such as `B1`, `N3`, `HSK 4` or a digit); null without the core.
+  static Future<List<(String, int)>?> levelsOfList(String text, String language) =>
+      Isolate.run(() => NativeCore.wordLevels(language, text));
+
   /// The words in Anki [fields] (HTML, as AnkiConnect gives them); null
   /// without the core.
   static Future<List<String>?> ofFields(List<String> fields, String language) =>

@@ -623,13 +623,37 @@ Future<void> pickLanguageLevel(BuildContext context, Learning learning, String l
                 : (level == scale.top ? Text(tr('Only rare words stand out')) : null),
             onTap: () => Navigator.pop(context, level),
           ),
-        if (!scale.official)
+        if (learning.ownLevels(language) > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+            child: Text(
+                tr('Levels come from your own list ({0} words) first, then the estimate.',
+                    [learning.ownLevels(language)]),
+                style: Theme.of(context).textTheme.bodySmall),
+          )
+        else if (!scale.official)
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
             child: Text(
                 tr('Estimated from how often words are used: a guide, not an official CEFR list.'),
                 style: Theme.of(context).textTheme.bodySmall),
           ),
+        if (!scale.official) ...[
+          ListTile(
+            dense: true,
+            leading: Icon(AppIcons.fileArrowUp),
+            title: Text(tr('Use my own exam word list…')),
+            subtitle: Text(tr('A text or CSV file: the word, then its level (A1 to C2)')),
+            onTap: () => Navigator.pop(context, _importOwnLevels),
+          ),
+          if (learning.ownLevels(language) > 0)
+            ListTile(
+              dense: true,
+              leading: Icon(AppIcons.trash),
+              title: Text(tr('Remove my word list')),
+              onTap: () => Navigator.pop(context, _forgetOwnLevels),
+            ),
+        ],
         if (!learning.hasLevels(language))
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
@@ -640,8 +664,46 @@ Future<void> pickLanguageLevel(BuildContext context, Learning learning, String l
       ],
     ),
   );
-  if (picked != null && picked != current) {
+  if (picked == _importOwnLevels) {
+    if (context.mounted) await _importLevelList(context, learning, language);
+  } else if (picked == _forgetOwnLevels) {
+    await learning.forgetOwnLevels(language);
+  } else if (picked != null && picked != current) {
     await learning.setLevel(language, picked == 0 ? null : picked);
+  }
+}
+
+/// What [pickLanguageLevel]'s list answers for its two actions.
+const _importOwnLevels = -1;
+const _forgetOwnLevels = -2;
+
+/// Brings in an exam word list for [language] (such as the words of an
+/// exam's syllabus the learner has), whose levels then come before the
+/// estimate. Read by the core; the file goes nowhere else.
+Future<void> _importLevelList(BuildContext context, Learning learning, String language) async {
+  if (!learning.unlocked) return showLearningLocked(context, learning);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  void say(String message) => messenger?.showSnackBar(SnackBar(content: Text(message)));
+  try {
+    final file = await openFile(acceptedTypeGroups: [
+      XTypeGroup(label: tr('Word list'), extensions: const ['txt', 'csv', 'tsv'])
+    ]);
+    if (file == null) return;
+    if (await file.length() > 32 << 20) {
+      return say(tr('That file is too large for a word list (over {0} MB)', [32]));
+    }
+    final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
+    final levels = await WordImport.levelsOfList(text, language);
+    if (levels == null) return say(NativeCore.missingMessage);
+    if (levels.isEmpty) {
+      return say(tr(
+          'No words with a level were found. Each line needs the word, then a level such as B1.'));
+    }
+    await learning.importLevels(language, levels);
+    say(tr('{0} words with their levels brought in', [learning.ownLevels(language)]));
+  } catch (e) {
+    logWarn('Could not import the word levels: $e');
+    say(tr('Could not open the file'));
   }
 }
 

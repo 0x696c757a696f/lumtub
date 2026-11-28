@@ -70,7 +70,10 @@ import '../l10n/l10n.dart';
 import '../language_guess.dart' show readsAs;
 import '../learning/known_words.dart' show KnownWords, knownWordsOf;
 import '../learning/learning.dart';
+import '../learning/learning_log.dart' show learningLogOf;
+import '../learning/learning_sync.dart';
 import '../learning/level_videos.dart';
+import '../learning/review.dart' show reviewStoreOf;
 import '../learning/seed_channels.dart';
 import '../learning/sentence_explainer.dart';
 import '../learning/video_difficulty.dart' show videoDifficulty;
@@ -165,6 +168,7 @@ part 'download_actions.dart';
 part 'explore_controller.dart';
 part 'ios_pip_actions.dart';
 part 'learning_actions.dart';
+part 'learning_sync_actions.dart';
 part 'level_video_actions.dart';
 part 'libass_look_actions.dart';
 part 'lifecycle_actions.dart';
@@ -1277,6 +1281,10 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// what the study changed for a while (StudyActions).
   StudyRun? _studyRun;
   StudyStore? _studyStore;
+
+  /// Keeps the learning data in step with the learner's other devices
+  /// (Settings › Learning › 同步); null until the data folder is known.
+  LearningSync? learningSync;
 
   /// Bumped as the study moves on, for its bar.
   final studyChanged = ValueNotifier<int>(0);

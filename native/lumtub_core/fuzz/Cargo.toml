@@ -138,3 +138,17 @@ path = "fuzz_targets/sentence_explanation.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "learning_backup"
+path = "fuzz_targets/learning_backup.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "learning_merge"
+path = "fuzz_targets/learning_merge.rs"
+test = false
+doc = false
+bench = false

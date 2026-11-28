@@ -32,13 +32,21 @@ class KnownWords extends ChangeNotifier {
   final VocabularyBook book;
   final ReviewStore review;
 
-  /// Marked one by one on word cards.
-  final Set<String> _keys = {};
+  /// Marked one by one on word cards, with when (milliseconds since 1970),
+  /// so two devices' marks merge: the later of a mark and an unmark wins.
+  final Map<String, int> _keys = {};
 
   /// Brought in from Anki or a word list ([importWords]), kept apart so they
   /// can be taken out again without touching the words marked by hand.
-  final Set<String> _imported = {};
-  bool _loaded = false;
+  final Map<String, int> _imported = {};
+
+  /// Marks taken back, with when.
+  final Map<String, int> _removed = {};
+
+  /// When every imported word was taken out ([forgetImported]).
+  int _importedCleared = 0;
+
+  static int get _now => DateTime.now().millisecondsSinceEpoch;
 
   /// The words a word is a form of (`ran` → `run`), so knowing a word
   /// counts for its forms; set by [Learning] once its dictionaries can tell.
@@ -47,7 +55,7 @@ class KnownWords extends ChangeNotifier {
   static String keyOf(String language, String word) => '$language:${word.toLowerCase()}';
   static String tokenKey(WordToken token) => keyOf(Learning.languageOf(token), token.key);
 
-  int get marked => _keys.union(_imported).length;
+  int get marked => _keys.keys.toSet().union(_imported.keys.toSet()).length;
 
   /// How many words came from Anki or word lists.
   int get imported => _imported.length;
@@ -57,29 +65,51 @@ class KnownWords extends ChangeNotifier {
   Set<int> characters(String language) {
     final prefix = '$language:';
     return {
-      for (final key in _keys.followedBy(_imported))
+      for (final key in _keys.keys.followedBy(_imported.keys))
         if (key.startsWith(prefix)) ...key.substring(prefix.length).runes,
       for (final key in review.knownKeys)
         if (key.startsWith(prefix)) ...key.substring(prefix.length).runes,
     };
   }
 
-  Future<void> load() async {
-    if (_loaded) return;
-    _loaded = true;
+  /// Reads the file once; every caller waits for the same read, so none
+  /// goes on before the data is in.
+  Future<void> load() => _loading ??= _load();
+  Future<void>? _loading;
+
+  Future<void> _load() async {
     await review.load();
     try {
-      if (await file.exists()) {
-        final json = jsonDecode(await file.readAsString());
-        final words = json is Map ? json['words'] : null;
-        if (words is List) _keys.addAll(words.whereType<String>());
-        final imported = json is Map ? json['imported'] : null;
-        if (imported is List) _imported.addAll(imported.whereType<String>());
-      }
+      if (await file.exists()) _read(jsonDecode(await file.readAsString()));
     } catch (e) {
       logWarn('Could not read the known words: $e');
     }
     notifyListeners();
+  }
+
+  void _read(Object? json) {
+    _keys.clear();
+    _imported.clear();
+    _removed.clear();
+    _importedCleared = 0;
+    if (json is! Map) return;
+    void into(Map<String, int> map, Object? value) {
+      // Version 1 kept plain lists, without times.
+      if (value is List) {
+        for (final key in value.whereType<String>()) {
+          map[key] = 0;
+        }
+      } else if (value is Map) {
+        for (final MapEntry(:key, :value) in value.entries) {
+          if (key is String && value is int) map[key] = value;
+        }
+      }
+    }
+
+    into(_keys, json['words']);
+    into(_imported, json['imported']);
+    into(_removed, json['removed']);
+    if (json['importedCleared'] case final int cleared) _importedCleared = cleared;
   }
 
   /// Marked as known, imported, or a vocabulary word reviewed until it
@@ -96,7 +126,7 @@ class KnownWords extends ChangeNotifier {
 
   bool _knowsWord(String language, String word) {
     final key = keyOf(language, word);
-    if (_keys.contains(key) || _imported.contains(key)) return true;
+    if (_keys.containsKey(key) || _imported.containsKey(key)) return true;
     final state = review.of('$language:$word') ?? review.of(key);
     return state?.known ?? false;
   }
@@ -112,14 +142,20 @@ class KnownWords extends ChangeNotifier {
 
   bool marks(WordToken token) {
     final key = tokenKey(token);
-    return _keys.contains(key) || _imported.contains(key);
+    return _keys.containsKey(key) || _imported.containsKey(key);
   }
 
   Future<void> mark(WordToken token, bool known) async {
     final key = tokenKey(token);
-    // Unmarking an imported word takes it out of the import too.
-    final removed = !known && _imported.remove(key);
-    if ((known ? !_keys.add(key) : !_keys.remove(key)) && !removed) return;
+    if (known) {
+      if (_keys.containsKey(key)) return;
+      _keys[key] = _now;
+    } else {
+      // Unmarking an imported word takes it out of the import too.
+      final was = _keys.remove(key) != null;
+      if (_imported.remove(key) == null && !was) return;
+      _removed[key] = _now;
+    }
     _changed();
     await _save();
   }
@@ -131,7 +167,9 @@ class KnownWords extends ChangeNotifier {
     var added = 0;
     for (final word in words) {
       final key = keyOf(language, word);
-      if (!_keys.contains(key) && _imported.add(key)) added++;
+      if (_keys.containsKey(key) || _imported.containsKey(key)) continue;
+      _imported[key] = _now;
+      added++;
     }
     if (added == 0) return 0;
     _changed();
@@ -143,22 +181,34 @@ class KnownWords extends ChangeNotifier {
   Future<void> forgetImported() async {
     if (_imported.isEmpty) return;
     _imported.clear();
+    _importedCleared = _now;
     _changed();
     await _save();
   }
 
   Future<void> _save() async {
     try {
-      await writeFileAtomic(
-          file,
-          jsonEncode({
-            'version': 1,
-            'words': _keys.toList()..sort(),
-            if (_imported.isNotEmpty) 'imported': _imported.toList()..sort(),
-          }));
+      await writeFileAtomic(file, jsonEncode(snapshot()));
     } catch (e) {
       logError('Could not save the known words', e);
     }
+  }
+
+  /// The known words as they are kept on disk, for a backup or a sync.
+  Map<String, Object?> snapshot() => {
+        'version': 2,
+        'words': _keys,
+        if (_imported.isNotEmpty) 'imported': _imported,
+        if (_removed.isNotEmpty) 'removed': _removed,
+        if (_importedCleared > 0) 'importedCleared': _importedCleared,
+      };
+
+  /// Takes [doc], the known words merged with another device's.
+  Future<void> absorb(Object? doc) async {
+    await load();
+    _read(doc);
+    _changed();
+    await _save();
   }
 
   /// The words of [tokens] the learner does not know yet, each once.

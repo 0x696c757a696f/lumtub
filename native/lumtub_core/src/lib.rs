@@ -45,6 +45,8 @@ pub mod insights;
 pub mod join;
 pub mod js;
 pub mod key_lines;
+pub mod learning_backup;
+pub mod learning_sync;
 pub mod lexicon;
 pub mod listing;
 pub mod lists;
@@ -81,6 +83,9 @@ pub mod store;
 pub mod store_texts;
 pub mod subtitles;
 pub mod suggestions;
+pub mod sync_crypto;
+pub mod sync_folder;
+pub mod sync_remote;
 pub mod system_proxy;
 pub mod taste;
 pub mod tls;
@@ -98,5 +103,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    70
+    71
 }

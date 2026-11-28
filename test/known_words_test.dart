@@ -34,8 +34,9 @@ void main() {
     expect(words.marked, 3);
     expect(words.imported, 2);
     final saved = jsonDecode(await file.readAsString()) as Map;
-    expect(saved['words'], ['fr:chien']);
-    expect(saved['imported'], ['fr:chat', 'fr:maison']);
+    // Each mark keeps when it was made, so two devices' marks merge.
+    expect((saved['words'] as Map).keys, ['fr:chien']);
+    expect((saved['imported'] as Map).keys.toList()..sort(), ['fr:chat', 'fr:maison']);
 
     final again = known();
     await again.load();

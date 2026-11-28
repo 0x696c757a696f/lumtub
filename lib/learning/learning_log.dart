@@ -71,12 +71,41 @@ class LearningLog extends ChangeNotifier {
     }
   }
 
+  /// Goes up with every change, so a sync can tell the log changed while
+  /// it ran.
+  int get revision => _revision;
+  int _revision = 0;
+
+  @override
+  void notifyListeners() {
+    _revision++;
+    super.notifyListeners();
+  }
+
+  /// The log as it is kept on disk, for a backup or a sync.
+  List<Object?> snapshot() => [for (final e in _entries) e.toJson()];
+
+  /// Takes [doc], the log merged with another device's.
+  Future<void> absorb(Object? doc) async {
+    await load();
+    if (doc is! List) return;
+    _entries
+      ..clear()
+      ..addAll(doc.map(LearningLogEntry.fromJson).whereType<LearningLogEntry>().take(keep));
+    notifyListeners();
+    await _write();
+  }
+
   Future<void> add(LearningLogKind kind, int count, {String detail = '', DateTime? at}) async {
     await load();
     _entries.insert(0, LearningLogEntry(kind, count, at ?? DateTime.now(), detail: detail));
     if (_entries.length > keep) _entries.removeRange(keep, _entries.length);
     notifyListeners();
-    final text = jsonEncode([for (final e in _entries) e.toJson()]);
+    await _write();
+  }
+
+  Future<void> _write() async {
+    final text = jsonEncode(snapshot());
     await (_saving = _saving.then((_) async {
       try {
         await file.parent.create(recursive: true);

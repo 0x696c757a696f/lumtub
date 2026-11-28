@@ -205,42 +205,82 @@ extension SettingsActions on AppController {
   /// 稍后观看 and own playlists) as one JSON document, for backup. Values that
   /// belong to this computer (cache folder, audio output, decoder results,
   /// watch history and progress) are left out.
-  ///
-  /// The library can hold thousands of videos, so the UTF-8 text is encoded
-  /// away from the UI isolate.
-  Future<Uint8List> exportSettings() {
+  Map<String, Object?> _settingsDocument() => {
+        'app': 'Lumtub',
+        'version': 2,
+        'exported': DateTime.now().toIso8601String(),
+        'player': settings.toJson()
+          ..remove('cachePath')
+          ..remove('cacheLimitGb')
+          ..remove('audioDevice')
+          ..remove('decoderResults'),
+        'appearance': appearance.toJson(),
+        'preferences': preferences.toJson(),
+      };
+
+  /// The backup 导出设置 writes: a zip file with [_settingsDocument], the
+  /// library and everything learnt (the vocabulary book with its pictures
+  /// and sounds, reviews, known words, AI explanations, where each 精学
+  /// stopped). Accounts and keys stay out.
+  Future<Uint8List> exportBackup() async {
+    final folders = directories;
+    if (folders == null) throw StateError(tr('Preparing…'));
     final backup = library?.backup();
-    final data = {
-      'app': 'Lumtub',
-      'version': 2,
-      'exported': DateTime.now().toIso8601String(),
-      'player': settings.toJson()
-        ..remove('cachePath')
-        ..remove('cacheLimitGb')
-        ..remove('audioDevice')
-        ..remove('decoderResults'),
-      'appearance': appearance.toJson(),
-      'preferences': preferences.toJson(),
-    };
-    return Isolate.run(() => utf8.encode(const JsonEncoder.withIndent('  ')
-        .convert({...data, if (backup != null) 'library': backup.toJson()})));
+    // The library can hold thousands of videos; it is encoded with the
+    // rest away from the UI, in writeBackup.
+    final settings = {..._settingsDocument(), if (backup != null) 'library': backup.toJson()};
+    final out = File('${folders.cache.path}${Platform.pathSeparator}'
+        'backup-${DateTime.now().millisecondsSinceEpoch}.zip');
+    try {
+      await writeBackup(out, await learningData(), settings);
+      return await out.readAsBytes();
+    } finally {
+      await out.delete().catchError((Object _) => out);
+    }
   }
 
-  /// Applies settings exported by [exportSettings] and adds the library
-  /// entries this computer lacks; null when [text] is not such a file. This
-  /// computer's own values are kept.
+  /// Brings in a file 导出设置 wrote: a backup zip, or the JSON file of
+  /// older versions. Settings are applied, the library entries and the
+  /// learning data this device lacks are added, and nothing here is lost.
+  /// Null when [file] is neither.
+  Future<({LibraryMerge library, int learnt})?> importBackup(File file) async {
+    final head = await file.openRead(0, 2).fold(<int>[], (a, b) => a..addAll(b));
+    if (head.length == 2 && head[0] == 0x50 && head[1] == 0x4b) {
+      final folders = directories;
+      if (folders != null && learning.book == null) await learning.start(folders);
+      final BackupImport got;
+      try {
+        got = await readBackup(file, await learningData());
+      } on FormatException catch (e) {
+        logWarn('Not a backup: $e');
+        return null;
+      }
+      final settings = got.settings;
+      final merge = settings == null ? const LibraryMerge() : await _applySettings(settings);
+      logInfo('Backup imported; ${got.changed} learning entries and ${got.media} files added');
+      return (library: merge ?? const LibraryMerge(), learnt: got.changed);
+    }
+    final merge = await importSettings(await file.readAsString());
+    return merge == null ? null : (library: merge, learnt: 0);
+  }
+
+  /// Applies settings exported by [_settingsDocument] and adds the
+  /// library entries this computer lacks; null when [text] is not such a
+  /// file. This computer's own values are kept.
   Future<LibraryMerge?> importSettings(String text) async {
     final Object? data;
-    final LibraryBackup backup;
     try {
-      (data, backup) = await Isolate.run(() {
-        final data = jsonDecode(text);
-        return (data, LibraryBackup.parse(data is Map ? data['library'] : null));
-      });
+      data = await Isolate.run(() => jsonDecode(text));
     } on FormatException {
       return null;
     }
-    if (data is! Map || (data['app'] != 'Lumtub' && data['app'] != 'YTPlus')) return null;
+    return data is Map ? _applySettings(data) : null;
+  }
+
+  Future<LibraryMerge?> _applySettings(Map<Object?, Object?> data) async {
+    if (data['app'] != 'Lumtub' && data['app'] != 'YTPlus') return null;
+    final raw = data['library'];
+    final backup = await Isolate.run(() => LibraryBackup.parse(raw));
     final player = PlayerSettings.fromJson(data['player']).copyWith(
       cachePath: settings.cachePath,
       clearCachePath: settings.cachePath == null,

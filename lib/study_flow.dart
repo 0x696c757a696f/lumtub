@@ -448,6 +448,14 @@ class StudyStore {
   /// The titles of the videos remembered, for 继续精学 on the learning page.
   final _titles = <String, String>{};
 
+  /// Videos forgotten, with when, so a sync does not bring them back.
+  final _forgotten = <String, int>{};
+
+  /// Goes up with every change, so a sync can tell the store changed while
+  /// it ran.
+  int get revision => _revision;
+  int _revision = 0;
+
   ({Duration unitStart, StudyStep step, DateTime at})? of(String videoId) => _videos[videoId];
 
   Future<void> load() async {
@@ -462,11 +470,23 @@ class StudyStore {
   }
 
   void readFrom(Map<Object?, Object?> raw) {
+    _readVideos(raw);
     if (raw['unitSeconds'] case final num seconds) {
       unitLength = Duration(
           seconds: seconds.round().clamp(studyUnitShortest.inSeconds, studyUnitLongest.inSeconds));
     }
     if (raw['slowRate'] case final num rate) slowRate = rate.toDouble().clamp(0.5, 1.0);
+  }
+
+  void _readVideos(Map<Object?, Object?> raw) {
+    _videos.clear();
+    _titles.clear();
+    _forgotten.clear();
+    if (raw['forgotten'] case final Map<Object?, Object?> forgotten) {
+      for (final MapEntry(:key, :value) in forgotten.entries) {
+        if (key is String && value is int) _forgotten[key] = value;
+      }
+    }
     if (raw['videos'] case final Map<Object?, Object?> videos) {
       for (final MapEntry(:key, :value) in videos.entries) {
         if (value is! Map || key is! String) continue;
@@ -500,7 +520,20 @@ class StudyStore {
             if (_titles[key] case final title?) 'title': title,
           },
       },
+      if (_forgotten.isNotEmpty) 'forgotten': _forgotten,
     };
+  }
+
+  /// The store as it is kept on disk, for a backup or a sync.
+  Map<String, Object?> snapshot() => toJson();
+
+  /// Takes the videos of [doc], merged with another device's; the unit
+  /// length and slow speed stay this device's.
+  Future<void> absorb(Object? doc) async {
+    if (doc is! Map) return;
+    _readVideos(doc);
+    _revision++;
+    await save();
   }
 
   void remember(String videoId, Duration unitStart, StudyStep step, {String title = ''}) {
@@ -508,11 +541,18 @@ class StudyStore {
     _videos.remove(videoId);
     _videos[videoId] = (unitStart: unitStart, step: step, at: DateTime.now());
     if (title.isNotEmpty) _titles[videoId] = title;
+    _revision++;
   }
 
   void forget(String videoId) {
     _videos.remove(videoId);
     _titles.remove(videoId);
+    _forgotten[videoId] = DateTime.now().millisecondsSinceEpoch;
+    if (_forgotten.length > kept) {
+      final oldest = _forgotten.entries.reduce((a, b) => a.value <= b.value ? a : b).key;
+      _forgotten.remove(oldest);
+    }
+    _revision++;
   }
 
   /// The video studied last, with its title: where 继续精学 picks up.

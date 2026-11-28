@@ -375,6 +375,28 @@ class VideoRepository {
   /// [channel]'s uploads, newest first.
   Listing channelVideos(ChannelRef channel) => channelTab(channel, ChannelTab.videos);
 
+  /// The uploads of the channel with YouTube handle [handle] (without
+  /// the @), newest first, through yt-dlp: no channel id needed.
+  Listing handleVideos(String handle) =>
+      _listing('https://www.youtube.com/@${Uri.encodeComponent(handle)}/videos');
+
+  /// Searches for [queries] and the uploads of the channels with
+  /// [handles], a few of each in turn: a search and a channel alternate
+  /// while both last. One that fails drops out.
+  Listing searchAndChannels(List<String> queries, List<String> handles,
+      {String? sp, String? region, String? hl}) {
+    final searches = [
+      for (final q in queries) () => search(q, sp: sp, region: region, hl: hl)._open()
+    ];
+    final channels = [for (final h in handles) () => handleVideos(h)._open()];
+    return Listing(() => interleave([
+          for (var i = 0; i < searches.length || i < channels.length; i++) ...[
+            if (i < channels.length) channels[i],
+            if (i < searches.length) searches[i],
+          ]
+        ]));
+  }
+
   /// One tab of [channel]: uploads, Shorts, live streams, playlists or
   /// podcasts.
   Listing channelTab(ChannelRef channel, ChannelTab tab, {ChannelSort sort = ChannelSort.latest}) {

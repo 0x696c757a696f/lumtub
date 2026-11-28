@@ -14,6 +14,7 @@ import 'package:lumtub/learning/level_videos.dart';
 import 'package:lumtub/learning/video_words.dart';
 import 'package:lumtub/learning/vocabulary.dart';
 import 'package:lumtub/learning/word_token.dart';
+import 'package:lumtub/models.dart';
 
 WordToken _w(String text, [String language = 'it']) =>
     WordToken(text, null, isWord: true, language: language);
@@ -69,6 +70,22 @@ void main() {
             reason: language);
       }
       expect(gradedLevelQueries('ja', 1).first, 'Japanese comprehensible input intermediate');
+    });
+
+    test('every learning language has seed channels at each tier, as plain handles', () {
+      final handle = RegExp(r'^[A-Za-z0-9._-]{3,30}$');
+      for (final language in ['en', 'zh', 'ja', 'ko', 'es', 'fr', 'de', 'it', 'pt', 'ru']) {
+        for (final tier in [0, 1, 2]) {
+          final channels = gradedChannelsOf(language, tier);
+          expect(channels.length, greaterThanOrEqualTo(2), reason: '$language $tier');
+          expect(channels.toSet(), hasLength(channels.length), reason: '$language $tier');
+          for (final c in channels) {
+            expect(handle.hasMatch(c), isTrue, reason: '$language $tier $c');
+          }
+        }
+      }
+      expect(gradedChannelsOf('xx', 0), isEmpty);
+      expect(gradedChannelsOf('en', 9), gradedChannelsOf('en', 2));
     });
 
     test('lessons explained in Chinese are written in Chinese, others go through translation', () {
@@ -286,6 +303,66 @@ void main() {
       expect(f().confidence, 100);
       expect(f(automatic: true).confidence, 90);
       expect(f(automatic: true, repeated: 0.3, rushed: 0.2).confidence, 40);
+    });
+  });
+
+  group('learner answers', () {
+    test('a band takes the one next to it, never one far too hard', () {
+      expect(levelNear(VideoLevel.right, VideoLevel.right), isTrue);
+      expect(levelNear(VideoLevel.right, VideoLevel.easy), isTrue);
+      expect(levelNear(VideoLevel.right, VideoLevel.challenging), isTrue);
+      expect(levelNear(VideoLevel.right, VideoLevel.hard), isFalse);
+      expect(levelNear(VideoLevel.hard, VideoLevel.tooHard), isFalse);
+      expect(levelNear(VideoLevel.right, null), isFalse);
+    });
+
+    test('too hard leans picks easier, a changed answer undoes it, within bounds', () {
+      final videos = LevelVideos(MockClient((_) async => http.Response('', 404)));
+      VideoItem video(int i) =>
+          VideoItem(id: 'video${'$i'.padLeft(6, '0')}', title: 't', channel: 'c', url: 'u');
+      videos.feel('en', video(1), tooHard: true);
+      expect(videos.feltOf('en', video(1).id), 1);
+      expect(videos.feltShift('en'), closeTo(LevelVideos.feltHarder, 1e-9));
+      videos.feel('en', video(1), tooHard: false);
+      expect(videos.feltShift('en'), closeTo(-LevelVideos.feltEasier, 1e-9));
+      expect(videos.feltShift('it'), 0);
+      for (var i = 2; i < 40; i++) {
+        videos.feel('en', video(i), tooHard: true);
+      }
+      expect(videos.feltShift('en'), LevelVideos.feltMost);
+      for (var i = 40; i < 120; i++) {
+        videos.feel('en', video(i), tooHard: false);
+      }
+      expect(videos.feltShift('en'), LevelVideos.feltLeast);
+      // Later answers move it less than the first.
+      expect(LevelVideos.feltStep(true, 20), lessThan(LevelVideos.feltStep(true, 0)));
+    });
+
+    test('the shift moves what scores best', () {
+      final easier = const LevelReading(
+          language: 'en',
+          known: 0.98,
+          automatic: false,
+          newWords: 5,
+          perMinute: 100,
+          newPerMinute: 2,
+          hardestMinute: null,
+          at: 0,
+          stamp: '');
+      final plain = const LevelReading(
+          language: 'en',
+          known: 0.965,
+          automatic: false,
+          newWords: 5,
+          perMinute: 100,
+          newPerMinute: 2,
+          hardestMinute: null,
+          at: 0,
+          stamp: '');
+      expect(levelVideoScore(VideoLevel.right, plain),
+          greaterThan(levelVideoScore(VideoLevel.right, easier)));
+      expect(levelVideoScore(VideoLevel.right, easier, shift: 0.015),
+          greaterThan(levelVideoScore(VideoLevel.right, plain, shift: 0.015)));
     });
   });
 

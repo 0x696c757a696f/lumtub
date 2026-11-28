@@ -85,12 +85,18 @@ class LearningDrawer extends StatefulWidget {
   /// The tab open last, for the next time the drawer opens.
   static LearningDrawerTab lastTab = LearningDrawerTab.study;
 
+  /// Turns the drawer around [context] to [tab], as 查看全部 does.
+  static void showTab(BuildContext context, LearningDrawerTab tab) =>
+      context.findAncestorStateOfType<_LearningDrawerState>()?._show(tab);
+
   @override
   State<LearningDrawer> createState() => _LearningDrawerState();
 }
 
 class _LearningDrawerState extends State<LearningDrawer> {
   late var _tab = LearningDrawer.lastTab;
+
+  void _show(LearningDrawerTab tab) => setState(() => _tab = LearningDrawer.lastTab = tab);
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +131,7 @@ class _LearningDrawerState extends State<LearningDrawer> {
                           style: context.text.bodySmall?.copyWith(color: context.colors.outline)),
                     ),
                   for (final (i, section) in sections.indexed) ...[
-                    if (i > 0) const SizedBox(height: Space.l),
+                    if (i > 0) const SizedBox(height: Space.m),
                     if (section.title?.call() case final title?)
                       Padding(
                         padding: const EdgeInsets.only(bottom: Space.s),
@@ -164,12 +170,11 @@ class _Tabs extends StatelessWidget {
           LearningDrawerTab.words => tr('Words in this video'),
           LearningDrawerTab.lines => tr('Subtitles'),
         };
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: colors.onSurface.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(Radii.l),
-      ),
+    // Underlined, as both mockups have them: the chosen tab in the
+    // learning green over a hairline across the drawer.
+    final green = LearningStyle.learning(colors);
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: colors.outlineVariant))),
       child: Row(children: [
         for (final tab in LearningDrawerTab.values)
           Expanded(
@@ -182,20 +187,19 @@ class _Tabs extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: Motion.of(const Duration(milliseconds: 160)),
                   curve: Ease.curve,
-                  padding: const EdgeInsets.symmetric(vertical: 7, horizontal: Space.xs),
+                  padding: const EdgeInsets.fromLTRB(Space.xs, 10, Space.xs, 8),
                   decoration: BoxDecoration(
-                    color: tab == value ? colors.surface : Colors.transparent,
-                    borderRadius: BorderRadius.circular(Radii.inner(Radii.l, 3)),
-                    border: Border.all(
-                        color: tab == value ? colors.outlineVariant : Colors.transparent),
+                    border: Border(
+                        bottom: BorderSide(
+                            color: tab == value ? green : Colors.transparent, width: 2.5)),
                   ),
                   child: Text(label(tab),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: context.text.labelMedium?.copyWith(
+                      style: context.text.labelLarge?.copyWith(
                           color: tab == value ? colors.onSurface : colors.onSurfaceVariant,
-                          fontWeight: tab == value ? FontWeight.w600 : FontWeight.w500)),
+                          fontWeight: tab == value ? FontWeight.w700 : FontWeight.w500)),
                 ),
               ),
             ),
@@ -317,6 +321,11 @@ class _StudySection extends StatelessWidget {
                       ? _StepState.now
                       : _StepState.later,
           count: countOf(s),
+          // Every step can be gone to while studying: the order is only
+          // the one suggested.
+          onTap: run != null && !finished && s != run.step
+              ? () => unawaited(controller.studyGoTo(s))
+              : null,
           live: run != null && s == run.step && !finished && controller.player != null
               ? _StepLive(controller: controller, run: run)
               : null,
@@ -477,7 +486,7 @@ class _StepLive extends StatelessWidget {
 /// One of the four steps: its number (a tick once done), what it asks,
 /// and in how many of the video's parts it is done.
 class _StepCard extends StatelessWidget {
-  const _StepCard({required this.step, required this.state, this.count, this.live});
+  const _StepCard({required this.step, required this.state, this.count, this.live, this.onTap});
   final StudyStep step;
   final _StepState state;
 
@@ -487,6 +496,9 @@ class _StepCard extends StatelessWidget {
 
   /// How far into this part the step is, while it runs.
   final Widget? live;
+
+  /// Goes to this step; null where there is nowhere to go.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -501,17 +513,36 @@ class _StepCard extends StatelessWidget {
       StudyStep.relisten => tr('Once more without subtitles, then rate it'),
     };
     final edge = now ? green : (done ? green.withValues(alpha: 0.35) : colors.outlineVariant);
-    // On the right: a tick once done; otherwise how much of it is done,
-    // over a short bar, as both mockups drew it.
+    // On the right: how much of it is done, over a short bar, then its
+    // state: a tick once done, a turning ring while under way. What comes
+    // later has no mark, only an outlined number: a lock would read as
+    // barred or paid for, and any step may be gone to.
+    final mark = done
+        ? Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(color: green, shape: BoxShape.circle),
+            child: Icon(AppIcons.check, size: 14, color: colors.surface),
+          )
+        : now
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: CircularProgressIndicator(
+                    // Turns only while the step really runs, so a still
+                    // page stays still.
+                    value: live != null && !Motion.reduced ? null : 0.7,
+                    strokeWidth: 2.5,
+                    color: green,
+                    backgroundColor: green.withValues(alpha: 0.18),
+                  ),
+                ),
+              )
+            : null;
     Widget? side;
-    if (done) {
-      side = Container(
-        width: 22,
-        height: 22,
-        decoration: BoxDecoration(color: green, shape: BoxShape.circle),
-        child: Icon(AppIcons.check, size: 14, color: colors.surface),
-      );
-    } else if (count case (final a, final b, final passes)) {
+    if (count case (final a, final b, final passes) when !done) {
       side = SizedBox(
         width: 72,
         child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -532,10 +563,10 @@ class _StepCard extends StatelessWidget {
         ]),
       );
     }
-    return AnimatedContainer(
+    final card = AnimatedContainer(
       duration: Motion.of(const Duration(milliseconds: 200)),
       curve: Ease.curve,
-      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.m),
+      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s + 2),
       decoration: BoxDecoration(
         color: now ? green.withValues(alpha: 0.08) : colors.onSurface.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(Radii.xl),
@@ -544,16 +575,17 @@ class _StepCard extends StatelessWidget {
       child: Row(children: [
         AnimatedContainer(
           duration: Motion.of(const Duration(milliseconds: 200)),
-          width: 30,
-          height: 30,
+          width: 26,
+          height: 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: switch (state) {
               _StepState.done => green.withValues(alpha: 0.14),
               _StepState.now => green,
-              _StepState.later => colors.onSurface.withValues(alpha: 0.06),
+              _StepState.later => Colors.transparent,
             },
+            border: state == _StepState.later ? Border.all(color: colors.outlineVariant) : null,
           ),
           child: Text('${step.index + 1}',
               style: context.text.labelLarge?.copyWith(
@@ -568,14 +600,25 @@ class _StepCard extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(studyStepName(step),
-                style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 2),
-            Text(detail, style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 1),
+            Text(detail, style: context.text.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
             if (live case final live?) ...[const SizedBox(height: Space.xs), live],
           ]),
         ),
         if (side != null) ...[const SizedBox(width: Space.m), side],
+        if (mark != null) ...[const SizedBox(width: Space.m), mark],
       ]),
+    );
+    final tap = onTap;
+    if (tap == null) return card;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: tap,
+        borderRadius: BorderRadius.circular(Radii.xl),
+        child: card,
+      ),
     );
   }
 }

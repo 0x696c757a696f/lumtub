@@ -602,7 +602,7 @@ class ReviewScenePanel extends StatelessWidget {
       ),
     );
     final answer = ReviewPlate(
-      padding: EdgeInsets.all(narrow ? Space.l : Space.xl),
+      padding: EdgeInsets.all(narrow ? Space.m : Space.l),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -624,7 +624,7 @@ class ReviewScenePanel extends StatelessWidget {
             child: Text(word.meaning, style: theme.textTheme.bodyLarge?.copyWith(height: 1.5)),
           ),
         if (sound || onExplain != null || onAnki != null) ...[
-          const SizedBox(height: Space.l),
+          const SizedBox(height: Space.m),
           Wrap(spacing: Space.s, runSpacing: Space.s, children: [
             if (sound)
               FilledButton.icon(
@@ -728,7 +728,6 @@ class SavedWordCard extends StatelessWidget {
         ?.copyWith(height: 1.6, fontWeight: FontWeight.w400)
         .merge(languageStyle(word.language));
     return ReviewPlate(
-      padding: const EdgeInsets.all(Space.xl),
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -858,15 +857,16 @@ class _GradeButtons extends StatelessWidget {
               _KeyCap(key, color: colors.onSurfaceVariant),
             ],
           ]),
-          if (!quiet) ...[
-            const SizedBox(height: 4),
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(AppIcons.clock, size: 12, color: colors.onSurfaceVariant),
-              const SizedBox(width: 4),
-              Text(reviewIntervalLabel(next),
-                  maxLines: 1, style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
-            ]),
-          ],
+        ]),
+      );
+      // The interval under its button, as GPT drew it.
+      final interval = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(AppIcons.clock, size: 13, color: colors.onSurfaceVariant),
+          const SizedBox(width: 4),
+          Text(reviewIntervalLabel(next),
+              maxLines: 1, style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant)),
         ]),
       );
       final style = ButtonStyle(
@@ -921,11 +921,16 @@ class _GradeButtons extends StatelessWidget {
       return Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: OutlinedButton(
-            style: style,
-            onPressed: () => onGrade(grade),
-            child: content,
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: OutlinedButton(
+                style: style,
+                onPressed: () => onGrade(grade),
+                child: content,
+              ),
+            ),
+            if (!quiet) ...[const SizedBox(height: 6), interval],
+          ]),
         ),
       );
     }
@@ -937,7 +942,7 @@ class _GradeButtons extends StatelessWidget {
       button(ReviewGrade.easy, tr('Easy'), LearningStyle.easy(colors), '4'),
     ];
     if (vertical) return Column(mainAxisSize: MainAxisSize.min, children: buttons);
-    return SizedBox(height: 76, child: Row(children: buttons));
+    return SizedBox(height: quiet ? 56 : 80, child: Row(children: buttons));
   }
 }
 
@@ -1010,14 +1015,14 @@ class _ReviewDone extends StatelessWidget {
           style: TextStyle(color: colors.onSurfaceVariant),
         ),
         if (book.words.isNotEmpty) ...[
-          const SizedBox(height: Space.xl),
+          const SizedBox(height: Space.l),
           Row(children: [
             stat('$done', tr('reviewed now')),
             stat('$streak', tr('days in a row')),
             stat('${store.knownCount(book.words)}', tr('words learnt')),
           ]),
         ],
-        const SizedBox(height: Space.xl),
+        const SizedBox(height: Space.l),
         OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(tr('Back'))),
       ]),
     );
@@ -1040,9 +1045,9 @@ class _ReviewLocked extends StatelessWidget {
           tr('Words come back just before you would forget them, each with the line it was said in.'),
           textAlign: TextAlign.center,
           style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
-      const SizedBox(height: Space.l),
+      const SizedBox(height: Space.m),
       const LearningPriceTag(),
-      const SizedBox(height: Space.l),
+      const SizedBox(height: Space.m),
       Wrap(spacing: Space.s, children: [
         FilledButton(
             onPressed: () => unawaited(buyLearningPack()),

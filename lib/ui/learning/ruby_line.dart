@@ -123,7 +123,19 @@ class ChineseRubyLine extends StatelessWidget {
               ? _furigana(token.text, wordStyle, token.reading!, rubyStyle,
                   left: !ruby(i - 1), right: !ruby(i + 1))
               : _text(token.reading!, rubyStyle, outlineScale: 0.6),
-        _text(token.text, wordStyle),
+        if (studying)
+          // A word being learnt sits on a soft green block, as both
+          // mockups draw it, so it reads apart from a hard word's amber.
+          DecoratedBox(
+            decoration: BoxDecoration(
+                color: learningColor.withValues(alpha: 0.22 * alpha),
+                borderRadius: BorderRadius.circular(size * 0.18)),
+            child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: size * 0.14),
+                child: _text(token.text, wordStyle)),
+          )
+        else
+          _text(token.text, wordStyle),
       ]);
       if (hits?.chosen(i) ?? false) {
         block = DecoratedBox(

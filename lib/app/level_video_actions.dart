@@ -100,13 +100,18 @@ extension LevelVideoActions on AppController {
       refused: false
     );
 
+    // Graded listening also reads the seed channels made for learners at
+    // this level, so it has something even when searches find little.
+    final handles =
+        kind == LevelVideoKind.graded ? gradedChannelsOf(language, tier) : const <String>[];
     Listing step(List<String> queries) {
       final anchor = spoken.searchAnchor;
       final words = [for (final q in queries) anchor == null ? q : '$q $anchor'];
       logInfo(
-          'Level videos (${kind.name}) in ${spoken.name}: searching ${words.map((w) => '"$w"').join(', ')} (hl $hl, gl ${region ?? '-'})');
-      final listing =
-          _withoutPortraits(repository.searchMix(words, sp: sp, region: region, hl: hl));
+          'Level videos (${kind.name}) in ${spoken.name}: searching ${words.map((w) => '"$w"').join(', ')}${handles.isEmpty ? '' : ' and channels ${handles.map((h) => '@$h').join(', ')}'} (hl $hl, gl ${region ?? '-'})');
+      final listing = _withoutPortraits(handles.isEmpty
+          ? repository.searchMix(words, sp: sp, region: region, hl: hl)
+          : repository.searchAndChannels(words, handles, sp: sp, region: region, hl: hl));
       if (languages == null) return listing;
       // Only videos heard in the language: a translated title, or
       // subtitles in it on a video spoken in another, never let one in.
@@ -156,16 +161,23 @@ extension LevelVideoActions on AppController {
       },
       where: (item) {
         if (!_levelVideoShown(item)) return false;
+        // One the learner already said was too hard or too easy is not
+        // offered again.
+        if (levelVideos.feltOf(language, item.id) != null) return false;
         if (kind == LevelVideoKind.graded || !measure) return true;
-        if (reading(item)?.level != band) return false;
+        // The level next to the one picked fills in when too few fit it
+        // exactly, ranked after them; each card names its own level.
+        if (!levelNear(band, reading(item)?.level)) return false;
         return !free || levelVideos.showFree(item.id);
       },
       rank: measure
           ? (item) => switch (reading(item)) {
                 final r? => levelVideoScore(kind == LevelVideoKind.graded ? null : band, r,
-                    seconds: item.duration,
-                    tier: tier,
-                    channelFit: levelVideos.channelFit(language, item.channelId)),
+                        seconds: item.duration,
+                        tier: tier,
+                        channelFit: levelVideos.channelFit(language, item.channelId),
+                        shift: levelVideos.feltShift(language)) -
+                    (kind == LevelVideoKind.native && r.level != band ? nearLevelCost : 0),
                 null => -1,
               }
           : null,

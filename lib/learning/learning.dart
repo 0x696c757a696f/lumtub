@@ -287,6 +287,17 @@ class Learning extends ChangeNotifier {
   /// A word has been looked up here at least once: the getting-started
   /// steps tick it off.
   bool lookedUp = false;
+
+  /// The getting-started strip was closed by hand.
+  bool get guideClosed => _guideClosed;
+  bool _guideClosed = false;
+  Future<void> closeGuide() async {
+    if (_guideClosed) return;
+    _guideClosed = true;
+    notifyListeners();
+    await _save();
+  }
+
   int _trialUsed = 0;
 
   /// Words already looked up today: opening one again costs nothing.
@@ -827,6 +838,7 @@ class Learning extends ChangeNotifier {
           _blocked = json['blocked'] == true;
           _stopReason = '${json['stopped'] ?? ''}';
           lookedUp = json['lookedUp'] == true;
+          _guideClosed = json['guideClosed'] == true;
           final friend = json['friendReferral'];
           if (friend is String && isReferralCode(friend)) _friendReferral = friend;
           final share = json['shareCodes'];
@@ -1432,6 +1444,7 @@ class Learning extends ChangeNotifier {
               'words': _trialWords.toList()
             },
             'lookedUp': lookedUp,
+            'guideClosed': _guideClosed,
             'friendReferral': _friendReferral,
             'shareCodes': _shareCodes,
             'settingsChanged': _settingsChanged,

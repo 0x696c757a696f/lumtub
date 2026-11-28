@@ -96,7 +96,8 @@ class _BigNumber extends StatelessWidget {
                 fontFeatures: const [FontFeature.tabularFigures()])),
         const SizedBox(height: 2),
         Text(label,
-            maxLines: 1,
+            maxLines: 2,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
       ]);
@@ -518,17 +519,26 @@ class _LevelPicksState extends State<_LevelPicks> {
       child: Padding(
         padding: const EdgeInsets.all(Space.l),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _CardTitle(
-            icon: AppIcons.sparkle,
-            title: tr('Picked for your level'),
-            subtitle: tr('Real videos measured against the words you know'),
-            trailing: TextButton(
-              onPressed: () => unawaited(openLevelVideos(context, controller)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(tr('See more')),
-                const SizedBox(width: Space.xs),
-                Icon(AppIcons.caretRight, size: 14),
-              ]),
+          // On a phone the way to more is the arrow alone, so the title
+          // keeps the row.
+          LayoutBuilder(
+            builder: (context, constraints) => _CardTitle(
+              icon: AppIcons.sparkle,
+              title: tr('Picked for your level'),
+              subtitle: tr('Real videos measured against the words you know'),
+              trailing: constraints.maxWidth < 480
+                  ? IconButton(
+                      tooltip: tr('See more'),
+                      onPressed: () => unawaited(openLevelVideos(context, controller)),
+                      icon: Icon(AppIcons.caretRight, size: 16))
+                  : TextButton(
+                      onPressed: () => unawaited(openLevelVideos(context, controller)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(tr('See more')),
+                        const SizedBox(width: Space.xs),
+                        Icon(AppIcons.caretRight, size: 14),
+                      ]),
+                    ),
             ),
           ),
           const SizedBox(height: Space.m),

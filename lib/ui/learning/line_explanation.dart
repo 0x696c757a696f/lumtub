@@ -22,7 +22,10 @@ import 'learning_style.dart';
 /// AI 讲这句: a subtitle line taken apart, read with the lines around it.
 /// On a computer it slides in beside the video from the right, so the
 /// picture and the line stay in sight; on a phone it rises as a tall
-/// sheet. The video waits while it is open.
+/// sheet. The video waits while it is open, unless the panel is pinned
+/// ([ExplanationDock]): then it stays beside the video, which plays on,
+/// and this only puts the new line in it. Closing it leaves playback as
+/// it is.
 Future<void> showLineExplanation(BuildContext context, AppController controller,
     {required String text,
     required Duration at,
@@ -30,10 +33,8 @@ Future<void> showLineExplanation(BuildContext context, AppController controller,
     List<String> after = const [],
     ({String id, String title})? video,
     VoidCallback? onHear}) async {
-  final player = controller.player;
-  final wasPlaying = player?.state.playing ?? false;
-  if (wasPlaying) unawaited(player!.pause());
   final panel = LineExplanationPanel(
+    key: ValueKey('$text|$at'),
     controller: controller,
     text: text,
     at: at,
@@ -42,8 +43,106 @@ Future<void> showLineExplanation(BuildContext context, AppController controller,
     explain: ({bool fresh = false}) =>
         controller.explainSentence(text, before: before, after: after, fresh: fresh),
   );
+  if (ExplanationDock.showing) {
+    ExplanationDock.panel.value = panel;
+    return;
+  }
+  final player = controller.player;
+  if (player?.state.playing ?? false) unawaited(player!.pause());
   await showExplanationPanel(context, panel);
-  if (wasPlaying && controller.player == player) unawaited(player?.play());
+}
+
+/// 固定: the explanation panel docked beside the video, without a barrier,
+/// so the video plays on and its lines can be tapped; tapping another
+/// line explains that one here. It never follows playback by itself.
+/// Unpinned while docked, it is a passing panel again: a tap outside
+/// closes it. What is pinned is the panel, not the line or playback.
+abstract final class ExplanationDock {
+  static final pinned = ValueNotifier(false);
+  static final panel = ValueNotifier<LineExplanationPanel?>(null);
+  static OverlayEntry? _entry;
+  static VoidCallback? _stop;
+
+  static bool get showing => _entry != null;
+
+  /// Docks [shown] in [overlay]; it closes by itself when another video
+  /// plays.
+  static void dock(OverlayState overlay, LineExplanationPanel shown) {
+    panel.value = shown;
+    pinned.value = true;
+    if (_entry != null) return;
+    final controller = shown.controller;
+    final video = controller.playing?.id;
+    void check() {
+      if (controller.playing?.id != video) close();
+    }
+
+    controller.addListener(check);
+    _stop = () => controller.removeListener(check);
+    _entry = OverlayEntry(builder: (context) => const _Dock());
+    overlay.insert(_entry!);
+  }
+
+  static void close() {
+    _stop?.call();
+    _stop = null;
+    _entry?.remove();
+    _entry = null;
+    panel.value = null;
+    pinned.value = false;
+  }
+}
+
+class _Dock extends StatelessWidget {
+  const _Dock();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([ExplanationDock.pinned, ExplanationDock.panel]),
+        builder: (context, _) {
+          final shown = ExplanationDock.panel.value;
+          if (shown == null) return const SizedBox.shrink();
+          return Stack(children: [
+            if (!ExplanationDock.pinned.value)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: ExplanationDock.close,
+                ),
+              ),
+            SafeArea(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.m),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: _PanelSurface(child: shown),
+                  ),
+                ),
+              ),
+            ),
+          ]);
+        },
+      );
+}
+
+/// The panel's card: raised over the page from the right.
+class _PanelSurface extends StatelessWidget {
+  const _PanelSurface({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: context.colors.surfaceContainerLow,
+        elevation: 16,
+        shadowColor: const Color(0x8A000000),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.xxl),
+            side: BorderSide(color: context.colors.outlineVariant.withValues(alpha: 0.5))),
+        child: AnimatedSwitcher(duration: Motion.of(Ease.fade), child: child),
+      );
 }
 
 /// Shows [panel] beside the content: from the right on a computer, as a
@@ -81,16 +180,7 @@ Future<void> showExplanationPanel(BuildContext context, Widget panel) {
           padding: const EdgeInsets.all(Space.m),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
-            child: Material(
-              color: context.colors.surfaceContainerLow,
-              elevation: 16,
-              shadowColor: const Color(0x8A000000),
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(Radii.xxl),
-                  side: BorderSide(color: context.colors.outlineVariant.withValues(alpha: 0.5))),
-              child: panel,
-            ),
+            child: _PanelSurface(child: panel),
           ),
         ),
       ),
@@ -202,6 +292,16 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
     }
   }
 
+  /// An English word's CEFR level, from the offline dictionary.
+  String _cefrOf(String word) {
+    final dictionary = widget.controller.learning.english;
+    if (dictionary == null || word.contains(' ')) return '';
+    for (final e in dictionary.lookup(word.toLowerCase())) {
+      if (e.cefr.isNotEmpty) return e.cefr;
+    }
+    return '';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -236,10 +336,35 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
           onPressed: answer == null && _error == null ? null : () => unawaited(_run(fresh: true)),
         ),
         if (!phone)
+          ValueListenableBuilder<bool>(
+            valueListenable: ExplanationDock.pinned,
+            builder: (context, pinned, _) {
+              final docked = ExplanationDock.panel.value == widget;
+              final on = docked && pinned;
+              return IconButton(
+                tooltip: on ? tr('Unpin') : tr('Pin beside the video'),
+                isSelected: on,
+                icon: Icon(on ? AppIcons.pushPinFill : AppIcons.pushPin,
+                    size: 20, color: on ? colors.primary : null),
+                onPressed: () {
+                  if (docked) {
+                    ExplanationDock.pinned.value = !pinned;
+                    return;
+                  }
+                  final overlay = Navigator.of(context, rootNavigator: true).overlay!;
+                  Navigator.pop(context);
+                  ExplanationDock.dock(overlay, widget);
+                },
+              );
+            },
+          ),
+        if (!phone)
           IconButton(
             tooltip: tr('Close'),
             icon: Icon(AppIcons.x, size: 20),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => ExplanationDock.panel.value == widget
+                ? ExplanationDock.close()
+                : Navigator.pop(context),
           ),
       ]),
     );
@@ -272,6 +397,7 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
         added: _added.keys.toSet(),
         language: language,
         onAdd: language == null ? null : (word) => unawaited(_addWord(word, language)),
+        levelOf: language == 'en' ? _cefrOf : null,
       );
     } else if (_error case final error?) {
       body = ErrorBanner(error, onRetry: _run);
@@ -402,11 +528,18 @@ class _Badge extends StatelessWidget {
 /// with [onAdd].
 class _ExplanationBody extends StatelessWidget {
   const _ExplanationBody(
-      {required this.answer, required this.added, required this.language, this.onAdd});
+      {required this.answer,
+      required this.added,
+      required this.language,
+      this.onAdd,
+      this.levelOf});
   final SentenceExplanation answer;
   final Set<String> added;
   final String? language;
   final ValueChanged<ExplainedWord>? onAdd;
+
+  /// A word's CEFR level from the dictionary, or ''.
+  final String Function(String word)? levelOf;
 
   @override
   Widget build(BuildContext context) {
@@ -497,6 +630,7 @@ class _ExplanationBody extends StatelessWidget {
                 foreign: foreign,
                 added: added.contains(w.word),
                 onAdd: onAdd == null ? null : () => onAdd!(w),
+                level: levelOf?.call(w.word) ?? '',
               ),
           ]),
         ),
@@ -512,32 +646,53 @@ class _Section extends StatelessWidget {
   final String title;
   final Widget child;
 
+  /// Wide enough, the heading stands in a column of its own on the left,
+  /// so the eye runs down the headings and across to each part.
+  static const _labelWidth = 116.0;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    Widget heading({required bool side}) => Semantics(
+          header: true,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, size: 18, color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(width: Space.s),
+            Flexible(
+              child: Text(title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                      color: side ? colors.onSurfaceVariant : null)),
+            ),
+          ]),
+        );
     return Padding(
       padding: const EdgeInsets.only(top: Space.xl),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Semantics(
-          header: true,
-          child: Row(children: [
-            Icon(icon, size: 18, color: colors.onSurfaceVariant),
-            const SizedBox(width: Space.s),
-            Text(title,
-                style: theme.textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.2)),
-          ]),
-        ),
-        const SizedBox(height: Space.s),
-        child,
-      ]),
+      child: LayoutBuilder(builder: (context, constraints) {
+        if (constraints.maxWidth >= 500) {
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: _labelWidth, child: heading(side: true)),
+            const SizedBox(width: Space.m),
+            Expanded(child: child),
+          ]);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          heading(side: false),
+          const SizedBox(height: Space.s),
+          child,
+        ]);
+      }),
     );
   }
 }
 
-/// The line's parts in order, joined by arrows: what each piece is and
-/// what it means, so the sentence reads as a chain.
+/// The line's parts in order, each a card: its words with what they are
+/// in the sentence, what they mean, and a note when there is one.
 class _Parts extends StatelessWidget {
   const _Parts({required this.parts, required this.foreign});
   final List<LinePart> parts;
@@ -547,44 +702,80 @@ class _Parts extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final children = <Widget>[];
-    for (final (i, p) in parts.indexed) {
-      if (i > 0) {
-        children.add(Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.m),
-          child: Icon(AppIcons.caretRight, size: 14, color: colors.outline),
-        ));
-      }
-      children.add(Container(
-        constraints: const BoxConstraints(minWidth: 72, maxWidth: 220),
-        padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerHighest.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(Radii.l),
-          border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final (i, p) in parts.indexed)
+        Container(
+          margin: EdgeInsets.only(bottom: i == parts.length - 1 ? 0 : Space.s),
+          padding: const EdgeInsets.all(Space.m),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(Radii.l),
+            border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle, border: Border.all(color: colors.outlineVariant)),
+              child: Text('${i + 1}',
+                  style: theme.textTheme.labelSmall
+                      ?.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(width: Space.m),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Wrap(
+                    spacing: Space.s,
+                    runSpacing: Space.xxs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(p.text,
+                          style: theme.textTheme.bodyLarge
+                              ?.copyWith(fontWeight: FontWeight.w700)
+                              .merge(foreign)),
+                      if (p.role.isNotEmpty) _Tag(p.role),
+                    ]),
+                if (p.meaning.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xxs),
+                    child: Text(p.meaning, style: theme.textTheme.bodyMedium),
+                  ),
+                if (p.note.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xxs),
+                    child: Text(p.note,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
+                  ),
+              ]),
+            ),
+          ]),
         ),
-        child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(p.text,
-                  style: theme.textTheme.bodyLarge
-                      ?.copyWith(fontWeight: FontWeight.w600)
-                      .merge(foreign)),
-              if (p.role.isNotEmpty)
-                Text(p.role,
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w700)),
-              if (p.meaning.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.xxs),
-                  child: Text(p.meaning,
-                      style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                ),
-            ]),
-      ));
-    }
-    return Wrap(spacing: Space.xs, runSpacing: Space.s, children: children);
+    ]);
+  }
+}
+
+/// A small neutral label: a part's role, a word's class or level.
+class _Tag extends StatelessWidget {
+  const _Tag(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: colors.onSurface.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(Radii.s),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Text(label,
+          style: context.text.labelSmall
+              ?.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600)),
+    );
   }
 }
 
@@ -673,8 +864,15 @@ class _Mistake extends StatelessWidget {
 /// that keeps it in the vocabulary book.
 class _WordRow extends StatelessWidget {
   const _WordRow(
-      {required this.word, required this.foreign, required this.added, required this.onAdd});
+      {required this.word,
+      required this.foreign,
+      required this.added,
+      required this.onAdd,
+      this.level = ''});
   final ExplainedWord word;
+
+  /// Its CEFR level, when a dictionary gives one.
+  final String level;
   final TextStyle? foreign;
   final bool added;
   final VoidCallback? onAdd;
@@ -693,17 +891,26 @@ class _WordRow extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text.rich(TextSpan(children: [
-              TextSpan(
-                  text: word.word,
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700)
-                      .merge(foreign)),
-              if (word.reading.isNotEmpty)
-                TextSpan(
-                    text: '  ${word.reading}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-            ])),
+            Wrap(
+                spacing: Space.s,
+                runSpacing: Space.xxs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text.rich(TextSpan(children: [
+                    TextSpan(
+                        text: word.word,
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700)
+                            .merge(foreign)),
+                    if (word.reading.isNotEmpty)
+                      TextSpan(
+                          text: '  ${word.reading}',
+                          style:
+                              theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                  ])),
+                  if (word.pos.isNotEmpty) _Tag(word.pos),
+                  if (level.isNotEmpty) _Tag(level),
+                ]),
             if (word.meaning.isNotEmpty)
               Text(word.meaning,
                   style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),

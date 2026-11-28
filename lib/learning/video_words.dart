@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -21,6 +22,8 @@ class VideoWords {
       required this.newWords,
       required this.often,
       required this.oneNew,
+      this.learningWords = 0,
+      this.keyLines = const [],
       this.language = ''});
 
   /// From 0 to 1, each word counted every time it is said.
@@ -36,6 +39,16 @@ class VideoWords {
 
   /// Indexes of the lines with exactly one new word.
   final List<int> oneNew;
+
+  /// Different words of the video in the vocabulary book, not yet known.
+  final int learningWords;
+
+  /// 重点字幕: indexes of the few lines most worth studying, in order
+  /// (key_lines.rs).
+  final List<int> keyLines;
+
+  /// Different words neither known nor being learnt.
+  int get freshWords => max(0, newWords - learningWords);
 
   /// About how hard the video is for this learner, from what is known.
   VideoLevel get level => levelFor(known);
@@ -79,19 +92,33 @@ bool looksLikeName(WordToken t) {
 /// below the learner's level count as known. Cut into words a few lines
 /// at a time, so the interface never waits; counted by lumtub_core off
 /// the interface thread. Null without the core or a dictionary.
+///
+/// With [spans] (each line's start and end in milliseconds), the lines'
+/// lengths count in picking [VideoWords.keyLines].
 Future<VideoWords?> videoWordsOf(Learning learning, KnownWords known, String id, List<String> lines,
-    {int most = 12}) {
-  final key = '$id|${lines.length}|${known.revision}|${learning.levelKey}';
+    {int most = 12, List<(int, int)>? spans}) {
+  final key =
+      '$id|${lines.length}|${known.revision}|${known.book.words.length}|${learning.levelKey}';
   if (_cache.length > 8) unawaited(_cache.remove(_cache.keys.first));
-  return _cache[key] ??= _videoWords(learning, known, lines, most);
+  return _cache[key] ??= _videoWords(learning, known, lines, most, spans);
 }
 
-Future<VideoWords?> _videoWords(
-    Learning learning, KnownWords known, List<String> lines, int most) async {
+/// Languages written without spaces between words.
+const _unspaced = {'zh', 'ja', 'th', 'lo', 'km', 'my'};
+
+/// A sound described rather than said: [Music], (laughs), ♪.
+final _noise = RegExp(r'^\s*[\[(（【]|♪');
+
+/// How many key lines a video gets.
+const keyLinesWanted = 6;
+
+Future<VideoWords?> _videoWords(Learning learning, KnownWords known, List<String> lines, int most,
+    List<(int, int)>? spans) async {
   if (NativeCore.instance == null) return null;
   final keys = <List<String>>[];
   final tokens = <String, WordToken>{};
   final knownKeys = <String>{};
+  final learningKeys = <String>{};
   final languages = <String, int>{};
   final characters = {'zh': known.characters('zh'), 'ja': known.characters('ja')};
   final compounds = <String>{};
@@ -122,6 +149,8 @@ Future<VideoWords?> _videoWords(
         if (known.knows(t) || learning.belowLevel(t)) {
           knownKeys.add(key);
           characters[Learning.languageOf(t)]?.addAll(t.text.runes);
+        } else if (known.learning(t)) {
+          learningKeys.add(key);
         }
       }
     }
@@ -137,8 +166,28 @@ Future<VideoWords?> _videoWords(
       compounds.add(key);
     }
   }
-  final input = jsonEncode(
-      {'lines': keys, 'known': knownKeys.toList(), 'half': compounds.toList(), 'most': most});
+  final language = languages.entries
+          .fold<MapEntry<String, int>?>(
+              null, (best, e) => best == null || e.value > best.value ? e : best)
+          ?.key ??
+      '';
+  final input = jsonEncode({
+    'lines': keys,
+    'known': knownKeys.toList(),
+    'half': compounds.toList(),
+    'most': most,
+    'learning': learningKeys.toList(),
+    'keyLines': keyLinesWanted,
+    'spaced': !_unspaced.contains(language),
+    'noise': [
+      for (final (i, line) in lines.indexed)
+        if (_noise.hasMatch(line)) i
+    ],
+    if (spans != null && spans.length == lines.length)
+      'spans': [
+        for (final (a, b) in spans) [a, b]
+      ],
+  });
   final answer = await Isolate.run(() {
     final core = NativeCore.instance!;
     return core.take(core.withText(input, core.wordCoverage));
@@ -161,10 +210,11 @@ Future<VideoWords?> _videoWords(
       for (final i in (json['oneNew'] as List? ?? const []))
         if (i is int) i
     ],
-    language: languages.entries
-            .fold<MapEntry<String, int>?>(
-                null, (best, e) => best == null || e.value > best.value ? e : best)
-            ?.key ??
-        '',
+    learningWords: json['learningWords'] as int? ?? 0,
+    keyLines: [
+      for (final i in (json['keyLines'] as List? ?? const []))
+        if (i is int && i >= 0 && i < lines.length) i
+    ],
+    language: language,
   );
 }

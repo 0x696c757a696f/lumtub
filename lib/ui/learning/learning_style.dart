@@ -77,3 +77,15 @@ class StateChip extends StatelessWidget {
             style: TextStyle(fontSize: 11, height: 1.3, fontWeight: FontWeight.w600, color: color)),
       );
 }
+
+/// The app's dark theme, for what is drawn over a video picture: a card
+/// on the review scene reads as the player's own overlays do, in either
+/// mode.
+ThemeData sceneTheme(BuildContext context) {
+  final theme = Theme.of(context);
+  if (theme.brightness == Brightness.dark) return theme;
+  return context.findAncestorWidgetOfExactType<MaterialApp>()?.darkTheme ??
+      ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+              seedColor: theme.colorScheme.primary, brightness: Brightness.dark));
+}

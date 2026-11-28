@@ -185,6 +185,7 @@ class AppPreferences {
       pipOnLeave: flag('pipOnLeave', d.pipOnLeave),
       closeToTray: flag('closeToTray', d.closeToTray),
       minimizeToTray: flag('minimizeToTray', d.minimizeToTray),
+      learningLegend: flag('learningLegend', d.learningLegend),
       speakSubtitles: flag('speakSubtitles', d.speakSubtitles),
       audioDescription: flag('audioDescription', d.audioDescription),
       systemCaptionsSeen: flag('systemCaptionsSeen', d.systemCaptionsSeen),
@@ -312,6 +313,7 @@ class AppPreferences {
     this.pipOnLeave = false,
     this.closeToTray = false,
     this.minimizeToTray = false,
+    this.learningLegend = true,
     this.speakSubtitles = false,
     this.audioDescription = false,
     this.systemCaptionsSeen = false,
@@ -525,6 +527,10 @@ class AppPreferences {
 
   /// Minimising the window hides it to the tray icon.
   final bool minimizeToTray;
+
+  /// The learning drawer shows what the subtitles' word colours mean,
+  /// until it is closed.
+  final bool learningLegend;
 
   /// A running screen reader says each new subtitle line, for those who
   /// cannot see the ones drawn on the video.
@@ -894,6 +900,7 @@ class AppPreferences {
     bool? pipOnLeave,
     bool? closeToTray,
     bool? minimizeToTray,
+    bool? learningLegend,
     bool? speakSubtitles,
     bool? audioDescription,
     bool? systemCaptionsSeen,
@@ -998,6 +1005,7 @@ class AppPreferences {
         pipOnLeave: pipOnLeave ?? this.pipOnLeave,
         closeToTray: closeToTray ?? this.closeToTray,
         minimizeToTray: minimizeToTray ?? this.minimizeToTray,
+        learningLegend: learningLegend ?? this.learningLegend,
         speakSubtitles: speakSubtitles ?? this.speakSubtitles,
         audioDescription: audioDescription ?? this.audioDescription,
         systemCaptionsSeen: systemCaptionsSeen ?? this.systemCaptionsSeen,
@@ -1109,6 +1117,7 @@ class AppPreferences {
         'pipOnLeave': pipOnLeave,
         'closeToTray': closeToTray,
         'minimizeToTray': minimizeToTray,
+        'learningLegend': learningLegend,
         'speakSubtitles': speakSubtitles,
         'audioDescription': audioDescription,
         'systemCaptionsSeen': systemCaptionsSeen,

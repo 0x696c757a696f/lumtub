@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_char;
 
+use crate::key_lines::{Line, key_lines};
 use crate::taste::{give, text};
 
 const W: [f64; 17] = [
@@ -228,7 +229,9 @@ pub unsafe extern "C" fn lumtub_review_next(json: *const u8, length: usize) -> *
     give(json_of(next(state, grade, now)).to_string())
 }
 
-/// [coverage] for Dart, from `{lines: [[word key, …], …], known: [key, …], half: [key, …], most}`.
+/// [coverage] for Dart, from `{lines: [[word key, …], …], known: [key, …], half: [key, …], most}`,
+/// and with `learning: [key, …]`, `spans: [[start ms, end ms], …]`, `noise: [line index, …]`,
+/// `spaced` and `keyLines: n`, the count of words being learnt and up to n [key_lines].
 ///
 /// # Safety
 /// [json] must point to [length] bytes of UTF-8.
@@ -271,7 +274,48 @@ pub unsafe extern "C" fn lumtub_word_coverage(json: *const u8, length: usize) ->
         .and_then(Value::as_u64)
         .unwrap_or(10)
         .min(200) as usize;
-    give(coverage(&lines, &known, &half, most).to_string())
+    let mut answer = coverage(&lines, &known, &half, most);
+    // With the words being learnt and how many key lines are wanted: how
+    // many of the video's words are being learnt, and its key lines.
+    let learning: HashSet<&str> = input
+        .get("learning")
+        .and_then(Value::as_array)
+        .map(|k| k.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let distinct: HashSet<&str> = lines.iter().flatten().map(String::as_str).collect();
+    answer["learningWords"] = json!(
+        distinct
+            .iter()
+            .filter(|w| learning.contains(*w) && !known.contains(*w))
+            .count()
+    );
+    let wanted = input
+        .get("keyLines")
+        .and_then(Value::as_u64)
+        .unwrap_or(0)
+        .min(20) as usize;
+    if wanted > 0 {
+        let spans = input.get("spans").and_then(Value::as_array);
+        let noise: HashSet<u64> = input
+            .get("noise")
+            .and_then(Value::as_array)
+            .map(|n| n.iter().filter_map(Value::as_u64).collect())
+            .unwrap_or_default();
+        let spaced = input.get("spaced").and_then(Value::as_bool).unwrap_or(true);
+        let picked: Vec<Line> = lines
+            .iter()
+            .enumerate()
+            .map(|(i, words)| Line {
+                words,
+                span: spans
+                    .and_then(|s| s.get(i))
+                    .and_then(|s| Some((s.get(0)?.as_i64()?, s.get(1)?.as_i64()?))),
+                noise: noise.contains(&(i as u64)),
+            })
+            .collect();
+        answer["keyLines"] = json!(key_lines(&picked, &known, &learning, spaced, wanted));
+    }
+    give(answer.to_string())
 }
 
 #[cfg(test)]

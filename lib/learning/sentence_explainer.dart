@@ -10,14 +10,15 @@ import '../l10n/l10n.dart';
 import '../native_core.dart';
 
 /// One word or phrase from an explained line worth learning.
-typedef ExplainedWord = ({String word, String reading, String meaning});
+typedef ExplainedWord = ({String word, String reading, String meaning, String pos});
 
 /// Another way to say an explained line, and how it differs.
 typedef OtherWay = ({String text, String note});
 
 /// One piece of an explained line, in order: its words as written, what
-/// they are in the sentence (subject, verb...) and what they mean.
-typedef LinePart = ({String text, String role, String meaning});
+/// they are in the sentence (subject, verb...), what they mean, and a
+/// short note on them (a collocation, a tense, a nuance) or ''.
+typedef LinePart = ({String text, String role, String meaning, String note});
 
 /// A mistake learners make with the line's words: the [wrong] way, the
 /// [right] one and why ([note]); either way may be empty.
@@ -68,7 +69,8 @@ class SentenceExplanation {
         'translation': translation,
         'meaning': meaning,
         'parts': [
-          for (final p in parts) {'text': p.text, 'role': p.role, 'meaning': p.meaning}
+          for (final p in parts)
+            {'text': p.text, 'role': p.role, 'meaning': p.meaning, 'note': p.note}
         ],
         'grammar': grammar,
         'why': why,
@@ -79,7 +81,8 @@ class SentenceExplanation {
           for (final m in mistakes) {'wrong': m.wrong, 'right': m.right, 'note': m.note}
         ],
         'words': [
-          for (final w in words) {'word': w.word, 'reading': w.reading, 'meaning': w.meaning}
+          for (final w in words)
+            {'word': w.word, 'reading': w.reading, 'meaning': w.meaning, 'pos': w.pos}
         ],
         'text': text,
       };
@@ -98,7 +101,7 @@ class SentenceExplanation {
       parts: [
         for (final p in list('parts'))
           if (p case {'text': final String t} when t.isNotEmpty)
-            (text: t, role: text(p['role']), meaning: text(p['meaning'])),
+            (text: t, role: text(p['role']), meaning: text(p['meaning']), note: text(p['note'])),
       ],
       grammar: [...list('grammar').whereType<String>()],
       why: text(json['why']),
@@ -123,7 +126,12 @@ class SentenceExplanation {
       words: [
         for (final w in list('words'))
           if (w case {'word': final String word} when word.isNotEmpty)
-            (word: word, reading: text(w['reading']), meaning: text(w['meaning'])),
+            (
+              word: word,
+              reading: text(w['reading']),
+              meaning: text(w['meaning']),
+              pos: text(w['pos'])
+            ),
       ],
       text: text(json['text']),
     );
@@ -173,14 +181,15 @@ String sentenceSystem(String language) {
   final chinese = language.contains('Chinese');
   return 'You are a patient language teacher. A learner watching a YouTube video asks about one line of its subtitles. '
       'Explain that line for them in $language. Reply with one JSON object and nothing else, no code fence, shaped like this:\n'
-      '{"translation": "...", "meaning": "...", "parts": [{"text": "...", "role": "...", "meaning": "..."}], "grammar": ["..."], '
+      '{"translation": "...", "meaning": "...", "parts": [{"text": "...", "role": "...", "meaning": "...", "note": "..."}], "grammar": ["..."], '
       '"why": "...", "alternatives": [{"text": "...", "note": "..."}], "mistakes": [{"wrong": "...", "right": "...", "note": "..."}], '
-      '"words": [{"word": "...", "reading": "...", "meaning": "..."}]}\n'
+      '"words": [{"word": "...", "reading": "...", "meaning": "...", "pos": "..."}]}\n'
       '"translation": a natural translation of the line into $language, or "" when the line is already in $language.\n'
       '"meaning": one or two sentences on what the speaker means here, read with the lines around it.\n'
       '"parts": the line cut into 2 to 6 pieces of meaning, in order, together the whole line, each "text" exactly as written in it; '
       '"role" is what the piece is in the sentence in one to four words in $language (such as subject, verb, object, time, condition), '
-      '"meaning" what it means here in $language.\n'
+      '"meaning" what it means here in $language, "note" one short remark in $language worth knowing about the piece '
+      '(a collocation, a tense, a nuance, a sound that is dropped) or "".\n'
       '"grammar": 2 to 5 short points on how the line is built. Each starts with the words or pattern exactly as they appear in the line, '
       'then says in plain words what they do. Name grammar terms only when they help.\n'
       '"why": one to three sentences on why it is said this way: tone, politeness, spoken or written style, what is left out, or culture.\n'
@@ -188,7 +197,7 @@ String sentenceSystem(String language) {
       '"mistakes": 1 to 3 mistakes learners often make with these words or this pattern: "wrong" a short wrong sentence or phrase '
       'in the line\'s language, "right" the right one, "note" in $language why.\n'
       '"words": up to 5 words or phrases from the line worth learning, as written in the line; "reading" is pinyin, kana or a pronunciation '
-      'when that helps a learner, else "".\n'
+      'when that helps a learner, else ""; "pos" its part of speech in $language in one or two words (noun, verb, phrase...).\n'
       'Keep the line\'s own words in its language; write everything else in $language. Be brief and concrete. '
       'If the line is a caption error or noise, say so in "meaning" and leave the other lists empty.'
       '${chinese ? ' In the Chinese, put a space between Chinese characters and Latin letters or digits, and address the learner as 你.' : ''}'

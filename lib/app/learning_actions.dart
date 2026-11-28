@@ -68,6 +68,14 @@ extension LearningActions on AppController {
     return _learningLines;
   }
 
+  /// Sets the learning lines without subtitles, for tests.
+  @visibleForTesting
+  void debugSetLearningLines(List<SubtitleCue> lines) {
+    _learningLinesKey = _learningKey;
+    _learningLinesAsked = DateTime.now();
+    _learningLines = lines;
+  }
+
   String get _learningKey {
     String source(String id) => _subtitleCopies[id]?.source ?? id;
     return [
@@ -458,10 +466,8 @@ extension LearningActions on AppController {
       return;
     }
     if (player.state.playing) await player.pause();
-    final folder =
-        Directory('${Directory.systemTemp.path}${Platform.pathSeparator}Lumtub shadowing');
     final shadowing = _shadowing ??=
-        Shadowing(folder, microphone: CoreMicrophone(mixWithOthers: settings.mixWithOthers));
+        Shadowing(_shadowFolder, microphone: CoreMicrophone(mixWithOthers: settings.mixWithOthers));
     try {
       await shadowing.start(onTooLong: () => unawaited(_stopShadowing()));
     } on ShadowException catch (e) {
@@ -541,6 +547,48 @@ extension LearningActions on AppController {
       if (serial == _shadowSerial) shadowStage.value = ShadowStage.idle;
     }
   }
+
+  /// 本句原声: [line] as the video says it, drawn, and with a take of it,
+  /// the take beside it and how close it came. The line is read out of
+  /// the video's cache once; null when the cache no longer holds it.
+  Future<ShadowShape?> lineShape(SubtitleCue line) async {
+    final shadowing = _shadowing ??=
+        Shadowing(_shadowFolder, microphone: CoreMicrophone(mixWithOthers: settings.mixWithOthers));
+    final take = shadowing.takes[line.start];
+    if (take != null && take.original == null) await _keepOriginal(take);
+    var original = take?.original;
+    var seconds = take?.originalSeconds ?? 0;
+    if (original == null) {
+      final kept = _lineSounds[line.start];
+      if (kept != null && await kept.$1.exists()) {
+        (original, seconds) = kept;
+      } else {
+        final sound = shadowing.fileFor(line, 'line', 'wav');
+        final cut =
+            await _cutLine(line, shadowing.folder, shadowing.fileFor(line, 'video', 'mkv'), sound);
+        if (cut == null) return null;
+        if (_lineSounds.length >= 64) _lineSounds.remove(_lineSounds.keys.first);
+        _lineSounds[line.start] = (sound, cut);
+        (original, seconds) = (sound, cut);
+      }
+    }
+    final from = original.path, length = seconds, mine = take?.file.path ?? '';
+    final word = learning.wordsOf(line.text)?.where((t) => t.isWord).firstOrNull;
+    final tonal = word != null && _tonal.contains(Learning.languageOf(word));
+    final answer =
+        await Isolate.run(() => NativeCore.shadowCompare(from, length, mine, tonal: tonal));
+    if (answer['error'] case final error? when error != 'incomplete') {
+      logDebug(() => 'No shape of the line at ${line.start}: $error');
+      return null;
+    }
+    return ShadowShape.fromJson(answer);
+  }
+
+  /// Tone and pitch-accent languages, where 跟读打分 weighs pitch more.
+  static const _tonal = {'zh', 'ja', 'vi', 'th', 'lo', 'my', 'yue'};
+
+  Directory get _shadowFolder =>
+      Directory('${Directory.systemTemp.path}${Platform.pathSeparator}Lumtub shadowing');
 
   /// Reads the line [take] is of out of the video's cache, as the video
   /// says it, for saving the two together. libmpv writes the cached

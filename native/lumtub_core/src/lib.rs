@@ -44,6 +44,7 @@ pub mod innertube;
 pub mod insights;
 pub mod join;
 pub mod js;
+pub mod key_lines;
 pub mod lexicon;
 pub mod listing;
 pub mod lists;
@@ -72,6 +73,7 @@ pub mod resolved;
 pub mod review;
 pub mod roots;
 pub mod sentence_explanation;
+pub mod shadow_score;
 pub mod signing;
 pub mod socks;
 pub mod speech;
@@ -96,5 +98,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    69
+    70
 }

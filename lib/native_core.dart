@@ -526,6 +526,22 @@ class NativeCore {
     return (seconds: (answer['seconds'] as num?)?.toDouble(), error: answer['error']?.toString());
   }
 
+  /// 跟读打分 (shadow_score.rs): how close the take at [take] is to the
+  /// last [seconds] of [original], both WAV files, and both drawn:
+  /// `{score, pitch, rhythm, seconds, original: {peaks, pitch}, take}` or
+  /// `{error}`. [tonal] for tone and pitch-accent languages, where pitch
+  /// counts more. It reads files, so run it on another isolate.
+  static Map<String, Object?> shadowCompare(String original, double seconds, String take,
+      {bool tonal = false}) {
+    final core = instance;
+    if (core == null) return {'error': 'the Lumtub core is missing'};
+    final answer = jsonDecode(core.take(core.withText(
+            jsonEncode({'original': original, 'seconds': seconds, 'take': take, 'tonal': tonal}),
+            core._shadowCompare)) ??
+        '{}');
+    return answer is Map<String, Object?> ? answer : {'error': 'no answer'};
+  }
+
   /// Writes an Anki package as [package] describes (anki.rs): null, or
   /// why it could not. It reads and writes files, so run it on another
   /// isolate.
@@ -869,6 +885,9 @@ class NativeCore {
   late final _recordStop =
       library.lookupFunction<Pointer<Utf8> Function(Uint64), Pointer<Utf8> Function(int)>(
           'lumtub_record_stop');
+
+  late final _shadowCompare = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_shadow_compare');
 
   /// For learning/video_words.dart, on its own isolate.
   late final wordCoverage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),

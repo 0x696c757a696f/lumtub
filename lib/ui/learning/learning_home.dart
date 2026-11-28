@@ -38,20 +38,62 @@ class _LearningHomeState extends State<LearningHome> {
           final width = constraints.maxWidth - 2 * side;
           final columns = width >= 900 ? 3 : (width >= 620 ? 2 : 1);
           final hasBook = book?.words.isNotEmpty ?? false;
+          // A wide window: GPT's dashboard, the day's work and the picks on
+          // the left, the book, level, dictionaries and files in a column
+          // on the right; then what is longer to read.
+          final Widget dashboard = width >= 1100
+              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      _DashRow(columns: hasBook ? 2 : 1, children: [
+                        if (hasBook) _ReviewHomeCard(controller: controller, dashboard: true),
+                        _ContinueStudyCard(controller: controller),
+                      ]),
+                      const SizedBox(height: AppStyle.cardSpacing),
+                      _LevelPicks(controller: controller, columns: width >= 1240 ? 3 : 2),
+                    ]),
+                  ),
+                  const SizedBox(width: AppStyle.cardSpacing),
+                  SizedBox(
+                    width: 340,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      for (final (i, card) in [
+                        _VocabularyDashCard(controller: controller),
+                        _LevelDashCard(controller: controller),
+                        _DictionaryDashCard(controller: controller),
+                        if (book != null) _ActivityCard(controller: controller, book: book),
+                      ].indexed) ...[
+                        if (i > 0) const SizedBox(height: AppStyle.cardSpacing),
+                        // A card fills its row's height elsewhere; here its own.
+                        IntrinsicHeight(child: card),
+                      ],
+                    ]),
+                  ),
+                ])
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _DashRow(columns: columns, children: [
+                    if (hasBook) _ReviewHomeCard(controller: controller, dashboard: true),
+                    _ContinueStudyCard(controller: controller),
+                    _VocabularyDashCard(controller: controller),
+                  ]),
+                  const SizedBox(height: AppStyle.cardSpacing),
+                  _LevelPicks(controller: controller, columns: columns),
+                  const SizedBox(height: AppStyle.cardSpacing),
+                  _DashRow(columns: columns, children: [
+                    _LevelDashCard(controller: controller),
+                    _DictionaryDashCard(controller: controller),
+                    if (book != null) _ActivityCard(controller: controller, book: book),
+                  ]),
+                ]);
           final sections = <Widget>[
             if (learning.licenseStopped) _StoppedCard(learning: learning),
-            if (_GettingStarted.needed(learning)) _GettingStarted(controller: controller),
-            _DashRow(columns: columns, children: [
-              if (hasBook) _ReviewHomeCard(controller: controller, dashboard: true),
-              _ContinueStudyCard(controller: controller),
-              _VocabularyDashCard(controller: controller),
-            ]),
-            _LevelPicks(controller: controller, columns: columns),
-            _DashRow(columns: columns, children: [
-              _LevelDashCard(controller: controller),
-              _DictionaryDashCard(controller: controller),
-              if (book != null) _ActivityCard(controller: controller, book: book),
-            ]),
+            // First steps lead only while nothing is set up yet; after
+            // that they wait under the dashboard.
+            if (_GettingStarted.needed(learning) && !hasBook)
+              _GettingStarted(controller: controller),
+            dashboard,
+            if (_GettingStarted.needed(learning) && hasBook)
+              _GettingStarted(controller: controller),
             if (hasBook) _VocabularyCard(controller: controller),
             if (learning.licensed)
               _StatusCard(controller: controller)
@@ -92,7 +134,7 @@ class _LearningHomeState extends State<LearningHome> {
     );
   }
 
-  static const _maxWidth = 1200.0;
+  static const _maxWidth = 1360.0;
 }
 
 /// A card's title row: an icon in a soft accent circle, the title, and

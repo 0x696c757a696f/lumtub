@@ -59,11 +59,11 @@ void main() {
     answer.complete(const SentenceExplanation(
       translation: '好奇心是人类发现的引擎。',
       parts: [
-        (text: 'Curiosity', role: 'subject', meaning: '好奇心'),
-        (text: 'is the engine', role: 'verb', meaning: '是引擎'),
+        (text: 'Curiosity', role: 'subject', meaning: '好奇心', note: '抽象名词作主语，不加冠词'),
+        (text: 'is the engine', role: 'verb', meaning: '是引擎', note: ''),
       ],
       mistakes: [(wrong: 'is engine', right: 'is the engine', note: 'the')],
-      words: [(word: 'engine', reading: '', meaning: 'n. 引擎')],
+      words: [(word: 'engine', reading: '', meaning: 'n. 引擎', pos: '名词')],
     ));
     await tester.pumpAndSettle();
     expect(asked, 1);
@@ -97,12 +97,12 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
-    final card = tester.getRect(find.text('n. 引擎').last);
+    final card = tester.getRect(find.textContaining('n. 引擎').last);
     expect(card.bottom, lessThan(anchor.top));
     expect((card.center.dx - anchor.center.dx).abs(), lessThan(260));
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
-    expect(find.text('n. 引擎'), findsNothing);
+    expect(find.textContaining('n. 引擎'), findsNothing);
   });
 
   test('the video studied last is kept with its title', () async {

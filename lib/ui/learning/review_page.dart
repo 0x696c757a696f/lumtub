@@ -851,16 +851,21 @@ class _GradeButtons extends StatelessWidget {
                 height: 8,
                 decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Text(label, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(label,
+                maxLines: 1, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             if (!_touch) ...[
               const SizedBox(width: 6),
               _KeyCap(key, color: colors.onSurfaceVariant),
             ],
           ]),
           if (!quiet) ...[
-            const SizedBox(height: 2),
-            Text(reviewIntervalLabel(next),
-                maxLines: 1, style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant)),
+            const SizedBox(height: 4),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(AppIcons.clock, size: 12, color: colors.onSurfaceVariant),
+              const SizedBox(width: 4),
+              Text(reviewIntervalLabel(next),
+                  maxLines: 1, style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
+            ]),
           ],
         ]),
       );
@@ -869,16 +874,20 @@ class _GradeButtons extends StatelessWidget {
         foregroundColor: WidgetStatePropertyAll(colors.onSurface),
         backgroundColor: WidgetStateProperty.resolveWith((states) =>
             states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)
-                ? color.withValues(alpha: 0.10)
-                : colors.onSurface.withValues(alpha: 0.04)),
+                ? color.withValues(alpha: 0.16)
+                : color.withValues(alpha: 0.07)),
         overlayColor: WidgetStatePropertyAll(color.withValues(alpha: 0.08)),
+        // Each grade is edged in its own colour, as both mockups drew them,
+        // so the four read apart before their words do.
         side: WidgetStateProperty.resolveWith((states) => BorderSide(
+            width: states.contains(WidgetState.focused) ? 2 : 1.5,
             color: states.contains(WidgetState.hovered) ||
                     states.contains(WidgetState.pressed) ||
                     states.contains(WidgetState.focused)
                 ? color
-                // A phone's rows keep a hint of their colour, as GPT drew them.
-                : (vertical ? color.withValues(alpha: 0.55) : colors.outlineVariant))),
+                : color.withValues(alpha: 0.6))),
+        shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Radii.l)))),
       );
       if (vertical) {
         return Padding(
@@ -928,7 +937,7 @@ class _GradeButtons extends StatelessWidget {
       button(ReviewGrade.easy, tr('Easy'), LearningStyle.easy(colors), '4'),
     ];
     if (vertical) return Column(mainAxisSize: MainAxisSize.min, children: buttons);
-    return SizedBox(height: 64, child: Row(children: buttons));
+    return SizedBox(height: 76, child: Row(children: buttons));
   }
 }
 
@@ -1185,16 +1194,6 @@ class _SceneStage extends StatelessWidget {
     return Row(children: [
       Expanded(
         child: Wrap(spacing: Space.s, runSpacing: Space.xs, children: [
-          _pill(context,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                        color: LearningStyle.learning(colors), shape: BoxShape.circle)),
-                const SizedBox(width: 6),
-                const Text('FSRS'),
-              ])),
           _pill(context,
               onTap: onOpenVideo,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1469,19 +1468,20 @@ class _SceneStage extends StatelessWidget {
         ],
       );
 
-  /// 生词记忆度 · FSRS 稳定度 · 剩余, and the keys.
+  /// How well the word is held, in plain words (the scheduler's numbers
+  /// stay inside it), how many are left, and the keys.
   Widget _status(BuildContext context, {required bool onPicture}) {
     final memory = store.memoryOf(word.key, DateTime.now());
     final color =
         onPicture ? Colors.white.withValues(alpha: 0.85) : context.colors.onSurfaceVariant;
     final parts = [
       if (!_focus) ...[
-        if (memory != null) ...[
-          tr('Recall {0}%', [(memory.recall * 100).round()]),
-          tr('Stability {0}',
-              [reviewIntervalLabel(Duration(hours: (memory.stability * 24).round()))]),
-        ] else
-          tr('New card'),
+        switch (memory) {
+          null => tr('First time you review it'),
+          (recall: < 0.8, stability: _) => tr('It was slipping away: good it came back now'),
+          (recall: _, stability: < 21) => tr('Still settling in'),
+          _ => tr('Well remembered'),
+        },
         tr('{0} left', [left]),
       ],
       if (!touch)
@@ -1558,14 +1558,21 @@ class _SceneStage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(Radii.xxl),
                   child: BackdropFilter(
                     filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                    child: Container(
-                      padding: const EdgeInsets.all(Space.xl),
-                      decoration: BoxDecoration(
-                        color: colors.surface.withValues(alpha: 0.84),
-                        borderRadius: BorderRadius.circular(Radii.xxl),
-                        border: Border.all(color: colors.onSurface.withValues(alpha: 0.12)),
+                    // Dark glass over the dimmed picture in either mode,
+                    // as on a player's own overlays.
+                    child: Theme(
+                      data: sceneTheme(context),
+                      child: Builder(
+                        builder: (context) => Container(
+                          padding: const EdgeInsets.all(Space.xl),
+                          decoration: BoxDecoration(
+                            color: context.colors.surface.withValues(alpha: 0.80),
+                            borderRadius: BorderRadius.circular(Radii.xxl),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                          ),
+                          child: _card(context, phone: false),
+                        ),
                       ),
-                      child: _card(context, phone: false),
                     ),
                   ),
                 ),

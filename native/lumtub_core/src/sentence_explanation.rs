@@ -123,7 +123,7 @@ fn from_object(object: &Map<String, Value>) -> Option<Value> {
     let parts = objects(
         object,
         "parts",
-        &[("text", 200), ("role", 40), ("meaning", 300)],
+        &[("text", 200), ("role", 40), ("meaning", 300), ("note", 300)],
     );
     let grammar = strings(object, "grammar", 600);
     let why = string(object, "why", 1200);
@@ -132,7 +132,12 @@ fn from_object(object: &Map<String, Value>) -> Option<Value> {
     let words = objects(
         object,
         "words",
-        &[("word", 80), ("reading", 120), ("meaning", 300)],
+        &[
+            ("word", 80),
+            ("reading", 120),
+            ("meaning", 300),
+            ("pos", 30),
+        ],
     );
     let empty = translation.is_empty()
         && meaning.is_empty()

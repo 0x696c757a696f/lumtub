@@ -6,6 +6,9 @@ part of 'app_controller.dart';
 /// owns the license. Unset, it always may.
 bool Function(AppController controller)? studyUnlocked;
 
+/// The units each list of lines is cut into, for [StudyActions.studyPlace].
+final _unitsOf = Expando<List<StudyUnit>>();
+
 extension StudyActions on AppController {
   /// Whether 精学 may start now.
   bool get studyAllowed => studyUnlocked?.call(this) ?? true;
@@ -19,6 +22,20 @@ extension StudyActions on AppController {
     final item = playing;
     if (_studyRun != null || item == null || item.isLive) return null;
     return _studyStore?.of(item.id);
+  }
+
+  /// Which unit of how many the study is at, studied now or stopped;
+  /// null before it starts or without subtitles.
+  ({int unit, int units})? get studyPlace {
+    if (_studyRun case final run?) return (unit: run.unit, units: run.units.length);
+    final resume = studyResume;
+    final lines = learningLines;
+    if (resume == null || lines.isEmpty) return null;
+    final units = _unitsOf[lines] ??= studyUnits(lines,
+        breaks: [for (final c in details?.chapters ?? const <Chapter>[]) c.start],
+        target: _studyStore?.unitLength ?? studyUnitDefault);
+    if (units.isEmpty) return null;
+    return (unit: unitAt(units, resume.unitStart), units: units.length);
   }
 
   /// Where studies stopped, read once.

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/services.dart';
 
 import 'native_core.dart';
@@ -188,3 +189,73 @@ class Shadowing {
 /// What saving a take writes: the take, the line and then the take, or
 /// every line recorded so far, each followed by its take.
 enum ShadowExport { mine, withLine, all }
+
+/// 本句原声 and, after a take, the take beside it with its 跟读相似度
+/// (shadow_score.rs): loudness peaks from 0 to 1 and pitch in semitones
+/// from each speaker's median, [ShadowShape.points] of each.
+@immutable
+class ShadowShape {
+  const ShadowShape(
+      {required this.original,
+      required this.originalPitch,
+      this.take = const [],
+      this.takePitch = const [],
+      this.score,
+      this.pitch,
+      this.rhythm,
+      this.speed,
+      this.notes = const {},
+      this.incomplete = false});
+
+  final List<double> original;
+  final List<double?> originalPitch;
+  final List<double> take;
+  final List<double?> takePitch;
+
+  /// From 0 to 100, with a take.
+  final int? score;
+  final int? pitch;
+  final int? rhythm;
+  final int? speed;
+
+  /// What to work on, by part (pitch, rhythm, length): `close` or what
+  /// is off (shadow_score.rs). Shown instead of the scores, which are not
+  /// calibrated yet.
+  final Map<String, String> notes;
+
+  /// The take left too much out, or had too little voice, to be scored.
+  final bool incomplete;
+
+  bool get hasTake => take.isNotEmpty;
+
+  static ShadowShape? fromJson(Map<String, Object?> json) {
+    List<double> peaks(Object? part) => [
+          if (part is Map && part['peaks'] is List)
+            for (final v in part['peaks'] as List)
+              if (v is num) v.toDouble().clamp(0, 1).toDouble()
+        ];
+    List<double?> pitches(Object? part) => [
+          if (part is Map && part['pitch'] is List)
+            for (final v in part['pitch'] as List) v is num ? v.toDouble().clamp(-24, 24) : null
+        ];
+    int? whole(Object? v) => v is num ? v.round().clamp(0, 100) : null;
+    final original = peaks(json['original']);
+    if (original.isEmpty) return null;
+    return ShadowShape(
+      original: original,
+      originalPitch: pitches(json['original']),
+      take: peaks(json['take']),
+      takePitch: pitches(json['take']),
+      score: whole(json['score']),
+      pitch: whole(json['pitch']),
+      rhythm: whole(json['rhythm']),
+      speed: whole(json['speed']),
+      notes: {
+        if (json['notes'] case final Map<Object?, Object?> notes)
+          for (final MapEntry(:key, :value) in notes.entries)
+            if (key is String && value is String) key: value
+      },
+      incomplete: json['error'] == 'incomplete',
+    );
+  }
+}

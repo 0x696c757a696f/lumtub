@@ -18,6 +18,9 @@
 //              the 14-day right of withdrawal ends with that (EU directive
 //              2011/83 art. 16(m), Codice del consumo art. 59). The first
 //              consent of each order is kept with its time.
+//              A two-person pack's order (KOFI_DUO_ITEM, AFDIAN_DUO_PLANS)
+//              also gets {extra}: the second code, its own license, for
+//              the buyer to pass on.
 //              With {ref} (a friend's referral code) and {device}, the
 //              order goes on that friend's list; {referral} in the answer
 //              says how that went (see refer).
@@ -110,6 +113,9 @@ const CONSENTS = ['digital-content-v1'];
 
 const KOFI_LEARNING_ITEM = '8b2e7ff0b9';
 
+// Codes one order can give (a two-person pack bought several times).
+const MAX_SEATS = 10;
+
 async function kofi(request, env) {
   const form = await request.formData();
   const data = JSON.parse(form.get('data') || '{}');
@@ -120,8 +126,15 @@ async function kofi(request, env) {
   const items = Array.isArray(data.shop_items) ? data.shop_items : [];
   // Only the learning pack's shop item (ko-fi.com/s/<code>) gives a code.
   const item = clean(env.KOFI_ITEM) || KOFI_LEARNING_ITEM;
-  const counts = data.type === 'Shop Order' && items.some((i) => clean(i.direct_link_code) === item);
-  if (!counts) return reply({ ok: true, ignored: true });
+  // The two-person pack (KOFI_DUO_ITEM) gives a second code to pass on.
+  const duo = clean(env.KOFI_DUO_ITEM);
+  const seatsOf = (i) => {
+    const code = clean(i.direct_link_code);
+    const each = code === item ? 1 : duo && code === duo ? 2 : 0;
+    return each * Math.max(1, Math.floor(Number(i.quantity)) || 1);
+  };
+  const seats = data.type === 'Shop Order' ? Math.min(MAX_SEATS, items.reduce((n, i) => n + seatsOf(i), 0)) : 0;
+  if (!seats) return reply({ ok: true, ignored: true });
   const order = clean(data.kofi_transaction_id).toLowerCase();
   if (!order) return reply({ error: 'no transaction id' }, 400);
   // Codes carry no personal name: the order's tail is enough to trace one.
@@ -131,6 +144,7 @@ async function kofi(request, env) {
     date: clean(data.timestamp).slice(0, 10) || new Date().toISOString().slice(0, 10),
     amount: Number(data.amount) || 0,
     currency: clean(data.currency).toUpperCase(),
+    seats,
   }));
   return reply({ ok: true });
 }
@@ -207,9 +221,18 @@ async function polarRefund(data, env) {
   if (!order || clean(data.status) !== 'refunded' || !polarProduct(data, env)) return reply({ ok: true, ignored: true });
   const today = new Date().toISOString().slice(0, 10);
   await env.LICENSES.put(`refunded:polar:${order}`, today);
-  const code = await env.LICENSES.get(`code:polar:${order}`);
-  if (code) await env.LICENSES.put(`revoked:${(await sha256(code)).slice(0, 32)}`, `refunded ${today}`);
+  await revokeOrder(env, `code:polar:${order}`, `refunded ${today}`);
   return reply({ ok: true });
+}
+
+// Stops every code an order gave: the first at [key], the others of a
+// two-person pack at [key]:2 and on.
+async function revokeOrder(env, key, why) {
+  for (let seat = 1; seat <= MAX_SEATS; seat++) {
+    const code = await env.LICENSES.get(seat === 1 ? key : `${key}:${seat}`);
+    if (!code) break;
+    await env.LICENSES.put(`revoked:${(await sha256(code)).slice(0, 32)}`, why);
+  }
 }
 
 // The order straight from Polar, for when its webhook did not arrive.
@@ -300,8 +323,7 @@ async function creemRefund(refund, env) {
   if (!order || clean(refund.status || 'succeeded') !== 'succeeded' || !full) return reply({ ok: true, ignored: true });
   const today = new Date().toISOString().slice(0, 10);
   await env.LICENSES.put(`refunded:creem:${order}`, today);
-  const code = await env.LICENSES.get(`code:creem:${order}`);
-  if (code) await env.LICENSES.put(`revoked:${(await sha256(code)).slice(0, 32)}`, `refunded ${today}`);
+  await revokeOrder(env, `code:creem:${order}`, `refunded ${today}`);
   return reply({ ok: true });
 }
 
@@ -316,8 +338,7 @@ async function creemDispute(dispute, env) {
   const today = new Date().toISOString().slice(0, 10);
   await env.LICENSES.put(`disputed:creem:${order}`, today);
   await env.LICENSES.put(`refunded:creem:${order}`, `disputed ${today}`);
-  const code = await env.LICENSES.get(`code:creem:${order}`);
-  if (code) await env.LICENSES.put(`revoked:${(await sha256(code)).slice(0, 32)}`, `disputed ${today}`);
+  await revokeOrder(env, `code:creem:${order}`, `disputed ${today}`);
   return reply({ ok: true });
 }
 
@@ -384,12 +405,25 @@ async function claim(request, env) {
     code = await sign(env, { n: buyer.name, p: 'learn', d: buyer.date, m: DEVICES_PER_CODE });
     await env.LICENSES.put(key, code);
   }
+  // A two-person pack: the other codes, each its own license with its
+  // own devices, for the buyer to pass on. They share the order's name,
+  // so a refund or a line in revoked.txt stops them all.
+  const extra = [];
+  for (let seat = 2; seat <= Math.min(MAX_SEATS, Number(buyer.seats) || 1); seat++) {
+    const seatKey = `${key}:${seat}`;
+    let other = await env.LICENSES.get(seatKey);
+    if (!other) {
+      other = await sign(env, { n: buyer.name, p: 'learn', d: buyer.date, m: DEVICES_PER_CODE, s: seat });
+      await env.LICENSES.put(seatKey, other);
+    }
+    extra.push(other);
+  }
   const id = (await sha256(code)).slice(0, 32);
   // Who paid, as a hash, so a buyer cannot be their own referrer.
   const who = buyer.who || buyer.email || '';
   if (who && !(await env.LICENSES.get(`owner:${id}`))) await env.LICENSES.put(`owner:${id}`, JSON.stringify({ who }));
   const referral = ask.ref ? await refer(env, { ref: ask.ref, device: ask.device, source, order, buyer, id, who }) : undefined;
-  return reply({ code, name: buyer.name, consented: consented.at, referral });
+  return reply({ code, extra, name: buyer.name, consented: consented.at, referral });
 }
 
 // Referrals ------------------------------------------------------------
@@ -705,7 +739,10 @@ async function afdianOrder(order, env) {
     return null;
   }
   const plans = clean(env.AFDIAN_PLANS).split(',').map(clean).filter(Boolean);
-  const found = (answer.data?.list || []).find((o) => String(o.out_trade_no).toLowerCase() === order && Number(o.status) === 2 && (!plans.length || plans.includes(o.plan_id) || (o.sku_detail || []).some((s) => plans.includes(s.plan_id))));
+  // The two-person pack's plans: each order gives two codes.
+  const duos = clean(env.AFDIAN_DUO_PLANS).split(',').map(clean).filter(Boolean);
+  const isIn = (o, list) => list.includes(o.plan_id) || (o.sku_detail || []).some((s) => list.includes(s.plan_id));
+  const found = (answer.data?.list || []).find((o) => String(o.out_trade_no).toLowerCase() === order && Number(o.status) === 2 && (!plans.length || isIn(o, plans) || isIn(o, duos)));
   if (!found) return false;
   const when = Number(found.create_time) ? new Date(Number(found.create_time) * 1000) : new Date();
   return {
@@ -714,6 +751,7 @@ async function afdianOrder(order, env) {
     who: found.user_id ? await sha256(`afdian:${found.user_id}`) : '',
     amount: Number(found.total_amount) || 0,
     currency: 'CNY',
+    seats: duos.length && isIn(found, duos) ? 2 : 1,
   };
 }
 

@@ -737,6 +737,8 @@ class Learning extends ChangeNotifier {
           lookedUp = json['lookedUp'] == true;
           final friend = json['friendReferral'];
           if (friend is String && isReferralCode(friend)) _friendReferral = friend;
+          final share = json['shareCodes'];
+          if (share is List) _shareCodes.addAll(share.whereType<String>());
           final trial = json['trial'];
           if (trial is Map) {
             _trialDay = '${trial['day'] ?? ''}';
@@ -1088,8 +1090,14 @@ class Learning extends ChangeNotifier {
       final answer = response.statusCode == 200 ? jsonDecode(response.body) : null;
       final code = answer is Map ? answer['code'] : null;
       lastConsent = answer is Map ? DateTime.tryParse('${answer['consented']}')?.toLocal() : null;
-      lastReferral =
-          answer is Map && answer['referral'] is String ? answer['referral'] as String : '';
+      final referralAnswer = answer is Map ? answer['referral'] : null;
+      lastReferral = referralAnswer is String ? referralAnswer : '';
+      final extra = answer is Map ? answer['extra'] : null;
+      if (extra is List) {
+        for (final c in extra.whereType<String>()) {
+          if (!_shareCodes.contains(c)) _shareCodes.add(c);
+        }
+      }
       if (code is! String) {
         return response.statusCode >= 500 ? ClaimResult.offline : ClaimResult.notFound;
       }
@@ -1106,6 +1114,11 @@ class Learning extends ChangeNotifier {
       client.close();
     }
   }
+
+  /// The other codes of a two-person pack bought here, for the buyer to
+  /// pass on: each is its own license, with its own devices.
+  List<String> get shareCodes => List.unmodifiable(_shareCodes);
+  final _shareCodes = <String>[];
 
   /// How the last claim's referral code went, as the server put it: 'ok',
   /// 'held', 'self', 'already', 'late', 'unknown', or '' when none was
@@ -1242,7 +1255,8 @@ class Learning extends ChangeNotifier {
               'words': _trialWords.toList()
             },
             'lookedUp': lookedUp,
-            'friendReferral': _friendReferral
+            'friendReferral': _friendReferral,
+            'shareCodes': _shareCodes
           }));
     } catch (e) {
       logError('Could not save the learning settings', e);

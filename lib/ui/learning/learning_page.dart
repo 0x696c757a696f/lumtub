@@ -491,6 +491,10 @@ Future<void> _showConfirmation(BuildContext context, Learning learning,
                   : tr('This confirmation of your purchase was saved to {0}', [kept])),
               const SizedBox(height: 8),
               SelectableText(record, style: Theme.of(context).textTheme.bodySmall),
+              if (learning.shareCodes.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                ShareCodesBox(codes: learning.shareCodes),
+              ],
             ]),
       ),
       actions: [
@@ -987,7 +991,7 @@ class _Pitch extends StatelessWidget {
                         onPressed: () =>
                             unawaited(claimPurchase(context, learning, afdianFirst: zh)),
                         child: Text(tr('I bought it: unlock'))),
-                    if (learning.friendReferral.isEmpty)
+                    if (learningReferralsOn && learning.friendReferral.isEmpty)
                       TextButton(
                           onPressed: () => unawaited(enterFriendReferral(context, learning)),
                           child: Text(tr('Have a friend\'s referral code?'))),

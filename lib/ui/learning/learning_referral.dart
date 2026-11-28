@@ -1,25 +1,11 @@
 part of 'learning_page.dart';
 
+/// Referral codes are built but not offered yet: they wait until there
+/// are enough buyers for them to matter.
+const learningReferralsOn = false;
+
 /// The pack's referral page link, shared with a referral code.
 const learningReferralLink = 'https://lumtub.app/learn';
-
-/// [amount] in [currency] (ISO code) as people write it.
-String referralMoney(String currency, double amount) {
-  final whole = amount == amount.roundToDouble();
-  final number = whole ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2);
-  return switch (currency) {
-    'CNY' => '¥$number',
-    'EUR' => '€$number',
-    'USD' => '\$$number',
-    _ => '$number $currency',
-  };
-}
-
-/// Each currency's sum, joined: "¥59.40 + €3.60"; '' when there is none.
-String referralSums(Map<String, double> sums) => [
-      for (final e in sums.entries)
-        if (e.value > 0) referralMoney(e.key, e.value)
-    ].join(' + ');
 
 /// The text a buyer shares with their referral code.
 String referralShareText(String code) => tr(
@@ -137,13 +123,11 @@ class _ReferralCardState extends State<_ReferralCard> {
           future: _status,
           builder: (context, snapshot) {
             final status = snapshot.data;
-            final percent = ((status?.share ?? 0.3) * 100).round();
             final title = _CardTitle(
               icon: AppIcons.usersThree,
               title: tr('Recommend it to friends'),
-              subtitle: tr(
-                  'Friends get {0} free lookups instead of {1}; you get {2}% of each order they place.',
-                  [Learning.trialReferred, Learning.trialTotal, percent]),
+              subtitle: tr('Friends who use your code get {0} free word lookups instead of {1}.',
+                  [Learning.trialReferred, Learning.trialTotal]),
             );
             if (snapshot.connectionState != ConnectionState.done) {
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -171,8 +155,6 @@ class _ReferralCardState extends State<_ReferralCard> {
                   Text(label,
                       style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
                 ]);
-            final earned = referralSums(status.earned);
-            final waiting = referralSums(status.waiting);
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               title,
               const SizedBox(height: Space.l),
@@ -201,8 +183,7 @@ class _ReferralCardState extends State<_ReferralCard> {
               const SizedBox(height: Space.l),
               Wrap(spacing: Space.xxl, runSpacing: Space.m, children: [
                 stat('${status.confirmed}', tr('Orders that count')),
-                stat(earned.isEmpty ? referralMoney('CNY', 0) : earned, tr('Earned')),
-                if (status.pending > 0) stat('${status.pending}', tr('Waiting ({0})', [waiting])),
+                stat('${status.pending}', tr('Orders waiting')),
               ]),
               const SizedBox(height: Space.m),
               Text(
@@ -216,5 +197,48 @@ class _ReferralCardState extends State<_ReferralCard> {
         ),
       ),
     );
+  }
+}
+
+/// The other codes of a two-person pack, each with a copy button and the
+/// line to send with it.
+class ShareCodesBox extends StatelessWidget {
+  const ShareCodesBox({super.key, required this.codes});
+  final List<String> codes;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(tr('Code for the person sharing your pack'),
+          style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Text(
+          tr('Your two-person pack has a second code. It is a license of its own, on up to 5 devices: send it to the friend you share with. They enter it under Learning › I bought it: unlock › Have a license code?'),
+          style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
+      for (final code in codes) ...[
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+              child: Text(code,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodySmall?.copyWith(fontFamily: 'monospace'))),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: () {
+              unawaited(Clipboard.setData(ClipboardData(
+                  text: tr(
+                      'Here is your Lumtub learning pack code. In Lumtub, open Learning › I bought it: unlock › Have a license code? and paste it:\n{0}',
+                      [code]))));
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                  SnackBar(content: Text(tr('Code copied: send it to your friend'))));
+            },
+            icon: Icon(AppIcons.copy, size: 16),
+            label: Text(tr('Copy')),
+          ),
+        ]),
+      ],
+    ]);
   }
 }

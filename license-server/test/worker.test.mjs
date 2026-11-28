@@ -138,3 +138,30 @@ test('an unknown or stopped referral code gives nothing', async () => {
   assert.equal((await claim(env, 'b1', 'bert@example.com', { ref: mine.ref }))[1].referral, 'unknown');
   assert.equal((await call(env, '/referral/check', { ref: mine.ref }))[1].ok, false);
 });
+
+test('a two-person pack gives two codes, stopped together', async () => {
+  const { env, kv } = makeEnv();
+  env.KOFI_DUO_ITEM = 'duo1';
+  const form = new FormData();
+  form.set('data', JSON.stringify({ verification_token: 'token', type: 'Shop Order', kofi_transaction_id: 'd1', email: 'duo@example.com', amount: '20.00', currency: 'EUR', timestamp: new Date().toISOString(), shop_items: [{ direct_link_code: 'duo1', quantity: 1 }] }));
+  assert.equal((await call(env, '/kofi', form))[0], 200);
+  const [status, answer] = await claim(env, 'd1', 'duo@example.com');
+  assert.equal(status, 200);
+  assert.equal(answer.extra.length, 1);
+  assert.notEqual(answer.extra[0], answer.code);
+  // The same codes again on a second claim.
+  const [, again] = await claim(env, 'd1', 'duo@example.com');
+  assert.deepEqual([again.code, ...again.extra], [answer.code, ...answer.extra]);
+  // Each works on its own devices.
+  for (const code of [answer.code, answer.extra[0]]) {
+    assert.equal((await call(env, '/activate', { code, device: 'cd'.repeat(16), label: 'PC' }))[0], 200);
+  }
+  // A single pack gives one.
+  await buy(env, 's1', 'one@example.com');
+  assert.deepEqual((await claim(env, 's1', 'one@example.com'))[1].extra, []);
+  // Other items give nothing.
+  const other = new FormData();
+  other.set('data', JSON.stringify({ verification_token: 'token', type: 'Shop Order', kofi_transaction_id: 'x1', email: 'x@example.com', shop_items: [{ direct_link_code: 'zzz' }] }));
+  assert.equal((await call(env, '/kofi', other))[1].ignored, true);
+  void kv;
+});

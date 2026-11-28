@@ -13,6 +13,10 @@ id = "KV_NAMESPACE_ID"
 # code. Not a secret, so it lives here (comma-separated for more).
 [vars]
 AFDIAN_PLANS = "548a65dee44b11f193bd52540025c377,1257acd0e5cc11f1a9d05254001e7c00"
+# The two-person pack: each order gives two codes. 爱发电 plan ids
+# (comma-separated) and the Ko-fi shop item's code (ko-fi.com/s/<code>).
+AFDIAN_DUO_PLANS = ""
+KOFI_DUO_ITEM = ""
 
 # Each code's devices, one object per code, so slots are taken one
 # request at a time (SQLite-backed objects work on the free plan).

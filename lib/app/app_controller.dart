@@ -74,6 +74,7 @@ import '../learning/learning_log.dart' show learningLogOf;
 import '../learning/learning_sync.dart';
 import '../learning/level_videos.dart';
 import '../learning/review.dart' show reviewStoreOf;
+import '../learning/seed_channels.dart';
 import '../learning/sentence_explainer.dart';
 import '../learning/video_difficulty.dart' show videoDifficulty;
 import '../learning/video_words.dart' show VideoLevel, videoWordsOf;

@@ -1,0 +1,810 @@
+{
+ "checked": null,
+ "channels": [
+  {
+   "language": "en",
+   "tier": 0,
+   "handle": "bbclearningenglish",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 0,
+   "handle": "VOALearningEnglish",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 0,
+   "handle": "EnglishwithLucy",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 0,
+   "handle": "LearnEnglishwithBobtheCanadian",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 1,
+   "handle": "EasyEnglishVideos",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 1,
+   "handle": "SpeakEnglishWithVanessa",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 1,
+   "handle": "EnglishWithGreg",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 1,
+   "handle": "LukesEnglishPodcast",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 2,
+   "handle": "TEDEd",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 2,
+   "handle": "kurzgesagt",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 2,
+   "handle": "Vox",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "en",
+   "tier": 2,
+   "handle": "veritasium",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 0,
+   "handle": "ComprehensibleChinese",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 0,
+   "handle": "LazyChinese",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 0,
+   "handle": "ShuoshuoChinese",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 0,
+   "handle": "GraceMandarinChinese",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 1,
+   "handle": "DashuMandarin",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 1,
+   "handle": "TeaTimeChinese",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 1,
+   "handle": "storylearningchinese",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 1,
+   "handle": "MandarinClick",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 2,
+   "handle": "ChaiKnows",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 2,
+   "handle": "YiXi",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 2,
+   "handle": "bidao",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "zh",
+   "tier": 2,
+   "handle": "LiYongleTeacher",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 0,
+   "handle": "cijapanese",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 0,
+   "handle": "SpeakJapaneseNaturally",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 0,
+   "handle": "JapanesewithShun",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 0,
+   "handle": "DailyJapanesewithNaoko",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 1,
+   "handle": "sambonjuku",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 1,
+   "handle": "Akane-JapaneseClass",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 1,
+   "handle": "japanesewithteppei",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 1,
+   "handle": "MikuRealJapanese",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 2,
+   "handle": "yurugengo",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ja",
+   "tier": 2,
+   "handle": "NKTofficial",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 0,
+   "handle": "ComprehensibleInputKorean",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 0,
+   "handle": "choisusu",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 0,
+   "handle": "GoBillyKorean",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 0,
+   "handle": "ProfYoon",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 1,
+   "handle": "didikoreanpodcast",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 1,
+   "handle": "KoreanwithMissVicky",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 1,
+   "handle": "WorldFriends",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 1,
+   "handle": "EasyKorean",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 2,
+   "handle": "sebasi15",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 2,
+   "handle": "14F",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ko",
+   "tier": 2,
+   "handle": "knowledgepirates",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 0,
+   "handle": "DreamingSpanish",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 0,
+   "handle": "espanolconjuan",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 0,
+   "handle": "SpanishAfterHours",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 0,
+   "handle": "HolaSpanish",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 1,
+   "handle": "EasySpanish",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 1,
+   "handle": "WhyNotSpanish",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 1,
+   "handle": "SpanishPlayground",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 1,
+   "handle": "ErrequeELE",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 2,
+   "handle": "curiosamente",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 2,
+   "handle": "VisualPolitik",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 2,
+   "handle": "QuantumFracture",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "es",
+   "tier": 2,
+   "handle": "BBCMundo",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 0,
+   "handle": "aliceayel",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 0,
+   "handle": "FrenchComprehensibleInput",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 0,
+   "handle": "learnfrenchwithalexa",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 0,
+   "handle": "PieceofFrench",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 1,
+   "handle": "EasyFrench",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 1,
+   "handle": "FrenchmorningswithElisa",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 1,
+   "handle": "francaisauthentique",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 1,
+   "handle": "francaisavecnelly",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 2,
+   "handle": "arte",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 2,
+   "handle": "notabenemovies",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 2,
+   "handle": "ScienceEtonnante",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "fr",
+   "tier": 2,
+   "handle": "HugoDecrypte",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 0,
+   "handle": "dwlearngerman",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 0,
+   "handle": "NatuerlichGerman",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 0,
+   "handle": "LearnGermanwithAnja",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 0,
+   "handle": "GermanwithLaura",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 1,
+   "handle": "EasyGerman",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 1,
+   "handle": "DeutschmitMarija",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 1,
+   "handle": "DeinSprachcoach",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 1,
+   "handle": "Deutschverstehen",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 2,
+   "handle": "MrWissen2go",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 2,
+   "handle": "KurzgesagtDE",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 2,
+   "handle": "maithinkx",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "de",
+   "tier": 2,
+   "handle": "TerraXHistory",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 0,
+   "handle": "PodcastItaliano",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 0,
+   "handle": "ItalianoAutomatico",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 0,
+   "handle": "lucreziaoddone",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 0,
+   "handle": "VaporettoItaliano",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 1,
+   "handle": "EasyItalian",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 1,
+   "handle": "LearnAmo",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 1,
+   "handle": "TeacherStefano",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 1,
+   "handle": "italymadeeasy",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 2,
+   "handle": "geopop",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 2,
+   "handle": "NovaLectio",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "it",
+   "tier": 2,
+   "handle": "breakingitaly",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 0,
+   "handle": "SpeakingBrazilian",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 0,
+   "handle": "PortuguesewithLeo",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 0,
+   "handle": "PracticePortuguese",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 0,
+   "handle": "PortuguescomMarciaMacedo",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 1,
+   "handle": "EasyPortugueseVideos",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 1,
+   "handle": "FalaGringa",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 1,
+   "handle": "PortuguescomEli",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 1,
+   "handle": "TalktheStreets",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 2,
+   "handle": "nerdologia",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 2,
+   "handle": "manualdomundo",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 2,
+   "handle": "CienciaTodoDia",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "pt",
+   "tier": 2,
+   "handle": "BBCNewsBrasil",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 0,
+   "handle": "ComprehensibleRussian",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 0,
+   "handle": "RussianWithMax",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 0,
+   "handle": "RussianProgress",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 0,
+   "handle": "InRussianFromAfar",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 1,
+   "handle": "EasyRussianVideos",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 1,
+   "handle": "BeFluentinRussian",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 1,
+   "handle": "AboutRussianinRussian",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 1,
+   "handle": "RussianwithDasha",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 2,
+   "handle": "toplesofficial",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 2,
+   "handle": "redakciya",
+   "id": null,
+   "status": "unchecked"
+  },
+  {
+   "language": "ru",
+   "tier": 2,
+   "handle": "UtopiaShow",
+   "id": null,
+   "status": "unchecked"
+  }
+ ]
+}

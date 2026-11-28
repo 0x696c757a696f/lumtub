@@ -902,19 +902,24 @@ class _PickTile extends StatelessWidget {
             ),
         ]),
         const SizedBox(height: 2),
-        Text.rich(
-          TextSpan(children: [
-            if (level != null)
-              TextSpan(
-                  text: _LevelVideosPageState._bandName(level),
-                  style: TextStyle(color: levelColor, fontWeight: FontWeight.w600)),
-            if (known != null) TextSpan(text: ' · ${tr('Words known')} ${(known * 100).floor()}%'),
-            if (level == null && known == null) TextSpan(text: _languageName(language)),
-          ]),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: small,
-        ),
+        // The language is the page's, picked at the top: only what was
+        // measured goes here.
+        if (level != null || known != null)
+          Text.rich(
+            TextSpan(children: [
+              if (level != null)
+                TextSpan(
+                    text: _LevelVideosPageState._bandName(level),
+                    style: TextStyle(color: levelColor, fontWeight: FontWeight.w600)),
+              if (known != null)
+                TextSpan(
+                    text: '${level != null ? ' · ' : ''}${tr('Words known')} '
+                        '${(known * 100).floor()}%'),
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: small,
+          ),
         if (item.channel.isNotEmpty)
           Text(item.channel, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
       ]),

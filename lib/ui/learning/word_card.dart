@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderProxyBox;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -198,7 +200,14 @@ class _CardShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (_Anchored.of(context)) {
+      // Beside the word, as both drawings have it: compact, the word and a
+      // close button on top, the meanings folded to a few lines, and one
+      // row of small buttons; Close is the corner's ×.
       final colors = theme.colorScheme;
+      final row = [
+        for (final a in actions)
+          if (a is! _CloseAction) a
+      ];
       return Material(
         color: colors.surfaceContainerHigh,
         elevation: 12,
@@ -207,25 +216,50 @@ class _CardShell extends StatelessWidget {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.xl),
             side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.m, Space.m),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DefaultTextStyle.merge(style: theme.textTheme.titleLarge, child: title),
-                const SizedBox(height: Space.s),
-                Flexible(
-                    child:
-                        Padding(padding: const EdgeInsets.only(right: Space.xs), child: content)),
-                const SizedBox(height: Space.m),
-                OverflowBar(
-                    alignment: MainAxisAlignment.end,
-                    spacing: Space.s,
-                    overflowSpacing: Space.s,
-                    overflowAlignment: OverflowBarAlignment.end,
-                    children: actions),
-              ]),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.s, Space.m),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(children: [
+                    Expanded(
+                        child: DefaultTextStyle.merge(
+                            style: theme.textTheme.titleLarge, child: title)),
+                    IconButton(
+                      tooltip: tr('Close'),
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(AppIcons.x, size: 16),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ]),
+                  Flexible(
+                      child: Padding(
+                          padding: const EdgeInsetsDirectional.only(end: Space.s),
+                          child: _Fold(child: content))),
+                  const SizedBox(height: Space.s),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: Space.s),
+                    child: Theme(
+                      data: theme.copyWith(
+                        visualDensity: VisualDensity.compact,
+                        textButtonTheme: TextButtonThemeData(
+                          style: TextButton.styleFrom(
+                            foregroundColor: colors.onSurface,
+                            side: BorderSide(color: colors.outlineVariant),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(Radii.m)),
+                            padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                          ),
+                        ),
+                      ),
+                      child: Wrap(spacing: Space.s, runSpacing: Space.s, children: row),
+                    ),
+                  ),
+                ]),
+          ),
         ),
       );
     }
@@ -249,6 +283,115 @@ class _CardShell extends StatelessWidget {
                 children: actions),
           ]),
     );
+  }
+}
+
+/// The card's Close button; beside the word it becomes the corner's ×.
+class _CloseAction extends StatelessWidget {
+  const _CloseAction();
+
+  @override
+  Widget build(BuildContext context) =>
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close')));
+}
+
+/// A card's meanings folded to a few lines beside the word, so it stays
+/// small over the video; a tap opens them all.
+class _Fold extends StatefulWidget {
+  const _Fold({required this.child});
+  final Widget child;
+
+  @override
+  State<_Fold> createState() => _FoldState();
+}
+
+class _FoldState extends State<_Fold> {
+  static const _folded = 132.0;
+  bool _open = false;
+  double? _height;
+
+  void _measured() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    if (_open) return widget.child;
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: _folded),
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0, rect.height < _folded ? 1 : 0.7, 1],
+                colors: [
+                  Colors.white,
+                  Colors.white,
+                  Colors.white.withValues(alpha: rect.height < _folded ? 1 : 0)
+                ],
+              ).createShader(rect),
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  maxHeight: double.infinity,
+                  child: _Measured(child: widget.child),
+                ),
+              ),
+            ),
+          ),
+          Builder(builder: (context) {
+            final tall = (_Measured.heightOf(context) ?? 0) > _folded;
+            if (!tall) return const SizedBox.shrink();
+            return TextButton.icon(
+              style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  side: BorderSide.none,
+                  foregroundColor: colors.onSurfaceVariant,
+                  visualDensity: VisualDensity.compact),
+              onPressed: () => setState(() => _open = true),
+              icon: Icon(AppIcons.caretDown, size: 14),
+              label: Text(tr('All meanings')),
+            );
+          }),
+        ]);
+  }
+}
+
+/// Reports its child's height to the [_Fold] above it.
+class _Measured extends SingleChildRenderObjectWidget {
+  const _Measured({super.child});
+
+  static double? heightOf(BuildContext context) =>
+      context.findAncestorStateOfType<_FoldState>()?._height;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasured(context.findAncestorStateOfType<_FoldState>()!);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMeasured renderObject) =>
+      renderObject.fold = context.findAncestorStateOfType<_FoldState>()!;
+}
+
+class _RenderMeasured extends RenderProxyBox {
+  _RenderMeasured(this.fold);
+  _FoldState fold;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (fold._height != height) {
+      fold._height = height;
+      // Known only after layout: the button under the fold follows.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (fold.mounted) fold._measured();
+      });
+    }
   }
 }
 
@@ -432,7 +575,7 @@ class _WordCard extends StatelessWidget {
       ),
       actions: [
         _LineButton(controller: controller, at: at),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close'))),
+        const _CloseAction(),
         if (!controller.learning.unlocked)
           _LockedAdd(learning: controller.learning)
         else if (book != null)
@@ -506,6 +649,7 @@ class _EnglishCard extends StatelessWidget {
             child: _WordHead(
                 controller: controller,
                 token: token,
+                level: entries.map((e) => e.cefr).firstWhere((c) => c.isNotEmpty, orElse: () => ''),
                 child: SelectableText(token.text, style: _headStyle(theme, 'en')))),
         _SpeakButton(controller: controller, text: token.key, language: 'en'),
         _KnownButton(controller: controller, token: token),
@@ -587,7 +731,7 @@ class _EnglishCard extends StatelessWidget {
       ),
       actions: [
         _LineButton(controller: controller, at: at),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close'))),
+        const _CloseAction(),
         if (!controller.learning.unlocked)
           _LockedAdd(learning: controller.learning)
         else if (book != null && entries.isNotEmpty)
@@ -774,7 +918,7 @@ class _JapaneseCard extends StatelessWidget {
       ),
       actions: [
         _LineButton(controller: controller, at: at),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close'))),
+        const _CloseAction(),
         if (!controller.learning.unlocked)
           _LockedAdd(learning: controller.learning)
         else if (book != null && entries.isNotEmpty)
@@ -969,7 +1113,7 @@ class _WiktionaryCard extends StatelessWidget {
       ),
       actions: [
         _LineButton(controller: controller, at: at),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close'))),
+        const _CloseAction(),
         if (!controller.learning.unlocked)
           _LockedAdd(learning: controller.learning)
         else if (book != null && entries.isNotEmpty)
@@ -1205,10 +1349,14 @@ class _KeptSwitch extends StatelessWidget {
 /// The word as the card's heading, with where the learner stands with
 /// it: new, being learnt (in the vocabulary book) or known.
 class _WordHead extends StatelessWidget {
-  const _WordHead({required this.controller, required this.token, required this.child});
+  const _WordHead(
+      {required this.controller, required this.token, required this.child, this.level = ''});
   final AppController controller;
   final WordToken token;
   final Widget child;
+
+  /// The word's CEFR level, as Gemini's card shows it beside the state.
+  final String level;
 
   @override
   Widget build(BuildContext context) {
@@ -1227,6 +1375,10 @@ class _WordHead extends StatelessWidget {
         return Row(mainAxisSize: MainAxisSize.min, children: [
           Flexible(child: child),
           const SizedBox(width: Space.s),
+          if (level.isNotEmpty) ...[
+            StateChip(level, color: colors.onSurfaceVariant),
+            const SizedBox(width: Space.xs),
+          ],
           AnimatedSwitcher(
               duration: Motion.of(Ease.fade),
               child: StateChip(label, key: ValueKey(label), color: color)),

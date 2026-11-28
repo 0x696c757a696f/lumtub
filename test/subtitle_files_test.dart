@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lumtub/models.dart';
 import 'package:lumtub/native_core.dart';
+import 'package:lumtub/scripts.dart';
 import 'package:lumtub/subtitle_cues.dart';
 import 'package:lumtub/subtitle_files.dart';
 import 'package:lumtub/translation.dart';
@@ -142,6 +143,38 @@ void main() {
     final cues = WebVtt.cues(await File(path).readAsString());
     expect([for (final c in cues) c.text], ['HELLO WORLD', 'HOW & WHY']);
     expect(WebVtt.startOf(cues.last.timing), const Duration(milliseconds: 2010));
+  });
+
+  test('translates the original itself when YouTube gives its translation back untranslated',
+      () async {
+    const english =
+        'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nYet in his infinite wisdom, he can draw\n\n'
+        '00:00:03.000 --> 00:00:05.000\ngood even from the wickedness of men.\n';
+    final asked = <Uri>[];
+    final client = MockClient((request) async {
+      asked.add(request.url);
+      return http.Response(english, 200);
+    });
+    final translator = _Upper();
+    final files = SubtitleFiles(client, folder, () => translator, pauses: const [Duration.zero]);
+    final path = await files.pathFor(const SubtitleOption(
+        language: 'zh-Hans',
+        name: '',
+        url: 'https://www.youtube.com/api/timedtext?v=u&lang=en&tlang=zh-Hans',
+        kind: SubtitleKind.translated));
+    expect(asked.last.queryParameters.containsKey('tlang'), isFalse);
+    expect(translator.targets, isNotEmpty);
+    final cues = WebVtt.cues(await File(path).readAsString());
+    expect(cues.first.text, 'YET IN HIS INFINITE WISDOM, HE CAN DRAW');
+  });
+
+  test('a subtitle labelled in a script it is not written in is told', () {
+    const english = 'Yet in his infinite wisdom, he can draw good even from the wickedness of men.';
+    expect(mayBeWrittenIn(english, 'zh-Hans'), isFalse);
+    expect(mayBeWrittenIn('但以他无穷的智慧，他能从人的邪恶中引出善来。Amen, God, Jesus Christ, Holy Spirit', 'zh-Hans'),
+        isTrue);
+    expect(mayBeWrittenIn(english, 'fr'), isTrue);
+    expect(mayBeWrittenIn('Short', 'ja'), isTrue);
   });
 
   test('hands translations, and only translations, to the last words', () async {

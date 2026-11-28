@@ -179,15 +179,25 @@ class SubtitleFiles {
         fromYoutube = true;
       }
     } else {
+      String? text;
       try {
-        final text = await _get(option.url);
+        text = await _get(option.url);
+      } on _Refused {
+        if (source == null) rethrow;
+      }
+      if (text != null && (source == null || mayBeWrittenIn(text, source.target))) {
         // Automatic captions roll on fragment by fragment; they are shown
         // as sentences, as their translation is.
         result = (text: _isAsr(option.url) ? WebVtt.asLines(text) : text, rest: null);
         fromYoutube = true;
-      } on _Refused {
-        if (source == null) rethrow;
-        result = await _translate(await _get(source.url), source.target, _translator(), key, save,
+      } else {
+        // YouTube refused, or gave its "translation" back in the original's
+        // language: translated here.
+        if (text != null) {
+          logWarn(
+              'YouTube\'s ${source!.target} translation came back untranslated; translating it here');
+        }
+        result = await _translate(await _get(source!.url), source.target, _translator(), key, save,
             asr: _isAsr(source.url));
       }
     }

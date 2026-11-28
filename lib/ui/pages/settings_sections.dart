@@ -19,6 +19,7 @@ import '../../feed_quality.dart';
 import '../../format_policy.dart';
 import '../../friendly_error.dart';
 import '../../l10n/l10n.dart';
+import '../../library_store.dart' show LibraryMerge;
 import '../../native_core.dart';
 import '../../network_proxy.dart';
 import '../../piped_streams.dart';
@@ -46,6 +47,7 @@ import '../shortcut_settings.dart';
 import '../theme.dart';
 import 'account_settings.dart';
 import 'downloads_page.dart' show openInExplorer;
+import 'learning_sync_settings.dart';
 import 'relay_servers_page.dart';
 import 'scrobble_settings.dart';
 import 'settings_subpages.dart';
@@ -2403,7 +2405,7 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
             (context) => NormalItem(
                   title: tr('Export settings'),
                   subtitle: tr(
-                      'Saves to a JSON file with your subscriptions, favorites, Watch later and playlists, without accounts, watch history or local paths'),
+                      'Saves one backup file with your settings, subscriptions, favorites, Watch later, playlists and everything you learnt (vocabulary book with its pictures and sounds, reviews, known words, AI explanations), without accounts, watch history or local paths'),
                   leading: _icon(AppIcons.fileArrowUp),
                   onTap: () => _exportSettings(context, controller),
                 ),
@@ -2412,11 +2414,15 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
             tr('Import settings'),
             (context) => NormalItem(
                   title: tr('Import settings'),
-                  subtitle: tr('Restore from exported file'),
+                  subtitle: tr(
+                      'Restore from a backup file; it is merged with what is here, so nothing on this device is lost'),
                   leading: _icon(AppIcons.downloadSimple),
                   onTap: () => _importSettings(context, controller),
                 ),
             subtitle: tr('Restore')),
+        SettingEntry(
+            tr('Sync learning data'), (context) => LearningSyncSettings(controller: controller),
+            subtitle: tr('Vocabulary book, reviews, other devices, WebDAV, OneDrive, Dropbox')),
         SettingEntry(
             tr('Reset all settings'),
             (context) => NormalItem(
@@ -2477,18 +2483,18 @@ TextStyle _note(BuildContext context) =>
 
 Future<void> _exportSettings(BuildContext context, AppController controller) async {
   final now = DateTime.now();
-  final name = tr('Lumtub_settings_{0}{1}{2}.json',
+  final name = tr('Lumtub_backup_{0}{1}{2}.zip',
       [now.year, now.month.toString().padLeft(2, '0'), now.day.toString().padLeft(2, '0')]);
   try {
-    if (!await saveFileAs(name, await controller.exportSettings(),
-        mime: 'application/json', label: 'JSON', extension: 'json')) {
+    if (!await saveFileAs(name, await controller.exportBackup(),
+        mime: 'application/zip', label: 'ZIP', extension: 'zip')) {
       return;
     }
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Settings exported'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Backup saved'))));
     }
   } catch (e) {
-    logError('Could not export settings', e);
+    logError('Could not export the backup', e);
     if (context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(tr('Export failed: {0}', [friendlyFileError(e)]))));
@@ -2497,26 +2503,31 @@ Future<void> _exportSettings(BuildContext context, AppController controller) asy
 }
 
 Future<void> _importSettings(BuildContext context, AppController controller) async {
-  final file = await openFile(acceptedTypeGroups: const [
-    XTypeGroup(label: 'JSON', extensions: ['json'])
+  final picked = await openFile(acceptedTypeGroups: const [
+    XTypeGroup(
+        label: 'Lumtub',
+        extensions: ['zip', 'json'],
+        mimeTypes: ['application/zip', 'application/json'])
   ]);
-  if (file == null) return;
-  final String text;
+  if (picked == null) return;
+  final ({LibraryMerge library, int learnt})? result;
   try {
-    text = await file.readAsString();
+    result = await controller.importBackup(File(picked.path));
   } catch (e) {
+    logError('Could not import the backup', e);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(tr("Couldn't read file: {0}", [friendlyFileError(e)]))));
     }
     return;
   }
-  final merge = await controller.importSettings(text);
-  final message = merge == null
-      ? tr("This isn't a settings file exported by Lumtub")
-      : merge.changed
-          ? tr('Settings imported; added {0} channels, {1} videos and {2} playlists',
-              [merge.channels, merge.videos, merge.playlists])
+  final merge = result?.library;
+  final message = result == null || merge == null
+      ? tr("This isn't a backup exported by Lumtub")
+      : merge.changed || result.learnt > 0
+          ? tr(
+              'Backup imported; added {0} channels, {1} videos, {2} playlists and {3} learning entries',
+              [merge.channels, merge.videos, merge.playlists, result.learnt])
           : tr('Settings imported');
   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }

@@ -207,7 +207,12 @@ extension LifecycleActions on AppController {
       _update(() {
         this.paths = paths;
         this.directories = directories;
-        if (preferences.learningMode) unawaited(learning.start(directories));
+        unawaited(_openLearningSync(directories).then((_) async {
+          if (preferences.learningMode) {
+            await learning.start(directories);
+            await _attachLearningSync();
+          }
+        }));
         _cacheManager = cacheManager;
         cacheBytes = 0;
         _settingsStore = settingsStore;
@@ -457,6 +462,7 @@ extension LifecycleActions on AppController {
     await downloads?.shutdown();
     await downloads?.flush();
     await (_translationCache.save(), _titleCache.save()).wait;
+    await learningSync?.flush();
     await _flushAppearance();
     if (_brightnessSave?.isActive ?? false) {
       _brightnessSave!.cancel();

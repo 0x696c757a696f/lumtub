@@ -52,7 +52,7 @@ extension LearningActions on AppController {
     await savePreferences(preferences.copyWith(learningMode: on));
     if (on) {
       final folders = directories;
-      if (folders != null) unawaited(learning.start(folders));
+      if (folders != null) unawaited(learning.start(folders).then((_) => _attachLearningSync()));
     } else {
       learning.sleep();
       if (mode == PageMode.learning) navigate(PageMode.home);

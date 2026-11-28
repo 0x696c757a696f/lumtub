@@ -11,6 +11,7 @@ import '../app_log.dart';
 import '../l10n/l10n.dart';
 import '../models.dart' show VideoItem;
 import '../native_core.dart';
+import 'device_id.dart';
 import 'vocabulary.dart';
 
 /// How well a word came back in review.
@@ -235,8 +236,30 @@ class ReviewStore extends ChangeNotifier {
 
   final File file;
   final Map<String, ReviewState> _states = {};
-  final Map<String, int> _days = {};
-  bool _loaded = false;
+
+  /// Reviews per day, kept per device: each device only adds to its own
+  /// counts, so two devices' counts merge without counting a review twice.
+  final Map<String, Map<String, int>> _dayCounts = {};
+
+  /// This device in [_dayCounts].
+  String _device = 'here';
+
+  /// Fields this version does not read, kept as they came.
+  final Map<String, Object?> _extra = {};
+  static const _fields = {'version', 'words', 'days', 'dayCounts', 'pace', 'focus', 'autoplay'};
+
+  Future<void>? _loading;
+
+  /// Goes up with every change, so a sync can tell the store changed while
+  /// it ran.
+  int get revision => _revision;
+  int _revision = 0;
+
+  @override
+  void notifyListeners() {
+    _revision++;
+    super.notifyListeners();
+  }
 
   /// Seconds a word takes in review, learnt from the reviews done here, so
   /// the time a review will take can be told before it starts.
@@ -258,35 +281,65 @@ class ReviewStore extends ChangeNotifier {
 
   static String dayOf(DateTime time) => time.toLocal().toIso8601String().substring(0, 10);
 
-  Future<void> load() async {
-    if (_loaded) return;
-    _loaded = true;
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
+    try {
+      _device = (await learningDeviceId(file.parent)).substring(0, 12);
+    } catch (_) {
+      // Without a device id the counts stay under 'here'.
+    }
     try {
       if (!await file.exists()) return;
-      final json = jsonDecode(await file.readAsString());
-      if (json is! Map) return;
-      final words = json['words'];
-      if (words is Map) {
-        for (final MapEntry(:key, :value) in words.entries) {
-          final state = ReviewState.fromJson(value);
-          if (state != null) _states['$key'] = state;
-        }
-      }
-      final pace = json['pace'];
-      if (pace is num && pace.isFinite && pace > 0) _pace = pace.toDouble().clamp(3, 60);
-      if (json['focus'] == true) _focus = true;
-      if (json['autoplay'] == false) _autoplay = false;
-      final days = json['days'];
-      if (days is Map) {
-        for (final MapEntry(:key, :value) in days.entries) {
-          if (value is int) _days['$key'] = value;
-        }
-      }
+      _read(jsonDecode(await file.readAsString()), settings: true);
       notifyListeners();
     } catch (e) {
       logWarn('Could not read the review schedule: $e');
     }
   }
+
+  /// Reads [json]; this device's own choices ([settings]) only from its
+  /// own file, never from another device's.
+  void _read(Object? json, {required bool settings}) {
+    if (json is! Map) return;
+    _states.clear();
+    _dayCounts.clear();
+    _extra.clear();
+    final words = json['words'];
+    if (words is Map) {
+      for (final MapEntry(:key, :value) in words.entries) {
+        final state = ReviewState.fromJson(value);
+        if (state != null) _states['$key'] = state;
+      }
+    }
+    if (settings) {
+      final pace = json['pace'];
+      if (pace is num && pace.isFinite && pace > 0) _pace = pace.toDouble().clamp(3, 60);
+      if (json['focus'] == true) _focus = true;
+      if (json['autoplay'] == false) _autoplay = false;
+    }
+    if (json['dayCounts'] case final Map<Object?, Object?> devices) {
+      for (final MapEntry(:key, :value) in devices.entries) {
+        if (key is! String || value is! Map) continue;
+        _dayCounts[key] = {
+          for (final MapEntry(:key, :value) in value.entries)
+            if (key is String && value is int) key: value
+        };
+      }
+    }
+    // Before counts were kept per device, they were this device's.
+    if (json['days'] case final Map<Object?, Object?> days) {
+      final own = _dayCounts.putIfAbsent(_device, () => {});
+      for (final MapEntry(:key, :value) in days.entries) {
+        if (key is String && value is int) own[key] = math.max(own[key] ?? 0, value);
+      }
+    }
+    for (final MapEntry(:key, :value) in json.entries) {
+      if (key is String && !_fields.contains(key)) _extra[key] = value;
+    }
+  }
+
+  bool _reviewedOn(String day) => _dayCounts.values.any((days) => (days[day] ?? 0) > 0);
 
   /// Words of [words] to review at [now]: those due, then words never
   /// reviewed, each oldest kept first, up to what is left of today's
@@ -385,16 +438,19 @@ class ReviewStore extends ChangeNotifier {
   /// yesterday counts until today ends.
   int streak(DateTime now) {
     var day = DateTime(now.year, now.month, now.day);
-    if (!_days.containsKey(dayOf(day))) day = day.subtract(const Duration(days: 1));
+    if (!_reviewedOn(dayOf(day))) day = day.subtract(const Duration(days: 1));
     var count = 0;
-    while (_days.containsKey(dayOf(day))) {
+    while (_reviewedOn(dayOf(day))) {
       count++;
       day = day.subtract(const Duration(days: 1));
     }
     return count;
   }
 
-  int reviewedOn(DateTime day) => _days[dayOf(day)] ?? 0;
+  int reviewedOn(DateTime day) {
+    final key = dayOf(day);
+    return _dayCounts.values.fold(0, (sum, days) => sum + (days[key] ?? 0));
+  }
 
   /// What [grade] would give [key] at [now], without keeping it: for the
   /// intervals shown on the grade buttons.
@@ -405,11 +461,12 @@ class ReviewStore extends ChangeNotifier {
   /// screen, which teaches [secondsPerWord] (a word left open while the
   /// learner was away counts as a minute at most).
   Future<void> grade(String key, ReviewGrade grade, DateTime now, {double? seconds}) async {
+    await load();
     _states[key] = Fsrs.next(_states[key], grade, now);
     if (seconds != null && seconds > 0) {
       _pace = (_pace * 0.9 + seconds.clamp(2, 60) * 0.1).clamp(3, 60);
     }
-    _days.update(dayOf(now), (n) => n + 1, ifAbsent: () => 1);
+    _dayCounts.putIfAbsent(_device, () => {}).update(dayOf(now), (n) => n + 1, ifAbsent: () => 1);
     notifyListeners();
     await _save();
   }
@@ -436,18 +493,29 @@ class ReviewStore extends ChangeNotifier {
     if (_states.length != before) await _save();
   }
 
+  /// The schedule as it is kept on disk, for a backup or a sync.
+  Map<String, Object?> snapshot() => {
+        ..._extra,
+        'version': 2,
+        'words': {for (final MapEntry(:key, :value) in _states.entries) key: value.toJson()},
+        'dayCounts': _dayCounts,
+        'pace': double.parse(_pace.toStringAsFixed(2)),
+        if (_focus) 'focus': true,
+        if (!_autoplay) 'autoplay': false,
+      };
+
+  /// Takes [doc], the schedule merged with another device's; this
+  /// device's own choices (pace, focus, autoplay) stay.
+  Future<void> absorb(Object? doc) async {
+    await load();
+    _read(doc, settings: false);
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> _save() async {
     try {
-      await writeFileAtomic(
-          file,
-          jsonEncode({
-            'version': 1,
-            'words': {for (final MapEntry(:key, :value) in _states.entries) key: value.toJson()},
-            'days': _days,
-            'pace': double.parse(_pace.toStringAsFixed(2)),
-            if (_focus) 'focus': true,
-            if (!_autoplay) 'autoplay': false,
-          }));
+      await writeFileAtomic(file, jsonEncode(snapshot()));
     } catch (e) {
       logError('Could not save the review schedule', e);
     }

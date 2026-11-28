@@ -260,6 +260,10 @@ class GoogleAuth {
   /// the system supplies a sheet that keeps the app in front (iOS).
   static Future<void> Function(Uri)? signInPage;
 
+  /// Opens a sign-in page as Google's is opened: in the system browser,
+  /// or in the sheet [signInPage] supplies.
+  static Future<void> openInBrowser(Uri uri) => _openInBrowser(uri);
+
   static Future<void> _openInBrowser(Uri uri) async {
     if (signInPage case final page?) return page(uri);
     if (Platform.isWindows) {

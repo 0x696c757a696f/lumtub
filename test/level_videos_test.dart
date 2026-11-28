@@ -316,12 +316,21 @@ void main() {
       final videos = LevelVideos(MockClient((_) => Completer<http.Response>().future));
       final book = VocabularyBook(File('${folder.path}/vocabulary.json'));
       final known = knownWordsOf(book);
-      String line(String id) => jsonEncode({'_type': 'url', 'ie_key': 'Youtube', 'id': id, 'title': id, 'url': 'https://www.youtube.com/watch?v=$id'});
+      String line(String id) => jsonEncode({
+            '_type': 'url',
+            'ie_key': 'Youtube',
+            'id': id,
+            'title': id,
+            'url': 'https://www.youtube.com/watch?v=$id'
+          });
       final ids = [for (var i = 0; i < 3; i++) 'slowvideo0$i'];
       final clock = Stopwatch()..start();
       final shown = await videos
           .measured(Stream.fromIterable([for (final id in ids) line(id)]),
-              language: 'en', learning: Learning(), known: known, keepAfter: const Duration(milliseconds: 300))
+              language: 'en',
+              learning: Learning(),
+              known: known,
+              keepAfter: const Duration(milliseconds: 300))
           .toList();
       expect([for (final l in shown) (jsonDecode(l) as Map)['id']], ids);
       expect(clock.elapsed, lessThan(const Duration(seconds: 5)));

@@ -1007,7 +1007,9 @@ String englishLevelName(EnglishLevel level) =>
 /// with the Chinese exam beside it for a Chinese interface ("B1+（约四级）").
 String englishLearnerLevel(EnglishLevel level) {
   if (level == EnglishLevel.beyond) return tr(level.label);
-  return currentLanguage.isChinese ? tr('{0} (about {1})', [level.cefr, tr(level.label)]) : level.cefr;
+  return currentLanguage.isChinese
+      ? tr('{0} (about {1})', [level.cefr, tr(level.label)])
+      : level.cefr;
 }
 
 /// 加入生词本, locked: the free trial is over and the pack is not bought.

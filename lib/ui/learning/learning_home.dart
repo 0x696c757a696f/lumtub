@@ -39,25 +39,21 @@ class _LearningHomeState extends State<LearningHome> {
           // GPT's landscape plan: the videos on the left, the learning
           // workbench on the right; narrower, the workbench goes under
           // the videos. Cards at least about 240 wide.
-          final (int videoColumns, double? bench) = switch (width) {
-            >= 1600 => (4, 320.0),
-            >= 1280 => (3, 280.0),
-            >= 1024 => (2, 260.0),
-            >= 760 => (3, null),
-            >= 420 => (2, null),
-            _ => (1, null),
-          };
-          // The test has one door at a time: the invitation over the
-          // videos until it is answered, then this card.
-          final levelCard = controller.learning.levelIn(language) != null ||
-              controller.levelVideos.levelAsked(language);
+          // From the room the videos really get: cards about 260 wide or
+          // more (more with large text), at most four across (GPT's review).
+          final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final bench =
+              width >= 1024 && textScale <= 1.5 ? (width * 0.22).clamp(280.0, 320.0) : null;
+          final videoWidth = width - (bench == null ? 0.0 : bench + _gap);
+          final minTile = 232.0 * math.max(1.0, textScale);
+          final videoColumns = ((videoWidth + Space.l) / (minTile + Space.l)).floor().clamp(1, 4);
+          // One task card, then the tools as a list, then first steps
+          // compactly (GPT's review): the page answers what to watch,
+          // where I was and what to review; the rest are entries.
           final workbench = <Widget>[
             if (hasBook) _ReviewHomeCard(controller: controller, dashboard: true),
+            _ToolsCard(controller: controller),
             if (_GettingStarted.needed(learning)) _GettingStarted(controller: controller),
-            _VocabularyDashCard(controller: controller),
-            if (levelCard) _LevelDashCard(controller: controller, language: language),
-            _DictionaryDashCard(controller: controller),
-            if (hasBook) _ActivityCard(controller: controller, book: book!),
           ];
           final videos = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (learning.licenseStopped) ...[
@@ -102,7 +98,6 @@ class _LearningHomeState extends State<LearningHome> {
                       child: ShareCodesBox(codes: learning.shareCodes))),
             _AboutCard(controller: controller),
           ];
-          final colors = context.colors;
           return CustomScrollView(slivers: [
             SliverPadding(
                 padding: EdgeInsets.symmetric(horizontal: side - AppStyle.pagePadding),
@@ -115,33 +110,7 @@ class _LearningHomeState extends State<LearningHome> {
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       // The language learnt now: the picks, the level and
                       // the test all follow it.
-                      PopupMenuButton<String>(
-                        tooltip: tr('Learning language'),
-                        initialValue: language,
-                        onSelected: (l) => controller.levelVideos.choose(language: l),
-                        itemBuilder: (context) => [
-                          for (final l in levelTestLanguages)
-                            PopupMenuItem(value: l, child: Text(_languageName(l))),
-                        ],
-                        child: Container(
-                          height: 40,
-                          padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                          decoration: BoxDecoration(
-                              border: Border.all(color: colors.outlineVariant),
-                              borderRadius: context.controlRadius),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(AppIcons.translate, size: 18, color: colors.onSurfaceVariant),
-                            const SizedBox(width: Space.s),
-                            Flexible(
-                                child: Text(_languageName(language),
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.text.labelLarge
-                                        ?.copyWith(fontWeight: FontWeight.w600))),
-                            const SizedBox(width: Space.xs),
-                            Icon(AppIcons.caretDown, size: 14, color: colors.onSurfaceVariant),
-                          ]),
-                        ),
-                      ),
+                      _LanguageButton(controller: controller, language: language),
                       const SizedBox(width: Space.xs),
                       IconButton(
                         tooltip: tr('Learning settings'),
@@ -167,6 +136,60 @@ class _LearningHomeState extends State<LearningHome> {
   }
 
   static const _maxWidth = 1760.0;
+}
+
+/// The language learnt now and its level, in one button: the picks, the
+/// level and the test follow it; the test is in its menu.
+class _LanguageButton extends StatelessWidget {
+  const _LanguageButton({required this.controller, required this.language});
+  final AppController controller;
+  final String language;
+
+  static const _test = '';
+
+  String _label(String l) {
+    final level = controller.learning.levelIn(l);
+    return level == null
+        ? _languageName(l)
+        : '${_languageName(l)} · ${_levelTestName(l, l == 'en' ? level + 1 : level)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final learning = controller.learning;
+    return PopupMenuButton<String>(
+      tooltip: tr('Learning language'),
+      initialValue: language,
+      onSelected: (l) => l == _test
+          ? unawaited(openLevelTest(context, learning, language: language))
+          : controller.levelVideos.choose(language: l),
+      itemBuilder: (context) => [
+        for (final l in levelTestLanguages) PopupMenuItem(value: l, child: Text(_label(l))),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: _test,
+          child: Text(learning.levelIn(language) == null ? tr('Start the test') : tr('Test again')),
+        ),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
+        decoration: BoxDecoration(
+            border: Border.all(color: colors.outlineVariant), borderRadius: context.controlRadius),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(AppIcons.translate, size: 18, color: colors.onSurfaceVariant),
+          const SizedBox(width: Space.s),
+          Flexible(
+              child: Text(_label(language),
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelLarge?.copyWith(fontWeight: FontWeight.w600))),
+          const SizedBox(width: Space.xs),
+          Icon(AppIcons.caretDown, size: 14, color: colors.onSurfaceVariant),
+        ]),
+      ),
+    );
+  }
 }
 
 /// A card's title row: an icon in a soft accent circle, the title, and
@@ -494,15 +517,31 @@ extension on _ReviewHomeCardState {
       subtitle: summary,
       onTitle: () => unawaited(openReview(context, widget.controller)),
       children: [
-        Row(children: [
-          Expanded(child: _BigNumber('$due', tr('To review'))),
-          Expanded(
-              child: _BigNumber('${outlook.soon}', tr('Due soon'),
-                  color: outlook.soon > 0 ? LearningStyle.hard(colors) : null)),
-          Expanded(
-              child: _BigNumber('${outlook.overdue}', tr('Overdue'),
-                  color: outlook.overdue > 0 ? LearningStyle.forgot(colors) : null)),
-        ]),
+        // One number that matters; due soon and overdue only when there
+        // are any (GPT's review).
+        Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text('$due',
+                  style: context.text.headlineLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()])),
+              const SizedBox(width: Space.s),
+              Flexible(
+                child: Text(tr('To review'),
+                    style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+              ),
+            ]),
+        if (outlook.soon > 0 || outlook.overdue > 0)
+          Wrap(spacing: Space.m, runSpacing: Space.xs, children: [
+            if (outlook.soon > 0)
+              Text(tr('{0} due soon', [outlook.soon]),
+                  style: context.text.bodySmall?.copyWith(color: LearningStyle.hard(colors))),
+            if (outlook.overdue > 0)
+              Text(tr('{0} overdue', [outlook.overdue]),
+                  style: context.text.bodySmall?.copyWith(color: LearningStyle.forgot(colors))),
+          ]),
         const SizedBox(height: Space.m),
         _Meter(
           label: tr('Reviewed today'),
@@ -511,13 +550,13 @@ extension on _ReviewHomeCardState {
         ),
         const Spacer(),
         const SizedBox(height: Space.m),
-        SizedBox(
-          height: 44,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.huge),
           child: FilledButton.icon(
             style: LearningStyle.action(context),
             onPressed: () => unawaited(openReview(context, widget.controller)),
             icon: Icon(locked ? AppIcons.lock : AppIcons.playCircle, size: 18),
-            label: Text(due > 0 ? tr('Start review ({0})', [due]) : tr('Open')),
+            label: Text(due > 0 ? tr('Start review') : tr('Open')),
           ),
         ),
         if (streak > 0) ...[
@@ -916,47 +955,32 @@ class _GettingStarted extends StatelessWidget {
     final next = steps.indexWhere((s) => !s.$1);
     final done = steps.where((s) => s.$1).length;
     final green = LearningStyle.learning(colors);
+    final small = context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
     return _DashCard(
       title: tr('First steps'),
-      trailing: IconButton(
-        tooltip: tr('Close'),
-        visualDensity: VisualDensity.compact,
-        onPressed: () => unawaited(learning.closeGuide()),
-        icon: Icon(AppIcons.x, size: 16, color: colors.onSurfaceVariant),
-      ),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text('$done/3', style: small),
+        IconButton(
+          tooltip: tr('Close'),
+          visualDensity: VisualDensity.compact,
+          onPressed: () => unawaited(learning.closeGuide()),
+          icon: Icon(AppIcons.x, size: 16, color: colors.onSurfaceVariant),
+        ),
+      ]),
       children: [
-        _Meter(label: tr('Done {0}/3', [done]), value: done / 3, trailing: '', color: green),
-        const SizedBox(height: Space.s),
-        for (final (i, (ok, title)) in steps.indexed) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(children: [
-              if (ok)
-                Icon(AppIcons.checkCircle, size: 18, color: green)
-              else
-                Container(
-                  width: 16,
-                  height: 16,
-                  margin: const EdgeInsets.all(1),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                        width: i == next ? 2 : 1.5,
-                        color:
-                            i == next ? colors.onSurface : colors.onSurface.withValues(alpha: 0.3)),
-                  ),
-                ),
-              const SizedBox(width: Space.s),
-              Expanded(
-                child: Text(title,
-                    style: context.text.bodyMedium?.copyWith(
-                      fontWeight: i == next ? FontWeight.w600 : null,
-                      color: ok ? colors.onSurfaceVariant : colors.onSurface,
-                    )),
-              ),
-            ]),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: done / 3,
+            minHeight: 4,
+            color: green,
+            backgroundColor: colors.onSurface.withValues(alpha: 0.08),
           ),
-          if (i == 0 && i == next) _QuickDownload(learning: learning),
+        ),
+        if (next >= 0) ...[
+          const SizedBox(height: Space.s),
+          Text(tr('Next: {0}', [steps[next].$2]), style: small),
+          if (next == 0) _QuickDownload(learning: learning),
         ],
       ],
     );
@@ -973,7 +997,7 @@ class _QuickDownload extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(left: 26, top: Space.xs, bottom: Space.xs),
+      padding: const EdgeInsets.only(top: Space.s),
       child: Wrap(spacing: Space.xs, runSpacing: Space.xs, children: [
         for (final pack in DictionaryPack.values)
           switch (learning.stateOf(pack)) {

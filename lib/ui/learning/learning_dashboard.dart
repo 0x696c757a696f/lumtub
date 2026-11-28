@@ -94,36 +94,12 @@ class _DashCard extends StatelessWidget {
   }
 }
 
-/// A number set large over its label.
-class _BigNumber extends StatelessWidget {
-  const _BigNumber(this.value, this.label, {this.color});
-  final String value;
-  final String label;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => Column(children: [
-        Text(value,
-            style: context.text.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: color,
-                fontFeatures: const [FontFeature.tabularFigures()])),
-        const SizedBox(height: 2),
-        Text(label,
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
-      ]);
-}
-
 /// A labelled progress bar: what it measures, how far, and the numbers.
 class _Meter extends StatelessWidget {
-  const _Meter({required this.label, required this.value, required this.trailing, this.color});
+  const _Meter({required this.label, required this.value, required this.trailing});
   final String label;
   final double value;
   final String trailing;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +124,7 @@ class _Meter extends StatelessWidget {
               builder: (context, v, _) => LinearProgressIndicator(
                 value: v,
                 minHeight: 6,
-                color: color ?? colors.primary,
+                color: colors.primary,
                 backgroundColor: colors.onSurface.withValues(alpha: 0.08),
               ),
             ),
@@ -214,7 +190,7 @@ class _ContinueStudyCard extends StatelessWidget {
             ),
           );
           final about = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr('Continue studying'),
+            Text(tr('Continue where you left off'),
                 style: context.text.labelMedium?.copyWith(color: colors.onSurfaceVariant)),
             const SizedBox(height: 2),
             Text(latest.title,
@@ -222,18 +198,14 @@ class _ContinueStudyCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: Space.s),
-            Wrap(spacing: Space.xs, runSpacing: Space.xs, children: [
-              for (final s in StudyStep.values) _StepChip(step: s, current: latest.step),
-            ]),
-            const SizedBox(height: Space.s),
             _Meter(
-              label: [
-                tr('Step {0} of 4 · {1}', [step + 1, studyStepName(latest.step)]),
-                tr('Last studied {0}', [_whenLabel(latest.at, DateTime.now())]),
-              ].join(' · '),
+              label: tr('Step {0} of 4 · {1}', [step + 1, studyStepName(latest.step)]),
               value: step / steps,
               trailing: '${(step * 100 / steps).round()}%',
             ),
+            const SizedBox(height: Space.xs),
+            Text(tr('Last studied {0}', [_whenLabel(latest.at, DateTime.now())]),
+                style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
           ]);
           return Padding(
             padding: const EdgeInsets.only(bottom: _gap),
@@ -249,14 +221,18 @@ class _ContinueStudyCard extends StatelessWidget {
                             Expanded(child: about),
                           ]),
                           const SizedBox(height: Space.m),
-                          SizedBox(height: 44, child: button),
+                          ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: Space.huge),
+                              child: button),
                         ])
                       : Row(children: [
                           SizedBox(width: 200, child: thumb),
                           const SizedBox(width: Space.l),
                           Expanded(child: about),
                           const SizedBox(width: Space.l),
-                          SizedBox(height: 44, child: button),
+                          ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: Space.huge),
+                              child: button),
                         ]),
                 ),
               ),
@@ -267,156 +243,7 @@ class _ContinueStudyCard extends StatelessWidget {
 }
 
 /// Between the home's sections, as GPT measured it: 24 between modules.
-const _gap = 24.0;
-
-/// One of the four steps: ticked when done, outlined in the accent when
-/// it is the one to do now.
-class _StepChip extends StatelessWidget {
-  const _StepChip({required this.step, required this.current});
-  final StudyStep step;
-  final StudyStep current;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final done = step.index < current.index;
-    final now = step == current;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 3),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: now ? colors.primary : colors.outlineVariant),
-        color: now ? colors.primary.withValues(alpha: 0.08) : null,
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (done)
-          Icon(AppIcons.check, size: 13, color: LearningStyle.learning(colors))
-        else
-          Text('${step.index + 1}',
-              style: context.text.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: now ? colors.primary : colors.onSurfaceVariant)),
-        const SizedBox(width: Space.xs),
-        Text(studyStepName(step),
-            style: context.text.labelMedium?.copyWith(
-                color: done ? colors.onSurfaceVariant : colors.onSurface,
-                fontWeight: now ? FontWeight.w600 : null)),
-      ]),
-    );
-  }
-}
-
-/// 生词本: the words saved, being learnt and learnt, and two weeks of
-/// words saved a day; while it is empty, one line on how to fill it.
-/// Always opens, empty or not.
-class _VocabularyDashCard extends StatelessWidget {
-  const _VocabularyDashCard({required this.controller});
-  final AppController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final book = controller.learning.book;
-    final colors = context.colors;
-    final words = book?.words ?? const <VocabularyWord>[];
-    void open() => unawaited(openVocabularyBook(context, controller));
-    Widget body(int learnt) {
-      final learning = (words.length - learnt).clamp(0, words.length);
-      return _DashCard(
-        title: tr('Vocabulary book'),
-        onTitle: open,
-        children: [
-          if (words.isEmpty) ...[
-            Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text('0',
-                      style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(width: Space.s),
-                  Flexible(
-                    child: Text(tr('Words saved'),
-                        style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                  ),
-                ]),
-            const SizedBox(height: Space.xs),
-            Text(tr("Tap a word in a video's subtitles to save it."),
-                style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-          ] else ...[
-            Row(children: [
-              Expanded(child: _BigNumber('${words.length}', tr('Words saved'))),
-              Expanded(
-                  child: _BigNumber('$learning', tr('Being learnt'),
-                      color: learning > 0 ? LearningStyle.learning(colors) : null)),
-              Expanded(child: _BigNumber('$learnt', tr('Learnt'))),
-            ]),
-            const SizedBox(height: Space.m),
-            _SavedChart(words: words),
-          ],
-        ],
-      );
-    }
-
-    if (book == null || words.isEmpty) return body(0);
-    final store = reviewStoreOf(book);
-    return ListenableBuilder(
-        listenable: store, builder: (context, _) => body(store.knownCount(words)));
-  }
-}
-
-/// Words saved each of the last two weeks' days, today brightest.
-class _SavedChart extends StatelessWidget {
-  const _SavedChart({required this.words});
-  final List<VocabularyWord> words;
-
-  static const days = 14;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final today = DateUtils.dateOnly(DateTime.now());
-    final perDay = List.filled(days, 0);
-    for (final w in words) {
-      final ago = today.difference(DateUtils.dateOnly(w.added)).inDays;
-      if (ago >= 0 && ago < days) perDay[days - 1 - ago]++;
-    }
-    final most = perDay.fold<int>(1, math.max);
-    final total = perDay.fold<int>(0, (a, b) => a + b);
-    return Semantics(
-      label: tr('{0} words saved in the last two weeks', [total]),
-      child: ExcludeSemantics(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(
-            height: 48,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              for (final (i, n) in perDay.indexed) ...[
-                if (i > 0) const SizedBox(width: 4),
-                Expanded(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: n == 0 ? 2 : 6 + 42 * n / most),
-                    duration: Motion.of(Ease.move),
-                    curve: Ease.curve,
-                    builder: (context, h, _) => Container(
-                      height: h,
-                      decoration: BoxDecoration(
-                        color: n == 0
-                            ? colors.onSurface.withValues(alpha: 0.1)
-                            : colors.primary.withValues(alpha: i == days - 1 ? 1 : 0.45),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ]),
-          ),
-          const SizedBox(height: Space.xs),
-          Text(tr('{0} words saved in the last two weeks', [total]),
-              style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-        ]),
-      ),
-    );
-  }
-}
+const _gap = Space.xl;
 
 /// How long a video runs, as the recommendations filter it.
 enum _Length { any, short, medium, long }
@@ -475,6 +302,10 @@ class _LevelPicksState extends State<_LevelPicks> {
   _Length _length = _Length.any;
   VideoListLoader? _loader;
 
+  /// Which list: null for what suits the learner (measured videos, graded
+  /// listening filling in), else one kind as the full page has them.
+  static LevelVideoKind? _kind;
+
   @override
   void initState() {
     super.initState();
@@ -505,19 +336,27 @@ class _LevelPicksState extends State<_LevelPicks> {
     controller.levelVideos
       ..removeListener(_changed)
       ..addListener(_changed);
-    final key = (_language, _band, controller.learning.levelKey);
+    final key = (_language, _band, _kind, controller.learning.levelKey);
     if (_keptFor != key) {
       _kept?.dispose();
       _backup?.dispose();
       _backup = null;
       _keptFor = key;
-      // Without a level, nothing measured fits yet: graded listening at
-      // the beginner's tier, rather too easy than too hard.
-      final native = controller.learning.levelIn(_language) == null
-          ? null
-          : controller.spokenVideoList(_language, LevelVideoKind.native, band: _band);
-      _keptGraded = native == null;
-      _kept = native ?? controller.spokenVideoList(_language, LevelVideoKind.graded);
+      _keptGraded = _kind != null;
+      _kept = switch (_kind) {
+        LevelVideoKind.lessons => controller.lessonVideoList(
+            _language, controller.levelVideos.explainedIn ?? controller.interfaceExploreLanguage),
+        final LevelVideoKind kind => controller.spokenVideoList(_language, kind, band: _band),
+        null => () {
+            // Without a level, nothing measured fits yet: graded listening
+            // at the beginner's tier, rather too easy than too hard.
+            final native = controller.learning.levelIn(_language) == null
+                ? null
+                : controller.spokenVideoList(_language, LevelVideoKind.native, band: _band);
+            _keptGraded = native == null;
+            return native ?? controller.spokenVideoList(_language, LevelVideoKind.graded);
+          }(),
+      };
     }
     _loader = _kept?..addListener(_changed);
     _backup?.addListener(_changed);
@@ -560,11 +399,17 @@ class _LevelPicksState extends State<_LevelPicks> {
       });
     }
     final seen = {for (final item in measured) item.id};
-    final items = [
+    // Three to fifteen minutes first: a start, not an evening (GPT's
+    // review); the order within stays the list's.
+    bool easyLength(VideoItem item) =>
+        item.duration == null || (item.duration! >= 180 && item.duration! <= 900);
+    final all = [
       ...measured,
       for (final item in _backup?.items ?? const <VideoItem>[])
         if (_fits(item) && seen.add(item.id)) item
-    ].take(shown).toList();
+    ];
+    final items =
+        [...all.where(easyLength), ...all.where((i) => !easyLength(i))].take(shown).toList();
     final loading = (loader?.loading ?? false) || (_backup?.loading ?? false);
     Widget menu<T>(T value, List<T> values, String Function(T) name, void Function(T) pick) =>
         PopupMenuButton<T>(
@@ -611,44 +456,65 @@ class _LevelPicksState extends State<_LevelPicks> {
       ],
       Row(children: [
         Expanded(
-          child: Text(tr('Listening videos for you'),
-              style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          child: Text(tr('What do you want to hear today?'),
+              style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         ),
         // Only once there is something more to see.
         if (items.isNotEmpty)
           TextButton(
             onPressed: more,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(tr('See more')),
-              const SizedBox(width: Space.xs),
-              Icon(AppIcons.caretRight, size: 14),
-            ]),
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: tr('See more')),
+              WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: Space.xs),
+                    child: Icon(AppIcons.caretRight, size: 14),
+                  )),
+            ])),
           ),
       ]),
-      // Until the level is known the filters have nothing to work on.
-      if (hasLevel) ...[
-        const SizedBox(height: Space.s),
-        Wrap(
-            spacing: Space.s,
-            runSpacing: Space.s,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final band in const [
-                VideoLevel.easy,
-                VideoLevel.right,
-                VideoLevel.challenging,
-                VideoLevel.hard
-              ])
-                ChoiceChip(
-                  label: Text(_LevelVideosPageState._bandName(band)),
-                  selected: _band == band,
-                  onSelected: (_) => _set(() => _band = band),
-                  visualDensity: VisualDensity.compact,
-                ),
-              menu<_Length>(
-                  _length, _Length.values, (l) => l.label, (l) => setState(() => _length = l)),
-            ]),
-      ],
+      const SizedBox(height: Space.s),
+      // What kind of listening, as the full page offers it; the difficulty
+      // and length beside, as menus, so one row holds the choices.
+      Wrap(
+          spacing: Space.s,
+          runSpacing: Space.s,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final kind in const [
+              null,
+              LevelVideoKind.graded,
+              LevelVideoKind.native,
+              LevelVideoKind.lessons
+            ])
+              ChoiceChip(
+                label: Text(switch (kind) {
+                  null => tr('Suits me'),
+                  LevelVideoKind.graded => tr('Graded listening'),
+                  LevelVideoKind.native => tr('Native videos'),
+                  LevelVideoKind.lessons => tr('Lessons'),
+                }),
+                selected: _kind == kind,
+                onSelected: (_) => _set(() => _kind = kind),
+                visualDensity: VisualDensity.compact,
+              ),
+            const SizedBox(width: Space.xs),
+            // Until the level is known the difficulty has nothing to work on.
+            if (hasLevel && (_kind == null || _kind == LevelVideoKind.native))
+              menu<VideoLevel>(
+                  _band,
+                  const [
+                    VideoLevel.easy,
+                    VideoLevel.right,
+                    VideoLevel.challenging,
+                    VideoLevel.hard
+                  ],
+                  _LevelVideosPageState._bandName,
+                  (band) => _set(() => _band = band)),
+            menu<_Length>(
+                _length, _Length.values, (l) => l.label, (l) => setState(() => _length = l)),
+          ]),
       const SizedBox(height: Space.m),
       if (loader == null && picks == null)
         _LevelVideosCard(controller: controller)
@@ -664,7 +530,20 @@ class _LevelPicksState extends State<_LevelPicks> {
               textAlign: TextAlign.center,
               style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
         )
-      else
+      else ...[
+        // The chosen band ran short and neighbours filled in: said, so the
+        // filter does not look broken.
+        if (hasLevel &&
+            _kind != LevelVideoKind.graded &&
+            _kind != LevelVideoKind.lessons &&
+            items.any((item) {
+              final reading = controller.levelVideos.readingOf(item.id);
+              return reading != null && reading.language == _language && reading.level != _band;
+            })) ...[
+          Text(tr('Videos from nearby difficulty levels are also shown.'),
+              style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          const SizedBox(height: Space.s),
+        ],
         _PickGrid(
           columns: widget.columns,
           children: [
@@ -687,6 +566,7 @@ class _LevelPicksState extends State<_LevelPicks> {
               ),
           ],
         ),
+      ],
     ]);
   }
 }
@@ -706,61 +586,70 @@ class _LevelStart extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final names = [tr('Just starting'), tr('Beginner'), tr('Intermediate'), tr('Advanced')];
+    final introduction = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(tr('Find videos that suit you'),
+          style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: Space.xs),
+      Text(tr('Two minutes on your vocabulary make the picks fit better.'),
+          style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+    ]);
+    final actions = Wrap(
+      spacing: Space.s,
+      runSpacing: Space.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        FilledButton(
+            style: LearningStyle.action(context)
+                .copyWith(minimumSize: const WidgetStatePropertyAll(Size(0, Space.huge))),
+            onPressed: onTest,
+            child: Text(tr('Start the test · 2 min'))),
+        PopupMenuButton<int>(
+          tooltip: tr('Choose my level'),
+          onSelected: onPick,
+          itemBuilder: (context) => [
+            for (final (i, name) in names.indexed) PopupMenuItem(value: i, child: Text(name)),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: tr('Choose my level')),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: Space.xs),
+                    child: Icon(AppIcons.caretDown, size: 14, color: colors.onSurfaceVariant),
+                  ),
+                ),
+              ]),
+              style: context.text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+        // Says what it does, where an x would only say "close".
+        TextButton(onPressed: onSkip, child: Text(tr('Skip for now'))),
+      ],
+    );
     return _Panel(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.s, Space.l),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: Space.xs),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tr('Find videos that suit you'),
-                      style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(tr('Two minutes on your vocabulary make the picks fit better.'),
-                      style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
-                ]),
-              ),
-            ),
-            IconButton(
-              tooltip: tr('Close'),
-              visualDensity: VisualDensity.compact,
-              onPressed: onSkip,
-              icon: Icon(AppIcons.x, size: 16, color: colors.onSurfaceVariant),
-            ),
-          ]),
-          const SizedBox(height: Space.m),
-          Wrap(
-            spacing: Space.s,
-            runSpacing: Space.s,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              FilledButton(
-                  style: LearningStyle.action(context),
-                  onPressed: onTest,
-                  child: Text(tr('Start the test · 2 min'))),
-              PopupMenuButton<int>(
-                tooltip: '',
-                onSelected: onPick,
-                itemBuilder: (context) => [
-                  for (final (i, name) in names.indexed) PopupMenuItem(value: i, child: Text(name)),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(
-                      child: Text(tr('Choose my level'),
-                          style: context.text.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
-                    ),
-                    const SizedBox(width: Space.xs),
-                    Icon(AppIcons.caretDown, size: 14, color: colors.onSurfaceVariant),
-                  ]),
-                ),
-              ),
-            ],
-          ),
-        ]),
+        padding: const EdgeInsets.all(Space.l),
+        // Wide: the words left, the buttons right, so the strip is not a
+        // corner of text in an empty box; narrow or large text: stacked.
+        child: LayoutBuilder(builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          if (constraints.maxWidth < 760 || scale > 1.25) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              introduction,
+              const SizedBox(height: Space.m),
+              actions,
+            ]);
+          }
+          return Row(children: [
+            Expanded(flex: 3, child: introduction),
+            const SizedBox(width: Space.xl),
+            Expanded(flex: 4, child: actions),
+          ]);
+        }),
       ),
     );
   }
@@ -774,10 +663,10 @@ class _PickGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(children: [
         for (var i = 0; i < children.length; i += columns) ...[
-          if (i > 0) const SizedBox(height: Space.l),
+          if (i > 0) const SizedBox(height: Space.xl),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (var j = i; j < i + columns; j++) ...[
-              if (j > i) const SizedBox(width: Space.m),
+              if (j > i) const SizedBox(width: Space.l),
               Expanded(child: j < children.length ? children[j] : const SizedBox.shrink()),
             ],
           ]),
@@ -877,17 +766,38 @@ class _PickTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.s),
+        // Whether it can be followed first, then what it is (GPT's review).
+        // The language is the page's, picked at the top: only what was
+        // measured goes here.
+        if (level != null || known != null)
+          Text.rich(
+            TextSpan(children: [
+              if (level != null)
+                TextSpan(
+                    text: _LevelVideosPageState._bandName(level),
+                    style: context.text.labelLarge
+                        ?.copyWith(color: levelColor, fontWeight: FontWeight.w600)),
+              if (known != null)
+                TextSpan(
+                    text: '${level != null ? ' · ' : ''}${tr('Words known')} '
+                        '${(known * 100).floor()}%'),
+            ]),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: small,
+          ),
+        if (level != null || known != null) const SizedBox(height: 2),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Text(item.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                style: context.text.bodyLarge?.copyWith(fontWeight: FontWeight.w600, height: 1.3)),
           ),
           if (onFelt case final felt?)
             SizedBox(
-              width: 24,
-              height: 24,
+              width: 32,
+              height: 32,
               child: PopupMenuButton<bool>(
                 tooltip: tr('Too hard or too easy?'),
                 padding: EdgeInsets.zero,
@@ -901,25 +811,6 @@ class _PickTile extends StatelessWidget {
               ),
             ),
         ]),
-        const SizedBox(height: 2),
-        // The language is the page's, picked at the top: only what was
-        // measured goes here.
-        if (level != null || known != null)
-          Text.rich(
-            TextSpan(children: [
-              if (level != null)
-                TextSpan(
-                    text: _LevelVideosPageState._bandName(level),
-                    style: TextStyle(color: levelColor, fontWeight: FontWeight.w600)),
-              if (known != null)
-                TextSpan(
-                    text: '${level != null ? ' · ' : ''}${tr('Words known')} '
-                        '${(known * 100).floor()}%'),
-            ]),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: small,
-          ),
         if (item.channel.isNotEmpty)
           Text(item.channel, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
       ]),
@@ -927,46 +818,10 @@ class _PickTile extends StatelessWidget {
   }
 }
 
-/// 词汇水平: the level in the language learnt now, and the test again.
-/// Shown once the level is known or the invitation over the picks was
-/// closed, so the test never has two doors at once.
-class _LevelDashCard extends StatelessWidget {
-  const _LevelDashCard({required this.controller, required this.language});
-  final AppController controller;
-  final String language;
-
-  @override
-  Widget build(BuildContext context) {
-    final learning = controller.learning;
-    final colors = context.colors;
-    final level = learning.levelIn(language);
-    final name =
-        level == null ? null : _levelTestName(language, language == 'en' ? level + 1 : level);
-    final marked = learning.book == null ? 0 : knownWordsOf(learning.book!).marked;
-    return _DashCard(
-      title: tr('Vocabulary level'),
-      children: [
-        Text(_languageName(language),
-            style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-        Text(name ?? tr('Not tested yet'),
-            style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-        if (marked > 0)
-          Text(tr('{0} words marked as known', [marked]),
-              style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-        const SizedBox(height: Space.xs),
-        _CardLink(
-          label: level == null ? tr('Start the test') : tr('Test again'),
-          onPressed: () => unawaited(openLevelTest(context, learning, language: language)),
-        ),
-      ],
-    );
-  }
-}
-
-/// 离线词典: the languages ready on this device in one line, and the full
-/// list a tap away.
-class _DictionaryDashCard extends StatelessWidget {
-  const _DictionaryDashCard({required this.controller});
+/// 我的学习: the tools as rows, each a line of what it holds and a tap
+/// away: the vocabulary book, importing known words, the dictionaries.
+class _ToolsCard extends StatelessWidget {
+  const _ToolsCard({required this.controller});
   final AppController controller;
 
   static bool _ready(Learning learning, DictionaryPack p) => const {
@@ -979,69 +834,58 @@ class _DictionaryDashCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final learning = controller.learning;
     final colors = context.colors;
-    final shown = [
+    final words = learning.book?.words.length ?? 0;
+    final ready = [
       for (final p in DictionaryPack.values)
-        if (_ready(learning, p) || learning.stateOf(p) == PackState.downloading) p
+        if (_ready(learning, p)) _packLanguage(p)
     ];
-    final green = LearningStyle.learning(colors);
+    Widget row(IconData icon, String title, String detail, VoidCallback onTap) => InkWell(
+          onTap: onTap,
+          borderRadius: context.controlRadius,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.s, horizontal: Space.xs),
+            child: Row(children: [
+              Icon(icon, size: 18, color: colors.onSurfaceVariant),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title,
+                      style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(detail,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                ]),
+              ),
+              Icon(AppIcons.caretRight, size: 14, color: colors.onSurfaceVariant),
+            ]),
+          ),
+        );
     return _DashCard(
-      title: tr('Offline dictionaries'),
+      title: tr('My learning'),
       children: [
-        if (shown.isEmpty)
-          Text(tr('None downloaded yet.'),
-              style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant))
-        else
-          Wrap(spacing: Space.l, runSpacing: Space.xs, children: [
-            for (final p in shown)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(_packLanguage(p), style: context.text.bodyMedium),
-                const SizedBox(width: Space.xs),
-                if (learning.stateOf(p) == PackState.downloading)
-                  SizedBox(
-                      width: 14,
-                      height: 14,
-                      child:
-                          CircularProgressIndicator(strokeWidth: 2, value: learning.progressOf(p)))
-                else
-                  Icon(AppIcons.check, size: 15, color: green),
-              ]),
-          ]),
-        const SizedBox(height: Space.xs),
-        _CardLink(
-          label: tr('Manage dictionaries'),
-          onPressed: () => unawaited(_showDictionaries(context, learning)),
-        ),
+        row(
+            AppIcons.bookOpenText,
+            tr('Vocabulary book'),
+            words == 0
+                ? tr("Tap a word in a video's subtitles to save it.")
+                : tr('{0} words', [words]),
+            () => unawaited(openVocabularyBook(context, controller))),
+        row(
+            AppIcons.fileArrowUp,
+            tr('Import known words'),
+            tr('Anki, a word list or an exam level'),
+            () => unawaited(importKnownWords(context, controller))),
+        row(
+            AppIcons.translate,
+            tr('Offline dictionaries'),
+            ready.isEmpty
+                ? tr('None downloaded yet.')
+                : '${ready.take(3).join(' · ')} · ${tr('Installed')}',
+            () => unawaited(_showDictionaries(context, learning))),
       ],
     );
   }
-}
-
-/// A quiet action at a card's foot: the label and an arrow, wrapping
-/// rather than squeezing on a phone with large text.
-class _CardLink extends StatelessWidget {
-  const _CardLink({required this.label, required this.onPressed});
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton(
-          style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: Space.xs)),
-          onPressed: onPressed,
-          child: Text.rich(TextSpan(children: [
-            TextSpan(text: label),
-            WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: Space.xs),
-                  child: Icon(AppIcons.caretRight, size: 14),
-                )),
-          ])),
-        ),
-      );
 }
 
 /// Every language's dictionary, to download or delete.
@@ -1058,105 +902,3 @@ Future<void> _showDictionaries(BuildContext context, Learning learning) => showD
         ),
       ),
     );
-
-/// 最近导入 / 导出: what came in and went out lately, and the two ways to
-/// do either.
-class _ActivityCard extends StatefulWidget {
-  const _ActivityCard({required this.controller, required this.book});
-  final AppController controller;
-  final VocabularyBook book;
-
-  @override
-  State<_ActivityCard> createState() => _ActivityCardState();
-}
-
-class _ActivityCardState extends State<_ActivityCard> {
-  late final LearningLog _log = learningLogOf(widget.book);
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_log.load());
-  }
-
-  static String _what(LearningLogEntry e) => switch (e.kind) {
-        LearningLogKind.knownWords => tr('Imported known words'),
-        LearningLogKind.levelList => tr('Imported an exam word list'),
-        LearningLogKind.ankiFile => tr('Exported an Anki file'),
-        LearningLogKind.csv => tr('Exported a CSV file'),
-        LearningLogKind.ankiSend => tr('Sent to Anki'),
-      };
-
-  static bool _isImport(LearningLogKind kind) =>
-      kind == LearningLogKind.knownWords || kind == LearningLogKind.levelList;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: _log,
-        builder: (context, _) {
-          final colors = context.colors;
-          final now = DateTime.now();
-          final entries = _log.entries.take(3).toList();
-          return _DashCard(
-            title: tr('Recent imports and exports'),
-            children: [
-              if (entries.isEmpty)
-                Text(tr('Nothing imported or exported yet.'),
-                    style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
-              for (final e in entries)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.s),
-                  child: Row(children: [
-                    Icon(_isImport(e.kind) ? AppIcons.fileArrowUp : AppIcons.arrowSquareOut,
-                        size: 18, color: colors.onSurfaceVariant),
-                    const SizedBox(width: Space.s),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(_what(e),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.bodyMedium),
-                        Text(
-                            [
-                              tr('{0} words', [e.count]),
-                              if (e.detail.isNotEmpty) e.detail,
-                            ].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                      ]),
-                    ),
-                    const SizedBox(width: Space.s),
-                    Text(_whenLabel(e.at, now),
-                        style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-                    const SizedBox(width: Space.xs),
-                    Icon(AppIcons.checkCircle, size: 16, color: LearningStyle.learning(colors)),
-                  ]),
-                ),
-              const Spacer(),
-              const SizedBox(height: Space.m),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => unawaited(importKnownWords(context, widget.controller)),
-                    icon: Icon(AppIcons.fileArrowUp, size: 18),
-                    label: Text(tr('Import')),
-                  ),
-                ),
-                const SizedBox(width: Space.s),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: widget.book.words.isEmpty
-                        ? null
-                        : () => unawaited(openVocabularyBook(context, widget.controller)),
-                    icon: Icon(AppIcons.arrowSquareOut, size: 18),
-                    label: Text(tr('Export')),
-                  ),
-                ),
-              ]),
-            ],
-          );
-        },
-      );
-}

@@ -652,16 +652,21 @@ extension SubtitleActions on AppController {
   }
 
   /// [option], a subtitle the video has of its own, unless what it holds is
-  /// plainly not in its language (an uploader's English labelled Chinese):
-  /// then YouTube's translation of [from] into that language instead.
+  /// plainly not in its language (an uploader's English labelled Chinese,
+  /// or the words of [from] labelled Italian): then YouTube's translation
+  /// of [from] into that language instead.
   Future<SubtitleOption> _inItsLanguage(SubtitleOption option, List<SubtitleOption> options,
       {SubtitleOption? from, String? language}) async {
-    if (option.kind == SubtitleKind.translated || !inOtherScript(option.language)) {
-      return option;
-    }
+    if (option.kind == SubtitleKind.translated) return option;
+    final other = inOtherScript(option.language);
+    if (!other && (from == null || sameLanguage(from.language, option.language))) return option;
     try {
       final text = await File(await _subtitleFile(option)).readAsString();
-      if (mayBeWrittenIn(text, option.language)) return option;
+      if (other
+          ? mayBeWrittenIn(text, option.language)
+          : !WebVtt.sameWords(text, await File(await _subtitleFile(from!)).readAsString())) {
+        return option;
+      }
     } catch (_) {
       return option;
     }

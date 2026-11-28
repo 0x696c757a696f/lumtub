@@ -168,6 +168,41 @@ void main() {
     expect(cues.first.text, 'YET IN HIS INFINITE WISDOM, HE CAN DRAW');
   });
 
+  test('a translation into a Latin-script language that keeps the original words is done here',
+      () async {
+    final english = StringBuffer('WEBVTT\n\n');
+    for (var i = 0; i < 6; i++) {
+      english.write('00:00:0$i.000 --> 00:00:0${i + 1}.000\n'
+          'Yet in his infinite wisdom he can draw good even from the wickedness of men $i\n\n');
+    }
+    final italian = english.toString().replaceAll(
+        'Yet in his infinite wisdom he can draw good even from the wickedness of men',
+        'Eppure nella sua infinita sapienza egli sa trarre il bene persino dalla malvagità');
+    expect(italian, isNot(english.toString()));
+    for (final (answer, translatedHere) in [(english.toString(), true), (italian, false)]) {
+      final asked = <Uri>[];
+      final client = MockClient((request) async {
+        asked.add(request.url);
+        return http.Response.bytes(
+            utf8.encode(
+                request.url.queryParameters.containsKey('tlang') ? answer : english.toString()),
+            200);
+      });
+      final translator = _Upper();
+      final files = SubtitleFiles(client, await folder.createTemp(), () => translator,
+          pauses: const [Duration.zero]);
+      await files.pathFor(SubtitleOption(
+          language: 'it',
+          name: '',
+          url:
+              'https://www.youtube.com/api/timedtext?v=${translatedHere ? 'x' : 'y'}&lang=en&tlang=it',
+          kind: SubtitleKind.translated));
+      expect(translator.targets.isNotEmpty, translatedHere);
+    }
+    expect(
+        WebVtt.sameWords('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nhello\n', 'WEBVTT\n'), isFalse);
+  });
+
   test('a subtitle labelled in a script it is not written in is told', () {
     const english = 'Yet in his infinite wisdom, he can draw good even from the wickedness of men.';
     expect(mayBeWrittenIn(english, 'zh-Hans'), isFalse);

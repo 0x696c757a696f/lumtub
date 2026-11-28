@@ -846,7 +846,7 @@ void KeepVideoShape(double aspect) {
     return;
   }
   if (shell.pip || gtk_window_is_maximized(window)) return;
-  shell.video_aspect = std::clamp(aspect, 0.25, 4.0);
+  shell.video_aspect = std::min(std::max(aspect, 0.25), 4.0);
   if (!shell.has_shape_before) {
     gtk_window_get_size(window, &shell.shape_before_width,
                         &shell.shape_before_height);

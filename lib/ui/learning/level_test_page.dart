@@ -17,7 +17,7 @@ List<String> _levelTestOrder(Learning learning) {
 /// says in words.
 String _levelTestName(String language, int level) {
   final name = language == 'en'
-      ? englishLevelName(EnglishLevel.values[(level - 1).clamp(0, EnglishLevel.gre.index)])
+      ? englishLearnerLevel(EnglishLevel.values[(level - 1).clamp(0, EnglishLevel.gre.index)])
       : LevelScale.of(language)!.nameOf(level);
   return name.startsWith('≈ ') ? name.substring(2) : name;
 }
@@ -336,7 +336,10 @@ class _LevelTestPageState extends State<_LevelTestPage> {
     final first = _levelTestName(language, 1);
     final headline = result.level == 0
         ? tr('Below {0}', [first])
-        : tr('About {0}', [_levelTestName(language, result.level)]);
+        : language == 'en' && currentLanguage.isChinese
+            // "约等于 B1+（约四级）" would say "about" twice.
+            ? _levelTestName(language, result.level)
+            : tr('About {0}', [_levelTestName(language, result.level)]);
     final setting = _levelTestSetting(language, max(1, result.level));
     final already = learning.levelIn(language) == setting;
     return Padding(

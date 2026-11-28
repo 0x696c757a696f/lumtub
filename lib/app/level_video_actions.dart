@@ -121,6 +121,9 @@ extension LevelVideoActions on AppController {
             languages: languages,
             rounds: rounds,
             enough: free ? () => levelVideos.freeLeft <= 0 : null,
+            // Graded listening is all shown: one whose subtitles are slow to
+            // come is not held back for long, only left unsorted.
+            keepAfter: kind == LevelVideoKind.graded ? const Duration(seconds: 4) : null,
             done: (check) {
               total = (
                 asked: total.asked + check.asked,

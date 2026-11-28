@@ -172,10 +172,10 @@ pub static DE: Text = Text {
             "Wiederholen mit verteilten Abständen, mit der Zeile aus dem Video.",
             "Ein Video in vier Schritten lernen: ohne Untertitel hören, mitlesen, schwierige Zeilen nachsprechen, noch einmal hören.",
         ],
-        buy: "Bei 爱发电 kaufen · 99 ¥",
+        buy: "Bei 爱发电 kaufen · 69 ¥",
         guide: "Installation und Erstattung",
         trial: "Erst ausprobieren: Bei deinen ersten 30 Wortsuchen ist alles freigeschaltet, ohne Konto. Danach ohne Paket 3 pro Tag.",
-        price: "Frühbucherpreis 99 ¥ bis 3. Januar 2027, danach 129 ¥. Einmal bezahlt, kein Abo, über 爱发电 (Alipay oder WeChat Pay). Kartenzahlung kommt später.",
+        price: "Frühbucherpreis 69 ¥ bis 3. Januar 2027, danach 89 ¥. Einmal bezahlt, kein Abo, über 爱发电 (Alipay oder WeChat Pay). Kartenzahlung kommt später.",
         fine: "Windows, macOS und Linux. Eine Lizenz für bis zu 5 deiner Geräte; die App prüft sie etwa alle 30 Tage online.",
         free_title: "Kostenlos für alle",
         free: [
@@ -360,7 +360,7 @@ pub static DE: Text = Text {
         ),
         (
             "Was kostet das Lernpaket, und gibt es eine Erstattung?",
-            "Frühbucherpreis 99 ¥ bis 3. Januar 2027, danach 129 ¥. Du zahlst einmal über 爱发电, ohne Abo, und eine Lizenz gilt für bis zu 5 deiner Geräte. Es ist ein digitales Produkt, daher gibt es nach der Aktivierung keine Erstattung, nur weil du es dir anders überlegt hast. Wenn ein Softwarefehler die Nutzung verhindert und sich nicht beheben lässt, bekommst du dein Geld zurück.",
+            "Frühbucherpreis 69 ¥ bis 3. Januar 2027, danach 89 ¥. Du zahlst einmal über 爱发电, ohne Abo, und eine Lizenz gilt für bis zu 5 deiner Geräte. Es ist ein digitales Produkt, daher gibt es nach der Aktivierung keine Erstattung, nur weil du es dir anders überlegt hast. Wenn ein Softwarefehler die Nutzung verhindert und sich nicht beheben lässt, bekommst du dein Geld zurück.",
         ),
         (
             "Jemand verkauft Lumtub. Ist das echt?",

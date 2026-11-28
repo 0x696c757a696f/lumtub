@@ -175,10 +175,10 @@ pub static FR: Text = Text {
             "Révision espacée, avec la réplique de la vidéo.",
             "Étudiez une vidéo en quatre étapes : écouter sans sous-titres, lire en même temps, répéter les répliques difficiles, réécouter.",
         ],
-        buy: "Acheter sur 爱发电 · 99 ¥",
+        buy: "Acheter sur 爱发电 · 69 ¥",
         guide: "Installation et remboursements",
         trial: "Essayez d'abord : vos 30 premières recherches ont tout activé, sans compte. Ensuite, sans le pack, 3 par jour.",
-        price: "Prix de lancement 99 ¥ jusqu'au 3 janvier 2027, puis 129 ¥. Un seul paiement, sans abonnement, sur 爱发电 (Alipay ou WeChat Pay). Le paiement par carte arrivera plus tard.",
+        price: "Prix de lancement 69 ¥ jusqu'au 3 janvier 2027, puis 89 ¥. Un seul paiement, sans abonnement, sur 爱发电 (Alipay ou WeChat Pay). Le paiement par carte arrivera plus tard.",
         fine: "Windows, macOS et Linux. Une licence pour 5 de vos appareils au maximum ; l'app la vérifie en ligne environ tous les 30 jours.",
         free_title: "Gratuit pour tous",
         free: [
@@ -363,7 +363,7 @@ pub static FR: Text = Text {
         ),
         (
             "Combien coûte le pack, et peut-on être remboursé\u{a0}?",
-            "Prix de lancement 99 ¥ jusqu'au 3 janvier 2027, puis 129 ¥. Vous payez une fois sur 爱发电, sans abonnement, et une licence couvre jusqu'à 5 de vos appareils. C'est un produit numérique\u{a0}: pas de remboursement pour changement d'avis après activation. Si un problème logiciel l'empêche de fonctionner et ne peut pas être corrigé, vous êtes remboursé.",
+            "Prix de lancement 69 ¥ jusqu'au 3 janvier 2027, puis 89 ¥. Vous payez une fois sur 爱发电, sans abonnement, et une licence couvre jusqu'à 5 de vos appareils. C'est un produit numérique\u{a0}: pas de remboursement pour changement d'avis après activation. Si un problème logiciel l'empêche de fonctionner et ne peut pas être corrigé, vous êtes remboursé.",
         ),
         (
             "Quelqu'un vend Lumtub. Est-ce officiel\u{a0}?",

@@ -4434,5 +4434,10 @@
   "{0} words marked as known": "標記咗 {0} 個已知詞彙",
   "{0} words saved in the last two weeks": "最近兩星期收藏咗 {0} 個詞彙",
   "{0}/{1} lines": "{0}/{1} 句",
-  "{0}/{1} passes": "{0}/{1} 遍"
+  "{0}/{1} passes": "{0}/{1} 遍",
+  "Got it. Picks will lean a little easier.": "好的，之後推薦會稍微簡單一點。",
+  "Got it. Picks will lean a little harder.": "好的，之後推薦會稍微難一點。",
+  "Too hard or too easy?": "太難還是太簡單？",
+  "Too hard for me": "對我太難了",
+  "Too easy for me": "對我太簡單了"
 }

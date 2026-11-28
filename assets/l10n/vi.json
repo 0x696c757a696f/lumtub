@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "Đã đánh dấu {0} từ là đã biết",
   "{0} words saved in the last two weeks": "Đã lưu {0} từ trong hai tuần qua",
   "{0}/{1} lines": "{0}/{1} dòng",
-  "{0}/{1} passes": "{0}/{1} lượt"
+  "{0}/{1} passes": "{0}/{1} lượt",
+  "Got it. Picks will lean a little easier.": "Đã hiểu. Các gợi ý sẽ dễ hơn một chút.",
+  "Got it. Picks will lean a little harder.": "Đã hiểu. Các gợi ý sẽ khó hơn một chút.",
+  "Too hard or too easy?": "Quá khó hay quá dễ?",
+  "Too hard for me": "Quá khó với tôi",
+  "Too easy for me": "Quá dễ với tôi"
 }

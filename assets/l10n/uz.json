@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} ta so‘z tanish deb belgilandi",
   "{0} words saved in the last two weeks": "So‘nggi ikki haftada {0} ta so‘z saqlandi",
   "{0}/{1} lines": "{0}/{1} qator",
-  "{0}/{1} passes": "{0}/{1} marta"
+  "{0}/{1} passes": "{0}/{1} marta",
+  "Got it. Picks will lean a little easier.": "Tushunarli. Tavsiyalar biroz oddiyroq bo‘ladi.",
+  "Got it. Picks will lean a little harder.": "Tushunarli. Tavsiyalar biroz murakkabroq bo‘ladi.",
+  "Too hard or too easy?": "Juda qiyinmi yoki juda oson?",
+  "Too hard for me": "Men uchun juda qiyin",
+  "Too easy for me": "Men uchun juda oson"
 }

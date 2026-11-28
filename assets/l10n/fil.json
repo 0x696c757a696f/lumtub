@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} salitang minarkahang alam na",
   "{0} words saved in the last two weeks": "{0} salitang na-save sa nakaraang dalawang linggo",
   "{0}/{1} lines": "{0}/{1} linya",
-  "{0}/{1} passes": "{0}/{1} ulit"
+  "{0}/{1} passes": "{0}/{1} ulit",
+  "Got it. Picks will lean a little easier.": "Sige. Magiging medyo mas madali ang mga mungkahi.",
+  "Got it. Picks will lean a little harder.": "Sige. Magiging medyo mas mahirap ang mga mungkahi.",
+  "Too hard or too easy?": "Masyadong mahirap o masyadong madali?",
+  "Too hard for me": "Masyadong mahirap para sa akin",
+  "Too easy for me": "Masyadong madali para sa akin"
 }

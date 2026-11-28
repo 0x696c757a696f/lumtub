@@ -4436,5 +4436,10 @@
   "{0} words marked as known": "{0}개 단어를 아는 단어로 표시했어요",
   "{0} words saved in the last two weeks": "최근 2주간 {0}개 단어를 저장했어요",
   "{0}/{1} lines": "{0}/{1}줄",
-  "{0}/{1} passes": "{0}/{1}회"
+  "{0}/{1} passes": "{0}/{1}회",
+  "Got it. Picks will lean a little easier.": "알겠어요. 추천이 조금 더 쉬워질 거예요.",
+  "Got it. Picks will lean a little harder.": "알겠어요. 추천이 조금 더 어려워질 거예요.",
+  "Too hard or too easy?": "너무 어렵거나 너무 쉬운가요?",
+  "Too hard for me": "나에게 너무 어려워요",
+  "Too easy for me": "나에게 너무 쉬워요"
 }

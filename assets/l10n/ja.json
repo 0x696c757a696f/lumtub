@@ -4436,5 +4436,10 @@
   "{0} words marked as known": "{0}語を既知にしました",
   "{0} words saved in the last two weeks": "直近2週間で{0}語を保存",
   "{0}/{1} lines": "{0}/{1}行",
-  "{0}/{1} passes": "{0}/{1}回"
+  "{0}/{1} passes": "{0}/{1}回",
+  "Got it. Picks will lean a little easier.": "了解しました。おすすめを少しやさしめにします。",
+  "Got it. Picks will lean a little harder.": "了解しました。おすすめを少し難しめにします。",
+  "Too hard or too easy?": "難しすぎる？簡単すぎる？",
+  "Too hard for me": "自分には難しすぎる",
+  "Too easy for me": "自分には簡単すぎる"
 }

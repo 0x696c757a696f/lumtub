@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} kata ditandai sudah dikenal",
   "{0} words saved in the last two weeks": "{0} kata disimpan dalam dua minggu terakhir",
   "{0}/{1} lines": "{0}/{1} baris",
-  "{0}/{1} passes": "{0}/{1} kali"
+  "{0}/{1} passes": "{0}/{1} kali",
+  "Got it. Picks will lean a little easier.": "Siap. Rekomendasi akan sedikit lebih mudah.",
+  "Got it. Picks will lean a little harder.": "Siap. Rekomendasi akan sedikit lebih sulit.",
+  "Too hard or too easy?": "Terlalu sulit atau terlalu mudah?",
+  "Too hard for me": "Terlalu sulit buat saya",
+  "Too easy for me": "Terlalu mudah buat saya"
 }

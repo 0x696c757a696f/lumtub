@@ -4442,5 +4442,10 @@
   "{0} words marked as known": "标记了 {0} 个已知词",
   "{0} words saved in the last two weeks": "最近两周收了 {0} 个词",
   "{0}/{1} lines": "{0}/{1} 句",
-  "{0}/{1} passes": "{0}/{1} 遍"
+  "{0}/{1} passes": "{0}/{1} 遍",
+  "Got it. Picks will lean a little easier.": "好的，之后推荐会稍微简单一点。",
+  "Got it. Picks will lean a little harder.": "好的，之后推荐会稍微难一点。",
+  "Too hard or too easy?": "太难还是太简单？",
+  "Too hard for me": "对我太难了",
+  "Too easy for me": "对我太简单了"
 }

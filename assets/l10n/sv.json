@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} ord markerade som kända",
   "{0} words saved in the last two weeks": "{0} ord sparade de senaste två veckorna",
   "{0}/{1} lines": "{0}/{1} rader",
-  "{0}/{1} passes": "{0}/{1} genomlyssningar"
+  "{0}/{1} passes": "{0}/{1} genomlyssningar",
+  "Got it. Picks will lean a little easier.": "Uppfattat. Förslagen blir lite enklare.",
+  "Got it. Picks will lean a little harder.": "Uppfattat. Förslagen blir lite svårare.",
+  "Too hard or too easy?": "För svårt eller för lätt?",
+  "Too hard for me": "För svårt för mig",
+  "Too easy for me": "För lätt för mig"
 }

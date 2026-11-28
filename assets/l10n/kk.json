@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} сөз белгілі деп белгіленді",
   "{0} words saved in the last two weeks": "Соңғы екі аптада {0} сөз сақталды",
   "{0}/{1} lines": "{0}/{1} жол",
-  "{0}/{1} passes": "{0}/{1} рет"
+  "{0}/{1} passes": "{0}/{1} рет",
+  "Got it. Picks will lean a little easier.": "Түсінікті. Ұсыныстар сәл жеңілірек болады.",
+  "Got it. Picks will lean a little harder.": "Түсінікті. Ұсыныстар сәл күрделірек болады.",
+  "Too hard or too easy?": "Тым қиын ба, әлде тым оңай ма?",
+  "Too hard for me": "Мен үшін тым қиын",
+  "Too easy for me": "Мен үшін тым оңай"
 }

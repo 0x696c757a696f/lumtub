@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} ಪದಗಳನ್ನು ತಿಳಿದವು ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ",
   "{0} words saved in the last two weeks": "ಕಳೆದ ಎರಡು ವಾರಗಳಲ್ಲಿ {0} ಪದಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ",
   "{0}/{1} lines": "{0}/{1} ಸಾಲುಗಳು",
-  "{0}/{1} passes": "{0}/{1} ಬಾರಿ"
+  "{0}/{1} passes": "{0}/{1} ಬಾರಿ",
+  "Got it. Picks will lean a little easier.": "ಸರಿ. ಸಲಹೆಗಳು ಸ್ವಲ್ಪ ಸುಲಭವಾಗಿರುತ್ತವೆ.",
+  "Got it. Picks will lean a little harder.": "ಸರಿ. ಸಲಹೆಗಳು ಸ್ವಲ್ಪ ಕಠಿಣವಾಗಿರುತ್ತವೆ.",
+  "Too hard or too easy?": "ತುಂಬಾ ಕಷ್ಟವೇ ಅಥವಾ ತುಂಬಾ ಸುಲಭವೇ?",
+  "Too hard for me": "ನನಗೆ ತುಂಬಾ ಕಷ್ಟ",
+  "Too easy for me": "ನನಗೆ ತುಂಬಾ ಸುಲಭ"
 }

@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} söz bilinən kimi işarələndi",
   "{0} words saved in the last two weeks": "Son iki həftədə {0} söz saxlandı",
   "{0}/{1} lines": "{0}/{1} sətir",
-  "{0}/{1} passes": "{0}/{1} dinləmə"
+  "{0}/{1} passes": "{0}/{1} dinləmə",
+  "Got it. Picks will lean a little easier.": "Anladım. Tövsiyələr bir az asanlaşacaq.",
+  "Got it. Picks will lean a little harder.": "Anladım. Tövsiyələr bir az çətinləşəcək.",
+  "Too hard or too easy?": "Çox çətin, yoxsa çox asan?",
+  "Too hard for me": "Mənim üçün çox çətindir",
+  "Too easy for me": "Mənim üçün çox asandır"
 }

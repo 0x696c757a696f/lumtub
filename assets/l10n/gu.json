@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} શબ્દો જાણીતા તરીકે ચિહ્નિત કર્યા",
   "{0} words saved in the last two weeks": "છેલ્લા બે અઠવાડિયામાં {0} શબ્દો સાચવ્યા",
   "{0}/{1} lines": "{0}/{1} લાઇન",
-  "{0}/{1} passes": "{0}/{1} વાર"
+  "{0}/{1} passes": "{0}/{1} વાર",
+  "Got it. Picks will lean a little easier.": "સમજાઈ ગયું. સૂચનો થોડાં સરળ હશે.",
+  "Got it. Picks will lean a little harder.": "સમજાઈ ગયું. સૂચનો થોડાં અઘરાં હશે.",
+  "Too hard or too easy?": "ખૂબ અઘરું કે ખૂબ સરળ?",
+  "Too hard for me": "મારા માટે ખૂબ અઘરું",
+  "Too easy for me": "મારા માટે ખૂબ સરળ"
 }

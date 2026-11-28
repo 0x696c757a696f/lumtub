@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} riječi označeno kao poznato",
   "{0} words saved in the last two weeks": "{0} riječi spremljeno u zadnja dva tjedna",
   "{0}/{1} lines": "{0}/{1} redaka",
-  "{0}/{1} passes": "{0}/{1} puta"
+  "{0}/{1} passes": "{0}/{1} puta",
+  "Got it. Picks will lean a little easier.": "Razumijem. Prijedlozi će biti malo lakši.",
+  "Got it. Picks will lean a little harder.": "Razumijem. Prijedlozi će biti malo teži.",
+  "Too hard or too easy?": "Preteško ili prelagano?",
+  "Too hard for me": "Preteško za mene",
+  "Too easy for me": "Prelagano za mene"
 }

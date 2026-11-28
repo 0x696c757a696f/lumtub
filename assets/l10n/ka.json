@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} სიტყვა ჩაითვალა ცნობილად",
   "{0} words saved in the last two weeks": "ბოლო ორ კვირაში შენახულია {0} სიტყვა",
   "{0}/{1} lines": "{0}/{1} სტრიქონი",
-  "{0}/{1} passes": "{0}/{1}-ჯერ"
+  "{0}/{1} passes": "{0}/{1}-ჯერ",
+  "Got it. Picks will lean a little easier.": "გასაგებია. რეკომენდაციები ცოტა უფრო მარტივი იქნება.",
+  "Got it. Picks will lean a little harder.": "გასაგებია. რეკომენდაციები ცოტა უფრო რთული იქნება.",
+  "Too hard or too easy?": "ძალიან რთული თუ ძალიან მარტივი?",
+  "Too hard for me": "ჩემთვის ძალიან რთულია",
+  "Too easy for me": "ჩემთვის ძალიან მარტივია"
 }

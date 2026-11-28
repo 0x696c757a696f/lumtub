@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} ਸ਼ਬਦ ਜਾਣੇ ਵਜੋਂ ਨਿਸ਼ਾਨਬੱਧ",
   "{0} words saved in the last two weeks": "ਪਿਛਲੇ ਦੋ ਹਫ਼ਤਿਆਂ ਵਿੱਚ {0} ਸ਼ਬਦ ਸੰਭਾਲੇ",
   "{0}/{1} lines": "{0}/{1} ਲਾਈਨਾਂ",
-  "{0}/{1} passes": "{0}/{1} ਵਾਰ"
+  "{0}/{1} passes": "{0}/{1} ਵਾਰ",
+  "Got it. Picks will lean a little easier.": "ਠੀਕ ਹੈ। ਸੁਝਾਅ ਥੋੜ੍ਹੇ ਸੌਖੇ ਹੋਣਗੇ।",
+  "Got it. Picks will lean a little harder.": "ਠੀਕ ਹੈ। ਸੁਝਾਅ ਥੋੜ੍ਹੇ ਔਖੇ ਹੋਣਗੇ।",
+  "Too hard or too easy?": "ਬਹੁਤ ਔਖਾ ਜਾਂ ਬਹੁਤ ਸੌਖਾ?",
+  "Too hard for me": "ਮੇਰੇ ਲਈ ਬਹੁਤ ਔਖਾ",
+  "Too easy for me": "ਮੇਰੇ ਲਈ ਬਹੁਤ ਸੌਖਾ"
 }

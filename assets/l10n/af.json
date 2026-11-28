@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} woorde as bekend gemerk",
   "{0} words saved in the last two weeks": "{0} woorde in die afgelope twee weke gestoor",
   "{0}/{1} lines": "{0}/{1} reëls",
-  "{0}/{1} passes": "{0}/{1} deurgange"
+  "{0}/{1} passes": "{0}/{1} deurgange",
+  "Got it. Picks will lean a little easier.": "Reg so. Aanbevelings sal bietjie makliker wees.",
+  "Got it. Picks will lean a little harder.": "Reg so. Aanbevelings sal bietjie moeiliker wees.",
+  "Too hard or too easy?": "Te moeilik of te maklik?",
+  "Too hard for me": "Te moeilik vir my",
+  "Too easy for me": "Te maklik vir my"
 }

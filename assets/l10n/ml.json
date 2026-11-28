@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} വാക്കുകൾ അറിയാവുന്നതായി അടയാളപ്പെടുത്തി",
   "{0} words saved in the last two weeks": "കഴിഞ്ഞ രണ്ട് ആഴ്ചയിൽ {0} വാക്കുകൾ സേവ് ചെയ്തു",
   "{0}/{1} lines": "{0}/{1} വരികൾ",
-  "{0}/{1} passes": "{0}/{1} തവണ"
+  "{0}/{1} passes": "{0}/{1} തവണ",
+  "Got it. Picks will lean a little easier.": "ശരി. നിർദ്ദേശങ്ങൾ അൽപ്പം എളുപ്പമാകും.",
+  "Got it. Picks will lean a little harder.": "ശരി. നിർദ്ദേശങ്ങൾ അൽപ്പം കഠിനമാകും.",
+  "Too hard or too easy?": "വളരെ കഠിനമോ വളരെ എളുപ്പമോ?",
+  "Too hard for me": "എനിക്ക് വളരെ കഠിനം",
+  "Too easy for me": "എനിക്ക് വളരെ എളുപ്പം"
 }

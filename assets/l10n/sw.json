@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "Maneno {0} yamewekwa alama kuwa yanajulikana",
   "{0} words saved in the last two weeks": "Maneno {0} yaliyohifadhiwa katika wiki mbili zilizopita",
   "{0}/{1} lines": "Mistari {0}/{1}",
-  "{0}/{1} passes": "Mara {0}/{1}"
+  "{0}/{1} passes": "Mara {0}/{1}",
+  "Got it. Picks will lean a little easier.": "Sawa. Mapendekezo yatakuwa rahisi kidogo.",
+  "Got it. Picks will lean a little harder.": "Sawa. Mapendekezo yatakuwa magumu kidogo.",
+  "Too hard or too easy?": "Ngumu sana au rahisi sana?",
+  "Too hard for me": "Ngumu sana kwangu",
+  "Too easy for me": "Rahisi sana kwangu"
 }

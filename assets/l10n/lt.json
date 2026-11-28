@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} žodžių pažymėta kaip žinomi",
   "{0} words saved in the last two weeks": "Per pastarąsias dvi savaites išsaugota žodžių: {0}",
   "{0}/{1} lines": "{0}/{1} eilučių",
-  "{0}/{1} passes": "{0}/{1} perklausymų"
+  "{0}/{1} passes": "{0}/{1} perklausymų",
+  "Got it. Picks will lean a little easier.": "Supratau. Rekomendacijos bus šiek tiek lengvesnės.",
+  "Got it. Picks will lean a little harder.": "Supratau. Rekomendacijos bus šiek tiek sunkesnės.",
+  "Too hard or too easy?": "Per sunku ar per lengva?",
+  "Too hard for me": "Man per sunku",
+  "Too easy for me": "Man per lengva"
 }

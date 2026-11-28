@@ -4436,5 +4436,10 @@
   "{0} words marked as known": "{0} Wörter als bekannt markiert",
   "{0} words saved in the last two weeks": "{0} Wörter in den letzten zwei Wochen gespeichert",
   "{0}/{1} lines": "{0}/{1} Zeilen",
-  "{0}/{1} passes": "{0}/{1} Durchgänge"
+  "{0}/{1} passes": "{0}/{1} Durchgänge",
+  "Got it. Picks will lean a little easier.": "Verstanden. Die Vorschläge werden etwas leichter.",
+  "Got it. Picks will lean a little harder.": "Verstanden. Die Vorschläge werden etwas schwerer.",
+  "Too hard or too easy?": "Zu schwer oder zu leicht?",
+  "Too hard for me": "Zu schwer für mich",
+  "Too easy for me": "Zu leicht für mich"
 }

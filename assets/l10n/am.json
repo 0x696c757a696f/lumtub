@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} ቃላት እንደሚታወቁ ተመልክተዋል",
   "{0} words saved in the last two weeks": "ባለፉት ሁለት ሳምንታት {0} ቃላት ተቀምጠዋል",
   "{0}/{1} lines": "{0}/{1} መስመሮች",
-  "{0}/{1} passes": "{0}/{1} ጊዜያት"
+  "{0}/{1} passes": "{0}/{1} ጊዜያት",
+  "Got it. Picks will lean a little easier.": "እሺ። ምርጫዎች ትንሽ ቀለል ይላሉ።",
+  "Got it. Picks will lean a little harder.": "እሺ። ምርጫዎች ትንሽ ከበድ ይላሉ።",
+  "Too hard or too easy?": "በጣም ከባድ ወይስ በጣም ቀላል?",
+  "Too hard for me": "ለእኔ በጣም ከባድ ነው",
+  "Too easy for me": "ለእኔ በጣም ቀላል ነው"
 }

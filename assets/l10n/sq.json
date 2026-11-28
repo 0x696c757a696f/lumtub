@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} fjalë të shënuara si të njohura",
   "{0} words saved in the last two weeks": "{0} fjalë të ruajtura në dy javët e fundit",
   "{0}/{1} lines": "{0}/{1} rreshta",
-  "{0}/{1} passes": "{0}/{1} dëgjime"
+  "{0}/{1} passes": "{0}/{1} dëgjime",
+  "Got it. Picks will lean a little easier.": "Në rregull. Sugjerimet do të jenë pak më të lehta.",
+  "Got it. Picks will lean a little harder.": "Në rregull. Sugjerimet do të jenë pak më të vështira.",
+  "Too hard or too easy?": "Shumë e vështirë apo shumë e lehtë?",
+  "Too hard for me": "Shumë e vështirë për mua",
+  "Too easy for me": "Shumë e lehtë për mua"
 }

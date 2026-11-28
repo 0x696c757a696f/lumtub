@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} sõna märgitud tuttavaks",
   "{0} words saved in the last two weeks": "{0} sõna salvestatud viimase kahe nädala jooksul",
   "{0}/{1} lines": "{0}/{1} rida",
-  "{0}/{1} passes": "{0}/{1} korda"
+  "{0}/{1} passes": "{0}/{1} korda",
+  "Got it. Picks will lean a little easier.": "Selge. Soovitused muutuvad veidi lihtsamaks.",
+  "Got it. Picks will lean a little harder.": "Selge. Soovitused muutuvad veidi raskemaks.",
+  "Too hard or too easy?": "Liiga raske või liiga lihtne?",
+  "Too hard for me": "Mulle liiga raske",
+  "Too easy for me": "Mulle liiga lihtne"
 }

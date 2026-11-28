@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "បានសម្គាល់ {0} ពាក្យថាស្គាល់",
   "{0} words saved in the last two weeks": "បានរក្សាទុក {0} ពាក្យក្នុងរយៈពេលពីរសប្តាហ៍ចុងក្រោយ",
   "{0}/{1} lines": "{0}/{1} បន្ទាត់",
-  "{0}/{1} passes": "{0}/{1} ដង"
+  "{0}/{1} passes": "{0}/{1} ដង",
+  "Got it. Picks will lean a little easier.": "យល់ហើយ។ ការណែនាំនឹងងាយស្រួលជាងមុនបន្តិច។",
+  "Got it. Picks will lean a little harder.": "យល់ហើយ។ ការណែនាំនឹងពិបាកជាងមុនបន្តិច។",
+  "Too hard or too easy?": "ពិបាកពេក ឬងាយពេក?",
+  "Too hard for me": "ពិបាកពេកសម្រាប់ខ្ញុំ",
+  "Too easy for me": "ងាយពេកសម្រាប់ខ្ញុំ"
 }

@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} واژه به‌عنوان شناخته‌شده علامت خورد",
   "{0} words saved in the last two weeks": "{0} واژه در دو هفتهٔ اخیر ذخیره شد",
   "{0}/{1} lines": "{0}/{1} خط",
-  "{0}/{1} passes": "{0}/{1} بار"
+  "{0}/{1} passes": "{0}/{1} بار",
+  "Got it. Picks will lean a little easier.": "متوجه شدم. پیشنهادها کمی آسان‌تر می‌شوند.",
+  "Got it. Picks will lean a little harder.": "متوجه شدم. پیشنهادها کمی سخت‌تر می‌شوند.",
+  "Too hard or too easy?": "خیلی سخت یا خیلی آسان؟",
+  "Too hard for me": "برای من خیلی سخت است",
+  "Too easy for me": "برای من خیلی آسان است"
 }

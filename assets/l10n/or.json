@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} ଶବ୍ଦ ଜଣା ବୋଲି ଚିହ୍ନଟ ହେଲା",
   "{0} words saved in the last two weeks": "ଗତ ଦୁଇ ସପ୍ତାହରେ {0} ଶବ୍ଦ ସେଭ୍ ହେଲା",
   "{0}/{1} lines": "{0}/{1} ଲାଇନ୍",
-  "{0}/{1} passes": "{0}/{1} ଥର"
+  "{0}/{1} passes": "{0}/{1} ଥର",
+  "Got it. Picks will lean a little easier.": "ଠିକ୍ ଅଛି। ସୁପାରିଶ ଟିକେ ସହଜ ହେବ।",
+  "Got it. Picks will lean a little harder.": "ଠିକ୍ ଅଛି। ସୁପାରିଶ ଟିକେ କଠିନ ହେବ।",
+  "Too hard or too easy?": "ବହୁତ କଠିନ ନା ବହୁତ ସହଜ?",
+  "Too hard for me": "ମୋ ପାଇଁ ବହୁତ କଠିନ",
+  "Too easy for me": "ମୋ ପାଇଁ ବହୁତ ସହଜ"
 }

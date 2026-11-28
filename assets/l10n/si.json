@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "දන්නා ලෙස සලකුණු කළ වචන {0}",
   "{0} words saved in the last two weeks": "පසුගිය සති දෙකේ සුරැකූ වචන {0}",
   "{0}/{1} lines": "පේළි {0}/{1}",
-  "{0}/{1} passes": "වාර {0}/{1}"
+  "{0}/{1} passes": "වාර {0}/{1}",
+  "Got it. Picks will lean a little easier.": "හරි. නිර්දේශ තරමක් පහසු වේවි.",
+  "Got it. Picks will lean a little harder.": "හරි. නිර්දේශ තරමක් අමාරු වේවි.",
+  "Too hard or too easy?": "ඉතා අමාරුද, ඉතා පහසුද?",
+  "Too hard for me": "මට ඉතා අමාරුයි",
+  "Too easy for me": "මට ඉතා පහසුයි"
 }

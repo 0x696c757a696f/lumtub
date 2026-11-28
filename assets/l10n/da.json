@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} ord markeret som kendt",
   "{0} words saved in the last two weeks": "{0} ord gemt inden for de sidste to uger",
   "{0}/{1} lines": "{0}/{1} linjer",
-  "{0}/{1} passes": "{0}/{1} gennemlytninger"
+  "{0}/{1} passes": "{0}/{1} gennemlytninger",
+  "Got it. Picks will lean a little easier.": "Forstået. Forslagene bliver lidt lettere.",
+  "Got it. Picks will lean a little harder.": "Forstået. Forslagene bliver lidt sværere.",
+  "Too hard or too easy?": "For svær eller for nem?",
+  "Too hard for me": "For svær for mig",
+  "Too easy for me": "For nem for mig"
 }

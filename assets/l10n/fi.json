@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} sanaa merkitty tunnetuiksi",
   "{0} words saved in the last two weeks": "{0} sanaa tallennettu viimeisen kahden viikon aikana",
   "{0}/{1} lines": "{0}/{1} riviä",
-  "{0}/{1} passes": "{0}/{1} kuuntelua"
+  "{0}/{1} passes": "{0}/{1} kuuntelua",
+  "Got it. Picks will lean a little easier.": "Selvä. Ehdotukset muuttuvat hieman helpommiksi.",
+  "Got it. Picks will lean a little harder.": "Selvä. Ehdotukset muuttuvat hieman vaikeammiksi.",
+  "Too hard or too easy?": "Liian vaikea vai liian helppo?",
+  "Too hard for me": "Liian vaikea minulle",
+  "Too easy for me": "Liian helppo minulle"
 }

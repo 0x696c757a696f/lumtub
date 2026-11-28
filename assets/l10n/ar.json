@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "تم تحديد {0} كلمات كمعروفة",
   "{0} words saved in the last two weeks": "{0} كلمات حُفظت في آخر أسبوعين",
   "{0}/{1} lines": "{0}/{1} أسطر",
-  "{0}/{1} passes": "{0}/{1} مرات"
+  "{0}/{1} passes": "{0}/{1} مرات",
+  "Got it. Picks will lean a little easier.": "حسنًا. ستميل الاقتراحات إلى الأسهل قليلًا.",
+  "Got it. Picks will lean a little harder.": "حسنًا. ستميل الاقتراحات إلى الأصعب قليلًا.",
+  "Too hard or too easy?": "صعب جدًا أم سهل جدًا؟",
+  "Too hard for me": "صعب عليّ",
+  "Too easy for me": "سهل عليّ"
 }

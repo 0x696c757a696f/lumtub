@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} tembung ditandhani wis dikenal",
   "{0} words saved in the last two weeks": "{0} tembung disimpen ing rong minggu pungkasan",
   "{0}/{1} lines": "{0}/{1} baris",
-  "{0}/{1} passes": "{0}/{1} kaping"
+  "{0}/{1} passes": "{0}/{1} kaping",
+  "Got it. Picks will lean a little easier.": "Ngerti. Rekomendasi bakal rada gampang.",
+  "Got it. Picks will lean a little harder.": "Ngerti. Rekomendasi bakal rada angel.",
+  "Too hard or too easy?": "Kakehan angel utawa kakehan gampang?",
+  "Too hard for me": "Kakehan angel kanggoku",
+  "Too easy for me": "Kakehan gampang kanggoku"
 }

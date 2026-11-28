@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} үгийг мэддэг гэж тэмдэглэв",
   "{0} words saved in the last two weeks": "Сүүлийн хоёр долоо хоногт {0} үг хадгалав",
   "{0}/{1} lines": "{0}/{1} мөр",
-  "{0}/{1} passes": "{0}/{1} удаа"
+  "{0}/{1} passes": "{0}/{1} удаа",
+  "Got it. Picks will lean a little easier.": "Ойлголоо. Санал болгох бичлэгүүд арай хялбар болно.",
+  "Got it. Picks will lean a little harder.": "Ойлголоо. Санал болгох бичлэгүүд арай хэцүү болно.",
+  "Too hard or too easy?": "Хэт хэцүү юу, хэт хялбар уу?",
+  "Too hard for me": "Надад хэт хэцүү",
+  "Too easy for me": "Надад хэт хялбар"
 }

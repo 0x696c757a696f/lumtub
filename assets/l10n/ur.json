@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} الفاظ معلوم کے طور پر نشان زد",
   "{0} words saved in the last two weeks": "پچھلے دو ہفتوں میں {0} الفاظ محفوظ کیے",
   "{0}/{1} lines": "{0}/{1} لائنیں",
-  "{0}/{1} passes": "{0}/{1} بار"
+  "{0}/{1} passes": "{0}/{1} بار",
+  "Got it. Picks will lean a little easier.": "ٹھیک ہے۔ تجاویز تھوڑی آسان ہوں گی۔",
+  "Got it. Picks will lean a little harder.": "ٹھیک ہے۔ تجاویز تھوڑی مشکل ہوں گی۔",
+  "Too hard or too easy?": "بہت مشکل یا بہت آسان؟",
+  "Too hard for me": "میرے لیے بہت مشکل",
+  "Too easy for me": "میرے لیے بہت آسان"
 }

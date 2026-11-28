@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} orð merkt sem þekkt",
   "{0} words saved in the last two weeks": "{0} orð vistuð síðustu tvær vikur",
   "{0}/{1} lines": "{0}/{1} línur",
-  "{0}/{1} passes": "{0}/{1} yfirferðir"
+  "{0}/{1} passes": "{0}/{1} yfirferðir",
+  "Got it. Picks will lean a little easier.": "Skil. Tillögurnar verða aðeins auðveldari.",
+  "Got it. Picks will lean a little harder.": "Skil. Tillögurnar verða aðeins erfiðari.",
+  "Too hard or too easy?": "Of erfitt eða of auðvelt?",
+  "Too hard for me": "Of erfitt fyrir mig",
+  "Too easy for me": "Of auðvelt fyrir mig"
 }

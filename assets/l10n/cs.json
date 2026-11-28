@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} slov označeno jako známá",
   "{0} words saved in the last two weeks": "{0} slov uloženo za poslední dva týdny",
   "{0}/{1} lines": "{0}/{1} řádků",
-  "{0}/{1} passes": "{0}/{1} přehrání"
+  "{0}/{1} passes": "{0}/{1} přehrání",
+  "Got it. Picks will lean a little easier.": "Rozumím. Doporučení budou o něco lehčí.",
+  "Got it. Picks will lean a little harder.": "Rozumím. Doporučení budou o něco těžší.",
+  "Too hard or too easy?": "Příliš těžké, nebo příliš snadné?",
+  "Too hard for me": "Pro mě příliš těžké",
+  "Too easy for me": "Pro mě příliš snadné"
 }

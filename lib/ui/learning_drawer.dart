@@ -321,7 +321,11 @@ class _StudySection extends StatelessWidget {
                       ? _StepState.now
                       : _StepState.later,
           count: countOf(s),
-          locked: s.index > (step?.index ?? 0) && !finished,
+          // Every step can be gone to while studying: the order is only
+          // the one suggested.
+          onTap: run != null && !finished && s != run.step
+              ? () => unawaited(controller.studyGoTo(s))
+              : null,
           live: run != null && s == run.step && !finished && controller.player != null
               ? _StepLive(controller: controller, run: run)
               : null,
@@ -482,8 +486,7 @@ class _StepLive extends StatelessWidget {
 /// One of the four steps: its number (a tick once done), what it asks,
 /// and in how many of the video's parts it is done.
 class _StepCard extends StatelessWidget {
-  const _StepCard(
-      {required this.step, required this.state, this.count, this.live, this.locked = false});
+  const _StepCard({required this.step, required this.state, this.count, this.live, this.onTap});
   final StudyStep step;
   final _StepState state;
 
@@ -494,9 +497,8 @@ class _StepCard extends StatelessWidget {
   /// How far into this part the step is, while it runs.
   final Widget? live;
 
-  /// Not reached yet: drawn with a lock, as the mockups do. Only a
-  /// hint at the order; nothing stops the learner from going there.
-  final bool locked;
+  /// Goes to this step; null where there is nowhere to go.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -512,8 +514,9 @@ class _StepCard extends StatelessWidget {
     };
     final edge = now ? green : (done ? green.withValues(alpha: 0.35) : colors.outlineVariant);
     // On the right: how much of it is done, over a short bar, then its
-    // state as the mockups draw it: a tick once done, a turning ring while
-    // under way, a lock for what comes later.
+    // state: a tick once done, a turning ring while under way. What comes
+    // later has no mark, only an outlined number: a lock would read as
+    // barred or paid for, and any step may be gone to.
     final mark = done
         ? Container(
             width: 22,
@@ -537,12 +540,7 @@ class _StepCard extends StatelessWidget {
                   ),
                 ),
               )
-            : locked
-                ? SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: Icon(AppIcons.lock, size: 17, color: colors.onSurfaceVariant))
-                : null;
+            : null;
     Widget? side;
     if (count case (final a, final b, final passes) when !done) {
       side = SizedBox(
@@ -565,7 +563,7 @@ class _StepCard extends StatelessWidget {
         ]),
       );
     }
-    return AnimatedContainer(
+    final card = AnimatedContainer(
       duration: Motion.of(const Duration(milliseconds: 200)),
       curve: Ease.curve,
       padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s + 2),
@@ -585,8 +583,9 @@ class _StepCard extends StatelessWidget {
             color: switch (state) {
               _StepState.done => green.withValues(alpha: 0.14),
               _StepState.now => green,
-              _StepState.later => colors.onSurface.withValues(alpha: 0.06),
+              _StepState.later => Colors.transparent,
             },
+            border: state == _StepState.later ? Border.all(color: colors.outlineVariant) : null,
           ),
           child: Text('${step.index + 1}',
               style: context.text.labelLarge?.copyWith(
@@ -610,6 +609,16 @@ class _StepCard extends StatelessWidget {
         if (side != null) ...[const SizedBox(width: Space.m), side],
         if (mark != null) ...[const SizedBox(width: Space.m), mark],
       ]),
+    );
+    final tap = onTap;
+    if (tap == null) return card;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: tap,
+        borderRadius: BorderRadius.circular(Radii.xl),
+        child: card,
+      ),
     );
   }
 }

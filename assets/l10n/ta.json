@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} சொற்கள் தெரிந்தவையாகக் குறிக்கப்பட்டன",
   "{0} words saved in the last two weeks": "கடந்த இரண்டு வாரங்களில் {0} சொற்கள் சேமிக்கப்பட்டன",
   "{0}/{1} lines": "{0}/{1} வரிகள்",
-  "{0}/{1} passes": "{0}/{1} முறை"
+  "{0}/{1} passes": "{0}/{1} முறை",
+  "Got it. Picks will lean a little easier.": "சரி. பரிந்துரைகள் சற்று எளிதாக இருக்கும்.",
+  "Got it. Picks will lean a little harder.": "சரி. பரிந்துரைகள் சற்று கடினமாக இருக்கும்.",
+  "Too hard or too easy?": "மிகக் கடினமா அல்லது மிக எளிதா?",
+  "Too hard for me": "எனக்கு மிகக் கடினம்",
+  "Too easy for me": "எனக்கு மிக எளிது"
 }

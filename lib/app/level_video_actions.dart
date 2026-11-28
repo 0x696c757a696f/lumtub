@@ -156,16 +156,23 @@ extension LevelVideoActions on AppController {
       },
       where: (item) {
         if (!_levelVideoShown(item)) return false;
+        // One the learner already said was too hard or too easy is not
+        // offered again.
+        if (levelVideos.feltOf(language, item.id) != null) return false;
         if (kind == LevelVideoKind.graded || !measure) return true;
-        if (reading(item)?.level != band) return false;
+        // The level next to the one picked fills in when too few fit it
+        // exactly, ranked after them; each card names its own level.
+        if (!levelNear(band, reading(item)?.level)) return false;
         return !free || levelVideos.showFree(item.id);
       },
       rank: measure
           ? (item) => switch (reading(item)) {
                 final r? => levelVideoScore(kind == LevelVideoKind.graded ? null : band, r,
-                    seconds: item.duration,
-                    tier: tier,
-                    channelFit: levelVideos.channelFit(language, item.channelId)),
+                        seconds: item.duration,
+                        tier: tier,
+                        channelFit: levelVideos.channelFit(language, item.channelId),
+                        shift: levelVideos.feltShift(language)) -
+                    (kind == LevelVideoKind.native && r.level != band ? nearLevelCost : 0),
                 null => -1,
               }
           : null,

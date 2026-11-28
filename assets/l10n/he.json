@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} מילים סומנו כמוכרות",
   "{0} words saved in the last two weeks": "{0} מילים נשמרו בשבועיים האחרונים",
   "{0}/{1} lines": "{0}/{1} שורות",
-  "{0}/{1} passes": "{0}/{1} חזרות"
+  "{0}/{1} passes": "{0}/{1} חזרות",
+  "Got it. Picks will lean a little easier.": "הבנתי. ההמלצות יהיו קצת יותר קלות.",
+  "Got it. Picks will lean a little harder.": "הבנתי. ההמלצות יהיו קצת יותר קשות.",
+  "Too hard or too easy?": "קשה מדי או קל מדי?",
+  "Too hard for me": "קשה לי מדי",
+  "Too easy for me": "קל לי מדי"
 }

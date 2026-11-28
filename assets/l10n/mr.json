@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} शब्द माहीत म्हणून चिन्हांकित",
   "{0} words saved in the last two weeks": "गेल्या दोन आठवड्यांत {0} शब्द जतन केले",
   "{0}/{1} lines": "{0}/{1} ओळी",
-  "{0}/{1} passes": "{0}/{1} वेळा"
+  "{0}/{1} passes": "{0}/{1} वेळा",
+  "Got it. Picks will lean a little easier.": "ठीक आहे. सूचना थोड्या सोप्या असतील.",
+  "Got it. Picks will lean a little harder.": "ठीक आहे. सूचना थोड्या कठीण असतील.",
+  "Too hard or too easy?": "खूप कठीण की खूप सोपे?",
+  "Too hard for me": "माझ्यासाठी खूप कठीण",
+  "Too easy for me": "माझ्यासाठी खूप सोपे"
 }

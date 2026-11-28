@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} voces notae signatae",
   "{0} words saved in the last two weeks": "{0} voces ultimis duabus hebdomadibus servatae",
   "{0}/{1} lines": "{0}/{1} versus",
-  "{0}/{1} passes": "{0}/{1} auditiones"
+  "{0}/{1} passes": "{0}/{1} auditiones",
+  "Got it. Picks will lean a little easier.": "Intellexi. Suggesta paulo faciliora erunt.",
+  "Got it. Picks will lean a little harder.": "Intellexi. Suggesta paulo difficiliora erunt.",
+  "Too hard or too easy?": "Nimis difficile an nimis facile?",
+  "Too hard for me": "Mihi nimis difficile",
+  "Too easy for me": "Mihi nimis facile"
 }

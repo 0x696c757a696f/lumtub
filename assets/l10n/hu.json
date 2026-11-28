@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} szó megjelölve ismertként",
   "{0} words saved in the last two weeks": "{0} szó mentve az elmúlt két hétben",
   "{0}/{1} lines": "{0}/{1} sor",
-  "{0}/{1} passes": "{0}/{1} hallgatás"
+  "{0}/{1} passes": "{0}/{1} hallgatás",
+  "Got it. Picks will lean a little easier.": "Értettem. A javaslatok kicsit könnyebbek lesznek.",
+  "Got it. Picks will lean a little harder.": "Értettem. A javaslatok kicsit nehezebbek lesznek.",
+  "Too hard or too easy?": "Túl nehéz vagy túl könnyű?",
+  "Too hard for me": "Túl nehéz nekem",
+  "Too easy for me": "Túl könnyű nekem"
 }

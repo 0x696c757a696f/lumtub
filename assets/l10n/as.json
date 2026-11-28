@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0}টা শব্দ জনা বুলি চিহ্নিত কৰা হ’ল",
   "{0} words saved in the last two weeks": "শেহতীয়া দুসপ্তাহত {0}টা শব্দ সংৰক্ষণ কৰা হ’ল",
   "{0}/{1} lines": "{0}/{1} শাৰী",
-  "{0}/{1} passes": "{0}/{1} বাৰ"
+  "{0}/{1} passes": "{0}/{1} বাৰ",
+  "Got it. Picks will lean a little easier.": "ঠিক আছে। পৰামৰ্শবোৰ অলপ সহজ হ'ব।",
+  "Got it. Picks will lean a little harder.": "ঠিক আছে। পৰামৰ্শবোৰ অলপ কঠিন হ'ব।",
+  "Too hard or too easy?": "বেছি কঠিন নে বেছি সহজ?",
+  "Too hard for me": "মোৰ বাবে বেছি কঠিন",
+  "Too easy for me": "মোৰ বাবে বেছি সহজ"
 }

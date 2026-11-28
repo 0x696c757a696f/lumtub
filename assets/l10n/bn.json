@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0}টি শব্দ জানা হিসেবে চিহ্নিত",
   "{0} words saved in the last two weeks": "গত দুই সপ্তাহে {0}টি শব্দ সংরক্ষিত",
   "{0}/{1} lines": "{0}/{1} লাইন",
-  "{0}/{1} passes": "{0}/{1} বার"
+  "{0}/{1} passes": "{0}/{1} বার",
+  "Got it. Picks will lean a little easier.": "ঠিক আছে। সুপারিশ একটু সহজ হবে।",
+  "Got it. Picks will lean a little harder.": "ঠিক আছে। সুপারিশ একটু কঠিন হবে।",
+  "Too hard or too easy?": "খুব কঠিন নাকি খুব সহজ?",
+  "Too hard for me": "আমার জন্য খুব কঠিন",
+  "Too easy for me": "আমার জন্য খুব সহজ"
 }

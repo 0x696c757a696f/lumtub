@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "ทำเครื่องหมายคำที่รู้แล้ว {0} คำ",
   "{0} words saved in the last two weeks": "บันทึกไว้ {0} คำในสองสัปดาห์ที่ผ่านมา",
   "{0}/{1} lines": "{0}/{1} บรรทัด",
-  "{0}/{1} passes": "{0}/{1} รอบ"
+  "{0}/{1} passes": "{0}/{1} รอบ",
+  "Got it. Picks will lean a little easier.": "รับทราบ ระบบจะแนะนำวิดีโอที่ง่ายขึ้นเล็กน้อย",
+  "Got it. Picks will lean a little harder.": "รับทราบ ระบบจะแนะนำวิดีโอที่ยากขึ้นเล็กน้อย",
+  "Too hard or too easy?": "ยากเกินไปหรือง่ายเกินไป",
+  "Too hard for me": "ยากเกินไปสำหรับฉัน",
+  "Too easy for me": "ง่ายเกินไปสำหรับฉัน"
 }

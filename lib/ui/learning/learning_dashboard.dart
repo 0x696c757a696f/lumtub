@@ -444,6 +444,12 @@ class _LevelPicksState extends State<_LevelPicks> {
   static VideoListLoader? _kept;
   static Object? _keptFor;
 
+  // Graded listening, asked for once the measured list has ended with
+  // too few to fill the card: it is searched by level, not measured
+  // first, so it nearly always has something.
+  static VideoListLoader? _backup;
+  static bool _keptGraded = false;
+
   late String _language = _defaultLevelLanguage(controller);
   VideoLevel _band = VideoLevel.right;
   _Length _length = _Length.any;
@@ -458,6 +464,8 @@ class _LevelPicksState extends State<_LevelPicks> {
   @override
   void dispose() {
     _loader?.removeListener(_changed);
+    _backup?.removeListener(_changed);
+    controller.levelVideos.removeListener(_changed);
     super.dispose();
   }
 
@@ -467,15 +475,35 @@ class _LevelPicksState extends State<_LevelPicks> {
 
   void _open() {
     _loader?.removeListener(_changed);
+    _backup?.removeListener(_changed);
+    controller.levelVideos
+      ..removeListener(_changed)
+      ..addListener(_changed);
     final key = (_language, _band, controller.learning.levelKey);
     if (_keptFor != key) {
       _kept?.dispose();
+      _backup?.dispose();
+      _backup = null;
       _keptFor = key;
-      _kept = controller.spokenVideoList(_language, LevelVideoKind.native, band: _band) ??
-          controller.spokenVideoList(_language, LevelVideoKind.graded);
+      final native = controller.spokenVideoList(_language, LevelVideoKind.native, band: _band);
+      _keptGraded = native == null;
+      _kept = native ?? controller.spokenVideoList(_language, LevelVideoKind.graded);
     }
     _loader = _kept?..addListener(_changed);
+    _backup?.addListener(_changed);
   }
+
+  /// Asks for graded listening when the measured list has stopped with
+  /// fewer than [shown]: never an empty card while YouTube answers.
+  void _fillUp(int found, int shown) {
+    final loader = _loader;
+    if (_backup != null || _keptGraded || loader == null || loader.loading) return;
+    if (found >= shown) return;
+    _backup = controller.spokenVideoList(_language, LevelVideoKind.graded)?..addListener(_changed);
+  }
+
+  bool _fits(VideoItem item) =>
+      _length.fits(item.duration) && controller.levelVideos.feltOf(_language, item.id) == null;
 
   void _set(VoidCallback change) => setState(() {
         change();
@@ -488,11 +516,24 @@ class _LevelPicksState extends State<_LevelPicks> {
     final picks = debugLevelPicks;
     final loader = _loader;
     final shown = widget.columns * 2;
-    final items = [
+    final measured = [
       for (final item in picks ?? loader?.items ?? const <VideoItem>[])
-        if (_length.fits(item.duration)) item
+        if (_fits(item)) item
+    ];
+    if (picks == null) {
+      // After this frame: asking may call back at once.
+      final found = measured.length;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fillUp(found, shown);
+      });
+    }
+    final seen = {for (final item in measured) item.id};
+    final items = [
+      ...measured,
+      for (final item in _backup?.items ?? const <VideoItem>[])
+        if (_fits(item) && seen.add(item.id)) item
     ].take(shown).toList();
-    final loading = loader?.loading ?? false;
+    final loading = (loader?.loading ?? false) || (_backup?.loading ?? false);
     final small = context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
     Widget menu<T>(T value, List<T> values, String Function(T) name, void Function(T) pick) =>
         PopupMenuButton<T>(
@@ -593,6 +634,13 @@ class _LevelPicksState extends State<_LevelPicks> {
                     item: item,
                     language: _language,
                     controller: controller,
+                    onFelt: (tooHard) {
+                      controller.levelVideos.feel(_language, item, tooHard: tooHard);
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+                          content: Text(tooHard
+                              ? tr('Got it. Picks will lean a little easier.')
+                              : tr('Got it. Picks will lean a little harder.'))));
+                    },
                     onOpen: () {
                       unawaited(controller.play(item, from: items));
                       Navigator.of(context).popUntil((route) => route.isFirst);
@@ -659,11 +707,18 @@ class _PickSkeleton extends StatelessWidget {
 /// it is, and how much of it the learner knows as a bar.
 class _PickTile extends StatelessWidget {
   const _PickTile(
-      {required this.item, required this.language, required this.controller, required this.onOpen});
+      {required this.item,
+      required this.language,
+      required this.controller,
+      required this.onOpen,
+      this.onFelt});
   final VideoItem item;
   final String language;
   final AppController controller;
   final VoidCallback onOpen;
+
+  /// The learner says it is too hard (true) or too easy.
+  final ValueChanged<bool>? onFelt;
 
   @override
   Widget build(BuildContext context) {
@@ -715,10 +770,30 @@ class _PickTile extends StatelessWidget {
           const SizedBox(width: Space.m),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(item.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Text(item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                ),
+                if (onFelt case final felt?)
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: PopupMenuButton<bool>(
+                      tooltip: tr('Too hard or too easy?'),
+                      padding: EdgeInsets.zero,
+                      iconSize: 16,
+                      icon: Icon(AppIcons.dotsThreeVertical, color: colors.onSurfaceVariant),
+                      onSelected: felt,
+                      itemBuilder: (context) => [
+                        PopupMenuItem(value: true, child: Text(tr('Too hard for me'))),
+                        PopupMenuItem(value: false, child: Text(tr('Too easy for me'))),
+                      ],
+                    ),
+                  ),
+              ]),
               const SizedBox(height: Space.xs),
               Wrap(spacing: Space.xs, runSpacing: 2, children: [
                 Text(_languageName(language),

@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} vortoj markitaj kiel konataj",
   "{0} words saved in the last two weeks": "{0} vortoj konservitaj en la lastaj du semajnoj",
   "{0}/{1} lines": "{0}/{1} linioj",
-  "{0}/{1} passes": "{0}/{1} aŭskultoj"
+  "{0}/{1} passes": "{0}/{1} aŭskultoj",
+  "Got it. Picks will lean a little easier.": "Komprenite. La proponoj iĝos iom pli facilaj.",
+  "Got it. Picks will lean a little harder.": "Komprenite. La proponoj iĝos iom pli malfacilaj.",
+  "Too hard or too easy?": "Tro malfacila aŭ tro facila?",
+  "Too hard for me": "Tro malfacila por mi",
+  "Too easy for me": "Tro facila por mi"
 }

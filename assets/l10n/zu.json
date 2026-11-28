@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "Amagama angu-{0} amakwe njengaziwayo",
   "{0} words saved in the last two weeks": "Amagama angu-{0} alondolozwe emasontweni amabili adlule",
   "{0}/{1} lines": "{0}/{1} imigqa",
-  "{0}/{1} passes": "{0}/{1} izikhathi"
+  "{0}/{1} passes": "{0}/{1} izikhathi",
+  "Got it. Picks will lean a little easier.": "Kulungile. Iziphakamiso zizoba lula kancane.",
+  "Got it. Picks will lean a little harder.": "Kulungile. Iziphakamiso zizoba nzima kancane.",
+  "Too hard or too easy?": "Inzima kakhulu noma ilula kakhulu?",
+  "Too hard for me": "Inzima kakhulu kimi",
+  "Too easy for me": "Ilula kakhulu kimi"
 }

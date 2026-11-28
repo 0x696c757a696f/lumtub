@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} բառ նշվեց որպես հայտնի",
   "{0} words saved in the last two weeks": "Վերջին երկու շաբաթում պահվել է {0} բառ",
   "{0}/{1} lines": "{0}/{1} տող",
-  "{0}/{1} passes": "{0}/{1} անգամ"
+  "{0}/{1} passes": "{0}/{1} անգամ",
+  "Got it. Picks will lean a little easier.": "Հասկացա։ Առաջարկները մի փոքր ավելի հեշտ կլինեն։",
+  "Got it. Picks will lean a little harder.": "Հասկացա։ Առաջարկները մի փոքր ավելի դժվար կլինեն։",
+  "Too hard or too easy?": "Չափից դժվար է, թե չափից հեշտ։",
+  "Too hard for me": "Ինձ համար չափից դժվար է",
+  "Too easy for me": "Ինձ համար չափից հեշտ է"
 }

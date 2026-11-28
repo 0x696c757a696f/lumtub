@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} kecap ditandaan geus kanyahoan",
   "{0} words saved in the last two weeks": "{0} kecap disimpen dina dua minggu ka tukang",
   "{0}/{1} lines": "{0}/{1} baris",
-  "{0}/{1} passes": "{0}/{1} kali"
+  "{0}/{1} passes": "{0}/{1} kali",
+  "Got it. Picks will lean a little easier.": "Ngarti. Rekomendasi bakal rada gampang.",
+  "Got it. Picks will lean a little harder.": "Ngarti. Rekomendasi bakal rada hese.",
+  "Too hard or too easy?": "Hese teuing atawa gampang teuing?",
+  "Too hard for me": "Hese teuing keur kuring",
+  "Too easy for me": "Gampang teuing keur kuring"
 }

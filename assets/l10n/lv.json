@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} vārdi atzīmēti kā zināmi",
   "{0} words saved in the last two weeks": "Pēdējās divās nedēļās saglabāti {0} vārdi",
   "{0}/{1} lines": "{0}/{1} rindas",
-  "{0}/{1} passes": "{0}/{1} noklausīšanās"
+  "{0}/{1} passes": "{0}/{1} noklausīšanās",
+  "Got it. Picks will lean a little easier.": "Sapratu. Ieteikumi būs mazliet vieglāki.",
+  "Got it. Picks will lean a little harder.": "Sapratu. Ieteikumi būs mazliet grūtāki.",
+  "Too hard or too easy?": "Pārāk grūti vai pārāk viegli?",
+  "Too hard for me": "Man pārāk grūti",
+  "Too easy for me": "Man pārāk viegli"
 }

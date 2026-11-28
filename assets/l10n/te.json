@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} పదాలు తెలిసినవిగా గుర్తించబడ్డాయి",
   "{0} words saved in the last two weeks": "గత రెండు వారాల్లో {0} పదాలు సేవ్ చేయబడ్డాయి",
   "{0}/{1} lines": "{0}/{1} పంక్తులు",
-  "{0}/{1} passes": "{0}/{1} సార్లు"
+  "{0}/{1} passes": "{0}/{1} సార్లు",
+  "Got it. Picks will lean a little easier.": "సరే. సూచనలు కొంచెం సులభంగా ఉంటాయి.",
+  "Got it. Picks will lean a little harder.": "సరే. సూచనలు కొంచెం కష్టంగా ఉంటాయి.",
+  "Too hard or too easy?": "మరీ కష్టమా లేక మరీ సులభమా?",
+  "Too hard for me": "నాకు మరీ కష్టం",
+  "Too easy for me": "నాకు మరీ సులభం"
 }

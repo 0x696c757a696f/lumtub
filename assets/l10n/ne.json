@@ -4433,5 +4433,10 @@
   "{0} words marked as known": "{0} शब्द थाहा भएको भनी चिह्नित",
   "{0} words saved in the last two weeks": "पछिल्ला दुई हप्तामा {0} शब्द सुरक्षित गरियो",
   "{0}/{1} lines": "{0}/{1} लाइन",
-  "{0}/{1} passes": "{0}/{1} पटक"
+  "{0}/{1} passes": "{0}/{1} पटक",
+  "Got it. Picks will lean a little easier.": "ठीक छ। सुझावहरू अलि सजिलो हुनेछन्।",
+  "Got it. Picks will lean a little harder.": "ठीक छ। सुझावहरू अलि गाह्रो हुनेछन्।",
+  "Too hard or too easy?": "धेरै गाह्रो कि धेरै सजिलो?",
+  "Too hard for me": "मेरो लागि धेरै गाह्रो",
+  "Too easy for me": "मेरो लागि धेरै सजिलो"
 }

@@ -866,6 +866,26 @@ class LevelVideos extends ChangeNotifier {
   int _grantedOnDay = 0;
   static const _grantedKept = 500;
 
+  /// Videos the learner said were too hard (1) or too easy (-1), per
+  /// `language|video id`, newest last.
+  final _felt = <String, int>{};
+  static const _feltKept = 500;
+
+  /// How far the learner's answers move what counts as right for them:
+  /// the share of words known that is aimed at, up when videos felt too
+  /// hard, down when too easy. Per language, from [feltLeast] to
+  /// [feltMost], so the aim for the right band stays within 93.5–99 %.
+  final _feltShift = <String, double>{};
+  final _feltCount = <String, int>{};
+  static const feltHarder = 0.008, feltEasier = 0.006;
+  static const feltMost = 0.025, feltLeast = -0.03;
+
+  /// The step for the learner's [count]th answer in a language: full at
+  /// first, then half after five and a quarter after fifteen, so the aim
+  /// settles instead of swinging.
+  static double feltStep(bool tooHard, int count) =>
+      (tooHard ? feltHarder : feltEasier) * (count >= 15 ? 0.25 : (count >= 5 ? 0.5 : 1));
+
   /// The app that last gave subtitles that could be read: asked first.
   PlayerClient _first = PlayerClient.quick;
 
@@ -908,6 +928,23 @@ class LevelVideos extends ChangeNotifier {
           }
         }
       }
+      if (json['felt'] case final Map<dynamic, dynamic> felt) {
+        for (final MapEntry(:key, :value) in felt.entries.take(_feltKept)) {
+          if ('$key'.length <= 40 && (value == 1 || value == -1)) _felt['$key'] = value as int;
+        }
+      }
+      if (json['feltShift'] case final Map<dynamic, dynamic> shifts) {
+        for (final MapEntry(:key, :value) in shifts.entries) {
+          if (value is num && '$key'.length <= 12) {
+            _feltShift['$key'] = value.toDouble().clamp(feltLeast, feltMost);
+          }
+        }
+      }
+      if (json['feltCount'] case final Map<dynamic, dynamic> counts) {
+        for (final MapEntry(:key, :value) in counts.entries) {
+          if (value is int && value >= 0 && '$key'.length <= 12) _feltCount['$key'] = value;
+        }
+      }
       if (json['granted'] case final List<dynamic> granted) {
         _granted.addAll(granted.whereType<String>().where(_id.hasMatch).take(_grantedKept));
       }
@@ -922,6 +959,36 @@ class LevelVideos extends ChangeNotifier {
   static final _id = RegExp(r'^[A-Za-z0-9_-]{11}$');
 
   LevelReading? readingOf(String id) => _readings[id];
+
+  /// Whether the learner said video [id] was too hard (1) or too easy
+  /// (-1) in [language]; null when not asked.
+  int? feltOf(String language, String id) => _felt['$language|$id'];
+
+  /// How much more of the words a recommended video should hold known in
+  /// [language] than measured alone says, from what the learner answered.
+  double feltShift(String language) => _feltShift[language] ?? 0;
+
+  /// The learner found [item] too hard ([tooHard]) or too easy: it is not
+  /// recommended again, later picks in [language] lean the other way, and
+  /// a channel found too hard counts as one a learner could not follow.
+  void feel(String language, VideoItem item, {required bool tooHard}) {
+    final key = '$language|${item.id}';
+    final before = _felt.remove(key);
+    final now = tooHard ? 1 : -1;
+    _felt[key] = now;
+    while (_felt.length > _feltKept) {
+      _felt.remove(_felt.keys.first);
+    }
+    // A changed answer on the same video takes its first one back.
+    final count = _feltCount[language] ?? 0;
+    var shift = _feltShift[language] ?? 0;
+    if (before != null) shift -= before * feltStep(before == 1, count);
+    shift += now * feltStep(tooHard, count);
+    if (before == null) _feltCount[language] = count + 1;
+    _feltShift[language] = shift.clamp(feltLeast, feltMost);
+    if (tooHard && before != 1) _countChannel(language, item.channelId, 0);
+    _changed();
+  }
 
   /// Remembers the language picked and the lessons' language.
   void choose({String? language, ExploreLanguage? explainedIn}) {
@@ -1351,6 +1418,9 @@ class LevelVideos extends ChangeNotifier {
             'channels': {
               for (final MapEntry(:key, value: (read, fit)) in _channels.entries) key: [read, fit]
             },
+            'felt': _felt,
+            'feltShift': _feltShift,
+            'feltCount': _feltCount,
             'granted': _granted.toList(),
             'grantDay': _grantDay,
             'grantedOnDay': _grantedOnDay,
@@ -1388,6 +1458,17 @@ final _cueTime = RegExp(
       _ => (300, 2700),
     };
 
+/// Whether a video read at [level] may stand in for [band]: the band
+/// itself, or the one next to it, never one far too hard.
+bool levelNear(VideoLevel band, VideoLevel? level) =>
+    level != null &&
+    (level.index - band.index).abs() <= 1 &&
+    (level != VideoLevel.tooHard || band == VideoLevel.tooHard);
+
+/// What a video next to the band picked loses in [levelVideoScore], so
+/// every one that fits exactly shows first.
+const nearLevelCost = 0.05;
+
 /// How well a video known to the share [reading] fits [band]: nearest its
 /// middle first, with less weight for many new words a minute, speech
 /// faster than everyday, hard minutes, and subtitles that look broken;
@@ -1395,15 +1476,16 @@ final _cueTime = RegExp(
 /// whose videos fitted before ([channelFit]). Graded listening ([band]
 /// null) is ordered by nearness to 96 % known whatever its band.
 double levelVideoScore(VideoLevel? band, LevelReading reading,
-    {int? seconds, int tier = 1, double? channelFit}) {
+    {int? seconds, int tier = 1, double? channelFit, double shift = 0}) {
   final known = reading.known ?? 0;
   final target = switch (band) {
-    VideoLevel.easy => 0.985,
-    VideoLevel.right || null => 0.965,
-    VideoLevel.challenging => 0.925,
-    VideoLevel.hard => 0.85,
-    VideoLevel.tooHard => 0.75,
-  };
+        VideoLevel.easy => 0.985,
+        VideoLevel.right || null => 0.965,
+        VideoLevel.challenging => 0.925,
+        VideoLevel.hard => 0.85,
+        VideoLevel.tooHard => 0.75,
+      } +
+      shift;
   var score = -(known - target).abs();
   if (reading.newPerMinute > 8) score -= 0.002 * (reading.newPerMinute - 8);
   if (reading.pace == SpeechPace.fast) score -= 0.01;

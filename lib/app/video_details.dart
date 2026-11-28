@@ -164,20 +164,6 @@ extension VideoDetailsActions on AppController {
     notesChanged.value++;
   }
 
-  /// AI 讲解 of [text], a line of the playing video's subtitles, read with
-  /// the lines [before] and [after] it, in the interface language.
-  Future<String> explainLine(String text,
-      {List<String> before = const [], List<String> after = const []}) async {
-    final intelligence = this.intelligence;
-    if (!intelligence.can(Capability.complete)) {
-      throw TranslationException(
-          tr('Set up the AI interface and key under Translation & AI first'));
-    }
-    final item = playing;
-    final title = details?.title.isNotEmpty ?? false ? details!.title : item?.title ?? '';
-    return explainSubtitle(intelligence.complete, text, title: title, before: before, after: after);
-  }
-
   /// AI 讲这句 of [text], a line of the playing video's subtitles, read
   /// with the lines [before] and [after] it: in parts (meaning, how it is
   /// built, why, other ways to say it, mistakes, words to learn) in the

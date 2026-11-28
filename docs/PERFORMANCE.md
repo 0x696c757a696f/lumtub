@@ -45,6 +45,9 @@ already measured. Numbers in **bold** are the current limits in the code.
 | Skin pictures 皮肤图片 | decoded at window size; none in Low resource mode 按窗口尺寸解码；低占用模式不画 |
 | AI jobs on this device AI 端侧任务 (`lib/jobs.dart`) | **1** heavy (recognition, generation 识别、生成) + **1** light (embeddings 嵌入); services 云端服务 **2**. Background jobs wait on battery, power saving and Low resource 后台任务在用电池、省电、低占用时暂停 |
 | Data pack downloads 数据包下载 (`lib/packs.dart`) | **1** at a time 同时一个; catalog reply ≤ **4 MiB**, each file exactly its listed size 目录回复 ≤ 4 MiB，每个文件必须等于清单里的大小 |
+| Known words and exam lists brought in 导入的已会词和考级词表 (`word_import.rs`) | file ≤ **32 MiB**, ≤ **200,000** words; Anki notes ≤ **50,000**, read **200** per request 每次读 200 条 |
+| AI 讲这句 answers kept 讲解缓存 (`lib/learning/sentence_explainer.dart`) | **2,000** files, oldest out first; a reply read up to **64 KiB**, each part cut to a bound in the core 回复最多读 64 KiB，各部分在 core 里截断 |
+| Word forms looked up 词形查询缓存 (`Learning.basesOf`) | **8,192** words, emptied when the dictionaries change 词典变化时清空 |
 
 A new feature that makes requests or starts processes joins an existing
 limit or adds its own, written here. Nothing starts an unbounded number

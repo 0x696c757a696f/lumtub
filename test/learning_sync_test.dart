@@ -34,7 +34,8 @@ class _Device {
             revision: () => review.revision, snapshot: review.snapshot, absorb: review.absorb),
         SyncedStore('known',
             revision: () => known.revision, snapshot: known.snapshot, absorb: known.absorb),
-        SyncedStore('log', revision: () => log.revision, snapshot: log.snapshot, absorb: log.absorb),
+        SyncedStore('log',
+            revision: () => log.revision, snapshot: log.snapshot, absorb: log.absorb),
       ], {
         'vocabulary-frames': '${folder.path}/vocabulary-frames',
         'vocabulary-sounds': '${folder.path}/vocabulary-sounds',

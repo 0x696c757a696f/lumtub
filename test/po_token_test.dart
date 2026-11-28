@@ -35,11 +35,11 @@ void main() {
     expect(await tokens.get(), (visitor: 'CgtWSVNJVE9S', token: 'TOKEN_123'));
     expect(calls, 0, reason: 'a kept token needs no page');
     proxy = 'socks5://127.0.0.1:1080';
-    // Another network has no token, and this platform (the test's) cannot
-    // make one.
-    expect(await tokens.get(), PoTokens.supported ? isNotNull : isNull);
+    // Another network has no token, and the test's page answers nothing, so
+    // none can be made.
+    expect(await tokens.get(), isNull);
     proxy = '';
     await tokens.forget();
-    expect(await tokens.get(), PoTokens.supported ? isNotNull : isNull);
+    expect(await tokens.get(), isNull);
   });
 }

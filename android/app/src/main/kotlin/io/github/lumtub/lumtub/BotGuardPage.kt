@@ -4,11 +4,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
 
 /**
  * The hidden page lib/po_token.dart runs Google's BotGuard in, on the
@@ -18,7 +18,9 @@ import io.flutter.plugin.common.MethodChannel
  *
  * Made only when a PO token is needed and closed right after, so it holds
  * no memory while videos play. A renderer the system kills fails the
- * waiting call instead of taking the app down with it.
+ * waiting call instead of taking the app down with it. The page gets no
+ * bridge to the app: each answer is left in the page and read back by
+ * polling it.
  */
 class BotGuardPage(private val context: Context) {
     private var view: WebView? = null
@@ -29,13 +31,23 @@ class BotGuardPage(private val context: Context) {
     private var next = 0
     private val main = Handler(Looper.getMainLooper())
 
-    /** Called from the page's JavaScript, on a WebView thread. */
-    private inner class Bridge {
-        @JavascriptInterface
-        fun done(id: Int, ok: Boolean, value: String) {
-            main.post {
-                val result = waiting.remove(id) ?: return@post
-                if (ok) result.success(value) else result.error("botguard", value, null)
+    /** Answers [id] from what the page left for it, or looks again soon. */
+    private fun poll(id: Int, page: WebView, until: Long) {
+        if (waiting[id] == null || page !== view) return
+        val read = "(() => { const a = globalThis.lumtubAnswers && globalThis.lumtubAnswers[$id];" +
+            " if (!a) return null; delete globalThis.lumtubAnswers[$id]; return [a.ok, a.value]; })()"
+        page.evaluateJavascript(read) { json ->
+            // evaluateJavascript answers the value as JSON: here [ok, value] or null.
+            val answer = runCatching { JSONArray(json) }.getOrNull()
+            if (answer != null) {
+                val result = waiting.remove(id) ?: return@evaluateJavascript
+                val value = answer.optString(1)
+                if (answer.optBoolean(0)) result.success(value) else result.error("botguard", value, null)
+            } else if (System.currentTimeMillis() > until) {
+                // A page that never answers (an old WebView, say) fails the call.
+                waiting.remove(id)?.error("botguard", "The BotGuard page did not answer in 25 s", null)
+            } else {
+                main.postDelayed({ poll(id, page, until) }, 50)
             }
         }
     }
@@ -51,7 +63,7 @@ class BotGuardPage(private val context: Context) {
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    @SuppressLint("SetJavaScriptEnabled")
     private fun page(): WebView {
         view?.let { return it }
         val made = WebView(context.applicationContext)
@@ -59,7 +71,6 @@ class BotGuardPage(private val context: Context) {
         made.settings.allowFileAccess = false
         made.settings.allowContentAccess = false
         made.settings.blockNetworkLoads = true
-        made.addJavascriptInterface(Bridge(), "lumtubBridge")
         queued = mutableListOf()
         made.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String?) {
@@ -91,15 +102,13 @@ class BotGuardPage(private val context: Context) {
         }
         val id = next++
         waiting[id] = result
+        val keep = "(a) => { (globalThis.lumtubAnswers ||= {})[$id] = a; }"
         val call = "(async () => {\n$script\n})().then(" +
-            "(v) => lumtubBridge.done($id, true, String(v))," +
-            "(e) => lumtubBridge.done($id, false, String(e && e.message || e)));"
+            "(v) => ($keep)({ok: true, value: String(v)})," +
+            "(e) => ($keep)({ok: false, value: String(e && e.message || e)})); void 0;"
         // A script run before the page loaded would be wiped by the load.
         queued?.add(call) ?: page.evaluateJavascript(call, null)
-        // A page that never answers (an old WebView, say) fails the call.
-        main.postDelayed({
-            waiting.remove(id)?.error("botguard", "The BotGuard page did not answer in 25 s", null)
-        }, 25_000)
+        poll(id, page, System.currentTimeMillis() + 25_000)
     }
 
     /** Fails what is waiting with [why] and destroys the page. */

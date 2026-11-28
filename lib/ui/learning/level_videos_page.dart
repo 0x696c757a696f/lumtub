@@ -169,7 +169,8 @@ class _LevelVideosPageState extends State<_LevelVideosPage> {
             final free = _kind == LevelVideoKind.native && measured && !learning.unlocked;
             final usedUp = free && controller.levelVideos.freeLeft <= 0;
             final check = _check;
-            final stopped = !loading &&
+            final stopped = _kind == LevelVideoKind.native &&
+                !loading &&
                 error == null &&
                 check != null &&
                 (check.budgetSpent || check.refused) &&

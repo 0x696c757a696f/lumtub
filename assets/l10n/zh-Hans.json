@@ -4286,5 +4286,6 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "未开启。可将听过的歌曲添加到你的 ListenBrainz 听歌记录；其他视频永远不会发送",
   "Open ListenBrainz settings": "打开 ListenBrainz 设置",
   "Scrobble songs to ListenBrainz": "同步听歌记录到 ListenBrainz",
-  "User token": "用户令牌"
+  "User token": "用户令牌",
+  "{0} (about {1})": "{0}（约{1}）"
 }

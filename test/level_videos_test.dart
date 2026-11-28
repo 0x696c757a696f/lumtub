@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -6,6 +8,9 @@ import 'package:http/testing.dart';
 import 'package:lumtub/caption_tracks.dart';
 import 'package:lumtub/explore_filters.dart';
 import 'package:lumtub/learning/english_dictionary.dart' show EnglishLevel;
+import 'package:lumtub/learning/known_words.dart';
+import 'package:lumtub/learning/learning.dart';
+import 'package:lumtub/learning/vocabulary.dart';
 import 'package:lumtub/learning/level_videos.dart';
 import 'package:lumtub/learning/video_words.dart';
 import 'package:lumtub/learning/word_token.dart';
@@ -300,6 +305,26 @@ void main() {
       expect(videos.showFree(ids.first), isTrue);
       expect(videos.wasShownFree(ids.last), isFalse);
       videos.dispose();
+    });
+  });
+
+  group('slow answers', () {
+    test('graded listening is not held back by subtitles that never come', () async {
+      final folder = await Directory.systemTemp.createTemp('level-videos');
+      addTearDown(() => folder.delete(recursive: true));
+      // YouTube never answers.
+      final videos = LevelVideos(MockClient((_) => Completer<http.Response>().future));
+      final book = VocabularyBook(File('${folder.path}/vocabulary.json'));
+      final known = knownWordsOf(book);
+      String line(String id) => jsonEncode({'_type': 'url', 'ie_key': 'Youtube', 'id': id, 'title': id, 'url': 'https://www.youtube.com/watch?v=$id'});
+      final ids = [for (var i = 0; i < 3; i++) 'slowvideo0$i'];
+      final clock = Stopwatch()..start();
+      final shown = await videos
+          .measured(Stream.fromIterable([for (final id in ids) line(id)]),
+              language: 'en', learning: Learning(), known: known, keepAfter: const Duration(milliseconds: 300))
+          .toList();
+      expect([for (final l in shown) (jsonDecode(l) as Map)['id']], ids);
+      expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
     });
   });
 }

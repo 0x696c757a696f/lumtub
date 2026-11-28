@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "முடக்கப்பட்டுள்ளது. நீங்கள் கேட்கும் பாடல்கள் உங்கள் ListenBrainz கேட்ட வரலாற்றில் சேர்க்கப்படலாம்; மற்ற வீடியோக்கள் ஒருபோதும் அனுப்பப்படாது",
   "Open ListenBrainz settings": "ListenBrainz அமைப்புகளைத் திற",
   "Scrobble songs to ListenBrainz": "பாடல்களை ListenBrainz க்கு scrobble செய்",
-  "User token": "பயனர் டோக்கன்"
+  "User token": "பயனர் டோக்கன்",
+  "Source of For you": "உங்களுக்காக என்பதன் ஆதாரம்",
+  "Lumtub and YouTube": "Lumtub மற்றும் YouTube",
+  "YouTube only": "YouTube மட்டும்",
+  "Lumtub only": "Lumtub மட்டும்",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "இப்போது: {0}. YouTube பரிந்துரைகள் நீங்கள் உள்நுழைந்த YouTube கணக்கிலிருந்து வரும்; வெளியேறியிருந்தால், உங்களுக்காக எப்போதும் இந்தச் சாதனத்தில் தேர்ந்தெடுக்கப்படும்",
+  "youtube recommendations local only mix": "youtube பரிந்துரைகள் உள்ளூர் மட்டும் கலவை",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube உங்கள் கணக்கிற்குப் பரிந்துரைப்பது, YouTube வரிசையில்"
 }

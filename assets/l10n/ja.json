@@ -4281,5 +4281,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "オフ。聴いた曲を ListenBrainz の再生履歴に追加できます。ほかの動画が送信されることはありません",
   "Open ListenBrainz settings": "ListenBrainz の設定を開く",
   "Scrobble songs to ListenBrainz": "曲を ListenBrainz にスクロブル",
-  "User token": "ユーザートークン"
+  "User token": "ユーザートークン",
+  "Source of For you": "「あなたへのおすすめ」のソース",
+  "Lumtub and YouTube": "Lumtub と YouTube",
+  "YouTube only": "YouTube のみ",
+  "Lumtub only": "Lumtub のみ",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "現在：{0}。YouTube のおすすめはログイン中の YouTube アカウントから取得されます。ログアウト中は、あなたへのおすすめは常にこのデバイス上で選ばれます",
+  "youtube recommendations local only mix": "youtube おすすめ ローカルのみ ミックス",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube があなたのアカウントにおすすめする内容を YouTube の順序で表示"
 }

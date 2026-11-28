@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Desaktibatuta. Entzuten dituzun abestiak zure ListenBrainz entzute-historiara gehi daitezke; beste bideoak ez dira inoiz bidaltzen",
   "Open ListenBrainz settings": "Ireki ListenBrainz-en ezarpenak",
   "Scrobble songs to ListenBrainz": "Scrobbleatu abestiak ListenBrainz-en",
-  "User token": "Erabiltzaile-tokena"
+  "User token": "Erabiltzaile-tokena",
+  "Source of For you": "Zuretzat atalaren iturria",
+  "Lumtub and YouTube": "Lumtub eta YouTube",
+  "YouTube only": "YouTube soilik",
+  "Lumtub only": "Lumtub soilik",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Orain: {0}. YouTuberen gomendioak saioa hasita duzun YouTube kontutik datoz; saioa itxita, Zuretzat beti gailu honetan aukeratzen da",
+  "youtube recommendations local only mix": "youtube gomendioak bertan soilik nahasketa",
+  "What YouTube recommends to your account, in YouTube's order": "YouTubek zure kontuari gomendatzen diona, YouTuberen ordenan"
 }

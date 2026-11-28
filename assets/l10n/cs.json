@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Vypnuto. Skladby, které posloucháte, lze přidávat do historie poslechu ListenBrainz; jiná videa se nikdy neodesílají",
   "Open ListenBrainz settings": "Otevřít nastavení ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobblovat skladby do ListenBrainz",
-  "User token": "Uživatelský token"
+  "User token": "Uživatelský token",
+  "Source of For you": "Zdroj doporučení Pro vás",
+  "Lumtub and YouTube": "Lumtub a YouTube",
+  "YouTube only": "Pouze YouTube",
+  "Lumtub only": "Pouze Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Nyní: {0}. Doporučení YouTube pocházejí z vašeho přihlášeného účtu YouTube; když nejste přihlášeni, Doporučeno pro vás se vždy vybírá v tomto zařízení",
+  "youtube recommendations local only mix": "youtube doporučení pouze místní kombinace",
+  "What YouTube recommends to your account, in YouTube's order": "Co YouTube doporučuje vašemu účtu, v pořadí YouTube"
 }

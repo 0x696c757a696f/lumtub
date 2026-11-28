@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Mati. Lagu yang anda dengar boleh ditambahkan ke sejarah mendengar ListenBrainz anda; video lain tidak pernah dihantar",
   "Open ListenBrainz settings": "Buka tetapan ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobble lagu ke ListenBrainz",
-  "User token": "Token pengguna"
+  "User token": "Token pengguna",
+  "Source of For you": "Sumber Disyorkan untuk anda",
+  "Lumtub and YouTube": "Lumtub dan YouTube",
+  "YouTube only": "YouTube sahaja",
+  "Lumtub only": "Lumtub sahaja",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Kini: {0}. Pilihan YouTube datang daripada akaun YouTube anda yang telah log masuk; apabila log keluar, Disyorkan untuk anda sentiasa dipilih pada peranti ini",
+  "youtube recommendations local only mix": "youtube cadangan tempatan sahaja campuran",
+  "What YouTube recommends to your account, in YouTube's order": "Apa yang YouTube syorkan untuk akaun anda, mengikut susunan YouTube"
 }

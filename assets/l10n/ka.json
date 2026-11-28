@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "გამორთულია. თქვენ მიერ მოსმენილი სიმღერები შეიძლება დაემატოს ListenBrainz-ის მოსმენის ისტორიას; სხვა ვიდეოები არასდროს იგზავნება",
   "Open ListenBrainz settings": "ListenBrainz-ის პარამეტრების გახსნა",
   "Scrobble songs to ListenBrainz": "სიმღერების scrobble ListenBrainz-ზე",
-  "User token": "მომხმარებლის ტოკენი"
+  "User token": "მომხმარებლის ტოკენი",
+  "Source of For you": "წყარო: თქვენთვის",
+  "Lumtub and YouTube": "Lumtub და YouTube",
+  "YouTube only": "მხოლოდ YouTube",
+  "Lumtub only": "მხოლოდ Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ახლა: {0}. YouTube-ის რჩევები მოდის თქვენი შესული YouTube ანგარიშიდან; გასვლისას „თქვენთვის“ ყოველთვის ამ მოწყობილობაზე შეირჩევა",
+  "youtube recommendations local only mix": "youtube რეკომენდაციები მხოლოდ ლოკალური შერეული",
+  "What YouTube recommends to your account, in YouTube's order": "რას გირჩევთ YouTube თქვენს ანგარიშზე, YouTube-ის თანმიმდევრობით"
 }

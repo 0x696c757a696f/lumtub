@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "כבוי. שירים שאתם מאזינים להם יכולים להתווסף להיסטוריית ההאזנה שלכם ב-ListenBrainz; סרטונים אחרים לא נשלחים לעולם",
   "Open ListenBrainz settings": "פתיחת הגדרות ListenBrainz",
   "Scrobble songs to ListenBrainz": "שליחת שירים ל-ListenBrainz (scrobble)",
-  "User token": "אסימון משתמש"
+  "User token": "אסימון משתמש",
+  "Source of For you": "מקור של מומלץ בשבילך",
+  "Lumtub and YouTube": "Lumtub ו-YouTube",
+  "YouTube only": "YouTube בלבד",
+  "Lumtub only": "Lumtub בלבד",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "כרגע: {0}. ההמלצות של YouTube מגיעות מחשבון YouTube שבו התחברת; כשלא מחוברים, מומלץ בשבילך נבחר תמיד במכשיר הזה",
+  "youtube recommendations local only mix": "youtube המלצות מקומי בלבד שילוב",
+  "What YouTube recommends to your account, in YouTube's order": "מה ש-YouTube ממליץ לחשבון שלך, לפי הסדר של YouTube"
 }

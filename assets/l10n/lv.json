@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Izslēgts. Dziesmas, ko klausāties, var pievienot jūsu ListenBrainz klausīšanās vēsturei; citi video netiek sūtīti nekad",
   "Open ListenBrainz settings": "Atvērt ListenBrainz iestatījumus",
   "Scrobble songs to ListenBrainz": "Skroblēt dziesmas uz ListenBrainz",
-  "User token": "Lietotāja pilnvara"
+  "User token": "Lietotāja pilnvara",
+  "Source of For you": "Sadaļas „Jums ieteikts“ avots",
+  "Lumtub and YouTube": "Lumtub un YouTube",
+  "YouTube only": "Tikai YouTube",
+  "Lumtub only": "Tikai Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Tagad: {0}. YouTube ieteikumi nāk no jūsu pierakstītā YouTube konta; ja neesat pierakstījies, sadaļa „Jums ieteikts” vienmēr tiek atlasīta šajā ierīcē",
+  "youtube recommendations local only mix": "youtube ieteikumi vietējie tikai sajaukums",
+  "What YouTube recommends to your account, in YouTube's order": "Ko YouTube iesaka jūsu kontam YouTube secībā"
 }

@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Вимкнено. Пісні, які ви слухаєте, можна додавати до історії прослуховування ListenBrainz; інші відео ніколи не надсилаються",
   "Open ListenBrainz settings": "Відкрити налаштування ListenBrainz",
   "Scrobble songs to ListenBrainz": "Скроблити пісні в ListenBrainz",
-  "User token": "Токен користувача"
+  "User token": "Токен користувача",
+  "Source of For you": "Джерело добірки Для вас",
+  "Lumtub and YouTube": "Lumtub і YouTube",
+  "YouTube only": "Лише YouTube",
+  "Lumtub only": "Лише Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Зараз: {0}. Добірка YouTube береться з облікового запису YouTube, до якого ви ввійшли; без входу Для вас завжди формується на цьому пристрої",
+  "youtube recommendations local only mix": "youtube рекомендації локально лише змішані",
+  "What YouTube recommends to your account, in YouTube's order": "Що YouTube рекомендує вашому обліковому запису, у порядку YouTube"
 }

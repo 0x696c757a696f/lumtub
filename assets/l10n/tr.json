@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Kapalı. Dinlediğiniz şarkılar ListenBrainz dinleme geçmişinize eklenebilir; diğer videolar asla gönderilmez",
   "Open ListenBrainz settings": "ListenBrainz ayarlarını aç",
   "Scrobble songs to ListenBrainz": "Şarkıları ListenBrainz'e scrobble et",
-  "User token": "Kullanıcı jetonu"
+  "User token": "Kullanıcı jetonu",
+  "Source of For you": "Sizin için kaynağı",
+  "Lumtub and YouTube": "Lumtub ve YouTube",
+  "YouTube only": "Yalnızca YouTube",
+  "Lumtub only": "Yalnızca Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Şu an: {0}. YouTube önerileri oturum açtığınız YouTube hesabından gelir; oturum kapalıyken Sizin için her zaman bu cihazda seçilir",
+  "youtube recommendations local only mix": "youtube öneriler yerel yalnızca karışık",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube'un hesabınıza önerdikleri, YouTube sırasıyla"
 }

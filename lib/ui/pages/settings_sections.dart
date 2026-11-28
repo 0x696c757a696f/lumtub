@@ -153,6 +153,11 @@ List<(FeedLevel, String)> get _feedLevels => [
       (FeedLevel.reduce, tr('Fewer')),
       (FeedLevel.drop, tr("Don't recommend"))
     ];
+List<(FeedSource, String)> get _feedSources => [
+      (FeedSource.mixed, tr('Lumtub and YouTube')),
+      (FeedSource.youtube, tr('YouTube only')),
+      (FeedSource.local, tr('Lumtub only'))
+    ];
 List<(int, String)> get _feedIntervals => [
       (5, tr('5 minutes')),
       (10, tr('10 minutes')),
@@ -1494,6 +1499,22 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                   value: prefs.homeShowRecommended,
                   onChanged: (v) => savePrefs(prefs.copyWith(homeShowRecommended: v)),
                 )),
+        SettingEntry(
+            tr('Source of For you'),
+            (context) => NormalItem(
+                  title: tr('Source of For you'),
+                  subtitle: tr(
+                      "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device",
+                      [labelOf(_feedSources, prefs.feedSource)]),
+                  leading: _icon(AppIcons.funnelSimple),
+                  enabled: prefs.homeShowRecommended,
+                  onTap: () => pickFromDialog<FeedSource>(context,
+                      title: tr('Source of For you'),
+                      value: prefs.feedSource,
+                      values: _feedSources,
+                      onSelected: (v) => savePrefs(prefs.copyWith(feedSource: v))),
+                ),
+            subtitle: tr('youtube recommendations local only mix')),
         SettingEntry(
             tr('Auto-refresh For you'),
             (context) => SwitchItem(

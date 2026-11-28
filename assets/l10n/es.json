@@ -4281,5 +4281,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Desactivado. Las canciones que escuchas pueden añadirse a tu historial de escucha de ListenBrainz; los demás vídeos nunca se envían",
   "Open ListenBrainz settings": "Abrir ajustes de ListenBrainz",
   "Scrobble songs to ListenBrainz": "Hacer scrobble de canciones en ListenBrainz",
-  "User token": "Token de usuario"
+  "User token": "Token de usuario",
+  "Source of For you": "Origen de Para ti",
+  "Lumtub and YouTube": "Lumtub y YouTube",
+  "YouTube only": "Solo YouTube",
+  "Lumtub only": "Solo Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Ahora: {0}. Las sugerencias de YouTube proceden de tu cuenta de YouTube con la sesión iniciada; sin sesión, Para ti siempre se elige en este dispositivo",
+  "youtube recommendations local only mix": "youtube recomendaciones solo local mezcla",
+  "What YouTube recommends to your account, in YouTube's order": "Lo que YouTube recomienda a tu cuenta, en el orden de YouTube"
 }

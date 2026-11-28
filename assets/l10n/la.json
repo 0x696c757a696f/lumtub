@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Inactivum. Carmina quae audis ad historiam auditionum tuam in ListenBrainz addi possunt; alia video numquam mittuntur",
   "Open ListenBrainz settings": "Ordines ListenBrainz aperire",
   "Scrobble songs to ListenBrainz": "Carmina ad ListenBrainz scrobblare",
-  "User token": "Signum usoris"
+  "User token": "Signum usoris",
+  "Source of For you": "Fons «Tibi commendata»",
+  "Lumtub and YouTube": "Lumtub et YouTube",
+  "YouTube only": "YouTube tantum",
+  "Lumtub only": "Lumtub tantum",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Nunc: {0}. Electa YouTube ex ratione YouTube tua inscripta veniunt; si non inscriptus es, «Tibi commendata» semper in hac machina eligitur",
+  "youtube recommendations local only mix": "youtube commendationes locales tantum mixtum",
+  "What YouTube recommends to your account, in YouTube's order": "Quae YouTube rationi tuae commendat, ordine YouTube"
 }

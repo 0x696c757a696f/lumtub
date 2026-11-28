@@ -13,6 +13,10 @@ import '../library_store.dart' show WatchProgress;
 import '../models.dart';
 import '../recommendations.dart';
 
+/// What [HomeFeed._refresh] calls to read one source into a lane.
+typedef _Gather = Future<void> Function(FeedLane lane, Future<List<VideoItem>> Function() load,
+    RecommendSource source, double weight, int limit, String Function(VideoItem item) reason);
+
 /// Where [HomeFeed] gathers videos from; each may fail on its own.
 class HomeFeedSources {
   const HomeFeedSources({
@@ -26,6 +30,7 @@ class HomeFeedSources {
     this.subscriptions = const [],
     this.searches = const [],
     this.youtubeHome,
+    this.source = FeedSource.mixed,
   });
 
   final List<VideoItem> history;
@@ -41,6 +46,13 @@ class HomeFeedSources {
 
   /// The signed-in account's own YouTube home feed; null when signed out.
   final Future<List<VideoItem>> Function()? youtubeHome;
+
+  /// Which of the sources the feed is made from. [FeedSource.youtube]
+  /// without [youtubeHome] falls back to Lumtub's own picks.
+  final FeedSource source;
+
+  /// Whether the feed is YouTube's home feed alone, in YouTube's order.
+  bool get youtubeOnly => source == FeedSource.youtube && youtubeHome != null;
 
   /// YouTube's suggestions next to a video.
   final Future<List<VideoItem>> Function(String videoId) related;
@@ -104,6 +116,9 @@ class HomeFeed extends ChangeNotifier {
   DateTime? loadedAt;
 
   static const pageSize = 24;
+
+  /// How many of YouTube's picks a feed of them alone keeps.
+  static const youtubeOnlyLimit = 200;
 
   final _candidates = <FeedLane, List<Candidate>>{};
 
@@ -302,84 +317,17 @@ class HomeFeed extends ChangeNotifier {
       }
     }
 
-    final now = DateTime.now();
-    for (final item in sources.subscriptions.take(80)) {
-      final isNew =
-          item.published != null && now.difference(item.published!) < const Duration(hours: 48);
-      candidates[isNew ? FeedLane.fresh : FeedLane.longTerm]!.add(Candidate(
-          item, RecommendSource.subscription,
-          reason: isNew
-              ? FeedReason.of(
-                  ReasonKind.justPosted, tr('{0} you follow just posted', [item.channel]))
-              : FeedReason.of(ReasonKind.following, tr('{0} you follow', [item.channel]))));
-    }
     // What YouTube itself suggests to the signed-in account.
-    if (sources.youtubeHome case final home?) {
-      jobs.add(gather(FeedLane.longTerm, home, RecommendSource.related, 1, 40,
+    if (sources.youtubeHome case final home? when sources.source != FeedSource.local) {
+      jobs.add(gather(
+          FeedLane.longTerm,
+          home,
+          RecommendSource.related,
+          1,
+          sources.youtubeOnly ? youtubeOnlyLimit : 40,
           (_) => FeedReason.of(ReasonKind.youtube, tr('Recommended by YouTube'))));
     }
-    // Recent: what the last few videos and the newest search were about.
-    for (final (i, seed) in sources.history.take(3).indexed) {
-      _expanded.add(seed.id);
-      jobs.add(gather(
-          FeedLane.recent,
-          () => sources.related(seed.id),
-          RecommendSource.related,
-          1 - i * 0.1,
-          15,
-          (_) => FeedReason.of(
-              ReasonKind.related, tr('Viewers of "{0}" also watched', [_short(seed.title)]))));
-    }
-    // Long-term: older favourites and the channels watched most.
-    final kept = <VideoItem>[...sources.favorites.take(3), ...sources.history.skip(3).take(3)];
-    for (final seed in kept) {
-      if (!_expanded.add(seed.id)) continue;
-      jobs.add(gather(
-          FeedLane.longTerm,
-          () => sources.related(seed.id),
-          RecommendSource.related,
-          0.8,
-          10,
-          (_) => FeedReason.of(
-              ReasonKind.similar, tr('Similar to "{0}", which you liked', [_short(seed.title)]))));
-    }
-    var channels = 0;
-    for (final key in long.topChannels(10)) {
-      if (channels >= 3 || key.startsWith('name:') || followed.contains(key)) continue;
-      final name =
-          sources.history.where((item) => item.channelId == key).firstOrNull?.channel ?? '';
-      channels++;
-      jobs.add(gather(
-          FeedLane.longTerm,
-          () => sources.channelUploads(ChannelRef(key, name)),
-          RecommendSource.channel,
-          1,
-          8,
-          (item) => FeedReason.of(ReasonKind.oftenWatched,
-              tr('You often watch {0}', [item.channel.isEmpty ? name : item.channel]))));
-    }
-    // Searches each start yt-dlp and take seconds: after the HTTP sources.
-    if (sources.searches.isNotEmpty) {
-      final query = sources.searches.first;
-      jobs.add(gather(FeedLane.recent, () => sources.search(query), RecommendSource.topic, 0.9, 10,
-          (_) => FeedReason.of(ReasonKind.searched, tr('You recently searched "{0}"', [query]))));
-    }
-    // Explore: the interests past the strongest few.
-    final words = long.topWords(10);
-    for (var i = 4; i + 1 < words.length && i < 8; i += 2) {
-      final query = '${words[i]} ${words[i + 1]}';
-      jobs.add(gather(FeedLane.explore, () => sources.search(query), RecommendSource.topic, 1, 10,
-          (_) => FeedReason.of(ReasonKind.explore, tr('Explore: "{0}"', [query]))));
-    }
-    // New and popular: this week's most watched about the main interest,
-    // and in general.
-    if (words.length >= 2) {
-      final query = '${words[0]} ${words[1]}';
-      jobs.add(gather(FeedLane.fresh, () => sources.search(query), RecommendSource.topic, 1, 10,
-          (_) => FeedReason.of(ReasonKind.popular, tr('Popular this week: "{0}"', [query]))));
-    }
-    jobs.add(gather(FeedLane.fresh, () => sources.search(tr('Popular')), RecommendSource.topic, 0.8,
-        12, (_) => FeedReason.of(ReasonKind.popular, tr('Popular this week'))));
+    if (!sources.youtubeOnly) _gatherOwn(sources, long, followed, candidates, jobs, gather);
     final all = Future.wait(jobs);
     // Show a first page as soon as there is enough for one; the rest of the
     // sources are ranked in as they answer and fill the pages after it.
@@ -449,6 +397,85 @@ class HomeFeed extends ChangeNotifier {
     unawaited(_expand());
   }
 
+  /// Lumtub's own sources: the follows, the related videos of the history
+  /// and favourites, the channels watched most and a few searches.
+  void _gatherOwn(HomeFeedSources sources, TasteProfile long, Set<String> followed,
+      Map<FeedLane, List<Candidate>> candidates, List<Future<void>> jobs, _Gather gather) {
+    final now = DateTime.now();
+    for (final item in sources.subscriptions.take(80)) {
+      final isNew =
+          item.published != null && now.difference(item.published!) < const Duration(hours: 48);
+      candidates[isNew ? FeedLane.fresh : FeedLane.longTerm]!.add(Candidate(
+          item, RecommendSource.subscription,
+          reason: isNew
+              ? FeedReason.of(
+                  ReasonKind.justPosted, tr('{0} you follow just posted', [item.channel]))
+              : FeedReason.of(ReasonKind.following, tr('{0} you follow', [item.channel]))));
+    }
+    // Recent: what the last few videos and the newest search were about.
+    for (final (i, seed) in sources.history.take(3).indexed) {
+      _expanded.add(seed.id);
+      jobs.add(gather(
+          FeedLane.recent,
+          () => sources.related(seed.id),
+          RecommendSource.related,
+          1 - i * 0.1,
+          15,
+          (_) => FeedReason.of(
+              ReasonKind.related, tr('Viewers of "{0}" also watched', [_short(seed.title)]))));
+    }
+    // Long-term: older favourites and the channels watched most.
+    final kept = <VideoItem>[...sources.favorites.take(3), ...sources.history.skip(3).take(3)];
+    for (final seed in kept) {
+      if (!_expanded.add(seed.id)) continue;
+      jobs.add(gather(
+          FeedLane.longTerm,
+          () => sources.related(seed.id),
+          RecommendSource.related,
+          0.8,
+          10,
+          (_) => FeedReason.of(
+              ReasonKind.similar, tr('Similar to "{0}", which you liked', [_short(seed.title)]))));
+    }
+    var channels = 0;
+    for (final key in long.topChannels(10)) {
+      if (channels >= 3 || key.startsWith('name:') || followed.contains(key)) continue;
+      final name =
+          sources.history.where((item) => item.channelId == key).firstOrNull?.channel ?? '';
+      channels++;
+      jobs.add(gather(
+          FeedLane.longTerm,
+          () => sources.channelUploads(ChannelRef(key, name)),
+          RecommendSource.channel,
+          1,
+          8,
+          (item) => FeedReason.of(ReasonKind.oftenWatched,
+              tr('You often watch {0}', [item.channel.isEmpty ? name : item.channel]))));
+    }
+    // Searches each start yt-dlp and take seconds: after the HTTP sources.
+    if (sources.searches.isNotEmpty) {
+      final query = sources.searches.first;
+      jobs.add(gather(FeedLane.recent, () => sources.search(query), RecommendSource.topic, 0.9, 10,
+          (_) => FeedReason.of(ReasonKind.searched, tr('You recently searched "{0}"', [query]))));
+    }
+    // Explore: the interests past the strongest few.
+    final words = long.topWords(10);
+    for (var i = 4; i + 1 < words.length && i < 8; i += 2) {
+      final query = '${words[i]} ${words[i + 1]}';
+      jobs.add(gather(FeedLane.explore, () => sources.search(query), RecommendSource.topic, 1, 10,
+          (_) => FeedReason.of(ReasonKind.explore, tr('Explore: "{0}"', [query]))));
+    }
+    // New and popular: this week's most watched about the main interest,
+    // and in general.
+    if (words.length >= 2) {
+      final query = '${words[0]} ${words[1]}';
+      jobs.add(gather(FeedLane.fresh, () => sources.search(query), RecommendSource.topic, 1, 10,
+          (_) => FeedReason.of(ReasonKind.popular, tr('Popular this week: "{0}"', [query]))));
+    }
+    jobs.add(gather(FeedLane.fresh, () => sources.search(tr('Popular')), RecommendSource.topic, 0.8,
+        12, (_) => FeedReason.of(ReasonKind.popular, tr('Popular this week'))));
+  }
+
   /// The next page at the end of the feed, gathering more first when the
   /// lanes run low.
   /// The list scrolling near its end calls this on every frame, so once
@@ -497,7 +524,7 @@ class HomeFeed extends ChangeNotifier {
     _sources = sources;
     _taken.add(watched.id);
     _learnTastes(sources);
-    if (!skipped && _expanded.add(watched.id)) {
+    if (!skipped && !sources.youtubeOnly && _expanded.add(watched.id)) {
       try {
         final found = await sources.related(watched.id);
         if (_disposed) return;
@@ -602,6 +629,21 @@ class HomeFeed extends ChangeNotifier {
 
   void _rankAll() {
     _ranks++;
+    // YouTube's picks alone keep YouTube's order: Lumtub ranks nothing,
+    // and only leaves out what was shown, dismissed or set to be dropped.
+    // Linear in the candidates.
+    if (_sources?.youtubeOnly ?? false) {
+      for (final lane in FeedLane.values) {
+        _queues[lane] = [
+          for (final candidate in _candidates[lane] ?? const <Candidate>[])
+            if (!_taken.contains(candidate.item.id) &&
+                !notInterested.videos.contains(candidate.item.id) &&
+                mix.penaltyOf(candidate.item) != null)
+              Recommendation(candidate.item, candidate.reason),
+        ];
+      }
+      return;
+    }
     for (final lane in FeedLane.values) {
       final taste = lane == FeedLane.recent ? _recentTaste! : _longTaste!;
       _queues[lane] = recommend(
@@ -635,7 +677,8 @@ class HomeFeed extends ChangeNotifier {
   /// feed can go on: close ones feed the recent lane, the rest explore.
   Future<void> _expand() async {
     final sources = _sources;
-    if (sources == null) return;
+    // A feed of YouTube's picks alone takes in no suggestions of its own.
+    if (sources == null || sources.youtubeOnly) return;
     final seeds = _seeds.take(4).toList();
     if (seeds.isEmpty) return;
     final generation = _generation;

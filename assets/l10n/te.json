@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ఆఫ్. మీరు వినే పాటలు మీ ListenBrainz వినడం చరిత్రకు జోడించబడవచ్చు; ఇతర వీడియోలు ఎప్పుడూ పంపబడవు",
   "Open ListenBrainz settings": "ListenBrainz సెట్టింగ్‌లను తెరవండి",
   "Scrobble songs to ListenBrainz": "పాటలను ListenBrainz కు scrobble చేయండి",
-  "User token": "యూజర్ టోకెన్"
+  "User token": "యూజర్ టోకెన్",
+  "Source of For you": "మీ కోసం యొక్క మూలం",
+  "Lumtub and YouTube": "Lumtub మరియు YouTube",
+  "YouTube only": "YouTube మాత్రమే",
+  "Lumtub only": "Lumtub మాత్రమే",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ప్రస్తుతం: {0}. YouTube సూచనలు మీరు సైన్ ఇన్ చేసిన YouTube ఖాతా నుండి వస్తాయి; సైన్ అవుట్ అయినప్పుడు, మీ కోసం ఎల్లప్పుడూ ఈ పరికరంలోనే ఎంచుకోబడుతుంది",
+  "youtube recommendations local only mix": "youtube సిఫార్సులు స్థానికం మాత్రమే మిశ్రమం",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube మీ ఖాతాకు సిఫార్సు చేసేవి, YouTube క్రమంలో"
 }

@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Tắt. Các bài hát bạn nghe có thể được thêm vào lịch sử nghe ListenBrainz; các video khác không bao giờ được gửi",
   "Open ListenBrainz settings": "Mở cài đặt ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobble bài hát lên ListenBrainz",
-  "User token": "Mã thông báo người dùng"
+  "User token": "Mã thông báo người dùng",
+  "Source of For you": "Nguồn của Dành cho bạn",
+  "Lumtub and YouTube": "Lumtub và YouTube",
+  "YouTube only": "Chỉ YouTube",
+  "Lumtub only": "Chỉ Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Hiện tại: {0}. Đề xuất của YouTube lấy từ tài khoản YouTube bạn đã đăng nhập; khi đã đăng xuất, Dành cho bạn luôn được chọn ngay trên thiết bị này",
+  "youtube recommendations local only mix": "youtube đề xuất cục bộ chỉ kết hợp",
+  "What YouTube recommends to your account, in YouTube's order": "Những gì YouTube đề xuất cho tài khoản của bạn, theo thứ tự của YouTube"
 }

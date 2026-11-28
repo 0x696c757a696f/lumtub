@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Af. Liedjies waarna jy luister, kan by jou ListenBrainz-luistergeskiedenis gevoeg word; ander video's word nooit gestuur nie",
   "Open ListenBrainz settings": "Maak ListenBrainz-instellings oop",
   "Scrobble songs to ListenBrainz": "Scrobble liedjies na ListenBrainz",
-  "User token": "Gebruikertoken"
+  "User token": "Gebruikertoken",
+  "Source of For you": "Bron van Vir jou",
+  "Lumtub and YouTube": "Lumtub en YouTube",
+  "YouTube only": "Net YouTube",
+  "Lumtub only": "Net Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Nou: {0}. YouTube se voorstelle kom van jou aangemelde YouTube-rekening; as jy afgemeld is, word Vir jou altyd op hierdie toestel gekies",
+  "youtube recommendations local only mix": "youtube aanbevelings slegs plaaslik mengsel",
+  "What YouTube recommends to your account, in YouTube's order": "Wat YouTube vir jou rekening aanbeveel, in YouTube se volgorde"
 }

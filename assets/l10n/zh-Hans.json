@@ -4287,5 +4287,12 @@
   "Open ListenBrainz settings": "打开 ListenBrainz 设置",
   "Scrobble songs to ListenBrainz": "同步听歌记录到 ListenBrainz",
   "User token": "用户令牌",
-  "{0} (about {1})": "{0}（约{1}）"
+  "{0} (about {1})": "{0}（约{1}）",
+  "Source of For you": "为你推荐来源",
+  "Lumtub and YouTube": "Lumtub 与 YouTube",
+  "YouTube only": "仅 YouTube",
+  "Lumtub only": "仅 Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "当前：{0}。YouTube 的推荐来自你登录的 YouTube 账号；未登录时，为你推荐总是在本机挑选",
+  "youtube recommendations local only mix": "youtube 推荐 本地 仅 混合 来源",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube 为你的账号推荐的视频，按 YouTube 的顺序"
 }

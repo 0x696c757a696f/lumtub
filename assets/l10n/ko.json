@@ -4281,5 +4281,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "꺼짐. 들은 노래를 ListenBrainz 감상 기록에 추가할 수 있으며, 다른 동영상은 전송되지 않습니다",
   "Open ListenBrainz settings": "ListenBrainz 설정 열기",
   "Scrobble songs to ListenBrainz": "노래를 ListenBrainz에 스크로블",
-  "User token": "사용자 토큰"
+  "User token": "사용자 토큰",
+  "Source of For you": "추천 소스",
+  "Lumtub and YouTube": "Lumtub 및 YouTube",
+  "YouTube only": "YouTube만",
+  "Lumtub only": "Lumtub만",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "현재: {0}. YouTube 추천은 로그인한 YouTube 계정에서 가져오며, 로그아웃 상태에서는 추천이 항상 이 기기에서 선택됩니다",
+  "youtube recommendations local only mix": "youtube 추천 로컬 전용 혼합",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube가 내 계정에 추천하는 항목, YouTube 순서대로"
 }

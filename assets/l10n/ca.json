@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Desactivat. Les cançons que escoltes es poden afegir al teu historial d'escolta de ListenBrainz; els altres vídeos no s'envien mai",
   "Open ListenBrainz settings": "Obre la configuració de ListenBrainz",
   "Scrobble songs to ListenBrainz": "Fes scrobble de cançons a ListenBrainz",
-  "User token": "Testimoni d'usuari"
+  "User token": "Testimoni d'usuari",
+  "Source of For you": "Origen de Per a tu",
+  "Lumtub and YouTube": "Lumtub i YouTube",
+  "YouTube only": "Només YouTube",
+  "Lumtub only": "Només Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Ara: {0}. Les propostes de YouTube vénen del teu compte de YouTube amb sessió iniciada; sense sessió, Per a tu sempre es tria en aquest dispositiu",
+  "youtube recommendations local only mix": "youtube recomanacions només local mescla",
+  "What YouTube recommends to your account, in YouTube's order": "El que YouTube recomana al teu compte, en l'ordre de YouTube"
 }

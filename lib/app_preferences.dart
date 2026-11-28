@@ -161,6 +161,7 @@ class AppPreferences {
       homeShowContinue: flag('homeShowContinue', d.homeShowContinue),
       homeShowRecent: flag('homeShowRecent', d.homeShowRecent),
       homeShowRecommended: flag('homeShowRecommended', d.homeShowRecommended),
+      feedSource: FeedSource.parse(raw['feedSource'], d.feedSource),
       homeAutoRefresh: flag('homeAutoRefresh', d.homeAutoRefresh),
       feedShorts: FeedLevel.parse(raw['feedShorts'], d.feedShorts),
       feedVertical: FeedLevel.parse(raw['feedVertical'], d.feedVertical),
@@ -288,6 +289,7 @@ class AppPreferences {
     this.homeShowContinue = true,
     this.homeShowRecent = true,
     this.homeShowRecommended = true,
+    this.feedSource = FeedSource.mixed,
     this.homeAutoRefresh = true,
     this.feedShorts = FeedLevel.reduce,
     this.feedVertical = FeedLevel.reduce,
@@ -464,6 +466,11 @@ class AppPreferences {
 
   /// 为你推荐, worked out on this computer from the history.
   final bool homeShowRecommended;
+
+  /// Where 为你推荐 comes from: Lumtub's mix, YouTube's picks for the
+  /// signed-in account alone, or Lumtub's alone. Signed out, only Lumtub's
+  /// own picks exist, whatever this says.
+  final FeedSource feedSource;
 
   /// Whether 为你推荐 is gathered again at launch and once it is half an
   /// hour old; off, the last list stays until refreshed by hand.
@@ -870,6 +877,7 @@ class AppPreferences {
     bool? homeShowContinue,
     bool? homeShowRecent,
     bool? homeShowRecommended,
+    FeedSource? feedSource,
     bool? homeAutoRefresh,
     FeedLevel? feedShorts,
     FeedLevel? feedVertical,
@@ -974,6 +982,7 @@ class AppPreferences {
         homeShowContinue: homeShowContinue ?? this.homeShowContinue,
         homeShowRecent: homeShowRecent ?? this.homeShowRecent,
         homeShowRecommended: homeShowRecommended ?? this.homeShowRecommended,
+        feedSource: feedSource ?? this.feedSource,
         homeAutoRefresh: homeAutoRefresh ?? this.homeAutoRefresh,
         feedShorts: feedShorts ?? this.feedShorts,
         feedVertical: feedVertical ?? this.feedVertical,
@@ -1085,6 +1094,7 @@ class AppPreferences {
         'homeShowContinue': homeShowContinue,
         'homeShowRecent': homeShowRecent,
         'homeShowRecommended': homeShowRecommended,
+        'feedSource': feedSource.name,
         'homeAutoRefresh': homeAutoRefresh,
         'feedShorts': feedShorts.name,
         'feedVertical': feedVertical.name,

@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ပိတ်ထားသည်။ သင်နားထောင်သော သီချင်းများကို သင့် ListenBrainz နားထောင်မှုမှတ်တမ်းသို့ ထည့်နိုင်သည်၊ အခြားဗီဒီယိုများကို ဘယ်သောအခါမျှ မပို့ပါ",
   "Open ListenBrainz settings": "ListenBrainz ဆက်တင်များ ဖွင့်ရန်",
   "Scrobble songs to ListenBrainz": "သီချင်းများကို ListenBrainz သို့ scrobble လုပ်ရန်",
-  "User token": "အသုံးပြုသူတိုကင်"
+  "User token": "အသုံးပြုသူတိုကင်",
+  "Source of For you": "သင့်အတွက် ၏ ရင်းမြစ်",
+  "Lumtub and YouTube": "Lumtub နှင့် YouTube",
+  "YouTube only": "YouTube သာ",
+  "Lumtub only": "Lumtub သာ",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ယခု- {0}။ YouTube ၏ အကြံပြုချက်များသည် သင်လော့ဂ်အင်ဝင်ထားသော YouTube အကောင့်မှ လာပါသည်။ လော့ဂ်အောက်ထားလျှင် သင့်အတွက် ကို ဤစက်ပေါ်တွင် အမြဲရွေးချယ်ပါသည်",
+  "youtube recommendations local only mix": "youtube အကြံပြုချက်များ စက်တွင်းသာ ရောစပ်",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube က သင့်အကောင့်အတွက် အကြံပြုသည်များ၊ YouTube ၏ အစီအစဉ်အတိုင်း"
 }

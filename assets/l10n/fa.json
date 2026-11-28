@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "خاموش. آهنگ‌هایی که گوش می‌دهید می‌توانند به سابقهٔ شنیدن شما در ListenBrainz اضافه شوند؛ ویدیوهای دیگر هرگز ارسال نمی‌شوند",
   "Open ListenBrainz settings": "باز کردن تنظیمات ListenBrainz",
   "Scrobble songs to ListenBrainz": "ثبت آهنگ‌ها در ListenBrainz (scrobble)",
-  "User token": "توکن کاربری"
+  "User token": "توکن کاربری",
+  "Source of For you": "منبع پیشنهاد برای شما",
+  "Lumtub and YouTube": "Lumtub و YouTube",
+  "YouTube only": "فقط YouTube",
+  "Lumtub only": "فقط Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "اکنون: {0}. پیشنهادهای YouTube از حساب YouTube واردشده شما می‌آید؛ در حالت خروج از حساب، پیشنهاد برای شما همیشه روی همین دستگاه انتخاب می‌شود",
+  "youtube recommendations local only mix": "youtube پیشنهادها فقط محلی ترکیبی",
+  "What YouTube recommends to your account, in YouTube's order": "آنچه YouTube به حساب شما پیشنهاد می‌کند، به ترتیب YouTube"
 }

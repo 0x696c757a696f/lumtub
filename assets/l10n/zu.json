@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Kuvaliwe. Izingoma ozilalelayo zingengezwa emlandweni wakho wokulalela we-ListenBrainz; amanye amavidiyo awathunyelwa neze",
   "Open ListenBrainz settings": "Vula izilungiselelo ze-ListenBrainz",
   "Scrobble songs to ListenBrainz": "I-scrobble izingoma ku-ListenBrainz",
-  "User token": "Ithokheni yomsebenzisi"
+  "User token": "Ithokheni yomsebenzisi",
+  "Source of For you": "Umthombo we-Okukuphakanyiselwe",
+  "Lumtub and YouTube": "Lumtub ne-YouTube",
+  "YouTube only": "I-YouTube kuphela",
+  "Lumtub only": "Lumtub kuphela",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Manje: {0}. Okukhethwe yi-YouTube kuvela ku-akhawunti yakho ye-YouTube engene ngayo; uma uphumile, Okukuphakanyiselwe kuhlale kukhethwa kule divayisi",
+  "youtube recommendations local only mix": "youtube izincomo endaweni kuphela hlanganisa",
+  "What YouTube recommends to your account, in YouTube's order": "Okunconywa yi-YouTube ku-akhawunti yakho, ngokulandelana kwe-YouTube"
 }

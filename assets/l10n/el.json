@@ -4278,5 +4278,12 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Ανενεργό. Τα τραγούδια που ακούτε μπορούν να προστεθούν στο ιστορικό ακροάσεων του ListenBrainz· άλλα βίντεο δεν στέλνονται ποτέ",
   "Open ListenBrainz settings": "Άνοιγμα ρυθμίσεων ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobble τραγουδιών στο ListenBrainz",
-  "User token": "Διακριτικό χρήστη"
+  "User token": "Διακριτικό χρήστη",
+  "Source of For you": "Πηγή των Προτεινόμενων για εσάς",
+  "Lumtub and YouTube": "Lumtub και YouTube",
+  "YouTube only": "Μόνο YouTube",
+  "Lumtub only": "Μόνο Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Τώρα: {0}. Οι προτάσεις του YouTube προέρχονται από τον συνδεδεμένο λογαριασμό σας στο YouTube· χωρίς σύνδεση, τα Προτεινόμενα για εσάς επιλέγονται πάντα σε αυτή τη συσκευή",
+  "youtube recommendations local only mix": "youtube προτάσεις μόνο τοπικά μίγμα",
+  "What YouTube recommends to your account, in YouTube's order": "Τι προτείνει το YouTube στον λογαριασμό σας, με τη σειρά του YouTube"
 }

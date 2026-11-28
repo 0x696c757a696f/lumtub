@@ -1,7 +1,10 @@
 """Solves today's player's challenges with Lumtub's provider and with
 yt-dlp's Deno provider, through yt-dlp's provider interface, and fails when
 the answers differ. Works where YouTube asks CI to sign in: only the player
-file is downloaded.
+file is downloaded, in the variant yt-dlp itself asks for.
+
+Exits 3 when Deno, the reference, fails: there is nothing to compare with,
+and the cause is upstream rather than the change being checked.
 
     python challenge_check.py <cache folder> <lumtub_jsc.py>
 """
@@ -15,6 +18,7 @@ import time
 import urllib.request
 
 from yt_dlp import YoutubeDL
+from yt_dlp.extractor.youtube import YoutubeIE
 from yt_dlp.extractor.youtube.jsc._builtin.deno import DenoJCP
 from yt_dlp.extractor.youtube.jsc.provider import (
     JsChallengeRequest,
@@ -51,8 +55,10 @@ request = urllib.request.Request(
 )
 with urllib.request.urlopen(request, timeout=30) as reply:
     player_id = re.search(r"player\\?/([0-9a-fA-F]{8})\\?/", reply.read().decode())[1]
-player = f"https://www.youtube.com/s/player/{player_id}/player_ias.vflset/en_US/base.js"
-print(f"Player {player_id}")
+variant = YoutubeIE._DEFAULT_PLAYER_JS_VARIANT
+path = YoutubeIE._PLAYER_JS_VARIANT_MAP[variant]
+player = f"https://www.youtube.com/s/player/{player_id}/{path}"
+print(f"Player {player_id} ({variant})")
 
 rng = random.Random(7)
 alphabet = string.ascii_letters + string.digits + "-_"
@@ -67,33 +73,47 @@ requests = [
     JsChallengeRequest(JsChallengeType.SIG, SigChallengeInput(player, challenges(108)), "check"),
 ]
 
-answers = {}
-for name, provider_class, cache in (
-    ("deno", DenoJCP, f"{sys.argv[1]}/deno"),
-    ("lumtub", lumtub.LumtubJCP, f"{sys.argv[1]}/lumtub"),
-):
+
+def solve(name, provider_class, cache):
+    """The provider's answers by challenge type, or why it gave none."""
     ydl = YoutubeDL({"cachedir": cache, "quiet": True, "js_runtimes": {"deno": {}}})
     provider = provider_class(ydl.get_info_extractor("Youtube"), Log(), {})
     if not provider.is_available():
-        sys.exit(f"{name} is not available")
+        return None, f"{name} is not available"
+    first = None
     for attempt in ("first", "second"):
         start = time.perf_counter()
         got = {}
-        for response in provider.bulk_solve(requests):
-            if response.error:
-                sys.exit(
-                    f"{name} {attempt}: {response.request.type.value} failed: {response.error}"
-                )
-            got[response.request.type.value] = response.response.output.results
+        try:
+            for response in provider.bulk_solve(requests):
+                kind = response.request.type.value
+                if response.error:
+                    return None, f"{name} {attempt}: {kind} failed: {response.error}"
+                got[kind] = response.response.output.results
+        except Exception as error:  # noqa: BLE001 - any failure is the answer here
+            return None, f"{name} {attempt}: {type(error).__name__}: {error}"
         print(f"{name:7} {attempt}: {time.perf_counter() - start:.2f} s")
-        answers.setdefault(name, got)
-        if got != answers[name]:
-            sys.exit(f"{name} answered differently the second time")
+        if first is None:
+            first = got
+        elif got != first:
+            return None, f"{name} answered differently the second time"
+    return first, None
+
+
+deno, deno_failed = solve("deno", DenoJCP, f"{sys.argv[1]}/deno")
+ours, ours_failed = solve("lumtub", lumtub.LumtubJCP, f"{sys.argv[1]}/lumtub")
+
+if deno_failed:
+    print(f"::warning::Deno, the reference, failed on player {player_id}: {deno_failed}")
+    print(f"Lumtub: {ours_failed or 'answered'}")
+    sys.exit(3)
+if ours_failed:
+    sys.exit(ours_failed)
 
 for kind in ("n", "sig"):
-    for challenge, expected in answers["deno"][kind].items():
-        actual = answers["lumtub"][kind].get(challenge)
+    for challenge, expected in deno[kind].items():
+        actual = ours[kind].get(challenge)
         print(f"{kind:3} {challenge[:16]}… deno {expected[:16]}… lumtub {str(actual)[:16]}…")
-if answers["deno"] != answers["lumtub"]:
+if deno != ours:
     sys.exit("Lumtub's answers differ from Deno's")
 print("Lumtub's provider gives Deno's answers.")

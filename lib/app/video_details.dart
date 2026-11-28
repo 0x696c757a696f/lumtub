@@ -1,5 +1,8 @@
 part of 'app_controller.dart';
 
+/// AI 讲这句's answers, kept on disk; made on first use.
+SentenceExplainer? _sentenceExplainer;
+
 /// The details of the playing video and the AI summary made from them.
 extension VideoDetailsActions on AppController {
   /// Forgets [videoId]'s AI 总结, so the next one is made again.
@@ -173,6 +176,32 @@ extension VideoDetailsActions on AppController {
     final item = playing;
     final title = details?.title.isNotEmpty ?? false ? details!.title : item?.title ?? '';
     return explainSubtitle(intelligence.complete, text, title: title, before: before, after: after);
+  }
+
+  /// AI 讲这句 of [text], a line of the playing video's subtitles, read
+  /// with the lines [before] and [after] it: in parts (meaning, how it is
+  /// built, why, other ways to say it, mistakes, words to learn) in the
+  /// interface language. Kept by line, so asking again costs nothing;
+  /// [fresh] asks the AI again.
+  Future<SentenceExplanation> explainSentence(String text,
+      {List<String> before = const [], List<String> after = const [], bool fresh = false}) async {
+    final intelligence = this.intelligence;
+    if (!intelligence.can(Capability.complete)) {
+      throw TranslationException(
+          tr('Set up the AI interface and key under Translation & AI first'));
+    }
+    final item = playing;
+    final title = details?.title.isNotEmpty ?? false ? details!.title : item?.title ?? '';
+    final explainer = _sentenceExplainer ??= SentenceExplainer(
+        cache: Directory(
+            '${(directories?.cache ?? Directory.systemTemp).path}${Platform.pathSeparator}explanations'));
+    return explainer.explain(text,
+        language: summaryLanguage,
+        complete: intelligence.complete,
+        title: title,
+        before: before,
+        after: after,
+        fresh: fresh);
   }
 
   /// [quote], words said in the playing video, made by AI into the whole

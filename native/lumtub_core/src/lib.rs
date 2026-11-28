@@ -71,6 +71,7 @@ pub mod relay_video;
 pub mod resolved;
 pub mod review;
 pub mod roots;
+pub mod sentence_explanation;
 pub mod signing;
 pub mod socks;
 pub mod speech;

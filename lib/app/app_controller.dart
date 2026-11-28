@@ -71,6 +71,7 @@ import '../language_guess.dart' show readsAs;
 import '../learning/known_words.dart' show KnownWords, knownWordsOf;
 import '../learning/learning.dart';
 import '../learning/level_videos.dart';
+import '../learning/sentence_explainer.dart';
 import '../learning/video_difficulty.dart' show videoDifficulty;
 import '../learning/video_words.dart' show VideoLevel, videoWordsOf;
 import '../learning/vocabulary.dart' show wavTail;

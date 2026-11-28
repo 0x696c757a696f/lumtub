@@ -550,6 +550,15 @@ class NativeCore {
     return null;
   }
 
+  /// A model's reply to AI 讲这句 read into the explanation's JSON shape
+  /// (sentence_explanation.rs); null without the core.
+  static Map<String, Object?>? sentenceExplanation(String reply) {
+    final core = instance;
+    if (core == null) return null;
+    final answer = jsonDecode(core.take(core.withText(reply, core._sentenceExplanation)) ?? '{}');
+    return answer is Map<String, Object?> ? answer : null;
+  }
+
   final bool Function(int job, int code) _kill;
   final void Function(int job) _close;
 
@@ -825,6 +834,9 @@ class NativeCore {
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_mic_stop');
   late final _micJoin = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_mic_join');
+  late final _sentenceExplanation = library.lookupFunction<
+      Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_sentence_explanation');
   late final _knownWords = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_known_words');
   late final _ankiPackage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),

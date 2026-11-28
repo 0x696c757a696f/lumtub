@@ -18,6 +18,8 @@ import '../../learning/vocabulary.dart';
 import '../../learning/wiktionary_dictionary.dart';
 import '../app_icons.dart';
 import '../motion.dart';
+import '../theme.dart' show Space;
+import '../video_notes.dart' show showLineExplanation;
 import 'learning_page.dart' show learningPresaleDeadline, showLearningLocked;
 
 /// The dictionary entries for [token], from a line heard at [at]: its
@@ -983,11 +985,33 @@ class _LineButton extends StatelessWidget {
     if (controller.player == null || controller.learningLines.isEmpty) {
       return const SizedBox.shrink();
     }
-    return TextButton.icon(
-      icon: Icon(AppIcons.playCircle, size: 16),
-      label: Text(tr('Hear the line')),
-      onPressed: () => unawaited(controller.playLineOnce(at)),
-    );
+    final lines = controller.learningLines;
+    // The line said at [at], with three before and after it for the AI.
+    final i = lines.indexWhere((l) =>
+        l.start - const Duration(milliseconds: 300) <= at &&
+        at <= l.end + const Duration(milliseconds: 300));
+    return Wrap(spacing: Space.xs, children: [
+      TextButton.icon(
+        icon: Icon(AppIcons.playCircle, size: 16),
+        label: Text(tr('Hear the line')),
+        onPressed: () => unawaited(controller.playLineOnce(at)),
+      ),
+      if (i >= 0)
+        TextButton.icon(
+          icon: Icon(AppIcons.lightbulb, size: 16),
+          label: Text(tr('Explain this line with AI')),
+          onPressed: () => unawaited(showLineExplanation(context, controller,
+              text: lines[i].text,
+              at: lines[i].start,
+              before: [
+                for (final l in lines.sublist(i < 3 ? 0 : i - 3, i)) l.text
+              ],
+              after: [
+                for (final l in lines.sublist(i + 1, i + 4 < lines.length ? i + 4 : lines.length))
+                  l.text
+              ])),
+        ),
+    ]);
   }
 }
 

@@ -104,6 +104,7 @@ import '../recommendations.dart';
 import '../return_dislike.dart';
 import '../save_file.dart';
 import '../script_font_packs.dart';
+import '../scripts.dart';
 import '../scrobble.dart';
 import '../search_options.dart';
 import '../search_phrases.dart';

@@ -179,15 +179,29 @@ class SubtitleFiles {
         fromYoutube = true;
       }
     } else {
+      String? text;
       try {
-        final text = await _get(option.url);
+        text = await _get(option.url);
+      } on _Refused {
+        if (source == null) rethrow;
+      }
+      if (text != null &&
+          source != null &&
+          (!mayBeWrittenIn(text, source.target) ||
+              !inOtherScript(source.target) && WebVtt.sameWords(text, await _get(source.url)))) {
+        text = null;
+        logWarn(
+            'YouTube\'s ${source.target} translation came back untranslated; translating it here');
+      }
+      if (text != null) {
         // Automatic captions roll on fragment by fragment; they are shown
         // as sentences, as their translation is.
         result = (text: _isAsr(option.url) ? WebVtt.asLines(text) : text, rest: null);
         fromYoutube = true;
-      } on _Refused {
-        if (source == null) rethrow;
-        result = await _translate(await _get(source.url), source.target, _translator(), key, save,
+      } else {
+        // YouTube refused, or gave its "translation" back in the original's
+        // language: translated here.
+        result = await _translate(await _get(source!.url), source.target, _translator(), key, save,
             asr: _isAsr(source.url));
       }
     }
@@ -521,6 +535,21 @@ typedef CaptionLine = ({Duration start, Duration end, int sentence, String text}
 class WebVtt {
   static final _timing = RegExp(r'^\s*[\d:.]+\s+-->\s+[\d:.]+');
   static final _tag = RegExp(r'<[^>]*>');
+
+  /// Whether [translated] holds the words of [original] (both subtitle
+  /// files): at least 30 words, seven in ten of them words of the
+  /// original, as a "translation" given back in the original's language.
+  static bool sameWords(String translated, String original) {
+    final letters = RegExp(r'\p{L}{2,}', unicode: true);
+    Iterable<String> words(String vtt) => [
+          for (final cue in cues(vtt))
+            for (final m in letters.allMatches(cue.text.toLowerCase())) m[0]!
+        ];
+    final theirs = words(translated).toList();
+    if (theirs.length < 30) return false;
+    final known = words(original).toSet();
+    return theirs.where(known.contains).length * 10 >= theirs.length * 7;
+  }
 
   /// The cues of [vtt], each with its text on one line and without the
   /// word timings of automatic captions. Automatic captions repeat the

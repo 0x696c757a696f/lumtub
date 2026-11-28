@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "Пройти тест рівня · близько 2 хвилин",
   "I know my level": "Я знаю свій рівень",
   "Skip for now": "Пропустити",
-  "Just starting": "Тільки починаю"
+  "Just starting": "Тільки починаю",
+  "Source of For you": "Джерело добірки Для вас",
+  "Lumtub and YouTube": "Lumtub і YouTube",
+  "YouTube only": "Лише YouTube",
+  "Lumtub only": "Лише Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Зараз: {0}. Добірка YouTube береться з облікового запису YouTube, до якого ви ввійшли; без входу Для вас завжди формується на цьому пристрої",
+  "youtube recommendations local only mix": "youtube рекомендації локально лише змішані",
+  "What YouTube recommends to your account, in YouTube's order": "Що YouTube рекомендує вашому обліковому запису, у порядку YouTube",
+  "Remove from Up next": "Видалити з розділу Далі",
+  "Remove from Continue watching": "Видалити з розділу Продовжити перегляд",
+  "Remove from watch history": "Видалити з історії переглядів"
 }

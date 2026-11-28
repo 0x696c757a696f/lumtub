@@ -34,6 +34,16 @@ extension QueueActions on AppController {
 
   void clearQueue() => _update(playQueue.clear);
 
+  /// Takes [id] off [upNext]: the list the current video came from goes
+  /// on without it.
+  void removeFromUpNext(String id) {
+    final current = playing?.id;
+    _update(() => queue = List.unmodifiable([
+          for (final item in queue)
+            if (item.id != id || item.id == current) item
+        ]));
+  }
+
   void moveQueued(int from, int to) => _update(() => playQueue.move(from, to));
 
   /// Plays [item], or the first of [playQueue], and takes it off the queue.

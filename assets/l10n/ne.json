@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "स्तर परीक्षा दिनुहोस् · लगभग २ मिनेट",
   "I know my level": "मलाई मेरो स्तर थाहा छ",
   "Skip for now": "अहिले छोड्नुहोस्",
-  "Just starting": "भर्खरै सुरु गर्दै"
+  "Just starting": "भर्खरै सुरु गर्दै",
+  "Source of For you": "तपाईंका लागि को स्रोत",
+  "Lumtub and YouTube": "Lumtub र YouTube",
+  "YouTube only": "YouTube मात्र",
+  "Lumtub only": "Lumtub मात्र",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "अहिले: {0}। YouTube का सुझावहरू तपाईंले साइन इन गरेको YouTube खाताबाट आउँछन्; साइन आउट हुँदा, तपाईंका लागि सधैं यही उपकरणमा छनोट गरिन्छ",
+  "youtube recommendations local only mix": "youtube सिफारिस स्थानीय मात्र मिश्रित",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube ले तपाईंको खातालाई सिफारिस गरेको, YouTube को क्रममा",
+  "Remove from Up next": "अर्कोबाट हटाउनुहोस्",
+  "Remove from Continue watching": "हेर्न जारी राख्नुहोस्बाट हटाउनुहोस्",
+  "Remove from watch history": "हेरेको इतिहासबाट हटाउनुहोस्"
 }

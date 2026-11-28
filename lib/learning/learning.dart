@@ -51,6 +51,63 @@ enum ClaimResult { ok, notFound, busy, offline, revoked, devices }
 enum LicenseResult { ok, invalid, revoked, devices, offline }
 
 /// A device a code is active on, as the license server lists it.
+/// What a referral code is worth: the code to share, and the orders it
+/// brought, as the license server counts them.
+class ReferralStatus {
+  const ReferralStatus({
+    required this.code,
+    required this.share,
+    required this.holdDays,
+    required this.pending,
+    required this.confirmed,
+    required this.earned,
+    required this.waiting,
+  });
+
+  factory ReferralStatus.fromJson(Map<Object?, Object?> json) {
+    Map<String, double> money(Object? value) => {
+          if (value is Map)
+            for (final e in value.entries)
+              if (e.value is num) '${e.key}': (e.value as num).toDouble(),
+        };
+    int count(Object? value, int otherwise) => value is int ? value : otherwise;
+    final share = json['share'];
+    return ReferralStatus(
+      code: '${json['ref'] ?? ''}',
+      share: share is num ? share.toDouble() : 0.3,
+      holdDays: count(json['holdDays'], 14),
+      pending: count(json['pending'], 0),
+      confirmed: count(json['confirmed'], 0),
+      earned: money(json['earned']),
+      waiting: money(json['waiting']),
+    );
+  }
+
+  /// Six letters and digits, the same for the code every time.
+  final String code;
+
+  /// The part of a referred order's price the referrer gets.
+  final double share;
+
+  /// Days an order waits before it counts, so a refund can come first.
+  final int holdDays;
+
+  /// Orders still waiting out [holdDays].
+  final int pending;
+
+  /// Orders that count.
+  final int confirmed;
+
+  /// Rewards by currency (ISO code) of the orders that count.
+  final Map<String, double> earned;
+
+  /// Rewards by currency of the orders still waiting.
+  final Map<String, double> waiting;
+}
+
+/// How typing a friend's referral code went.
+enum ReferralCheck { ok, unknown, offline }
+
 class LicenseDevice {
   const LicenseDevice({required this.id, required this.label, required this.seen});
   final String id;
@@ -211,6 +268,17 @@ class Learning extends ChangeNotifier {
   /// A count rather than days, so a trial never runs past an offer's end.
   static const trialPerDay = 3;
   static const trialTotal = 30;
+
+  /// Free word cards with everything on for someone a friend referred.
+  static const trialReferred = 100;
+
+  /// The free word cards with everything on here.
+  int get trialFree => _friendReferral.isEmpty ? trialTotal : trialReferred;
+
+  /// The referral code of the friend who recommended the pack, once the
+  /// server has said it is real; sent when a purchase is claimed.
+  String get friendReferral => _friendReferral;
+  String _friendReferral = '';
   String _trialDay = '';
 
   /// Word cards taken from [trialTotal] so far.
@@ -241,7 +309,7 @@ class Learning extends ChangeNotifier {
   }
 
   /// Free word cards with everything on still left.
-  int get trialTotalLeft => (trialTotal - _trialTaken).clamp(0, trialTotal);
+  int get trialTotalLeft => (trialFree - _trialTaken).clamp(0, trialFree);
 
   /// Without the pack, but still in the free trial.
   bool get inTrial => !licensed && trialTotalLeft > 0;
@@ -782,6 +850,10 @@ class Learning extends ChangeNotifier {
           _blocked = json['blocked'] == true;
           _stopReason = '${json['stopped'] ?? ''}';
           lookedUp = json['lookedUp'] == true;
+          final friend = json['friendReferral'];
+          if (friend is String && isReferralCode(friend)) _friendReferral = friend;
+          final share = json['shareCodes'];
+          if (share is List) _shareCodes.addAll(share.whereType<String>());
           final trial = json['trial'];
           if (trial is Map) {
             _trialDay = '${trial['day'] ?? ''}';
@@ -1102,7 +1174,12 @@ class Learning extends ChangeNotifier {
   /// The server's address is published on the `learning` release, so it
   /// can move without an app update.
   Future<ClaimResult> claimLicense(
-      {required PurchaseSource source, required String order, String email = ''}) async {
+      {required PurchaseSource source,
+      required String order,
+      String email = '',
+      String? referral}) async {
+    referral = normalReferral(referral ?? _friendReferral);
+    if (!isReferralCode(referral)) referral = '';
     final client = http.Client();
     try {
       final server = await _server(client);
@@ -1115,7 +1192,8 @@ class Learning extends ChangeNotifier {
               'source': source.name,
               'order': order.trim(),
               if (source.needsEmail) 'email': email.trim(),
-              'consent': learningConsentVersion
+              'consent': learningConsentVersion,
+              if (referral.isNotEmpty) ...{'ref': referral, 'device': await _device()},
             }),
           )
           .timeout(const Duration(seconds: 30));
@@ -1127,6 +1205,14 @@ class Learning extends ChangeNotifier {
       final answer = response.statusCode == 200 ? jsonDecode(response.body) : null;
       final code = answer is Map ? answer['code'] : null;
       lastConsent = answer is Map ? DateTime.tryParse('${answer['consented']}')?.toLocal() : null;
+      final referralAnswer = answer is Map ? answer['referral'] : null;
+      lastReferral = referralAnswer is String ? referralAnswer : '';
+      final extra = answer is Map ? answer['extra'] : null;
+      if (extra is List) {
+        for (final c in extra.whereType<String>()) {
+          if (!_shareCodes.contains(c)) _shareCodes.add(c);
+        }
+      }
       if (code is! String) {
         return response.statusCode >= 500 ? ClaimResult.offline : ClaimResult.notFound;
       }
@@ -1139,6 +1225,63 @@ class Learning extends ChangeNotifier {
     } catch (e) {
       logWarn('Could not ask the license server: $e');
       return ClaimResult.offline;
+    } finally {
+      client.close();
+    }
+  }
+
+  /// The other codes of a two-person pack bought here, for the buyer to
+  /// pass on: each is its own license, with its own devices.
+  List<String> get shareCodes => List.unmodifiable(_shareCodes);
+  final _shareCodes = <String>[];
+
+  /// How the last claim's referral code went, as the server put it: 'ok',
+  /// 'held', 'self', 'already', 'late', 'unknown', or '' when none was
+  /// sent.
+  String lastReferral = '';
+
+  /// Checks a friend's referral code with the server and keeps it: the
+  /// trial grows to [trialReferred] lookups, and a purchase claimed here
+  /// later goes on the friend's list.
+  Future<ReferralCheck> useReferral(String text) async {
+    final code = normalReferral(text);
+    if (!isReferralCode(code)) return ReferralCheck.unknown;
+    final answer = await _ask('/referral/check', {'ref': code});
+    if (answer == null) return ReferralCheck.offline;
+    if (answer['ok'] != true) return ReferralCheck.unknown;
+    _friendReferral = code;
+    _lastTrialCard = false;
+    await _save();
+    notifyListeners();
+    return ReferralCheck.ok;
+  }
+
+  /// This code's referral code and what it brought; null offline or
+  /// without a code.
+  Future<ReferralStatus?> referralStatus() async {
+    final code = _license;
+    if (code == null) return null;
+    final answer = await _ask('/referral', {'code': code.code});
+    return answer == null || answer['ref'] is! String ? null : ReferralStatus.fromJson(answer);
+  }
+
+  /// POSTs [body] to the license server; its JSON answer, or null when
+  /// it could not be reached or answered an error.
+  Future<Map<Object?, Object?>?> _ask(String path, Map<String, Object?> body) async {
+    final client = http.Client();
+    try {
+      final server = await _server(client);
+      if (server == null) return null;
+      final response = await client
+          .post(server.resolve(path),
+              headers: {'content-type': 'application/json'}, body: jsonEncode(body))
+          .timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) return null;
+      final answer = jsonDecode(response.body);
+      return answer is Map ? answer : null;
+    } catch (e) {
+      logWarn('Could not ask the license server ($path): $e');
+      return null;
     } finally {
       client.close();
     }
@@ -1233,7 +1376,9 @@ class Learning extends ChangeNotifier {
               'used': _trialUsed,
               'words': _trialWords.toList()
             },
-            'lookedUp': lookedUp
+            'lookedUp': lookedUp,
+            'friendReferral': _friendReferral,
+            'shareCodes': _shareCodes
           }));
     } catch (e) {
       logError('Could not save the learning settings', e);
@@ -1674,6 +1819,16 @@ class _DigestSink implements Sink<Digest> {
 enum MeaningLanguage { chineseFirst, chinese, english }
 
 /// Where the learning pack was bought.
+const _referralLetters = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+/// [text] as a referral code is written: capitals, no spaces or dashes.
+String normalReferral(String text) => text.trim().toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
+
+/// Whether [code] (already [normalReferral]) is shaped like a referral
+/// code: six of the letters and digits that cannot be mistaken.
+bool isReferralCode(String code) =>
+    code.length == 6 && code.split('').every(_referralLetters.contains);
+
 enum PurchaseSource {
   afdian,
   creem,

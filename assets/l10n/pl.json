@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "Zrób test poziomujący · ok. 2 minuty",
   "I know my level": "Znam swój poziom",
   "Skip for now": "Pomiń na razie",
-  "Just starting": "Dopiero zaczynam"
+  "Just starting": "Dopiero zaczynam",
+  "Source of For you": "Źródło sekcji Dla Ciebie",
+  "Lumtub and YouTube": "Lumtub i YouTube",
+  "YouTube only": "Tylko YouTube",
+  "Lumtub only": "Tylko Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Teraz: {0}. Propozycje YouTube pochodzą z zalogowanego konta YouTube; po wylogowaniu sekcja Dla Ciebie jest zawsze wybierana na tym urządzeniu",
+  "youtube recommendations local only mix": "youtube rekomendacje lokalnie tylko mieszane",
+  "What YouTube recommends to your account, in YouTube's order": "Co YouTube poleca Twojemu kontu, w kolejności YouTube",
+  "Remove from Up next": "Usuń z Następne",
+  "Remove from Continue watching": "Usuń z Kontynuuj oglądanie",
+  "Remove from watch history": "Usuń z historii oglądania"
 }

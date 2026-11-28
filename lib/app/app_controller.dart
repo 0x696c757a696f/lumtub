@@ -908,6 +908,7 @@ class AppController extends ChangeNotifier with _ExploreState {
   Timer? _dropTimer;
   Timer? _thumbnailTrimTimer;
   final _recovery = PlaybackRecovery();
+  final _longPause = LongPause();
 
   /// Holds back resolving the next video until this one plays steadily.
   final _settled = SettledPlayback();

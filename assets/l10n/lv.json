@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "Veikt līmeņa testu · apmēram 2 minūtes",
   "I know my level": "Es zinu savu līmeni",
   "Skip for now": "Pagaidām izlaist",
-  "Just starting": "Tikko sāku"
+  "Just starting": "Tikko sāku",
+  "Source of For you": "Sadaļas „Jums ieteikts“ avots",
+  "Lumtub and YouTube": "Lumtub un YouTube",
+  "YouTube only": "Tikai YouTube",
+  "Lumtub only": "Tikai Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Tagad: {0}. YouTube ieteikumi nāk no jūsu pierakstītā YouTube konta; ja neesat pierakstījies, sadaļa „Jums ieteikts” vienmēr tiek atlasīta šajā ierīcē",
+  "youtube recommendations local only mix": "youtube ieteikumi vietējie tikai sajaukums",
+  "What YouTube recommends to your account, in YouTube's order": "Ko YouTube iesaka jūsu kontam YouTube secībā",
+  "Remove from Up next": "Noņemt no Nākamie",
+  "Remove from Continue watching": "Noņemt no Turpināt skatīties",
+  "Remove from watch history": "Noņemt no skatīšanās vēstures"
 }

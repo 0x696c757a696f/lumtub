@@ -99,6 +99,12 @@ class _LearningHomeState extends State<LearningHome> {
               _StatusCard(controller: controller)
             else
               _Pitch(learning: learning),
+            if (learningReferralsOn && learning.licensed) _ReferralCard(learning: learning),
+            if (learning.licensed && learning.shareCodes.isNotEmpty)
+              Card(
+                  child: Padding(
+                      padding: const EdgeInsets.all(Space.m),
+                      child: ShareCodesBox(codes: learning.shareCodes))),
             _AboutCard(controller: controller),
           ];
           return CustomScrollView(slivers: [

@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "Probationem gradus sume · circiter II minutae",
   "I know my level": "Gradum meum scio",
   "Skip for now": "Nunc omitte",
-  "Just starting": "Modo incipiens"
+  "Just starting": "Modo incipiens",
+  "Source of For you": "Fons «Tibi commendata»",
+  "Lumtub and YouTube": "Lumtub et YouTube",
+  "YouTube only": "YouTube tantum",
+  "Lumtub only": "Lumtub tantum",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Nunc: {0}. Electa YouTube ex ratione YouTube tua inscripta veniunt; si non inscriptus es, «Tibi commendata» semper in hac machina eligitur",
+  "youtube recommendations local only mix": "youtube commendationes locales tantum mixtum",
+  "What YouTube recommends to your account, in YouTube's order": "Quae YouTube rationi tuae commendat, ordine YouTube",
+  "Remove from Up next": "Ex Proxima removere",
+  "Remove from Continue watching": "Ex Perge spectare removere",
+  "Remove from watch history": "Ex historia spectandi removere"
 }

@@ -67,6 +67,7 @@ part 'known_import.dart';
 part 'learning_dashboard.dart';
 part 'learning_drawer_parts.dart';
 part 'learning_home.dart';
+part 'learning_referral.dart';
 part 'level_test_page.dart';
 part 'level_videos_page.dart';
 
@@ -290,8 +291,21 @@ Future<void> _buyByCard() async {
 /// The learning pack as a one-off item on Afdian (Alipay, WeChat).
 const learningAfdianItem = 'https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00';
 
-const learningPrice = (euro: '€16', yuan: '¥129');
-({String euro, String yuan})? get learningPresale => (euro: '€12', yuan: '¥99');
+const learningPrice = (euro: '€16', yuan: '¥89');
+
+/// The two-person pack on Afdian: one order, two codes of their own.
+const learningAfdianDuoItem = 'https://afdian.com/item/d54d9db8eb7511f1a75152540025c377';
+
+/// The two-person pack on Ko-fi (card, PayPal). While the pre-sale runs,
+/// the shop's discount link, which takes the early bird code to it too.
+String get learningKofiDuoItem => learningPresale == null
+    ? 'https://ko-fi.com/s/5155dc77e2'
+    : 'https://ko-fi.com/0x696c757a696f/link/ACTUAL25';
+
+/// The two-person pack's price, early bird while the pre-sale runs.
+String get learningDuoYuan => learningPresale == null ? '¥158' : '¥118';
+String get learningDuoEuro => learningPresale == null ? '€26' : '€19.50';
+({String euro, String yuan})? get learningPresale => (euro: '€12', yuan: '¥69');
 
 /// The last day of the pre-sale price.
 /// Through the Christmas and New Year holidays.
@@ -404,7 +418,7 @@ Future<void> showLearningLocked(BuildContext context, Learning learning,
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(lead ?? tr('The {0} free trial lookups are used up.', [Learning.trialTotal]),
+                Text(lead ?? tr('The {0} free trial lookups are used up.', [learning.trialFree]),
                     style: Theme.of(dialog)
                         .textTheme
                         .bodyLarge
@@ -445,7 +459,7 @@ Future<void> showLearningLocked(BuildContext context, Learning learning,
 
 /// What the learner did in the trial, so buying reads as carrying on.
 String? _soFar(Learning learning) {
-  final looked = Learning.trialTotal - learning.trialTotalLeft;
+  final looked = learning.trialFree - learning.trialTotalLeft;
   final saved = learning.book?.words.length ?? 0;
   if (looked == 0 && saved == 0) return null;
   return saved > 0
@@ -507,6 +521,10 @@ Future<void> _showConfirmation(BuildContext context, Learning learning,
                   : tr('This confirmation of your purchase was saved to {0}', [kept])),
               const SizedBox(height: 8),
               SelectableText(record, style: Theme.of(context).textTheme.bodySmall),
+              if (learning.shareCodes.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                ShareCodesBox(codes: learning.shareCodes),
+              ],
             ]),
       ),
       actions: [
@@ -1059,9 +1077,9 @@ class _Pitch extends StatelessWidget {
           ),
           const SizedBox(height: Space.s),
           Text(learningTrialLine(learning), style: theme.textTheme.bodyMedium),
-          if (learning.inTrial && learning.trialTotalLeft < Learning.trialTotal) ...[
+          if (learning.inTrial && learning.trialTotalLeft < learning.trialFree) ...[
             const SizedBox(height: 6),
-            _TrialBar(used: (Learning.trialTotal - learning.trialTotalLeft) / Learning.trialTotal),
+            _TrialBar(used: (learning.trialFree - learning.trialTotalLeft) / learning.trialFree),
           ],
           const SizedBox(height: 12),
           FutureBuilder<Uri?>(
@@ -1089,10 +1107,20 @@ class _Pitch extends StatelessWidget {
                             ? tr('Buy on Ko-fi (card, PayPal)')
                             : tr('Buy on Afdian (Alipay, WeChat)')),
                       ),
+                    OutlinedButton(
+                      onPressed: () => unawaited(
+                          openExternal(afdianFirst ? learningAfdianDuoItem : learningKofiDuoItem)),
+                      child: Text(tr('Two-person pack {0}',
+                          [afdianFirst ? learningDuoYuan : learningDuoEuro])),
+                    ),
                     TextButton(
                         onPressed: () =>
                             unawaited(claimPurchase(context, learning, afdianFirst: zh)),
                         child: Text(tr('I bought it: unlock'))),
+                    if (learningReferralsOn && learning.friendReferral.isEmpty)
+                      TextButton(
+                          onPressed: () => unawaited(enterFriendReferral(context, learning)),
+                          child: Text(tr('Have a friend\'s referral code?'))),
                   ]);
             },
           ),

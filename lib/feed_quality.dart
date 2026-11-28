@@ -22,6 +22,21 @@ enum FeedLevel {
   }
 }
 
+/// Where 为你推荐 on Home comes from.
+enum FeedSource {
+  /// Lumtub's own picks, with YouTube's for a signed-in account mixed in.
+  mixed,
+
+  /// Only what YouTube picks for the signed-in account, in YouTube's order.
+  youtube,
+
+  /// Only Lumtub's own picks, without YouTube's home feed.
+  local;
+
+  static FeedSource parse(Object? raw, FeedSource fallback) =>
+      values.where((value) => value.name == raw).firstOrNull ?? fallback;
+}
+
 /// The kinds of video For You can show less of, and how much less.
 class FeedMix {
   const FeedMix({this.shorts = FeedLevel.off, this.vertical = FeedLevel.off});

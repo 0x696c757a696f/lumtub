@@ -558,6 +558,7 @@ extension NavigationActions on AppController {
 
   Future<HomeFeedSources> _homeSources(VideoRepository repository) async {
     final library = this.library;
+    final youtubeOnly = preferences.feedSource == FeedSource.youtube;
     final weekly = searchParams(
         type: SearchFilter.videos, sort: SearchSort.views, date: SearchUploadDate.week);
     return HomeFeedSources(
@@ -567,9 +568,11 @@ extension NavigationActions on AppController {
       followed: library?.channels ?? const [],
       subscriptions: library?.feed ?? const [],
       searches: preferences.recordHistory ? await searchHistory?.items() ?? const [] : const [],
-      youtubeHome: accountFeed?.available ?? false
-          ? () => accountFeed!.videos(YoutubeAccountFeed.home, limit: 40)
+      youtubeHome: (accountFeed?.available ?? false) && preferences.feedSource != FeedSource.local
+          ? () => accountFeed!.videos(YoutubeAccountFeed.home,
+              limit: youtubeOnly ? HomeFeed.youtubeOnlyLimit : 40, pages: youtubeOnly ? 8 : 3)
           : null,
+      source: preferences.feedSource,
       related: relatedVideos.forVideo,
       channelUploads: library?.uploadsOf ?? (_) async => const [],
       search: (query) async {

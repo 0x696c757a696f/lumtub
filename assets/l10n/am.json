@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "የደረጃ ፈተና ይውሰዱ · ወደ 2 ደቂቃ",
   "I know my level": "ደረጃዬን አውቃለሁ",
   "Skip for now": "አሁን ዝለል",
-  "Just starting": "አሁን መጀመሬ ነው"
+  "Just starting": "አሁን መጀመሬ ነው",
+  "Source of For you": "የ ለእርስዎ ምንጭ",
+  "Lumtub and YouTube": "Lumtub እና YouTube",
+  "YouTube only": "YouTube ብቻ",
+  "Lumtub only": "Lumtub ብቻ",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "አሁን፦ {0}። የYouTube ምርጫዎች የሚመጡት ከገቡበት የYouTube መለያዎ ነው፤ ሳይገቡ ሲቀሩ ለእርስዎ ሁልጊዜ በዚህ መሣሪያ ላይ ይመረጣል",
+  "youtube recommendations local only mix": "youtube ምክሮች አካባቢያዊ ብቻ ድብልቅ",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube ለመለያዎ የሚመክረው፣ በYouTube ቅደም ተከተል",
+  "Remove from Up next": "ከቀጣይ አስወግድ",
+  "Remove from Continue watching": "ከመመልከትዎን ይቀጥሉ አስወግድ",
+  "Remove from watch history": "ከየእይታ ታሪክ አስወግድ"
 }

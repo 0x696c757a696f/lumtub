@@ -375,10 +375,10 @@ pub static EN: Text = Text {
             "Review with spaced repetition, using the line from the video.",
             "Study one video in four steps: listen blind, read along, shadow the hard lines, listen again.",
         ],
-        buy: "Buy on 爱发电 · ¥99",
+        buy: "Buy on 爱发电 · ¥69",
         guide: "Install guide and refunds",
         trial: "Try it first: your first 30 word lookups have everything switched on, no account needed. After that, without the pack, 3 lookups a day.",
-        price: "Early bird ¥99 until 3 January 2027, then ¥129. Paid once, no subscription, on 爱发电 (Alipay or WeChat Pay). Card payment is coming later.",
+        price: "Early bird ¥69 until 3 January 2027, then ¥89. Paid once, no subscription, on 爱发电 (Alipay or WeChat Pay). Card payment is coming later.",
         fine: "Windows, macOS and Linux. One license for up to 5 of your devices; the app checks it online about once every 30 days.",
         free_title: "Free for everyone",
         free: [
@@ -559,7 +559,7 @@ pub static EN: Text = Text {
         ),
         (
             "How much is the Learning Pack, and can I get a refund?",
-            "Early bird ¥99 until 3 January 2027, then ¥129. You pay once on 爱发电, with no subscription, and one license covers up to 5 of your devices. It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back.",
+            "Early bird ¥69 until 3 January 2027, then ¥89. You pay once on 爱发电, with no subscription, and one license covers up to 5 of your devices. It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back.",
         ),
         (
             "Someone is selling Lumtub. Is that real?",
@@ -756,10 +756,10 @@ pub static ZH: Text = Text {
             "按记忆曲线复习，用的是视频里的原声。",
             "精学一个视频，每段四步：盲听、带字幕精读、难句跟读、无字幕复听。",
         ],
-        buy: "在爱发电购买 · ¥99",
+        buy: "在爱发电购买 · ¥69",
         guide: "安装说明和退款",
         trial: "先试再买：前 30 次查词所有功能全部开放，不用注册。之后不买的话，每天能查 3 个词。",
-        price: "早鸟价 ¥99，到 2027 年 1 月 3 日；之后 ¥129。一次付款，不订阅。",
+        price: "早鸟价 ¥69，到 2027 年 1 月 3 日；之后 ¥89。一次付款，不订阅。",
         fine: "支持 Windows、macOS、Linux。一份授权最多 5 台设备，软件大约每 30 天联网确认一次授权。",
         free_title: "所有人免费",
         free: [
@@ -936,7 +936,7 @@ pub static ZH: Text = Text {
         ),
         (
             "学习包多少钱？能退款吗？",
-            "早鸟价 ¥99，到 2027 年 1 月 3 日；之后 ¥129。在爱发电一次付款，不订阅，一份授权最多 5 台设备。这是数字商品，激活后因为改变主意不退款；如果是软件问题导致用不了、又修不好，会退款。",
+            "早鸟价 ¥69，到 2027 年 1 月 3 日；之后 ¥89。在爱发电一次付款，不订阅，一份授权最多 5 台设备。这是数字商品，激活后因为改变主意不退款；如果是软件问题导致用不了、又修不好，会退款。",
         ),
         (
             "有人在卖 Lumtub，是真的吗？",

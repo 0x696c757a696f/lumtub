@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "အဆင့်စစ်ဆေးမှု ဖြေပါ · ၂ မိနစ်ခန့်",
   "I know my level": "ကျွန်ုပ်၏အဆင့်ကို သိပါသည်",
   "Skip for now": "ယခု ကျော်ပါ",
-  "Just starting": "စတင်ခါစ"
+  "Just starting": "စတင်ခါစ",
+  "Source of For you": "သင့်အတွက် ၏ ရင်းမြစ်",
+  "Lumtub and YouTube": "Lumtub နှင့် YouTube",
+  "YouTube only": "YouTube သာ",
+  "Lumtub only": "Lumtub သာ",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ယခု- {0}။ YouTube ၏ အကြံပြုချက်များသည် သင်လော့ဂ်အင်ဝင်ထားသော YouTube အကောင့်မှ လာပါသည်။ လော့ဂ်အောက်ထားလျှင် သင့်အတွက် ကို ဤစက်ပေါ်တွင် အမြဲရွေးချယ်ပါသည်",
+  "youtube recommendations local only mix": "youtube အကြံပြုချက်များ စက်တွင်းသာ ရောစပ်",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube က သင့်အကောင့်အတွက် အကြံပြုသည်များ၊ YouTube ၏ အစီအစဉ်အတိုင်း",
+  "Remove from Up next": "နောက်ထပ်ဖွင့်မည်မှ ဖယ်ရှားရန်",
+  "Remove from Continue watching": "ဆက်ကြည့်ရန်မှ ဖယ်ရှားရန်",
+  "Remove from watch history": "ကြည့်ရှုမှတ်တမ်းမှ ဖယ်ရှားရန်"
 }

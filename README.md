@@ -30,7 +30,7 @@ No account needed to watch.
 
 ⭐ **Like Lumtub? Star it on GitHub (top right of this page).** It costs nothing and is the main way new people find it.
 
-🆕 **Learning Pack:** click words in the subtitles to learn Japanese, English, Chinese, Korean and more from any video. [See it in action](#-learn-languages-from-real-videos) · early bird ¥99 until 3 January.
+🆕 **Learning Pack:** click words in the subtitles to learn Japanese, English, Chinese, Korean and more from any video. [See it in action](#-learn-languages-from-real-videos) · early bird ¥69 until 3 January.
 
 https://github.com/user-attachments/assets/97e3ce09-8e66-43fe-9125-bff1b3dcb3fe
 
@@ -60,10 +60,10 @@ Lumtub is free and open source, with no ads, no accounts of its own and no telem
 
 <div align="center">
 
-**Early bird ¥99** until 3 January 2027, then ¥129 · pay once, no subscription · up to 5 of your devices<br>
+**Early bird ¥69** until 3 January 2027, then ¥89 · pay once, no subscription · up to 5 of your devices<br>
 **Try it first:** your first 30 word lookups have everything switched on, no account needed.
 
-<a href="https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00"><img src="https://img.shields.io/badge/Get%20the%20Learning%20Pack-%C2%A599%20early%20bird-E53935?style=for-the-badge" alt="Get the Learning Pack, ¥99 early bird" height="32"></a>
+<a href="https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00"><img src="https://img.shields.io/badge/Get%20the%20Learning%20Pack-%C2%A569%20early%20bird-E53935?style=for-the-badge" alt="Get the Learning Pack, ¥69 early bird" height="32"></a>
 <a href="https://lumtub.app/learn/"><img src="https://img.shields.io/badge/Install%20guide%20%26%20refunds-555555?style=for-the-badge" alt="Install guide and refunds" height="32"></a>
 
 </div>
@@ -97,7 +97,7 @@ Lumtub is free and open source, with no ads, no accounts of its own and no telem
 
 **Why pay when there are free tools?** asbplayer, Yomitan and Anki together are an excellent free setup, and if it works for you, keep it. The Learning Pack does the same loop inside one app: no browser extensions to set up, dictionaries built in and offline, and the line's audio goes to Anki with the card. You're paying for that convenience, and it funds Lumtub's development.
 
-**Price:** early bird ¥99 until 3 January 2027, then ¥129. Pay once on [爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00) (Alipay or WeChat Pay); card payment is coming later. One license for up to 5 of your devices; the app checks it online about once every 30 days. After the 30 free lookups, without the pack, you can still look up 3 words a day. [Install guide and refunds](https://lumtub.app/learn/).
+**Price:** early bird ¥69 until 3 January 2027, then ¥89. Pay once on [爱发电](https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00) (Alipay or WeChat Pay); card payment is coming later. One license for up to 5 of your devices; the app checks it online about once every 30 days. After the 30 free lookups, without the pack, you can still look up 3 words a day. [Install guide and refunds](https://lumtub.app/learn/).
 
 **Free for everyone**, in the Subtitles menu under **Language learning**:
 
@@ -273,7 +273,7 @@ Everything is open source under the AGPL, so none of this has to be taken on tru
 
 **Is it free?** Yes. Watching, downloads, subscriptions, recommendations and every other player feature are free, with no ads and no data sold, and they stay that way. The only paid part is the optional [Learning Pack](#-learn-languages-from-real-videos) for language learners. Development is funded by [sponsors](#support-lumtub) and Learning Pack sales.
 
-**What is the Learning Pack, and what does it cost?** An optional add-on for learning languages from videos: word lookup in the subtitles, readings above the line, a vocabulary book with the original audio, review and Anki export. Your first 30 lookups have everything switched on; after that, 3 lookups a day stay free. Early bird ¥99 until 3 January 2027, then ¥129, paid once on 爱发电, up to 5 devices.
+**What is the Learning Pack, and what does it cost?** An optional add-on for learning languages from videos: word lookup in the subtitles, readings above the line, a vocabulary book with the original audio, review and Anki export. Your first 30 lookups have everything switched on; after that, 3 lookups a day stay free. Early bird ¥69 until 3 January 2027, then ¥89, paid once on 爱发电, up to 5 devices.
 
 **Can I get a refund for the Learning Pack?** It's a digital product, so there's no refund for a change of mind after activation. If a software problem stops it working and it can't be fixed, you get your money back. Ask through a message on 爱发电. Details: [lumtub.app/learn](https://lumtub.app/learn/).
 

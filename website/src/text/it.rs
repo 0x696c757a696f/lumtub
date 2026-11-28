@@ -166,10 +166,10 @@ pub static IT: Text = Text {
             "Ripasso a intervalli, con la battuta del video.",
             "Studia un video in quattro passaggi: ascolta senza sottotitoli, leggi insieme, ripeti le battute difficili, riascolta.",
         ],
-        buy: "Acquista su 爱发电 · ¥99",
+        buy: "Acquista su 爱发电 · ¥69",
         guide: "Installazione e rimborsi",
         trial: "Provalo prima: le tue prime 30 ricerche hanno tutto attivo, senza account. Dopo, senza il pacchetto, 3 al giorno.",
-        price: "Prezzo di lancio ¥99 fino al 3 gennaio 2027, poi ¥129. Un solo pagamento, nessun abbonamento, su 爱发电 (Alipay o WeChat Pay). Il pagamento con carta arriverà più avanti.",
+        price: "Prezzo di lancio ¥69 fino al 3 gennaio 2027, poi ¥89. Un solo pagamento, nessun abbonamento, su 爱发电 (Alipay o WeChat Pay). Il pagamento con carta arriverà più avanti.",
         fine: "Windows, macOS e Linux. Una licenza per un massimo di 5 tuoi dispositivi; l'app la verifica online circa ogni 30 giorni.",
         free_title: "Gratis per tutti",
         free: [
@@ -350,7 +350,7 @@ pub static IT: Text = Text {
         ),
         (
             "Quanto costa il pacchetto, e c'è il rimborso?",
-            "Prezzo di lancio ¥99 fino al 3 gennaio 2027, poi ¥129. Paghi una volta su 爱发电, senza abbonamento, e una licenza vale per un massimo di 5 tuoi dispositivi. È un prodotto digitale, quindi non c'è rimborso per ripensamento dopo l'attivazione. Se un problema del software ne impedisce il funzionamento e non si può risolvere, vieni rimborsato.",
+            "Prezzo di lancio ¥69 fino al 3 gennaio 2027, poi ¥89. Paghi una volta su 爱发电, senza abbonamento, e una licenza vale per un massimo di 5 tuoi dispositivi. È un prodotto digitale, quindi non c'è rimborso per ripensamento dopo l'attivazione. Se un problema del software ne impedisce il funzionamento e non si può risolvere, vieni rimborsato.",
         ),
         (
             "Qualcuno vende Lumtub. È originale?",

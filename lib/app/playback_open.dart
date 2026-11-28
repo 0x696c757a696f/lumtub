@@ -671,6 +671,29 @@ extension PlaybackOpening on AppController {
     }
   }
 
+  /// Opens the current video again where it is after a long pause (see
+  /// [LongPause]), with new stream addresses. A live stream is left alone.
+  Future<void> _reopenAfterPause() async {
+    final item = _tracking;
+    if (item == null ||
+        item.isLive ||
+        _recovering ||
+        item.id != playing?.id ||
+        _fileSerial != _playSerial) {
+      return;
+    }
+    final serial = _playSerial;
+    final position = player?.state.position ?? _lastPosition;
+    logInfo('Opening ${item.id} again after a long pause, at ${AppController._clock(position)}');
+    _recovering = true;
+    try {
+      _repository?.streams.forget(item.id);
+      await _open(item, serial, start: position);
+    } finally {
+      _recovering = false;
+    }
+  }
+
   /// The graphics device went away (a driver reset, say), so libmpv's
   /// hardware-decoded frames no longer reach the picture, which flickers or
   /// freezes. The video output is made again, on a new Direct3D device, and

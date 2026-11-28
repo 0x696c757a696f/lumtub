@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "Atlikti lygio testą · apie 2 minutes",
   "I know my level": "Žinau savo lygį",
   "Skip for now": "Kol kas praleisti",
-  "Just starting": "Tik pradedu"
+  "Just starting": "Tik pradedu",
+  "Source of For you": "Skiltis „Jums“ šaltinis",
+  "Lumtub and YouTube": "Lumtub ir YouTube",
+  "YouTube only": "Tik YouTube",
+  "Lumtub only": "Tik Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Dabar: {0}. YouTube pasiūlymai gaunami iš jūsų prisijungusios YouTube paskyros; atsijungus „Jums“ visada parenkama šiame įrenginyje",
+  "youtube recommendations local only mix": "youtube rekomendacijos vietinis tik mišrus",
+  "What YouTube recommends to your account, in YouTube's order": "Ką YouTube rekomenduoja jūsų paskyrai, YouTube tvarka",
+  "Remove from Up next": "Pašalinti iš Toliau",
+  "Remove from Continue watching": "Pašalinti iš Tęsti žiūrėjimą",
+  "Remove from watch history": "Pašalinti iš žiūrėjimo istorijos"
 }

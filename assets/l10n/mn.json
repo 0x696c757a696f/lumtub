@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "Түвшин тогтоох тест өгөх · ойролцоогоор 2 минут",
   "I know my level": "Би өөрийн түвшнийг мэднэ",
   "Skip for now": "Одоохондоо алгасах",
-  "Just starting": "Дөнгөж эхэлж байна"
+  "Just starting": "Дөнгөж эхэлж байна",
+  "Source of For you": "Танд санал болгох-ын эх сурвалж",
+  "Lumtub and YouTube": "Lumtub болон YouTube",
+  "YouTube only": "Зөвхөн YouTube",
+  "Lumtub only": "Зөвхөн Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Одоо: {0}. YouTube-ийн санал болгосон нь таны нэвтэрсэн YouTube бүртгэлээс ирнэ; нэвтрээгүй үед Танд санал болгох үргэлж энэ төхөөрөмж дээр сонгогдоно",
+  "youtube recommendations local only mix": "youtube санал болгох орон нутгийн зөвхөн холимог",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube таны бүртгэлд санал болгодог зүйл, YouTube-ийн дарааллаар",
+  "Remove from Up next": "Дараа нь тоглуулахаас хасах",
+  "Remove from Continue watching": "Үргэлжлүүлэн үзэхээс хасах",
+  "Remove from watch history": "Үзсэн түүхээс хасах"
 }

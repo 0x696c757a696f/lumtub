@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "Fă testul de nivel · cam 2 minute",
   "I know my level": "Îmi cunosc nivelul",
   "Skip for now": "Omite deocamdată",
-  "Just starting": "Abia încep"
+  "Just starting": "Abia încep",
+  "Source of For you": "Sursa pentru Pentru tine",
+  "Lumtub and YouTube": "Lumtub și YouTube",
+  "YouTube only": "Doar YouTube",
+  "Lumtub only": "Doar Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Acum: {0}. Alegerile YouTube provin din contul YouTube cu care sunteți conectat; când sunteți deconectat, Pentru tine este ales mereu pe acest dispozitiv",
+  "youtube recommendations local only mix": "youtube recomandări local doar mixt",
+  "What YouTube recommends to your account, in YouTube's order": "Ce recomandă YouTube contului tău, în ordinea YouTube",
+  "Remove from Up next": "Elimină din Urmează",
+  "Remove from Continue watching": "Elimină din Continuă vizionarea",
+  "Remove from watch history": "Elimină din istoricul de vizionare"
 }

@@ -4444,5 +4444,15 @@
   "Take the level test · about 2 minutes": "Уради тест нивоа · око 2 минута",
   "I know my level": "Знам свој ниво",
   "Skip for now": "Прескочи за сада",
-  "Just starting": "Тек почињем"
+  "Just starting": "Тек почињем",
+  "Source of For you": "Извор за За вас",
+  "Lumtub and YouTube": "Lumtub и YouTube",
+  "YouTube only": "Само YouTube",
+  "Lumtub only": "Само Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Сада: {0}. YouTube предлози долазе са вашег пријављеног YouTube налога; када сте одјављени, За вас се увек бира на овом уређају",
+  "youtube recommendations local only mix": "youtube препоруке локално само мешано",
+  "What YouTube recommends to your account, in YouTube's order": "Шта YouTube препоручује вашем налогу, редоследом YouTube-а",
+  "Remove from Up next": "Уклони из Следи",
+  "Remove from Continue watching": "Уклони из Настави са гледањем",
+  "Remove from watch history": "Уклони из историје гледања"
 }

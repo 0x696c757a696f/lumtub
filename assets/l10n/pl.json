@@ -4112,7 +4112,6 @@
   "Words without a video": "Słówka bez filmu",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Spacja pokazuje odpowiedź · 1 2 3 4 ocena · R odtwarza zdanie ponownie · F tryb skupienia",
   "Leave focus mode (F)": "Wyjdź z trybu skupienia (F)",
-  "Focus mode: the video scene, no numbers (F)": "Tryb skupienia: scena z filmu, bez liczb (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatycznie (domyślnie): Inter, ze znakami chińskimi, japońskimi i koreańskimi w formach języka interfejsu",
   "Inter (built-in)": "Inter (wbudowana)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chiński, angielski, japoński, koreański, hiszpański, francuski, niemiecki, włoski, rosyjski i portugalski. Jedna płatność, do 5 urządzeń, bez konta i subskrypcji. Zakup pomaga utrzymać Lumtub przy życiu.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Znane słowa tracą odczyt nad napisami i liczą się do trudności filmu. Odczytywane są tylko słowa; nic nie jest nigdzie wysyłane.",
   "{0} imported words removed": "Usunięto zaimportowane słowa: {0}",
   "{0} words marked as known ({1} read)": "Oznaczono jako znane słowa: {0} (odczytano {1})",
-  "{0} words with their levels brought in": "Zaimportowano słowa z poziomami: {0}"
+  "{0} words with their levels brought in": "Zaimportowano słowa z poziomami: {0}",
+  "Focus mode: no numbers (F)": "Tryb skupienia: bez liczb (F)",
+  "Being learnt": "W nauce",
+  "New word": "Nowe słowo",
+  "Known": "Znane",
+  "Continue": "Dalej",
+  "Continue studying": "Kontynuuj naukę",
+  "Step {0} of 4 · {1}": "Krok {0} z 4 · {1}",
+  "Send {0} words to Anki": "Wyślij {0} słów do Anki",
+  "Its parts": "Części zdania",
+  "Wrong": "Źle",
+  "Right": "Dobrze",
+  "Added": "Dodano"
 }

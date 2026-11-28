@@ -4112,7 +4112,6 @@
   "Words without a video": "Vārdi bez video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Atstarpe parāda atbildi · 1 2 3 4 vērtējums · R atskaņo frāzi vēlreiz · F fokusa režīms",
   "Leave focus mode (F)": "Iziet no fokusa režīma (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokusa režīms: video aina, bez skaitļiem (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automātiski (noklusējums): Inter, ar ķīniešu, japāņu un korejiešu rakstzīmēm saskarnes valodas formās",
   "Inter (built-in)": "Inter (iebūvēts)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Ķīniešu, angļu, japāņu, korejiešu, spāņu, franču, vācu, itāļu, krievu un portugāļu valoda. Viens maksājums, līdz 5 ierīcēm, bez konta, bez abonementa. Pērkot jūs uzturat Lumtub dzīvu.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Zināmajiem vārdiem virs subtitriem pazūd izruna, un tie tiek ieskaitīti video sarežģītībā. Tiek lasīti tikai vārdi; nekas netiek nekur sūtīts.",
   "{0} imported words removed": "Noņemti {0} importētie vārdi",
   "{0} words marked as known ({1} read)": "{0} vārdi atzīmēti kā zināmi ({1} izlasīti)",
-  "{0} words with their levels brought in": "Importēti {0} vārdi ar to līmeņiem"
+  "{0} words with their levels brought in": "Importēti {0} vārdi ar to līmeņiem",
+  "Focus mode: no numbers (F)": "Fokusa režīms: bez skaitļiem (F)",
+  "Being learnt": "Mācās",
+  "New word": "Jauns vārds",
+  "Known": "Zināms",
+  "Continue": "Turpināt",
+  "Continue studying": "Turpināt mācīties",
+  "Step {0} of 4 · {1}": "{0}. solis no 4 · {1}",
+  "Send {0} words to Anki": "Sūtīt {0} vārdus uz Anki",
+  "Its parts": "Teikuma daļas",
+  "Wrong": "Nepareizi",
+  "Right": "Pareizi",
+  "Added": "Pievienots"
 }

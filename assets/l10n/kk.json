@@ -4112,7 +4112,6 @@
   "Words without a video": "Бейнесіз сөздер",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Бос орын жауапты көрсетеді · 1 2 3 4 баға беру · R сөйлемді қайта ойнатады · F фокус режимі",
   "Leave focus mode (F)": "Фокус режимінен шығу (F)",
-  "Focus mode: the video scene, no numbers (F)": "Фокус режимі: бейне көрінісі, сандарсыз (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Автоматты (әдепкі): Inter, қытай, жапон және корей таңбалары интерфейс тілінің пішімдерінде",
   "Inter (built-in)": "Inter (кіріктірілген)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Қытай, ағылшын, жапон, корей, испан, француз, неміс, итальян, орыс және португал тілдері. Бір төлем, ең көбі 5 құрылғы, тіркелусіз, жазылымсыз. Сатып алуыңыз Lumtub-тың өмір сүруіне көмектеседі.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Сіз білетін сөздер субтитрлердің үстіндегі оқылуын жоғалтады және бейненің қиындығына есептеледі. Тек сөздердің өзі оқылады; ешнәрсе ешқайда жіберілмейді.",
   "{0} imported words removed": "Импортталған {0} сөз жойылды",
   "{0} words marked as known ({1} read)": "{0} сөз белгілі деп белгіленді ({1} оқылды)",
-  "{0} words with their levels brought in": "{0} сөз деңгейлерімен әкелінді"
+  "{0} words with their levels brought in": "{0} сөз деңгейлерімен әкелінді",
+  "Focus mode: no numbers (F)": "Фокус режимі: сандарсыз (F)",
+  "Being learnt": "Үйреніп жатыр",
+  "New word": "Жаңа сөз",
+  "Known": "Белгілі",
+  "Continue": "Жалғастыру",
+  "Continue studying": "Оқуды жалғастыру",
+  "Step {0} of 4 · {1}": "{0}-қадам / 4 · {1}",
+  "Send {0} words to Anki": "{0} сөзді Anki-ге жіберу",
+  "Its parts": "Бөліктері",
+  "Wrong": "Қате",
+  "Right": "Дұрыс",
+  "Added": "Қосылды"
 }

@@ -4112,7 +4112,6 @@
   "Words without a video": "ពាក្យដែលគ្មានវីដេអូ",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space បង្ហាញចម្លើយ · 1 2 3 4 ដើម្បីដាក់ពិន្ទុ · R ចាក់ប្រយោគម្ដងទៀត · F របៀបផ្តោតអារម្មណ៍",
   "Leave focus mode (F)": "ចាកចេញពីរបៀបផ្តោតអារម្មណ៍ (F)",
-  "Focus mode: the video scene, no numbers (F)": "របៀបផ្តោតអារម្មណ៍៖ ឆាកវីដេអូ គ្មានលេខ (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "ស្វ័យប្រវត្តិ (លំនាំដើម)៖ Inter ជាមួយអក្សរចិន ជប៉ុន និងកូរ៉េ ក្នុងទម្រង់នៃភាសាចំណុចប្រទាក់",
   "Inter (built-in)": "Inter (មានស្រាប់)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ចិន អង់គ្លេស ជប៉ុន កូរ៉េ អេស្ប៉ាញ បារាំង អាល្លឺម៉ង់ អ៊ីតាលី រុស្ស៊ី និងព័រទុយហ្គាល់។ បង់តែម្តង ឧបករណ៍ច្រើនបំផុត 5 គ្មានគណនី គ្មានការជាវ។ ការទិញជួយឱ្យ Lumtub បន្តរស់រានមានជីវិត។",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "ពាក្យដែលអ្នកស្គាល់រួចលែងបង្ហាញអក្ខរាវិរុទ្ធពីលើអក្សររត់ ហើយរាប់បញ្ចូលក្នុងភាពពិបាករបស់វីដេអូ។ អានតែពាក្យប៉ុណ្ណោះ គ្មានអ្វីត្រូវបានផ្ញើទៅកន្លែងណាទេ។",
   "{0} imported words removed": "បានលុបពាក្យដែលនាំចូល {0} ពាក្យ",
   "{0} words marked as known ({1} read)": "បានសម្គាល់ {0} ពាក្យថាស្គាល់រួច (អានបាន {1})",
-  "{0} words with their levels brought in": "បាននាំចូល {0} ពាក្យជាមួយកម្រិត"
+  "{0} words with their levels brought in": "បាននាំចូល {0} ពាក្យជាមួយកម្រិត",
+  "Focus mode: no numbers (F)": "ម៉ូដផ្តោតអារម្មណ៍៖ គ្មានលេខ (F)",
+  "Being learnt": "កំពុងរៀន",
+  "New word": "ពាក្យថ្មី",
+  "Known": "ស្គាល់ហើយ",
+  "Continue": "បន្ត",
+  "Continue studying": "បន្តការសិក្សា",
+  "Step {0} of 4 · {1}": "ជំហានទី {0} នៃ 4 · {1}",
+  "Send {0} words to Anki": "ផ្ញើពាក្យ {0} ទៅ Anki",
+  "Its parts": "ផ្នែករបស់វា",
+  "Wrong": "ខុស",
+  "Right": "ត្រូវ",
+  "Added": "បានបន្ថែម"
 }

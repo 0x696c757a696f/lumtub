@@ -4112,7 +4112,6 @@
   "Words without a video": "Riječi bez videa",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Razmaknica prikazuje odgovor · 1 2 3 4 ocjena · R ponovno pušta rečenicu · F fokus način",
   "Leave focus mode (F)": "Izađi iz fokus načina (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokus način: scena iz videa, bez brojeva (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatski (zadano): Inter, s kineskim, japanskim i korejskim znakovima u oblicima jezika sučelja",
   "Inter (built-in)": "Inter (ugrađen)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kineski, engleski, japanski, korejski, španjolski, francuski, njemački, talijanski, ruski i portugalski. Jedno plaćanje, do 5 uređaja, bez računa, bez pretplate. Kupnja održava Lumtub na životu.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Riječi koje znate gube čitanje iznad titlova i ubrajaju se u težinu videa. Čitaju se samo riječi; ništa se nikamo ne šalje.",
   "{0} imported words removed": "Uklonjeno je {0} uvezenih riječi",
   "{0} words marked as known ({1} read)": "{0} riječi označeno kao poznato ({1} pročitano)",
-  "{0} words with their levels brought in": "Uvezeno je {0} riječi s njihovim razinama"
+  "{0} words with their levels brought in": "Uvezeno je {0} riječi s njihovim razinama",
+  "Focus mode: no numbers (F)": "Način fokusa: bez brojeva (F)",
+  "Being learnt": "Učim",
+  "New word": "Nova riječ",
+  "Known": "Poznato",
+  "Continue": "Nastavi",
+  "Continue studying": "Nastavi učiti",
+  "Step {0} of 4 · {1}": "Korak {0} od 4 · {1}",
+  "Send {0} words to Anki": "Pošalji {0} riječi u Anki",
+  "Its parts": "Dijelovi rečenice",
+  "Wrong": "Netočno",
+  "Right": "Točno",
+  "Added": "Dodano"
 }

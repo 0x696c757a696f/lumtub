@@ -4112,7 +4112,6 @@
   "Words without a video": "ቪድዮ ዘይብሎም ቃላት",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "ስፔስ መልሲ የርኢ · 1 2 3 4 ነጥቢ · R ሓረግ ዳግማይ የጻወት · F ኣቓልቦ ኣገባብ",
   "Leave focus mode (F)": "ካብ ኣቓልቦ ኣገባብ ውጻእ (F)",
-  "Focus mode: the video scene, no numbers (F)": "ኣቓልቦ ኣገባብ፦ ትዕይንቲ ቪድዮ፣ ቁጽሪ የለን (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "ኣውቶማቲክ (ነባሪ): Inter፣ ናይ ቻይና፣ ጃፓን፣ ኮርያ ፊደላት ብቕርጽታት ቋንቋ ኢንተርፌስ",
   "Inter (built-in)": "Inter (ውዱብ)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ቻይንኛ፣ እንግሊዝኛ፣ ጃፓንኛ፣ ኮርያኛ፣ ስፓኒሽ፣ ፈረንሳይኛ፣ ጀርመንኛ፣ ጣልያንኛ፣ ሩስያኛ ከምኡውን ፖርቱጋልኛ። ሓደ ክፍሊት፣ ክሳብ 5 መሳርሕታት፣ ኣካውንት የለን፣ ምዝገባ የለን። ምግዛእ Lumtub ህያው የቐምጦ።",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "ዝፈልጥዎም ቃላት ልዕሊ ትርጉም ትሕቲ ምስሊ ዘሎ ንባብ ይስእኑ፣ ኣብ ኣጸጋሚነት ቪዲዮውን ይቑጸሩ። ቃላት ጥራይ እዩ ዝንበብ፤ ዋላ ሓንቲ ናብ ዝኾነ ኣይትለኣኽን።",
   "{0} imported words removed": "ዝኣተዉ {0} ቃላት ተወጊዶም",
   "{0} words marked as known ({1} read)": "{0} ቃላት ከም ዝፍለጡ ተመልኪቶም ({1} ተነቢቦም)",
-  "{0} words with their levels brought in": "{0} ቃላት ምስ ደረጃታቶም ኣትዮም"
+  "{0} words with their levels brought in": "{0} ቃላት ምስ ደረጃታቶም ኣትዮም",
+  "Focus mode: no numbers (F)": "ኩነታት ትኹረት: ብዘይ ቁጽሪ (F)",
+  "Being learnt": "ዝዝተማሃር",
+  "New word": "ሓድሽ ቃል",
+  "Known": "ዝፍለጥ",
+  "Continue": "ቀጽል",
+  "Continue studying": "ጥናት ቀጽል",
+  "Step {0} of 4 · {1}": "ስጉምቲ {0} ካብ 4 · {1}",
+  "Send {0} words to Anki": "{0} ቃላት ናብ Anki ልአኽ",
+  "Its parts": "ክፋሉ",
+  "Wrong": "ጌጋ",
+  "Right": "ቅኑዕ",
+  "Added": "ተወሲኹ"
 }

@@ -4112,7 +4112,6 @@
   "Words without a video": "Sanat ilman videota",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Välilyönti näyttää vastauksen · 1 2 3 4 arvioi · R toistaa repliikin uudelleen · F keskittymistila",
   "Leave focus mode (F)": "Poistu keskittymistilasta (F)",
-  "Focus mode: the video scene, no numbers (F)": "Keskittymistila: videon kohtaus, ei lukuja (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automaattinen (oletus): Inter, kiinalaiset, japanilaiset ja korealaiset merkit käyttöliittymän kielen muodoissa",
   "Inter (built-in)": "Inter (sisäänrakennettu)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kiina, englanti, japani, korea, espanja, ranska, saksa, italia, venäjä ja portugali. Yksi maksu, enintään 5 laitetta, ei tiliä, ei tilausta. Ostamalla pidät Lumtubin hengissä.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Tunnetuilta sanoilta poistuu ääntämys tekstitysten yläpuolelta, ja ne lasketaan mukaan videon vaikeuteen. Vain sanat luetaan; mitään ei lähetetä minnekään.",
   "{0} imported words removed": "{0} tuotua sanaa poistettu",
   "{0} words marked as known ({1} read)": "{0} sanaa merkitty tunnetuiksi ({1} luettu)",
-  "{0} words with their levels brought in": "{0} sanaa tasoineen tuotu"
+  "{0} words with their levels brought in": "{0} sanaa tasoineen tuotu",
+  "Focus mode: no numbers (F)": "Keskittymistila: ei numeroita (F)",
+  "Being learnt": "Opiskelussa",
+  "New word": "Uusi sana",
+  "Known": "Tuttu",
+  "Continue": "Jatka",
+  "Continue studying": "Jatka opiskelua",
+  "Step {0} of 4 · {1}": "Vaihe {0}/4 · {1}",
+  "Send {0} words to Anki": "Lähetä {0} sanaa Ankiin",
+  "Its parts": "Sen osat",
+  "Wrong": "Väärin",
+  "Right": "Oikein",
+  "Added": "Lisätty"
 }

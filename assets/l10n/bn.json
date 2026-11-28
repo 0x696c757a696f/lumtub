@@ -4112,7 +4112,6 @@
   "Words without a video": "ভিডিও ছাড়া শব্দ",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "স্পেস উত্তর দেখায় · 1 2 3 4 গ্রেড · R বাক্যটি আবার চালায় · F ফোকাস মোড",
   "Leave focus mode (F)": "ফোকাস মোড থেকে বের হন (F)",
-  "Focus mode: the video scene, no numbers (F)": "ফোকাস মোড: ভিডিওর দৃশ্য, কোনো সংখ্যা নেই (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "স্বয়ংক্রিয় (ডিফল্ট): Inter, চীনা, জাপানি ও কোরিয়ান অক্ষর ইন্টারফেস ভাষার রূপে",
   "Inter (built-in)": "Inter (অন্তর্নির্মিত)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "চীনা, ইংরেজি, জাপানি, কোরিয়ান, স্প্যানিশ, ফরাসি, জার্মান, ইতালীয়, রুশ ও পর্তুগিজ। একবারের পেমেন্ট, সর্বোচ্চ 5টি ডিভাইস, কোনো অ্যাকাউন্ট নয়, কোনো সাবস্ক্রিপশন নয়। এটি কিনলে Lumtub বেঁচে থাকে।",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "আপনার জানা শব্দের উচ্চারণ সাবটাইটেলের উপরে আর দেখানো হয় না এবং সেগুলো ভিডিওর কাঠিন্যে গণনা হয়। শুধু শব্দগুলো পড়া হয়; কোথাও কিছু পাঠানো হয় না।",
   "{0} imported words removed": "ইমপোর্ট করা {0}টি শব্দ সরানো হয়েছে",
   "{0} words marked as known ({1} read)": "{0}টি শব্দ জানা হিসেবে চিহ্নিত ({1}টি পড়া হয়েছে)",
-  "{0} words with their levels brought in": "{0}টি শব্দ স্তরসহ ইমপোর্ট হয়েছে"
+  "{0} words with their levels brought in": "{0}টি শব্দ স্তরসহ ইমপোর্ট হয়েছে",
+  "Focus mode: no numbers (F)": "ফোকাস মোড: সংখ্যা নেই (F)",
+  "Being learnt": "শেখা হচ্ছে",
+  "New word": "নতুন শব্দ",
+  "Known": "জানা",
+  "Continue": "চালিয়ে যান",
+  "Continue studying": "পড়া চালিয়ে যান",
+  "Step {0} of 4 · {1}": "ধাপ {0}/4 · {1}",
+  "Send {0} words to Anki": "{0}টি শব্দ Anki-তে পাঠান",
+  "Its parts": "এর অংশগুলো",
+  "Wrong": "ভুল",
+  "Right": "সঠিক",
+  "Added": "যোগ করা হয়েছে"
 }

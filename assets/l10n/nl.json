@@ -4112,7 +4112,6 @@
   "Words without a video": "Woorden zonder video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Spatie toont het antwoord · 1 2 3 4 beoordelen · R speelt de zin opnieuw af · F focusmodus",
   "Leave focus mode (F)": "Focusmodus verlaten (F)",
-  "Focus mode: the video scene, no numbers (F)": "Focusmodus: de videoscène, geen cijfers (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatisch (standaard): Inter, met Chinese, Japanse en Koreaanse tekens in de vormen van de interfacetaal",
   "Inter (built-in)": "Inter (ingebouwd)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chinees, Engels, Japans, Koreaans, Spaans, Frans, Duits, Italiaans, Russisch en Portugees. Eén betaling, maximaal 5 apparaten, geen account, geen abonnement. Door te kopen blijft Lumtub in leven.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Woorden die je kent verliezen hun uitspraak boven de ondertitels en tellen mee voor hoe moeilijk een video is. Alleen de woorden worden gelezen; er wordt niets verzonden.",
   "{0} imported words removed": "{0} geïmporteerde woorden verwijderd",
   "{0} words marked as known ({1} read)": "{0} woorden als bekend gemarkeerd ({1} gelezen)",
-  "{0} words with their levels brought in": "{0} woorden met hun niveaus geïmporteerd"
+  "{0} words with their levels brought in": "{0} woorden met hun niveaus geïmporteerd",
+  "Focus mode: no numbers (F)": "Focusmodus: zonder cijfers (F)",
+  "Being learnt": "Wordt geleerd",
+  "New word": "Nieuw woord",
+  "Known": "Bekend",
+  "Continue": "Doorgaan",
+  "Continue studying": "Verder studeren",
+  "Step {0} of 4 · {1}": "Stap {0} van 4 · {1}",
+  "Send {0} words to Anki": "{0} woorden naar Anki sturen",
+  "Its parts": "Onderdelen",
+  "Wrong": "Fout",
+  "Right": "Goed",
+  "Added": "Toegevoegd"
 }

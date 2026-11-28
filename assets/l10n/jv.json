@@ -4112,7 +4112,6 @@
   "Words without a video": "Tembung tanpa video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Spasi nuduhake wangsulan · 1 2 3 4 kanggo menehi nilai · R muter maneh ukara · F mode fokus",
   "Leave focus mode (F)": "Metu saka mode fokus (F)",
-  "Focus mode: the video scene, no numbers (F)": "Mode fokus: adegan video, tanpa angka (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Otomatis (bawaan): Inter, karo aksara Cina, Jepang, lan Korea ing wujud basa antarmuka",
   "Inter (built-in)": "Inter (bawaan aplikasi)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Tionghoa, Inggris, Jepang, Korea, Spanyol, Prancis, Jerman, Italia, Rusia lan Portugis. Sapisan mbayar, nganti 5 piranti, tanpa akun, tanpa langganan. Tuku panjenengan njaga Lumtub tetep urip.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Tembung sing wis sampeyan ngerti ora ditampilaké waosané ing ndhuwur subjudul lan diétung ing kangelané video. Sing diwaca mung tembungé; ora ana sing dikirim menyang ngendi-endi.",
   "{0} imported words removed": "{0} tembung sing diimpor wis dibusak",
   "{0} words marked as known ({1} read)": "{0} tembung ditandhani wis dingerteni ({1} diwaca)",
-  "{0} words with their levels brought in": "{0} tembung karo tingkaté wis diimpor"
+  "{0} words with their levels brought in": "{0} tembung karo tingkaté wis diimpor",
+  "Focus mode: no numbers (F)": "Mode fokus: tanpa angka (F)",
+  "Being learnt": "Lagi disinaoni",
+  "New word": "Tembung anyar",
+  "Known": "Wis ngerti",
+  "Continue": "Terusaké",
+  "Continue studying": "Terusaké sinau",
+  "Step {0} of 4 · {1}": "Langkah {0} saka 4 · {1}",
+  "Send {0} words to Anki": "Kirim {0} tembung menyang Anki",
+  "Its parts": "Bagéan-bagéané",
+  "Wrong": "Salah",
+  "Right": "Bener",
+  "Added": "Wis ditambahaké"
 }

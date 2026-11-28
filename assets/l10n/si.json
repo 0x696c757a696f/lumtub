@@ -4112,7 +4112,6 @@
   "Words without a video": "වීඩියෝවක් නැති වචන",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space මගින් පිළිතුර පෙන්වයි · 1 2 3 4 ශ්‍රේණිගත කරන්න · R මගින් පේළිය නැවත ධාවනය කරයි · F අවධාන මාදිලිය",
   "Leave focus mode (F)": "අවධාන මාදිලියෙන් ඉවත් වන්න (F)",
-  "Focus mode: the video scene, no numbers (F)": "අවධාන මාදිලිය: වීඩියෝ දර්ශනය, සංඛ්‍යා නැත (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "ස්වයංක්‍රීය (පෙරනිමි): Inter, චීන, ජපන් සහ කොරියානු අක්ෂර අතුරුමුහුණත් භාෂාවේ ස්වරූපවලින්",
   "Inter (built-in)": "Inter (ඇතුළත් කර ඇත)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "චීන, ඉංග්‍රීසි, ජපන්, කොරියානු, ස්පාඤ්ඤ, ප්‍රංශ, ජර්මන්, ඉතාලි, රුසියානු සහ පෘතුගීසි. එක් ගෙවීමක්, උපරිම උපාංග 5ක්, ගිණුමක් නැත, දායකත්වයක් නැත. එය මිලදී ගැනීමෙන් Lumtub ජීවත් වේ.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "ඔබ දන්නා වචනවල කියවීම උපසිරැසි මත නොපෙන්වන අතර ඒවා වීඩියෝවේ දුෂ්කරතාවයට ගණන් ගනී. වචන පමණක් කියවයි; කිසිවක් කොතැනකටවත් නොයැවේ.",
   "{0} imported words removed": "ආයාත කළ වචන {0} ඉවත් කරන ලදී",
   "{0} words marked as known ({1} read)": "වචන {0} ක් දන්නා ලෙස සලකුණු කරන ලදී ({1} ක් කියවන ලදී)",
-  "{0} words with their levels brought in": "මට්ටම් සමඟ වචන {0} ක් ආයාත කරන ලදී"
+  "{0} words with their levels brought in": "මට්ටම් සමඟ වචන {0} ක් ආයාත කරන ලදී",
+  "Focus mode: no numbers (F)": "අවධාන ප්‍රකාරය: අංක නැත (F)",
+  "Being learnt": "ඉගෙන ගනිමින්",
+  "New word": "නව වචනය",
+  "Known": "දන්නා",
+  "Continue": "දිගටම කරන්න",
+  "Continue studying": "අධ්‍යයනය දිගටම කරන්න",
+  "Step {0} of 4 · {1}": "පියවර {0} / 4 · {1}",
+  "Send {0} words to Anki": "වචන {0} ක් Anki වෙත යවන්න",
+  "Its parts": "එහි කොටස්",
+  "Wrong": "වැරදියි",
+  "Right": "නිවැරදියි",
+  "Added": "එක් කළා"
 }

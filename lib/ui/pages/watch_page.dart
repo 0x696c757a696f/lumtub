@@ -1075,8 +1075,9 @@ class _Player extends StatelessWidget {
                                 ? null
                                 : (
                                     learning: controller.learning,
-                                    onWord: (token, line) => unawaited(
-                                        showWordCard(context, controller, token, sentence: line)),
+                                    onWord: (token, line, anchor) => unawaited(showWordCard(
+                                        context, controller, token,
+                                        sentence: line, anchor: anchor)),
                                     onHover: controller.hoverSubtitle,
                                     // A finger swiped across the line; a mouse drags no lines.
                                     onSwipe: Platform.isAndroid || Platform.isIOS
@@ -1922,7 +1923,7 @@ typedef TranslationRevealing = ({
 /// tapping a word of the main line does.
 typedef SubtitleWords = ({
   Learning learning,
-  void Function(WordToken token, String line) onWord,
+  void Function(WordToken token, String line, Rect? anchor) onWord,
   void Function(bool over)? onHover,
   void Function(int step)? onSwipe
 });
@@ -2034,9 +2035,6 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
                     known: known?.knows,
                     learning: states ? known.learning : null,
                     unknown: states ? (t) => KnownWords.counts(t) && !known.knows(t) : null,
-                    unknownColor: _hardColorOn(style.color) == _amber
-                        ? const Color(0xFF7CC4FF)
-                        : const Color(0xFFC9A8FF),
                     hits: _videoWords,
                   ),
                 ),
@@ -2048,7 +2046,9 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
         ? null
         : (global) {
             final token = _videoWords.wordAt(global);
-            if (token != null) words!.onWord(token, _videoWords.line);
+            if (token != null) {
+              words!.onWord(token, _videoWords.line, _videoWords.anchorAt(global));
+            }
           },
     onMainHover: !lookUp ? null : words!.onHover,
     // A press held on a word and drawn to another looks up the words
@@ -2057,7 +2057,7 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
         ? null
         : (from, to, done) {
             final token = _videoWords.select(from, to, done: done);
-            if (token != null) words!.onWord(token, _videoWords.line);
+            if (token != null) words!.onWord(token, _videoWords.line, _videoWords.anchor);
           },
     onMainSwipe: !lookUp ? null : words!.onSwipe,
     padding: EdgeInsets.fromLTRB(16 * paddingScale, 0, 16 * paddingScale,

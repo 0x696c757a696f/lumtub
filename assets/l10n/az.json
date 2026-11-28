@@ -4112,7 +4112,6 @@
   "Words without a video": "Videosuz sözlər",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Boşluq cavabı göstərir · 1 2 3 4 qiymət · R cümləni yenidən oxudur · F fokus rejimi",
   "Leave focus mode (F)": "Fokus rejimindən çıx (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokus rejimi: video səhnəsi, rəqəmsiz (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Avtomatik (susmaya görə): Inter, Çin, Yapon və Koreya xarakterləri interfeys dilinin formalarında",
   "Inter (built-in)": "Inter (daxili)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Çin, ingilis, yapon, koreya, ispan, fransız, alman, italyan, rus və portuqal dilləri. Bir ödəniş, ən çox 5 cihaz, hesab yoxdur, abunə yoxdur. Alışınız Lumtub-u yaşadır.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Bildiyiniz sözlər altyazının üstündəki oxunuşunu itirir və videonun çətinliyinə daxil edilir. Yalnız sözlər oxunur; heç nə heç yerə göndərilmir.",
   "{0} imported words removed": "İdxal edilmiş {0} söz silindi",
   "{0} words marked as known ({1} read)": "{0} söz bilinən kimi işarələndi ({1} oxundu)",
-  "{0} words with their levels brought in": "{0} söz səviyyələri ilə gətirildi"
+  "{0} words with their levels brought in": "{0} söz səviyyələri ilə gətirildi",
+  "Focus mode: no numbers (F)": "Fokus rejimi: rəqəmsiz (F)",
+  "Being learnt": "Öyrənilir",
+  "New word": "Yeni söz",
+  "Known": "Bilinir",
+  "Continue": "Davam et",
+  "Continue studying": "Öyrənməyə davam et",
+  "Step {0} of 4 · {1}": "Addım {0}/4 · {1}",
+  "Send {0} words to Anki": "{0} sözü Anki-yə göndər",
+  "Its parts": "Hissələri",
+  "Wrong": "Yanlış",
+  "Right": "Düzgün",
+  "Added": "Əlavə edildi"
 }

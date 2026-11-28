@@ -4112,7 +4112,6 @@
   "Words without a video": "व्हिडिओ नसलेले शब्द",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space उत्तर दाखवतो · 1 2 3 4 श्रेणी · R ओळ पुन्हा ऐकवतो · F फोकस मोड",
   "Leave focus mode (F)": "फोकस मोडमधून बाहेर पडा (F)",
-  "Focus mode: the video scene, no numbers (F)": "फोकस मोड: व्हिडिओचे दृश्य, आकडे नाहीत (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "स्वयंचलित (डीफॉल्ट): Inter, चिनी, जपानी आणि कोरियन अक्षरे इंटरफेस भाषेच्या रूपांमध्ये",
   "Inter (built-in)": "Inter (अंतर्गत)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "चिनी, इंग्रजी, जपानी, कोरियन, स्पॅनिश, फ्रेंच, जर्मन, इटालियन, रशियन आणि पोर्तुगीज. एकदाच पेमेंट, जास्तीत जास्त 5 डिव्हाइस, खाते नाही, सबस्क्रिप्शन नाही. ते खरेदी केल्याने Lumtub जिवंत राहते.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "तुम्हाला माहीत असलेल्या शब्दांचे वाचन उपशीर्षकांवर दिसत नाही आणि ते व्हिडिओच्या कठीणपणात मोजले जातात. फक्त शब्द वाचले जातात; काहीही कुठेही पाठवले जात नाही.",
   "{0} imported words removed": "आयात केलेले {0} शब्द काढले",
   "{0} words marked as known ({1} read)": "{0} शब्द माहीत म्हणून चिन्हांकित केले ({1} वाचले)",
-  "{0} words with their levels brought in": "{0} शब्द त्यांच्या पातळ्यांसह आयात केले"
+  "{0} words with their levels brought in": "{0} शब्द त्यांच्या पातळ्यांसह आयात केले",
+  "Focus mode: no numbers (F)": "एकाग्र मोड: आकडे नाहीत (F)",
+  "Being learnt": "शिकत आहे",
+  "New word": "नवीन शब्द",
+  "Known": "माहीत आहे",
+  "Continue": "पुढे चालू ठेवा",
+  "Continue studying": "शिकणे सुरू ठेवा",
+  "Step {0} of 4 · {1}": "पायरी {0} / 4 · {1}",
+  "Send {0} words to Anki": "{0} शब्द Anki ला पाठवा",
+  "Its parts": "त्याचे भाग",
+  "Wrong": "चूक",
+  "Right": "बरोबर",
+  "Added": "जोडले"
 }

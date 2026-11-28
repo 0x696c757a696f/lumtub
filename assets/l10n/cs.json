@@ -4112,7 +4112,6 @@
   "Words without a video": "Slovíčka bez videa",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Mezerník zobrazí odpověď · 1 2 3 4 hodnocení · R přehraje větu znovu · F režim soustředění",
   "Leave focus mode (F)": "Opustit režim soustředění (F)",
-  "Focus mode: the video scene, no numbers (F)": "Režim soustředění: scéna z videa, bez čísel (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automaticky (výchozí): Inter, s čínskými, japonskými a korejskými znaky v tvarech jazyka rozhraní",
   "Inter (built-in)": "Inter (vestavěné)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Čínština, angličtina, japonština, korejština, španělština, francouzština, němčina, italština, ruština a portugalština. Jedna platba, až 5 zařízení, bez účtu, bez předplatného. Nákup udržuje Lumtub naživu.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Slova, která znáš, ztratí čtení nad titulky a započítávají se do obtížnosti videa. Čtou se jen slova; nic se nikam neodesílá.",
   "{0} imported words removed": "Importovaná slova odebrána: {0}",
   "{0} words marked as known ({1} read)": "Označeno jako známá slova: {0} (přečteno {1})",
-  "{0} words with their levels brought in": "Importovaná slova s úrovněmi: {0}"
+  "{0} words with their levels brought in": "Importovaná slova s úrovněmi: {0}",
+  "Focus mode: no numbers (F)": "Režim soustředění: bez čísel (F)",
+  "Being learnt": "Učím se",
+  "New word": "Nové slovo",
+  "Known": "Znám",
+  "Continue": "Pokračovat",
+  "Continue studying": "Pokračovat ve studiu",
+  "Step {0} of 4 · {1}": "Krok {0} ze 4 · {1}",
+  "Send {0} words to Anki": "Odeslat {0} slov do Anki",
+  "Its parts": "Jeho části",
+  "Wrong": "Špatně",
+  "Right": "Správně",
+  "Added": "Přidáno"
 }

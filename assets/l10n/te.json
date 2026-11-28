@@ -4112,7 +4112,6 @@
   "Words without a video": "వీడియో లేని పదాలు",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "స్పేస్ సమాధానం చూపుతుంది · 1 2 3 4 గ్రేడ్ · R వాక్యాన్ని మళ్లీ ప్లే చేస్తుంది · F ఫోకస్ మోడ్",
   "Leave focus mode (F)": "ఫోకస్ మోడ్ నుండి నిష్క్రమించండి (F)",
-  "Focus mode: the video scene, no numbers (F)": "ఫోకస్ మోడ్: వీడియో దృశ్యం, సంఖ్యలు లేవు (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "స్వయంచాలకం (డిఫాల్ట్): Inter, చైనీస్, జపనీస్ మరియు కొరియన్ అక్షరాలు ఇంటర్‌ఫేస్ భాష రూపాల్లో",
   "Inter (built-in)": "Inter (అంతర్నిర్మితం)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "చైనీస్, ఇంగ్లీష్, జపనీస్, కొరియన్, స్పానిష్, ఫ్రెంచ్, జర్మన్, ఇటాలియన్, రష్యన్ మరియు పోర్చుగీస్. ఒక్కసారి చెల్లింపు, గరిష్టంగా 5 పరికరాలు, ఖాతా లేదు, సబ్‌స్క్రిప్షన్ లేదు. కొనడం Lumtub బతికి ఉండటానికి సహాయపడుతుంది.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "మీకు తెలిసిన పదాలకు ఉపశీర్షికల పైన రీడింగ్ చూపించబడదు, మరియు అవి వీడియో కష్టతలో లెక్కించబడతాయి. పదాలు మాత్రమే చదవబడతాయి; ఏదీ ఎక్కడికీ పంపబడదు.",
   "{0} imported words removed": "దిగుమతి చేసిన {0} పదాలు తీసివేయబడ్డాయి",
   "{0} words marked as known ({1} read)": "{0} పదాలు తెలిసినవిగా గుర్తించబడ్డాయి ({1} చదవబడ్డాయి)",
-  "{0} words with their levels brought in": "{0} పదాలు వాటి స్థాయిలతో దిగుమతి అయ్యాయి"
+  "{0} words with their levels brought in": "{0} పదాలు వాటి స్థాయిలతో దిగుమతి అయ్యాయి",
+  "Focus mode: no numbers (F)": "ఫోకస్ మోడ్: సంఖ్యలు లేవు (F)",
+  "Being learnt": "నేర్చుకుంటున్నది",
+  "New word": "కొత్త పదం",
+  "Known": "తెలిసినది",
+  "Continue": "కొనసాగించు",
+  "Continue studying": "అధ్యయనం కొనసాగించు",
+  "Step {0} of 4 · {1}": "దశ {0} / 4 · {1}",
+  "Send {0} words to Anki": "{0} పదాలను Ankiకి పంపు",
+  "Its parts": "దీని భాగాలు",
+  "Wrong": "తప్పు",
+  "Right": "సరైనది",
+  "Added": "చేర్చబడింది"
 }

@@ -4112,7 +4112,6 @@
   "Words without a video": "動画のない単語",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "スペースで答えを表示 · 1 2 3 4 で評価 · R でもう一度再生 · F で集中モード",
   "Leave focus mode (F)": "集中モードを終了 (F)",
-  "Focus mode: the video scene, no numbers (F)": "集中モード：動画のシーンを表示、数字は非表示 (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "自動（既定）：Inter。漢字・かな・ハングルは表示言語の字形で表示",
   "Inter (built-in)": "Inter（内蔵）",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ロシア語、ポルトガル語。支払いは 一回のみ、最大 5 台のデバイス、アカウント不要、サブスクリプションなし。購入していただくことが Lumtub を続ける力になります。",
@@ -4315,5 +4314,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "既知の語は字幕の上の読みが消え、動画の難しさの計算にも反映されます。読み取るのは単語だけで、どこにも送信されません。",
   "{0} imported words removed": "取り込んだ {0} 語を削除しました",
   "{0} words marked as known ({1} read)": "{0} 語を既知にしました（{1} 語を読み取り）",
-  "{0} words with their levels brought in": "レベル付きで {0} 語を取り込みました"
+  "{0} words with their levels brought in": "レベル付きで {0} 語を取り込みました",
+  "Focus mode: no numbers (F)": "集中モード：数字を隠す（F）",
+  "Being learnt": "学習中",
+  "New word": "新出語",
+  "Known": "既知",
+  "Continue": "続ける",
+  "Continue studying": "学習を続ける",
+  "Step {0} of 4 · {1}": "ステップ {0}/4 · {1}",
+  "Send {0} words to Anki": "{0} 語を Anki に送信",
+  "Its parts": "文の構成",
+  "Wrong": "不正解",
+  "Right": "正解",
+  "Added": "追加済み"
 }

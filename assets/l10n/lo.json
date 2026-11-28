@@ -4112,7 +4112,6 @@
   "Words without a video": "ຄຳທີ່ບໍ່ມີວິດີໂອ",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "ກົດ Space ເພື່ອເບິ່ງຄຳຕອບ · 1 2 3 4 ໃຫ້ຄະແນນ · R ຟັງປະໂຫຍກອີກຄັ້ງ · F ໂໝດໂຟກັດ",
   "Leave focus mode (F)": "ອອກຈາກໂໝດໂຟກັດ (F)",
-  "Focus mode: the video scene, no numbers (F)": "ໂໝດໂຟກັດ: ສາກຈາກວິດີໂອ, ບໍ່ມີຕົວເລກ (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "ອັດຕະໂນມັດ (ຄ່າເລີ່ມຕົ້ນ): Inter, ພ້ອມຕົວອັກສອນຈີນ ຍີ່ປຸ່ນ ແລະ ເກົາຫຼີ ໃນຮູບແບບຂອງພາສາສ່ວນຕິດຕໍ່",
   "Inter (built-in)": "Inter (ມີໃນຕົວ)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ຈີນ, ອັງກິດ, ຍີ່ປຸ່ນ, ເກົາຫຼີ, ສະເປນ, ຝຣັ່ງ, ເຢຍລະມັນ, ອີຕາລີ, ລັດເຊຍ ແລະ ໂປຕຸເກດ. ຈ່າຍຄັ້ງດຽວ, ສູງສຸດ 5 ອຸປະກອນ, ບໍ່ຕ້ອງມີບັນຊີ, ບໍ່ມີຄ່າສະມາຊິກ. ການຊື້ຊ່ວຍໃຫ້ Lumtub ດຳລົງຢູ່ຕໍ່ໄປ.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "ຄຳທີ່ເຈົ້າຮູ້ແລ້ວຈະບໍ່ສະແດງຄຳອ່ານເທິງຄຳແປ ແລະຈະນັບລວມໃນຄວາມຍາກຂອງວິດີໂອ. ອ່ານສະເພາະຕົວຄຳ ແລະບໍ່ສົ່ງໄປບ່ອນໃດ.",
   "{0} imported words removed": "ລຶບຄຳທີ່ນຳເຂົ້າແລ້ວ {0} ຄຳ",
   "{0} words marked as known ({1} read)": "ໝາຍ {0} ຄຳວ່າຮູ້ແລ້ວ (ອ່ານໄດ້ {1} ຄຳ)",
-  "{0} words with their levels brought in": "ນຳເຂົ້າ {0} ຄຳພ້ອມລະດັບແລ້ວ"
+  "{0} words with their levels brought in": "ນຳເຂົ້າ {0} ຄຳພ້ອມລະດັບແລ້ວ",
+  "Focus mode: no numbers (F)": "ໂໝດໂຟກັສ: ບໍ່ສະແດງຕົວເລກ (F)",
+  "Being learnt": "ກຳລັງຮຽນ",
+  "New word": "ຄຳສັບໃໝ່",
+  "Known": "ຮູ້ແລ້ວ",
+  "Continue": "ສືບຕໍ່",
+  "Continue studying": "ສືບຕໍ່ການຮຽນ",
+  "Step {0} of 4 · {1}": "ຂັ້ນຕອນ {0} ຈາກ 4 · {1}",
+  "Send {0} words to Anki": "ສົ່ງ {0} ຄຳສັບໄປ Anki",
+  "Its parts": "ສ່ວນປະກອບ",
+  "Wrong": "ຜິດ",
+  "Right": "ຖືກ",
+  "Added": "ເພີ່ມແລ້ວ"
 }

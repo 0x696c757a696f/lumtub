@@ -4112,7 +4112,6 @@
   "Words without a video": "बिना वीडियो वाले शब्द",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space उत्तर दिखाता है · 1 2 3 4 से ग्रेड दें · R वाक्य फिर से चलाता है · F फ़ोकस मोड",
   "Leave focus mode (F)": "फ़ोकस मोड से बाहर निकलें (F)",
-  "Focus mode: the video scene, no numbers (F)": "फ़ोकस मोड: वीडियो का दृश्य, कोई संख्या नहीं (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "स्वचालित (डिफ़ॉल्ट): Inter, चीनी, जापानी और कोरियाई वर्ण इंटरफ़ेस भाषा के रूपों में",
   "Inter (built-in)": "Inter (इनबिल्ट)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "चीनी, अंग्रेज़ी, जापानी, कोरियाई, स्पेनिश, फ़्रेंच, जर्मन, इतालवी, रूसी और पुर्तगाली। एक भुगतान, अधिकतम 5 डिवाइस, कोई खाता नहीं, कोई सब्सक्रिप्शन नहीं। इसे खरीदने से Lumtub जीवित रहता है।",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "जो शब्द आप जानते हैं, उनका उच्चारण सबटाइटल के ऊपर नहीं दिखता और वे वीडियो की कठिनाई में गिने जाते हैं। सिर्फ़ शब्द पढ़े जाते हैं; कुछ भी कहीं नहीं भेजा जाता।",
   "{0} imported words removed": "इंपोर्ट किए गए {0} शब्द हटा दिए गए",
   "{0} words marked as known ({1} read)": "{0} शब्द जाने हुए के रूप में चिह्नित ({1} पढ़े गए)",
-  "{0} words with their levels brought in": "{0} शब्द उनके स्तरों के साथ इंपोर्ट हुए"
+  "{0} words with their levels brought in": "{0} शब्द उनके स्तरों के साथ इंपोर्ट हुए",
+  "Focus mode: no numbers (F)": "फ़ोकस मोड: बिना संख्याओं के (F)",
+  "Being learnt": "सीख रहे हैं",
+  "New word": "नया शब्द",
+  "Known": "जाना हुआ",
+  "Continue": "जारी रखें",
+  "Continue studying": "पढ़ाई जारी रखें",
+  "Step {0} of 4 · {1}": "चरण {0}/4 · {1}",
+  "Send {0} words to Anki": "{0} शब्द Anki को भेजें",
+  "Its parts": "इसके हिस्से",
+  "Wrong": "गलत",
+  "Right": "सही",
+  "Added": "जोड़ा गया"
 }

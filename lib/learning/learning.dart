@@ -474,6 +474,17 @@ class Learning extends ChangeNotifier {
   }
 
   PackState stateOf(DictionaryPack pack) => _packs[pack]!.state;
+
+  /// [dictionary] as [pack]'s, ready, without a file: for tests.
+  @visibleForTesting
+  void debugUseDictionary(DictionaryPack pack, Object dictionary) {
+    _packs[pack]!
+      ..dictionary = dictionary
+      ..state = PackState.ready;
+    _words.clear();
+    notifyListeners();
+  }
+
   double? progressOf(DictionaryPack pack) => _packs[pack]!.progress;
   String? errorOf(DictionaryPack pack) => _packs[pack]!.error;
   ChineseDictionary? get chinese =>

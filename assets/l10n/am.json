@@ -4112,7 +4112,6 @@
   "Words without a video": "ቪዲዮ የሌላቸው ቃላት",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "ስፔስ መልሱን ያሳያል · 1 2 3 4 ደረጃ · R መስመሩን እንደገና ያጫውታል · F ትኩረት ሁነታ",
   "Leave focus mode (F)": "ከትኩረት ሁነታ ውጣ (F)",
-  "Focus mode: the video scene, no numbers (F)": "ትኩረት ሁነታ፦ የቪዲዮ ትዕይንት፣ ቁጥሮች የሉም (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "አውቶማቲክ (ነባሪ): Inter፣ የቻይንኛ፣ የጃፓንኛ እና የኮሪያኛ ቁምፊዎች በበይነገጽ ቋንቋ ቅርጾች",
   "Inter (built-in)": "Inter (ውስጠ-ገብ)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ቻይንኛ፣ እንግሊዝኛ፣ ጃፓንኛ፣ ኮሪያኛ፣ ስፓኒሽ፣ ፈረንሳይኛ፣ ጀርመንኛ፣ ጣሊያንኛ፣ ራሺያኛ እና ፖርቹጋልኛ። አንድ ክፍያ፣ እስከ 5 መሣሪያዎች፣ መለያ የለም፣ ምዝገባ የለም። መግዛት Lumtub ን በሕይወት ያቆየዋል።",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "የሚያውቋቸው ቃላት ከግርጌ ጽሑፎች በላይ ያለውን ንባብ ያጣሉ፣ በቪዲዮ አስቸጋሪነትም ይቆጠራሉ። የሚነበቡት ቃላቱ ብቻ ናቸው፤ ምንም ወደ የትም አይላክም።",
   "{0} imported words removed": "የገቡ {0} ቃላት ተወግደዋል",
   "{0} words marked as known ({1} read)": "{0} ቃላት እንደታወቁ ተመልክተዋል ({1} ተነበዋል)",
-  "{0} words with their levels brought in": "{0} ቃላት ከደረጃዎቻቸው ጋር ገብተዋል"
+  "{0} words with their levels brought in": "{0} ቃላት ከደረጃዎቻቸው ጋር ገብተዋል",
+  "Focus mode: no numbers (F)": "የትኩረት ሁነታ፡ ቁጥሮች የሉም (F)",
+  "Being learnt": "እየተማረ ያለ",
+  "New word": "አዲስ ቃል",
+  "Known": "የሚታወቅ",
+  "Continue": "ቀጥል",
+  "Continue studying": "ማጥናት ቀጥል",
+  "Step {0} of 4 · {1}": "ደረጃ {0} ከ4 · {1}",
+  "Send {0} words to Anki": "{0} ቃላትን ወደ Anki ላክ",
+  "Its parts": "ክፍሎቹ",
+  "Wrong": "ስህተት",
+  "Right": "ትክክል",
+  "Added": "ታክሏል"
 }

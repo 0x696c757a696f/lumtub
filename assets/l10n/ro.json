@@ -4112,7 +4112,6 @@
   "Words without a video": "Cuvinte fără videoclip",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Spațiu arată răspunsul · 1 2 3 4 notare · R redă din nou replica · F mod concentrare",
   "Leave focus mode (F)": "Ieși din modul concentrare (F)",
-  "Focus mode: the video scene, no numbers (F)": "Mod concentrare: scena din videoclip, fără numere (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automat (implicit): Inter, cu caracterele chinezești, japoneze și coreene în formele limbii interfeței",
   "Inter (built-in)": "Inter (inclus)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chineză, engleză, japoneză, coreeană, spaniolă, franceză, germană, italiană, rusă și portugheză. O singură plată, până la 5 dispozitive, fără cont, fără abonament. Cumpărarea ține Lumtub în viață.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Cuvintele pe care le știi pierd pronunția de deasupra subtitrărilor și contează la dificultatea unui videoclip. Se citesc doar cuvintele; nimic nu este trimis nicăieri.",
   "{0} imported words removed": "Au fost eliminate {0} cuvinte importate",
   "{0} words marked as known ({1} read)": "{0} cuvinte marcate drept cunoscute ({1} citite)",
-  "{0} words with their levels brought in": "Au fost importate {0} cuvinte cu nivelurile lor"
+  "{0} words with their levels brought in": "Au fost importate {0} cuvinte cu nivelurile lor",
+  "Focus mode: no numbers (F)": "Mod concentrare: fără numere (F)",
+  "Being learnt": "Se învață",
+  "New word": "Cuvânt nou",
+  "Known": "Cunoscut",
+  "Continue": "Continuă",
+  "Continue studying": "Continuă studiul",
+  "Step {0} of 4 · {1}": "Pasul {0} din 4 · {1}",
+  "Send {0} words to Anki": "Trimite {0} cuvinte în Anki",
+  "Its parts": "Părțile sale",
+  "Wrong": "Greșit",
+  "Right": "Corect",
+  "Added": "Adăugat"
 }

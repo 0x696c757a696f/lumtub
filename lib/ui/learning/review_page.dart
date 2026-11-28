@@ -15,7 +15,10 @@ import '../motion.dart';
 import '../skin_paint.dart';
 import '../theme.dart';
 import '../video_card.dart' show thumbnailFor;
+import 'anki_send.dart';
 import 'learning_page.dart' show LearningPriceTag, buyLearningPack;
+import 'learning_style.dart';
+import 'line_explanation.dart' show showLineExplanation;
 
 /// 复习生词: the vocabulary book's words that are due, one at a time, each
 /// in the line it was heard in, with that line's own sound; only those
@@ -190,6 +193,18 @@ class _ReviewPageState extends State<ReviewPage> {
 
   void _openVideo(VocabularyWord word) => watchVocabularyMoment(context, widget.controller, word);
 
+  Future<void> _explain(VocabularyWord word) async {
+    await showLineExplanation(context, widget.controller,
+        text: word.sentence,
+        at: word.at,
+        video: (id: word.videoId, title: word.videoTitle),
+        onHear: _sound ? () => unawaited(_playLine()) : null);
+    if (mounted) _focus.requestFocus();
+  }
+
+  Future<void> _toAnki(VocabularyWord word) =>
+      sendWordsToAnki(context, widget.controller, _book, [word]);
+
   @override
   Widget build(BuildContext context) =>
       ListenableBuilder(listenable: _store, builder: (context, _) => _page(context));
@@ -199,8 +214,8 @@ class _ReviewPageState extends State<ReviewPage> {
     final word = _word;
     final focus = _store.focus;
     // The scene needs the word's video; a word saved without one keeps
-    // its card.
-    final scene = focus && word != null && word.videoId.isNotEmpty;
+    // its card. Focus mode only leaves the numbers out.
+    final scene = word != null && word.videoId.isNotEmpty;
     final touchHint = tr('Tap the card for the answer · swipe right: remembered, left: forgot');
     final keyHint =
         tr('Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode');
@@ -218,8 +233,17 @@ class _ReviewPageState extends State<ReviewPage> {
                   height: 64,
                   width: double.infinity,
                   child: FilledButton(
+                      style: LearningStyle.action(context.colors),
                       onPressed: () => setState(() => _shown = true),
-                      child: Text(tr('Show the answer'))),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(AppIcons.eye, size: 18),
+                        const SizedBox(width: Space.s),
+                        Text(tr('Show the answer')),
+                        if (!_touch) ...[
+                          const SizedBox(width: Space.s),
+                          _KeyCap('Space', color: context.colors.onPrimary),
+                        ],
+                      ])),
                 ),
         );
     Widget card(VocabularyWord word) => GestureDetector(
@@ -245,6 +269,8 @@ class _ReviewPageState extends State<ReviewPage> {
                   frame: _book.frameOf(word.key),
                   onReplay: () => unawaited(_playLine()),
                   onOpenVideo: () => _openVideo(word),
+                  onExplain: word.sentence.isEmpty ? null : () => unawaited(_explain(word)),
+                  onAnki: _touch ? null : () => unawaited(_toAnki(word)),
                 )
               : SavedWordCard(
                   word: word,
@@ -262,9 +288,7 @@ class _ReviewPageState extends State<ReviewPage> {
             Padding(
               padding: const EdgeInsets.only(right: Space.s),
               child: IconButton(
-                tooltip: focus
-                    ? tr('Leave focus mode (F)')
-                    : tr('Focus mode: the video scene, no numbers (F)'),
+                tooltip: focus ? tr('Leave focus mode (F)') : tr('Focus mode: no numbers (F)'),
                 isSelected: focus,
                 icon: Icon(AppIcons.filmStrip),
                 selectedIcon: Icon(AppIcons.filmStrip, color: context.colors.primary),
@@ -371,7 +395,9 @@ class ReviewScenePanel extends StatelessWidget {
       required this.thumbnails,
       required this.onReplay,
       required this.onOpenVideo,
-      this.frame});
+      this.frame,
+      this.onExplain,
+      this.onAnki});
   final VocabularyWord word;
   final bool shown;
   final bool sound;
@@ -382,6 +408,12 @@ class ReviewScenePanel extends StatelessWidget {
   final File? frame;
   final VoidCallback onReplay;
   final VoidCallback onOpenVideo;
+
+  /// AI 讲这句 of the word's line; null without one.
+  final VoidCallback? onExplain;
+
+  /// Sends the word to Anki; null where Anki cannot be reached.
+  final VoidCallback? onAnki;
 
   @override
   Widget build(BuildContext context) {
@@ -404,9 +436,9 @@ class ReviewScenePanel extends StatelessWidget {
         height: 1.4,
         fontWeight: FontWeight.w600,
         shadows: outline);
-    // The accent where it reads on the dark foot of the picture, else a
-    // warm yellow, as subtitles light up a word.
-    final lit = colors.primary.computeLuminance() > 0.18 ? colors.primary : const Color(0xFFFFD54F);
+    // Lit as a word being learnt is on the player: the same green, on the
+    // dark foot of the picture.
+    const lit = Color(0xFF5EE0A0);
     final cover = Image(
       image: thumbnailFor(ReviewScene(word.videoId, word.videoTitle, const []).video, thumbnails,
           width: 1280, size: 'maxresdefault'),
@@ -452,7 +484,7 @@ class ReviewScenePanel extends StatelessWidget {
                         TextSpan(text: sentence.substring(0, at)),
                         TextSpan(
                           text: sentence.substring(at, at + word.word.length),
-                          style: TextStyle(
+                          style: const TextStyle(
                               color: lit,
                               decoration: TextDecoration.underline,
                               decorationColor: lit,
@@ -461,7 +493,7 @@ class ReviewScenePanel extends StatelessWidget {
                         TextSpan(text: sentence.substring(at + word.word.length)),
                       ]),
                 textAlign: TextAlign.center,
-                style: line,
+                style: line.merge(languageStyle(word.language)),
               ),
               AnimatedSize(
                 duration: Motion.of(Ease.move),
@@ -526,6 +558,56 @@ class ReviewScenePanel extends StatelessWidget {
         ]),
       ),
     );
+    final answer = ReviewPlate(
+      padding: EdgeInsets.all(narrow ? Space.l : Space.xl),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.m,
+            runSpacing: Space.xs,
+            children: [
+              SelectableText(word.word,
+                  style: theme.textTheme.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.w700)
+                      .merge(languageStyle(word.language))),
+              if (word.reading.isNotEmpty)
+                Text(word.reading,
+                    style: theme.textTheme.titleMedium?.copyWith(color: colors.onSurfaceVariant)),
+              StateChip(tr('Being learnt'), color: LearningStyle.learning(colors)),
+            ]),
+        if (word.meaning.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s),
+            child: Text(word.meaning, style: theme.textTheme.bodyLarge?.copyWith(height: 1.5)),
+          ),
+        if (sound || onExplain != null || onAnki != null) ...[
+          const SizedBox(height: Space.l),
+          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+            if (sound)
+              FilledButton.icon(
+                style: LearningStyle.soft(colors),
+                onPressed: onReplay,
+                icon: Icon(AppIcons.speakerHigh, size: 16),
+                label: Text(tr('Hear the line')),
+              ),
+            if (onExplain != null)
+              FilledButton.icon(
+                style: LearningStyle.soft(colors),
+                onPressed: onExplain,
+                icon: Icon(AppIcons.sparkle, size: 16),
+                label: Text(tr('Explain this line with AI')),
+              ),
+            if (onAnki != null)
+              FilledButton.icon(
+                style: LearningStyle.soft(colors),
+                onPressed: onAnki,
+                icon: Icon(AppIcons.cards, size: 16),
+                label: Text(tr('Send to Anki')),
+              ),
+          ]),
+        ],
+      ]),
+    );
     return SingleChildScrollView(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         screen,
@@ -537,27 +619,7 @@ class ReviewScenePanel extends StatelessWidget {
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.only(top: Space.m),
-                  child: Entrance(
-                    scale: 0.98,
-                    child: ReviewPlate(
-                      child: Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.end,
-                          spacing: Space.l,
-                          runSpacing: Space.xs,
-                          children: [
-                            SelectableText(word.word,
-                                style: theme.textTheme.headlineMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700)
-                                    .merge(languageStyle(word.language))),
-                            if (word.reading.isNotEmpty)
-                              Text(word.reading,
-                                  style:
-                                      theme.textTheme.titleMedium?.copyWith(color: colors.primary)),
-                            if (word.meaning.isNotEmpty)
-                              Text(word.meaning, style: theme.textTheme.bodyLarge),
-                          ]),
-                    ),
-                  ),
+                  child: Entrance(scale: 0.98, child: answer),
                 ),
         ),
       ]),
@@ -648,10 +710,10 @@ class SavedWordCard extends StatelessWidget {
                       TextSpan(
                         text: sentence.substring(at, at + word.word.length),
                         style: TextStyle(
-                            color: colors.primary,
+                            color: LearningStyle.learning(colors),
                             fontWeight: FontWeight.w700,
                             decoration: TextDecoration.underline,
-                            decorationColor: colors.primary),
+                            decorationColor: LearningStyle.learning(colors)),
                       ),
                       TextSpan(text: sentence.substring(at + word.word.length)),
                     ]),
@@ -720,47 +782,63 @@ class _GradeButtons extends StatelessWidget {
   final bool quiet;
   final ValueChanged<ReviewGrade> onGrade;
 
+  static bool get _touch => Platform.isAndroid || Platform.isIOS;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final now = DateTime.now();
-    Widget button(ReviewGrade grade, String label, {Color? color, bool main = false}) {
+    // Each grade keeps its own colour under every skin, as a dot and, under
+    // the pointer or the finger, an edge; the button itself stays neutral,
+    // so a red or amber skin never reads as Forgot or Hard.
+    Widget button(ReviewGrade grade, String label, Color color, String key) {
       final next = store.preview(word.key, grade, now).due.difference(now);
       // One line each, shrunk rather than wrapped, so long words fit the
       // row on a narrow phone.
       final content = FittedBox(
         fit: BoxFit.scaleDown,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(label, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+            const SizedBox(width: 6),
+            Text(label, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (!_touch) ...[
+              const SizedBox(width: 6),
+              _KeyCap(key, color: colors.onSurfaceVariant),
+            ],
+          ]),
           if (!quiet) ...[
             const SizedBox(height: 2),
             Text(reviewIntervalLabel(next),
-                maxLines: 1,
-                style: TextStyle(
-                    fontSize: 11,
-                    color:
-                        main ? colors.onPrimary.withValues(alpha: 0.8) : colors.onSurfaceVariant)),
+                maxLines: 1, style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant)),
           ],
         ]),
       );
-      const padding = EdgeInsets.symmetric(vertical: 6);
       return Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: main
-              ? FilledButton(
-                  style: FilledButton.styleFrom(
-                      padding: padding,
-                      backgroundColor: colors.primary,
-                      foregroundColor: colors.onPrimary),
-                  onPressed: () => onGrade(grade),
-                  child: content)
-              : OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                      padding: padding, foregroundColor: color ?? colors.onSurface),
-                  onPressed: () => onGrade(grade),
-                  child: content,
-                ),
+          child: OutlinedButton(
+            style: ButtonStyle(
+              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+              foregroundColor: WidgetStatePropertyAll(colors.onSurface),
+              backgroundColor: WidgetStateProperty.resolveWith((states) =>
+                  states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)
+                      ? color.withValues(alpha: 0.10)
+                      : colors.onSurface.withValues(alpha: 0.04)),
+              overlayColor: WidgetStatePropertyAll(color.withValues(alpha: 0.08)),
+              side: WidgetStateProperty.resolveWith((states) => BorderSide(
+                  color: states.contains(WidgetState.hovered) ||
+                          states.contains(WidgetState.pressed) ||
+                          states.contains(WidgetState.focused)
+                      ? color
+                      : colors.outlineVariant)),
+            ),
+            onPressed: () => onGrade(grade),
+            child: content,
+          ),
         ),
       );
     }
@@ -768,13 +846,34 @@ class _GradeButtons extends StatelessWidget {
     return SizedBox(
       height: 64,
       child: Row(children: [
-        button(ReviewGrade.again, tr('Forgot'), color: colors.error),
-        button(ReviewGrade.hard, tr('Hard')),
-        button(ReviewGrade.good, tr('Remembered'), main: true),
-        button(ReviewGrade.easy, tr('Easy')),
+        button(ReviewGrade.again, tr('Forgot'), LearningStyle.forgot(colors), '1'),
+        button(ReviewGrade.hard, tr('Hard'), LearningStyle.hardGrade(colors), '2'),
+        button(ReviewGrade.good, tr('Remembered'), LearningStyle.good(colors), '3'),
+        button(ReviewGrade.easy, tr('Easy'), LearningStyle.easy(colors), '4'),
       ]),
     );
   }
+}
+
+/// A key to press, drawn as a small key cap.
+class _KeyCap extends StatelessWidget {
+  const _KeyCap(this.label, {required this.color});
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: color.withValues(alpha: 0.5)),
+          ),
+          child: Text(label,
+              style:
+                  TextStyle(fontSize: 10, height: 1.3, color: color, fontWeight: FontWeight.w600)),
+        ),
+      );
 }
 
 /// All done for now: what today did, the streak, and words learnt.

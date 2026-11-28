@@ -4112,7 +4112,6 @@
   "Words without a video": "სიტყვები ვიდეოს გარეშე",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space აჩვენებს პასუხს · 1 2 3 4 შეფასებისთვის · R ხელახლა უკრავს ფრაზას · F ფოკუსის რეჟიმი",
   "Leave focus mode (F)": "ფოკუსის რეჟიმიდან გასვლა (F)",
-  "Focus mode: the video scene, no numbers (F)": "ფოკუსის რეჟიმი: ვიდეოს სცენა, რიცხვების გარეშე (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "ავტომატური (ნაგულისხმევი): Inter, ჩინური, იაპონური და კორეული სიმბოლოებით ინტერფეისის ენის ფორმებში",
   "Inter (built-in)": "Inter (ჩაშენებული)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ჩინური, ინგლისური, იაპონური, კორეული, ესპანური, ფრანგული, გერმანული, იტალიური, რუსული და პორტუგალიური. ერთი გადახდა, მაქსიმუმ 5 მოწყობილობა, ანგარიშის გარეშე, გამოწერის გარეშე. თქვენი შენაძენი Lumtub-ს სიცოცხლეს უგრძელებს.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "თქვენთვის ცნობილი სიტყვები კარგავენ წაკითხვას სუბტიტრების ზემოთ და ითვლება ვიდეოს სირთულეში. იკითხება მხოლოდ სიტყვები; არაფერი არსად იგზავნება.",
   "{0} imported words removed": "იმპორტირებული {0} სიტყვა წაიშალა",
   "{0} words marked as known ({1} read)": "{0} სიტყვა მონიშნულია ცნობილად ({1} წაკითხული)",
-  "{0} words with their levels brought in": "{0} სიტყვა დონეებითურთ შემოტანილია"
+  "{0} words with their levels brought in": "{0} სიტყვა დონეებითურთ შემოტანილია",
+  "Focus mode: no numbers (F)": "ფოკუსის რეჟიმი: რიცხვების გარეშე (F)",
+  "Being learnt": "სწავლობ",
+  "New word": "ახალი სიტყვა",
+  "Known": "ნასწავლი",
+  "Continue": "გაგრძელება",
+  "Continue studying": "შესწავლის გაგრძელება",
+  "Step {0} of 4 · {1}": "ნაბიჯი {0}/4 · {1}",
+  "Send {0} words to Anki": "{0} სიტყვის გაგზავნა Anki-ში",
+  "Its parts": "მისი ნაწილები",
+  "Wrong": "არასწორი",
+  "Right": "სწორი",
+  "Added": "დამატებულია"
 }

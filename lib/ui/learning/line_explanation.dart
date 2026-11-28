@@ -1,0 +1,739 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/app_controller.dart';
+import '../../appearance_settings.dart' show languageStyle;
+import '../../device.dart';
+import '../../l10n/l10n.dart';
+import '../../learning/learning.dart' show Learning;
+import '../../learning/sentence_explainer.dart';
+import '../../learning/vocabulary.dart';
+import '../app_icons.dart';
+import '../common.dart';
+import '../motion.dart';
+import '../theme.dart';
+import '../video_notes.dart' show showNoteEditor;
+import 'anki_send.dart';
+import 'learning_page.dart' show showLearningLocked;
+import 'learning_style.dart';
+
+/// AI 讲这句: a subtitle line taken apart, read with the lines around it.
+/// On a computer it slides in beside the video from the right, so the
+/// picture and the line stay in sight; on a phone it rises as a tall
+/// sheet. The video waits while it is open.
+Future<void> showLineExplanation(BuildContext context, AppController controller,
+    {required String text,
+    required Duration at,
+    List<String> before = const [],
+    List<String> after = const [],
+    ({String id, String title})? video,
+    VoidCallback? onHear}) async {
+  final player = controller.player;
+  final wasPlaying = player?.state.playing ?? false;
+  if (wasPlaying) unawaited(player!.pause());
+  final panel = LineExplanationPanel(
+    controller: controller,
+    text: text,
+    at: at,
+    video: video,
+    onHear: onHear,
+    explain: ({bool fresh = false}) =>
+        controller.explainSentence(text, before: before, after: after, fresh: fresh),
+  );
+  await showExplanationPanel(context, panel);
+  if (wasPlaying && controller.player == player) unawaited(player?.play());
+}
+
+/// Shows [panel] beside the content: from the right on a computer, as a
+/// sheet on a phone.
+Future<void> showExplanationPanel(BuildContext context, Widget panel) {
+  if (Device.phone(context)) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
+      builder: (_) => panel,
+    );
+  }
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: tr('Close'),
+    barrierColor: const Color(0x29000000),
+    transitionDuration: Motion.of(Ease.move),
+    transitionBuilder: (context, animation, _, child) {
+      final eased = CurvedAnimation(parent: animation, curve: Ease.curve, reverseCurve: Ease.out);
+      return FadeTransition(
+        opacity: eased,
+        child: SlideTransition(
+            position: Tween(begin: const Offset(0.08, 0), end: Offset.zero).animate(eased),
+            child: child),
+      );
+    },
+    pageBuilder: (context, _, __) => SafeArea(
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.m),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Material(
+              color: context.colors.surfaceContainerLow,
+              elevation: 16,
+              shadowColor: const Color(0x8A000000),
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(Radii.xxl),
+                  side: BorderSide(color: context.colors.outlineVariant.withValues(alpha: 0.5))),
+              child: panel,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The explanation of [text], said at [at] in [video] (the playing one
+/// without it), as [explain] gives it (asked again with fresh). Words of
+/// it go to the vocabulary book, and from there to Anki on a computer.
+/// [onHear] plays the line, the player's moment without it.
+class LineExplanationPanel extends StatefulWidget {
+  const LineExplanationPanel(
+      {super.key,
+      required this.controller,
+      required this.text,
+      required this.at,
+      required this.explain,
+      this.video,
+      this.onHear});
+
+  final AppController controller;
+  final String text;
+  final Duration at;
+  final ({String id, String title})? video;
+  final VoidCallback? onHear;
+  final Future<SentenceExplanation> Function({bool fresh}) explain;
+
+  @override
+  State<LineExplanationPanel> createState() => _LineExplanationPanelState();
+}
+
+class _LineExplanationPanelState extends State<LineExplanationPanel> {
+  SentenceExplanation? _answer;
+  String? _error;
+
+  /// The words of the answer put in the vocabulary book from this panel.
+  final _added = <String, VocabularyWord>{};
+  bool _sending = false;
+
+  /// Counts the asks, so an answer that comes after a newer ask is let go.
+  int _asked = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_run());
+  }
+
+  Future<void> _run({bool fresh = false}) async {
+    final ask = ++_asked;
+    setState(() {
+      _answer = null;
+      _error = null;
+    });
+    try {
+      final answer = await widget.explain(fresh: fresh);
+      if (mounted && ask == _asked) setState(() => _answer = answer);
+    } catch (e) {
+      if (mounted && ask == _asked) setState(() => _error = '$e');
+    }
+  }
+
+  /// The language of the line, as its words were cut; null when no
+  /// dictionary reads it, and then its words are not offered for the book.
+  late final String? _language = () {
+    final tokens = widget.controller.learning.wordsOf(widget.text);
+    final word = tokens?.where((t) => t.isWord).firstOrNull;
+    return word == null ? null : Learning.languageOf(word);
+  }();
+
+  Future<void> _addWord(ExplainedWord word, String language) async {
+    final learning = widget.controller.learning;
+    final book = learning.book;
+    if (book == null || _added.containsKey(word.word)) return;
+    if (!learning.unlocked) return showLearningLocked(context, learning);
+    final item = widget.controller.playing;
+    final video = widget.video ?? (id: item?.id ?? '', title: item?.title ?? '');
+    final saved = VocabularyWord(
+      word: word.word,
+      language: language,
+      added: DateTime.now(),
+      reading: word.reading,
+      meaning: word.meaning,
+      sentence: widget.text,
+      translation: _answer?.translation ?? '',
+      videoId: video.id,
+      videoTitle: video.title,
+      at: widget.at,
+    );
+    setState(() => _added[word.word] = saved);
+    await book.add(saved);
+    // The frame and sound are taken from the player, so only from the
+    // video playing.
+    if (widget.video == null || widget.video!.id == item?.id) {
+      await widget.controller.keepWordFrame(saved.key, widget.at);
+      await widget.controller.keepWordSound(saved.key, widget.at);
+    }
+  }
+
+  Future<void> _sendToAnki() async {
+    final book = widget.controller.learning.book;
+    if (book == null || _added.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await sendWordsToAnki(context, widget.controller, book, [..._added.values]);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final answer = _answer;
+    final phone = Device.phone(context);
+    final language = _language;
+    final hear = widget.onHear ??
+        (widget.video == null &&
+                widget.controller.player != null &&
+                widget.controller.learningLines.isNotEmpty
+            ? () => unawaited(widget.controller.playLineOnce(widget.at))
+            : null);
+    final header = Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+          phone ? Space.l : Space.xl, phone ? 0 : Space.m, Space.s, Space.xs),
+      child: Row(children: [
+        _Badge(icon: AppIcons.sparkle, color: colors.onSurface),
+        const SizedBox(width: Space.m),
+        Expanded(
+            child: Text(tr('AI explanation'),
+                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+        if (hear != null)
+          IconButton(
+            tooltip: tr('Hear the line'),
+            icon: Icon(AppIcons.speakerHigh, size: 20),
+            onPressed: hear,
+          ),
+        IconButton(
+          tooltip: tr('Ask again'),
+          icon: Icon(AppIcons.arrowClockwise, size: 20),
+          onPressed: answer == null && _error == null ? null : () => unawaited(_run(fresh: true)),
+        ),
+        if (!phone)
+          IconButton(
+            tooltip: tr('Close'),
+            icon: Icon(AppIcons.x, size: 20),
+            onPressed: () => Navigator.pop(context),
+          ),
+      ]),
+    );
+    final line = Padding(
+      padding: EdgeInsets.symmetric(horizontal: phone ? Space.l : Space.xl),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(widget.text,
+            style: theme.textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w700, height: 1.35)
+                .merge(language == null ? null : languageStyle(language))),
+        AnimatedSize(
+          duration: Motion.of(Ease.fade),
+          curve: Ease.curve,
+          alignment: Alignment.topLeft,
+          child: answer == null || answer.translation.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: Space.xs),
+                  child: Text(answer.translation,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
+                ),
+        ),
+      ]),
+    );
+    final Widget body;
+    if (answer != null) {
+      body = _ExplanationBody(
+        answer: answer,
+        added: _added.keys.toSet(),
+        language: language,
+        onAdd: language == null ? null : (word) => unawaited(_addWord(word, language)),
+      );
+    } else if (_error case final error?) {
+      body = ErrorBanner(error, onRetry: _run);
+    } else {
+      body = const _Waiting();
+    }
+    final footer = answer == null
+        ? null
+        : Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(
+                phone ? Space.m : Space.l, Space.s, phone ? Space.m : Space.l, Space.m),
+            child: Wrap(
+              spacing: Space.s,
+              runSpacing: Space.s,
+              alignment: WrapAlignment.end,
+              children: [
+                OutlinedButton.icon(
+                  icon: Icon(AppIcons.copy, size: 16),
+                  label: Text(tr('Copy')),
+                  onPressed: () => copyText(context, answer.plain, tr('Copied')),
+                ),
+                OutlinedButton.icon(
+                  icon: Icon(AppIcons.notePencil, size: 16),
+                  label: Text(tr('Save as note')),
+                  onPressed: () async {
+                    final navigator = Navigator.of(context);
+                    final saved = await showNoteEditor(context, widget.controller,
+                        at: widget.at, quote: widget.text, body: answer.plain);
+                    if (saved) navigator.pop();
+                  },
+                ),
+                // AnkiConnect is on the computer Anki runs on; the words
+                // added here can go there at once.
+                if (!Platform.isAndroid && !Platform.isIOS && _added.isNotEmpty)
+                  FilledButton.icon(
+                    style: LearningStyle.action(colors),
+                    icon: _sending
+                        ? const SizedBox(
+                            width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Icon(AppIcons.cards, size: 16),
+                    label: Text(tr('Send {0} words to Anki', [_added.length])),
+                    onPressed: _sending ? null : () => unawaited(_sendToAnki()),
+                  ),
+              ],
+            ),
+          );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      header,
+      Flexible(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(top: Space.s, bottom: Space.xl),
+          child: SelectionArea(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              line,
+              const SizedBox(height: Space.l),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: phone ? Space.l : Space.xl),
+                child: AnimatedSwitcher(
+                  duration: Motion.of(Ease.fade),
+                  switchInCurve: Ease.curve,
+                  child: KeyedSubtree(key: ValueKey(answer ?? _error), child: body),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+      if (footer != null) ...[
+        Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.6)),
+        footer,
+      ],
+    ]);
+  }
+}
+
+/// While the AI answers: the shape of the answer to come, still, and
+/// what is happening in words.
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    Widget bar(double width) => Container(
+          height: 12,
+          margin: const EdgeInsets.only(bottom: Space.s),
+          decoration: BoxDecoration(
+              color: colors.onSurface.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(Radii.s)),
+          child: FractionallySizedBox(widthFactor: width),
+        );
+    return Semantics(
+      liveRegion: true,
+      label: tr('Asking AI…'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: Space.s),
+          ExcludeSemantics(
+              child: Text(tr('Asking AI…'), style: TextStyle(color: colors.onSurfaceVariant))),
+        ]),
+        const SizedBox(height: Space.l),
+        for (final width in const [0.9, 0.75, 0.82, 0.5]) bar(width),
+      ]),
+    );
+  }
+}
+
+/// A round mark with [icon] in [color], on a faint wash of it.
+class _Badge extends StatelessWidget {
+  const _Badge({required this.icon, required this.color});
+  final IconData icon;
+  final Color color;
+  static const size = 32.0;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(size / 2)),
+        child: Icon(icon, size: size * 0.55, color: color),
+      );
+}
+
+/// An explanation's parts, each under its heading; the plain answer when
+/// the model wrote no parts. A word to learn can go to the vocabulary book
+/// with [onAdd].
+class _ExplanationBody extends StatelessWidget {
+  const _ExplanationBody(
+      {required this.answer, required this.added, required this.language, this.onAdd});
+  final SentenceExplanation answer;
+  final Set<String> added;
+  final String? language;
+  final ValueChanged<ExplainedWord>? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final body = theme.textTheme.bodyMedium!.copyWith(height: 1.6);
+    final foreign = language == null ? null : languageStyle(language!);
+    if (answer.text.isNotEmpty) return Text(answer.text, style: body);
+    final sections = <Widget>[
+      if (answer.meaning.isNotEmpty) Text(answer.meaning, style: body),
+      if (answer.parts.isNotEmpty)
+        _Section(
+          icon: AppIcons.puzzlePiece,
+          title: tr('Its parts'),
+          child: _Parts(parts: answer.parts, foreign: foreign),
+        ),
+      if (answer.grammar.isNotEmpty)
+        _Section(
+          icon: AppIcons.textAa,
+          title: tr('How it is built'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final g in answer.grammar)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.xs),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 9, right: Space.s),
+                    child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration:
+                            BoxDecoration(color: colors.onSurfaceVariant, shape: BoxShape.circle)),
+                  ),
+                  Expanded(child: Text(g, style: body)),
+                ]),
+              ),
+          ]),
+        ),
+      if (answer.why.isNotEmpty)
+        _Section(
+          icon: AppIcons.chatCenteredText,
+          title: tr('Why it is said this way'),
+          child: Container(
+            padding: const EdgeInsets.all(Space.m),
+            decoration: BoxDecoration(
+              color: colors.onSurface.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(Radii.l),
+              border: BorderDirectional(start: BorderSide(color: colors.outline, width: 3)),
+            ),
+            child: Text(answer.why, style: body),
+          ),
+        ),
+      if (answer.others.isNotEmpty)
+        _Section(
+          icon: AppIcons.arrowsLeftRight,
+          title: tr('Other ways to say it'),
+          child: _Tiles(children: [
+            for (final o in answer.others)
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(o.text,
+                    style: body.copyWith(fontWeight: FontWeight.w600, height: 1.45).merge(foreign)),
+                if (o.note.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xxs),
+                    child: Text(o.note,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
+                  ),
+              ]),
+          ]),
+        ),
+      if (answer.mistakes.isNotEmpty)
+        _Section(
+          icon: AppIcons.warningCircle,
+          title: tr('Common mistakes'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final m in answer.mistakes) _Mistake(mistake: m, foreign: foreign),
+          ]),
+        ),
+      if (answer.words.isNotEmpty)
+        _Section(
+          icon: AppIcons.bookOpenText,
+          title: tr('Words to learn'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final w in answer.words)
+              _WordRow(
+                word: w,
+                foreign: foreign,
+                added: added.contains(w.word),
+                onAdd: onAdd == null ? null : () => onAdd!(w),
+              ),
+          ]),
+        ),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sections);
+  }
+}
+
+/// A part of the explanation under a small heading with [icon].
+class _Section extends StatelessWidget {
+  const _Section({required this.icon, required this.title, required this.child});
+  final IconData icon;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.xl),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+          header: true,
+          child: Row(children: [
+            Icon(icon, size: 18, color: colors.onSurfaceVariant),
+            const SizedBox(width: Space.s),
+            Text(title,
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.2)),
+          ]),
+        ),
+        const SizedBox(height: Space.s),
+        child,
+      ]),
+    );
+  }
+}
+
+/// The line's parts in order, joined by arrows: what each piece is and
+/// what it means, so the sentence reads as a chain.
+class _Parts extends StatelessWidget {
+  const _Parts({required this.parts, required this.foreign});
+  final List<LinePart> parts;
+  final TextStyle? foreign;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final children = <Widget>[];
+    for (final (i, p) in parts.indexed) {
+      if (i > 0) {
+        children.add(Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.m),
+          child: Icon(AppIcons.caretRight, size: 14, color: colors.outline),
+        ));
+      }
+      children.add(Container(
+        constraints: const BoxConstraints(minWidth: 72, maxWidth: 220),
+        padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.s),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(Radii.l),
+          border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
+        ),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(p.text,
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w600)
+                      .merge(foreign)),
+              if (p.role.isNotEmpty)
+                Text(p.role,
+                    style: theme.textTheme.labelSmall
+                        ?.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w700)),
+              if (p.meaning.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.xxs),
+                  child: Text(p.meaning,
+                      style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                ),
+            ]),
+      ));
+    }
+    return Wrap(spacing: Space.xs, runSpacing: Space.s, children: children);
+  }
+}
+
+/// Tiles two to a row where there is room, else one.
+class _Tiles extends StatelessWidget {
+  const _Tiles({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return LayoutBuilder(builder: (context, constraints) {
+      final two = constraints.maxWidth >= 420;
+      final width = two ? (constraints.maxWidth - Space.s) / 2 : constraints.maxWidth;
+      return Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+        for (final child in children)
+          Container(
+            width: width,
+            padding: const EdgeInsets.all(Space.m),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(Radii.l),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: child,
+          ),
+      ]);
+    });
+  }
+}
+
+/// A mistake: the wrong way struck through, the right way, and why.
+class _Mistake extends StatelessWidget {
+  const _Mistake({required this.mistake, required this.foreign});
+  final LineMistake mistake;
+  final TextStyle? foreign;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final good = LearningStyle.learning(colors);
+    Widget way(IconData icon, Color color, String text, {bool wrong = false}) => Padding(
+          padding: const EdgeInsets.only(bottom: Space.xxs),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Icon(icon,
+                    size: 16, color: color, semanticLabel: wrong ? tr('Wrong') : tr('Right'))),
+            const SizedBox(width: Space.s),
+            Expanded(
+              child: Text(text,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          decoration: wrong ? TextDecoration.lineThrough : null,
+                          decorationColor: color.withValues(alpha: 0.7),
+                          color: wrong ? colors.onSurfaceVariant : null)
+                      .merge(foreign)),
+            ),
+          ]),
+        );
+    return Container(
+      margin: const EdgeInsets.only(bottom: Space.s),
+      padding: const EdgeInsets.all(Space.m),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.l),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (mistake.wrong.isNotEmpty) way(AppIcons.x, colors.error, mistake.wrong, wrong: true),
+        if (mistake.right.isNotEmpty) way(AppIcons.check, good, mistake.right),
+        if (mistake.note.isNotEmpty)
+          Padding(
+            padding:
+                EdgeInsets.only(top: mistake.wrong.isEmpty && mistake.right.isEmpty ? 0 : Space.xs),
+            child: Text(mistake.note,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
+          ),
+      ]),
+    );
+  }
+}
+
+/// A word worth learning, with its reading and meaning, and a button
+/// that keeps it in the vocabulary book.
+class _WordRow extends StatelessWidget {
+  const _WordRow(
+      {required this.word, required this.foreign, required this.added, required this.onAdd});
+  final ExplainedWord word;
+  final TextStyle? foreign;
+  final bool added;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: Space.s),
+      padding: const EdgeInsetsDirectional.fromSTEB(Space.m, Space.s, Space.s, Space.s),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(Radii.l),
+      ),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text.rich(TextSpan(children: [
+              TextSpan(
+                  text: word.word,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700)
+                      .merge(foreign)),
+              if (word.reading.isNotEmpty)
+                TextSpan(
+                    text: '  ${word.reading}',
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+            ])),
+            if (word.meaning.isNotEmpty)
+              Text(word.meaning,
+                  style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          ]),
+        ),
+        if (onAdd != null)
+          AnimatedSwitcher(
+            duration: Motion.of(Ease.fade),
+            child: added
+                ? Padding(
+                    key: const ValueKey('added'),
+                    padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(AppIcons.check, size: 16, color: LearningStyle.learning(colors)),
+                      const SizedBox(width: Space.xs),
+                      Text(tr('Added'),
+                          style: theme.textTheme.labelLarge
+                              ?.copyWith(color: LearningStyle.learning(colors))),
+                    ]),
+                  )
+                : FilledButton.icon(
+                    key: const ValueKey('add'),
+                    style:
+                        LearningStyle.soft(colors).copyWith(visualDensity: VisualDensity.compact),
+                    icon: Icon(AppIcons.plus, size: 16),
+                    label: Text(tr('Vocabulary book')),
+                    onPressed: onAdd,
+                  ),
+          ),
+      ]),
+    );
+  }
+}

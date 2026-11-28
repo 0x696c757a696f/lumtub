@@ -4112,7 +4112,6 @@
   "Words without a video": "ਬਿਨਾਂ ਵੀਡੀਓ ਵਾਲੇ ਸ਼ਬਦ",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space ਜਵਾਬ ਦਿਖਾਉਂਦਾ ਹੈ · 1 2 3 4 ਗ੍ਰੇਡ · R ਲਾਈਨ ਦੁਬਾਰਾ ਚਲਾਉਂਦਾ ਹੈ · F ਫੋਕਸ ਮੋਡ",
   "Leave focus mode (F)": "ਫੋਕਸ ਮੋਡ ਤੋਂ ਬਾਹਰ ਨਿਕਲੋ (F)",
-  "Focus mode: the video scene, no numbers (F)": "ਫੋਕਸ ਮੋਡ: ਵੀਡੀਓ ਦਾ ਦ੍ਰਿਸ਼, ਕੋਈ ਗਿਣਤੀ ਨਹੀਂ (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "ਆਟੋਮੈਟਿਕ (ਡਿਫ਼ਾਲਟ): Inter, ਚੀਨੀ, ਜਾਪਾਨੀ ਅਤੇ ਕੋਰੀਆਈ ਅੱਖਰ ਇੰਟਰਫੇਸ ਭਾਸ਼ਾ ਦੇ ਰੂਪਾਂ ਵਿੱਚ",
   "Inter (built-in)": "Inter (ਅੰਦਰੂਨੀ)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ਚੀਨੀ, ਅੰਗਰੇਜ਼ੀ, ਜਾਪਾਨੀ, ਕੋਰੀਆਈ, ਸਪੈਨਿਸ਼, ਫ਼ਰਾਂਸੀਸੀ, ਜਰਮਨ, ਇਤਾਲਵੀ, ਰੂਸੀ ਅਤੇ ਪੁਰਤਗਾਲੀ। ਇੱਕ ਭੁਗਤਾਨ, ਵੱਧ ਤੋਂ ਵੱਧ 5 ਡੀਵਾਈਸ, ਕੋਈ ਖਾਤਾ ਨਹੀਂ, ਕੋਈ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਨਹੀਂ। ਇਸਨੂੰ ਖਰੀਦਣ ਨਾਲ Lumtub ਜਿਉਂਦਾ ਰਹਿੰਦਾ ਹੈ।",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "ਤੁਹਾਡੇ ਜਾਣੇ ਸ਼ਬਦਾਂ ਦਾ ਉਚਾਰਨ ਸਬ-ਟਾਈਟਲਾਂ ਉੱਤੇ ਨਹੀਂ ਦਿਖਦਾ ਅਤੇ ਉਹ ਵੀਡੀਓ ਦੀ ਔਖਿਆਈ ਵਿੱਚ ਗਿਣੇ ਜਾਂਦੇ ਹਨ। ਸਿਰਫ਼ ਸ਼ਬਦ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ; ਕੁਝ ਵੀ ਕਿਤੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।",
   "{0} imported words removed": "ਆਯਾਤ ਕੀਤੇ {0} ਸ਼ਬਦ ਹਟਾਏ ਗਏ",
   "{0} words marked as known ({1} read)": "{0} ਸ਼ਬਦ ਜਾਣੇ ਵਜੋਂ ਨਿਸ਼ਾਨਬੱਧ ਕੀਤੇ ({1} ਪੜ੍ਹੇ ਗਏ)",
-  "{0} words with their levels brought in": "{0} ਸ਼ਬਦ ਉਨ੍ਹਾਂ ਦੇ ਪੱਧਰਾਂ ਸਮੇਤ ਆਯਾਤ ਕੀਤੇ ਗਏ"
+  "{0} words with their levels brought in": "{0} ਸ਼ਬਦ ਉਨ੍ਹਾਂ ਦੇ ਪੱਧਰਾਂ ਸਮੇਤ ਆਯਾਤ ਕੀਤੇ ਗਏ",
+  "Focus mode: no numbers (F)": "ਫੋਕਸ ਮੋਡ: ਅੰਕਾਂ ਤੋਂ ਬਿਨਾਂ (F)",
+  "Being learnt": "ਸਿੱਖ ਰਹੇ ਹਾਂ",
+  "New word": "ਨਵਾਂ ਸ਼ਬਦ",
+  "Known": "ਪਤਾ ਹੈ",
+  "Continue": "ਜਾਰੀ ਰੱਖੋ",
+  "Continue studying": "ਪੜ੍ਹਾਈ ਜਾਰੀ ਰੱਖੋ",
+  "Step {0} of 4 · {1}": "ਪੜਾਅ {0} / 4 · {1}",
+  "Send {0} words to Anki": "{0} ਸ਼ਬਦ Anki ਨੂੰ ਭੇਜੋ",
+  "Its parts": "ਇਸ ਦੇ ਹਿੱਸੇ",
+  "Wrong": "ਗਲਤ",
+  "Right": "ਸਹੀ",
+  "Added": "ਸ਼ਾਮਲ ਕੀਤਾ"
 }

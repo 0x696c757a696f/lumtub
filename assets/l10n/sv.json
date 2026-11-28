@@ -4112,7 +4112,6 @@
   "Words without a video": "Ord utan video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Mellanslag visar svaret · 1 2 3 4 betyg · R spelar upp raden igen · F fokusläge",
   "Leave focus mode (F)": "Lämna fokusläge (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokusläge: videoscenen, inga siffror (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatiskt (standard): Inter, med kinesiska, japanska och koreanska tecken i formerna för gränssnittsspråket",
   "Inter (built-in)": "Inter (inbyggt)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kinesiska, engelska, japanska, koreanska, spanska, franska, tyska, italienska, ryska och portugisiska. En betalning, upp till 5 enheter, inget konto, ingen prenumeration. Ditt köp håller Lumtub vid liv.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Ord du kan förlorar uttalet ovanför undertexterna och räknas med i hur svår en video är. Bara orden läses; inget skickas någonstans.",
   "{0} imported words removed": "{0} importerade ord togs bort",
   "{0} words marked as known ({1} read)": "{0} ord markerade som kända ({1} lästa)",
-  "{0} words with their levels brought in": "{0} ord med sina nivåer importerades"
+  "{0} words with their levels brought in": "{0} ord med sina nivåer importerades",
+  "Focus mode: no numbers (F)": "Fokusläge: inga siffror (F)",
+  "Being learnt": "Under inlärning",
+  "New word": "Nytt ord",
+  "Known": "Kan",
+  "Continue": "Fortsätt",
+  "Continue studying": "Fortsätt studera",
+  "Step {0} of 4 · {1}": "Steg {0} av 4 · {1}",
+  "Send {0} words to Anki": "Skicka {0} ord till Anki",
+  "Its parts": "Dess delar",
+  "Wrong": "Fel",
+  "Right": "Rätt",
+  "Added": "Tillagt"
 }

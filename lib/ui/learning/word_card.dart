@@ -18,15 +18,18 @@ import '../../learning/vocabulary.dart';
 import '../../learning/wiktionary_dictionary.dart';
 import '../app_icons.dart';
 import '../motion.dart';
-import '../theme.dart' show Space;
-import '../video_notes.dart' show showLineExplanation;
+import '../theme.dart' show Radii, Space;
 import 'learning_page.dart' show learningPresaleDeadline, showLearningLocked;
+import 'learning_style.dart';
+import 'line_explanation.dart' show showLineExplanation;
 
 /// The dictionary entries for [token], from a line heard at [at]: its
 /// readings and meanings, its characters, and a button that keeps it in
 /// the vocabulary book with the line. The video waits while it is open.
+/// On a computer it opens beside the word, at [anchor] on screen, so the
+/// picture and the line stay in sight; without one, in the middle.
 Future<void> showWordCard(BuildContext context, AppController controller, WordToken token,
-    {required String sentence, String? translation, Duration? at}) async {
+    {required String sentence, String? translation, Duration? at, Rect? anchor}) async {
   final learning = controller.learning;
   final language = Learning.languageOf(token);
   // A face for the word's character forms where the system has none.
@@ -101,6 +104,29 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.62),
       builder: card,
     );
+  } else if (anchor != null) {
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: tr('Close'),
+      barrierColor: const Color(0x1F000000),
+      transitionDuration: Motion.of(Ease.fade),
+      transitionBuilder: (context, animation, _, child) {
+        final eased = CurvedAnimation(parent: animation, curve: Ease.curve, reverseCurve: Ease.out);
+        return FadeTransition(
+            opacity: eased,
+            child: ScaleTransition(
+                scale: Tween(begin: 0.96, end: 1.0).animate(eased),
+                alignment: Alignment.bottomCenter,
+                child: child));
+      },
+      pageBuilder: (context, _, __) => SafeArea(
+        child: CustomSingleChildLayout(
+          delegate: _BesideWord(anchor),
+          child: _Anchored(child: Builder(builder: card)),
+        ),
+      ),
+    );
   } else {
     await showDialog<void>(context: context, builder: card);
   }
@@ -113,8 +139,54 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
   if (wasPlaying && controller.player == player) unawaited(player?.play());
 }
 
-/// A word card's frame: a dialog in the middle on a computer or tablet,
-/// the body of a bottom sheet on a phone.
+/// Lays a word card out above the word at [anchor] (global), or below it
+/// when there is no room above, centred on it and kept inside the window.
+class _BesideWord extends SingleChildLayoutDelegate {
+  const _BesideWord(this.anchor);
+
+  final Rect anchor;
+
+  static const _gap = 10.0;
+  static const _edge = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final size = constraints.biggest;
+    final above = anchor.top - _gap - _edge;
+    final below = size.height - anchor.bottom - _gap - _edge;
+    return BoxConstraints(
+      maxWidth: (size.width - 2 * _edge).clamp(0, 480),
+      maxHeight: (above > 260 || above > below ? above : below).clamp(0, size.height - 2 * _edge),
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    final x = (anchor.center.dx - child.width / 2)
+        .clamp(_edge, (size.width - child.width - _edge).clamp(_edge, double.infinity));
+    final above = anchor.top - _gap - child.height;
+    final y = above >= _edge ? above : anchor.bottom + _gap;
+    return Offset(
+        x, y.clamp(_edge, (size.height - child.height - _edge).clamp(_edge, double.infinity)));
+  }
+
+  @override
+  bool shouldRelayout(_BesideWord oldDelegate) => anchor != oldDelegate.anchor;
+}
+
+/// Marks a word card shown beside its word rather than as a dialog.
+class _Anchored extends InheritedWidget {
+  const _Anchored({required super.child});
+
+  static bool of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_Anchored>() != null;
+
+  @override
+  bool updateShouldNotify(_Anchored oldWidget) => false;
+}
+
+/// A word card's frame: a card beside the word or a dialog in the middle
+/// on a computer or tablet, the body of a bottom sheet on a phone.
 class _CardShell extends StatelessWidget {
   const _CardShell({required this.title, required this.content, required this.actions});
 
@@ -124,10 +196,42 @@ class _CardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (_Anchored.of(context)) {
+      final colors = theme.colorScheme;
+      return Material(
+        color: colors.surfaceContainerHigh,
+        elevation: 12,
+        shadowColor: const Color(0x99000000),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.m, Space.m),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DefaultTextStyle.merge(style: theme.textTheme.titleLarge, child: title),
+                const SizedBox(height: Space.s),
+                Flexible(
+                    child:
+                        Padding(padding: const EdgeInsets.only(right: Space.xs), child: content)),
+                const SizedBox(height: Space.m),
+                OverflowBar(
+                    alignment: MainAxisAlignment.end,
+                    spacing: Space.s,
+                    overflowSpacing: Space.s,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    children: actions),
+              ]),
+        ),
+      );
+    }
     if (!Device.phone(context)) {
       return AlertDialog(title: title, content: content, actions: actions);
     }
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
       child: Column(
@@ -253,7 +357,8 @@ class _WordCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text.rich(TextSpan(children: [
             TextSpan(
-                text: e.marked, style: theme.textTheme.titleSmall!.copyWith(color: colors.primary)),
+                text: e.marked,
+                style: theme.textTheme.titleSmall!.copyWith(color: colors.onSurfaceVariant)),
             if (other != word)
               TextSpan(
                   text: '  $other',
@@ -268,7 +373,11 @@ class _WordCard extends StatelessWidget {
 
     return _CardShell(
       title: Row(children: [
-        Expanded(child: SelectableText(word, style: _headStyle(theme, 'zh'))),
+        Expanded(
+            child: _WordHead(
+                controller: controller,
+                token: token,
+                child: SelectableText(word, style: _headStyle(theme, 'zh')))),
         _SpeakButton(controller: controller, text: word, language: 'zh'),
         _KnownButton(controller: controller, token: token),
         IconButton(
@@ -298,7 +407,9 @@ class _WordCard extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Text.rich(TextSpan(children: [
                           TextSpan(text: '$c  ', style: theme.textTheme.titleMedium),
-                          TextSpan(text: '${e.marked}  ', style: TextStyle(color: colors.primary)),
+                          TextSpan(
+                              text: '${e.marked}  ',
+                              style: TextStyle(color: colors.onSurfaceVariant)),
                           TextSpan(
                               text: e.senses.take(3).join('; '), style: theme.textTheme.bodySmall),
                         ])),
@@ -332,6 +443,7 @@ class _WordCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
+                style: LearningStyle.action(Theme.of(context).colorScheme),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -390,7 +502,11 @@ class _EnglishCard extends StatelessWidget {
     final book = controller.learning.book;
     return _CardShell(
       title: Row(children: [
-        Expanded(child: SelectableText(token.text, style: _headStyle(theme, 'en'))),
+        Expanded(
+            child: _WordHead(
+                controller: controller,
+                token: token,
+                child: SelectableText(token.text, style: _headStyle(theme, 'en')))),
         _SpeakButton(controller: controller, text: token.key, language: 'en'),
         _KnownButton(controller: controller, token: token),
         IconButton(
@@ -420,7 +536,8 @@ class _EnglishCard extends StatelessWidget {
                           TextSpan(text: '${e.word}  ', style: theme.textTheme.titleMedium),
                         if (e.phonetic.isNotEmpty)
                           TextSpan(
-                              text: '/${e.phonetic}/', style: TextStyle(color: colors.primary)),
+                              text: '/${e.phonetic}/',
+                              style: TextStyle(color: colors.onSurfaceVariant)),
                       ])),
                       if (e.tags.isNotEmpty || e.cefr.isNotEmpty || e.collins > 0)
                         Padding(
@@ -482,6 +599,7 @@ class _EnglishCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
+                style: LearningStyle.action(Theme.of(context).colorScheme),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -571,8 +689,11 @@ class _JapaneseCard extends StatelessWidget {
               children: [
                 if (token.reading != null)
                   Text(token.reading!,
-                      style: theme.textTheme.bodyMedium!.copyWith(color: colors.primary)),
-                SelectableText(token.text, style: _headStyle(theme, 'ja')),
+                      style: theme.textTheme.bodyMedium!.copyWith(color: colors.onSurfaceVariant)),
+                _WordHead(
+                    controller: controller,
+                    token: token,
+                    child: SelectableText(token.text, style: _headStyle(theme, 'ja'))),
               ]),
         ),
         _SpeakButton(controller: controller, text: head, language: 'ja'),
@@ -612,7 +733,7 @@ class _JapaneseCard extends StatelessWidget {
                           TextSpan(text: e.headword, style: theme.textTheme.titleMedium),
                           TextSpan(
                               text: '  ${e.kana.take(3).join('・')}',
-                              style: TextStyle(color: colors.primary)),
+                              style: TextStyle(color: colors.onSurfaceVariant)),
                         ])),
                       const SizedBox(height: 2),
                       ..._meaningLines(theme, controller.learning.meanings, e.chinese,
@@ -665,6 +786,7 @@ class _JapaneseCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
+                style: LearningStyle.action(Theme.of(context).colorScheme),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -758,8 +880,12 @@ class _WiktionaryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (token.reading != null)
-                  Text(token.reading!, style: TextStyle(color: colors.primary, fontSize: 13)),
-                SelectableText(token.text, style: _headStyle(theme, language)),
+                  Text(token.reading!,
+                      style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13)),
+                _WordHead(
+                    controller: controller,
+                    token: token,
+                    child: SelectableText(token.text, style: _headStyle(theme, language))),
               ]),
         ),
         _SpeakButton(controller: controller, text: token.key, language: language),
@@ -796,7 +922,9 @@ class _WiktionaryCard extends StatelessWidget {
                         if (!_sameHead(entries.length, e.word, token.text))
                           TextSpan(text: '${e.word}  ', style: theme.textTheme.titleMedium),
                         if (e.reading.isNotEmpty && e.reading != e.word)
-                          TextSpan(text: '${e.reading}  ', style: TextStyle(color: colors.primary)),
+                          TextSpan(
+                              text: '${e.reading}  ',
+                              style: TextStyle(color: colors.onSurfaceVariant)),
                         if (e.ipa.isNotEmpty)
                           TextSpan(text: '/${e.ipa}/', style: TextStyle(color: colors.outline)),
                       ])),
@@ -853,6 +981,7 @@ class _WiktionaryCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
+                style: LearningStyle.action(Theme.of(context).colorScheme),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -997,8 +1126,9 @@ class _LineButton extends StatelessWidget {
         onPressed: () => unawaited(controller.playLineOnce(at)),
       ),
       if (i >= 0)
-        TextButton.icon(
-          icon: Icon(AppIcons.lightbulb, size: 16),
+        FilledButton.icon(
+          style: LearningStyle.soft(Theme.of(context).colorScheme),
+          icon: Icon(AppIcons.sparkle, size: 16),
           label: Text(tr('Explain this line with AI')),
           onPressed: () => unawaited(showLineExplanation(context, controller,
               text: lines[i].text,
@@ -1063,6 +1193,40 @@ class _KeptSwitch extends StatelessWidget {
 
 /// 我认识这个词: a known word loses its reading above the subtitles and
 /// counts as understood in a video's difficulty.
+/// The word as the card's heading, with where the learner stands with
+/// it: new, being learnt (in the vocabulary book) or known.
+class _WordHead extends StatelessWidget {
+  const _WordHead({required this.controller, required this.token, required this.child});
+  final AppController controller;
+  final WordToken token;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final book = controller.learning.book;
+    if (book == null || !controller.learning.unlocked) return child;
+    final known = knownWordsOf(book);
+    final colors = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: Listenable.merge([book, known]),
+      builder: (context, _) {
+        final (label, color) = known.knows(token)
+            ? (tr('Known'), LearningStyle.known(colors))
+            : known.learning(token)
+                ? (tr('Being learnt'), LearningStyle.learning(colors))
+                : (tr('New word'), LearningStyle.unknown(colors));
+        return Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: child),
+          const SizedBox(width: Space.s),
+          AnimatedSwitcher(
+              duration: Motion.of(Ease.fade),
+              child: StateChip(label, key: ValueKey(label), color: color)),
+        ]);
+      },
+    );
+  }
+}
+
 class _KnownButton extends StatelessWidget {
   const _KnownButton({required this.controller, required this.token});
   final AppController controller;

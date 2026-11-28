@@ -4112,7 +4112,6 @@
   "Words without a video": "Wörter ohne Video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Leertaste zeigt die Antwort · 1 2 3 4 bewerten · R spielt die Zeile erneut ab · F Fokusmodus",
   "Leave focus mode (F)": "Fokusmodus verlassen (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokusmodus: die Videoszene, keine Zahlen (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatisch (Standard): Inter, mit chinesischen, japanischen und koreanischen Zeichen in den Formen der Oberflächensprache",
   "Inter (built-in)": "Inter (integriert)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chinesisch, Englisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, Russisch und Portugiesisch. Eine Zahlung, bis zu 5 Geräte, kein Konto, kein Abo. Mit deinem Kauf lebt Lumtub weiter.",
@@ -4315,5 +4314,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Wörter, die du kennst, verlieren die Lesung über den Untertiteln und zählen für den Schwierigkeitsgrad eines Videos. Es werden nur die Wörter gelesen; nichts wird irgendwohin gesendet.",
   "{0} imported words removed": "{0} importierte Wörter entfernt",
   "{0} words marked as known ({1} read)": "{0} Wörter als bekannt markiert ({1} gelesen)",
-  "{0} words with their levels brought in": "{0} Wörter mit ihren Niveaus importiert"
+  "{0} words with their levels brought in": "{0} Wörter mit ihren Niveaus importiert",
+  "Focus mode: no numbers (F)": "Fokusmodus: ohne Zahlen (F)",
+  "Being learnt": "Wird gelernt",
+  "New word": "Neues Wort",
+  "Known": "Bekannt",
+  "Continue": "Weiter",
+  "Continue studying": "Weiterlernen",
+  "Step {0} of 4 · {1}": "Schritt {0} von 4 · {1}",
+  "Send {0} words to Anki": "{0} Wörter an Anki senden",
+  "Its parts": "Satzbausteine",
+  "Wrong": "Falsch",
+  "Right": "Richtig",
+  "Added": "Hinzugefügt"
 }

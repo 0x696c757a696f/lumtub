@@ -4112,7 +4112,6 @@
   "Words without a video": "Mots sans vidéo",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Espace affiche la réponse · 1 2 3 4 pour noter · R rejoue la phrase · F mode concentration",
   "Leave focus mode (F)": "Quitter le mode concentration (F)",
-  "Focus mode: the video scene, no numbers (F)": "Mode concentration : la scène de la vidéo, sans chiffres (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatique (par défaut) : Inter, avec les caractères chinois, japonais et coréens dans les formes de la langue de l'interface",
   "Inter (built-in)": "Inter (intégrée)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chinois, anglais, japonais, coréen, espagnol, français, allemand, italien, russe et portugais. Un seul paiement, 5 appareils au maximum, pas de compte, pas d'abonnement. Votre achat fait vivre Lumtub.",
@@ -4315,5 +4314,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Les mots que vous connaissez perdent leur lecture au-dessus des sous-titres et comptent dans la difficulté d'une vidéo. Seuls les mots sont lus ; rien n'est envoyé nulle part.",
   "{0} imported words removed": "{0} mots importés supprimés",
   "{0} words marked as known ({1} read)": "{0} mots marqués comme connus ({1} lus)",
-  "{0} words with their levels brought in": "{0} mots importés avec leurs niveaux"
+  "{0} words with their levels brought in": "{0} mots importés avec leurs niveaux",
+  "Focus mode: no numbers (F)": "Mode concentration : sans chiffres (F)",
+  "Being learnt": "En cours",
+  "New word": "Nouveau mot",
+  "Known": "Connu",
+  "Continue": "Continuer",
+  "Continue studying": "Continuer l'étude",
+  "Step {0} of 4 · {1}": "Étape {0} sur 4 · {1}",
+  "Send {0} words to Anki": "Envoyer {0} mots vers Anki",
+  "Its parts": "Ses parties",
+  "Wrong": "Faux",
+  "Right": "Juste",
+  "Added": "Ajouté"
 }

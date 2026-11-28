@@ -4112,7 +4112,6 @@
   "Words without a video": "Videota sõnad",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Tühik näitab vastust · 1 2 3 4 hinda · R esitab lause uuesti · F fookusrežiim",
   "Leave focus mode (F)": "Välju fookusrežiimist (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fookusrežiim: video stseen, ilma numbriteta (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automaatne (vaikimisi): Inter, hiina, jaapani ja korea märgid liidese keele kujudes",
   "Inter (built-in)": "Inter (sisseehitatud)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Hiina, inglise, jaapani, korea, hispaania, prantsuse, saksa, itaalia, vene ja portugali keel. Üks makse, kuni 5 seadet, ilma konto ja tellimuseta. Ostmine hoiab Lumtubi elus.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Tuntud sõnadel kaob hääldus subtiitrite kohalt ja need arvestatakse video raskusastme sisse. Loetakse ainult sõnu; midagi ei saadeta kuhugi.",
   "{0} imported words removed": "Eemaldati {0} imporditud sõna",
   "{0} words marked as known ({1} read)": "{0} sõna märgiti tuntuks (loetud {1})",
-  "{0} words with their levels brought in": "Imporditi {0} sõna koos nende tasemetega"
+  "{0} words with their levels brought in": "Imporditi {0} sõna koos nende tasemetega",
+  "Focus mode: no numbers (F)": "Keskendumisrežiim: ilma numbriteta (F)",
+  "Being learnt": "Õppimisel",
+  "New word": "Uus sõna",
+  "Known": "Tuttav",
+  "Continue": "Jätka",
+  "Continue studying": "Jätka õppimist",
+  "Step {0} of 4 · {1}": "Samm {0}/4 · {1}",
+  "Send {0} words to Anki": "Saada {0} sõna Ankisse",
+  "Its parts": "Selle osad",
+  "Wrong": "Vale",
+  "Right": "Õige",
+  "Added": "Lisatud"
 }

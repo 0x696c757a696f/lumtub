@@ -4112,7 +4112,6 @@
   "Words without a video": "Bideorik gabeko hitzak",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Zuriuneak erantzuna erakusten du · 1 2 3 4 puntuatu · R-k esaldia berriro jotzen du · F fokuratze modua",
   "Leave focus mode (F)": "Irten fokuratze modutik (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokuratze modua: bideoaren eszena, zenbakirik gabe (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatikoa (lehenetsia): Inter, txinatar, japoniar eta korear karaktereak interfazearen hizkuntzaren formetan",
   "Inter (built-in)": "Inter (integratua)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Txinera, ingelesa, japoniera, koreera, gaztelania, frantsesa, alemana, italiera, errusiera eta portugesa. Ordainketa bakarra, 5 gailutan gehienez, konturik gabe, harpidetzarik gabe. Erosteak Lumtub bizirik mantentzen du.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Ezagutzen dituzun hitzek ez dute irakurketarik izango azpitituluen gainean, eta bideoaren zailtasunean kontatzen dira. Hitzak bakarrik irakurtzen dira; ez da ezer inora bidaltzen.",
   "{0} imported words removed": "{0} inportatutako hitz kendu dira",
   "{0} words marked as known ({1} read)": "{0} hitz ezagun gisa markatu dira ({1} irakurri)",
-  "{0} words with their levels brought in": "{0} hitz beren mailekin ekarri dira"
+  "{0} words with their levels brought in": "{0} hitz beren mailekin ekarri dira",
+  "Focus mode: no numbers (F)": "Fokatze modua: zenbakirik gabe (F)",
+  "Being learnt": "Ikasten",
+  "New word": "Hitz berria",
+  "Known": "Ezaguna",
+  "Continue": "Jarraitu",
+  "Continue studying": "Jarraitu ikasten",
+  "Step {0} of 4 · {1}": "{0}. urratsa 4tik · {1}",
+  "Send {0} words to Anki": "Bidali {0} hitz Ankira",
+  "Its parts": "Bere zatiak",
+  "Wrong": "Okerra",
+  "Right": "Zuzena",
+  "Added": "Gehituta"
 }

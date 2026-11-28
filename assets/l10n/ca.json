@@ -4112,7 +4112,6 @@
   "Words without a video": "Paraules sense vídeo",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Espai mostra la resposta · 1 2 3 4 puntua · R torna a reproduir la frase · F mode concentració",
   "Leave focus mode (F)": "Surt del mode concentració (F)",
-  "Focus mode: the video scene, no numbers (F)": "Mode concentració: l'escena del vídeo, sense números (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automàtic (per defecte): Inter, amb els caràcters xinesos, japonesos i coreans en les formes de l'idioma de la interfície",
   "Inter (built-in)": "Inter (integrat)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Xinès, anglès, japonès, coreà, espanyol, francès, alemany, italià, rus i portuguès. Un sol pagament, fins a 5 dispositius, sense compte, sense subscripció. Comprar-lo manté viu Lumtub.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Les paraules que ja coneixes perden la lectura sobre els subtítols i compten per a la dificultat d’un vídeo. Només es llegeixen les paraules; no s’envia res enlloc.",
   "{0} imported words removed": "S’han eliminat {0} paraules importades",
   "{0} words marked as known ({1} read)": "{0} paraules marcades com a conegudes ({1} llegides)",
-  "{0} words with their levels brought in": "S’han incorporat {0} paraules amb els seus nivells"
+  "{0} words with their levels brought in": "S’han incorporat {0} paraules amb els seus nivells",
+  "Focus mode: no numbers (F)": "Mode de concentració: sense números (F)",
+  "Being learnt": "S'està aprenent",
+  "New word": "Paraula nova",
+  "Known": "Coneguda",
+  "Continue": "Continua",
+  "Continue studying": "Continua estudiant",
+  "Step {0} of 4 · {1}": "Pas {0} de 4 · {1}",
+  "Send {0} words to Anki": "Envia {0} paraules a Anki",
+  "Its parts": "Les seves parts",
+  "Wrong": "Incorrecte",
+  "Right": "Correcte",
+  "Added": "Afegida"
 }

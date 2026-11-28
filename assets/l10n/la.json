@@ -4112,7 +4112,6 @@
   "Words without a video": "Verba sine video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Spatium responsum ostendit · 1 2 3 4 aestimatio · R versum iterum audit · F modus intentionis",
   "Leave focus mode (F)": "Modum intentionis relinquere (F)",
-  "Focus mode: the video scene, no numbers (F)": "Modus intentionis: scaena videi, sine numeris (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automaticum (praesumptum): Inter, cum notis Sinicis, Iaponicis et Coreanis in formis linguae interfaciei",
   "Inter (built-in)": "Inter (insitus)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Sinice, Anglice, Iaponice, Coreanice, Hispanice, Francogallice, Germanice, Italice, Russice et Lusitanice. Una solutio, usque ad 5 instrumenta, sine ratione, sine subscriptione. Eum emere Lumtub vivum servat.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Verba quae nosti lectionem suam super subtitulis amittunt et ad difficultatem videonis numerantur. Verba tantum leguntur; nihil usquam mittitur.",
   "{0} imported words removed": "{0} verba importata remota sunt",
   "{0} words marked as known ({1} read)": "{0} verba ut nota signata ({1} lecta)",
-  "{0} words with their levels brought in": "{0} verba cum gradibus suis allata sunt"
+  "{0} words with their levels brought in": "{0} verba cum gradibus suis allata sunt",
+  "Focus mode: no numbers (F)": "Modus intentionis: sine numeris (F)",
+  "Being learnt": "Discitur",
+  "New word": "Verbum novum",
+  "Known": "Notum",
+  "Continue": "Perge",
+  "Continue studying": "Perge studere",
+  "Step {0} of 4 · {1}": "Gradus {0} ex 4 · {1}",
+  "Send {0} words to Anki": "{0} verba ad Anki mittere",
+  "Its parts": "Partes eius",
+  "Wrong": "Falsum",
+  "Right": "Verum",
+  "Added": "Additum"
 }

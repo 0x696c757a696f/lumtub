@@ -4112,7 +4112,6 @@
   "Words without a video": "מילים בלי סרטון",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "רווח מציג את התשובה · 1 2 3 4 לדירוג · R מנגן שוב את המשפט · F מצב ריכוז",
   "Leave focus mode (F)": "יציאה ממצב ריכוז (F)",
-  "Focus mode: the video scene, no numbers (F)": "מצב ריכוז: סצנת הסרטון, בלי מספרים (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "אוטומטי (ברירת מחדל): Inter, עם תווים סיניים, יפניים וקוריאניים בצורות של שפת הממשק",
   "Inter (built-in)": "Inter (מובנה)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "סינית, אנגלית, יפנית, קוריאנית, ספרדית, צרפתית, גרמנית, איטלקית, רוסית ופורטוגזית. תשלום אחד, עד 5 מכשירים, בלי חשבון, בלי מנוי. הרכישה שומרת על Lumtub בחיים.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "מילים שאתם מכירים מאבדות את הקריאה שמעל הכתוביות ונספרות בקושי של הסרטון. רק המילים נקראות; שום דבר לא נשלח לשום מקום.",
   "{0} imported words removed": "{0} מילים שיובאו הוסרו",
   "{0} words marked as known ({1} read)": "{0} מילים סומנו כמוכרות ({1} נקראו)",
-  "{0} words with their levels brought in": "{0} מילים יובאו עם הרמות שלהן"
+  "{0} words with their levels brought in": "{0} מילים יובאו עם הרמות שלהן",
+  "Focus mode: no numbers (F)": "מצב ריכוז: בלי מספרים (F)",
+  "Being learnt": "בלמידה",
+  "New word": "מילה חדשה",
+  "Known": "ידועה",
+  "Continue": "המשך",
+  "Continue studying": "המשך לימוד",
+  "Step {0} of 4 · {1}": "שלב {0} מתוך 4 · {1}",
+  "Send {0} words to Anki": "שליחת {0} מילים ל-Anki",
+  "Its parts": "החלקים שלו",
+  "Wrong": "שגוי",
+  "Right": "נכון",
+  "Added": "נוספה"
 }

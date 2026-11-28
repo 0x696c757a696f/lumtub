@@ -4112,7 +4112,6 @@
   "Words without a video": "Videosuz kelimeler",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Boşluk cevabı gösterir · 1 2 3 4 puan · R cümleyi yeniden oynatır · F odak modu",
   "Leave focus mode (F)": "Odak modundan çık (F)",
-  "Focus mode: the video scene, no numbers (F)": "Odak modu: videonun sahnesi, sayılar yok (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Otomatik (varsayılan): Inter, Çince, Japonca ve Korece karakterler arayüz dilinin biçimlerinde",
   "Inter (built-in)": "Inter (yerleşik)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Çince, İngilizce, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Rusça ve Portekizce. Tek ödeme, en fazla 5 cihaz, hesap yok, abonelik yok. Satın almanız Lumtub'u ayakta tutar.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Bildiğin sözcükler altyazıların üstündeki okunuşunu kaybeder ve bir videonun zorluğuna sayılır. Yalnızca sözcükler okunur; hiçbir yere bir şey gönderilmez.",
   "{0} imported words removed": "İçe aktarılan {0} sözcük kaldırıldı",
   "{0} words marked as known ({1} read)": "{0} sözcük bilinen olarak işaretlendi ({1} okundu)",
-  "{0} words with their levels brought in": "{0} sözcük seviyeleriyle içe aktarıldı"
+  "{0} words with their levels brought in": "{0} sözcük seviyeleriyle içe aktarıldı",
+  "Focus mode: no numbers (F)": "Odak modu: sayı yok (F)",
+  "Being learnt": "Öğreniliyor",
+  "New word": "Yeni kelime",
+  "Known": "Biliniyor",
+  "Continue": "Devam",
+  "Continue studying": "Çalışmaya devam et",
+  "Step {0} of 4 · {1}": "Adım {0}/4 · {1}",
+  "Send {0} words to Anki": "{0} kelimeyi Anki'ye gönder",
+  "Its parts": "Parçaları",
+  "Wrong": "Yanlış",
+  "Right": "Doğru",
+  "Added": "Eklendi"
 }

@@ -4112,7 +4112,6 @@
   "Words without a video": "Palabras sin vídeo",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Espacio muestra la respuesta · 1 2 3 4 puntúa · R repite la frase · F modo concentración",
   "Leave focus mode (F)": "Salir del modo concentración (F)",
-  "Focus mode: the video scene, no numbers (F)": "Modo concentración: la escena del vídeo, sin números (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automática (predeterminada): Inter, con los caracteres chinos, japoneses y coreanos en las formas del idioma de la interfaz",
   "Inter (built-in)": "Inter (integrada)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chino, inglés, japonés, coreano, español, francés, alemán, italiano, ruso y portugués. Un solo pago, hasta 5 dispositivos, sin cuenta, sin suscripción. Tu compra mantiene vivo Lumtub.",
@@ -4315,5 +4314,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Las palabras que conoces pierden la lectura sobre los subtítulos y cuentan para la dificultad de un vídeo. Solo se leen las palabras; no se envía nada a ningún sitio.",
   "{0} imported words removed": "{0} palabras importadas quitadas",
   "{0} words marked as known ({1} read)": "{0} palabras marcadas como conocidas ({1} leídas)",
-  "{0} words with their levels brought in": "{0} palabras con sus niveles importadas"
+  "{0} words with their levels brought in": "{0} palabras con sus niveles importadas",
+  "Focus mode: no numbers (F)": "Modo concentración: sin números (F)",
+  "Being learnt": "Aprendiendo",
+  "New word": "Palabra nueva",
+  "Known": "Conocida",
+  "Continue": "Continuar",
+  "Continue studying": "Continuar estudiando",
+  "Step {0} of 4 · {1}": "Paso {0} de 4 · {1}",
+  "Send {0} words to Anki": "Enviar {0} palabras a Anki",
+  "Its parts": "Sus partes",
+  "Wrong": "Incorrecto",
+  "Right": "Correcto",
+  "Added": "Añadida"
 }

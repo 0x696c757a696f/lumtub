@@ -4112,7 +4112,6 @@
   "Words without a video": "ဗီဒီယိုမရှိသော စကားလုံးများ",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space က အဖြေပြသည် · 1 2 3 4 အဆင့်ပေးရန် · R က စာကြောင်းကို ပြန်ဖွင့်သည် · F အာရုံစူးစိုက်မုဒ်",
   "Leave focus mode (F)": "အာရုံစူးစိုက်မုဒ်မှ ထွက်ရန် (F)",
-  "Focus mode: the video scene, no numbers (F)": "အာရုံစူးစိုက်မုဒ် - ဗီဒီယိုမြင်ကွင်း၊ ဂဏန်းမပါ (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "အလိုအလျောက် (မူလ): Inter၊ တရုတ်၊ ဂျပန်နှင့် ကိုရီးယားစာလုံးများကို အင်တာဖေ့စ်ဘာသာစကား၏ ပုံစံများဖြင့်",
   "Inter (built-in)": "Inter (ပါဝင်ပြီးသား)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "တရုတ်၊ အင်္ဂလိပ်၊ ဂျပန်၊ ကိုးရီးယား၊ စပိန်၊ ပြင်သစ်၊ ဂျာမန်၊ အီတလီ၊ ရုရှားနှင့် ပေါ်တူဂီ။ တစ်ကြိမ်ငွေပေးချေရုံ၊ စက် 5 လုံးအထိ၊ အကောင့်မလို၊ စာရင်းသွင်းရန်မလို။ ဝယ်ယူခြင်းက Lumtub ကို ဆက်လက်ရှင်သန်စေသည်။",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "သင်သိပြီးသား စကားလုံးများသည် စာတန်းထိုးအပေါ်တွင် အသံထွက်မပြတော့ဘဲ ဗီဒီယိုအခက်အခဲတွင် ထည့်တွက်သည်။ စကားလုံးများကိုသာ ဖတ်ပြီး ဘယ်နေရာကိုမျှ မပို့ပါ။",
   "{0} imported words removed": "သွင်းထားသော စကားလုံး {0} လုံးကို ဖယ်ရှားပြီးပါပြီ",
   "{0} words marked as known ({1} read)": "စကားလုံး {0} လုံးကို သိပြီးသားအဖြစ် မှတ်ထားသည် ({1} လုံး ဖတ်ရသည်)",
-  "{0} words with their levels brought in": "အဆင့်များပါသော စကားလုံး {0} လုံး သွင်းပြီးပါပြီ"
+  "{0} words with their levels brought in": "အဆင့်များပါသော စကားလုံး {0} လုံး သွင်းပြီးပါပြီ",
+  "Focus mode: no numbers (F)": "အာရုံစူးစိုက်မုဒ်- ဂဏန်းမပါ (F)",
+  "Being learnt": "သင်ယူနေသည်",
+  "New word": "စကားလုံးသစ်",
+  "Known": "သိပြီး",
+  "Continue": "ဆက်လုပ်ရန်",
+  "Continue studying": "လေ့လာမှု ဆက်လုပ်ရန်",
+  "Step {0} of 4 · {1}": "အဆင့် {0} / 4 · {1}",
+  "Send {0} words to Anki": "စကားလုံး {0} လုံးကို Anki သို့ ပို့ရန်",
+  "Its parts": "အစိတ်အပိုင်းများ",
+  "Wrong": "မှား",
+  "Right": "မှန်",
+  "Added": "ထည့်ပြီး"
 }

@@ -4112,7 +4112,6 @@
   "Words without a video": "Wideosyz sözler",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Boşluk düwmesi jogaby görkezýär · 1 2 3 4 baha · R sözlemi gaýtadan oýnadýar · F fokus tertibi",
   "Leave focus mode (F)": "Fokus tertibinden çyk (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokus tertibi: wideo sahnasy, sansyz (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Awtomatik (deslapky): Inter, hytaý, ýapon we koreý nyşanlary interfeýs dilinin şekillerinde",
   "Inter (built-in)": "Inter (içine guralan)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Hytaý, iňlis, ýapon, koreý, ispan, fransuz, nemes, italýan, rus we portugal dilleri. Bir töleg, iň köp 5 enjam, hasapsyz, ýazylyşyksyz. Satyn alanyňyz Lumtub-yň ýaşamagyna kömek edýär.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Bilýän sözleriňiz bölekleriň üstündäki okalyşyny ýitirýär we wideonyň kynlygyna goşulýar. Diňe sözler okalýar; hiç zat hiç ýere iberilmeýär.",
   "{0} imported words removed": "Import edilen {0} söz pozuldy",
   "{0} words marked as known ({1} read)": "{0} söz bilinýän diýlip bellendi ({1} okaldy)",
-  "{0} words with their levels brought in": "{0} söz derejeleri bilen getirildi"
+  "{0} words with their levels brought in": "{0} söz derejeleri bilen getirildi",
+  "Focus mode: no numbers (F)": "Üns režimi: sansyz (F)",
+  "Being learnt": "Öwrenilýär",
+  "New word": "Täze söz",
+  "Known": "Bilýän",
+  "Continue": "Dowam et",
+  "Continue studying": "Öwrenmegi dowam et",
+  "Step {0} of 4 · {1}": "{0}-nji ädim / 4 · {1}",
+  "Send {0} words to Anki": "{0} sözi Anki-e iber",
+  "Its parts": "Onuň bölekleri",
+  "Wrong": "Ýalňyş",
+  "Right": "Dogry",
+  "Added": "Goşuldy"
 }

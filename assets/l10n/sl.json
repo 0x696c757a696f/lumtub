@@ -4112,7 +4112,6 @@
   "Words without a video": "Besede brez videoposnetka",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Preslednica pokaže odgovor · 1 2 3 4 ocena · R znova predvaja stavek · F način osredotočenosti",
   "Leave focus mode (F)": "Zapusti način osredotočenosti (F)",
-  "Focus mode: the video scene, no numbers (F)": "Način osredotočenosti: prizor iz videoposnetka, brez številk (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Samodejno (privzeto): Inter, s kitajskimi, japonskimi in korejskimi znaki v oblikah jezika vmesnika",
   "Inter (built-in)": "Inter (vgrajena)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kitajščina, angleščina, japonščina, korejščina, španščina, francoščina, nemščina, italijanščina, ruščina in portugalščina. Eno plačilo, do 5 naprav, brez računa, brez naročnine. Z nakupom ohranjate Lumtub pri življenju.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Besede, ki jih znate, izgubijo izgovorjavo nad podnapisi in se štejejo k težavnosti videa. Berejo se samo besede; nič se ne pošlje nikamor.",
   "{0} imported words removed": "Odstranjenih {0} uvoženih besed",
   "{0} words marked as known ({1} read)": "{0} besed označenih kot znane ({1} prebranih)",
-  "{0} words with their levels brought in": "Uvoženih {0} besed z njihovimi ravnmi"
+  "{0} words with their levels brought in": "Uvoženih {0} besed z njihovimi ravnmi",
+  "Focus mode: no numbers (F)": "Način osredotočenosti: brez številk (F)",
+  "Being learnt": "Se učim",
+  "New word": "Nova beseda",
+  "Known": "Znano",
+  "Continue": "Nadaljuj",
+  "Continue studying": "Nadaljuj z učenjem",
+  "Step {0} of 4 · {1}": "Korak {0} od 4 · {1}",
+  "Send {0} words to Anki": "Pošlji {0} besed v Anki",
+  "Its parts": "Njegovi deli",
+  "Wrong": "Narobe",
+  "Right": "Prav",
+  "Added": "Dodano"
 }

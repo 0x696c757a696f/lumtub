@@ -26,6 +26,7 @@ class _LearningHomeState extends State<LearningHome> {
         if (learning.licenseStopped) _StoppedCard(learning: learning),
         // Today's words first: what a learner comes back to the page for.
         if (learning.book?.words.isNotEmpty ?? false) _ReviewHomeCard(controller: controller),
+        if (learning.unlocked) _ContinueStudyCard(controller: controller),
         if (_GettingStarted.needed(learning)) _GettingStarted(controller: controller),
         if (learning.licensed) _StatusCard(controller: controller) else _Pitch(learning: learning),
         _LevelVideosCard(controller: controller),
@@ -318,6 +319,7 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
                     ]),
               );
           final start = FilledButton.icon(
+            style: LearningStyle.action(colors),
             onPressed: () => unawaited(openReview(context, widget.controller)),
             icon: Icon(locked ? AppIcons.lock : AppIcons.playCircle, size: 18),
             label: Text(due > 0 ? tr('Start review') : tr('Open')),
@@ -522,6 +524,15 @@ class _VocabularyCard extends StatelessWidget {
                     child: Text(tr('See all'))),
           ),
         ),
+        if (words.isNotEmpty && learning.book != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, Space.m),
+            child: ListenableBuilder(
+              listenable: reviewStoreOf(learning.book!),
+              builder: (context, _) => _VocabularyStats(
+                  words: words, learnt: reviewStoreOf(learning.book!).knownCount(words)),
+            ),
+          ),
         if (recent.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
@@ -857,6 +868,186 @@ class _QuickDownload extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
               ),
           },
+      ]),
+    );
+  }
+}
+
+/// 继续精学: the video studied last, the step it stopped at among the four,
+/// and a button that opens it, where the study bar offers to go on.
+class _ContinueStudyCard extends StatelessWidget {
+  const _ContinueStudyCard({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<StudyStore>(
+        future: controller.loadStudyStore(),
+        builder: (context, snapshot) {
+          final latest = snapshot.data?.latest;
+          if (latest == null || latest.title.isEmpty) return const SizedBox.shrink();
+          final colors = context.colors;
+          final item = VideoItem(
+              id: latest.id,
+              title: latest.title,
+              channel: '',
+              url: 'https://www.youtube.com/watch?v=${latest.id}');
+          final step = latest.step.index;
+          final narrow = MediaQuery.sizeOf(context).width < 600;
+          // The review's button is the page's one main action; this one
+          // stays quiet beside it.
+          final open = FilledButton.icon(
+            style: LearningStyle.soft(colors),
+            onPressed: () {
+              unawaited(controller.play(item));
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            },
+            icon: Icon(AppIcons.playCircle, size: 18),
+            label: Text(tr('Continue')),
+          );
+          return Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: EdgeInsets.all(narrow ? Space.m : Space.l),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _CardTitle(
+                    icon: AppIcons.graduationCap,
+                    title: tr('Continue studying'),
+                    subtitle: tr('Step {0} of 4 · {1}', [step + 1, studyStepName(latest.step)]),
+                    trailing: narrow ? null : open),
+                const SizedBox(height: Space.m),
+                Row(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.m),
+                    child: SizedBox(
+                      width: narrow ? 112 : 144,
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: Image(
+                          image: thumbnailFor(item, controller.thumbnailDirectory,
+                              width: 320, size: 'mqdefault'),
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stack) =>
+                              ColoredBox(color: colors.surfaceContainerHighest),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.m),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(latest.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: Space.s),
+                      // The four steps, those done filled with the accent.
+                      Semantics(
+                        label: tr('Step {0} of 4 · {1}', [step + 1, studyStepName(latest.step)]),
+                        child: ExcludeSemantics(
+                          child: Row(children: [
+                            for (var i = 0; i < StudyStep.values.length; i++) ...[
+                              if (i > 0) const SizedBox(width: Space.xs),
+                              Expanded(
+                                child: Container(
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: i <= step
+                                        ? colors.primary
+                                        : colors.onSurface.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(height: Space.xs),
+                      Text([for (final s in StudyStep.values) studyStepName(s)].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodySmall?.copyWith(color: colors.outline)),
+                    ]),
+                  ),
+                ]),
+                if (narrow) ...[
+                  const SizedBox(height: Space.m),
+                  SizedBox(height: 48, child: open),
+                ],
+              ]),
+            ),
+          );
+        },
+      );
+}
+
+/// The vocabulary book in numbers: words saved, being learnt and learnt,
+/// and how many were saved each day of the last two weeks.
+class _VocabularyStats extends StatelessWidget {
+  const _VocabularyStats({required this.words, required this.learnt});
+  final List<VocabularyWord> words;
+  final int learnt;
+
+  static const days = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final perDay = List.filled(days, 0);
+    for (final w in words) {
+      final ago = today.difference(DateUtils.dateOnly(w.added)).inDays;
+      if (ago >= 0 && ago < days) perDay[days - 1 - ago]++;
+    }
+    final most = perDay.fold<int>(1, (a, b) => b > a ? b : a);
+    Widget stat(String number, String label, Color? color) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(number,
+                style: context.text.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700, color: color)),
+            Text(label, style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          ],
+        );
+    final learning = (words.length - learnt).clamp(0, words.length);
+    return LayoutBuilder(
+      // The chart only where there is room beside the numbers.
+      builder: (context, constraints) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        stat('${words.length}', tr('Words saved'), null),
+        const SizedBox(width: Space.xl),
+        stat('$learning', tr('Being learnt'), LearningStyle.learning(colors)),
+        const SizedBox(width: Space.xl),
+        stat('$learnt', tr('words learnt'), null),
+        const Spacer(),
+        if (constraints.maxWidth >= 480)
+          SizedBox(
+            width: 168,
+            child: Semantics(
+              label: tr(
+                  '{0} words saved in the last two weeks', [perDay.fold<int>(0, (a, b) => a + b)]),
+              child: ExcludeSemantics(
+                child: SizedBox(
+                  height: 44,
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    for (final (i, n) in perDay.indexed) ...[
+                      if (i > 0) const SizedBox(width: 3),
+                      Expanded(
+                        child: Container(
+                          height: n == 0 ? 2 : 4 + 40 * n / most,
+                          decoration: BoxDecoration(
+                            color: n == 0
+                                ? colors.onSurface.withValues(alpha: 0.1)
+                                : colors.primary.withValues(alpha: i == days - 1 ? 1 : 0.55),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ]),
+                ),
+              ),
+            ),
+          ),
       ]),
     );
   }

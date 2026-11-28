@@ -4112,7 +4112,6 @@
   "Words without a video": "Ord uten video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Mellomrom viser svaret · 1 2 3 4 vurdering · R spiller linjen på nytt · F fokusmodus",
   "Leave focus mode (F)": "Forlat fokusmodus (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokusmodus: videoscenen, ingen tall (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatisk (standard): Inter, med kinesiske, japanske og koreanske tegn i formene fra grensesnittspråket",
   "Inter (built-in)": "Inter (innebygd)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kinesisk, engelsk, japansk, koreansk, spansk, fransk, tysk, italiensk, russisk og portugisisk. Én betaling, opptil 5 enheter, ingen konto, ingen abonnement. Kjøpet ditt holder Lumtub i live.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Ord du kan mister uttalen over undertekstene og teller med i hvor vanskelig en video er. Bare ordene leses; ingenting sendes noe sted.",
   "{0} imported words removed": "{0} importerte ord fjernet",
   "{0} words marked as known ({1} read)": "{0} ord markert som kjente ({1} lest)",
-  "{0} words with their levels brought in": "{0} ord med nivåene sine importert"
+  "{0} words with their levels brought in": "{0} ord med nivåene sine importert",
+  "Focus mode: no numbers (F)": "Fokusmodus: uten tall (F)",
+  "Being learnt": "Lærer",
+  "New word": "Nytt ord",
+  "Known": "Kan",
+  "Continue": "Fortsett",
+  "Continue studying": "Fortsett å studere",
+  "Step {0} of 4 · {1}": "Trinn {0} av 4 · {1}",
+  "Send {0} words to Anki": "Send {0} ord til Anki",
+  "Its parts": "Delene",
+  "Wrong": "Feil",
+  "Right": "Riktig",
+  "Added": "Lagt til"
 }

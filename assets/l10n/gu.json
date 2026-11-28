@@ -4112,7 +4112,6 @@
   "Words without a video": "વિડિયો વગરના શબ્દો",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space જવાબ બતાવે છે · 1 2 3 4 ગ્રેડ · R લીટી ફરી વગાડે છે · F ફોકસ મોડ",
   "Leave focus mode (F)": "ફોકસ મોડમાંથી બહાર નીકળો (F)",
-  "Focus mode: the video scene, no numbers (F)": "ફોકસ મોડ: વિડિયોનું દૃશ્ય, કોઈ સંખ્યા નહીં (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "સ્વચાલિત (ડિફોલ્ટ): Inter, ચાઇનીઝ, જાપાનીઝ અને કોરિયન અક્ષરો ઇન્ટરફેસ ભાષાના સ્વરૂપોમાં",
   "Inter (built-in)": "Inter (બિલ્ટ-ઇન)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ચાઇનીઝ, અંગ્રેજી, જાપાનીઝ, કોરિયન, સ્પૅનિશ, ફ્રેન્ચ, જર્મન, ઇટાલિયન, રશિયન અને પોર્ટુગીઝ. એક ચુકવણી, વધુમાં વધુ 5 ડિવાઇસ, કોઈ ખાતું નહીં, કોઈ સબ્સ્ક્રિપ્શન નહીં. તેને ખરીદવાથી Lumtub જીવંત રહે છે.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "તમે જાણતા હો તેવા શબ્દોનું વાંચન સબટાઇટલ પર દેખાતું નથી અને તે વિડિઓની મુશ્કેલીમાં ગણાય છે. ફક્ત શબ્દો વંચાય છે; કંઈ પણ ક્યાંય મોકલાતું નથી.",
   "{0} imported words removed": "આયાત કરેલા {0} શબ્દો દૂર કર્યા",
   "{0} words marked as known ({1} read)": "{0} શબ્દો જાણીતા તરીકે ચિહ્નિત કર્યા ({1} વાંચ્યા)",
-  "{0} words with their levels brought in": "{0} શબ્દો તેમના સ્તરો સાથે આયાત કર્યા"
+  "{0} words with their levels brought in": "{0} શબ્દો તેમના સ્તરો સાથે આયાત કર્યા",
+  "Focus mode: no numbers (F)": "ફોકસ મોડ: નંબર વિના (F)",
+  "Being learnt": "શીખી રહ્યા છો",
+  "New word": "નવો શબ્દ",
+  "Known": "જાણીતો",
+  "Continue": "ચાલુ રાખો",
+  "Continue studying": "અભ્યાસ ચાલુ રાખો",
+  "Step {0} of 4 · {1}": "પગલું {0}/4 · {1}",
+  "Send {0} words to Anki": "{0} શબ્દો Anki ને મોકલો",
+  "Its parts": "તેના ભાગો",
+  "Wrong": "ખોટું",
+  "Right": "સાચું",
+  "Added": "ઉમેર્યો"
 }

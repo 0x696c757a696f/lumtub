@@ -4112,7 +4112,6 @@
   "Words without a video": "Mga salitang walang video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Ipinapakita ng Space ang sagot · 1 2 3 4 para sa marka · R para ulitin ang linya · F focus mode",
   "Leave focus mode (F)": "Lumabas sa focus mode (F)",
-  "Focus mode: the video scene, no numbers (F)": "Focus mode: ang eksena ng video, walang numero (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Awtomatiko (default): Inter, na may mga karakter na Chinese, Japanese at Korean sa mga anyo ng wika ng interface",
   "Inter (built-in)": "Inter (built-in)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian, at Portuguese. Isang bayad, hanggang 5 device, walang account, walang subscription. Ang pagbili nito ang nagpapanatiling buhay sa Lumtub.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Ang mga salitang alam mo na ay mawawalan ng pagbasa sa itaas ng subtitle at isasama sa kahirapan ng video. Mga salita lang ang binabasa; walang ipinapadala kahit saan.",
   "{0} imported words removed": "Naalis ang {0} na na-import na salita",
   "{0} words marked as known ({1} read)": "{0} salita ang minarkahang alam na ({1} ang nabasa)",
-  "{0} words with their levels brought in": "Na-import ang {0} salita kasama ang mga antas"
+  "{0} words with their levels brought in": "Na-import ang {0} salita kasama ang mga antas",
+  "Focus mode: no numbers (F)": "Focus mode: walang numero (F)",
+  "Being learnt": "Pinag-aaralan",
+  "New word": "Bagong salita",
+  "Known": "Alam na",
+  "Continue": "Magpatuloy",
+  "Continue studying": "Ipagpatuloy ang pag-aaral",
+  "Step {0} of 4 · {1}": "Hakbang {0} ng 4 · {1}",
+  "Send {0} words to Anki": "Ipadala ang {0} salita sa Anki",
+  "Its parts": "Mga bahagi nito",
+  "Wrong": "Mali",
+  "Right": "Tama",
+  "Added": "Naidagdag"
 }

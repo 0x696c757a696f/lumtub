@@ -21,6 +21,13 @@ void main() {
       expect(user, contains('Before:\nAllez'));
       return '```json\n${jsonEncode({
             'translation': '我们走吧？',
+            'parts': [
+              {'text': 'On', 'role': '主语', 'meaning': '我们'},
+              {'text': 'y va ?', 'role': '谓语', 'meaning': '去那儿吗'}
+            ],
+            'mistakes': [
+              {'wrong': 'On y vas ?', 'right': 'On y va ?', 'note': 'on 配第三人称单数'}
+            ],
             'grammar': ['On y va: on = 我们（口语）'],
             'alternatives': [
               {'text': 'Allons-y !', 'note': '更正式'}
@@ -36,6 +43,11 @@ void main() {
     expect(first.translation, '我们走吧？');
     expect(first.grammar, ['On y va: on = 我们（口语）']);
     expect(first.others.single.note, '更正式');
+    expect(first.parts.map((p) => p.role), ['主语', '谓语']);
+    expect(first.mistakes.single.right, 'On y va ?');
+    expect(first.plain, contains('✗ On y vas ?  ✓ On y va ?  on 配第三人称单数'));
+    expect(SentenceExplanation.fromJson(jsonDecode(jsonEncode(first.toJson())) as Map).parts,
+        first.parts);
     expect(first.words.single.word, 'aller');
     expect(first.plain, contains('Allons-y !: 更正式'));
     expect(systems.single, contains('Simplified Chinese'));
@@ -59,12 +71,14 @@ void main() {
     expect(answer.text, 'It is a greeting.');
     expect(answer.plain, 'It is a greeting.');
     for (final file in folder.listSync().whereType<File>()) {
-      file.writeAsStringSync('{"grammar": [1, "ok"], "words": [{"word": 2}], "text": 3}');
+      file.writeAsStringSync(
+          '{"grammar": [1, "ok"], "words": [{"word": 2}], "text": 3, "mistakes": ["old", {}, 4]}');
     }
     final key = SentenceExplainer.keyOf('Hi', 'English');
     final kept = await explainer.kept(key);
     expect(kept?.grammar, ['ok']);
     expect(kept?.words, isEmpty);
     expect(kept?.text, '');
+    expect(kept?.mistakes, [(wrong: '', right: '', note: 'old')]);
   }, skip: skip);
 }

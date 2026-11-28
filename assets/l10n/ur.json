@@ -4112,7 +4112,6 @@
   "Words without a video": "بغیر ویڈیو کے الفاظ",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "اسپیس جواب دکھاتا ہے · 1 2 3 4 درجہ · R جملہ دوبارہ چلاتا ہے · F فوکس موڈ",
   "Leave focus mode (F)": "فوکس موڈ سے باہر نکلیں (F)",
-  "Focus mode: the video scene, no numbers (F)": "فوکس موڈ: ویڈیو کا منظر، کوئی اعداد نہیں (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "خودکار (طے شدہ): Inter، چینی، جاپانی اور کوریائی حروف انٹرفیس کی زبان کی شکلوں میں",
   "Inter (built-in)": "Inter (بلٹ اِن)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "چینی، انگریزی، جاپانی، کوریائی، ہسپانوی، فرانسیسی، جرمن، اطالوی، روسی اور پرتگالی۔ ایک ادائیگی، زیادہ سے زیادہ 5 ڈیوائسز، کوئی اکاؤنٹ نہیں، کوئی سبسکرپشن نہیں۔ اسے خریدنے سے Lumtub زندہ رہتا ہے۔",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "جو الفاظ آپ جانتے ہیں ان کی تلفظ ذیلی عنوانات کے اوپر نہیں دکھائی جاتی اور وہ ویڈیو کی مشکل میں شمار ہوتے ہیں۔ صرف الفاظ پڑھے جاتے ہیں؛ کچھ بھی کہیں نہیں بھیجا جاتا۔",
   "{0} imported words removed": "درآمد شدہ {0} الفاظ ہٹا دیے گئے",
   "{0} words marked as known ({1} read)": "{0} الفاظ جانے ہوئے کے طور پر نشان زد ہوئے ({1} پڑھے گئے)",
-  "{0} words with their levels brought in": "{0} الفاظ ان کے درجوں کے ساتھ درآمد ہوئے"
+  "{0} words with their levels brought in": "{0} الفاظ ان کے درجوں کے ساتھ درآمد ہوئے",
+  "Focus mode: no numbers (F)": "فوکس موڈ: بغیر اعداد کے (F)",
+  "Being learnt": "سیکھے جا رہے ہیں",
+  "New word": "نیا لفظ",
+  "Known": "معلوم",
+  "Continue": "جاری رکھیں",
+  "Continue studying": "مطالعہ جاری رکھیں",
+  "Step {0} of 4 · {1}": "مرحلہ {0} از 4 · {1}",
+  "Send {0} words to Anki": "{0} الفاظ Anki کو بھیجیں",
+  "Its parts": "اس کے اجزا",
+  "Wrong": "غلط",
+  "Right": "درست",
+  "Added": "شامل کر دیا گیا"
 }

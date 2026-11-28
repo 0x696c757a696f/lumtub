@@ -4112,7 +4112,6 @@
   "Words without a video": "ভিডিঅ' নথকা শব্দ",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "স্পেচে উত্তৰ দেখুৱায় · 1 2 3 4 গ্ৰেড · R ৰে বাক্যটো পুনৰ বজায় · F মনোযোগ মোড",
   "Leave focus mode (F)": "মনোযোগ মোডৰ পৰা ওলাওক (F)",
-  "Focus mode: the video scene, no numbers (F)": "মনোযোগ মোড: ভিডিঅ'ৰ দৃশ্য, সংখ্যা নাই (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "স্বয়ংক্ৰিয় (ডিফল্ট): Inter, চীনা, জাপানী আৰু কোৰিয়ান আখৰ ইণ্টাৰফেচ ভাষাৰ ৰূপত",
   "Inter (built-in)": "Inter (অন্তৰ্নিৰ্মিত)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "চীনা, ইংৰাজী, জাপানী, কোৰিয়ান, স্পেনিছ, ফ্ৰেঞ্চ, জাৰ্মান, ইটালীয়, ৰুছ আৰু পৰ্টুগীজ। এটা পৰিশোধ, সৰ্বাধিক 5 টা ডিভাইচ, একাউণ্ট নাই, চাবস্ক্ৰিপশ্বন নাই। ইয়াক কিনিলে Lumtub জীয়াই থাকে।",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "আপুনি জনা শব্দবোৰৰ পঢ়া সাবটাইটেলৰ ওপৰত নেদেখুৱায় আৰু সেইবোৰ ভিডিঅ'ৰ কঠিনতাত গণ্য কৰা হয়। কেৱল শব্দবোৰ পঢ়া হয়; একোকে কতো পঠোৱা নহয়।",
   "{0} imported words removed": "আমদানি কৰা {0} টা শব্দ আঁতৰোৱা হ'ল",
   "{0} words marked as known ({1} read)": "{0} টা শব্দ জনা বুলি চিহ্নিত কৰা হ'ল ({1} টা পঢ়া হ'ল)",
-  "{0} words with their levels brought in": "{0} টা শব্দ সিহঁতৰ স্তৰৰ সৈতে আমদানি কৰা হ'ল"
+  "{0} words with their levels brought in": "{0} টা শব্দ সিহঁতৰ স্তৰৰ সৈতে আমদানি কৰা হ'ল",
+  "Focus mode: no numbers (F)": "ফোকাছ মোড: সংখ্যা নাই (F)",
+  "Being learnt": "শিকি থকা",
+  "New word": "নতুন শব্দ",
+  "Known": "জনা",
+  "Continue": "আগবঢ়ক",
+  "Continue studying": "অধ্যয়ন আগবঢ়াই নিয়ক",
+  "Step {0} of 4 · {1}": "পদক্ষেপ {0} / 4 · {1}",
+  "Send {0} words to Anki": "{0}টা শব্দ Anki লৈ পঠিয়াওক",
+  "Its parts": "ইয়াৰ অংশসমূহ",
+  "Wrong": "ভুল",
+  "Right": "শুদ্ধ",
+  "Added": "যোগ কৰা হ'ল"
 }

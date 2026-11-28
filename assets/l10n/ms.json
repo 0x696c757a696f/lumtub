@@ -4112,7 +4112,6 @@
   "Words without a video": "Perkataan tanpa video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space menunjukkan jawapan · 1 2 3 4 gred · R main semula baris · F mod fokus",
   "Leave focus mode (F)": "Keluar dari mod fokus (F)",
-  "Focus mode: the video scene, no numbers (F)": "Mod fokus: babak video, tanpa nombor (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatik (lalai): Inter, dengan aksara Cina, Jepun dan Korea dalam bentuk bahasa antara muka",
   "Inter (built-in)": "Inter (terbina dalam)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Cina, Inggeris, Jepun, Korea, Sepanyol, Perancis, Jerman, Itali, Rusia dan Portugis. Satu bayaran, sehingga 5 peranti, tanpa akaun, tanpa langganan. Pembelian anda memastikan Lumtub terus hidup.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Perkataan yang anda ketahui tidak lagi dipaparkan bacaannya di atas sari kata dan dikira dalam tahap kesukaran video. Hanya perkataan dibaca; tiada apa dihantar ke mana-mana.",
   "{0} imported words removed": "{0} perkataan yang diimport telah dibuang",
   "{0} words marked as known ({1} read)": "{0} perkataan ditanda sebagai diketahui ({1} dibaca)",
-  "{0} words with their levels brought in": "{0} perkataan dengan tahapnya telah diimport"
+  "{0} words with their levels brought in": "{0} perkataan dengan tahapnya telah diimport",
+  "Focus mode: no numbers (F)": "Mod fokus: tanpa nombor (F)",
+  "Being learnt": "Sedang dipelajari",
+  "New word": "Perkataan baharu",
+  "Known": "Sudah tahu",
+  "Continue": "Teruskan",
+  "Continue studying": "Teruskan belajar",
+  "Step {0} of 4 · {1}": "Langkah {0} daripada 4 · {1}",
+  "Send {0} words to Anki": "Hantar {0} perkataan ke Anki",
+  "Its parts": "Bahagian ayat",
+  "Wrong": "Salah",
+  "Right": "Betul",
+  "Added": "Ditambah"
 }

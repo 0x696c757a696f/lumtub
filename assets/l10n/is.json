@@ -4112,7 +4112,6 @@
   "Words without a video": "Orð án myndskeiðs",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Bilslá sýnir svarið · 1 2 3 4 einkunn · R spilar línuna aftur · F einbeitingarhamur",
   "Leave focus mode (F)": "Hætta í einbeitingarham (F)",
-  "Focus mode: the video scene, no numbers (F)": "Einbeitingarhamur: atriðið úr myndskeiðinu, engar tölur (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Sjálfvirkt (sjálfgefið): Inter, með kínverskum, japönskum og kóreskum stöfum í myndum viðmótstungumálsins",
   "Inter (built-in)": "Inter (innbyggt)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kínverska, enska, japanska, kóreska, spænska, franska, þýska, ítalska, rússneska og portúgalska. Ein greiðsla, allt að 5 tæki, enginn reikningur, engin áskrift. Kaupin þín halda Lumtub á lífi.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Orð sem þú kannt missa framburðarmerkinguna yfir textanum og telja með í erfiðleikastigi myndbands. Aðeins orðin eru lesin; ekkert er sent neitt.",
   "{0} imported words removed": "{0} innflutt orð fjarlægð",
   "{0} words marked as known ({1} read)": "{0} orð merkt sem kunn ({1} lesin)",
-  "{0} words with their levels brought in": "{0} orð með stigum sínum flutt inn"
+  "{0} words with their levels brought in": "{0} orð með stigum sínum flutt inn",
+  "Focus mode: no numbers (F)": "Einbeitingarhamur: án talna (F)",
+  "Being learnt": "Í námi",
+  "New word": "Nýtt orð",
+  "Known": "Kunnugt",
+  "Continue": "Halda áfram",
+  "Continue studying": "Halda áfram að læra",
+  "Step {0} of 4 · {1}": "Skref {0} af 4 · {1}",
+  "Send {0} words to Anki": "Senda {0} orð í Anki",
+  "Its parts": "Hlutar þess",
+  "Wrong": "Rangt",
+  "Right": "Rétt",
+  "Added": "Bætt við"
 }

@@ -4112,7 +4112,6 @@
   "Words without a video": "Fjalë pa video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Hapësira shfaq përgjigjen · 1 2 3 4 vlerësimi · R luan përsëri fjalinë · F modaliteti i përqendrimit",
   "Leave focus mode (F)": "Dil nga modaliteti i përqendrimit (F)",
-  "Focus mode: the video scene, no numbers (F)": "Modaliteti i përqendrimit: skena e videos, pa numra (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatike (parazgjedhja): Inter, me shkronjat kineze, japoneze dhe koreane në format e gjuhës së ndërfaqes",
   "Inter (built-in)": "Inter (i integruar)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kinezisht, anglisht, japonisht, koreanisht, spanjisht, frëngjisht, gjermanisht, italisht, rusisht dhe portugalisht. Një pagesë, deri në 5 pajisje, pa llogari, pa abonim. Blerja jote e mban Lumtub gjallë.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Fjalët që i dini humbasin leximin mbi titrat dhe numërohen te vështirësia e videos. Lexohen vetëm fjalët; asgjë nuk dërgohet askund.",
   "{0} imported words removed": "U hoqën {0} fjalë të importuara",
   "{0} words marked as known ({1} read)": "{0} fjalë u shënuan si të njohura ({1} u lexuan)",
-  "{0} words with their levels brought in": "U importuan {0} fjalë me nivelet e tyre"
+  "{0} words with their levels brought in": "U importuan {0} fjalë me nivelet e tyre",
+  "Focus mode: no numbers (F)": "Modaliteti i përqendrimit: pa numra (F)",
+  "Being learnt": "Në mësim",
+  "New word": "Fjalë e re",
+  "Known": "E njohur",
+  "Continue": "Vazhdo",
+  "Continue studying": "Vazhdo studimin",
+  "Step {0} of 4 · {1}": "Hapi {0} nga 4 · {1}",
+  "Send {0} words to Anki": "Dërgo {0} fjalë në Anki",
+  "Its parts": "Pjesët e tij",
+  "Wrong": "Gabim",
+  "Right": "Saktë",
+  "Added": "U shtua"
 }

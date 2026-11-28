@@ -4112,7 +4112,6 @@
   "Words without a video": "Словы без відэа",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Прабел паказвае адказ · 1 2 3 4 ацэнка · R паўтарае фразу · F рэжым засяроджання",
   "Leave focus mode (F)": "Выйсці з рэжыму засяроджання (F)",
-  "Focus mode: the video scene, no numbers (F)": "Рэжым засяроджання: сцэна з відэа, без лічбаў (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Аўтаматычна (па змаўчанні): Inter, з кітайскімі, японскімі і карэйскімі іерогліфамі ў формах мовы інтэрфейсу",
   "Inter (built-in)": "Inter (убудаваны)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Кітайская, англійская, японская, карэйская, іспанская, французская, нямецкая, італьянская, руская і партугальская. Адзін плацёж, да 5 прылад, без уліковага запісу і падпіскі. Купля дапамагае Lumtub жыць.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Словы, якія вы ведаеце, больш не маюць чытання над субцітрамі і ўлічваюцца пры ацэнцы складанасці відэа. Чытаюцца толькі словы; нічога нікуды не адпраўляецца.",
   "{0} imported words removed": "Выдалена {0} імпартаваных слоў",
   "{0} words marked as known ({1} read)": "{0} слоў пазначана як вядомыя ({1} прачытана)",
-  "{0} words with their levels brought in": "Імпартавана {0} слоў з іх узроўнямі"
+  "{0} words with their levels brought in": "Імпартавана {0} слоў з іх узроўнямі",
+  "Focus mode: no numbers (F)": "Рэжым засяроджанасці: без лічбаў (F)",
+  "Being learnt": "Вучыцца",
+  "New word": "Новае слова",
+  "Known": "Вядома",
+  "Continue": "Далей",
+  "Continue studying": "Працягнуць вывучэнне",
+  "Step {0} of 4 · {1}": "Крок {0} з 4 · {1}",
+  "Send {0} words to Anki": "Адправіць {0} слоў у Anki",
+  "Its parts": "Яго часткі",
+  "Wrong": "Няправільна",
+  "Right": "Правільна",
+  "Added": "Дададзена"
 }

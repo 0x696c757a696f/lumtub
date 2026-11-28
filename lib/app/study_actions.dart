@@ -21,6 +21,9 @@ extension StudyActions on AppController {
     return _studyStore?.of(item.id);
   }
 
+  /// Where studies stopped, read once.
+  Future<StudyStore> loadStudyStore() => _studyStoreReady();
+
   Future<StudyStore> _studyStoreReady() async {
     if (_studyStore case final store?) return store;
     final config = directories?.config ?? Directory.systemTemp;
@@ -136,12 +139,13 @@ extension StudyActions on AppController {
     final run = _studyRun;
     final store = _studyStore;
     if (run == null || store == null || incognito) return;
+    final title = playing?.id == run.videoId ? playing!.title : '';
     if (run.done && run.lastUnit) {
       store.forget(run.videoId);
     } else if (run.done) {
-      store.remember(run.videoId, run.units[run.unit + 1].start, StudyStep.blind);
+      store.remember(run.videoId, run.units[run.unit + 1].start, StudyStep.blind, title: title);
     } else {
-      store.remember(run.videoId, run.current.start, run.step);
+      store.remember(run.videoId, run.current.start, run.step, title: title);
     }
     unawaited(store.save());
   }

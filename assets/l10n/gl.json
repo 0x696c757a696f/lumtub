@@ -4112,7 +4112,6 @@
   "Words without a video": "Palabras sen vídeo",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Espazo mostra a resposta · 1 2 3 4 para puntuar · R repite a liña · F modo concentración",
   "Leave focus mode (F)": "Saír do modo concentración (F)",
-  "Focus mode: the video scene, no numbers (F)": "Modo concentración: a escena do vídeo, sen números (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automática (predeterminada): Inter, cos caracteres chineses, xaponeses e coreanos nas formas do idioma da interface",
   "Inter (built-in)": "Inter (integrado)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Chinés, inglés, xaponés, coreano, español, francés, alemán, italiano, ruso e portugués. Un só pago, ata 5 dispositivos, sen conta, sen subscrición. Comprándoo mantense vivo Lumtub.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "As palabras que coñeces perden a lectura sobre os subtítulos e contan para a dificultade dun vídeo. Só se len as palabras; non se envía nada a ningures.",
   "{0} imported words removed": "Eliminadas {0} palabras importadas",
   "{0} words marked as known ({1} read)": "{0} palabras marcadas como coñecidas ({1} lidas)",
-  "{0} words with their levels brought in": "Incorporáronse {0} palabras cos seus niveis"
+  "{0} words with their levels brought in": "Incorporáronse {0} palabras cos seus niveis",
+  "Focus mode: no numbers (F)": "Modo de concentración: sen números (F)",
+  "Being learnt": "Aprendendo",
+  "New word": "Palabra nova",
+  "Known": "Sabida",
+  "Continue": "Continuar",
+  "Continue studying": "Continuar estudando",
+  "Step {0} of 4 · {1}": "Paso {0} de 4 · {1}",
+  "Send {0} words to Anki": "Enviar {0} palabras a Anki",
+  "Its parts": "As súas partes",
+  "Wrong": "Incorrecto",
+  "Right": "Correcto",
+  "Added": "Engadida"
 }

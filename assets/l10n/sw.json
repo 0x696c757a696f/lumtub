@@ -4112,7 +4112,6 @@
   "Words without a video": "Maneno bila video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Nafasi inaonyesha jibu · 1 2 3 4 alama · R inacheza mstari tena · F hali ya umakini",
   "Leave focus mode (F)": "Toka kwenye hali ya umakini (F)",
-  "Focus mode: the video scene, no numbers (F)": "Hali ya umakini: tukio la video, bila nambari (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Kiotomatiki (chaguomsingi): Inter, na herufi za Kichina, Kijapani na Kikorea katika maumbo ya lugha ya kiolesura",
   "Inter (built-in)": "Inter (imejengewa ndani)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kichina, Kiingereza, Kijapani, Kikorea, Kihispania, Kifaransa, Kijerumani, Kiitaliano, Kirusi na Kireno. Malipo moja, hadi vifaa 5, bila akaunti, bila usajili. Kukinunua kunaiweka Lumtub hai.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Maneno unayoyajua hayaonyeshi tena matamshi juu ya manukuu na huhesabiwa katika ugumu wa video. Ni maneno tu yanayosomwa; hakuna kinachotumwa popote.",
   "{0} imported words removed": "Maneno {0} yaliyoletwa yameondolewa",
   "{0} words marked as known ({1} read)": "Maneno {0} yametiwa alama kuwa yanajulikana ({1} yamesomwa)",
-  "{0} words with their levels brought in": "Maneno {0} pamoja na viwango vyake yameletwa"
+  "{0} words with their levels brought in": "Maneno {0} pamoja na viwango vyake yameletwa",
+  "Focus mode: no numbers (F)": "Hali ya umakini: bila namba (F)",
+  "Being learnt": "Inajifunzwa",
+  "New word": "Neno jipya",
+  "Known": "Inajulikana",
+  "Continue": "Endelea",
+  "Continue studying": "Endelea kusoma",
+  "Step {0} of 4 · {1}": "Hatua {0} kati ya 4 · {1}",
+  "Send {0} words to Anki": "Tuma maneno {0} kwa Anki",
+  "Its parts": "Sehemu zake",
+  "Wrong": "Si sahihi",
+  "Right": "Sahihi",
+  "Added": "Imeongezwa"
 }

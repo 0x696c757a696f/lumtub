@@ -4112,7 +4112,6 @@
   "Words without a video": "Տեսանյութ չունեցող բառեր",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Բացատը ցույց է տալիս պատասխանը · 1 2 3 4՝ գնահատական · R՝ նորից նվագարկել նախադասությունը · F կենտրոնացման ռեժիմ",
   "Leave focus mode (F)": "Դուրս գալ կենտրոնացման ռեժիմից (F)",
-  "Focus mode: the video scene, no numbers (F)": "Կենտրոնացման ռեժիմ՝ տեսանյութի տեսարանը, առանց թվերի (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Ավտոմատ (կանխադրված). Inter, չինական, ճապոնական և կորեական գրանշաններով ինտերֆեյսի լեզվի ձևերով",
   "Inter (built-in)": "Inter (ներկառուցված)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Չինարեն, անգլերեն, ճապոներեն, կորեերեն, իսպաներեն, ֆրանսերեն, գերմաներեն, իտալերեն, ռուսերեն և պորտուգալերեն։ Մեկ վճարում, առավելագույնը 5 սարք, առանց հաշվի, առանց բաժանորդագրության։ Ձեր գնումը պահում է Lumtub-ը կենդանի։",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Ձեր գիտցած բառերը կորցնում են ընթերցումը ենթագրերի վերևում և հաշվվում են տեսանյութի բարդության մեջ։ Կարդացվում են միայն բառերը, ոչինչ ոչ մի տեղ չի ուղարկվում։",
   "{0} imported words removed": "Հեռացվեց ներմուծված {0} բառ",
   "{0} words marked as known ({1} read)": "{0} բառ նշվեց որպես հայտնի ({1} կարդացված)",
-  "{0} words with their levels brought in": "Ներմուծվեց {0} բառ իրենց մակարդակներով"
+  "{0} words with their levels brought in": "Ներմուծվեց {0} բառ իրենց մակարդակներով",
+  "Focus mode: no numbers (F)": "Կենտրոնացման ռեժիմ. առանց թվերի (F)",
+  "Being learnt": "Սովորվում է",
+  "New word": "Նոր բառ",
+  "Known": "Գիտեմ",
+  "Continue": "Շարունակել",
+  "Continue studying": "Շարունակել ուսուցումը",
+  "Step {0} of 4 · {1}": "Քայլ {0}/4 · {1}",
+  "Send {0} words to Anki": "Ուղարկել {0} բառ Anki",
+  "Its parts": "Մասերը",
+  "Wrong": "Սխալ",
+  "Right": "Ճիշտ",
+  "Added": "Ավելացվեց"
 }

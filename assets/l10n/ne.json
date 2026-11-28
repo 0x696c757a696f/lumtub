@@ -4112,7 +4112,6 @@
   "Words without a video": "भिडियो नभएका शब्द",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space ले उत्तर देखाउँछ · 1 2 3 4 मूल्यांकन · R ले लाइन फेरि बजाउँछ · F फोकस मोड",
   "Leave focus mode (F)": "फोकस मोडबाट बाहिर निस्कनुहोस् (F)",
-  "Focus mode: the video scene, no numbers (F)": "फोकस मोड: भिडियोको दृश्य, कुनै सङ्ख्या छैन (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "स्वचालित (पूर्वनिर्धारित): Inter, चिनियाँ, जापानी र कोरियाली अक्षरहरू इन्टरफेस भाषाका रूपमा",
   "Inter (built-in)": "Inter (भित्रै समावेश)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "चिनियाँ, अङ्ग्रेजी, जापानी, कोरियाली, स्पेनिस, फ्रेन्च, जर्मन, इटालियन, रुसी र पोर्चुगिज। एक पटकको भुक्तानी, अधिकतम 5 डिभाइस, खाता छैन, सदस्यता छैन। यो किन्दा Lumtub जीवित रहन्छ।",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "तपाईंलाई थाहा भएका शब्दको पढाइ उपशीर्षकमाथि देखिँदैन र ती भिडियोको कठिनाइमा गनिन्छन्। शब्द मात्र पढिन्छ; केही पनि कतै पठाइँदैन।",
   "{0} imported words removed": "आयात गरिएका {0} शब्द हटाइयो",
   "{0} words marked as known ({1} read)": "{0} शब्द थाहा भएको भनी चिन्ह लगाइयो ({1} पढियो)",
-  "{0} words with their levels brought in": "{0} शब्द तिनका स्तरसहित आयात गरियो"
+  "{0} words with their levels brought in": "{0} शब्द तिनका स्तरसहित आयात गरियो",
+  "Focus mode: no numbers (F)": "फोकस मोड: अंकहरू बिना (F)",
+  "Being learnt": "सिकिँदै",
+  "New word": "नयाँ शब्द",
+  "Known": "थाहा छ",
+  "Continue": "जारी राख्नुहोस्",
+  "Continue studying": "अध्ययन जारी राख्नुहोस्",
+  "Step {0} of 4 · {1}": "चरण {0} / 4 · {1}",
+  "Send {0} words to Anki": "{0} शब्द Anki मा पठाउनुहोस्",
+  "Its parts": "यसका भागहरू",
+  "Wrong": "गलत",
+  "Right": "सही",
+  "Added": "थपियो"
 }

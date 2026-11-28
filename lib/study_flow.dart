@@ -445,6 +445,9 @@ class StudyStore {
   double slowRate = 0.85;
   final _videos = <String, ({Duration unitStart, StudyStep step, DateTime at})>{};
 
+  /// The titles of the videos remembered, for 继续精学 on the learning page.
+  final _titles = <String, String>{};
+
   ({Duration unitStart, StudyStep step, DateTime at})? of(String videoId) => _videos[videoId];
 
   Future<void> load() async {
@@ -471,6 +474,9 @@ class StudyStore {
             step = value['step'],
             at = DateTime.tryParse('${value['at']}');
         if (start is! num || step is! num || at == null) continue;
+        if (value['title'] case final String title when title.isNotEmpty) {
+          _titles[key] = title.length > 300 ? title.substring(0, 300) : title;
+        }
         _videos[key] = (
           unitStart: Duration(milliseconds: start.round()),
           step: StudyStep.values[step.round().clamp(0, StudyStep.values.length - 1)],
@@ -490,16 +496,37 @@ class StudyStore {
           key: {
             'unitStart': value.unitStart.inMilliseconds,
             'step': value.step.index,
-            'at': value.at.toUtc().toIso8601String()
+            'at': value.at.toUtc().toIso8601String(),
+            if (_titles[key] case final title?) 'title': title,
           },
       },
     };
   }
 
-  void remember(String videoId, Duration unitStart, StudyStep step) =>
-      _videos[videoId] = (unitStart: unitStart, step: step, at: DateTime.now());
+  void remember(String videoId, Duration unitStart, StudyStep step, {String title = ''}) {
+    _videos[videoId] = (unitStart: unitStart, step: step, at: DateTime.now());
+    if (title.isNotEmpty) _titles[videoId] = title;
+  }
 
-  void forget(String videoId) => _videos.remove(videoId);
+  void forget(String videoId) {
+    _videos.remove(videoId);
+    _titles.remove(videoId);
+  }
+
+  /// The video studied last, with its title: where 继续精学 picks up.
+  ({String id, String title, StudyStep step, DateTime at})? get latest {
+    MapEntry<String, ({Duration unitStart, StudyStep step, DateTime at})>? newest;
+    for (final entry in _videos.entries) {
+      if (newest == null || entry.value.at.isAfter(newest.value.at)) newest = entry;
+    }
+    if (newest == null) return null;
+    return (
+      id: newest.key,
+      title: _titles[newest.key] ?? '',
+      step: newest.value.step,
+      at: newest.value.at
+    );
+  }
 
   Future<void> _saving = Future.value();
 

@@ -4112,7 +4112,6 @@
   "Words without a video": "வீடியோ இல்லாத சொற்கள்",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "ஸ்பேஸ் விடையைக் காட்டும் · 1 2 3 4 மதிப்பீடு · R வரியை மீண்டும் ஒலிக்கும் · F கவனப் பயன்முறை",
   "Leave focus mode (F)": "கவனப் பயன்முறையிலிருந்து வெளியேறு (F)",
-  "Focus mode: the video scene, no numbers (F)": "கவனப் பயன்முறை: வீடியோ காட்சி, எண்கள் இல்லை (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "தானியங்கி (இயல்புநிலை): Inter, சீன, ஜப்பானிய மற்றும் கொரிய எழுத்துகள் இடைமுக மொழியின் வடிவங்களில்",
   "Inter (built-in)": "Inter (உள்ளமைந்தது)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "சீனம், ஆங்கிலம், ஜப்பானியம், கொரியம், ஸ்பானிஷ், பிரெஞ்சு, ஜெர்மன், இத்தாலியம், ரஷ்யம் மற்றும் போர்த்துகீசியம். ஒரே கட்டணம், அதிகபட்சம் 5 சாதனங்கள், கணக்கு இல்லை, சந்தா இல்லை. வாங்குவது Lumtub-ஐ உயிரோடு வைத்திருக்கும்.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "நீங்கள் அறிந்த சொற்களுக்குத் துணைத்தலைப்புகளுக்கு மேல் வாசிப்பு காட்டப்படாது; வீடியோவின் கடினத்தன்மையிலும் அவை கணக்கிடப்படும். சொற்கள் மட்டுமே படிக்கப்படும்; எதுவும் எங்கும் அனுப்பப்படாது.",
   "{0} imported words removed": "இறக்குமதி செய்த {0} சொற்கள் நீக்கப்பட்டன",
   "{0} words marked as known ({1} read)": "{0} சொற்கள் தெரிந்தவையாகக் குறிக்கப்பட்டன ({1} படிக்கப்பட்டது)",
-  "{0} words with their levels brought in": "{0} சொற்கள் அவற்றின் நிலைகளுடன் இறக்குமதி செய்யப்பட்டன"
+  "{0} words with their levels brought in": "{0} சொற்கள் அவற்றின் நிலைகளுடன் இறக்குமதி செய்யப்பட்டன",
+  "Focus mode: no numbers (F)": "கவனப் பயன்முறை: எண்கள் இல்லை (F)",
+  "Being learnt": "கற்கப்படுகிறது",
+  "New word": "புதிய சொல்",
+  "Known": "தெரிந்தது",
+  "Continue": "தொடர்",
+  "Continue studying": "படிப்பைத் தொடர்",
+  "Step {0} of 4 · {1}": "படி {0} / 4 · {1}",
+  "Send {0} words to Anki": "{0} சொற்களை Anki-க்கு அனுப்பு",
+  "Its parts": "இதன் பகுதிகள்",
+  "Wrong": "தவறு",
+  "Right": "சரி",
+  "Added": "சேர்க்கப்பட்டது"
 }

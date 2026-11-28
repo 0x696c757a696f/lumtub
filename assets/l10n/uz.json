@@ -4112,7 +4112,6 @@
   "Words without a video": "Videosiz so‘zlar",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Probel javobni ko‘rsatadi · 1 2 3 4 baho · R gapni qayta ijro etadi · F fokus rejimi",
   "Leave focus mode (F)": "Fokus rejimidan chiqish (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokus rejimi: video sahnasi, raqamlarsiz (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Avtomatik (standart): Inter, xitoy, yapon va koreys belgilari interfeys tilining shakllarida",
   "Inter (built-in)": "Inter (o'rnatilgan)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Xitoy, ingliz, yapon, koreys, ispan, fransuz, nemis, italyan, rus va portugal tillari. Bitta to'lov, ko'pi bilan 5 ta qurilma, ro'yxatdan o'tmasdan, obunasiz. Xaridingiz Lumtub'ning yashashiga yordam beradi.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Siz biladigan so'zlar subtitrlar ustidagi o'qilishini yo'qotadi va videoning qiyinligiga hisoblanadi. Faqat so'zlarning o'zi o'qiladi; hech narsa hech qayerga yuborilmaydi.",
   "{0} imported words removed": "Import qilingan {0} ta so'z o'chirildi",
   "{0} words marked as known ({1} read)": "{0} ta so'z ma'lum deb belgilandi ({1} ta o'qildi)",
-  "{0} words with their levels brought in": "{0} ta so'z darajalari bilan olib kelindi"
+  "{0} words with their levels brought in": "{0} ta so'z darajalari bilan olib kelindi",
+  "Focus mode: no numbers (F)": "Diqqat rejimi: raqamsiz (F)",
+  "Being learnt": "O'rganilmoqda",
+  "New word": "Yangi so'z",
+  "Known": "Ma'lum",
+  "Continue": "Davom etish",
+  "Continue studying": "O'rganishni davom ettirish",
+  "Step {0} of 4 · {1}": "{0}-qadam, jami 4 · {1}",
+  "Send {0} words to Anki": "{0} ta so'zni Anki'ga yuborish",
+  "Its parts": "Uning qismlari",
+  "Wrong": "Noto'g'ri",
+  "Right": "To'g'ri",
+  "Added": "Qo'shildi"
 }

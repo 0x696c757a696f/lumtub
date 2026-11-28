@@ -4112,7 +4112,6 @@
   "Words without a video": "Ord uden video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Mellemrum viser svaret · 1 2 3 4 bedøm · R afspiller sætningen igen · F fokustilstand",
   "Leave focus mode (F)": "Forlad fokustilstand (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokustilstand: videoscenen, ingen tal (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatisk (standard): Inter, med kinesiske, japanske og koreanske tegn i formerne fra grænsefladens sprog",
   "Inter (built-in)": "Inter (indbygget)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kinesisk, engelsk, japansk, koreansk, spansk, fransk, tysk, italiensk, russisk og portugisisk. Én betaling, op til 5 enheder, ingen konto, intet abonnement. Dit køb holder Lumtub i live.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Ord, du kender, mister udtalen over undertekster og tæller med i, hvor svær en video er. Kun ordene læses; intet sendes nogen steder hen.",
   "{0} imported words removed": "{0} importerede ord fjernet",
   "{0} words marked as known ({1} read)": "{0} ord markeret som kendte ({1} læst)",
-  "{0} words with their levels brought in": "{0} ord med deres niveauer importeret"
+  "{0} words with their levels brought in": "{0} ord med deres niveauer importeret",
+  "Focus mode: no numbers (F)": "Fokustilstand: ingen tal (F)",
+  "Being learnt": "Under indlæring",
+  "New word": "Nyt ord",
+  "Known": "Kendt",
+  "Continue": "Fortsæt",
+  "Continue studying": "Fortsæt studiet",
+  "Step {0} of 4 · {1}": "Trin {0} af 4 · {1}",
+  "Send {0} words to Anki": "Send {0} ord til Anki",
+  "Its parts": "Dets dele",
+  "Wrong": "Forkert",
+  "Right": "Rigtigt",
+  "Added": "Tilføjet"
 }

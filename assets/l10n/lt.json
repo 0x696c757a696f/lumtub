@@ -4112,7 +4112,6 @@
   "Words without a video": "Žodžiai be vaizdo įrašo",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Tarpas rodo atsakymą · 1 2 3 4 įvertinimas · R pakartoja frazę · F susitelkimo režimas",
   "Leave focus mode (F)": "Išeiti iš susitelkimo režimo (F)",
-  "Focus mode: the video scene, no numbers (F)": "Susitelkimo režimas: vaizdo įrašo scena, be skaičių (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatinis (numatytasis): Inter, su kinų, japonų ir korėjiečių rašmenimis sąsajos kalbos formomis",
   "Inter (built-in)": "Inter (įtrauktas)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kinų, anglų, japonų, korėjiečių, ispanų, prancūzų, vokiečių, italų, rusų ir portugalų. Vienas mokėjimas, iki 5 įrenginių, be paskyros, be prenumeratos. Pirkdami išlaikote Lumtub gyvą.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Žinomi žodžiai nebeturi tarimo virš subtitrų ir įskaičiuojami į vaizdo įrašo sunkumą. Skaitomi tik žodžiai; niekas niekur nesiunčiama.",
   "{0} imported words removed": "Pašalinta {0} importuotų žodžių",
   "{0} words marked as known ({1} read)": "{0} žodžių pažymėta kaip žinomi (perskaityta {1})",
-  "{0} words with their levels brought in": "Importuota {0} žodžių su jų lygiais"
+  "{0} words with their levels brought in": "Importuota {0} žodžių su jų lygiais",
+  "Focus mode: no numbers (F)": "Susikaupimo režimas: be skaičių (F)",
+  "Being learnt": "Mokomasi",
+  "New word": "Naujas žodis",
+  "Known": "Žinomas",
+  "Continue": "Tęsti",
+  "Continue studying": "Tęsti mokymąsi",
+  "Step {0} of 4 · {1}": "{0} žingsnis iš 4 · {1}",
+  "Send {0} words to Anki": "Siųsti {0} žodžius į Anki",
+  "Its parts": "Sakinio dalys",
+  "Wrong": "Neteisinga",
+  "Right": "Teisinga",
+  "Added": "Įtraukta"
 }

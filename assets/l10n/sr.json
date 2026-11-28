@@ -4112,7 +4112,6 @@
   "Words without a video": "Речи без видео-снимка",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Размак приказује одговор · 1 2 3 4 оцена · R поново пушта реченицу · F режим фокуса",
   "Leave focus mode (F)": "Изађи из режима фокуса (F)",
-  "Focus mode: the video scene, no numbers (F)": "Режим фокуса: сцена из видео-снимка, без бројева (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Аутоматски (подразумевано): Inter, са кинеским, јапанским и корејским знаковима у облицима језика интерфејса",
   "Inter (built-in)": "Inter (уграђен)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Кинески, енглески, јапански, корејски, шпански, француски, немачки, италијански, руски и португалски. Једно плаћање, до 5 уређаја, без налога, без претплате. Куповина одржава Lumtub у животу.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Речи које знате губе читање изнад титлова и урачунавају се у тежину видеа. Читају се само речи; ништа се никуда не шаље.",
   "{0} imported words removed": "Уклоњено је {0} увезених речи",
   "{0} words marked as known ({1} read)": "{0} речи означено као познато ({1} прочитано)",
-  "{0} words with their levels brought in": "Увезено је {0} речи са њиховим нивоима"
+  "{0} words with their levels brought in": "Увезено је {0} речи са њиховим нивоима",
+  "Focus mode: no numbers (F)": "Режим фокуса: без бројева (F)",
+  "Being learnt": "Учим",
+  "New word": "Нова реч",
+  "Known": "Познато",
+  "Continue": "Настави",
+  "Continue studying": "Настави учење",
+  "Step {0} of 4 · {1}": "Корак {0} од 4 · {1}",
+  "Send {0} words to Anki": "Пошаљи {0} речи у Anki",
+  "Its parts": "Његови делови",
+  "Wrong": "Нетачно",
+  "Right": "Тачно",
+  "Added": "Додато"
 }

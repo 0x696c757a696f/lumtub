@@ -217,13 +217,14 @@ class _DrawerVideoWords extends StatelessWidget {
                 : const LinearProgressIndicator(minHeight: 2);
           }
           final colors = context.colors;
-          final (label, color) = switch (words.level) {
-            VideoLevel.easy => (tr('Easy for you'), Colors.green.shade600),
-            VideoLevel.right => (tr('Just right for learning'), colors.primary),
-            VideoLevel.challenging => (tr('Challenging'), Colors.amber.shade800),
-            VideoLevel.hard => (tr('Difficult'), Colors.orange.shade800),
-            VideoLevel.tooHard => (tr('Very hard for now'), colors.error),
+          final label = switch (words.level) {
+            VideoLevel.easy => tr('Easy for you'),
+            VideoLevel.right => tr('Just right for learning'),
+            VideoLevel.challenging => tr('Challenging'),
+            VideoLevel.hard => tr('Difficult'),
+            VideoLevel.tooHard => tr('Very hard for now'),
           };
+          final color = LearningStyle.difficulty(colors, words.level);
           return Entrance(
             scale: 0.97,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -244,14 +245,7 @@ class _DrawerVideoWords extends StatelessWidget {
                         style: context.text.bodySmall?.copyWith(color: colors.outline)),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10)),
-                  child: Text(label,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
-                ),
+                StateChip(label, color: color),
               ]),
               const SizedBox(height: 6),
               ClipRRect(
@@ -286,28 +280,58 @@ class _DrawerVideoWords extends StatelessWidget {
                 ),
               ],
               if (words.often.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: Space.m),
                 Text(tr('Learn these first: the new words said most'),
                     style: context.text.labelMedium),
-                const SizedBox(height: 6),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  for (final (token, count) in words.often)
-                    ActionChip(
-                      visualDensity: VisualDensity.compact,
-                      label: Text.rich(TextSpan(children: [
-                        TextSpan(text: token.text),
-                        TextSpan(
-                            text: ' ×$count',
-                            style: TextStyle(fontSize: 11, color: colors.outline)),
-                      ])),
-                      onPressed: () => unawaited(showWordCard(context, controller, token,
-                          sentence: _lineWith(lines, token))),
-                    ),
-                ]),
+                const SizedBox(height: Space.xs),
+                for (final (token, count) in words.often)
+                  _VideoWordRow(
+                    token: token,
+                    count: count,
+                    learning: known.learning(token),
+                    onTap: () => unawaited(showWordCard(context, controller, token,
+                        sentence: _lineWith(lines, token))),
+                  ),
               ],
             ]),
           );
         },
+      ),
+    );
+  }
+}
+
+/// A new word of the video: how often it is said, and whether it is
+/// already being learnt; a tap opens its card.
+class _VideoWordRow extends StatelessWidget {
+  const _VideoWordRow(
+      {required this.token, required this.count, required this.learning, required this.onTap});
+  final WordToken token;
+  final int count;
+  final bool learning;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      borderRadius: BorderRadius.circular(Radii.m),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.xs, vertical: 6),
+        child: Row(children: [
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              TextSpan(
+                  text: token.text,
+                  style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+              TextSpan(text: '  ×$count', style: TextStyle(fontSize: 12, color: colors.outline)),
+            ])),
+          ),
+          learning
+              ? StateChip(tr('Being learnt'), color: LearningStyle.learning(colors))
+              : StateChip(tr('New word'), color: LearningStyle.unknown(colors)),
+        ]),
       ),
     );
   }

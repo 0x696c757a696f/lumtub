@@ -4112,7 +4112,6 @@
   "Words without a video": "Videó nélküli szavak",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "A szóköz mutatja a választ · 1 2 3 4 értékelés · R újrajátssza a mondatot · F fókuszmód",
   "Leave focus mode (F)": "Kilépés a fókuszmódból (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fókuszmód: a videó jelenete, számok nélkül (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automatikus (alapértelmezett): Inter, a kínai, japán és koreai karakterek a felület nyelvének formáiban",
   "Inter (built-in)": "Inter (beépített)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Kínai, angol, japán, koreai, spanyol, francia, német, olasz, orosz és portugál. Egyszeri fizetés, legfeljebb 5 eszköz, fiók és előfizetés nélkül. A megvásárlásával életben tartod a Lumtubot.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Az ismert szavak elveszítik a feliratok feletti olvasatot, és beleszámítanak a videó nehézségébe. Csak a szavakat olvassuk be; semmi nem kerül elküldésre sehová.",
   "{0} imported words removed": "{0} importált szó eltávolítva",
   "{0} words marked as known ({1} read)": "{0} szó megjelölve ismertként ({1} beolvasva)",
-  "{0} words with their levels brought in": "{0} szó importálva a szintjeivel"
+  "{0} words with their levels brought in": "{0} szó importálva a szintjeivel",
+  "Focus mode: no numbers (F)": "Fókusz mód: számok nélkül (F)",
+  "Being learnt": "Tanulás alatt",
+  "New word": "Új szó",
+  "Known": "Ismert",
+  "Continue": "Folytatás",
+  "Continue studying": "Tanulás folytatása",
+  "Step {0} of 4 · {1}": "{0}. lépés / 4 · {1}",
+  "Send {0} words to Anki": "{0} szó küldése az Ankinak",
+  "Its parts": "Részei",
+  "Wrong": "Rossz",
+  "Right": "Helyes",
+  "Added": "Hozzáadva"
 }

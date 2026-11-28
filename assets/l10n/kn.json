@@ -4112,7 +4112,6 @@
   "Words without a video": "ವೀಡಿಯೊ ಇಲ್ಲದ ಪದಗಳು",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space ಉತ್ತರ ತೋರಿಸುತ್ತದೆ · 1 2 3 4 ಗ್ರೇಡ್ · R ಸಾಲನ್ನು ಮತ್ತೆ ಪ್ಲೇ ಮಾಡುತ್ತದೆ · F ಫೋಕಸ್ ಮೋಡ್",
   "Leave focus mode (F)": "ಫೋಕಸ್ ಮೋಡ್‌ನಿಂದ ನಿರ್ಗಮಿಸಿ (F)",
-  "Focus mode: the video scene, no numbers (F)": "ಫೋಕಸ್ ಮೋಡ್: ವೀಡಿಯೊ ದೃಶ್ಯ, ಸಂಖ್ಯೆಗಳಿಲ್ಲ (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "ಸ್ವಯಂಚಾಲಿತ (ಡೀಫಾಲ್ಟ್): Inter, ಚೈನೀಸ್, ಜಪಾನೀಸ್ ಮತ್ತು ಕೊರಿಯನ್ ಅಕ್ಷರಗಳು ಇಂಟರ್ಫೇಸ್ ಭಾಷೆಯ ರೂಪಗಳಲ್ಲಿ",
   "Inter (built-in)": "Inter (ಅಂತರ್ನಿರ್ಮಿತ)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ಚೈನೀಸ್, ಇಂಗ್ಲಿಷ್, ಜಪಾನೀಸ್, ಕೊರಿಯನ್, ಸ್ಪ್ಯಾನಿಷ್, ಫ್ರೆಂಚ್, ಜರ್ಮನ್, ಇಟಾಲಿಯನ್, ರಷ್ಯನ್ ಮತ್ತು ಪೋರ್ಚುಗೀಸ್. ಒಂದೇ ಪಾವತಿ, ಗರಿಷ್ಠ 5 ಸಾಧನಗಳು, ಖಾತೆ ಇಲ್ಲ, ಚಂದಾದಾರಿಕೆ ಇಲ್ಲ. ಖರೀದಿಸುವುದು Lumtub ಅನ್ನು ಜೀವಂತವಾಗಿಡುತ್ತದೆ.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "ನಿಮಗೆ ತಿಳಿದ ಪದಗಳಿಗೆ ಉಪಶೀರ್ಷಿಕೆಗಳ ಮೇಲೆ ಓದುವಿಕೆ ತೋರಿಸುವುದಿಲ್ಲ, ಮತ್ತು ಅವು ವೀಡಿಯೊದ ಕಷ್ಟದಲ್ಲಿ ಲೆಕ್ಕಕ್ಕೆ ಬರುತ್ತವೆ. ಪದಗಳನ್ನು ಮಾತ್ರ ಓದಲಾಗುತ್ತದೆ; ಯಾವುದನ್ನೂ ಎಲ್ಲಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
   "{0} imported words removed": "ಆಮದು ಮಾಡಿದ {0} ಪದಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ",
   "{0} words marked as known ({1} read)": "{0} ಪದಗಳನ್ನು ತಿಳಿದವು ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ ({1} ಓದಲಾಗಿದೆ)",
-  "{0} words with their levels brought in": "{0} ಪದಗಳನ್ನು ಅವುಗಳ ಮಟ್ಟಗಳೊಂದಿಗೆ ಆಮದು ಮಾಡಲಾಗಿದೆ"
+  "{0} words with their levels brought in": "{0} ಪದಗಳನ್ನು ಅವುಗಳ ಮಟ್ಟಗಳೊಂದಿಗೆ ಆಮದು ಮಾಡಲಾಗಿದೆ",
+  "Focus mode: no numbers (F)": "ಫೋಕಸ್ ಮೋಡ್: ಸಂಖ್ಯೆಗಳಿಲ್ಲದೆ (F)",
+  "Being learnt": "ಕಲಿಯುತ್ತಿದ್ದೇನೆ",
+  "New word": "ಹೊಸ ಪದ",
+  "Known": "ತಿಳಿದಿದೆ",
+  "Continue": "ಮುಂದುವರಿಸಿ",
+  "Continue studying": "ಅಧ್ಯಯನ ಮುಂದುವರಿಸಿ",
+  "Step {0} of 4 · {1}": "ಹಂತ {0} / 4 · {1}",
+  "Send {0} words to Anki": "{0} ಪದಗಳನ್ನು Ankiಗೆ ಕಳುಹಿಸಿ",
+  "Its parts": "ಅದರ ಭಾಗಗಳು",
+  "Wrong": "ತಪ್ಪು",
+  "Right": "ಸರಿ",
+  "Added": "ಸೇರಿಸಲಾಗಿದೆ"
 }

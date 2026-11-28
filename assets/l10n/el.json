@@ -4112,7 +4112,6 @@
   "Words without a video": "Λέξεις χωρίς βίντεο",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Το διάστημα εμφανίζει την απάντηση · 1 2 3 4 βαθμολόγηση · R ξαναπαίζει τη φράση · F λειτουργία εστίασης",
   "Leave focus mode (F)": "Έξοδος από τη λειτουργία εστίασης (F)",
-  "Focus mode: the video scene, no numbers (F)": "Λειτουργία εστίασης: η σκηνή του βίντεο, χωρίς αριθμούς (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Αυτόματα (προεπιλογή): Inter, με κινεζικούς, ιαπωνικούς και κορεατικούς χαρακτήρες στις μορφές της γλώσσας της διεπαφής",
   "Inter (built-in)": "Inter (ενσωματωμένη)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Κινεζικά, αγγλικά, ιαπωνικά, κορεατικά, ισπανικά, γαλλικά, γερμανικά, ιταλικά, ρωσικά και πορτογαλικά. Μία πληρωμή, έως 5 συσκευές, χωρίς λογαριασμό, χωρίς συνδρομή. Η αγορά κρατά το Lumtub ζωντανό.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Οι λέξεις που ξέρετε χάνουν την ανάγνωσή τους πάνω από τους υπότιτλους και μετρούν στη δυσκολία ενός βίντεο. Διαβάζονται μόνο οι λέξεις· τίποτα δεν στέλνεται πουθενά.",
   "{0} imported words removed": "Καταργήθηκαν {0} εισηγμένες λέξεις",
   "{0} words marked as known ({1} read)": "{0} λέξεις σημειώθηκαν ως γνωστές ({1} διαβάστηκαν)",
-  "{0} words with their levels brought in": "Εισήχθησαν {0} λέξεις με τα επίπεδά τους"
+  "{0} words with their levels brought in": "Εισήχθησαν {0} λέξεις με τα επίπεδά τους",
+  "Focus mode: no numbers (F)": "Λειτουργία συγκέντρωσης: χωρίς αριθμούς (F)",
+  "Being learnt": "Υπό εκμάθηση",
+  "New word": "Νέα λέξη",
+  "Known": "Γνωστή",
+  "Continue": "Συνέχεια",
+  "Continue studying": "Συνέχεια μελέτης",
+  "Step {0} of 4 · {1}": "Βήμα {0} από 4 · {1}",
+  "Send {0} words to Anki": "Αποστολή {0} λέξεων στο Anki",
+  "Its parts": "Τα μέρη της",
+  "Wrong": "Λάθος",
+  "Right": "Σωστό",
+  "Added": "Προστέθηκε"
 }

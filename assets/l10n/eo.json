@@ -4112,7 +4112,6 @@
   "Words without a video": "Vortoj sen video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Spaco montras la respondon · 1 2 3 4 takso · R ludas la frazon denove · F fokusa reĝimo",
   "Leave focus mode (F)": "Eliri el fokusa reĝimo (F)",
-  "Focus mode: the video scene, no numbers (F)": "Fokusa reĝimo: la videa sceno, sen nombroj (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Aŭtomata (implicita): Inter, kun ĉinaj, japanaj kaj koreaj signoj en la formoj de la lingvo de la interfaco",
   "Inter (built-in)": "Inter (enkonstruita)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Ĉina, angla, japana, korea, hispana, franca, germana, itala, rusa kaj portugala. Unu pago, ĝis 5 aparatoj, sen konto, sen abono. Aĉeti ĝin vivigas Lumtub.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Vortoj, kiujn vi konas, perdas sian legadon super la subtekstoj kaj kalkuliĝas por la malfacileco de video. Nur la vortoj estas legataj; nenio estas sendata ien.",
   "{0} imported words removed": "{0} importitaj vortoj forigitaj",
   "{0} words marked as known ({1} read)": "{0} vortoj markitaj kiel konataj ({1} legitaj)",
-  "{0} words with their levels brought in": "{0} vortoj kun siaj niveloj enportitaj"
+  "{0} words with their levels brought in": "{0} vortoj kun siaj niveloj enportitaj",
+  "Focus mode: no numbers (F)": "Koncentriĝa reĝimo: sen nombroj (F)",
+  "Being learnt": "Lernata",
+  "New word": "Nova vorto",
+  "Known": "Konata",
+  "Continue": "Daŭrigi",
+  "Continue studying": "Daŭrigi la studadon",
+  "Step {0} of 4 · {1}": "Paŝo {0} el 4 · {1}",
+  "Send {0} words to Anki": "Sendi {0} vortojn al Anki",
+  "Its parts": "Ĝiaj partoj",
+  "Wrong": "Malĝusta",
+  "Right": "Ĝusta",
+  "Added": "Aldonita"
 }

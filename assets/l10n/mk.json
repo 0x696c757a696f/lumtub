@@ -4112,7 +4112,6 @@
   "Words without a video": "Зборови без видео",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Празното место го прикажува одговорот · 1 2 3 4 оценка · R ја пушта реченицата повторно · F фокус режим",
   "Leave focus mode (F)": "Излези од фокус режим (F)",
-  "Focus mode: the video scene, no numbers (F)": "Фокус режим: сцената од видеото, без бројки (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Автоматски (стандардно): Inter, со кинески, јапонски и корејски знаци во формите на јазикот на интерфејсот",
   "Inter (built-in)": "Inter (вграден)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Кинески, англиски, јапонски, корејски, шпански, француски, германски, италијански, руски и португалски. Едно плаќање, до 5 уреди, без сметка, без претплата. Купувањето го одржува Lumtub жив.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Зборовите што ги знаете го губат изговорот над титловите и се вбројуваат во тежината на видеото. Се читаат само зборовите; ништо не се испраќа никаде.",
   "{0} imported words removed": "Отстранети се {0} увезени зборови",
   "{0} words marked as known ({1} read)": "{0} зборови означени како познати ({1} прочитани)",
-  "{0} words with their levels brought in": "Увезени се {0} зборови со нивните нивоа"
+  "{0} words with their levels brought in": "Увезени се {0} зборови со нивните нивоа",
+  "Focus mode: no numbers (F)": "Режим на фокус: без бројки (F)",
+  "Being learnt": "Се учи",
+  "New word": "Нов збор",
+  "Known": "Познат",
+  "Continue": "Продолжи",
+  "Continue studying": "Продолжи со учење",
+  "Step {0} of 4 · {1}": "Чекор {0} од 4 · {1}",
+  "Send {0} words to Anki": "Испрати {0} збора во Anki",
+  "Its parts": "Делови на реченицата",
+  "Wrong": "Погрешно",
+  "Right": "Точно",
+  "Added": "Додадено"
 }

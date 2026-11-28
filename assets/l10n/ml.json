@@ -4112,7 +4112,6 @@
   "Words without a video": "വീഡിയോ ഇല്ലാത്ത വാക്കുകൾ",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Space ഉത്തരം കാണിക്കും · 1 2 3 4 ഗ്രേഡ് · R വരി വീണ്ടും കേൾപ്പിക്കും · F ഫോക്കസ് മോഡ്",
   "Leave focus mode (F)": "ഫോക്കസ് മോഡിൽ നിന്ന് പുറത്തുകടക്കുക (F)",
-  "Focus mode: the video scene, no numbers (F)": "ഫോക്കസ് മോഡ്: വീഡിയോ ദൃശ്യം, സംഖ്യകളില്ല (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "സ്വയമേവ (ഡിഫോൾട്ട്): Inter, ചൈനീസ്, ജാപ്പനീസ്, കൊറിയൻ അക്ഷരങ്ങൾ ഇന്റർഫേസ് ഭാഷയുടെ രൂപങ്ങളിൽ",
   "Inter (built-in)": "Inter (ഇൻബിൽറ്റ്)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "ചൈനീസ്, ഇംഗ്ലീഷ്, ജാപ്പനീസ്, കൊറിയൻ, സ്പാനിഷ്, ഫ്രഞ്ച്, ജർമ്മൻ, ഇറ്റാലിയൻ, റഷ്യൻ, പോർച്ചുഗീസ്. ഒറ്റ പണമടയ്ക്കൽ, പരമാവധി 5 ഉപകരണങ്ങൾ, അക്കൗണ്ട് ഇല്ല, സബ്സ്ക്രിപ്ഷൻ ഇല്ല. വാങ്ങുന്നത് Lumtub-നെ നിലനിർത്തും.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "നിങ്ങൾക്കറിയാവുന്ന വാക്കുകൾക്ക് സബ്ടൈറ്റിലുകൾക്ക് മുകളിൽ ഉച്ചാരണം കാണിക്കില്ല, വീഡിയോയുടെ ബുദ്ധിമുട്ടിലും അവ കണക്കാക്കും. വാക്കുകൾ മാത്രമേ വായിക്കൂ; ഒന്നും എവിടെയും അയയ്ക്കില്ല.",
   "{0} imported words removed": "ഇറക്കുമതി ചെയ്ത {0} വാക്കുകൾ നീക്കം ചെയ്തു",
   "{0} words marked as known ({1} read)": "{0} വാക്കുകൾ അറിയാവുന്നവയായി അടയാളപ്പെടുത്തി ({1} വായിച്ചു)",
-  "{0} words with their levels brought in": "{0} വാക്കുകൾ അവയുടെ നിലകളോടെ ഇറക്കുമതി ചെയ്തു"
+  "{0} words with their levels brought in": "{0} വാക്കുകൾ അവയുടെ നിലകളോടെ ഇറക്കുമതി ചെയ്തു",
+  "Focus mode: no numbers (F)": "ഫോക്കസ് മോഡ്: സംഖ്യകൾ ഇല്ല (F)",
+  "Being learnt": "പഠിക്കുന്നു",
+  "New word": "പുതിയ വാക്ക്",
+  "Known": "അറിയാം",
+  "Continue": "തുടരുക",
+  "Continue studying": "പഠനം തുടരുക",
+  "Step {0} of 4 · {1}": "ഘട്ടം {0} / 4 · {1}",
+  "Send {0} words to Anki": "{0} വാക്കുകൾ Anki-ലേക്ക് അയയ്ക്കുക",
+  "Its parts": "ഭാഗങ്ങൾ",
+  "Wrong": "തെറ്റ്",
+  "Right": "ശരി",
+  "Added": "ചേർത്തു"
 }

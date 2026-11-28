@@ -4112,7 +4112,6 @@
   "Words without a video": "Từ không có video",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Phím cách hiện đáp án · 1 2 3 4 chấm điểm · R phát lại câu · F chế độ tập trung",
   "Leave focus mode (F)": "Thoát chế độ tập trung (F)",
-  "Focus mode: the video scene, no numbers (F)": "Chế độ tập trung: cảnh trong video, không hiện số (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Tự động (mặc định): Inter, với chữ Trung, Nhật và Hàn theo dạng chữ của ngôn ngữ giao diện",
   "Inter (built-in)": "Inter (tích hợp sẵn)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Tiếng Trung, tiếng Anh, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Nga và tiếng Bồ Đào Nha. Một lần thanh toán, tối đa 5 thiết bị, không cần tài khoản, không đăng ký. Mua nó là giúp Lumtub tiếp tục sống.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Những từ bạn đã biết sẽ không còn phần phiên âm phía trên phụ đề và được tính vào độ khó của video. Chỉ đọc các từ; không gửi gì đi đâu cả.",
   "{0} imported words removed": "Đã xóa {0} từ đã nhập",
   "{0} words marked as known ({1} read)": "Đã đánh dấu {0} từ là đã biết (đọc được {1})",
-  "{0} words with their levels brought in": "Đã nhập {0} từ kèm cấp độ"
+  "{0} words with their levels brought in": "Đã nhập {0} từ kèm cấp độ",
+  "Focus mode: no numbers (F)": "Chế độ tập trung: không hiện số (F)",
+  "Being learnt": "Đang học",
+  "New word": "Từ mới",
+  "Known": "Đã biết",
+  "Continue": "Tiếp tục",
+  "Continue studying": "Tiếp tục học",
+  "Step {0} of 4 · {1}": "Bước {0}/4 · {1}",
+  "Send {0} words to Anki": "Gửi {0} từ sang Anki",
+  "Its parts": "Các thành phần",
+  "Wrong": "Sai",
+  "Right": "Đúng",
+  "Added": "Đã thêm"
 }

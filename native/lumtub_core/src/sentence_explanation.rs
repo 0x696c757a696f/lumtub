@@ -91,15 +91,44 @@ fn objects(object: &Map<String, Value>, name: &str, fields: &[(&str, usize)]) ->
         .collect()
 }
 
+/// The mistakes learners make: objects with the wrong and the right way
+/// and why; a plain string, as an older prompt asked for, is kept as the
+/// note alone. An item with none of the three is left out.
+fn mistakes(object: &Map<String, Value>) -> Vec<Value> {
+    let Some(Value::Array(items)) = object.get("mistakes") else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .filter_map(|item| match item {
+            Value::String(note) => Some((String::new(), String::new(), capped(note, 600))),
+            Value::Object(fields) => Some((
+                string(fields, "wrong", 300),
+                string(fields, "right", 300),
+                string(fields, "note", 600),
+            )),
+            _ => None,
+        })
+        .filter(|(wrong, right, note)| !(wrong.is_empty() && right.is_empty() && note.is_empty()))
+        .take(MAX_ITEMS)
+        .map(|(wrong, right, note)| json!({ "wrong": wrong, "right": right, "note": note }))
+        .collect()
+}
+
 /// The explanation in a JSON object the model wrote, or None when it has
 /// none of the parts asked for.
 fn from_object(object: &Map<String, Value>) -> Option<Value> {
     let translation = string(object, "translation", 1200);
     let meaning = string(object, "meaning", 1200);
+    let parts = objects(
+        object,
+        "parts",
+        &[("text", 200), ("role", 40), ("meaning", 300)],
+    );
     let grammar = strings(object, "grammar", 600);
     let why = string(object, "why", 1200);
     let alternatives = objects(object, "alternatives", &[("text", 300), ("note", 400)]);
-    let mistakes = strings(object, "mistakes", 600);
+    let mistakes = mistakes(object);
     let words = objects(
         object,
         "words",
@@ -107,6 +136,7 @@ fn from_object(object: &Map<String, Value>) -> Option<Value> {
     );
     let empty = translation.is_empty()
         && meaning.is_empty()
+        && parts.is_empty()
         && grammar.is_empty()
         && why.is_empty()
         && alternatives.is_empty()
@@ -116,6 +146,7 @@ fn from_object(object: &Map<String, Value>) -> Option<Value> {
         json!({
             "translation": translation,
             "meaning": meaning,
+            "parts": parts,
             "grammar": grammar,
             "why": why,
             "alternatives": alternatives,
@@ -182,6 +213,39 @@ mod tests {
             json!([{ "word": "go", "reading": "", "meaning": "走" }])
         );
         assert_eq!(found["text"], "");
+    }
+
+    #[test]
+    fn parts_and_mistakes_are_read_in_either_shape() {
+        let reply = json!({
+            "parts": [
+                { "text": "Curiosity", "role": "主语", "meaning": "好奇心" },
+                { "role": "no text" },
+                { "text": "is the engine", "role": "谓语", "meaning": 5 }
+            ],
+            "mistakes": [
+                { "wrong": "Curiosity is engine", "right": "Curiosity is the engine", "note": "要加 the" },
+                "an older plain mistake",
+                {},
+                7
+            ]
+        })
+        .to_string();
+        let found = explanation(&reply);
+        assert_eq!(
+            found["parts"],
+            json!([
+                { "text": "Curiosity", "role": "主语", "meaning": "好奇心" },
+                { "text": "is the engine", "role": "谓语", "meaning": "" }
+            ])
+        );
+        assert_eq!(
+            found["mistakes"],
+            json!([
+                { "wrong": "Curiosity is engine", "right": "Curiosity is the engine", "note": "要加 the" },
+                { "wrong": "", "right": "", "note": "an older plain mistake" }
+            ])
+        );
     }
 
     #[test]

@@ -4112,7 +4112,6 @@
   "Words without a video": "沒有出處影片的詞",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "空格鍵顯示答案 · 1 2 3 4 評分 · R 重播句子 · F 專注模式",
   "Leave focus mode (F)": "退出專注模式 (F)",
-  "Focus mode: the video scene, no numbers (F)": "專注模式：看影片畫面，不看數字 (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "自動（預設）：Inter，中文、日文及韓文字元使用介面語言的字形",
   "Inter (built-in)": "Inter（內置）",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "支援中文、英語、日語、韓語、西班牙語、法語、德語、義大利語、俄語和葡萄牙語。一次付費，最多 5 台裝置，不用註冊，不按月收費。你的購買讓 Lumtub 能一直做下去。",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "已會的詞不再在字幕上方顯示讀音，也會算進影片難度。只讀取詞本身，不會傳送到任何地方。",
   "{0} imported words removed": "已刪除匯入的 {0} 個詞",
   "{0} words marked as known ({1} read)": "已把 {0} 個詞標為已會（共讀到 {1} 個）",
-  "{0} words with their levels brought in": "已匯入 {0} 個詞及其級別"
+  "{0} words with their levels brought in": "已匯入 {0} 個詞及其級別",
+  "Focus mode: no numbers (F)": "專注模式：不顯示數字（F）",
+  "Being learnt": "在學",
+  "New word": "生詞",
+  "Known": "已會",
+  "Continue": "繼續",
+  "Continue studying": "繼續精學",
+  "Step {0} of 4 · {1}": "第 {0} 步，共 4 步 · {1}",
+  "Send {0} words to Anki": "將 {0} 個詞傳送到 Anki",
+  "Its parts": "句子拆解",
+  "Wrong": "錯誤",
+  "Right": "正確",
+  "Added": "已加入"
 }

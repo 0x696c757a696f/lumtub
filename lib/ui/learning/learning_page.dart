@@ -32,8 +32,8 @@ import '../../learning/word_voice.dart' show azureVoiceKey, azureVoiceRegion, go
 import '../../models.dart' show VideoItem;
 import '../../native_core.dart';
 import '../../save_file.dart';
+import '../../study_flow.dart' show StudyStep, StudyStore;
 import '../../subtitle_cues.dart' show SubtitleCue;
-import '../../thumbnail_cache.dart' show CachedThumbnail;
 import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
 import '../app_shell.dart' show openSettings;
@@ -46,8 +46,11 @@ import '../motion.dart';
 import '../pages/settings_sections.dart' show SettingsCategory;
 import '../reveal.dart';
 import '../skin_paint.dart';
+import '../study_bar.dart' show studyStepName;
 import '../theme.dart';
 import '../video_card.dart' show SliverSkeletonGrid, SliverVideoGrid, VideoActions, thumbnailFor;
+import 'anki_send.dart';
+import 'learning_style.dart';
 import 'review_page.dart' show ReviewPlate, openReview, showSavedWord, watchVocabularyMoment;
 import 'word_card.dart' show englishLevelName, showWordCard;
 
@@ -1205,22 +1208,8 @@ class _VocabularyPageState extends State<_VocabularyPage> {
     unawaited(_book?.load());
   }
 
-  /// The picture of the video [videoId] for its cards, from the
-  /// thumbnail cache or downloaded into it; null when it cannot be had.
-  Future<AnkiPictureFile?> _picture(String videoId) async {
-    final folder = widget.controller.thumbnailDirectory;
-    try {
-      final url = 'https://i.ytimg.com/vi/$videoId/mqdefault.jpg';
-      final bytes = await CachedThumbnail(
-              url, folder == null ? null : CachedThumbnail.fileFor(folder, videoId, 'mqdefault'))
-          .bytes()
-          .timeout(const Duration(seconds: 15));
-      return (bytes: bytes, webp: isWebp(bytes));
-    } catch (e) {
-      logDebug(() => 'No picture of $videoId for Anki: $e');
-      return null;
-    }
-  }
+  Future<AnkiPictureFile?> _picture(String videoId) =>
+      ankiPictureOf(videoId, widget.controller.thumbnailDirectory);
 
   /// Saves the book as an Anki package, with the sound of each line and
   /// the picture of each video; an import file of text when the core
@@ -1283,26 +1272,10 @@ class _VocabularyPageState extends State<_VocabularyPage> {
     if (!widget.controller.learning.unlocked) {
       return showLearningLocked(context, widget.controller.learning);
     }
-    final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _sending = true);
-    final anki = AnkiConnect();
     try {
-      final added = await anki.send(book.words, book, picture: _picture);
-      messenger?.showSnackBar(SnackBar(
-          content: Text(added == 0
-              ? tr('Nothing new: these words are in the Lumtub deck already')
-              : tr('{0} words added to the Lumtub deck in Anki', [added]))));
-    } on AnkiException catch (e) {
-      logWarn('Could not send the vocabulary to Anki: $e');
-      messenger?.showSnackBar(SnackBar(
-        duration: const Duration(seconds: 10),
-        content: Text(e.notRunning
-            ? tr(
-                'Anki did not answer. Open Anki with the AnkiConnect add-on (code 2055492159), or use the Anki file instead.')
-            : tr('Anki said: {0}', [e.detail])),
-      ));
+      await sendWordsToAnki(context, widget.controller, book, book.words);
     } finally {
-      anki.close();
       if (mounted) setState(() => _sending = false);
     }
   }

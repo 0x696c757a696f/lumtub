@@ -4112,7 +4112,6 @@
   "Words without a video": "كلمات بلا فيديو",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "المسافة تُظهر الإجابة · 1 2 3 4 للتقييم · R لإعادة تشغيل الجملة · F وضع التركيز",
   "Leave focus mode (F)": "الخروج من وضع التركيز (F)",
-  "Focus mode: the video scene, no numbers (F)": "وضع التركيز: مشهد الفيديو بدون أرقام (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "تلقائي (افتراضي): Inter، مع الأحرف الصينية واليابانية والكورية بأشكال لغة الواجهة",
   "Inter (built-in)": "Inter (مدمج)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "الصينية والإنجليزية واليابانية والكورية والإسبانية والفرنسية والألمانية والإيطالية والروسية والبرتغالية. دفعة واحدة، حتى 5 أجهزة، دون حساب ودون اشتراك. شراؤها يُبقي Lumtub حيًّا.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "الكلمات التي تعرفها لا تظهر قراءتها فوق الترجمة، وتدخل في حساب صعوبة الفيديو. تُقرأ الكلمات فقط؛ ولا يُرسل شيء إلى أي مكان.",
   "{0} imported words removed": "أُزيلت {0} كلمة مستوردة",
   "{0} words marked as known ({1} read)": "وُضعت علامة «معروفة» على {0} كلمة (قُرئت {1})",
-  "{0} words with their levels brought in": "تم استيراد {0} كلمة مع مستوياتها"
+  "{0} words with their levels brought in": "تم استيراد {0} كلمة مع مستوياتها",
+  "Focus mode: no numbers (F)": "وضع التركيز: بلا أرقام (F)",
+  "Being learnt": "قيد التعلّم",
+  "New word": "كلمة جديدة",
+  "Known": "معروفة",
+  "Continue": "متابعة",
+  "Continue studying": "متابعة الدراسة",
+  "Step {0} of 4 · {1}": "الخطوة {0} من 4 · {1}",
+  "Send {0} words to Anki": "إرسال {0} كلمات إلى Anki",
+  "Its parts": "أجزاؤها",
+  "Wrong": "خطأ",
+  "Right": "صحيح",
+  "Added": "تمت الإضافة"
 }

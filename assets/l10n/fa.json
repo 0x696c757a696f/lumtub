@@ -4112,7 +4112,6 @@
   "Words without a video": "واژه‌های بدون ویدیو",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "فاصله پاسخ را نشان می‌دهد · 1 2 3 4 نمره‌دهی · R جمله را دوباره پخش می‌کند · F حالت تمرکز",
   "Leave focus mode (F)": "خروج از حالت تمرکز (F)",
-  "Focus mode: the video scene, no numbers (F)": "حالت تمرکز: صحنهٔ ویدیو، بدون عدد (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "خودکار (پیش‌فرض): Inter، با نویسه‌های چینی، ژاپنی و کره‌ای در شکل‌های زبان رابط",
   "Inter (built-in)": "Inter (داخلی)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "چینی، انگلیسی، ژاپنی، کره‌ای، اسپانیایی، فرانسوی، آلمانی، ایتالیایی، روسی و پرتغالی. یک بار پرداخت، تا 5 دستگاه، بدون حساب، بدون اشتراک. خرید آن Lumtub را زنده نگه می‌دارد.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "واژه‌هایی که می‌دانید دیگر خوانششان بالای زیرنویس نمایش داده نمی‌شود و در سختی ویدیو حساب می‌شوند. فقط واژه‌ها خوانده می‌شوند؛ چیزی به جایی ارسال نمی‌شود.",
   "{0} imported words removed": "{0} واژه درون‌ریزی‌شده حذف شد",
   "{0} words marked as known ({1} read)": "{0} واژه به‌عنوان آشنا علامت خورد ({1} خوانده شد)",
-  "{0} words with their levels brought in": "{0} واژه با سطح‌هایشان وارد شد"
+  "{0} words with their levels brought in": "{0} واژه با سطح‌هایشان وارد شد",
+  "Focus mode: no numbers (F)": "حالت تمرکز: بدون اعداد (F)",
+  "Being learnt": "در حال یادگیری",
+  "New word": "واژه جدید",
+  "Known": "آشنا",
+  "Continue": "ادامه",
+  "Continue studying": "ادامه مطالعه",
+  "Step {0} of 4 · {1}": "مرحله {0} از ۴ · {1}",
+  "Send {0} words to Anki": "ارسال {0} واژه به Anki",
+  "Its parts": "اجزای آن",
+  "Wrong": "نادرست",
+  "Right": "درست",
+  "Added": "افزوده شد"
 }

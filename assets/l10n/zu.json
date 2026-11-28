@@ -4112,7 +4112,6 @@
   "Words without a video": "Amagama angenavidiyo",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Isikhala sibonisa impendulo · 1 2 3 4 amaphuzu · R udlala umugqa futhi · F imodi yokugxila",
   "Leave focus mode (F)": "Phuma kumodi yokugxila (F)",
-  "Focus mode: the video scene, no numbers (F)": "Imodi yokugxila: indawo yevidiyo, ayikho inombolo (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Okuzenzakalelayo (okuzenzekelayo): Inter, nezinhlamvu zesiShayina, zesiJapane nezesiKorea ngezimo zolimi lwesibonisi",
   "Inter (built-in)": "Inter (ifakiwe)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "IsiShayina, isiNgisi, isiJapane, isiKorea, isiSpanishi, isiFulentshi, isiJalimani, isiTaliyane, isiRashiya nesiPutukezi. Inkokhelo eyodwa, kuze kube yimadivayisi angu-5, ngaphandle kwe-akhawunti, ngaphandle kokubhalisa. Ukuyithenga kugcina i-Lumtub iphila.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Amagama owaziyo alahlekelwa ukufundwa ngaphezu kwamagama-ngezansi futhi abalwa ekubunzimeni bevidiyo. Amagama kuphela afundwayo; akukho okuthunyelwandawo.",
   "{0} imported words removed": "Amagama angeniswe angu-{0} asusiwe",
   "{0} words marked as known ({1} read)": "Amagama angu-{0} ammakwe njengaziwayo ({1} afundiwe)",
-  "{0} words with their levels brought in": "Amagama angu-{0} anamazinga awo angeniswe"
+  "{0} words with their levels brought in": "Amagama angu-{0} anamazinga awo angeniswe",
+  "Focus mode: no numbers (F)": "Imodi yokugxila: ayikho inombolo (F)",
+  "Being learnt": "Iyafundwa",
+  "New word": "Igama elisha",
+  "Known": "Iyaziwa",
+  "Continue": "Qhubeka",
+  "Continue studying": "Qhubeka nokufunda",
+  "Step {0} of 4 · {1}": "Isinyathelo {0} kwezi-4 · {1}",
+  "Send {0} words to Anki": "Thumela amagama angu-{0} ku-Anki",
+  "Its parts": "Izingxenye zalo",
+  "Wrong": "Kuphosisiwe",
+  "Right": "Kulungile",
+  "Added": "Kwengeziwe"
 }

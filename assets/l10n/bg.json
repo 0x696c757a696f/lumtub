@@ -4112,7 +4112,6 @@
   "Words without a video": "Думи без видео",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Интервалът показва отговора · 1 2 3 4 оценка · R пуска репликата отново · F фокус режим",
   "Leave focus mode (F)": "Изход от фокус режима (F)",
-  "Focus mode: the video scene, no numbers (F)": "Фокус режим: сцената от видеото, без числа (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Автоматично (по подразбиране): Inter, с китайски, японски и корейски знаци във формите на езика на интерфейса",
   "Inter (built-in)": "Inter (вграден)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Китайски, английски, японски, корейски, испански, френски, немски, италиански, руски и португалски. Едно плащане, до 5 устройства, без акаунт, без абонамент. Покупката поддържа Lumtub жив.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Думите, които знаете, губят изговора си над субтитрите и се броят към трудността на видеото. Четат се само думите; нищо не се изпраща никъде.",
   "{0} imported words removed": "Премахнати са {0} внесени думи",
   "{0} words marked as known ({1} read)": "{0} думи са отбелязани като познати ({1} прочетени)",
-  "{0} words with their levels brought in": "Внесени са {0} думи с техните нива"
+  "{0} words with their levels brought in": "Внесени са {0} думи с техните нива",
+  "Focus mode: no numbers (F)": "Режим на фокус: без числа (F)",
+  "Being learnt": "В процес на учене",
+  "New word": "Нова дума",
+  "Known": "Позната",
+  "Continue": "Продължи",
+  "Continue studying": "Продължете обучението",
+  "Step {0} of 4 · {1}": "Стъпка {0} от 4 · {1}",
+  "Send {0} words to Anki": "Изпращане на {0} думи към Anki",
+  "Its parts": "Части на изречението",
+  "Wrong": "Грешно",
+  "Right": "Правилно",
+  "Added": "Добавена"
 }

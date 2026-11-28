@@ -4112,7 +4112,6 @@
   "Words without a video": "Slovíčka bez videa",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Medzerník zobrazí odpoveď · 1 2 3 4 hodnotenie · R prehrá vetu znova · F režim sústredenia",
   "Leave focus mode (F)": "Opustiť režim sústredenia (F)",
-  "Focus mode: the video scene, no numbers (F)": "Režim sústredenia: scéna z videa, bez čísel (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Automaticky (predvolené): Inter, s čínskymi, japonskými a kórejskými znakmi v tvaroch jazyka rozhrania",
   "Inter (built-in)": "Inter (vstavané)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Čínština, angličtina, japončina, kórejčina, španielčina, francúzština, nemčina, taliančina, ruština a portugalčina. Jedna platba, až 5 zariadení, bez účtu, bez predplatného. Nákup udržuje Lumtub nažive.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Slová, ktoré poznáte, strácajú výslovnosť nad titulkami a započítavajú sa do náročnosti videa. Čítajú sa iba slová; nič sa nikam neodosiela.",
   "{0} imported words removed": "Odstránených {0} importovaných slov",
   "{0} words marked as known ({1} read)": "{0} slov označených ako známe ({1} prečítaných)",
-  "{0} words with their levels brought in": "Importovaných {0} slov s ich úrovňami"
+  "{0} words with their levels brought in": "Importovaných {0} slov s ich úrovňami",
+  "Focus mode: no numbers (F)": "Režim sústredenia: bez čísel (F)",
+  "Being learnt": "Učím sa",
+  "New word": "Nové slovo",
+  "Known": "Známe",
+  "Continue": "Pokračovať",
+  "Continue studying": "Pokračovať v štúdiu",
+  "Step {0} of 4 · {1}": "Krok {0} zo 4 · {1}",
+  "Send {0} words to Anki": "Odoslať {0} slov do Anki",
+  "Its parts": "Časti vety",
+  "Wrong": "Nesprávne",
+  "Right": "Správne",
+  "Added": "Pridané"
 }

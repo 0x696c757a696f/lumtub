@@ -4112,7 +4112,6 @@
   "Words without a video": "Kecap tanpa pidéo",
   "Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode": "Spasi mintonkeun jawaban · 1 2 3 4 nilai · R muter deui kalimah · F mode fokus",
   "Leave focus mode (F)": "Kaluar tina mode fokus (F)",
-  "Focus mode: the video scene, no numbers (F)": "Mode fokus: adegan pidéo, taya angka (F)",
   "Automatic (default): Inter, with Chinese, Japanese and Korean characters in the forms of the interface language": "Otomatis (standar): Inter, kalayan aksara Tiongkok, Jepang, jeung Korea dina wangun basa antarmuka",
   "Inter (built-in)": "Inter (kaasup)",
   "Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.": "Tiongkok, Inggris, Jepang, Korea, Spanyol, Prancis, Jérman, Italia, Rusia jeung Portugis. Sakali mayar, nepi ka 5 alat, tanpa akun, tanpa langganan. Pameulian anjeun ngajaga Lumtub tetep hirup.",
@@ -4312,5 +4311,17 @@
   "Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.": "Kecap nu geus dipikanyaho teu diémbarkeun bacaanna di luhur subjudul tur diitung dina tingkat kasesepan vidéo. Nu dibaca ngan kecapna; teu aya nu dikirim ka mana waé.",
   "{0} imported words removed": "{0} kecap nu diimpor geus dihapus",
   "{0} words marked as known ({1} read)": "{0} kecap ditandaan geus dipikanyaho ({1} dibaca)",
-  "{0} words with their levels brought in": "{0} kecap jeung tingkatna geus diimpor"
+  "{0} words with their levels brought in": "{0} kecap jeung tingkatna geus diimpor",
+  "Focus mode: no numbers (F)": "Mode fokus: tanpa angka (F)",
+  "Being learnt": "Keur dipelajari",
+  "New word": "Kecap anyar",
+  "Known": "Geus apal",
+  "Continue": "Lanjutkeun",
+  "Continue studying": "Lanjutkeun diajar",
+  "Step {0} of 4 · {1}": "Léngkah {0} ti 4 · {1}",
+  "Send {0} words to Anki": "Kirim {0} kecap ka Anki",
+  "Its parts": "Bagian-bagianna",
+  "Wrong": "Lepat",
+  "Right": "Leres",
+  "Added": "Ditambahkeun"
 }

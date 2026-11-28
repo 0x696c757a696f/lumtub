@@ -145,6 +145,28 @@ void main() {
     expect(count.readAsLinesSync(), hasLength(2));
   });
 
+  test('a newer yt-dlp set while the app runs takes the next request', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_swap');
+    addTearDown(() => dir.delete(recursive: true));
+    final log = File('${dir.path}/log');
+    Future<String> fake(String name) async {
+      final script = File('${dir.path}/$name');
+      await script.writeAsString(
+          '#!/bin/sh\necho $name >> ${log.path}\ncat <<\'JSON\'\n${jsonEncode(_info())}\nJSON\n');
+      await Process.run('chmod', ['+x', script.path]);
+      return script.path;
+    }
+
+    final resolver =
+        StreamResolver(await fake('old'), infoDirectory: Directory('${dir.path}/info'));
+    await resolver.resolve('dQw4w9WgXcQ', 'ytdl');
+    resolver.ytDlpPath = await fake('new');
+    resolver.forget('dQw4w9WgXcQ');
+    await resolver.resolve('dQw4w9WgXcQ', 'ytdl');
+    expect(log.readAsLinesSync(), ['old', 'new']);
+  });
+
   test('a failed video is not prefetched again for a while, and a bot check pauses prefetching',
       () async {
     if (Platform.isWindows) return;

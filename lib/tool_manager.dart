@@ -92,6 +92,68 @@ class ToolManager {
   /// libmpv's own version (mpv's `mpv-version`), once the player is made.
   String? mpvVersion;
 
+  /// Told when a newer yt-dlp is installed while the app runs, with its
+  /// path. yt-dlp runs as a program of its own for every request, so the
+  /// next one uses it at once; no restart is needed.
+  void Function(String ytDlp)? onYtDlp;
+
+  /// The yt-dlp last handed out by [ensureReady] or [onYtDlp].
+  String? _ytDlpInUse;
+
+  /// When yt-dlp was last looked for, by [checkUpdates] or [refreshYtDlp].
+  DateTime? _ytDlpCheckedAt;
+
+  /// The [refreshYtDlp] running, so failures arriving together share it.
+  Future<bool>? _refreshing;
+
+  /// How long after one look [refreshYtDlp] does not look again: yt-dlp's
+  /// nightly builds come once a day at most, and GitHub allows 60 unsigned
+  /// requests an hour.
+  static const refreshEvery = Duration(hours: 1);
+
+  /// Hands a yt-dlp found since the last one to [onYtDlp]; true if there
+  /// was one.
+  bool _announceYtDlp() {
+    final found = discover()?.ytDlp;
+    if (found == null || found.isEmpty || found == _ytDlpInUse) return false;
+    final first = _ytDlpInUse == null;
+    _ytDlpInUse = found;
+    if (first) return false;
+    logInfo('Using yt-dlp ${ytDlpVersion ?? found} from now on');
+    onYtDlp?.call(found);
+    return true;
+  }
+
+  /// Looks for a newer yt-dlp now, because YouTube refused or confused the
+  /// one in use: YouTube's changes reach yt-dlp's nightly builds within
+  /// hours, not the day [checkUpdates] waits. At most once in
+  /// [refreshEvery]; true when another yt-dlp is in use afterwards.
+  Future<bool> refreshYtDlp() {
+    if (Platform.isIOS && IosPython.current == null ||
+        Platform.isAndroid && AndroidPython.current == null) {
+      return Future.value(false);
+    }
+    final running = _refreshing;
+    if (running != null) return running;
+    final last = _ytDlpCheckedAt;
+    if (last != null && DateTime.now().difference(last) < refreshEvery) {
+      return Future.value(false);
+    }
+    _ytDlpCheckedAt = DateTime.now();
+    return _refreshing = () async {
+      try {
+        logInfo('YouTube refused the yt-dlp in use; looking for a newer one');
+        await _installYtDlp();
+        return _announceYtDlp();
+      } catch (e) {
+        logWarn('Could not look for a newer yt-dlp: $e');
+        return false;
+      } finally {
+        _refreshing = null;
+      }
+    }();
+  }
+
   /// The libmpv in use, for the status bar and settings.
   String get libmpvLabel =>
       _systemMpv ? mpvVersion ?? 'libmpv' : 'libmpv ${libmpv.current?.label ?? tr('Built-in')}';
@@ -117,11 +179,11 @@ class ToolManager {
   Future<ToolPaths> ensureReady() async {
     // Android: libmpv comes inside the APK; yt-dlp runs with the APK's
     // Python, and without it streams come from the core (quick.rs) alone.
-    if (Platform.isAndroid) return ToolPaths(mpv: '', ytDlp: await _androidYtDlp());
+    if (Platform.isAndroid) return _inUse(ToolPaths(mpv: '', ytDlp: await _androidYtDlp()));
     // iOS: libmpv comes inside the app, and no other program may run, so
     // yt-dlp runs in the app's own Python; without it streams come from
     // the core alone.
-    if (Platform.isIOS) return ToolPaths(mpv: '', ytDlp: await _iosYtDlp());
+    if (Platform.isIOS) return _inUse(ToolPaths(mpv: '', ytDlp: await _iosYtDlp()));
     if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) {
       throw UnsupportedError('Lumtub runs on Windows, Linux, macOS, Android and iOS.');
     }
@@ -159,7 +221,12 @@ class ToolManager {
     if (ready == null || ready.ytDlp.isEmpty) {
       throw StateError('Required components could not be installed.');
     }
-    return ToolPaths(mpv: mpv, ytDlp: ready.ytDlp, deno: ready.deno);
+    return _inUse(ToolPaths(mpv: mpv, ytDlp: ready.ytDlp, deno: ready.deno));
+  }
+
+  ToolPaths _inUse(ToolPaths paths) {
+    if (paths.ytDlp.isNotEmpty) _ytDlpInUse = paths.ytDlp;
+    return paths;
   }
 
   /// The newest yt-dlp, the one inside the APK installed the first time;
@@ -333,6 +400,7 @@ class ToolManager {
     } on FileSystemException catch (e) {
       logWarn('Could not remove the old ffmpeg: ${e.message}');
     }
+    _ytDlpCheckedAt = DateTime.now();
     final errors = <String>[];
     for (final task in <(String, Future<void> Function())>[
       ('yt-dlp', _installYtDlp),
@@ -346,6 +414,7 @@ class ToolManager {
         errors.add('${task.$1}: $e');
       }
     }
+    _announceYtDlp();
     if (errors.isEmpty) {
       await stamp.writeAsString(DateTime.now().toIso8601String());
       status('Update check complete. New versions take effect after restarting the app.');

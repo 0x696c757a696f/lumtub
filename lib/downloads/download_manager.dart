@@ -206,7 +206,10 @@ class DownloadManager extends ChangeNotifier {
 
   /// Where the list and the folder setting are saved.
   final File file;
-  final String ytDlpPath;
+
+  /// A newer yt-dlp installed while the app runs takes over from the next
+  /// download on.
+  String ytDlpPath;
   final ProcessStarter _start;
   final Map<String, String> Function()? environment;
   final DownloadOptions Function()? options;

@@ -76,6 +76,7 @@ pub mod socks;
 pub mod speech;
 pub mod store;
 pub mod store_texts;
+pub mod stream_config;
 pub mod subtitles;
 pub mod suggestions;
 pub mod system_proxy;
@@ -94,5 +95,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    68
+    69
 }

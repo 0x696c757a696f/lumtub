@@ -576,11 +576,10 @@ extension PlaybackOpening on AppController {
     switch (failure.kind) {
       case FailureKind.rateLimited:
         _rateLimitedUntil = DateTime.now().add(const Duration(minutes: 10));
-      case FailureKind.challenge:
-        if (!_updateCheckedForChallenge) {
-          _updateCheckedForChallenge = true;
-          unawaited(checkUpdates());
-        }
+      // What a yt-dlp behind YouTube's latest change looks like: a newer
+      // one is looked for at once, and the video tried again with it.
+      case FailureKind.challenge || FailureKind.forbidden || FailureKind.unknown:
+        unawaited(_retryWithNewerYtDlp(item));
       case FailureKind.upcoming:
         _waitForStart(item);
       default:
@@ -592,6 +591,24 @@ extension PlaybackOpening on AppController {
       waitingForSubtitles = false;
       _waitingForStart = failure.kind == FailureKind.upcoming;
     });
+  }
+
+  /// Looks for a newer yt-dlp and newer stream settings after [item]
+  /// failed in a way they may fix, and opens [item] again if either came
+  /// and nothing else was asked for meanwhile.
+  Future<void> _retryWithNewerYtDlp(VideoItem item) async {
+    final serial = _playSerial;
+    final (ytDlp, settings) = await (
+      _tools?.refreshYtDlp() ?? Future.value(false),
+      streamConfig?.refresh() ?? Future.value(false),
+    ).wait;
+    if (!ytDlp && !settings) return;
+    if (_disposed || serial != _playSerial || playing?.id != item.id || playbackError == null) {
+      return;
+    }
+    logInfo(
+        'Opening ${item.id} again with ${ytDlp ? 'the newer yt-dlp' : 'newer stream settings'}');
+    unawaited(play(item, keepMini: true));
   }
 
   /// Opens [item] again once it may have started: at its scheduled time

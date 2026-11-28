@@ -1,0 +1,171 @@
+name: Stream settings
+
+# Follows yt-dlp's YouTube client table so the quick start keeps working
+# without an app release (see native/lumtub_core/src/stream_config.rs).
+# Every six hours it copies the client named in streams/source.json from
+# the newest yt-dlp nightly into a new streams.json, and when that differs
+# from the one published, plays a few videos with it. Only a file that
+# played is signed and put on the `streams` release, which Lumtub checks
+# twice a day and right after a video fails.
+#
+# A client yt-dlp dropped, or one that now needs YouTube's JavaScript, or a
+# file that does not play fails the run, so Retry and report opens an
+# issue. Being turned away by the bot check on every video only warns and
+# publishes nothing.
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'streams/**'
+      - 'native/lumtub_core/src/stream_config.rs'
+      - 'native/lumtub_core/src/bin/lumtub-streams.rs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Me at the zoo; Big Buck Bunny 60 fps 4K; a music video with many formats.
+  VIDEOS: jNQXAC9IVRw aqz-KE-bpKQ dQw4w9WgXcQ
+
+jobs:
+  make:
+    name: Make and check streams.json
+    runs-on: ubuntu-24.04
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain
+        run: |
+          # rustup-init itself, pinned by version and checksum (pins.env).
+          rustup_version=$(grep -E '^RUSTUP_VERSION=' .github/pins.env | cut -d= -f2)
+          rustup_sum=$(grep -E '^RUSTUP_SHA256_X86_64_LINUX=' .github/pins.env | cut -d= -f2)
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/rustup-init" "https://static.rust-lang.org/rustup/archive/$rustup_version/x86_64-unknown-linux-gnu/rustup-init"
+          echo "$rustup_sum  $RUNNER_TEMP/rustup-init" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --profile minimal --default-toolchain stable --no-modify-path
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: native/lumtub_core
+          key: streams
+
+      - name: Build the tools
+        run: cargo build --manifest-path native/lumtub_core/Cargo.toml --release --bin lumtub-streams --bin lumtub-canary
+
+      - name: Read yt-dlp's client table
+        run: |
+          set -euo pipefail
+          base=https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/yt-dlp" "$base/yt-dlp"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/SHA2-256SUMS" "$base/SHA2-256SUMS"
+          sum=$(awk '$2 == "yt-dlp" { print $1 }' "$RUNNER_TEMP/SHA2-256SUMS")
+          echo "$sum  $RUNNER_TEMP/yt-dlp" | sha256sum -c -
+          client=$(jq -r .quickClient streams/source.json)
+          # The zip app imports like a folder; only the one client is read.
+          python3 -I -c 'import json, sys
+          sys.path.insert(0, sys.argv[1])
+          from yt_dlp.extractor.youtube._base import INNERTUBE_CLIENTS
+          name = sys.argv[2]
+          json.dump({name: INNERTUBE_CLIENTS[name]} if name in INNERTUBE_CLIENTS else {}, sys.stdout, default=str)
+          ' "$RUNNER_TEMP/yt-dlp" "$client" > "$RUNNER_TEMP/table.json"
+          echo "yt-dlp $(python3 -I "$RUNNER_TEMP/yt-dlp" --version)"
+
+      - name: Make streams.json and check it plays
+        id: check
+        run: |
+          set -euo pipefail
+          tools=native/lumtub_core/target/release
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out"
+          "$tools/lumtub-streams" make streams/source.json "$RUNNER_TEMP/table.json" "$out/streams.json"
+          # What the app uses now: the published file, else the values built in.
+          if ! curl -fsSL --retry 3 -o "$RUNNER_TEMP/published.json" "https://github.com/$GITHUB_REPOSITORY/releases/download/streams/streams.json"; then
+            "$tools/lumtub-streams" built-in "$RUNNER_TEMP/published.json"
+          fi
+          if "$tools/lumtub-streams" same "$out/streams.json" "$RUNNER_TEMP/published.json"; then
+            echo "The stream settings in use match yt-dlp's; nothing to publish." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          { echo '### New stream settings'; echo '```json'; cat "$out/streams.json"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          read -ra videos <<< "$VIDEOS"
+          status=0
+          LUMTUB_STREAMS_FILE="$out/streams.json" python3 .github/scripts/canary.py "$tools/lumtub-canary" - "${videos[@]}" || status=$?
+          case "$status" in
+            0) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            3) echo "::warning::YouTube turned this machine away for every video; the new settings wait for the next run."
+               echo "publish=false" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
+      - name: Keep streams.json for publishing
+        if: steps.check.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: streams
+          path: ${{ runner.temp }}/out/streams.json
+          retention-days: 1
+
+  publish:
+    name: Publish streams.json
+    needs: make
+    if: needs.make.outputs.publish == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-streams
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain
+        run: |
+          rustup_version=$(grep -E '^RUSTUP_VERSION=' .github/pins.env | cut -d= -f2)
+          rustup_sum=$(grep -E '^RUSTUP_SHA256_X86_64_LINUX=' .github/pins.env | cut -d= -f2)
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/rustup-init" "https://static.rust-lang.org/rustup/archive/$rustup_version/x86_64-unknown-linux-gnu/rustup-init"
+          echo "$rustup_sum  $RUNNER_TEMP/rustup-init" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --profile minimal --default-toolchain stable --no-modify-path
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: native/lumtub_core
+          key: streams
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: streams
+          path: ${{ runner.temp }}/out
+
+      - name: Sign and publish streams.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LUMTUB_UPDATE_KEY: ${{ secrets.LUMTUB_UPDATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$LUMTUB_UPDATE_KEY" ]]; then
+            echo "::error::The LUMTUB_UPDATE_KEY secret is not set; the stream settings cannot be signed."
+            exit 1
+          fi
+          cargo build --manifest-path native/lumtub_core/Cargo.toml --release --bin lumtub-sign
+          native/lumtub_core/target/release/lumtub-sign "$RUNNER_TEMP/out/streams.json"
+          if ! gh release view streams --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create streams --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title 'Stream settings' --notes 'What Lumtub asks YouTube as, copied from yt-dlp and checked to play, then signed. Lumtub checks this release twice a day; it is not an app release.'
+          fi
+          gh release upload streams "$RUNNER_TEMP/out/streams.json" "$RUNNER_TEMP/out/streams.json.sig" --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Published stream settings version $(jq .version "$RUNNER_TEMP/out/streams.json")" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -18,6 +18,7 @@ import 'player_settings.dart';
 import 'process_priority.dart';
 import 'process_runner.dart';
 import 'storyboard.dart';
+import 'stream_config.dart';
 import 'video_codec.dart';
 import 'video_facts_lookup.dart';
 import 'volume_balance.dart';
@@ -208,17 +209,28 @@ abstract interface class MembersCookies {
 }
 
 class StreamResolver {
-  StreamResolver(this.ytDlpPath,
+  StreamResolver(String ytDlpPath,
       {required this.infoDirectory,
       this.cacheDirectory,
       this.deno,
       this.proxy,
       Map<String, String>? environment})
-      : _environment = environment {
+      : _ytDlpPath = ytDlpPath,
+        _environment = environment {
     unawaited(deleteStaleInfo());
   }
 
-  final String ytDlpPath;
+  /// The yt-dlp run for each request; a newer one installed while the app
+  /// runs takes over from the next request on.
+  String get ytDlpPath => _ytDlpPath;
+  String _ytDlpPath;
+  set ytDlpPath(String path) {
+    if (path == _ytDlpPath) return;
+    _ytDlpPath = path;
+    _standby?.end();
+    _standby = null;
+  }
+
   final String? cacheDirectory;
 
   /// The Deno yt-dlp solves YouTube's JavaScript challenges with. Without
@@ -297,7 +309,7 @@ class StreamResolver {
 
   /// yt-dlp's `--extractor-args` value that asks only the client a quick
   /// start asks as (visionOS), leaving out the TV and web clients.
-  static const visionOnly = 'youtube:player_client=visionos';
+  static String get visionOnly => 'youtube:player_client=${StreamConfig.ytDlpClients}';
 
   /// The clients a run with the browser sign-in's cookies asks.
   static const signedClients = 'youtube:player_client=default,tv_samsung';
@@ -970,8 +982,8 @@ class StreamResolver {
 
   /// What a standby was started with, so one started before the IPv4
   /// setting changed is not used after.
-  static String _standbyKey(List<String> args) =>
-      '${ProcessTree.familyArguments.join()}\u0000${args.join('\u0000')}';
+  String _standbyKey(List<String> args) =>
+      '$ytDlpPath\u0000${ProcessTree.familyArguments.join()}\u0000${args.join('\u0000')}';
 
   /// The arguments of the standby being started, so two calls start one.
   String? _starting;

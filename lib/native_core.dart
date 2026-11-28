@@ -825,6 +825,26 @@ class NativeCore {
       library.lookupFunction<Pointer<Utf8> Function(Uint64), Pointer<Utf8> Function(int)>(
           'lumtub_record_stop');
 
+  late final _streamsLoad = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_streams_load');
+  late final _streamsTake = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_streams_take');
+
+  /// Whether this core reads the signed `streams.json` (stream_config.rs).
+  bool get hasStreamConfig => library.providesSymbol('lumtub_streams_take');
+
+  /// Uses the `streams.json` kept in [folder] when newer than what is in
+  /// use; answers `{version, ytDlpClients, client}` of what is in use.
+  Map<String, dynamic> streamsLoad(String folder) =>
+      _answer(take(withText(jsonEncode({'folder': folder}), _streamsLoad)));
+
+  /// Takes the downloaded [file] with its [signature] when newer, keeping
+  /// it in [folder]; answers `{version, newer}` or `{error}`.
+  Map<String, dynamic> streamsTake(
+          {required String file, required String signature, required String folder}) =>
+      _answer(take(withText(
+          jsonEncode({'file': file, 'signature': signature, 'folder': folder}), _streamsTake)));
+
   /// For learning/video_words.dart, on its own isolate.
   late final wordCoverage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_word_coverage');

@@ -116,6 +116,7 @@ import '../socks_bridge.dart';
 import '../speech_subtitles.dart';
 import '../sponsor_block.dart';
 import '../storyboard.dart';
+import '../stream_config.dart';
 import '../stream_resolver.dart';
 import '../study_flow.dart';
 import '../subtitle_cues.dart';
@@ -244,6 +245,9 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// Daily download of the signed block lists; set once ready.
   BlockListUpdates? blockListUpdates;
+
+  /// The signed stream settings (stream_config.dart).
+  StreamConfig? streamConfig;
   String status = tr('Preparing the Windows native player…');
 
   /// Startup failure; the setup screen shows it with a retry button.
@@ -875,7 +879,6 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// No prefetching until then, after YouTube answered 429.
   DateTime _rateLimitedUntil = DateTime(0);
-  bool _updateCheckedForChallenge = false;
 
   /// The spoken language of explore's videos, for its language filter.
   VideoLanguages? _videoLanguages;
@@ -1660,6 +1663,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     _thumbnailTrimTimer?.cancel();
     _afterStart?.cancel();
     blockListUpdates?.stop();
+    streamConfig?.stop();
     for (final subscription in _playerSubscriptions) {
       unawaited(subscription.cancel());
     }

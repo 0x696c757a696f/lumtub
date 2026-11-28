@@ -50,6 +50,7 @@ import 'word_card.dart' show englishLearnerLevel, showWordCard;
 
 part 'learning_drawer_parts.dart';
 part 'learning_home.dart';
+part 'learning_referral.dart';
 part 'level_test_page.dart';
 part 'level_videos_page.dart';
 
@@ -387,7 +388,7 @@ Future<void> showLearningLocked(BuildContext context, Learning learning,
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(lead ?? tr('The {0} free trial lookups are used up.', [Learning.trialTotal]),
+                Text(lead ?? tr('The {0} free trial lookups are used up.', [learning.trialFree]),
                     style: Theme.of(dialog)
                         .textTheme
                         .bodyLarge
@@ -428,7 +429,7 @@ Future<void> showLearningLocked(BuildContext context, Learning learning,
 
 /// What the learner did in the trial, so buying reads as carrying on.
 String? _soFar(Learning learning) {
-  final looked = Learning.trialTotal - learning.trialTotalLeft;
+  final looked = learning.trialFree - learning.trialTotalLeft;
   final saved = learning.book?.words.length ?? 0;
   if (looked == 0 && saved == 0) return null;
   return saved > 0
@@ -952,9 +953,9 @@ class _Pitch extends StatelessWidget {
           ),
           const SizedBox(height: Space.s),
           Text(learningTrialLine(learning), style: theme.textTheme.bodyMedium),
-          if (learning.inTrial && learning.trialTotalLeft < Learning.trialTotal) ...[
+          if (learning.inTrial && learning.trialTotalLeft < learning.trialFree) ...[
             const SizedBox(height: 6),
-            _TrialBar(used: (Learning.trialTotal - learning.trialTotalLeft) / Learning.trialTotal),
+            _TrialBar(used: (learning.trialFree - learning.trialTotalLeft) / learning.trialFree),
           ],
           const SizedBox(height: 12),
           FutureBuilder<Uri?>(
@@ -986,6 +987,10 @@ class _Pitch extends StatelessWidget {
                         onPressed: () =>
                             unawaited(claimPurchase(context, learning, afdianFirst: zh)),
                         child: Text(tr('I bought it: unlock'))),
+                    if (learning.friendReferral.isEmpty)
+                      TextButton(
+                          onPressed: () => unawaited(enterFriendReferral(context, learning)),
+                          child: Text(tr('Have a friend\'s referral code?'))),
                   ]);
             },
           ),

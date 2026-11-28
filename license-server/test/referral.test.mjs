@@ -1,0 +1,140 @@
+// node --test license-server/test: the worker against in-memory KV and
+// Durable Objects, with a key made for the test.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const keys = crypto.generateKeyPairSync('ed25519');
+const raw = keys.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32);
+const source = fs.readFileSync(new URL('../worker.js', import.meta.url), 'utf8')
+  .replace("import revokedList from './revoked.txt';", "const revokedList = '';")
+  .replace(/const PUBLIC_KEY = new Uint8Array\(\[[^\]]*\]\);/, `const PUBLIC_KEY = new Uint8Array([${[...raw].join(',')}]);`);
+const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'worker-')), 'worker.mjs');
+fs.writeFileSync(file, source);
+const worker = await import(file);
+
+function makeEnv() {
+  const kv = new Map();
+  const objects = new Map();
+  const env = {
+    LICENSE_KEY: keys.privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64'),
+    KOFI_TOKEN: 'token',
+    LICENSES: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } },
+    SLOTS: {
+      idFromName: (name) => name,
+      get: (name) => {
+        if (!objects.has(name)) {
+          const storage = new Map();
+          objects.set(name, new worker.Slots({
+            storage: { get: async (k) => structuredClone(storage.get(k)), put: async (k, v) => { storage.set(k, structuredClone(v)); } },
+            blockConcurrencyWhile: (f) => f(),
+            raw: storage,
+          }, env));
+        }
+        const object = objects.get(name);
+        return { fetch: (url, init) => object.fetch(new Request(url, init)) };
+      },
+    },
+  };
+  return { env, kv, objects };
+}
+
+let ip = 0;
+async function call(env, pathname, body) {
+  // A new address each time, so the per-minute limit stays out of the way.
+  const headers = { 'cf-connecting-ip': `10.0.0.${ip++ % 250}` };
+  const init = body instanceof FormData ? { method: 'POST', body, headers } : { method: 'POST', body: JSON.stringify(body), headers: { ...headers, 'content-type': 'application/json' } };
+  const response = await worker.default.fetch(new Request(`https://w${pathname}`, init), env);
+  return [response.status, await response.json()];
+}
+
+async function buy(env, order, email, amount = '12.00') {
+  const form = new FormData();
+  form.set('data', JSON.stringify({ verification_token: 'token', type: 'Shop Order', kofi_transaction_id: order, email, amount, currency: 'EUR', timestamp: new Date().toISOString(), shop_items: [{ direct_link_code: '8b2e7ff0b9' }] }));
+  const [status] = await call(env, '/kofi', form);
+  assert.equal(status, 200);
+}
+
+const claim = (env, order, email, extra = {}) => call(env, '/claim', { source: 'kofi', order, email, consent: 'digital-content-v1', ...extra });
+const idOf = (code) => crypto.createHash('sha256').update(code).digest('hex').slice(0, 32);
+
+// Moves every order on a list back by [days], as if time had passed.
+function age(objects, id, days) {
+  const storage = objects.get(id).state.raw;
+  const list = storage.get('referrals');
+  for (const e of list) e.at = new Date(Date.parse(e.at) - days * 86400000).toISOString().slice(0, 10);
+}
+
+test('a referred order counts after the hold, and only once', async () => {
+  const { env, objects } = makeEnv();
+  await buy(env, 'a1', 'anna@example.com');
+  const [, anna] = await claim(env, 'a1', 'anna@example.com');
+  const [status, mine] = await call(env, '/referral', { code: anna.code });
+  assert.equal(status, 200);
+  assert.match(mine.ref, /^[2-9A-HJ-NP-Z]{6}$/);
+  assert.equal((await call(env, '/referral/check', { ref: mine.ref.toLowerCase() }))[1].ok, true);
+  assert.equal((await call(env, '/referral/check', { ref: 'ZZZZZZ' }))[1].ok, false);
+
+  await buy(env, 'b1', 'bert@example.com');
+  const [, bert] = await claim(env, 'b1', 'bert@example.com', { ref: mine.ref });
+  assert.equal(bert.referral, 'ok');
+  // Claiming again on a new computer does not count the order twice.
+  assert.equal((await claim(env, 'b1', 'bert@example.com', { ref: mine.ref }))[1].referral, 'already');
+
+  let [, list] = await call(env, '/referral', { code: anna.code });
+  assert.equal(list.pending, 1);
+  assert.equal(list.confirmed, 0);
+  assert.deepEqual(list.waiting, { EUR: 3.6 });
+  assert.equal(JSON.stringify(list).includes('bert'), false);
+
+  age(objects, idOf(anna.code), 15);
+  [, list] = await call(env, '/referral', { code: anna.code });
+  assert.equal(list.confirmed, 1);
+  assert.deepEqual(list.earned, { EUR: 3.6 });
+});
+
+test('a buyer cannot refer themselves', async () => {
+  const { env } = makeEnv();
+  await buy(env, 'a1', 'anna@example.com');
+  const [, anna] = await claim(env, 'a1', 'anna@example.com');
+  const [, mine] = await call(env, '/referral', { code: anna.code });
+  // Same email, second order.
+  await buy(env, 'a2', 'anna@example.com');
+  assert.equal((await claim(env, 'a2', 'anna@example.com', { ref: mine.ref }))[1].referral, 'self');
+  // Other email, but from a device the referrer's code is on.
+  const device = 'ab'.repeat(16);
+  assert.equal((await call(env, '/activate', { code: anna.code, device, label: 'PC' }))[0], 200);
+  await buy(env, 'a3', 'other@example.com');
+  assert.equal((await claim(env, 'a3', 'other@example.com', { ref: mine.ref, device }))[1].referral, 'self');
+  // The code's own referral code on its own order.
+  assert.equal((await claim(env, 'a1', 'anna@example.com', { ref: mine.ref }))[1].referral, 'self');
+});
+
+test('a refunded order never counts', async () => {
+  const { env, kv, objects } = makeEnv();
+  await buy(env, 'a1', 'anna@example.com');
+  const [, anna] = await claim(env, 'a1', 'anna@example.com');
+  const [, mine] = await call(env, '/referral', { code: anna.code });
+  await buy(env, 'b1', 'bert@example.com');
+  const [, bert] = await claim(env, 'b1', 'bert@example.com', { ref: mine.ref });
+  kv.set(`revoked:${idOf(bert.code)}`, 'refunded 2026-11-28');
+  age(objects, idOf(anna.code), 15);
+  const [, list] = await call(env, '/referral', { code: anna.code });
+  assert.equal(list.confirmed, 0);
+  assert.equal(list.pending, 0);
+  assert.equal(list.orders[0].state, 'void');
+});
+
+test('an unknown or stopped referral code gives nothing', async () => {
+  const { env, kv } = makeEnv();
+  await buy(env, 'a1', 'anna@example.com');
+  const [, anna] = await claim(env, 'a1', 'anna@example.com');
+  const [, mine] = await call(env, '/referral', { code: anna.code });
+  kv.set(`revoked:${idOf(anna.code)}`, 'refunded 2026-11-28');
+  await buy(env, 'b1', 'bert@example.com');
+  assert.equal((await claim(env, 'b1', 'bert@example.com', { ref: mine.ref }))[1].referral, 'unknown');
+  assert.equal((await call(env, '/referral/check', { ref: mine.ref }))[1].ok, false);
+});

@@ -4285,5 +4285,8 @@
   "Lumtub only": "მხოლოდ Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ახლა: {0}. YouTube-ის რჩევები მოდის თქვენი შესული YouTube ანგარიშიდან; გასვლისას „თქვენთვის“ ყოველთვის ამ მოწყობილობაზე შეირჩევა",
   "youtube recommendations local only mix": "youtube რეკომენდაციები მხოლოდ ლოკალური შერეული",
-  "What YouTube recommends to your account, in YouTube's order": "რას გირჩევთ YouTube თქვენს ანგარიშზე, YouTube-ის თანმიმდევრობით"
+  "What YouTube recommends to your account, in YouTube's order": "რას გირჩევთ YouTube თქვენს ანგარიშზე, YouTube-ის თანმიმდევრობით",
+  "Remove from Up next": "შემდეგიდან ამოშლა",
+  "Remove from Continue watching": "ყურების გაგრძელებიდან ამოშლა",
+  "Remove from watch history": "ნახვის ისტორიიდან ამოშლა"
 }

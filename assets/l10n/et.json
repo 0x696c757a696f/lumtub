@@ -4285,5 +4285,8 @@
   "Lumtub only": "Ainult Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Praegu: {0}. YouTube'i soovitused tulevad teie sisselogitud YouTube'i kontolt; väljalogituna valitakse Teile soovitatud alati sellel seadmel",
   "youtube recommendations local only mix": "youtube soovitused ainult kohalik segu",
-  "What YouTube recommends to your account, in YouTube's order": "Mida YouTube teie kontole soovitab, YouTube'i järjekorras"
+  "What YouTube recommends to your account, in YouTube's order": "Mida YouTube teie kontole soovitab, YouTube'i järjekorras",
+  "Remove from Up next": "Eemalda jaotisest Järgmisena",
+  "Remove from Continue watching": "Eemalda jaotisest Jätka vaatamist",
+  "Remove from watch history": "Eemalda vaatamisajaloost"
 }

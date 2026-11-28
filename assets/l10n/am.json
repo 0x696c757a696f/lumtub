@@ -4285,5 +4285,8 @@
   "Lumtub only": "Lumtub ብቻ",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "አሁን፦ {0}። የYouTube ምርጫዎች የሚመጡት ከገቡበት የYouTube መለያዎ ነው፤ ሳይገቡ ሲቀሩ ለእርስዎ ሁልጊዜ በዚህ መሣሪያ ላይ ይመረጣል",
   "youtube recommendations local only mix": "youtube ምክሮች አካባቢያዊ ብቻ ድብልቅ",
-  "What YouTube recommends to your account, in YouTube's order": "YouTube ለመለያዎ የሚመክረው፣ በYouTube ቅደም ተከተል"
+  "What YouTube recommends to your account, in YouTube's order": "YouTube ለመለያዎ የሚመክረው፣ በYouTube ቅደም ተከተል",
+  "Remove from Up next": "ከቀጣይ አስወግድ",
+  "Remove from Continue watching": "ከመመልከትዎን ይቀጥሉ አስወግድ",
+  "Remove from watch history": "ከየእይታ ታሪክ አስወግድ"
 }

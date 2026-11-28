@@ -4285,5 +4285,8 @@
   "Lumtub only": "Yalnızca Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Şu an: {0}. YouTube önerileri oturum açtığınız YouTube hesabından gelir; oturum kapalıyken Sizin için her zaman bu cihazda seçilir",
   "youtube recommendations local only mix": "youtube öneriler yerel yalnızca karışık",
-  "What YouTube recommends to your account, in YouTube's order": "YouTube'un hesabınıza önerdikleri, YouTube sırasıyla"
+  "What YouTube recommends to your account, in YouTube's order": "YouTube'un hesabınıza önerdikleri, YouTube sırasıyla",
+  "Remove from Up next": "Sırada'dan kaldır",
+  "Remove from Continue watching": "İzlemeye devam et'ten kaldır",
+  "Remove from watch history": "İzleme geçmişinden kaldır"
 }

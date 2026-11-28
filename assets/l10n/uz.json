@@ -4285,5 +4285,8 @@
   "Lumtub only": "Faqat Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Hozir: {0}. YouTube takliflari tizimga kirgan YouTube hisobingizdan olinadi; tizimdan chiqqan bo‘lsangiz, Siz uchun doim shu qurilmada tanlanadi",
   "youtube recommendations local only mix": "youtube tavsiyalar mahalliy faqat aralash",
-  "What YouTube recommends to your account, in YouTube's order": "YouTube hisobingizga tavsiya qiladigan narsalar, YouTube tartibida"
+  "What YouTube recommends to your account, in YouTube's order": "YouTube hisobingizga tavsiya qiladigan narsalar, YouTube tartibida",
+  "Remove from Up next": "Keyingi ijrodan olib tashlash",
+  "Remove from Continue watching": "Tomoshani davom ettirishdan olib tashlash",
+  "Remove from watch history": "Ko'rish tarixidan olib tashlash"
 }

@@ -4285,5 +4285,8 @@
   "Lumtub only": "Lumtub ເທົ່ານັ້ນ",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ຕອນນີ້: {0}. ຄຳແນະນຳຂອງ YouTube ມາຈາກບັນຊີ YouTube ທີ່ທ່ານເຂົ້າສູ່ລະບົບ; ຖ້າອອກຈາກລະບົບ, ສຳລັບທ່ານ ຈະຖືກເລືອກໃນອຸປະກອນນີ້ສະເໝີ",
   "youtube recommendations local only mix": "youtube ຄຳແນະນຳ ໃນເຄື່ອງ ເທົ່ານັ້ນ ປະສົມ",
-  "What YouTube recommends to your account, in YouTube's order": "ສິ່ງທີ່ YouTube ແນະນຳໃຫ້ບັນຊີຂອງທ່ານ ຕາມລຳດັບຂອງ YouTube"
+  "What YouTube recommends to your account, in YouTube's order": "ສິ່ງທີ່ YouTube ແນະນຳໃຫ້ບັນຊີຂອງທ່ານ ຕາມລຳດັບຂອງ YouTube",
+  "Remove from Up next": "ລຶບອອກຈາກຖັດໄປ",
+  "Remove from Continue watching": "ລຶບອອກຈາກເບິ່ງຕໍ່",
+  "Remove from watch history": "ລຶບອອກຈາກປະຫວັດການເບິ່ງ"
 }

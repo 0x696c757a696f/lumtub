@@ -4285,5 +4285,8 @@
   "Lumtub only": "Kun Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Nu: {0}. YouTubes forslag kommer fra din loggede YouTube-konto; når du er logget ud, vælges Til dig altid på denne enhed",
   "youtube recommendations local only mix": "youtube anbefalinger kun lokalt blanding",
-  "What YouTube recommends to your account, in YouTube's order": "Hvad YouTube anbefaler til din konto, i YouTubes rækkefølge"
+  "What YouTube recommends to your account, in YouTube's order": "Hvad YouTube anbefaler til din konto, i YouTubes rækkefølge",
+  "Remove from Up next": "Fjern fra Næste",
+  "Remove from Continue watching": "Fjern fra Fortsæt med at se",
+  "Remove from watch history": "Fjern fra afspilningshistorik"
 }

@@ -4285,5 +4285,8 @@
   "Lumtub only": "Pouze Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Nyní: {0}. Doporučení YouTube pocházejí z vašeho přihlášeného účtu YouTube; když nejste přihlášeni, Doporučeno pro vás se vždy vybírá v tomto zařízení",
   "youtube recommendations local only mix": "youtube doporučení pouze místní kombinace",
-  "What YouTube recommends to your account, in YouTube's order": "Co YouTube doporučuje vašemu účtu, v pořadí YouTube"
+  "What YouTube recommends to your account, in YouTube's order": "Co YouTube doporučuje vašemu účtu, v pořadí YouTube",
+  "Remove from Up next": "Odebrat z Další v pořadí",
+  "Remove from Continue watching": "Odebrat z Pokračovat ve sledování",
+  "Remove from watch history": "Odebrat z historie sledování"
 }

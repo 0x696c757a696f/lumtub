@@ -4285,5 +4285,8 @@
   "Lumtub only": "Lumtub فقط",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "الآن: {0}. تأتي اقتراحات YouTube من حساب YouTube المسجّل دخولك به؛ وعند تسجيل الخروج يتم اختيار مقترح لك دائمًا على هذا الجهاز",
   "youtube recommendations local only mix": "youtube توصيات محلي فقط مزيج",
-  "What YouTube recommends to your account, in YouTube's order": "ما يقترحه YouTube لحسابك، بترتيب YouTube"
+  "What YouTube recommends to your account, in YouTube's order": "ما يقترحه YouTube لحسابك، بترتيب YouTube",
+  "Remove from Up next": "إزالة من التالي",
+  "Remove from Continue watching": "إزالة من متابعة المشاهدة",
+  "Remove from watch history": "إزالة من سجل المشاهدة"
 }

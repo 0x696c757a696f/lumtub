@@ -158,8 +158,10 @@ class AppPreferences {
       blockStateMedia: flag('blockStateMedia', d.blockStateMedia),
       blockOtherLists: flag('blockOtherLists', d.blockOtherLists),
       filterSubscriptions: flag('filterSubscriptions', d.filterSubscriptions),
-      homeShowContinue: flag('homeShowContinue', d.homeShowContinue),
-      homeShowRecent: flag('homeShowRecent', d.homeShowRecent),
+      // Saved under new names since the two rows became hidden by default,
+      // so they are hidden once for everyone and shown again by choice.
+      homeShowContinue: flag('homeContinue', d.homeShowContinue),
+      homeShowRecent: flag('homeRecent', d.homeShowRecent),
       homeShowRecommended: flag('homeShowRecommended', d.homeShowRecommended),
       feedSource: FeedSource.parse(raw['feedSource'], d.feedSource),
       homeAutoRefresh: flag('homeAutoRefresh', d.homeAutoRefresh),
@@ -286,8 +288,8 @@ class AppPreferences {
     this.allowedEntries = const [],
     this.blockedChannelNames = const [],
     this.filterSubscriptions = true,
-    this.homeShowContinue = true,
-    this.homeShowRecent = true,
+    this.homeShowContinue = false,
+    this.homeShowRecent = false,
     this.homeShowRecommended = true,
     this.feedSource = FeedSource.mixed,
     this.homeAutoRefresh = true,
@@ -461,6 +463,8 @@ class AppPreferences {
 
   /// Whether the filters also apply to the subscriptions feed.
   final bool filterSubscriptions;
+
+  /// Whether Home shows 继续观看 and 最近观看; both off unless chosen.
   final bool homeShowContinue;
   final bool homeShowRecent;
 
@@ -1091,8 +1095,8 @@ class AppPreferences {
         'allowedEntries': allowedEntries,
         'blockedChannelNames': blockedChannelNames,
         'filterSubscriptions': filterSubscriptions,
-        'homeShowContinue': homeShowContinue,
-        'homeShowRecent': homeShowRecent,
+        'homeContinue': homeShowContinue,
+        'homeRecent': homeShowRecent,
         'homeShowRecommended': homeShowRecommended,
         'feedSource': feedSource.name,
         'homeAutoRefresh': homeAutoRefresh,

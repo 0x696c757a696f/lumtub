@@ -4294,5 +4294,8 @@
   "Lumtub only": "仅 Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "当前：{0}。YouTube 的推荐来自你登录的 YouTube 账号；未登录时，为你推荐总是在本机挑选",
   "youtube recommendations local only mix": "youtube 推荐 本地 仅 混合 来源",
-  "What YouTube recommends to your account, in YouTube's order": "YouTube 为你的账号推荐的视频，按 YouTube 的顺序"
+  "What YouTube recommends to your account, in YouTube's order": "YouTube 为你的账号推荐的视频，按 YouTube 的顺序",
+  "Remove from Up next": "从接下来播放中移除",
+  "Remove from Continue watching": "从继续观看中移除",
+  "Remove from watch history": "从观看历史中删除"
 }

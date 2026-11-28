@@ -4285,5 +4285,8 @@
   "Lumtub only": "Միայն Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Հիմա՝ {0}։ YouTube-ի առաջարկները գալիս են ձեր մուտք գործած YouTube հաշվից. մուտքից դուրս լինելիս Ձեզ համար միշտ ընտրվում է այս սարքում",
   "youtube recommendations local only mix": "youtube առաջարկներ միայն տեղային խառը",
-  "What YouTube recommends to your account, in YouTube's order": "Ինչ YouTube-ը խորհուրդ է տալիս ձեր հաշվին՝ YouTube-ի հերթականությամբ"
+  "What YouTube recommends to your account, in YouTube's order": "Ինչ YouTube-ը խորհուրդ է տալիս ձեր հաշվին՝ YouTube-ի հերթականությամբ",
+  "Remove from Up next": "Հեռացնել Հաջորդը բաժնից",
+  "Remove from Continue watching": "Հեռացնել Շարունակել դիտումը բաժնից",
+  "Remove from watch history": "Հեռացնել դիտումների պատմությունից"
 }

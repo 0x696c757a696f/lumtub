@@ -4285,5 +4285,8 @@
   "Lumtub only": "Només Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Ara: {0}. Les propostes de YouTube vénen del teu compte de YouTube amb sessió iniciada; sense sessió, Per a tu sempre es tria en aquest dispositiu",
   "youtube recommendations local only mix": "youtube recomanacions només local mescla",
-  "What YouTube recommends to your account, in YouTube's order": "El que YouTube recomana al teu compte, en l'ordre de YouTube"
+  "What YouTube recommends to your account, in YouTube's order": "El que YouTube recomana al teu compte, en l'ordre de YouTube",
+  "Remove from Up next": "Elimina de A continuació",
+  "Remove from Continue watching": "Elimina de Continua mirant",
+  "Remove from watch history": "Elimina de l'historial de reproducció"
 }

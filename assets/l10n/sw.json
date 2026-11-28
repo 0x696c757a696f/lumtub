@@ -4285,5 +4285,8 @@
   "Lumtub only": "Lumtub pekee",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Sasa: {0}. Mapendekezo ya YouTube yanatoka kwenye akaunti yako ya YouTube uliyoingia; ukiwa umetoka, Kwa ajili yako huchaguliwa kila mara kwenye kifaa hiki",
   "youtube recommendations local only mix": "youtube mapendekezo ndani ya kifaa pekee mchanganyiko",
-  "What YouTube recommends to your account, in YouTube's order": "Kile YouTube inachopendekeza kwa akaunti yako, kwa mpangilio wa YouTube"
+  "What YouTube recommends to your account, in YouTube's order": "Kile YouTube inachopendekeza kwa akaunti yako, kwa mpangilio wa YouTube",
+  "Remove from Up next": "Ondoa kwenye Inayofuata",
+  "Remove from Continue watching": "Ondoa kwenye Endelea kutazama",
+  "Remove from watch history": "Ondoa kwenye historia ya kutazama"
 }

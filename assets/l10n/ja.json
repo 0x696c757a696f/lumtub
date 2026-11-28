@@ -4288,5 +4288,8 @@
   "Lumtub only": "Lumtub のみ",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "現在：{0}。YouTube のおすすめはログイン中の YouTube アカウントから取得されます。ログアウト中は、あなたへのおすすめは常にこのデバイス上で選ばれます",
   "youtube recommendations local only mix": "youtube おすすめ ローカルのみ ミックス",
-  "What YouTube recommends to your account, in YouTube's order": "YouTube があなたのアカウントにおすすめする内容を YouTube の順序で表示"
+  "What YouTube recommends to your account, in YouTube's order": "YouTube があなたのアカウントにおすすめする内容を YouTube の順序で表示",
+  "Remove from Up next": "「次に再生」から削除",
+  "Remove from Continue watching": "「視聴を続ける」から削除",
+  "Remove from watch history": "視聴履歴から削除"
 }

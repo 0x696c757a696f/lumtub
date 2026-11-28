@@ -4285,5 +4285,8 @@
   "Lumtub only": "Lumtub tantum",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Nunc: {0}. Electa YouTube ex ratione YouTube tua inscripta veniunt; si non inscriptus es, «Tibi commendata» semper in hac machina eligitur",
   "youtube recommendations local only mix": "youtube commendationes locales tantum mixtum",
-  "What YouTube recommends to your account, in YouTube's order": "Quae YouTube rationi tuae commendat, ordine YouTube"
+  "What YouTube recommends to your account, in YouTube's order": "Quae YouTube rationi tuae commendat, ordine YouTube",
+  "Remove from Up next": "Ex Proxima removere",
+  "Remove from Continue watching": "Ex Perge spectare removere",
+  "Remove from watch history": "Ex historia spectandi removere"
 }

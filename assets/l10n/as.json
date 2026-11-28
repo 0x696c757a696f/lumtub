@@ -4285,5 +4285,8 @@
   "Lumtub only": "কেৱল Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "এতিয়া: {0}। YouTube-ৰ পছন্দবোৰ আপোনাৰ ছাইন-ইন কৰা YouTube একাউণ্টৰ পৰা আহে; ছাইন-আউট থাকিলে, আপোনাৰ বাবে সদায় এই ডিভাইচতেই বাছনি কৰা হয়",
   "youtube recommendations local only mix": "youtube চুপাৰিছ কেৱল স্থানীয় মিশ্ৰণ",
-  "What YouTube recommends to your account, in YouTube's order": "YouTube-এ আপোনাৰ একাউণ্টৰ বাবে কি চুপাৰিছ কৰে, YouTube-ৰ ক্ৰমত"
+  "What YouTube recommends to your account, in YouTube's order": "YouTube-এ আপোনাৰ একাউণ্টৰ বাবে কি চুপাৰিছ কৰে, YouTube-ৰ ক্ৰমত",
+  "Remove from Up next": "পিছতৰ পৰা আঁতৰাওক",
+  "Remove from Continue watching": "দেখি থকা অব্যাহত ৰাখকৰ পৰা আঁতৰাওক",
+  "Remove from watch history": "চোৱাৰ ইতিহাসৰ পৰা আঁতৰাওক"
 }

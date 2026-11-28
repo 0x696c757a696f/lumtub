@@ -4285,5 +4285,8 @@
   "Lumtub only": "Lumtub ጥራይ",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ሕጂ: {0}. ምርጫታት YouTube ካብ ዝኣተኻዮ ኣካውንት YouTube ይመጽእ፤ ምስ ወጻኢ ዝኾንካ፡ ንዓኻ ዝተመርጹ ኩሉ ጊዜ በዚ መሳሪያ ይእከብ",
   "youtube recommendations local only mix": "youtube ምስጢር ምምራጽ ናይ መሳሪያ ጥራይ ሕውስዋስ",
-  "What YouTube recommends to your account, in YouTube's order": "YouTube ንኣካውንትካ ዘመክሮ፡ ብትእዛዝ YouTube"
+  "What YouTube recommends to your account, in YouTube's order": "YouTube ንኣካውንትካ ዘመክሮ፡ ብትእዛዝ YouTube",
+  "Remove from Up next": "ካብ ቀጻሊ ጸወታ ኣልግስ",
+  "Remove from Continue watching": "ካብ ምርኣይ ቀጽል ኣልግስ",
+  "Remove from watch history": "ካብ ታሪኽ ምርኣይ ኣልግስ"
 }

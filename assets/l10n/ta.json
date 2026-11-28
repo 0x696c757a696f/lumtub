@@ -4285,5 +4285,8 @@
   "Lumtub only": "Lumtub மட்டும்",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "இப்போது: {0}. YouTube பரிந்துரைகள் நீங்கள் உள்நுழைந்த YouTube கணக்கிலிருந்து வரும்; வெளியேறியிருந்தால், உங்களுக்காக எப்போதும் இந்தச் சாதனத்தில் தேர்ந்தெடுக்கப்படும்",
   "youtube recommendations local only mix": "youtube பரிந்துரைகள் உள்ளூர் மட்டும் கலவை",
-  "What YouTube recommends to your account, in YouTube's order": "YouTube உங்கள் கணக்கிற்குப் பரிந்துரைப்பது, YouTube வரிசையில்"
+  "What YouTube recommends to your account, in YouTube's order": "YouTube உங்கள் கணக்கிற்குப் பரிந்துரைப்பது, YouTube வரிசையில்",
+  "Remove from Up next": "அடுத்து பட்டியலிலிருந்து அகற்று",
+  "Remove from Continue watching": "தொடர்ந்து பார் பட்டியலிலிருந்து அகற்று",
+  "Remove from watch history": "பார்த்த வரலாற்றிலிருந்து அகற்று"
 }

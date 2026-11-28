@@ -4285,5 +4285,8 @@
   "Lumtub only": "Μόνο Lumtub",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Τώρα: {0}. Οι προτάσεις του YouTube προέρχονται από τον συνδεδεμένο λογαριασμό σας στο YouTube· χωρίς σύνδεση, τα Προτεινόμενα για εσάς επιλέγονται πάντα σε αυτή τη συσκευή",
   "youtube recommendations local only mix": "youtube προτάσεις μόνο τοπικά μίγμα",
-  "What YouTube recommends to your account, in YouTube's order": "Τι προτείνει το YouTube στον λογαριασμό σας, με τη σειρά του YouTube"
+  "What YouTube recommends to your account, in YouTube's order": "Τι προτείνει το YouTube στον λογαριασμό σας, με τη σειρά του YouTube",
+  "Remove from Up next": "Κατάργηση από το Επόμενο",
+  "Remove from Continue watching": "Κατάργηση από το Συνέχεια παρακολούθησης",
+  "Remove from watch history": "Κατάργηση από το ιστορικό παρακολούθησης"
 }

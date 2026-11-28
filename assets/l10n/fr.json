@@ -4288,5 +4288,8 @@
   "Lumtub only": "Lumtub uniquement",
   "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Actuellement : {0}. Les suggestions de YouTube proviennent de votre compte YouTube connecté ; déconnecté, Pour vous est toujours sélectionné sur cet appareil",
   "youtube recommendations local only mix": "youtube recommandations local uniquement mix",
-  "What YouTube recommends to your account, in YouTube's order": "Ce que YouTube recommande à votre compte, dans l'ordre de YouTube"
+  "What YouTube recommends to your account, in YouTube's order": "Ce que YouTube recommande à votre compte, dans l'ordre de YouTube",
+  "Remove from Up next": "Retirer de À suivre",
+  "Remove from Continue watching": "Retirer de Reprendre la lecture",
+  "Remove from watch history": "Retirer de l'historique de visionnage"
 }

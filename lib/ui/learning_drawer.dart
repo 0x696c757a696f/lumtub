@@ -321,6 +321,7 @@ class _StudySection extends StatelessWidget {
                       ? _StepState.now
                       : _StepState.later,
           count: countOf(s),
+          locked: s.index > (step?.index ?? 0) && !finished,
           live: run != null && s == run.step && !finished && controller.player != null
               ? _StepLive(controller: controller, run: run)
               : null,
@@ -481,7 +482,8 @@ class _StepLive extends StatelessWidget {
 /// One of the four steps: its number (a tick once done), what it asks,
 /// and in how many of the video's parts it is done.
 class _StepCard extends StatelessWidget {
-  const _StepCard({required this.step, required this.state, this.count, this.live});
+  const _StepCard(
+      {required this.step, required this.state, this.count, this.live, this.locked = false});
   final StudyStep step;
   final _StepState state;
 
@@ -491,6 +493,10 @@ class _StepCard extends StatelessWidget {
 
   /// How far into this part the step is, while it runs.
   final Widget? live;
+
+  /// Not reached yet: drawn with a lock, as the mockups do. Only a
+  /// hint at the order; nothing stops the learner from going there.
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -505,17 +511,40 @@ class _StepCard extends StatelessWidget {
       StudyStep.relisten => tr('Once more without subtitles, then rate it'),
     };
     final edge = now ? green : (done ? green.withValues(alpha: 0.35) : colors.outlineVariant);
-    // On the right: a tick once done; otherwise how much of it is done,
-    // over a short bar, as both mockups drew it.
+    // On the right: how much of it is done, over a short bar, then its
+    // state as the mockups draw it: a tick once done, a turning ring while
+    // under way, a lock for what comes later.
+    final mark = done
+        ? Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(color: green, shape: BoxShape.circle),
+            child: Icon(AppIcons.check, size: 14, color: colors.surface),
+          )
+        : now
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: CircularProgressIndicator(
+                    // Turns only while the step really runs, so a still
+                    // page stays still.
+                    value: live != null && !Motion.reduced ? null : 0.7,
+                    strokeWidth: 2.5,
+                    color: green,
+                    backgroundColor: green.withValues(alpha: 0.18),
+                  ),
+                ),
+              )
+            : locked
+                ? SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: Icon(AppIcons.lock, size: 17, color: colors.onSurfaceVariant))
+                : null;
     Widget? side;
-    if (done) {
-      side = Container(
-        width: 22,
-        height: 22,
-        decoration: BoxDecoration(color: green, shape: BoxShape.circle),
-        child: Icon(AppIcons.check, size: 14, color: colors.surface),
-      );
-    } else if (count case (final a, final b, final passes)) {
+    if (count case (final a, final b, final passes) when !done) {
       side = SizedBox(
         width: 72,
         child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -579,6 +608,7 @@ class _StepCard extends StatelessWidget {
           ]),
         ),
         if (side != null) ...[const SizedBox(width: Space.m), side],
+        if (mark != null) ...[const SizedBox(width: Space.m), mark],
       ]),
     );
   }

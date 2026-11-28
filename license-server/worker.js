@@ -18,6 +18,16 @@
 //              the 14-day right of withdrawal ends with that (EU directive
 //              2011/83 art. 16(m), Codice del consumo art. 59). The first
 //              consent of each order is kept with its time.
+//              A two-person pack's order (KOFI_DUO_ITEM, AFDIAN_DUO_PLANS)
+//              also gets {extra}: the second code, its own license, for
+//              the buyer to pass on.
+//              With {ref} (a friend's referral code) and {device}, the
+//              order goes on that friend's list; {referral} in the answer
+//              says how that went (see refer).
+// POST /referral {code} returns the code's referral code and the orders
+//              it referred: {ref, pending, confirmed, earned, waiting,
+//              orders}. POST /referral/check {ref} says whether a
+//              referral code is real, for a referred friend's longer trial.
 //
 // POST /activate {code, device, label} records a device for a code (at
 //              most the code's device limit) and returns {receipt, devices}: a signed
@@ -71,6 +81,8 @@ export default {
       if (request.method === 'POST' && url.pathname === '/claim') return await claim(request, env);
       if (request.method === 'POST' && url.pathname === '/activate') return await activate(request, env);
       if (request.method === 'POST' && url.pathname === '/deactivate') return await deactivate(request, env);
+      if (request.method === 'POST' && url.pathname === '/referral') return await referral(request, env);
+      if (request.method === 'POST' && url.pathname === '/referral/check') return await referralCheck(request, env);
       if (request.method === 'POST' && url.pathname === '/speak') return await speak(request, env);
       if (request.method === 'GET' && url.pathname === '/') return reply({ ok: true });
       if (request.method === 'GET' && url.pathname === '/kofi/status') return reply({ token: Boolean(env.KOFI_TOKEN), item: clean(env.KOFI_ITEM) || KOFI_LEARNING_ITEM, last: JSON.parse((await env.LICENSES.get('kofi:last-verified')) || 'null') });
@@ -101,6 +113,9 @@ const CONSENTS = ['digital-content-v1'];
 
 const KOFI_LEARNING_ITEM = '8b2e7ff0b9';
 
+// Codes one order can give (a two-person pack bought several times).
+const MAX_SEATS = 10;
+
 async function kofi(request, env) {
   const form = await request.formData();
   const data = JSON.parse(form.get('data') || '{}');
@@ -111,8 +126,15 @@ async function kofi(request, env) {
   const items = Array.isArray(data.shop_items) ? data.shop_items : [];
   // Only the learning pack's shop item (ko-fi.com/s/<code>) gives a code.
   const item = clean(env.KOFI_ITEM) || KOFI_LEARNING_ITEM;
-  const counts = data.type === 'Shop Order' && items.some((i) => clean(i.direct_link_code) === item);
-  if (!counts) return reply({ ok: true, ignored: true });
+  // The two-person pack (KOFI_DUO_ITEM) gives a second code to pass on.
+  const duo = clean(env.KOFI_DUO_ITEM);
+  const seatsOf = (i) => {
+    const code = clean(i.direct_link_code);
+    const each = code === item ? 1 : duo && code === duo ? 2 : 0;
+    return each * Math.max(1, Math.floor(Number(i.quantity)) || 1);
+  };
+  const seats = data.type === 'Shop Order' ? Math.min(MAX_SEATS, items.reduce((n, i) => n + seatsOf(i), 0)) : 0;
+  if (!seats) return reply({ ok: true, ignored: true });
   const order = clean(data.kofi_transaction_id).toLowerCase();
   if (!order) return reply({ error: 'no transaction id' }, 400);
   // Codes carry no personal name: the order's tail is enough to trace one.
@@ -120,6 +142,9 @@ async function kofi(request, env) {
     name: `Ko-fi #${order.replace(/[^0-9a-z]/g, '').slice(-6)}`,
     email: await sha256(clean(data.email).toLowerCase()),
     date: clean(data.timestamp).slice(0, 10) || new Date().toISOString().slice(0, 10),
+    amount: Number(data.amount) || 0,
+    currency: clean(data.currency).toUpperCase(),
+    seats,
   }));
   return reply({ ok: true });
 }
@@ -196,9 +221,18 @@ async function polarRefund(data, env) {
   if (!order || clean(data.status) !== 'refunded' || !polarProduct(data, env)) return reply({ ok: true, ignored: true });
   const today = new Date().toISOString().slice(0, 10);
   await env.LICENSES.put(`refunded:polar:${order}`, today);
-  const code = await env.LICENSES.get(`code:polar:${order}`);
-  if (code) await env.LICENSES.put(`revoked:${(await sha256(code)).slice(0, 32)}`, `refunded ${today}`);
+  await revokeOrder(env, `code:polar:${order}`, `refunded ${today}`);
   return reply({ ok: true });
+}
+
+// Stops every code an order gave: the first at [key], the others of a
+// two-person pack at [key]:2 and on.
+async function revokeOrder(env, key, why) {
+  for (let seat = 1; seat <= MAX_SEATS; seat++) {
+    const code = await env.LICENSES.get(seat === 1 ? key : `${key}:${seat}`);
+    if (!code) break;
+    await env.LICENSES.put(`revoked:${(await sha256(code)).slice(0, 32)}`, why);
+  }
 }
 
 // The order straight from Polar, for when its webhook did not arrive.
@@ -289,8 +323,7 @@ async function creemRefund(refund, env) {
   if (!order || clean(refund.status || 'succeeded') !== 'succeeded' || !full) return reply({ ok: true, ignored: true });
   const today = new Date().toISOString().slice(0, 10);
   await env.LICENSES.put(`refunded:creem:${order}`, today);
-  const code = await env.LICENSES.get(`code:creem:${order}`);
-  if (code) await env.LICENSES.put(`revoked:${(await sha256(code)).slice(0, 32)}`, `refunded ${today}`);
+  await revokeOrder(env, `code:creem:${order}`, `refunded ${today}`);
   return reply({ ok: true });
 }
 
@@ -305,8 +338,7 @@ async function creemDispute(dispute, env) {
   const today = new Date().toISOString().slice(0, 10);
   await env.LICENSES.put(`disputed:creem:${order}`, today);
   await env.LICENSES.put(`refunded:creem:${order}`, `disputed ${today}`);
-  const code = await env.LICENSES.get(`code:creem:${order}`);
-  if (code) await env.LICENSES.put(`revoked:${(await sha256(code)).slice(0, 32)}`, `disputed ${today}`);
+  await revokeOrder(env, `code:creem:${order}`, `disputed ${today}`);
   return reply({ ok: true });
 }
 
@@ -373,7 +405,168 @@ async function claim(request, env) {
     code = await sign(env, { n: buyer.name, p: 'learn', d: buyer.date, m: DEVICES_PER_CODE });
     await env.LICENSES.put(key, code);
   }
-  return reply({ code, name: buyer.name, consented: consented.at });
+  // A two-person pack: the other codes, each its own license with its
+  // own devices, for the buyer to pass on. They share the order's name,
+  // so a refund or a line in revoked.txt stops them all.
+  const extra = [];
+  for (let seat = 2; seat <= Math.min(MAX_SEATS, Number(buyer.seats) || 1); seat++) {
+    const seatKey = `${key}:${seat}`;
+    let other = await env.LICENSES.get(seatKey);
+    if (!other) {
+      other = await sign(env, { n: buyer.name, p: 'learn', d: buyer.date, m: DEVICES_PER_CODE, s: seat });
+      await env.LICENSES.put(seatKey, other);
+    }
+    extra.push(other);
+  }
+  const id = (await sha256(code)).slice(0, 32);
+  // Who paid, as a hash, so a buyer cannot be their own referrer.
+  const who = buyer.who || buyer.email || '';
+  if (who && !(await env.LICENSES.get(`owner:${id}`))) await env.LICENSES.put(`owner:${id}`, JSON.stringify({ who }));
+  const referral = ask.ref ? await refer(env, { ref: ask.ref, device: ask.device, source, order, buyer, id, who }) : undefined;
+  return reply({ code, extra, name: buyer.name, consented: consented.at, referral });
+}
+
+// Referrals ------------------------------------------------------------
+//
+// Every code has a referral code of six letters and digits, made from its
+// id. A friend who types it in Lumtub gets a longer trial; when they buy
+// and claim their code with it, the order is put on the referrer's list.
+// It counts once REFERRAL_HOLD_DAYS have passed without a refund. The
+// list keeps no email, name or device of the friend: only the order's key
+// (to see a refund), the friend's code id, what was paid and when.
+
+const REFERRAL_LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const REFERRAL_SHARE = 0.3;
+const REFERRAL_HOLD_DAYS = 14;
+// An order can be put on a referrer's list this long after it was paid.
+const REFERRAL_CLAIM_DAYS = 30;
+// More a month than this are held for a person to look at.
+const REFERRAL_MONTHLY = 20;
+// What an order paid when its record has no amount (orders before
+// amounts were kept).
+const REFERRAL_PRICE = { afdian: [99, 'CNY'], kofi: [12, 'EUR'] };
+
+const referralOf = async (id, offset = 0) => {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`lumtub-referral-v1\n${id}`)));
+  let out = '';
+  for (let i = 0; i < 6; i++) out += REFERRAL_LETTERS[bytes[(offset + i) % bytes.length] & 31];
+  return out;
+};
+
+const cleanReferral = (text) => clean(text).toUpperCase().replace(/[\s-]/g, '');
+const isReferral = (text) => text.length === 6 && [...text].every((c) => REFERRAL_LETTERS.includes(c));
+
+// The code's referral code, kept so it can be looked up; another code
+// with the same six (one in about a billion) moves this one along.
+async function referralCode(env, id) {
+  const saved = await env.LICENSES.get(`refof:${id}`);
+  if (saved) return saved;
+  for (let offset = 0; offset < 32; offset++) {
+    const ref = await referralOf(id, offset);
+    const owner = await env.LICENSES.get(`ref:${ref}`);
+    if (owner && owner !== id) continue;
+    await env.LICENSES.put(`ref:${ref}`, id);
+    await env.LICENSES.put(`refof:${id}`, ref);
+    return ref;
+  }
+  throw new Error('no referral code left');
+}
+
+// The referrer's code id for [ref], or '' when it is unknown or stopped.
+async function referrer(env, ref) {
+  if (!isReferral(ref)) return '';
+  const id = await env.LICENSES.get(`ref:${ref}`);
+  if (!id || isRevoked('', id) || await env.LICENSES.get(`revoked:${id}`)) return '';
+  return id;
+}
+
+const daysBefore = (day, days) => new Date(Date.parse(day) - days * 86400000).toISOString().slice(0, 10);
+
+// Puts a claimed order on its referrer's list. Answers 'ok', 'held' (over
+// the month's number, to be looked at), 'self', 'already', 'late' or
+// 'unknown'.
+async function refer(env, { ref, device, source, order, buyer, id, who }) {
+  const referrerId = await referrer(env, cleanReferral(ref));
+  if (!referrerId) return 'unknown';
+  if (referrerId === id) return 'self';
+  const owner = JSON.parse((await env.LICENSES.get(`owner:${referrerId}`)) || 'null');
+  if (owner && who && owner.who === who) return 'self';
+  const key = `${source}:${order}`;
+  if (await env.LICENSES.get(`referred:${key}`)) return 'already';
+  const today = new Date().toISOString().slice(0, 10);
+  if ((buyer.date || today) < daysBefore(today, REFERRAL_CLAIM_DAYS)) return 'late';
+  let [amount, currency] = REFERRAL_PRICE[source] || [0, 'EUR'];
+  if (buyer.amount > 0 && buyer.currency) [amount, currency] = [buyer.amount, buyer.currency];
+  const reward = Math.round(amount * REFERRAL_SHARE * 100) / 100;
+  const cleanDevice = clean(device).toLowerCase();
+  const answer = await slots(env, referrerId, {
+    op: 'refer',
+    entry: { key, buyer: id, name: buyer.name, amount, currency, reward, at: today },
+    device: /^[0-9a-f]{32}$/.test(cleanDevice) ? cleanDevice : '',
+    monthly: REFERRAL_MONTHLY,
+  });
+  if (answer.state === 'ok' || answer.state === 'held') await env.LICENSES.put(`referred:${key}`, referrerId);
+  return answer.state;
+}
+
+// Whether an order on a list was refunded: true, false, or null when
+// 爱发电 could not be asked now.
+async function refunded(env, entry) {
+  if (await env.LICENSES.get(`refunded:${entry.key}`)) return true;
+  if (await env.LICENSES.get(`revoked:${entry.buyer}`) || isRevoked(entry.name, entry.buyer)) return true;
+  if (entry.key.startsWith('afdian:')) {
+    const still = await afdianOrder(entry.key.slice('afdian:'.length), env);
+    if (still === null) return null;
+    return still === false;
+  }
+  return false;
+}
+
+// Settles the orders past their hold, then answers the list as the
+// referrer sees it.
+async function referralList(env, id) {
+  let answer = await slots(env, id, { op: 'referrals' });
+  const due = daysBefore(new Date().toISOString().slice(0, 10), REFERRAL_HOLD_DAYS);
+  const settled = [];
+  for (const entry of answer.referrals) {
+    if (entry.state !== 'pending' || entry.at > due) continue;
+    const back = await refunded(env, entry);
+    if (back !== null) settled.push({ key: entry.key, state: back ? 'void' : 'confirmed' });
+  }
+  if (settled.length) answer = await slots(env, id, { op: 'settle', settled });
+  return answer.referrals;
+}
+
+const sums = (entries) => entries.reduce((all, e) => ({ ...all, [e.currency]: Math.round(((all[e.currency] || 0) + e.reward) * 100) / 100 }), {});
+
+// POST /referral {code}: the code's referral code and its list.
+async function referral(request, env) {
+  if (await tooMany(request, env)) return reply({ error: 'busy' }, 429);
+  const ask = await request.json().catch(() => ({}));
+  const code = await checkCode(ask.code);
+  if (!code) return reply({ error: 'code' }, 400);
+  if (isRevoked(code.name, code.id) || await env.LICENSES.get(`revoked:${code.id}`)) return reply({ error: 'revoked' }, 403);
+  const ref = await referralCode(env, code.id);
+  const list = await referralList(env, code.id);
+  const of = (...states) => list.filter((e) => states.includes(e.state));
+  return reply({
+    ref,
+    share: REFERRAL_SHARE,
+    holdDays: REFERRAL_HOLD_DAYS,
+    pending: of('pending', 'held').length,
+    confirmed: of('confirmed', 'requested', 'paid').length,
+    earned: sums(of('confirmed', 'requested', 'paid')),
+    waiting: sums(of('pending', 'held')),
+    orders: list.map(({ at, state, reward, currency }) => ({ at, state, reward, currency })),
+  });
+}
+
+// POST /referral/check {ref}: whether a friend's referral code is real,
+// for the longer trial.
+async function referralCheck(request, env) {
+  if (await tooMany(request, env)) return reply({ error: 'busy' }, 429);
+  const ask = await request.json().catch(() => ({}));
+  return reply({ ok: Boolean(await referrer(env, cleanReferral(ask.ref))) });
 }
 
 // Devices --------------------------------------------------------------
@@ -478,6 +671,7 @@ export class Slots {
   async fetch(request) {
     const ask = await request.json();
     return this.state.blockConcurrencyWhile(async () => {
+      if (['refer', 'referrals', 'settle'].includes(ask.op)) return this.referrals(ask);
       let devices = await this.state.storage.get('devices');
       // Codes activated before the devices moved here: their list once.
       if (devices === undefined) devices = JSON.parse((await this.env.LICENSES.get(`devices:${ask.id}`)) || '[]');
@@ -502,6 +696,30 @@ export class Slots {
       return new Response(JSON.stringify({ ok, devices }), { headers: { 'content-type': 'application/json' } });
     });
   }
+
+  // The orders this code referred, in the same object as its devices so
+  // a friend's device can be told from the referrer's own.
+  async referrals(ask) {
+    const list = (await this.state.storage.get('referrals')) || [];
+    let state = 'ok';
+    if (ask.op === 'refer') {
+      const devices = (await this.state.storage.get('devices')) || [];
+      const month = ask.entry.at.slice(0, 7);
+      if (ask.device && devices.some((d) => d.id === ask.device)) state = 'self';
+      else if (list.some((e) => e.key === ask.entry.key)) state = 'already';
+      else {
+        if (list.filter((e) => e.at.slice(0, 7) === month && e.state !== 'void').length >= ask.monthly) state = 'held';
+        list.push({ ...ask.entry, state: state === 'held' ? 'held' : 'pending' });
+      }
+    } else if (ask.op === 'settle') {
+      for (const { key, state: settled } of ask.settled) {
+        const entry = list.find((e) => e.key === key);
+        if (entry && entry.state === 'pending') entry.state = settled;
+      }
+    }
+    if (ask.op !== 'referrals') await this.state.storage.put('referrals', list);
+    return new Response(JSON.stringify({ state, referrals: list }), { headers: { 'content-type': 'application/json' } });
+  }
 }
 
 async function afdianOrder(order, env) {
@@ -515,15 +733,26 @@ async function afdianOrder(order, env) {
     body: JSON.stringify({ user_id: env.AFDIAN_USER_ID, params, ts, sign: md5(signText) }),
   });
   const answer = await response.json().catch(() => null);
+  // null when 爱发电 could not be asked, false when it said no.
   if (!answer || answer.ec !== 200) {
     console.log('afdian', JSON.stringify(answer));
     return null;
   }
   const plans = clean(env.AFDIAN_PLANS).split(',').map(clean).filter(Boolean);
-  const found = (answer.data?.list || []).find((o) => String(o.out_trade_no).toLowerCase() === order && Number(o.status) === 2 && (!plans.length || plans.includes(o.plan_id) || (o.sku_detail || []).some((s) => plans.includes(s.plan_id))));
-  if (!found) return null;
+  // The two-person pack's plans: each order gives two codes.
+  const duos = clean(env.AFDIAN_DUO_PLANS).split(',').map(clean).filter(Boolean);
+  const isIn = (o, list) => list.includes(o.plan_id) || (o.sku_detail || []).some((s) => list.includes(s.plan_id));
+  const found = (answer.data?.list || []).find((o) => String(o.out_trade_no).toLowerCase() === order && Number(o.status) === 2 && (!plans.length || isIn(o, plans) || isIn(o, duos)));
+  if (!found) return false;
   const when = Number(found.create_time) ? new Date(Number(found.create_time) * 1000) : new Date();
-  return { name: `爱发电 #${order.replace(/[^0-9a-z]/g, '').slice(-6)}`, date: when.toISOString().slice(0, 10) };
+  return {
+    name: `爱发电 #${order.replace(/[^0-9a-z]/g, '').slice(-6)}`,
+    date: when.toISOString().slice(0, 10),
+    who: found.user_id ? await sha256(`afdian:${found.user_id}`) : '',
+    amount: Number(found.total_amount) || 0,
+    currency: 'CNY',
+    seats: duos.length && isIn(found, duos) ? 2 : 1,
+  };
 }
 
 async function sign(env, fields) {

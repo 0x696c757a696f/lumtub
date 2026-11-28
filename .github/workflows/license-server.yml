@@ -12,6 +12,10 @@ on:
     paths:
       - 'license-server/**'
       - '.github/workflows/license-server.yml'
+  pull_request:
+    paths:
+      - 'license-server/**'
+      - '.github/workflows/license-server.yml'
   workflow_dispatch:
 
 permissions:
@@ -22,8 +26,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Worker tests
+        run: node --test license-server/test/worker.test.mjs
+
   deploy:
     name: Deploy
+    needs: test
     # A manual run deploys only from main as well.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

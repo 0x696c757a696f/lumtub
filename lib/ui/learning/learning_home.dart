@@ -28,6 +28,12 @@ class _LearningHomeState extends State<LearningHome> {
         if (learning.book?.words.isNotEmpty ?? false) _ReviewHomeCard(controller: controller),
         if (_GettingStarted.needed(learning)) _GettingStarted(controller: controller),
         if (learning.licensed) _StatusCard(controller: controller) else _Pitch(learning: learning),
+        if (learningReferralsOn && learning.licensed) _ReferralCard(learning: learning),
+        if (learning.licensed && learning.shareCodes.isNotEmpty)
+          Card(
+              child: Padding(
+                  padding: const EdgeInsets.all(Space.l),
+                  child: ShareCodesBox(codes: learning.shareCodes))),
         _LevelVideosCard(controller: controller),
         _VocabularyCard(controller: controller),
         _LevelTestCard(controller: controller),

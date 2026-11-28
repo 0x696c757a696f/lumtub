@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "बंद. तुम्ही ऐकलेली गाणी तुमच्या ListenBrainz श्रवण इतिहासात जोडली जाऊ शकतात; इतर व्हिडिओ कधीही पाठवले जात नाहीत",
   "Open ListenBrainz settings": "ListenBrainz सेटिंग्ज उघडा",
   "Scrobble songs to ListenBrainz": "गाणी ListenBrainz वर scrobble करा",
-  "User token": "युझर टोकन"
+  "User token": "युझर टोकन",
+  "Source of For you": "तुमच्यासाठी चा स्रोत",
+  "Lumtub and YouTube": "Lumtub आणि YouTube",
+  "YouTube only": "फक्त YouTube",
+  "Lumtub only": "फक्त Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "आता: {0}. YouTube च्या सूचना तुमच्या साइन-इन केलेल्या YouTube खात्यातून येतात; साइन आउट केल्यावर, तुमच्यासाठी नेहमी या डिव्हाइसवर निवडले जाते",
+  "youtube recommendations local only mix": "youtube शिफारसी स्थानिक फक्त मिश्र",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube तुमच्या खात्याला काय शिफारस करते, YouTube च्या क्रमाने",
+  "Remove from Up next": "पुढे प्ले होणार मधून काढा",
+  "Remove from Continue watching": "पाहणे सुरू ठेवा मधून काढा",
+  "Remove from watch history": "पाहण्याच्या इतिहासातून काढा"
 }

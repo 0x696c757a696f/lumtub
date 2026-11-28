@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ปิด เพลงที่คุณฟังสามารถเพิ่มลงในประวัติการฟัง ListenBrainz ของคุณได้ ส่วนวิดีโออื่นจะไม่ถูกส่งเลย",
   "Open ListenBrainz settings": "เปิดการตั้งค่า ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobble เพลงไปยัง ListenBrainz",
-  "User token": "โทเคนผู้ใช้"
+  "User token": "โทเคนผู้ใช้",
+  "Source of For you": "แหล่งที่มาของแนะนำสำหรับคุณ",
+  "Lumtub and YouTube": "Lumtub และ YouTube",
+  "YouTube only": "YouTube เท่านั้น",
+  "Lumtub only": "Lumtub เท่านั้น",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ตอนนี้: {0} รายการแนะนำของ YouTube มาจากบัญชี YouTube ที่คุณลงชื่อเข้าใช้ หากออกจากระบบ แนะนำสำหรับคุณ จะถูกเลือกบนอุปกรณ์นี้เสมอ",
+  "youtube recommendations local only mix": "youtube คำแนะนำ ในเครื่อง เท่านั้น ผสม",
+  "What YouTube recommends to your account, in YouTube's order": "สิ่งที่ YouTube แนะนำให้บัญชีของคุณ ตามลำดับของ YouTube",
+  "Remove from Up next": "นำออกจากเล่นถัดไป",
+  "Remove from Continue watching": "นำออกจากดูต่อ",
+  "Remove from watch history": "นำออกจากประวัติการรับชม"
 }

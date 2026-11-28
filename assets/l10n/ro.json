@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Dezactivat. Melodiile pe care le asculți pot fi adăugate în istoricul tău de ascultare ListenBrainz; alte videoclipuri nu sunt niciodată trimise",
   "Open ListenBrainz settings": "Deschide setările ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobble melodii în ListenBrainz",
-  "User token": "Token de utilizator"
+  "User token": "Token de utilizator",
+  "Source of For you": "Sursa pentru Pentru tine",
+  "Lumtub and YouTube": "Lumtub și YouTube",
+  "YouTube only": "Doar YouTube",
+  "Lumtub only": "Doar Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Acum: {0}. Alegerile YouTube provin din contul YouTube cu care sunteți conectat; când sunteți deconectat, Pentru tine este ales mereu pe acest dispozitiv",
+  "youtube recommendations local only mix": "youtube recomandări local doar mixt",
+  "What YouTube recommends to your account, in YouTube's order": "Ce recomandă YouTube contului tău, în ordinea YouTube",
+  "Remove from Up next": "Elimină din Urmează",
+  "Remove from Continue watching": "Elimină din Continuă vizionarea",
+  "Remove from watch history": "Elimină din istoricul de vizionare"
 }

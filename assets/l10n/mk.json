@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Исклучено. Песните што ги слушате може да се додадат во вашата историја на слушање на ListenBrainz; другите видеа никогаш не се испраќаат",
   "Open ListenBrainz settings": "Отвори ги поставките на ListenBrainz",
   "Scrobble songs to ListenBrainz": "Скроблирај песни на ListenBrainz",
-  "User token": "Кориснички токен"
+  "User token": "Кориснички токен",
+  "Source of For you": "Извор на „Препорачано за вас“",
+  "Lumtub and YouTube": "Lumtub и YouTube",
+  "YouTube only": "Само YouTube",
+  "Lumtub only": "Само Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Сега: {0}. Препораките на YouTube доаѓаат од вашата најавена сметка на YouTube; кога сте одјавени, „Препорачано за вас“ секогаш се избира на овој уред",
+  "youtube recommendations local only mix": "youtube препораки локално само мешано",
+  "What YouTube recommends to your account, in YouTube's order": "Што YouTube препорачува за вашата сметка, по редоследот на YouTube",
+  "Remove from Up next": "Отстрани од Следно",
+  "Remove from Continue watching": "Отстрани од Продолжи со гледање",
+  "Remove from watch history": "Отстрани од историјата на гледање"
 }

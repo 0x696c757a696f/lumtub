@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "បិទ។ ចម្រៀងដែលអ្នកស្តាប់អាចត្រូវបានបន្ថែមទៅប្រវត្តិការស្តាប់ ListenBrainz របស់អ្នក វីដេអូផ្សេងទៀតមិនដែលត្រូវបានផ្ញើទេ",
   "Open ListenBrainz settings": "បើកការកំណត់ ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobble ចម្រៀងទៅ ListenBrainz",
-  "User token": "ថូខឹនអ្នកប្រើ"
+  "User token": "ថូខឹនអ្នកប្រើ",
+  "Source of For you": "ប្រភពនៃ សម្រាប់អ្នក",
+  "Lumtub and YouTube": "Lumtub និង YouTube",
+  "YouTube only": "YouTube ប៉ុណ្ណោះ",
+  "Lumtub only": "Lumtub ប៉ុណ្ណោះ",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ឥឡូវនេះ៖ {0}។ ការជ្រើសរើសរបស់ YouTube មកពីគណនី YouTube ដែលអ្នកបានចូល។ នៅពេលចេញ សម្រាប់អ្នក ត្រូវបានជ្រើសរើសនៅលើឧបករណ៍នេះជានិច្ច",
+  "youtube recommendations local only mix": "youtube ការណែនាំ ក្នុងឧបករណ៍ប៉ុណ្ណោះ បន្សំ",
+  "What YouTube recommends to your account, in YouTube's order": "អ្វីដែល YouTube ណែនាំសម្រាប់គណនីរបស់អ្នក តាមលំដាប់របស់ YouTube",
+  "Remove from Up next": "ដកចេញពីបន្ទាប់ទៀត",
+  "Remove from Continue watching": "ដកចេញពីបន្តមើល",
+  "Remove from watch history": "ដកចេញពីប្រវត្តិមើល"
 }

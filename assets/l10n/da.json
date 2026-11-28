@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Fra. Numre, du lytter til, kan føjes til din lyttehistorik på ListenBrainz; andre videoer sendes aldrig",
   "Open ListenBrainz settings": "Åbn ListenBrainz-indstillinger",
   "Scrobble songs to ListenBrainz": "Scrobble numre til ListenBrainz",
-  "User token": "Brugertoken"
+  "User token": "Brugertoken",
+  "Source of For you": "Kilde til Til dig",
+  "Lumtub and YouTube": "Lumtub og YouTube",
+  "YouTube only": "Kun YouTube",
+  "Lumtub only": "Kun Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Nu: {0}. YouTubes forslag kommer fra din loggede YouTube-konto; når du er logget ud, vælges Til dig altid på denne enhed",
+  "youtube recommendations local only mix": "youtube anbefalinger kun lokalt blanding",
+  "What YouTube recommends to your account, in YouTube's order": "Hvad YouTube anbefaler til din konto, i YouTubes rækkefølge",
+  "Remove from Up next": "Fjern fra Næste",
+  "Remove from Continue watching": "Fjern fra Fortsæt med at se",
+  "Remove from watch history": "Fjern fra afspilningshistorik"
 }

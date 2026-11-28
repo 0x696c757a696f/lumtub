@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "O‘chiq. Tinglagan qo‘shiqlaringiz ListenBrainz tinglash tarixingizga qo‘shilishi mumkin; boshqa videolar hech qachon yuborilmaydi",
   "Open ListenBrainz settings": "ListenBrainz sozlamalarini ochish",
   "Scrobble songs to ListenBrainz": "Qo‘shiqlarni ListenBrainz ga scrobble qilish",
-  "User token": "Foydalanuvchi tokeni"
+  "User token": "Foydalanuvchi tokeni",
+  "Source of For you": "Siz uchun manbasi",
+  "Lumtub and YouTube": "Lumtub va YouTube",
+  "YouTube only": "Faqat YouTube",
+  "Lumtub only": "Faqat Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Hozir: {0}. YouTube takliflari tizimga kirgan YouTube hisobingizdan olinadi; tizimdan chiqqan bo‘lsangiz, Siz uchun doim shu qurilmada tanlanadi",
+  "youtube recommendations local only mix": "youtube tavsiyalar mahalliy faqat aralash",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube hisobingizga tavsiya qiladigan narsalar, YouTube tartibida",
+  "Remove from Up next": "Keyingi ijrodan olib tashlash",
+  "Remove from Continue watching": "Tomoshani davom ettirishdan olib tashlash",
+  "Remove from watch history": "Ko'rish tarixidan olib tashlash"
 }

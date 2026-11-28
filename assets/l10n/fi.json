@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Pois. Kuuntelemasi kappaleet voidaan lisätä ListenBrainzin kuunteluhistoriaan; muita videoita ei koskaan lähetetä",
   "Open ListenBrainz settings": "Avaa ListenBrainzin asetukset",
   "Scrobble songs to ListenBrainz": "Scrobblaa kappaleet ListenBrainziin",
-  "User token": "Käyttäjätunnus (token)"
+  "User token": "Käyttäjätunnus (token)",
+  "Source of For you": "Sinulle suositeltua -osion lähde",
+  "Lumtub and YouTube": "Lumtub ja YouTube",
+  "YouTube only": "Vain YouTube",
+  "Lumtub only": "Vain Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Nyt: {0}. YouTuben suositukset tulevat kirjautuneesta YouTube-tilistäsi; kirjautuneena ulos Sinulle suositeltua valitaan aina tällä laitteella",
+  "youtube recommendations local only mix": "youtube suositukset vain paikallinen sekoitus",
+  "What YouTube recommends to your account, in YouTube's order": "Mitä YouTube suosittelee tilillesi, YouTuben järjestyksessä",
+  "Remove from Up next": "Poista kohteesta Seuraavaksi",
+  "Remove from Continue watching": "Poista kohteesta Jatka katsomista",
+  "Remove from watch history": "Poista katseluhistoriasta"
 }

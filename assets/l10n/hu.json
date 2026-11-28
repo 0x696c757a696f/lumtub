@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Ki. A hallgatott dalok hozzáadhatók a ListenBrainz hallgatási előzményeidhez; más videók soha nem kerülnek elküldésre",
   "Open ListenBrainz settings": "ListenBrainz beállítások megnyitása",
   "Scrobble songs to ListenBrainz": "Dalok scrobble-ölése a ListenBrainzre",
-  "User token": "Felhasználói token"
+  "User token": "Felhasználói token",
+  "Source of For you": "A Neked ajánljuk forrása",
+  "Lumtub and YouTube": "Lumtub és YouTube",
+  "YouTube only": "Csak YouTube",
+  "Lumtub only": "Csak Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Jelenleg: {0}. A YouTube ajánlásai a bejelentkezett YouTube-fiókodból származnak; kijelentkezve a Neked ajánljuk mindig ezen az eszközön áll össze",
+  "youtube recommendations local only mix": "youtube ajánlások csak helyi vegyes",
+  "What YouTube recommends to your account, in YouTube's order": "Amit a YouTube ajánl a fiókodnak, a YouTube sorrendjében",
+  "Remove from Up next": "Eltávolítás a Következő listából",
+  "Remove from Continue watching": "Eltávolítás a Megtekintés folytatása listából",
+  "Remove from watch history": "Eltávolítás a megtekintési előzményekből"
 }

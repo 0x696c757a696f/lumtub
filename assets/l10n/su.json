@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Pareum. Lagu anu anjeun dangukeun bisa ditambahkeun kana sajarah ngadangukeun ListenBrainz anjeun; vidéo séjén teu pernah dikirim",
   "Open ListenBrainz settings": "Buka setélan ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobble lagu ka ListenBrainz",
-  "User token": "Token pamaké"
+  "User token": "Token pamaké",
+  "Source of For you": "Sumber Pikeun anjeun",
+  "Lumtub and YouTube": "Lumtub sareng YouTube",
+  "YouTube only": "YouTube wungkul",
+  "Lumtub only": "Lumtub wungkul",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Ayeuna: {0}. Pilihan YouTube asalna tina akun YouTube anjeun anu geus lebet; upami kaluar, Pikeun anjeun salawasna dipilih dina parangkat ieu",
+  "youtube recommendations local only mix": "youtube rékoméndasi lokal wungkul campuran",
+  "What YouTube recommends to your account, in YouTube's order": "Naon anu direkomendasikeun YouTube pikeun akun anjeun, dumasar urutan YouTube",
+  "Remove from Up next": "Piceun tina Diputer salajengna",
+  "Remove from Continue watching": "Piceun tina Neruskeun nonton",
+  "Remove from watch history": "Piceun tina riwayat nonton"
 }

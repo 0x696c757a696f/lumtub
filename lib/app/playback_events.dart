@@ -243,9 +243,12 @@ extension PlaybackEvents on AppController {
         _sendPipSubtitles(lines);
         if (preferences.speakSubtitles) Accessibility.speak(lines.join('\n'));
       }),
-      player.stream.playing.listen((_) {
+      player.stream.playing.listen((playing) {
         _updateEfficiency();
         _countWatchTime();
+        if (_longPause.observe(playing: playing, file: _fileSerial)) {
+          unawaited(_reopenAfterPause());
+        }
       }),
       player.stream.rate.listen((rate) {
         if (_silence.observeRate(rate)) _rememberPlayback(rate: rate);

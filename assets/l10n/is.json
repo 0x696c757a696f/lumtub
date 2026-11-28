@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Slökkt. Lög sem þú hlustar á má bæta við hlustunarferilinn þinn á ListenBrainz; önnur myndbönd eru aldrei send",
   "Open ListenBrainz settings": "Opna stillingar ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobbla lög á ListenBrainz",
-  "User token": "Notandalykill"
+  "User token": "Notandalykill",
+  "Source of For you": "Uppruni Fyrir þig",
+  "Lumtub and YouTube": "Lumtub og YouTube",
+  "YouTube only": "Aðeins YouTube",
+  "Lumtub only": "Aðeins Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Núna: {0}. Tillögur YouTube koma frá YouTube-reikningnum þínum sem þú ert skráð(ur) inn á; þegar þú ert skráð(ur) út er Fyrir þig alltaf valið á þessu tæki",
+  "youtube recommendations local only mix": "youtube tillögur aðeins staðbundið blanda",
+  "What YouTube recommends to your account, in YouTube's order": "Það sem YouTube mælir með fyrir reikninginn þinn, í röð YouTube",
+  "Remove from Up next": "Fjarlægja úr Næst á dagskrá",
+  "Remove from Continue watching": "Fjarlægja úr Halda áfram að horfa",
+  "Remove from watch history": "Fjarlægja úr áhorfsferli"
 }

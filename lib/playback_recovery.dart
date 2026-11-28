@@ -228,3 +228,34 @@ Future<T> firstSuccess<T>(List<Future<T>> futures) {
   }
   return done.future;
 }
+
+/// Tells when a video plays again after a long pause, so it is opened
+/// afresh where it stopped: by then YouTube's stream addresses, or the
+/// connections to them, may be gone, and libmpv can keep playing the sound
+/// it holds while the picture stays still.
+class LongPause {
+  LongPause({this.after = const Duration(minutes: 30), DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
+
+  final Duration after;
+  final DateTime Function() _clock;
+  DateTime? _pausedAt;
+  int? _pausedFile;
+
+  /// Notes that the player of [file] (the open file's serial) [playing] or
+  /// paused; true when it plays again after at least [after] paused in the
+  /// same file.
+  bool observe({required bool playing, required int file}) {
+    if (!playing) {
+      if (_pausedFile != file) {
+        _pausedAt = _clock();
+        _pausedFile = file;
+      }
+      return false;
+    }
+    final at = _pausedAt, same = _pausedFile == file;
+    _pausedAt = null;
+    _pausedFile = null;
+    return at != null && same && _clock().difference(at) >= after;
+  }
+}

@@ -10,9 +10,9 @@ import 'package:lumtub/explore_filters.dart';
 import 'package:lumtub/learning/english_dictionary.dart' show EnglishLevel;
 import 'package:lumtub/learning/known_words.dart';
 import 'package:lumtub/learning/learning.dart';
-import 'package:lumtub/learning/vocabulary.dart';
 import 'package:lumtub/learning/level_videos.dart';
 import 'package:lumtub/learning/video_words.dart';
+import 'package:lumtub/learning/vocabulary.dart';
 import 'package:lumtub/learning/word_token.dart';
 
 WordToken _w(String text, [String language = 'it']) =>

@@ -44,7 +44,12 @@ import '../common.dart';
 import '../fitting_segments.dart';
 import '../haptics.dart';
 import '../learning_drawer.dart'
-    show LearningDrawerSection, addLearningDrawerSection, studyLockedView, LearningDrawerTab;
+    show
+        LearningDrawer,
+        LearningDrawerSection,
+        addLearningDrawerSection,
+        studyLockedView,
+        LearningDrawerTab;
 import '../motion.dart';
 import '../pages/settings_sections.dart' show SettingsCategory;
 import '../reveal.dart';

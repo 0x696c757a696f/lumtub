@@ -371,10 +371,25 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
     final line = Padding(
       padding: EdgeInsets.symmetric(horizontal: phone ? Space.l : Space.xl),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.text,
-            style: theme.textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w700, height: 1.35)
-                .merge(language == null ? null : languageStyle(language))),
+        // The line in a framed box, as GPT drew it, the words worth
+        // learning lit in the learning green.
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+          decoration: BoxDecoration(
+            color: colors.onSurface.withValues(alpha: 0.03),
+            borderRadius: BorderRadius.circular(Radii.l),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Text.rich(
+              _litLine(
+                  widget.text,
+                  [for (final w in answer?.words ?? const <ExplainedWord>[]) w.word],
+                  LearningStyle.learning(colors)),
+              style: theme.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700, height: 1.4)
+                  .merge(language == null ? null : languageStyle(language))),
+        ),
         AnimatedSize(
           duration: Motion.of(Ease.fade),
           curve: Ease.curve,
@@ -413,7 +428,14 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
               spacing: Space.s,
               runSpacing: Space.s,
               alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(AppIcons.info, size: 14, color: colors.outline),
+                  const SizedBox(width: Space.xs),
+                  Text(tr('Explained from this line and the lines around it'),
+                      style: theme.textTheme.bodySmall?.copyWith(color: colors.outline)),
+                ]),
                 OutlinedButton.icon(
                   icon: Icon(AppIcons.copy, size: 16),
                   label: Text(tr('Copy')),
@@ -448,11 +470,11 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
       header,
       Flexible(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(top: Space.s, bottom: Space.xl),
+          padding: const EdgeInsets.only(top: Space.s, bottom: Space.l),
           child: SelectionArea(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               line,
-              const SizedBox(height: Space.l),
+              const SizedBox(height: Space.m),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: phone ? Space.l : Space.xl),
                 child: AnimatedSwitcher(
@@ -499,7 +521,7 @@ class _Waiting extends StatelessWidget {
           ExcludeSemantics(
               child: Text(tr('Asking AI…'), style: TextStyle(color: colors.onSurfaceVariant))),
         ]),
-        const SizedBox(height: Space.l),
+        const SizedBox(height: Space.m),
         for (final width in const [0.9, 0.75, 0.82, 0.5]) bar(width),
       ]),
     );
@@ -671,22 +693,35 @@ class _Section extends StatelessWidget {
             ),
           ]),
         );
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.xl),
-      child: LayoutBuilder(builder: (context, constraints) {
-        if (constraints.maxWidth >= 500) {
-          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: _labelWidth, child: heading(side: true)),
-            const SizedBox(width: Space.m),
-            Expanded(child: child),
+    // GPT's panel: each part a row, its heading in a grey block on the
+    // left, a hairline between the rows.
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: colors.outlineVariant))),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.s + 2),
+        child: LayoutBuilder(builder: (context, constraints) {
+          if (constraints.maxWidth >= 500) {
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: _labelWidth,
+                padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 6),
+                decoration: BoxDecoration(
+                  color: colors.onSurface.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(Radii.m),
+                ),
+                child: heading(side: true),
+              ),
+              const SizedBox(width: Space.m),
+              Expanded(child: child),
+            ]);
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            heading(side: false),
+            const SizedBox(height: Space.s),
+            child,
           ]);
-        }
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          heading(side: false),
-          const SizedBox(height: Space.s),
-          child,
-        ]);
-      }),
+        }),
+      ),
     );
   }
 }
@@ -943,4 +978,26 @@ class _WordRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// [line] with each of [words] in it lit in [color], first match each.
+TextSpan _litLine(String line, List<String> words, Color color) {
+  final lower = line.toLowerCase();
+  final marks = <(int, int)>[];
+  for (final w in words) {
+    if (w.trim().isEmpty) continue;
+    final at = lower.indexOf(w.toLowerCase());
+    if (at < 0 || marks.any((m) => at < m.$2 && at + w.length > m.$1)) continue;
+    marks.add((at, at + w.length));
+  }
+  marks.sort((a, b) => a.$1.compareTo(b.$1));
+  final spans = <TextSpan>[];
+  var from = 0;
+  for (final (a, b) in marks) {
+    if (a > from) spans.add(TextSpan(text: line.substring(from, a)));
+    spans.add(TextSpan(text: line.substring(a, b), style: TextStyle(color: color)));
+    from = b;
+  }
+  if (from < line.length) spans.add(TextSpan(text: line.substring(from)));
+  return TextSpan(children: spans);
 }

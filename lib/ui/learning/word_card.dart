@@ -122,12 +122,15 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
                 alignment: Alignment.bottomCenter,
                 child: child));
       },
-      pageBuilder: (context, _, __) => SafeArea(
-        child: CustomSingleChildLayout(
-          delegate: _BesideWord(anchor),
-          child: _Anchored(child: Builder(builder: card)),
-        ),
-      ),
+      pageBuilder: (context, _, __) {
+        final pointer = ValueNotifier<(double, bool)?>(null);
+        return SafeArea(
+          child: CustomSingleChildLayout(
+            delegate: _BesideWord(anchor, pointer),
+            child: _Anchored(pointer: pointer, child: Builder(builder: card)),
+          ),
+        );
+      },
     );
   } else {
     await showDialog<void>(context: context, builder: card);
@@ -144,9 +147,13 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
 /// Lays a word card out above the word at [anchor] (global), or below it
 /// when there is no room above, centred on it and kept inside the window.
 class _BesideWord extends SingleChildLayoutDelegate {
-  const _BesideWord(this.anchor);
+  const _BesideWord(this.anchor, this.pointer);
 
   final Rect anchor;
+
+  /// Where the word is along the card's edge, and whether the card is
+  /// above it, for the little arrow pointing at it.
+  final ValueNotifier<(double, bool)?> pointer;
 
   static const _gap = 10.0;
   static const _edge = 8.0;
@@ -167,9 +174,13 @@ class _BesideWord extends SingleChildLayoutDelegate {
     final x = (anchor.center.dx - child.width / 2)
         .clamp(_edge, (size.width - child.width - _edge).clamp(_edge, double.infinity));
     final above = anchor.top - _gap - child.height;
-    final y = above >= _edge ? above : anchor.bottom + _gap;
-    return Offset(
-        x, y.clamp(_edge, (size.height - child.height - _edge).clamp(_edge, double.infinity)));
+    final y = (above >= _edge ? above : anchor.bottom + _gap)
+        .clamp(_edge, (size.height - child.height - _edge).clamp(_edge, double.infinity));
+    // Pointed only where the card sits clear of the word.
+    final isAbove = y + child.height <= anchor.top;
+    final isBelow = y >= anchor.bottom;
+    pointer.value = isAbove || isBelow ? (anchor.center.dx - x, isAbove) : null;
+    return Offset(x, y);
   }
 
   @override
@@ -178,10 +189,15 @@ class _BesideWord extends SingleChildLayoutDelegate {
 
 /// Marks a word card shown beside its word rather than as a dialog.
 class _Anchored extends InheritedWidget {
-  const _Anchored({required super.child});
+  const _Anchored({required this.pointer, required super.child});
+
+  final ValueNotifier<(double, bool)?> pointer;
 
   static bool of(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_Anchored>() != null;
+
+  static ValueNotifier<(double, bool)?>? pointerOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_Anchored>()?.pointer;
 
   @override
   bool updateShouldNotify(_Anchored oldWidget) => false;
@@ -208,62 +224,67 @@ class _CardShell extends StatelessWidget {
         for (final a in actions)
           if (a is! _CloseAction) a
       ];
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Radii.xl),
-          boxShadow: const [
-            BoxShadow(color: Color(0x66000000), blurRadius: 28, offset: Offset(0, 10)),
-          ],
-        ),
-        child: Material(
-          color: colors.surfaceContainerHigh,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Radii.xl),
-              side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.s, Space.m),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(children: [
-                      Expanded(
-                          child: DefaultTextStyle.merge(
-                              style: theme.textTheme.titleLarge, child: title)),
-                      IconButton(
-                        tooltip: tr('Close'),
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(AppIcons.x, size: 16),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ]),
-                    Flexible(
-                        child: Padding(
-                            padding: const EdgeInsetsDirectional.only(end: Space.s),
-                            child: content is _BesideMeanings ? content : _Fold(child: content))),
-                    const SizedBox(height: Space.s),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: Space.s),
-                      child: Theme(
-                        data: theme.copyWith(
+      final pointer = _Anchored.pointerOf(context)!;
+      return CustomPaint(
+        foregroundPainter: _Pointer(
+            pointer, colors.surfaceContainerHigh, colors.outlineVariant.withValues(alpha: 0.6)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            boxShadow: const [
+              BoxShadow(color: Color(0x66000000), blurRadius: 28, offset: Offset(0, 10)),
+            ],
+          ),
+          child: Material(
+            color: colors.surfaceContainerHigh,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Radii.xl),
+                side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.s, Space.m),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                            child: DefaultTextStyle.merge(
+                                style: theme.textTheme.titleLarge, child: title)),
+                        IconButton(
+                          tooltip: tr('Close'),
                           visualDensity: VisualDensity.compact,
-                          textButtonTheme: TextButtonThemeData(
-                            style: TextButton.styleFrom(
-                              foregroundColor: colors.onSurface,
-                              side: BorderSide(color: colors.outlineVariant),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(Radii.m)),
-                              padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                          icon: Icon(AppIcons.x, size: 16),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ]),
+                      Flexible(
+                          child: Padding(
+                              padding: const EdgeInsetsDirectional.only(end: Space.s),
+                              child: content is _BesideMeanings ? content : _Fold(child: content))),
+                      const SizedBox(height: Space.s),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: Space.s),
+                        child: Theme(
+                          data: theme.copyWith(
+                            visualDensity: VisualDensity.compact,
+                            textButtonTheme: TextButtonThemeData(
+                              style: TextButton.styleFrom(
+                                foregroundColor: colors.onSurface,
+                                side: BorderSide(color: colors.outlineVariant),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(Radii.m)),
+                                padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                              ),
                             ),
                           ),
+                          child: Wrap(spacing: Space.s, runSpacing: Space.s, children: row),
                         ),
-                        child: Wrap(spacing: Space.s, runSpacing: Space.s, children: row),
                       ),
-                    ),
-                  ]),
+                    ]),
+              ),
             ),
           ),
         ),
@@ -592,7 +613,7 @@ class _WordCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
-                style: LearningStyle.action(Theme.of(context).colorScheme),
+                style: _addStyle(context),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -670,11 +691,12 @@ class _EnglishCard extends StatelessWidget {
                       ])))),
         _SpeakButton(controller: controller, text: token.key, language: 'en'),
         _KnownButton(controller: controller, token: token),
-        IconButton(
-          tooltip: tr('Copy'),
-          icon: Icon(AppIcons.copy, size: 18),
-          onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: token.key))),
-        ),
+        if (!beside)
+          IconButton(
+            tooltip: tr('Copy'),
+            icon: Icon(AppIcons.copy, size: 18),
+            onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: token.key))),
+          ),
       ]),
       content: beside && entries.isNotEmpty
           ? _BesideMeanings(entries: entries, meanings: controller.learning.meanings, token: token)
@@ -766,7 +788,7 @@ class _EnglishCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
-                style: LearningStyle.action(Theme.of(context).colorScheme),
+                style: _addStyle(context),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -953,7 +975,7 @@ class _JapaneseCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
-                style: LearningStyle.action(Theme.of(context).colorScheme),
+                style: _addStyle(context),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -1148,7 +1170,7 @@ class _WiktionaryCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
-                style: LearningStyle.action(Theme.of(context).colorScheme),
+                style: _addStyle(context),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -1293,7 +1315,9 @@ class _LineButton extends StatelessWidget {
         ),
       if (i >= 0)
         FilledButton.icon(
-          style: LearningStyle.soft(Theme.of(context).colorScheme),
+          style: _Anchored.of(context)
+              ? _besideButton(Theme.of(context).colorScheme, ai: true)
+              : LearningStyle.soft(Theme.of(context).colorScheme),
           icon: Icon(AppIcons.sparkle, size: 16),
           label: Text(tr('Explain this line with AI')),
           onPressed: () => unawaited(showLineExplanation(context, controller,
@@ -1529,4 +1553,65 @@ class _BesideMeaningsState extends State<_BesideMeanings> {
           ]),
     );
   }
+}
+
+/// The little arrow from a word card to its word: under the card when it
+/// is above the word, over it when below, in the card's own colours.
+class _Pointer extends CustomPainter {
+  _Pointer(this.at, this.fill, this.edge) : super(repaint: at);
+  final ValueNotifier<(double, bool)?> at;
+  final Color fill;
+  final Color edge;
+
+  static const _half = 9.0;
+  static const _depth = 8.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final value = at.value;
+    if (value == null) return;
+    final (x0, above) = value;
+    if (size.width < 2 * (Radii.xl + _half)) return;
+    final x = x0.clamp(Radii.xl + _half, size.width - Radii.xl - _half);
+    final y = above ? size.height : 0.0;
+    final tip = above ? y + _depth : y - _depth;
+    final edgePath = Path()
+      ..moveTo(x - _half, y)
+      ..lineTo(x, tip)
+      ..lineTo(x + _half, y);
+    canvas.drawPath(Path.from(edgePath)..close(), Paint()..color = fill);
+    canvas.drawPath(
+        edgePath,
+        Paint()
+          ..color = edge
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1);
+  }
+
+  @override
+  bool shouldRepaint(_Pointer old) => old.fill != fill || old.edge != edge;
+}
+
+/// 加入生词本: the screen's one main action in a dialog; beside the word,
+/// one of the row of equal outlined buttons the mockups draw.
+ButtonStyle _addStyle(BuildContext context) {
+  final colors = Theme.of(context).colorScheme;
+  return _Anchored.of(context) ? _besideButton(colors) : LearningStyle.action(colors);
+}
+
+/// A button in the row under a card beside the word: outlined, neutral,
+/// the AI one edged in the learning green as GPT drew it.
+ButtonStyle _besideButton(ColorScheme colors, {bool ai = false}) {
+  final edge = ai ? LearningStyle.learning(colors) : colors.outlineVariant;
+  return FilledButton.styleFrom(
+    backgroundColor:
+        ai ? LearningStyle.learning(colors).withValues(alpha: 0.10) : Colors.transparent,
+    foregroundColor: colors.onSurface,
+    disabledBackgroundColor: Colors.transparent,
+    disabledForegroundColor: colors.onSurfaceVariant,
+    side: BorderSide(color: edge, width: ai ? 1.5 : 1),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.m)),
+    padding: const EdgeInsets.symmetric(horizontal: Space.m),
+    visualDensity: VisualDensity.compact,
+  );
 }

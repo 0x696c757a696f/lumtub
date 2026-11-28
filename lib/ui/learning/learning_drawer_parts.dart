@@ -35,6 +35,17 @@ void installLearningPack() {
     build: (context, c) => _DrawerDictionary(controller: c),
   ));
   addLearningDrawerSection(LearningDrawerSection(
+    id: 'study-preview',
+    order: 30,
+    shown: (c) =>
+        c.learning.unlocked &&
+        c.learning.book != null &&
+        c.playing != null &&
+        c.learningLines.isNotEmpty &&
+        _drawerPack(c) == null,
+    build: (context, c) => _StudyPreview(controller: c),
+  ));
+  addLearningDrawerSection(LearningDrawerSection(
     id: 'key-lines',
     order: 10,
     tab: LearningDrawerTab.lines,
@@ -588,6 +599,125 @@ class _KeyLineRow extends StatelessWidget {
             ),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// Under the four steps, as GPT drew the drawer: the first few new words
+/// of the video and its first key lines, each list a tap from its tab.
+class _StudyPreview extends StatelessWidget {
+  const _StudyPreview({required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final learning = controller.learning;
+    final known = knownWordsOf(learning.book!);
+    final lines = controller.learningLines;
+    final colors = context.colors;
+    Widget head(String title, LearningDrawerTab tab) => Row(children: [
+          Expanded(
+              child: Text(title,
+                  style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+          TextButton(
+            style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                foregroundColor: colors.onSurfaceVariant,
+                padding: const EdgeInsets.symmetric(horizontal: Space.xs)),
+            onPressed: () => LearningDrawer.showTab(context, tab),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(tr('See more')),
+              Icon(AppIcons.caretRight, size: 12),
+            ]),
+          ),
+        ]);
+    return ListenableBuilder(
+      listenable: known,
+      builder: (context, _) => FutureBuilder<VideoWords?>(
+        future: _videoWordsFor(controller, known),
+        builder: (context, snapshot) {
+          final words = snapshot.data;
+          if (words == null) return const SizedBox.shrink();
+          final picks = [
+            for (final i in words.keyLines.take(2))
+              if (i < lines.length) lines[i]
+          ];
+          final position = controller.player?.state.position ?? Duration.zero;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (words.often.isNotEmpty) ...[
+              head(tr('Words in this video ({0})', [words.newWords]), LearningDrawerTab.words),
+              const SizedBox(height: Space.xs),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(Radii.xl),
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                child: Column(children: [
+                  for (final (i, (token, times)) in words.often.take(3).indexed) ...[
+                    if (i > 0) Divider(height: 1, color: colors.outlineVariant),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 10),
+                      child: Row(children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: known.learning(token)
+                                ? LearningStyle.learning(colors)
+                                : learning.isHard(token)
+                                    ? LearningStyle.hard(colors)
+                                    : null,
+                            border: known.learning(token) || learning.isHard(token)
+                                ? null
+                                : Border.all(color: LearningStyle.unknown(colors), width: 1.5),
+                          ),
+                        ),
+                        const SizedBox(width: Space.s),
+                        Expanded(
+                          child: Text.rich(TextSpan(children: [
+                            TextSpan(
+                                text: token.text,
+                                style: const TextStyle(fontWeight: FontWeight.w700)),
+                            TextSpan(
+                                text: '  ×$times',
+                                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
+                          ])),
+                        ),
+                        known.learning(token)
+                            ? StateChip(tr('Being learnt'), color: LearningStyle.learning(colors))
+                            : learning.isHard(token)
+                                ? StateChip(tr('Above your level'),
+                                    color: LearningStyle.hard(colors))
+                                : StateChip(tr('New word'), color: LearningStyle.unknown(colors)),
+                      ]),
+                    ),
+                  ],
+                ]),
+              ),
+            ],
+            if (picks.isNotEmpty) ...[
+              const SizedBox(height: Space.l),
+              head(tr('Key lines ({0})', [words.keyLines.length]), LearningDrawerTab.lines),
+              const SizedBox(height: Space.xs),
+              for (final (i, line) in picks.indexed) ...[
+                if (i > 0) const SizedBox(height: Space.s),
+                _KeyLineRow(
+                  line: line,
+                  now: position >= line.start && position < line.end,
+                  known: known,
+                  learning: learning,
+                  onTap: () => unawaited(controller.seek(lineStart(line))),
+                  onLoop: () async {
+                    await controller.seek(lineStart(line));
+                    await controller.toggleLineLoop();
+                  },
+                ),
+              ],
+            ],
+          ]);
+        },
       ),
     );
   }

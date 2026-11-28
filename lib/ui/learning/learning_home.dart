@@ -196,7 +196,7 @@ class _StoppedCard extends StatelessWidget {
     return Card(
       color: colors.errorContainer,
       child: Padding(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.all(Space.m),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(AppIcons.key, color: colors.onErrorContainer),
           const SizedBox(width: Space.m),
@@ -259,7 +259,7 @@ class _StatusCard extends StatelessWidget {
         ]);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.all(Space.m),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _CardTitle(
             icon: AppIcons.graduationCap,
@@ -269,14 +269,14 @@ class _StatusCard extends StatelessWidget {
                 onPressed: () => unawaited(manageLicenseDevices(context, learning)),
                 child: Text(tr('Devices'))),
           ),
-          const SizedBox(height: Space.l),
+          const SizedBox(height: Space.m),
           Wrap(spacing: Space.xxl, runSpacing: Space.m, children: [
             stat('${words.length}', tr('Words saved')),
             stat('$thisWeek', tr('Saved this week')),
             stat('${ready.length}', tr('Dictionaries ready')),
           ]),
           if (ready.isEmpty) ...[
-            const SizedBox(height: Space.l),
+            const SizedBox(height: Space.m),
             Text(
               tr('How to use it: download a dictionary, turn on a Chinese, English or Japanese subtitle, then tap any word on the video or in the subtitle list. The video waits while the word is open. Everything stays on this device.'),
               style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.5),
@@ -402,7 +402,7 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
           return Card(
             clipBehavior: Clip.antiAlias,
             child: Padding(
-              padding: EdgeInsets.all(narrow ? Space.m : Space.l),
+              padding: const EdgeInsets.all(Space.m),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _CardTitle(
                     icon: AppIcons.filmStrip,
@@ -414,7 +414,7 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
                   SizedBox(width: double.infinity, height: 48, child: start),
                 ],
                 if (scenes.isNotEmpty) ...[
-                  const SizedBox(height: Space.l),
+                  const SizedBox(height: Space.m),
                   Text(tr('From {0} videos', [scenes.where((s) => s.videoId.isNotEmpty).length]),
                       style: context.text.labelMedium
                           ?.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600)),
@@ -632,7 +632,7 @@ class _VocabularyCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.s, Space.s),
+          padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.s, Space.s),
           child: _CardTitle(
             icon: AppIcons.bookOpenText,
             title: tr('Recently saved'),
@@ -648,7 +648,7 @@ class _VocabularyCard extends StatelessWidget {
         ),
         if (recent.isEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
+            padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
             child: Text(
                 tr('No words yet. Tap a word in a subtitle and choose Add to vocabulary book.'),
                 style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
@@ -700,14 +700,14 @@ class _DictionariesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         child: Padding(
-          padding: const EdgeInsets.all(Space.l),
+          padding: const EdgeInsets.all(Space.m),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _CardTitle(
               icon: AppIcons.translate,
               title: tr('Dictionaries'),
               subtitle: tr('Download the languages you watch; then everything works offline'),
             ),
-            const SizedBox(height: Space.l),
+            const SizedBox(height: Space.m),
             LayoutBuilder(builder: (context, constraints) {
               final columns = (constraints.maxWidth / 260).floor().clamp(1, 3);
               final width = (constraints.maxWidth - Space.m * (columns - 1)) / columns;
@@ -892,7 +892,7 @@ class _GettingStarted extends StatelessWidget {
     final next = steps.indexWhere((s) => !s.$1);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.all(Space.m),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('Get started in three steps'),
               style: context.text.titleMedium

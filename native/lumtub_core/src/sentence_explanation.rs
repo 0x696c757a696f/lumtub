@@ -215,7 +215,7 @@ mod tests {
         );
         assert_eq!(
             found["words"],
-            json!([{ "word": "go", "reading": "", "meaning": "走" }])
+            json!([{ "word": "go", "reading": "", "meaning": "走", "pos": "" }])
         );
         assert_eq!(found["text"], "");
     }
@@ -240,8 +240,8 @@ mod tests {
         assert_eq!(
             found["parts"],
             json!([
-                { "text": "Curiosity", "role": "主语", "meaning": "好奇心" },
-                { "text": "is the engine", "role": "谓语", "meaning": "" }
+                { "text": "Curiosity", "role": "主语", "meaning": "好奇心", "note": "" },
+                { "text": "is the engine", "role": "谓语", "meaning": "", "note": "" }
             ])
         );
         assert_eq!(

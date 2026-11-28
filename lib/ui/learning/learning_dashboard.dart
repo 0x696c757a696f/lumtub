@@ -66,13 +66,13 @@ class _DashCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.all(Space.m),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (onTitle == null)
             head
           else
             InkWell(borderRadius: context.controlRadius, onTap: onTitle, child: head),
-          const SizedBox(height: Space.l),
+          const SizedBox(height: Space.m),
           ...children,
         ]),
       ),
@@ -517,7 +517,7 @@ class _LevelPicksState extends State<_LevelPicks> {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.all(Space.m),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           // On a phone the way to more is the arrow alone, so the title
           // keeps the row.
@@ -569,7 +569,7 @@ class _LevelPicksState extends State<_LevelPicks> {
                 menu<_Length>(
                     _length, _Length.values, (l) => l.label, (l) => setState(() => _length = l)),
               ]),
-          const SizedBox(height: Space.l),
+          const SizedBox(height: Space.m),
           if (loader == null && picks == null)
             _LevelVideosCard(controller: controller)
           else if (items.isEmpty && loading)

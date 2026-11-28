@@ -275,6 +275,12 @@ Future<void> _buyByCard() async {
 const learningAfdianItem = 'https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00';
 
 const learningPrice = (euro: '€16', yuan: '¥89');
+
+/// The two-person pack on Afdian: one order, two codes of their own.
+const learningAfdianDuoItem = 'https://afdian.com/item/d54d9db8eb7511f1a75152540025c377';
+
+/// The two-person pack's price in yuan, early bird while the pre-sale runs.
+String get learningDuoYuan => learningPresale == null ? '¥158' : '¥118';
 ({String euro, String yuan})? get learningPresale => (euro: '€12', yuan: '¥69');
 
 /// The last day of the pre-sale price.
@@ -986,6 +992,11 @@ class _Pitch extends StatelessWidget {
                         child: Text(zh
                             ? tr('Buy on Ko-fi (card, PayPal)')
                             : tr('Buy on Afdian (Alipay, WeChat)')),
+                      ),
+                    if (zh)
+                      OutlinedButton(
+                        onPressed: () => unawaited(openExternal(learningAfdianDuoItem)),
+                        child: Text(tr('Two-person pack {0}', [learningDuoYuan])),
                       ),
                     TextButton(
                         onPressed: () =>

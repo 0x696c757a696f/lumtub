@@ -4309,5 +4309,6 @@
   "Orders that count": "已确认订单",
   "Orders waiting": "待确认订单",
   "An order counts {0} days after it was paid, if it was not refunded. Orders by the same email or from your own devices do not count. Your friends' names and emails are never shown or kept for this.": "订单付款 {0} 天后没有退款才算确认。同一邮箱或你自己设备上的订单不算。朋友的名字和邮箱不会显示，也不会为此保存。",
-  "Have a friend's referral code?": "有朋友的推荐码？"
+  "Have a friend's referral code?": "有朋友的推荐码？",
+  "Two-person pack {0}": "双人拼车包 {0}"
 }

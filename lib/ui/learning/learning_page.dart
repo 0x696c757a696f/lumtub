@@ -279,12 +279,15 @@ const learningPrice = (euro: '€16', yuan: '¥89');
 /// The two-person pack on Afdian: one order, two codes of their own.
 const learningAfdianDuoItem = 'https://afdian.com/item/d54d9db8eb7511f1a75152540025c377';
 
-/// The two-person pack on Ko-fi (card, PayPal).
-const learningKofiDuoItem = 'https://ko-fi.com/s/5155dc77e2';
+/// The two-person pack on Ko-fi (card, PayPal). While the pre-sale runs,
+/// the shop's discount link, which takes the early bird code to it too.
+String get learningKofiDuoItem => learningPresale == null
+    ? 'https://ko-fi.com/s/5155dc77e2'
+    : 'https://ko-fi.com/0x696c757a696f/link/ACTUAL25';
 
 /// The two-person pack's price, early bird while the pre-sale runs.
 String get learningDuoYuan => learningPresale == null ? '¥158' : '¥118';
-String get learningDuoEuro => learningPresale == null ? '€26' : '€20';
+String get learningDuoEuro => learningPresale == null ? '€26' : '€19.50';
 ({String euro, String yuan})? get learningPresale => (euro: '€12', yuan: '¥69');
 
 /// The last day of the pre-sale price.

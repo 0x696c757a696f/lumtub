@@ -20,6 +20,10 @@ class ChineseRubyLine extends StatelessWidget {
     this.hard,
     this.hardColor = const Color(0xFFFFC23D),
     this.known,
+    this.learning,
+    this.learningColor = const Color(0xFF5EE0A0),
+    this.unknown,
+    this.unknownColor = const Color(0xFF7CC4FF),
   });
 
   final List<WordToken> tokens;
@@ -40,6 +44,16 @@ class ChineseRubyLine extends StatelessWidget {
 
   /// Words the learner knows: no reading above them.
   final bool Function(WordToken token)? known;
+
+  /// With word states on ([Learning.wordStates]): words being learnt,
+  /// drawn in [learningColor]...
+  final bool Function(WordToken token)? learning;
+  final Color learningColor;
+
+  /// ...and words not known yet, underlined with dots in [unknownColor]
+  /// (a hard one keeps [hardColor] for its letters).
+  final bool Function(WordToken token)? unknown;
+  final Color unknownColor;
 
   @override
   Widget build(BuildContext context) {
@@ -78,10 +92,20 @@ class ChineseRubyLine extends StatelessWidget {
         continue;
       }
       final marked = highlight?.call(token) ?? false;
-      var wordStyle = (hard?.call(token) ?? false)
-          ? style.copyWith(color: hardColor.withValues(alpha: style.color?.a ?? 1))
-          : style;
-      if (marked) {
+      final alpha = style.color?.a ?? 1;
+      final studying = learning?.call(token) ?? false;
+      var wordStyle = studying
+          ? style.copyWith(color: learningColor.withValues(alpha: alpha))
+          : (hard?.call(token) ?? false)
+              ? style.copyWith(color: hardColor.withValues(alpha: alpha))
+              : style;
+      if (!studying && (unknown?.call(token) ?? false)) {
+        wordStyle = wordStyle.copyWith(
+            decoration: TextDecoration.underline,
+            decorationStyle: TextDecorationStyle.dotted,
+            decorationColor: unknownColor.withValues(alpha: alpha),
+            decorationThickness: 2);
+      } else if (marked) {
         wordStyle = wordStyle.copyWith(
             decoration: TextDecoration.underline,
             decorationColor: wordStyle.color,

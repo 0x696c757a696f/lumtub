@@ -31,20 +31,33 @@ class KnownWords extends ChangeNotifier {
   final File file;
   final VocabularyBook book;
   final ReviewStore review;
+
+  /// Marked one by one on word cards.
   final Set<String> _keys = {};
+
+  /// Brought in from Anki or a word list ([importWords]), kept apart so they
+  /// can be taken out again without touching the words marked by hand.
+  final Set<String> _imported = {};
   bool _loaded = false;
+
+  /// The words a word is a form of (`ran` → `run`), so knowing a word
+  /// counts for its forms; set by [Learning] once its dictionaries can tell.
+  List<String> Function(WordToken token)? basesOf;
 
   static String keyOf(String language, String word) => '$language:${word.toLowerCase()}';
   static String tokenKey(WordToken token) => keyOf(Learning.languageOf(token), token.key);
 
-  int get marked => _keys.length;
+  int get marked => _keys.union(_imported).length;
+
+  /// How many words came from Anki or word lists.
+  int get imported => _imported.length;
 
   /// The characters of the [language] words known (`zh`, `ja`), for
   /// telling a new word made of known characters.
   Set<int> characters(String language) {
     final prefix = '$language:';
     return {
-      for (final key in _keys)
+      for (final key in _keys.followedBy(_imported))
         if (key.startsWith(prefix)) ...key.substring(prefix.length).runes,
       for (final key in review.knownKeys)
         if (key.startsWith(prefix)) ...key.substring(prefix.length).runes,
@@ -60,6 +73,8 @@ class KnownWords extends ChangeNotifier {
         final json = jsonDecode(await file.readAsString());
         final words = json is Map ? json['words'] : null;
         if (words is List) _keys.addAll(words.whereType<String>());
+        final imported = json is Map ? json['imported'] : null;
+        if (imported is List) _imported.addAll(imported.whereType<String>());
       }
     } catch (e) {
       logWarn('Could not read the known words: $e');
@@ -67,13 +82,22 @@ class KnownWords extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Marked as known, or a vocabulary word reviewed until it stays.
+  /// Marked as known, imported, or a vocabulary word reviewed until it
+  /// stays; the word itself or a word it is a form of.
   bool knows(WordToken token) {
     if (!token.isWord) return true;
     final language = Learning.languageOf(token);
-    if (_keys.contains(keyOf(language, token.key))) return true;
-    final state =
-        review.of('$language:${token.key}') ?? review.of('$language:${token.key.toLowerCase()}');
+    if (_knowsWord(language, token.key)) return true;
+    for (final base in basesOf?.call(token) ?? const <String>[]) {
+      if (_knowsWord(language, base)) return true;
+    }
+    return false;
+  }
+
+  bool _knowsWord(String language, String word) {
+    final key = keyOf(language, word);
+    if (_keys.contains(key) || _imported.contains(key)) return true;
+    final state = review.of('$language:$word') ?? review.of(key);
     return state?.known ?? false;
   }
 
@@ -81,17 +105,57 @@ class KnownWords extends ChangeNotifier {
   bool learning(WordToken token) {
     if (!token.isWord || knows(token)) return false;
     final language = Learning.languageOf(token);
-    return book.contains(language, token.key) || book.contains(language, token.key.toLowerCase());
+    bool saved(String word) =>
+        book.contains(language, word) || book.contains(language, word.toLowerCase());
+    return saved(token.key) || (basesOf?.call(token) ?? const <String>[]).any(saved);
   }
 
-  bool marks(WordToken token) => _keys.contains(tokenKey(token));
+  bool marks(WordToken token) {
+    final key = tokenKey(token);
+    return _keys.contains(key) || _imported.contains(key);
+  }
 
   Future<void> mark(WordToken token, bool known) async {
     final key = tokenKey(token);
-    if (known ? !_keys.add(key) : !_keys.remove(key)) return;
+    // Unmarking an imported word takes it out of the import too.
+    final removed = !known && _imported.remove(key);
+    if ((known ? !_keys.add(key) : !_keys.remove(key)) && !removed) return;
     _changed();
+    await _save();
+  }
+
+  /// Adds [words] of [language] as known, from Anki or a word list; how
+  /// many were new. Linear in the number of words.
+  Future<int> importWords(String language, Iterable<String> words) async {
+    await load();
+    var added = 0;
+    for (final word in words) {
+      final key = keyOf(language, word);
+      if (!_keys.contains(key) && _imported.add(key)) added++;
+    }
+    if (added == 0) return 0;
+    _changed();
+    await _save();
+    return added;
+  }
+
+  /// Takes out every imported word, leaving those marked by hand.
+  Future<void> forgetImported() async {
+    if (_imported.isEmpty) return;
+    _imported.clear();
+    _changed();
+    await _save();
+  }
+
+  Future<void> _save() async {
     try {
-      await writeFileAtomic(file, jsonEncode({'version': 1, 'words': _keys.toList()..sort()}));
+      await writeFileAtomic(
+          file,
+          jsonEncode({
+            'version': 1,
+            'words': _keys.toList()..sort(),
+            if (_imported.isNotEmpty) 'imported': _imported.toList()..sort(),
+          }));
     } catch (e) {
       logError('Could not save the known words', e);
     }

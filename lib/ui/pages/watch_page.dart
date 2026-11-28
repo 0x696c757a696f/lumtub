@@ -1933,11 +1933,13 @@ final _videoWords = RubyHits();
 /// Amber for words above the learner's level, or light blue where the
 /// subtitles are already yellow or orange.
 Color _hardColorOn(Color? text) {
-  if (text == null) return const Color(0xFFFFC23D);
+  if (text == null) return _amber;
   final hsv = HSVColor.fromColor(text);
   final yellowish = hsv.saturation > 0.35 && hsv.hue >= 20 && hsv.hue <= 75;
-  return yellowish ? const Color(0xFF7FDBFF) : const Color(0xFFFFC23D);
+  return yellowish ? const Color(0xFF7FDBFF) : _amber;
 }
+
+const _amber = Color(0xFFFFC23D);
 
 SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
     {Size? smallWindow,
@@ -2012,6 +2014,9 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
         : (text, style, scaler, outline) {
             final tokens = words!.learning.wordsOf(text);
             if (tokens == null) return null;
+            final book = words.learning.book;
+            final known = book == null || !words.learning.unlocked ? null : knownWordsOf(book);
+            final states = known != null && words.learning.wordStates;
             return LayoutBuilder(
               builder: (context, constraints) => ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.9),
@@ -2026,9 +2031,12 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
                     pinyin: words.learning.showPinyin,
                     hard: words.learning.isHard,
                     hardColor: _hardColorOn(style.color),
-                    known: words.learning.book == null || !words.learning.unlocked
-                        ? null
-                        : knownWordsOf(words.learning.book!).knows,
+                    known: known?.knows,
+                    learning: states ? known.learning : null,
+                    unknown: states ? (t) => KnownWords.counts(t) && !known.knows(t) : null,
+                    unknownColor: _hardColorOn(style.color) == _amber
+                        ? const Color(0xFF7CC4FF)
+                        : const Color(0xFFC9A8FF),
                     hits: _videoWords,
                   ),
                 ),

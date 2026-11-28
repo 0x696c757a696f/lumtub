@@ -537,6 +537,19 @@ class NativeCore {
     return answer['error']?.toString();
   }
 
+  /// The words of a word list (`{language, list}`) or of Anki fields
+  /// (`{language, fields}`), cleaned of tags, sounds, furigana and
+  /// articles, each once; null without the core or when the request does
+  /// not parse. Linear in its length, so run it on another isolate.
+  static List<String>? knownWords(Map<String, Object?> request) {
+    final core = instance;
+    if (core == null) return null;
+    final answer =
+        jsonDecode(core.take(core.withText(jsonEncode(request), core._knownWords)) ?? '{}');
+    if (answer case {'words': final List<Object?> words}) return words.whereType<String>().toList();
+    return null;
+  }
+
   final bool Function(int job, int code) _kill;
   final void Function(int job) _close;
 
@@ -812,6 +825,8 @@ class NativeCore {
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_mic_stop');
   late final _micJoin = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_mic_join');
+  late final _knownWords = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_known_words');
   late final _ankiPackage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_anki_package');
   late final _recordStart = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),

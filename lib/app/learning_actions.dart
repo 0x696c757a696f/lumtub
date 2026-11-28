@@ -650,6 +650,39 @@ extension LearningActions on AppController {
     }
   }
 
+  /// Keeps the frame on screen as the picture of the vocabulary word
+  /// [key], for its review and its Anki card: what was seen while the
+  /// word was heard, not the video's cover. Only while the player still
+  /// shows the moment [at] (a word saved from an old line in the list
+  /// keeps the cover), and never for sound without a picture.
+  Future<void> keepWordFrame(String key, Duration at) async {
+    final book = learning.book;
+    final player = this.player;
+    final platform = player?.platform;
+    if (book == null || player == null || platform is! NativePlayer || audioOnly) return;
+    if ((player.state.position - at).abs() > const Duration(seconds: 4)) return;
+    final frame = book.frameOf(key);
+    // libmpv picks the format by the name's extension.
+    final part = File('${frame.path}.part.jpg');
+    try {
+      await frame.parent.create(recursive: true);
+      final quality = await platform.getProperty('screenshot-jpeg-quality');
+      // Enough for a card or a review screen, a fraction of the default's size.
+      await platform.setProperty('screenshot-jpeg-quality', '80');
+      try {
+        await platform.command(['screenshot-to-file', part.path, 'video']);
+      } finally {
+        if (quality.isNotEmpty) await platform.setProperty('screenshot-jpeg-quality', quality);
+      }
+      if (!await part.exists() || await part.length() == 0) return;
+      await part.rename(frame.path);
+      logDebug(() => 'Kept the frame of $key');
+    } catch (e) {
+      logWarn('Could not keep the frame of $key: $e');
+      if (await part.exists()) await part.delete().catchError((Object _) => part);
+    }
+  }
+
   /// Saves takes as one WAV file where the person picks ([ShadowExport]);
   /// false when they cancelled or there is nothing to save.
   Future<bool> saveShadowTake(ShadowExport what) async {

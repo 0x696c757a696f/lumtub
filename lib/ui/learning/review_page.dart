@@ -242,6 +242,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   shown: _shown,
                   sound: _sound,
                   thumbnails: widget.controller.thumbnailDirectory,
+                  frame: _book.frameOf(word.key),
                   onReplay: () => unawaited(_playLine()),
                   onOpenVideo: () => _openVideo(word),
                 )
@@ -356,7 +357,8 @@ class ReviewPlate extends StatelessWidget {
   }
 }
 
-/// 专注复习's card: the word's video as a screen, its line over the
+/// 专注复习's card: the frame the word was seen in (else its video's
+/// picture) as a screen, its line over the
 /// picture as the subtitle it was (the word lit up in it), the line's
 /// translation under it as a second subtitle once shown, and the word's
 /// reading and meaning on the skin's panel below.
@@ -368,11 +370,16 @@ class ReviewScenePanel extends StatelessWidget {
       required this.sound,
       required this.thumbnails,
       required this.onReplay,
-      required this.onOpenVideo});
+      required this.onOpenVideo,
+      this.frame});
   final VocabularyWord word;
   final bool shown;
   final bool sound;
   final Directory? thumbnails;
+
+  /// The frame the word was seen in, when one was kept; the video's
+  /// picture stands in while it is missing.
+  final File? frame;
   final VoidCallback onReplay;
   final VoidCallback onOpenVideo;
 
@@ -400,20 +407,29 @@ class ReviewScenePanel extends StatelessWidget {
     // The accent where it reads on the dark foot of the picture, else a
     // warm yellow, as subtitles light up a word.
     final lit = colors.primary.computeLuminance() > 0.18 ? colors.primary : const Color(0xFFFFD54F);
+    final cover = Image(
+      image: thumbnailFor(ReviewScene(word.videoId, word.videoTitle, const []).video, thumbnails,
+          width: 1280, size: 'maxresdefault'),
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+    );
     final screen = ClipRRect(
       borderRadius: context.cardRadius,
       child: AspectRatio(
         aspectRatio: 16 / 9,
         child: Stack(fit: StackFit.expand, children: [
           const ColoredBox(color: Colors.black),
-          Image(
-            image: thumbnailFor(
-                ReviewScene(word.videoId, word.videoTitle, const []).video, thumbnails,
-                width: 1280, size: 'maxresdefault'),
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            errorBuilder: (context, error, stack) => const SizedBox.shrink(),
-          ),
+          if (frame case final frame?)
+            Image.file(
+              frame,
+              key: ValueKey(frame.path),
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (context, error, stack) => cover,
+            )
+          else
+            cover,
           // Darker toward the foot, where the subtitle is, as on the player.
           const DecoratedBox(
             decoration: BoxDecoration(

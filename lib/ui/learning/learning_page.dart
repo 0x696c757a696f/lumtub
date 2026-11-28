@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' show Random, max;
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,6 +15,7 @@ import '../../appearance_settings.dart' show languageStyle;
 import '../../explore_filters.dart' show ExploreLanguage;
 import '../../friendly_error.dart';
 import '../../l10n/l10n.dart';
+import '../../learning/anki_card.dart' show AnkiCard;
 import '../../learning/anki_connect.dart';
 import '../../learning/anki_package.dart';
 import '../../learning/english_dictionary.dart';
@@ -24,6 +26,7 @@ import '../../learning/level_videos.dart';
 import '../../learning/review.dart';
 import '../../learning/video_words.dart';
 import '../../learning/vocabulary.dart';
+import '../../learning/word_import.dart';
 import '../../learning/word_token.dart';
 import '../../learning/word_voice.dart' show azureVoiceKey, azureVoiceRegion, googleVoiceKey;
 import '../../models.dart' show VideoItem;
@@ -48,6 +51,7 @@ import '../video_card.dart' show SliverSkeletonGrid, SliverVideoGrid, VideoActio
 import 'review_page.dart' show ReviewPlate, openReview, showSavedWord, watchVocabularyMoment;
 import 'word_card.dart' show englishLevelName, showWordCard;
 
+part 'known_import.dart';
 part 'learning_drawer_parts.dart';
 part 'learning_home.dart';
 part 'level_test_page.dart';
@@ -774,6 +778,30 @@ List<(String, String, WidgetBuilder)> learningSettingRows(AppController controll
             value: learning.showPinyin,
             onChanged: (on) => unawaited(learning.setShowPinyin(on)),
           ))
+    ),
+    (
+      tr('Show new and learning words'),
+      '生词 在学 已会 着色 颜色 new learning known words colours',
+      (context) => live((context) => SwitchItem(
+            title: tr('Show new and learning words'),
+            subtitle: tr(
+                'New words underlined with dots, words in your vocabulary book in green, known words plain'),
+            leading: Icon(AppIcons.palette),
+            value: learning.wordStates,
+            onChanged: learning.unlocked
+                ? (on) => unawaited(learning.setWordStates(on))
+                : (_) => unawaited(showLearningLocked(context, learning)),
+          ))
+    ),
+    (
+      tr('Import known words'),
+      '导入 已会 熟词 Anki 词表 import known words list',
+      (context) => NormalItem(
+            title: tr('Import known words'),
+            subtitle: tr('From an Anki deck you have studied, or a word list'),
+            leading: Icon(AppIcons.fileArrowUp),
+            onTap: () => unawaited(importKnownWords(context, controller)),
+          )
     ),
     (
       tr('Romanization above Korean'),

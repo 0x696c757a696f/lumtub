@@ -8,7 +8,8 @@ import 'vocabulary.dart';
 
 /// Writes [words] to [out] as an Anki package (.apkg): the Lumtub deck,
 /// the Lumtub note type and a note for each word, with the sound of its
-/// line and the picture of its video where there are. Opening the file
+/// line and the frame it was seen in (else its video's picture) where
+/// there are. Opening the file
 /// in Anki imports it; importing it again updates the same notes.
 /// Null, or why it could not.
 Future<String?> writeAnkiPackage(List<VocabularyWord> words, VocabularyBook book, File out,
@@ -26,7 +27,11 @@ Future<String?> writeAnkiPackage(List<VocabularyWord> words, VocabularyBook book
         media.add({'name': audio, 'path': sound.path});
       }
       var image = '';
-      if (picture != null && w.videoId.isNotEmpty) {
+      final frame = book.frameOf(w.key);
+      if (await frame.exists()) {
+        image = AnkiCard.frameName(w);
+        media.add({'name': image, 'path': frame.path});
+      } else if (picture != null && w.videoId.isNotEmpty) {
         if (!pictures.containsKey(w.videoId)) {
           final file = await picture(w.videoId).catchError((Object _) => null);
           var name = '';

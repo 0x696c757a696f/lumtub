@@ -121,4 +121,35 @@ void main() {
     expect(phrase.text, '人工智能');
     expect(phrase.key, '人工智能');
   });
+
+  testWidgets('new words are dotted, words being learnt coloured, known words plain',
+      (tester) async {
+    const tokens = [
+      WordToken('neu', null, isWord: true),
+      WordToken(' ', null, isWord: false),
+      WordToken('lerne', null, isWord: true),
+      WordToken(' ', null, isWord: false),
+      WordToken('alt', null, isWord: true),
+    ];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+          body: Center(
+              child: ChineseRubyLine(
+        tokens: tokens,
+        style: const TextStyle(fontSize: 20, color: Color(0xFFFFFFFF)),
+        learning: (t) => t.text == 'lerne',
+        learningColor: const Color(0xFF00FF00),
+        unknown: (t) => t.text != 'alt',
+        unknownColor: const Color(0xFF0000FF),
+      ))),
+    ));
+    TextStyle? styleOf(String text) => tester.widget<Text>(find.text(text).last).style;
+    expect(styleOf('neu')?.decorationStyle, TextDecorationStyle.dotted);
+    expect(styleOf('neu')?.decorationColor, const Color(0xFF0000FF));
+    // Being learnt wins over new: its colour, no dots.
+    expect(styleOf('lerne')?.color, const Color(0xFF00FF00));
+    expect(styleOf('lerne')?.decoration, isNot(TextDecoration.underline));
+    expect(styleOf('alt')?.decoration, isNot(TextDecoration.underline));
+    expect(styleOf('alt')?.color, const Color(0xFFFFFFFF));
+  });
 }

@@ -16,6 +16,7 @@ import 'chinese_dictionary.dart';
 import 'device_id.dart';
 import 'english_dictionary.dart';
 import 'japanese_dictionary.dart';
+import 'known_words.dart' show knownWordsOf;
 import 'latin_language.dart';
 import 'level_test.dart';
 import 'lexicon.dart';
@@ -151,6 +152,13 @@ class Learning extends ChangeNotifier {
   /// can be read and tapped; it plays on when the mouse leaves.
   bool _hoverPause = true;
   bool get hoverPause => _hoverPause;
+
+  /// Words in the subtitles drawn by what the learner knows of them:
+  /// new words underlined, words being learnt in their own colour, known
+  /// words plain. Off by default: before any word is known, every word
+  /// would be underlined.
+  bool _wordStates = false;
+  bool get wordStates => _wordStates;
   int? _englishLevel = EnglishLevel.cet4.index;
 
   /// The learner's level in each language but English, 1 the easiest
@@ -173,12 +181,14 @@ class Learning extends ChangeNotifier {
   @override
   void notifyListeners() {
     _words.clear();
+    _bases.clear();
     final key = Object.hashAll([
       _license,
       licensed,
       unlocked,
       _showPinyin,
       _showRomanization,
+      _wordStates,
       _englishLevel,
       Object.hashAllUnordered([for (final e in _myLevels.entries) '${e.key}${e.value}']),
       for (final l in _wordLevels.values) l,
@@ -432,6 +442,38 @@ class Learning extends ChangeNotifier {
 
   final _latin = LatinLanguageGuess();
 
+  /// The words [token] is a form of, in lower case and without the word
+  /// itself: `ran` gives `run`, `hablo` gives `hablar`. Empty while its
+  /// dictionary is not ready, and for languages whose words do not change
+  /// form (Chinese) or whose cutter already gives the dictionary form
+  /// (Japanese). Kept per word, so asking for every word of every line
+  /// drawn costs one look-up each.
+  List<String> basesOf(WordToken token) {
+    if (!token.isWord) return const [];
+    final language = languageOf(token);
+    final word = token.key.toLowerCase();
+    final key = '$language:$word';
+    final kept = _bases[key];
+    if (kept != null) return kept;
+    final found = switch (language) {
+      'en' => english?.lookup(word).map((e) => e.word),
+      'zh' || 'ja' => const <String>[],
+      _ => wiktionary(language)?.lookup(word).where((e) => e.form).map((e) => e.word),
+    };
+    // Not kept while the dictionary is not there: asked again once it is.
+    if (found == null) return const [];
+    final bases = {
+      for (final base in found)
+        if (base.toLowerCase() != word) base.toLowerCase()
+    }.toList(growable: false);
+    if (_bases.length >= _basesKept) _bases.remove(_bases.keys.first);
+    _bases[key] = bases;
+    return bases;
+  }
+
+  final _bases = <String, List<String>>{};
+  static const _basesKept = 8192;
+
   /// [text] as words a tap looks up, when a dictionary for its language
   /// is ready; readings above them only while [unlocked].
   List<WordToken>? wordsOf(String text) {
@@ -627,6 +669,7 @@ class Learning extends ChangeNotifier {
     unawaited(_voice!.tidy());
     _book =
         VocabularyBook(File('${directories.data.path}${Platform.pathSeparator}vocabulary.json'));
+    knownWordsOf(_book!).basesOf = basesOf;
     unawaited(videoDifficulty
         .open(File('${directories.data.path}${Platform.pathSeparator}video-difficulty.json')));
     try {
@@ -637,6 +680,7 @@ class Learning extends ChangeNotifier {
           _showPinyin = json['pinyin'] != false;
           _showRomanization = json['romanization'] == true;
           _hoverPause = json['hoverPause'] != false;
+          _wordStates = json['wordStates'] == true;
           _meanings = MeaningLanguage.values.where((m) => m.name == json['meanings']).firstOrNull;
           _voicePicked = json['voicePicked'] == true;
           // Lumtub's server is now only what Edge's voices fall back on.
@@ -1072,6 +1116,12 @@ class Learning extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> setWordStates(bool on) async {
+    _wordStates = on;
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> setShowRomanization(bool on) async {
     _showRomanization = on;
     notifyListeners();
@@ -1099,6 +1149,7 @@ class Learning extends ChangeNotifier {
             'pinyin': _showPinyin,
             'romanization': _showRomanization,
             'hoverPause': _hoverPause,
+            'wordStates': _wordStates,
             'meanings': _meanings?.name ?? '',
             'voice': _voiceService.name,
             'voicePicked': _voicePicked,

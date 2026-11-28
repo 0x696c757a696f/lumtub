@@ -205,20 +205,24 @@ class _SubtitleListState extends State<SubtitleList> {
     if (tokens == null) return Text(text, style: style);
     final book = learning.book;
     final known = book == null || !learning.unlocked ? null : knownWordsOf(book);
+    final states = known != null && learning.wordStates;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final line = ChineseRubyLine(
       tokens: tokens,
       style: style,
       pinyin: learning.showPinyin,
       hard: learning.isHard,
-      hardColor: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFFFFC23D)
-          : const Color(0xFFB86E00),
+      hardColor: dark ? const Color(0xFFFFC23D) : const Color(0xFFB86E00),
       highlight: book == null
           ? null
           : (token) =>
               book.contains(Learning.languageOf(token), token.key) ||
               book.contains(Learning.languageOf(token), token.key.toLowerCase()),
       known: known?.knows,
+      learning: states ? known.learning : null,
+      learningColor: dark ? const Color(0xFF5EE0A0) : const Color(0xFF0B7A54),
+      unknown: states ? (t) => KnownWords.counts(t) && !known.knows(t) : null,
+      unknownColor: dark ? const Color(0xFF7CC4FF) : const Color(0xFF2B6CC4),
       onWord: (token) => unawaited(showWordCard(context, widget.controller, token,
           sentence: text, translation: other, at: at)),
     );

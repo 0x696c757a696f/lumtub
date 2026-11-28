@@ -991,10 +991,12 @@ class _LineButton extends StatelessWidget {
   }
 }
 
-/// Keeps [word] in [book], and the line it was heard in for Anki.
+/// Keeps [word] in [book], and the frame and line it was seen and heard
+/// in, for review and Anki. The frame goes first: it is the screen now.
 Future<void> _addWord(
     AppController controller, VocabularyBook book, Duration at, VocabularyWord word) async {
   await book.add(word);
+  await controller.keepWordFrame(word.key, at);
   await controller.keepWordSound(word.key, at);
 }
 

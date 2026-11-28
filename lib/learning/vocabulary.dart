@@ -106,8 +106,14 @@ class VocabularyBook extends ChangeNotifier {
 
   /// Where the line [key] was heard in is kept, for Anki: a WAV file in
   /// `vocabulary-sounds` beside the book.
-  File soundOf(String key) => File(
-      '${file.parent.path}${Platform.pathSeparator}vocabulary-sounds${Platform.pathSeparator}${sha1.convert(utf8.encode(key)).toString().substring(0, 16)}.wav');
+  File soundOf(String key) => _beside('vocabulary-sounds', key, 'wav');
+
+  /// The frame of the video the word [key] was seen in, as it stood when
+  /// the word was saved: a JPEG in `vocabulary-frames` beside the book.
+  File frameOf(String key) => _beside('vocabulary-frames', key, 'jpg');
+
+  File _beside(String folder, String key, String extension) => File(
+      '${file.parent.path}${Platform.pathSeparator}$folder${Platform.pathSeparator}${sha1.convert(utf8.encode(key)).toString().substring(0, 16)}.$extension');
 
   bool contains(String language, String word) => _keys.contains('$language:$word');
 
@@ -140,8 +146,9 @@ class VocabularyBook extends ChangeNotifier {
 
   Future<void> remove(VocabularyWord word) async {
     if (_keys.remove(word.key)) _words.removeWhere((w) => w.key == word.key);
-    final sound = soundOf(word.key);
-    if (await sound.exists()) await sound.delete().catchError((Object _) => sound);
+    for (final media in [soundOf(word.key), frameOf(word.key)]) {
+      if (await media.exists()) await media.delete().catchError((Object _) => media);
+    }
     notifyListeners();
     await _save();
   }

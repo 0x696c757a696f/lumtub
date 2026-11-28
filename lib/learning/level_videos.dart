@@ -63,6 +63,29 @@ int levelTierOf(String language, int? level) {
   };
 }
 
+/// The level to set for a learner of [language] who says they are at
+/// [tier] (0 just starting, 1 beginner, 2 intermediate, 3 advanced), on
+/// the low side of each band; null for just starting: nothing counts as
+/// known yet.
+int? levelForTier(String language, int tier) {
+  if (tier <= 0) return null;
+  final t = tier.clamp(1, 3);
+  return switch (language) {
+    'en' => [
+        EnglishLevel.middleSchool.index,
+        EnglishLevel.cet4.index,
+        EnglishLevel.toeflIelts.index
+      ][t - 1],
+    _ => switch (LevelScale.of(language)) {
+        LevelScale.hsk => const [2, 4, 6][t - 1],
+        LevelScale.jlpt => const [2, 3, 4][t - 1],
+        LevelScale.korean => t,
+        LevelScale.cefr => const [2, 3, 5][t - 1],
+        null => null,
+      },
+  };
+}
+
 /// The English name of each learning language.
 const _englishNames = {
   'en': 'English',
@@ -83,72 +106,6 @@ const _englishNames = {
 /// known for them, and the language's own words for easy speech. The
 /// channels are only searched for: what they bring still has to be heard
 /// in the language and is measured like any other video.
-/// Channels made for learners, or spoken clearly for natives, whose
-/// uploads are mixed into graded listening for a learner at each tier
-/// (beginner, intermediate, advanced), by YouTube handle. A seed, not a
-/// promise: each video still has to be heard in the language and, once
-/// measured, fit; a handle that no longer opens simply drops out, and a
-/// channel whose videos never fit is given up like any other
-/// ([LevelVideos.channelGiveUp]). Left out on purpose: channels whose
-/// subtitles are burnt into the picture (no track to read), mostly
-/// English explanation, or mostly app adverts.
-const gradedChannels = <String, List<List<String>>>{
-  'en': [
-    ['VOALearningEnglish', 'bbclearningenglish', 'LearnEnglishwithBobtheCanadian'],
-    ['EasyEnglishVideos', 'SpeakEnglishWithVanessa', 'LukesEnglishPodcast'],
-    ['TEDEd', 'kurzgesagt', 'veritasium'],
-  ],
-  'zh': [
-    ['ComprehensibleChinese', 'LazyChinese', 'ShuoshuoChinese'],
-    ['DashuMandarin', 'TeaTimeChinese', 'MandarinClick'],
-    ['YiXi', 'DashuMandarin', 'TeaTimeChinese'],
-  ],
-  'ja': [
-    ['cijapanese', 'SpeakJapaneseNaturally', 'JapanesewithShun'],
-    ['sambonjuku', 'japanesewithteppei', 'MikuRealJapanese'],
-    ['yurugengo', 'sambonjuku', 'NHKWORLDJAPAN'],
-  ],
-  'ko': [
-    ['ComprehensibleInputKorean', 'choisusu', 'GoBillyKorean'],
-    ['didikoreanpodcast', 'EasyKorean', 'choisusu'],
-    ['sebasi15', '14F', 'EasyKorean'],
-  ],
-  'es': [
-    ['DreamingSpanish', 'SpanishAfterHours', 'HolaSpanish'],
-    ['EasySpanish', 'espanolconjuan', 'WhyNotSpanish'],
-    ['curiosamente', 'QuantumFracture', 'DreamingSpanish'],
-  ],
-  'fr': [
-    ['aliceayel', 'FrenchComprehensibleInput', 'learnfrenchwithalexa'],
-    ['EasyFrench', 'FrenchmorningswithElisa', 'francaisauthentique'],
-    ['ScienceEtonnante', 'notabenemovies', 'francaisauthentique'],
-  ],
-  'de': [
-    ['dwlearngerman', 'NatuerlichGerman', 'LearnGermanwithAnja'],
-    ['EasyGerman', 'DeutschmitMarija', 'DeinSprachcoach'],
-    ['MrWissen2go', 'KurzgesagtDE', 'maithinkx'],
-  ],
-  'it': [
-    ['lucreziaoddone', 'VaporettoItaliano', 'ItalianoAutomatico'],
-    ['EasyItalian', 'PodcastItaliano', 'LearnAmo'],
-    ['geopop', 'NovaLectio', 'PodcastItaliano'],
-  ],
-  'pt': [
-    ['SpeakingBrazilian', 'PracticePortuguese', 'PortuguesewithLeo'],
-    ['EasyPortugueseVideos', 'PortuguescomEli', 'FalaGringa'],
-    ['nerdologia', 'manualdomundo', 'CienciaTodoDia'],
-  ],
-  'ru': [
-    ['ComprehensibleRussian', 'RussianWithMax', 'InRussianFromAfar'],
-    ['EasyRussianVideos', 'BeFluentinRussian', 'RussianProgress'],
-    ['RussianProgress', 'RussianWithMax', 'EasyRussianVideos'],
-  ],
-};
-
-/// The seed channels for a learner of [language] at [tier], none twice.
-List<String> gradedChannelsOf(String language, int tier) =>
-    gradedChannels[language]?[tier.clamp(0, 2)].toSet().toList() ?? const [];
-
 List<String> gradedLevelQueries(String language, int tier) {
   final name = _englishNames[language] ?? language;
   final step = const ['beginner', 'intermediate', 'advanced'][tier.clamp(0, 2)];
@@ -336,7 +293,7 @@ const _everydayPace = {
   'fr': 165,
   'pt': 160,
   'de': 140,
-  'ru': 120,
+  'ru': 130,
   'zh': 260,
   'ja': 400,
   'ko': 300
@@ -700,10 +657,11 @@ LevelMeasure measureLevel(
       if (half30 > 0) add(half30 - 1, got);
     }
   }
-  // A stretch of a few words (music, a pause) tells nothing.
+  // A stretch of few words (music, a pause, closing credits) tells
+  // nothing.
   final shares = [
     for (final MapEntry(key: w, value: count) in windowSaid.entries)
-      if (count >= 15) windowUnderstood[w]! / count,
+      if (count >= 40) windowUnderstood[w]! / count,
   ]..sort();
   // Short clips count as half a minute of speech at least, so a few lines
   // do not read as a torrent of words.
@@ -756,7 +714,49 @@ class LevelReading {
   /// with another, it is worked out again from the kept features.
   final String stamp;
 
-  VideoLevel? get level => known == null ? null : VideoWords.levelFor(known!);
+  /// The share known as a listener feels it: [known], less for speech
+  /// faster than the language's everyday pace (more for slower, a
+  /// little) and for hard stretches well below the whole. Weighted as
+  /// words known 60 %, pace 25 %, hardest minutes 15 %, folded into one
+  /// share so the bands keep their meaning. Starting values, to be tuned
+  /// against what learners answer.
+  double? get heard {
+    final k = known;
+    if (k == null) return null;
+    var cost = 0.0;
+    if (perMinute > 0) {
+      final everyday = _everydayPace[language] ?? 170;
+      cost += ((perMinute / everyday - 1) * paceCost).clamp(-0.01, 0.03);
+    }
+    if (hardestMinute case final hardest? when hardest < k) {
+      cost += ((k - hardest) * stretchCost).clamp(0.0, 0.02);
+    }
+    return (k - cost).clamp(0.0, 1.0);
+  }
+
+  /// What each step of the everyday pace takes off [heard] (1.5 times as
+  /// fast takes 2 points, at most 3; slower gives at most 1 back), and
+  /// the share of the gap to the hardest minutes it takes (at most 2).
+  static const paceCost = 0.04, stretchCost = 0.25;
+
+  /// The band, from [heard]; slow speech orders a video sooner but never
+  /// puts it in an easier band than the words alone do.
+  VideoLevel? get level {
+    final k = known, h = heard;
+    if (k == null || h == null) return null;
+    return VideoWords.levelFor(h < k ? h : k);
+  }
+
+  /// How far the subtitles can be trusted to order by, from 0 to 1:
+  /// written ones fully, automatic ones less, ones that look broken
+  /// least. Orders only; [known] stays as measured.
+  double get trust => unreliable
+      ? 0.3
+      : !automatic
+          ? 1.0
+          : doubtful
+              ? 0.6
+              : 0.85;
 
   /// Whether the subtitles look too broken to order the video by.
   bool get unreliable => confidence < 60;
@@ -958,6 +958,10 @@ class LevelVideos extends ChangeNotifier {
   /// [feltMost], so the aim for the right band stays within 93.5–99 %.
   final _feltShift = <String, double>{};
   final _feltCount = <String, int>{};
+
+  /// Languages whose learners were asked their level on first coming to
+  /// the picks, whatever they answered (skipping included).
+  final _levelAsked = <String>{};
   static const feltHarder = 0.008, feltEasier = 0.006;
   static const feltMost = 0.025, feltLeast = -0.03;
 
@@ -1021,6 +1025,9 @@ class LevelVideos extends ChangeNotifier {
           }
         }
       }
+      if (json['levelAsked'] case final List<dynamic> asked) {
+        _levelAsked.addAll(asked.whereType<String>().where((l) => l.length <= 12));
+      }
       if (json['feltCount'] case final Map<dynamic, dynamic> counts) {
         for (final MapEntry(:key, :value) in counts.entries) {
           if (value is int && value >= 0 && '$key'.length <= 12) _feltCount['$key'] = value;
@@ -1040,6 +1047,13 @@ class LevelVideos extends ChangeNotifier {
   static final _id = RegExp(r'^[A-Za-z0-9_-]{11}$');
 
   LevelReading? readingOf(String id) => _readings[id];
+
+  /// Whether a learner of [language] was asked their level already.
+  bool levelAsked(String language) => _levelAsked.contains(language);
+
+  void markLevelAsked(String language) {
+    if (language.length <= 12 && _levelAsked.add(language)) _changed();
+  }
 
   /// Whether the learner said video [id] was too hard (1) or too easy
   /// (-1) in [language]; null when not asked.
@@ -1502,6 +1516,7 @@ class LevelVideos extends ChangeNotifier {
             'felt': _felt,
             'feltShift': _feltShift,
             'feltCount': _feltCount,
+            'levelAsked': _levelAsked.toList(),
             'granted': _granted.toList(),
             'grantDay': _grantDay,
             'grantedOnDay': _grantedOnDay,
@@ -1558,7 +1573,7 @@ const nearLevelCost = 0.05;
 /// null) is ordered by nearness to 96 % known whatever its band.
 double levelVideoScore(VideoLevel? band, LevelReading reading,
     {int? seconds, int tier = 1, double? channelFit, double shift = 0}) {
-  final known = reading.known ?? 0;
+  final known = reading.heard ?? 0;
   final target = switch (band) {
         VideoLevel.easy => 0.985,
         VideoLevel.right || null => 0.965,
@@ -1568,9 +1583,9 @@ double levelVideoScore(VideoLevel? band, LevelReading reading,
       } +
       shift;
   var score = -(known - target).abs();
-  if (reading.newPerMinute > 8) score -= 0.002 * (reading.newPerMinute - 8);
-  if (reading.pace == SpeechPace.fast) score -= 0.01;
-  if (reading.hardestMinute case final hardest? when hardest < known - 0.12) score -= 0.01;
+  // Pace and hard stretches are in [LevelReading.heard] already; new
+  // words a minute would count them twice.
+  score -= (1 - reading.trust) * 0.1;
   if (reading.unreliable) score -= 1;
   if (seconds != null) {
     final (from, to) = preferredSeconds(tier);

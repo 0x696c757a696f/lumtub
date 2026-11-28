@@ -485,7 +485,11 @@ class _LevelPicksState extends State<_LevelPicks> {
       _backup?.dispose();
       _backup = null;
       _keptFor = key;
-      final native = controller.spokenVideoList(_language, LevelVideoKind.native, band: _band);
+      // Without a level, nothing measured fits yet: graded listening at
+      // the beginner's tier, rather too easy than too hard.
+      final native = controller.learning.levelIn(_language) == null
+          ? null
+          : controller.spokenVideoList(_language, LevelVideoKind.native, band: _band);
       _keptGraded = native == null;
       _kept = native ?? controller.spokenVideoList(_language, LevelVideoKind.graded);
     }
@@ -515,6 +519,9 @@ class _LevelPicksState extends State<_LevelPicks> {
     final colors = context.colors;
     final picks = debugLevelPicks;
     final loader = _loader;
+    final askLevel = picks == null &&
+        controller.learning.levelIn(_language) == null &&
+        !controller.levelVideos.levelAsked(_language);
     final shown = widget.columns * 2;
     final measured = [
       for (final item in picks ?? loader?.items ?? const <VideoItem>[])
@@ -582,36 +589,56 @@ class _LevelPicksState extends State<_LevelPicks> {
                     ),
             ),
           ),
+          // Until the level is known the filters have nothing to work on.
+          if (!askLevel) ...[
+            const SizedBox(height: Space.m),
+            Wrap(
+                spacing: Space.s,
+                runSpacing: Space.s,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(tr('Difficulty'), style: small),
+                  for (final band in const [
+                    VideoLevel.easy,
+                    VideoLevel.right,
+                    VideoLevel.challenging,
+                    VideoLevel.hard
+                  ])
+                    ChoiceChip(
+                      label: Text(_LevelVideosPageState._bandName(band)),
+                      selected: _band == band,
+                      onSelected: (_) => _set(() => _band = band),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  const SizedBox(width: Space.m),
+                  Text(tr('Language'), style: small),
+                  menu<String>(_language, levelTestLanguages, _languageName,
+                      (l) => _set(() => _language = l)),
+                  const SizedBox(width: Space.m),
+                  Text(tr('Length'), style: small),
+                  menu<_Length>(
+                      _length, _Length.values, (l) => l.label, (l) => setState(() => _length = l)),
+                ]),
+          ],
           const SizedBox(height: Space.m),
-          Wrap(
-              spacing: Space.s,
-              runSpacing: Space.s,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(tr('Difficulty'), style: small),
-                for (final band in const [
-                  VideoLevel.easy,
-                  VideoLevel.right,
-                  VideoLevel.challenging,
-                  VideoLevel.hard
-                ])
-                  ChoiceChip(
-                    label: Text(_LevelVideosPageState._bandName(band)),
-                    selected: _band == band,
-                    onSelected: (_) => _set(() => _band = band),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                const SizedBox(width: Space.m),
-                Text(tr('Language'), style: small),
-                menu<String>(
-                    _language, levelTestLanguages, _languageName, (l) => _set(() => _language = l)),
-                const SizedBox(width: Space.m),
-                Text(tr('Length'), style: small),
-                menu<_Length>(
-                    _length, _Length.values, (l) => l.label, (l) => setState(() => _length = l)),
-              ]),
-          const SizedBox(height: Space.m),
-          if (loader == null && picks == null)
+          if (askLevel)
+            _LevelStart(
+              onTest: () async {
+                await openLevelTest(context, controller.learning, language: _language);
+                controller.levelVideos.markLevelAsked(_language);
+                if (mounted) _set(() {});
+              },
+              onPick: (tier) async {
+                controller.levelVideos.markLevelAsked(_language);
+                await controller.learning.setLevel(_language, levelForTier(_language, tier));
+                if (mounted) _set(() {});
+              },
+              onSkip: () {
+                controller.levelVideos.markLevelAsked(_language);
+                _set(() {});
+              },
+            )
+          else if (loader == null && picks == null)
             _LevelVideosCard(controller: controller)
           else if (items.isEmpty && loading)
             _PickSkeleton(columns: widget.columns)
@@ -649,6 +676,57 @@ class _LevelPicksState extends State<_LevelPicks> {
               ],
             ),
         ]),
+      ),
+    );
+  }
+}
+
+/// Asked once per language before the first picks, as GPT drew it: the
+/// two-minute test first, saying one's level second, or skipping, which
+/// starts from beginners' graded listening.
+class _LevelStart extends StatelessWidget {
+  const _LevelStart({required this.onTest, required this.onPick, required this.onSkip});
+  final VoidCallback onTest;
+
+  /// 0 just starting, 1 beginner, 2 intermediate, 3 advanced.
+  final ValueChanged<int> onPick;
+  final VoidCallback onSkip;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final names = [tr('Just starting'), tr('Beginner'), tr('Intermediate'), tr('Advanced')];
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.l),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(tr('Find videos that suit you'),
+                textAlign: TextAlign.center,
+                style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: Space.xs),
+            Text(tr('Two minutes on your vocabulary make the picks fit better.'),
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+            const SizedBox(height: Space.m),
+            FilledButton(
+                onPressed: onTest, child: Text(tr('Take the level test · about 2 minutes'))),
+            const SizedBox(height: Space.s),
+            PopupMenuButton<int>(
+              tooltip: '',
+              onSelected: onPick,
+              itemBuilder: (context) => [
+                for (final (i, name) in names.indexed) PopupMenuItem(value: i, child: Text(name)),
+              ],
+              child: IgnorePointer(
+                child: OutlinedButton(onPressed: () {}, child: Text(tr('I know my level'))),
+              ),
+            ),
+            const SizedBox(height: Space.xs),
+            TextButton(onPressed: onSkip, child: Text(tr('Skip for now'))),
+          ]),
+        ),
       ),
     );
   }
@@ -725,7 +803,7 @@ class _PickTile extends StatelessWidget {
     final colors = context.colors;
     final reading = controller.levelVideos.readingOf(item.id);
     final known = reading?.language == language ? reading?.known : null;
-    final level = known == null ? null : VideoWords.levelFor(known);
+    final level = reading?.language == language ? reading?.level : null;
     final levelColor = level == null ? null : LearningStyle.difficulty(colors, level);
     final seconds = item.duration;
     return InkWell(

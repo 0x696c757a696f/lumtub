@@ -380,18 +380,24 @@ class VideoRepository {
   Listing handleVideos(String handle) =>
       _listing('https://www.youtube.com/@${Uri.encodeComponent(handle)}/videos');
 
-  /// Searches for [queries] and the uploads of the channels with
-  /// [handles], a few of each in turn: a search and a channel alternate
-  /// while both last. One that fails drops out.
-  Listing searchAndChannels(List<String> queries, List<String> handles,
+  /// Searches for [queries] and the uploads of [channels] (by id when
+  /// known, else by handle), a few of each in turn: a search and a
+  /// channel alternate while both last. One that fails drops out.
+  Listing searchAndChannels(List<String> queries, List<({String handle, String? id})> channels,
       {String? sp, String? region, String? hl}) {
     final searches = [
       for (final q in queries) () => search(q, sp: sp, region: region, hl: hl)._open()
     ];
-    final channels = [for (final h in handles) () => handleVideos(h)._open()];
+    final uploads = [
+      for (final c in channels)
+        switch (c.id) {
+          final id? => () => channelVideos(ChannelRef(id, c.handle))._open(),
+          null => () => handleVideos(c.handle)._open(),
+        }
+    ];
     return Listing(() => interleave([
-          for (var i = 0; i < searches.length || i < channels.length; i++) ...[
-            if (i < channels.length) channels[i],
+          for (var i = 0; i < searches.length || i < uploads.length; i++) ...[
+            if (i < uploads.length) uploads[i],
             if (i < searches.length) searches[i],
           ]
         ]));

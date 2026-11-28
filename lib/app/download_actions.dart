@@ -17,7 +17,8 @@ extension DownloadActions on AppController {
         ..streams.signInWhenBlocked = (() => this.settings.signInWhenBlocked)
         ..streams.onSignedInPlay = ((_) => _notice(tr(
             'YouTube took this network for a bot, so this video was asked for with your account')))
-        ..streams.onLoudness = _onLoudness;
+        ..streams.onLoudness = _onLoudness
+        ..streams.poTokens = _poTokens;
 
   DownloadManager _downloadsFor(ToolPaths paths, AppDirectories directories) => DownloadManager(
         file: File('${directories.data.path}${Platform.pathSeparator}downloads.json'),

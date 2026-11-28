@@ -155,6 +155,14 @@ fn read_signed(keys: &[u8], json: &[u8], signature: &[u8]) -> Result<Config, Str
     if !signing::verify_with(keys, NAME, &lists_update::sha256(json), signature) {
         return Err("the signature does not match".into());
     }
+    parse(json)
+}
+
+/// The values in [json], when they are usable. O(n) in its length.
+pub fn parse(json: &[u8]) -> Result<Config, String> {
+    if json.len() > MAX_FILE {
+        return Err("it is too large".into());
+    }
     let config: Config =
         serde_json::from_slice(json).map_err(|e| format!("it does not read: {e}"))?;
     config.check()?;
@@ -308,9 +316,7 @@ pub unsafe extern "C" fn lumtub_streams_take(json: *const u8, length: usize) -> 
 /// Uses [config] without a signature, for the canary checking a file
 /// before it is signed. Not reachable from Dart.
 pub fn use_unsigned(json: &[u8]) -> Result<(), String> {
-    let config: Config = serde_json::from_slice(json).map_err(|e| e.to_string())?;
-    config.check()?;
-    use_config(config);
+    use_config(parse(json)?);
     Ok(())
 }
 

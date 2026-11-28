@@ -56,6 +56,7 @@ pub mod pac;
 pub mod packs;
 pub mod playlist_sync;
 pub mod posts;
+pub mod pot;
 pub mod process_cpu;
 pub mod process_tree;
 #[cfg(unix)]

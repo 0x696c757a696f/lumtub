@@ -1,11 +1,18 @@
 //! Answers from servers the core reads: Piped and Invidious stream lists,
-//! search suggestions, and the storyboard and heatmap of yt-dlp's answer.
+//! search suggestions, the storyboard and heatmap of yt-dlp's answer, the
+//! attestation API's answers for PO tokens and the stream settings file.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
-use lumtub_core::{relay_video, resolved, suggestions};
+use lumtub_core::{pot, relay_video, resolved, stream_config, suggestions};
 
 fuzz_target!(|data: &[u8]| {
     let _ = suggestions::suggestions(data);
+    let _ = pot::read_create(data);
+    let _ = pot::read_integrity(data);
+    let _ = pot::read_visitor(data);
+    if let Ok(config) = stream_config::parse(data) {
+        assert!(!config.quick.user_agent().is_empty());
+    }
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(data) else {
         return;
     };

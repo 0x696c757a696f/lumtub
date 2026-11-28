@@ -98,6 +98,7 @@ import '../playback_recovery.dart';
 import '../player_option_applicator.dart';
 import '../player_settings.dart';
 import '../playing_list.dart';
+import '../po_token.dart';
 import '../portrait_thumbnails.dart';
 import '../power.dart';
 import '../recommendations.dart';
@@ -248,6 +249,16 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// The signed stream settings (stream_config.dart).
   StreamConfig? streamConfig;
+
+  /// PO tokens, made only after YouTube refused this network.
+  PoTokens? get _poTokens {
+    final data = directories?.data.path;
+    if (data == null || !PoTokens.supported) return null;
+    return _poTokenSource ??=
+        PoTokens(folder: data, proxy: () => proxy.ytDlpValue(settings.proxyMode));
+  }
+
+  PoTokens? _poTokenSource;
   String status = tr('Preparing the Windows native player…');
 
   /// Startup failure; the setup screen shows it with a retry button.

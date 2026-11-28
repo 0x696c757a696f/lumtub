@@ -845,6 +845,24 @@ class NativeCore {
       _answer(take(withText(
           jsonEncode({'file': file, 'signature': signature, 'folder': folder}), _streamsTake)));
 
+  Pointer<Utf8> Function(Pointer<Uint8>, int, Pointer<Uint8>, int)? _pot;
+
+  /// One step of making a PO token (native/lumtub_core/src/pot.rs), with
+  /// its answer; `{error}` when it failed or the core lacks it. Some steps
+  /// wait on the network, so run it on another isolate.
+  static Map<String, dynamic> pot(String step, Map<String, Object?> request) {
+    final core = instance;
+    if (core == null || !core.library.providesSymbol('lumtub_pot')) {
+      return const {'error': 'lumtub_core cannot make PO tokens'};
+    }
+    final call = core._pot ??= core.library.lookupFunction<
+        Pointer<Utf8> Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size),
+        Pointer<Utf8> Function(Pointer<Uint8>, int, Pointer<Uint8>, int)>('lumtub_pot');
+    final answer = core._answer(core.take(core.withText(
+        step, (s, sl) => core.withText(jsonEncode(request), (j, jl) => call(s, sl, j, jl)))));
+    return answer.isEmpty ? const {} : answer;
+  }
+
   /// For learning/video_words.dart, on its own isolate.
   late final wordCoverage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_word_coverage');

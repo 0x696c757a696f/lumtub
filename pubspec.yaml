@@ -55,6 +55,8 @@ flutter:
     # yt-dlp's challenge plugin for Android and iOS (lib/js_challenge_plugin.dart).
     - python/lumtub_jsc.py
     - python/lumtub_tls.py
+    # The page that runs BotGuard for PO tokens (lib/po_token.dart).
+    - assets/botguard/
     # Settings › Appearance › App icon (lib/windows_shell.dart).
     - assets/app_icons/
     # 画质增强's mpv shaders (lib/upscale_shaders.dart, assets/shaders/README.md).

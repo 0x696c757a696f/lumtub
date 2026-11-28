@@ -48,6 +48,9 @@ class MainActivity : FlutterActivity() {
     /** Waiting for the system's save picker: the bytes and who to answer. */
     private var saving: Pair<ByteArray, MethodChannel.Result>? = null
 
+    /** Where PO tokens are made (lib/po_token.dart); a page only while one is. */
+    private val botGuard by lazy { BotGuardPage(this) }
+
     /** What this activity gave PlaybackService; a newer activity may replace it. */
     private var playbackListener: ((String, Any?) -> Unit)? = null
 
@@ -129,6 +132,9 @@ class MainActivity : FlutterActivity() {
                 return@setMethodCallHandler
             }
             result.success(handle(call))
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lumtub/botguard").setMethodCallHandler { call, result ->
+            botGuard.handle(call.method, call.arguments, result)
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lumtub/python").setMethodCallHandler { call, result ->
             if (call.method != "prepare") return@setMethodCallHandler result.notImplemented()
@@ -479,7 +485,14 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // The page is only ever needed for a moment; memory comes first.
+        botGuard.close("Memory is low")
+    }
+
     override fun onDestroy() {
+        botGuard.close("The activity ended")
         if (isFinishing) PlaybackService.stop(this)
         // A recreated activity may already have set its own.
         if (PlaybackService.listener === playbackListener) PlaybackService.listener = null

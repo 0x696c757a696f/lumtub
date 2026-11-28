@@ -504,6 +504,8 @@ class StudyStore {
   }
 
   void remember(String videoId, Duration unitStart, StudyStep step, {String title = ''}) {
+    // Moved to the end, so that of two remembered in the same clock tick the later wins.
+    _videos.remove(videoId);
     _videos[videoId] = (unitStart: unitStart, step: step, at: DateTime.now());
     if (title.isNotEmpty) _titles[videoId] = title;
   }
@@ -517,7 +519,7 @@ class StudyStore {
   ({String id, String title, StudyStep step, DateTime at})? get latest {
     MapEntry<String, ({Duration unitStart, StudyStep step, DateTime at})>? newest;
     for (final entry in _videos.entries) {
-      if (newest == null || entry.value.at.isAfter(newest.value.at)) newest = entry;
+      if (newest == null || !entry.value.at.isBefore(newest.value.at)) newest = entry;
     }
     if (newest == null) return null;
     return (

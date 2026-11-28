@@ -388,7 +388,7 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
                     ]),
               );
           final start = FilledButton.icon(
-            style: LearningStyle.action(colors),
+            style: LearningStyle.action(context),
             onPressed: () => unawaited(openReview(context, widget.controller)),
             icon: Icon(locked ? AppIcons.lock : AppIcons.playCircle, size: 18),
             label: Text(due > 0 ? tr('Start review') : tr('Open')),
@@ -480,7 +480,7 @@ extension on _ReviewHomeCardState {
         SizedBox(
           height: 44,
           child: FilledButton.icon(
-            style: LearningStyle.action(colors),
+            style: LearningStyle.action(context),
             onPressed: () => unawaited(openReview(context, widget.controller)),
             icon: Icon(locked ? AppIcons.lock : AppIcons.playCircle, size: 18),
             label: Text(due > 0 ? tr('Start review ({0})', [due]) : tr('Open')),

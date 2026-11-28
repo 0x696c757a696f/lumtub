@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../learning/video_words.dart' show VideoLevel;
+import '../theme.dart';
 
 /// The learning pack's look, in three layers:
 /// - the skin's accent, kept to small areas and the one main action of a
@@ -12,14 +13,28 @@ import '../../learning/video_words.dart' show VideoLevel;
 /// Every state is also written out, so colour never says it alone.
 abstract final class LearningStyle {
   /// The main action of a learning screen.
-  static ButtonStyle action(ColorScheme colors) => FilledButton.styleFrom(
-      backgroundColor: colors.primary,
-      foregroundColor: colors.onPrimary,
-      disabledBackgroundColor: colors.onSurface.withValues(alpha: 0.12));
+  static ButtonStyle action(BuildContext context) {
+    // A skin paints its own main button and picks the label colour for it.
+    if (context.skin?.primaryButton != null) return const ButtonStyle();
+    final colors = Theme.of(context).colorScheme;
+    return FilledButton.styleFrom(
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
+        disabledBackgroundColor: colors.onSurface.withValues(alpha: 0.12));
+  }
 
-  /// A second action beside it: neutral, so the main one stands out.
-  static ButtonStyle soft(ColorScheme colors) => FilledButton.styleFrom(
-      backgroundColor: colors.onSurface.withValues(alpha: 0.08), foregroundColor: colors.onSurface);
+  /// A second action beside it: neutral, so the main one stands out; a
+  /// skin's ordinary button where the skin draws one.
+  static ButtonStyle soft(BuildContext context) {
+    final theme = Theme.of(context);
+    if (context.skin?.button != null) {
+      return theme.elevatedButtonTheme.style ?? const ButtonStyle();
+    }
+    final colors = theme.colorScheme;
+    return FilledButton.styleFrom(
+        backgroundColor: colors.onSurface.withValues(alpha: 0.08),
+        foregroundColor: colors.onSurface);
+  }
 
   static bool _dark(ColorScheme colors) => colors.brightness == Brightness.dark;
 

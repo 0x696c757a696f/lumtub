@@ -455,7 +455,7 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
                 // added here can go there at once.
                 if (!Platform.isAndroid && !Platform.isIOS && _added.isNotEmpty)
                   FilledButton.icon(
-                    style: LearningStyle.action(colors),
+                    style: LearningStyle.action(context),
                     icon: _sending
                         ? const SizedBox(
                             width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -969,7 +969,7 @@ class _WordRow extends StatelessWidget {
                 : FilledButton.icon(
                     key: const ValueKey('add'),
                     style:
-                        LearningStyle.soft(colors).copyWith(visualDensity: VisualDensity.compact),
+                        LearningStyle.soft(context).copyWith(visualDensity: VisualDensity.compact),
                     icon: Icon(AppIcons.plus, size: 16),
                     label: Text(tr('Vocabulary book')),
                     onPressed: onAdd,

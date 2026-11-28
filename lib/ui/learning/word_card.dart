@@ -1317,7 +1317,7 @@ class _LineButton extends StatelessWidget {
         FilledButton.icon(
           style: _Anchored.of(context)
               ? _besideButton(Theme.of(context).colorScheme, ai: true)
-              : LearningStyle.soft(Theme.of(context).colorScheme),
+              : LearningStyle.soft(context),
           icon: Icon(AppIcons.sparkle, size: 16),
           label: Text(tr('Explain this line with AI')),
           onPressed: () => unawaited(showLineExplanation(context, controller,
@@ -1596,7 +1596,7 @@ class _Pointer extends CustomPainter {
 /// one of the row of equal outlined buttons the mockups draw.
 ButtonStyle _addStyle(BuildContext context) {
   final colors = Theme.of(context).colorScheme;
-  return _Anchored.of(context) ? _besideButton(colors) : LearningStyle.action(colors);
+  return _Anchored.of(context) ? _besideButton(colors) : LearningStyle.action(context);
 }
 
 /// A button in the row under a card beside the word: outlined, neutral,

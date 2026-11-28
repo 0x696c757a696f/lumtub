@@ -182,7 +182,7 @@ class _ContinueStudyCard extends StatelessWidget {
                 SizedBox(
                   height: 44,
                   child: FilledButton.icon(
-                    style: LearningStyle.soft(colors),
+                    style: LearningStyle.soft(context),
                     onPressed: () => unawaited(openLevelVideos(context, controller)),
                     icon: Icon(AppIcons.filmReel, size: 18),
                     label: Text(tr('Videos at your level')),
@@ -244,7 +244,7 @@ class _ContinueStudyCard extends StatelessWidget {
               SizedBox(
                 height: 44,
                 child: FilledButton.icon(
-                  style: LearningStyle.soft(colors),
+                  style: LearningStyle.soft(context),
                   onPressed: () {
                     unawaited(controller.play(item));
                     Navigator.of(context).popUntil((route) => route.isFirst);
@@ -328,7 +328,7 @@ class _VocabularyDashCard extends StatelessWidget {
           SizedBox(
             height: 44,
             child: FilledButton.icon(
-              style: LearningStyle.soft(colors),
+              style: LearningStyle.soft(context),
               onPressed:
                   words.isEmpty ? null : () => unawaited(openVocabularyBook(context, controller)),
               icon: Icon(AppIcons.bookOpenText, size: 18),
@@ -944,7 +944,7 @@ class _LevelDashCard extends StatelessWidget {
         Row(children: [
           Expanded(
             child: FilledButton.icon(
-              style: LearningStyle.soft(colors),
+              style: LearningStyle.soft(context),
               onPressed: () => unawaited(openLevelTest(context, learning, language: main)),
               icon: Icon(AppIcons.arrowClockwise, size: 18),
               label: Text(level == null ? tr('Start the test') : tr('Test again')),

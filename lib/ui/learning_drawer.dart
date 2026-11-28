@@ -352,7 +352,7 @@ class _StudySection extends StatelessWidget {
         Row(children: [
           Expanded(
             child: FilledButton(
-              style: LearningStyle.action(colors),
+              style: LearningStyle.action(context),
               onPressed: () {
                 close();
                 unawaited(
@@ -880,7 +880,7 @@ class _LineWaveState extends State<_LineWave> {
               style: recording
                   ? FilledButton.styleFrom(
                       backgroundColor: colors.error, foregroundColor: colors.onError)
-                  : LearningStyle.soft(colors),
+                  : LearningStyle.soft(context),
               onPressed: () => unawaited(_c.toggleShadowing()),
               icon: Icon(recording ? AppIcons.stop : AppIcons.microphoneStage, size: 16),
               label: Text(recording ? tr('Stop recording') : tr('Record yourself')),

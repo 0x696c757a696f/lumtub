@@ -240,7 +240,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   height: 64,
                   width: double.infinity,
                   child: FilledButton(
-                      style: LearningStyle.action(context.colors),
+                      style: LearningStyle.action(context),
                       onPressed: () => setState(() => _shown = true),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(AppIcons.eye, size: 18),
@@ -628,21 +628,21 @@ class ReviewScenePanel extends StatelessWidget {
           Wrap(spacing: Space.s, runSpacing: Space.s, children: [
             if (sound)
               FilledButton.icon(
-                style: LearningStyle.soft(colors),
+                style: LearningStyle.soft(context),
                 onPressed: onReplay,
                 icon: Icon(AppIcons.speakerHigh, size: 16),
                 label: Text(tr('Hear the line')),
               ),
             if (onExplain != null)
               FilledButton.icon(
-                style: LearningStyle.soft(colors),
+                style: LearningStyle.soft(context),
                 onPressed: onExplain,
                 icon: Icon(AppIcons.sparkle, size: 16),
                 label: Text(tr('Explain this line with AI')),
               ),
             if (onAnki != null)
               FilledButton.icon(
-                style: LearningStyle.soft(colors),
+                style: LearningStyle.soft(context),
                 onPressed: onAnki,
                 icon: Icon(AppIcons.cards, size: 16),
                 label: Text(tr('Send to Anki')),
@@ -1391,14 +1391,14 @@ class _SceneStage extends StatelessWidget {
         Wrap(spacing: Space.s, runSpacing: Space.s, children: [
           if (onExplain != null)
             FilledButton.icon(
-              style: LearningStyle.soft(colors),
+              style: LearningStyle.soft(context),
               onPressed: onExplain,
               icon: Icon(AppIcons.sparkle, size: 16),
               label: Text(tr('Explain this line with AI')),
             ),
           if (onAnki != null)
             FilledButton.icon(
-              style: LearningStyle.soft(colors),
+              style: LearningStyle.soft(context),
               onPressed: onAnki,
               icon: Icon(AppIcons.cards, size: 16),
               label: Text(tr('Send to Anki')),
@@ -1426,7 +1426,7 @@ class _SceneStage extends StatelessWidget {
     return SizedBox(
       height: 52,
       child: FilledButton(
-        style: LearningStyle.action(colors),
+        style: LearningStyle.action(context),
         onPressed: onShow,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(AppIcons.eye, size: 18),

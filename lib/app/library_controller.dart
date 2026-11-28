@@ -101,6 +101,12 @@ class LibraryController extends ChangeNotifier {
     _changed();
   }
 
+  /// Takes [id] off 继续观看 on Home.
+  void forgetProgress(String id) {
+    store.forgetProgress(id);
+    _changed();
+  }
+
   bool toggleFavorite(VideoItem item) {
     final added = store.toggleFavorite(item);
     _changed();

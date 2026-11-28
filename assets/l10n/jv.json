@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Mati. Lagu sing sampeyan rungokake bisa ditambahake menyang riwayat ngrungokake ListenBrainz; video liyane ora tau dikirim",
   "Open ListenBrainz settings": "Bukak setelan ListenBrainz",
   "Scrobble songs to ListenBrainz": "Scrobble lagu menyang ListenBrainz",
-  "User token": "Token pangguna"
+  "User token": "Token pangguna",
+  "Source of For you": "Sumber Kanggo panjenengan",
+  "Lumtub and YouTube": "Lumtub lan YouTube",
+  "YouTube only": "YouTube thok",
+  "Lumtub only": "Lumtub thok",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Saiki: {0}. Pilihan YouTube asale saka akun YouTube panjenengan sing wis mlebu; yen metu, Kanggo panjenengan tansah dipilih ing piranti iki",
+  "youtube recommendations local only mix": "youtube rekomendasi lokal thok campuran",
+  "What YouTube recommends to your account, in YouTube's order": "Sing disaranaké YouTube kanggo akun panjenengan, miturut urutan YouTube",
+  "Remove from Up next": "Busak saka Sabanjuré",
+  "Remove from Continue watching": "Busak saka Terusaké nonton",
+  "Remove from watch history": "Busak saka riwayat tontonan"
 }

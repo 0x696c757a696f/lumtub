@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
 import '../../app/library_controller.dart' show LibraryController;
+import '../../feed_quality.dart';
 import '../../l10n/l10n.dart';
 import '../../models.dart';
 import '../../search_options.dart';
@@ -31,6 +32,8 @@ class HomeFeedPage extends StatelessWidget {
     }
     final feed = prefs.homeShowRecommended ? controller.homeFeed : null;
     final showFeed = feed != null && (feed.items.isNotEmpty || feed.loading || feed.error != null);
+    final youtubeOnly =
+        prefs.feedSource == FeedSource.youtube && (controller.accountFeed?.available ?? false);
     // With the feed below, the history only needs a short row.
     final recent = prefs.homeShowRecent
         ? controller.history.take(showFeed ? 6 : 12).toList()
@@ -56,6 +59,8 @@ class HomeFeedPage extends StatelessWidget {
               items: unfinished,
               thumbnails: controller.thumbnailDirectory,
               onOpen: (item) => controller.play(item, from: unfinished),
+              onRemove: (item) => library!.forgetProgress(item.id),
+              removeLabel: tr('Remove from Continue watching'),
               watched: watched),
           const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
         ],
@@ -72,6 +77,8 @@ class HomeFeedPage extends StatelessWidget {
               items: recent,
               thumbnails: controller.thumbnailDirectory,
               onOpen: (item) => controller.play(item, from: recent),
+              onRemove: (item) => controller.removeFromHistory({item.id}),
+              removeLabel: tr('Remove from watch history'),
               watched: watched),
           const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
         ],
@@ -83,8 +90,10 @@ class HomeFeedPage extends StatelessWidget {
                 ? tr('Picking from your watch history…')
                 : touchFirst
                     ? null
-                    : tr(
-                        'Picked on this device from what you watch; right-click a video for "Not interested"'),
+                    : youtubeOnly
+                        ? tr("What YouTube recommends to your account, in YouTube's order")
+                        : tr(
+                            'Picked on this device from what you watch; right-click a video for "Not interested"'),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               TextButton.icon(
                   onPressed: feed.items.isEmpty ? null : controller.shuffleHomeFeed,

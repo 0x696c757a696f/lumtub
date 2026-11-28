@@ -214,4 +214,22 @@ void main() {
       await expectLater(first, throwsStateError);
     });
   });
+
+  test('a video played again after a long pause in the same file is opened afresh', () {
+    var now = DateTime(2026, 11, 28, 20);
+    final pause = LongPause(clock: () => now);
+    expect(pause.observe(playing: true, file: 1), isFalse);
+    expect(pause.observe(playing: false, file: 1), isFalse);
+    now = now.add(const Duration(minutes: 10));
+    expect(pause.observe(playing: true, file: 1), isFalse, reason: 'a short pause');
+    pause.observe(playing: false, file: 1);
+    now = now.add(const Duration(minutes: 20));
+    expect(pause.observe(playing: false, file: 1), isFalse, reason: 'still the first pause');
+    now = now.add(const Duration(minutes: 15));
+    expect(pause.observe(playing: true, file: 1), isTrue);
+    expect(pause.observe(playing: true, file: 1), isFalse, reason: 'once');
+    pause.observe(playing: false, file: 1);
+    now = now.add(const Duration(hours: 3));
+    expect(pause.observe(playing: true, file: 2), isFalse, reason: 'another video opened since');
+  });
 }

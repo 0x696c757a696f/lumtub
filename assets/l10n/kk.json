@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Өшірулі. Тыңдаған әндеріңіз ListenBrainz тыңдау тарихына қосылуы мүмкін; басқа бейнелер ешқашан жіберілмейді",
   "Open ListenBrainz settings": "ListenBrainz параметрлерін ашу",
   "Scrobble songs to ListenBrainz": "Әндерді ListenBrainz-ке scrobble жасау",
-  "User token": "Пайдаланушы токені"
+  "User token": "Пайдаланушы токені",
+  "Source of For you": "Сізге арналған көзі",
+  "Lumtub and YouTube": "Lumtub және YouTube",
+  "YouTube only": "Тек YouTube",
+  "Lumtub only": "Тек Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Қазір: {0}. YouTube ұсыныстары сіз кірген YouTube аккаунтынан алынады; жүйеден шыққанда, Сізге арналған әрдайым осы құрылғыда таңдалады",
+  "youtube recommendations local only mix": "youtube ұсыныстар тек жергілікті аралас",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube аккаунтыңызға не ұсынады, YouTube реті бойынша",
+  "Remove from Up next": "Келесіден жою",
+  "Remove from Continue watching": "Қарауды жалғастырудан жою",
+  "Remove from watch history": "Көру тарихынан жою"
 }

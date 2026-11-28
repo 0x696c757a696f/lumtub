@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ഓഫ്. നിങ്ങൾ കേൾക്കുന്ന പാട്ടുകൾ നിങ്ങളുടെ ListenBrainz ശ്രവണ ചരിത്രത്തിൽ ചേർക്കാം; മറ്റ് വീഡിയോകൾ ഒരിക്കലും അയയ്ക്കില്ല",
   "Open ListenBrainz settings": "ListenBrainz ക്രമീകരണങ്ങൾ തുറക്കുക",
   "Scrobble songs to ListenBrainz": "പാട്ടുകൾ ListenBrainz-ലേക്ക് scrobble ചെയ്യുക",
-  "User token": "യൂസർ ടോക്കൺ"
+  "User token": "യൂസർ ടോക്കൺ",
+  "Source of For you": "നിങ്ങൾക്കായി എന്നതിന്റെ ഉറവിടം",
+  "Lumtub and YouTube": "Lumtub ഉം YouTube ഉം",
+  "YouTube only": "YouTube മാത്രം",
+  "Lumtub only": "Lumtub മാത്രം",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "ഇപ്പോൾ: {0}. YouTube-ന്റെ നിർദ്ദേശങ്ങൾ നിങ്ങൾ സൈൻ ഇൻ ചെയ്ത YouTube അക്കൗണ്ടിൽ നിന്നാണ് വരുന്നത്; സൈൻ ഔട്ട് ചെയ്താൽ, നിങ്ങൾക്കായി എപ്പോഴും ഈ ഉപകരണത്തിലാണ് തിരഞ്ഞെടുക്കുന്നത്",
+  "youtube recommendations local only mix": "youtube ശുപാർശകൾ പ്രാദേശികം മാത്രം മിശ്രണം",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube നിങ്ങളുടെ അക്കൗണ്ടിന് ശുപാർശ ചെയ്യുന്നത്, YouTube-ന്റെ ക്രമത്തിൽ",
+  "Remove from Up next": "അടുത്തതായിൽ നിന്ന് നീക്കം ചെയ്യുക",
+  "Remove from Continue watching": "കാണുന്നത് തുടരുക എന്നതിൽ നിന്ന് നീക്കം ചെയ്യുക",
+  "Remove from watch history": "കാഴ്ച ചരിത്രത്തിൽ നിന്ന് നീക്കം ചെയ്യുക"
 }

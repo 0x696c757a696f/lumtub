@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ጠፍቷል። የሚያዳምጧቸው ዘፈኖች ወደ ListenBrainz የማዳመጥ ታሪክዎ ሊታከሉ ይችላሉ፤ ሌሎች ቪዲዮዎች በጭራሽ አይላኩም",
   "Open ListenBrainz settings": "የListenBrainz ቅንብሮችን ክፈት",
   "Scrobble songs to ListenBrainz": "ዘፈኖችን ወደ ListenBrainz scrobble አድርግ",
-  "User token": "የተጠቃሚ ቶከን"
+  "User token": "የተጠቃሚ ቶከን",
+  "Source of For you": "የ ለእርስዎ ምንጭ",
+  "Lumtub and YouTube": "Lumtub እና YouTube",
+  "YouTube only": "YouTube ብቻ",
+  "Lumtub only": "Lumtub ብቻ",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "አሁን፦ {0}። የYouTube ምርጫዎች የሚመጡት ከገቡበት የYouTube መለያዎ ነው፤ ሳይገቡ ሲቀሩ ለእርስዎ ሁልጊዜ በዚህ መሣሪያ ላይ ይመረጣል",
+  "youtube recommendations local only mix": "youtube ምክሮች አካባቢያዊ ብቻ ድብልቅ",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube ለመለያዎ የሚመክረው፣ በYouTube ቅደም ተከተል",
+  "Remove from Up next": "ከቀጣይ አስወግድ",
+  "Remove from Continue watching": "ከመመልከትዎን ይቀጥሉ አስወግድ",
+  "Remove from watch history": "ከየእይታ ታሪክ አስወግድ"
 }

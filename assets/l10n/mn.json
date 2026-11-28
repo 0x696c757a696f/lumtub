@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Унтраалттай. Таны сонссон дуунуудыг ListenBrainz сонсолтын түүхэд нэмж болно; бусад бичлэгийг хэзээ ч илгээхгүй",
   "Open ListenBrainz settings": "ListenBrainz-ийн тохиргоог нээх",
   "Scrobble songs to ListenBrainz": "Дууг ListenBrainz руу scrobble хийх",
-  "User token": "Хэрэглэгчийн токен"
+  "User token": "Хэрэглэгчийн токен",
+  "Source of For you": "Танд санал болгох-ын эх сурвалж",
+  "Lumtub and YouTube": "Lumtub болон YouTube",
+  "YouTube only": "Зөвхөн YouTube",
+  "Lumtub only": "Зөвхөн Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Одоо: {0}. YouTube-ийн санал болгосон нь таны нэвтэрсэн YouTube бүртгэлээс ирнэ; нэвтрээгүй үед Танд санал болгох үргэлж энэ төхөөрөмж дээр сонгогдоно",
+  "youtube recommendations local only mix": "youtube санал болгох орон нутгийн зөвхөн холимог",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube таны бүртгэлд санал болгодог зүйл, YouTube-ийн дарааллаар",
+  "Remove from Up next": "Дараа нь тоглуулахаас хасах",
+  "Remove from Continue watching": "Үргэлжлүүлэн үзэхээс хасах",
+  "Remove from watch history": "Үзсэн түүхээс хасах"
 }

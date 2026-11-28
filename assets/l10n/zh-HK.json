@@ -4279,5 +4279,15 @@
   "Open ListenBrainz settings": "開啟 ListenBrainz 設定",
   "Scrobble songs to ListenBrainz": "同步聽歌記錄到 ListenBrainz",
   "User token": "用戶權杖",
-  "{0} (about {1})": "{0}（約{1}）"
+  "{0} (about {1})": "{0}（約{1}）",
+  "Source of For you": "為你推薦來源",
+  "Lumtub and YouTube": "Lumtub 與 YouTube",
+  "YouTube only": "只限 YouTube",
+  "Lumtub only": "只限 Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "目前：{0}。YouTube 的推薦來自你登入的 YouTube 帳戶；未登入時，為你推薦一律在本機挑選",
+  "youtube recommendations local only mix": "youtube 推薦 本地 只限 混合 來源",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube 為你的帳戶推薦的影片，按 YouTube 的次序",
+  "Remove from Up next": "從接下來播放中移除",
+  "Remove from Continue watching": "從繼續觀看中移除",
+  "Remove from watch history": "從觀看歷史中刪除"
 }

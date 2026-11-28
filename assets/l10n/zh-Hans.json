@@ -4310,5 +4310,15 @@
   "Orders waiting": "待确认订单",
   "An order counts {0} days after it was paid, if it was not refunded. Orders by the same email or from your own devices do not count. Your friends' names and emails are never shown or kept for this.": "订单付款 {0} 天后没有退款才算确认。同一邮箱或你自己设备上的订单不算。朋友的名字和邮箱不会显示，也不会为此保存。",
   "Have a friend's referral code?": "有朋友的推荐码？",
-  "Two-person pack {0}": "双人拼车包 {0}"
+  "Two-person pack {0}": "双人拼车包 {0}",
+  "Source of For you": "为你推荐来源",
+  "Lumtub and YouTube": "Lumtub 与 YouTube",
+  "YouTube only": "仅 YouTube",
+  "Lumtub only": "仅 Lumtub",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "当前：{0}。YouTube 的推荐来自你登录的 YouTube 账号；未登录时，为你推荐总是在本机挑选",
+  "youtube recommendations local only mix": "youtube 推荐 本地 仅 混合 来源",
+  "What YouTube recommends to your account, in YouTube's order": "YouTube 为你的账号推荐的视频，按 YouTube 的顺序",
+  "Remove from Up next": "从接下来播放中移除",
+  "Remove from Continue watching": "从继续观看中移除",
+  "Remove from watch history": "从观看历史中删除"
 }

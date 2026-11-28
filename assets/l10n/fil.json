@@ -4278,5 +4278,15 @@
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Naka-off. Maaaring idagdag ang mga kantang pinakikinggan mo sa iyong kasaysayan ng pakikinig sa ListenBrainz; hindi kailanman ipinapadala ang ibang video",
   "Open ListenBrainz settings": "Buksan ang mga setting ng ListenBrainz",
   "Scrobble songs to ListenBrainz": "I-scrobble ang mga kanta sa ListenBrainz",
-  "User token": "User token"
+  "User token": "User token",
+  "Source of For you": "Pinagmulan ng Para sa iyo",
+  "Lumtub and YouTube": "Lumtub at YouTube",
+  "YouTube only": "YouTube lang",
+  "Lumtub only": "Lumtub lang",
+  "Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device": "Ngayon: {0}. Ang mga pinili ng YouTube ay galing sa naka-sign in mong YouTube account; kapag naka-sign out, laging pinipili sa device na ito ang Para sa iyo",
+  "youtube recommendations local only mix": "youtube mga rekomendasyon lokal lang halo",
+  "What YouTube recommends to your account, in YouTube's order": "Ang inirerekomenda ng YouTube sa account mo, sa pagkakasunod-sunod ng YouTube",
+  "Remove from Up next": "Alisin sa Susunod",
+  "Remove from Continue watching": "Alisin sa Ipagpatuloy ang panonood",
+  "Remove from watch history": "Alisin sa history ng panonood"
 }

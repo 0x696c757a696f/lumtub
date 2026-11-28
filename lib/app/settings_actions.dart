@@ -5,6 +5,7 @@ extension SettingsActions on AppController {
   Future<void> savePreferences(AppPreferences next) async {
     final service = next.translation != preferences.translation;
     final gpu = next.gpuPreference != preferences.gpuPreference;
+    final feedSource = next.feedSource != preferences.feedSource;
     _update(() => preferences = next);
     if (next.logLevel != AppLog.level) {
       AppLog.level = next.logLevel;
@@ -21,6 +22,8 @@ extension SettingsActions on AppController {
     _configureTitles();
     unawaited(_aiFilter?.setMode(next.aiFilter));
     if (gpu) await _writeGpuPreference(next.gpuPreference);
+    // Another source for 为你推荐: gathered again from it at once.
+    if (feedSource) unawaited(refreshHomeFeed(force: true));
     try {
       await _preferencesStore?.save(next);
     } on FileSystemException {

@@ -1681,7 +1681,15 @@ class _UpNext extends StatelessWidget {
             controller: controller, trailing: autoplay, shrinkWrap: shrinkWrap),
       if (controller.playingList == null && items.isNotEmpty)
         SliverList.builder(
-            itemCount: items.length, itemBuilder: (context, i) => _tile(items[i], null)),
+            itemCount: items.length,
+            itemBuilder: (context, i) => Row(key: ValueKey(items[i].id), children: [
+                  Expanded(child: _tile(items[i], null)),
+                  IconButton(
+                      tooltip: tr('Remove from Up next'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => controller.removeFromUpNext(items[i].id),
+                      icon: Icon(AppIcons.x, size: 18)),
+                ])),
       if (related != null) ...[
         SliverToBoxAdapter(
             child: Padding(

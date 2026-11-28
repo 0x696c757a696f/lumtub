@@ -554,6 +554,13 @@ class LibraryStore {
     finishedVersion++;
   }
 
+  /// Forgets where [id] stopped, so it leaves 继续观看 and starts from the
+  /// beginning.
+  void forgetProgress(String id) {
+    final (seconds, total) = _progress.remove(id) ?? (0, 0);
+    if (total > 0 && seconds / total >= 0.95) finishedVersion++;
+  }
+
   /// Changes whenever a video becomes watched to the end or stops being
   /// so, for lists that hide watched videos to know when to filter again.
   int finishedVersion = 0;

@@ -46,7 +46,7 @@ import '../skin_paint.dart';
 import '../theme.dart';
 import '../video_card.dart' show SliverSkeletonGrid, SliverVideoGrid, VideoActions, thumbnailFor;
 import 'review_page.dart' show ReviewPlate, openReview, showSavedWord, watchVocabularyMoment;
-import 'word_card.dart' show englishLevelName, showWordCard;
+import 'word_card.dart' show englishLearnerLevel, showWordCard;
 
 part 'learning_drawer_parts.dart';
 part 'learning_home.dart';
@@ -583,7 +583,7 @@ Future<void> _pickEnglishLevel(BuildContext context, Learning learning) async {
             leading: Icon(level == current ? AppIcons.radioButton : AppIcons.circle),
             title: Text(level < 0
                 ? tr("Don't mark hard words")
-                : englishLevelName(EnglishLevel.values[level])),
+                : englishLearnerLevel(EnglishLevel.values[level])),
             subtitle: level < 0
                 ? null
                 : Text(level == EnglishLevel.gre.index
@@ -824,7 +824,7 @@ List<(String, String, WidgetBuilder)> learningSettingRows(AppController controll
             subtitle: learning.englishLevel == null
                 ? tr('Hard words are not marked')
                 : tr('{0}. Harder words stand out in color',
-                    [englishLevelName(EnglishLevel.values[learning.englishLevel!])]),
+                    [englishLearnerLevel(EnglishLevel.values[learning.englishLevel!])]),
             leading: Icon(AppIcons.graduationCap),
             onTap: () => unawaited(_pickEnglishLevel(context, learning)),
           ))

@@ -846,6 +846,12 @@ class LevelVideos extends ChangeNotifier {
   final _reading = <String, Future<LevelReading?>>{};
   final _waiting = <Completer<void>>[];
   int _running = 0;
+
+  /// How long one video's subtitles may take, all apps asked included.
+  static const readTimeout = Duration(seconds: 40);
+
+  /// How long one subtitle file may take to arrive.
+  static const fetchTimeout = Duration(seconds: 15);
   Timer? _saving;
 
   /// Per `language|channel id`: videos read and how many of them a
@@ -1006,19 +1012,38 @@ class LevelVideos extends ChangeNotifier {
     VideoLanguages? languages,
     int rounds = 1,
     bool Function()? enough,
+    Duration? keepAfter,
     void Function(LevelCheck check)? done,
   }) async* {
     await _opening;
     final pending = <_Pending>[];
+    var stopped = false;
     var asked = 0, measured = 0, none = 0, failed = 0, skipped = 0, fetched = 0, missedInRow = 0;
     var spent = false, refused = false;
     final clock = Stopwatch()..start();
     Iterable<String> ready() sync* {
-      for (final p in pending.where((p) => p.done).toList()) {
+      final now = clock.elapsed;
+      for (final p in pending
+          .where((p) => p.done || (keepAfter != null && now - p.since >= keepAfter))
+          .toList()) {
         pending.remove(p);
-        if (p.line case final line?) yield line;
+        if (keepAfter != null) {
+          yield p.original;
+        } else if (p.line case final line?) {
+          yield line;
+        }
       }
     }
+
+    // The first pending answer, or with [keepAfter] the time the oldest
+    // one is let through unmeasured.
+    Future<void> next() => Future.any([
+          for (final p in pending) p.future,
+          if (keepAfter != null)
+            Future<void>.delayed(pending
+                .map((p) => keepAfter - (clock.elapsed - p.since))
+                .reduce((a, b) => a < b ? a : b)),
+        ]);
 
     if (languages != null) languages.keepCaptionTracks++;
     try {
@@ -1034,6 +1059,7 @@ class LevelVideos extends ChangeNotifier {
             reading.known == null &&
             now - reading.at < noSubtitlesFor.inSeconds) {
           none++;
+          if (keepAfter != null) yield line;
           continue;
         }
         final cached = reading != null &&
@@ -1044,44 +1070,52 @@ class LevelVideos extends ChangeNotifier {
           if (enough?.call() ?? false) break;
           if (_channelGivenUp(language, item.channelId)) {
             skipped++;
+            if (keepAfter != null) yield line;
             continue;
           }
-          if (fetched >= budget * rounds) {
-            spent = true;
-            break;
-          }
-          if (missedInRow >= refusalsBeforeStop) {
-            refused = true;
-            break;
+          // Past the budget, or YouTube stopped answering: a list that keeps
+          // every video goes on unmeasured, another stops.
+          final full = fetched >= budget * rounds;
+          final refusing = missedInRow >= refusalsBeforeStop;
+          if (full || refusing) {
+            spent = spent || full;
+            refused = refused || refusing;
+            if (keepAfter == null) break;
+            yield line;
+            continue;
           }
           fetched++;
         }
         pending.add(_Pending(
-            _read(item.id, item.channelId, language, learning, known, languages).then((reading) {
-          if (reading == null) {
-            failed++;
-            missedInRow++;
-            return null;
-          }
-          missedInRow = 0;
-          if (reading.known == null) {
-            none++;
-            return null;
-          }
-          measured++;
-          return line;
-        })));
+            line,
+            clock.elapsed,
+            _read(item.id, item.channelId, language, learning, known, languages, () => !stopped)
+                .then((reading) {
+              if (reading == null) {
+                failed++;
+                missedInRow++;
+                return null;
+              }
+              missedInRow = 0;
+              if (reading.known == null) {
+                none++;
+                return null;
+              }
+              measured++;
+              return line;
+            })));
         yield* Stream.fromIterable(ready());
         while (pending.length >= parallel * 2) {
-          await Future.any([for (final p in pending) p.future]);
+          await next();
           yield* Stream.fromIterable(ready());
         }
       }
       while (pending.isNotEmpty) {
-        await Future.any([for (final p in pending) p.future]);
+        await next();
         yield* Stream.fromIterable(ready());
       }
     } finally {
+      stopped = true;
       if (languages != null) languages.keepCaptionTracks--;
       done?.call((
         asked: asked,
@@ -1102,12 +1136,12 @@ class LevelVideos extends ChangeNotifier {
   }
 
   Future<LevelReading?> _read(String id, String? channel, String language, Learning learning,
-          KnownWords known, VideoLanguages? languages) =>
-      _reading[id] ??= _readOnce(id, channel, language, learning, known, languages)
+          KnownWords known, VideoLanguages? languages, bool Function() wanted) =>
+      _reading[id] ??= _readOnce(id, channel, language, learning, known, languages, wanted)
           .whenComplete(() => _reading.remove(id));
 
   Future<LevelReading?> _readOnce(String id, String? channel, String language, Learning learning,
-      KnownWords known, VideoLanguages? languages) async {
+      KnownWords known, VideoLanguages? languages, bool Function() wanted) async {
     final stamp = stampOf(learning, known);
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final reading = _readings[id];
@@ -1132,9 +1166,21 @@ class LevelVideos extends ChangeNotifier {
       _waiting.add(turn);
       await turn.future;
     }
+    // The list that asked was closed meanwhile: nothing is fetched for it.
+    if (!wanted()) {
+      if (_waiting.isNotEmpty) _waiting.removeAt(0).complete();
+      return null;
+    }
     _running++;
     try {
-      final subtitles = await _subtitles(id, language, languages?.captionTracks(id));
+      // A request that never ends must not hold its place for good: every
+      // later list would wait behind it.
+      final subtitles = await _subtitles(id, language, languages?.captionTracks(id))
+          .timeout(readTimeout, onTimeout: () {
+        logInfo(
+            'Level videos: the subtitles of $id took over ${readTimeout.inSeconds} s; left out');
+        return null;
+      });
       if (subtitles == null) return null;
       final (cues, automatic) = subtitles;
       final features = cues.isEmpty
@@ -1266,7 +1312,8 @@ class LevelVideos extends ChangeNotifier {
     final url = timedTextUrl(track);
     if (url == null) return null;
     try {
-      final (status, body) = await getBounded(_client, url, limit: subtitleLimit);
+      final (status, body) =
+          await getBounded(_client, url, limit: subtitleLimit).timeout(fetchTimeout);
       if (status != 200 || body.isEmpty) {
         logDebug(() =>
             'Level videos: subtitles of $id from $from answered HTTP $status with ${body.length} bytes');
@@ -1371,7 +1418,7 @@ double levelVideoScore(VideoLevel? band, LevelReading reading,
 }
 
 class _Pending {
-  _Pending(Future<String?> answer) {
+  _Pending(this.original, this.since, Future<String?> answer) {
     future = answer.then((line) {
       this.line = line;
       done = true;
@@ -1380,6 +1427,9 @@ class _Pending {
     });
   }
 
+  /// The line as listed, and when it was.
+  final String original;
+  final Duration since;
   late final Future<void> future;
   String? line;
   bool done = false;

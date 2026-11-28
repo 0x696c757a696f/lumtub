@@ -72,6 +72,22 @@ void main() {
       expect(gradedLevelQueries('ja', 1).first, 'Japanese comprehensible input intermediate');
     });
 
+    test('every learning language has seed channels at each tier, as plain handles', () {
+      final handle = RegExp(r'^[A-Za-z0-9._-]{3,30}$');
+      for (final language in ['en', 'zh', 'ja', 'ko', 'es', 'fr', 'de', 'it', 'pt', 'ru']) {
+        for (final tier in [0, 1, 2]) {
+          final channels = gradedChannelsOf(language, tier);
+          expect(channels.length, greaterThanOrEqualTo(2), reason: '$language $tier');
+          expect(channels.toSet(), hasLength(channels.length), reason: '$language $tier');
+          for (final c in channels) {
+            expect(handle.hasMatch(c), isTrue, reason: '$language $tier $c');
+          }
+        }
+      }
+      expect(gradedChannelsOf('xx', 0), isEmpty);
+      expect(gradedChannelsOf('en', 9), gradedChannelsOf('en', 2));
+    });
+
     test('lessons explained in Chinese are written in Chinese, others go through translation', () {
       final zh = lessonQueries('ja', 0, ExploreLanguage.zh, tag: 'N5');
       expect(zh.first.translated, isFalse);

@@ -83,6 +83,72 @@ const _englishNames = {
 /// known for them, and the language's own words for easy speech. The
 /// channels are only searched for: what they bring still has to be heard
 /// in the language and is measured like any other video.
+/// Channels made for learners, or spoken clearly for natives, whose
+/// uploads are mixed into graded listening for a learner at each tier
+/// (beginner, intermediate, advanced), by YouTube handle. A seed, not a
+/// promise: each video still has to be heard in the language and, once
+/// measured, fit; a handle that no longer opens simply drops out, and a
+/// channel whose videos never fit is given up like any other
+/// ([LevelVideos.channelGiveUp]). Left out on purpose: channels whose
+/// subtitles are burnt into the picture (no track to read), mostly
+/// English explanation, or mostly app adverts.
+const gradedChannels = <String, List<List<String>>>{
+  'en': [
+    ['VOALearningEnglish', 'bbclearningenglish', 'LearnEnglishwithBobtheCanadian'],
+    ['EasyEnglishVideos', 'SpeakEnglishWithVanessa', 'LukesEnglishPodcast'],
+    ['TEDEd', 'kurzgesagt', 'veritasium'],
+  ],
+  'zh': [
+    ['ComprehensibleChinese', 'LazyChinese', 'ShuoshuoChinese'],
+    ['DashuMandarin', 'TeaTimeChinese', 'MandarinClick'],
+    ['YiXi', 'DashuMandarin', 'TeaTimeChinese'],
+  ],
+  'ja': [
+    ['cijapanese', 'SpeakJapaneseNaturally', 'JapanesewithShun'],
+    ['sambonjuku', 'japanesewithteppei', 'MikuRealJapanese'],
+    ['yurugengo', 'sambonjuku', 'NHKWORLDJAPAN'],
+  ],
+  'ko': [
+    ['ComprehensibleInputKorean', 'choisusu', 'GoBillyKorean'],
+    ['didikoreanpodcast', 'EasyKorean', 'choisusu'],
+    ['sebasi15', '14F', 'EasyKorean'],
+  ],
+  'es': [
+    ['DreamingSpanish', 'SpanishAfterHours', 'HolaSpanish'],
+    ['EasySpanish', 'espanolconjuan', 'WhyNotSpanish'],
+    ['curiosamente', 'QuantumFracture', 'DreamingSpanish'],
+  ],
+  'fr': [
+    ['aliceayel', 'FrenchComprehensibleInput', 'learnfrenchwithalexa'],
+    ['EasyFrench', 'FrenchmorningswithElisa', 'francaisauthentique'],
+    ['ScienceEtonnante', 'notabenemovies', 'francaisauthentique'],
+  ],
+  'de': [
+    ['dwlearngerman', 'NatuerlichGerman', 'LearnGermanwithAnja'],
+    ['EasyGerman', 'DeutschmitMarija', 'DeinSprachcoach'],
+    ['MrWissen2go', 'KurzgesagtDE', 'maithinkx'],
+  ],
+  'it': [
+    ['lucreziaoddone', 'VaporettoItaliano', 'ItalianoAutomatico'],
+    ['EasyItalian', 'PodcastItaliano', 'LearnAmo'],
+    ['geopop', 'NovaLectio', 'PodcastItaliano'],
+  ],
+  'pt': [
+    ['SpeakingBrazilian', 'PracticePortuguese', 'PortuguesewithLeo'],
+    ['EasyPortugueseVideos', 'PortuguescomEli', 'FalaGringa'],
+    ['nerdologia', 'manualdomundo', 'CienciaTodoDia'],
+  ],
+  'ru': [
+    ['ComprehensibleRussian', 'RussianWithMax', 'InRussianFromAfar'],
+    ['EasyRussianVideos', 'BeFluentinRussian', 'RussianProgress'],
+    ['RussianProgress', 'RussianWithMax', 'EasyRussianVideos'],
+  ],
+};
+
+/// The seed channels for a learner of [language] at [tier], none twice.
+List<String> gradedChannelsOf(String language, int tier) =>
+    gradedChannels[language]?[tier.clamp(0, 2)].toSet().toList() ?? const [];
+
 List<String> gradedLevelQueries(String language, int tier) {
   final name = _englishNames[language] ?? language;
   final step = const ['beginner', 'intermediate', 'advanced'][tier.clamp(0, 2)];
@@ -90,21 +156,36 @@ List<String> gradedLevelQueries(String language, int tier) {
 }
 
 const _gradedQueries = <String, List<String>>{
-  'en': [
-    'VOA Learning English',
-    'BBC Learning English',
-    'easy English listening',
-    'slow English story'
+  'en': ['VOA Learning English', 'slow English', 'graded listening A2 B1', '6 minute English'],
+  'zh': ['慢速中文', '可理解输入 中文', 'HSK 听力', '汉语 慢速故事'],
+  'ja': ['やさしい日本語', 'ゆっくり日本語', '日本語 聴解 N3', '日本語多聴'],
+  'ko': ['쉬운 한국어', '천천히 한국어', '한국어 듣기 연습', 'TOPIK 듣기'],
+  'es': [
+    'español comprensible',
+    'español lento',
+    'comprensión auditiva A2 B1',
+    'historias en español'
   ],
-  'zh': ['Mandarin Corner', 'Lazy Chinese', '慢速中文', '简单中文 故事'],
-  'ja': ['Comprehensible Japanese', 'やさしい日本語', 'ゆっくり日本語', 'にほんごのじかん'],
-  'ko': ['Comprehensible Korean', '쉬운 한국어', '천천히 한국어 듣기'],
-  'es': ['Dreaming Spanish', 'Easy Spanish', 'español fácil', 'español lento para principiantes'],
-  'fr': ['Alice Ayel', 'InnerFrench', 'Easy French', 'français facile'],
-  'de': ['Easy German', 'Natürlich German', 'einfaches Deutsch', 'langsames Deutsch'],
-  'it': ['Easy Italian', 'Italiano Automatico', 'italiano facile', 'italiano lento'],
-  'pt': ['Speaking Brazilian', 'Portuguese With Leo', 'português fácil', 'português devagar'],
-  'ru': ['Russian with Max', 'Russian From Afar', 'простой русский язык', 'медленный русский'],
+  'fr': ['français facile', 'français lent', 'compréhension orale DELF', 'histoires en français'],
+  'de': [
+    'einfaches Deutsch',
+    'langsam gesprochenes Deutsch',
+    'Hörverstehen A2 B1',
+    'Deutsch lernen Geschichten'
+  ],
+  'it': [
+    'italiano lento',
+    'italiano comprensibile',
+    'comprensione orale italiano',
+    'storie in italiano'
+  ],
+  'pt': [
+    'português lento',
+    'português compreensível',
+    'português para estrangeiros',
+    'histórias em português'
+  ],
+  'ru': ['медленный русский', 'понятный русский', 'аудирование РКИ', 'простые истории на русском'],
 };
 
 /// Searches for native videos in [language], written in the language

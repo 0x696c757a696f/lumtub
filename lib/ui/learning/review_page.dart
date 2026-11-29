@@ -424,6 +424,9 @@ class ReviewPlate extends StatelessWidget {
   }
 }
 
+/// What a review card's front asks of a word.
+enum _Ask { meaning, listen, cloze }
+
 /// Where in [sentence] the word of [word] stands, to light it up; none in
 /// a sentence card, whose whole line is the front.
 int _litAt(VocabularyWord word, String sentence) =>
@@ -1117,6 +1120,19 @@ class _SceneStage extends StatelessWidget {
 
   bool get _focus => store.focus;
 
+  /// What the front asks, by how well the word already stays: its
+  /// meaning while new, then to catch it by ear in its line, then to
+  /// fill it into its line, so a word that stays is asked harder.
+  _Ask get _ask {
+    if (word.isSentence) return _Ask.meaning;
+    final sentence = word.sentence.isEmpty ? word.word : word.sentence;
+    final stability = store.of(word.key)?.stability ?? 0;
+    final inLine = word.sentence.isNotEmpty && _litAt(word, sentence) >= 0;
+    if (stability >= 21 && inLine) return _Ask.cloze;
+    if (stability >= 7 && sound) return _Ask.listen;
+    return _Ask.meaning;
+  }
+
   Widget _picture() {
     final cover = Image(
       image: thumbnailFor(ReviewScene(word.videoId, word.videoTitle, const []).video, thumbnails,
@@ -1146,24 +1162,36 @@ class _SceneStage extends StatelessWidget {
         height: 1.4,
         fontWeight: FontWeight.w600,
         shadows: const [Shadow(blurRadius: 4), Shadow(offset: Offset(0, 1), blurRadius: 2)]);
+    final ask = shown ? _Ask.meaning : _ask;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text.rich(
-        at < 0
-            ? TextSpan(text: sentence)
-            : TextSpan(children: [
-                TextSpan(text: sentence.substring(0, at)),
-                TextSpan(
-                    text: sentence.substring(at, at + word.word.length),
-                    style: const TextStyle(
-                        color: lit,
-                        decoration: TextDecoration.underline,
-                        decorationColor: lit,
-                        decorationThickness: 2)),
-                TextSpan(text: sentence.substring(at + word.word.length)),
-              ]),
-        textAlign: TextAlign.center,
-        style: style.merge(languageStyle(word.language)),
-      ),
+      if (ask == _Ask.listen)
+        Icon(AppIcons.speakerHigh, size: size * 1.4, color: Colors.white, shadows: style.shadows)
+      else
+        Text.rich(
+          at < 0
+              ? TextSpan(text: sentence)
+              : ask == _Ask.cloze
+                  ? TextSpan(children: [
+                      TextSpan(text: sentence.substring(0, at)),
+                      TextSpan(
+                          text: ' ${'＿' * math.max(2, math.min(word.word.characters.length, 6))} ',
+                          style: const TextStyle(color: lit)),
+                      TextSpan(text: sentence.substring(at + word.word.length)),
+                    ])
+                  : TextSpan(children: [
+                      TextSpan(text: sentence.substring(0, at)),
+                      TextSpan(
+                          text: sentence.substring(at, at + word.word.length),
+                          style: const TextStyle(
+                              color: lit,
+                              decoration: TextDecoration.underline,
+                              decorationColor: lit,
+                              decorationThickness: 2)),
+                      TextSpan(text: sentence.substring(at + word.word.length)),
+                    ]),
+          textAlign: TextAlign.center,
+          style: style.merge(languageStyle(word.language)),
+        ),
       AnimatedSize(
         duration: Motion.of(Ease.move),
         curve: Ease.curve,
@@ -1423,11 +1451,24 @@ class _SceneStage extends StatelessWidget {
 
   Widget _front(BuildContext context) {
     final colors = context.colors;
+    final ask = _ask;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       const SizedBox(height: Space.m),
-      _head(context, big: true),
+      if (ask == _Ask.meaning)
+        _head(context, big: true)
+      else if (sound)
+        IconButton.outlined(
+          tooltip: tr('Play the line again (R)'),
+          onPressed: onReplay,
+          icon: Icon(AppIcons.speakerHigh, size: 18),
+        ),
       const SizedBox(height: Space.l),
-      Text(tr('Think of what it means, then turn the card over'),
+      Text(
+          switch (ask) {
+            _Ask.meaning => tr('Think of what it means, then turn the card over'),
+            _Ask.listen => tr('Listen to the line: catch the word and think of what it means'),
+            _Ask.cloze => tr('Which word fills the gap, and what does it mean?'),
+          },
           textAlign: TextAlign.center,
           style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
       const SizedBox(height: Space.l),

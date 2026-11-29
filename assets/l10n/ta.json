@@ -4485,5 +4485,20 @@
   "Continue where you left off": "நிறுத்திய இடத்திலிருந்து தொடருங்கள்",
   "My learning": "என் கற்றல்",
   "Next: {0}": "அடுத்து: {0}",
-  "Anki, a word list or an exam level": "Anki, சொல் பட்டியல் அல்லது தேர்வு நிலை"
+  "Anki, a word list or an exam level": "Anki, சொல் பட்டியல் அல்லது தேர்வு நிலை",
+  "All done for today": "இன்றைக்கு எல்லாம் முடிந்தது",
+  "About {0} min": "சுமார் {0} நிமிடம்",
+  "New words": "புதிய சொற்கள்",
+  "Study activity": "கற்றல் செயல்பாடு",
+  "Past six months · {0} reviews": "கடந்த ஆறு மாதங்கள் · {0} மீள்பார்வைகள்",
+  "Reviewed this week": "இந்த வாரம் மீள்பார்வை செய்தவை",
+  "vs last week {0}": "கடந்த வாரத்துடன் ஒப்பிடுகையில் {0}",
+  "About {0} s per word": "ஒரு சொல்லுக்கு சுமார் {0} வினாடி",
+  "All words": "அனைத்து சொற்கள்",
+  "Search words": "சொற்களைத் தேடுங்கள்",
+  "Today's review": "இன்றைய மீள்பார்வை",
+  "Today's words come from": "இன்றைய சொற்கள் வந்த இடம்",
+  "Word states": "சொல் நிலைகள்",
+  "Six months": "ஆறு மாதங்கள்",
+  "Where your words come from": "உங்கள் சொற்கள் எங்கிருந்து வருகின்றன"
 }

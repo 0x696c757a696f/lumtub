@@ -4485,5 +4485,20 @@
   "Continue where you left off": "Perge ubi destitisti",
   "My learning": "Studium meum",
   "Next: {0}": "Deinde: {0}",
-  "Anki, a word list or an exam level": "Anki, index verborum vel gradus examinis"
+  "Anki, a word list or an exam level": "Anki, index verborum vel gradus examinis",
+  "All done for today": "Hodie omnia perfecta",
+  "About {0} min": "Circiter {0} min",
+  "New words": "Verba nova",
+  "Study activity": "Studii actio",
+  "Past six months · {0} reviews": "Sex menses ultimi · {0} repetitiones",
+  "Reviewed this week": "Hac hebdomade repetita",
+  "vs last week {0}": "cum hebdomade praeterita {0}",
+  "About {0} s per word": "Circiter {0} s per verbum",
+  "All words": "Omnia verba",
+  "Search words": "Quaerere verba",
+  "Today's review": "Repetitio hodierna",
+  "Today's words come from": "Verba hodierna ex",
+  "Word states": "Status verborum",
+  "Six months": "Sex menses",
+  "Where your words come from": "Unde verba tua veniunt"
 }

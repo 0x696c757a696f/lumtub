@@ -4488,5 +4488,20 @@
   "Continue where you left off": "이어서 학습하기",
   "My learning": "내 학습",
   "Next: {0}": "다음: {0}",
-  "Anki, a word list or an exam level": "Anki, 단어 목록 또는 시험 급수"
+  "Anki, a word list or an exam level": "Anki, 단어 목록 또는 시험 급수",
+  "All done for today": "오늘 할 일을 모두 마쳤어요",
+  "About {0} min": "약 {0}분",
+  "New words": "새 단어",
+  "Study activity": "학습 활동",
+  "Past six months · {0} reviews": "최근 6개월 · 복습 {0}회",
+  "Reviewed this week": "이번 주 복습함",
+  "vs last week {0}": "지난주 대비 {0}",
+  "About {0} s per word": "단어당 약 {0}초",
+  "All words": "모든 단어",
+  "Search words": "단어 검색",
+  "Today's review": "오늘의 복습",
+  "Today's words come from": "오늘의 단어 출처",
+  "Word states": "단어 상태",
+  "Six months": "6개월",
+  "Where your words come from": "단어 출처"
 }

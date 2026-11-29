@@ -1,0 +1,224 @@
+"""Checks the Wander collections (wander/*.json) against YouTube, and draws
+candidates for them.
+
+check DIR      every entry's video must still be public: oEmbed answers for
+               it (an embedding refusal, 401, still means it exists). Its
+               title, channel and upload date are read with /next and
+               reported beside what the collection says. Exits 1 when a
+               video is gone.
+harvest FILE   for each channel group in FILE, lists a few videos of every
+               channel (its oldest ones when asked) and reads each with
+               /next, printing JSON lines a person picks entries from.
+
+/next and oEmbed answer without the bot check the player page now puts in
+front of GitHub's runners; the player is never asked.
+
+Usage: wander_check.py check DIR | harvest FILE
+"""
+
+import json
+import random
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+import yt_dlp
+
+NEXT = 'https://www.youtube.com/youtubei/v1/next?prettyPrint=false'
+CLIENT = {'clientName': 'WEB', 'clientVersion': '2.20251105.01.00', 'hl': 'en', 'gl': 'US'}
+FLAT = {
+    'quiet': True,
+    'no_warnings': True,
+    'skip_download': True,
+    'extract_flat': 'in_playlist',
+    'extractor_retries': 2,
+    'socket_timeout': 30,
+}
+DATE = re.compile(r'([A-Z][a-z]{2} \d{1,2}, \d{4})')
+
+
+def post_json(url, body):
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode(),
+        headers={'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0'},
+    )
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as reply:
+                return json.load(reply)
+        except Exception:  # noqa: BLE001, retried, then None.
+            time.sleep(4 * (attempt + 1))
+    return None
+
+
+def runs(node):
+    if not isinstance(node, dict):
+        return ''
+    if 'simpleText' in node:
+        return node['simpleText']
+    return ''.join(r.get('text', '') for r in node.get('runs', []))
+
+
+def facts(video_id):
+    """Title, channel, channel id, upload date, views and live state from /next."""
+    answer = post_json(NEXT, {'context': {'client': CLIENT}, 'videoId': video_id})
+    if not answer:
+        return None
+    contents = (
+        answer.get('contents', {})
+        .get('twoColumnWatchNextResults', {})
+        .get('results', {})
+        .get('results', {})
+        .get('contents', [])
+    )
+    found = {'id': video_id}
+    for part in contents:
+        primary = part.get('videoPrimaryInfoRenderer')
+        if primary:
+            found['title'] = runs(primary.get('title'))
+            date_text = runs(primary.get('dateText'))
+            match = DATE.search(date_text)
+            if match:
+                found['published'] = datetime.strptime(match.group(1), '%b %d, %Y').strftime('%Y-%m-%d')
+            views = primary.get('viewCount', {}).get('videoViewCountRenderer', {})
+            found['live'] = bool(views.get('isLive'))
+            digits = re.sub(r'\D', '', runs(views.get('viewCount')))
+            if digits and not found['live']:
+                found['views'] = int(digits)
+        secondary = part.get('videoSecondaryInfoRenderer')
+        if secondary:
+            owner = secondary.get('owner', {}).get('videoOwnerRenderer', {})
+            found['channel'] = runs(owner.get('title'))
+            browse = owner.get('navigationEndpoint', {}).get('browseEndpoint', {})
+            found['channel_id'] = browse.get('browseId', '')
+    return found if 'title' in found else None
+
+
+def exists(video_id):
+    """True when the video is public, False when gone, None when not answered."""
+    target = urllib.parse.quote(f'https://www.youtube.com/watch?v={video_id}', safe='')
+    url = f'https://www.youtube.com/oembed?format=json&url={target}'
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=30):
+                return True
+        except urllib.error.HTTPError as error:
+            if error.code == 401:
+                return True
+            if error.code in (400, 403, 404):
+                return False
+        except Exception:  # noqa: BLE001, retried.
+            pass
+        time.sleep(4 * (attempt + 1))
+    return None
+
+
+def check(folder):
+    gone = 0
+    for path in sorted(Path(folder).glob('*.json')):
+        collection = json.loads(path.read_text(encoding='utf-8'))
+        print(f'\n## {path.name}: {collection.get("title")}\n')
+        print('| video | public | title (list) | title (YouTube) | channel | uploaded (list / YouTube) |')
+        print('|---|---|---|---|---|---|')
+        for entry in collection.get('entries', []):
+            video_id = entry['video_id']
+            public = exists(video_id)
+            seen = facts(video_id) or {}
+            if public is False:
+                gone += 1
+            listed = (entry.get('published_at') or '')[:10]
+            mark = '' if not listed or listed == seen.get('published', listed) else ' DIFFERENT'
+            print(
+                f'| {video_id} | {public} | {entry.get("title", "")[:60]} | {seen.get("title", "")[:60]} '
+                f'| {seen.get("channel", "")} | {listed} / {seen.get("published", "")}{mark} |',
+                flush=True,
+            )
+            time.sleep(random.uniform(0.4, 0.9))
+    print(f'\n{gone} videos are gone.')
+    return 1 if gone else 0
+
+
+def listed(channel, tab, end, oldest):
+    base = (
+        f'https://www.youtube.com/channel/{channel}'
+        if channel.startswith('UC')
+        else f'https://www.youtube.com/{channel}'
+    )
+    options = {**FLAT}
+    if not oldest:
+        options['playlistend'] = end
+    for attempt in range(3):
+        try:
+            with yt_dlp.YoutubeDL(options) as ydl:
+                page = ydl.extract_info(f'{base}/{tab}', download=False)
+            entries = [e for e in page.get('entries') or [] if e and e.get('id')]
+            return entries[-end:] if oldest else entries
+        except Exception as error:  # noqa: BLE001, retried, then reported.
+            text = str(error)
+            if 'does not have a' in text or 'does not exist' in text:
+                print(json.dumps({'channel': channel, 'error': text[:200]}), flush=True)
+                return []
+            time.sleep(6 * (attempt + 1))
+    print(json.dumps({'channel': channel, 'error': 'not answered'}), flush=True)
+    return []
+
+
+def harvest(file):
+    plan = json.loads(Path(file).read_text(encoding='utf-8'))
+    for group in plan['groups']:
+        for channel in group['channels']:
+            oldest = group.get('oldest', False)
+            entries = listed(channel, group['tab'], 40 if oldest else 30, oldest)
+            if group.get('live'):
+                live = [e for e in entries if e.get('live_status') == 'is_live']
+                entries = live or entries[:6]
+            random.shuffle(entries)
+            taken = 0
+            for entry in entries:
+                if taken >= group['take']:
+                    break
+                found = facts(entry['id'])
+                if not found:
+                    continue
+                if group.get('live') and not found.get('live'):
+                    continue
+                found['collection'] = group['collection']
+                found['from'] = channel
+                print(json.dumps(found, ensure_ascii=False), flush=True)
+                taken += 1
+                time.sleep(random.uniform(0.4, 0.9))
+    for query in plan.get('searches', []):
+        try:
+            with yt_dlp.YoutubeDL({**FLAT, 'playlistend': 6}) as ydl:
+                page = ydl.extract_info(f'ytsearch6:{query}', download=False)
+        except Exception as error:  # noqa: BLE001, reported.
+            print(json.dumps({'search': query, 'error': str(error)[:200]}), flush=True)
+            continue
+        for entry in page.get('entries') or []:
+            if not entry or not entry.get('id'):
+                continue
+            found = facts(entry['id'])
+            if found:
+                found['collection'] = 'search'
+                found['from'] = query
+                print(json.dumps(found, ensure_ascii=False), flush=True)
+            time.sleep(random.uniform(0.4, 0.9))
+
+
+def main():
+    if len(sys.argv) != 3 or sys.argv[1] not in ('check', 'harvest'):
+        print(__doc__)
+        sys.exit(2)
+    if sys.argv[1] == 'check':
+        sys.exit(check(sys.argv[2]))
+    harvest(sys.argv[2])
+
+
+if __name__ == '__main__':
+    main()

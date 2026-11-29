@@ -1,0 +1,60 @@
+name: Wander collections
+
+# Checks that every video in the Wander collections (wander/*.json) is
+# still public, and reports its title, channel and upload date beside what
+# the collection says. The format itself is checked by `lumtub-wander
+# check` in the Checks workflow. Run by hand with harvest to draw new
+# candidates from .github/wander/harvest.json for a person to pick from.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'wander/**'
+      - '.github/scripts/wander_check.py'
+      - '.github/workflows/wander.yml'
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'wander/**'
+      - '.github/wander/**'
+      - '.github/scripts/wander_check.py'
+      - '.github/workflows/wander.yml'
+  schedule:
+    - cron: '17 5 9 * *'
+  workflow_dispatch:
+    inputs:
+      harvest:
+        description: Draw new candidates instead of checking the collections
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check Wander collections
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install yt-dlp
+        run: pip install --quiet --upgrade --pre "yt-dlp[default]"
+
+      - name: Check the collections
+        if: ${{ !inputs.harvest && hashFiles('wander/*.json') != '' }}
+        run: python3 .github/scripts/wander_check.py check wander | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Draw candidates
+        if: ${{ inputs.harvest || (github.event_name == 'push' && hashFiles('wander/*.json') == '') }}
+        run: python3 .github/scripts/wander_check.py harvest .github/wander/harvest.json | tee "$RUNNER_TEMP/candidates.jsonl"
+
+      - name: Keep the candidates
+        if: ${{ inputs.harvest || (github.event_name == 'push' && hashFiles('wander/*.json') == '') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wander-candidates
+          path: ${{ runner.temp }}/candidates.jsonl

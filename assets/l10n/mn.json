@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Зөвхөн хадгалах, давтахгүй",
   "Words": "Үгс",
   "Lines": "Мөрүүд",
-  "Explanation": "Тайлбар"
+  "Explanation": "Тайлбар",
+  "About {0} new words a minute": "Минутад ойролцоогоор {0} шинэ үг",
+  "Hardest from {0}": "Хамгийн хэцүү нь {0}-аас",
+  "Hard words only": "Зөвхөн хэцүү үгс",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Чихээр өнгөрөөж магадгүй үгсийг л харуулна; бусад нь товшиж болох хоосон зай хэвээр үлдэнэ."
 }

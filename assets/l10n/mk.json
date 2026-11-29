@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Само зачувај, без повторување",
   "Words": "Зборови",
   "Lines": "Реченици",
-  "Explanation": "Објаснување"
+  "Explanation": "Објаснување",
+  "About {0} new words a minute": "Околу {0} нови зборови во минута",
+  "Hardest from {0}": "Најтешко од {0}",
+  "Hard words only": "Само тешки зборови",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Се прикажуваат само зборовите што може да ги пропуштите на слух; другите остануваат празни места што можете да ги допрете."
 }

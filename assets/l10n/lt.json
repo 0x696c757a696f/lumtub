@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Tik išsaugoti, nekartoti",
   "Words": "Žodžiai",
   "Lines": "Eilutės",
-  "Explanation": "Paaiškinimas"
+  "Explanation": "Paaiškinimas",
+  "About {0} new words a minute": "Apie {0} naujų žodžių per minutę",
+  "Hardest from {0}": "Sunkiausia nuo {0}",
+  "Hard words only": "Tik sunkūs žodžiai",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Rodomi tik žodžiai, kurių galite neišgirsti; kiti lieka tuščiomis vietomis, kuriuos galite paliesti."
 }

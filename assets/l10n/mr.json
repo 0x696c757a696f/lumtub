@@ -4528,5 +4528,9 @@
   "Save only, don't review": "फक्त जतन करा, उजळणी नको",
   "Words": "शब्द",
   "Lines": "ओळी",
-  "Explanation": "स्पष्टीकरण"
+  "Explanation": "स्पष्टीकरण",
+  "About {0} new words a minute": "प्रति मिनिट सुमारे {0} नवीन शब्द",
+  "Hardest from {0}": "सर्वात कठीण भाग {0} पासून",
+  "Hard words only": "फक्त कठीण शब्द",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "ऐकून चुकू शकणारे शब्दच दाखवले जातात; बाकीचे रिकाम्या जागा म्हणून राहतात, ज्यांवर टॅप करता येते."
 }

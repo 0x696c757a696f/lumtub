@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Chỉ lưu, không ôn tập",
   "Words": "Từ",
   "Lines": "Câu",
-  "Explanation": "Giải thích"
+  "Explanation": "Giải thích",
+  "About {0} new words a minute": "Khoảng {0} từ mới mỗi phút",
+  "Hardest from {0}": "Khó nhất từ {0}",
+  "Hard words only": "Chỉ hiện từ khó",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Chỉ hiện những từ bạn có thể nghe không ra; các từ còn lại để trống và bạn có thể chạm vào."
 }

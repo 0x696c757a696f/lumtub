@@ -4528,5 +4528,9 @@
   "Save only, don't review": "ફક્ત સાચવો, સમીક્ષા નહીં",
   "Words": "શબ્દો",
   "Lines": "પંક્તિઓ",
-  "Explanation": "સમજૂતી"
+  "Explanation": "સમજૂતી",
+  "About {0} new words a minute": "પ્રતિ મિનિટ લગભગ {0} નવા શબ્દો",
+  "Hardest from {0}": "સૌથી અઘરો ભાગ {0} થી",
+  "Hard words only": "ફક્ત અઘરા શબ્દો",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "સાંભળીને ચૂકી જવાય તેવા શબ્દો જ બતાવાય છે; બાકીના ખાલી જગ્યા તરીકે રહે છે, જેને ટેપ કરી શકાય છે."
 }

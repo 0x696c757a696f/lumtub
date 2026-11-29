@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Bare lagre, ikke repeter",
   "Words": "Ord",
   "Lines": "Linjer",
-  "Explanation": "Forklaring"
+  "Explanation": "Forklaring",
+  "About {0} new words a minute": "Omtrent {0} nye ord i minuttet",
+  "Hardest from {0}": "Vanskeligst fra {0}",
+  "Hard words only": "Bare vanskelige ord",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Bare ordene du kanskje ikke fanger opp på gehør, vises; de andre venter som tomrom du kan trykke på."
 }

@@ -4528,5 +4528,9 @@
   "Save only, don't review": "فقط ذخیره، بدون مرور",
   "Words": "واژه‌ها",
   "Lines": "جمله‌ها",
-  "Explanation": "توضیح"
+  "Explanation": "توضیح",
+  "About {0} new words a minute": "حدود {0} واژهٔ جدید در دقیقه",
+  "Hardest from {0}": "سخت‌ترین بخش از {0}",
+  "Hard words only": "فقط واژه‌های سخت",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "فقط واژه‌هایی نشان داده می‌شوند که ممکن است با گوش متوجه نشوید؛ بقیه جای خالی می‌مانند که می‌توانید روی آن‌ها بزنید."
 }

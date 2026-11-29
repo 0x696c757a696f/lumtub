@@ -4531,5 +4531,9 @@
   "Save only, don't review": "Solo salva, senza ripasso",
   "Words": "Parole",
   "Lines": "Frasi",
-  "Explanation": "Spiegazione"
+  "Explanation": "Spiegazione",
+  "About {0} new words a minute": "Circa {0} parole nuove al minuto",
+  "Hardest from {0}": "Il più difficile da {0}",
+  "Hard words only": "Solo parole difficili",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Vengono mostrate solo le parole che potresti non capire ascoltando; le altre restano come spazi vuoti che puoi toccare."
 }

@@ -4531,5 +4531,9 @@
   "Save only, don't review": "保存のみ（復習しない）",
   "Words": "単語",
   "Lines": "文",
-  "Explanation": "解説"
+  "Explanation": "解説",
+  "About {0} new words a minute": "1分あたり約{0}語の新出単語",
+  "Hardest from {0}": "最も難しい部分は{0}から",
+  "Hard words only": "難しい単語のみ",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "耳で聞き逃しそうな単語だけを表示します。ほかの単語は空欄のままで、タップすると確認できます。"
 }

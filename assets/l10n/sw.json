@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Hifadhi tu, usirudie",
   "Words": "Maneno",
   "Lines": "Mistari",
-  "Explanation": "Maelezo"
+  "Explanation": "Maelezo",
+  "About {0} new words a minute": "Takriban maneno mapya {0} kwa dakika",
+  "Hardest from {0}": "Gumu zaidi kuanzia {0}",
+  "Hard words only": "Maneno magumu pekee",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Ni maneno unayoweza kukosa kwa kusikia tu ndiyo yanaonyeshwa; mengine yanabaki kama nafasi wazi unazoweza kugusa."
 }

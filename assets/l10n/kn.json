@@ -4528,5 +4528,9 @@
   "Save only, don't review": "ಉಳಿಸಿ ಮಾತ್ರ, ಪುನರಾವರ್ತನೆ ಬೇಡ",
   "Words": "ಪದಗಳು",
   "Lines": "ಸಾಲುಗಳು",
-  "Explanation": "ವಿವರಣೆ"
+  "Explanation": "ವಿವರಣೆ",
+  "About {0} new words a minute": "ನಿಮಿಷಕ್ಕೆ ಸುಮಾರು {0} ಹೊಸ ಪದಗಳು",
+  "Hardest from {0}": "ಅತ್ಯಂತ ಕಠಿಣ ಭಾಗ {0} ರಿಂದ",
+  "Hard words only": "ಕಠಿಣ ಪದಗಳು ಮಾತ್ರ",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "ಕೇಳಿ ತಪ್ಪಿಹೋಗಬಹುದಾದ ಪದಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ; ಉಳಿದವು ಖಾಲಿ ಜಾಗವಾಗಿ ಇರುತ್ತವೆ, ಅವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಬಹುದು."
 }

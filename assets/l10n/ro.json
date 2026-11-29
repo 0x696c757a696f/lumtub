@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Doar salvează, fără recapitulare",
   "Words": "Cuvinte",
   "Lines": "Fraze",
-  "Explanation": "Explicație"
+  "Explanation": "Explicație",
+  "About {0} new words a minute": "Aproximativ {0} cuvinte noi pe minut",
+  "Hardest from {0}": "Cel mai greu de la {0}",
+  "Hard words only": "Doar cuvinte grele",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Sunt afișate doar cuvintele pe care le-ai putea rata la auz; celelalte rămân ca spații goale pe care le poți atinge."
 }

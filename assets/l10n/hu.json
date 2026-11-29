@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Csak mentés, ismétlés nélkül",
   "Words": "Szavak",
   "Lines": "Sorok",
-  "Explanation": "Magyarázat"
+  "Explanation": "Magyarázat",
+  "About {0} new words a minute": "Percenként kb. {0} új szó",
+  "Hardest from {0}": "Legnehezebb rész: {0}-tól",
+  "Hard words only": "Csak a nehéz szavak",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Csak azok a szavak jelennek meg, amelyeket hallás után esetleg nem értesz; a többi üres hely marad, amelyre rákoppinthatsz."
 }

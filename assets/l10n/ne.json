@@ -4528,5 +4528,9 @@
   "Save only, don't review": "सुरक्षित मात्र, दोहोर्याउने होइन",
   "Words": "शब्दहरू",
   "Lines": "पङ्क्तिहरू",
-  "Explanation": "व्याख्या"
+  "Explanation": "व्याख्या",
+  "About {0} new words a minute": "प्रति मिनेट करिब {0} नयाँ शब्द",
+  "Hardest from {0}": "सबैभन्दा कठिन भाग {0} बाट",
+  "Hard words only": "कठिन शब्द मात्र",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "सुन्दा छुट्न सक्ने शब्द मात्र देखाइन्छ; बाँकी ट्याप गर्न मिल्ने खाली ठाउँका रूपमा रहन्छन्।"
 }

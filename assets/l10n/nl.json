@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Alleen bewaren, niet herhalen",
   "Words": "Woorden",
   "Lines": "Regels",
-  "Explanation": "Uitleg"
+  "Explanation": "Uitleg",
+  "About {0} new words a minute": "Ongeveer {0} nieuwe woorden per minuut",
+  "Hardest from {0}": "Moeilijkst vanaf {0}",
+  "Hard words only": "Alleen moeilijke woorden",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Alleen woorden die je op gehoor misschien mist, worden getoond; de rest blijft als gaten die je kunt aantikken."
 }

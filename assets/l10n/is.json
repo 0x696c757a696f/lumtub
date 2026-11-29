@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Aðeins vista, ekki æfa",
   "Words": "Orð",
   "Lines": "Línur",
-  "Explanation": "Skýring"
+  "Explanation": "Skýring",
+  "About {0} new words a minute": "Um {0} ný orð á mínútu",
+  "Hardest from {0}": "Erfiðast frá {0}",
+  "Hard words only": "Aðeins erfið orð",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Aðeins orðin sem þú gætir misst af í heyrn birtast; hin bíða sem eyður sem þú getur ýtt á."
 }

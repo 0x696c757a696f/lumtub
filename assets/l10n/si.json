@@ -4528,5 +4528,9 @@
   "Save only, don't review": "සුරකින්න පමණි, පුනරීක්ෂණය නැත",
   "Words": "වචන",
   "Lines": "පේළි",
-  "Explanation": "පැහැදිලි කිරීම"
+  "Explanation": "පැහැදිලි කිරීම",
+  "About {0} new words a minute": "මිනිත්තුවකට නව වචන {0} පමණ",
+  "Hardest from {0}": "වඩාත්ම අමාරු කොටස {0} සිට",
+  "Hard words only": "අමාරු වචන පමණි",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "ඔබට ඇසීමෙන් මග හැරිය හැකි වචන පමණක් පෙන්වයි; අනෙක්වා තට්ටු කළ හැකි හිස් තැන් ලෙස පවතී."
 }

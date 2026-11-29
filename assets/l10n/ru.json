@@ -4531,5 +4531,9 @@
   "Save only, don't review": "Только сохранить, без повторения",
   "Words": "Слова",
   "Lines": "Фразы",
-  "Explanation": "Объяснение"
+  "Explanation": "Объяснение",
+  "About {0} new words a minute": "Около {0} новых слов в минуту",
+  "Hardest from {0}": "Самое сложное с {0}",
+  "Hard words only": "Только сложные слова",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Показываются только слова, которые можно не расслышать; остальные остаются пропусками, на которые можно нажать."
 }

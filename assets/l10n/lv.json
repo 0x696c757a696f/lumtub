@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Tikai saglabāt, bez atkārtošanas",
   "Words": "Vārdi",
   "Lines": "Rindas",
-  "Explanation": "Skaidrojums"
+  "Explanation": "Skaidrojums",
+  "About {0} new words a minute": "Aptuveni {0} jauni vārdi minūtē",
+  "Hardest from {0}": "Visgrūtāk no {0}",
+  "Hard words only": "Tikai grūtie vārdi",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Tiek rādīti tikai vārdi, ko varat nesadzirdēt; pārējie paliek kā tukšumi, uz kuriem var pieskarties."
 }

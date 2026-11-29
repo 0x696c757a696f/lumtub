@@ -4528,5 +4528,9 @@
   "Save only, don't review": "သိမ်းရုံသာ၊ ပြန်မလေ့ကျင့်ပါ",
   "Words": "စကားလုံးများ",
   "Lines": "စာကြောင်းများ",
-  "Explanation": "ရှင်းလင်းချက်"
+  "Explanation": "ရှင်းလင်းချက်",
+  "About {0} new words a minute": "တစ်မိနစ်လျှင် စကားလုံးအသစ် {0} လုံးခန့်",
+  "Hardest from {0}": "အခက်ဆုံးအပိုင်း {0} မှ",
+  "Hard words only": "ခက်သောစကားလုံးများသာ",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "နားထောင်ရင်း လွတ်သွားနိုင်သော စကားလုံးများကိုသာ ပြသသည်။ ကျန်သည်များမှာ နှိပ်နိုင်သော နေရာလွတ်များအဖြစ် ရှိနေမည်။"
 }

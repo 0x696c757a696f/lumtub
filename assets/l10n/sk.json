@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Len uložiť, neopakovať",
   "Words": "Slová",
   "Lines": "Vety",
-  "Explanation": "Vysvetlenie"
+  "Explanation": "Vysvetlenie",
+  "About {0} new words a minute": "Približne {0} nových slov za minútu",
+  "Hardest from {0}": "Najťažšie od {0}",
+  "Hard words only": "Len ťažké slová",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Zobrazia sa len slová, ktoré by ste mohli na sluch prepočuť; ostatné čakajú ako medzery, na ktoré môžete klepnúť."
 }

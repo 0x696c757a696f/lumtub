@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Vain tallenna, ei kertausta",
   "Words": "Sanat",
   "Lines": "Rivit",
-  "Explanation": "Selitys"
+  "Explanation": "Selitys",
+  "About {0} new words a minute": "Noin {0} uutta sanaa minuutissa",
+  "Hardest from {0}": "Vaikein kohta alkaen {0}",
+  "Hard words only": "Vain vaikeat sanat",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Vain sanat, joita et ehkä erota kuulemalla, näytetään; muut odottavat aukkoina, joita voi napauttaa."
 }

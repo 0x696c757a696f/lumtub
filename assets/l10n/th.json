@@ -4528,5 +4528,9 @@
   "Save only, don't review": "บันทึกอย่างเดียว ไม่ต้องทบทวน",
   "Words": "คำ",
   "Lines": "ประโยค",
-  "Explanation": "คำอธิบาย"
+  "Explanation": "คำอธิบาย",
+  "About {0} new words a minute": "คำศัพท์ใหม่ประมาณ {0} คำต่อนาที",
+  "Hardest from {0}": "ยากที่สุดตั้งแต่ {0}",
+  "Hard words only": "เฉพาะคำยาก",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "แสดงเฉพาะคำที่คุณอาจฟังไม่ทัน ส่วนคำอื่นจะเว้นเป็นช่องว่างให้แตะดูได้"
 }

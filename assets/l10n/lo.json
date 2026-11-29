@@ -4528,5 +4528,9 @@
   "Save only, don't review": "ບັນທຶກເທົ່ານັ້ນ, ບໍ່ທົບທວນ",
   "Words": "ຄຳສັບ",
   "Lines": "ແຖວ",
-  "Explanation": "ຄຳອະທິບາຍ"
+  "Explanation": "ຄຳອະທິບາຍ",
+  "About {0} new words a minute": "ປະມານ {0} ຄຳສັບໃໝ່ຕໍ່ນາທີ",
+  "Hardest from {0}": "ຍາກທີ່ສຸດຕັ້ງແຕ່ {0}",
+  "Hard words only": "ສະເພາະຄຳຍາກ",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "ສະແດງສະເພາະຄຳທີ່ເຈົ້າອາດຟັງບໍ່ທັນ; ຄຳອື່ນຈະເປັນບ່ອນຫວ່າງທີ່ເຈົ້າແຕະໄດ້."
 }

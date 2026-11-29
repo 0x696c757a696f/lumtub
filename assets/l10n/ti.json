@@ -4528,5 +4528,9 @@
   "Save only, don't review": "ኣቐምጥ ጥራይ፣ ኣይትድገም",
   "Words": "ቃላት",
   "Lines": "መስመራት",
-  "Explanation": "ትርጉም"
+  "Explanation": "ትርጉም",
+  "About {0} new words a minute": "ብደቂቕ ኣስታት {0} ሓደስቲ ቃላት",
+  "Hardest from {0}": "ዝገደደ ካብ {0}",
+  "Hard words only": "ከበድቲ ቃላት ጥራይ",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "ብመስማዕ ክሓልፉኹም ዝኽእሉ ቃላት ጥራይ ይርአዩ፤ ካልኦት ክትትክኩሎም ዝከኣል ባዶ ቦታታት ኮይኖም ይጸንሑ።"
 }

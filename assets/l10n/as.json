@@ -4528,5 +4528,9 @@
   "Save only, don't review": "কেৱল সংৰক্ষণ কৰক, পুনৰীক্ষণ নকৰিব",
   "Words": "শব্দ",
   "Lines": "শাৰী",
-  "Explanation": "ব্যাখ্যা"
+  "Explanation": "ব্যাখ্যা",
+  "About {0} new words a minute": "প্ৰতি মিনিটত প্ৰায় {0}টা নতুন শব্দ",
+  "Hardest from {0}": "আটাইতকৈ কঠিন অংশ {0}ৰ পৰা",
+  "Hard words only": "কেৱল কঠিন শব্দ",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "কেৱল শুনি ধৰিব নোৱাৰা শব্দবোৰ দেখুওৱা হয়; বাকীবোৰ খালী ঠাই হিচাপে থাকে, যিবোৰ টেপ কৰিব পাৰি।"
 }

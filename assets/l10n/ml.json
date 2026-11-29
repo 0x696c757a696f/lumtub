@@ -4528,5 +4528,9 @@
   "Save only, don't review": "സേവ് മാത്രം, പുനരവലോകനം വേണ്ട",
   "Words": "വാക്കുകൾ",
   "Lines": "വരികൾ",
-  "Explanation": "വിശദീകരണം"
+  "Explanation": "വിശദീകരണം",
+  "About {0} new words a minute": "മിനിറ്റിൽ ഏകദേശം {0} പുതിയ വാക്കുകൾ",
+  "Hardest from {0}": "ഏറ്റവും കഠിനമായ ഭാഗം {0} മുതൽ",
+  "Hard words only": "കഠിനമായ വാക്കുകൾ മാത്രം",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "കേട്ടാൽ മനസ്സിലാകാതെ പോയേക്കാവുന്ന വാക്കുകൾ മാത്രം കാണിക്കുന്നു; ബാക്കിയുള്ളവ ടാപ്പ് ചെയ്യാവുന്ന ഒഴിഞ്ഞ ഇടങ്ങളായി നിൽക്കും."
 }

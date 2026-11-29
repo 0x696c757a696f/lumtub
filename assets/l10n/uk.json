@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Лише зберегти, без повторення",
   "Words": "Слова",
   "Lines": "Рядки",
-  "Explanation": "Пояснення"
+  "Explanation": "Пояснення",
+  "About {0} new words a minute": "Близько {0} нових слів за хвилину",
+  "Hardest from {0}": "Найважче з {0}",
+  "Hard words only": "Лише складні слова",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Показуються лише слова, які ви можете не розчути; решта залишаються пропусками, на які можна натиснути."
 }

@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Μόνο αποθήκευση, χωρίς επανάληψη",
   "Words": "Λέξεις",
   "Lines": "Γραμμές",
-  "Explanation": "Εξήγηση"
+  "Explanation": "Εξήγηση",
+  "About {0} new words a minute": "Περίπου {0} νέες λέξεις το λεπτό",
+  "Hardest from {0}": "Το πιο δύσκολο από {0}",
+  "Hard words only": "Μόνο δύσκολες λέξεις",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Εμφανίζονται μόνο οι λέξεις που μπορεί να σου διαφύγουν ακουστικά· οι υπόλοιπες μένουν κενά που μπορείς να πατήσεις."
 }

@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Сактоо гана, кайталабоо",
   "Words": "Сөздөр",
   "Lines": "Саптар",
-  "Explanation": "Түшүндүрмө"
+  "Explanation": "Түшүндүрмө",
+  "About {0} new words a minute": "Мүнөтүнө болжол менен {0} жаңы сөз",
+  "Hardest from {0}": "Эң татаалы {0}-ден баштап",
+  "Hard words only": "Татаал сөздөр гана",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Кулак менен уга албай калышыңыз мүмкүн болгон сөздөр гана көрсөтүлөт; калгандары басууга болчу бош орун болуп турат."
 }

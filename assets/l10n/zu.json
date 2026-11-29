@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Gcina kuphela, ungaphindi",
   "Words": "Amagama",
   "Lines": "Imisho",
-  "Explanation": "Incazelo"
+  "Explanation": "Incazelo",
+  "About {0} new words a minute": "Cishe amagama amasha angu-{0} ngomzuzu",
+  "Hardest from {0}": "Okunzima kakhulu kusukela ku-{0}",
+  "Hard words only": "Amagama anzima kuphela",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Amagama ongase uwaphuthelwe ngokulalela kuphela ayaboniswa; amanye alinda njengezikhala ongazithinta."
 }

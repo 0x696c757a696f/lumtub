@@ -4528,5 +4528,9 @@
   "Save only, don't review": "მხოლოდ შენახვა, გამეორების გარეშე",
   "Words": "სიტყვები",
   "Lines": "ხაზები",
-  "Explanation": "ახსნა"
+  "Explanation": "ახსნა",
+  "About {0} new words a minute": "წუთში დაახლოებით {0} ახალი სიტყვა",
+  "Hardest from {0}": "ყველაზე რთული {0}-დან",
+  "Hard words only": "მხოლოდ რთული სიტყვები",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "ნაჩვენებია მხოლოდ სიტყვები, რომლებიც შეიძლება ყურით ვერ გაიგოთ; დანარჩენი ცარიელი ადგილებია, რომელზეც შეგიძლიათ შეხება."
 }

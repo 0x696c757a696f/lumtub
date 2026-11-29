@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Ainult salvesta, ära korda",
   "Words": "Sõnad",
   "Lines": "Read",
-  "Explanation": "Selgitus"
+  "Explanation": "Selgitus",
+  "About {0} new words a minute": "Umbes {0} uut sõna minutis",
+  "Hardest from {0}": "Raskeim koht alates {0}",
+  "Hard words only": "Ainult rasked sõnad",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Näidatakse ainult sõnu, mis võivad kuulates märkamata jääda; ülejäänud ootavad tühikutena, mida saab puudutada."
 }

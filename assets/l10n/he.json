@@ -4528,5 +4528,9 @@
   "Save only, don't review": "לשמור בלבד, בלי חזרה",
   "Words": "מילים",
   "Lines": "שורות",
-  "Explanation": "הסבר"
+  "Explanation": "הסבר",
+  "About {0} new words a minute": "כ-{0} מילים חדשות בדקה",
+  "Hardest from {0}": "הקטע הקשה ביותר מ-{0}",
+  "Hard words only": "מילים קשות בלבד",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "מוצגות רק המילים שאולי לא תבינו בשמיעה; השאר נשארות כמקומות ריקים שאפשר ללחוץ עליהם."
 }

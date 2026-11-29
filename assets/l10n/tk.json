@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Diňe sakla, gaýtalama",
   "Words": "Sözler",
   "Lines": "Setirler",
-  "Explanation": "Düşündiriş"
+  "Explanation": "Düşündiriş",
+  "About {0} new words a minute": "Minutda takmynan {0} täze söz",
+  "Hardest from {0}": "Iň kyny {0}-den başlap",
+  "Hard words only": "Diňe kyn sözler",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Diňläp ýalňyşyp biljek sözleriň diňe özi görkezilýär; galanlary basyp bolýan boş ýer bolup durýar."
 }

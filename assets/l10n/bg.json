@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Само запази, без преговор",
   "Words": "Думи",
   "Lines": "Редове",
-  "Explanation": "Обяснение"
+  "Explanation": "Обяснение",
+  "About {0} new words a minute": "Около {0} нови думи в минута",
+  "Hardest from {0}": "Най-трудното от {0}",
+  "Hard words only": "Само трудни думи",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Показват се само думите, които може да не чуете; останалите чакат като празни места, които можете да докоснете."
 }

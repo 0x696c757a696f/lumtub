@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Samo sačuvaj, bez ponavljanja",
   "Words": "Reči",
   "Lines": "Redovi",
-  "Explanation": "Objašnjenje"
+  "Explanation": "Objašnjenje",
+  "About {0} new words a minute": "Oko {0} novih reči u minutu",
+  "Hardest from {0}": "Najteže od {0}",
+  "Hard words only": "Samo teške reči",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Prikazuju se samo reči koje biste mogli da propustite sluhom; ostale čekaju kao praznine koje možete da dodirnete."
 }

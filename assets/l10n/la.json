@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Tantum servare, non repetere",
   "Words": "Verba",
   "Lines": "Lineae",
-  "Explanation": "Explicatio"
+  "Explanation": "Explicatio",
+  "About {0} new words a minute": "Circa {0} nova verba in minuto",
+  "Hardest from {0}": "Difficillimum ab {0}",
+  "Hard words only": "Verba difficilia tantum",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Ea tantum verba ostenduntur quae auribus fortasse non capies; cetera spatia vacua manent quae tangere potes."
 }

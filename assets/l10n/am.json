@@ -4528,5 +4528,9 @@
   "Save only, don't review": "ብቻ አስቀምጥ፣ አትከልስ",
   "Words": "ቃላት",
   "Lines": "መስመሮች",
-  "Explanation": "ማብራሪያ"
+  "Explanation": "ማብራሪያ",
+  "About {0} new words a minute": "በደቂቃ ወደ {0} አዳዲስ ቃላት",
+  "Hardest from {0}": "በጣም አስቸጋሪው ከ{0} ጀምሮ",
+  "Hard words only": "አስቸጋሪ ቃላት ብቻ",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "በጆሮ ሊያመልጡዎት የሚችሉ ቃላት ብቻ ይታያሉ፤ የቀሩት መታ ሊያደርጉ የሚችሉ ባዶ ቦታዎች ሆነው ይጠብቃሉ።"
 }

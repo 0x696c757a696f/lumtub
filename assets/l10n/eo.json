@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Nur konservi, ne ripeti",
   "Words": "Vortoj",
   "Lines": "Linioj",
-  "Explanation": "Klarigo"
+  "Explanation": "Klarigo",
+  "About {0} new words a minute": "Ĉirkaŭ {0} novaj vortoj minute",
+  "Hardest from {0}": "Plej malfacila ekde {0}",
+  "Hard words only": "Nur malfacilaj vortoj",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Nur la vortoj, kiujn vi eble ne aŭdos, estas montrataj; la aliaj restas kiel interspacoj, kiujn vi povas tuŝeti."
 }

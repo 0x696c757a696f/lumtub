@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Gem kun, ingen repetition",
   "Words": "Ord",
   "Lines": "Linjer",
-  "Explanation": "Forklaring"
+  "Explanation": "Forklaring",
+  "About {0} new words a minute": "Cirka {0} nye ord i minuttet",
+  "Hardest from {0}": "Sværest fra {0}",
+  "Hard words only": "Kun svære ord",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Kun de ord, du måske ikke opfatter på gehør, vises; de andre venter som tomme felter, du kan trykke på."
 }

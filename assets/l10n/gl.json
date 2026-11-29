@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Só gardar, sen repaso",
   "Words": "Palabras",
   "Lines": "Frases",
-  "Explanation": "Explicación"
+  "Explanation": "Explicación",
+  "About {0} new words a minute": "Uns {0} termos novos por minuto",
+  "Hardest from {0}": "O máis difícil desde {0}",
+  "Hard words only": "Só palabras difíciles",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Só se mostran as palabras que podes non entender de oído; as demais quedan como baleiros que podes tocar."
 }

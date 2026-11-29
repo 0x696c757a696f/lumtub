@@ -4528,5 +4528,9 @@
   "Save only, don't review": "احفظ فقط دون مراجعة",
   "Words": "كلمات",
   "Lines": "جُمل",
-  "Explanation": "شرح"
+  "Explanation": "شرح",
+  "About {0} new words a minute": "حوالي {0} كلمات جديدة في الدقيقة",
+  "Hardest from {0}": "الأصعب من {0}",
+  "Hard words only": "الكلمات الصعبة فقط",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "تظهر فقط الكلمات التي قد لا تسمعها جيدًا، أما الباقي فيبقى فراغات يمكنك النقر عليها."
 }

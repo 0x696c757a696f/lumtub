@@ -4537,5 +4537,9 @@
   "Save only, don't review": "只收藏，不複習",
   "Words": "單詞",
   "Lines": "句子",
-  "Explanation": "講解"
+  "Explanation": "講解",
+  "About {0} new words a minute": "每分鐘約有 {0} 個生字",
+  "Hardest from {0}": "最難的一段從 {0} 開始",
+  "Hard words only": "只顯示難字",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "只顯示你可能聽不出的字，其餘的字先留空，點空白處也能查。"
 }

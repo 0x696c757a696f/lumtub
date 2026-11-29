@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Faqat saqlash, takrorlamaslik",
   "Words": "So'zlar",
   "Lines": "Qatorlar",
-  "Explanation": "Izoh"
+  "Explanation": "Izoh",
+  "About {0} new words a minute": "Daqiqasiga taxminan {0} ta yangi so'z",
+  "Hardest from {0}": "Eng qiyin joyi {0} dan boshlanadi",
+  "Hard words only": "Faqat qiyin so'zlar",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Faqat quloq bilan o'tkazib yuborishingiz mumkin bo'lgan so'zlar ko'rsatiladi; qolganlari bosish mumkin bo'lgan bo'sh joy bo'lib turadi."
 }

@@ -4528,5 +4528,9 @@
   "Save only, don't review": "I-save lang, huwag i-review",
   "Words": "Mga salita",
   "Lines": "Mga linya",
-  "Explanation": "Paliwanag"
+  "Explanation": "Paliwanag",
+  "About {0} new words a minute": "Mga {0} bagong salita kada minuto",
+  "Hardest from {0}": "Pinakamahirap mula {0}",
+  "Hard words only": "Mahihirap na salita lang",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Ang mga salitang maaaring hindi mo marinig lang ang ipinapakita; ang iba ay mananatiling puwang na puwede mong i-tap."
 }

@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Net stoor, nie hersien nie",
   "Words": "Woorde",
   "Lines": "Reëls",
-  "Explanation": "Verduideliking"
+  "Explanation": "Verduideliking",
+  "About {0} new words a minute": "Ongeveer {0} nuwe woorde per minuut",
+  "Hardest from {0}": "Moeilikste deel vanaf {0}",
+  "Hard words only": "Net moeilike woorde",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Net die woorde wat jy dalk nie hoor nie, word gewys; die res bly leë kolle wat jy kan tik."
 }

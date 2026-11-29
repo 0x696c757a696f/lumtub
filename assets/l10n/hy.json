@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Միայն պահել, առանց կրկնության",
   "Words": "Բառեր",
   "Lines": "Տողեր",
-  "Explanation": "Բացատրություն"
+  "Explanation": "Բացատրություն",
+  "About {0} new words a minute": "Րոպեում մոտ {0} նոր բառ",
+  "Hardest from {0}": "Ամենադժվարը՝ {0}-ից",
+  "Hard words only": "Միայն դժվար բառերը",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Ցուցադրվում են միայն այն բառերը, որոնք կարող եք չլսել․ մյուսները մնում են դատարկ տեղեր, որոնց կարող եք հպել։"
 }

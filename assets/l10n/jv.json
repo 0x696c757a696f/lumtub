@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Simpen wae, aja diulang",
   "Words": "Tembung",
   "Lines": "Baris",
-  "Explanation": "Panjelasan"
+  "Explanation": "Panjelasan",
+  "About {0} new words a minute": "Kira-kira {0} tembung anyar saben menit",
+  "Hardest from {0}": "Paling angel wiwit {0}",
+  "Hard words only": "Tembung angel wae",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Mung tembung sing bisa kelalen yen dirungokake sing katon; liyane isih kothong lan bisa disenggol."
 }

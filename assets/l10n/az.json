@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Yalnız saxla, təkrarlama",
   "Words": "Sözlər",
   "Lines": "Sətirlər",
-  "Explanation": "İzah"
+  "Explanation": "İzah",
+  "About {0} new words a minute": "Dəqiqədə təxminən {0} yeni söz",
+  "Hardest from {0}": "Ən çətin hissə {0}-dən başlayır",
+  "Hard words only": "Yalnız çətin sözlər",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Yalnız qulaqla qaçıra biləcəyiniz sözlər göstərilir; qalanları toxuna biləcəyiniz boşluqlar kimi qalır."
 }

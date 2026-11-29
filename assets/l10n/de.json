@@ -4531,5 +4531,9 @@
   "Save only, don't review": "Nur speichern, nicht wiederholen",
   "Words": "Wörter",
   "Lines": "Zeilen",
-  "Explanation": "Erklärung"
+  "Explanation": "Erklärung",
+  "About {0} new words a minute": "Etwa {0} neue Wörter pro Minute",
+  "Hardest from {0}": "Am schwersten ab {0}",
+  "Hard words only": "Nur schwere Wörter",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Nur Wörter, die du beim Hören vielleicht verpasst, werden angezeigt; die anderen bleiben als Lücken, die du antippen kannst."
 }

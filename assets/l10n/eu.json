@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Gorde soilik, errepasatu gabe",
   "Words": "Hitzak",
   "Lines": "Lerroak",
-  "Explanation": "Azalpena"
+  "Explanation": "Azalpena",
+  "About {0} new words a minute": "Minutuko {0} hitz berri inguru",
+  "Hardest from {0}": "Zailena {0}tik aurrera",
+  "Hard words only": "Hitz zailak soilik",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Entzunda galdu ditzakezun hitzak soilik erakusten dira; gainerakoak hutsune gisa geratzen dira, ukitu ditzakezunak."
 }

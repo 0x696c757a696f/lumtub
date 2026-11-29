@@ -4528,5 +4528,9 @@
   "Save only, don't review": "Simpan saja, tanpa ulasan",
   "Words": "Kata",
   "Lines": "Baris",
-  "Explanation": "Penjelasan"
+  "Explanation": "Penjelasan",
+  "About {0} new words a minute": "Sekitar {0} kata baru per menit",
+  "Hardest from {0}": "Tersulit mulai {0}",
+  "Hard words only": "Hanya kata sulit",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Hanya kata yang mungkin terlewat saat didengar yang ditampilkan; sisanya menjadi bagian kosong yang bisa diketuk."
 }

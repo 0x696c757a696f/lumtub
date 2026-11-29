@@ -4528,5 +4528,9 @@
   "Save only, don't review": "រក្សាទុកតែប៉ុណ្ណោះ មិនត្រូវរំលឹក",
   "Words": "ពាក្យ",
   "Lines": "បន្ទាត់",
-  "Explanation": "ការពន្យល់"
+  "Explanation": "ការពន្យល់",
+  "About {0} new words a minute": "ពាក្យថ្មីប្រហែល {0} ក្នុងមួយនាទី",
+  "Hardest from {0}": "ពិបាកជាងគេចាប់ពី {0}",
+  "Hard words only": "តែពាក្យពិបាក",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "បង្ហាញតែពាក្យដែលអ្នកអាចស្តាប់មិនបាន ហើយពាក្យផ្សេងទៀតនៅជាចន្លោះទទេដែលអ្នកអាចចុចបាន។"
 }

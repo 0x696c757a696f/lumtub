@@ -195,6 +195,9 @@ abstract final class AppIcons {
       ? const IconData(0xe1a4, fontFamily: 'Phosphor Fill')
       : const IconData(0xe1a4, fontFamily: 'Phosphor');
   static const closedCaptioningFill = IconData(0xe1a4, fontFamily: 'Phosphor Fill');
+  static IconData get cloud => filled
+      ? const IconData(0xe1aa, fontFamily: 'Phosphor Fill')
+      : const IconData(0xe1aa, fontFamily: 'Phosphor');
   static IconData get cloudSlash => filled
       ? const IconData(0xe1b6, fontFamily: 'Phosphor Fill')
       : const IconData(0xe1b6, fontFamily: 'Phosphor');

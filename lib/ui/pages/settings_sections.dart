@@ -2442,8 +2442,9 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                 ),
             subtitle: tr('Restore')),
         SettingEntry(
-            tr('Sync learning data'), (context) => LearningSyncSettings(controller: controller),
-            subtitle: tr('Vocabulary book, reviews, other devices, WebDAV, OneDrive, Dropbox')),
+            tr('Sync across devices'), (context) => LearningSyncSettings(controller: controller),
+            subtitle: tr(
+                'Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox')),
         SettingEntry(
             tr('Reset all settings'),
             (context) => NormalItem(

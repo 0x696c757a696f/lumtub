@@ -144,7 +144,7 @@ pub static IT: Text = Text {
     features_title: "Tutto il resto che ti aspetti, e anche di più",
     learn: Learn {
         title: "Impara le lingue con i video che ami già",
-        lead: "Fai clic su una parola nei sottotitoli: vedi cosa significa, ascoltala, salvala con la sua frase e ripassala poi con la battuta del video. Dizionari offline, un solo pagamento.",
+        lead: "Basta mettere in pausa il video per copiare una parola nel dizionario. Fai clic su una parola nei sottotitoli: vedi cosa significa, ascoltala, salvala con la sua frase e ripassala poi con la battuta del video. Dizionari offline, un solo pagamento.",
         demo_note: "Una vera registrazione di Lumtub con l'audio, 45 secondi. Non è un mock-up.",
         shots_alt: &[
             "Fai clic su qualsiasi parola nei sottotitoli: lettura, significato e la battuta originale, salvati con un clic",

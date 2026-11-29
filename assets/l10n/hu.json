@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Egyszeri fizetés, előfizetés nélkül",
   "Up to 5 devices": "Legfeljebb 5 eszköz",
   "No account": "Fiók nélkül",
-  "n. engine; driving force": "fn. motor; hajtóerő"
+  "n. engine; driving force": "fn. motor; hajtóerő",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Az EU-ban tárolt fiókok ezt használják: https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Alkalmazásjelszó, amelyet a Koofr beállításaiban, a Jelszó alatt hoztak létre",
+  "An app password made in Nextcloud under Settings › Security": "Alkalmazásjelszó, amelyet a Nextcloudban a Beállítások › Biztonság alatt hoztak létre",
+  "An app password made in Yandex ID for Files (WebDAV)": "Alkalmazásjelszó, amelyet a Yandex ID-ban a Fájlok (WebDAV) számára hoztak létre",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Kikapcsolva. Az előfizetéseket, kedvenceket, lejátszási listákat, beállításokat és a tanultakat azonosan tartja minden eszközödön, titkosítva a saját tárhelyeden; a Lumtub soha nem látja",
+  "Other WebDAV": "Másik WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Az előfizetések és csoportjaik, a kedvencek, a Megnézem később, a lejátszási listáid, a beállítások és a tanultak maguktól szinkronizálódnak: nem sokkal a Lumtub indítása után, változás után fél perccel, tízpercenként és a Lumtub bezárásakor. Minden a szinkronjelszavaddal titkosítva hagyja el ezt az eszközt. Az egy eszközhöz tartozó beállítások, például a dekóder, a proxy vagy az ablak, azon maradnak.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Az előfizetések, kedvencek, lejátszási listák, beállítások és a tanultak azonosak maradnak minden eszközödön, a saját tárhelyeden. Válaszd ki, hol:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "előfizetések, kedvencek, lejátszási listák, beállítások, szószedet, más eszközök, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Szinkronizálás eszközök között",
+  "Sync is on": "A szinkronizálás be van kapcsolva",
+  "The address and app password shown in My Page › Apps Connection": "A My Page › Apps Connection alatt megjelenő cím és alkalmazásjelszó",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Előbb kapcsold be a WebDAV-ot a NAS-on; a http:// csak az otthoni hálózaton működik"
 }

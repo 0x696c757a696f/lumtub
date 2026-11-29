@@ -3,6 +3,7 @@ part of 'app_controller.dart';
 /// Preferences, player settings, API keys, blocking, tools and local data, as the settings pages change them.
 extension SettingsActions on AppController {
   Future<void> savePreferences(AppPreferences next) async {
+    settingsSaved.value++;
     final service = next.translation != preferences.translation;
     final gpu = next.gpuPreference != preferences.gpuPreference;
     final feedSource = next.feedSource != preferences.feedSource;
@@ -314,6 +315,7 @@ extension SettingsActions on AppController {
   }
 
   Future<void> saveAppearance(AppearanceSettings next) async {
+    settingsSaved.value++;
     AppController._applyAppearanceGlobals(next);
     if (next.systemAccent && windowsAccent == null) unawaited(refreshWindowsAccent());
     _update(() => appearance = next);
@@ -362,6 +364,7 @@ extension SettingsActions on AppController {
   }
 
   Future<void> saveSettings(PlayerSettings next) async {
+    settingsSaved.value++;
     final store = _settingsStore;
     final player = this.player;
     if (store == null || player == null) return;

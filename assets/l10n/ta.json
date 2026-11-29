@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "ஒருமுறை கட்டணம், சந்தா இல்லை",
   "Up to 5 devices": "5 சாதனங்கள் வரை",
   "No account": "கணக்கு தேவையில்லை",
-  "n. engine; driving force": "பெ. இயந்திரம்; உந்துசக்தி"
+  "n. engine; driving force": "பெ. இயந்திரம்; உந்துசக்தி",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU-வில் வைத்திருக்கும் கணக்குகள் https://ewebdav.pcloud.com/ ஐப் பயன்படுத்தும்",
+  "An app password made in Koofr's preferences, under Password": "Koofr விருப்பங்களில் கடவுச்சொல்லின் கீழ் உருவாக்கிய ஆப்ஸ் கடவுச்சொல்",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud-இல் அமைப்புகள் › பாதுகாப்பு என்பதன் கீழ் உருவாக்கிய ஆப்ஸ் கடவுச்சொல்",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID-இல் கோப்புகள் (WebDAV) க்காக உருவாக்கிய ஆப்ஸ் கடவுச்சொல்",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "முடக்கப்பட்டுள்ளது. சந்தாக்கள், பிடித்தவை, பிளேலிஸ்ட்கள், அமைப்புகள், நீங்கள் கற்றவை ஆகியவற்றை உங்கள் எல்லா சாதனங்களிலும் ஒரே மாதிரி வைத்திருக்கும், உங்கள் சொந்த சேமிப்பகத்தில் குறியாக்கம் செய்து; Lumtub அதை ஒருபோதும் பார்ப்பதில்லை",
+  "Other WebDAV": "வேறு WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "சந்தாக்களும் அவற்றின் குழுக்களும், பிடித்தவை, பின்னர் பார், உங்கள் பிளேலிஸ்ட்கள், அமைப்புகள், நீங்கள் கற்றவை தானாக ஒத்திசைகின்றன: Lumtub தொடங்கிய சிறிது நேரத்தில், மாற்றத்துக்குப் பின் அரை நிமிடத்தில், பத்து நிமிடங்களுக்கு ஒருமுறை, Lumtub மூடும்போது. இந்தச் சாதனத்தை விட்டுச் செல்லும் முன் எல்லாமே உங்கள் ஒத்திசைவு கடவுச்சொல்லால் குறியாக்கம் செய்யப்படும். டிகோடர், ப்ராக்ஸி, சாளரம் போன்ற ஒரு சாதனத்துக்கு மட்டுமான அமைப்புகள் அதிலேயே இருக்கும்.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "சந்தாக்கள், பிடித்தவை, பிளேலிஸ்ட்கள், அமைப்புகள், நீங்கள் கற்றவை உங்கள் எல்லா சாதனங்களிலும் ஒரே மாதிரி இருக்கும், உங்கள் சொந்த சேமிப்பகத்தில். எங்கே என்பதைத் தேர்வுசெய்யுங்கள்:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "சந்தாக்கள், பிடித்தவை, பிளேலிஸ்ட்கள், அமைப்புகள், சொல் புத்தகம், பிற சாதனங்கள், Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "சாதனங்களுக்கிடையே ஒத்திசை",
+  "Sync is on": "ஒத்திசைவு இயக்கத்தில் உள்ளது",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection இல் காட்டப்படும் முகவரி மற்றும் ஆப்ஸ் கடவுச்சொல்",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "முதலில் NAS இல் WebDAV ஐ இயக்குங்கள்; http:// உங்கள் வீட்டு நெட்வொர்க்கில் மட்டுமே வேலை செய்யும்"
 }

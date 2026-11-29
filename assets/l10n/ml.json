@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "ഒരിക്കൽ പണമടച്ചാൽ മതി, സബ്സ്ക്രിപ്ഷൻ ഇല്ല",
   "Up to 5 devices": "5 ഉപകരണങ്ങൾ വരെ",
   "No account": "അക്കൗണ്ട് വേണ്ട",
-  "n. engine; driving force": "നാ. എൻജിൻ; ചാലകശക്തി"
+  "n. engine; driving force": "നാ. എൻജിൻ; ചാലകശക്തി",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU-വിൽ സൂക്ഷിച്ച അക്കൗണ്ടുകൾ https://ewebdav.pcloud.com/ ഉപയോഗിക്കുന്നു",
+  "An app password made in Koofr's preferences, under Password": "Koofr-ന്റെ മുൻഗണനകളിൽ പാസ്‌വേഡിന് കീഴിൽ സൃഷ്ടിച്ച ആപ്പ് പാസ്‌വേഡ്",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud-ൽ ക്രമീകരണം › സുരക്ഷ എന്നതിന് കീഴിൽ സൃഷ്ടിച്ച ആപ്പ് പാസ്‌വേഡ്",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID-യിൽ ഫയലുകൾ (WebDAV) എന്നതിനായി സൃഷ്ടിച്ച ആപ്പ് പാസ്‌വേഡ്",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "ഓഫ്. സബ്സ്ക്രിപ്ഷനുകൾ, പ്രിയപ്പെട്ടവ, പ്ലേലിസ്റ്റുകൾ, ക്രമീകരണങ്ങൾ, നിങ്ങൾ പഠിച്ചത് എന്നിവ എല്ലാ ഉപകരണങ്ങളിലും ഒരുപോലെ നിലനിർത്തുന്നു, നിങ്ങളുടെ സ്വന്തം സ്റ്റോറേജിൽ എൻക്രിപ്റ്റ് ചെയ്ത്; Lumtub ഇത് ഒരിക്കലും കാണില്ല",
+  "Other WebDAV": "മറ്റൊരു WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "സബ്സ്ക്രിപ്ഷനുകളും അവയുടെ ഗ്രൂപ്പുകളും, പ്രിയപ്പെട്ടവ, പിന്നീട് കാണാം, നിങ്ങളുടെ പ്ലേലിസ്റ്റുകൾ, ക്രമീകരണങ്ങൾ, നിങ്ങൾ പഠിച്ചത് എന്നിവ സ്വയം സമന്വയിപ്പിക്കുന്നു: Lumtub തുടങ്ങി അധികം വൈകാതെ, മാറ്റത്തിന് അരമിനിറ്റിന് ശേഷം, ഓരോ പത്ത് മിനിറ്റിലും, Lumtub അടയ്ക്കുമ്പോൾ. ഈ ഉപകരണത്തിൽ നിന്ന് പുറത്തുപോകും മുമ്പ് എല്ലാം നിങ്ങളുടെ സമന്വയ പാസ്‌വേഡ് ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്യുന്നു. ഡീകോഡർ, പ്രോക്സി, വിൻഡോ പോലെ ഒരു ഉപകരണത്തിന് മാത്രമുള്ള ക്രമീകരണങ്ങൾ അതിൽ തന്നെ തുടരും.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "സബ്സ്ക്രിപ്ഷനുകൾ, പ്രിയപ്പെട്ടവ, പ്ലേലിസ്റ്റുകൾ, ക്രമീകരണങ്ങൾ, നിങ്ങൾ പഠിച്ചത് എന്നിവ എല്ലാ ഉപകരണങ്ങളിലും ഒരുപോലെ, നിങ്ങളുടെ സ്വന്തം സ്റ്റോറേജിൽ നിലനിൽക്കുന്നു. എവിടെ എന്ന് തിരഞ്ഞെടുക്കുക:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "സബ്സ്ക്രിപ്ഷനുകൾ, പ്രിയപ്പെട്ടവ, പ്ലേലിസ്റ്റുകൾ, ക്രമീകരണങ്ങൾ, പദാവലി പുസ്തകം, മറ്റ് ഉപകരണങ്ങൾ, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "ഉപകരണങ്ങളിലുടനീളം സമന്വയിപ്പിക്കുക",
+  "Sync is on": "സമന്വയം ഓണാണ്",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection-ൽ കാണിക്കുന്ന വിലാസവും ആപ്പ് പാസ്‌വേഡും",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ആദ്യം NAS-ൽ WebDAV ഓണാക്കുക; http:// നിങ്ങളുടെ വീട്ടിലെ നെറ്റ്‌വർക്കിൽ മാത്രമേ പ്രവർത്തിക്കൂ"
 }

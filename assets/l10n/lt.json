@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Vienkartinis mokėjimas, jokios prenumeratos",
   "Up to 5 devices": "Iki 5 įrenginių",
   "No account": "Be paskyros",
-  "n. engine; driving force": "dkt. variklis; varomoji jėga"
+  "n. engine; driving force": "dkt. variklis; varomoji jėga",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "ES laikomos paskyros naudoja https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Programėlės slaptažodis, sukurtas Koofr nuostatose, skiltyje Slaptažodis",
+  "An app password made in Nextcloud under Settings › Security": "Programėlės slaptažodis, sukurtas Nextcloud skiltyje Nustatymai › Sauga",
+  "An app password made in Yandex ID for Files (WebDAV)": "Programėlės slaptažodis, sukurtas Yandex ID Failams (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Išjungta. Prenumeratas, mėgstamiausius, grojaraščius, nustatymus ir tai, ką išmokstate, laiko vienodus visuose jūsų įrenginiuose, užšifruotus jūsų pačių saugykloje; Lumtub jų niekada nemato",
+  "Other WebDAV": "Kitas WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Prenumeratos ir jų grupės, mėgstamiausi, Žiūrėti vėliau, jūsų grojaraščiai, nustatymai ir tai, ką išmokstate, sinchronizuojami patys: netrukus paleidus Lumtub, praėjus pusei minutės po pakeitimo, kas dešimt minučių ir uždarant Lumtub. Viskas užšifruojama jūsų sinchronizavimo slaptažodžiu, prieš paliekant šį įrenginį. Vieno įrenginio nustatymai, pavyzdžiui, dekoderis, tarpinis serveris ar langas, lieka jame.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Prenumeratos, mėgstamiausi, grojaraščiai, nustatymai ir tai, ką išmokstate, išlieka vienodi visuose jūsų įrenginiuose, jūsų pačių saugykloje. Pasirinkite vietą:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "prenumeratos, mėgstamiausi, grojaraščiai, nustatymai, žodynėlis, kiti įrenginiai, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sinchronizuoti tarp įrenginių",
+  "Sync is on": "Sinchronizavimas įjungtas",
+  "The address and app password shown in My Page › Apps Connection": "Adresas ir programėlės slaptažodis, rodomi My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Pirmiausia įjunkite WebDAV NAS įrenginyje; http:// veikia tik jūsų namų tinkle"
 }

@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "ຈ່າຍຄັ້ງດຽວ ບໍ່ມີສະໝັກສະມາຊິກ",
   "Up to 5 devices": "ສູງສຸດ 5 ອຸປະກອນ",
   "No account": "ບໍ່ຕ້ອງມີບັນຊີ",
-  "n. engine; driving force": "ນ. ເຄື່ອງຈັກ; ກຳລັງຂັບເຄື່ອນ"
+  "n. engine; driving force": "ນ. ເຄື່ອງຈັກ; ກຳລັງຂັບເຄື່ອນ",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "ບັນຊີທີ່ເກັບໄວ້ໃນ EU ໃຊ້ https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "ລະຫັດຜ່ານແອັບທີ່ສ້າງໃນການຕັ້ງຄ່າຂອງ Koofr ພາຍໃຕ້ລະຫັດຜ່ານ",
+  "An app password made in Nextcloud under Settings › Security": "ລະຫັດຜ່ານແອັບທີ່ສ້າງໃນ Nextcloud ພາຍໃຕ້ການຕັ້ງຄ່າ › ຄວາມປອດໄພ",
+  "An app password made in Yandex ID for Files (WebDAV)": "ລະຫັດຜ່ານແອັບທີ່ສ້າງໃນ Yandex ID ສຳລັບໄຟລ໌ (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "ປິດ. ຮັກສາການສະໝັກ, ລາຍການໂປດ, ເພລລິສ, ການຕັ້ງຄ່າ ແລະ ສິ່ງທີ່ທ່ານຮຽນໃຫ້ຄືກັນໃນທຸກອຸປະກອນ, ເຂົ້າລະຫັດໄວ້ໃນບ່ອນເກັບຂໍ້ມູນຂອງທ່ານເອງ; Lumtub ບໍ່ເຄີຍເຫັນ",
+  "Other WebDAV": "WebDAV ອື່ນ",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "ການສະໝັກ ແລະ ກຸ່ມຂອງມັນ, ລາຍການໂປດ, ເບິ່ງພາຍຫຼັງ, ເພລລິສຂອງທ່ານ, ການຕັ້ງຄ່າ ແລະ ສິ່ງທີ່ທ່ານຮຽນຊິງຄ໌ເອງ: ບໍ່ດົນຫຼັງ Lumtub ເລີ່ມ, ເຄິ່ງນາທີຫຼັງມີການປ່ຽນແປງ, ທຸກສິບນາທີ ແລະ ເມື່ອປິດ Lumtub. ທຸກຢ່າງຖືກເຂົ້າລະຫັດດ້ວຍລະຫັດຜ່ານຊິງຄ໌ຂອງທ່ານກ່ອນອອກຈາກອຸປະກອນນີ້. ການຕັ້ງຄ່າທີ່ເປັນຂອງອຸປະກອນດຽວ ເຊັ່ນ ຕົວຖອດລະຫັດ, ພຣັອກຊີ ຫຼື ໜ້າຕ່າງ ຈະຢູ່ໃນອຸປະກອນນັ້ນ.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "ການສະໝັກ, ລາຍການໂປດ, ເພລລິສ, ການຕັ້ງຄ່າ ແລະ ສິ່ງທີ່ທ່ານຮຽນຖືກຮັກສາໃຫ້ຄືກັນໃນທຸກອຸປະກອນ, ໃນບ່ອນເກັບຂໍ້ມູນຂອງທ່ານເອງ. ເລືອກບ່ອນເກັບ:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "ການສະໝັກ, ລາຍການໂປດ, ເພລລິສ, ການຕັ້ງຄ່າ, ສະໝຸດຄຳສັບ, ອຸປະກອນອື່ນ, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "ຊິງຄ໌ຂ້າມອຸປະກອນ",
+  "Sync is on": "ເປີດການຊິງຄ໌ແລ້ວ",
+  "The address and app password shown in My Page › Apps Connection": "ທີ່ຢູ່ ແລະ ລະຫັດຜ່ານແອັບທີ່ສະແດງໃນ My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ເປີດ WebDAV ໃນ NAS ກ່ອນ; http:// ໃຊ້ໄດ້ສະເພາະໃນເຄືອຂ່າຍເຮືອນຂອງທ່ານ"
 }

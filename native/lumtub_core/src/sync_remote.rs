@@ -1,5 +1,6 @@
 //! The storage a sync folder lives on, chosen by the learner: a WebDAV
-//! server (坚果云, Nextcloud, a NAS), OneDrive's app folder or Dropbox's.
+//! server (坚果云, Nextcloud, a NAS), OneDrive's app folder, Dropbox's, or
+//! Google Drive's hidden app data folder.
 //! Lumtub runs no server of its own; every file here is already sealed
 //! (see [crate::sync_crypto]).
 //!
@@ -8,6 +9,9 @@
 //! so two devices writing at once see a conflict and merge again; where a
 //! server ignores the condition nothing is lost either, because every
 //! device keeps its own data and merges it back in on its next sync.
+//! Google Drive has no conditional write: its file's version is checked
+//! just before the write instead, which narrows the window to a moment
+//! and leaves the rest to that same merging back.
 
 use reqwest::header::{HeaderMap, HeaderValue};
 use reqwest::{Method, RequestBuilder, Response, StatusCode, Url};
@@ -95,7 +99,23 @@ pub enum Remote {
     OneDrive {
         token: String,
     },
+    GoogleDrive {
+        token: String,
+    },
 }
+
+/// A file in Google Drive's app data folder.
+struct DriveFile {
+    id: String,
+    version: Option<String>,
+}
+
+const DRIVE: &str = "https://www.googleapis.com/drive/v3/files";
+const DRIVE_UPLOAD: &str = "https://www.googleapis.com/upload/drive/v3/files";
+
+/// Larger uploads to Drive go in a resumable session; smaller ones in one
+/// request.
+const DRIVE_SIMPLE: usize = 5 << 20;
 
 const GRAPH: &str = "https://graph.microsoft.com/v1.0/me/drive/special/approot";
 
@@ -115,8 +135,8 @@ fn local_host(url: &Url) -> bool {
 
 impl Remote {
     /// The storage a request names: `{kind: "webdav", url, user,
-    /// password}`, `{kind: "dropbox", token}` or `{kind: "onedrive",
-    /// token}`.
+    /// password}`, or `{kind, token}` for `dropbox`, `onedrive` and
+    /// `googledrive`.
     pub fn from_json(value: &Value) -> Result<Remote, String> {
         let text = |name| {
             value
@@ -152,6 +172,9 @@ impl Remote {
             Some("onedrive") => Ok(Remote::OneDrive {
                 token: text("token"),
             }),
+            Some("googledrive") => Ok(Remote::GoogleDrive {
+                token: text("token"),
+            }),
             _ => Err("no such storage".into()),
         }
     }
@@ -160,7 +183,9 @@ impl Remote {
         let builder = crate::http::client().request(method, url).timeout(TIMEOUT);
         match self {
             Remote::WebDav { user, password, .. } => builder.basic_auth(user, Some(password)),
-            Remote::Dropbox { token } | Remote::OneDrive { token } => builder.bearer_auth(token),
+            Remote::Dropbox { token }
+            | Remote::OneDrive { token }
+            | Remote::GoogleDrive { token } => builder.bearer_auth(token),
         }
     }
 
@@ -258,6 +283,23 @@ impl Remote {
                 let body = body(ok(response).await?).await?;
                 Ok(Some(Got { body, version }))
             }
+            Remote::GoogleDrive { .. } => {
+                let Some(file) = self.drive_find(name).await?.into_iter().next() else {
+                    return Ok(None);
+                };
+                let response = self
+                    .request(Method::GET, Remote::drive_url(&file.id, "alt=media")?)
+                    .send()
+                    .await?;
+                if response.status() == StatusCode::NOT_FOUND {
+                    return Ok(None);
+                }
+                let body = body(ok(response).await?).await?;
+                Ok(Some(Got {
+                    body,
+                    version: file.version,
+                }))
+            }
         }
     }
 
@@ -267,6 +309,9 @@ impl Remote {
         data: Vec<u8>,
         condition: Condition<'_>,
     ) -> Result<Put, RemoteError> {
+        if let Remote::GoogleDrive { .. } = self {
+            return self.drive_put(name, data, condition).await;
+        }
         let response = match self {
             Remote::WebDav { base, .. } => {
                 let mut request = self.request(Method::PUT, Remote::dav(base, name)?);
@@ -332,6 +377,7 @@ impl Remote {
                     .send()
                     .await?
             }
+            Remote::GoogleDrive { .. } => unreachable!("Drive writes go through drive_put"),
         };
         match response.status().as_u16() {
             412 => Ok(Put::Conflict),
@@ -362,6 +408,18 @@ impl Remote {
                 self.request(Method::DELETE, Remote::graph(name, "")?)
                     .send()
                     .await?
+            }
+            Remote::GoogleDrive { .. } => {
+                for file in self.drive_find(name).await? {
+                    let response = self
+                        .request(Method::DELETE, Remote::drive_url(&file.id, "")?)
+                        .send()
+                        .await?;
+                    if response.status() != StatusCode::NOT_FOUND {
+                        ok(response).await?;
+                    }
+                }
+                return Ok(());
             }
         };
         if matches!(response.status().as_u16(), 404 | 409) {
@@ -454,8 +512,177 @@ impl Remote {
                         .filter(|u| u.host_str() == Some("graph.microsoft.com"));
                 }
             }
+            Remote::GoogleDrive { .. } => {
+                for (name, _) in self.drive_list("trashed = false").await? {
+                    if let Some(blob) = name.strip_prefix("blobs/") {
+                        names.push(blob.to_string());
+                    }
+                }
+            }
         }
         Ok(names)
+    }
+
+    fn drive_url(id: &str, query: &str) -> Result<Url, RemoteError> {
+        let mut url = Url::parse(DRIVE).expect("a fixed address parses");
+        url.path_segments_mut()
+            .map_err(|()| RemoteError::Other("bad Drive address".into()))?
+            .push(id);
+        url.set_query((!query.is_empty()).then_some(query));
+        Ok(url)
+    }
+
+    /// The files of the app data folder matching [query] (Drive's search
+    /// syntax), oldest first: name and file.
+    async fn drive_list(&self, query: &str) -> Result<Vec<(String, DriveFile)>, RemoteError> {
+        let mut out = Vec::new();
+        let mut page_token: Option<String> = None;
+        loop {
+            let mut url = Url::parse(DRIVE).expect("a fixed address parses");
+            {
+                let mut q = url.query_pairs_mut();
+                q.append_pair("spaces", "appDataFolder")
+                    .append_pair("q", query)
+                    .append_pair("orderBy", "createdTime")
+                    .append_pair("pageSize", "1000")
+                    .append_pair("fields", "nextPageToken,files(id,name,version)");
+                if let Some(token) = &page_token {
+                    q.append_pair("pageToken", token);
+                }
+            }
+            let response = self.request(Method::GET, url).send().await?;
+            let page = body(ok(response).await?).await?;
+            let page = serde_json::from_slice::<Value>(&page)
+                .map_err(|e| RemoteError::Other(e.to_string()))?;
+            for file in page
+                .get("files")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                let (Some(id), Some(name)) = (
+                    file.get("id").and_then(Value::as_str),
+                    file.get("name").and_then(Value::as_str),
+                ) else {
+                    continue;
+                };
+                let version = file.get("version").and_then(|v| match v {
+                    Value::String(s) => Some(s.clone()),
+                    Value::Number(n) => Some(n.to_string()),
+                    _ => None,
+                });
+                out.push((
+                    name.to_string(),
+                    DriveFile {
+                        id: id.to_string(),
+                        version,
+                    },
+                ));
+            }
+            match page.get("nextPageToken").and_then(Value::as_str) {
+                Some(token) if !token.is_empty() => page_token = Some(token.to_string()),
+                _ => break,
+            }
+        }
+        Ok(out)
+    }
+
+    /// The files called [name], oldest first; the oldest is the one read,
+    /// so every device picks the same when two were made at once.
+    async fn drive_find(&self, name: &str) -> Result<Vec<DriveFile>, RemoteError> {
+        let quoted = name.replace('\\', "\\\\").replace('\'', "\\'");
+        let query = format!("name = '{quoted}' and trashed = false");
+        Ok(self
+            .drive_list(&query)
+            .await?
+            .into_iter()
+            .filter(|(n, _)| n == name)
+            .map(|(_, f)| f)
+            .collect())
+    }
+
+    async fn drive_put(
+        &self,
+        name: &str,
+        data: Vec<u8>,
+        condition: Condition<'_>,
+    ) -> Result<Put, RemoteError> {
+        let found = self.drive_find(name).await?;
+        let existing = found.first();
+        match (condition, existing) {
+            (Condition::Absent, Some(_)) => return Ok(Put::Conflict),
+            (Condition::Unchanged(_), None) => return Ok(Put::Conflict),
+            (Condition::Unchanged(version), Some(file))
+                if file.version.as_deref() != Some(version) =>
+            {
+                return Ok(Put::Conflict);
+            }
+            _ => {}
+        }
+        let (method, base, metadata) = match existing {
+            Some(file) => {
+                let mut url = Url::parse(DRIVE_UPLOAD).expect("a fixed address parses");
+                url.path_segments_mut()
+                    .map_err(|()| RemoteError::Other("bad Drive address".into()))?
+                    .push(&file.id);
+                (Method::PATCH, url, json!({}))
+            }
+            None => (
+                Method::POST,
+                Url::parse(DRIVE_UPLOAD).expect("a fixed address parses"),
+                json!({ "name": name, "parents": ["appDataFolder"] }),
+            ),
+        };
+        let response = if data.len() > DRIVE_SIMPLE {
+            let mut url = base;
+            url.set_query(Some("uploadType=resumable"));
+            let start = self
+                .request(method, url)
+                .header("Content-Type", "application/json; charset=UTF-8")
+                .header("X-Upload-Content-Type", "application/octet-stream")
+                .body(metadata.to_string())
+                .send()
+                .await?;
+            let start = ok(start).await?;
+            let session = header(start.headers(), "location")
+                .and_then(|l| Url::parse(&l).ok())
+                .filter(|u| u.scheme() == "https" && u.host_str() == Some("www.googleapis.com"))
+                .ok_or_else(|| RemoteError::Other("Drive gave no upload address".into()))?;
+            self.request(Method::PUT, session)
+                .header("Content-Type", "application/octet-stream")
+                .body(data)
+                .send()
+                .await?
+        } else if existing.is_some() {
+            let mut url = base;
+            url.set_query(Some("uploadType=media"));
+            self.request(method, url)
+                .header("Content-Type", "application/octet-stream")
+                .body(data)
+                .send()
+                .await?
+        } else {
+            let mut url = base;
+            url.set_query(Some("uploadType=multipart"));
+            let mut seed = [0u8; 12];
+            getrandom::fill(&mut seed).map_err(|e| RemoteError::Other(e.to_string()))?;
+            let boundary = format!("lumtub{}", crate::sync_crypto::hex(&seed));
+            let mut payload = format!(
+                "--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{metadata}\r\n--{boundary}\r\nContent-Type: application/octet-stream\r\n\r\n"
+            )
+            .into_bytes();
+            payload.extend_from_slice(&data);
+            payload.extend_from_slice(format!("\r\n--{boundary}--").as_bytes());
+            self.request(method, url)
+                .header(
+                    "Content-Type",
+                    format!("multipart/related; boundary={boundary}"),
+                )
+                .body(payload)
+                .send()
+                .await?
+        };
+        ok(response).await.map(|_| Put::Done)
     }
 }
 
@@ -511,8 +738,12 @@ async fn ok(response: Response) -> Result<Response, RemoteError> {
     }
     if status == StatusCode::FORBIDDEN {
         let text = String::from_utf8_lossy(&body(response).await.unwrap_or_default()).into_owned();
-        // Graph says a full drive with 403 quotaLimitReached.
-        return Err(if text.contains("quota") {
+        // Google Drive answers too many requests with 403 rateLimitExceeded
+        // and a full drive with storageQuotaExceeded; Graph a full drive
+        // with quotaLimitReached.
+        return Err(if text.contains("ateLimitExceeded") {
+            RemoteError::Busy
+        } else if text.contains("quota") || text.contains("Quota") {
             RemoteError::Full
         } else {
             RemoteError::Auth

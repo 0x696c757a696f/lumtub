@@ -83,6 +83,7 @@ import '../learning/word_token.dart' show WordToken;
 import '../learning/word_voice.dart' show WordVoice;
 import '../libass_layout.dart';
 import '../library_store.dart';
+import '../library_sync.dart';
 import '../line_pause.dart';
 import '../link_video.dart';
 import '../list_order.dart';
@@ -1299,6 +1300,14 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// Keeps the learning data in step with the learner's other devices
   /// (Settings › Learning › 同步); null until the data folder is known.
   LearningSync? learningSync;
+
+  /// The library and the settings in the sync folder; made with
+  /// [learningSync].
+  LibrarySync? _librarySync;
+  StampBase? _prefsBase;
+
+  /// Moves whenever the player, appearance or app settings are saved.
+  final settingsSaved = ValueNotifier<int>(0);
 
   /// Bumped as the study moves on, for its bar.
   final studyChanged = ValueNotifier<int>(0);

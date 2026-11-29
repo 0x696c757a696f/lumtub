@@ -355,7 +355,7 @@ pub static EN: Text = Text {
     features_title: "Everything else you'd expect, and more",
     learn: Learn {
         title: "Learn languages from the videos you already love",
-        lead: "Click a word in the subtitles, see what it means, hear it, save it with its sentence and review it later with the line from the video. Offline dictionaries, one payment.",
+        lead: "No more pausing to copy a word into a dictionary. Click a word in the subtitles, see what it means, hear it, save it with its sentence and review it later with the line from the video. Offline dictionaries, one payment.",
         demo_note: "A real recording of Lumtub with sound, 45 seconds. Not a mock-up.",
         shots_alt: &[
             "Click any word in the subtitles: reading, meaning and the original line, saved in one click",
@@ -737,7 +737,7 @@ pub static ZH: Text = Text {
     features_title: "该有的都有，还多一些",
     learn: Learn {
         title: "把喜欢的视频，变成自己的外语教材",
-        lead: "点字幕里的词就能看释义、听发音，连同原句存进生词本，之后用视频里的原声复习。离线词典，一次买断。",
+        lead: "不用再暂停视频、复制单词、切去查词典。点字幕里的词就能看释义、听发音，连同原句存进生词本，之后用视频里的原声复习。离线词典，一次买断。",
         demo_note: "Lumtub 真实录屏，带声音，约 40 秒，不是效果图。",
         shots_alt: &[
             "看日本视频，点字幕里的词就能查：读音、释义和原句，一键加入生词本",

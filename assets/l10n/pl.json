@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Jednorazowa opłata, bez subskrypcji",
   "Up to 5 devices": "Do 5 urządzeń",
   "No account": "Bez konta",
-  "n. engine; driving force": "rz. silnik; siła napędowa"
+  "n. engine; driving force": "rz. silnik; siła napędowa",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Konta przechowywane w UE używają https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Hasło aplikacji utworzone w ustawieniach Koofr, w sekcji Hasło",
+  "An app password made in Nextcloud under Settings › Security": "Hasło aplikacji utworzone w Nextcloud w Ustawienia › Bezpieczeństwo",
+  "An app password made in Yandex ID for Files (WebDAV)": "Hasło aplikacji utworzone w Yandex ID dla Plików (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Wyłączone. Utrzymuje subskrypcje, ulubione, playlisty, ustawienia i to, czego się uczysz, takie same na wszystkich urządzeniach, zaszyfrowane w Twoim własnym magazynie; Lumtub nigdy tego nie widzi",
+  "Other WebDAV": "Inny WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Subskrypcje i ich grupy, ulubione, Obejrzyj później, Twoje playlisty, ustawienia i to, czego się uczysz, synchronizują się same: wkrótce po uruchomieniu Lumtub, pół minuty po zmianie, co dziesięć minut i przy zamykaniu Lumtub. Wszystko jest szyfrowane hasłem synchronizacji, zanim opuści to urządzenie. Ustawienia należące do jednego urządzenia, takie jak dekoder, proxy czy okno, zostają na nim.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Subskrypcje, ulubione, playlisty, ustawienia i to, czego się uczysz, są takie same na wszystkich Twoich urządzeniach, w Twoim własnym magazynie. Wybierz miejsce:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "subskrypcje, ulubione, playlisty, ustawienia, zeszyt słówek, inne urządzenia, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Synchronizacja między urządzeniami",
+  "Sync is on": "Synchronizacja jest włączona",
+  "The address and app password shown in My Page › Apps Connection": "Adres i hasło aplikacji widoczne w My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Najpierw włącz WebDAV na NAS; http:// działa tylko w sieci domowej"
 }

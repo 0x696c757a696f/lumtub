@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Vienreizējs maksājums, bez abonēšanas",
   "Up to 5 devices": "Līdz 5 ierīcēm",
   "No account": "Bez konta",
-  "n. engine; driving force": "lietv. dzinējs; dzinējspēks"
+  "n. engine; driving force": "lietv. dzinējs; dzinējspēks",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "ES glabātie konti izmanto https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Lietotnes parole, kas izveidota Koofr preferencēs sadaļā Parole",
+  "An app password made in Nextcloud under Settings › Security": "Lietotnes parole, kas izveidota Nextcloud sadaļā Iestatījumi › Drošība",
+  "An app password made in Yandex ID for Files (WebDAV)": "Lietotnes parole, kas izveidota Yandex ID priekš Faili (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Izslēgts. Uztur abonementus, izlasi, atskaņošanas sarakstus, iestatījumus un apgūto vienādu visās jūsu ierīcēs, šifrētu jūsu pašu krātuvē; Lumtub to nekad neredz",
+  "Other WebDAV": "Cits WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Abonementi un to grupas, izlase, Skatīties vēlāk, jūsu atskaņošanas saraksti, iestatījumi un apgūtais sinhronizējas paši: neilgi pēc Lumtub palaišanas, pusminūti pēc izmaiņām, ik pēc desmit minūtēm un aizverot Lumtub. Viss tiek šifrēts ar jūsu sinhronizācijas paroli, pirms atstāj šo ierīci. Viena ierīces iestatījumi, piemēram, dekoderis, starpniekserveris vai logs, paliek tajā.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Abonementi, izlase, atskaņošanas saraksti, iestatījumi un apgūtais paliek vienādi visās jūsu ierīcēs, jūsu pašu krātuvē. Izvēlieties vietu:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "abonementi, izlase, atskaņošanas saraksti, iestatījumi, vārdnīca, citas ierīces, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sinhronizēt starp ierīcēm",
+  "Sync is on": "Sinhronizācija ir ieslēgta",
+  "The address and app password shown in My Page › Apps Connection": "Adrese un lietotnes parole, kas redzama sadaļā My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Vispirms ieslēdziet WebDAV NAS ierīcē; http:// darbojas tikai mājas tīklā"
 }

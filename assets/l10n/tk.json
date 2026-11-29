@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Bir gezek töle, abunasyz",
   "Up to 5 devices": "5 enä çenli enjam",
   "No account": "Hasapsyz",
-  "n. engine; driving force": "at. hereketlendiriji; herekete getiriji güýç"
+  "n. engine; driving force": "at. hereketlendiriji; herekete getiriji güýç",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "ÝB-de saklanýan hasaplar https://ewebdav.pcloud.com/ ulanýar",
+  "An app password made in Koofr's preferences, under Password": "Koofr-yň sazlamalarynda Parol bölüminde döredilen programma paroly",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud-da Sazlamalar › Howpsuzlyk bölüminde döredilen programma paroly",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID-de Faýllar (WebDAV) üçin döredilen programma paroly",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Öçük. Ýazylyşyklary, halanýanlary, çalyş sanawlaryny, sazlamalary we öwrenýänleriňizi ähli enjamlaryňyzda birmeňzeş saklaýar, öz saklaýjyňyzda şifrlenen görnüşde; Lumtub ony hiç haçan görmeýär",
+  "Other WebDAV": "Başga WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Ýazylyşyklar we olaryň toparlary, halanýanlar, Soňra görmek, çalyş sanawlaryňyz, sazlamalar we öwrenýänleriňiz özbaşdak sinhronlanýar: Lumtub açylandan gysga wagt soň, üýtgeşmeden ýarym minut soň, her on minutdan we Lumtub ýapylanda. Hemme zat bu enjamdan çykmazdan ozal sinhronlaşdyryş parolyňyz bilen şifrlenýär. Dekoder, proksi ýa-da penjire ýaly diňe bir enjama degişli sazlamalar şol enjamda galýar.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Ýazylyşyklar, halanýanlar, çalyş sanawlary, sazlamalar we öwrenýänleriňiz ähli enjamlaryňyzda birmeňzeş, öz saklaýjyňyzda saklanýar. Nirede bolmalydygyny saýlaň:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "ýazylyşyklar, halanýanlar, çalyş sanawlary, sazlamalar, sözlük depderi, beýleki enjamlar, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Enjamlaryň arasynda sinhronlaşdyr",
+  "Sync is on": "Sinhronlaşdyryş açyk",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection bölüminde görkezilýän salgy we programma paroly",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ilki NAS-da WebDAV-y açyň; http:// diňe öý toruňyzda işleýär"
 }

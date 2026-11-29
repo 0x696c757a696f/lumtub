@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Нэг удаа төлнө, захиалгагүй",
   "Up to 5 devices": "5 төхөөрөмж хүртэл",
   "No account": "Бүртгэл шаардлагагүй",
-  "n. engine; driving force": "нэр. хөдөлгүүр; хөдөлгөгч хүч"
+  "n. engine; driving force": "нэр. хөдөлгүүр; хөдөлгөгч хүч",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "ЕХ-д хадгалагдсан бүртгэлүүд https://ewebdav.pcloud.com/ ашигладаг",
+  "An app password made in Koofr's preferences, under Password": "Koofr-ын тохиргооны Нууц үг хэсэгт үүсгэсэн аппын нууц үг",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud-ийн Тохиргоо › Аюулгүй байдал хэсэгт үүсгэсэн аппын нууц үг",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID-д Файлууд (WebDAV)-д зориулж үүсгэсэн аппын нууц үг",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Унтарсан. Захиалга, дуртай, тоглуулах жагсаалт, тохиргоо, сурсан зүйлсээ бүх төхөөрөмж дээрээ ижил байлгаж, өөрийн хадгалах сандаа шифрлэн хадгална; Lumtub хэзээ ч харахгүй",
+  "Other WebDAV": "Бусад WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Захиалга болон бүлгүүд, дуртай, Дараа үзэх, таны тоглуулах жагсаалт, тохиргоо, сурсан зүйлс өөрөө синк хийгдэнэ: Lumtub эхэлсний дараа удалгүй, өөрчлөлтийн дараа хагас минутын дараа, арван минут тутамд болон Lumtub хаагдах үед. Бүх зүйл энэ төхөөрөмжөөс гарахаасаа өмнө таны синкийн нууц үгээр шифрлэгдэнэ. Декодер, прокси, цонх зэрэг нэг төхөөрөмжид хамаарах тохиргоо тэр төхөөрөмж дээрээ үлдэнэ.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Захиалга, дуртай, тоглуулах жагсаалт, тохиргоо, сурсан зүйлс таны бүх төхөөрөмж дээр ижил байж, өөрийн хадгалах сан дээр хадгалагдана. Хаана байхыг сонгоно уу:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "захиалга, дуртай, тоглуулах жагсаалт, тохиргоо, үгсийн дэвтэр, бусад төхөөрөмж, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Төхөөрөмжүүд хооронд синк хийх",
+  "Sync is on": "Синк идэвхтэй",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection хэсэгт харагдах хаяг болон аппын нууц үг",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Эхлээд NAS дээр WebDAV-г асаана уу; http:// зөвхөн гэрийн сүлжээнд ажиллана"
 }

@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Paguhet një herë, pa abonim",
   "Up to 5 devices": "Deri në 5 pajisje",
   "No account": "Pa llogari",
-  "n. engine; driving force": "em. motor; forcë shtytëse"
+  "n. engine; driving force": "em. motor; forcë shtytëse",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Llogaritë e mbajtura në BE përdorin https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Një fjalëkalim aplikacioni i krijuar te preferencat e Koofr, nën Fjalëkalimi",
+  "An app password made in Nextcloud under Settings › Security": "Një fjalëkalim aplikacioni i krijuar në Nextcloud nën Cilësimet › Siguria",
+  "An app password made in Yandex ID for Files (WebDAV)": "Një fjalëkalim aplikacioni i krijuar në Yandex ID për Skedarët (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Joaktiv. I mban abonimet, të preferuarat, listat e luajtjes, cilësimet dhe atë që mëson njësoj në të gjitha pajisjet e tua, të enkriptuara në hapësirën tënde ruajtëse; Lumtub nuk i sheh kurrë",
+  "Other WebDAV": "WebDAV tjetër",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Abonimet dhe grupet e tyre, të preferuarat, Shiko më vonë, listat e tua të luajtjes, cilësimet dhe ajo që mëson sinkronizohen vetë: pak pas nisjes së Lumtub, gjysmë minute pas një ndryshimi, çdo dhjetë minuta dhe kur mbyllet Lumtub. Çdo gjë enkriptohet me fjalëkalimin tënd të sinkronizimit para se të largohet nga kjo pajisje. Cilësimet që i përkasin një pajisjeje, si dekoderi, proxy ose dritarja, mbeten në të.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Abonimet, të preferuarat, listat e luajtjes, cilësimet dhe ajo që mëson mbeten njësoj në të gjitha pajisjet e tua, në hapësirën tënde ruajtëse. Zgjidh ku:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "abonime, të preferuara, lista luajtjeje, cilësime, fjalor, pajisje të tjera, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sinkronizo mes pajisjeve",
+  "Sync is on": "Sinkronizimi është aktiv",
+  "The address and app password shown in My Page › Apps Connection": "Adresa dhe fjalëkalimi i aplikacionit që shfaqen te My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktivizo së pari WebDAV në NAS; http:// funksionon vetëm në rrjetin e shtëpisë"
 }

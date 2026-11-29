@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Μία πληρωμή, χωρίς συνδρομή",
   "Up to 5 devices": "Έως 5 συσκευές",
   "No account": "Χωρίς λογαριασμό",
-  "n. engine; driving force": "ουσ. κινητήρας· κινητήρια δύναμη"
+  "n. engine; driving force": "ουσ. κινητήρας· κινητήρια δύναμη",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Οι λογαριασμοί στην ΕΕ χρησιμοποιούν https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Ένας κωδικός εφαρμογής που δημιουργείται στις προτιμήσεις του Koofr, στην ενότητα Κωδικός πρόσβασης",
+  "An app password made in Nextcloud under Settings › Security": "Ένας κωδικός εφαρμογής που δημιουργείται στο Nextcloud στις Ρυθμίσεις › Ασφάλεια",
+  "An app password made in Yandex ID for Files (WebDAV)": "Ένας κωδικός εφαρμογής που δημιουργείται στο Yandex ID για Αρχεία (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Ανενεργό. Διατηρεί συνδρομές, αγαπημένα, λίστες αναπαραγωγής, ρυθμίσεις και όσα μαθαίνετε ίδια σε όλες τις συσκευές σας, κρυπτογραφημένα στον δικό σας αποθηκευτικό χώρο· το Lumtub δεν τα βλέπει ποτέ",
+  "Other WebDAV": "Άλλο WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Οι συνδρομές και οι ομάδες τους, τα αγαπημένα, το Προβολή αργότερα, οι λίστες σας, οι ρυθμίσεις και όσα μαθαίνετε συγχρονίζονται αυτόματα: λίγο μετά την εκκίνηση του Lumtub, μισό λεπτό μετά από μια αλλαγή, κάθε δέκα λεπτά και όταν κλείνει το Lumtub. Όλα κρυπτογραφούνται με τον κωδικό συγχρονισμού πριν φύγουν από αυτή τη συσκευή. Οι ρυθμίσεις μιας συσκευής, όπως ο αποκωδικοποιητής, ο διακομιστής μεσολάβησης ή το παράθυρο, μένουν σε αυτήν.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Οι συνδρομές, τα αγαπημένα, οι λίστες, οι ρυθμίσεις και όσα μαθαίνετε παραμένουν ίδια σε όλες τις συσκευές σας, στον δικό σας αποθηκευτικό χώρο. Επιλέξτε πού:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "συνδρομές, αγαπημένα, λίστες αναπαραγωγής, ρυθμίσεις, τετράδιο λεξιλογίου, άλλες συσκευές, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Συγχρονισμός συσκευών",
+  "Sync is on": "Ο συγχρονισμός είναι ενεργός",
+  "The address and app password shown in My Page › Apps Connection": "Η διεύθυνση και ο κωδικός εφαρμογής που εμφανίζονται στο My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ενεργοποιήστε πρώτα το WebDAV στο NAS· το http:// λειτουργεί μόνο στο οικιακό δίκτυο"
 }

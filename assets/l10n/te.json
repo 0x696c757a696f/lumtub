@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "ఒక్కసారి చెల్లింపు, సబ్‌స్క్రిప్షన్ లేదు",
   "Up to 5 devices": "5 పరికరాల వరకు",
   "No account": "ఖాతా అవసరం లేదు",
-  "n. engine; driving force": "నా. ఇంజిన్; చోదక శక్తి"
+  "n. engine; driving force": "నా. ఇంజిన్; చోదక శక్తి",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EUలో ఉంచిన ఖాతాలు https://ewebdav.pcloud.com/ ను ఉపయోగిస్తాయి",
+  "An app password made in Koofr's preferences, under Password": "Koofr ప్రాధాన్యతల్లో పాస్‌వర్డ్ కింద సృష్టించిన యాప్ పాస్‌వర్డ్",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloudలో సెట్టింగ్‌లు › భద్రత కింద సృష్టించిన యాప్ పాస్‌వర్డ్",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex IDలో ఫైల్స్ (WebDAV) కోసం సృష్టించిన యాప్ పాస్‌వర్డ్",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "ఆఫ్. సభ్యత్వాలు, ఇష్టమైనవి, ప్లేలిస్ట్‌లు, సెట్టింగ్‌లు, మీరు నేర్చుకున్నవి అన్నీ మీ అన్ని పరికరాల్లో ఒకేలా ఉంచుతుంది, మీ స్వంత నిల్వలో ఎన్‌క్రిప్ట్ చేసి; Lumtub దాన్ని ఎప్పుడూ చూడదు",
+  "Other WebDAV": "ఇతర WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "సభ్యత్వాలు మరియు వాటి గ్రూప్‌లు, ఇష్టమైనవి, తర్వాత చూడండి, మీ ప్లేలిస్ట్‌లు, సెట్టింగ్‌లు, మీరు నేర్చుకున్నవి వాటంతట అవే సింక్ అవుతాయి: Lumtub ప్రారంభమైన కొద్దిసేపటికి, మార్పు తర్వాత అర నిమిషానికి, ప్రతి పది నిమిషాలకు, Lumtub మూసినప్పుడు. ఈ పరికరం నుండి బయటకు వెళ్లే ముందు ప్రతిదీ మీ సింక్ పాస్‌వర్డ్‌తో ఎన్‌క్రిప్ట్ అవుతుంది. డీకోడర్, ప్రాక్సీ, విండో వంటి ఒక పరికరానికి చెందిన సెట్టింగ్‌లు దానిపైనే ఉంటాయి.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "సభ్యత్వాలు, ఇష్టమైనవి, ప్లేలిస్ట్‌లు, సెట్టింగ్‌లు, మీరు నేర్చుకున్నవి మీ అన్ని పరికరాల్లో ఒకేలా ఉంటాయి, మీ స్వంత నిల్వలో. ఎక్కడో ఎంచుకోండి:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "సభ్యత్వాలు, ఇష్టమైనవి, ప్లేలిస్ట్‌లు, సెట్టింగ్‌లు, పదాల పుస్తకం, ఇతర పరికరాలు, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "పరికరాల మధ్య సింక్ చేయండి",
+  "Sync is on": "సింక్ ఆన్‌లో ఉంది",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connectionలో చూపిన చిరునామా మరియు యాప్ పాస్‌వర్డ్",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ముందుగా NASలో WebDAV ఆన్ చేయండి; http:// మీ ఇంటి నెట్‌వర్క్‌లో మాత్రమే పనిచేస్తుంది"
 }

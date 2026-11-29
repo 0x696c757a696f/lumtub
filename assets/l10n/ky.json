@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Бир жолу төлөйсүң, жазылуусуз",
   "Up to 5 devices": "5 түзмөккө чейин",
   "No account": "Аккаунтсуз",
-  "n. engine; driving force": "зат. кыймылдаткыч; түрткү күч"
+  "n. engine; driving force": "зат. кыймылдаткыч; түрткү күч",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "ЕБде сакталган аккаунттар https://ewebdav.pcloud.com/ колдонот",
+  "An app password made in Koofr's preferences, under Password": "Koofr жөндөөлөрүндө «Сырсөз» бөлүмүндө түзүлгөн колдонмо сырсөзү",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud'та «Жөндөөлөр › Коопсуздук» бөлүмүндө түзүлгөн колдонмо сырсөзү",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID'де «Файлдар (WebDAV)» үчүн түзүлгөн колдонмо сырсөзү",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Өчүк. Жазылууларды, тандалмаларды, ойнотмо тизмелерди, жөндөөлөрдү жана үйрөнгөнүңүздү бардык түзмөктөрүңүздө бирдей кармайт, өз сактагычыңызда шифрленген түрдө; Lumtub аны эч качан көрбөйт",
+  "Other WebDAV": "Башка WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Жазылуулар жана алардын топтору, тандалмалар, Кийин көрүү, ойнотмо тизмелериңиз, жөндөөлөр жана үйрөнгөнүңүз өзү синхрондолот: Lumtub иштей баштагандан көп өтпөй, өзгөрүүдөн жарым мүнөт кийин, ар он мүнөттө жана Lumtub жабылганда. Баары бул түзмөктөн чыкканга чейин синхрондоо сырсөзүңүз менен шифрленет. Декодер, прокси же терезе сыяктуу бир түзмөккө гана тиешелүү жөндөөлөр ошол түзмөктө калат.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Жазылуулар, тандалмалар, ойнотмо тизмелер, жөндөөлөр жана үйрөнгөнүңүз бардык түзмөктөрүңүздө бирдей, өз сактагычыңызда сакталат. Кайда экенин тандаңыз:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "жазылуулар, тандалмалар, ойнотмо тизмелер, жөндөөлөр, сөз дептери, башка түзмөктөр, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Түзмөктөр арасында синхрондоо",
+  "Sync is on": "Синхрондоо күйүк",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection бөлүмүндө көрсөтүлгөн дарек жана колдонмо сырсөзү",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Адегенде NAS'та WebDAV'ды күйгүзүңүз; http:// үй тармагында гана иштейт"
 }

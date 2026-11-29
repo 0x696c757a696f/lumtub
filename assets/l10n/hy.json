@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Մեկ անգամ վճարում, առանց բաժանորդագրության",
   "Up to 5 devices": "Մինչև 5 սարք",
   "No account": "Առանց հաշվի",
-  "n. engine; driving force": "գ. շարժիչ; առաջմղիչ ուժ"
+  "n. engine; driving force": "գ. շարժիչ; առաջմղիչ ուժ",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "ԵՄ-ում պահվող հաշիվները օգտագործում են https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Koofr-ի կարգավորումներում, «Գաղտնաբառ» բաժնում ստեղծված հավելվածի գաղտնաբառ",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud-ում «Կարգավորումներ › Անվտանգություն» բաժնում ստեղծված հավելվածի գաղտնաբառ",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID-ում «Ֆայլեր (WebDAV)»-ի համար ստեղծված հավելվածի գաղտնաբառ",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Անջատված է։ Բաժանորդագրությունները, ընտրյալները, նվագարկացանկերը, կարգավորումները և ձեր սովորածը պահում է նույնը բոլոր սարքերում՝ գաղտնագրված ձեր սեփական պահոցում։ Lumtub-ը երբեք չի տեսնում դրանք",
+  "Other WebDAV": "Այլ WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Բաժանորդագրությունները և դրանց խմբերը, ընտրյալները, Դիտել հետո, ձեր նվագարկացանկերը, կարգավորումները և սովորածը համաժամեցվում են ինքնուրույն՝ Lumtub-ը բացվելուց կարճ ժամանակ անց, փոփոխությունից կես րոպե հետո, ամեն տասը րոպեն մեկ և Lumtub-ը փակվելիս։ Ամեն ինչ գաղտնագրվում է ձեր համաժամեցման գաղտնաբառով՝ այս սարքից դուրս գալուց առաջ։ Մեկ սարքին վերաբերող կարգավորումները, օրինակ՝ դեկոդերը, պրոքսին կամ պատուհանը, մնում են դրա վրա։",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Բաժանորդագրությունները, ընտրյալները, նվագարկացանկերը, կարգավորումները և ձեր սովորածը մնում են նույնը բոլոր սարքերում՝ ձեր սեփական պահոցում։ Ընտրեք, թե որտեղ՝",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "բաժանորդագրություններ, ընտրյալներ, նվագարկացանկեր, կարգավորումներ, բառացանկ, այլ սարքեր, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Համաժամեցում սարքերի միջև",
+  "Sync is on": "Համաժամեցումը միացված է",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection-ում ցուցադրվող հասցեն և հավելվածի գաղտնաբառը",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Նախ NAS-ում միացրեք WebDAV-ը․ http://-ն աշխատում է միայն ձեր տան ցանցում"
 }

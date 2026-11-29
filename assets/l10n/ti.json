@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "ሓንሳብ ክፍሊት፣ ምዝገባ የለን",
   "Up to 5 devices": "ክሳብ 5 መሳርሒታት",
   "No account": "ኣካውንት ኣየድልን",
-  "n. engine; driving force": "ስም. ሞተር፣ ዘንቀሳቕስ ሓይሊ"
+  "n. engine; driving force": "ስም. ሞተር፣ ዘንቀሳቕስ ሓይሊ",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "ኣብ EU ዝተሓዙ ሕሳባት https://ewebdav.pcloud.com/ ይጥቀሙ",
+  "An app password made in Koofr's preferences, under Password": "ኣብ ምርጫታት Koofr ኣብ ትሕቲ ቃል ሓለፍ ዝተፈጠረ ናይ ኣፕ ቃል ሓለፍ",
+  "An app password made in Nextcloud under Settings › Security": "ኣብ Nextcloud ኣብ ትሕቲ ቅጥዕታት › ድሕነት ዝተፈጠረ ናይ ኣፕ ቃል ሓለፍ",
+  "An app password made in Yandex ID for Files (WebDAV)": "ኣብ Yandex ID ንፋይላት (WebDAV) ዝተፈጠረ ናይ ኣፕ ቃል ሓለፍ",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "ጠፊኡ። ምዝገባታት፣ ተመራጽቲ፣ ዝርዝራት ምጽዋት፣ ቅጥዕታትን ዝተማህርኩሞን ኣብ ኩሎም መሳርሒታትኩም ከም ሓደ ይሕሉ፣ ኣብ ናትኩም ናይ ባዕልኹም ዕቃበ ተሓሺሉ፤ Lumtub ኣይርእዮን እዩ",
+  "Other WebDAV": "ካልእ WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "ምዝገባታትን ጉጅለታቶምን፣ ተመራጽቲ፣ ደሓር ርኣይ፣ ዝርዝራት ምጽዋትኩም፣ ቅጥዕታትን ዝተማህርኩሞን ባዕሎም ይሰማምዑ፦ Lumtub ድሕሪ ምጅማሩ ቀልጢፉ፣ ድሕሪ ለውጢ ፍርቂ ደቒቕ፣ ኣብ ነፍሲ ወከፍ ዓሰርተ ደቒቕን Lumtub ክዕጾ እንከሎን። ኩሉ ካብዚ መሳርሒ ቅድሚ ምውጽኡ ብቃል ሓለፍ ምሰማምዓ ይሕሸል። ናይ ሓደ መሳርሒ ጥራይ ዝኾኑ ቅጥዕታት፣ ከም ዲኮደር፣ ፕሮክሲ ወይ መስኮት፣ ኣብኡ ይተርፉ።",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "ምዝገባታት፣ ተመራጽቲ፣ ዝርዝራት ምጽዋት፣ ቅጥዕታትን ዝተማህርኩሞን ኣብ ኩሎም መሳርሒታትኩም ከም ሓደ ይኸውን፣ ኣብ ናትኩም ናይ ባዕልኹም ዕቃበ። ክንድሓን ምረጹ፦",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "ምዝገባታት፣ ተመራጽቲ፣ ዝርዝራት ምጽዋት፣ ቅጥዕታት፣ መዝገበ ቃላት፣ ካልኦት መሳርሒታት፣ Google Drive፣ WebDAV፣ OneDrive፣ Dropbox",
+  "Sync across devices": "ኣብ መንጎ መሳርሒታት ሰማምዕ",
+  "Sync is on": "ምሰማምዓ ኣብ ኢዩ",
+  "The address and app password shown in My Page › Apps Connection": "ኣብ My Page › Apps Connection ዝርከብ ኣድራሻን ናይ ኣፕ ቃል ሓለፍን",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ኣብ NAS ቅድም WebDAV ኣኽንዎ፤ http:// ኣብ ናይ ገዛኹም መርበብ ጥራይ እዩ ዝሰርሕ"
 }

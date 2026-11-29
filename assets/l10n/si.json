@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "එක් වරක් ගෙවන්න, දායකත්වයක් නැත",
   "Up to 5 devices": "උපාංග 5ක් දක්වා",
   "No account": "ගිණුමක් අවශ්‍ය නැත",
-  "n. engine; driving force": "නාම. එන්ජිම; ගාමක බලය"
+  "n. engine; driving force": "නාම. එන්ජිම; ගාමක බලය",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU තුළ තබා ඇති ගිණුම් https://ewebdav.pcloud.com/ භාවිත කරයි",
+  "An app password made in Koofr's preferences, under Password": "Koofr හි මනාප තුළ මුරපදය යටතේ සාදන ලද යෙදුම් මුරපදයක්",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud හි සැකසුම් › ආරක්ෂාව යටතේ සාදන ලද යෙදුම් මුරපදයක්",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID හි ගොනු (WebDAV) සඳහා සාදන ලද යෙදුම් මුරපදයක්",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "අක්‍රියයි. දායකත්ව, ප්‍රියතම, ප්ලේලිස්ට්, සැකසුම් සහ ඔබ ඉගෙන ගන්නා දේ ඔබේ සියලු උපාංගවල එක සමානව තබයි, ඔබේම ගබඩාවේ සංකේතනය කර; Lumtub කිසි විටෙකත් එය නොදකී",
+  "Other WebDAV": "වෙනත් WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "දායකත්ව සහ ඒවායේ කණ්ඩායම්, ප්‍රියතම, පසුව බලන්න, ඔබේ ප්ලේලිස්ට්, සැකසුම් සහ ඔබ ඉගෙන ගන්නා දේ තනිවම සමමුහුර්ත වේ: Lumtub ආරම්භ වී ටික වේලාවකින්, වෙනසක් කර තත්පර තිහකින්, සෑම මිනිත්තු දහයකටම සහ Lumtub වැසෙන විට. මෙම උපාංගයෙන් පිටවීමට පෙර සියල්ල ඔබේ සමමුහුර්ත මුරපදයෙන් සංකේතනය කෙරේ. විකේතකය, ප්‍රොක්සිය හෝ කවුළුව වැනි එක් උපාංගයකට අයත් සැකසුම් එහිම පවතී.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "දායකත්ව, ප්‍රියතම, ප්ලේලිස්ට්, සැකසුම් සහ ඔබ ඉගෙන ගන්නා දේ ඔබේ සියලු උපාංගවල එක සමානව, ඔබේම ගබඩාවේ පවතී. කොතැනදැයි තෝරන්න:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "දායකත්ව, ප්‍රියතම, ප්ලේලිස්ට්, සැකසුම්, වචන පොත, වෙනත් උපාංග, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "උපාංග හරහා සමමුහුර්ත කරන්න",
+  "Sync is on": "සමමුහුර්තය ක්‍රියාත්මකයි",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection හි පෙන්වන ලිපිනය සහ යෙදුම් මුරපදය",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "මුලින් NAS හි WebDAV සක්‍රිය කරන්න; http:// ක්‍රියා කරන්නේ ඔබේ ගෙදර ජාලයේ පමණි"
 }

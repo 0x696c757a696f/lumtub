@@ -3,7 +3,7 @@
 //! again changes nothing.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
-use lumtub_core::learning_sync::{KINDS, merge};
+use lumtub_core::learning_sync::{SYNC_KINDS, merge};
 use serde_json::Value;
 
 fuzz_target!(|data: &[u8]| {
@@ -17,7 +17,7 @@ fuzz_target!(|data: &[u8]| {
     ) else {
         return;
     };
-    for kind in KINDS {
+    for kind in SYNC_KINDS {
         let Some(once) = merge(kind, &a, &b) else {
             continue;
         };

@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "એક જ વાર ચુકવણી, કોઈ સબ્સ્ક્રિપ્શન નહીં",
   "Up to 5 devices": "5 ઉપકરણો સુધી",
   "No account": "એકાઉન્ટની જરૂર નથી",
-  "n. engine; driving force": "સં. એન્જિન; પ્રેરક બળ"
+  "n. engine; driving force": "સં. એન્જિન; પ્રેરક બળ",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EUમાં રાખેલા એકાઉન્ટ https://ewebdav.pcloud.com/ વાપરે છે",
+  "An app password made in Koofr's preferences, under Password": "Koofrની પસંદગીઓમાં પાસવર્ડ હેઠળ બનાવેલો એપ પાસવર્ડ",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloudમાં સેટિંગ્સ › સુરક્ષા હેઠળ બનાવેલો એપ પાસવર્ડ",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex IDમાં ફાઇલો (WebDAV) માટે બનાવેલો એપ પાસવર્ડ",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "બંધ. સબ્સ્ક્રિપ્શન, મનપસંદ, પ્લેલિસ્ટ, સેટિંગ્સ અને તમે જે શીખો છો તે તમારા બધા ડિવાઇસ પર સરખું રાખે છે, તમારા પોતાના સ્ટોરેજમાં એન્ક્રિપ્ટ કરીને; Lumtub તેને ક્યારેય જોતું નથી",
+  "Other WebDAV": "અન્ય WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "સબ્સ્ક્રિપ્શન અને તેમના ગ્રુપ, મનપસંદ, પછી જુઓ, તમારી પ્લેલિસ્ટ, સેટિંગ્સ અને તમે જે શીખો છો તે જાતે સિંક થાય છે: Lumtub શરૂ થયા પછી થોડી વારમાં, ફેરફારના અડધા મિનિટ પછી, દર દસ મિનિટે અને Lumtub બંધ થાય ત્યારે. આ ડિવાઇસમાંથી બહાર જતાં પહેલાં બધું તમારા સિંક પાસવર્ડથી એન્ક્રિપ્ટ થાય છે. એક ડિવાઇસ માટેના સેટિંગ્સ, જેમ કે ડિકોડર, પ્રોક્સી અથવા વિન્ડો, તેના પર જ રહે છે.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "સબ્સ્ક્રિપ્શન, મનપસંદ, પ્લેલિસ્ટ, સેટિંગ્સ અને તમે જે શીખો છો તે તમારા બધા ડિવાઇસ પર સરખું રહે છે, તમારા પોતાના સ્ટોરેજમાં. ક્યાં રાખવું તે પસંદ કરો:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "સબ્સ્ક્રિપ્શન, મનપસંદ, પ્લેલિસ્ટ, સેટિંગ્સ, શબ્દભંડોળ નોંધ, અન્ય ડિવાઇસ, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "ડિવાઇસ વચ્ચે સિંક કરો",
+  "Sync is on": "સિંક ચાલુ છે",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connectionમાં બતાવેલ સરનામું અને એપ પાસવર્ડ",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "પહેલા NAS પર WebDAV ચાલુ કરો; http:// ફક્ત તમારા ઘરના નેટવર્ક પર ચાલે છે"
 }

@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Borgað einu sinni, engin áskrift",
   "Up to 5 devices": "Allt að 5 tæki",
   "No account": "Án aðgangs",
-  "n. engine; driving force": "no. vél; drifkraftur"
+  "n. engine; driving force": "no. vél; drifkraftur",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Reikningar í ESB nota https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Forritslykilorð búið til í stillingum Koofr, undir Lykilorð",
+  "An app password made in Nextcloud under Settings › Security": "Forritslykilorð búið til í Nextcloud undir Stillingar › Öryggi",
+  "An app password made in Yandex ID for Files (WebDAV)": "Forritslykilorð búið til í Yandex ID fyrir Skrár (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Slökkt. Heldur áskriftum, eftirlætum, spilunarlistum, stillingum og því sem þú lærir eins á öllum tækjunum þínum, dulkóðuðu í þinni eigin geymslu; Lumtub sér það aldrei",
+  "Other WebDAV": "Annað WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Áskriftir og hópar þeirra, eftirlæti, Horfa síðar, spilunarlistarnir þínir, stillingar og það sem þú lærir samstillist sjálfkrafa: skömmu eftir að Lumtub ræsist, hálfri mínútu eftir breytingu, á tíu mínútna fresti og þegar Lumtub er lokað. Allt er dulkóðað með samstillingarlykilorðinu þínu áður en það yfirgefur þetta tæki. Stillingar sem tilheyra einu tæki, eins og afkóðari, milliþjónn eða gluggi, verða þar eftir.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Áskriftir, eftirlæti, spilunarlistar, stillingar og það sem þú lærir haldast eins á öllum tækjunum þínum, í þinni eigin geymslu. Veldu hvar:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "áskriftir, eftirlæti, spilunarlistar, stillingar, orðasafn, önnur tæki, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Samstilla milli tækja",
+  "Sync is on": "Kveikt er á samstillingu",
+  "The address and app password shown in My Page › Apps Connection": "Heimilisfangið og forritslykilorðið sem birtist í My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Kveiktu fyrst á WebDAV á NAS; http:// virkar aðeins á heimanetinu þínu"
 }

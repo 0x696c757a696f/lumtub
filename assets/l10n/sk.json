@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Jednorazová platba, žiadne predplatné",
   "Up to 5 devices": "Až 5 zariadení",
   "No account": "Bez účtu",
-  "n. engine; driving force": "podst. m. motor; hnacia sila"
+  "n. engine; driving force": "podst. m. motor; hnacia sila",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Účty vedené v EÚ používajú https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Heslo aplikácie vytvorené v nastaveniach Koofr v časti Heslo",
+  "An app password made in Nextcloud under Settings › Security": "Heslo aplikácie vytvorené v Nextcloude v časti Nastavenia › Zabezpečenie",
+  "An app password made in Yandex ID for Files (WebDAV)": "Heslo aplikácie vytvorené v Yandex ID pre Súbory (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Vypnuté. Udržiava odbery, obľúbené, playlisty, nastavenia a to, čo sa učíte, rovnaké na všetkých vašich zariadeniach, šifrované vo vašom vlastnom úložisku; Lumtub to nikdy nevidí",
+  "Other WebDAV": "Iné WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Odbery a ich skupiny, obľúbené, Pozrieť neskôr, vaše playlisty, nastavenia a to, čo sa učíte, sa synchronizujú samy: krátko po spustení Lumtubu, pol minúty po zmene, každých desať minút a pri zatvorení Lumtubu. Všetko sa pred opustením tohto zariadenia zašifruje vaším heslom synchronizácie. Nastavenia patriace jednému zariadeniu, napríklad dekodér, proxy alebo okno, na ňom zostávajú.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Odbery, obľúbené, playlisty, nastavenia a to, čo sa učíte, zostávajú rovnaké na všetkých vašich zariadeniach, vo vašom vlastnom úložisku. Vyberte kde:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "odbery, obľúbené, playlisty, nastavenia, slovníček, ďalšie zariadenia, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Synchronizácia medzi zariadeniami",
+  "Sync is on": "Synchronizácia je zapnutá",
+  "The address and app password shown in My Page › Apps Connection": "Adresa a heslo aplikácie zobrazené v My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Najprv na NAS zapnite WebDAV; http:// funguje len v domácej sieti"
 }

@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Semel solve, sine subscriptione",
   "Up to 5 devices": "Usque ad 5 instrumenta",
   "No account": "Sine inscriptione",
-  "n. engine; driving force": "subst. machina; vis impellens"
+  "n. engine; driving force": "subst. machina; vis impellens",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Rationes in UE servatae https://ewebdav.pcloud.com/ utuntur",
+  "An app password made in Koofr's preferences, under Password": "Tessera applicationis in praeferentiis Koofr sub Tessera creata",
+  "An app password made in Nextcloud under Settings › Security": "Tessera applicationis in Nextcloud sub Optiones › Securitas creata",
+  "An app password made in Yandex ID for Files (WebDAV)": "Tessera applicationis in Yandex ID pro Fasciculis (WebDAV) creata",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Exstinctum. Subscriptiones, dilecta, indices, optiones et quae discis in omnibus fabricis eadem servat, in tuo ipsius repositorio cryptata; Lumtub numquam videt",
+  "Other WebDAV": "Aliud WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Subscriptiones et earum greges, dilecta, Postea spectanda, indices tui, optiones et quae discis sponte synchronizantur: mox post initium Lumtub, dimidia minuta post mutationem, singulis decem minutis et cum Lumtub clauditur. Omnia tessera synchronizationis tua cryptantur antequam hanc fabricam relinquunt. Optiones unius fabricae, ut decodificator, procurator aut fenestra, in ea manent.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Subscriptiones, dilecta, indices, optiones et quae discis in omnibus fabricis tuis eadem manent, in tuo ipsius repositorio. Elige ubi:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "subscriptiones, dilecta, indices, optiones, vocabularium, aliae fabricae, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Synchronizare inter fabricas",
+  "Sync is on": "Synchronizatio accensa est",
+  "The address and app password shown in My Page › Apps Connection": "Inscriptio et tessera applicationis in My Page › Apps Connection ostensae",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Primum WebDAV in NAS accende; http:// tantum in rete domestica operatur"
 }

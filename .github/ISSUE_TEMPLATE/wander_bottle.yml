@@ -1,0 +1,35 @@
+name: Drift bottle / 漂流瓶
+description: Send in a video for strangers to meet in Lumtub's Wander / 投一个视频，让陌生人在 Lumtub 的漫游里遇见
+labels: [wander]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A person reads every bottle before it is added. Your GitHub name is not shown in the app. Videos YouTube labels as made with AI, or from channels on AI channel lists, are not added.
+        每个漂流瓶都会有人看过再加入。App 里不会显示你的 GitHub 名字。被 YouTube 标为 AI 制作的视频，或者 AI 频道名单上的频道，不会加入。
+  - type: input
+    id: video
+    attributes:
+      label: Video link / 视频链接
+      placeholder: https://www.youtube.com/watch?v=…
+    validations:
+      required: true
+  - type: textarea
+    id: words
+    attributes:
+      label: A few words / 几句话
+      description: What it is, or why you are sending it. At most 280 characters. / 这是什么，或者你为什么想投它。最多 280 字。
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language / 语言
+      description: The language spoken or written in the video, if any. / 视频里说或写的语言（如果有）。
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before sending / 投之前
+      options:
+        - label: It is public, not made with AI, and not an advertisement. / 视频公开，不是 AI 制作，也不是广告。
+          required: true

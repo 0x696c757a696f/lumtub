@@ -22,10 +22,14 @@ import '../motion.dart';
 import '../reveal.dart';
 import '../theme.dart';
 import '../video_card.dart';
+import '../wander/wander_view.dart';
 
 /// Explore, in zones as Bilibili's 分区: videos, live streams or the tabs of
 /// 宗教与信仰, a zone and one of its sub-categories, how they are picked, and
 /// filters.
+/// The Wander segment's value.
+const _wanderSegment = 'wander';
+
 class ExplorePage extends StatefulWidget {
   const ExplorePage({super.key, required this.controller});
   final AppController controller;
@@ -43,8 +47,46 @@ class _ExplorePageState extends State<ExplorePage> {
 
   AppController get controller => widget.controller;
 
+  /// Whether Wander is open in place of the videos.
+  bool _wandering = false;
+
+  /// Videos, live streams or Wander, at the top right of the page.
+  Widget _halves() => SegmentedButton<Object>(
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(
+              value: ExploreSection.popular,
+              label: Text(ExploreSection.popular.label),
+              icon: const Icon(AppIcons.filmReelFill, size: 18)),
+          ButtonSegment(
+              value: ExploreSection.live,
+              label: Text(ExploreSection.live.label),
+              icon: Icon(AppIcons.broadcast, size: 18)),
+          ButtonSegment(
+              value: _wanderSegment,
+              label: Text(tr('Wander')),
+              icon: Icon(AppIcons.compass, size: 18)),
+        ],
+        // 宗教与信仰 and 学术 show as part of the half they were opened from.
+        selected: {_wandering ? _wanderSegment : controller.exploreHalf},
+        onSelectionChanged: (value) {
+          Haptics.select();
+          final picked = value.first;
+          setState(() => _wandering = picked == _wanderSegment);
+          if (picked is ExploreSection) controller.setExplore(section: picked);
+        },
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (_wandering) {
+      return WanderView(
+        controller: controller,
+        header: PageHeader(tr('Explore'),
+            subtitle: tr('Wander · one video at a time from collections people made'),
+            trailing: _halves()),
+      );
+    }
     final loader = controller.explore;
     final items = controller.visible(loader?.items ?? const []);
     // The AI filter can hide videos after they were listed: when it hides
@@ -277,25 +319,7 @@ class _ExplorePageState extends State<ExplorePage> {
             child: PageHeader(
           tr('Explore'),
           subtitle: subtitle,
-          trailing: SegmentedButton<ExploreSection>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                  value: ExploreSection.popular,
-                  label: Text(ExploreSection.popular.label),
-                  icon: const Icon(AppIcons.filmReelFill, size: 18)),
-              ButtonSegment(
-                  value: ExploreSection.live,
-                  label: Text(ExploreSection.live.label),
-                  icon: Icon(AppIcons.broadcast, size: 18)),
-            ],
-            // 宗教与信仰 and 学术 show as part of the half they were opened from.
-            selected: {controller.exploreHalf},
-            onSelectionChanged: (value) {
-              Haptics.select();
-              controller.setExplore(section: value.first);
-            },
-          ),
+          trailing: _halves(),
         )),
         if (section.tabs case final tabs?)
           SliverToBoxAdapter(

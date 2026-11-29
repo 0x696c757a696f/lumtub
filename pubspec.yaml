@@ -61,6 +61,8 @@ flutter:
     - assets/botguard/
     # Settings › Appearance › App icon (lib/windows_shell.dart).
     - assets/app_icons/
+    # Wander's built-in collections (lib/wander/wander_controller.dart).
+    - wander/
     # 画质增强's mpv shaders (lib/upscale_shaders.dart, assets/shaders/README.md).
     - assets/shaders/
     # Built-in skins and the template users start from (skins/README.md).

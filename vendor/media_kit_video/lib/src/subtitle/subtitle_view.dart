@@ -39,7 +39,11 @@ class SubtitleView extends StatefulWidget {
 
 class SubtitleViewState extends State<SubtitleView> {
   late List<String> subtitle = widget.controller.player.state.subtitle;
-  late EdgeInsets padding = widget.configuration.padding;
+  // Lumtub: what the controls add below the configured padding while they
+  // show. Setting the padding itself replaced the configured one for good
+  // once the controls hid, and a changed configuration was never used.
+  EdgeInsets lift = EdgeInsets.zero;
+  EdgeInsets get padding => widget.configuration.padding + lift;
   late Duration duration = const Duration(milliseconds: 100);
 
   // The [StreamSubscription] to listen to the subtitle changes.
@@ -91,7 +95,8 @@ class SubtitleViewState extends State<SubtitleView> {
     super.dispose();
   }
 
-  /// Sets the padding to be used for the subtitles.
+  /// Lumtub: sets the room added below the configured padding, such as the
+  /// controls' height while they show.
   ///
   /// The [duration] argument may be specified to set the duration of the animation.
   void setPadding(
@@ -104,7 +109,7 @@ class SubtitleViewState extends State<SubtitleView> {
       });
     }
     setState(() {
-      this.padding = padding;
+      lift = padding;
     });
   }
 

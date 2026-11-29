@@ -1,0 +1,65 @@
+name: Seed channels
+
+# Monthly, and by hand: checks the channels graded listening reads
+# (assets/learning/seed_channels.json, .github/learning/seed_channels.py)
+# for their channel id, whether they still upload, and whether their
+# videos have written subtitles in their language. When anything changed,
+# pushes the file to a new seed-channels-<run> branch for a pull request.
+on:
+  schedule:
+    - cron: '29 6 3 * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Most channels to check (empty for all)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Check the seed channels
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: true  # zizmor: ignore[artipacked] this job pushes with git
+
+      - name: Install yt-dlp and Deno
+        run: |
+          pip install --quiet --upgrade --pre "yt-dlp[default]"
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/deno.zip" https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip
+          unzip -q "$RUNNER_TEMP/deno.zip" -d "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Check the channels
+        env:
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          python3 .github/learning/seed_channels.py assets/learning/seed_channels.json "$RUNNER_TEMP/report.md" ${LIMIT:+--limit "$LIMIT"}
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push the branch
+        run: |
+          if git diff --quiet -- assets/learning/seed_channels.json; then
+            echo "Nothing changed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="seed-channels-$GITHUB_RUN_ID"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add assets/learning/seed_channels.json
+          git commit -q -m "Seed channels: ids and statuses from the monthly check"
+          git push -q origin "$branch"
+          echo "Pushed $branch; open a pull request from it." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: seed-channels-report
+          path: ${{ runner.temp }}/report.md

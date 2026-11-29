@@ -44,6 +44,9 @@ pub mod innertube;
 pub mod insights;
 pub mod join;
 pub mod js;
+pub mod key_lines;
+pub mod learning_backup;
+pub mod learning_sync;
 pub mod lexicon;
 pub mod listing;
 pub mod lists;
@@ -72,6 +75,8 @@ pub mod relay_video;
 pub mod resolved;
 pub mod review;
 pub mod roots;
+pub mod sentence_explanation;
+pub mod shadow_score;
 pub mod signing;
 pub mod socks;
 pub mod speech;
@@ -80,6 +85,9 @@ pub mod store_texts;
 pub mod stream_config;
 pub mod subtitles;
 pub mod suggestions;
+pub mod sync_crypto;
+pub mod sync_folder;
+pub mod sync_remote;
 pub mod system_proxy;
 pub mod taste;
 pub mod tls;
@@ -90,11 +98,12 @@ pub mod update;
 pub mod vault;
 pub mod vtt;
 pub mod web_account;
+pub mod word_import;
 pub mod words;
 pub mod ytdlp_signature;
 
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    69
+    72
 }

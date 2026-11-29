@@ -526,6 +526,22 @@ class NativeCore {
     return (seconds: (answer['seconds'] as num?)?.toDouble(), error: answer['error']?.toString());
   }
 
+  /// 跟读打分 (shadow_score.rs): how close the take at [take] is to the
+  /// last [seconds] of [original], both WAV files, and both drawn:
+  /// `{score, pitch, rhythm, seconds, original: {peaks, pitch}, take}` or
+  /// `{error}`. [tonal] for tone and pitch-accent languages, where pitch
+  /// counts more. It reads files, so run it on another isolate.
+  static Map<String, Object?> shadowCompare(String original, double seconds, String take,
+      {bool tonal = false}) {
+    final core = instance;
+    if (core == null) return {'error': 'the Lumtub core is missing'};
+    final answer = jsonDecode(core.take(core.withText(
+            jsonEncode({'original': original, 'seconds': seconds, 'take': take, 'tonal': tonal}),
+            core._shadowCompare)) ??
+        '{}');
+    return answer is Map<String, Object?> ? answer : {'error': 'no answer'};
+  }
+
   /// Writes an Anki package as [package] describes (anki.rs): null, or
   /// why it could not. It reads and writes files, so run it on another
   /// isolate.
@@ -535,6 +551,84 @@ class NativeCore {
     final call = core._ankiPackage;
     final answer = jsonDecode(core.take(core.withText(jsonEncode(package), call)) ?? '{}') as Map;
     return answer['error']?.toString();
+  }
+
+  /// [b], another device's copy of the learning store [kind]
+  /// (learning_sync.rs), merged into [a]: the merged document and the keys
+  /// whose data changed; null without the core. Linear in the two
+  /// documents, so run a big one on another isolate.
+  static ({Object? doc, List<String> changed})? learningMerge(String kind, Object? a, Object? b) {
+    final core = instance;
+    if (core == null) return null;
+    final answer = core._answer(
+        core.take(core.withText(jsonEncode({'kind': kind, 'a': a, 'b': b}), core._learningMerge)));
+    if (answer['error'] != null) return null;
+    return (doc: answer['doc'], changed: [for (final k in answer['changed'] as List? ?? []) '$k']);
+  }
+
+  /// A backup step (learning_backup.rs): writes or reads the backup file.
+  /// It reads and writes files, so run it on another isolate.
+  static Map<String, Object?> learningBackup(Map<String, Object?> request) =>
+      _learningCall(request, (core) => core._learningBackup);
+
+  /// A sync step (sync_folder.rs): finds the folder's key, or syncs with
+  /// it. It waits on the network, so run it on another isolate.
+  static Map<String, Object?> learningSync(Map<String, Object?> request) =>
+      _learningCall(request, (core) => core._learningSync);
+
+  static Map<String, Object?> _learningCall(Map<String, Object?> request,
+      Pointer<Utf8> Function(Pointer<Uint8>, int) Function(NativeCore core) call) {
+    final core = instance;
+    if (core == null) return {'error': missingMessage, 'code': 'core'};
+    final Pointer<Utf8> Function(Pointer<Uint8>, int) function;
+    try {
+      function = call(core);
+    } on ArgumentError {
+      return {'error': missingMessage, 'code': 'core'};
+    }
+    final answer = core.take(core.withText(jsonEncode(request), function));
+    final json = answer == null ? null : jsonDecode(answer);
+    return json is Map<String, Object?> ? json : {'error': 'no answer', 'code': 'internal'};
+  }
+
+  /// The words of a word list (`{language, list}`) or of Anki fields
+  /// (`{language, fields}`), cleaned of tags, sounds, furigana and
+  /// articles, each once; null without the core or when the request does
+  /// not parse. Linear in its length, so run it on another isolate.
+  static List<String>? knownWords(Map<String, Object?> request) {
+    final core = instance;
+    if (core == null) return null;
+    final answer =
+        jsonDecode(core.take(core.withText(jsonEncode(request), core._knownWords)) ?? '{}');
+    if (answer case {'words': final List<Object?> words}) return words.whereType<String>().toList();
+    return null;
+  }
+
+  /// The words and levels of a word list whose second column is a level
+  /// (word_import.rs `levels_of_list`); null without the core. Linear in
+  /// its length, so run it on another isolate.
+  static List<(String, int)>? wordLevels(String language, String list) {
+    final core = instance;
+    if (core == null) return null;
+    final answer = jsonDecode(core.take(core.withText(
+            jsonEncode({'language': language, 'list': list, 'levels': true}), core._knownWords)) ??
+        '{}');
+    if (answer case {'levels': final List<Object?> levels}) {
+      return [
+        for (final pair in levels)
+          if (pair case [final String word, final int level]) (word, level)
+      ];
+    }
+    return null;
+  }
+
+  /// A model's reply to AI 讲这句 read into the explanation's JSON shape
+  /// (sentence_explanation.rs); null without the core.
+  static Map<String, Object?>? sentenceExplanation(String reply) {
+    final core = instance;
+    if (core == null) return null;
+    final answer = jsonDecode(core.take(core.withText(reply, core._sentenceExplanation)) ?? '{}');
+    return answer is Map<String, Object?> ? answer : null;
   }
 
   final bool Function(int job, int code) _kill;
@@ -812,6 +906,17 @@ class NativeCore {
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_mic_stop');
   late final _micJoin = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_mic_join');
+  late final _sentenceExplanation = library.lookupFunction<
+      Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_sentence_explanation');
+  late final _knownWords = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_known_words');
+  late final _learningMerge = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_learning_merge');
+  late final _learningBackup = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_learning_backup');
+  late final _learningSync = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_learning_sync');
   late final _ankiPackage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_anki_package');
   late final _recordStart = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
@@ -825,6 +930,8 @@ class NativeCore {
       library.lookupFunction<Pointer<Utf8> Function(Uint64), Pointer<Utf8> Function(int)>(
           'lumtub_record_stop');
 
+  late final _shadowCompare = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_shadow_compare');
   late final _streamsLoad = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_streams_load');
   late final _streamsTake = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),

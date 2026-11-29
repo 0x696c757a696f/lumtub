@@ -52,7 +52,7 @@ extension LearningActions on AppController {
     await savePreferences(preferences.copyWith(learningMode: on));
     if (on) {
       final folders = directories;
-      if (folders != null) unawaited(learning.start(folders));
+      if (folders != null) unawaited(learning.start(folders).then((_) => _attachLearningSync()));
     } else {
       learning.sleep();
       if (mode == PageMode.learning) navigate(PageMode.home);
@@ -66,6 +66,14 @@ extension LearningActions on AppController {
   List<SubtitleCue> get learningLines {
     _refreshLearningLines();
     return _learningLines;
+  }
+
+  /// Sets the learning lines without subtitles, for tests.
+  @visibleForTesting
+  void debugSetLearningLines(List<SubtitleCue> lines) {
+    _learningLinesKey = _learningKey;
+    _learningLinesAsked = DateTime.now();
+    _learningLines = lines;
   }
 
   String get _learningKey {
@@ -458,10 +466,8 @@ extension LearningActions on AppController {
       return;
     }
     if (player.state.playing) await player.pause();
-    final folder =
-        Directory('${Directory.systemTemp.path}${Platform.pathSeparator}Lumtub shadowing');
     final shadowing = _shadowing ??=
-        Shadowing(folder, microphone: CoreMicrophone(mixWithOthers: settings.mixWithOthers));
+        Shadowing(_shadowFolder, microphone: CoreMicrophone(mixWithOthers: settings.mixWithOthers));
     try {
       await shadowing.start(onTooLong: () => unawaited(_stopShadowing()));
     } on ShadowException catch (e) {
@@ -541,6 +547,48 @@ extension LearningActions on AppController {
       if (serial == _shadowSerial) shadowStage.value = ShadowStage.idle;
     }
   }
+
+  /// 本句原声: [line] as the video says it, drawn, and with a take of it,
+  /// the take beside it and how close it came. The line is read out of
+  /// the video's cache once; null when the cache no longer holds it.
+  Future<ShadowShape?> lineShape(SubtitleCue line) async {
+    final shadowing = _shadowing ??=
+        Shadowing(_shadowFolder, microphone: CoreMicrophone(mixWithOthers: settings.mixWithOthers));
+    final take = shadowing.takes[line.start];
+    if (take != null && take.original == null) await _keepOriginal(take);
+    var original = take?.original;
+    var seconds = take?.originalSeconds ?? 0;
+    if (original == null) {
+      final kept = _lineSounds[line.start];
+      if (kept != null && await kept.$1.exists()) {
+        (original, seconds) = kept;
+      } else {
+        final sound = shadowing.fileFor(line, 'line', 'wav');
+        final cut =
+            await _cutLine(line, shadowing.folder, shadowing.fileFor(line, 'video', 'mkv'), sound);
+        if (cut == null) return null;
+        if (_lineSounds.length >= 64) _lineSounds.remove(_lineSounds.keys.first);
+        _lineSounds[line.start] = (sound, cut);
+        (original, seconds) = (sound, cut);
+      }
+    }
+    final from = original.path, length = seconds, mine = take?.file.path ?? '';
+    final word = learning.wordsOf(line.text)?.where((t) => t.isWord).firstOrNull;
+    final tonal = word != null && _tonal.contains(Learning.languageOf(word));
+    final answer =
+        await Isolate.run(() => NativeCore.shadowCompare(from, length, mine, tonal: tonal));
+    if (answer['error'] case final error? when error != 'incomplete') {
+      logDebug(() => 'No shape of the line at ${line.start}: $error');
+      return null;
+    }
+    return ShadowShape.fromJson(answer);
+  }
+
+  /// Tone and pitch-accent languages, where 跟读打分 weighs pitch more.
+  static const _tonal = {'zh', 'ja', 'vi', 'th', 'lo', 'my', 'yue'};
+
+  Directory get _shadowFolder =>
+      Directory('${Directory.systemTemp.path}${Platform.pathSeparator}Lumtub shadowing');
 
   /// Reads the line [take] is of out of the video's cache, as the video
   /// says it, for saving the two together. libmpv writes the cached
@@ -647,6 +695,39 @@ extension LearningActions on AppController {
     } catch (e) {
       logWarn('Could not keep the line of $key: $e');
       if (await whole.exists()) await whole.delete().catchError((Object _) => whole);
+    }
+  }
+
+  /// Keeps the frame on screen as the picture of the vocabulary word
+  /// [key], for its review and its Anki card: what was seen while the
+  /// word was heard, not the video's cover. Only while the player still
+  /// shows the moment [at] (a word saved from an old line in the list
+  /// keeps the cover), and never for sound without a picture.
+  Future<void> keepWordFrame(String key, Duration at) async {
+    final book = learning.book;
+    final player = this.player;
+    final platform = player?.platform;
+    if (book == null || player == null || platform is! NativePlayer || audioOnly) return;
+    if ((player.state.position - at).abs() > const Duration(seconds: 4)) return;
+    final frame = book.frameOf(key);
+    // libmpv picks the format by the name's extension.
+    final part = File('${frame.path}.part.jpg');
+    try {
+      await frame.parent.create(recursive: true);
+      final quality = await platform.getProperty('screenshot-jpeg-quality');
+      // Enough for a card or a review screen, a fraction of the default's size.
+      await platform.setProperty('screenshot-jpeg-quality', '80');
+      try {
+        await platform.command(['screenshot-to-file', part.path, 'video']);
+      } finally {
+        if (quality.isNotEmpty) await platform.setProperty('screenshot-jpeg-quality', quality);
+      }
+      if (!await part.exists() || await part.length() == 0) return;
+      await part.rename(frame.path);
+      logDebug(() => 'Kept the frame of $key');
+    } catch (e) {
+      logWarn('Could not keep the frame of $key: $e');
+      if (await part.exists()) await part.delete().catchError((Object _) => part);
     }
   }
 

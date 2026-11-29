@@ -91,11 +91,17 @@ crc32fast = "1.5.3"
 # Edge's online voices (edge_tts.rs) over a blocking WebSocket on rustls.
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 sha2 = "0.11.1"
-tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "time", "macros", "sync"] }
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "time", "macros", "sync", "fs"] }
 ml-dsa = { version = "0.1.1", default-features = false }
 ed25519-dalek = { version = "3.0.0", default-features = false }
 zeroize = "1.9.1"
 aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "zeroize"] }
+# Learning sync (sync_crypto.rs): the sync password stretched with Argon2id,
+# keys split with HKDF, gzip for the shared state and the backup's JSON.
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+hkdf = "0.13"
+hmac = "0.13"
+flate2 = "1.1"
 getrandom = "0.4.3"
 curve25519-dalek = { version = "5", default-features = false }
 num-bigint = "0.5"

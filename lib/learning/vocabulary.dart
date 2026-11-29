@@ -24,6 +24,8 @@ class VocabularyWord {
     this.videoId = '',
     this.videoTitle = '',
     this.at = Duration.zero,
+    this.edited,
+    this.extra = const {},
   });
 
   final String word;
@@ -37,6 +39,44 @@ class VocabularyWord {
   final Duration at;
   final DateTime added;
 
+  /// When the entry last changed, for merging two devices' books: the
+  /// later edit wins. Null for entries written before it was kept.
+  final DateTime? edited;
+
+  /// Fields this version does not read, kept as they came so a newer
+  /// version's data survives being saved here.
+  final Map<String, Object?> extra;
+
+  static const _fields = {
+    'word',
+    'language',
+    'reading',
+    'meaning',
+    'sentence',
+    'translation',
+    'video',
+    'title',
+    'ms',
+    'added',
+    'edited',
+  };
+
+  /// This entry changed at [time].
+  VocabularyWord editedAt(DateTime time) => VocabularyWord(
+        word: word,
+        language: language,
+        added: added,
+        reading: reading,
+        meaning: meaning,
+        sentence: sentence,
+        translation: translation,
+        videoId: videoId,
+        videoTitle: videoTitle,
+        at: at,
+        edited: time,
+        extra: extra,
+      );
+
   String get key => '$language:$word';
 
   /// The video at the moment the line was spoken, a little before it.
@@ -47,6 +87,7 @@ class VocabularyWord {
   }
 
   Map<String, Object?> toJson() => {
+        ...extra,
         'word': word,
         'language': language,
         if (reading.isNotEmpty) 'reading': reading,
@@ -57,6 +98,7 @@ class VocabularyWord {
         if (videoTitle.isNotEmpty) 'title': videoTitle,
         'ms': at.inMilliseconds,
         'added': added.toUtc().toIso8601String(),
+        if (edited != null) 'edited': edited!.toUtc().toIso8601String(),
       };
 
   static VocabularyWord? fromJson(Object? json) {
@@ -75,6 +117,11 @@ class VocabularyWord {
       videoTitle: text('title'),
       at: Duration(milliseconds: json['ms'] is int ? json['ms'] as int : 0),
       added: DateTime.tryParse(text('added')) ?? DateTime.now(),
+      edited: DateTime.tryParse(text('edited')),
+      extra: {
+        for (final MapEntry(:key, :value) in json.entries)
+          if (key is String && !_fields.contains(key)) key: value
+      },
     );
   }
 }
@@ -88,10 +135,18 @@ class VocabularyBook extends ChangeNotifier {
   final File file;
   final List<VocabularyWord> _words = [];
 
+  /// Words taken out, by key, with when: so a sync does not bring them
+  /// back from a device that still has them.
+  final Map<String, int> _removed = {};
+
+  /// Goes up with every change, so a sync can tell the book changed while
+  /// it ran.
+  int get revision => _revision;
+  int _revision = 0;
+
   /// [VocabularyWord.key] of every word, so [contains] is one lookup
   /// however big the book grows: subtitles ask it for every word drawn.
   final Set<String> _keys = {};
-  bool _loaded = false;
 
   /// A copy made once per change, so reading it is free and a caller
   /// holding it is never surprised by a later change.
@@ -101,59 +156,93 @@ class VocabularyBook extends ChangeNotifier {
   @override
   void notifyListeners() {
     _view = null;
+    _revision++;
     super.notifyListeners();
   }
 
   /// Where the line [key] was heard in is kept, for Anki: a WAV file in
   /// `vocabulary-sounds` beside the book.
-  File soundOf(String key) => File(
-      '${file.parent.path}${Platform.pathSeparator}vocabulary-sounds${Platform.pathSeparator}${sha1.convert(utf8.encode(key)).toString().substring(0, 16)}.wav');
+  File soundOf(String key) => _beside('vocabulary-sounds', key, 'wav');
+
+  /// The frame of the video the word [key] was seen in, as it stood when
+  /// the word was saved: a JPEG in `vocabulary-frames` beside the book.
+  File frameOf(String key) => _beside('vocabulary-frames', key, 'jpg');
+
+  File _beside(String folder, String key, String extension) => File(
+      '${file.parent.path}${Platform.pathSeparator}$folder${Platform.pathSeparator}${sha1.convert(utf8.encode(key)).toString().substring(0, 16)}.$extension');
 
   bool contains(String language, String word) => _keys.contains('$language:$word');
 
-  Future<void> load() async {
-    if (_loaded) return;
-    _loaded = true;
+  /// Reads the file once; every caller waits for the same read, so none
+  /// goes on before the data is in.
+  Future<void> load() => _loading ??= _load();
+  Future<void>? _loading;
+
+  Future<void> _load() async {
     try {
       if (!await file.exists()) return;
-      final json = jsonDecode(await file.readAsString());
-      final list = json is Map ? json['words'] : null;
-      if (list is List) {
-        for (final word in list.map(VocabularyWord.fromJson).whereType<VocabularyWord>()) {
-          if (_keys.add(word.key)) _words.add(word);
-        }
-        _view = null;
-      }
+      _read(jsonDecode(await file.readAsString()));
       notifyListeners();
     } catch (e) {
       logWarn('Could not read the vocabulary book: $e');
     }
   }
 
+  void _read(Object? json) {
+    _words.clear();
+    _keys.clear();
+    _removed.clear();
+    if (json is! Map) return;
+    final list = json['words'];
+    if (list is List) {
+      for (final word in list.map(VocabularyWord.fromJson).whereType<VocabularyWord>()) {
+        if (_keys.add(word.key)) _words.add(word);
+      }
+    }
+    if (json['removed'] case final Map<Object?, Object?> removed) {
+      for (final MapEntry(:key, :value) in removed.entries) {
+        if (key is String && value is int) _removed[key] = value;
+      }
+    }
+    _view = null;
+  }
+
   Future<void> add(VocabularyWord word) async {
     await load();
     if (!_keys.add(word.key)) _words.removeWhere((w) => w.key == word.key);
-    _words.insert(0, word);
+    _words.insert(0, word.editedAt(DateTime.now()));
     notifyListeners();
     await _save();
   }
 
   Future<void> remove(VocabularyWord word) async {
     if (_keys.remove(word.key)) _words.removeWhere((w) => w.key == word.key);
-    final sound = soundOf(word.key);
-    if (await sound.exists()) await sound.delete().catchError((Object _) => sound);
+    _removed[word.key] = DateTime.now().millisecondsSinceEpoch;
+    for (final media in [soundOf(word.key), frameOf(word.key)]) {
+      if (await media.exists()) await media.delete().catchError((Object _) => media);
+    }
+    notifyListeners();
+    await _save();
+  }
+
+  /// The book as it is kept on disk, for a backup or a sync.
+  Map<String, Object?> snapshot() => {
+        'version': 2,
+        'words': [for (final w in _words) w.toJson()],
+        if (_removed.isNotEmpty) 'removed': _removed,
+      };
+
+  /// Takes [doc], the book merged with another device's, as the book.
+  Future<void> absorb(Object? doc) async {
+    await load();
+    _read(doc);
     notifyListeners();
     await _save();
   }
 
   Future<void> _save() async {
     try {
-      await writeFileAtomic(
-          file,
-          jsonEncode({
-            'version': 1,
-            'words': [for (final w in _words) w.toJson()]
-          }));
+      await writeFileAtomic(file, jsonEncode(snapshot()));
     } catch (e) {
       logError('Could not save the vocabulary book', e);
     }

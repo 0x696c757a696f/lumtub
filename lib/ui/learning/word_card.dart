@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderProxyBox;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,13 +20,18 @@ import '../../learning/vocabulary.dart';
 import '../../learning/wiktionary_dictionary.dart';
 import '../app_icons.dart';
 import '../motion.dart';
+import '../theme.dart' show Radii, Space;
 import 'learning_page.dart' show learningPresaleDeadline, showLearningLocked;
+import 'learning_style.dart';
+import 'line_explanation.dart' show showLineExplanation;
 
 /// The dictionary entries for [token], from a line heard at [at]: its
 /// readings and meanings, its characters, and a button that keeps it in
 /// the vocabulary book with the line. The video waits while it is open.
+/// On a computer it opens beside the word, at [anchor] on screen, so the
+/// picture and the line stay in sight; without one, in the middle.
 Future<void> showWordCard(BuildContext context, AppController controller, WordToken token,
-    {required String sentence, String? translation, Duration? at}) async {
+    {required String sentence, String? translation, Duration? at, Rect? anchor}) async {
   final learning = controller.learning;
   final language = Learning.languageOf(token);
   // A face for the word's character forms where the system has none.
@@ -99,6 +106,32 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.62),
       builder: card,
     );
+  } else if (anchor != null) {
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: tr('Close'),
+      barrierColor: const Color(0x1F000000),
+      transitionDuration: Motion.of(Ease.fade),
+      transitionBuilder: (context, animation, _, child) {
+        final eased = CurvedAnimation(parent: animation, curve: Ease.curve, reverseCurve: Ease.out);
+        return FadeTransition(
+            opacity: eased,
+            child: ScaleTransition(
+                scale: Tween(begin: 0.96, end: 1.0).animate(eased),
+                alignment: Alignment.bottomCenter,
+                child: child));
+      },
+      pageBuilder: (context, _, __) {
+        final pointer = ValueNotifier<(double, bool)?>(null);
+        return SafeArea(
+          child: CustomSingleChildLayout(
+            delegate: _BesideWord(anchor, pointer),
+            child: _Anchored(pointer: pointer, child: Builder(builder: card)),
+          ),
+        );
+      },
+    );
   } else {
     await showDialog<void>(context: context, builder: card);
   }
@@ -111,8 +144,67 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
   if (wasPlaying && controller.player == player) unawaited(player?.play());
 }
 
-/// A word card's frame: a dialog in the middle on a computer or tablet,
-/// the body of a bottom sheet on a phone.
+/// Lays a word card out above the word at [anchor] (global), or below it
+/// when there is no room above, centred on it and kept inside the window.
+class _BesideWord extends SingleChildLayoutDelegate {
+  const _BesideWord(this.anchor, this.pointer);
+
+  final Rect anchor;
+
+  /// Where the word is along the card's edge, and whether the card is
+  /// above it, for the little arrow pointing at it.
+  final ValueNotifier<(double, bool)?> pointer;
+
+  static const _gap = 10.0;
+  static const _edge = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final size = constraints.biggest;
+    final above = anchor.top - _gap - _edge;
+    final below = size.height - anchor.bottom - _gap - _edge;
+    return BoxConstraints(
+      maxWidth: (size.width - 2 * _edge).clamp(0, 480),
+      maxHeight: (above > 260 || above > below ? above : below).clamp(0, size.height - 2 * _edge),
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    final x = (anchor.center.dx - child.width / 2)
+        .clamp(_edge, (size.width - child.width - _edge).clamp(_edge, double.infinity));
+    final above = anchor.top - _gap - child.height;
+    final y = (above >= _edge ? above : anchor.bottom + _gap)
+        .clamp(_edge, (size.height - child.height - _edge).clamp(_edge, double.infinity));
+    // Pointed only where the card sits clear of the word.
+    final isAbove = y + child.height <= anchor.top;
+    final isBelow = y >= anchor.bottom;
+    pointer.value = isAbove || isBelow ? (anchor.center.dx - x, isAbove) : null;
+    return Offset(x, y);
+  }
+
+  @override
+  bool shouldRelayout(_BesideWord oldDelegate) => anchor != oldDelegate.anchor;
+}
+
+/// Marks a word card shown beside its word rather than as a dialog.
+class _Anchored extends InheritedWidget {
+  const _Anchored({required this.pointer, required super.child});
+
+  final ValueNotifier<(double, bool)?> pointer;
+
+  static bool of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_Anchored>() != null;
+
+  static ValueNotifier<(double, bool)?>? pointerOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_Anchored>()?.pointer;
+
+  @override
+  bool updateShouldNotify(_Anchored oldWidget) => false;
+}
+
+/// A word card's frame: a card beside the word or a dialog in the middle
+/// on a computer or tablet, the body of a bottom sheet on a phone.
 class _CardShell extends StatelessWidget {
   const _CardShell({required this.title, required this.content, required this.actions});
 
@@ -122,10 +214,85 @@ class _CardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (_Anchored.of(context)) {
+      // Beside the word, as both drawings have it: compact, the word and a
+      // close button on top, the meanings folded to a few lines, and one
+      // row of small buttons; Close is the corner's ×.
+      final colors = theme.colorScheme;
+      final row = [
+        for (final a in actions)
+          if (a is! _CloseAction) a
+      ];
+      final pointer = _Anchored.pointerOf(context)!;
+      return CustomPaint(
+        foregroundPainter: _Pointer(
+            pointer, colors.surfaceContainerHigh, colors.outlineVariant.withValues(alpha: 0.6)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            boxShadow: const [
+              BoxShadow(color: Color(0x66000000), blurRadius: 28, offset: Offset(0, 10)),
+            ],
+          ),
+          child: Material(
+            color: colors.surfaceContainerHigh,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Radii.xl),
+                side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6))),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.s, Space.m),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                            child: DefaultTextStyle.merge(
+                                style: theme.textTheme.titleLarge, child: title)),
+                        IconButton(
+                          tooltip: tr('Close'),
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(AppIcons.x, size: 16),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ]),
+                      Flexible(
+                          child: Padding(
+                              padding: const EdgeInsetsDirectional.only(end: Space.s),
+                              child: content is _BesideMeanings ? content : _Fold(child: content))),
+                      const SizedBox(height: Space.s),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: Space.s),
+                        child: Theme(
+                          data: theme.copyWith(
+                            visualDensity: VisualDensity.compact,
+                            textButtonTheme: TextButtonThemeData(
+                              style: TextButton.styleFrom(
+                                foregroundColor: colors.onSurface,
+                                side: BorderSide(color: colors.outlineVariant),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(Radii.m)),
+                                padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                              ),
+                            ),
+                          ),
+                          child: Wrap(spacing: Space.s, runSpacing: Space.s, children: row),
+                        ),
+                      ),
+                    ]),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     if (!Device.phone(context)) {
       return AlertDialog(title: title, content: content, actions: actions);
     }
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
       child: Column(
@@ -143,6 +310,115 @@ class _CardShell extends StatelessWidget {
                 children: actions),
           ]),
     );
+  }
+}
+
+/// The card's Close button; beside the word it becomes the corner's ×.
+class _CloseAction extends StatelessWidget {
+  const _CloseAction();
+
+  @override
+  Widget build(BuildContext context) =>
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close')));
+}
+
+/// A card's meanings folded to a few lines beside the word, so it stays
+/// small over the video; a tap opens them all.
+class _Fold extends StatefulWidget {
+  const _Fold({required this.child});
+  final Widget child;
+
+  @override
+  State<_Fold> createState() => _FoldState();
+}
+
+class _FoldState extends State<_Fold> {
+  static const _folded = 132.0;
+  bool _open = false;
+  double? _height;
+
+  void _measured() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    if (_open) return widget.child;
+    return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: _folded),
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0, rect.height < _folded ? 1 : 0.7, 1],
+                colors: [
+                  Colors.white,
+                  Colors.white,
+                  Colors.white.withValues(alpha: rect.height < _folded ? 1 : 0)
+                ],
+              ).createShader(rect),
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  maxHeight: double.infinity,
+                  child: _Measured(child: widget.child),
+                ),
+              ),
+            ),
+          ),
+          Builder(builder: (context) {
+            final tall = (_Measured.heightOf(context) ?? 0) > _folded;
+            if (!tall) return const SizedBox.shrink();
+            return TextButton.icon(
+              style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  side: BorderSide.none,
+                  foregroundColor: colors.onSurfaceVariant,
+                  visualDensity: VisualDensity.compact),
+              onPressed: () => setState(() => _open = true),
+              icon: Icon(AppIcons.caretDown, size: 14),
+              label: Text(tr('All meanings')),
+            );
+          }),
+        ]);
+  }
+}
+
+/// Reports its child's height to the [_Fold] above it.
+class _Measured extends SingleChildRenderObjectWidget {
+  const _Measured({super.child});
+
+  static double? heightOf(BuildContext context) =>
+      context.findAncestorStateOfType<_FoldState>()?._height;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasured(context.findAncestorStateOfType<_FoldState>()!);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMeasured renderObject) =>
+      renderObject.fold = context.findAncestorStateOfType<_FoldState>()!;
+}
+
+class _RenderMeasured extends RenderProxyBox {
+  _RenderMeasured(this.fold);
+  _FoldState fold;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (fold._height != height) {
+      fold._height = height;
+      // Known only after layout: the button under the fold follows.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (fold.mounted) fold._measured();
+      });
+    }
   }
 }
 
@@ -251,7 +527,8 @@ class _WordCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text.rich(TextSpan(children: [
             TextSpan(
-                text: e.marked, style: theme.textTheme.titleSmall!.copyWith(color: colors.primary)),
+                text: e.marked,
+                style: theme.textTheme.titleSmall!.copyWith(color: colors.onSurfaceVariant)),
             if (other != word)
               TextSpan(
                   text: '  $other',
@@ -266,7 +543,11 @@ class _WordCard extends StatelessWidget {
 
     return _CardShell(
       title: Row(children: [
-        Expanded(child: SelectableText(word, style: _headStyle(theme, 'zh'))),
+        Expanded(
+            child: _WordHead(
+                controller: controller,
+                token: token,
+                child: SelectableText(word, style: _headStyle(theme, 'zh')))),
         _SpeakButton(controller: controller, text: word, language: 'zh'),
         _KnownButton(controller: controller, token: token),
         IconButton(
@@ -296,7 +577,9 @@ class _WordCard extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Text.rich(TextSpan(children: [
                           TextSpan(text: '$c  ', style: theme.textTheme.titleMedium),
-                          TextSpan(text: '${e.marked}  ', style: TextStyle(color: colors.primary)),
+                          TextSpan(
+                              text: '${e.marked}  ',
+                              style: TextStyle(color: colors.onSurfaceVariant)),
                           TextSpan(
                               text: e.senses.take(3).join('; '), style: theme.textTheme.bodySmall),
                         ])),
@@ -319,7 +602,7 @@ class _WordCard extends StatelessWidget {
       ),
       actions: [
         _LineButton(controller: controller, at: at),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close'))),
+        const _CloseAction(),
         if (!controller.learning.unlocked)
           _LockedAdd(learning: controller.learning)
         else if (book != null)
@@ -330,6 +613,7 @@ class _WordCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
+                style: _addStyle(context),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -386,89 +670,113 @@ class _EnglishCard extends StatelessWidget {
     final entries = dictionary.lookup(token.key);
     final head = entries.isEmpty ? token.key : entries.last.word;
     final book = controller.learning.book;
+    final beside = _Anchored.of(context);
+    final phonetic =
+        entries.map((e) => e.phonetic).firstWhere((p) => p.isNotEmpty, orElse: () => '');
     return _CardShell(
       title: Row(children: [
-        Expanded(child: SelectableText(token.text, style: _headStyle(theme, 'en'))),
+        Expanded(
+            child: _WordHead(
+                controller: controller,
+                token: token,
+                level: entries.map((e) => e.cefr).firstWhere((c) => c.isNotEmpty, orElse: () => ''),
+                child: !beside || phonetic.isEmpty
+                    ? SelectableText(token.text, style: _headStyle(theme, 'en'))
+                    : Text.rich(TextSpan(children: [
+                        TextSpan(text: token.text, style: _headStyle(theme, 'en')),
+                        TextSpan(
+                            text: '  /$phonetic/',
+                            style: theme.textTheme.bodyMedium!
+                                .copyWith(color: colors.onSurfaceVariant)),
+                      ])))),
         _SpeakButton(controller: controller, text: token.key, language: 'en'),
         _KnownButton(controller: controller, token: token),
-        IconButton(
-          tooltip: tr('Copy'),
-          icon: Icon(AppIcons.copy, size: 18),
-          onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: token.key))),
-        ),
+        if (!beside)
+          IconButton(
+            tooltip: tr('Copy'),
+            icon: Icon(AppIcons.copy, size: 18),
+            onPressed: () => unawaited(Clipboard.setData(ClipboardData(text: token.key))),
+          ),
       ]),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (entries.isEmpty)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(tr('Not in the dictionary'),
-                          style: TextStyle(color: colors.outline))),
-                for (final e in entries)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text.rich(TextSpan(children: [
-                        if (!_sameHead(entries.length, e.word, token.text))
-                          TextSpan(text: '${e.word}  ', style: theme.textTheme.titleMedium),
-                        if (e.phonetic.isNotEmpty)
-                          TextSpan(
-                              text: '/${e.phonetic}/', style: TextStyle(color: colors.primary)),
-                      ])),
-                      if (e.tags.isNotEmpty || e.cefr.isNotEmpty || e.collins > 0)
+      content: beside && entries.isNotEmpty
+          ? _BesideMeanings(entries: entries, meanings: controller.learning.meanings, token: token)
+          : SizedBox(
+              width: 420,
+              child: SingleChildScrollView(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (entries.isEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(top: 4, bottom: 2),
-                          child: Wrap(
-                              spacing: 4,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (EnglishEntry.preferCefr && e.cefr.isNotEmpty)
-                                  _Tag('CEFR ${e.cefr}')
-                                else
-                                  for (final tag in e.tags) _Tag(englishLevelName(tag)),
-                                if (e.collins > 0)
-                                  Text('${'★' * e.collins}${'☆' * (5 - e.collins)}',
-                                      style: TextStyle(color: colors.outline, fontSize: 12)),
-                              ]),
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text(tr('Not in the dictionary'),
+                                style: TextStyle(color: colors.outline))),
+                      for (final e in entries)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text.rich(TextSpan(children: [
+                              if (!_sameHead(entries.length, e.word, token.text))
+                                TextSpan(text: '${e.word}  ', style: theme.textTheme.titleMedium),
+                              if (e.phonetic.isNotEmpty)
+                                TextSpan(
+                                    text: '/${e.phonetic}/',
+                                    style: TextStyle(color: colors.onSurfaceVariant)),
+                            ])),
+                            if (e.tags.isNotEmpty || e.cefr.isNotEmpty || e.collins > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4, bottom: 2),
+                                child: Wrap(
+                                    spacing: 4,
+                                    runSpacing: 4,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      if (EnglishEntry.preferCefr && e.cefr.isNotEmpty)
+                                        _Tag('CEFR ${e.cefr}')
+                                      else
+                                        for (final tag in e.tags) _Tag(englishLevelName(tag)),
+                                      if (e.collins > 0)
+                                        Text('${'★' * e.collins}${'☆' * (5 - e.collins)}',
+                                            style: TextStyle(color: colors.outline, fontSize: 12)),
+                                    ]),
+                              ),
+                            const SizedBox(height: 2),
+                            ..._meaningLines(
+                                theme, controller.learning.meanings, e.meanings, e.english,
+                                chineseNote: e.chineseReference
+                                    ? tr(
+                                        'Reference translation, matched by spelling: may not fit this sense')
+                                    : null),
+                            if (e.namedForms.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                    e.namedForms.map((f) => '${tr(f.$1)} ${f.$2}').join(' · '),
+                                    style:
+                                        theme.textTheme.bodySmall!.copyWith(color: colors.outline)),
+                              ),
+                          ]),
                         ),
-                      const SizedBox(height: 2),
-                      ..._meaningLines(theme, controller.learning.meanings, e.meanings, e.english,
-                          chineseNote: e.chineseReference
-                              ? tr(
-                                  'Reference translation, matched by spelling: may not fit this sense')
-                              : null),
-                      if (e.namedForms.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(e.namedForms.map((f) => '${tr(f.$1)} ${f.$2}').join(' · '),
+                      if (sentence.isNotEmpty) ...[
+                        const Divider(),
+                        Text(sentence,
+                            style: theme.textTheme.bodyMedium?.merge(languageStyle('en'))),
+                        if (controller.mainSubtitleAutomatic)
+                          Text(tr('Auto-generated subtitles: a word may be misheard'),
+                              style: TextStyle(fontSize: 11, color: colors.outline)),
+                        if (translation != null && translation!.isNotEmpty)
+                          Text(translation!,
                               style: theme.textTheme.bodySmall!.copyWith(color: colors.outline)),
-                        ),
+                      ],
+                      _SeenNote(token: token),
+                      _TrialNote(learning: controller.learning),
                     ]),
-                  ),
-                if (sentence.isNotEmpty) ...[
-                  const Divider(),
-                  Text(sentence, style: theme.textTheme.bodyMedium?.merge(languageStyle('en'))),
-                  if (controller.mainSubtitleAutomatic)
-                    Text(tr('Auto-generated subtitles: a word may be misheard'),
-                        style: TextStyle(fontSize: 11, color: colors.outline)),
-                  if (translation != null && translation!.isNotEmpty)
-                    Text(translation!,
-                        style: theme.textTheme.bodySmall!.copyWith(color: colors.outline)),
-                ],
-                _SeenNote(token: token),
-                _TrialNote(learning: controller.learning),
-              ]),
-        ),
-      ),
+              ),
+            ),
       actions: [
         _LineButton(controller: controller, at: at),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close'))),
+        const _CloseAction(),
         if (!controller.learning.unlocked)
           _LockedAdd(learning: controller.learning)
         else if (book != null && entries.isNotEmpty)
@@ -480,6 +788,7 @@ class _EnglishCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
+                style: _addStyle(context),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -569,8 +878,11 @@ class _JapaneseCard extends StatelessWidget {
               children: [
                 if (token.reading != null)
                   Text(token.reading!,
-                      style: theme.textTheme.bodyMedium!.copyWith(color: colors.primary)),
-                SelectableText(token.text, style: _headStyle(theme, 'ja')),
+                      style: theme.textTheme.bodyMedium!.copyWith(color: colors.onSurfaceVariant)),
+                _WordHead(
+                    controller: controller,
+                    token: token,
+                    child: SelectableText(token.text, style: _headStyle(theme, 'ja'))),
               ]),
         ),
         _SpeakButton(controller: controller, text: head, language: 'ja'),
@@ -610,7 +922,7 @@ class _JapaneseCard extends StatelessWidget {
                           TextSpan(text: e.headword, style: theme.textTheme.titleMedium),
                           TextSpan(
                               text: '  ${e.kana.take(3).join('・')}',
-                              style: TextStyle(color: colors.primary)),
+                              style: TextStyle(color: colors.onSurfaceVariant)),
                         ])),
                       const SizedBox(height: 2),
                       ..._meaningLines(theme, controller.learning.meanings, e.chinese,
@@ -651,7 +963,7 @@ class _JapaneseCard extends StatelessWidget {
       ),
       actions: [
         _LineButton(controller: controller, at: at),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close'))),
+        const _CloseAction(),
         if (!controller.learning.unlocked)
           _LockedAdd(learning: controller.learning)
         else if (book != null && entries.isNotEmpty)
@@ -663,6 +975,7 @@ class _JapaneseCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
+                style: _addStyle(context),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -756,8 +1069,12 @@ class _WiktionaryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (token.reading != null)
-                  Text(token.reading!, style: TextStyle(color: colors.primary, fontSize: 13)),
-                SelectableText(token.text, style: _headStyle(theme, language)),
+                  Text(token.reading!,
+                      style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13)),
+                _WordHead(
+                    controller: controller,
+                    token: token,
+                    child: SelectableText(token.text, style: _headStyle(theme, language))),
               ]),
         ),
         _SpeakButton(controller: controller, text: token.key, language: language),
@@ -794,7 +1111,9 @@ class _WiktionaryCard extends StatelessWidget {
                         if (!_sameHead(entries.length, e.word, token.text))
                           TextSpan(text: '${e.word}  ', style: theme.textTheme.titleMedium),
                         if (e.reading.isNotEmpty && e.reading != e.word)
-                          TextSpan(text: '${e.reading}  ', style: TextStyle(color: colors.primary)),
+                          TextSpan(
+                              text: '${e.reading}  ',
+                              style: TextStyle(color: colors.onSurfaceVariant)),
                         if (e.ipa.isNotEmpty)
                           TextSpan(text: '/${e.ipa}/', style: TextStyle(color: colors.outline)),
                       ])),
@@ -839,7 +1158,7 @@ class _WiktionaryCard extends StatelessWidget {
       ),
       actions: [
         _LineButton(controller: controller, at: at),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Close'))),
+        const _CloseAction(),
         if (!controller.learning.unlocked)
           _LockedAdd(learning: controller.learning)
         else if (book != null && entries.isNotEmpty)
@@ -851,6 +1170,7 @@ class _WiktionaryCard extends StatelessWidget {
               return _KeptSwitch(
                   child: FilledButton.icon(
                 key: ValueKey(kept),
+                style: _addStyle(context),
                 icon: Icon(kept ? AppIcons.check : AppIcons.plus, size: 18),
                 label: Text(kept ? tr('In vocabulary book') : tr('Add to vocabulary book')),
                 onPressed: kept
@@ -980,21 +1300,47 @@ class _LineButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (controller.player == null || controller.learningLines.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return TextButton.icon(
-      icon: Icon(AppIcons.playCircle, size: 16),
-      label: Text(tr('Hear the line')),
-      onPressed: () => unawaited(controller.playLineOnce(at)),
-    );
+    if (controller.learningLines.isEmpty) return const SizedBox.shrink();
+    final lines = controller.learningLines;
+    // The line said at [at], with three before and after it for the AI.
+    final i = lines.indexWhere((l) =>
+        l.start - const Duration(milliseconds: 300) <= at &&
+        at <= l.end + const Duration(milliseconds: 300));
+    return Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+      if (controller.player != null)
+        TextButton.icon(
+          icon: Icon(AppIcons.playCircle, size: 16),
+          label: Text(tr('Hear the line')),
+          onPressed: () => unawaited(controller.playLineOnce(at)),
+        ),
+      if (i >= 0)
+        FilledButton.icon(
+          style: _Anchored.of(context)
+              ? _besideButton(Theme.of(context).colorScheme, ai: true)
+              : LearningStyle.soft(context),
+          icon: Icon(AppIcons.sparkle, size: 16),
+          label: Text(tr('Explain this line with AI')),
+          onPressed: () => unawaited(showLineExplanation(context, controller,
+              text: lines[i].text,
+              at: lines[i].start,
+              before: [
+                for (final l in lines.sublist(i < 3 ? 0 : i - 3, i)) l.text
+              ],
+              after: [
+                for (final l in lines.sublist(i + 1, i + 4 < lines.length ? i + 4 : lines.length))
+                  l.text
+              ])),
+        ),
+    ]);
   }
 }
 
-/// Keeps [word] in [book], and the line it was heard in for Anki.
+/// Keeps [word] in [book], and the frame and line it was seen and heard
+/// in, for review and Anki. The frame goes first: it is the screen now.
 Future<void> _addWord(
     AppController controller, VocabularyBook book, Duration at, VocabularyWord word) async {
   await book.add(word);
+  await controller.keepWordFrame(word.key, at);
   await controller.keepWordSound(word.key, at);
 }
 
@@ -1046,6 +1392,48 @@ class _KeptSwitch extends StatelessWidget {
 
 /// 我认识这个词: a known word loses its reading above the subtitles and
 /// counts as understood in a video's difficulty.
+/// The word as the card's heading, with where the learner stands with
+/// it: new, being learnt (in the vocabulary book) or known.
+class _WordHead extends StatelessWidget {
+  const _WordHead(
+      {required this.controller, required this.token, required this.child, this.level = ''});
+  final AppController controller;
+  final WordToken token;
+  final Widget child;
+
+  /// The word's CEFR level, as Gemini's card shows it beside the state.
+  final String level;
+
+  @override
+  Widget build(BuildContext context) {
+    final book = controller.learning.book;
+    if (book == null || !controller.learning.unlocked) return child;
+    final known = knownWordsOf(book);
+    final colors = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: Listenable.merge([book, known]),
+      builder: (context, _) {
+        final (label, color) = known.knows(token)
+            ? (tr('Known'), LearningStyle.known(colors))
+            : known.learning(token)
+                ? (tr('Being learnt'), LearningStyle.learning(colors))
+                : (tr('New word'), LearningStyle.unknown(colors));
+        return Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: child),
+          const SizedBox(width: Space.s),
+          if (level.isNotEmpty) ...[
+            StateChip(level, color: colors.onSurfaceVariant),
+            const SizedBox(width: Space.xs),
+          ],
+          AnimatedSwitcher(
+              duration: Motion.of(Ease.fade),
+              child: StateChip(label, key: ValueKey(label), color: color)),
+        ]);
+      },
+    );
+  }
+}
+
 class _KnownButton extends StatelessWidget {
   const _KnownButton({required this.controller, required this.token});
   final AppController controller;
@@ -1081,4 +1469,149 @@ class _KnownButton extends StatelessWidget {
       },
     );
   }
+}
+
+/// Beside the word, as both mockups have it: a 释义 tag and the first
+/// meanings on one line, the exam levels after; the rest under 全部释义.
+class _BesideMeanings extends StatefulWidget {
+  const _BesideMeanings({required this.entries, required this.meanings, required this.token});
+  final List<EnglishEntry> entries;
+  final MeaningLanguage meanings;
+  final WordToken token;
+
+  @override
+  State<_BesideMeanings> createState() => _BesideMeaningsState();
+}
+
+class _BesideMeaningsState extends State<_BesideMeanings> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final lines = [
+      for (final e in widget.entries)
+        ...switch (widget.meanings) {
+          MeaningLanguage.english => e.english.isNotEmpty ? e.english : e.meanings,
+          _ => e.meanings.isNotEmpty ? e.meanings : e.english,
+        }
+    ];
+    final e = widget.entries.last;
+    final levels = [
+      if (EnglishEntry.preferCefr && e.cefr.isNotEmpty)
+        'CEFR ${e.cefr}'
+      else
+        for (final tag in e.tags) englishLevelName(tag),
+    ];
+    final short = lines.take(3).join('；');
+    return SizedBox(
+      width: 400,
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: Space.xs),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                margin: const EdgeInsetsDirectional.only(top: 1, end: Space.s),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                    color: colors.onSurface.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(Radii.s)),
+                child: Text(tr('Meaning'),
+                    style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
+              ),
+              Expanded(
+                  child: Text(short,
+                      maxLines: _all ? null : 2,
+                      overflow: _all ? null : TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium)),
+            ]),
+            if (_all)
+              for (final line in lines.skip(3))
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(line,
+                      style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                ),
+            const SizedBox(height: Space.xs),
+            Row(children: [
+              for (final l in levels) ...[_Tag(l), const SizedBox(width: 4)],
+              const Spacer(),
+              if (lines.length > 3)
+                TextButton(
+                  style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      side: BorderSide.none,
+                      foregroundColor: colors.onSurfaceVariant),
+                  onPressed: () => setState(() => _all = !_all),
+                  child: Text(_all ? tr('Fewer meanings') : tr('All meanings')),
+                ),
+            ]),
+            _SeenNote(token: widget.token),
+          ]),
+    );
+  }
+}
+
+/// The little arrow from a word card to its word: under the card when it
+/// is above the word, over it when below, in the card's own colours.
+class _Pointer extends CustomPainter {
+  _Pointer(this.at, this.fill, this.edge) : super(repaint: at);
+  final ValueNotifier<(double, bool)?> at;
+  final Color fill;
+  final Color edge;
+
+  static const _half = 9.0;
+  static const _depth = 8.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final value = at.value;
+    if (value == null) return;
+    final (x0, above) = value;
+    if (size.width < 2 * (Radii.xl + _half)) return;
+    final x = x0.clamp(Radii.xl + _half, size.width - Radii.xl - _half);
+    final y = above ? size.height : 0.0;
+    final tip = above ? y + _depth : y - _depth;
+    final edgePath = Path()
+      ..moveTo(x - _half, y)
+      ..lineTo(x, tip)
+      ..lineTo(x + _half, y);
+    canvas.drawPath(Path.from(edgePath)..close(), Paint()..color = fill);
+    canvas.drawPath(
+        edgePath,
+        Paint()
+          ..color = edge
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1);
+  }
+
+  @override
+  bool shouldRepaint(_Pointer old) => old.fill != fill || old.edge != edge;
+}
+
+/// 加入生词本: the screen's one main action in a dialog; beside the word,
+/// one of the row of equal outlined buttons the mockups draw.
+ButtonStyle _addStyle(BuildContext context) {
+  final colors = Theme.of(context).colorScheme;
+  return _Anchored.of(context) ? _besideButton(colors) : LearningStyle.action(context);
+}
+
+/// A button in the row under a card beside the word: outlined, neutral,
+/// the AI one edged in the learning green as GPT drew it.
+ButtonStyle _besideButton(ColorScheme colors, {bool ai = false}) {
+  final edge = ai ? LearningStyle.learning(colors) : colors.outlineVariant;
+  return FilledButton.styleFrom(
+    backgroundColor:
+        ai ? LearningStyle.learning(colors).withValues(alpha: 0.10) : Colors.transparent,
+    foregroundColor: colors.onSurface,
+    disabledBackgroundColor: Colors.transparent,
+    disabledForegroundColor: colors.onSurfaceVariant,
+    side: BorderSide(color: edge, width: ai ? 1.5 : 1),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.m)),
+    padding: const EdgeInsets.symmetric(horizontal: Space.m),
+    visualDensity: VisualDensity.compact,
+  );
 }

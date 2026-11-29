@@ -1075,8 +1075,9 @@ class _Player extends StatelessWidget {
                                 ? null
                                 : (
                                     learning: controller.learning,
-                                    onWord: (token, line) => unawaited(
-                                        showWordCard(context, controller, token, sentence: line)),
+                                    onWord: (token, line, anchor) => unawaited(showWordCard(
+                                        context, controller, token,
+                                        sentence: line, anchor: anchor)),
                                     onHover: controller.hoverSubtitle,
                                     // A finger swiped across the line; a mouse drags no lines.
                                     onSwipe: Platform.isAndroid || Platform.isIOS
@@ -1930,7 +1931,7 @@ typedef TranslationRevealing = ({
 /// tapping a word of the main line does.
 typedef SubtitleWords = ({
   Learning learning,
-  void Function(WordToken token, String line) onWord,
+  void Function(WordToken token, String line, Rect? anchor) onWord,
   void Function(bool over)? onHover,
   void Function(int step)? onSwipe
 });
@@ -1941,11 +1942,13 @@ final _videoWords = RubyHits();
 /// Amber for words above the learner's level, or light blue where the
 /// subtitles are already yellow or orange.
 Color _hardColorOn(Color? text) {
-  if (text == null) return const Color(0xFFFFC23D);
+  if (text == null) return _amber;
   final hsv = HSVColor.fromColor(text);
   final yellowish = hsv.saturation > 0.35 && hsv.hue >= 20 && hsv.hue <= 75;
-  return yellowish ? const Color(0xFF7FDBFF) : const Color(0xFFFFC23D);
+  return yellowish ? const Color(0xFF7FDBFF) : _amber;
 }
+
+const _amber = Color(0xFFFFC23D);
 
 SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
     {Size? smallWindow,
@@ -2020,6 +2023,9 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
         : (text, style, scaler, outline) {
             final tokens = words!.learning.wordsOf(text);
             if (tokens == null) return null;
+            final book = words.learning.book;
+            final known = book == null || !words.learning.unlocked ? null : knownWordsOf(book);
+            final states = known != null && words.learning.wordStates;
             return LayoutBuilder(
               builder: (context, constraints) => ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.9),
@@ -2034,9 +2040,9 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
                     pinyin: words.learning.showPinyin,
                     hard: words.learning.isHard,
                     hardColor: _hardColorOn(style.color),
-                    known: words.learning.book == null || !words.learning.unlocked
-                        ? null
-                        : knownWordsOf(words.learning.book!).knows,
+                    known: known?.knows,
+                    learning: states ? known.learning : null,
+                    unknown: states ? (t) => KnownWords.counts(t) && !known.knows(t) : null,
                     hits: _videoWords,
                   ),
                 ),
@@ -2048,7 +2054,9 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
         ? null
         : (global) {
             final token = _videoWords.wordAt(global);
-            if (token != null) words!.onWord(token, _videoWords.line);
+            if (token != null) {
+              words!.onWord(token, _videoWords.line, _videoWords.anchorAt(global));
+            }
           },
     onMainHover: !lookUp ? null : words!.onHover,
     // A press held on a word and drawn to another looks up the words
@@ -2057,7 +2065,7 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
         ? null
         : (from, to, done) {
             final token = _videoWords.select(from, to, done: done);
-            if (token != null) words!.onWord(token, _videoWords.line);
+            if (token != null) words!.onWord(token, _videoWords.line, _videoWords.anchor);
           },
     onMainSwipe: !lookUp ? null : words!.onSwipe,
     padding: EdgeInsets.fromLTRB(16 * paddingScale, 0, 16 * paddingScale,

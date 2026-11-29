@@ -154,6 +154,94 @@ void main() {
         ((note['audio']! as List<Object?>).single! as Map<String, Object?>)['fields'], ['Audio']);
   });
 
+  test('a word saved with its frame sends the frame as its picture', () async {
+    final folder = await Directory.systemTemp.createTemp('lumtub-anki');
+    addTearDown(() => folder.delete(recursive: true));
+    final book = VocabularyBook(File('${folder.path}/vocabulary.json'));
+    final word = VocabularyWord(
+        word: 'docteur', language: 'fr', videoId: 'abcdefghijk', added: DateTime(2026));
+    await book.add(word);
+    final frame = book.frameOf(word.key);
+    await frame.parent.create(recursive: true);
+    await frame.writeAsBytes([0xff, 0xd8, 0xff, 0xd9]);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    final asked = <Map<String, Object?>>[];
+    server.listen((request) async {
+      final body = jsonDecode(await utf8.decodeStream(request)) as Map<String, Object?>;
+      asked.add(body);
+      final result = switch (body['action']) {
+        'version' => 6,
+        'modelNames' => <String>[],
+        'canAddNotes' => [true],
+        'addNotes' => [111],
+        _ => null,
+      };
+      request.response.write(jsonEncode({'result': result, 'error': null}));
+      await request.response.close();
+    });
+    var videoPictures = 0;
+    expect(
+        await AnkiConnect(client: _Redirect(server.port)).send(book.words, book,
+            picture: (id) async {
+          videoPictures++;
+          return (bytes: [1], webp: false);
+        }),
+        1);
+    expect(videoPictures, 0);
+    final note = _notesOf(asked.firstWhere((a) => a['action'] == 'addNotes')).single!
+        as Map<String, Object?>;
+    final picture = (note['picture']! as List<Object?>).single! as Map<String, Object?>;
+    expect(picture['filename'], AnkiCard.frameName(word));
+    expect(picture['data'], base64Encode([0xff, 0xd8, 0xff, 0xd9]));
+  });
+
+  test('studied words are read from a deck, chunk by chunk', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    final asked = <Map<String, Object?>>[];
+    server.listen((request) async {
+      final body = jsonDecode(await utf8.decodeStream(request)) as Map<String, Object?>;
+      asked.add(body);
+      final params = body['params'] as Map<String, Object?>? ?? const {};
+      final result = switch (body['action']) {
+        'version' => 6,
+        'deckNames' => ['Lumtub', 'Deutsch', 'Default'],
+        'findNotes' => [for (var i = 0; i < 450; i++) i],
+        'notesInfo' => [
+            for (final id in params['notes']! as List<Object?>)
+              {
+                'noteId': id,
+                'fields': {
+                  'Back': {'value': 'dog', 'order': 1},
+                  'Front': {'value': 'der Hund $id', 'order': 0},
+                },
+              }
+          ],
+        _ => null,
+      };
+      request.response.write(jsonEncode({'result': result, 'error': null}));
+      await request.response.close();
+    });
+    final anki = AnkiConnect(client: _Redirect(server.port));
+    expect(await anki.decks(), ['Default', 'Deutsch', 'Lumtub']);
+    expect(await anki.fieldsOf('Deutsch'), ['Front', 'Back']);
+    final texts = await anki.studiedFields('Deutsch', field: 'Front', mature: true);
+    expect(texts, hasLength(450));
+    expect(texts.first, 'der Hund 0');
+    // One ask for the fields, then 200 notes an ask, so no answer grows too large.
+    expect(asked.where((a) => a['action'] == 'notesInfo'), hasLength(1 + 3));
+    final query = asked.lastWhere((a) => a['action'] == 'findNotes')['params']! as Map;
+    expect(query['query'], 'deck:"Deutsch" prop:ivl>=21');
+    // A field the notes lack falls back to their first.
+    expect((await anki.studiedFields('Deutsch', field: 'Word', mature: false)).first, 'der Hund 0');
+  });
+
+  test('deck names are searched as written', () {
+    expect(AnkiConnect.deckTerm('A "b" *c_d\\'), r'deck:"A \"b\" \*c\_d\\"');
+    expect(AnkiConnect.studiedQuery('x', mature: false), 'deck:"x" -is:new');
+  });
+
   test('an older Lumtub style is updated, a changed one is kept', () async {
     for (final (css, updated) in [
       ('/* Lumtub card style 0. old */', true),

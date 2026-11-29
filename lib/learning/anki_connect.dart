@@ -27,7 +27,8 @@ typedef AnkiPicture = Future<AnkiPictureFile?> Function(String videoId);
 /// Sends vocabulary words straight into Anki through the AnkiConnect
 /// add-on (code 2055492159), which listens on this computer only. Each
 /// word becomes a note of the Lumtub note type ([AnkiCard]) in the deck
-/// [deck], with the line it was heard in as sound where the book kept it.
+/// [deck], with the line it was heard in as sound and the frame it was
+/// seen in as picture, where the book kept them.
 class AnkiConnect {
   AnkiConnect({http.Client? client}) : _client = client ?? http.Client();
 
@@ -140,28 +141,107 @@ class AnkiConnect {
         },
       ];
     }
-    if (picture != null) {
-      final pictures = <String, AnkiPictureFile?>{};
-      for (final (w, note) in fresh) {
-        if (w.videoId.isEmpty) continue;
-        final file = pictures.containsKey(w.videoId)
-            ? pictures[w.videoId]
-            : pictures[w.videoId] = await picture(w.videoId);
-        if (file == null) continue;
+    // The frame the word was seen in, else the video's picture, shared by
+    // the words of one video.
+    final pictures = <String, AnkiPictureFile?>{};
+    for (final (w, note) in fresh) {
+      final frame = book.frameOf(w.key);
+      if (await frame.exists()) {
         note['picture'] = [
           {
-            'data': base64Encode(file.bytes),
-            'filename': AnkiCard.pictureName(w.videoId, webp: file.webp),
+            'data': base64Encode(await frame.readAsBytes()),
+            'filename': AnkiCard.frameName(w),
             'fields': ['Picture']
           },
         ];
+        continue;
       }
+      if (picture == null || w.videoId.isEmpty) continue;
+      final file = pictures.containsKey(w.videoId)
+          ? pictures[w.videoId]
+          : pictures[w.videoId] = await picture(w.videoId);
+      if (file == null) continue;
+      note['picture'] = [
+        {
+          'data': base64Encode(file.bytes),
+          'filename': AnkiCard.pictureName(w.videoId, webp: file.webp),
+          'fields': ['Picture']
+        },
+      ];
     }
     final added = await _call('addNotes', {
       'notes': [for (final (_, note) in fresh) note]
     });
     return added is List ? added.where((id) => id != null).length : 0;
   }
+
+  /// Anki's decks, by name.
+  Future<List<String>> decks() async {
+    await _call('version');
+    final names = await _call('deckNames');
+    return names is List ? (names.whereType<String>().toList()..sort()) : const [];
+  }
+
+  /// The search that finds the notes of [deck] (and its subdecks) the
+  /// learner has studied: every card past new, or with [mature] only those
+  /// shown at least three weeks apart (what Anki calls mature).
+  static String studiedQuery(String deck, {required bool mature}) {
+    return '${deckTerm(deck)} ${mature ? 'prop:ivl>=21' : '-is:new'}';
+  }
+
+  /// The search term for [deck]: quotes and Anki's wildcards in its name
+  /// are taken as they are.
+  static String deckTerm(String deck) =>
+      'deck:"${deck.replaceAllMapped(RegExp(r'["*_\\]'), (m) => '\\${m[0]}')}"';
+
+  /// The field names of the notes in [deck], first note's order; the
+  /// word is usually the first.
+  Future<List<String>> fieldsOf(String deck) async {
+    final ids = await _call('findNotes', {'query': deckTerm(deck)});
+    if (ids is! List || ids.isEmpty) return const [];
+    final notes = await _call('notesInfo', {
+      'notes': [ids.first]
+    });
+    if (notes case [{'fields': final Map<Object?, Object?> fields}, ...]) {
+      final named = [
+        for (final MapEntry(:key, :value) in fields.entries)
+          if (key is String)
+            (key, value is Map && value['order'] is int ? value['order'] as int : 0)
+      ]..sort((a, b) => a.$2.compareTo(b.$2));
+      return [for (final (name, _) in named) name];
+    }
+    return const [];
+  }
+
+  /// The text of [field] (else each note's first field) in the studied
+  /// notes of [deck] ([studiedQuery]), at most [limit] notes, read
+  /// [_chunk] at a time so no answer grows past what [_call] takes.
+  Future<List<String>> studiedFields(String deck,
+      {required String field, required bool mature, int limit = 50000}) async {
+    await _call('version');
+    final ids = await _call('findNotes', {'query': studiedQuery(deck, mature: mature)});
+    if (ids is! List) return const [];
+    final out = <String>[];
+    final wanted = ids.whereType<int>().take(limit).toList();
+    for (var at = 0; at < wanted.length; at += _chunk) {
+      final notes = await _call('notesInfo',
+          {'notes': wanted.sublist(at, at + _chunk > wanted.length ? wanted.length : at + _chunk)});
+      if (notes is! List) continue;
+      for (final note in notes) {
+        if (note case {'fields': final Map<Object?, Object?> fields}) {
+          final chosen = fields[field] ??
+              fields.values
+                  .whereType<Map<Object?, Object?>>()
+                  .where((f) => f['order'] == 0)
+                  .firstOrNull;
+          if (chosen case {'value': final String value}) out.add(value);
+        }
+      }
+    }
+    return out;
+  }
+
+  static const _chunk = 200;
 
   void close() => _client.close();
 }

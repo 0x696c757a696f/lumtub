@@ -23,6 +23,8 @@ import '../subtitle_cues.dart';
 import '../translation.dart' show translateForeignLines;
 import 'app_icons.dart';
 import 'common.dart';
+import 'learning/learning_style.dart';
+import 'learning/line_explanation.dart' show showLineExplanation;
 import 'learning/ruby_line.dart';
 import 'learning/word_card.dart';
 import 'motion.dart';
@@ -205,22 +207,24 @@ class _SubtitleListState extends State<SubtitleList> {
     if (tokens == null) return Text(text, style: style);
     final book = learning.book;
     final known = book == null || !learning.unlocked ? null : knownWordsOf(book);
+    final states = known != null && learning.wordStates;
     final line = ChineseRubyLine(
       tokens: tokens,
       style: style,
       pinyin: learning.showPinyin,
       hard: learning.isHard,
-      hardColor: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFFFFC23D)
-          : const Color(0xFFB86E00),
+      hardColor: LearningStyle.hard(Theme.of(context).colorScheme),
       highlight: book == null
           ? null
           : (token) =>
               book.contains(Learning.languageOf(token), token.key) ||
               book.contains(Learning.languageOf(token), token.key.toLowerCase()),
       known: known?.knows,
-      onWord: (token) => unawaited(showWordCard(context, widget.controller, token,
-          sentence: text, translation: other, at: at)),
+      learning: states ? known.learning : null,
+      learningColor: LearningStyle.learning(Theme.of(context).colorScheme),
+      unknown: states ? (t) => KnownWords.counts(t) && !known.knows(t) : null,
+      onWord: (token, anchor) => unawaited(showWordCard(context, widget.controller, token,
+          sentence: text, translation: other, at: at, anchor: anchor)),
     );
     if (known == null || !known.oneNew(tokens)) return line;
     // One word away from understood: the line most worth learning from.

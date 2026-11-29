@@ -47,6 +47,9 @@ already measured. Numbers in **bold** are the current limits in the code.
 | PO tokens PO 令牌 (`lib/po_token.dart`) | made only after YouTube refused every client, **1** at a time, **3** failed tries per run; the WebView is closed as soon as the token is minted, and the token is kept on disk for at most **6 h** 只在所有客户端都被拒后才做，同时一个，每次启动最多失败 3 次；令牌铸完立刻关 WebView，令牌在磁盘上最多留 6 小时 |
 | Stream settings and yt-dlp checks 取流配置和 yt-dlp 检查 (`lib/stream_config.dart`, `lib/tool_manager.dart`) | every **12 h** and **24 h**; after a failure at most once an **hour** each 分别每 12 小时、24 小时；失败后各自最多每小时一次 |
 | Data pack downloads 数据包下载 (`lib/packs.dart`) | **1** at a time 同时一个; catalog reply ≤ **4 MiB**, each file exactly its listed size 目录回复 ≤ 4 MiB，每个文件必须等于清单里的大小 |
+| Known words and exam lists brought in 导入的已会词和考级词表 (`word_import.rs`) | file ≤ **32 MiB**, ≤ **200,000** words; Anki notes ≤ **50,000**, read **200** per request 每次读 200 条 |
+| AI 讲这句 answers kept 讲解缓存 (`lib/learning/sentence_explainer.dart`) | **2,000** files, oldest out first; a reply read up to **64 KiB**, each part cut to a bound in the core 回复最多读 64 KiB，各部分在 core 里截断 |
+| Word forms looked up 词形查询缓存 (`Learning.basesOf`) | **8,192** words, emptied when the dictionaries change 词典变化时清空 |
 
 A new feature that makes requests or starts processes joins an existing
 limit or adds its own, written here. Nothing starts an unbounded number

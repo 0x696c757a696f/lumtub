@@ -22,38 +22,82 @@ class _LearningHomeState extends State<LearningHome> {
     unawaited(learning.book?.load());
   }
 
-  List<Widget> _cards(BuildContext context) => [
-        if (learning.licenseStopped) _StoppedCard(learning: learning),
-        // Today's words first: what a learner comes back to the page for.
-        if (learning.book?.words.isNotEmpty ?? false) _ReviewHomeCard(controller: controller),
-        if (_GettingStarted.needed(learning)) _GettingStarted(controller: controller),
-        if (learning.licensed) _StatusCard(controller: controller) else _Pitch(learning: learning),
-        if (learningReferralsOn && learning.licensed) _ReferralCard(learning: learning),
-        if (learning.licensed && learning.shareCodes.isNotEmpty)
-          Card(
-              child: Padding(
-                  padding: const EdgeInsets.all(Space.l),
-                  child: ShareCodesBox(codes: learning.shareCodes))),
-        _LevelVideosCard(controller: controller),
-        _VocabularyCard(controller: controller),
-        _LevelTestCard(controller: controller),
-        _DictionariesCard(learning: learning),
-        _AboutCard(controller: controller),
-      ];
-
   @override
   Widget build(BuildContext context) {
     final book = learning.book;
     return ListenableBuilder(
-      listenable: Listenable.merge([learning, if (book != null) book]),
+      listenable: Listenable.merge([learning, controller.levelVideos, if (book != null) book]),
       builder: (context, _) {
         final words = book?.words.length ?? 0;
-        final cards = _cards(context);
+        final hasBook = book?.words.isNotEmpty ?? false;
+        final language = _defaultLevelLanguage(controller);
         return LayoutBuilder(builder: (context, constraints) {
-          // A comfortable reading width; wide windows get margins, not
-          // stretched rows.
-          final side =
-              constraints.maxWidth > 980 ? (constraints.maxWidth - 940) / 2 : AppStyle.pagePadding;
+          final side = constraints.maxWidth > _maxWidth + 2 * AppStyle.pagePadding
+              ? (constraints.maxWidth - _maxWidth) / 2
+              : AppStyle.pagePadding;
+          final width = constraints.maxWidth - 2 * side;
+          // GPT's landscape plan: the videos on the left, the learning
+          // workbench on the right; narrower, the workbench goes under
+          // the videos. Cards at least about 240 wide.
+          // From the room the videos really get: cards about 260 wide or
+          // more (more with large text), at most four across (GPT's review).
+          final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final bench =
+              width >= 1024 && textScale <= 1.5 ? (width * 0.22).clamp(280.0, 320.0) : null;
+          final videoWidth = width - (bench == null ? 0.0 : bench + _gap);
+          final minTile = 232.0 * math.max(1.0, textScale);
+          final videoColumns = ((videoWidth + Space.l) / (minTile + Space.l)).floor().clamp(1, 4);
+          // One task card, then the tools as a list, then first steps
+          // compactly (GPT's review): the page answers what to watch,
+          // where I was and what to review; the rest are entries.
+          final workbench = <Widget>[
+            if (hasBook) _ReviewHomeCard(controller: controller, dashboard: true),
+            _ToolsCard(controller: controller),
+            if (_GettingStarted.needed(learning)) _GettingStarted(controller: controller),
+          ];
+          final videos = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (learning.licenseStopped) ...[
+              _StoppedCard(learning: learning),
+              const SizedBox(height: _gap),
+            ],
+            _ContinueStudyCard(controller: controller),
+            _LevelPicks(controller: controller, columns: videoColumns, language: language),
+          ]);
+          final Widget top = bench != null
+              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: videos),
+                  const SizedBox(width: _gap),
+                  SizedBox(
+                    width: bench,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      for (final (i, card) in workbench.indexed) ...[
+                        if (i > 0) const SizedBox(height: AppStyle.cardSpacing),
+                        // A card fills its row's height elsewhere; here its own.
+                        IntrinsicHeight(child: card),
+                      ],
+                    ]),
+                  ),
+                ])
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  videos,
+                  const SizedBox(height: _gap),
+                  _DashRow(columns: width >= 600 ? 2 : 1, children: workbench),
+                ]);
+          final sections = <Widget>[
+            top,
+            if (hasBook) _VocabularyCard(controller: controller),
+            if (learning.licensed)
+              _StatusCard(controller: controller)
+            else
+              _Pitch(learning: learning),
+            if (learningReferralsOn && learning.licensed) _ReferralCard(learning: learning),
+            if (learning.licensed && learning.shareCodes.isNotEmpty)
+              Card(
+                  child: Padding(
+                      padding: const EdgeInsets.all(Space.m),
+                      child: ShareCodesBox(codes: learning.shareCodes))),
+            _AboutCard(controller: controller),
+          ];
           return CustomScrollView(slivers: [
             SliverPadding(
                 padding: EdgeInsets.symmetric(horizontal: side - AppStyle.pagePadding),
@@ -62,13 +106,17 @@ class _LearningHomeState extends State<LearningHome> {
                     tr('Learning'),
                     subtitle: learning.licensed
                         ? tr('{0} words in your vocabulary book', [words])
-                        : tr('Learn languages from real videos'),
-                    trailing: Wrap(spacing: Space.s, children: [
-                      OutlinedButton.icon(
+                        : tr('Watch videos, learn languages'),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      // The language learnt now: the picks, the level and
+                      // the test all follow it.
+                      _LanguageButton(controller: controller, language: language),
+                      const SizedBox(width: Space.xs),
+                      IconButton(
+                        tooltip: tr('Learning settings'),
                         onPressed: () =>
                             openSettings(context, controller, category: SettingsCategory.learning),
                         icon: Icon(AppIcons.gear),
-                        label: Text(tr('Learning settings')),
                       ),
                     ]),
                   ),
@@ -76,9 +124,9 @@ class _LearningHomeState extends State<LearningHome> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(side, 0, side, Space.xxxl),
               sliver: SliverList.separated(
-                itemCount: cards.length,
-                separatorBuilder: (context, index) => const SizedBox(height: AppStyle.cardSpacing),
-                itemBuilder: (context, i) => cards[i],
+                itemCount: sections.length,
+                separatorBuilder: (context, index) => const SizedBox(height: _gap),
+                itemBuilder: (context, i) => sections[i],
               ),
             ),
           ]);
@@ -86,13 +134,69 @@ class _LearningHomeState extends State<LearningHome> {
       },
     );
   }
+
+  static const _maxWidth = 1760.0;
+}
+
+/// The language learnt now and its level, in one button: the picks, the
+/// level and the test follow it; the test is in its menu.
+class _LanguageButton extends StatelessWidget {
+  const _LanguageButton({required this.controller, required this.language});
+  final AppController controller;
+  final String language;
+
+  static const _test = '';
+
+  String _label(String l) {
+    final level = controller.learning.levelIn(l);
+    return level == null
+        ? _languageName(l)
+        : '${_languageName(l)} · ${_levelTestName(l, l == 'en' ? level + 1 : level)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final learning = controller.learning;
+    return PopupMenuButton<String>(
+      tooltip: tr('Learning language'),
+      initialValue: language,
+      onSelected: (l) => l == _test
+          ? unawaited(openLevelTest(context, learning, language: language))
+          : controller.levelVideos.choose(language: l),
+      itemBuilder: (context) => [
+        for (final l in levelTestLanguages) PopupMenuItem(value: l, child: Text(_label(l))),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: _test,
+          child: Text(learning.levelIn(language) == null ? tr('Start the test') : tr('Test again')),
+        ),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
+        decoration: BoxDecoration(
+            border: Border.all(color: colors.outlineVariant), borderRadius: context.controlRadius),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(AppIcons.translate, size: 18, color: colors.onSurfaceVariant),
+          const SizedBox(width: Space.s),
+          Flexible(
+              child: Text(_label(language),
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelLarge?.copyWith(fontWeight: FontWeight.w600))),
+          const SizedBox(width: Space.xs),
+          Icon(AppIcons.caretDown, size: 14, color: colors.onSurfaceVariant),
+        ]),
+      ),
+    );
+  }
 }
 
 /// A card's title row: an icon in a soft accent circle, the title, and
 /// what it holds on the right.
 class _CardTitle extends StatelessWidget {
-  const _CardTitle({required this.icon, required this.title, this.subtitle, this.trailing});
-  final IconData icon;
+  const _CardTitle({required this.title, this.icon, this.subtitle, this.trailing});
+  final IconData? icon;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -100,19 +204,22 @@ class _CardTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // A small icon beside the title, not a badge: fewer circles, less
+    // noise (GPT's review).
+    final head = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      if (subtitle != null)
+        Text(subtitle!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+    ]);
     return Row(children: [
-      _Badge(icon: icon),
-      const SizedBox(width: Space.m),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          if (subtitle != null)
-            Text(subtitle!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-        ]),
-      ),
+      if (icon case final icon?) ...[
+        Icon(icon, size: 18, color: colors.onSurfaceVariant),
+        const SizedBox(width: Space.s),
+      ],
+      Expanded(child: head),
       if (trailing != null) trailing!,
     ]);
   }
@@ -130,8 +237,8 @@ class _Badge extends StatelessWidget {
       width: size,
       height: size,
       decoration:
-          BoxDecoration(color: colors.primary.withValues(alpha: 0.12), shape: BoxShape.circle),
-      child: Icon(icon, size: size * 0.5, color: colors.primary),
+          BoxDecoration(color: colors.onSurface.withValues(alpha: 0.06), shape: BoxShape.circle),
+      child: Icon(icon, size: size * 0.5, color: colors.onSurfaceVariant),
     );
   }
 }
@@ -147,7 +254,7 @@ class _StoppedCard extends StatelessWidget {
     return Card(
       color: colors.errorContainer,
       child: Padding(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.all(Space.m),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(AppIcons.key, color: colors.onErrorContainer),
           const SizedBox(width: Space.m),
@@ -210,7 +317,7 @@ class _StatusCard extends StatelessWidget {
         ]);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.all(Space.m),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _CardTitle(
             icon: AppIcons.graduationCap,
@@ -220,14 +327,14 @@ class _StatusCard extends StatelessWidget {
                 onPressed: () => unawaited(manageLicenseDevices(context, learning)),
                 child: Text(tr('Devices'))),
           ),
-          const SizedBox(height: Space.l),
+          const SizedBox(height: Space.m),
           Wrap(spacing: Space.xxl, runSpacing: Space.m, children: [
             stat('${words.length}', tr('Words saved')),
             stat('$thisWeek', tr('Saved this week')),
             stat('${ready.length}', tr('Dictionaries ready')),
           ]),
           if (ready.isEmpty) ...[
-            const SizedBox(height: Space.l),
+            const SizedBox(height: Space.m),
             Text(
               tr('How to use it: download a dictionary, turn on a Chinese, English or Japanese subtitle, then tap any word on the video or in the subtitle list. The video waits while the word is open. Everything stays on this device.'),
               style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.5),
@@ -243,8 +350,12 @@ class _StatusCard extends StatelessWidget {
 /// laid out by the video each was heard in, as a strip of frames; a frame
 /// starts a review of that video's words only.
 class _ReviewHomeCard extends StatefulWidget {
-  const _ReviewHomeCard({required this.controller});
+  const _ReviewHomeCard({required this.controller, this.dashboard = false});
   final AppController controller;
+
+  /// As one of the dashboard's first row: the numbers and the button, the
+  /// strip of frames only where the card has the page's width.
+  final bool dashboard;
 
   @override
   State<_ReviewHomeCard> createState() => _ReviewHomeCardState();
@@ -262,7 +373,9 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
     List<ReviewScene> scenes,
     int streak,
     int known,
-    DateTime? next
+    DateTime? next,
+    ({int due, int soon, int overdue}) outlook,
+    int reviewed
   }) _counts;
 
   @override
@@ -280,8 +393,15 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
 
   void _recount() => _countedFor = null;
 
-  ({List<VocabularyWord> queue, List<ReviewScene> scenes, int streak, int known, DateTime? next})
-      _countAt(DateTime now) {
+  ({
+    List<VocabularyWord> queue,
+    List<ReviewScene> scenes,
+    int streak,
+    int known,
+    DateTime? next,
+    ({int due, int soon, int overdue}) outlook,
+    int reviewed
+  }) _countAt(DateTime now) {
     final key = (_book.words, now.millisecondsSinceEpoch ~/ 60000);
     if (key == _countedFor) return _counts;
     final queue = _store.due(_book.words, now);
@@ -292,6 +412,8 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
       streak: _store.streak(now),
       known: _store.knownCount(_book.words),
       next: queue.isNotEmpty ? null : _store.nextDue(_book.words, now),
+      outlook: _store.outlook(_book.words, now),
+      reviewed: _store.reviewedOn(now),
     );
   }
 
@@ -301,7 +423,7 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
         builder: (context, _) {
           final colors = context.colors;
           final now = DateTime.now();
-          final (:queue, :scenes, :streak, :known, :next) = _countAt(now);
+          final (:queue, :scenes, :streak, :known, :next, :outlook, :reviewed) = _countAt(now);
           final due = queue.length;
           final locked = !widget.controller.learning.unlocked;
           final summary = due > 0
@@ -324,17 +446,21 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
                     ]),
               );
           final start = FilledButton.icon(
+            style: LearningStyle.action(context),
             onPressed: () => unawaited(openReview(context, widget.controller)),
             icon: Icon(locked ? AppIcons.lock : AppIcons.playCircle, size: 18),
             label: Text(due > 0 ? tr('Start review') : tr('Open')),
           );
+          if (widget.dashboard) {
+            return _todayDash(context, queue.length, outlook, reviewed, streak, summary, locked);
+          }
           // A phone (or a narrow window) gets the button under the title,
           // as wide as the card, where a thumb finds it.
           final narrow = MediaQuery.sizeOf(context).width < 600;
           return Card(
             clipBehavior: Clip.antiAlias,
             child: Padding(
-              padding: EdgeInsets.all(narrow ? Space.m : Space.l),
+              padding: const EdgeInsets.all(Space.m),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _CardTitle(
                     icon: AppIcons.filmStrip,
@@ -346,7 +472,7 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
                   SizedBox(width: double.infinity, height: 48, child: start),
                 ],
                 if (scenes.isNotEmpty) ...[
-                  const SizedBox(height: Space.l),
+                  const SizedBox(height: Space.m),
                   Text(tr('From {0} videos', [scenes.where((s) => s.videoId.isNotEmpty).length]),
                       style: context.text.labelMedium
                           ?.copyWith(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600)),
@@ -377,6 +503,71 @@ class _ReviewHomeCardState extends State<_ReviewHomeCard> {
           );
         },
       );
+}
+
+extension on _ReviewHomeCardState {
+  /// 今日复习 as GPT and Gemini drew it: three numbers, today's progress,
+  /// and the page's one main button.
+  Widget _todayDash(BuildContext context, int due, ({int due, int soon, int overdue}) outlook,
+      int reviewed, int streak, String summary, bool locked) {
+    final colors = context.colors;
+    final total = reviewed + due;
+    return _DashCard(
+      title: tr('Today’s review'),
+      subtitle: summary,
+      onTitle: () => unawaited(openReview(context, widget.controller)),
+      children: [
+        // One number that matters; due soon and overdue only when there
+        // are any (GPT's review).
+        Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text('$due',
+                  style: context.text.headlineLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()])),
+              const SizedBox(width: Space.s),
+              Flexible(
+                child: Text(tr('To review'),
+                    style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+              ),
+            ]),
+        if (outlook.soon > 0 || outlook.overdue > 0)
+          Wrap(spacing: Space.m, runSpacing: Space.xs, children: [
+            if (outlook.soon > 0)
+              Text(tr('{0} due soon', [outlook.soon]),
+                  style: context.text.bodySmall?.copyWith(color: LearningStyle.hard(colors))),
+            if (outlook.overdue > 0)
+              Text(tr('{0} overdue', [outlook.overdue]),
+                  style: context.text.bodySmall?.copyWith(color: LearningStyle.forgot(colors))),
+          ]),
+        const SizedBox(height: Space.m),
+        _Meter(
+          label: tr('Reviewed today'),
+          value: total == 0 ? 0 : reviewed / total,
+          trailing: '$reviewed / $total',
+        ),
+        const Spacer(),
+        const SizedBox(height: Space.m),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Space.huge),
+          child: FilledButton.icon(
+            style: LearningStyle.action(context),
+            onPressed: () => unawaited(openReview(context, widget.controller)),
+            icon: Icon(locked ? AppIcons.lock : AppIcons.playCircle, size: 18),
+            label: Text(due > 0 ? tr('Start review') : tr('Open')),
+          ),
+        ),
+        if (streak > 0) ...[
+          const SizedBox(height: Space.s),
+          Text(tr('{0} days in a row', [streak]),
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+        ],
+      ],
+    );
+  }
 }
 
 /// A video's frame with how many of its words are due and the first of
@@ -514,10 +705,10 @@ class _VocabularyCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.s, Space.s),
+          padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.s, Space.s),
           child: _CardTitle(
             icon: AppIcons.bookOpenText,
-            title: tr('Vocabulary book'),
+            title: tr('Recently saved'),
             subtitle: tr('{0} words', [words.length]),
             // Saved words stay the buyer's: seen and exported even when the
             // pack is off here.
@@ -530,7 +721,7 @@ class _VocabularyCard extends StatelessWidget {
         ),
         if (recent.isEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
+            padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
             child: Text(
                 tr('No words yet. Tap a word in a subtitle and choose Add to vocabulary book.'),
                 style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
@@ -545,7 +736,8 @@ class _VocabularyCard extends StatelessWidget {
                         text: w.word,
                         style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                     if (w.reading.isNotEmpty)
-                      TextSpan(text: '  ${w.reading}', style: TextStyle(color: colors.primary)),
+                      TextSpan(
+                          text: '  ${w.reading}', style: TextStyle(color: colors.onSurfaceVariant)),
                   ]),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis),
@@ -581,14 +773,14 @@ class _DictionariesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         child: Padding(
-          padding: const EdgeInsets.all(Space.l),
+          padding: const EdgeInsets.all(Space.m),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _CardTitle(
               icon: AppIcons.translate,
               title: tr('Dictionaries'),
               subtitle: tr('Download the languages you watch; then everything works offline'),
             ),
-            const SizedBox(height: Space.l),
+            const SizedBox(height: Space.m),
             LayoutBuilder(builder: (context, constraints) {
               final columns = (constraints.maxWidth / 260).floor().clamp(1, 3);
               final width = (constraints.maxWidth - Space.m * (columns - 1)) / columns;
@@ -735,8 +927,9 @@ class _AboutCard extends StatelessWidget {
       );
 }
 
-/// 新手引导: three steps to a first word, each ticked off as it is done;
-/// gone once all three are.
+/// 快速上手: three steps to a first word, each ticked off as it is done,
+/// in the workbench rather than across the page; gone once all three are
+/// done or it is closed.
 class _GettingStarted extends StatelessWidget {
   const _GettingStarted({required this.controller});
   final AppController controller;
@@ -747,82 +940,49 @@ class _GettingStarted extends StatelessWidget {
         PackState.loading
       }.contains(learning.stateOf(p)));
   static bool needed(Learning learning) =>
-      !_hasDictionary(learning) || !learning.lookedUp || (learning.book?.words.isEmpty ?? true);
+      !learning.guideClosed &&
+      (!_hasDictionary(learning) || !learning.lookedUp || (learning.book?.words.isEmpty ?? true));
 
   @override
   Widget build(BuildContext context) {
     final learning = controller.learning;
     final colors = context.colors;
     final steps = [
-      (
-        _hasDictionary(learning),
-        tr('Download the dictionary of a language you watch'),
-        tr('Pick one: a few MB, then it works offline.')
-      ),
-      (
-        learning.lookedUp,
-        tr('Play a video with subtitles in that language and tap a word'),
-        tr('Pinyin or kana show above the words; the video waits while the card is open.')
-      ),
-      (
-        learning.book?.words.isNotEmpty ?? false,
-        tr('Add the word to your vocabulary book'),
-        tr('It keeps the line and the moment, and goes to Anki in one tap.')
-      ),
+      (_hasDictionary(learning), tr('Install a dictionary')),
+      (learning.lookedUp, tr('Tap a word in the subtitles')),
+      (learning.book?.words.isNotEmpty ?? false, tr('Save a word')),
     ];
     final next = steps.indexWhere((s) => !s.$1);
-    return Card(
-      color: colors.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(Space.l),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr('Get started in three steps'),
-              style: context.text.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700, color: colors.onPrimaryContainer)),
-          const SizedBox(height: Space.m),
-          for (final (i, (done, title, detail)) in steps.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: done || i == next ? colors.primary : null,
-                    border: done || i == next
-                        ? null
-                        : Border.all(color: colors.onPrimaryContainer.withValues(alpha: 0.4)),
-                  ),
-                  child: done
-                      ? Icon(AppIcons.check, size: 15, color: colors.onPrimary)
-                      : Text('${i + 1}',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              color: i == next ? colors.onPrimary : colors.onPrimaryContainer)),
-                ),
-                const SizedBox(width: Space.m),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title,
-                        style: context.text.bodyLarge?.copyWith(
-                          fontWeight: i == next ? FontWeight.w600 : null,
-                          color: colors.onPrimaryContainer.withValues(alpha: done ? 0.6 : 1),
-                          decoration: done ? TextDecoration.lineThrough : null,
-                        )),
-                    if (!done)
-                      Text(detail,
-                          style: context.text.bodySmall
-                              ?.copyWith(color: colors.onPrimaryContainer.withValues(alpha: 0.75))),
-                    if (i == 0 && !done) _QuickDownload(learning: learning),
-                  ]),
-                ),
-              ]),
-            ),
-        ]),
-      ),
+    final done = steps.where((s) => s.$1).length;
+    final green = LearningStyle.learning(colors);
+    final small = context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    return _DashCard(
+      title: tr('First steps'),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text('$done/3', style: small),
+        IconButton(
+          tooltip: tr('Close'),
+          visualDensity: VisualDensity.compact,
+          onPressed: () => unawaited(learning.closeGuide()),
+          icon: Icon(AppIcons.x, size: 16, color: colors.onSurfaceVariant),
+        ),
+      ]),
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: done / 3,
+            minHeight: 4,
+            color: green,
+            backgroundColor: colors.onSurface.withValues(alpha: 0.08),
+          ),
+        ),
+        if (next >= 0) ...[
+          const SizedBox(height: Space.s),
+          Text(tr('Next: {0}', [steps[next].$2]), style: small),
+          if (next == 0) _QuickDownload(learning: learning),
+        ],
+      ],
     );
   }
 }
@@ -838,7 +998,7 @@ class _QuickDownload extends StatelessWidget {
     final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.only(top: Space.s),
-      child: Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+      child: Wrap(spacing: Space.xs, runSpacing: Space.xs, children: [
         for (final pack in DictionaryPack.values)
           switch (learning.stateOf(pack)) {
             PackState.downloading || PackState.loading => Chip(

@@ -16,6 +16,7 @@ import 'chinese_dictionary.dart';
 import 'device_id.dart';
 import 'english_dictionary.dart';
 import 'japanese_dictionary.dart';
+import 'known_words.dart' show knownWordsOf;
 import 'latin_language.dart';
 import 'level_test.dart';
 import 'lexicon.dart';
@@ -208,6 +209,13 @@ class Learning extends ChangeNotifier {
   /// can be read and tapped; it plays on when the mouse leaves.
   bool _hoverPause = true;
   bool get hoverPause => _hoverPause;
+
+  /// Words in the subtitles drawn by what the learner knows of them:
+  /// new words underlined, words being learnt in their own colour, known
+  /// words plain. Off by default: before any word is known, every word
+  /// would be underlined.
+  bool _wordStates = false;
+  bool get wordStates => _wordStates;
   int? _englishLevel = EnglishLevel.cet4.index;
 
   /// The learner's level in each language but English, 1 the easiest
@@ -230,15 +238,18 @@ class Learning extends ChangeNotifier {
   @override
   void notifyListeners() {
     _words.clear();
+    _bases.clear();
     final key = Object.hashAll([
       _license,
       licensed,
       unlocked,
       _showPinyin,
       _showRomanization,
+      _wordStates,
       _englishLevel,
       Object.hashAllUnordered([for (final e in _myLevels.entries) '${e.key}${e.value}']),
       for (final l in _wordLevels.values) l,
+      for (final l in _ownLevels.values) l,
       for (final p in _packs.values) p.dictionary
     ]);
     if (key != _lastView) {
@@ -276,6 +287,17 @@ class Learning extends ChangeNotifier {
   /// A word has been looked up here at least once: the getting-started
   /// steps tick it off.
   bool lookedUp = false;
+
+  /// The getting-started strip was closed by hand.
+  bool get guideClosed => _guideClosed;
+  bool _guideClosed = false;
+  Future<void> closeGuide() async {
+    if (_guideClosed) return;
+    _guideClosed = true;
+    notifyListeners();
+    await _save();
+  }
+
   int _trialUsed = 0;
 
   /// Words already looked up today: opening one again costs nothing.
@@ -437,17 +459,74 @@ class Learning extends ChangeNotifier {
   }
 
   /// Changes whenever a level or the levels read change.
-  String get levelKey => '$_englishLevel|$_myLevels|${_wordLevels.keys.join(',')}';
+  String get levelKey => '$_englishLevel|$_myLevels|${_wordLevels.keys.join(',')}|${[
+        for (final e in _ownLevels.entries) '${e.key}${identityHashCode(e.value)}'
+      ].join(',')}';
 
   /// Whether the word levels of [language] are there to mark words by.
-  bool hasLevels(String language) =>
-      language == 'en' ? english != null : _wordLevels.containsKey(language);
+  bool hasLevels(String language) => language == 'en'
+      ? english != null
+      : _wordLevels.containsKey(language) || _ownLevels.containsKey(language);
 
-  /// [token]'s level on its language's scale (see [levelIn]); null when
-  /// no list has it.
+  /// Exam word lists the learner brought in ([importLevels]), by language:
+  /// they come before the levels Lumtub estimates from word frequency.
+  final _ownLevels = <String, WordLevels>{};
+
+  /// How many words the learner's own list for [language] has; 0 without one.
+  int ownLevels(String language) => _ownLevels[language]?.length ?? 0;
+
+  File? _ownLevelsFileOf(String language) => _directories == null
+      ? null
+      : File(
+          '${_directories!.data.path}${Platform.pathSeparator}learn${Platform.pathSeparator}$language${Platform.pathSeparator}levels-mine.tsv');
+
+  /// Keeps [levels] (words and levels, 1 the easiest, on [LevelScale.of]
+  /// [language]'s scale) as the learner's own list for [language],
+  /// replacing one brought in before.
+  Future<void> importLevels(String language, List<(String, int)> levels) async {
+    final file = _ownLevelsFileOf(language);
+    final scale = LevelScale.of(language);
+    if (file == null || scale == null) return;
+    final kept = {
+      for (final (word, level) in levels)
+        if (!word.contains(RegExp(r'[\t\r\n]')) && level >= 1 && level <= scale.top) word: level
+    };
+    if (kept.isEmpty) return;
+    await file.parent.create(recursive: true);
+    await writeFileAtomic(file, [for (final e in kept.entries) '${e.key}\t${e.value}'].join('\n'));
+    _ownLevels[language] = WordLevels.fromMap(kept);
+    notifyListeners();
+  }
+
+  /// Takes the learner's own list for [language] out; the estimate is back.
+  Future<void> forgetOwnLevels(String language) async {
+    if (_ownLevels.remove(language) == null) return;
+    final file = _ownLevelsFileOf(language);
+    if (file != null && await file.exists()) await file.delete();
+    notifyListeners();
+  }
+
+  Future<void> _openOwnLevels() async {
+    for (final pack in DictionaryPack.values) {
+      final file = _ownLevelsFileOf(pack.language);
+      if (file == null || LevelScale.of(pack.language) == null || !await file.exists()) continue;
+      try {
+        _ownLevels[pack.language] = await WordLevels.read(file, gzipped: false);
+      } catch (e) {
+        logWarn('Could not read the own word levels of ${pack.language}: $e');
+      }
+    }
+    if (_ownLevels.isNotEmpty) notifyListeners();
+  }
+
+  /// [token]'s level on its language's scale (see [levelIn]): from the
+  /// learner's own list first; null when no list has it.
   int? levelOfWord(WordToken token) {
     final language = languageOf(token);
     if (language == 'en') return english?.levelOf(token.key);
+    if (_ownLevels[language] case final own?) {
+      if (own.of(token.key) ?? own.of(token.text) case final level?) return level;
+    }
     final levels = _wordLevels[language];
     if (levels == null) return null;
     final level = levels.of(token.key) ?? levels.of(token.text);
@@ -474,6 +553,17 @@ class Learning extends ChangeNotifier {
   }
 
   PackState stateOf(DictionaryPack pack) => _packs[pack]!.state;
+
+  /// [dictionary] as [pack]'s, ready, without a file: for tests.
+  @visibleForTesting
+  void debugUseDictionary(DictionaryPack pack, Object dictionary) {
+    _packs[pack]!
+      ..dictionary = dictionary
+      ..state = PackState.ready;
+    _words.clear();
+    notifyListeners();
+  }
+
   double? progressOf(DictionaryPack pack) => _packs[pack]!.progress;
   String? errorOf(DictionaryPack pack) => _packs[pack]!.error;
   ChineseDictionary? get chinese =>
@@ -499,6 +589,38 @@ class Learning extends ChangeNotifier {
   }
 
   final _latin = LatinLanguageGuess();
+
+  /// The words [token] is a form of, in lower case and without the word
+  /// itself: `ran` gives `run`, `hablo` gives `hablar`. Empty while its
+  /// dictionary is not ready, and for languages whose words do not change
+  /// form (Chinese) or whose cutter already gives the dictionary form
+  /// (Japanese). Kept per word, so asking for every word of every line
+  /// drawn costs one look-up each.
+  List<String> basesOf(WordToken token) {
+    if (!token.isWord) return const [];
+    final language = languageOf(token);
+    final word = token.key.toLowerCase();
+    final key = '$language:$word';
+    final kept = _bases[key];
+    if (kept != null) return kept;
+    final found = switch (language) {
+      'en' => english?.lookup(word).map((e) => e.word),
+      'zh' || 'ja' => const <String>[],
+      _ => wiktionary(language)?.lookup(word).where((e) => e.form).map((e) => e.word),
+    };
+    // Not kept while the dictionary is not there: asked again once it is.
+    if (found == null) return const [];
+    final bases = {
+      for (final base in found)
+        if (base.toLowerCase() != word) base.toLowerCase()
+    }.toList(growable: false);
+    if (_bases.length >= _basesKept) _bases.remove(_bases.keys.first);
+    _bases[key] = bases;
+    return bases;
+  }
+
+  final _bases = <String, List<String>>{};
+  static const _basesKept = 8192;
 
   /// [text] as words a tap looks up, when a dictionary for its language
   /// is ready; readings above them only while [unlocked].
@@ -695,37 +817,18 @@ class Learning extends ChangeNotifier {
     unawaited(_voice!.tidy());
     _book =
         VocabularyBook(File('${directories.data.path}${Platform.pathSeparator}vocabulary.json'));
+    knownWordsOf(_book!).basesOf = basesOf;
     unawaited(videoDifficulty
         .open(File('${directories.data.path}${Platform.pathSeparator}video-difficulty.json')));
+    // Small files, and only where the learner brought a list in.
+    await _openOwnLevels();
     try {
       final file = _settingsFile!;
       if (await file.exists()) {
         final json = jsonDecode(await file.readAsString());
         if (json is Map) {
-          _showPinyin = json['pinyin'] != false;
-          _showRomanization = json['romanization'] == true;
-          _hoverPause = json['hoverPause'] != false;
-          _meanings = MeaningLanguage.values.where((m) => m.name == json['meanings']).firstOrNull;
-          _voicePicked = json['voicePicked'] == true;
-          // Lumtub's server is now only what Edge's voices fall back on.
-          if (_voicePicked) {
-            _voiceService = VoiceService.values.firstWhere(
-                (v) => v.name == json['voice'] && v != VoiceService.lumtub,
-                orElse: () => VoiceService.edge);
-          }
-          final level = json['englishLevel'];
-          if (level is int) {
-            _englishLevel = level >= 0 && level < EnglishLevel.beyond.index ? level : null;
-          }
-          final levels = json['levels'];
-          if (levels is Map) {
-            for (final MapEntry(:key, :value) in levels.entries) {
-              final top = LevelScale.of('$key')?.top;
-              if (top != null && value is int && value >= 1 && value <= top) {
-                _myLevels['$key'] = value;
-              }
-            }
-          }
+          _applyShared(json);
+          if (json['settingsChanged'] case final int changed) _settingsChanged = changed;
           final code = json['license'];
           if (code is String && code.isNotEmpty) {
             _license = await Isolate.run(() => LearningLicense.parse(code));
@@ -735,6 +838,7 @@ class Learning extends ChangeNotifier {
           _blocked = json['blocked'] == true;
           _stopReason = '${json['stopped'] ?? ''}';
           lookedUp = json['lookedUp'] == true;
+          _guideClosed = json['guideClosed'] == true;
           final friend = json['friendReferral'];
           if (friend is String && isReferralCode(friend)) _friendReferral = friend;
           final share = json['shareCodes'];
@@ -753,6 +857,7 @@ class Learning extends ChangeNotifier {
     } catch (e) {
       logWarn('Could not read the learning settings: $e');
     }
+    _sharedSaved = jsonEncode(_shared());
     // Read when a line in its language first needs it: reading a
     // dictionary at start held up the window's first frames.
     for (final pack in DictionaryPack.values) {
@@ -1215,6 +1320,12 @@ class Learning extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> setWordStates(bool on) async {
+    _wordStates = on;
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> setShowRomanization(bool on) async {
     _showRomanization = on;
     notifyListeners();
@@ -1227,9 +1338,86 @@ class Learning extends ChangeNotifier {
     await _save();
   }
 
+  /// The choices every device of the learner shares, read from [json]:
+  /// this device's file, or another device's through a sync.
+  void _applyShared(Map<Object?, Object?> json) {
+    _showPinyin = json['pinyin'] != false;
+    _showRomanization = json['romanization'] == true;
+    _hoverPause = json['hoverPause'] != false;
+    _wordStates = json['wordStates'] == true;
+    _meanings = MeaningLanguage.values.where((m) => m.name == json['meanings']).firstOrNull;
+    _voicePicked = json['voicePicked'] == true;
+    // Lumtub's server is now only what Edge's voices fall back on.
+    if (_voicePicked) {
+      _voiceService = VoiceService.values.firstWhere(
+          (v) => v.name == json['voice'] && v != VoiceService.lumtub,
+          orElse: () => VoiceService.edge);
+    }
+    final level = json['englishLevel'];
+    _englishLevel = level is int && level >= 0 && level < EnglishLevel.beyond.index ? level : null;
+    final levels = json['levels'];
+    _myLevels.clear();
+    if (levels is Map) {
+      for (final MapEntry(:key, :value) in levels.entries) {
+        final top = LevelScale.of('$key')?.top;
+        if (top != null && value is int && value >= 1 && value <= top) {
+          _myLevels['$key'] = value;
+        }
+      }
+    }
+  }
+
+  Map<String, Object?> _shared() => {
+        'pinyin': _showPinyin,
+        'romanization': _showRomanization,
+        'hoverPause': _hoverPause,
+        'wordStates': _wordStates,
+        'meanings': _meanings?.name ?? '',
+        'voice': _voiceService.name,
+        'voicePicked': _voicePicked,
+        'englishLevel': _englishLevel ?? -1,
+        'levels': _myLevels,
+        'license': _license?.code ?? '',
+      };
+
+  /// When a shared choice last changed (milliseconds since 1970); the
+  /// later device's choices win in a sync.
+  int _settingsChanged = 0;
+  String? _sharedSaved;
+
+  /// Goes up when a shared choice changes, so a sync can tell.
+  int get settingsRevision => _settingsChanged;
+
+  /// The learning choices shared between the learner's devices, and the
+  /// license code, which activates on a device that has none. The
+  /// activation itself and the trial stay on each device.
+  Map<String, Object?> syncedSettings() => {..._shared(), 'changed': _settingsChanged};
+
+  /// Takes [doc], the shared choices merged with another device's.
+  Future<void> absorbSettings(Object? doc) async {
+    if (doc is! Map) return;
+    final changed = doc['changed'];
+    if (changed is! int || changed <= _settingsChanged) return;
+    _applyShared(doc);
+    _settingsChanged = changed;
+    _sharedSaved = jsonEncode(_shared());
+    notifyListeners();
+    await _save();
+    final code = doc['license'];
+    if (_license == null && code is String && code.isNotEmpty) {
+      final result = await enterLicense(code);
+      logInfo('A license from another device: ${result.name}');
+    }
+  }
+
   Future<void> _save() async {
     final file = _settingsFile;
     if (file == null) return;
+    final shared = jsonEncode(_shared());
+    if (_sharedSaved != null && shared != _sharedSaved) {
+      _settingsChanged = DateTime.now().millisecondsSinceEpoch;
+    }
+    _sharedSaved = shared;
     try {
       await writeFileAtomic(
           file,
@@ -1242,6 +1430,7 @@ class Learning extends ChangeNotifier {
             'pinyin': _showPinyin,
             'romanization': _showRomanization,
             'hoverPause': _hoverPause,
+            'wordStates': _wordStates,
             'meanings': _meanings?.name ?? '',
             'voice': _voiceService.name,
             'voicePicked': _voicePicked,
@@ -1255,8 +1444,10 @@ class Learning extends ChangeNotifier {
               'words': _trialWords.toList()
             },
             'lookedUp': lookedUp,
+            'guideClosed': _guideClosed,
             'friendReferral': _friendReferral,
-            'shareCodes': _shareCodes
+            'shareCodes': _shareCodes,
+            'settingsChanged': _settingsChanged,
           }));
     } catch (e) {
       logError('Could not save the learning settings', e);

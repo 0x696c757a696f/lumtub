@@ -6,8 +6,9 @@ import 'vocabulary.dart';
 
 /// The Anki note type vocabulary words become, the same whether they are
 /// sent through AnkiConnect or saved as a package. The front shows the
-/// word in its line; the back adds the reading, the meaning, the line's
-/// translation and sound, and the moment of the video it came from.
+/// word in its line; the back adds the frame it was seen in, the reading,
+/// the meaning, the line's translation and sound, and the moment of the
+/// video it came from.
 abstract final class AnkiCard {
   static const modelName = 'Lumtub';
   static const deckName = 'Lumtub';
@@ -49,18 +50,19 @@ abstract final class AnkiCard {
     <div class="lt-word">{{Word}}</div>
     <div class="lt-reading">{{Reading}}</div>
   </div>
+  {{#Picture}}<div class="lt-scene">{{Picture}}</div>{{/Picture}}
   {{#Sentence}}<div class="lt-line">{{Sentence}}{{#Audio}}<span class="lt-play">{{Audio}}</span>{{/Audio}}</div>{{/Sentence}}
   {{^Sentence}}{{#Audio}}<div class="lt-line"><span class="lt-play">{{Audio}}</span></div>{{/Audio}}{{/Sentence}}
   {{#Translation}}<div class="lt-translation">{{Translation}}</div>{{/Translation}}
   <div id="answer" class="lt-answer">{{#Meaning}}<div class="lt-meaning">{{Meaning}}</div>{{/Meaning}}{{#Notes}}<div class="lt-notes">{{Notes}}</div>{{/Notes}}</div>
-  {{#Link}}<a class="lt-source" href="{{Link}}">{{#Picture}}<span class="lt-picture">{{Picture}}</span>{{/Picture}}<span class="lt-video"><span class="lt-title">{{Video}}</span><span class="lt-time">▶&#xFE0E; {{Time}}</span></span></a>{{/Link}}
+  {{#Link}}<a class="lt-source" href="{{Link}}"><span class="lt-video"><span class="lt-title">{{Video}}</span><span class="lt-time">▶&#xFE0E; {{Time}}</span></span></a>{{/Link}}
 </div>''';
 
   /// The first line of [css]. While a note type's style starts with this
   /// line, Lumtub may bring it up to date; anyone who changes the style
   /// deletes the line and keeps their own.
   static const styleMarker =
-      '/* Lumtub card style 1. Lumtub updates this style and the card templates while this line is here; delete it to keep your own changes. */';
+      '/* Lumtub card style 2. Lumtub updates this style and the card templates while this line is here; delete it to keep your own changes. */';
 
   static const css = '''
 $styleMarker
@@ -114,9 +116,11 @@ $styleMarker
 .lt-meaning { white-space: normal; }
 .lt-notes { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--lt-accent); color: var(--lt-muted); font-size: 0.92em; }
 .lt-meaning + .lt-notes { margin-top: 14px; }
-.lt-source { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 8px; border: 1px solid var(--lt-line); border-radius: 12px; color: inherit; text-decoration: none; }
+.lt-source { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 8px 10px; border: 1px solid var(--lt-line); border-radius: 12px; color: inherit; text-decoration: none; }
 .lt-source:hover { border-color: var(--lt-faint); }
-.lt-picture img { display: block; width: 112px; height: 63px; object-fit: cover; border-radius: 7px; max-width: none; }
+.lt-scene { margin: 24px auto 0; }
+.lt-scene img { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #000; }
+.lt-scene + .lt-line { margin-top: 14px; }
 .lt-video { display: flex; flex-direction: column; min-width: 0; gap: 2px; padding: 2px 6px; }
 .lt-title { font-size: 0.86em; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .lt-time { color: var(--lt-muted); font-size: 0.8em; font-variant-numeric: tabular-nums; }
@@ -206,8 +210,10 @@ $styleMarker
   static List<String> tags(VocabularyWord word) =>
       ['lumtub', if (word.language.isNotEmpty) 'lumtub::${word.language}'];
 
-  /// The media name of [word]'s line, or of its video's picture.
+  /// The media name of [word]'s line, of the frame it was seen in, or of
+  /// its video's picture.
   static String soundName(VocabularyWord word) => '${guid(word)}.wav';
+  static String frameName(VocabularyWord word) => '${guid(word)}.jpg';
   static String pictureName(String videoId, {required bool webp}) =>
       'lumtub-$videoId.${webp ? 'webp' : 'jpg'}';
 }

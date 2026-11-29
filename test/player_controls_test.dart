@@ -195,7 +195,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LearningDrawer), findsOneWidget);
     expect(find.text('Study this video'), findsOneWidget);
-    expect(find.text('Pause after each line'), findsOneWidget);
+    expect(find.text('Loop this line', skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -212,7 +212,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('buy it'), findsOneWidget);
     expect(find.text('Start studying'), findsNothing);
-    expect(find.text('Pause after each line'), findsOneWidget);
+    expect(find.text('Loop this line', skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

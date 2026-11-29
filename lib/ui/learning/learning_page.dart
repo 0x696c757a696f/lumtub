@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:math' show Random, max;
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,23 +16,27 @@ import '../../appearance_settings.dart' show languageStyle;
 import '../../explore_filters.dart' show ExploreLanguage;
 import '../../friendly_error.dart';
 import '../../l10n/l10n.dart';
+import '../../learning/anki_card.dart' show AnkiCard;
 import '../../learning/anki_connect.dart';
 import '../../learning/anki_package.dart';
 import '../../learning/english_dictionary.dart';
 import '../../learning/known_words.dart';
 import '../../learning/learning.dart';
+import '../../learning/learning_log.dart';
 import '../../learning/level_test.dart';
 import '../../learning/level_videos.dart';
 import '../../learning/review.dart';
 import '../../learning/video_words.dart';
 import '../../learning/vocabulary.dart';
+import '../../learning/word_import.dart';
 import '../../learning/word_token.dart';
 import '../../learning/word_voice.dart' show azureVoiceKey, azureVoiceRegion, googleVoiceKey;
+import '../../line_pause.dart' show lineStart;
 import '../../models.dart' show VideoItem;
 import '../../native_core.dart';
 import '../../save_file.dart';
+import '../../study_flow.dart' show StudyStep, StudyStore;
 import '../../subtitle_cues.dart' show SubtitleCue;
-import '../../thumbnail_cache.dart' show CachedThumbnail;
 import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
 import '../app_shell.dart' show openSettings;
@@ -38,16 +44,27 @@ import '../common.dart';
 import '../fitting_segments.dart';
 import '../haptics.dart';
 import '../learning_drawer.dart'
-    show LearningDrawerSection, addLearningDrawerSection, studyLockedView;
+    show
+        LearningDrawer,
+        LearningDrawerSection,
+        addLearningDrawerSection,
+        studyLockedView,
+        LearningDrawerTab;
 import '../motion.dart';
 import '../pages/settings_sections.dart' show SettingsCategory;
 import '../reveal.dart';
 import '../skin_paint.dart';
+import '../study_bar.dart' show studyClock, studyStepName;
+import '../subtitle_list_panel.dart' show showSubtitleList;
 import '../theme.dart';
 import '../video_card.dart' show SliverSkeletonGrid, SliverVideoGrid, VideoActions, thumbnailFor;
+import 'anki_send.dart';
+import 'learning_style.dart';
 import 'review_page.dart' show ReviewPlate, openReview, showSavedWord, watchVocabularyMoment;
 import 'word_card.dart' show englishLearnerLevel, showWordCard;
 
+part 'known_import.dart';
+part 'learning_dashboard.dart';
 part 'learning_drawer_parts.dart';
 part 'learning_home.dart';
 part 'learning_referral.dart';
@@ -637,13 +654,37 @@ Future<void> pickLanguageLevel(BuildContext context, Learning learning, String l
                 : (level == scale.top ? Text(tr('Only rare words stand out')) : null),
             onTap: () => Navigator.pop(context, level),
           ),
-        if (!scale.official)
+        if (learning.ownLevels(language) > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+            child: Text(
+                tr('Levels come from your own list ({0} words) first, then the estimate.',
+                    [learning.ownLevels(language)]),
+                style: Theme.of(context).textTheme.bodySmall),
+          )
+        else if (!scale.official)
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
             child: Text(
                 tr('Estimated from how often words are used: a guide, not an official CEFR list.'),
                 style: Theme.of(context).textTheme.bodySmall),
           ),
+        if (!scale.official) ...[
+          ListTile(
+            dense: true,
+            leading: Icon(AppIcons.fileArrowUp),
+            title: Text(tr('Use my own exam word list…')),
+            subtitle: Text(tr('A text or CSV file: the word, then its level (A1 to C2)')),
+            onTap: () => Navigator.pop(context, _importOwnLevels),
+          ),
+          if (learning.ownLevels(language) > 0)
+            ListTile(
+              dense: true,
+              leading: Icon(AppIcons.trash),
+              title: Text(tr('Remove my word list')),
+              onTap: () => Navigator.pop(context, _forgetOwnLevels),
+            ),
+        ],
         if (!learning.hasLevels(language))
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
@@ -654,8 +695,50 @@ Future<void> pickLanguageLevel(BuildContext context, Learning learning, String l
       ],
     ),
   );
-  if (picked != null && picked != current) {
+  if (picked == _importOwnLevels) {
+    if (context.mounted) await _importLevelList(context, learning, language);
+  } else if (picked == _forgetOwnLevels) {
+    await learning.forgetOwnLevels(language);
+  } else if (picked != null && picked != current) {
     await learning.setLevel(language, picked == 0 ? null : picked);
+  }
+}
+
+/// What [pickLanguageLevel]'s list answers for its two actions.
+const _importOwnLevels = -1;
+const _forgetOwnLevels = -2;
+
+/// Brings in an exam word list for [language] (such as the words of an
+/// exam's syllabus the learner has), whose levels then come before the
+/// estimate. Read by the core; the file goes nowhere else.
+Future<void> _importLevelList(BuildContext context, Learning learning, String language) async {
+  if (!learning.unlocked) return showLearningLocked(context, learning);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  void say(String message) => messenger?.showSnackBar(SnackBar(content: Text(message)));
+  try {
+    final file = await openFile(acceptedTypeGroups: [
+      XTypeGroup(label: tr('Word list'), extensions: const ['txt', 'csv', 'tsv'])
+    ]);
+    if (file == null) return;
+    if (await file.length() > 32 << 20) {
+      return say(tr('That file is too large for a word list (over {0} MB)', [32]));
+    }
+    final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
+    final levels = await WordImport.levelsOfList(text, language);
+    if (levels == null) return say(NativeCore.missingMessage);
+    if (levels.isEmpty) {
+      return say(tr(
+          'No words with a level were found. Each line needs the word, then a level such as B1.'));
+    }
+    await learning.importLevels(language, levels);
+    if (learning.book case final book?) {
+      unawaited(
+          learningLogOf(book).add(LearningLogKind.levelList, levels.length, detail: language));
+    }
+    say(tr('{0} words with their levels brought in', [learning.ownLevels(language)]));
+  } catch (e) {
+    logWarn('Could not import the word levels: $e');
+    say(tr('Could not open the file'));
   }
 }
 
@@ -792,6 +875,30 @@ List<(String, String, WidgetBuilder)> learningSettingRows(AppController controll
             value: learning.showPinyin,
             onChanged: (on) => unawaited(learning.setShowPinyin(on)),
           ))
+    ),
+    (
+      tr('Show new and learning words'),
+      '生词 在学 已会 着色 颜色 new learning known words colours',
+      (context) => live((context) => SwitchItem(
+            title: tr('Show new and learning words'),
+            subtitle: tr(
+                'New words underlined with dots, words in your vocabulary book in green, known words plain'),
+            leading: Icon(AppIcons.palette),
+            value: learning.wordStates,
+            onChanged: learning.unlocked
+                ? (on) => unawaited(learning.setWordStates(on))
+                : (_) => unawaited(showLearningLocked(context, learning)),
+          ))
+    ),
+    (
+      tr('Import known words'),
+      '导入 已会 熟词 Anki 词表 import known words list',
+      (context) => NormalItem(
+            title: tr('Import known words'),
+            subtitle: tr('From an Anki deck you have studied, or a word list'),
+            leading: Icon(AppIcons.fileArrowUp),
+            onTap: () => unawaited(importKnownWords(context, controller)),
+          )
     ),
     (
       tr('Romanization above Korean'),
@@ -1143,22 +1250,8 @@ class _VocabularyPageState extends State<_VocabularyPage> {
     unawaited(_book?.load());
   }
 
-  /// The picture of the video [videoId] for its cards, from the
-  /// thumbnail cache or downloaded into it; null when it cannot be had.
-  Future<AnkiPictureFile?> _picture(String videoId) async {
-    final folder = widget.controller.thumbnailDirectory;
-    try {
-      final url = 'https://i.ytimg.com/vi/$videoId/mqdefault.jpg';
-      final bytes = await CachedThumbnail(
-              url, folder == null ? null : CachedThumbnail.fileFor(folder, videoId, 'mqdefault'))
-          .bytes()
-          .timeout(const Duration(seconds: 15));
-      return (bytes: bytes, webp: isWebp(bytes));
-    } catch (e) {
-      logDebug(() => 'No picture of $videoId for Anki: $e');
-      return null;
-    }
-  }
+  Future<AnkiPictureFile?> _picture(String videoId) =>
+      ankiPictureOf(videoId, widget.controller.thumbnailDirectory);
 
   /// Saves the book as an Anki package, with the sound of each line and
   /// the picture of each video; an import file of text when the core
@@ -1183,6 +1276,7 @@ class _VocabularyPageState extends State<_VocabularyPage> {
       final saved = await saveFileAs('lumtub-vocabulary.apkg', await file.readAsBytes(),
           mime: 'application/octet-stream', label: 'Anki', extension: 'apkg');
       if (saved) {
+        unawaited(learningLogOf(book).add(LearningLogKind.ankiFile, book.words.length));
         messenger?.showSnackBar(SnackBar(
             content: Text(tr('Saved. In Anki, choose File › Import and pick this file.'))));
       }
@@ -1204,7 +1298,10 @@ class _VocabularyPageState extends State<_VocabularyPage> {
       final text = vocabularyCsv(book.words);
       final saved = await saveFileAs('lumtub-vocabulary.csv', utf8.encode(text),
           mime: 'text/csv', label: 'CSV', extension: 'csv');
-      if (saved) messenger?.showSnackBar(SnackBar(content: Text(tr('Vocabulary exported'))));
+      if (saved) {
+        unawaited(learningLogOf(book).add(LearningLogKind.csv, book.words.length));
+        messenger?.showSnackBar(SnackBar(content: Text(tr('Vocabulary exported'))));
+      }
     } catch (e) {
       logError('Could not export the vocabulary book', e);
       messenger
@@ -1221,26 +1318,10 @@ class _VocabularyPageState extends State<_VocabularyPage> {
     if (!widget.controller.learning.unlocked) {
       return showLearningLocked(context, widget.controller.learning);
     }
-    final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _sending = true);
-    final anki = AnkiConnect();
     try {
-      final added = await anki.send(book.words, book, picture: _picture);
-      messenger?.showSnackBar(SnackBar(
-          content: Text(added == 0
-              ? tr('Nothing new: these words are in the Lumtub deck already')
-              : tr('{0} words added to the Lumtub deck in Anki', [added]))));
-    } on AnkiException catch (e) {
-      logWarn('Could not send the vocabulary to Anki: $e');
-      messenger?.showSnackBar(SnackBar(
-        duration: const Duration(seconds: 10),
-        content: Text(e.notRunning
-            ? tr(
-                'Anki did not answer. Open Anki with the AnkiConnect add-on (code 2055492159), or use the Anki file instead.')
-            : tr('Anki said: {0}', [e.detail])),
-      ));
+      await sendWordsToAnki(context, widget.controller, book, book.words);
     } finally {
-      anki.close();
       if (mounted) setState(() => _sending = false);
     }
   }

@@ -70,7 +70,12 @@ import '../l10n/l10n.dart';
 import '../language_guess.dart' show readsAs;
 import '../learning/known_words.dart' show KnownWords, knownWordsOf;
 import '../learning/learning.dart';
+import '../learning/learning_log.dart' show learningLogOf;
+import '../learning/learning_sync.dart';
 import '../learning/level_videos.dart';
+import '../learning/review.dart' show reviewStoreOf;
+import '../learning/seed_channels.dart';
+import '../learning/sentence_explainer.dart';
 import '../learning/video_difficulty.dart' show videoDifficulty;
 import '../learning/video_words.dart' show VideoLevel, videoWordsOf;
 import '../learning/vocabulary.dart' show wavTail;
@@ -165,6 +170,7 @@ part 'download_actions.dart';
 part 'explore_controller.dart';
 part 'ios_pip_actions.dart';
 part 'learning_actions.dart';
+part 'learning_sync_actions.dart';
 part 'level_video_actions.dart';
 part 'libass_look_actions.dart';
 part 'lifecycle_actions.dart';
@@ -1038,7 +1044,12 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   Directory? get cacheRoot => _cacheManager?.rootFor(settings);
 
+  /// Pictures for screenshots made in tests, where nothing is cached.
+  @visibleForTesting
+  Directory? debugThumbnailDirectory;
+
   Directory? get thumbnailDirectory {
+    if (debugThumbnailDirectory case final dir?) return dir;
     final root = cacheRoot;
     return root == null ? null : Directory('${root.path}${Platform.pathSeparator}thumbnails');
   }
@@ -1264,6 +1275,10 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// 跟读录音: the take and the microphone, made when first used.
   Shadowing? _shadowing;
 
+  /// Lines read out of the cache for 本句原声, and the seconds at their end
+  /// that are the line, by the line's start.
+  final _lineSounds = <Duration, (File, double)>{};
+
   /// The line the take is of, and the player that plays the take.
   SubtitleCue? _shadowLine;
   Player? _shadowPlayer;
@@ -1280,6 +1295,10 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// what the study changed for a while (StudyActions).
   StudyRun? _studyRun;
   StudyStore? _studyStore;
+
+  /// Keeps the learning data in step with the learner's other devices
+  /// (Settings › Learning › 同步); null until the data folder is known.
+  LearningSync? learningSync;
 
   /// Bumped as the study moves on, for its bar.
   final studyChanged = ValueNotifier<int>(0);

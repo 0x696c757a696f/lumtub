@@ -221,7 +221,20 @@ class CloudIntelligence extends IntelligenceProvider {
       'llama-3.3',
       'llama-4',
       'command-r',
-      'minimax'
+      'minimax',
+      'doubao-seed',
+      'doubao-1.5',
+      'doubao-pro-256k',
+      'hunyuan-turbos',
+      'hunyuan-t1',
+      'hunyuan-large',
+      'hunyuan-a13b',
+      'ernie-4.5',
+      'ernie-x1',
+      'ernie-5',
+      'step-1-256k',
+      'step-2',
+      'step-3'
     ].any(name.contains);
   }
 

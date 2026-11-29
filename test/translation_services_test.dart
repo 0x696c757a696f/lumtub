@@ -534,6 +534,13 @@ void main() {
         'qwen',
         'zhipu',
         'siliconflow',
+        'kimi',
+        'doubao',
+        'hunyuan',
+        'qianfan',
+        'minimax',
+        'stepfun',
+        'spark',
         'openrouter',
         'ollama',
         'custom'

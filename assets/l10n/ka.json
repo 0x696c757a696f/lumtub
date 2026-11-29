@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "ერთჯერადი გადახდა, გამოწერის გარეშე",
   "Up to 5 devices": "5 მოწყობილობამდე",
   "No account": "ანგარიშის გარეშე",
-  "n. engine; driving force": "არსებ. ძრავა; მამოძრავებელი ძალა"
+  "n. engine; driving force": "არსებ. ძრავა; მამოძრავებელი ძალა",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "ევროკავშირში განთავსებული ანგარიშები იყენებენ https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "აპის პაროლი, რომელიც შეიქმნა Koofr-ის პარამეტრებში, განყოფილებაში „პაროლი“",
+  "An app password made in Nextcloud under Settings › Security": "აპის პაროლი, რომელიც შეიქმნა Nextcloud-ში განყოფილებაში „პარამეტრები › უსაფრთხოება“",
+  "An app password made in Yandex ID for Files (WebDAV)": "აპის პაროლი, რომელიც შეიქმნა Yandex ID-ში „ფაილებისთვის (WebDAV)“",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "გამორთულია. გამოწერებს, რჩეულებს, დასაკრავ სიებს, პარამეტრებს და თქვენს ნასწავლს ყველა მოწყობილობაზე ერთნაირად ინახავს, დაშიფრულს თქვენსავე საცავში; Lumtub მათ არასოდეს ხედავს",
+  "Other WebDAV": "სხვა WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "გამოწერები და მათი ჯგუფები, რჩეულები, მოგვიანებით ნახვა, თქვენი დასაკრავი სიები, პარამეტრები და ნასწავლი თავისით სინქრონდება: Lumtub-ის გაშვებიდან მალევე, ცვლილებიდან ნახევარ წუთში, ყოველ ათ წუთში და Lumtub-ის დახურვისას. ყველაფერი დაშიფრულია თქვენი სინქრონიზაციის პაროლით, სანამ ამ მოწყობილობას დატოვებს. ერთი მოწყობილობის პარამეტრები, მაგალითად დეკოდერი, პროქსი ან ფანჯარა, მასზევე რჩება.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "გამოწერები, რჩეულები, დასაკრავი სიები, პარამეტრები და თქვენი ნასწავლი ყველა მოწყობილობაზე ერთნაირი რჩება, თქვენსავე საცავში. აირჩიეთ, სად:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "გამოწერები, რჩეულები, დასაკრავი სიები, პარამეტრები, ლექსიკონი, სხვა მოწყობილობები, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "სინქრონიზაცია მოწყობილობებს შორის",
+  "Sync is on": "სინქრონიზაცია ჩართულია",
+  "The address and app password shown in My Page › Apps Connection": "მისამართი და აპის პაროლი, რომლებიც ჩანს My Page › Apps Connection-ში",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ჯერ NAS-ზე ჩართეთ WebDAV; http:// მუშაობს მხოლოდ სახლის ქსელში"
 }

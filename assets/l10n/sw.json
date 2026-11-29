@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Lipa mara moja, bila usajili",
   "Up to 5 devices": "Hadi vifaa 5",
   "No account": "Bila akaunti",
-  "n. engine; driving force": "n. injini; nguvu ya kusukuma"
+  "n. engine; driving force": "n. injini; nguvu ya kusukuma",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Akaunti zilizohifadhiwa EU hutumia https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Nenosiri la programu lililoundwa katika mapendeleo ya Koofr, chini ya Nenosiri",
+  "An app password made in Nextcloud under Settings › Security": "Nenosiri la programu lililoundwa katika Nextcloud chini ya Mipangilio › Usalama",
+  "An app password made in Yandex ID for Files (WebDAV)": "Nenosiri la programu lililoundwa katika Yandex ID kwa Faili (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Imezimwa. Huweka usajili, vipendwa, orodha za kucheza, mipangilio na unachojifunza vikiwa sawa kwenye vifaa vyako vyote, vimesimbwa kwenye hifadhi yako mwenyewe; Lumtub haviwezi kuviona",
+  "Other WebDAV": "WebDAV nyingine",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Usajili na vikundi vyake, vipendwa, Tazama baadaye, orodha zako za kucheza, mipangilio na unachojifunza husawazishwa vyenyewe: muda mfupi baada ya Lumtub kuanza, nusu dakika baada ya badiliko, kila dakika kumi na Lumtub inapofungwa. Kila kitu husimbwa kwa nenosiri lako la kusawazisha kabla ya kuondoka kwenye kifaa hiki. Mipangilio ya kifaa kimoja, kama kisimbuzi, proksi au dirisha, hubaki kwenye kifaa hicho.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Usajili, vipendwa, orodha za kucheza, mipangilio na unachojifunza hubaki sawa kwenye vifaa vyako vyote, kwenye hifadhi yako mwenyewe. Chagua mahali:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "usajili, vipendwa, orodha za kucheza, mipangilio, daftari la msamiati, vifaa vingine, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sawazisha kwenye vifaa vyote",
+  "Sync is on": "Usawazishaji umewashwa",
+  "The address and app password shown in My Page › Apps Connection": "Anwani na nenosiri la programu vinavyoonyeshwa katika My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Washa WebDAV kwenye NAS kwanza; http:// hufanya kazi kwenye mtandao wako wa nyumbani pekee"
 }

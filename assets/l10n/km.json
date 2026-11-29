@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "បង់ម្តង គ្មានការជាវ",
   "Up to 5 devices": "រហូតដល់ 5 ឧបករណ៍",
   "No account": "មិនចាំបាច់មានគណនី",
-  "n. engine; driving force": "នាម. ម៉ាស៊ីន; កម្លាំងជំរុញ"
+  "n. engine; driving force": "នាម. ម៉ាស៊ីន; កម្លាំងជំរុញ",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "គណនីដែលរក្សាទុកក្នុងសហភាពអឺរ៉ុបប្រើ https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "ពាក្យសម្ងាត់កម្មវិធីដែលបង្កើតក្នុងចំណូលចិត្តរបស់ Koofr ក្រោមពាក្យសម្ងាត់",
+  "An app password made in Nextcloud under Settings › Security": "ពាក្យសម្ងាត់កម្មវិធីដែលបង្កើតក្នុង Nextcloud ក្រោមការកំណត់ › សុវត្ថិភាព",
+  "An app password made in Yandex ID for Files (WebDAV)": "ពាក្យសម្ងាត់កម្មវិធីដែលបង្កើតក្នុង Yandex ID សម្រាប់ឯកសារ (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "បិទ។ រក្សាការជាវ ចំណូលចិត្ត បញ្ជីចាក់ ការកំណត់ និងអ្វីដែលអ្នករៀនឱ្យដូចគ្នាលើគ្រប់ឧបករណ៍របស់អ្នក ដោយអ៊ីនគ្រីបក្នុងទំហំផ្ទុករបស់អ្នកផ្ទាល់៖ Lumtub មិនដែលឃើញវាទេ",
+  "Other WebDAV": "WebDAV ផ្សេង",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "ការជាវ និងក្រុមរបស់ពួកវា ចំណូលចិត្ត មើលពេលក្រោយ បញ្ជីចាក់របស់អ្នក ការកំណត់ និងអ្វីដែលអ្នករៀនធ្វើសមកាលកម្មដោយខ្លួនឯង៖ មិនយូរក្រោយ Lumtub ចាប់ផ្តើម កន្លះនាទីក្រោយការផ្លាស់ប្តូរ រៀងរាល់ដប់នាទី និងពេល Lumtub បិទ។ អ្វីៗទាំងអស់ត្រូវបានអ៊ីនគ្រីបដោយពាក្យសម្ងាត់សមកាលកម្មរបស់អ្នក មុនចេញពីឧបករណ៍នេះ។ ការកំណត់ដែលជារបស់ឧបករណ៍មួយ ដូចជាឧបករណ៍ឌិកូដ ប្រូកស៊ី ឬបង្អួច នៅលើឧបករណ៍នោះ។",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "ការជាវ ចំណូលចិត្ត បញ្ជីចាក់ ការកំណត់ និងអ្វីដែលអ្នករៀនត្រូវបានរក្សាឱ្យដូចគ្នាលើគ្រប់ឧបករណ៍របស់អ្នក ក្នុងទំហំផ្ទុករបស់អ្នកផ្ទាល់។ ជ្រើសរើសកន្លែង៖",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "ការជាវ, ចំណូលចិត្ត, បញ្ជីចាក់, ការកំណត់, សៀវភៅវាក្យសព្ទ, ឧបករណ៍ផ្សេង, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "ធ្វើសមកាលកម្មឆ្លងឧបករណ៍",
+  "Sync is on": "សមកាលកម្មបានបើក",
+  "The address and app password shown in My Page › Apps Connection": "អាសយដ្ឋាន និងពាក្យសម្ងាត់កម្មវិធីដែលបង្ហាញក្នុង My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "បើក WebDAV លើ NAS ជាមុនសិន៖ http:// ដំណើរការតែលើបណ្តាញនៅផ្ទះរបស់អ្នកប៉ុណ្ណោះ"
 }

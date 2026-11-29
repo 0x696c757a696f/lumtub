@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Bir marta to'la, obunasiz",
   "Up to 5 devices": "5 tagacha qurilma",
   "No account": "Akkauntsiz",
-  "n. engine; driving force": "ot. dvigatel; harakatlantiruvchi kuch"
+  "n. engine; driving force": "ot. dvigatel; harakatlantiruvchi kuch",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Yevropa Ittifoqida saqlanadigan hisoblar https://ewebdav.pcloud.com/ manzilidan foydalanadi",
+  "An app password made in Koofr's preferences, under Password": "Koofr sozlamalarida Parol bo‘limida yaratilgan ilova paroli",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud’da Sozlamalar › Xavfsizlik bo‘limida yaratilgan ilova paroli",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID’da Fayllar (WebDAV) uchun yaratilgan ilova paroli",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "O‘chiq. Obunalar, sevimlilar, pleylistlar, sozlamalar va o‘rganganlaringizni barcha qurilmalaringizda bir xil saqlaydi, o‘z xotirangizda shifrlangan holda; Lumtub ularni hech qachon ko‘rmaydi",
+  "Other WebDAV": "Boshqa WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Obunalar va ularning guruhlari, sevimlilar, Keyinroq ko‘rish, pleylistlaringiz, sozlamalar va o‘rganganlaringiz o‘z-o‘zidan sinxronlanadi: Lumtub ishga tushgandan so‘ng tez orada, o‘zgarishdan yarim daqiqa keyin, har o‘n daqiqada va Lumtub yopilganda. Hammasi bu qurilmadan chiqishdan oldin sinxronlash parolingiz bilan shifrlanadi. Dekoder, proksi yoki oyna kabi bitta qurilmaga tegishli sozlamalar o‘sha qurilmada qoladi.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Obunalar, sevimlilar, pleylistlar, sozlamalar va o‘rganganlaringiz barcha qurilmalaringizda bir xil qoladi, o‘z xotirangizda. Joyni tanlang:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "obunalar, sevimlilar, pleylistlar, sozlamalar, lug‘at daftari, boshqa qurilmalar, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Qurilmalar o‘rtasida sinxronlash",
+  "Sync is on": "Sinxronlash yoqilgan",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection bo‘limida ko‘rsatilgan manzil va ilova paroli",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Avval NAS’da WebDAV’ni yoqing; http:// faqat uy tarmog‘ingizda ishlaydi"
 }

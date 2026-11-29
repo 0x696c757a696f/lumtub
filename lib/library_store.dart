@@ -514,6 +514,45 @@ class LibraryStore {
     return LibraryMerge(channels: channelsAdded, videos: videosAdded, playlists: playlistsAdded);
   }
 
+  /// Puts the library merged with the other devices' in place: [synced]
+  /// replaces what a backup carries; copies of the account's playlists,
+  /// progress and live marks stay. Playlists keep their objects, so a
+  /// page showing one goes on showing it.
+  void replaceSynced(LibraryBackup synced) {
+    channels
+      ..clear()
+      ..addAll(synced.channels);
+    favorites
+      ..clear()
+      ..addAll(synced.favorites);
+    watchLater
+      ..clear()
+      ..addAll(synced.watchLater);
+    channelGroups
+      ..clear()
+      ..addAll([for (final (name, ids) in synced.groups) ChannelGroup(name, Set.of(ids))]);
+    final byId = {for (final p in playlists) p.id: p};
+    final kept = playlists.where((p) => p.id.startsWith(remotePlaylistPrefix)).toList();
+    final mine = <LocalPlaylist>[];
+    for (final next in synced.playlists) {
+      final playlist = byId[next.id];
+      if (playlist == null) {
+        if (next.name.trim().isEmpty) next.name = tr('Playlist');
+        mine.add(next);
+        continue;
+      }
+      if (next.name.trim().isNotEmpty) playlist.name = next.name;
+      playlist.items
+        ..clear()
+        ..addAll(next.items);
+      mine.add(playlist);
+    }
+    playlists
+      ..clear()
+      ..addAll(mine)
+      ..addAll(kept);
+  }
+
   Map<String, dynamic> toJson() => {
         'version': 1,
         'favorites': favorites.map((item) => item.toJson()).toList(),

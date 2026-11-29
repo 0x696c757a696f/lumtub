@@ -264,6 +264,17 @@ class LibraryController extends ChangeNotifier {
   LibraryBackup backup() => store.backup();
 
   /// Adds what [backup] has and this library lacks.
+  /// Puts the library merged with the other devices' in place.
+  void replaceSynced(LibraryBackup synced) {
+    final followed = {for (final c in store.channels) c.id};
+    store.replaceSynced(synced);
+    if (store.channels.any((c) => !followed.contains(c.id))) {
+      _feedLoadedAt = null;
+      unawaited(fillMissingAvatars());
+    }
+    _changed();
+  }
+
   LibraryMerge restoreBackup(LibraryBackup backup) {
     final merge = store.mergeBackup(backup);
     if (merge.channels > 0) {

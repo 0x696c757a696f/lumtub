@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Pagas unha vez, sen subscrición",
   "Up to 5 devices": "Ata 5 dispositivos",
   "No account": "Sen conta",
-  "n. engine; driving force": "s. motor; forza motriz"
+  "n. engine; driving force": "s. motor; forza motriz",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "As contas aloxadas na UE usan https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Un contrasinal de aplicación creado nas preferencias de Koofr, en Contrasinal",
+  "An app password made in Nextcloud under Settings › Security": "Un contrasinal de aplicación creado en Nextcloud en Axustes › Seguranza",
+  "An app password made in Yandex ID for Files (WebDAV)": "Un contrasinal de aplicación creado en Yandex ID para Ficheiros (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Desactivado. Mantén subscricións, favoritos, listas, axustes e o que aprendes iguais en todos os teus dispositivos, cifrados no teu propio almacenamento; Lumtub nunca os ve",
+  "Other WebDAV": "Outro WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "As subscricións e os seus grupos, os favoritos, Ver máis tarde, as túas listas, os axustes e o que aprendes sincronízanse soas: pouco despois de abrir Lumtub, medio minuto despois dun cambio, cada dez minutos e ao pechar Lumtub. Todo se cifra co teu contrasinal de sincronización antes de saír deste dispositivo. Os axustes propios dun só dispositivo, como o descodificador, o proxy ou a xanela, quedan nel.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "As subscricións, os favoritos, as listas, os axustes e o que aprendes mantéñense iguais en todos os teus dispositivos, no teu propio almacenamento. Escolle onde:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "subscricións, favoritos, listas, axustes, caderno de vocabulario, outros dispositivos, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sincronizar entre dispositivos",
+  "Sync is on": "A sincronización está activada",
+  "The address and app password shown in My Page › Apps Connection": "O enderezo e o contrasinal de aplicación que se amosan en My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Activa primeiro WebDAV no NAS; http:// só funciona na túa rede doméstica"
 }

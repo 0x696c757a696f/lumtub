@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Bir dəfə ödə, abunəlik yoxdur",
   "Up to 5 devices": "5 cihaza qədər",
   "No account": "Hesab lazım deyil",
-  "n. engine; driving force": "is. mühərrik; hərəkətverici qüvvə"
+  "n. engine; driving force": "is. mühərrik; hərəkətverici qüvvə",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Aİ-də saxlanan hesablar https://ewebdav.pcloud.com/ ünvanından istifadə edir",
+  "An app password made in Koofr's preferences, under Password": "Koofr-un seçimlərində Parol bölməsində yaradılmış tətbiq parolu",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud-da Parametrlər › Təhlükəsizlik bölməsində yaradılmış tətbiq parolu",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID-də Fayllar (WebDAV) üçün yaradılmış tətbiq parolu",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Söndürülüb. Abunəlikləri, sevimliləri, pleylistləri, parametrləri və öyrəndiklərinizi bütün cihazlarınızda eyni saxlayır, şifrələnmiş halda öz yaddaşınızda; Lumtub bunu heç vaxt görmür",
+  "Other WebDAV": "Digər WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Abunəliklər və qrupları, sevimlilər, Sonra bax, pleylistləriniz, parametrlər və öyrəndikləriniz öz-özünə sinxronlaşır: Lumtub başladıqdan az sonra, dəyişiklikdən yarım dəqiqə sonra, hər on dəqiqədən bir və Lumtub bağlananda. Hər şey bu cihazdan çıxmazdan əvvəl sinxronizasiya parolunuzla şifrələnir. Dekoder, proksi və ya pəncərə kimi yalnız bir cihaza aid parametrlər həmin cihazda qalır.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Abunəliklər, sevimlilər, pleylistlər, parametrlər və öyrəndikləriniz bütün cihazlarınızda eyni saxlanır, öz yaddaşınızda. Yer seçin:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "abunəliklər, sevimlilər, pleylistlər, parametrlər, lüğət dəftəri, digər cihazlar, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Cihazlar arası sinxronizasiya",
+  "Sync is on": "Sinxronizasiya aktivdir",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection bölməsində göstərilən ünvan və tətbiq parolu",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Əvvəlcə NAS-da WebDAV-ı aktiv edin; http:// yalnız ev şəbəkənizdə işləyir"
 }

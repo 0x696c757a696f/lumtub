@@ -4510,5 +4510,20 @@
   "Paid once, no subscription": "한 번 결제, 구독 없음",
   "Up to 5 devices": "최대 5대 기기",
   "No account": "계정 불필요",
-  "n. engine; driving force": "명 엔진; 원동력"
+  "n. engine; driving force": "명 엔진; 원동력",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU에 보관된 계정은 https://ewebdav.pcloud.com/ 을(를) 사용합니다",
+  "An app password made in Koofr's preferences, under Password": "Koofr 환경설정의 비밀번호 항목에서 만든 앱 비밀번호",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud의 설정 › 보안에서 만든 앱 비밀번호",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID에서 파일(WebDAV)용으로 만든 앱 비밀번호",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "꺼짐. 구독, 즐겨찾기, 재생목록, 설정, 학습 내용을 모든 기기에서 똑같이 유지하며, 직접 쓰는 저장소에 암호화해 보관합니다. Lumtub은 내용을 볼 수 없습니다",
+  "Other WebDAV": "기타 WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "구독과 그룹, 즐겨찾기, 나중에 볼 동영상, 재생목록, 설정, 학습 내용이 자동으로 동기화됩니다. Lumtub 시작 직후, 변경 30초 후, 10분마다, Lumtub 종료 시에 동기화합니다. 모든 데이터는 이 기기를 떠나기 전에 동기화 비밀번호로 암호화됩니다. 디코더, 프록시, 창처럼 한 기기에만 해당하는 설정은 그 기기에 남습니다.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "구독, 즐겨찾기, 재생목록, 설정, 학습 내용을 모든 기기에서 똑같이 유지하며, 직접 쓰는 저장소에 보관합니다. 저장할 곳을 고르세요:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "구독, 즐겨찾기, 재생목록, 설정, 단어장, 다른 기기, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "기기 간 동기화",
+  "Sync is on": "동기화 켜짐",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection에 표시되는 주소와 앱 비밀번호",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "먼저 NAS에서 WebDAV를 켜세요. http://는 집 네트워크에서만 작동합니다"
 }

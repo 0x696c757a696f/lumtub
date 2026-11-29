@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Kertamaksu, ei tilausta",
   "Up to 5 devices": "Jopa 5 laitetta",
   "No account": "Ei tiliä",
-  "n. engine; driving force": "subst. moottori; liikkeellepaneva voima"
+  "n. engine; driving force": "subst. moottori; liikkeellepaneva voima",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU:ssa pidettävät tilit käyttävät osoitetta https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Sovellussalasana, joka luotiin Koofrin asetuksissa kohdassa Salasana",
+  "An app password made in Nextcloud under Settings › Security": "Sovellussalasana, joka luotiin Nextcloudissa kohdassa Asetukset › Suojaus",
+  "An app password made in Yandex ID for Files (WebDAV)": "Sovellussalasana, joka luotiin Yandex ID:ssä Tiedostoille (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Pois päältä. Pitää tilaukset, suosikit, soittolistat, asetukset ja oppimasi samanlaisina kaikilla laitteillasi, salattuna omassa tallennustilassasi; Lumtub ei näe niitä koskaan",
+  "Other WebDAV": "Muu WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Tilaukset ja niiden ryhmät, suosikit, Katso myöhemmin, soittolistasi, asetukset ja oppimasi synkronoituvat itsestään: pian Lumtubin käynnistyksen jälkeen, puoli minuuttia muutoksen jälkeen, kymmenen minuutin välein ja Lumtubia suljettaessa. Kaikki salataan synkronointisalasanallasi ennen kuin se poistuu tältä laitteelta. Yhteen laitteeseen kuuluvat asetukset, kuten dekooderi, välityspalvelin tai ikkuna, pysyvät sillä.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Tilaukset, suosikit, soittolistat, asetukset ja oppimasi pysyvät samoina kaikilla laitteillasi, omassa tallennustilassasi. Valitse paikka:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "tilaukset, suosikit, soittolistat, asetukset, sanasto, muut laitteet, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Synkronoi laitteiden välillä",
+  "Sync is on": "Synkronointi on päällä",
+  "The address and app password shown in My Page › Apps Connection": "Osoite ja sovellussalasana, jotka näkyvät kohdassa My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ota ensin WebDAV käyttöön NASissa; http:// toimii vain kotiverkossa"
 }

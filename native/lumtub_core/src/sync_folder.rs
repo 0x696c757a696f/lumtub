@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::learning_backup::{self, LiveMedia};
-use crate::learning_sync::{self, KINDS, MAX_DOCUMENT};
+use crate::learning_sync::{self, MAX_DOCUMENT, SYNC_KINDS};
 use crate::sync_crypto::{self, Keys, Recipe};
 use crate::sync_remote::{Condition, Put, Remote, RemoteError};
 use crate::taste::{give, text};
@@ -286,7 +286,7 @@ pub async fn run(run: Run<'_>) -> Result<Done, Failure> {
         let their_stores = theirs.get("stores").and_then(Value::as_object);
         let mut merged = Map::new();
         let mut shared_now = Map::new();
-        for kind in KINDS {
+        for kind in SYNC_KINDS {
             let ours = run.stores.get(kind);
             let other = their_stores.and_then(|s| s.get(kind));
             if ours.is_none() && other.is_none() {
@@ -301,6 +301,12 @@ pub async fn run(run: Run<'_>) -> Result<Done, Failure> {
                 kind.to_string(),
                 json!({ "doc": m.doc, "changed": m.changed }),
             );
+        }
+        // Stores a newer version keeps there go back as they were.
+        for (kind, doc) in their_stores.into_iter().flatten() {
+            if !SYNC_KINDS.contains(&kind.as_str()) {
+                shared_now.insert(kind.clone(), doc.clone());
+            }
         }
         let live = merged
             .get("vocabulary")

@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Betala en gång, ingen prenumeration",
   "Up to 5 devices": "Upp till 5 enheter",
   "No account": "Inget konto",
-  "n. engine; driving force": "subst. motor; drivkraft"
+  "n. engine; driving force": "subst. motor; drivkraft",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Konton som finns i EU använder https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Ett applösenord som skapats i Koofrs inställningar under Lösenord",
+  "An app password made in Nextcloud under Settings › Security": "Ett applösenord som skapats i Nextcloud under Inställningar › Säkerhet",
+  "An app password made in Yandex ID for Files (WebDAV)": "Ett applösenord som skapats i Yandex ID för Filer (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Av. Håller prenumerationer, favoriter, spellistor, inställningar och det du lär dig lika på alla dina enheter, krypterat i din egen lagring; Lumtub ser det aldrig",
+  "Other WebDAV": "Annan WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Prenumerationer och deras grupper, favoriter, Titta senare, dina spellistor, inställningar och det du lär dig synkas av sig själva: strax efter att Lumtub startat, en halv minut efter en ändring, var tionde minut och när Lumtub stängs. Allt krypteras med ditt synklösenord innan det lämnar den här enheten. Inställningar som hör till en enhet, som avkodare, proxy eller fönster, stannar på den.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Prenumerationer, favoriter, spellistor, inställningar och det du lär dig hålls lika på alla dina enheter, i din egen lagring. Välj var:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "prenumerationer, favoriter, spellistor, inställningar, ordbok, andra enheter, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Synka mellan enheter",
+  "Sync is on": "Synk är på",
+  "The address and app password shown in My Page › Apps Connection": "Adressen och applösenordet som visas i My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktivera WebDAV på NAS:en först; http:// fungerar bara på ditt hemnätverk"
 }

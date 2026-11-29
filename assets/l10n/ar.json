@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "دفعة واحدة، بلا اشتراك",
   "Up to 5 devices": "حتى 5 أجهزة",
   "No account": "بلا حساب",
-  "n. engine; driving force": "اسم: محرّك؛ قوة دافعة"
+  "n. engine; driving force": "اسم: محرّك؛ قوة دافعة",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "الحسابات المحفوظة في الاتحاد الأوروبي تستخدم https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "كلمة مرور تطبيق تُنشأ من تفضيلات Koofr ضمن كلمة المرور",
+  "An app password made in Nextcloud under Settings › Security": "كلمة مرور تطبيق تُنشأ في Nextcloud ضمن الإعدادات › الأمان",
+  "An app password made in Yandex ID for Files (WebDAV)": "كلمة مرور تطبيق تُنشأ في Yandex ID لـ الملفات (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "متوقفة. تُبقي الاشتراكات والمفضلة وقوائم التشغيل والإعدادات وما تتعلمه متطابقة على كل أجهزتك، مشفّرة في مساحة تخزين خاصة بك؛ ولا يطّلع عليها Lumtub أبدًا",
+  "Other WebDAV": "WebDAV آخر",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "تتم مزامنة الاشتراكات ومجموعاتها والمفضلة وقائمة المشاهدة لاحقًا وقوائم التشغيل والإعدادات وما تتعلمه تلقائيًا: بعد تشغيل Lumtub بوقت قصير، وبعد نصف دقيقة من أي تغيير، وكل عشر دقائق، وعند إغلاق Lumtub. يُشفَّر كل شيء بكلمة مرور المزامنة قبل مغادرته هذا الجهاز. أما الإعدادات الخاصة بجهاز واحد، مثل أداة فك الترميز أو الوكيل أو النافذة، فتبقى عليه.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "تبقى الاشتراكات والمفضلة وقوائم التشغيل والإعدادات وما تتعلمه متطابقة على كل أجهزتك، في مساحة تخزين خاصة بك. اختر المكان:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "الاشتراكات، المفضلة، قوائم التشغيل، الإعدادات، دفتر المفردات، أجهزة أخرى، Google Drive، WebDAV، OneDrive، Dropbox",
+  "Sync across devices": "المزامنة بين الأجهزة",
+  "Sync is on": "المزامنة قيد التشغيل",
+  "The address and app password shown in My Page › Apps Connection": "العنوان وكلمة مرور التطبيق المعروضان في My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "فعّل WebDAV على NAS أولًا؛ يعمل http:// على شبكتك المنزلية فقط"
 }

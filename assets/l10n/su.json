@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "Mayar sakali, tanpa langganan",
   "Up to 5 devices": "Nepi ka 5 parangkat",
   "No account": "Taya akun",
-  "n. engine; driving force": "n. mesin; tanaga panggerak"
+  "n. engine; driving force": "n. mesin; tanaga panggerak",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Akun anu disimpen di UE ngagunakeun https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Kecap konci aplikasi anu dijieun dina preferensi Koofr, handapeun Kecap konci",
+  "An app password made in Nextcloud under Settings › Security": "Kecap konci aplikasi anu dijieun di Nextcloud handapeun Setélan › Kaamanan",
+  "An app password made in Yandex ID for Files (WebDAV)": "Kecap konci aplikasi anu dijieun di Yandex ID pikeun Berkas (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Pareum. Ngajaga langganan, karesep, daptar puter, setélan jeung anu dipelajari tetep sarua dina sakabéh parangkat, dienkripsi dina panyimpenan sorangan; Lumtub teu pernah ningali",
+  "Other WebDAV": "WebDAV séjén",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Langganan jeung gruppna, karesep, Lalajo engké, daptar puter anjeun, setélan jeung anu dipelajari disinkronkeun sorangan: teu lila sanggeus Lumtub dimimitian, satengah menit sanggeus aya parobahan, unggal sapuluh menit jeung nalika Lumtub ditutup. Sagalana dienkripsi ku kecap konci sinkronisasi anjeun samemeh kaluar tina parangkat ieu. Setélan nu ngan keur hiji parangkat, upama dékoder, proxy atawa jandéla, tetep di dinya.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Langganan, karesep, daptar puter, setélan jeung anu dipelajari tetep sarua dina sakabéh parangkat, dina panyimpenan anjeun sorangan. Pilih tempatna:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "langganan, karesep, daptar puter, setélan, buku kosakata, parangkat séjén, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sinkronkeun antarparangkat",
+  "Sync is on": "Sinkronisasi hurung",
+  "The address and app password shown in My Page › Apps Connection": "Alamat jeung kecap konci aplikasi anu dipidangkeun di My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Hurungkeun heula WebDAV dina NAS; http:// ngan jalan dina jaringan imah anjeun"
 }

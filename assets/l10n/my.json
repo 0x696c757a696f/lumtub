@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "တစ်ကြိမ်သာ ပေးချေရန်၊ စာရင်းသွင်းကြေး မရှိ",
   "Up to 5 devices": "စက်ပစ္စည်း 5 ခုအထိ",
   "No account": "အကောင့်မလို",
-  "n. engine; driving force": "နာမ်။ အင်ဂျင်; တွန်းကန်အား"
+  "n. engine; driving force": "နာမ်။ အင်ဂျင်; တွန်းကန်အား",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU တွင် သိမ်းထားသော အကောင့်များသည် https://ewebdav.pcloud.com/ ကို သုံးသည်",
+  "An app password made in Koofr's preferences, under Password": "Koofr ၏ ရွေးချယ်ချက်များတွင် စကားဝှက်အောက်၌ ဖန်တီးထားသော အက်ပ်စကားဝှက်",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud တွင် ဆက်တင် › လုံခြုံရေးအောက်၌ ဖန်တီးထားသော အက်ပ်စကားဝှက်",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID တွင် ဖိုင်များ (WebDAV) အတွက် ဖန်တီးထားသော အက်ပ်စကားဝှက်",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "ပိတ်ထားသည်။ စာရင်းသွင်းမှုများ၊ အကြိုက်များ၊ ဖွင့်ကွက်စာရင်းများ၊ ဆက်တင်များနှင့် သင်လေ့လာသည်များကို သင့်ကိရိယာအားလုံးတွင် တူညီစေပြီး သင့်ကိုယ်ပိုင်သိမ်းဆည်းမှုတွင် စာဝှက်ထားသည်။ Lumtub က ဘယ်တော့မှ မမြင်ပါ",
+  "Other WebDAV": "အခြား WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "စာရင်းသွင်းမှုများနှင့် ၎င်းတို့၏ အုပ်စုများ၊ အကြိုက်များ၊ နောက်မှကြည့်ရန်၊ သင့်ဖွင့်ကွက်စာရင်းများ၊ ဆက်တင်များနှင့် သင်လေ့လာသည်များကို အလိုအလျောက် ထပ်တူပြုသည်။ Lumtub စတင်ပြီး မကြာမီ၊ ပြောင်းလဲပြီး မိနစ်ဝက်အကြာ၊ ဆယ်မိနစ်တိုင်းနှင့် Lumtub ပိတ်သည့်အခါ ဖြစ်သည်။ ဤကိရိယာမှ မထွက်မီ အရာအားလုံးကို သင့်ထပ်တူပြုစကားဝှက်ဖြင့် စာဝှက်သည်။ ဒီကုဒ်ဒါ၊ ပရောက်စီ သို့မဟုတ် ဝင်းဒိုးကဲ့သို့ ကိရိယာတစ်ခုတည်းနှင့်သက်ဆိုင်သော ဆက်တင်များသည် ၎င်းတွင်သာ ကျန်ရှိသည်။",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "စာရင်းသွင်းမှုများ၊ အကြိုက်များ၊ ဖွင့်ကွက်စာရင်းများ၊ ဆက်တင်များနှင့် သင်လေ့လာသည်များကို သင့်ကိရိယာအားလုံးတွင် တူညီစွာ သင့်ကိုယ်ပိုင်သိမ်းဆည်းမှုတွင် ထားသည်။ နေရာရွေးပါ။",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "စာရင်းသွင်းမှုများ၊ အကြိုက်များ၊ ဖွင့်ကွက်စာရင်းများ၊ ဆက်တင်များ၊ ဝေါဟာရစာအုပ်၊ အခြားကိရိယာများ၊ Google Drive၊ WebDAV၊ OneDrive၊ Dropbox",
+  "Sync across devices": "ကိရိယာများအကြား ထပ်တူပြုရန်",
+  "Sync is on": "ထပ်တူပြုမှု ဖွင့်ထားသည်",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection တွင် ပြထားသော လိပ်စာနှင့် အက်ပ်စကားဝှက်",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "NAS ပေါ်တွင် WebDAV ကို အရင်ဖွင့်ပါ။ http:// သည် သင့်အိမ်ကွန်ရက်တွင်သာ အလုပ်လုပ်သည်"
 }

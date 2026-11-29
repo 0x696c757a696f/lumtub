@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "এবাৰ পৈচা, কোনো ছাবস্ক্ৰিপচন নাই",
   "Up to 5 devices": "5খন ডিভাইচলৈকে",
   "No account": "একাউণ্টৰ প্ৰয়োজন নাই",
-  "n. engine; driving force": "বি. ইঞ্জিন; চালিকা শক্তি"
+  "n. engine; driving force": "বি. ইঞ্জিন; চালিকা শক্তি",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU ত থকা একাউণ্টে https://ewebdav.pcloud.com/ ব্যৱহাৰ কৰে",
+  "An app password made in Koofr's preferences, under Password": "Koofr ৰ পছন্দত পাছৱৰ্ডৰ অধীনত বনোৱা এটা এপ পাছৱৰ্ড",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud ত ছেটিংছ › সুৰক্ষাৰ অধীনত বনোৱা এটা এপ পাছৱৰ্ড",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID ত ফাইল (WebDAV) ৰ বাবে বনোৱা এটা এপ পাছৱৰ্ড",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "অফ। চাবস্ক্ৰিপশ্যন, প্ৰিয়, প্লেলিষ্ট, ছেটিংছ আৰু আপুনি শিকা কথা আপোনাৰ সকলো ডিভাইচত একে ৰাখে, নিজৰ ষ্ট’ৰেজত এনক্ৰিপ্ট কৰি; Lumtub এ ইয়াক কেতিয়াও নেদেখে",
+  "Other WebDAV": "অন্য WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "চাবস্ক্ৰিপশ্যন আৰু সিহঁতৰ গোট, প্ৰিয়, পাছত চাওক, আপোনাৰ প্লেলিষ্ট, ছেটিংছ আৰু আপুনি শিকা কথা নিজে নিজে ছিংক হয়: Lumtub আৰম্ভ হোৱাৰ অলপ পাছত, সলনিৰ আধা মিনিটমান পাছত, প্ৰতি দহ মিনিটত আৰু Lumtub বন্ধ হোৱাৰ সময়ত। সকলো এই ডিভাইচৰ পৰা ওলাই যোৱাৰ আগতে আপোনাৰ ছিংক পাছৱৰ্ডেৰে এনক্ৰিপ্ট কৰা হয়। এটা ডিভাইচৰ বাবেই থকা ছেটিংছ, যেনে ডিকোডাৰ, প্ৰক্সি বা উইণ্ড’, তাতেই থাকে।",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "চাবস্ক্ৰিপশ্যন, প্ৰিয়, প্লেলিষ্ট, ছেটিংছ আৰু আপুনি শিকা কথা আপোনাৰ সকলো ডিভাইচত একে থাকে, আপোনাৰ নিজৰ ষ্ট’ৰেজত। ক’ত ৰাখিব বাছক:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "চাবস্ক্ৰিপশ্যন, প্ৰিয়, প্লেলিষ্ট, ছেটিংছ, শব্দ খাতা, অন্য ডিভাইচ, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "ডিভাইচৰ মাজত ছিংক কৰক",
+  "Sync is on": "ছিংক অন আছে",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection ত দেখুওৱা ঠিকনা আৰু এপ পাছৱৰ্ড",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "প্ৰথমে NAS ত WebDAV অন কৰক; http:// কেৱল আপোনাৰ ঘৰৰ নেটৱৰ্কতহে কাম কৰে"
 }

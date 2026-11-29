@@ -4507,5 +4507,20 @@
   "Paid once, no subscription": "ایک بار ادائیگی، کوئی سبسکرپشن نہیں",
   "Up to 5 devices": "5 آلات تک",
   "No account": "اکاؤنٹ کی ضرورت نہیں",
-  "n. engine; driving force": "اسم: انجن؛ محرک قوت"
+  "n. engine; driving force": "اسم: انجن؛ محرک قوت",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU میں رکھے گئے اکاؤنٹس https://ewebdav.pcloud.com/ استعمال کرتے ہیں",
+  "An app password made in Koofr's preferences, under Password": "Koofr کی ترجیحات میں پاس ورڈ کے تحت بنایا گیا ایپ پاس ورڈ",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud میں سیٹنگز › سیکیورٹی کے تحت بنایا گیا ایپ پاس ورڈ",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID میں فائلیں (WebDAV) کے لیے بنایا گیا ایپ پاس ورڈ",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "بند۔ سبسکرپشنز، پسندیدہ، پلے لسٹس، سیٹنگز اور آپ کا سیکھا ہوا سب آپ کے تمام آلات پر یکساں رکھتا ہے، آپ کے اپنے اسٹوریج میں انکرپٹ کر کے؛ Lumtub اسے کبھی نہیں دیکھتا",
+  "Other WebDAV": "دوسرا WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "سبسکرپشنز اور ان کے گروپس، پسندیدہ، بعد میں دیکھیں، آپ کی پلے لسٹس، سیٹنگز اور آپ کا سیکھا ہوا خود بخود سنک ہو جاتا ہے: Lumtub شروع ہونے کے کچھ دیر بعد، تبدیلی کے آدھے منٹ بعد، ہر دس منٹ بعد اور Lumtub بند ہونے پر۔ اس آلے سے نکلنے سے پہلے سب کچھ آپ کے سنک پاس ورڈ سے انکرپٹ ہوتا ہے۔ ایک آلے سے متعلق سیٹنگز، جیسے ڈیکوڈر، پراکسی یا ونڈو، اسی پر رہتی ہیں۔",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "سبسکرپشنز، پسندیدہ، پلے لسٹس، سیٹنگز اور آپ کا سیکھا ہوا آپ کے تمام آلات پر یکساں رہتا ہے، آپ کے اپنے اسٹوریج میں۔ جگہ منتخب کریں:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "سبسکرپشنز، پسندیدہ، پلے لسٹس، سیٹنگز، الفاظ کی کاپی، دوسرے آلات، Google Drive، WebDAV، OneDrive، Dropbox",
+  "Sync across devices": "آلات کے درمیان سنک کریں",
+  "Sync is on": "سنک آن ہے",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection میں دکھایا گیا پتہ اور ایپ پاس ورڈ",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "پہلے NAS پر WebDAV آن کریں؛ http:// صرف آپ کے گھر کے نیٹ ورک پر چلتا ہے"
 }

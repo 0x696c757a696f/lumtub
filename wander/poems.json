@@ -195,5 +195,45 @@
       "channel": "SpokenVerse",
       "channel_id": "UCRKwFdsTSXeERjxe8wHfbig"
     }
+  ],
+  "channels": [
+    {
+      "channel_id": "UCUwZOEPg3MrcM5gE4Lbkr-A",
+      "channel": "Poetry Foundation",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UC5DH3eN81b0RGJ7Xj3fsjVg",
+      "channel": "Button Poetry",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "spoken-word"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCRKwFdsTSXeERjxe8wHfbig",
+      "channel": "SpokenVerse",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "reading"
+      ]
+    }
   ]
 }

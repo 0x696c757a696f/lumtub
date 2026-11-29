@@ -206,8 +206,64 @@ def check(folder):
                 flush=True,
             )
             time.sleep(random.uniform(0.4, 0.9))
-    print(f'\n{gone} videos are gone; {made_with_ai} are made with AI or from a listed AI channel.')
+        channels_gone, channels_ai = check_channels(collection.get('channels', []), listed_ai)
+        gone += channels_gone
+        made_with_ai += channels_ai
+    print(f'\n{gone} videos or channels are gone; {made_with_ai} are made with AI or listed.')
     return 1 if gone or made_with_ai else 0
+
+
+FEED = 'https://www.youtube.com/feeds/videos.xml?channel_id='
+FEED_ID = re.compile(r'<yt:videoId>([A-Za-z0-9_-]{11})</yt:videoId>')
+FEED_SHORT = re.compile(r'href="https://www\.youtube\.com/shorts/([A-Za-z0-9_-]{11})"')
+
+
+def feed_videos(channel_id):
+    """The newest uploads in a channel's public feed, Shorts left out; None
+    when the feed is gone, empty when it did not answer."""
+    request = urllib.request.Request(FEED + channel_id, headers={'User-Agent': 'Mozilla/5.0'})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as reply:
+                text = reply.read(2 * 1024 * 1024).decode('utf-8', 'replace')
+            shorts = set(FEED_SHORT.findall(text))
+            return [v for v in FEED_ID.findall(text) if v not in shorts]
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+        except Exception:  # noqa: BLE001, retried, then empty.
+            pass
+        time.sleep(4 * (attempt + 1))
+    return []
+
+
+def check_channels(channels, listed_ai, sample=3):
+    """Checks the channels a collection follows: each must still have a
+    feed, must not be on an AI list, and its newest few videos must not
+    carry YouTube's made-with-AI label. Answers (gone, made with AI)."""
+    if not channels:
+        return 0, 0
+    gone = 0
+    made_with_ai = 0
+    print('\n| followed channel | name | newest videos | AI |')
+    print('|---|---|---|---|')
+    for channel in channels:
+        channel_id = channel['channel_id']
+        videos = feed_videos(channel_id)
+        ai = channel_id in listed_ai
+        if videos is None:
+            gone += 1
+            print(f'{channel_id}: the channel has no feed', file=sys.stderr)
+        for video_id in (videos or [])[:sample]:
+            if (facts(video_id) or {}).get('ai'):
+                ai = True
+            time.sleep(random.uniform(0.4, 0.9))
+        if ai:
+            made_with_ai += 1
+            print(f'{channel_id}: on an AI list, or its videos are made with AI', file=sys.stderr)
+        count = 'gone' if videos is None else len(videos)
+        print(f'| {channel_id} | {channel.get("channel", "")} | {count} | {ai} |', flush=True)
+    return gone, made_with_ai
 
 
 class LateError(Exception):

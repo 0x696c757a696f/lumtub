@@ -727,5 +727,228 @@
       "channel": "WAZ HERE World",
       "channel_id": "UCa6BKsN8eiTO90eG5Q-9tGw"
     }
+  ],
+  "channels": [
+    {
+      "channel_id": "UCAcsAE1tpLuP3y7UhxUoWpQ",
+      "channel": "Rambalac",
+      "languages": [
+        "ja"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "JP"
+      ]
+    },
+    {
+      "channel_id": "UCNzul4dnciIlDg8BAcn5-cQ",
+      "channel": "Prowalk Tours",
+      "topics": [
+        "walk"
+      ]
+    },
+    {
+      "channel_id": "UC_mzz_JnzArhhpGUy8KdGwg",
+      "channel": "Watched Walker",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCip2HiAmspOVMeh0yxMcEaA",
+      "channel": "Walk East",
+      "languages": [
+        "zh"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "CN"
+      ]
+    },
+    {
+      "channel_id": "UCIUm6jYmiBYXgk2Osy9h2FQ",
+      "channel": "traveler_HIRO",
+      "topics": [
+        "walk"
+      ]
+    },
+    {
+      "channel_id": "UC9LL1mCPTh5rSwZEpUUsTwQ",
+      "channel": "OBSERVER",
+      "languages": [
+        "hy"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "AM"
+      ]
+    },
+    {
+      "channel_id": "UCvOdeThow304h9eJ-uFslnQ",
+      "channel": "4K WORLD TOUR",
+      "topics": [
+        "walk"
+      ]
+    },
+    {
+      "channel_id": "UCmcOV3wooh5NfHHR5Szy0-A",
+      "channel": "Walking Expedition",
+      "topics": [
+        "walk"
+      ]
+    },
+    {
+      "channel_id": "UCtCeG4Nwxa7hXmrlqHw_Y3Q",
+      "channel": "Ethiopia Walking Tour and Driving Downtown",
+      "languages": [
+        "am"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "ET"
+      ]
+    },
+    {
+      "channel_id": "UCV2_l3k3JuZwIhiY1H0kSxA",
+      "channel": "HP Walking Tours",
+      "topics": [
+        "walk"
+      ]
+    },
+    {
+      "channel_id": "UCIZ52PWMdlcF7cLu_Z94r_Q",
+      "channel": "Cuba Walking Tours",
+      "languages": [
+        "es"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "CU"
+      ]
+    },
+    {
+      "channel_id": "UCz4CHeOlNpgTFU7t4ydyibw",
+      "channel": "4K WALK LAGOS VIDEOS",
+      "languages": [
+        "en",
+        "yo"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "NG"
+      ]
+    },
+    {
+      "channel_id": "UCR00N4v3VANtw2MQ40TqXcQ",
+      "channel": "Walking Firiri",
+      "languages": [
+        "ne"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "NP"
+      ]
+    },
+    {
+      "channel_id": "UCs9MJ-TmN0-CLY2eNBHAltw",
+      "channel": "Wanna Walk",
+      "topics": [
+        "walk"
+      ]
+    },
+    {
+      "channel_id": "UCtMZD_UHQxCowHltovfEnvQ",
+      "channel": "Real Mongolia",
+      "languages": [
+        "mn"
+      ],
+      "topics": [
+        "daily-life"
+      ],
+      "regions": [
+        "MN"
+      ]
+    },
+    {
+      "channel_id": "UC5CaqipvFJc8aBAH124VwdQ",
+      "channel": "Vagabondity Walks",
+      "topics": [
+        "walk"
+      ]
+    },
+    {
+      "channel_id": "UCP5NT3pF3HF-00RZEPYRW_A",
+      "channel": "RelaxwithGolsa",
+      "languages": [
+        "hy"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "AM"
+      ]
+    },
+    {
+      "channel_id": "UCWPCbgVfugC9to_aDIxLI8g",
+      "channel": "Virtual Strolls",
+      "topics": [
+        "walk"
+      ]
+    },
+    {
+      "channel_id": "UCwivAqc3tPrvbionZl5SjJQ",
+      "channel": "Walking Places - PH Dot Net",
+      "languages": [
+        "en",
+        "tl"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "PH"
+      ]
+    },
+    {
+      "channel_id": "UCothui8rp91yR9ifVXZshlQ",
+      "channel": "Wander Vietnam",
+      "languages": [
+        "vi"
+      ],
+      "topics": [
+        "walk"
+      ],
+      "regions": [
+        "VN"
+      ]
+    },
+    {
+      "channel_id": "UCa6BKsN8eiTO90eG5Q-9tGw",
+      "channel": "WAZ HERE World",
+      "topics": [
+        "walk"
+      ]
+    }
   ]
 }

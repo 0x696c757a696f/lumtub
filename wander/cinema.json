@@ -167,5 +167,51 @@
       "channel": "Omeleto",
       "channel_id": "UCTMt7iMWa7jy0fNXIktwyLA"
     }
+  ],
+  "channels": [
+    {
+      "channel_id": "UCeihXBww7ckKsKDF3JX13gA",
+      "channel": "NFB",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "documentary",
+        "short-film"
+      ],
+      "regions": [
+        "CA"
+      ]
+    },
+    {
+      "channel_id": "UC88WrCBH7BJi1je9q5AMf4Q",
+      "channel": "Aeon Video",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "documentary"
+      ]
+    },
+    {
+      "channel_id": "UCyp-EzJrdTOd9uNPvmdst-w",
+      "channel": "Short of the Week",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film"
+      ]
+    },
+    {
+      "channel_id": "UCTMt7iMWa7jy0fNXIktwyLA",
+      "channel": "Omeleto",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film"
+      ]
+    }
   ]
 }

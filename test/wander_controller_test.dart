@@ -77,7 +77,9 @@ void main() {
     expect(wander.state, WanderState.ready);
     // The first call checks the pick; the next one gives it.
     expect(wander.today('poem'), isNull);
-    await Future<void>.delayed(Duration.zero);
+    for (var i = 0; i < 100 && wander.isChecking; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
     final poem = wander.today('poem');
     expect(poem, isNotNull);
     expect(wander.today('poem')?.videoId, poem!.videoId);

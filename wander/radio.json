@@ -319,5 +319,49 @@
       "channel": "KCRW",
       "channel_id": "UC54U5gpKkaa_BpXRVNip2Dw"
     }
+  ],
+  "channels": [
+    {
+      "channel_id": "UC3I2GFN_F8WudD_2jUZbojA",
+      "channel": "KEXP",
+      "topics": [
+        "music",
+        "live-session"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UC4eYXhJI4-7wSWc8UNRwD4A",
+      "channel": "NPR Music",
+      "topics": [
+        "music",
+        "live-session"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCLd5ucnvGl5A0lohJQWVIsw",
+      "channel": "Blue Note Records",
+      "topics": [
+        "music",
+        "jazz"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCPKT_csvP72boVX0XrMtagQ",
+      "channel": "Cercle",
+      "topics": [
+        "music",
+        "live-session",
+        "electronic"
+      ]
+    }
   ]
 }

@@ -47,6 +47,10 @@ pub const MAX_RELATED: usize = 16;
 pub const MAX_URL: usize = 2048;
 /// The most entries all loaded collections together may have.
 pub const MAX_LOADED: usize = 16_000 + 4 * MAX_ENTRIES;
+/// The most channels one collection follows.
+pub const MAX_CHANNELS: usize = 64;
+/// The most videos kept from one followed channel, newest first.
+pub const MAX_FOLLOWED: usize = 150;
 /// The most sessions kept at once; the oldest goes first.
 const MAX_SESSIONS: usize = 8;
 
@@ -58,7 +62,31 @@ pub struct Collection {
     pub author: String,
     pub description: String,
     pub entries: Vec<Entry>,
+    /// Channels the curator vouches for as a whole: their new uploads join
+    /// the collection as the app reads each channel's public feed.
+    pub channels: Vec<Channel>,
     pub related: Vec<Related>,
+}
+
+/// A channel a collection follows. What it says about the channel applies
+/// to every video taken from it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Channel {
+    pub channel_id: String,
+    pub channel: String,
+    pub note: String,
+    pub languages: Vec<String>,
+    pub topics: Vec<String>,
+    pub regions: Vec<String>,
+}
+
+/// A video read from a followed channel's feed.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct Followed {
+    pub video_id: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub published_at: Option<String>,
 }
 
 /// One video in a collection.
@@ -121,7 +149,24 @@ struct RawCollection {
     description: Option<String>,
     entries: Option<Vec<RawEntry>>,
     #[serde(default)]
+    channels: Option<Vec<RawChannel>>,
+    #[serde(default)]
     related: Option<Vec<RawRelated>>,
+}
+
+#[derive(Deserialize)]
+struct RawChannel {
+    channel_id: Option<String>,
+    #[serde(default)]
+    channel: Option<String>,
+    #[serde(default)]
+    note: Option<String>,
+    #[serde(default)]
+    languages: Option<Vec<String>>,
+    #[serde(default)]
+    topics: Option<Vec<String>>,
+    #[serde(default)]
+    regions: Option<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -472,6 +517,76 @@ fn entry(raw: RawEntry) -> Result<Entry, Problem> {
     })
 }
 
+fn channel(raw: RawChannel) -> Result<Channel, Problem> {
+    let channel_id = raw.channel_id.unwrap_or_default().trim().to_string();
+    if !is_channel_id(&channel_id) {
+        return Err(problem("a followed channel has no valid channel_id"));
+    }
+    let at = |e: Problem| problem(format!("{channel_id}: {e}"));
+    let name = plain(
+        "channel",
+        raw.channel.as_deref().unwrap_or_default(),
+        MAX_NAME,
+        false,
+    )
+    .map_err(at)?;
+    let note = plain(
+        "note",
+        raw.note.as_deref().unwrap_or_default(),
+        MAX_TEXT,
+        true,
+    )
+    .map_err(at)?;
+    Ok(Channel {
+        languages: tags("languages", raw.languages, is_language, Case::Keep).map_err(at)?,
+        topics: tags("topics", raw.topics, is_topic, Case::Lower).map_err(at)?,
+        regions: tags("regions", raw.regions, is_region, Case::Upper).map_err(at)?,
+        channel_id,
+        channel: name,
+        note,
+    })
+}
+
+/// [collection] with the videos read from the channels it follows, after
+/// its own entries. A video it lists itself keeps its own entry; at most
+/// [room] videos are added. Linear in the videos added.
+pub fn with_followed(
+    collection: &Collection,
+    followed: &BTreeMap<String, Vec<Followed>>,
+    room: usize,
+) -> Collection {
+    let mut out = collection.clone();
+    let mut seen: HashSet<String> = out.entries.iter().map(|e| e.video_id.clone()).collect();
+    let mut left = room;
+    for channel in &collection.channels {
+        let Some(videos) = followed.get(&channel.channel_id) else {
+            continue;
+        };
+        for video in videos.iter().take(MAX_FOLLOWED) {
+            if left == 0 {
+                return out;
+            }
+            if !is_video_id(&video.video_id) || !seen.insert(video.video_id.clone()) {
+                continue;
+            }
+            left -= 1;
+            out.entries.push(Entry {
+                video_id: video.video_id.clone(),
+                title: video.title.clone(),
+                note: channel.note.clone(),
+                languages: channel.languages.clone(),
+                topics: channel.topics.clone(),
+                regions: channel.regions.clone(),
+                published_at: video.published_at.clone(),
+                live: false,
+                channel: channel.channel.clone(),
+                channel_id: channel.channel_id.clone(),
+            });
+        }
+    }
+    out
+}
+
 /// Reads and checks one collection. Linear in its size. Anything over a
 /// limit, of the wrong type or of an unknown major version refuses the
 /// whole collection; unknown fields are ignored.
@@ -526,6 +641,21 @@ pub fn parse(bytes: &[u8]) -> Result<Collection, Problem> {
         }
         entries.push(entry);
     }
+    let raw_channels = raw.channels.unwrap_or_default();
+    if raw_channels.len() > MAX_CHANNELS {
+        return Err(problem(format!(
+            "the collection follows more than {MAX_CHANNELS} channels"
+        )));
+    }
+    let mut followed = HashSet::new();
+    let mut channels = Vec::with_capacity(raw_channels.len());
+    for raw_channel in raw_channels {
+        let channel = channel(raw_channel)?;
+        if !followed.insert(channel.channel_id.clone()) {
+            return Err(problem(format!("{} is followed twice", channel.channel_id)));
+        }
+        channels.push(channel);
+    }
     let raw_related = raw.related.unwrap_or_default();
     if raw_related.len() > MAX_RELATED {
         return Err(problem(format!(
@@ -558,6 +688,7 @@ pub fn parse(bytes: &[u8]) -> Result<Collection, Problem> {
         author,
         description,
         entries,
+        channels,
         related,
     })
 }
@@ -573,6 +704,8 @@ pub fn write(collection: &Collection) -> Result<String, Problem> {
         #[serde(skip_serializing_if = "str::is_empty")]
         description: &'a str,
         entries: Vec<OutEntry<'a>>,
+        #[serde(skip_serializing_if = "<[_]>::is_empty")]
+        channels: Vec<OutChannel<'a>>,
         #[serde(skip_serializing_if = "<[_]>::is_empty")]
         related: &'a [Related],
     }
@@ -597,6 +730,32 @@ pub fn write(collection: &Collection) -> Result<String, Problem> {
         #[serde(skip_serializing_if = "str::is_empty")]
         channel_id: &'a str,
     }
+    #[derive(Serialize)]
+    struct OutChannel<'a> {
+        channel_id: &'a str,
+        #[serde(skip_serializing_if = "str::is_empty")]
+        channel: &'a str,
+        #[serde(skip_serializing_if = "str::is_empty")]
+        note: &'a str,
+        #[serde(skip_serializing_if = "<[_]>::is_empty")]
+        languages: &'a [String],
+        #[serde(skip_serializing_if = "<[_]>::is_empty")]
+        topics: &'a [String],
+        #[serde(skip_serializing_if = "<[_]>::is_empty")]
+        regions: &'a [String],
+    }
+    let channels = collection
+        .channels
+        .iter()
+        .map(|c| OutChannel {
+            channel_id: &c.channel_id,
+            channel: &c.channel,
+            note: &c.note,
+            languages: &c.languages,
+            topics: &c.topics,
+            regions: &c.regions,
+        })
+        .collect();
     let mut entries = Vec::with_capacity(collection.entries.len());
     for e in &collection.entries {
         entries.push(OutEntry {
@@ -618,6 +777,7 @@ pub fn write(collection: &Collection) -> Result<String, Problem> {
         author: &collection.author,
         description: &collection.description,
         entries,
+        channels,
         related: &collection.related,
     };
     let text = serde_json::to_string_pretty(&out).map_err(|e| problem(e.to_string()))?;
@@ -2215,6 +2375,38 @@ mod tests {
         assert_eq!(spread.languages["und"], 1);
         assert_eq!(spread.decades["2000s"], 1);
         assert_eq!(spread.decades["unknown"], 1);
+    }
+
+    #[test]
+    fn followed_videos_take_the_channel_facts() {
+        let text = r#"{"schema_version":1,"title":"T","author":"A","entries":[],
+          "channels":[{"channel_id":"UCabcdefghijklmnopqrstuv","topics":["Walk"],"regions":["jp"]}]}"#;
+        let collection = parse(text.as_bytes()).unwrap();
+        assert_eq!(
+            parse(write(&collection).unwrap().as_bytes()).unwrap(),
+            collection
+        );
+        let followed: BTreeMap<String, Vec<Followed>> = [(
+            "UCabcdefghijklmnopqrstuv".to_string(),
+            (1..=3)
+                .map(|i| Followed {
+                    video_id: format!("EXAMPLE000{i}"),
+                    title: "W".into(),
+                    published_at: None,
+                })
+                .collect(),
+        )]
+        .into();
+        let merged = with_followed(&collection, &followed, 2);
+        assert_eq!(merged.entries.len(), 2);
+        assert_eq!(merged.entries[0].topics, ["walk"]);
+        assert_eq!(merged.entries[0].regions, ["JP"]);
+        assert_eq!(merged.entries[0].channel_id, "UCabcdefghijklmnopqrstuv");
+        let twice = r#"{"schema_version":1,"title":"T","author":"A","entries":[],
+          "channels":[{"channel_id":"UCabcdefghijklmnopqrstuv"},{"channel_id":"UCabcdefghijklmnopqrstuv"}]}"#;
+        assert!(parse(twice.as_bytes()).is_err());
+        let bad = r#"{"schema_version":1,"title":"T","author":"A","entries":[],"channels":[{"channel_id":"x"}]}"#;
+        assert!(parse(bad.as_bytes()).is_err());
     }
 
     #[test]

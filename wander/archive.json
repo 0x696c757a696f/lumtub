@@ -150,5 +150,35 @@
       "channel": "Computer History Museum",
       "channel_id": "UCHDr4RtxwA1KqKGwxgdK4Vg"
     }
+  ],
+  "channels": [
+    {
+      "channel_id": "UCddem5RlB3bQe99wyY49g0g",
+      "channel": "PeriscopeFilm",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "film"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCHDr4RtxwA1KqKGwxgdK4Vg",
+      "channel": "Computer History Museum",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "computing"
+      ],
+      "regions": [
+        "US"
+      ]
+    }
   ]
 }

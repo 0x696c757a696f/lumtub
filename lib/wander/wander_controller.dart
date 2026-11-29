@@ -197,6 +197,39 @@ class WanderController extends ChangeNotifier {
     _take(await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_open', ask)));
     loaded = true;
     notifyListeners();
+    unawaited(follow());
+  }
+
+  bool _following = false;
+  bool _closed = false;
+
+  @override
+  void dispose() {
+    _closed = true;
+    super.dispose();
+  }
+
+  /// Reads the public feeds of the channels the collections follow, when
+  /// they are due, so their new videos join by themselves. Only the
+  /// channels' public feeds are asked; nothing about the user goes out.
+  Future<void> follow() async {
+    if (_following || _closed) return;
+    _following = true;
+    try {
+      final answer = await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_follow', const {}));
+      if (_closed) return;
+      if (answer['error'] case final String e) {
+        logWarn('Wander: the followed channels were not read: $e');
+        return;
+      }
+      final failed = answer['failed'] as List? ?? const [];
+      if (failed.isNotEmpty) logInfo('Wander: ${failed.length} channel feeds did not answer');
+      if ((answer['read'] as num? ?? 0) == 0) return;
+      _take(answer['view'] as Map<String, dynamic>? ?? const {});
+      notifyListeners();
+    } finally {
+      _following = false;
+    }
   }
 
   /// Takes in the core's view of the collections; null with the error
@@ -318,6 +351,7 @@ class WanderController extends ChangeNotifier {
 
   /// The first pick, when the user asks for one (W-F02).
   Future<void> begin() async {
+    unawaited(follow());
     state = WanderState.loading;
     notifyListeners();
     final started = NativeCore.jsonCall('lumtub_wander_begin', {'choices': _choices()});

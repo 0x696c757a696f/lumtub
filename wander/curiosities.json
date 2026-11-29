@@ -422,5 +422,112 @@
       "channel": "NileRed",
       "channel_id": "UCFhXFikryT4aFcLkLw2LBLA"
     }
+  ],
+  "channels": [
+    {
+      "channel_id": "UCBa659QWEk1AI4Tg--mrJ2A",
+      "channel": "Tom Scott",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "curiosities"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCoxcjq-8xIDTYp3uz647V5A",
+      "channel": "Numberphile",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "math"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCUHW94eEFW7hkUMVaZz4eDg",
+      "channel": "minutephysics",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "physics"
+      ]
+    },
+    {
+      "channel_id": "UCYO_jab_esuFRV4b17AJtAw",
+      "channel": "3Blue1Brown",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "math"
+      ]
+    },
+    {
+      "channel_id": "UC6nSFpj9HTCZ5t-N3Rm3-HA",
+      "channel": "Vsauce",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "curiosities"
+      ]
+    },
+    {
+      "channel_id": "UC6107grRI4m0o2-emgoDnAA",
+      "channel": "SmarterEveryDay",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCy0tKL1T7wFoYcxCe0xjN6Q",
+      "channel": "Technology Connections",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCtESv1e7ntJaLJYKIO1FoYw",
+      "channel": "Periodic Videos",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCFhXFikryT4aFcLkLw2LBLA",
+      "channel": "NileRed",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry"
+      ]
+    }
   ]
 }

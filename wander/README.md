@@ -25,6 +25,7 @@ Wander (Explore › Wander) shows one video at a time, picked at random on your 
 - No channel on Lumtub's block lists, no advertising, nothing paid for.
 - `note` says what the video is, as a fact. It does not praise it.
 - `topics` on every entry, from the topic names the app knows (see `wanderTopicLabel` in [`lib/wander/wander_models.dart`](../lib/wander/wander_models.dart)).
+- `channels` lists whole channels a person vouches for. The app reads each one's public feed about twice a day and adds its newest uploads by itself (no Shorts, at most 150 per channel), so a collection grows without anyone editing it. CI checks that each channel still exists, is on no AI list, and that its newest videos carry no AI label; the app checks every video again against the user's block rules and AI filter before showing it.
 
 ## Suggesting a video
 
@@ -50,6 +51,7 @@ Nothing here weighs a video by views, likes, watch history or payment. The rules
 - 不收 Lumtub 屏蔽列表里的频道，不收广告，不收付费推广。
 - `note` 只写事实，说明这是什么视频，不写夸赞。
 - 每一条都要有 `topics`。
+- `channels` 列出有人担保的整个频道。应用大约每天两次读取这些频道的公开订阅源，自动加入最新上传的视频（不收 Shorts，每个频道最多保留 150 个），不用人手动更新收藏集。CI 会检查频道仍然存在、不在 AI 名单上、最新的视频没有 AI 标注；应用在展示前还会用用户的屏蔽规则和 AI 过滤再查一遍每个视频。
 
 ## 推荐视频
 

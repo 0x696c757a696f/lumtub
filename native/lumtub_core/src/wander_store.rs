@@ -15,9 +15,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use crate::feed::FeedVideo;
 use crate::learning_backup::write_atomic;
 use crate::taste::{give_json, text};
-use crate::wander::{self, Collection, Filters, Mode, Related, Source};
+use crate::wander::{self, Collection, Filters, Followed, Mode, Related, Source};
 use crate::wander_fetch::{self, Fetched};
 
 /// The collections built into Lumtub, under `wander/` in the repository.
@@ -37,6 +38,15 @@ pub const BUILT_IN_BASE: &str =
     "https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/wander/";
 /// The most collections the user may add.
 pub const MAX_SOURCES: usize = 32;
+/// How long a followed channel's feed is trusted before it is read again.
+const FOLLOW_EVERY: i64 = 12 * 60 * 60;
+/// How long to wait before asking again a feed that did not answer.
+const FOLLOW_RETRY: i64 = 60 * 60;
+/// The most feeds read in one go, and at the same time.
+const MAX_FOLLOWING: usize = 256;
+const FOLLOWING_AT_ONCE: usize = 6;
+/// The address of a channel's public feed of uploads.
+const FEED: &str = "https://www.youtube.com/feeds/videos.xml?channel_id=";
 /// The largest `wander.json` read: every collection at its largest, with
 /// room for JSON escaping.
 const MAX_FILE: u64 = ((MAX_SOURCES + BUILT_IN.len()) * wander::MAX_BYTES * 2 + 64 * 1024) as u64;
@@ -76,6 +86,18 @@ struct Saved {
     official_updates: Vec<Kept>,
     disabled: BTreeSet<String>,
     mode: Mode,
+    /// What each followed channel's feed last gave, by channel id.
+    follows: BTreeMap<String, Follow>,
+}
+
+/// A followed channel's videos, newest first, and when its feed was read.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+struct Follow {
+    /// Seconds since 1970 of the last read, or of the next allowed one
+    /// less [FOLLOW_EVERY] after a failure.
+    checked: i64,
+    videos: Vec<Followed>,
 }
 
 /// A collection as the pages show it, without its entries.
@@ -85,6 +107,8 @@ struct Summary {
     author: String,
     description: String,
     videos: usize,
+    /// How many channels it follows.
+    channels: usize,
     related: Vec<Related>,
 }
 
@@ -95,6 +119,7 @@ impl Summary {
             author: collection.author.clone(),
             description: collection.description.clone(),
             videos: collection.entries.len(),
+            channels: collection.channels.len(),
             related: collection.related.clone(),
         }
     }
@@ -145,16 +170,22 @@ struct Store {
     summaries: BTreeMap<String, Summary>,
     topics: Vec<String>,
     languages: Vec<String>,
+    /// The channels the enabled collections follow.
+    following: BTreeSet<String>,
 }
 
 static STORE: Mutex<Option<Store>> = Mutex::new(None);
 
+/// Now, in seconds since 1970.
+fn seconds() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}
+
 /// Now, as ISO 8601.
 fn now() -> String {
-    let seconds = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
-    wander::format_time(seconds)
+    wander::format_time(seconds())
 }
 
 /// A fresh id for a collection the user adds.
@@ -200,6 +231,7 @@ impl Store {
             summaries: BTreeMap::new(),
             topics: Vec::new(),
             languages: Vec::new(),
+            following: BTreeSet::new(),
         };
         store.load();
         problems.append(&mut store.problems);
@@ -233,6 +265,14 @@ impl Store {
         let mut problems = Vec::new();
         let mut summaries = BTreeMap::new();
         let mut entries = 0usize;
+        let followed: BTreeMap<String, Vec<Followed>> = self
+            .saved
+            .follows
+            .iter()
+            .map(|(id, f)| (id.clone(), f.videos.clone()))
+            .collect();
+        let mut all_channels = BTreeSet::new();
+        let mut following = BTreeSet::new();
         let mut wanted: Vec<(String, bool, bool, String)> = Vec::new();
         for id in BUILT_IN {
             if let Some((text, _)) = self.built_in_text(id) {
@@ -251,11 +291,21 @@ impl Store {
                     continue;
                 }
             };
+            let ids = collection.channels.iter().map(|c| c.channel_id.clone());
+            all_channels.extend(ids.clone());
+            let own = collection.entries.len();
+            let room = if enabled {
+                wander::MAX_LOADED.saturating_sub(entries.saturating_add(own))
+            } else {
+                wander::MAX_LOADED
+            };
+            let collection = wander::with_followed(&collection, &followed, room);
             summaries.insert(id.clone(), Summary::of(&collection));
             if !enabled {
                 continue;
             }
-            if entries + collection.entries.len() > wander::MAX_LOADED {
+            following.extend(ids);
+            if entries + own > wander::MAX_LOADED {
                 problems.push(format!(
                     "{id}: more than {} videos are loaded",
                     wander::MAX_LOADED
@@ -279,6 +329,9 @@ impl Store {
                 }
             }
         }
+        // A channel no collection follows any more is forgotten.
+        self.saved.follows.retain(|id, _| all_channels.contains(id));
+        self.following = following;
         self.topics = topics.into_iter().collect();
         self.languages = languages.into_iter().collect();
         self.summaries = summaries;
@@ -432,6 +485,64 @@ impl Store {
         self.changed()
     }
 
+    /// The followed channels whose feed is due to be read at [now].
+    fn due(&self, now: i64) -> Vec<String> {
+        self.following
+            .iter()
+            .filter(|id| {
+                self.saved
+                    .follows
+                    .get(*id)
+                    .is_none_or(|f| now.saturating_sub(f.checked) >= FOLLOW_EVERY)
+            })
+            .take(MAX_FOLLOWING)
+            .cloned()
+            .collect()
+    }
+
+    /// Takes in what [channel]'s feed gave at [now]: its newest videos
+    /// first, then those kept from before, at most [wander::MAX_FOLLOWED].
+    /// Shorts are left out. A feed that did not answer is asked again
+    /// after [FOLLOW_RETRY], keeping what was read before.
+    fn take_feed(&mut self, channel: &str, read: Option<Vec<FeedVideo>>, now: i64) {
+        if !self.following.contains(channel) {
+            return;
+        }
+        let follow = self.saved.follows.entry(channel.to_string()).or_default();
+        let Some(videos) = read else {
+            follow.checked = now.saturating_sub(FOLLOW_EVERY - FOLLOW_RETRY);
+            return;
+        };
+        let mut seen = BTreeSet::new();
+        let mut merged = Vec::new();
+        for video in videos {
+            if video.short || !wander::is_video_id(&video.id) || !seen.insert(video.id.clone()) {
+                continue;
+            }
+            let title = plain_title(&video.title);
+            if title.is_empty() {
+                continue;
+            }
+            merged.push(Followed {
+                video_id: video.id,
+                title,
+                published_at: video
+                    .published
+                    .as_deref()
+                    .and_then(wander::parse_time)
+                    .map(wander::format_time),
+            });
+        }
+        for old in std::mem::take(&mut follow.videos) {
+            if seen.insert(old.video_id.clone()) {
+                merged.push(old);
+            }
+        }
+        merged.truncate(wander::MAX_FOLLOWED);
+        follow.videos = merged;
+        follow.checked = now;
+    }
+
     fn changed(&mut self) -> Result<(), String> {
         self.load();
         self.save()
@@ -508,6 +619,30 @@ fn set_aside(file: &Path, why: &str) -> String {
         "wander.json did not read ({why}){}",
         if moved { "; it was set aside" } else { "" }
     )
+}
+
+/// [title] as one line of plain text of at most [wander::MAX_NAME]
+/// characters.
+fn plain_title(title: &str) -> String {
+    title
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .filter(|c| !matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'))
+        .take(wander::MAX_NAME)
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
+/// Reads [channel]'s public feed. None when it did not answer or does not
+/// read.
+async fn read_feed(channel: String) -> (String, Option<Vec<FeedVideo>>) {
+    let url = format!("{FEED}{channel}");
+    let read = match wander_fetch::fetch(&url, "", "").await {
+        Ok(Fetched::Ok { text, .. }) => Some(crate::feed::parse(&text)),
+        _ => None,
+    };
+    (channel, read)
 }
 
 /// The part of [name] after the last path separator, as plain text.
@@ -845,6 +980,69 @@ pub unsafe extern "C" fn lumtub_wander_refresh(json: *const u8, length: usize) -
     }
 }
 
+/// Reads the public feeds of the channels the enabled collections follow
+/// that are due, at most [FOLLOWING_AT_ONCE] at a time, and loads the
+/// collections again with their new videos. Uses the network: call it off
+/// the UI thread. Takes `{}`; answers `{view, read, failed}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_follow(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {}
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    if let Err(e) = unsafe { ask::<Ask>(json, length) } {
+        return fail(e);
+    }
+    let due = {
+        let store = STORE.lock().expect("lock poisoned by a panic");
+        match store.as_ref() {
+            Some(store) => store.due(seconds()),
+            None => return fail("Wander is not open"),
+        }
+    };
+    // The store is not held while the network answers.
+    let answers = crate::http::runtime().block_on(async move {
+        let mut asking = tokio::task::JoinSet::new();
+        let mut answers = Vec::with_capacity(due.len());
+        for channel in due {
+            if asking.len() >= FOLLOWING_AT_ONCE
+                && let Some(Ok(answer)) = asking.join_next().await
+            {
+                answers.push(answer);
+            }
+            asking.spawn(read_feed(channel));
+        }
+        while let Some(answer) = asking.join_next().await {
+            if let Ok(answer) = answer {
+                answers.push(answer);
+            }
+        }
+        answers
+    });
+    let mut store = STORE.lock().expect("lock poisoned by a panic");
+    let Some(store) = store.as_mut() else {
+        return fail("Wander is not open");
+    };
+    let now = seconds();
+    let read = answers.iter().filter(|(_, r)| r.is_some()).count();
+    let failed: Vec<String> = answers
+        .iter()
+        .filter(|(_, r)| r.is_none())
+        .map(|(c, _)| c.clone())
+        .collect();
+    let any = !answers.is_empty();
+    for (channel, videos) in answers {
+        store.take_feed(&channel, videos, now);
+    }
+    if any && let Err(e) = store.changed() {
+        return fail(e);
+    }
+    give_json(&serde_json::json!({ "view": store.view(), "read": read, "failed": failed }))
+}
+
 /// Opens a session under [Choices] `{"choices"}` with the kept rule.
 /// Answers `{session, videos}` or `{error}`.
 ///
@@ -1104,6 +1302,77 @@ mod tests {
         assert_eq!(view.built_in[0].collection.as_ref().unwrap().videos, 2);
         assert_eq!(store.asking("radio").unwrap().1, "\"x\"");
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn followed_channels_add_their_new_videos() {
+        const CHANNEL: &str = "UCabcdefghijklmnopqrstuv";
+        let text = format!(
+            r#"{{"schema_version":1,"title":"Walks","author":"A","entries":[
+                {{"video_id":"EXAMPLE0001","title":"Own","topics":["walk"]}}],
+              "channels":[{{"channel_id":"{CHANNEL}","channel":"C","topics":["walk"],
+                "languages":["ja"],"regions":["JP"],"note":"Walks in Tokyo."}}]}}"#
+        );
+        let dir = folder("follow");
+        let shipped: BTreeMap<String, String> = [("daily-life".to_string(), text)].into();
+        let mut store = Store::open(&dir, shipped.clone());
+        assert_eq!(store.due(1_000_000), [CHANNEL]);
+        let video = |id: &str, short: bool| FeedVideo {
+            id: id.into(),
+            title: format!("Walk\u{202E} {id}\n"),
+            author: "C".into(),
+            views: None,
+            published: Some("2026-11-20T08:00:00+00:00".into()),
+            short,
+        };
+        let feed = vec![
+            video("EXAMPLE0002", false),
+            video("EXAMPLE0001", false),
+            video("EXAMPLESH01", true),
+            video("bad", false),
+        ];
+        store.take_feed(CHANNEL, Some(feed), 1_000_000);
+        store.take_feed(
+            "UCzzzzzzzzzzzzzzzzzzzzzz",
+            Some(vec![video("EXAMPLE0009", false)]),
+            1,
+        );
+        store.changed().unwrap();
+        assert!(store.due(1_000_000 + FOLLOW_EVERY - 1).is_empty());
+        assert_eq!(store.due(1_000_000 + FOLLOW_EVERY), [CHANNEL]);
+        let follow = &store.saved.follows[CHANNEL];
+        let ids: Vec<&str> = follow.videos.iter().map(|v| v.video_id.as_str()).collect();
+        assert_eq!(ids, ["EXAMPLE0002", "EXAMPLE0001"]);
+        assert_eq!(follow.videos[0].title, "Walk EXAMPLE0002");
+        assert_eq!(
+            follow.videos[0].published_at.as_deref(),
+            Some("2026-11-20T08:00:00Z")
+        );
+        assert_eq!(
+            store.saved.follows.len(),
+            1,
+            "unfollowed channels are not kept"
+        );
+        // The collection's own entry stays; the new video joins it.
+        assert_eq!(store.summaries["daily-life"].videos, 2);
+        assert_eq!(store.summaries["daily-life"].channels, 1);
+        // A later read puts new videos first and keeps the older ones.
+        store.take_feed(CHANNEL, Some(vec![video("EXAMPLE0003", false)]), 2_000_000);
+        let ids: Vec<String> = store.saved.follows[CHANNEL]
+            .videos
+            .iter()
+            .map(|v| v.video_id.clone())
+            .collect();
+        assert_eq!(ids, ["EXAMPLE0003", "EXAMPLE0002", "EXAMPLE0001"]);
+        // A feed that does not answer keeps them and is asked again later.
+        store.take_feed(CHANNEL, None, 3_000_000);
+        assert_eq!(store.saved.follows[CHANNEL].videos.len(), 3);
+        assert!(store.due(3_000_000).is_empty());
+        assert_eq!(store.due(3_000_000 + FOLLOW_RETRY), [CHANNEL]);
+        store.changed().unwrap();
+        let again = Store::open(&dir, shipped);
+        assert_eq!(again.summaries["daily-life"].videos, 3);
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

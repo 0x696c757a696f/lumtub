@@ -12,8 +12,7 @@ import '../theme.dart';
 /// Writes a postcard for [item] at [at] (W-F13): a few words and a moment,
 /// carried whole in the link that is copied. Nothing is sent anywhere.
 Future<void> writePostcard(BuildContext context, VideoItem item, Duration at) async {
-  final link = await showPanel<String>(
-      context, (context) => _WriteDialog(item: item, at: at));
+  final link = await showPanel<String>(context, (context) => _WriteDialog(item: item, at: at));
   if (link == null || !context.mounted) return;
   await copyText(context, link, tr('Postcard link copied. Send it to whoever you like.'));
 }
@@ -210,8 +209,7 @@ class _PostcardDialog extends StatelessWidget {
               SelectableText(message, style: context.text.bodyLarge),
               const SizedBox(height: Space.m),
             ],
-            if (from.isNotEmpty)
-              Text('— $from', style: context.text.bodyMedium),
+            if (from.isNotEmpty) Text('— $from', style: context.text.bodyMedium),
             const SizedBox(height: Space.l),
             Text(
               tr('{0}, from {1}', [title.isEmpty ? tr('A video') : title, moment]),

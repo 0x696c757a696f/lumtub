@@ -294,8 +294,7 @@ class WanderController extends ChangeNotifier {
     final ask = {
       'mode': {
         'kind': value.name,
-        if (value == WanderMode.free)
-          'balance': [for (final d in dimensions ?? balance) d.name],
+        if (value == WanderMode.free) 'balance': [for (final d in dimensions ?? balance) d.name],
       }
     };
     _take(NativeCore.jsonCall('lumtub_wander_set_mode', ask));
@@ -486,8 +485,7 @@ class WanderController extends ChangeNotifier {
         'last_modified': preview.lastModified,
       });
 
-  Future<String?> remove(WanderSource source) =>
-      _change('lumtub_wander_remove', {'id': source.id});
+  Future<String?> remove(WanderSource source) => _change('lumtub_wander_remove', {'id': source.id});
 
   Future<String?> setEnabled(WanderSource source, bool enabled) =>
       _change('lumtub_wander_enable', {'id': source.id, 'enabled': enabled});

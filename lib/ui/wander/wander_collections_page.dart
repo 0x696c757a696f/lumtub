@@ -20,14 +20,13 @@ import '../theme.dart';
 /// user subscribed to or imported, each of which can be turned off,
 /// updated or removed (W-F05, W-F14).
 Future<void> openWanderCollections(BuildContext context, AppController controller) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (context) => _CollectionsPage(controller: controller)));
+    Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (context) => _CollectionsPage(controller: controller)));
 
 /// What the pool holds and the chance of each group at the next pick,
 /// worked out on this device (the pool statistics the user asked for).
-Future<void> openWanderPool(BuildContext context, AppController controller) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (context) => _PoolPage(controller: controller)));
+Future<void> openWanderPool(BuildContext context, AppController controller) => Navigator.of(context)
+    .push(MaterialPageRoute<void>(builder: (context) => _PoolPage(controller: controller)));
 
 /// The largest file read as a collection.
 const _maxFile = 1024 * 1024;
@@ -48,8 +47,7 @@ class _CollectionsPage extends StatelessWidget {
               builder: (context, _) => ListView(
                 padding: const EdgeInsets.all(AppStyle.pagePadding),
                 children: [
-                  Text(
-                      tr('Anyone can make a collection: a small JSON file of videos and why they are worth watching, published on their own website or GitHub. Lumtub has no accounts and no server; you choose whose collections to follow.'),
+                  Text(tr('Anyone can make a collection: a small JSON file of videos and why they are worth watching, published on their own website or GitHub. Lumtub has no accounts and no server; you choose whose collections to follow.'),
                       style: context.text.bodyMedium
                           ?.copyWith(color: context.colors.onSurfaceVariant)),
                   const SizedBox(height: Space.l),
@@ -137,7 +135,8 @@ class _CollectionsPage extends StatelessWidget {
     ]);
     if (file == null || !context.mounted) return;
     if (await file.length() > _maxFile) {
-      if (context.mounted) await _confirm(context, wander, null, tr('The file is larger than 1 MB'));
+      if (context.mounted)
+        await _confirm(context, wander, null, tr('The file is larger than 1 MB'));
       return;
     }
     final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
@@ -164,8 +163,8 @@ class _CollectionsPage extends StatelessWidget {
 }
 
 /// Shows what a collection holds before it is added; an error otherwise.
-Future<void> _confirm(BuildContext context, WanderController wander, WanderPreview? preview,
-    String? error) async {
+Future<void> _confirm(
+    BuildContext context, WanderController wander, WanderPreview? preview, String? error) async {
   if (preview == null) {
     await showDialog<void>(
       context: context,
@@ -190,7 +189,8 @@ Future<void> _confirm(BuildContext context, WanderController wander, WanderPrevi
         Text(tr('{0} videos', ['${c.entries.length}'])),
         if (preview.host.isNotEmpty) ...[
           const SizedBox(height: Space.m),
-          Text(tr('From {0}. Each update asks this website, which sees your IP address. Videos still play from YouTube as usual.',
+          Text(tr(
+              'From {0}. Each update asks this website, which sees your IP address. Videos still play from YouTube as usual.',
               [preview.host])),
         ],
         const SizedBox(height: Space.m),
@@ -207,8 +207,8 @@ Future<void> _confirm(BuildContext context, WanderController wander, WanderPrevi
   final same = wander.sources.any((s) => preview.url.isNotEmpty && s.url == preview.url);
   if (wander.isFull && !same) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(tr('You can add up to {0} collections; remove one first.',
-            ['${wander.maxSources}']))));
+        content: Text(
+            tr('You can add up to {0} collections; remove one first.', ['${wander.maxSources}']))));
     return;
   }
   final problem = await wander.add(preview);
@@ -261,7 +261,8 @@ class _SourceTile extends StatelessWidget {
               final error = await wander.refresh(source);
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(error == null ? tr('Updated') : tr('Kept the last version: {0}', [error]))));
+                  content: Text(
+                      error == null ? tr('Updated') : tr('Kept the last version: {0}', [error]))));
             },
           ),
         TextButton.icon(
@@ -280,7 +281,8 @@ class _SourceTile extends StatelessWidget {
             dense: true,
             leading: Icon(AppIcons.link, size: 18),
             title: Text(r.title.isEmpty ? r.url : r.title),
-            subtitle: Text([Uri.tryParse(r.url)?.host ?? r.url, if (r.note.isNotEmpty) r.note].join(' · ')),
+            subtitle: Text(
+                [Uri.tryParse(r.url)?.host ?? r.url, if (r.note.isNotEmpty) r.note].join(' · ')),
             trailing: TextButton(
               child: Text(tr('Look')),
               onPressed: () async {
@@ -427,10 +429,12 @@ class _PoolPageState extends State<_PoolPage> {
             const SizedBox(height: Space.xl),
             _Fact(tr('Behaviour profile'), tr('None')),
             _Fact(tr('Paid placement'), tr('None')),
-            _Fact(tr('Where picks are made'), tr('On this device, with the system’s secure random numbers')),
+            _Fact(tr('Where picks are made'),
+                tr('On this device, with the system’s secure random numbers')),
             _Fact(tr('Rule in use'), '${wander.mode.label}: ${wander.mode.rule}'),
             const SizedBox(height: Space.xl),
-            Text(tr('Chance that the next video is in each group'), style: context.text.titleMedium),
+            Text(tr('Chance that the next video is in each group'),
+                style: context.text.titleMedium),
             Text(tr('Worked out exactly from the rule and the pool as filtered now.'),
                 style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
             for (final (key, title, name) in [
@@ -461,11 +465,13 @@ class _Figure extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(value,
             style: context.text.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
-        Text(label, style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+        Text(label,
+            style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
       ]);
 }
 
@@ -481,13 +487,15 @@ class _Fact extends StatelessWidget {
           SizedBox(width: 180, child: Text(label, style: context.text.bodyMedium)),
           Expanded(
               child: Text(value,
-                  style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant))),
+                  style:
+                      context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant))),
         ]),
       );
 }
 
 class _Shares extends StatelessWidget {
-  const _Shares({required this.title, required this.counts, required this.chances, required this.name});
+  const _Shares(
+      {required this.title, required this.counts, required this.chances, required this.name});
   final String title;
   final Map<String, dynamic> counts;
   final Map<String, dynamic> chances;
@@ -517,10 +525,8 @@ class _Shares extends StatelessWidget {
               SizedBox(
                 width: 120,
                 child: Text(
-                  tr('{0}% · {1} videos', [
-                    (((chances[key] as num?) ?? 0) * 100).toStringAsFixed(1),
-                    '${counts[key]}'
-                  ]),
+                  tr('{0}% · {1} videos',
+                      [(((chances[key] as num?) ?? 0) * 100).toStringAsFixed(1), '${counts[key]}']),
                   textAlign: TextAlign.end,
                   style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
                 ),

@@ -915,7 +915,10 @@ class AppController extends ChangeNotifier with _ExploreState {
       dataFolder: folder,
       hidden: (items) {
         final kept = {for (final item in this.visible(items)) item.id};
-        return {for (final item in items) if (!kept.contains(item.id)) item.id};
+        return {
+          for (final item in items)
+            if (!kept.contains(item.id)) item.id
+        };
       },
       hiddenOnceAsked: (item) async {
         final ai = _aiFilter;

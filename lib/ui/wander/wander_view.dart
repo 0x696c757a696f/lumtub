@@ -210,7 +210,8 @@ class _WanderViewState extends State<WanderView> {
       WanderState.exhausted => _Note(
           icon: AppIcons.checkCircle,
           title: tr('You have met every video here once'),
-          body: tr('That was the whole pool for these choices. You can start again, or leave it here.'),
+          body: tr(
+              'That was the whole pool for these choices. You can start again, or leave it here.'),
           action: tr('Start again'),
           onAction: wander.restart,
         ),
@@ -218,7 +219,8 @@ class _WanderViewState extends State<WanderView> {
           icon: AppIcons.compass,
           title: tr('Nothing matches these choices'),
           body: wander.way == WanderWay.bottles
-              ? tr('No drift bottles yet. Anyone can send one in on GitHub; it is added after a review.')
+              ? tr(
+                  'No drift bottles yet. Anyone can send one in on GitHub; it is added after a review.')
               : tr('Nothing is loosened behind your back: change a filter, or add a collection.'),
           action: wander.way == WanderWay.bottles ? tr('Send a bottle') : null,
           onAction: wander.way == WanderWay.bottles
@@ -273,12 +275,15 @@ class _Start extends StatelessWidget {
             Icon(way == WanderWay.radio ? AppIcons.radio : AppIcons.globe,
                 size: 56, color: context.colors.primary),
             const SizedBox(height: Space.l),
-            Text(tr('There are still many good things in the world, waiting to meet you by chance.'),
-                textAlign: TextAlign.center, style: context.text.bodyLarge),
+            Text(
+                tr('There are still many good things in the world, waiting to meet you by chance.'),
+                textAlign: TextAlign.center,
+                style: context.text.bodyLarge),
             const SizedBox(height: Space.xl),
             FilledButton.icon(
               icon: Icon(AppIcons.compass, size: 18),
-              label: Text(way == WanderWay.radio ? tr('Switch on the radio') : tr('Take me somewhere')),
+              label: Text(
+                  way == WanderWay.radio ? tr('Switch on the radio') : tr('Take me somewhere')),
               onPressed: onStart,
             ),
           ]),
@@ -287,7 +292,8 @@ class _Start extends StatelessWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note({required this.icon, required this.title, required this.body, this.action, this.onAction});
+  const _Note(
+      {required this.icon, required this.title, required this.body, this.action, this.onAction});
   final IconData icon;
   final String title;
   final String body;
@@ -364,7 +370,8 @@ class _CandidateCard extends StatelessWidget {
         Text(entry.title, style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
         if (meta.isNotEmpty) ...[
           const SizedBox(height: Space.xs),
-          Text(meta, style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+          Text(meta,
+              style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
         ],
         if (note.isNotEmpty) ...[
           const SizedBox(height: Space.m),
@@ -381,7 +388,8 @@ class _CandidateCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   r.official
-                      ? tr('From the collection “{0}” · reviewed in Lumtub’s repository', [r.sourceTitle])
+                      ? tr('From the collection “{0}” · reviewed in Lumtub’s repository',
+                          [r.sourceTitle])
                       : tr('From “{0}” by {1} · added by you, not reviewed by Lumtub',
                           [r.sourceTitle, r.author]),
                   style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
@@ -508,7 +516,8 @@ class _ModePanelState extends State<_ModePanel> {
             Wrap(spacing: Space.s, runSpacing: Space.s, children: [
               for (final d in WanderDimension.values)
                 FilterChip(
-                  label: Text(_balance.contains(d) ? '${_balance.indexOf(d) + 1}. ${d.label}' : d.label),
+                  label: Text(
+                      _balance.contains(d) ? '${_balance.indexOf(d) + 1}. ${d.label}' : d.label),
                   selected: _balance.contains(d),
                   onSelected: (on) => setState(() => on ? _balance.add(d) : _balance.remove(d)),
                 ),

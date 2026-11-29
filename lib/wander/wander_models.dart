@@ -67,8 +67,12 @@ class WanderEntry {
       );
 }
 
-List<String> _strings(Object? value) =>
-    value is List ? [for (final v in value) if (v is String) v] : const [];
+List<String> _strings(Object? value) => value is List
+    ? [
+        for (final v in value)
+          if (v is String) v
+      ]
+    : const [];
 
 /// A related collection a curator points to (the webring); nothing follows
 /// it until the user subscribes.
@@ -183,12 +187,14 @@ enum WanderWay {
 
   String get description => switch (this) {
         surprise => tr('One video from the collections, then you can stop.'),
-        daily => tr('A poem, a piece of music and something worth knowing. The same for everyone today.'),
+        daily =>
+          tr('A poem, a piece of music and something worth knowing. The same for everyone today.'),
         timeCapsule => tr('Videos published more than ten years ago.'),
         window => tr('A camera somewhere in the world, live right now.'),
         radio => tr('Music, readings and radio from around the world. Turn the dial for another.'),
         cinema => tr('One film a week, the same for everyone.'),
-        bottles => tr('Videos strangers sent in with a few words, reviewed before they were added.'),
+        bottles =>
+          tr('Videos strangers sent in with a few words, reviewed before they were added.'),
       };
 }
 

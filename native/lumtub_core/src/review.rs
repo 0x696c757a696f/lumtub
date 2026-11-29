@@ -1,35 +1,46 @@
-//! Learning words: when each vocabulary word comes back for review (the
-//! FSRS 4.5 scheduler with its published default weights), and what a
-//! video's subtitles hold for a learner given the words they know.
+//! Learning words: when each vocabulary word comes back for review (FSRS-7
+//! from the fsrs crate, its default parameters), and what a video's
+//! subtitles hold for a learner given the words they know.
+//!
+//! The memory model here only ever hears review grades. Looking a word up
+//! or hearing it in a video goes to the learner model, never to FSRS.
 
+use fsrs::{FSRS, MemoryState};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_char;
+use std::sync::OnceLock;
 
 use crate::key_lines::{Line, key_lines};
 use crate::taste::{give, text};
 
-const W: [f64; 17] = [
-    0.4072, 1.1829, 3.1262, 15.4722, 7.2102, 0.5316, 1.0651, 0.0234, 1.616, 0.1544, 1.0824, 1.9813,
-    0.0953, 0.2975, 2.2042, 0.2407, 2.9466,
-];
-const DECAY: f64 = -0.5;
-const FACTOR: f64 = 19.0 / 81.0;
-const RETENTION: f64 = 0.9;
+/// The algorithm each review log row names.
+pub const VERSION: &str = "fsrs7";
+const RETENTION: f32 = 0.9;
 const MAX_DAYS: f64 = 36500.0;
-const DAY_MS: i64 = 86_400_000;
+const DAY_MS: f64 = 86_400_000.0;
 
 /// No video has more lines than this; anything past it is ignored.
 const MAX_LINES: usize = 100_000;
 
-/// A forgotten word comes back this soon, within the same session.
-pub const RELEARN_MS: i64 = 10 * 60 * 1000;
+/// No word comes back sooner than this, so a review is never asked again
+/// while its answer is still on the screen.
+pub const MIN_GAP_MS: i64 = 10 * 60 * 1000;
 
-/// Where a word stands: how many days it is likely to be remembered, how
-/// hard it is (1 to 10), and when it was last reviewed.
+/// No word has more reviews replayed than this.
+const MAX_REPLAY: usize = 10_000;
+
+fn model() -> &'static FSRS {
+    static MODEL: OnceLock<FSRS> = OnceLock::new();
+    MODEL.get_or_init(FSRS::default)
+}
+
+/// Where a word stands: its two stability traces in days, how hard it is
+/// (1 to 10), and when it was last reviewed and comes back.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct State {
     pub stability: f64,
+    pub stability_fast: f64,
     pub difficulty: f64,
     pub reps: u32,
     pub lapses: u32,
@@ -37,87 +48,117 @@ pub struct State {
     pub due_ms: i64,
 }
 
-/// The chance of still knowing a word [days] after its last review.
-pub fn retrievability(days: f64, stability: f64) -> f64 {
-    (1.0 + FACTOR * days / stability).powf(DECAY)
+impl State {
+    fn memory(&self) -> MemoryState {
+        MemoryState {
+            stability: self.stability as f32,
+            difficulty: self.difficulty as f32,
+            stability_fast: self.stability_fast as f32,
+        }
+    }
 }
 
-/// Days until the chance of knowing the word falls to 90 %.
-pub fn interval(stability: f64) -> f64 {
-    (stability / FACTOR * (RETENTION.powf(1.0 / DECAY) - 1.0))
-        .round()
-        .clamp(1.0, MAX_DAYS)
+fn days_between(from_ms: i64, to_ms: i64) -> f64 {
+    (to_ms.saturating_sub(from_ms)).max(0) as f64 / DAY_MS
 }
 
-fn initial_difficulty(grade: u8) -> f64 {
-    (W[4] - (f64::from(grade) - 3.0) * W[5]).clamp(1.0, 10.0)
-}
-
-fn due(stability: f64, grade: u8, now_ms: i64) -> i64 {
-    if grade == 1 {
-        now_ms + RELEARN_MS
+/// The chance of still knowing the word of [state] at [now_ms].
+pub fn retrievability(state: &State, now_ms: i64) -> f64 {
+    let r =
+        model().current_retrievability(state.memory(), days_between(state.last_ms, now_ms) as f32);
+    if r.is_finite() {
+        f64::from(r).clamp(0.0, 1.0)
     } else {
-        now_ms + interval(stability) as i64 * DAY_MS
+        0.0
     }
 }
 
 /// The state after reviewing [state] (None for a word never reviewed)
-/// with [grade]: 1 forgot, 2 hard, 3 remembered, 4 easy.
+/// with [grade] (1 forgot, 2 hard, 3 remembered, 4 easy) at [now_ms]. The
+/// time since the last review counts in fractions of a day, so two
+/// reviews on one day are not the same as one.
 pub fn next(state: Option<State>, grade: u8, now_ms: i64) -> State {
     let grade = grade.clamp(1, 4);
-    let g = f64::from(grade);
-    let Some(state) = state else {
-        let stability = W[usize::from(grade) - 1];
-        return State {
-            stability,
-            difficulty: initial_difficulty(grade),
-            reps: 1,
-            lapses: u32::from(grade == 1),
-            last_ms: now_ms,
-            due_ms: due(stability, grade, now_ms),
-        };
+    let elapsed = state.map_or(0.0, |s| days_between(s.last_ms, now_ms));
+    let answer = model()
+        .next_states_with_elapsed_days(state.map(|s| s.memory()), RETENTION, elapsed as f32)
+        .or_else(|_| model().next_states_with_elapsed_days(None, RETENTION, 0.0));
+    let (memory, interval) = match answer {
+        Ok(states) => {
+            let item = match grade {
+                1 => states.again,
+                2 => states.hard,
+                3 => states.good,
+                _ => states.easy,
+            };
+            (item.memory, f64::from(item.interval))
+        }
+        // Never happens with the default parameters; the word comes back
+        // tomorrow rather than never.
+        Err(_) => (
+            MemoryState {
+                stability: 1.0,
+                difficulty: 5.0,
+                stability_fast: 1.0,
+            },
+            1.0,
+        ),
     };
-    let days = ((now_ms - state.last_ms).max(0) / 3_600_000) as f64 / 24.0;
-    let r = retrievability(days, state.stability);
-    let d0 = state.difficulty - W[6] * (g - 3.0);
-    let difficulty = (W[7] * initial_difficulty(4) + (1.0 - W[7]) * d0).clamp(1.0, 10.0);
-    let stability = if grade == 1 {
-        state.stability.min(
-            W[11]
-                * difficulty.powf(-W[12])
-                * ((state.stability + 1.0).powf(W[13]) - 1.0)
-                * (W[14] * (1.0 - r)).exp(),
-        )
+    let finite = |x: f32, fallback: f64| {
+        if x.is_finite() && x > 0.0 {
+            f64::from(x)
+        } else {
+            fallback
+        }
+    };
+    let interval = if interval.is_finite() {
+        interval.clamp(0.0, MAX_DAYS)
     } else {
-        let hard = if grade == 2 { W[15] } else { 1.0 };
-        let easy = if grade == 4 { W[16] } else { 1.0 };
-        state.stability
-            * (W[8].exp()
-                * (11.0 - difficulty)
-                * state.stability.powf(-W[9])
-                * ((W[10] * (1.0 - r)).exp() - 1.0)
-                * hard
-                * easy
-                + 1.0)
+        1.0
     };
+    let gap = ((interval * DAY_MS) as i64).max(MIN_GAP_MS);
     State {
-        stability,
-        difficulty,
-        reps: state.reps + 1,
-        lapses: state.lapses + u32::from(grade == 1),
+        stability: finite(memory.stability, 1.0).min(MAX_DAYS * 10.0),
+        stability_fast: finite(memory.stability_fast, 1.0).min(MAX_DAYS * 10.0),
+        difficulty: finite(memory.difficulty, 5.0).clamp(1.0, 10.0),
+        reps: state.map_or(1, |s| s.reps.saturating_add(1)),
+        lapses: state.map_or(0, |s| s.lapses) + u32::from(grade == 1),
         last_ms: now_ms,
-        due_ms: due(stability, grade, now_ms),
+        due_ms: now_ms.saturating_add(gap),
     }
 }
 
-/// A state read back from a file: anything out of range is no state,
-/// so a damaged file never divides by zero.
+/// The state a word's reviews lead to, replayed from the first: `(time
+/// in ms, grade)` in any order. For a word whose reviews were merged from
+/// another device.
+pub fn replay(rows: &[(i64, u8)]) -> Option<State> {
+    let mut rows = rows
+        .iter()
+        .copied()
+        .filter(|(_, g)| (1..=4).contains(g))
+        .collect::<Vec<_>>();
+    rows.sort_unstable();
+    rows.dedup();
+    let mut state = None;
+    for (t, g) in rows.into_iter().take(MAX_REPLAY) {
+        state = Some(next(state, g, t));
+    }
+    state
+}
+
+/// A state read back from a file: anything out of range is no state, so
+/// a damaged file never divides by zero. A state kept before FSRS-7 (no
+/// fast trace) is no state either: its word starts again.
 fn state_of(value: &Value) -> Option<State> {
-    let stability = value
-        .get("s")?
-        .as_f64()
-        .filter(|s| s.is_finite() && *s > 0.0)?
-        .min(MAX_DAYS * 10.0);
+    let positive = |key: &str| {
+        value
+            .get(key)?
+            .as_f64()
+            .filter(|s| s.is_finite() && *s > 0.0)
+            .map(|s| s.min(MAX_DAYS * 10.0))
+    };
+    let stability = positive("s")?;
+    let stability_fast = positive("sf")?;
     let difficulty = value
         .get("d")?
         .as_f64()
@@ -125,6 +166,7 @@ fn state_of(value: &Value) -> Option<State> {
         .clamp(1.0, 10.0);
     Some(State {
         stability,
+        stability_fast,
         difficulty,
         reps: value.get("reps").and_then(Value::as_u64).unwrap_or(0) as u32,
         lapses: value.get("lapses").and_then(Value::as_u64).unwrap_or(0) as u32,
@@ -134,13 +176,16 @@ fn state_of(value: &Value) -> Option<State> {
 }
 
 fn json_of(state: State) -> Value {
+    let round = |x: f64| (x * 10_000.0).round() / 10_000.0;
     json!({
-        "s": (state.stability * 10_000.0).round() / 10_000.0,
-        "d": (state.difficulty * 10_000.0).round() / 10_000.0,
+        "s": round(state.stability),
+        "sf": round(state.stability_fast),
+        "d": round(state.difficulty),
         "reps": state.reps,
         "lapses": state.lapses,
         "last": state.last_ms,
         "due": state.due_ms,
+        "v": VERSION,
     })
 }
 
@@ -205,7 +250,10 @@ pub fn coverage(
 }
 
 /// [next] for Dart, from `{state?, grade, now}` (times in ms since the
-/// epoch); with `grades: true`, the state after each of the four grades.
+/// epoch); with `grades: true`, the state after each of the four grades;
+/// with `recall: true`, `{recall}`, the chance the word is known at now;
+/// with `replay: [[t, grade], …]`, the state those reviews lead to (null
+/// for none).
 ///
 /// # Safety
 /// [json] must point to [length] bytes of UTF-8.
@@ -216,16 +264,29 @@ pub unsafe extern "C" fn lumtub_review_next(json: *const u8, length: usize) -> *
     let input: Value = serde_json::from_str(unsafe { text(json, length) }).unwrap_or(Value::Null);
     let state = input.get("state").and_then(state_of);
     let now = input.get("now").and_then(Value::as_i64).unwrap_or(0);
-    if input
-        .get("grades")
-        .and_then(Value::as_bool)
-        .unwrap_or(false)
-    {
+    let flag = |key: &str| input.get(key).and_then(Value::as_bool).unwrap_or(false);
+    if let Some(rows) = input.get("replay").and_then(Value::as_array) {
+        let rows: Vec<(i64, u8)> = rows
+            .iter()
+            .take(MAX_REPLAY)
+            .filter_map(|r| Some((r.get(0)?.as_i64()?, r.get(1)?.as_u64()?.min(9) as u8)))
+            .collect();
+        return give(replay(&rows).map_or(Value::Null, json_of).to_string());
+    }
+    if flag("recall") {
+        let recall = state.map_or(Value::Null, |s| json!(retrievability(&s, now)));
+        return give(json!({ "recall": recall }).to_string());
+    }
+    if flag("grades") {
         return give(
             Value::Array((1..=4).map(|g| json_of(next(state, g, now))).collect()).to_string(),
         );
     }
-    let grade = input.get("grade").and_then(Value::as_u64).unwrap_or(3) as u8;
+    let grade = input
+        .get("grade")
+        .and_then(Value::as_u64)
+        .unwrap_or(3)
+        .min(9) as u8;
     give(json_of(next(state, grade, now)).to_string())
 }
 
@@ -326,13 +387,17 @@ mod tests {
 
     #[test]
     fn new_words() {
-        let again = next(None, 1, NOW);
-        let good = next(None, 3, NOW);
-        let easy = next(None, 4, NOW);
-        assert_eq!(again.due_ms - NOW, RELEARN_MS);
-        assert_eq!((good.due_ms - NOW) / DAY_MS, 3);
-        assert_eq!((easy.due_ms - NOW) / DAY_MS, 15);
+        let [again, hard, good, easy] = [1, 2, 3, 4].map(|g| next(None, g, NOW));
+        assert_eq!(again.due_ms - NOW, MIN_GAP_MS);
+        assert!(again.due_ms <= hard.due_ms && hard.due_ms < good.due_ms);
+        assert!(good.due_ms < easy.due_ms);
+        let days = |s: State| (s.due_ms - NOW) as f64 / DAY_MS;
+        // FSRS-7's defaults: good about five days, easy about two months.
+        assert!((3.0..8.0).contains(&days(good)), "{}", days(good));
+        assert!((30.0..90.0).contains(&days(easy)), "{}", days(easy));
         assert!(again.difficulty > good.difficulty);
+        assert_eq!(again.lapses, 1);
+        assert_eq!(good.reps, 1);
     }
 
     #[test]
@@ -348,14 +413,68 @@ mod tests {
         let lapsed = next(Some(state), 1, state.due_ms);
         assert!(lapsed.stability < state.stability);
         assert_eq!(lapsed.lapses, 1);
-        assert_eq!(lapsed.due_ms - state.due_ms, RELEARN_MS);
+        assert!(lapsed.due_ms - state.due_ms < gap / 4);
     }
 
     #[test]
     fn grades_in_order() {
         let first = next(None, 3, NOW);
-        let [hard, good, easy] = [2, 3, 4].map(|g| next(Some(first), g, first.due_ms).stability);
-        assert!(hard < good && good < easy);
+        let at = first.due_ms;
+        let [hard, good, easy] = [2, 3, 4].map(|g| next(Some(first), g, at).due_ms - at);
+        assert!(hard < good && good < easy, "{hard} {good} {easy}");
+    }
+
+    #[test]
+    fn same_day_reviews_count_in_fractions() {
+        let first = next(None, 3, NOW);
+        let soon = next(Some(first), 3, NOW + 20 * 60 * 1000);
+        let later = next(Some(first), 3, NOW + 8 * 3_600_000);
+        assert_ne!(soon.stability, later.stability);
+    }
+
+    #[test]
+    fn recall_falls_with_time() {
+        let state = next(None, 3, NOW);
+        let at = |days: f64| retrievability(&state, NOW + (days * DAY_MS) as i64);
+        assert!(at(0.0) > 0.99);
+        assert!(at(1.0) > at(5.0) && at(5.0) > at(30.0));
+        let due = retrievability(&state, state.due_ms);
+        assert!((due - 0.9).abs() < 0.03, "{due}");
+    }
+
+    #[test]
+    fn replay_gives_the_same_state_in_any_order() {
+        let rows = [
+            (NOW, 3),
+            (NOW + 5 * DAY_MS as i64, 2),
+            (NOW + 9 * DAY_MS as i64, 3),
+        ];
+        let forward = replay(&rows).unwrap();
+        let mut shuffled = rows;
+        shuffled.reverse();
+        assert_eq!(replay(&shuffled), Some(forward));
+        let mut stepped = None;
+        for (t, g) in rows {
+            stepped = Some(next(stepped, g, t));
+        }
+        assert_eq!(stepped, Some(forward));
+        assert_eq!(replay(&[]), None);
+        assert_eq!(replay(&[(NOW, 0), (NOW, 7)]), None);
+    }
+
+    #[test]
+    fn states_read_back() {
+        let state = next(None, 3, NOW);
+        let back = state_of(&json_of(state)).unwrap();
+        assert_eq!(back.reps, 1);
+        assert!((back.stability - state.stability).abs() < 1e-3);
+        assert!((back.stability_fast - state.stability_fast).abs() < 1e-3);
+        // Kept before FSRS-7: no fast trace, so the word starts again.
+        assert_eq!(state_of(&json!({"s": 3.0, "d": 5.0, "last": NOW})), None);
+        assert_eq!(
+            state_of(&json!({"s": 0.0, "sf": 1.0, "d": 5.0, "last": NOW})),
+            None
+        );
     }
 
     #[test]

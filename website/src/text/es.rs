@@ -208,9 +208,9 @@ pub static ES: Text = Text {
             body: "Subtítulos bilingües con estilo en vivo, traducción con cualquier modelo compatible con la API de OpenAI, subtítulos por voz a texto y resúmenes con tu propia clave.",
         },
         Feature {
-            icon: "compass",
-            title: "Explorar y vídeos relacionados",
-            body: "Zonas ordenadas por Para ti, Popular, Reciente o Joyas ocultas, filtradas por idioma hablado. Los vídeos relacionados se acotan a este canal, a contenido afín o a subidas recientes.",
+            icon: "shuffle",
+            title: "Paseo y Explorar",
+            body: "Paseo elige un vídeo cada vez, en tu dispositivo, entre colecciones que hicieron personas reales: puro azar, selección humana, sin perfiles. Sin tendencias, rankings, scroll infinito ni reproducción automática. Explorar sigue ordenando zonas por idioma hablado.",
         },
         Feature {
             icon: "skip-forward",

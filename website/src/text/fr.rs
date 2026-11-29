@@ -217,9 +217,9 @@ pub static FR: Text = Text {
             body: "Sous-titres bilingues au style réglable en direct, traduction par tout modèle compatible avec l'API OpenAI, sous-titres par reconnaissance vocale et résumés avec votre propre clé.",
         },
         Feature {
-            icon: "compass",
-            title: "Explorer et vidéos similaires",
-            body: "Des zones triées par Pour vous, Populaires, Récentes ou Pépites cachées, filtrées par langue parlée. Les vidéos similaires se limitent à cette chaîne, aux contenus proches ou aux ajouts récents.",
+            icon: "shuffle",
+            title: "Flânerie et Explorer",
+            body: "Flânerie choisit une vidéo à la fois, sur votre appareil, dans des collections faites par de vraies personnes : pur hasard, choix humain, aucun profilage. Ni tendances, ni classements, ni défilement infini, ni lecture automatique. Explorer trie toujours les zones par langue parlée.",
         },
         Feature {
             icon: "skip-forward",

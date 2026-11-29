@@ -214,9 +214,9 @@ pub static DE: Text = Text {
             body: "Zweisprachige Untertitel mit Live-Styling, Übersetzung über jedes Modell mit OpenAI-API, Untertitel und Zusammenfassungen per Spracherkennung mit deinem eigenen Schlüssel.",
         },
         Feature {
-            icon: "compass",
-            title: "Entdecken und ähnliche Videos",
-            body: "Bereiche sortiert nach Für dich, Beliebt, Neueste oder Geheimtipps, gefiltert nach Sprache. Ähnliche Videos lassen sich auf diesen Kanal, verwandte Inhalte oder neue Uploads eingrenzen.",
+            icon: "shuffle",
+            title: "Streifzug und Entdecken",
+            body: "Der Streifzug wählt auf deinem Gerät jeweils ein Video aus Sammlungen, die echte Menschen zusammengestellt haben: purer Zufall, menschliche Auswahl, kein Profil. Keine Trends, keine Ranglisten, kein endloses Scrollen, kein Autoplay. Entdecken sortiert Bereiche weiterhin nach Sprache.",
         },
         Feature {
             icon: "skip-forward",

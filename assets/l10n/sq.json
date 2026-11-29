@@ -4535,5 +4535,10 @@
   "Hard words only": "Vetëm fjalë të vështira",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Shfaqen vetëm fjalët që mund t'i humbasësh me vesh; të tjerat presin si boshllëqe që mund t'i prekësh.",
   "Listen to the line: catch the word and think of what it means": "Dëgjo fjalinë: kap fjalën dhe mendo çfarë do të thotë",
-  "Which word fills the gap, and what does it mean?": "Cila fjalë e mbush boshllëkun dhe çfarë do të thotë?"
+  "Which word fills the gap, and what does it mean?": "Cila fjalë e mbush boshllëkun dhe çfarë do të thotë?",
+  "About 70 words, 2 to 3 minutes": "Rreth 70 fjalë, 2 deri në 3 minuta",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (falas, pa çelës)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Ndërfaqe uebi jozyrtare e shtesës së shfletuesit Tencent Hunyuan: falas dhe pa çelës, por mund të kufizohet ose të ndalojë së punuari pa paralajmërim. Teksti dërgohet te Tencent, i cili refuzon disa tema.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan refuzoi ta përkthejë këtë tekst",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan nuk përkthen në këtë gjuhë"
 }

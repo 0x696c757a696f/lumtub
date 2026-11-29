@@ -4538,5 +4538,10 @@
   "Hard words only": "어려운 단어만",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "귀로 놓칠 수 있는 단어만 표시돼요. 나머지는 빈칸으로 남고, 탭해서 볼 수 있어요.",
   "Listen to the line: catch the word and think of what it means": "대사를 들어 보세요: 단어를 알아듣고 뜻을 떠올려 보세요",
-  "Which word fills the gap, and what does it mean?": "빈칸에 들어갈 단어는 무엇이고, 무슨 뜻일까요?"
+  "Which word fills the gap, and what does it mean?": "빈칸에 들어갈 단어는 무엇이고, 무슨 뜻일까요?",
+  "About 70 words, 2 to 3 minutes": "약 70단어, 2~3분",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (무료, 키 불필요)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan 브라우저 확장 프로그램의 비공식 웹 인터페이스: 무료이며 키가 필요 없지만 예고 없이 제한되거나 작동이 중단될 수 있습니다. 텍스트는 Tencent로 전송되며 일부 주제는 번역이 거부됩니다.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan이 이 텍스트의 번역을 거부했습니다",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan은 이 언어로 번역하지 않습니다"
 }

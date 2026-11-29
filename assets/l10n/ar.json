@@ -4535,5 +4535,10 @@
   "Hard words only": "الكلمات الصعبة فقط",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "تظهر فقط الكلمات التي قد لا تسمعها جيدًا، أما الباقي فيبقى فراغات يمكنك النقر عليها.",
   "Listen to the line: catch the word and think of what it means": "استمع إلى الجملة: التقط الكلمة وفكّر في معناها",
-  "Which word fills the gap, and what does it mean?": "ما الكلمة التي تملأ الفراغ، وما معناها؟"
+  "Which word fills the gap, and what does it mean?": "ما الكلمة التي تملأ الفراغ، وما معناها؟",
+  "About 70 words, 2 to 3 minutes": "نحو 70 كلمة، من دقيقتين إلى 3 دقائق",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (مجاني، بلا مفتاح)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "واجهة ويب غير رسمية لإضافة المتصفح Tencent Hunyuan: مجانية ولا تحتاج إلى مفتاح، لكنها قد تُقيَّد أو تتوقف عن العمل دون إشعار. يُرسل النص إلى Tencent التي ترفض بعض المواضيع.",
+  "Tencent Hunyuan refused to translate this text": "رفض Tencent Hunyuan ترجمة هذا النص",
+  "Tencent Hunyuan does not translate into this language": "لا يترجم Tencent Hunyuan إلى هذه اللغة"
 }

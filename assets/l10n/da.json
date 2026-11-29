@@ -4535,5 +4535,10 @@
   "Hard words only": "Kun svære ord",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Kun de ord, du måske ikke opfatter på gehør, vises; de andre venter som tomme felter, du kan trykke på.",
   "Listen to the line: catch the word and think of what it means": "Lyt til replikken: fang ordet og tænk over, hvad det betyder",
-  "Which word fills the gap, and what does it mean?": "Hvilket ord passer i hullet, og hvad betyder det?"
+  "Which word fills the gap, and what does it mean?": "Hvilket ord passer i hullet, og hvad betyder det?",
+  "About 70 words, 2 to 3 minutes": "Omkring 70 ord, 2 til 3 minutter",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (gratis, ingen nøgle)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Uofficiel webgrænseflade til browserudvidelsen Tencent Hunyuan: gratis og kræver ingen nøgle, men den kan blive begrænset eller holde op med at virke uden varsel. Tekst sendes til Tencent, som afviser nogle emner.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan nægtede at oversætte denne tekst",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan oversætter ikke til dette sprog"
 }

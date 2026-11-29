@@ -4535,5 +4535,10 @@
   "Hard words only": "Зөвхөн хэцүү үгс",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Чихээр өнгөрөөж магадгүй үгсийг л харуулна; бусад нь товшиж болох хоосон зай хэвээр үлдэнэ.",
   "Listen to the line: catch the word and think of what it means": "Мөрийг сонс: үгийг барьж аваад утгыг нь бод",
-  "Which word fills the gap, and what does it mean?": "Хоосон зайд аль үг тохирох вэ, утга нь юу вэ?"
+  "Which word fills the gap, and what does it mean?": "Хоосон зайд аль үг тохирох вэ, утга нь юу вэ?",
+  "About 70 words, 2 to 3 minutes": "Ойролцоогоор 70 үг, 2–3 минут",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (үнэгүй, түлхүүргүй)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan хөтчийн өргөтгөлийн албан бус вэб интерфейс: үнэгүй бөгөөд түлхүүр шаардахгүй, гэхдээ хязгаарлагдах эсвэл урьдчилан мэдэгдэлгүйгээр ажиллахаа болих магадлалтай. Текст Tencent рүү илгээгддэг бөгөөд тэрээр зарим сэдвийг няцаадаг.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan энэ текстийг орчуулахаас татгалзлаа",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan энэ хэл рүү орчуулдаггүй"
 }

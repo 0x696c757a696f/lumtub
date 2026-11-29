@@ -4535,5 +4535,10 @@
   "Hard words only": "ခက်သောစကားလုံးများသာ",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "နားထောင်ရင်း လွတ်သွားနိုင်သော စကားလုံးများကိုသာ ပြသသည်။ ကျန်သည်များမှာ နှိပ်နိုင်သော နေရာလွတ်များအဖြစ် ရှိနေမည်။",
   "Listen to the line: catch the word and think of what it means": "စာကြောင်းကို နားထောင်ပါ- စကားလုံးကို ဖမ်းမိပြီး အဓိပ္ပာယ်ကို စဉ်းစားပါ",
-  "Which word fills the gap, and what does it mean?": "နေရာလွတ်ကို ဘယ်စကားလုံးက ဖြည့်မလဲ၊ အဓိပ္ပာယ်က ဘာလဲ။"
+  "Which word fills the gap, and what does it mean?": "နေရာလွတ်ကို ဘယ်စကားလုံးက ဖြည့်မလဲ၊ အဓိပ္ပာယ်က ဘာလဲ။",
+  "About 70 words, 2 to 3 minutes": "စကားလုံး ၇၀ ခန့်၊ ၂ မှ ၃ မိနစ်",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (အခမဲ့၊ ကီးမလို)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan ဘရောက်ဇာ တိုးချဲ့ပရိုဂရမ်၏ တရားဝင်မဟုတ်သော ဝဘ်အင်တာဖေ့စ်- အခမဲ့ဖြစ်ပြီး ကီးမလိုသော်လည်း ကန့်သတ်ခံရနိုင်ပြီး သို့မဟုတ် ကြိုတင်အသိပေးခြင်းမရှိဘဲ အလုပ်မလုပ်တော့နိုင်ပါ။ စာသားကို Tencent သို့ ပို့သည်၊ ၎င်းသည် ခေါင်းစဉ်အချို့ကို ငြင်းပယ်သည်။",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan သည် ဤစာသားကို ဘာသာပြန်ရန် ငြင်းဆိုခဲ့သည်",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan သည် ဤဘာသာစကားသို့ ဘာသာမပြန်ပါ"
 }

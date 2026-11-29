@@ -4535,5 +4535,10 @@
   "Hard words only": "কেৱল কঠিন শব্দ",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "কেৱল শুনি ধৰিব নোৱাৰা শব্দবোৰ দেখুওৱা হয়; বাকীবোৰ খালী ঠাই হিচাপে থাকে, যিবোৰ টেপ কৰিব পাৰি।",
   "Listen to the line: catch the word and think of what it means": "পংক্তিটো শুনক: শব্দটো ধৰক আৰু ইয়াৰ অৰ্থ ভাবক",
-  "Which word fills the gap, and what does it mean?": "খালী ঠাইত কোনটো শব্দ বহিব, আৰু ইয়াৰ অৰ্থ কি?"
+  "Which word fills the gap, and what does it mean?": "খালী ঠাইত কোনটো শব্দ বহিব, আৰু ইয়াৰ অৰ্থ কি?",
+  "About 70 words, 2 to 3 minutes": "প্ৰায় ৭০টা শব্দ, ২ ৰ পৰা ৩ মিনিট",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (বিনামূলীয়া, চাবি নালাগে)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan ব্ৰাউজাৰ এক্সটেনশ্বনৰ অনানুষ্ঠানিক ৱেব ইণ্টাৰফেচ: বিনামূলীয়া আৰু চাবিৰ প্ৰয়োজন নাই, কিন্তু ই সীমিত হ'ব পাৰে বা জাননী নিদিয়াকৈ কাম কৰা বন্ধ হ'ব পাৰে। লিখনী Tencent লৈ পঠিওৱা হয়, যিয়ে কিছুমান বিষয় প্ৰত্যাখ্যান কৰে।",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan এ এই লিখনী অনুবাদ কৰিবলৈ অস্বীকাৰ কৰিলে",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan এ এই ভাষালৈ অনুবাদ নকৰে"
 }

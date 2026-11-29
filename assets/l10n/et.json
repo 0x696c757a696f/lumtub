@@ -4535,5 +4535,10 @@
   "Hard words only": "Ainult rasked sõnad",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Näidatakse ainult sõnu, mis võivad kuulates märkamata jääda; ülejäänud ootavad tühikutena, mida saab puudutada.",
   "Listen to the line: catch the word and think of what it means": "Kuula lauset: püüa sõna kinni ja mõtle, mida see tähendab",
-  "Which word fills the gap, and what does it mean?": "Milline sõna sobib lünka ja mida see tähendab?"
+  "Which word fills the gap, and what does it mean?": "Milline sõna sobib lünka ja mida see tähendab?",
+  "About 70 words, 2 to 3 minutes": "Umbes 70 sõna, 2 kuni 3 minutit",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (tasuta, võtit pole vaja)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Brauserilaienduse Tencent Hunyuan mitteametlik veebiliides: tasuta ja ei vaja võtit, kuid seda võidakse piirata või see võib hoiatamata lakata töötamast. Tekst saadetakse Tencentile, mis keeldub mõnedest teemadest.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan keeldus selle teksti tõlkimisest",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan ei tõlgi sellesse keelde"
 }

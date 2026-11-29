@@ -4535,5 +4535,10 @@
   "Hard words only": "Csak a nehéz szavak",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Csak azok a szavak jelennek meg, amelyeket hallás után esetleg nem értesz; a többi üres hely marad, amelyre rákoppinthatsz.",
   "Listen to the line: catch the word and think of what it means": "Hallgasd meg a mondatot: kapd el a szót, és gondold végig, mit jelent",
-  "Which word fills the gap, and what does it mean?": "Melyik szó illik a hézagba, és mit jelent?"
+  "Which word fills the gap, and what does it mean?": "Melyik szó illik a hézagba, és mit jelent?",
+  "About 70 words, 2 to 3 minutes": "Kb. 70 szó, 2–3 perc",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (ingyenes, kulcs nélkül)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "A Tencent Hunyuan böngészőbővítmény nem hivatalos webes felülete: ingyenes és nem kell hozzá kulcs, de korlátozhatják, vagy előzetes értesítés nélkül megszűnhet. A szöveg a Tencenthez kerül, amely egyes témákat elutasít.",
+  "Tencent Hunyuan refused to translate this text": "A Tencent Hunyuan megtagadta a szöveg fordítását",
+  "Tencent Hunyuan does not translate into this language": "A Tencent Hunyuan nem fordít erre a nyelvre"
 }

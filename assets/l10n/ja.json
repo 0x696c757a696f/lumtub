@@ -4538,5 +4538,10 @@
   "Hard words only": "難しい単語のみ",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "耳で聞き逃しそうな単語だけを表示します。ほかの単語は空欄のままで、タップすると確認できます。",
   "Listen to the line: catch the word and think of what it means": "セリフを聞こう：単語を聞き取って、意味を思い出そう",
-  "Which word fills the gap, and what does it mean?": "空欄に入る単語はどれ？その意味は？"
+  "Which word fills the gap, and what does it mean?": "空欄に入る単語はどれ？その意味は？",
+  "About 70 words, 2 to 3 minutes": "約70語、2〜3分",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan（無料・キー不要）",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan ブラウザー拡張機能の非公式ウェブインターフェース：無料でキー不要ですが、予告なく制限されたり使えなくなったりすることがあります。テキストは Tencent に送信され、一部の話題は翻訳を拒否されます。",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan はこのテキストの翻訳を拒否しました",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan はこの言語への翻訳に対応していません"
 }

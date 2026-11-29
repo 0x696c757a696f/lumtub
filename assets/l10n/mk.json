@@ -4535,5 +4535,10 @@
   "Hard words only": "Само тешки зборови",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Се прикажуваат само зборовите што може да ги пропуштите на слух; другите остануваат празни места што можете да ги допрете.",
   "Listen to the line: catch the word and think of what it means": "Слушни ја репликата: долови го зборот и помисли што значи",
-  "Which word fills the gap, and what does it mean?": "Кој збор го пополнува празното место и што значи?"
+  "Which word fills the gap, and what does it mean?": "Кој збор го пополнува празното место и што значи?",
+  "About 70 words, 2 to 3 minutes": "Околу 70 зборови, 2 до 3 минути",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (бесплатно, без клуч)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Незваничен веб-интерфејс на проширувањето за прелистувач Tencent Hunyuan: бесплатен е и не бара клуч, но може да биде ограничен или да престане да работи без претходна најава. Текстот се испраќа до Tencent, кој одбива некои теми.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan одби да го преведе овој текст",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan не преведува на овој јазик"
 }

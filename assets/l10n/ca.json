@@ -4535,5 +4535,10 @@
   "Hard words only": "Només paraules difícils",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Només es mostren les paraules que potser no entendràs d'oïda; les altres queden com a buits que pots tocar.",
   "Listen to the line: catch the word and think of what it means": "Escolta la frase: identifica la paraula i pensa què vol dir",
-  "Which word fills the gap, and what does it mean?": "Quina paraula omple el buit i què vol dir?"
+  "Which word fills the gap, and what does it mean?": "Quina paraula omple el buit i què vol dir?",
+  "About 70 words, 2 to 3 minutes": "Unes 70 paraules, de 2 a 3 minuts",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (gratuït, sense clau)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Interfície web no oficial de l'extensió de navegador Tencent Hunyuan: és gratuïta i no necessita clau, però es pot limitar o deixar de funcionar sense previ avís. El text s'envia a Tencent, que rebutja alguns temes.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan s'ha negat a traduir aquest text",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan no tradueix a aquest idioma"
 }

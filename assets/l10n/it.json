@@ -4538,5 +4538,10 @@
   "Hard words only": "Solo parole difficili",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Vengono mostrate solo le parole che potresti non capire ascoltando; le altre restano come spazi vuoti che puoi toccare.",
   "Listen to the line: catch the word and think of what it means": "Ascolta la battuta: coglie la parola e pensa a cosa significa",
-  "Which word fills the gap, and what does it mean?": "Quale parola riempie lo spazio vuoto e cosa significa?"
+  "Which word fills the gap, and what does it mean?": "Quale parola riempie lo spazio vuoto e cosa significa?",
+  "About 70 words, 2 to 3 minutes": "Circa 70 parole, da 2 a 3 minuti",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (gratis, senza chiave)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Interfaccia web non ufficiale dell'estensione per browser Tencent Hunyuan: gratuita e senza chiave, ma può essere limitata o smettere di funzionare senza preavviso. Il testo viene inviato a Tencent, che rifiuta alcuni argomenti.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan ha rifiutato di tradurre questo testo",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan non traduce in questa lingua"
 }

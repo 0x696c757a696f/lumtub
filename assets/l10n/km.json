@@ -4535,5 +4535,10 @@
   "Hard words only": "តែពាក្យពិបាក",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "បង្ហាញតែពាក្យដែលអ្នកអាចស្តាប់មិនបាន ហើយពាក្យផ្សេងទៀតនៅជាចន្លោះទទេដែលអ្នកអាចចុចបាន។",
   "Listen to the line: catch the word and think of what it means": "ស្តាប់ឃ្លានេះ៖ ចាប់ពាក្យឱ្យបាន ហើយគិតពីអត្ថន័យរបស់វា",
-  "Which word fills the gap, and what does it mean?": "តើពាក្យអ្វីដែលបំពេញចន្លោះ ហើយមានអត្ថន័យយ៉ាងដូចម្តេច?"
+  "Which word fills the gap, and what does it mean?": "តើពាក្យអ្វីដែលបំពេញចន្លោះ ហើយមានអត្ថន័យយ៉ាងដូចម្តេច?",
+  "About 70 words, 2 to 3 minutes": "ប្រហែល 70 ពាក្យ 2 ដល់ 3 នាទី",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (ឥតគិតថ្លៃ គ្មានគ្រាប់ចុច)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "ចំណុចប្រទាក់គេហទំព័រមិនផ្លូវការនៃកម្មវិធីបន្ថែមកម្មវិធីរុករក Tencent Hunyuan៖ ឥតគិតថ្លៃ និងមិនត្រូវការគ្រាប់ចុច ប៉ុន្តែអាចត្រូវបានកំណត់ ឬឈប់ដំណើរការដោយមិនជូនដំណឹង។ អត្ថបទត្រូវបានផ្ញើទៅ Tencent ដែលបដិសេធប្រធានបទមួយចំនួន។",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan បានបដិសេធមិនបកប្រែអត្ថបទនេះ",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan មិនបកប្រែទៅភាសានេះទេ"
 }

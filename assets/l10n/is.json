@@ -4535,5 +4535,10 @@
   "Hard words only": "Aðeins erfið orð",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Aðeins orðin sem þú gætir misst af í heyrn birtast; hin bíða sem eyður sem þú getur ýtt á.",
   "Listen to the line: catch the word and think of what it means": "Hlustaðu á línuna: gríptu orðið og hugsaðu um hvað það þýðir",
-  "Which word fills the gap, and what does it mean?": "Hvaða orð fyllir í eyðuna og hvað þýðir það?"
+  "Which word fills the gap, and what does it mean?": "Hvaða orð fyllir í eyðuna og hvað þýðir það?",
+  "About 70 words, 2 to 3 minutes": "Um 70 orð, 2 til 3 mínútur",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (ókeypis, enginn lykill)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Óopinbert vefviðmót vafraviðbótarinnar Tencent Hunyuan: ókeypis og þarfnast engins lykils, en það getur verið takmarkað eða hætt að virka fyrirvaralaust. Texti er sendur til Tencent, sem hafnar sumum efnisatriðum.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan neitaði að þýða þennan texta",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan þýðir ekki á þetta tungumál"
 }

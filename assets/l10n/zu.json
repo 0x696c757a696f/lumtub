@@ -4535,5 +4535,10 @@
   "Hard words only": "Amagama anzima kuphela",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Amagama ongase uwaphuthelwe ngokulalela kuphela ayaboniswa; amanye alinda njengezikhala ongazithinta.",
   "Listen to the line: catch the word and think of what it means": "Lalela umugqa: bamba igama bese ucabanga ukuthi lisho ukuthini",
-  "Which word fills the gap, and what does it mean?": "Yiliphi igama eligcwalisa igebe, futhi lisho ukuthini?"
+  "Which word fills the gap, and what does it mean?": "Yiliphi igama eligcwalisa igebe, futhi lisho ukuthini?",
+  "About 70 words, 2 to 3 minutes": "Cishe amagama angu-70, imizuzu emi-2 kuya kwemi-3",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (mahhala, akukho ukhiye)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Isixhumi esibonakalayo sewebhu esingakahlelwa ngokusemthethweni sesandiso sesiphequluli i-Tencent Hunyuan: simahhala futhi asidingi ukhiye, kodwa singakhawulelwa noma siyeke ukusebenza ngaphandle kwesaziso. Umbhalo uthunyelwa ku-Tencent, enqaba ezinye izihloko.",
+  "Tencent Hunyuan refused to translate this text": "I-Tencent Hunyuan ikwenqabile ukuhumusha lo mbhalo",
+  "Tencent Hunyuan does not translate into this language": "I-Tencent Hunyuan ayihumushi ngalolu limi"
 }

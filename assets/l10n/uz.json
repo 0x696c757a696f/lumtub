@@ -4535,5 +4535,10 @@
   "Hard words only": "Faqat qiyin so'zlar",
   "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Faqat quloq bilan o'tkazib yuborishingiz mumkin bo'lgan so'zlar ko'rsatiladi; qolganlari bosish mumkin bo'lgan bo'sh joy bo'lib turadi.",
   "Listen to the line: catch the word and think of what it means": "Gapni tinglang: so‘zni ilg‘ab oling va ma’nosini o‘ylang",
-  "Which word fills the gap, and what does it mean?": "Bo‘sh joyga qaysi so‘z mos keladi va uning ma’nosi nima?"
+  "Which word fills the gap, and what does it mean?": "Bo‘sh joyga qaysi so‘z mos keladi va uning ma’nosi nima?",
+  "About 70 words, 2 to 3 minutes": "Taxminan 70 ta so‘z, 2–3 daqiqa",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (bepul, kalitsiz)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan brauzer kengaytmasining norasmiy veb-interfeysi: bepul va kalit talab qilmaydi, ammo cheklanishi yoki ogohlantirishsiz ishlamay qolishi mumkin. Matn Tencent'ga yuboriladi, u ba'zi mavzularni rad etadi.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan bu matnni tarjima qilishdan bosh tortdi",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan bu tilga tarjima qilmaydi"
 }

@@ -177,17 +177,13 @@ fn build(settings: &Settings) -> reqwest::Client {
         .tcp_keepalive(Duration::from_secs(60))
         .http2_adaptive_window(true)
         .redirect(crate::redirect::policy());
-    match settings.proxy.as_deref().filter(|p| !p.trim().is_empty()) {
-        Some(address) => match reqwest::Proxy::all(address) {
-            Ok(proxy) => builder = builder.proxy(proxy),
-            Err(_) => {
-                eprintln!("lumtub: the proxy address could not be read; requests will fail");
-                return blocked();
-            }
-        },
-        None if !settings.system => builder = builder.no_proxy(),
-        None => {}
-    }
+    builder = match with_proxy(builder, settings) {
+        Some(builder) => builder,
+        None => {
+            eprintln!("lumtub: the proxy address could not be read; requests will fail");
+            return blocked();
+        }
+    };
     if let Some(doh) = crate::dns::current() {
         builder = builder.dns_resolver(std::sync::Arc::new(crate::dns::Resolver(doh)));
     }
@@ -198,6 +194,40 @@ fn build(settings: &Settings) -> reqwest::Client {
             .build()
             .unwrap_or_default()
     })
+}
+
+/// [builder] sent through the proxy [settings] ask for; None when its
+/// address does not read.
+fn with_proxy(
+    builder: reqwest::ClientBuilder,
+    settings: &Settings,
+) -> Option<reqwest::ClientBuilder> {
+    match settings.proxy.as_deref().filter(|p| !p.trim().is_empty()) {
+        Some(address) => reqwest::Proxy::all(address).ok().map(|p| builder.proxy(p)),
+        None if !settings.system => Some(builder.no_proxy()),
+        None => Some(builder),
+    }
+}
+
+/// A client builder on the app's proxy and TLS, for a request whose
+/// redirects and name lookups the caller sets itself; None when the proxy
+/// cannot be set up, so nothing leaves directly. Whether a proxy is in use
+/// comes back with it, since the proxy then looks up names.
+pub(crate) fn outside_builder() -> Option<(reqwest::ClientBuilder, bool)> {
+    let last = LAST.read().expect("lock poisoned by a panic").clone();
+    let settings = last.unwrap_or(Settings {
+        proxy: None,
+        system: true,
+        dns: Default::default(),
+        roots: Default::default(),
+        quantum: Default::default(),
+    });
+    let proxied = settings
+        .proxy
+        .as_deref()
+        .is_some_and(|p| !p.trim().is_empty());
+    let builder = with_proxy(reqwest::Client::builder(), &settings)?;
+    Some((crate::tls::apply(builder, settings.tls()), proxied))
 }
 
 /// Resolves nothing, so a client that must not connect cannot.

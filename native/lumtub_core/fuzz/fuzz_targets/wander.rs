@@ -10,7 +10,10 @@ fuzz_target!(|data: &[u8]| {
     let _ = wander_store::reads_as_saved(data);
     if let Ok(collection) = wander::parse(data) {
         let text = wander::write(&collection).expect("an accepted collection writes");
-        assert_eq!(wander::parse(text.as_bytes()).expect("and reads back"), collection);
+        assert_eq!(
+            wander::parse(text.as_bytes()).expect("and reads back"),
+            collection
+        );
     }
     if let Ok(link) = std::str::from_utf8(data)
         && let Ok(card) = postcard::read(link)
@@ -21,6 +24,9 @@ fuzz_target!(|data: &[u8]| {
     if let Ok(typed) = std::str::from_utf8(data)
         && let Some(seconds) = postcard::read_moment(typed)
     {
-        assert_eq!(postcard::read_moment(&postcard::write_moment(seconds)), Some(seconds));
+        assert_eq!(
+            postcard::read_moment(&postcard::write_moment(seconds)),
+            Some(seconds)
+        );
     }
 });

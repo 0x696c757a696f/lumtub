@@ -1,11 +1,14 @@
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 
 import '../app_directories.dart' show writeFileAtomic;
 import '../app_log.dart';
+import '../native_core.dart';
 import 'vocabulary.dart';
 
 /// Knowing a word when reading it, or when hearing it.
@@ -31,6 +34,9 @@ enum LearnerSign {
   testNo(-1.2);
 
   const LearnerSign(this.logit);
+
+  /// Mirrors the core's table (`learner.rs`), which replays the signs; a
+  /// test keeps the two equal.
   final double logit;
 }
 
@@ -110,12 +116,15 @@ class LearnerModel extends ChangeNotifier {
     }
   }
 
+  /// Replays [json]'s events: in the core, which sorts them, keeps the
+  /// newest [keep] and sums the shifts; in Dart when the core is missing.
   void _read(Object? json) {
+    final rows =
+        json is Map && json['events'] is List ? json['events'] as List<Object?> : const <Object?>[];
+    if (_replayInCore(rows)) return;
     _events.clear();
-    if (json is Map && json['events'] is List) {
-      for (final row in json['events'] as List) {
-        if (LearnerEvent.fromJson(row) case final event?) _events.add(event);
-      }
+    for (final row in rows) {
+      if (LearnerEvent.fromJson(row) case final event?) _events.add(event);
     }
     _events.sort((a, b) => a.time.compareTo(b.time));
     if (_events.length > keep) _events.removeRange(0, _events.length - keep);
@@ -124,6 +133,66 @@ class LearnerModel extends ChangeNotifier {
     for (final e in _events) {
       _apply(e);
     }
+  }
+
+  bool _replayInCore(List<Object?> rows) {
+    final answer = _core({'events': rows, 'keep': keep, 'maxShift': maxShift},
+        'The learner model needs lumtub_core');
+    if (answer is! Map || answer['events'] is! List) return false;
+    final events = <LearnerEvent>[
+      for (final row in answer['events'] as List)
+        if (LearnerEvent.fromJson(row) case final event?) event,
+    ];
+    final shift = answer['shift'], lastLookup = answer['lastLookup'];
+    if (shift is! Map || lastLookup is! Map) return false;
+    _events
+      ..clear()
+      ..addAll(events);
+    _shift.clear();
+    for (final MapEntry(:key, :value) in shift.entries) {
+      if (key is String && value is List && value.length == 2) {
+        _shift[key] = ((value[0] as num).toDouble(), (value[1] as num).toDouble());
+      }
+    }
+    _lastLookup.clear();
+    for (final MapEntry(:key, :value) in lastLookup.entries) {
+      if (key is String && value is int) {
+        _lastLookup[key] = DateTime.fromMillisecondsSinceEpoch(value);
+      }
+    }
+    return true;
+  }
+
+  /// The core's answer to [ask], or null when the core is missing or does
+  /// not answer.
+  static Object? _core(Map<String, Object?> ask, String missing) {
+    final core = NativeCore.instance;
+    if (core == null) return null;
+    try {
+      final function = _replayFunction;
+      if (function == null) return null;
+      final answer = core.take(core.withText(jsonEncode(ask), function));
+      return answer == null ? null : jsonDecode(answer);
+    } catch (e) {
+      logWarn('$missing: $e');
+      return null;
+    }
+  }
+
+  static final _replayFunction = NativeCore.instance?.library.lookupFunction<
+      Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_learner_shifts');
+
+  /// The log odds each kind of sign moves a word by, as the core keeps
+  /// them; null when the core is missing. [LearnerSign.logit] mirrors it.
+  static Map<String, double>? coreLogits() {
+    final answer = _core({'events': const []}, 'The learner model needs lumtub_core');
+    final logits = answer is Map ? answer['logits'] : null;
+    if (logits is! Map) return null;
+    return {
+      for (final MapEntry(:key, :value) in logits.entries)
+        if (key is String && value is num) key: value.toDouble(),
+    };
   }
 
   void _apply(LearnerEvent e) {

@@ -45,6 +45,7 @@ pub mod insights;
 pub mod join;
 pub mod js;
 pub mod key_lines;
+pub mod learner;
 pub mod learning_backup;
 pub mod learning_sync;
 pub mod level_cat;
@@ -77,6 +78,7 @@ pub mod relay_video;
 pub mod resolved;
 pub mod review;
 pub mod roots;
+pub mod senses;
 pub mod sentence_explanation;
 pub mod shadow_score;
 pub mod shared_sync;
@@ -108,5 +110,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    74
+    75
 }

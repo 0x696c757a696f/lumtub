@@ -1,3 +1,10 @@
+import 'dart:convert';
+import 'dart:ffi';
+
+import 'package:ffi/ffi.dart';
+
+import '../app_log.dart';
+import '../native_core.dart';
 import '../subtitle_cues.dart' show SubtitleCue;
 import 'english_dictionary.dart';
 import 'learning.dart';
@@ -8,24 +15,40 @@ import 'word_token.dart';
 /// What the line around a clicked word says about it: the multi-word
 /// entries it belongs to, and the words that put one of its senses first.
 class WordContext {
-  const WordContext(
-      {this.phrases = const [], this.words = const {}, this.lemmas, this.skip = const {}});
+  WordContext(
+      {this.phrases = const [],
+      Set<String>? words,
+      this.lemmas,
+      this.skip = const {},
+      this.texts,
+      this.coreLemmas = false})
+      : _words = words ?? (texts == null ? const {} : null);
 
   /// No context: nothing is added to the card and no sense moves.
-  static const none = WordContext();
+  static final none = WordContext();
 
   /// The multi-word entries the word is part of, the longest first.
   final List<PhraseMatch> phrases;
 
   /// The words of the line, its neighbours and its translation, and the
   /// words they are forms of, in lower case.
-  final Set<String> words;
+  Set<String> get words => _words ??= _wordsOf(texts ?? const [], lemmas);
+  Set<String>? _words;
 
   /// The words [word] is a form of, for the words of a sense.
   final Iterable<String> Function(String word)? lemmas;
 
   /// The clicked word and its forms: a sense naming it says nothing.
   final Set<String> skip;
+
+  /// The line, its neighbours and its translation as they are: the core
+  /// ranks senses by them with the dictionary's forms. Null: [words] and
+  /// [lemmas] say it all, and Dart ranks.
+  final List<String>? texts;
+
+  /// Whether the core's English dictionary is the one [lemmas] reads, so
+  /// the core may rank by [texts].
+  final bool coreLemmas;
 
   /// Reads the context of [token] in [sentence] from what [learning] has
   /// loaded: [translation] and the lines [around] it add words to rank by.
@@ -42,22 +65,29 @@ class WordContext {
   static WordContext _ranking(Learning learning, WordToken token, String sentence,
       String? translation, List<String> around, List<PhraseMatch> phrases) {
     final english = learning.english;
-    Iterable<String> lemmas(String word) => english == null
-        ? const []
-        : english.lookup(word).map((e) => e.word.toLowerCase()).where((w) => w != word);
-    final words = <String>{};
-    for (final text in [sentence, ...around, if (translation != null) translation]) {
-      for (final word in contentWords(text)) {
-        words.add(word);
-        if (word.length > 2 && _latin.hasMatch(word)) words.addAll(lemmas(word));
-      }
-    }
     return WordContext(
       phrases: phrases,
-      words: words,
-      lemmas: lemmas,
+      // Without the core, or with an English list in memory, Dart ranks
+      // with these.
+      lemmas: (word) => english == null
+          ? const []
+          : english.lookup(word).map((e) => e.word.toLowerCase()).where((w) => w != word),
       skip: {token.key.toLowerCase(), ...learning.basesOf(token)},
+      // The core reads its own copy of the English dictionary.
+      texts: [sentence, ...around, if (translation != null) translation],
+      coreLemmas: english == null || english.inCore,
     );
+  }
+
+  static Set<String> _wordsOf(List<String> texts, Iterable<String> Function(String word)? lemmas) {
+    final words = <String>{};
+    for (final text in texts) {
+      for (final word in contentWords(text)) {
+        words.add(word);
+        if (word.length > 2 && _latin.hasMatch(word)) words.addAll(lemmas?.call(word) ?? const []);
+      }
+    }
+    return words;
   }
 
   static final _latin = RegExp(r'^[a-zà-ɏ]+$');
@@ -65,7 +95,57 @@ class WordContext {
   /// [senses] with the one that shares most words with the context
   /// first, when it shares at least one more than any other; otherwise as
   /// they are. Nothing is dropped.
-  List<String> rank(List<String> senses) {
+  List<String> rank(List<String> senses) => _rankAll([senses]).single;
+
+  /// [rank] for each of [lists], with one call to the core.
+  List<List<String>> _rankAll(List<List<String>> lists) {
+    if (coreLemmas && texts != null) {
+      final order = _coreOrder(texts!, lists);
+      if (order != null) {
+        return [
+          for (var i = 0; i < lists.length; i++) [for (final at in order[i]) lists[i][at]]
+        ];
+      }
+    }
+    return [for (final senses in lists) _rankInDart(senses)];
+  }
+
+  /// The order the core gives each of [lists], as indexes; null when the
+  /// core is missing or gives nothing sound.
+  List<List<int>>? _coreOrder(List<String> texts, List<List<String>> lists) {
+    final core = NativeCore.instance;
+    if (core == null) return null;
+    try {
+      final function = _core;
+      if (function == null) return null;
+      final text = core.take(core.withText(
+          jsonEncode({'texts': texts, 'skip': skip.toList(), 'lists': lists}), function));
+      final answer = text == null ? null : jsonDecode(text);
+      final order = answer is Map ? answer['order'] : null;
+      if (order is! List || order.length != lists.length) return null;
+      final out = <List<int>>[];
+      for (var i = 0; i < lists.length; i++) {
+        final row = order[i];
+        if (row is! List || row.length != lists[i].length) return null;
+        final indexes = [for (final at in row) at as int];
+        if (indexes.any((at) => at < 0 || at >= lists[i].length) ||
+            indexes.toSet().length != row.length) {
+          return null;
+        }
+        out.add(indexes);
+      }
+      return out;
+    } catch (e) {
+      logWarn('Ranking senses in the core failed: $e');
+      return null;
+    }
+  }
+
+  static final _core = NativeCore.instance?.library.lookupFunction<
+      Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_senses_rank');
+
+  List<String> _rankInDart(List<String> senses) {
     if (senses.length < 2 || words.isEmpty) return senses;
     final scores = [for (final s in senses) _overlap(s)];
     final best = scores.reduce((a, b) => a > b ? a : b);
@@ -101,13 +181,22 @@ class WordContext {
       sense.replaceFirst(RegExp(r'^\s*(?:[A-Za-z]{1,5}\.\s*)+'), '');
 
   /// [entry] with its senses in the order the context asks.
-  EnglishEntry rankedEnglish(EnglishEntry entry) => words.isEmpty
-      ? entry
-      : entry.withSenses(meanings: rank(entry.meanings), english: rank(entry.english));
+  EnglishEntry rankedEnglish(EnglishEntry entry) {
+    if (!_saysAnything) return entry;
+    final [meanings, english] = _rankAll([entry.meanings, entry.english]);
+    return entry.withSenses(meanings: meanings, english: english);
+  }
 
-  WiktionaryEntry rankedWiktionary(WiktionaryEntry entry) => words.isEmpty
-      ? entry
-      : entry.withSenses(chinese: rank(entry.chinese), english: rank(entry.english));
+  WiktionaryEntry rankedWiktionary(WiktionaryEntry entry) {
+    if (!_saysAnything) return entry;
+    final [chinese, english] = _rankAll([entry.chinese, entry.english]);
+    return entry.withSenses(chinese: chinese, english: english);
+  }
+
+  /// Whether the context has any word to rank by.
+  bool get _saysAnything => coreLemmas && texts != null
+      ? texts!.any((t) => contentWords(t).isNotEmpty)
+      : words.isNotEmpty;
 
   static final _han = RegExp(r'[㐀-鿿]+');
   static final _run = RegExp(r"[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*", unicode: true);

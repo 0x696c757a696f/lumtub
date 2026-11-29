@@ -37,6 +37,46 @@ void main() {
     expect(model.shift('ja:食べる', Skill.listen), closeTo(-0.3, 1e-9));
   });
 
+  test('the sign table matches the core, and the replay matches Dart', () async {
+    final logits = LearnerModel.coreLogits();
+    // Without the core the Dart replay is all there is.
+    if (logits == null) return;
+    expect(logits, {for (final s in LearnerSign.values) s.name: s.logit});
+    final dir = Directory.systemTemp.createTempSync('learner');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final doc = {
+      'events': [
+        for (var i = 0; i < 12; i++)
+          {
+            'k': 'en:w${i % 3}',
+            't': start.millisecondsSinceEpoch + (i * 7919 % 12) * 1000,
+            'kind': LearnerSign.values[i % 5].name,
+            'skill': const ['read', 'listen', 'both'][i % 3],
+          },
+        {'k': 'en:bad', 't': 'x', 'kind': 'lookup'},
+      ]
+    };
+    final model = LearnerModel(File('${dir.path}/learner.json'));
+    await model.absorb(doc);
+    // The same rows replayed by hand, as the Dart fallback does.
+    final events = [
+      for (final row in doc['events']! as List)
+        if (LearnerEvent.fromJson(row) case final e?) e
+    ]..sort((a, b) => a.time.compareTo(b.time));
+    expect(model.events.map((e) => e.toJson()), events.map((e) => e.toJson()));
+    for (final key in {for (final e in events) e.key}) {
+      for (final skill in Skill.values) {
+        var shift = 0.0;
+        for (final e in events.where((e) => e.key == key)) {
+          if (e.skill == null || e.skill == skill) {
+            shift = (shift + e.sign.logit).clamp(-LearnerModel.maxShift, LearnerModel.maxShift);
+          }
+        }
+        expect(model.shift(key, skill), closeTo(shift, 1e-9), reason: '$key $skill');
+      }
+    }
+  });
+
   test('kept on disk and merged as a union', () async {
     final dir = Directory.systemTemp.createTempSync('learner');
     addTearDown(() => dir.deleteSync(recursive: true));

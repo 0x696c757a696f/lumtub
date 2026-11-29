@@ -76,6 +76,17 @@ void main() {
     expect(ranked.tags, entry.tags);
   });
 
+  test('a context of texts ranks the same as one of words', () {
+    // With the core this goes through lumtub_senses_rank, without it
+    // through Dart; either way the order is the same.
+    final context = WordContext(texts: ['We sat on the bank of the river'], skip: {'bank'});
+    expect(context.rank(_bank), [_bank[1], _bank[0], _bank[2]]);
+    expect(WordContext(texts: ['The river and the money']).rank(_bank), _bank);
+    final entry = EnglishEntry.parse('bank\tbæŋk\tn. 银行\\nn. 河岸\tp:banked\tzk\t3\t900\t'
+        '${_bank.take(2).join(r'\n')}\tB1\t');
+    expect(context.rankedEnglish(entry).english, [_bank[1], _bank[0]]);
+  });
+
   test('lines around a line, the one closest in time when it repeats', () {
     final lines = [
       (start: Duration.zero, end: const Duration(seconds: 2), text: 'one'),

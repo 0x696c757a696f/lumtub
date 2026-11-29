@@ -18,6 +18,9 @@ class EnglishDictionary {
 
   int get size => _source.size;
 
+  /// Whether the core holds this dictionary, so it can look up forms too.
+  bool get inCore => _source is CoreLexicon;
+
   /// The word list in memory, for tests and packs not moved to SQLite.
   static EnglishDictionary parse(String text) =>
       EnglishDictionary(MemoryLines(const LineSplitter().convert(text), formsOf: formsOf));

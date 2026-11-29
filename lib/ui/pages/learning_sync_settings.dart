@@ -118,6 +118,10 @@ class _SetUpDialog extends StatefulWidget {
 }
 
 class _SetUpDialogState extends State<_SetUpDialog> {
+  final _storages = [
+    for (final s in SyncStorage.values)
+      if (s.available) s
+  ];
   SyncStorage _storage = SyncStorage.webdav;
   final _url = TextEditingController();
   final _user = TextEditingController();
@@ -170,15 +174,23 @@ class _SetUpDialogState extends State<_SetUpDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SegmentedButton<SyncStorage>(
-                segments: [
-                  for (final s in SyncStorage.values)
-                    ButtonSegment(value: s, label: Text(s.label), enabled: s.available),
-                ],
-                selected: {_storage},
-                onSelectionChanged: _working ? null : (v) => setState(() => _storage = v.first),
-              ),
-              const SizedBox(height: 12),
+              // A storage whose app id this build lacks is left out rather
+              // than shown greyed, and with WebDAV alone there is no choice.
+              if (_storages.length > 1) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<SyncStorage>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final s in _storages)
+                        ButtonSegment(value: s, label: Text(s.label, maxLines: 1, softWrap: false)),
+                    ],
+                    selected: {_storage},
+                    onSelectionChanged: _working ? null : (v) => setState(() => _storage = v.first),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               if (dav) ...[
                 TextField(
                   controller: _url,

@@ -325,8 +325,7 @@ impl Search<'_> {
                 if at >= self.tokens.len() {
                     break;
                 }
-                let between = pos..at;
-                if between.clone().any(|i| {
+                if (pos..at).any(|i| {
                     self.tokens[i].brk
                         || BARRIERS.contains(&self.tokens[i].text.to_lowercase().as_str())
                 }) || self.tokens[at].brk

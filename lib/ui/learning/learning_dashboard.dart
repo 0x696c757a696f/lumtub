@@ -62,7 +62,12 @@ class _Panel extends StatelessWidget {
 /// fills the row's height (a [Spacer] among them pushes what follows down).
 class _DashCard extends StatelessWidget {
   const _DashCard(
-      {required this.title, required this.children, this.subtitle, this.trailing, this.onTitle});
+      {super.key,
+      required this.title,
+      required this.children,
+      this.subtitle,
+      this.trailing,
+      this.onTitle});
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -834,7 +839,7 @@ class _ToolsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final learning = controller.learning;
     final colors = context.colors;
-    final words = learning.book?.words.length ?? 0;
+    final words = learning.book?.wordCount ?? 0;
     final ready = [
       for (final p in DictionaryPack.values)
         if (_ready(learning, p)) _packLanguage(p)

@@ -202,6 +202,20 @@ pub fn coverage(
     half: &HashSet<&str>,
     most: usize,
 ) -> Value {
+    coverage_with(lines, known, half, &HashMap::new(), most)
+}
+
+/// [coverage], with [chance] the learner's chance of knowing each word
+/// when heard: what is understood is then the expected share, each word
+/// counting by its chance instead of all or nothing. Words [chance] does
+/// not hold count as before.
+pub fn coverage_with(
+    lines: &[Vec<String>],
+    known: &HashSet<&str>,
+    half: &HashSet<&str>,
+    chance: &HashMap<&str, f64>,
+    most: usize,
+) -> Value {
     let mut said = 0usize;
     let mut understood = 0.0f64;
     let mut counts: HashMap<&str, usize> = HashMap::new();
@@ -211,12 +225,16 @@ pub fn coverage(
         let mut unknown: HashSet<&str> = HashSet::new();
         for word in line {
             said += 1;
+            let p = chance.get(word.as_str()).copied();
             if known.contains(word.as_str()) {
-                understood += 1.0;
+                understood += p.unwrap_or(1.0);
             } else {
-                if half.contains(word.as_str()) {
-                    understood += 0.5;
-                }
+                let guess = if half.contains(word.as_str()) {
+                    0.5
+                } else {
+                    0.0
+                };
+                understood += p.map_or(guess, |p| p.max(guess));
                 unknown.insert(word);
                 *counts.entry(word).or_default() += 1;
                 first.entry(word).or_insert(i);
@@ -246,6 +264,63 @@ pub fn coverage(
         "unknownWords": unknown_words,
         "often": often.iter().take(most).map(|(w, n, _)| json!([w, n])).collect::<Vec<_>>(),
         "oneNew": one_new,
+    })
+}
+
+/// How fast a video speaks and where its new words crowd: from each
+/// line's words, its span in ms, and the chance each word is known when
+/// heard. Gives the words said per second of speech, new words (by
+/// expected count) per minute, the start of the minute with the least
+/// understood, and the share of lines with three or more likely new
+/// words. Lines without a span are left out.
+pub fn pace(
+    lines: &[Vec<String>],
+    spans: &[Option<(i64, i64)>],
+    chance: &dyn Fn(&str) -> f64,
+) -> Value {
+    let mut spoken_ms = 0i64;
+    let mut said = 0usize;
+    let mut fresh = 0.0f64;
+    let mut crowded = 0usize;
+    let mut timed = 0usize;
+    // Per minute of the video: words said and words understood.
+    let mut minutes: HashMap<i64, (f64, f64)> = HashMap::new();
+    for (line, span) in lines.iter().zip(spans) {
+        let Some((start, end)) = *span else { continue };
+        if end <= start || line.is_empty() {
+            continue;
+        }
+        timed += 1;
+        spoken_ms += (end - start).min(30_000);
+        said += line.len();
+        let mut line_fresh = 0.0;
+        let slot = minutes.entry(start / 60_000).or_default();
+        for word in line {
+            let p = chance(word).clamp(0.0, 1.0);
+            line_fresh += 1.0 - p;
+            slot.0 += 1.0;
+            slot.1 += p;
+        }
+        fresh += line_fresh;
+        if line_fresh >= 2.5 {
+            crowded += 1;
+        }
+    }
+    let speech_minutes = spoken_ms as f64 / 60_000.0;
+    // The hardest minute among those with enough said to judge.
+    let hardest = minutes
+        .iter()
+        .filter(|(_, (n, _))| *n >= 20.0)
+        .min_by(|a, b| {
+            let share = |(n, k): &(f64, f64)| k / n;
+            share(a.1).total_cmp(&share(b.1)).then(a.0.cmp(b.0))
+        })
+        .map(|(minute, (n, k))| json!({"at": minute * 60_000, "known": k / n}));
+    json!({
+        "rate": if spoken_ms > 0 { said as f64 / (spoken_ms as f64 / 1000.0) } else { 0.0 },
+        "newPerMinute": if speech_minutes > 0.5 { fresh / speech_minutes } else { 0.0 },
+        "hardest": hardest.unwrap_or(Value::Null),
+        "crowded": if timed > 0 { crowded as f64 / timed as f64 } else { 0.0 },
     })
 }
 
@@ -335,7 +410,21 @@ pub unsafe extern "C" fn lumtub_word_coverage(json: *const u8, length: usize) ->
         .and_then(Value::as_u64)
         .unwrap_or(10)
         .min(200) as usize;
-    let mut answer = coverage(&lines, &known, &half, most);
+    let chance: HashMap<&str, f64> = input
+        .get("chance")
+        .and_then(Value::as_object)
+        .map(|c| {
+            c.iter()
+                .filter_map(|(k, v)| {
+                    Some((
+                        k.as_str(),
+                        v.as_f64().filter(|p| p.is_finite())?.clamp(0.0, 1.0),
+                    ))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut answer = coverage_with(&lines, &known, &half, &chance, most);
     // With the words being learnt and how many key lines are wanted: how
     // many of the video's words are being learnt, and its key lines.
     let learning: HashSet<&str> = input
@@ -350,6 +439,24 @@ pub unsafe extern "C" fn lumtub_word_coverage(json: *const u8, length: usize) ->
             .filter(|w| learning.contains(*w) && !known.contains(*w))
             .count()
     );
+    let spans: Vec<Option<(i64, i64)>> = (0..lines.len())
+        .map(|i| {
+            let s = input.get("spans")?.as_array()?.get(i)?;
+            Some((s.get(0)?.as_i64()?, s.get(1)?.as_i64()?))
+        })
+        .collect();
+    if spans.iter().any(Option::is_some) {
+        let of = |w: &str| {
+            chance.get(w).copied().unwrap_or(if known.contains(w) {
+                1.0
+            } else if half.contains(w) {
+                0.5
+            } else {
+                0.0
+            })
+        };
+        answer["pace"] = pace(&lines, &spans, &of);
+    }
     let wanted = input
         .get("keyLines")
         .and_then(Value::as_u64)
@@ -475,6 +582,40 @@ mod tests {
             state_of(&json!({"s": 0.0, "sf": 1.0, "d": 5.0, "last": NOW})),
             None
         );
+    }
+
+    #[test]
+    fn chances_make_an_expected_share() {
+        let line = |words: &[&str]| words.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>();
+        let lines = vec![line(&["a", "b", "c", "d"])];
+        let known: HashSet<&str> = ["a", "b"].into_iter().collect();
+        let chance: HashMap<&str, f64> = [("a", 0.9), ("c", 0.4)].into_iter().collect();
+        let answer = coverage_with(&lines, &known, &HashSet::new(), &chance, 5);
+        // a 0.9, b known 1, c 0.4, d nothing.
+        assert!((answer["known"].as_f64().unwrap() - 2.3 / 4.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn pace_of_a_video() {
+        let line = |n: usize| (0..n).map(|i| format!("w{i}")).collect::<Vec<_>>();
+        let lines = vec![line(10), line(10), line(10), line(10)];
+        // Two minutes, two lines each; 10 words in 20 s.
+        let spans = vec![
+            Some((0, 20_000)),
+            Some((25_000, 45_000)),
+            Some((60_000, 80_000)),
+            Some((85_000, 105_000)),
+        ];
+        let easy = |w: &str| if w == "w0" { 0.0 } else { 1.0 };
+        let p = pace(&lines, &spans, &easy);
+        assert!((p["rate"].as_f64().unwrap() - 0.5).abs() < 1e-9);
+        assert_eq!(p["crowded"], 0.0);
+        let hard = |w: &str| if w.len() == 2 && w < "w5" { 0.0 } else { 1.0 };
+        let p = pace(&lines, &spans, &hard);
+        assert_eq!(p["crowded"], 1.0);
+        // 5 new words a line, 20 over 80 s of speech.
+        assert!((p["newPerMinute"].as_f64().unwrap() - 15.0).abs() < 1e-6);
+        assert_eq!(p["hardest"]["at"], 0);
     }
 
     #[test]

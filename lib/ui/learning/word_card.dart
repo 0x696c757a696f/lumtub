@@ -13,11 +13,13 @@ import '../../learning/chinese_dictionary.dart';
 import '../../learning/english_dictionary.dart';
 import '../../learning/japanese_dictionary.dart';
 import '../../learning/known_words.dart';
+import '../../learning/learner_model.dart' show LearnerSign, learnerModelOf;
 import '../../learning/learning.dart';
 import '../../learning/review.dart' show reviewStoreOf;
 import '../../learning/video_difficulty.dart' show videoDifficulty;
 import '../../learning/vocabulary.dart';
 import '../../learning/wiktionary_dictionary.dart';
+import '../../learning/word_context.dart';
 import '../app_icons.dart';
 import '../motion.dart';
 import '../theme.dart' show Radii, Space;
@@ -50,6 +52,11 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
   if (!context.mounted) return;
   // A saved word opened again while watching was not remembered after all:
   // it comes back in today's review.
+  if (learning.book case final book?) {
+    // Opening a meaning says the word was not quite known: for the
+    // learner model only, never for the review schedule.
+    unawaited(learnerModelOf(book).note(KnownWords.tokenKey(token), LearnerSign.lookup));
+  }
   if (learning.book case final book? when learning.unlocked) {
     final reviews = reviewStoreOf(book);
     for (final word in {token.text, token.key, token.key.toLowerCase()}) {
@@ -64,6 +71,11 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
   final wasPlaying = (player?.state.playing ?? false) | controller.takeHoverPause();
   if (wasPlaying) unawaited(player!.pause());
   final when = at ?? player?.state.position ?? Duration.zero;
+  // The line around the word: the multi-word entries it is part of, and
+  // the senses that fit the line first.
+  final here = WordContext.of(learning, token, sentence,
+      translation: translation,
+      around: neighbouringLines(controller.learningLines, sentence, when));
   Widget card(BuildContext context) => switch (language) {
         'zh' => _WordCard(
             controller: controller,
@@ -85,6 +97,7 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
             token: token,
             sentence: sentence,
             translation: translation,
+            wordContext: here,
             at: when),
         _ => _WiktionaryCard(
             controller: controller,
@@ -92,6 +105,7 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
             token: token,
             sentence: sentence,
             translation: translation,
+            wordContext: here,
             at: when),
       };
   if (Device.phone(context)) {
@@ -654,6 +668,7 @@ class _EnglishCard extends StatelessWidget {
       required this.token,
       required this.sentence,
       required this.translation,
+      required this.wordContext,
       required this.at});
 
   final AppController controller;
@@ -661,13 +676,17 @@ class _EnglishCard extends StatelessWidget {
   final WordToken token;
   final String sentence;
   final String? translation;
+  final WordContext wordContext;
   final Duration at;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final entries = dictionary.lookup(token.key);
+    final entries = [for (final e in dictionary.lookup(token.key)) wordContext.rankedEnglish(e)];
+    final phrases = [
+      for (final p in wordContext.phrases) (head: p.head, entry: EnglishEntry.parse(p.line))
+    ];
     final head = entries.isEmpty ? token.key : entries.last.word;
     final book = controller.learning.book;
     final beside = _Anchored.of(context);
@@ -699,7 +718,18 @@ class _EnglishCard extends StatelessWidget {
           ),
       ]),
       content: beside && entries.isNotEmpty
-          ? _BesideMeanings(entries: entries, meanings: controller.learning.meanings, token: token)
+          ? _BesideMeanings(
+              entries: entries,
+              meanings: controller.learning.meanings,
+              token: token,
+              phrases: [
+                  for (final p in phrases)
+                    (
+                      head: p.head,
+                      lines: _firstMeanings(
+                          controller.learning.meanings, p.entry.meanings, p.entry.english)
+                    )
+                ])
           : SizedBox(
               width: 420,
               child: SingleChildScrollView(
@@ -707,7 +737,13 @@ class _EnglishCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (entries.isEmpty)
+                      for (final p in phrases)
+                        _PhraseBlock(
+                            head: p.head,
+                            meanings: controller.learning.meanings,
+                            chinese: p.entry.meanings,
+                            english: p.entry.english),
+                      if (entries.isEmpty && phrases.isEmpty)
                         Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Text(tr('Not in the dictionary'),
@@ -1038,6 +1074,7 @@ class _WiktionaryCard extends StatelessWidget {
       required this.token,
       required this.sentence,
       required this.translation,
+      required this.wordContext,
       required this.at});
 
   final AppController controller;
@@ -1045,6 +1082,7 @@ class _WiktionaryCard extends StatelessWidget {
   final WordToken token;
   final String sentence;
   final String? translation;
+  final WordContext wordContext;
   final Duration at;
 
   @override
@@ -1054,7 +1092,13 @@ class _WiktionaryCard extends StatelessWidget {
     final language = dictionary.language;
     final all = dictionary.lookup(token.key);
     // A form with no meaning of its own shows only as a note on its word.
-    final entries = all.where((e) => e.hasMeanings).toList();
+    final entries = [
+      for (final e in all)
+        if (e.hasMeanings) wordContext.rankedWiktionary(e)
+    ];
+    final phrases = [for (final p in wordContext.phrases) WiktionaryEntry.parse(p.line)]
+        .where((e) => e.hasMeanings)
+        .toList();
     final formOf = {
       ...all.where((e) => e.form && e.hasMeanings).map((e) => e.word),
       ...all.where((e) => !e.hasMeanings).expand((e) => e.lemmas)
@@ -1092,7 +1136,13 @@ class _WiktionaryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (entries.isEmpty)
+                for (final p in phrases)
+                  _PhraseBlock(
+                      head: p.word,
+                      meanings: controller.learning.meanings,
+                      chinese: p.chinese,
+                      english: p.english),
+                if (entries.isEmpty && phrases.isEmpty)
                   Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Text(tr('Not in the dictionary'),
@@ -1219,6 +1269,43 @@ TextStyle _headStyle(ThemeData theme, String language) => theme.textTheme.bodyLa
 /// Whether the only entry is spelt as the card's title already shows it.
 bool _sameHead(int entries, String headword, String title) =>
     entries == 1 && headword.toLowerCase() == title.toLowerCase();
+
+/// The meanings [meanings] puts first: the chosen language's, or the
+/// other's when the word has none in it.
+List<String> _firstMeanings(MeaningLanguage meanings, List<String> chinese, List<String> english) =>
+    switch (meanings) {
+      MeaningLanguage.english => english.isNotEmpty ? english : chinese,
+      _ => chinese.isNotEmpty ? chinese : english,
+    };
+
+/// A multi-word entry the clicked word is part of, above the word's own
+/// meanings: its headword, a small tag, and its meanings.
+class _PhraseBlock extends StatelessWidget {
+  const _PhraseBlock(
+      {required this.head, required this.meanings, required this.chinese, required this.english});
+
+  final String head;
+  final MeaningLanguage meanings;
+  final List<String> chinese;
+  final List<String> english;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text(head, style: theme.textTheme.titleMedium),
+          _Tag(tr('Phrase')),
+        ]),
+        const SizedBox(height: 2),
+        ..._meaningLines(theme, meanings, chinese, english),
+        const Divider(height: 20),
+      ]),
+    );
+  }
+}
 
 /// A word's meanings as [meanings] asks: the chosen language's, and below
 /// Chinese ones a few English ones in grey; the other language's when the
@@ -1474,10 +1561,17 @@ class _KnownButton extends StatelessWidget {
 /// Beside the word, as both mockups have it: a 释义 tag and the first
 /// meanings on one line, the exam levels after; the rest under 全部释义.
 class _BesideMeanings extends StatefulWidget {
-  const _BesideMeanings({required this.entries, required this.meanings, required this.token});
+  const _BesideMeanings(
+      {required this.entries,
+      required this.meanings,
+      required this.token,
+      this.phrases = const []});
   final List<EnglishEntry> entries;
   final MeaningLanguage meanings;
   final WordToken token;
+
+  /// The multi-word entries the word is part of, each with its meanings.
+  final List<({String head, List<String> lines})> phrases;
 
   @override
   State<_BesideMeanings> createState() => _BesideMeaningsState();
@@ -1512,6 +1606,26 @@ class _BesideMeaningsState extends State<_BesideMeanings> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: Space.xs),
+            for (final p in widget.phrases)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.xs),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                      padding: const EdgeInsetsDirectional.only(top: 1, end: Space.s),
+                      child: _Tag(tr('Phrase'))),
+                  Expanded(
+                      child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                                text: '${p.head}  ',
+                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                            TextSpan(text: p.lines.take(2).join('；')),
+                          ]),
+                          maxLines: _all ? null : 2,
+                          overflow: _all ? null : TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium)),
+                ]),
+              ),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 margin: const EdgeInsetsDirectional.only(top: 1, end: Space.s),

@@ -21,6 +21,7 @@ import 'anki_send.dart';
 import 'learning_page.dart' show LearningPriceTag, buyLearningPack;
 import 'learning_style.dart';
 import 'line_explanation.dart' show showLineExplanation;
+import 'line_sound.dart';
 
 /// 复习生词: the vocabulary book's words that are due, one at a time, each
 /// in the line it was heard in, with that line's own sound; only those
@@ -253,6 +254,15 @@ class _ReviewPageState extends State<ReviewPage> {
                       ])),
                 ),
         );
+    // The line's own sound, drawn; the back can be said along to.
+    Widget? lineSound(VocabularyWord word, {required bool record}) => _sound
+        ? LineSoundStrip(
+            key: ValueKey('sound-${word.key}-$record'),
+            controller: widget.controller,
+            word: word,
+            book: _book,
+            record: record)
+        : null;
     Widget card(VocabularyWord word) => GestureDetector(
           key: ValueKey('${word.key}#$_done#${_queue.length}#$scene'),
           // On a touch screen the card itself answers: a tap turns it
@@ -278,6 +288,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   onOpenVideo: () => _openVideo(word),
                   onExplain: word.sentence.isEmpty ? null : () => unawaited(_explain(word)),
                   onAnki: _touch ? null : () => unawaited(_toAnki(word)),
+                  lineSound: _shown ? lineSound(word, record: true) : null,
                 )
               : SavedWordCard(
                   word: word,
@@ -285,6 +296,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   sound: _sound,
                   onReplay: () => unawaited(_playLine(force: true)),
                   onOpenVideo: () => _openVideo(word),
+                  lineSound: _shown ? lineSound(word, record: true) : null,
                 ),
         );
     final stage = learning.unlocked && word != null && scene
@@ -316,6 +328,8 @@ class _ReviewPageState extends State<ReviewPage> {
               onOpenVideo: () => _openVideo(word),
               onExplain: word.sentence.isEmpty ? null : () => unawaited(_explain(word)),
               onAnki: _touch ? null : () => unawaited(_toAnki(word)),
+              lineSound: lineSound(word, record: true),
+              lineWave: lineSound(word, record: false),
             ),
           )
         : null;
@@ -424,6 +438,14 @@ class ReviewPlate extends StatelessWidget {
   }
 }
 
+/// What a review card's front asks of a word.
+enum _Ask { meaning, listen, cloze }
+
+/// Where in [sentence] the word of [word] stands, to light it up; none in
+/// a sentence card, whose whole line is the front.
+int _litAt(VocabularyWord word, String sentence) =>
+    word.isSentence ? -1 : sentence.toLowerCase().indexOf(word.word.toLowerCase());
+
 /// 专注复习's card: the frame the word was seen in (else its video's
 /// picture) as a screen, its line over the
 /// picture as the subtitle it was (the word lit up in it), the line's
@@ -440,7 +462,8 @@ class ReviewScenePanel extends StatelessWidget {
       required this.onOpenVideo,
       this.frame,
       this.onExplain,
-      this.onAnki});
+      this.onAnki,
+      this.lineSound});
   final VocabularyWord word;
   final bool shown;
   final bool sound;
@@ -458,12 +481,15 @@ class ReviewScenePanel extends StatelessWidget {
   /// Sends the word to Anki; null where Anki cannot be reached.
   final VoidCallback? onAnki;
 
+  /// The line's waveform and recording (LineSoundStrip); null without.
+  final Widget? lineSound;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final sentence = word.sentence.isEmpty ? word.word : word.sentence;
-    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    final at = _litAt(word, sentence);
     const outline = [
       Shadow(blurRadius: 4),
       Shadow(blurRadius: 2),
@@ -609,10 +635,11 @@ class ReviewScenePanel extends StatelessWidget {
             spacing: Space.m,
             runSpacing: Space.xs,
             children: [
-              SelectableText(word.word,
-                  style: theme.textTheme.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)
-                      .merge(languageStyle(word.language))),
+              if (!word.isSentence)
+                SelectableText(word.word,
+                    style: theme.textTheme.headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)
+                        .merge(languageStyle(word.language))),
               if (word.reading.isNotEmpty)
                 Text(word.reading,
                     style: theme.textTheme.titleMedium?.copyWith(color: colors.onSurfaceVariant)),
@@ -649,6 +676,7 @@ class ReviewScenePanel extends StatelessWidget {
               ),
           ]),
         ],
+        if (lineSound != null) ...[const SizedBox(height: Space.m), lineSound!],
       ]),
     );
     return SingleChildScrollView(
@@ -711,19 +739,23 @@ class SavedWordCard extends StatelessWidget {
       required this.shown,
       required this.sound,
       required this.onReplay,
-      required this.onOpenVideo});
+      required this.onOpenVideo,
+      this.lineSound});
   final VocabularyWord word;
   final bool shown;
   final bool sound;
   final VoidCallback onReplay;
   final VoidCallback onOpenVideo;
 
+  /// The line's waveform and recording (LineSoundStrip); null without.
+  final Widget? lineSound;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final sentence = word.sentence;
-    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    final at = _litAt(word, sentence);
     final lineStyle = theme.textTheme.titleMedium
         ?.copyWith(height: 1.6, fontWeight: FontWeight.w400)
         .merge(languageStyle(word.language));
@@ -732,10 +764,12 @@ class SavedWordCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
-                child: SelectableText(word.word,
-                    style: theme.textTheme.headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.w700)
-                        .merge(languageStyle(word.language)))),
+                child: word.isSentence
+                    ? const SizedBox.shrink()
+                    : SelectableText(word.word,
+                        style: theme.textTheme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w700)
+                            .merge(languageStyle(word.language)))),
             if (sound)
               IconButton(
                   tooltip: tr('Play the line again'),
@@ -786,6 +820,8 @@ class SavedWordCard extends StatelessWidget {
                               style: theme.textTheme.bodyMedium
                                   ?.copyWith(color: colors.onSurfaceVariant)),
                         ),
+                      if (lineSound != null)
+                        Padding(padding: const EdgeInsets.only(top: Space.m), child: lineSound),
                       if (word.videoId.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: Space.m),
@@ -1089,6 +1125,8 @@ class _SceneStage extends StatelessWidget {
     required this.onOpenVideo,
     this.onExplain,
     this.onAnki,
+    this.lineSound,
+    this.lineWave,
   });
   final VocabularyWord word;
   final ReviewStore store;
@@ -1107,7 +1145,26 @@ class _SceneStage extends StatelessWidget {
   final VoidCallback? onExplain;
   final VoidCallback? onAnki;
 
+  /// The line's waveform and recording for the back; null without a clip.
+  final Widget? lineSound;
+
+  /// The waveform alone, for the front.
+  final Widget? lineWave;
+
   bool get _focus => store.focus;
+
+  /// What the front asks, by how well the word already stays: its
+  /// meaning while new, then to catch it by ear in its line, then to
+  /// fill it into its line, so a word that stays is asked harder.
+  _Ask get _ask {
+    if (word.isSentence) return _Ask.meaning;
+    final sentence = word.sentence.isEmpty ? word.word : word.sentence;
+    final stability = store.of(word.key)?.stability ?? 0;
+    final inLine = word.sentence.isNotEmpty && _litAt(word, sentence) >= 0;
+    if (stability >= 21 && inLine) return _Ask.cloze;
+    if (stability >= 7 && sound) return _Ask.listen;
+    return _Ask.meaning;
+  }
 
   Widget _picture() {
     final cover = Image(
@@ -1130,7 +1187,7 @@ class _SceneStage extends StatelessWidget {
   /// The line as its subtitle, the word lit as a word being learnt is.
   Widget _line(BuildContext context, double size) {
     final sentence = word.sentence.isEmpty ? word.word : word.sentence;
-    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    final at = _litAt(word, sentence);
     const lit = Color(0xFF5EE0A0);
     final style = TextStyle(
         color: Colors.white,
@@ -1138,24 +1195,36 @@ class _SceneStage extends StatelessWidget {
         height: 1.4,
         fontWeight: FontWeight.w600,
         shadows: const [Shadow(blurRadius: 4), Shadow(offset: Offset(0, 1), blurRadius: 2)]);
+    final ask = shown ? _Ask.meaning : _ask;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text.rich(
-        at < 0
-            ? TextSpan(text: sentence)
-            : TextSpan(children: [
-                TextSpan(text: sentence.substring(0, at)),
-                TextSpan(
-                    text: sentence.substring(at, at + word.word.length),
-                    style: const TextStyle(
-                        color: lit,
-                        decoration: TextDecoration.underline,
-                        decorationColor: lit,
-                        decorationThickness: 2)),
-                TextSpan(text: sentence.substring(at + word.word.length)),
-              ]),
-        textAlign: TextAlign.center,
-        style: style.merge(languageStyle(word.language)),
-      ),
+      if (ask == _Ask.listen)
+        Icon(AppIcons.speakerHigh, size: size * 1.4, color: Colors.white, shadows: style.shadows)
+      else
+        Text.rich(
+          at < 0
+              ? TextSpan(text: sentence)
+              : ask == _Ask.cloze
+                  ? TextSpan(children: [
+                      TextSpan(text: sentence.substring(0, at)),
+                      TextSpan(
+                          text: ' ${'＿' * math.max(2, math.min(word.word.characters.length, 6))} ',
+                          style: const TextStyle(color: lit)),
+                      TextSpan(text: sentence.substring(at + word.word.length)),
+                    ])
+                  : TextSpan(children: [
+                      TextSpan(text: sentence.substring(0, at)),
+                      TextSpan(
+                          text: sentence.substring(at, at + word.word.length),
+                          style: const TextStyle(
+                              color: lit,
+                              decoration: TextDecoration.underline,
+                              decorationColor: lit,
+                              decorationThickness: 2)),
+                      TextSpan(text: sentence.substring(at + word.word.length)),
+                    ]),
+          textAlign: TextAlign.center,
+          style: style.merge(languageStyle(word.language)),
+        ),
       AnimatedSize(
         duration: Motion.of(Ease.move),
         curve: Ease.curve,
@@ -1253,7 +1322,9 @@ class _SceneStage extends StatelessWidget {
         ?.copyWith(fontWeight: FontWeight.w800, color: colors.onSurface)
         .merge(languageStyle(word.language));
     final children = [
-      SelectableText(word.word, style: title, textAlign: big ? TextAlign.center : null),
+      // A sentence card's line is already on the picture.
+      if (!word.isSentence)
+        SelectableText(word.word, style: title, textAlign: big ? TextAlign.center : null),
       if (word.reading.isNotEmpty)
         Text(word.reading,
             style: theme.textTheme.titleMedium?.copyWith(color: colors.onSurfaceVariant)),
@@ -1265,7 +1336,7 @@ class _SceneStage extends StatelessWidget {
         ),
       if (!big) StateChip(tr('Being learnt'), color: LearningStyle.learning(colors)),
     ];
-    return big
+    return big && !word.isSentence
         ? Column(children: [
             children.first,
             const SizedBox(height: Space.xs),
@@ -1276,6 +1347,7 @@ class _SceneStage extends StatelessWidget {
                 children: children.skip(1).toList()),
           ])
         : Wrap(
+            alignment: big ? WrapAlignment.center : WrapAlignment.start,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: Space.m,
             runSpacing: Space.xs,
@@ -1307,9 +1379,9 @@ class _SceneStage extends StatelessWidget {
   Widget _back(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final (:pos, :rest) = _wordClass(word.meaning);
-    final sentence = word.sentence;
-    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    final (:pos, :rest) = word.isSentence ? (pos: '', rest: '') : _wordClass(word.meaning);
+    final sentence = word.isSentence ? '' : word.sentence;
+    final at = _litAt(word, sentence);
     final green = LearningStyle.learning(colors);
     final body = theme.textTheme.bodyLarge?.copyWith(height: 1.5);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1335,9 +1407,14 @@ class _SceneStage extends StatelessWidget {
             style: body?.merge(languageStyle(word.language)),
           ),
         ),
+      if (lineSound != null) ...[
+        Padding(padding: const EdgeInsets.only(bottom: Space.s), child: lineSound),
+      ],
       if (word.translation.isNotEmpty)
         _row(context, tr('Translation'),
             Text(word.translation, style: body?.copyWith(color: colors.onSurfaceVariant))),
+      if (word.isSentence && word.meaning.isNotEmpty)
+        _row(context, tr('Explanation'), Text(word.meaning, style: body)),
       const SizedBox(height: Space.xs),
       // 来自视频: the picture, title and moment, a tap back into it.
       Material(
@@ -1410,11 +1487,25 @@ class _SceneStage extends StatelessWidget {
 
   Widget _front(BuildContext context) {
     final colors = context.colors;
+    final ask = _ask;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       const SizedBox(height: Space.m),
-      _head(context, big: true),
+      if (ask == _Ask.meaning)
+        _head(context, big: true)
+      else if (sound)
+        IconButton.outlined(
+          tooltip: tr('Play the line again (R)'),
+          onPressed: onReplay,
+          icon: Icon(AppIcons.speakerHigh, size: 18),
+        ),
       const SizedBox(height: Space.l),
-      Text(tr('Think of what it means, then turn the card over'),
+      if (lineWave != null) ...[lineWave!, const SizedBox(height: Space.m)],
+      Text(
+          switch (ask) {
+            _Ask.meaning => tr('Think of what it means, then turn the card over'),
+            _Ask.listen => tr('Listen to the line: catch the word and think of what it means'),
+            _Ask.cloze => tr('Which word fills the gap, and what does it mean?'),
+          },
           textAlign: TextAlign.center,
           style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
       const SizedBox(height: Space.l),

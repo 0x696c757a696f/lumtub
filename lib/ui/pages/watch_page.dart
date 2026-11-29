@@ -15,7 +15,10 @@ import '../../dearrow.dart';
 import '../../device.dart';
 import '../../l10n/l10n.dart';
 import '../../learning/known_words.dart';
+import '../../learning/learner_model.dart' show Skill;
 import '../../learning/learning.dart';
+import '../../learning/partial_captions.dart';
+import '../../learning/video_words.dart' show looksLikeName;
 import '../../learning/word_token.dart';
 import '../../libass_layout.dart' show LibassLook;
 import '../../live_chat.dart' show LiveChatMessage;
@@ -2026,6 +2029,14 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
             final book = words.learning.book;
             final known = book == null || !words.learning.unlocked ? null : knownWordsOf(book);
             final states = known != null && words.learning.wordStates;
+            final learning = words.learning;
+            final shown = known == null || !learning.hardWordsOnly
+                ? null
+                : wordsToShow(tokens,
+                    chance: (t) => known.markedKnown(t)
+                        ? 1
+                        : learning.chanceKnown(t, known, skill: Skill.listen),
+                    term: (t) => learning.levelOfWord(t) == null && looksLikeName(t));
             return LayoutBuilder(
               builder: (context, constraints) => ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.9),
@@ -2044,6 +2055,7 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
                     learning: states ? known.learning : null,
                     unknown: states ? (t) => KnownWords.counts(t) && !known.knows(t) : null,
                     hits: _videoWords,
+                    shown: shown,
                   ),
                 ),
               ),

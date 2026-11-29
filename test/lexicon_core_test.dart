@@ -95,4 +95,46 @@ void main() {
     CoreLexicon.close('es');
     expect(CoreWords.cut('ko', '안녕하세요'), isNull);
   }, skip: skip);
+
+  test('the core finds multi-word entries of a line', () async {
+    final dir = await Directory.systemTemp.createTemp('lumtub phrases');
+    addTearDown(() => dir.delete(recursive: true));
+    addTearDown(() {
+      CoreLexicon.close('en');
+      CoreLexicon.close('de');
+    });
+    final en = await _pack(dir, 'en.sqlite', [
+      ..._schema,
+      "INSERT INTO entry VALUES (1, 'give\tgɪv\tv. 给\tp:gave/d:given'), (2, 'give up\t\tv. 放弃'), (3, 'in spite of\t\tprep. 尽管')",
+      "INSERT INTO term VALUES ('give', 1, 0), ('gave', 1, 1), ('given', 1, 1), ('give up', 2, 0), ('in spite of', 3, 0)",
+    ]);
+    final de = await _pack(dir, 'de.sqlite', [
+      ..._schema,
+      "INSERT INTO entry VALUES (1, 'anrufen\t\t\tv.\tv. 打电话\tv. to call'), (2, 'rufen\t\t\tv.\tv. 叫\tv. to shout')",
+      "INSERT INTO term VALUES ('anrufen', 1, 0), ('rufen', 2, 0), ('rufe', 2, 1)",
+    ]);
+    if (en == null || de == null) {
+      markTestSkipped('needs Python');
+      return;
+    }
+    List<PhraseWord> words(String line) => [
+          for (final w in line.split(' ')) (text: w.replaceAll(RegExp('[.,]'), ''), brk: false),
+        ];
+    final english = EnglishDictionary(CoreLexicon.open('en', en));
+    final up = english.phrases(words('She gave the money up'), 1);
+    expect(up.single.head, 'give up');
+    expect(up.single.at, [1, 4]);
+    expect(up.single.gap, isTrue);
+    expect(EnglishEntry.parse(up.single.line).meanings, ['v. 放弃']);
+    expect(english.phrases(words('She gave the money up'), 3), isEmpty);
+    expect(english.phrases(words('We stayed in spite of it'), 3).single.head, 'in spite of');
+    // Punctuation before the particle: another sentence.
+    final apart = [(text: 'gave', brk: false), (text: 'up', brk: true)];
+    expect(english.phrases(apart, 0), isEmpty);
+    final german = WiktionaryDictionary('de', CoreLexicon.open('de', de));
+    final call = german.phrases(words('Ich rufe dich morgen an'), 4);
+    expect(call.single.head, 'anrufen');
+    expect(call.single.at, [1, 4]);
+    expect(WiktionaryEntry.parse(call.single.line).english, ['v. to call']);
+  }, skip: skip);
 }

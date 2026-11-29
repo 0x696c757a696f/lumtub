@@ -191,8 +191,10 @@ $styleMarker
         'Word': _html(word.word),
         'Reading': word.reading == word.word ? '' : _html(word.reading),
         'Meaning': _html(word.meaning),
-        'Sentence':
-            word.sentence.isEmpty ? '' : markedLine(word.sentence, word.word, word.language),
+        // A sentence card's line is its front already.
+        'Sentence': word.sentence.isEmpty || word.isSentence
+            ? ''
+            : markedLine(word.sentence, word.word, word.language),
         'Translation': _html(word.translation),
         'Audio': audio.isEmpty ? '' : '[sound:$audio]',
         'Picture': picture.isEmpty ? '' : '<img src="${_attribute(picture)}">',
@@ -207,8 +209,11 @@ $styleMarker
 
   static String _attribute(String text) => const HtmlEscape(HtmlEscapeMode.attribute).convert(text);
 
-  static List<String> tags(VocabularyWord word) =>
-      ['lumtub', if (word.language.isNotEmpty) 'lumtub::${word.language}'];
+  static List<String> tags(VocabularyWord word) => [
+        'lumtub',
+        if (word.language.isNotEmpty) 'lumtub::${word.language}',
+        if (word.isSentence) 'lumtub::sentence'
+      ];
 
   /// The media name of [word]'s line, of the frame it was seen in, or of
   /// its video's picture.

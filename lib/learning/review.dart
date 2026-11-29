@@ -379,6 +379,7 @@ class ReviewStore extends ChangeNotifier {
     final fresh = <VocabularyWord>[];
     var room = math.max(0, newPerDay - newToday);
     for (final w in words.reversed) {
+      if (w.reviewOff) continue;
       final state = _states[w.key];
       if (state == null) {
         if (room > 0) {
@@ -403,7 +404,7 @@ class ReviewStore extends ChangeNotifier {
     final tomorrow = now.add(const Duration(days: 1));
     var due = 0, soon = 0, overdue = 0;
     for (final w in words) {
-      final at = _states[w.key]?.due;
+      final at = w.reviewOff ? null : _states[w.key]?.due;
       if (at == null) continue;
       if (!at.isAfter(now)) {
         due++;
@@ -419,7 +420,7 @@ class ReviewStore extends ChangeNotifier {
   DateTime? nextDue(List<VocabularyWord> words, DateTime now) {
     DateTime? next;
     for (final w in words) {
-      final due = _states[w.key]?.due;
+      final due = w.reviewOff ? null : _states[w.key]?.due;
       if (due != null && due.isAfter(now) && (next == null || due.isBefore(next))) next = due;
     }
     return next;

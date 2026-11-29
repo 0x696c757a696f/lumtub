@@ -16,11 +16,13 @@ import 'chinese_dictionary.dart';
 import 'device_id.dart';
 import 'english_dictionary.dart';
 import 'japanese_dictionary.dart';
-import 'known_words.dart' show knownWordsOf;
+import 'known_words.dart' show KnownWords, knownWordsOf;
 import 'latin_language.dart';
+import 'learner_model.dart';
 import 'level_test.dart';
 import 'lexicon.dart';
 import 'license.dart';
+import 'review.dart' show Fsrs;
 import 'video_difficulty.dart';
 import 'vocabulary.dart';
 import 'wiktionary_dictionary.dart';
@@ -216,6 +218,11 @@ class Learning extends ChangeNotifier {
   /// would be underlined.
   bool _wordStates = false;
   bool get wordStates => _wordStates;
+
+  /// 只显示难词: of each subtitle line only the words likely to be missed
+  /// by ear are shown. Off by default.
+  bool _hardWordsOnly = false;
+  bool get hardWordsOnly => _hardWordsOnly;
   int? _englishLevel = EnglishLevel.cet4.index;
 
   /// The learner's level in each language but English, 1 the easiest
@@ -246,6 +253,7 @@ class Learning extends ChangeNotifier {
       _showPinyin,
       _showRomanization,
       _wordStates,
+      _hardWordsOnly,
       _englishLevel,
       Object.hashAllUnordered([for (final e in _myLevels.entries) '${e.key}${e.value}']),
       for (final l in _wordLevels.values) l,
@@ -543,13 +551,35 @@ class Learning extends ChangeNotifier {
     return word != null && word > mine;
   }
 
-  /// Whether [token] is a word at or below the learner's level, so likely
-  /// known even when they never marked it.
+  /// The chance the learner knows [token] when reading it, or hearing it
+  /// ([skill]): from what they marked or imported, the review schedule's
+  /// recall, or the word's level against theirs, moved by their own signs
+  /// (lookups, 认识 / 不认识, test answers). Never shown as a number.
+  double chanceKnown(WordToken token, KnownWords known, {Skill skill = Skill.read, DateTime? now}) {
+    if (!token.isWord) return 1;
+    final language = languageOf(token);
+    final state = known.reviewOf(token);
+    final logit = priorLogit(
+          marked: known.markedKnown(token),
+          recall: state == null ? null : Fsrs.recall(state, now ?? DateTime.now()),
+          mine: levelIn(language),
+          word: levelOfWord(token),
+        ) -
+        (skill == Skill.listen ? listeningGap : 0) +
+        (_book == null ? 0 : learnerModelOf(_book!).shift(KnownWords.tokenKey(token), skill));
+    return chanceOf(logit);
+  }
+
+  /// Whether [token] is likely known when read, though the learner may
+  /// never have marked it.
   bool belowLevel(WordToken token) {
-    final mine = levelIn(languageOf(token));
-    if (mine == null) return false;
-    final word = levelOfWord(token);
-    return word != null && word <= mine;
+    final book = _book;
+    if (book == null) {
+      final mine = levelIn(languageOf(token));
+      final word = levelOfWord(token);
+      return mine != null && word != null && word <= mine;
+    }
+    return chanceKnown(token, knownWordsOf(book)) >= knownChance;
   }
 
   PackState stateOf(DictionaryPack pack) => _packs[pack]!.state;
@@ -883,7 +913,15 @@ class Learning extends ChangeNotifier {
     notifyListeners();
     // Everyone can try the pack, so dictionaries on disk stay current.
     unawaited(_book!.load());
+    unawaited(_openLearner(_book!));
     unawaited(_updateAll());
+  }
+
+  /// Reads the learner model, and redraws what its chances colour.
+  Future<void> _openLearner(VocabularyBook book) async {
+    final learner = learnerModelOf(book);
+    await learner.load();
+    if (learner.events.isNotEmpty) notifyListeners();
   }
 
   bool _updating = false;
@@ -1326,6 +1364,12 @@ class Learning extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> setHardWordsOnly(bool on) async {
+    _hardWordsOnly = on;
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> setShowRomanization(bool on) async {
     _showRomanization = on;
     notifyListeners();
@@ -1345,6 +1389,7 @@ class Learning extends ChangeNotifier {
     _showRomanization = json['romanization'] == true;
     _hoverPause = json['hoverPause'] != false;
     _wordStates = json['wordStates'] == true;
+    _hardWordsOnly = json['hardWordsOnly'] == true;
     _meanings = MeaningLanguage.values.where((m) => m.name == json['meanings']).firstOrNull;
     _voicePicked = json['voicePicked'] == true;
     // Lumtub's server is now only what Edge's voices fall back on.
@@ -1372,6 +1417,7 @@ class Learning extends ChangeNotifier {
         'romanization': _showRomanization,
         'hoverPause': _hoverPause,
         'wordStates': _wordStates,
+        'hardWordsOnly': _hardWordsOnly,
         'meanings': _meanings?.name ?? '',
         'voice': _voiceService.name,
         'voicePicked': _voicePicked,

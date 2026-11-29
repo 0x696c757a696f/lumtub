@@ -75,7 +75,8 @@ extension LearningSyncActions on AppController {
       final review = reviewStoreOf(book);
       final known = knownWordsOf(book);
       final log = learningLogOf(book);
-      await (review.load(), known.load(), log.load()).wait;
+      final learner = learnerModelOf(book);
+      await (review.load(), known.load(), log.load(), learner.load()).wait;
       final study = await loadStudyStore();
       stores.addAll([
         SyncedStore('vocabulary',
@@ -95,6 +96,11 @@ extension LearningSyncActions on AppController {
             changes: known),
         SyncedStore('log',
             revision: () => log.revision, snapshot: log.snapshot, absorb: log.absorb),
+        SyncedStore('learner',
+            revision: () => learner.revision,
+            snapshot: learner.snapshot,
+            absorb: learner.absorb,
+            changes: learner),
         SyncedStore('settings',
             revision: () => learning.settingsRevision,
             snapshot: learning.syncedSettings,

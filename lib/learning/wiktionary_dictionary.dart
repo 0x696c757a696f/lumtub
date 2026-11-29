@@ -91,6 +91,9 @@ class WiktionaryDictionary {
 
   bool knows(String word) => lookup(word).isNotEmpty;
 
+  /// The multi-word entries that the word [at] of [words] belongs to.
+  List<PhraseMatch> phrases(List<PhraseWord> words, int at) => _source.phrases(words, at);
+
   /// What a Korean word may be without its particle or ending, longest
   /// first: 학교에서 → 학교에, 학교; 갔어요 → 가다 by its first syllable.
   static List<String> koreanStems(String word) {
@@ -310,6 +313,20 @@ class WiktionaryEntry {
 
   /// Where the meanings come from: `krdict`, or empty for Wiktionary.
   final String source;
+
+  /// This entry with its senses in another order.
+  WiktionaryEntry withSenses({required List<String> chinese, required List<String> english}) =>
+      WiktionaryEntry(
+          word: word,
+          reading: reading,
+          ipa: ipa,
+          pos: pos,
+          chinese: chinese,
+          english: english,
+          lemmas: lemmas,
+          form: form,
+          level: level,
+          source: source);
 
   static WiktionaryEntry parse(String line, {bool form = false}) {
     final parts = line.split('\t');

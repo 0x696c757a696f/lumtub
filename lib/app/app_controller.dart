@@ -69,6 +69,7 @@ import '../js_challenge_plugin.dart';
 import '../l10n/l10n.dart';
 import '../language_guess.dart' show readsAs;
 import '../learning/known_words.dart' show KnownWords, knownWordsOf;
+import '../learning/learner_model.dart' show learnerModelOf;
 import '../learning/learning.dart';
 import '../learning/learning_log.dart' show learningLogOf;
 import '../learning/learning_sync.dart';

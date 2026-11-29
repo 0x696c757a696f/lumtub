@@ -9,6 +9,7 @@ import 'package:lumtub/caption_tracks.dart';
 import 'package:lumtub/explore_filters.dart';
 import 'package:lumtub/learning/english_dictionary.dart' show EnglishLevel;
 import 'package:lumtub/learning/known_words.dart';
+import 'package:lumtub/learning/learner_model.dart' show learnerModelOf;
 import 'package:lumtub/learning/learning.dart';
 import 'package:lumtub/learning/level_videos.dart';
 import 'package:lumtub/learning/seed_channels.dart';
@@ -434,6 +435,10 @@ void main() {
       final videos = LevelVideos(MockClient((_) => Completer<http.Response>().future));
       final book = VocabularyBook(File('${folder.path}/vocabulary.json'));
       final known = knownWordsOf(book);
+      // Done reading the folder before the test deletes it (Windows keeps
+      // a file being read from being deleted).
+      await known.load();
+      await learnerModelOf(book).load();
       String line(String id) => jsonEncode({
             '_type': 'url',
             'ie_key': 'Youtube',

@@ -61,6 +61,7 @@ pub mod pac;
 pub mod packs;
 pub mod phrases;
 pub mod playlist_sync;
+pub mod postcard;
 pub mod posts;
 pub mod pot;
 pub mod process_cpu;
@@ -102,6 +103,9 @@ pub mod tv_history;
 pub mod update;
 pub mod vault;
 pub mod vtt;
+pub mod wander;
+pub mod wander_fetch;
+pub mod wander_store;
 pub mod web_account;
 pub mod word_import;
 pub mod words;
@@ -110,5 +114,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    75
+    76
 }

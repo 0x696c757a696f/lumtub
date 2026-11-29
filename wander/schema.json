@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/wander/schema.json",
+  "title": "Lumtub Wander collection",
+  "description": "A list of videos one person or group chose, for Lumtub's Wander. Lumtub's core (native/lumtub_core/src/wander.rs) checks the same rules and more: the file is at most 1 MiB and nested at most 8 deep, text holds no control characters except new lines and tabs and no bidirectional marks, and no video is listed twice.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "title",
+    "author",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "entries": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": [
+          "video_id",
+          "title"
+        ],
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{11}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "Why it is here, in a few words. Facts only in the built-in collections."
+          },
+          "languages": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
+              "maxLength": 64
+            },
+            "description": "BCP 47 tags of the languages spoken or written, first the main one."
+          },
+          "topics": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 64
+            }
+          },
+          "regions": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "description": "ISO 3166-1 alpha-2 codes of where it was filmed or comes from."
+          },
+          "published_at": {
+            "type": "string",
+            "description": "When YouTube says it was published: a date (YYYY-MM-DD) or an ISO 8601 time."
+          },
+          "live": {
+            "type": "boolean",
+            "description": "A stream that is live all the time, such as a camera."
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "channel_id": {
+            "type": "string",
+            "pattern": "^UC[A-Za-z0-9_-]{22}$"
+          }
+        }
+      }
+    },
+    "channels": {
+      "type": "array",
+      "maxItems": 64,
+      "description": "Channels the curator vouches for as a whole. Lumtub reads each one's public feed about twice a day and adds its newest uploads (Shorts left out, at most 150 kept per channel), with the facts written here. Every video still passes the user's block rules and AI filter before it is shown.",
+      "items": {
+        "type": "object",
+        "required": [
+          "channel_id"
+        ],
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "pattern": "^UC[A-Za-z0-9_-]{22}$"
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "languages": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
+              "maxLength": 64
+            },
+            "description": "BCP 47 tags of the languages spoken or written, first the main one."
+          },
+          "topics": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 64
+            }
+          },
+          "regions": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "description": "ISO 3166-1 alpha-2 codes of where it was filmed or comes from."
+          }
+        }
+      }
+    },
+    "related": {
+      "type": "array",
+      "maxItems": 16,
+      "description": "Other collections the author points to. Lumtub follows none of them until the user subscribes.",
+      "items": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^https://[^@?#]+$",
+            "maxLength": 2048
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        }
+      }
+    }
+  }
+}

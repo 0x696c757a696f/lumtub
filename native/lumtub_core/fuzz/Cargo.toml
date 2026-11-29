@@ -152,3 +152,10 @@ path = "fuzz_targets/learning_merge.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "wander"
+path = "fuzz_targets/wander.rs"
+test = false
+doc = false
+bench = false

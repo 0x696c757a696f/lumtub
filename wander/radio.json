@@ -1,0 +1,367 @@
+{
+  "schema_version": 1,
+  "title": "World radio",
+  "author": "Lumtub",
+  "description": "Concerts, sessions, long mixes and books read aloud.",
+  "entries": [
+    {
+      "video_id": "fQ35eh6k0RI",
+      "title": "deep sleep music with purring sounds 💤 8 hours of ambient mix",
+      "topics": [
+        "music",
+        "ambient",
+        "sleep"
+      ],
+      "regions": [
+        "FR"
+      ],
+      "published_at": "2026-02-02",
+      "channel": "Lofi Girl",
+      "channel_id": "UCSJ4gkVC6NrvII8umztf0Ow"
+    },
+    {
+      "video_id": "AtIgzEhY7GQ",
+      "title": "SLIFT - The Day Of Execution (Live on KEXP)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music",
+        "live-session",
+        "rock"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-11-20",
+      "channel": "KEXP",
+      "channel_id": "UC3I2GFN_F8WudD_2jUZbojA"
+    },
+    {
+      "video_id": "nFMFG14gzug",
+      "title": "Iguana Death Cult - Full Performance (Live on KEXP)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music",
+        "live-session",
+        "rock"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-11-18",
+      "channel": "KEXP",
+      "channel_id": "UC3I2GFN_F8WudD_2jUZbojA"
+    },
+    {
+      "video_id": "6ivYCIF8lyo",
+      "title": "Sweeping Promises - Full Performance (Live on KEXP)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music",
+        "live-session",
+        "rock"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-11-19",
+      "channel": "KEXP"
+    },
+    {
+      "video_id": "_R_5qaYATh0",
+      "title": "Audrey Hobert: Tiny Desk Concert",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music",
+        "live-session",
+        "pop"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-08-13",
+      "channel": "NPR Music"
+    },
+    {
+      "video_id": "WCh4tfSqXFc",
+      "title": "Los Mirlos: Tiny Desk Concert",
+      "note": "Los Mirlos, a cumbia band from Peru.",
+      "languages": [
+        "es"
+      ],
+      "topics": [
+        "music",
+        "live-session",
+        "cumbia"
+      ],
+      "regions": [
+        "US",
+        "PE"
+      ],
+      "published_at": "2026-09-17",
+      "channel": "NPR Music"
+    },
+    {
+      "video_id": "MYdu77oejOs",
+      "title": "Draco Rosa: Tiny Desk Concert",
+      "languages": [
+        "es"
+      ],
+      "topics": [
+        "music",
+        "live-session",
+        "rock"
+      ],
+      "regions": [
+        "US",
+        "PR"
+      ],
+      "published_at": "2026-10-13",
+      "channel": "NPR Music",
+      "channel_id": "UC4eYXhJI4-7wSWc8UNRwD4A"
+    },
+    {
+      "video_id": "tWtK8NumTpw",
+      "title": "Rhodes TRIOLOGY Sessions: Amaro Freitas",
+      "topics": [
+        "music",
+        "live-session",
+        "jazz",
+        "piano"
+      ],
+      "regions": [
+        "BR"
+      ],
+      "published_at": "2024-09-26",
+      "channel": "Worldwide FM",
+      "channel_id": "UCPhWHabkShw040rgstUx1_Q"
+    },
+    {
+      "video_id": "KtNWJNW1QAw",
+      "title": "Rhodes TRIOLOGY Sessions: Florian Pellissier (Cotonete)",
+      "topics": [
+        "music",
+        "live-session",
+        "jazz",
+        "piano"
+      ],
+      "regions": [
+        "FR"
+      ],
+      "published_at": "2024-10-24",
+      "channel": "Worldwide FM",
+      "channel_id": "UCPhWHabkShw040rgstUx1_Q"
+    },
+    {
+      "video_id": "82hJP7dT1G0",
+      "title": "\"My Buddy\" From Chet Baker Sings on Pacific Jazz",
+      "note": "From the 1954 album Chet Baker Sings.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music",
+        "jazz"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-07-17",
+      "channel": "Blue Note Records",
+      "channel_id": "UCLd5ucnvGl5A0lohJQWVIsw"
+    },
+    {
+      "video_id": "rCBuwpsCYx4",
+      "title": "\"Look For The Silver Lining\" From Chet Baker Sings on Pacific Jazz",
+      "note": "From the 1954 album Chet Baker Sings.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music",
+        "jazz"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-07-17",
+      "channel": "Blue Note Records",
+      "channel_id": "UCLd5ucnvGl5A0lohJQWVIsw"
+    },
+    {
+      "video_id": "UeWOUtvP8y4",
+      "title": "FATHERS - Live At Wonderland Park (Official Video)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music",
+        "live-session",
+        "jazz"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-07-01",
+      "channel": "Blue Note Records"
+    },
+    {
+      "video_id": "n6gDeNSWVVc",
+      "title": "Book 2: The Brothers Karamazov 🎧📖  by Fyodor Dostoyevsky - FULL AudioBook | Greatest🌟AudioBooks",
+      "note": "Book 2 of The Brothers Karamazov by Fyodor Dostoyevsky, read aloud.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "audiobook",
+        "literature"
+      ],
+      "published_at": "2025-03-26",
+      "channel": "Greatest AudioBooks",
+      "channel_id": "UCf099SXtegD4kv9-M3GIgnw"
+    },
+    {
+      "video_id": "ksZcoksuoPs",
+      "title": "Epictetus On Anxiety [Solicitude]🎧📖 | Greatest🌟AudioBooks",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "audiobook",
+        "philosophy"
+      ],
+      "published_at": "2023-11-10",
+      "channel": "Greatest AudioBooks",
+      "channel_id": "UCf099SXtegD4kv9-M3GIgnw"
+    },
+    {
+      "video_id": "vWxm1G-d900",
+      "title": "Milo J - Ama De Mi Sol | A COLORS SHOW",
+      "languages": [
+        "es"
+      ],
+      "topics": [
+        "music",
+        "live-session"
+      ],
+      "regions": [
+        "AR"
+      ],
+      "published_at": "2026-11-19",
+      "channel": "COLORS"
+    },
+    {
+      "video_id": "DuwDrPcC5fs",
+      "title": "The Womack Sisters - I Am Your Season | A COLORS SHOW",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music",
+        "live-session",
+        "soul"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-11-02",
+      "channel": "COLORS"
+    },
+    {
+      "video_id": "wMrHilUfnCE",
+      "title": "Ben Böhmer live at Cercle Odyssey, Paris, France",
+      "topics": [
+        "music",
+        "live-session",
+        "electronic"
+      ],
+      "regions": [
+        "FR"
+      ],
+      "published_at": "2025-10-16",
+      "channel": "Cercle",
+      "channel_id": "UCPKT_csvP72boVX0XrMtagQ"
+    },
+    {
+      "video_id": "k38hEIoJu8g",
+      "title": "Hania Rani live at Cercle Odyssey, Mexico City, Mexico",
+      "note": "Hania Rani, a pianist from Poland, playing in Mexico City.",
+      "topics": [
+        "music",
+        "live-session",
+        "piano"
+      ],
+      "regions": [
+        "MX"
+      ],
+      "published_at": "2025-12-05",
+      "channel": "Cercle",
+      "channel_id": "UCPKT_csvP72boVX0XrMtagQ"
+    },
+    {
+      "video_id": "YDJJFh6UjpU",
+      "title": "Darkmosphere | 5 Hour Ambient Mix",
+      "topics": [
+        "music",
+        "ambient"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-11-02",
+      "channel": "KCRW",
+      "channel_id": "UC54U5gpKkaa_BpXRVNip2Dw"
+    }
+  ],
+  "channels": [
+    {
+      "channel_id": "UC3I2GFN_F8WudD_2jUZbojA",
+      "channel": "KEXP",
+      "topics": [
+        "music",
+        "live-session"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UC4eYXhJI4-7wSWc8UNRwD4A",
+      "channel": "NPR Music",
+      "topics": [
+        "music",
+        "live-session"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCLd5ucnvGl5A0lohJQWVIsw",
+      "channel": "Blue Note Records",
+      "topics": [
+        "music",
+        "jazz"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCPKT_csvP72boVX0XrMtagQ",
+      "channel": "Cercle",
+      "topics": [
+        "music",
+        "live-session",
+        "electronic"
+      ]
+    }
+  ]
+}

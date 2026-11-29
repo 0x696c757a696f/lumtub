@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "title": "Archive",
+  "author": "Lumtub",
+  "description": "Old films, newsreels and recorded talks kept by archives and museums.",
+  "entries": [
+    {
+      "video_id": "dQjkEICwSWg",
+      "title": "BATTLESHIP GRAF SPEE SCUTTLED PART 2 - German Navy 2048",
+      "note": "The Admiral Graf Spee was scuttled off Montevideo in December 1939.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "newsreel",
+        "sea"
+      ],
+      "regions": [
+        "UY"
+      ],
+      "published_at": "2009-11-03",
+      "channel": "PeriscopeFilm",
+      "channel_id": "UCddem5RlB3bQe99wyY49g0g"
+    },
+    {
+      "video_id": "U-ty3Zg-nlY",
+      "title": "ADMIRAL DEWEY HERO OF MANILA BAY PART 1 - Newsreel 2012",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "newsreel"
+      ],
+      "regions": [
+        "US",
+        "PH"
+      ],
+      "published_at": "2009-11-03",
+      "channel": "PeriscopeFilm",
+      "channel_id": "UCddem5RlB3bQe99wyY49g0g"
+    },
+    {
+      "video_id": "mWHKVVoK714",
+      "title": "41 FOR FREEDOM PART 2 - Polaris Submarines 2088",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "film",
+        "sea"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2009-11-04",
+      "channel": "PeriscopeFilm",
+      "channel_id": "UCddem5RlB3bQe99wyY49g0g"
+    },
+    {
+      "video_id": "b8mWb7ApOoE",
+      "title": "COAST GUARD AT WAR ON FOREIGN SHORES PART 3 8044",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "film",
+        "sea"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2009-11-06",
+      "channel": "PeriscopeFilm",
+      "channel_id": "UCddem5RlB3bQe99wyY49g0g"
+    },
+    {
+      "video_id": "arIXj8xpf6Q",
+      "title": "The Legacy of Fairchild Semiconductor",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "computing",
+        "talk"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2008-02-05",
+      "channel": "Computer History Museum",
+      "channel_id": "UCHDr4RtxwA1KqKGwxgdK4Vg"
+    },
+    {
+      "video_id": "OQgoAQq7bP4",
+      "title": "Pioneering the Laptop: Engineering the GRiD compass",
+      "note": "The GRiD Compass, an early laptop from 1982.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "computing",
+        "talk"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2007-12-07",
+      "channel": "Computer History Museum",
+      "channel_id": "UCHDr4RtxwA1KqKGwxgdK4Vg"
+    },
+    {
+      "video_id": "BUCZJWo9MZo",
+      "title": "Man and Computer : A Perspective",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "computing",
+        "talk"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2008-01-07",
+      "channel": "Computer History Museum",
+      "channel_id": "UCHDr4RtxwA1KqKGwxgdK4Vg"
+    },
+    {
+      "video_id": "YHtwwxQsiEo",
+      "title": "From Gutenberg to Galaxy - Accessing Cultural Assets Online",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "computing",
+        "talk"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2007-12-07",
+      "channel": "Computer History Museum",
+      "channel_id": "UCHDr4RtxwA1KqKGwxgdK4Vg"
+    }
+  ],
+  "channels": [
+    {
+      "channel_id": "UCddem5RlB3bQe99wyY49g0g",
+      "channel": "PeriscopeFilm",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "film"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCHDr4RtxwA1KqKGwxgdK4Vg",
+      "channel": "Computer History Museum",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history",
+        "computing"
+      ],
+      "regions": [
+        "US"
+      ]
+    }
+  ]
+}

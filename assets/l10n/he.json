@@ -4485,5 +4485,20 @@
   "Continue where you left off": "המשיכו מהמקום שבו עצרתם",
   "My learning": "הלמידה שלי",
   "Next: {0}": "הבא: {0}",
-  "Anki, a word list or an exam level": "Anki, רשימת מילים או רמת בחינה"
+  "Anki, a word list or an exam level": "Anki, רשימת מילים או רמת בחינה",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "חשבונות שמתארחים באיחוד האירופי משתמשים ב-https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "סיסמת אפליקציה שנוצרה בהעדפות של Koofr, תחת סיסמה",
+  "An app password made in Nextcloud under Settings › Security": "סיסמת אפליקציה שנוצרה ב-Nextcloud תחת הגדרות › אבטחה",
+  "An app password made in Yandex ID for Files (WebDAV)": "סיסמת אפליקציה שנוצרה ב-Yandex ID עבור קבצים (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "כבוי. שומר על מנויים, מועדפים, רשימות השמעה, הגדרות ומה שלמדת זהים בכל המכשירים שלך, מוצפנים באחסון שלך; Lumtub לא רואה אותם אף פעם",
+  "Other WebDAV": "WebDAV אחר",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "מנויים והקבוצות שלהם, מועדפים, לצפייה מאוחרת, רשימות ההשמעה שלך, הגדרות ומה שלמדת מסתנכרנים מעצמם: זמן קצר אחרי שהאפליקציה Lumtub נפתחת, חצי דקה אחרי שינוי, כל עשר דקות ובעת סגירת Lumtub. הכול מוצפן בסיסמת הסנכרון שלך לפני שהוא יוצא מהמכשיר הזה. הגדרות השייכות למכשיר אחד, כמו מפענח, פרוקסי או חלון, נשארות בו.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "מנויים, מועדפים, רשימות השמעה, הגדרות ומה שלמדת נשמרים זהים בכל המכשירים שלך, באחסון שלך. בחר היכן:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "מנויים, מועדפים, רשימות השמעה, הגדרות, פנקס מילים, מכשירים אחרים, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "סנכרון בין מכשירים",
+  "Sync is on": "הסנכרון פועל",
+  "The address and app password shown in My Page › Apps Connection": "הכתובת וסיסמת האפליקציה המוצגות ב-My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "הפעל קודם WebDAV ב-NAS; http:// פועל רק ברשת הביתית שלך"
 }

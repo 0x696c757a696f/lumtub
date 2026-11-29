@@ -4485,5 +4485,20 @@
   "Continue where you left off": "Ituloy kung saan ka huminto",
   "My learning": "Ang aking pag-aaral",
   "Next: {0}": "Susunod: {0}",
-  "Anki, a word list or an exam level": "Anki, listahan ng salita, o antas ng pagsusulit"
+  "Anki, a word list or an exam level": "Anki, listahan ng salita, o antas ng pagsusulit",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Ang mga account na nasa EU ay gumagamit ng https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Isang app password na ginawa sa mga kagustuhan ng Koofr, sa ilalim ng Password",
+  "An app password made in Nextcloud under Settings › Security": "Isang app password na ginawa sa Nextcloud sa ilalim ng Mga Setting › Seguridad",
+  "An app password made in Yandex ID for Files (WebDAV)": "Isang app password na ginawa sa Yandex ID para sa Files (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Naka-off. Pinapanatiling pareho ang mga subscription, paborito, playlist, setting at natututunan mo sa lahat ng iyong device, naka-encrypt sa sarili mong storage; hindi ito nakikita ng Lumtub",
+  "Other WebDAV": "Ibang WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Kusang nagsi-sync ang mga subscription at grupo nila, paborito, Panoorin mamaya, iyong mga playlist, setting at natututunan mo: ilang sandali matapos magsimula ang Lumtub, kalahating minuto matapos ang pagbabago, bawat sampung minuto at kapag nagsara ang Lumtub. Naka-encrypt ang lahat gamit ang iyong sync password bago umalis sa device na ito. Ang mga setting na para sa isang device lang, tulad ng decoder, proxy o window, ay nananatili rito.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Pareho ang mga subscription, paborito, playlist, setting at natututunan mo sa lahat ng iyong device, sa sarili mong storage. Pumili kung saan:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "mga subscription, paborito, playlist, setting, talaan ng bokabularyo, ibang device, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "I-sync sa lahat ng device",
+  "Sync is on": "Naka-on ang sync",
+  "The address and app password shown in My Page › Apps Connection": "Ang address at app password na ipinapakita sa My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "I-on muna ang WebDAV sa NAS; gumagana lang ang http:// sa iyong home network"
 }

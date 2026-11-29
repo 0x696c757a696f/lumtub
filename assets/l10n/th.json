@@ -4485,5 +4485,20 @@
   "Continue where you left off": "เรียนต่อจากที่ค้างไว้",
   "My learning": "การเรียนของฉัน",
   "Next: {0}": "ถัดไป: {0}",
-  "Anki, a word list or an exam level": "Anki รายการคำศัพท์ หรือระดับข้อสอบ"
+  "Anki, a word list or an exam level": "Anki รายการคำศัพท์ หรือระดับข้อสอบ",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "บัญชีที่เก็บไว้ใน EU ใช้ https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "รหัสผ่านแอปที่สร้างในการตั้งค่าของ Koofr ใต้รหัสผ่าน",
+  "An app password made in Nextcloud under Settings › Security": "รหัสผ่านแอปที่สร้างใน Nextcloud ใต้การตั้งค่า › ความปลอดภัย",
+  "An app password made in Yandex ID for Files (WebDAV)": "รหัสผ่านแอปที่สร้างใน Yandex ID สำหรับไฟล์ (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "ปิดอยู่ ทำให้การสมัครสมาชิก รายการโปรด เพลย์ลิสต์ การตั้งค่า และสิ่งที่คุณเรียนรู้ เหมือนกันบนทุกอุปกรณ์ โดยเข้ารหัสไว้ในที่เก็บข้อมูลของคุณเอง Lumtub ไม่เคยเห็นข้อมูลนี้",
+  "Other WebDAV": "WebDAV อื่น",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "การสมัครสมาชิกและกลุ่ม รายการโปรด ดูภายหลัง เพลย์ลิสต์ การตั้งค่า และสิ่งที่คุณเรียนรู้จะซิงค์เองโดยอัตโนมัติ ได้แก่ ไม่นานหลัง Lumtub เริ่มทำงาน ครึ่งนาทีหลังมีการเปลี่ยนแปลง ทุกสิบนาที และเมื่อปิด Lumtub ทุกอย่างจะถูกเข้ารหัสด้วยรหัสผ่านซิงค์ของคุณก่อนออกจากอุปกรณ์นี้ การตั้งค่าที่เป็นของอุปกรณ์เครื่องเดียว เช่น ตัวถอดรหัส พรอกซี หรือหน้าต่าง จะอยู่บนเครื่องนั้น",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "การสมัครสมาชิก รายการโปรด เพลย์ลิสต์ การตั้งค่า และสิ่งที่คุณเรียนรู้ จะเหมือนกันบนทุกอุปกรณ์ในที่เก็บข้อมูลของคุณเอง เลือกที่เก็บ:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "การสมัครสมาชิก, รายการโปรด, เพลย์ลิสต์, การตั้งค่า, สมุดคำศัพท์, อุปกรณ์อื่น, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "ซิงค์ข้ามอุปกรณ์",
+  "Sync is on": "เปิดการซิงค์อยู่",
+  "The address and app password shown in My Page › Apps Connection": "ที่อยู่และรหัสผ่านแอปที่แสดงใน My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "เปิด WebDAV บน NAS ก่อน http:// ใช้ได้เฉพาะในเครือข่ายที่บ้านเท่านั้น"
 }

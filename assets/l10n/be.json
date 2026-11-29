@@ -4485,5 +4485,20 @@
   "Continue where you left off": "Працягнуць з таго месца, дзе спыніліся",
   "My learning": "Маё навучанне",
   "Next: {0}": "Далей: {0}",
-  "Anki, a word list or an exam level": "Anki, спіс слоў або узровень экзамена"
+  "Anki, a word list or an exam level": "Anki, спіс слоў або узровень экзамена",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Уліковыя запісы ў ЕС выкарыстоўваюць https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Пароль праграмы, створаны ў наладах Koofr у раздзеле «Пароль»",
+  "An app password made in Nextcloud under Settings › Security": "Пароль праграмы, створаны ў Nextcloud у раздзеле «Налады › Бяспека»",
+  "An app password made in Yandex ID for Files (WebDAV)": "Пароль праграмы, створаны ў Yandex ID для «Файлаў (WebDAV)»",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Выключана. Падпіскі, выбранае, плэйлісты, налады і тое, што вы вывучаеце, застаюцца аднолькавымі на ўсіх вашых прыладах, у зашыфраваным выглядзе ў вашым уласным сховішчы; Lumtub іх ніколі не бачыць",
+  "Other WebDAV": "Іншы WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Падпіскі і іх групы, выбранае, «Паглядзець пазней», вашы плэйлісты, налады і тое, што вы вывучаеце, сінхранізуюцца самі: неўзабаве пасля запуску Lumtub, праз паўхвіліны пасля змены, кожныя дзесяць хвілін і пры закрыцці Lumtub. Усё шыфруецца вашым паролем сінхранізацыі, перш чым пакінуць гэтую прыладу. Налады, што тычацца толькі адной прылады, напрыклад дэкодар, проксі або акно, застаюцца на ёй.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Падпіскі, выбранае, плэйлісты, налады і тое, што вы вывучаеце, застаюцца аднолькавымі на ўсіх вашых прыладах, у вашым уласным сховішчы. Выберыце, дзе:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "падпіскі, выбранае, плэйлісты, налады, слоўнік, іншыя прылады, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Сінхранізацыя паміж прыладамі",
+  "Sync is on": "Сінхранізацыя ўключана",
+  "The address and app password shown in My Page › Apps Connection": "Адрас і пароль праграмы, паказаныя ў My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Спачатку ўключыце WebDAV на NAS; http:// працуе толькі ў вашай хатняй сетцы"
 }

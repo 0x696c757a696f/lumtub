@@ -4485,5 +4485,20 @@
   "Continue where you left off": "Jarraitu utzi zenuen tokitik",
   "My learning": "Nire ikasketa",
   "Next: {0}": "Hurrengoa: {0}",
-  "Anki, a word list or an exam level": "Anki, hitz-zerrenda edo azterketa-maila"
+  "Anki, a word list or an exam level": "Anki, hitz-zerrenda edo azterketa-maila",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EBn gordetako kontuek https://ewebdav.pcloud.com/ erabiltzen dute",
+  "An app password made in Koofr's preferences, under Password": "Koofr-en hobespenetan, Pasahitza atalean, sortutako aplikazio-pasahitza",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud-en Ezarpenak › Segurtasuna atalean sortutako aplikazio-pasahitza",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID-n Fitxategiak (WebDAV) zerbitzurako sortutako aplikazio-pasahitza",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Desaktibatuta. Harpidetzak, gogokoak, erreprodukzio-zerrendak, ezarpenak eta ikasten duzuna berdin mantentzen ditu zure gailu guztietan, zifratuta zure biltegian; Lumtub-ek ez du inoiz ikusten",
+  "Other WebDAV": "Beste WebDAV bat",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Harpidetzak eta haien taldeak, gogokoak, Geroago ikusi, zure erreprodukzio-zerrendak, ezarpenak eta ikasten duzuna beren kabuz sinkronizatzen dira: Lumtub abiarazi eta gutxira, aldaketa baten ondoren minutu erdira, hamar minuturo eta Lumtub ixtean. Dena zure sinkronizazio-pasahitzarekin zifratzen da gailu honetatik atera aurretik. Gailu bakar bati dagozkion ezarpenak, hala nola deskodetzailea, proxya edo leihoa, bertan geratzen dira.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Harpidetzak, gogokoak, erreprodukzio-zerrendak, ezarpenak eta ikasten duzuna berdin mantentzen dira zure gailu guztietan, zure biltegian. Aukeratu non:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "harpidetzak, gogokoak, erreprodukzio-zerrendak, ezarpenak, hiztegi-koadernoa, beste gailuak, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sinkronizatu gailuen artean",
+  "Sync is on": "Sinkronizazioa aktibatuta dago",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection atalean erakusten diren helbidea eta aplikazio-pasahitza",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktibatu lehenik WebDAV NAS gailuan; http:// zure etxeko sarean bakarrik dabil"
 }

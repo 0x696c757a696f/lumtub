@@ -4485,5 +4485,20 @@
   "Continue where you left off": "Lanjutkan dari terakhir kali",
   "My learning": "Belajarku",
   "Next: {0}": "Berikutnya: {0}",
-  "Anki, a word list or an exam level": "Anki, daftar kata, atau tingkat ujian"
+  "Anki, a word list or an exam level": "Anki, daftar kata, atau tingkat ujian",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Akun yang disimpan di UE memakai https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Sandi aplikasi yang dibuat di preferensi Koofr, di bawah Sandi",
+  "An app password made in Nextcloud under Settings › Security": "Sandi aplikasi yang dibuat di Nextcloud di bawah Pengaturan › Keamanan",
+  "An app password made in Yandex ID for Files (WebDAV)": "Sandi aplikasi yang dibuat di Yandex ID untuk Berkas (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Mati. Menjaga langganan, favorit, playlist, pengaturan, dan yang Anda pelajari tetap sama di semua perangkat, terenkripsi di penyimpanan Anda sendiri; Lumtub tidak pernah melihatnya",
+  "Other WebDAV": "WebDAV lainnya",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Langganan dan grupnya, favorit, Tonton nanti, playlist Anda, pengaturan, dan yang Anda pelajari tersinkron sendiri: tak lama setelah Lumtub dibuka, setengah menit setelah ada perubahan, setiap sepuluh menit, dan saat Lumtub ditutup. Semuanya dienkripsi dengan sandi sinkronisasi Anda sebelum keluar dari perangkat ini. Pengaturan yang khusus untuk satu perangkat, seperti dekoder, proxy, atau jendela, tetap di perangkat itu.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Langganan, favorit, playlist, pengaturan, dan yang Anda pelajari tetap sama di semua perangkat, di penyimpanan Anda sendiri. Pilih tempatnya:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "langganan, favorit, playlist, pengaturan, buku kosakata, perangkat lain, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sinkronkan antarperangkat",
+  "Sync is on": "Sinkronisasi aktif",
+  "The address and app password shown in My Page › Apps Connection": "Alamat dan sandi aplikasi yang ditampilkan di My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktifkan WebDAV di NAS dulu; http:// hanya berfungsi di jaringan rumah Anda"
 }

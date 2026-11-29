@@ -4485,5 +4485,20 @@
   "Continue where you left off": "Nastavite gde ste stali",
   "My learning": "Moje učenje",
   "Next: {0}": "Sledeće: {0}",
-  "Anki, a word list or an exam level": "Anki, spisak reči ili nivo ispita"
+  "Anki, a word list or an exam level": "Anki, spisak reči ili nivo ispita",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Nalozi u EU koriste https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Lozinka aplikacije napravljena u podešavanjima Koofr-a, pod Lozinka",
+  "An app password made in Nextcloud under Settings › Security": "Lozinka aplikacije napravljena u Nextcloud-u pod Podešavanja › Bezbednost",
+  "An app password made in Yandex ID for Files (WebDAV)": "Lozinka aplikacije napravljena u Yandex ID-u za Datoteke (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Isključeno. Održava pretplate, omiljene, liste za puštanje, podešavanja i ono što naučite istim na svim vašim uređajima, šifrovano u vašem vlastitom prostoru; Lumtub ih nikad ne vidi",
+  "Other WebDAV": "Drugi WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Pretplate i njihove grupe, omiljeni, Gledaj kasnije, vaše liste za puštanje, podešavanja i ono što naučite sinhronizuju se same: ubrzo nakon pokretanja aplikacije Lumtub, pola minuta nakon promene, svakih deset minuta i kada se Lumtub zatvori. Sve se šifruje vašom lozinkom za sinhronizaciju pre nego što napusti ovaj uređaj. Podešavanja koja pripadaju jednom uređaju, kao što su dekoder, proksi ili prozor, ostaju na njemu.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Pretplate, omiljeni, liste za puštanje, podešavanja i ono što naučite ostaju isti na svim vašim uređajima, u vašem vlastitom prostoru. Izaberite gde:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "pretplate, omiljeni, liste za puštanje, podešavanja, rečnik, drugi uređaji, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sinhronizacija između uređaja",
+  "Sync is on": "Sinhronizacija je uključena",
+  "The address and app password shown in My Page › Apps Connection": "Adresa i lozinka aplikacije prikazane u My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Prvo uključite WebDAV na NAS-u; http:// radi samo na vašoj kućnoj mreži"
 }

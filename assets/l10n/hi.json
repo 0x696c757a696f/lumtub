@@ -4485,5 +4485,20 @@
   "Continue where you left off": "जहाँ छोड़ा था वहीं से जारी रखें",
   "My learning": "मेरी पढ़ाई",
   "Next: {0}": "अगला: {0}",
-  "Anki, a word list or an exam level": "Anki, शब्द सूची या परीक्षा स्तर"
+  "Anki, a word list or an exam level": "Anki, शब्द सूची या परीक्षा स्तर",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU में रखे खाते https://ewebdav.pcloud.com/ का उपयोग करते हैं",
+  "An app password made in Koofr's preferences, under Password": "Koofr की प्राथमिकताओं में पासवर्ड के अंतर्गत बनाया गया ऐप पासवर्ड",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud में सेटिंग › सुरक्षा के अंतर्गत बनाया गया ऐप पासवर्ड",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID में फ़ाइलें (WebDAV) के लिए बनाया गया ऐप पासवर्ड",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "बंद। सदस्यताएँ, पसंदीदा, प्लेलिस्ट, सेटिंग और आपका सीखा हुआ सब आपके सभी डिवाइस पर एक जैसा रखता है, आपके अपने स्टोरेज में एन्क्रिप्ट करके; Lumtub इसे कभी नहीं देखता",
+  "Other WebDAV": "अन्य WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "सदस्यताएँ और उनके समूह, पसंदीदा, बाद में देखें, आपकी प्लेलिस्ट, सेटिंग और आपका सीखा हुआ अपने आप सिंक होता है: Lumtub शुरू होने के कुछ देर बाद, बदलाव के आधे मिनट बाद, हर दस मिनट में और Lumtub बंद होते समय। यह डिवाइस छोड़ने से पहले सब कुछ आपके सिंक पासवर्ड से एन्क्रिप्ट होता है। किसी एक डिवाइस की सेटिंग, जैसे डिकोडर, प्रॉक्सी या विंडो, उसी पर रहती हैं।",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "सदस्यताएँ, पसंदीदा, प्लेलिस्ट, सेटिंग और आपका सीखा हुआ आपके सभी डिवाइस पर एक जैसा रहता है, आपके अपने स्टोरेज में। चुनें कहाँ:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "सदस्यताएँ, पसंदीदा, प्लेलिस्ट, सेटिंग, शब्द-पुस्तिका, अन्य डिवाइस, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "सभी डिवाइस पर सिंक करें",
+  "Sync is on": "सिंक चालू है",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection में दिखाया गया पता और ऐप पासवर्ड",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "पहले NAS पर WebDAV चालू करें; http:// सिर्फ़ आपके घर के नेटवर्क पर चलता है"
 }

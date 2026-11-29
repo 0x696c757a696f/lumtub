@@ -4485,5 +4485,20 @@
   "Continue where you left off": "Continuă de unde ai rămas",
   "My learning": "Învățarea mea",
   "Next: {0}": "Următorul: {0}",
-  "Anki, a word list or an exam level": "Anki, o listă de cuvinte sau un nivel de examen"
+  "Anki, a word list or an exam level": "Anki, o listă de cuvinte sau un nivel de examen",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Conturile găzduite în UE folosesc https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "O parolă de aplicație creată în preferințele Koofr, la Parolă",
+  "An app password made in Nextcloud under Settings › Security": "O parolă de aplicație creată în Nextcloud la Setări › Securitate",
+  "An app password made in Yandex ID for Files (WebDAV)": "O parolă de aplicație creată în Yandex ID pentru Fișiere (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Dezactivat. Păstrează abonamentele, favoritele, playlisturile, setările și ce înveți la fel pe toate dispozitivele tale, criptate în propriul spațiu de stocare; Lumtub nu le vede niciodată",
+  "Other WebDAV": "Alt WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Abonamentele și grupurile lor, favoritele, Vizionează mai târziu, playlisturile tale, setările și ce înveți se sincronizează singure: la scurt timp după pornirea Lumtub, la o jumătate de minut după o modificare, la fiecare zece minute și la închiderea Lumtub. Totul este criptat cu parola ta de sincronizare înainte să părăsească acest dispozitiv. Setările care aparțin unui singur dispozitiv, precum decodorul, proxy-ul sau fereastra, rămân pe el.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Abonamentele, favoritele, playlisturile, setările și ce înveți rămân la fel pe toate dispozitivele tale, în propriul spațiu de stocare. Alege unde:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "abonamente, favorite, playlisturi, setări, carnet de vocabular, alte dispozitive, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sincronizare între dispozitive",
+  "Sync is on": "Sincronizarea este activată",
+  "The address and app password shown in My Page › Apps Connection": "Adresa și parola de aplicație afișate în My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Activează mai întâi WebDAV pe NAS; http:// funcționează doar în rețeaua de acasă"
 }

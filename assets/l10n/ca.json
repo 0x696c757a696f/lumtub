@@ -4485,5 +4485,20 @@
   "Continue where you left off": "Continua per on ho havies deixat",
   "My learning": "El meu aprenentatge",
   "Next: {0}": "Següent: {0}",
-  "Anki, a word list or an exam level": "Anki, una llista de paraules o un nivell d'examen"
+  "Anki, a word list or an exam level": "Anki, una llista de paraules o un nivell d'examen",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Els comptes allotjats a la UE fan servir https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Una contrasenya d’aplicació creada a les preferències de Koofr, a Contrasenya",
+  "An app password made in Nextcloud under Settings › Security": "Una contrasenya d’aplicació creada a Nextcloud a Configuració › Seguretat",
+  "An app password made in Yandex ID for Files (WebDAV)": "Una contrasenya d’aplicació creada a Yandex ID per a Fitxers (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Desactivat. Manté les subscripcions, els preferits, les llistes, la configuració i el que aprens iguals a tots els teus dispositius, xifrat al teu propi emmagatzematge; Lumtub no ho veu mai",
+  "Other WebDAV": "Un altre WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Les subscripcions i els seus grups, els preferits, Veure més tard, les teves llistes, la configuració i el que aprens se sincronitzen soles: poc després d’iniciar Lumtub, mig minut després d’un canvi, cada deu minuts i quan es tanca Lumtub. Tot es xifra amb la contrasenya de sincronització abans de sortir d’aquest dispositiu. La configuració pròpia d’un sol dispositiu, com el descodificador, el servidor intermediari o la finestra, hi es queda.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Les subscripcions, els preferits, les llistes, la configuració i el que aprens es mantenen iguals a tots els teus dispositius, al teu propi emmagatzematge. Tria on:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "subscripcions, preferits, llistes, configuració, quadern de vocabulari, altres dispositius, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sincronitza entre dispositius",
+  "Sync is on": "La sincronització està activada",
+  "The address and app password shown in My Page › Apps Connection": "L’adreça i la contrasenya d’aplicació que es mostren a My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Activa primer WebDAV al NAS; http:// només funciona a la xarxa de casa"
 }

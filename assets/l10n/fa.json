@@ -4485,5 +4485,20 @@
   "Continue where you left off": "از جایی که ماندید ادامه دهید",
   "My learning": "یادگیری من",
   "Next: {0}": "بعدی: {0}",
-  "Anki, a word list or an exam level": "Anki، فهرست واژه یا سطح آزمون"
+  "Anki, a word list or an exam level": "Anki، فهرست واژه یا سطح آزمون",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "حساب‌هایی که در اتحادیه اروپا نگهداری می‌شوند از https://ewebdav.pcloud.com/ استفاده می‌کنند",
+  "An app password made in Koofr's preferences, under Password": "رمز عبور برنامه‌ای که در تنظیمات Koofr، زیر «رمز عبور» ساخته شده است",
+  "An app password made in Nextcloud under Settings › Security": "رمز عبور برنامه‌ای که در Nextcloud در «تنظیمات › امنیت» ساخته شده است",
+  "An app password made in Yandex ID for Files (WebDAV)": "رمز عبور برنامه‌ای که در Yandex ID برای «فایل‌ها (WebDAV)» ساخته شده است",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "خاموش. اشتراک‌ها، موارد دلخواه، فهرست‌های پخش، تنظیمات و آنچه یاد می‌گیرید را در همه دستگاه‌هایتان یکسان نگه می‌دارد، رمزگذاری‌شده در فضای ذخیره‌سازی خودتان؛ Lumtub هرگز آن را نمی‌بیند",
+  "Other WebDAV": "WebDAV دیگر",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "اشتراک‌ها و گروه‌هایشان، موارد دلخواه، بعداً تماشا کنید، فهرست‌های پخش، تنظیمات و آنچه یاد می‌گیرید خودکار همگام می‌شوند: مدتی کوتاه پس از شروع Lumtub، نیم دقیقه پس از هر تغییر، هر ده دقیقه و هنگام بستن Lumtub. همه چیز پیش از خروج از این دستگاه با رمز همگام‌سازی شما رمزگذاری می‌شود. تنظیمات مخصوص یک دستگاه، مثل رمزگشا، پروکسی یا پنجره، روی همان دستگاه می‌مانند.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "اشتراک‌ها، موارد دلخواه، فهرست‌های پخش، تنظیمات و آنچه یاد می‌گیرید در همه دستگاه‌هایتان یکسان می‌ماند، در فضای ذخیره‌سازی خودتان. محل آن را انتخاب کنید:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "اشتراک‌ها، موارد دلخواه، فهرست‌های پخش، تنظیمات، دفترچه واژگان، دستگاه‌های دیگر، Google Drive، WebDAV، OneDrive، Dropbox",
+  "Sync across devices": "همگام‌سازی بین دستگاه‌ها",
+  "Sync is on": "همگام‌سازی روشن است",
+  "The address and app password shown in My Page › Apps Connection": "نشانی و رمز عبور برنامه که در My Page › Apps Connection نشان داده می‌شود",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ابتدا WebDAV را روی NAS روشن کنید؛ http:// فقط در شبکه خانگی کار می‌کند"
 }

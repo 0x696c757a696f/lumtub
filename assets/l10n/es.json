@@ -4488,5 +4488,20 @@
   "Continue where you left off": "Continúa donde lo dejaste",
   "My learning": "Mi aprendizaje",
   "Next: {0}": "Siguiente: {0}",
-  "Anki, a word list or an exam level": "Anki, una lista de palabras o un nivel de examen"
+  "Anki, a word list or an exam level": "Anki, una lista de palabras o un nivel de examen",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "Las cuentas alojadas en la UE usan https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "Una contraseña de aplicación creada en las preferencias de Koofr, en Contraseña",
+  "An app password made in Nextcloud under Settings › Security": "Una contraseña de aplicación creada en Nextcloud en Ajustes › Seguridad",
+  "An app password made in Yandex ID for Files (WebDAV)": "Una contraseña de aplicación creada en Yandex ID para Archivos (WebDAV)",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "Desactivado. Mantiene suscripciones, favoritos, listas, ajustes y lo que aprendes iguales en todos tus dispositivos, cifrados en tu propio almacenamiento; Lumtub nunca los ve",
+  "Other WebDAV": "Otro WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "Las suscripciones y sus grupos, los favoritos, Ver más tarde, tus listas, los ajustes y lo que aprendes se sincronizan solos: poco después de abrir Lumtub, medio minuto después de un cambio, cada diez minutos y al cerrar Lumtub. Todo se cifra con tu contraseña de sincronización antes de salir de este dispositivo. Los ajustes propios de un dispositivo, como el decodificador, el proxy o la ventana, se quedan en él.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "Las suscripciones, los favoritos, las listas, los ajustes y lo que aprendes se mantienen iguales en todos tus dispositivos, en tu propio almacenamiento. Elige dónde:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "suscripciones, favoritos, listas, ajustes, cuaderno de vocabulario, otros dispositivos, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "Sincronizar entre dispositivos",
+  "Sync is on": "La sincronización está activada",
+  "The address and app password shown in My Page › Apps Connection": "La dirección y la contraseña de aplicación que aparecen en My Page › Apps Connection",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Activa primero WebDAV en el NAS; http:// solo funciona en tu red doméstica"
 }

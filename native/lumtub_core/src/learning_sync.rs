@@ -55,6 +55,21 @@ pub const KINDS: [&str; 7] = [
     "study",
 ];
 
+/// The stores a sync folder holds: the learning stores, the library and
+/// the shared settings (shared_sync.rs). Backups carry the library and
+/// settings their own way, so they stay out of [KINDS].
+pub const SYNC_KINDS: [&str; 9] = [
+    "vocabulary",
+    "review",
+    "known",
+    "log",
+    "learner",
+    "settings",
+    "study",
+    "library",
+    "prefs",
+];
+
 /// Merges [b] into [a] by the rules of [kind]; None for a kind not known.
 pub fn merge(kind: &str, a: &Value, b: &Value) -> Option<Merged> {
     Some(match kind {
@@ -65,6 +80,8 @@ pub fn merge(kind: &str, a: &Value, b: &Value) -> Option<Merged> {
         "learner" => learner(a, b),
         "settings" => settings(a, b),
         "study" => study(a, b),
+        "library" => crate::shared_sync::library(a, b),
+        "prefs" => crate::shared_sync::prefs(a, b),
         _ => return None,
     })
 }
@@ -786,7 +803,7 @@ mod tests {
 
     #[test]
     fn rubbish_merges_into_nothing_lost() {
-        for kind in KINDS {
+        for kind in SYNC_KINDS {
             let a = json!({"words": "x", "removed": [1], "videos": 3, "events": {}});
             let b = json!([null, 1, "a"]);
             let _ = merge(kind, &a, &b).unwrap();

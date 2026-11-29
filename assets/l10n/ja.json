@@ -4488,5 +4488,20 @@
   "Continue where you left off": "前回の続きから",
   "My learning": "マイ学習",
   "Next: {0}": "次へ：{0}",
-  "Anki, a word list or an exam level": "Anki、単語リスト、試験レベル"
+  "Anki, a word list or an exam level": "Anki、単語リスト、試験レベル",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EU内で保管されるアカウントは https://ewebdav.pcloud.com/ を使います",
+  "An app password made in Koofr's preferences, under Password": "Koofr の設定の「パスワード」で作成したアプリパスワード",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud の「設定 › セキュリティ」で作成したアプリパスワード",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID で「ファイル（WebDAV）」用に作成したアプリパスワード",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "オフ。登録、お気に入り、プレイリスト、設定、学習内容をすべての端末で同じに保ち、ご自身のストレージに暗号化して保存します。Lumtub が中身を見ることはありません",
+  "Other WebDAV": "その他の WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "登録チャンネルとそのグループ、お気に入り、後で見る、プレイリスト、設定、学習内容は自動で同期されます。Lumtub の起動直後、変更の30秒後、10分ごと、Lumtub の終了時に行います。すべてこの端末を出る前に同期パスワードで暗号化されます。デコーダー、プロキシ、ウィンドウなど1台に固有の設定は、その端末に残ります。",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "登録、お気に入り、プレイリスト、設定、学習内容は、ご自身のストレージに保存され、すべての端末で同じになります。保存先を選んでください。",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "登録、お気に入り、プレイリスト、設定、単語帳、他の端末、Google Drive、WebDAV、OneDrive、Dropbox",
+  "Sync across devices": "端末間で同期",
+  "Sync is on": "同期はオンです",
+  "The address and app password shown in My Page › Apps Connection": "「My Page › Apps Connection」に表示されるアドレスとアプリパスワード",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先に NAS で WebDAV をオンにしてください。http:// は自宅のネットワークでのみ使えます"
 }

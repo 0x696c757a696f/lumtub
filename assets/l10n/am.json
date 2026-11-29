@@ -4485,5 +4485,20 @@
   "Continue where you left off": "ካቆሙበት ይቀጥሉ",
   "My learning": "የእኔ ትምህርት",
   "Next: {0}": "ቀጣይ፦ {0}",
-  "Anki, a word list or an exam level": "Anki፣ የቃላት ዝርዝር ወይም የፈተና ደረጃ"
+  "Anki, a word list or an exam level": "Anki፣ የቃላት ዝርዝር ወይም የፈተና ደረጃ",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "በአውሮፓ ህብረት ውስጥ የተያዙ መለያዎች https://ewebdav.pcloud.com/ ይጠቀማሉ",
+  "An app password made in Koofr's preferences, under Password": "በKoofr ምርጫዎች ውስጥ በይለፍ ቃል ስር የተፈጠረ የመተግበሪያ ይለፍ ቃል",
+  "An app password made in Nextcloud under Settings › Security": "በNextcloud ውስጥ በቅንብሮች › ደህንነት ስር የተፈጠረ የመተግበሪያ ይለፍ ቃል",
+  "An app password made in Yandex ID for Files (WebDAV)": "በYandex ID ውስጥ ለፋይሎች (WebDAV) የተፈጠረ የመተግበሪያ ይለፍ ቃል",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "ጠፍቷል። ምዝገባዎችን፣ ተወዳጆችን፣ አጫዋች ዝርዝሮችን፣ ቅንብሮችን እና የሚማሩትን በሁሉም መሣሪያዎችዎ ላይ ተመሳሳይ ያደርጋል፤ በራስዎ ማከማቻ ውስጥ ተመስጥሮ ይቀመጣል፤ Lumtub በጭራሽ አያየውም",
+  "Other WebDAV": "ሌላ WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "ምዝገባዎች እና ቡድኖቻቸው፣ ተወዳጆች፣ በኋላ ይመልከቱ፣ አጫዋች ዝርዝሮችዎ፣ ቅንብሮች እና የሚማሩት በራሳቸው ይመሳሰላሉ፦ Lumtub ከጀመረ ብዙም ሳይቆይ፣ ከለውጥ በኋላ ግማሽ ደቂቃ፣ በየአስር ደቂቃው እና Lumtub ሲዘጋ። ሁሉም ከዚህ መሣሪያ ከመውጣቱ በፊት በማመሳሰያ ይለፍ ቃልዎ ይመሰጠራል። የአንድ መሣሪያ የሆኑ ቅንብሮች፣ እንደ ዲኮደር፣ ፕሮክሲ ወይም መስኮት፣ በዚያው ላይ ይቆያሉ።",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "ምዝገባዎች፣ ተወዳጆች፣ አጫዋች ዝርዝሮች፣ ቅንብሮች እና የሚማሩት በሁሉም መሣሪያዎችዎ ላይ ተመሳሳይ ሆነው በራስዎ ማከማቻ ውስጥ ይቀመጣሉ። ቦታውን ይምረጡ፦",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "ምዝገባዎች፣ ተወዳጆች፣ አጫዋች ዝርዝሮች፣ ቅንብሮች፣ የቃላት ደብተር፣ ሌሎች መሣሪያዎች፣ Google Drive፣ WebDAV፣ OneDrive፣ Dropbox",
+  "Sync across devices": "በመሣሪያዎች መካከል አመሳስል",
+  "Sync is on": "ማመሳሰል በርቷል",
+  "The address and app password shown in My Page › Apps Connection": "በMy Page › Apps Connection ውስጥ የሚታየው አድራሻ እና የመተግበሪያ ይለፍ ቃል",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "መጀመሪያ በNAS ላይ WebDAV ያብሩ፤ http:// የሚሰራው በቤትዎ አውታረ መረብ ላይ ብቻ ነው"
 }

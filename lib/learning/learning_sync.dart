@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../app_directories.dart' show writeFileAtomic;
 import '../app_log.dart';
-import '../google_auth.dart' show GoogleAuth, OAuthException, OAuthTokens, Pkce;
+import '../google_auth.dart' show GoogleAuth, OAuthClientConfig, OAuthException, OAuthTokens, Pkce;
 import '../l10n/l10n.dart';
 import '../native_core.dart';
 import '../secure_store.dart';
@@ -18,7 +18,11 @@ import '../secure_store.dart';
 /// document merged with another device's (learning_sync.rs).
 class SyncedStore {
   const SyncedStore(this.kind,
-      {required this.revision, required this.snapshot, required this.absorb, this.changes});
+      {required this.revision,
+      required this.snapshot,
+      required this.absorb,
+      this.changes,
+      this.stamped = false});
 
   /// The store's name in the backup and the sync folder.
   final String kind;
@@ -28,6 +32,10 @@ class SyncedStore {
 
   /// Tells when the store changed, so a sync can follow soon after.
   final Listenable? changes;
+
+  /// A store that sends plain values with the document it took in last
+  /// (library_sync.dart): it takes in every merge, so its times stay put.
+  final bool stamped;
 }
 
 /// Everything learnt on this device: the stores, and the folders of
@@ -56,7 +64,7 @@ class LearningData {
       if (entry is! Map) continue;
       final keys = entry['changed'];
       final count = keys is List ? keys.length : 0;
-      if (count == 0 && store.revision() == taken[store.kind]) continue;
+      if (count == 0 && !store.stamped && store.revision() == taken[store.kind]) continue;
       var doc = entry['doc'];
       if (store.revision() != taken[store.kind]) {
         final now = store.snapshot();
@@ -116,19 +124,24 @@ Future<BackupImport> readBackup(File file, LearningData? data) async {
 /// Where the learner keeps the sync folder.
 enum SyncStorage {
   webdav,
+  googledrive,
   onedrive,
   dropbox;
 
   String get label => switch (this) {
         SyncStorage.webdav => 'WebDAV',
+        SyncStorage.googledrive => 'Google Drive',
         SyncStorage.onedrive => 'OneDrive',
         SyncStorage.dropbox => 'Dropbox',
       };
 
   /// The app's own registration with the service, set at build time with
-  /// `--dart-define`; WebDAV needs none.
+  /// `--dart-define`; WebDAV needs none. Google Drive uses the app's Google
+  /// sign-in client.
   String get clientId => switch (this) {
         SyncStorage.webdav => '',
+        SyncStorage.googledrive =>
+          OAuthClientConfig.builtIn.isValid ? OAuthClientConfig.builtIn.id : '',
         SyncStorage.onedrive => const String.fromEnvironment('LUMTUB_ONEDRIVE_CLIENT_ID'),
         SyncStorage.dropbox => const String.fromEnvironment('LUMTUB_DROPBOX_APP_KEY'),
       };
@@ -136,9 +149,10 @@ enum SyncStorage {
   bool get available => this == SyncStorage.webdav || clientId.isNotEmpty;
 }
 
-/// Signing in to OneDrive or Dropbox in the system browser with PKCE
-/// (RFC 7636), returning to a one-shot server on this computer (RFC
-/// 8252). Only the app's own folder there is asked for.
+/// Signing in to Google Drive, OneDrive or Dropbox in the system browser
+/// with PKCE (RFC 7636), returning to a one-shot server on this computer
+/// (RFC 8252). Only the app's own folder there is asked for (Google
+/// Drive's hidden app data folder, which the user's files never see).
 class CloudSignIn {
   CloudSignIn(this.storage, this._client);
 
@@ -150,6 +164,7 @@ class CloudSignIn {
   static const dropboxPort = 47821;
 
   Uri get _token => switch (storage) {
+        SyncStorage.googledrive => GoogleAuth.tokenEndpoint,
         SyncStorage.onedrive => Uri.https('login.microsoftonline.com', '/common/oauth2/v2.0/token'),
         _ => Uri.https('api.dropboxapi.com', '/oauth2/token'),
       };
@@ -157,15 +172,28 @@ class CloudSignIn {
   Future<OAuthTokens> signIn() async {
     final server = await HttpServer.bind(
         InternetAddress.loopbackIPv4, storage == SyncStorage.dropbox ? dropboxPort : 0);
-    final redirect = storage == SyncStorage.onedrive
-        ? 'http://localhost:${server.port}'
-        : 'http://127.0.0.1:${server.port}/';
+    final redirect = switch (storage) {
+      SyncStorage.onedrive => 'http://localhost:${server.port}',
+      SyncStorage.googledrive => 'http://127.0.0.1:${server.port}',
+      _ => 'http://127.0.0.1:${server.port}/',
+    };
     final pkce = Pkce.generate();
     final state = Pkce.randomToken(32);
     final code = GoogleAuth.waitForCode(server, state);
     await GoogleAuth.keepAlive?.call(true).catchError((Object _) {});
     try {
       final page = switch (storage) {
+        SyncStorage.googledrive => GoogleAuth.authEndpoint.replace(queryParameters: {
+            'client_id': storage.clientId,
+            'response_type': 'code',
+            'redirect_uri': redirect,
+            'scope': 'https://www.googleapis.com/auth/drive.appdata',
+            'code_challenge': pkce.challenge,
+            'code_challenge_method': 'S256',
+            'state': state,
+            'access_type': 'offline',
+            'prompt': 'consent',
+          }),
         SyncStorage.onedrive =>
           Uri.https('login.microsoftonline.com', '/common/oauth2/v2.0/authorize', {
             'client_id': storage.clientId,
@@ -205,8 +233,12 @@ class CloudSignIn {
       _ask({'grant_type': 'refresh_token', 'refresh_token': token}, previous: token);
 
   Future<OAuthTokens> _ask(Map<String, String> fields, {String? previous}) async {
-    final response = await _client.post(_token,
-        body: {...fields, 'client_id': storage.clientId}).timeout(const Duration(seconds: 20));
+    final response = await _client.post(_token, body: {
+      ...fields,
+      'client_id': storage.clientId,
+      // A desktop client's secret is public (see OAuthClientConfig).
+      if (storage == SyncStorage.googledrive) 'client_secret': OAuthClientConfig.builtIn.secret,
+    }).timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       throw OAuthException(tr('{0} sign-in failed', [storage.label]),
           revoked: response.statusCode == 400 && response.body.contains('invalid_grant'));
@@ -235,6 +267,7 @@ class LearningSync extends ChangeNotifier {
 
   LearningData? _data;
   SyncStorage? _storage;
+  String _service = '';
   String _url = '';
   String _user = '';
   DateTime? _last;
@@ -247,6 +280,10 @@ class LearningSync extends ChangeNotifier {
   final _listening = <Listenable>[];
 
   SyncStorage? get storage => _storage;
+
+  /// Which service the folder is on, as the set-up page named it
+  /// (`jianguoyun`, `nextcloud`, …); empty for a plain WebDAV address.
+  String get service => _service;
   bool get on => _storage != null;
   String get url => _url;
   String get user => _user;
@@ -262,6 +299,7 @@ class LearningSync extends ChangeNotifier {
       final json = jsonDecode(await configFile.readAsString());
       if (json is! Map) return;
       _storage = SyncStorage.values.where((s) => s.name == json['storage']).firstOrNull;
+      _service = '${json['service'] ?? ''}';
       _url = '${json['url'] ?? ''}';
       _user = '${json['user'] ?? ''}';
       _last = json['last'] is int ? DateTime.fromMillisecondsSinceEpoch(json['last'] as int) : null;
@@ -278,6 +316,7 @@ class LearningSync extends ChangeNotifier {
           configFile,
           jsonEncode({
             if (_storage != null) 'storage': _storage!.name,
+            if (_service.isNotEmpty) 'service': _service,
             if (_url.isNotEmpty) 'url': _url,
             if (_user.isNotEmpty) 'user': _user,
             if (_last != null) 'last': _last!.millisecondsSinceEpoch,
@@ -327,7 +366,7 @@ class LearningSync extends ChangeNotifier {
   /// folder's key from [password], then syncs. Throws with a message the
   /// learner can read when it cannot.
   Future<void> connect(SyncStorage storage, String password,
-      {String url = '', String user = '', String davPassword = ''}) async {
+      {String url = '', String user = '', String davPassword = '', String service = ''}) async {
     final secret = <String, Object?>{};
     if (storage == SyncStorage.webdav) {
       secret['password'] = davPassword;
@@ -342,6 +381,7 @@ class LearningSync extends ChangeNotifier {
     secret['master'] = answer['master'];
     await secrets.write(secret);
     _storage = storage;
+    _service = service;
     _url = url.trim();
     _user = user.trim();
     _problem = null;
@@ -366,7 +406,7 @@ class LearningSync extends ChangeNotifier {
     _soon?.cancel();
     _every?.cancel();
     _storage = null;
-    _url = _user = '';
+    _service = _url = _user = '';
     _last = null;
     _problem = null;
     await secrets.delete();

@@ -4494,5 +4494,20 @@
   "Continue where you left off": "繼續上次的學習",
   "My learning": "我的學習",
   "Next: {0}": "下一步：{0}",
-  "Anki, a word list or an exam level": "Anki、詞表或考試等級"
+  "Anki, a word list or an exam level": "Anki、詞表或考試等級",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "歐盟區帳號請使用 https://ewebdav.pcloud.com/",
+  "An app password made in Koofr's preferences, under Password": "在 Koofr 設定的「密碼」裡產生的應用程式密碼",
+  "An app password made in Nextcloud under Settings › Security": "在 Nextcloud「設定 › 安全性」裡產生的應用程式密碼",
+  "An app password made in Yandex ID for Files (WebDAV)": "在 Yandex ID 裡為「檔案（WebDAV）」產生的應用程式密碼",
+  "Jianguoyun": "堅果雲",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "未開啟。讓訂閱、收藏、播放清單、設定和學習資料在你所有裝置上保持一致，加密後存在你自己的雲端空間裡，Lumtub 看不到",
+  "Other WebDAV": "其他 WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "訂閱和群組、收藏、稍後觀看、你的播放清單、設定和學習資料會自動同步：Lumtub 啟動後不久、有變動後半分鐘、每十分鐘一次，以及關閉 Lumtub 時。資料離開這台裝置前都會用你的同步密碼加密。只屬於一台裝置的設定（例如解碼器、代理、視窗）會留在本機。",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "訂閱、收藏、播放清單、設定和學習資料會在你所有裝置上保持一致，存在你自己的雲端空間裡。選一個存放的地方：",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "訂閱、收藏、播放清單、設定、生詞本、其他裝置、Google Drive、WebDAV、OneDrive、Dropbox",
+  "Sync across devices": "多裝置同步",
+  "Sync is on": "同步已開啟",
+  "The address and app password shown in My Page › Apps Connection": "在「My Page › Apps Connection」裡顯示的位址和應用程式密碼",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先在 NAS 上開啟 WebDAV；http:// 只能在家裡的區域網路使用"
 }

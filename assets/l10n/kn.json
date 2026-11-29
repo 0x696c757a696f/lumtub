@@ -4485,5 +4485,20 @@
   "Continue where you left off": "ನಿಲ್ಲಿಸಿದ ಜಾಗದಿಂದ ಮುಂದುವರಿಸಿ",
   "My learning": "ನನ್ನ ಕಲಿಕೆ",
   "Next: {0}": "ಮುಂದೆ: {0}",
-  "Anki, a word list or an exam level": "Anki, ಪದಪಟ್ಟಿ ಅಥವಾ ಪರೀಕ್ಷಾ ಮಟ್ಟ"
+  "Anki, a word list or an exam level": "Anki, ಪದಪಟ್ಟಿ ಅಥವಾ ಪರೀಕ್ಷಾ ಮಟ್ಟ",
+  "Accounts kept in the EU use https://ewebdav.pcloud.com/": "EUನಲ್ಲಿ ಇರಿಸಲಾದ ಖಾತೆಗಳು https://ewebdav.pcloud.com/ ಬಳಸುತ್ತವೆ",
+  "An app password made in Koofr's preferences, under Password": "Koofr ಆದ್ಯತೆಗಳಲ್ಲಿ ಪಾಸ್‌ವರ್ಡ್ ಅಡಿಯಲ್ಲಿ ರಚಿಸಿದ ಆ್ಯಪ್ ಪಾಸ್‌ವರ್ಡ್",
+  "An app password made in Nextcloud under Settings › Security": "Nextcloud ನಲ್ಲಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು › ಭದ್ರತೆ ಅಡಿಯಲ್ಲಿ ರಚಿಸಿದ ಆ್ಯಪ್ ಪಾಸ್‌ವರ್ಡ್",
+  "An app password made in Yandex ID for Files (WebDAV)": "Yandex ID ನಲ್ಲಿ ಫೈಲ್‌ಗಳು (WebDAV) ಗಾಗಿ ರಚಿಸಿದ ಆ್ಯಪ್ ಪಾಸ್‌ವರ್ಡ್",
+  "Jianguoyun": "Jianguoyun",
+  "NAS (Synology, QNAP…)": "NAS (Synology, QNAP…)",
+  "Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it": "ಆಫ್. ಚಂದಾದಾರಿಕೆಗಳು, ಮೆಚ್ಚಿನವುಗಳು, ಪ್ಲೇಪಟ್ಟಿಗಳು, ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ನೀವು ಕಲಿತಿದ್ದನ್ನು ನಿಮ್ಮ ಎಲ್ಲಾ ಸಾಧನಗಳಲ್ಲಿ ಒಂದೇ ರೀತಿ ಇಡುತ್ತದೆ, ನಿಮ್ಮದೇ ಸಂಗ್ರಹಣೆಯಲ್ಲಿ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ; Lumtub ಅದನ್ನು ಎಂದಿಗೂ ನೋಡುವುದಿಲ್ಲ",
+  "Other WebDAV": "ಇತರ WebDAV",
+  "Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.": "ಚಂದಾದಾರಿಕೆಗಳು ಮತ್ತು ಅವುಗಳ ಗುಂಪುಗಳು, ಮೆಚ್ಚಿನವುಗಳು, ನಂತರ ವೀಕ್ಷಿಸಿ, ನಿಮ್ಮ ಪ್ಲೇಪಟ್ಟಿಗಳು, ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ನೀವು ಕಲಿತದ್ದು ತಾನಾಗಿ ಸಿಂಕ್ ಆಗುತ್ತವೆ: Lumtub ಪ್ರಾರಂಭವಾದ ಸ್ವಲ್ಪ ಸಮಯದಲ್ಲಿ, ಬದಲಾವಣೆಯ ಅರ್ಧ ನಿಮಿಷದ ನಂತರ, ಪ್ರತಿ ಹತ್ತು ನಿಮಿಷಕ್ಕೆ ಮತ್ತು Lumtub ಮುಚ್ಚಿದಾಗ. ಎಲ್ಲವನ್ನೂ ಈ ಸಾಧನದಿಂದ ಹೊರಡುವ ಮೊದಲು ನಿಮ್ಮ ಸಿಂಕ್ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ. ಡಿಕೋಡರ್, ಪ್ರಾಕ್ಸಿ ಅಥವಾ ವಿಂಡೋ ಮುಂತಾದ ಒಂದೇ ಸಾಧನಕ್ಕೆ ಸೇರಿದ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಅದರಲ್ಲೇ ಉಳಿಯುತ್ತವೆ.",
+  "Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.": "ಚಂದಾದಾರಿಕೆಗಳು, ಮೆಚ್ಚಿನವುಗಳು, ಪ್ಲೇಪಟ್ಟಿಗಳು, ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ನೀವು ಕಲಿತದ್ದು ನಿಮ್ಮ ಎಲ್ಲಾ ಸಾಧನಗಳಲ್ಲಿ ಒಂದೇ ರೀತಿ ಇರುತ್ತವೆ, ನಿಮ್ಮದೇ ಸಂಗ್ರಹಣೆಯಲ್ಲಿ. ಎಲ್ಲಿ ಎಂದು ಆರಿಸಿ:",
+  "Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox": "ಚಂದಾದಾರಿಕೆಗಳು, ಮೆಚ್ಚಿನವುಗಳು, ಪ್ಲೇಪಟ್ಟಿಗಳು, ಸೆಟ್ಟಿಂಗ್‌ಗಳು, ಶಬ್ದಕೋಶ ಪುಸ್ತಕ, ಇತರ ಸಾಧನಗಳು, Google Drive, WebDAV, OneDrive, Dropbox",
+  "Sync across devices": "ಸಾಧನಗಳ ನಡುವೆ ಸಿಂಕ್ ಮಾಡಿ",
+  "Sync is on": "ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ",
+  "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection ನಲ್ಲಿ ತೋರಿಸಿರುವ ವಿಳಾಸ ಮತ್ತು ಆ್ಯಪ್ ಪಾಸ್‌ವರ್ಡ್",
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ಮೊದಲು NAS ನಲ್ಲಿ WebDAV ಆನ್ ಮಾಡಿ; http:// ನಿಮ್ಮ ಮನೆಯ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ"
 }

@@ -211,10 +211,9 @@ extension LifecycleActions on AppController {
         this.paths = paths;
         this.directories = directories;
         unawaited(_openLearningSync(directories).then((_) async {
-          if (preferences.learningMode) {
-            await learning.start(directories);
-            await _attachLearningSync();
-          }
+          if (preferences.learningMode) await learning.start(directories);
+          // The library and settings sync with learning off too.
+          await _attachLearningSync();
         }));
         _cacheManager = cacheManager;
         cacheBytes = 0;

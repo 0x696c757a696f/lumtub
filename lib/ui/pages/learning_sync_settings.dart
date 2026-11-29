@@ -8,8 +8,75 @@ import '../../learning/learning_sync.dart';
 import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
 
-/// 同步学习数据: the row of Settings that keeps the learning data in step
-/// with the learner's other devices through a folder of their own.
+/// A service the sync folder can live on, as the set-up page lists it.
+class SyncService {
+  const SyncService(this.id, this.storage,
+      {this.url = '', this.hint = '', this.server = false, this.help});
+
+  /// Saved with the sync settings, to name the service again.
+  final String id;
+  final SyncStorage storage;
+
+  /// The WebDAV address, filled in for the learner; editable.
+  final String url;
+
+  /// An example address, where each account has its own.
+  final String hint;
+
+  /// Asks for the server's address only; the WebDAV path is added.
+  final bool server;
+
+  /// Where to get the password, for the learner.
+  final String Function()? help;
+
+  String get name => switch (id) {
+        'jianguoyun' => tr('Jianguoyun'),
+        'nas' => tr('NAS (Synology, QNAP…)'),
+        'webdav' => tr('Other WebDAV'),
+        'nextcloud' => 'Nextcloud',
+        'koofr' => 'Koofr',
+        'pcloud' => 'pCloud',
+        'yandex' => 'Yandex Disk',
+        'infinicloud' => 'InfiniCLOUD',
+        _ => storage.label,
+      };
+
+  bool get signIn => storage != SyncStorage.webdav;
+
+  static final all = [
+    for (final s in [SyncStorage.googledrive, SyncStorage.onedrive, SyncStorage.dropbox])
+      if (s.available) SyncService(s.name, s),
+    SyncService('jianguoyun', SyncStorage.webdav,
+        url: 'https://dav.jianguoyun.com/dav/',
+        help: () => tr('For Jianguoyun, an app password made in its security settings')),
+    SyncService('nextcloud', SyncStorage.webdav,
+        server: true,
+        hint: 'cloud.example.com',
+        help: () => tr('An app password made in Nextcloud under Settings › Security')),
+    SyncService('koofr', SyncStorage.webdav,
+        url: 'https://app.koofr.net/dav/Koofr/',
+        help: () => tr("An app password made in Koofr's preferences, under Password")),
+    SyncService('pcloud', SyncStorage.webdav,
+        url: 'https://webdav.pcloud.com/',
+        help: () => tr('Accounts kept in the EU use https://ewebdav.pcloud.com/')),
+    SyncService('yandex', SyncStorage.webdav,
+        url: 'https://webdav.yandex.ru/',
+        help: () => tr('An app password made in Yandex ID for Files (WebDAV)')),
+    SyncService('infinicloud', SyncStorage.webdav,
+        hint: 'https://xxx.teracloud.jp/dav/',
+        help: () => tr('The address and app password shown in My Page › Apps Connection')),
+    SyncService('nas', SyncStorage.webdav,
+        hint: 'https://192.168.1.10:5006/',
+        help: () => tr('Turn on WebDAV on the NAS first; http:// works only on your home network')),
+    const SyncService('webdav', SyncStorage.webdav, hint: 'https://example.com/dav/'),
+  ];
+
+  static SyncService? byId(String id) => all.where((s) => s.id == id).firstOrNull;
+}
+
+/// 多设备同步: the row of Settings that keeps subscriptions, favorites,
+/// playlists, settings and the learning data in step with the user's
+/// other devices through storage of their own.
 class LearningSyncSettings extends StatelessWidget {
   const LearningSyncSettings({super.key, required this.controller});
   final AppController controller;
@@ -19,14 +86,14 @@ class LearningSyncSettings extends StatelessWidget {
     final sync = controller.learningSync;
     if (sync == null) {
       return NormalItem(
-          title: tr('Sync learning data'),
+          title: tr('Sync across devices'),
           subtitle: tr('Preparing…'),
           leading: Icon(AppIcons.arrowsClockwise));
     }
     return ListenableBuilder(
       listenable: sync,
       builder: (context, _) => NormalItem(
-        title: tr('Sync learning data'),
+        title: tr('Sync across devices'),
         subtitle: _status(context, sync),
         leading: Icon(AppIcons.arrowsClockwise),
         onTap: () => unawaited(sync.on ? _manage(context, sync) : _setUp(context)),
@@ -38,10 +105,13 @@ class LearningSyncSettings extends StatelessWidget {
     final storage = sync.storage;
     if (storage == null) {
       return tr(
-          'Off. Keeps your vocabulary book, reviews and known words the same on all your devices, encrypted in storage of your own (WebDAV such as Jianguoyun or Nextcloud, OneDrive, Dropbox); Lumtub never sees it');
+          'Off. Keeps subscriptions, favorites, playlists, settings and what you learn the same on all your devices, encrypted in storage of your own; Lumtub never sees it');
     }
-    final where =
-        storage == SyncStorage.webdav ? Uri.tryParse(sync.url)?.host ?? sync.url : storage.label;
+    final service = SyncService.byId(sync.service);
+    final where = storage == SyncStorage.webdav &&
+            (service == null || service.id == 'webdav' || service.id == 'nas')
+        ? Uri.tryParse(sync.url)?.host ?? sync.url
+        : service?.name ?? storage.label;
     if (sync.syncing) return tr('Syncing with {0}…', [where]);
     if (sync.problem case final problem?) return problem;
     final last = sync.lastSync;
@@ -52,10 +122,9 @@ class LearningSyncSettings extends StatelessWidget {
 
   Future<void> _setUp(BuildContext context) async {
     final done = await showDialog<bool>(
-        context: context, builder: (context) => _SetUpDialog(controller: controller));
+        context: context, builder: (context) => SyncSetUpDialog(controller: controller));
     if ((done ?? false) && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(tr('Learning data sync is on'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Sync is on'))));
     }
   }
 
@@ -63,9 +132,9 @@ class LearningSyncSettings extends StatelessWidget {
     final choice = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(tr('Sync learning data')),
+        title: Text(tr('Sync across devices')),
         content: Text(tr(
-            'Your learning data syncs by itself: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device.')),
+            'Subscriptions and their groups, favorites, Watch later, your playlists, settings and what you learn sync by themselves: soon after Lumtub starts, half a minute after a change, every ten minutes and when Lumtub closes. Everything is encrypted with your sync password before it leaves this device. Settings that belong to one device, such as the decoder, proxy or window, stay on it.')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, 'everywhere'),
@@ -109,20 +178,17 @@ class LearningSyncSettings extends StatelessWidget {
   }
 }
 
-class _SetUpDialog extends StatefulWidget {
-  const _SetUpDialog({required this.controller});
+/// Picks the service the sync folder lives on, then signs in to it.
+class SyncSetUpDialog extends StatefulWidget {
+  const SyncSetUpDialog({super.key, required this.controller});
   final AppController controller;
 
   @override
-  State<_SetUpDialog> createState() => _SetUpDialogState();
+  State<SyncSetUpDialog> createState() => _SyncSetUpDialogState();
 }
 
-class _SetUpDialogState extends State<_SetUpDialog> {
-  final _storages = [
-    for (final s in SyncStorage.values)
-      if (s.available) s
-  ];
-  SyncStorage _storage = SyncStorage.webdav;
+class _SyncSetUpDialogState extends State<SyncSetUpDialog> {
+  SyncService? _service;
   final _url = TextEditingController();
   final _user = TextEditingController();
   final _davPassword = TextEditingController();
@@ -138,8 +204,26 @@ class _SetUpDialogState extends State<_SetUpDialog> {
     super.dispose();
   }
 
+  void _pick(SyncService? service) => setState(() {
+        _service = service;
+        _error = null;
+        _url.text = service?.url ?? '';
+      });
+
+  /// The WebDAV address [service] uses with what was typed.
+  String _address(SyncService service) {
+    final typed = _url.text.trim();
+    if (!service.server) return typed;
+    var host = typed.replaceFirst(RegExp(r'^https?://'), '').replaceFirst(RegExp(r'/+$'), '');
+    if (host.isEmpty) return '';
+    final scheme = typed.startsWith('http://') ? 'http' : 'https';
+    host = host.replaceFirst(RegExp(r'/remote\.php/.*$'), '');
+    return '$scheme://$host/remote.php/dav/files/${Uri.encodeComponent(_user.text.trim())}/';
+  }
+
   Future<void> _connect() async {
-    if (_working) return;
+    final service = _service;
+    if (_working || service == null) return;
     if (_password.text.length < 8) {
       setState(() => _error = tr('Use a sync password of at least 8 characters'));
       return;
@@ -149,8 +233,11 @@ class _SetUpDialogState extends State<_SetUpDialog> {
       _error = null;
     });
     try {
-      await widget.controller.connectLearningSync(_storage, _password.text,
-          url: _url.text, user: _user.text, davPassword: _davPassword.text);
+      await widget.controller.connectLearningSync(service.storage, _password.text,
+          url: service.signIn ? '' : _address(service),
+          user: _user.text,
+          davPassword: _davPassword.text,
+          service: service.id);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -162,91 +249,124 @@ class _SetUpDialogState extends State<_SetUpDialog> {
     }
   }
 
+  Widget _list(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget header(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+          child: Text(text,
+              style:
+                  theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        );
+    Widget tile(SyncService s) => ListTile(
+          dense: true,
+          visualDensity: VisualDensity.compact,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          leading: Icon(s.id == 'nas' ? AppIcons.hardDrives : AppIcons.cloud),
+          title: Text(s.name),
+          trailing: Icon(AppIcons.caretRight, size: 16),
+          onTap: () => _pick(s),
+        );
+    final signIn = SyncService.all.where((s) => s.signIn).toList();
+    final dav = SyncService.all.where((s) => !s.signIn).toList();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(tr(
+            'Subscriptions, favorites, playlists, settings and what you learn are kept the same on all your devices, in storage of your own. Pick where.')),
+        if (signIn.isNotEmpty) ...[
+          header(tr('Sign in')),
+          for (final s in signIn) tile(s),
+        ],
+        header('WebDAV'),
+        for (final s in dav) tile(s),
+      ],
+    );
+  }
+
+  Widget _form(BuildContext context, SyncService service) {
+    final help = service.help?.call();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (service.signIn)
+          Text(tr('Lumtub opens the {0} sign-in page and asks only for a folder of its own there.',
+              [service.name]))
+        else ...[
+          TextField(
+            controller: _url,
+            enabled: !_working,
+            keyboardType: TextInputType.url,
+            decoration: InputDecoration(
+                labelText: service.server ? tr('Server address') : tr('WebDAV address'),
+                hintText: service.hint.isEmpty ? null : service.hint),
+          ),
+          TextField(
+            controller: _user,
+            enabled: !_working,
+            decoration: InputDecoration(labelText: tr('User name')),
+          ),
+          TextField(
+            controller: _davPassword,
+            enabled: !_working,
+            obscureText: true,
+            decoration:
+                InputDecoration(labelText: tr('Password'), helperText: help, helperMaxLines: 3),
+          ),
+        ],
+        const SizedBox(height: 12),
+        TextField(
+          controller: _password,
+          enabled: !_working,
+          obscureText: true,
+          decoration: InputDecoration(
+            labelText: tr('Sync password'),
+            helperText: tr(
+                'Use the same one on all your devices. It encrypts your data before it leaves this device; if it is forgotten, nobody can open the synced copy, Lumtub included.'),
+            helperMaxLines: 4,
+            errorText: _error,
+            errorMaxLines: 3,
+          ),
+          onSubmitted: (_) => unawaited(_connect()),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dav = _storage == SyncStorage.webdav;
+    final service = _service;
     return AlertDialog(
-      title: Text(tr('Sync learning data')),
+      title: Row(
+        children: [
+          if (service != null)
+            IconButton(
+              tooltip: tr('Back'),
+              icon: Icon(AppIcons.arrowLeft),
+              onPressed: _working ? null : () => _pick(null),
+            ),
+          Expanded(child: Text(service?.name ?? tr('Sync across devices'))),
+        ],
+      ),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // A storage whose app id this build lacks is left out rather
-              // than shown greyed, and with WebDAV alone there is no choice.
-              if (_storages.length > 1) ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<SyncStorage>(
-                    showSelectedIcon: false,
-                    segments: [
-                      for (final s in _storages)
-                        ButtonSegment(value: s, label: Text(s.label, maxLines: 1, softWrap: false)),
-                    ],
-                    selected: {_storage},
-                    onSelectionChanged: _working ? null : (v) => setState(() => _storage = v.first),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (dav) ...[
-                TextField(
-                  controller: _url,
-                  enabled: !_working,
-                  keyboardType: TextInputType.url,
-                  decoration: InputDecoration(
-                      labelText: tr('WebDAV address'), hintText: 'https://dav.jianguoyun.com/dav/'),
-                ),
-                TextField(
-                  controller: _user,
-                  enabled: !_working,
-                  decoration: InputDecoration(labelText: tr('User name')),
-                ),
-                TextField(
-                  controller: _davPassword,
-                  enabled: !_working,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                      labelText: tr('Password'),
-                      helperText:
-                          tr('For Jianguoyun, an app password made in its security settings')),
-                ),
-              ] else
-                Text(tr(
-                    'Lumtub opens the {0} sign-in page and asks only for a folder of its own there.',
-                    [_storage.label])),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _password,
-                enabled: !_working,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: tr('Sync password'),
-                  helperText: tr(
-                      'Use the same one on all your devices. It encrypts your data before it leaves this device; if it is forgotten, nobody can open the synced copy, Lumtub included.'),
-                  helperMaxLines: 4,
-                  errorText: _error,
-                  errorMaxLines: 3,
-                ),
-                onSubmitted: (_) => unawaited(_connect()),
-              ),
-            ],
-          ),
+          child: service == null ? _list(context) : _form(context, service),
         ),
       ),
       actions: [
         TextButton(
             onPressed: _working ? null : () => Navigator.pop(context, false),
             child: Text(tr('Cancel'))),
-        FilledButton(
-          onPressed: _working ? null : () => unawaited(_connect()),
-          child: _working
-              ? const SizedBox(
-                  width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(tr('Turn on sync')),
-        ),
+        if (service != null)
+          FilledButton(
+            onPressed: _working ? null : () => unawaited(_connect()),
+            child: _working
+                ? const SizedBox(
+                    width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(tr('Turn on sync')),
+          ),
       ],
     );
   }

@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "title": "Poems",
+  "author": "Lumtub",
+  "description": "Poems read aloud, by the people who wrote them or by readers who love them.",
+  "entries": [
+    {
+      "video_id": "wMrhUPHfJnI",
+      "title": "Open Door Reading - March 9, 2021",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "reading"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2025-07-14",
+      "channel": "Poetry Foundation",
+      "channel_id": "UCUwZOEPg3MrcM5gE4Lbkr-A"
+    },
+    {
+      "video_id": "k0mD8mjfx50",
+      "title": "Open Door Reading - November 9, 2021",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "reading"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2025-07-14",
+      "channel": "Poetry Foundation",
+      "channel_id": "UCUwZOEPg3MrcM5gE4Lbkr-A"
+    },
+    {
+      "video_id": "IWLgE33Wic8",
+      "title": "Open Door Reading - January 13, 2022",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "reading"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2025-07-14",
+      "channel": "Poetry Foundation",
+      "channel_id": "UCUwZOEPg3MrcM5gE4Lbkr-A"
+    },
+    {
+      "video_id": "2CEnj85djac",
+      "title": "Where I Write — Erika L. Sánchez",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "writers"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-03-26",
+      "channel": "Poetry Foundation",
+      "channel_id": "UCUwZOEPg3MrcM5gE4Lbkr-A"
+    },
+    {
+      "video_id": "fU00Y8pgl_c",
+      "title": "Cassandra Myers - Here Take Mine",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "spoken-word"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2025-11-03",
+      "channel": "Button Poetry",
+      "channel_id": "UC5DH3eN81b0RGJ7Xj3fsjVg"
+    },
+    {
+      "video_id": "C-EvYfuNOGU",
+      "title": "Kaleo - Look at the Camera",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "spoken-word"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-10-28",
+      "channel": "Button Poetry",
+      "channel_id": "UC5DH3eN81b0RGJ7Xj3fsjVg"
+    },
+    {
+      "video_id": "XVHRF7wV7yw",
+      "title": "M. N. McCoy - Couplet Therapy",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "spoken-word"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2025-11-05",
+      "channel": "Button Poetry",
+      "channel_id": "UC5DH3eN81b0RGJ7Xj3fsjVg"
+    },
+    {
+      "video_id": "V6hNu8U7NSc",
+      "title": "The Hound of Heaven by Francis Thompson (read by Tom O'Bedlam)",
+      "note": "Francis Thompson, 1890.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "reading",
+        "classic"
+      ],
+      "regions": [
+        "GB"
+      ],
+      "published_at": "2014-09-17",
+      "channel": "SpokenVerse",
+      "channel_id": "UCRKwFdsTSXeERjxe8wHfbig"
+    },
+    {
+      "video_id": "-7ynao0lJWo",
+      "title": "Safe Sex by Donald Hall (read by Tom O'Bedlam)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "reading"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2014-09-15",
+      "channel": "SpokenVerse",
+      "channel_id": "UCRKwFdsTSXeERjxe8wHfbig"
+    },
+    {
+      "video_id": "GSeF0dl6cOg",
+      "title": "Dinosauria, We  (born like this) by Charles Bukowski (read by Tom O'Bedlam)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "reading"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2015-04-11",
+      "channel": "SpokenVerse",
+      "channel_id": "UCRKwFdsTSXeERjxe8wHfbig"
+    },
+    {
+      "video_id": "5uELdV3oyXQ",
+      "title": "Death Carol (from When Lilacs Last in the Dooryard Bloom’d) by Walt Whitman (read by Tom O'Bedlam)",
+      "note": "From Walt Whitman's elegy for Abraham Lincoln, 1865.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry",
+        "reading",
+        "classic"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2014-09-08",
+      "channel": "SpokenVerse",
+      "channel_id": "UCRKwFdsTSXeERjxe8wHfbig"
+    }
+  ]
+}

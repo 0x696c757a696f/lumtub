@@ -297,6 +297,7 @@ extension PlaybackEvents on AppController {
         }
         if (_segments.isNotEmpty && settings.sponsorBlock) _skipSegments(position);
         _pauseAtLineEnd(player, position);
+        _skipBetweenLines(player, position);
         _countWatchTime();
         _observeScrobble(player, position);
         final now = DateTime.now();

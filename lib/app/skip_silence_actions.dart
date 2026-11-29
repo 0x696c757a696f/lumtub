@@ -1,7 +1,8 @@
 part of 'app_controller.dart';
 
-/// 跳过静音: a silence-detecting filter in libmpv's audio chain and a faster
-/// speed while it hears silence; see [SilenceSkipper].
+/// 跳过静音: a faster speed between subtitle lines, or, without subtitles,
+/// while a silence-detecting filter in libmpv's audio chain hears silence;
+/// see [SilenceSkipper].
 extension SkipSilenceActions on AppController {
   /// Puts the filter in, or takes it out, to match the setting and the
   /// video playing; livestreams are never skipped.
@@ -35,6 +36,17 @@ extension SkipSilenceActions on AppController {
     scheduleMicrotask(() => unawaited(platform
         .setProperty('speed', '$rate')
         .catchError((Object e) => logWarn('Could not change the speed for silence: $e'))));
+  }
+
+  /// Called with each position: faster between subtitle lines.
+  void _skipBetweenLines(Player player, Duration position) {
+    if (!_silence.enabled || (playing?.isLive ?? false)) return;
+    final rate = _silence.onLines(learningLines, position);
+    final platform = player.platform;
+    if (rate == null || platform is! NativePlayer || this.player != player) return;
+    scheduleMicrotask(() => unawaited(platform
+        .setProperty('speed', '$rate')
+        .catchError((Object e) => logWarn('Could not change the speed between lines: $e'))));
   }
 
   /// Takes the filter labelled [label] out of libmpv's audio chain when it

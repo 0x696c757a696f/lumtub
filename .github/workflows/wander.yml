@@ -2,9 +2,11 @@ name: Wander collections
 
 # Checks that every video in the Wander collections (wander/*.json) is
 # still public, and reports its title, channel and upload date beside what
-# the collection says. The format itself is checked by `lumtub-wander
-# check` in the Checks workflow. Run by hand with harvest to draw new
-# candidates from .github/wander/harvest.json for a person to pick from.
+# the collection says, and refuses videos YouTube labels as made with AI
+# and channels on the AI channel lists. The format itself is checked by
+# the core's test the_built_in_collections_are_valid. Run by hand with
+# harvest to draw new candidates from .github/wander/harvest.json for a
+# person to pick from.
 on:
   pull_request:
     branches: [main]

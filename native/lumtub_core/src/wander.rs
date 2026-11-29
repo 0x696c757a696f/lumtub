@@ -286,7 +286,7 @@ fn tags(
 }
 
 /// Days from 1970-01-01 to a date of the proleptic Gregorian calendar.
-fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+pub(crate) fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     let year = if month <= 2 { year - 1 } else { year };
     let era = if year >= 0 { year } else { year - 399 } / 400;
     let of_era = year - era * 400;
@@ -296,7 +296,7 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
 }
 
 /// The date of a day counted from 1970-01-01.
-fn civil_from_days(days: i64) -> (i64, i64, i64) {
+pub(crate) fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
     let of_era = z - era * 146_097;
@@ -916,7 +916,7 @@ pub fn uniform(random: &mut impl Randomness, below: u64) -> Result<u64, Problem>
 }
 
 /// How a session picks; the rules are shown in the app as they are here.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase", tag = "kind")]
 pub enum Mode {
     /// 纯粹随机: every video equally likely at every pick; one may come
@@ -1301,7 +1301,6 @@ struct Catalog {
     sources: Vec<Source>,
     sessions: HashMap<u64, Session>,
     order: Vec<u64>,
-    last: u64,
 }
 
 static CATALOG: LazyLock<RwLock<Catalog>> = LazyLock::new(|| RwLock::new(Catalog::default()));
@@ -1367,116 +1366,36 @@ pub unsafe extern "C" fn lumtub_wander_check(json: *const u8, length: usize) -> 
     }
 }
 
-/// Replaces the collections picks are made from, [json] being `{"sources":
-/// [{"id", "official", "text"}]}`. A source that does not read is left out
-/// and named under `problems`; open sessions are closed. Answers
-/// `{loaded, entries, problems: [{id, error}]}`.
-///
-/// # Safety
-/// [json] must point to [length] bytes of UTF-8.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn lumtub_wander_load(json: *const u8, length: usize) -> *mut c_char {
-    #[derive(Deserialize)]
-    struct AskSource {
-        id: String,
-        #[serde(default)]
-        official: bool,
-        text: String,
-    }
-    #[derive(Deserialize)]
-    struct Ask {
-        sources: Vec<AskSource>,
-    }
-    #[derive(Serialize)]
-    struct SourceProblem {
-        id: String,
-        error: String,
-    }
-    #[derive(Serialize)]
-    struct Loaded {
-        loaded: usize,
-        entries: usize,
-        problems: Vec<SourceProblem>,
-    }
-    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
-    // Safety`.
-    let asked = match unsafe { ask::<Ask>(json, length) } {
-        Ok(a) => a,
-        Err(e) => return fail(e),
-    };
-    let mut sources = Vec::new();
-    let mut problems = Vec::new();
-    let mut entries = 0usize;
-    let mut ids = HashSet::new();
-    for s in asked.sources {
-        if !ids.insert(s.id.clone()) {
-            problems.push(SourceProblem {
-                id: s.id,
-                error: "the id is used twice".into(),
-            });
-            continue;
-        }
-        match parse(s.text.as_bytes()) {
-            Ok(collection) if entries + collection.entries.len() <= MAX_LOADED => {
-                entries += collection.entries.len();
-                sources.push(Source {
-                    id: s.id,
-                    official: s.official,
-                    collection,
-                });
-            }
-            Ok(_) => problems.push(SourceProblem {
-                id: s.id,
-                error: format!("more than {MAX_LOADED} entries are loaded"),
-            }),
-            Err(e) => problems.push(SourceProblem {
-                id: s.id,
-                error: e.0,
-            }),
-        }
-    }
-    let loaded = sources.len();
+/// Makes [sources] the collections picks come from; open sessions end.
+pub(crate) fn set_sources(sources: Vec<Source>) {
     let mut catalog = CATALOG.write().expect("lock poisoned by a panic");
     catalog.sources = sources;
     catalog.sessions.clear();
     catalog.order.clear();
-    give_json(&Loaded {
-        loaded,
-        entries,
-        problems,
-    })
 }
 
-/// How the loaded collections are spread under [json]'s filters, and the
-/// chance the next pick of its mode lands in each group (`{"filters":
-/// {…}, "mode": {…}}`). Answers `{spread, chances: {dimension: {group:
-/// chance}}, rule}`.
-///
-/// # Safety
-/// [json] must point to [length] bytes of UTF-8.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn lumtub_wander_spread(json: *const u8, length: usize) -> *mut c_char {
-    #[derive(Deserialize)]
-    struct Ask {
-        #[serde(default)]
-        filters: Filters,
-        #[serde(default)]
-        mode: Mode,
-    }
-    #[derive(Serialize)]
-    struct Spreading {
-        spread: Spread,
-        chances: BTreeMap<&'static str, BTreeMap<String, f64>>,
-        balance: Vec<Dimension>,
-    }
-    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
-    // Safety`.
-    let asked = match unsafe { ask::<Ask>(json, length) } {
-        Ok(a) => a,
-        Err(e) => return fail(e),
-    };
+/// Every video of the loaded collections once, as the first collection
+/// listing it has it, for the app to apply its block rules to. Linear.
+pub(crate) fn videos() -> Vec<Entry> {
     let catalog = CATALOG.read().expect("lock poisoned by a panic");
-    let pool = pool(&catalog.sources, &asked.filters);
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for source in &catalog.sources {
+        for entry in &source.collection.entries {
+            if seen.insert(entry.video_id.as_str()) {
+                out.push(entry.clone());
+            }
+        }
+    }
+    out
+}
+
+/// How the loaded collections are spread under [filters], and the chance
+/// the next pick of [mode] lands in each group of each dimension. Exact,
+/// O(n × levels) per dimension.
+pub(crate) fn spread_under(filters: &Filters, mode: &Mode) -> Spreading {
+    let catalog = CATALOG.read().expect("lock poisoned by a panic");
+    let pool = pool(&catalog.sources, filters);
     drop(catalog);
     let mut chances = BTreeMap::new();
     for (name, dimension) in [
@@ -1486,60 +1405,42 @@ pub unsafe extern "C" fn lumtub_wander_spread(json: *const u8, length: usize) ->
         ("decades", Dimension::Decade),
         ("sources", Dimension::Curator),
     ] {
-        chances.insert(name, chances_by(&pool, &asked.mode, dimension));
+        chances.insert(name, chances_by(&pool, mode, dimension));
     }
-    give_json(&Spreading {
+    Spreading {
         spread: spread(&pool),
         chances,
-        balance: asked.mode.balance(),
-    })
+        balance: mode.balance(),
+    }
 }
 
-/// Opens a session, [json] being `{"filters": {…}, "mode": "shuffle" |
-/// "pure"}`. Answers `{session, videos}`; an empty pool is not an error,
-/// its first pick is `exhausted`.
-///
-/// # Safety
-/// [json] must point to [length] bytes of UTF-8.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn lumtub_wander_start(json: *const u8, length: usize) -> *mut c_char {
-    #[derive(Deserialize)]
-    struct Ask {
-        #[serde(default)]
-        filters: Filters,
-        #[serde(default)]
-        mode: Mode,
-    }
-    #[derive(Serialize)]
-    struct Started {
-        session: u64,
-        videos: usize,
-    }
-    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
-    // Safety`.
-    let asked = match unsafe { ask::<Ask>(json, length) } {
-        Ok(a) => a,
-        Err(e) => return fail(e),
-    };
+/// What [spread_under] answers.
+#[derive(Serialize)]
+pub(crate) struct Spreading {
+    spread: Spread,
+    chances: BTreeMap<&'static str, BTreeMap<String, f64>>,
+    balance: Vec<Dimension>,
+}
+
+/// Opens a session over the loaded collections under [filters]. Answers
+/// its id and how many videos its pool holds. At most [MAX_SESSIONS] stay
+/// open; the oldest goes first.
+pub(crate) fn open_session(filters: &Filters, mode: Mode) -> (u64, usize) {
     let id = {
         let mut last = SESSION_IDS.lock().expect("lock poisoned by a panic");
         *last += 1;
         *last
     };
     let mut catalog = CATALOG.write().expect("lock poisoned by a panic");
-    let session = Session::new(pool(&catalog.sources, &asked.filters), asked.mode);
+    let session = Session::new(pool(&catalog.sources, filters), mode);
     let videos = session.len();
     catalog.sessions.insert(id, session);
     catalog.order.push(id);
-    catalog.last = id;
     while catalog.order.len() > MAX_SESSIONS {
         let oldest = catalog.order.remove(0);
         catalog.sessions.remove(&oldest);
     }
-    give_json(&Started {
-        session: id,
-        videos,
-    })
+    (id, videos)
 }
 
 /// The next pick of session `{"session"}`: a [Next] with `left`, or
@@ -1627,42 +1528,17 @@ pub unsafe extern "C" fn lumtub_wander_drop(json: *const u8, length: usize) -> *
     give_json(&serde_json::json!({"left": session.left()}))
 }
 
-/// The pick of the day, [json] being `{"source", "date": "YYYY-MM-DD",
-/// "kind"}`: a [Candidate], `{"none": true}` when the collection is empty
-/// or not loaded, or `{error}`.
-///
-/// # Safety
-/// [json] must point to [length] bytes of UTF-8.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn lumtub_wander_daily(json: *const u8, length: usize) -> *mut c_char {
-    #[derive(Deserialize)]
-    struct Ask {
-        source: String,
-        date: String,
-        kind: String,
-        /// Videos the user's block rules and filters hide.
-        #[serde(default)]
-        exclude: BTreeSet<String>,
-    }
-    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
-    // Safety`.
-    let asked = match unsafe { ask::<Ask>(json, length) } {
-        Ok(a) => a,
-        Err(e) => return fail(e),
-    };
-    if asked.date.len() != 10 || parse_time(&asked.date).is_none() {
-        return fail("the date is not YYYY-MM-DD");
-    }
+/// The pick of the day of [kind] from the loaded collection [source_id];
+/// see [daily]. None when it is not loaded, empty or all hidden.
+pub(crate) fn daily_from(
+    source_id: &str,
+    date: &str,
+    kind: &str,
+    exclude: &BTreeSet<String>,
+) -> Option<Candidate> {
     let catalog = CATALOG.read().expect("lock poisoned by a panic");
-    let picked = catalog
-        .sources
-        .iter()
-        .find(|s| s.id == asked.source)
-        .and_then(|s| daily(s, &asked.date, &asked.kind, &asked.exclude));
-    match picked {
-        Some(candidate) => give_json(&candidate),
-        None => give_json(&serde_json::json!({"none": true})),
-    }
+    let source = catalog.sources.iter().find(|s| s.id == source_id)?;
+    daily(source, date, kind, exclude)
 }
 
 /// Writes a collection to share, [json] being the collection's fields as

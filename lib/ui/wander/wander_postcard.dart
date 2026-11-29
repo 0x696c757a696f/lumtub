@@ -1,20 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
+import '../../app_log.dart';
 import '../../l10n/l10n.dart';
 import '../../models.dart';
 import '../../wander/wander_controller.dart';
 import '../app_icons.dart';
 import '../common.dart';
 import '../theme.dart';
-
-/// A moment as `m:ss` or `h:mm:ss`.
-String postcardMoment(Duration at) {
-  final h = at.inHours;
-  final m = at.inMinutes % 60;
-  final s = (at.inSeconds % 60).toString().padLeft(2, '0');
-  return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$s' : '$m:$s';
-}
 
 /// Writes a postcard for [item] at [at] (W-F13): a few words and a moment,
 /// carried whole in the link that is copied. Nothing is sent anywhere.
@@ -43,7 +36,7 @@ class _WriteDialogState extends State<_WriteDialog> {
   @override
   void initState() {
     super.initState();
-    _moment.text = postcardMoment(widget.at);
+    _moment.text = WanderController.moment(widget.at);
   }
 
   @override
@@ -54,29 +47,14 @@ class _WriteDialogState extends State<_WriteDialog> {
     super.dispose();
   }
 
-  /// `1:23`, `1:02:03` or seconds; null when it does not read.
-  static Duration? _readMoment(String text) {
-    final parts = text.trim().split(':');
-    if (parts.isEmpty || parts.length > 3) return null;
-    var seconds = 0;
-    for (final part in parts) {
-      final n = int.tryParse(part);
-      if (n == null || n < 0) return null;
-      seconds = seconds * 60 + n;
-    }
-    return Duration(seconds: seconds);
-  }
-
   void _make() {
-    final at = _readMoment(_moment.text);
-    if (at == null) {
-      setState(() => _error = tr('Write the moment as minutes:seconds, for example 1:23.'));
-      return;
-    }
     final (link, error) =
-        WanderController.postcard(widget.item, at, _message.text, _from.text);
+        WanderController.postcard(widget.item, _moment.text, _message.text, _from.text);
     if (link == null) {
-      setState(() => _error = error ?? tr('The postcard could not be made.'));
+      setState(() => _error = error != null && error.startsWith('write the moment')
+          ? tr('Write the moment as minutes:seconds, for example 1:23.')
+          : tr('The postcard could not be made.'));
+      if (error != null) logWarn('Postcard: $error');
       return;
     }
     Navigator.pop(context, link);
@@ -208,6 +186,7 @@ class _PostcardDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = card['id'] as String? ?? '';
     final at = Duration(seconds: (card['t'] as num?)?.toInt() ?? 0);
+    final moment = card['at'] as String? ?? '';
     final message = card['m'] as String? ?? '';
     final title = card['n'] as String? ?? '';
     final from = card['f'] as String? ?? '';
@@ -235,7 +214,7 @@ class _PostcardDialog extends StatelessWidget {
               Text('— $from', style: context.text.bodyMedium),
             const SizedBox(height: Space.l),
             Text(
-              tr('{0}, from {1}', [title.isEmpty ? tr('A video') : title, postcardMoment(at)]),
+              tr('{0}, from {1}', [title.isEmpty ? tr('A video') : title, moment]),
               style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
             ),
             if (hidden) ...[
@@ -255,7 +234,7 @@ class _PostcardDialog extends StatelessWidget {
               controller.play(item, from: [item], at: at);
             },
             icon: const Icon(AppIcons.playCircle),
-            label: Text(tr('Play from {0}', [postcardMoment(at)])),
+            label: Text(tr('Play from {0}', [moment])),
           ),
       ],
     );

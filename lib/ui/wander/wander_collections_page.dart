@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
+import '../../app_log.dart';
 import '../../l10n/l10n.dart';
 import '../../save_file.dart';
 import '../../wander/wander_controller.dart';
@@ -91,7 +92,7 @@ class _CollectionsPage extends StatelessWidget {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(c.title),
-                        subtitle: Text(tr('{0} videos · {1}', ['${c.entries.length}', c.author])),
+                        subtitle: Text(tr('{0} videos · {1}', ['${c.videos}', c.author])),
                         value: !wander.disabledOfficial.contains(id),
                         onChanged: (on) => wander.setOfficialEnabled(id, on),
                       ),
@@ -203,9 +204,18 @@ Future<void> _confirm(BuildContext context, WanderController wander, WanderPrevi
     ),
   );
   if (add != true || !context.mounted) return;
+  final same = wander.sources.any((s) => preview.url.isNotEmpty && s.url == preview.url);
+  if (wander.isFull && !same) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr('You can add up to {0} collections; remove one first.',
+            ['${wander.maxSources}']))));
+    return;
+  }
   final problem = await wander.add(preview);
   if (problem != null && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(problem))));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(tr('This collection cannot be added'))));
+    logWarn('Wander: $problem');
   }
 }
 
@@ -238,7 +248,7 @@ class _SourceTile extends StatelessWidget {
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(c.title),
-        subtitle: Text(tr('{0} videos · {1} · {2}', ['${c.entries.length}', c.author, where])),
+        subtitle: Text(tr('{0} videos · {1} · {2}', ['${c.videos}', c.author, where])),
         value: source.enabled,
         onChanged: (on) => wander.setEnabled(source, on),
       ),

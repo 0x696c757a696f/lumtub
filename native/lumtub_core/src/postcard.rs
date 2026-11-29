@@ -115,6 +115,37 @@ fn checked(card: Postcard) -> Result<Postcard, String> {
     })
 }
 
+/// A moment written as `1:23`, `1:02:03` or seconds; None when it does
+/// not read or is past a week.
+pub fn read_moment(text: &str) -> Option<u32> {
+    let parts: Vec<&str> = text.trim().split(':').collect();
+    if parts.is_empty() || parts.len() > 3 {
+        return None;
+    }
+    let mut seconds = 0u32;
+    for (i, part) in parts.iter().enumerate() {
+        if part.is_empty() || part.len() > 6 || !part.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let n: u32 = part.parse().ok()?;
+        if i > 0 && n >= 60 {
+            return None;
+        }
+        seconds = seconds.checked_mul(60)?.checked_add(n)?;
+    }
+    (seconds <= 7 * 24 * 3600).then_some(seconds)
+}
+
+/// A moment as `m:ss` or `h:mm:ss`.
+pub fn write_moment(seconds: u32) -> String {
+    let (h, m, s) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
+}
+
 /// The link for [card], after the same checks [read] makes.
 pub fn make(card: Postcard) -> Result<String, String> {
     let card = checked(card)?;
@@ -143,8 +174,9 @@ pub fn read(link: &str) -> Result<Postcard, String> {
     checked(card)
 }
 
-/// Makes a link, [json] being a [Postcard] without `v`. Answers `{link}` or
-/// `{error}`.
+/// Makes a link, [json] being `{id, at, m, n, f}`: the moment `at` as the
+/// user wrote it (`1:23`), the video's title `n`, cut to [MAX_NAME]
+/// characters. Answers `{link}` or `{error}`.
 ///
 /// # Safety
 /// [json] must point to [length] bytes of UTF-8.
@@ -154,7 +186,7 @@ pub unsafe extern "C" fn lumtub_postcard_make(json: *const u8, length: usize) ->
     struct Ask {
         id: String,
         #[serde(default)]
-        t: u32,
+        at: String,
         #[serde(default)]
         m: String,
         #[serde(default)]
@@ -167,12 +199,17 @@ pub unsafe extern "C" fn lumtub_postcard_make(json: *const u8, length: usize) ->
     let made = serde_json::from_str::<Ask>(unsafe { text(json, length) })
         .map_err(|e| e.to_string())
         .and_then(|a| {
+            let t = if a.at.trim().is_empty() {
+                0
+            } else {
+                read_moment(&a.at).ok_or("write the moment as minutes:seconds, for example 1:23")?
+            };
             make(Postcard {
                 v: 1,
                 id: a.id,
-                t: a.t,
+                t,
                 m: a.m,
-                n: a.n,
+                n: a.n.trim().chars().take(MAX_NAME).collect(),
                 f: a.f,
             })
         });
@@ -198,8 +235,29 @@ pub unsafe extern "C" fn lumtub_postcard_read(json: *const u8, length: usize) ->
         .map_err(|e| e.to_string())
         .and_then(|a| read(&a.link));
     match card {
-        Ok(card) => give_json(&card),
+        Ok(card) => {
+            let at = write_moment(card.t);
+            give_json(&serde_json::json!({ "card": card, "at": at }))
+        }
         Err(error) => give_json(&serde_json::json!({ "error": error })),
+    }
+}
+
+/// Writes the moment `{"t": seconds}` as `m:ss` or `h:mm:ss`: `{at}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_postcard_moment(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        t: u32,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    match serde_json::from_str::<Ask>(unsafe { text(json, length) }) {
+        Ok(a) => give_json(&serde_json::json!({ "at": write_moment(a.t) })),
+        Err(error) => give_json(&serde_json::json!({ "error": error.to_string() })),
     }
 }
 
@@ -235,6 +293,20 @@ mod tests {
         assert!(link.starts_with(BASE));
         assert_eq!(read(&link).unwrap(), card());
         assert_eq!(read(link.split_once('#').unwrap().1).unwrap(), card());
+    }
+
+    #[test]
+    fn moments_read_and_write() {
+        assert_eq!(read_moment("1:23"), Some(83));
+        assert_eq!(read_moment(" 1:02:03 "), Some(3723));
+        assert_eq!(read_moment("90"), Some(90));
+        assert_eq!(read_moment("1:75"), None);
+        assert_eq!(read_moment("-1"), None);
+        assert_eq!(read_moment("1::2"), None);
+        assert_eq!(read_moment("999999:00:00"), None);
+        assert_eq!(write_moment(83), "1:23");
+        assert_eq!(write_moment(3723), "1:02:03");
+        assert_eq!(write_moment(0), "0:00");
     }
 
     #[test]

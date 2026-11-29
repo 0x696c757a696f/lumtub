@@ -1,71 +1,73 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
-import '../app_directories.dart';
 import '../app_log.dart';
 import '../models.dart';
 import '../native_core.dart';
 import 'wander_models.dart';
 
-/// A collection the user added: from a file, or subscribed to at an
-/// address. Kept in `wander.json` in the data folder.
+/// A collection as the pages show it, without its entries.
+class WanderSummary {
+  const WanderSummary({
+    this.title = '',
+    this.author = '',
+    this.description = '',
+    this.videos = 0,
+    this.related = const [],
+  });
+
+  factory WanderSummary.fromJson(Map<String, dynamic>? json) => json == null
+      ? const WanderSummary()
+      : WanderSummary(
+          title: json['title'] as String? ?? '',
+          author: json['author'] as String? ?? '',
+          description: json['description'] as String? ?? '',
+          videos: (json['videos'] as num?)?.toInt() ?? 0,
+          related: [
+            for (final r in json['related'] as List? ?? const [])
+              if (r is Map<String, dynamic>) WanderRelated.fromJson(r)
+          ],
+        );
+
+  final String title;
+  final String author;
+  final String description;
+  final int videos;
+  final List<WanderRelated> related;
+}
+
+/// A collection the user added, from a file or subscribed to at an
+/// address, as the core keeps it (wander_store.rs).
 class WanderSource {
-  WanderSource({
+  const WanderSource({
     required this.id,
-    required this.text,
+    required this.collection,
     this.url = '',
     this.origin = '',
     this.enabled = true,
-    this.etag = '',
-    this.lastModified = '',
-    this.checked,
   });
 
   factory WanderSource.fromJson(Map<String, dynamic> json) => WanderSource(
         id: json['id'] as String? ?? '',
-        text: json['text'] as String? ?? '',
         url: json['url'] as String? ?? '',
         origin: json['origin'] as String? ?? '',
         enabled: json['enabled'] != false,
-        etag: json['etag'] as String? ?? '',
-        lastModified: json['last_modified'] as String? ?? '',
-        checked: DateTime.tryParse(json['checked'] as String? ?? ''),
+        collection: WanderSummary.fromJson(json['collection'] as Map<String, dynamic>?),
       );
 
   final String id;
-
-  /// The collection as the core last accepted it.
-  String text;
 
   /// The address it is subscribed at; empty for one imported from a file.
   final String url;
 
   /// The file name it was imported from, for the user to recognise.
   final String origin;
-  bool enabled;
-  String etag;
-  String lastModified;
-  DateTime? checked;
-
-  WanderCollection? _read;
-  WanderCollection get collection =>
-      _read ??= WanderCollection.fromJson(jsonDecode(text) as Map<String, dynamic>);
-
-  Map<String, Object?> toJson() => {
-        'id': id,
-        'text': text,
-        if (url.isNotEmpty) 'url': url,
-        if (origin.isNotEmpty) 'origin': origin,
-        'enabled': enabled,
-        if (etag.isNotEmpty) 'etag': etag,
-        if (lastModified.isNotEmpty) 'last_modified': lastModified,
-        if (checked != null) 'checked': checked!.toUtc().toIso8601String(),
-      };
+  final bool enabled;
+  final WanderSummary collection;
 }
 
 /// A collection checked and waiting for the user to add it (W-F05): what
@@ -74,7 +76,6 @@ class WanderPreview {
   const WanderPreview({
     required this.text,
     required this.collection,
-    required this.spread,
     this.url = '',
     this.origin = '',
     this.etag = '',
@@ -83,7 +84,6 @@ class WanderPreview {
 
   final String text;
   final WanderCollection collection;
-  final Map<String, dynamic> spread;
   final String url;
   final String origin;
   final String etag;
@@ -95,18 +95,21 @@ class WanderPreview {
 /// What the page shows.
 enum WanderState { idle, loading, ready, exhausted, empty, error }
 
-/// Wander's state: the collections, the choices the user made and the
-/// current pick. Nothing about what the user watched is kept or used; the
-/// videos already met live only in the session, in the core's memory.
+/// Wander's page state. The collections, the rule, the ways and every
+/// pick live in the core (wander.rs, wander_store.rs); this keeps what the
+/// page shows and applies the app's block rules and filters, which are
+/// the app's own. Nothing about what the user watched is kept or used.
 class WanderController extends ChangeNotifier {
   WanderController({
     required this.dataFolder,
     required this.hidden,
     this.hiddenOnceAsked,
     Future<String> Function(String asset)? loadAsset,
-  }) : _loadAsset = loadAsset ?? rootBundle.loadString;
+    DateTime Function()? clock,
+  })  : _loadAsset = loadAsset ?? rootBundle.loadString,
+        _clock = clock ?? DateTime.now;
 
-  /// Where `wander.json` is kept.
+  /// Where the core keeps `wander.json`.
   final Directory dataFolder;
 
   /// The ids the app's block rules and settings hide among [items].
@@ -116,6 +119,8 @@ class WanderController extends ChangeNotifier {
   /// not known about it yet (its AI label) has been asked; null to rely on
   /// [hidden] alone.
   final Future<bool> Function(VideoItem item)? hiddenOnceAsked;
+  final Future<String> Function(String asset) _loadAsset;
+  final DateTime Function() _clock;
 
   /// Videos found hidden after they were picked, left out from then on.
   final _hiddenLate = <String>{};
@@ -123,9 +128,9 @@ class WanderController extends ChangeNotifier {
   /// Videos cleared to show on their own; one check each.
   final _cleared = <String>{};
   final _checking = <String>{};
-  final Future<String> Function(String asset) _loadAsset;
 
-  /// The collections built into Lumtub, under `wander/` in the repository.
+  /// The collections built into Lumtub, under `wander/` in the repository
+  /// (wander_store.rs `BUILT_IN`).
   static const builtIn = [
     'daily-life',
     'windows',
@@ -137,23 +142,13 @@ class WanderController extends ChangeNotifier {
     'bottles',
   ];
 
-  /// Where the built-in collections are published, to update them by hand.
-  static const officialBase = 'https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/wander/';
-
-  /// The most collections the user may add (docs/WANDER-DESIGN.md §3).
-  static const maxSources = 32;
-
-  File get _file => File('${dataFolder.path}${Platform.pathSeparator}wander.json');
-
-  final Map<String, WanderCollection> official = {};
-  final Map<String, String> _officialText = {};
-
-  /// Updates of built-in collections the user fetched, newer than the app.
-  final Map<String, WanderSource> _officialUpdates = {};
-  final List<WanderSource> sources = [];
-
-  /// Built-in collections the user turned off.
+  final Map<String, WanderSummary> official = {};
   final Set<String> disabledOfficial = {};
+  List<WanderSource> sources = const [];
+  int maxSources = 32;
+  List<String> topics = const [];
+  List<String> languages = const [];
+  List<String> problems = const [];
 
   WanderMode mode = WanderMode.diverse;
   List<WanderDimension> balance = const [WanderDimension.language, WanderDimension.topic];
@@ -163,7 +158,6 @@ class WanderController extends ChangeNotifier {
   String? source;
 
   bool loaded = false;
-  List<String> problems = const [];
   WanderState state = WanderState.idle;
   WanderCandidate? candidate;
   String? error;
@@ -172,138 +166,106 @@ class WanderController extends ChangeNotifier {
   int? _session;
   bool _changedOnce = false;
 
+  /// Every video of the enabled collections, for the block rules; read
+  /// again when the collections change.
+  List<VideoItem> _all = const [];
+
+  /// The day's picks, by kind, for the date they were made on.
+  final Map<String, WanderCandidate?> _today = {};
+  String _todayDate = '';
+
   /// One more for the card a pick replaced, once (no slot machine).
   bool get mayChange => !_changedOnce;
 
+  /// The user's local date, as the core reads it.
+  String get _date {
+    final day = _clock();
+    return '${day.year.toString().padLeft(4, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+  }
+
   Future<void> load() async {
+    final shipped = <String, String>{};
     for (final id in builtIn) {
       try {
-        _officialText[id] = await _loadAsset('wander/$id.json');
+        shipped[id] = await _loadAsset('wander/$id.json');
       } catch (e) {
         logWarn('Wander: the built-in collection $id is missing: $e');
       }
     }
-    try {
-      if (await _file.exists()) {
-        final json = jsonDecode(await _file.readAsString()) as Map<String, dynamic>;
-        for (final s in json['sources'] as List? ?? const []) {
-          if (s is Map<String, dynamic>) sources.add(WanderSource.fromJson(s));
-        }
-        for (final s in json['official_updates'] as List? ?? const []) {
-          if (s is Map<String, dynamic>) {
-            final update = WanderSource.fromJson(s);
-            _officialUpdates[update.id] = update;
-          }
-        }
-        disabledOfficial.addAll([for (final d in json['disabled'] as List? ?? const []) '$d']);
-        mode = WanderMode.values.asNameMap()[json['mode']] ?? mode;
-        balance = [
-          for (final d in json['balance'] as List? ?? const [])
-            if (WanderDimension.values.asNameMap()[d] case final dimension?) dimension
-        ];
-      }
-    } catch (e) {
-      await setBrokenFileAside(_file, e);
-    }
-    await _reload();
+    final ask = {'folder': dataFolder.path, 'built_in': shipped};
+    _take(await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_open', ask)));
     loaded = true;
     notifyListeners();
   }
 
-  Future<void> _save() => writeFileAtomic(
-      _file,
-      jsonEncode({
-        'version': 1,
-        'sources': [for (final s in sources) s.toJson()],
-        'official_updates': [for (final s in _officialUpdates.values) s.toJson()],
-        'disabled': disabledOfficial.toList(),
-        'mode': mode.name,
-        'balance': [for (final d in balance) d.name],
-      }));
-
-  /// Hands every enabled collection to the core again; open sessions end.
-  Future<void> _reload() async {
-    final list = <Map<String, Object?>>[];
-    for (final id in builtIn) {
-      final text = _officialUpdates[id]?.text ?? _officialText[id];
-      if (text == null || disabledOfficial.contains(id)) continue;
-      list.add({'id': id, 'official': true, 'text': text});
+  /// Takes in the core's view of the collections; null with the error
+  /// when the core refused the change.
+  String? _take(Map<String, dynamic> view) {
+    if (view['error'] case final String e) return e;
+    official.clear();
+    disabledOfficial.clear();
+    for (final b in view['built_in'] as List? ?? const []) {
+      if (b is! Map<String, dynamic>) continue;
+      final id = b['id'] as String? ?? '';
+      official[id] = WanderSummary.fromJson(b['collection'] as Map<String, dynamic>?);
+      if (b['enabled'] == false) disabledOfficial.add(id);
     }
-    for (final s in sources) {
-      if (s.enabled) list.add({'id': s.id, 'official': false, 'text': s.text});
-    }
-    final answer = await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_load', {'sources': list}));
-    problems = [
-      for (final p in answer['problems'] as List? ?? const [])
-        if (p is Map) '${p['id']}: ${p['error']}'
+    sources = [
+      for (final s in view['sources'] as List? ?? const [])
+        if (s is Map<String, dynamic>) WanderSource.fromJson(s)
     ];
+    maxSources = (view['max_sources'] as num?)?.toInt() ?? maxSources;
+    topics = [for (final t in view['topics'] as List? ?? const []) '$t'];
+    languages = [for (final l in view['languages'] as List? ?? const []) '$l'];
+    problems = [for (final p in view['problems'] as List? ?? const []) '$p'];
     for (final p in problems) {
       logWarn('Wander: $p');
     }
-    official.clear();
-    for (final id in builtIn) {
-      final text = _officialUpdates[id]?.text ?? _officialText[id];
-      if (text == null) continue;
-      try {
-        official[id] = WanderCollection.fromJson(jsonDecode(text) as Map<String, dynamic>);
-      } catch (_) {}
+    if (view['mode'] case final Map<String, dynamic> m) {
+      mode = WanderMode.values.asNameMap()[m['kind']] ?? WanderMode.diverse;
+      final dimensions = [
+        for (final d in m['balance'] as List? ?? const [])
+          if (WanderDimension.values.asNameMap()[d] case final dimension?) dimension
+      ];
+      if (mode == WanderMode.free) balance = dimensions;
     }
+    final answer = NativeCore.jsonCall('lumtub_wander_videos', const {});
+    _all = [
+      for (final v in answer['videos'] as List? ?? const [])
+        if (v is Map<String, dynamic>) WanderEntry.fromJson(v).item
+    ];
+    _today.clear();
     _session = null;
     state = WanderState.idle;
     candidate = null;
+    return null;
   }
 
-  /// Every entry of the enabled collections.
-  List<WanderEntry> get _allEntries => [
-        for (final id in builtIn)
-          if (!disabledOfficial.contains(id)) ...?official[id]?.entries,
-        for (final s in sources)
-          if (s.enabled) ...s.collection.entries,
-      ];
-
-  /// The topics the enabled collections use, in a fixed order.
-  List<String> get topics => {for (final e in _allEntries) ...e.topics}.toList()..sort();
-
-  /// The primary languages the enabled collections use.
-  List<String> get languages =>
-      {for (final e in _allEntries) ...e.languages.map((l) => l.split('-').first.toLowerCase())}
-          .toList()
-        ..sort();
-
-  /// The filters [way] and the user's choices make, as the core reads them.
-  Map<String, Object?> filters({WanderWay? forWay, DateTime? now}) {
-    final w = forWay ?? way;
-    final today = now ?? DateTime.now();
-    final tenYearsAgo = DateTime.utc(today.year - 10, today.month, today.day);
-    return {
-      if (topic != null) 'topics': [topic],
-      if (language != null) 'languages': [language],
-      'sources': switch (w) {
-        WanderWay.window => ['windows'],
-        WanderWay.radio => ['radio'],
-        WanderWay.bottles => ['bottles'],
-        _ => [if (source != null) source],
-      },
-      if (w == WanderWay.window) 'live': true,
-      if (w == WanderWay.timeCapsule)
-        'published_before': tenYearsAgo.toIso8601String().substring(0, 10),
-      'exclude': {...hidden([for (final e in _allEntries) e.item]), ..._hiddenLate}.toList(),
-    };
-  }
-
-  Map<String, Object?> get _mode => switch (mode) {
-        WanderMode.pure => {'kind': 'pure'},
-        WanderMode.diverse => {'kind': 'diverse'},
-        WanderMode.free => {
-            'kind': 'free',
-            'balance': [for (final d in balance) d.name],
-          },
+  /// What the user chose on the page, and what the app hides now.
+  Map<String, Object?> _choices() => {
+        'way': switch (way) {
+          WanderWay.surprise => 'surprise',
+          WanderWay.daily => 'daily',
+          WanderWay.timeCapsule => 'time_capsule',
+          WanderWay.window => 'window',
+          WanderWay.radio => 'radio',
+          WanderWay.cinema => 'cinema',
+          WanderWay.bottles => 'bottles',
+        },
+        if (topic != null) 'topic': topic,
+        if (language != null) 'language': language,
+        if (source != null) 'source': source,
+        'today': _date,
+        'exclude': _hiddenNow().toList(),
       };
+
+  Set<String> _hiddenNow() => {...hidden(_all), ..._hiddenLate};
 
   /// The pool under the current choices: how it is spread and the chance
   /// of each group at the next pick.
   Future<Map<String, dynamic>> spread() {
-    final ask = {'filters': filters(), 'mode': _mode};
+    final ask = {'choices': _choices()};
     return Isolate.run(() => NativeCore.jsonCall('lumtub_wander_spread', ask));
   }
 
@@ -328,11 +290,16 @@ class WanderController extends ChangeNotifier {
     _endSession();
   }
 
-  void setMode(WanderMode value, {List<WanderDimension>? dimensions}) {
-    mode = value;
-    if (dimensions != null) balance = dimensions;
-    unawaited(_save());
-    _endSession();
+  Future<void> setMode(WanderMode value, {List<WanderDimension>? dimensions}) async {
+    final ask = {
+      'mode': {
+        'kind': value.name,
+        if (value == WanderMode.free)
+          'balance': [for (final d in dimensions ?? balance) d.name],
+      }
+    };
+    _take(NativeCore.jsonCall('lumtub_wander_set_mode', ask));
+    notifyListeners();
   }
 
   void _endSession() {
@@ -354,8 +321,7 @@ class WanderController extends ChangeNotifier {
   Future<void> begin() async {
     state = WanderState.loading;
     notifyListeners();
-    final started =
-        NativeCore.jsonCall('lumtub_wander_start', {'filters': filters(), 'mode': _mode});
+    final started = NativeCore.jsonCall('lumtub_wander_begin', {'choices': _choices()});
     if (started['error'] case final String e) return _fail(e);
     _session = (started['session'] as num).toInt();
     videos = (started['videos'] as num?)?.toInt() ?? 0;
@@ -393,8 +359,8 @@ class WanderController extends ChangeNotifier {
       if (await _hides(picked)) {
         if (_session != session) return;
         // Never again in this wander, repeating rule or not.
-        final dropped =
-            NativeCore.jsonCall('lumtub_wander_drop', {'session': session, 'video_id': picked.videoId});
+        final dropped = NativeCore.jsonCall(
+            'lumtub_wander_drop', {'session': session, 'video_id': picked.videoId});
         left = (dropped['left'] as num?)?.toInt() ?? left;
         continue;
       }
@@ -441,27 +407,30 @@ class WanderController extends ChangeNotifier {
     await begin();
   }
 
-  /// Today's pick of [kind] from [sourceId], the same for everyone with
-  /// the same collection and nothing hidden from it; null when there is
-  /// none, or while the pick is still being checked ([isChecking]).
-  WanderCandidate? daily(String sourceId, String kind, {DateTime? on}) {
-    final day = on ?? DateTime.now();
-    final date = '${day.year.toString().padLeft(4, '0')}-'
-        '${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
-    final entries = [
-      ...?official[sourceId]?.entries,
-      for (final s in sources)
-        if (s.id == sourceId) ...s.collection.entries,
-    ];
-    final exclude = {...hidden([for (final e in entries) e.item]), ..._hiddenLate};
-    final answer = NativeCore.jsonCall('lumtub_wander_daily',
-        {'source': sourceId, 'date': date, 'kind': kind, 'exclude': exclude.toList()});
-    if (answer['none'] == true || answer['error'] != null) return null;
+  /// The pick of the day of [kind] (`poem`, `music`, `curiosity`, or
+  /// `cinema` for the week's film), the same for everyone on that date,
+  /// with nothing the user hides; null when there is none, or while the
+  /// pick is still being checked ([isChecking]).
+  WanderCandidate? today(String kind) {
+    final date = _date;
+    if (date != _todayDate) {
+      _today.clear();
+      _todayDate = date;
+    }
+    if (_today.containsKey(kind)) return _today[kind];
+    final answer = NativeCore.jsonCall(
+        'lumtub_wander_today', {'kind': kind, 'today': date, 'exclude': _hiddenNow().toList()});
+    if (answer['none'] == true || answer['error'] != null) {
+      if (answer['error'] case final String e) logWarn('Wander: $e');
+      return _today[kind] = null;
+    }
     final picked = WanderCandidate.fromJson(answer);
-    if (_cleared.contains(picked.videoId)) return picked;
+    if (_cleared.contains(picked.videoId)) return _today[kind] = picked;
     if (_checking.add(picked.videoId)) {
       unawaited(_hides(picked).whenComplete(() {
         _checking.remove(picked.videoId);
+        // Asked again: the pick stands, or the day's next one is drawn.
+        _today.remove(kind);
         notifyListeners();
       }));
     }
@@ -470,13 +439,6 @@ class WanderController extends ChangeNotifier {
 
   /// Whether a pick of the day or week is still being checked.
   bool get isChecking => _checking.isNotEmpty;
-
-  /// This week's film: the pick of the week's Sunday.
-  WanderCandidate? weekly({DateTime? now}) {
-    final day = now ?? DateTime.now();
-    final sunday = day.subtract(Duration(days: day.weekday % 7));
-    return daily('cinema', 'cinema', on: sunday);
-  }
 
   /// Checks a collection's text; a [WanderPreview] or the reason it was
   /// refused.
@@ -489,7 +451,6 @@ class WanderController extends ChangeNotifier {
       WanderPreview(
         text: text,
         collection: WanderCollection.fromJson(collection),
-        spread: answer['spread'] as Map<String, dynamic>? ?? const {},
         url: url,
         origin: origin,
         etag: etag,
@@ -512,114 +473,56 @@ class WanderController extends ChangeNotifier {
         lastModified: answer['last_modified'] as String? ?? '');
   }
 
-  String? get _full => sources.length >= maxSources
-      ? 'You can add up to $maxSources collections; remove one first.'
-      : null;
+  /// Whether the user may add another collection.
+  bool get isFull => sources.length >= maxSources;
 
   /// Adds a previewed collection. An address already subscribed is
-  /// updated instead.
-  Future<String?> add(WanderPreview preview) async {
-    final same = preview.url.isEmpty
-        ? null
-        : sources.where((s) => s.url == preview.url).firstOrNull;
-    if (same != null) {
-      same
-        ..text = preview.text
-        ..etag = preview.etag
-        ..lastModified = preview.lastModified
-        ..checked = DateTime.now()
-        .._read = null;
-    } else {
-      if (_full case final full?) return full;
-      sources.add(WanderSource(
-        id: 'user-${DateTime.now().microsecondsSinceEpoch}',
-        text: preview.text,
-        url: preview.url,
-        origin: preview.origin,
-        etag: preview.etag,
-        lastModified: preview.lastModified,
-        checked: DateTime.now(),
-      ));
-    }
-    await _save();
-    await _reload();
+  /// updated instead. Answers the core's reason when it refused.
+  Future<String?> add(WanderPreview preview) => _change('lumtub_wander_add', {
+        'text': preview.text,
+        'url': preview.url,
+        'origin': preview.origin,
+        'etag': preview.etag,
+        'last_modified': preview.lastModified,
+      });
+
+  Future<String?> remove(WanderSource source) =>
+      _change('lumtub_wander_remove', {'id': source.id});
+
+  Future<String?> setEnabled(WanderSource source, bool enabled) =>
+      _change('lumtub_wander_enable', {'id': source.id, 'enabled': enabled});
+
+  Future<String?> setOfficialEnabled(String id, bool enabled) =>
+      _change('lumtub_wander_enable', {'id': id, 'enabled': enabled});
+
+  Future<String?> _change(String symbol, Map<String, Object?> ask) async {
+    final problem = _take(await Isolate.run(() => NativeCore.jsonCall(symbol, ask)));
     notifyListeners();
-    return null;
+    return problem;
   }
 
-  Future<void> remove(WanderSource source) async {
-    sources.remove(source);
-    await _save();
-    await _reload();
+  /// Asks the servers of [ids] once for newer versions (W-F05); a failed
+  /// or refused update keeps the last good one (W-N02). Answers the
+  /// problems met.
+  Future<List<String>> _refresh(List<String> ids) async {
+    final answer =
+        await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_refresh', {'ids': ids}));
+    if (answer['error'] case final String e) return [e];
+    _take(answer['view'] as Map<String, dynamic>? ?? const {});
     notifyListeners();
+    return [for (final f in answer['failed'] as List? ?? const []) '$f'];
   }
 
-  Future<void> setEnabled(WanderSource source, bool enabled) async {
-    source.enabled = enabled;
-    await _save();
-    await _reload();
-    notifyListeners();
-  }
-
-  Future<void> setOfficialEnabled(String id, bool enabled) async {
-    enabled ? disabledOfficial.remove(id) : disabledOfficial.add(id);
-    await _save();
-    await _reload();
-    notifyListeners();
-  }
-
-  /// Asks a subscribed collection's server once for a newer version
-  /// (W-F05). A failed or refused update keeps the last good one (W-N02).
+  /// Asks a subscribed collection's server for a newer version; null when
+  /// it went well, else why the last version was kept.
   Future<String?> refresh(WanderSource source) async {
-    final ask = {'url': source.url, 'etag': source.etag, 'last_modified': source.lastModified};
-    final answer = await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_fetch', ask));
-    if (answer['error'] case final String e) return e;
-    source.checked = DateTime.now();
-    if (answer['status'] == 'ok') {
-      source
-        ..text = answer['text'] as String
-        ..etag = answer['etag'] as String? ?? ''
-        ..lastModified = answer['last_modified'] as String? ?? ''
-        .._read = null;
-    }
-    await _save();
-    await _reload();
-    notifyListeners();
-    return null;
+    final failed = await _refresh([source.id]);
+    return failed.isEmpty ? null : failed.join('\n');
   }
 
   /// Asks GitHub for the built-in collections as they are now in the
-  /// repository; only when the user asks. Answers the problems met.
-  Future<List<String>> refreshOfficial() async {
-    final failed = <String>[];
-    for (final id in builtIn) {
-      final kept = _officialUpdates[id];
-      final ask = {
-        'url': '$officialBase$id.json',
-        'etag': kept?.etag ?? '',
-        'last_modified': kept?.lastModified ?? '',
-      };
-      final answer = await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_fetch', ask));
-      if (answer['error'] case final String e) {
-        failed.add('$id: $e');
-        continue;
-      }
-      if (answer['status'] == 'ok') {
-        _officialUpdates[id] = WanderSource(
-          id: id,
-          text: answer['text'] as String,
-          url: ask['url']!,
-          etag: answer['etag'] as String? ?? '',
-          lastModified: answer['last_modified'] as String? ?? '',
-          checked: DateTime.now(),
-        );
-      }
-    }
-    await _save();
-    await _reload();
-    notifyListeners();
-    return failed;
-  }
+  /// repository; only when the user asks.
+  Future<List<String>> refreshOfficial() => _refresh(builtIn);
 
   /// [items] as a collection file to share (W-F05): only the videos, and
   /// what the user wrote. No history, account, device or address goes in.
@@ -650,24 +553,27 @@ class WanderController extends ChangeNotifier {
     return answer['text'] as String?;
   }
 
-  /// A postcard link for [item] at [at] with [message]; null with the
-  /// reason when it cannot be made.
-  static (String?, String?) postcard(VideoItem item, Duration at, String message, String from) {
-    final answer = NativeCore.jsonCall('lumtub_postcard_make', {
-      'id': item.id,
-      't': at.inSeconds,
-      'm': message,
-      'n': item.title.length > 120 ? item.title.substring(0, 120) : item.title,
-      'f': from,
-    });
+  /// A postcard link for [item] from the moment [at] as the user wrote it
+  /// (`1:23`), with [message]; null with the reason when it cannot be made.
+  static (String?, String?) postcard(VideoItem item, String at, String message, String from) {
+    final answer = NativeCore.jsonCall('lumtub_postcard_make',
+        {'id': item.id, 'at': at, 'm': message, 'n': item.title, 'f': from});
     return (answer['link'] as String?, answer['error'] as String?);
   }
 
-  /// The postcard in [link], or the reason it does not read.
+  /// The postcard in [link] and its moment written out, or the reason it
+  /// does not read.
   static (Map<String, dynamic>?, String?) readPostcard(String link) {
     final answer = NativeCore.jsonCall('lumtub_postcard_read', {'link': link});
     if (answer['error'] case final String e) return (null, e);
-    return (answer, null);
+    final card = answer['card'] as Map<String, dynamic>? ?? const {};
+    return ({...card, 'at': answer['at']}, null);
+  }
+
+  /// A moment as the core writes it, `m:ss` or `h:mm:ss`.
+  static String moment(Duration at) {
+    final answer = NativeCore.jsonCall('lumtub_postcard_moment', {'t': at.inSeconds});
+    return answer['at'] as String? ?? '${at.inSeconds}';
   }
 
   @visibleForTesting

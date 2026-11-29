@@ -1,0 +1,1066 @@
+//! What Wander keeps between runs, and the choices a pick is made under.
+//!
+//! `wander.json` in the data folder holds the collections the user added,
+//! the updates of the built-in ones the user fetched, the built-in ones
+//! turned off and the rule picks follow. The core owns the file: the app
+//! asks for a change, the core checks it, writes the file atomically and
+//! loads the collections again. Nothing about what was watched is kept.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::c_char;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use crate::learning_backup::write_atomic;
+use crate::taste::{give_json, text};
+use crate::wander::{self, Collection, Filters, Mode, Related, Source};
+use crate::wander_fetch::{self, Fetched};
+
+/// The collections built into Lumtub, under `wander/` in the repository.
+pub const BUILT_IN: [&str; 8] = [
+    "daily-life",
+    "windows",
+    "radio",
+    "poems",
+    "curiosities",
+    "cinema",
+    "archive",
+    "bottles",
+];
+/// Where the built-in collections are published, to update them when the
+/// user asks.
+pub const BUILT_IN_BASE: &str = "https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/wander/";
+/// The most collections the user may add.
+pub const MAX_SOURCES: usize = 32;
+/// The largest `wander.json` read: every collection at its largest, with
+/// room for JSON escaping.
+const MAX_FILE: u64 = ((MAX_SOURCES + BUILT_IN.len()) * wander::MAX_BYTES * 2 + 64 * 1024) as u64;
+
+/// A collection kept as text, with where it came from.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+struct Kept {
+    id: String,
+    /// The collection as the core last accepted it.
+    text: String,
+    /// The address it is subscribed at; empty for one imported from a file.
+    #[serde(default)]
+    url: String,
+    /// The file name it was imported from.
+    #[serde(default)]
+    origin: String,
+    #[serde(default = "yes")]
+    enabled: bool,
+    #[serde(default)]
+    etag: String,
+    #[serde(default)]
+    last_modified: String,
+    /// When its server was last asked (ISO 8601).
+    #[serde(default)]
+    checked: String,
+}
+
+fn yes() -> bool {
+    true
+}
+
+#[derive(Debug, Default, Deserialize, Serialize)]
+#[serde(default)]
+struct Saved {
+    version: u32,
+    sources: Vec<Kept>,
+    official_updates: Vec<Kept>,
+    disabled: BTreeSet<String>,
+    mode: Mode,
+}
+
+/// A collection as the pages show it, without its entries.
+#[derive(Clone, Debug, Serialize)]
+struct Summary {
+    title: String,
+    author: String,
+    description: String,
+    videos: usize,
+    related: Vec<Related>,
+}
+
+impl Summary {
+    fn of(collection: &Collection) -> Summary {
+        Summary {
+            title: collection.title.clone(),
+            author: collection.author.clone(),
+            description: collection.description.clone(),
+            videos: collection.entries.len(),
+            related: collection.related.clone(),
+        }
+    }
+}
+
+/// A collection the user added, as the pages show it.
+#[derive(Debug, Serialize)]
+struct SourceView {
+    id: String,
+    url: String,
+    origin: String,
+    enabled: bool,
+    checked: String,
+    /// None when its text no longer reads.
+    collection: Option<Summary>,
+}
+
+/// A built-in collection, as the pages show it.
+#[derive(Debug, Serialize)]
+struct BuiltInView {
+    id: String,
+    enabled: bool,
+    /// Whether a newer copy fetched from GitHub is in use.
+    updated: bool,
+    collection: Option<Summary>,
+}
+
+/// Everything the pages show about the collections.
+#[derive(Debug, Serialize)]
+struct View {
+    sources: Vec<SourceView>,
+    built_in: Vec<BuiltInView>,
+    mode: Mode,
+    problems: Vec<String>,
+    /// The topics of the enabled collections, sorted.
+    topics: Vec<String>,
+    /// The primary languages of the enabled collections, sorted.
+    languages: Vec<String>,
+    max_sources: usize,
+}
+
+struct Store {
+    file: PathBuf,
+    /// The built-in collections as the app shipped them.
+    shipped: BTreeMap<String, String>,
+    saved: Saved,
+    problems: Vec<String>,
+    summaries: BTreeMap<String, Summary>,
+    topics: Vec<String>,
+    languages: Vec<String>,
+}
+
+static STORE: Mutex<Option<Store>> = Mutex::new(None);
+
+/// Now, as ISO 8601.
+fn now() -> String {
+    let seconds = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
+    wander::format_time(seconds)
+}
+
+/// A fresh id for a collection the user adds.
+fn new_id() -> Result<String, String> {
+    let mut bytes = [0u8; 8];
+    getrandom::fill(&mut bytes).map_err(|e| format!("no random numbers: {e}"))?;
+    let mut id = String::from("user-");
+    for byte in bytes {
+        id.push_str(&format!("{byte:02x}"));
+    }
+    Ok(id)
+}
+
+impl Store {
+    /// Reads `wander.json` in [folder]. A file that does not read is set
+    /// aside, so the user's collections are not overwritten by an empty
+    /// list, and Wander starts afresh.
+    fn open(folder: &Path, shipped: BTreeMap<String, String>) -> Store {
+        let file = folder.join("wander.json");
+        let mut problems = Vec::new();
+        let saved = match fs::metadata(&file) {
+            Err(_) => Saved::default(),
+            Ok(meta) if meta.len() > MAX_FILE => {
+                problems.push(set_aside(&file, "it is too large"));
+                Saved::default()
+            }
+            Ok(_) => match fs::read(&file)
+                .map_err(|e| e.to_string())
+                .and_then(|bytes| read_saved(&bytes))
+            {
+                Ok(saved) => saved,
+                Err(e) => {
+                    problems.push(set_aside(&file, &e));
+                    Saved::default()
+                }
+            },
+        };
+        let mut store = Store {
+            file,
+            shipped,
+            saved,
+            problems: Vec::new(),
+            summaries: BTreeMap::new(),
+            topics: Vec::new(),
+            languages: Vec::new(),
+        };
+        store.load();
+        problems.append(&mut store.problems);
+        store.problems = problems;
+        store
+    }
+
+    fn save(&self) -> Result<(), String> {
+        let mut saved = serde_json::to_vec(&self.saved).map_err(|e| e.to_string())?;
+        saved.push(b'\n');
+        write_atomic(&self.file, &saved, None).map_err(|e| format!("wander.json was not written: {e}"))
+    }
+
+    /// The text a built-in collection is read from: the update the user
+    /// fetched when it still reads, else the one shipped.
+    fn built_in_text(&self, id: &str) -> Option<(&str, bool)> {
+        let update = self.saved.official_updates.iter().find(|k| k.id == id);
+        if let Some(update) = update
+            && wander::parse(update.text.as_bytes()).is_ok()
+        {
+            return Some((&update.text, true));
+        }
+        self.shipped.get(id).map(|t| (t.as_str(), false))
+    }
+
+    /// Hands every enabled collection to the sampler; open sessions end.
+    /// Linear in the collections' size.
+    fn load(&mut self) {
+        let mut sources = Vec::new();
+        let mut problems = Vec::new();
+        let mut summaries = BTreeMap::new();
+        let mut entries = 0usize;
+        let mut wanted: Vec<(String, bool, bool, String)> = Vec::new();
+        for id in BUILT_IN {
+            if let Some((text, _)) = self.built_in_text(id) {
+                let enabled = !self.saved.disabled.contains(id);
+                wanted.push((id.to_string(), true, enabled, text.to_string()));
+            }
+        }
+        for kept in &self.saved.sources {
+            wanted.push((kept.id.clone(), false, kept.enabled, kept.text.clone()));
+        }
+        for (id, official, enabled, text) in wanted {
+            let collection = match wander::parse(text.as_bytes()) {
+                Ok(c) => c,
+                Err(e) => {
+                    problems.push(format!("{id}: {e}"));
+                    continue;
+                }
+            };
+            summaries.insert(id.clone(), Summary::of(&collection));
+            if !enabled {
+                continue;
+            }
+            if entries + collection.entries.len() > wander::MAX_LOADED {
+                problems.push(format!(
+                    "{id}: more than {} videos are loaded",
+                    wander::MAX_LOADED
+                ));
+                continue;
+            }
+            entries += collection.entries.len();
+            sources.push(Source {
+                id,
+                official,
+                collection,
+            });
+        }
+        let mut topics = BTreeSet::new();
+        let mut languages = BTreeSet::new();
+        for source in &sources {
+            for entry in &source.collection.entries {
+                topics.extend(entry.topics.iter().cloned());
+                for language in &entry.languages {
+                    languages.insert(primary(language));
+                }
+            }
+        }
+        self.topics = topics.into_iter().collect();
+        self.languages = languages.into_iter().collect();
+        self.summaries = summaries;
+        self.problems = problems;
+        wander::set_sources(sources);
+    }
+
+    fn view(&self) -> View {
+        View {
+            sources: self
+                .saved
+                .sources
+                .iter()
+                .map(|k| SourceView {
+                    id: k.id.clone(),
+                    url: k.url.clone(),
+                    origin: k.origin.clone(),
+                    enabled: k.enabled,
+                    checked: k.checked.clone(),
+                    collection: self.summaries.get(&k.id).cloned(),
+                })
+                .collect(),
+            built_in: BUILT_IN
+                .iter()
+                .filter_map(|&id| {
+                    let (_, updated) = self.built_in_text(id)?;
+                    Some(BuiltInView {
+                        id: id.to_string(),
+                        enabled: !self.saved.disabled.contains(id),
+                        updated,
+                        collection: self.summaries.get(id).cloned(),
+                    })
+                })
+                .collect(),
+            mode: self.saved.mode.clone(),
+            problems: self.problems.clone(),
+            topics: self.topics.clone(),
+            languages: self.languages.clone(),
+            max_sources: MAX_SOURCES,
+        }
+    }
+
+    /// Adds a collection the user looked at first; one already subscribed
+    /// at the same address is updated instead.
+    fn add(&mut self, asked: Added) -> Result<(), String> {
+        wander::parse(asked.text.as_bytes()).map_err(|e| e.to_string())?;
+        if !asked.url.is_empty() {
+            wander::check_url(&asked.url).map_err(|e| e.to_string())?;
+        }
+        let same = self
+            .saved
+            .sources
+            .iter_mut()
+            .find(|k| !asked.url.is_empty() && k.url == asked.url);
+        if let Some(kept) = same {
+            kept.text = asked.text;
+            kept.etag = asked.etag;
+            kept.last_modified = asked.last_modified;
+            kept.checked = now();
+        } else {
+            if self.saved.sources.len() >= MAX_SOURCES {
+                return Err(format!(
+                    "You can add up to {MAX_SOURCES} collections; remove one first."
+                ));
+            }
+            self.saved.sources.push(Kept {
+                id: new_id()?,
+                text: asked.text,
+                url: asked.url,
+                origin: plain_name(&asked.origin),
+                enabled: true,
+                etag: asked.etag,
+                last_modified: asked.last_modified,
+                checked: now(),
+            });
+        }
+        self.changed()
+    }
+
+    fn remove(&mut self, id: &str) -> Result<(), String> {
+        self.saved.sources.retain(|k| k.id != id);
+        self.changed()
+    }
+
+    fn set_enabled(&mut self, id: &str, enabled: bool) -> Result<(), String> {
+        if BUILT_IN.contains(&id) {
+            if enabled {
+                self.saved.disabled.remove(id);
+            } else {
+                self.saved.disabled.insert(id.to_string());
+            }
+        } else if let Some(kept) = self.saved.sources.iter_mut().find(|k| k.id == id) {
+            kept.enabled = enabled;
+        } else {
+            return Err("there is no such collection".into());
+        }
+        self.changed()
+    }
+
+    fn set_mode(&mut self, mode: Mode) -> Result<(), String> {
+        self.saved.mode = mode;
+        self.save()
+    }
+
+    /// Takes in what a server answered for [id]: a new version, or none.
+    /// Kept collections are only replaced by text that reads (W-N02).
+    fn take_fetched(&mut self, id: &str, url: &str, fetched: Fetched) -> Result<(), String> {
+        let built_in = BUILT_IN.contains(&id);
+        let list = if built_in {
+            &mut self.saved.official_updates
+        } else {
+            &mut self.saved.sources
+        };
+        let at = list.iter().position(|k| k.id == id);
+        match (fetched, at) {
+            (Fetched::NotModified, Some(at)) => list[at].checked = now(),
+            (Fetched::NotModified, None) => {}
+            (
+                Fetched::Ok {
+                    text,
+                    etag,
+                    last_modified,
+                    ..
+                },
+                at,
+            ) => {
+                wander::parse(text.as_bytes()).map_err(|e| e.to_string())?;
+                let kept = Kept {
+                    id: id.to_string(),
+                    text,
+                    url: url.to_string(),
+                    origin: String::new(),
+                    enabled: true,
+                    etag,
+                    last_modified,
+                    checked: now(),
+                };
+                match at {
+                    Some(at) => {
+                        let old = &mut list[at];
+                        old.text = kept.text;
+                        old.etag = kept.etag;
+                        old.last_modified = kept.last_modified;
+                        old.checked = kept.checked;
+                    }
+                    None if built_in => list.push(kept),
+                    None => return Err("there is no such collection".into()),
+                }
+            }
+        }
+        self.changed()
+    }
+
+    fn changed(&mut self) -> Result<(), String> {
+        self.load();
+        self.save()
+    }
+
+    /// The address and validators to ask [id]'s server with.
+    fn asking(&self, id: &str) -> Option<(String, String, String)> {
+        if BUILT_IN.contains(&id) {
+            let kept = self.saved.official_updates.iter().find(|k| k.id == id);
+            return Some((
+                format!("{BUILT_IN_BASE}{id}.json"),
+                kept.map(|k| k.etag.clone()).unwrap_or_default(),
+                kept.map(|k| k.last_modified.clone()).unwrap_or_default(),
+            ));
+        }
+        let kept = self.saved.sources.iter().find(|k| k.id == id)?;
+        (!kept.url.is_empty()).then(|| (kept.url.clone(), kept.etag.clone(), kept.last_modified.clone()))
+    }
+}
+
+/// Reads a `wander.json`: at most [MAX_FILE] bytes and nested at most
+/// [wander::MAX_DEPTH] deep; the collections in it are checked when they
+/// are loaded. Linear.
+fn read_saved(bytes: &[u8]) -> Result<Saved, String> {
+    if bytes.len() as u64 > MAX_FILE {
+        return Err("it is too large".into());
+    }
+    let mut depth = 0usize;
+    let mut quoted = false;
+    let mut escaped = false;
+    for &byte in bytes {
+        if quoted {
+            match (escaped, byte) {
+                (true, _) => escaped = false,
+                (false, b'\\') => escaped = true,
+                (false, b'"') => quoted = false,
+                _ => {}
+            }
+            continue;
+        }
+        match byte {
+            b'"' => quoted = true,
+            b'{' | b'[' => {
+                depth += 1;
+                if depth > wander::MAX_DEPTH {
+                    return Err("it is nested too deep".into());
+                }
+            }
+            b'}' | b']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    serde_json::from_slice(bytes).map_err(|e| e.to_string())
+}
+
+/// Whether [bytes] read as a `wander.json`, for the fuzzer.
+pub fn reads_as_saved(bytes: &[u8]) -> bool {
+    read_saved(bytes).is_ok()
+}
+
+/// Renames a `wander.json` that does not read beside itself; answers the
+/// problem to show.
+fn set_aside(file: &Path, why: &str) -> String {
+    let mut aside = file.as_os_str().to_owned();
+    aside.push(format!(".broken-{}", now().replace(':', "")));
+    let moved = fs::rename(file, PathBuf::from(aside)).is_ok();
+    format!(
+        "wander.json did not read ({why}){}",
+        if moved { "; it was set aside" } else { "" }
+    )
+}
+
+/// The part of [name] after the last path separator, as plain text.
+fn plain_name(name: &str) -> String {
+    let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
+    base.chars()
+        .filter(|c| !c.is_control() && !matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'))
+        .take(wander::MAX_NAME)
+        .collect()
+}
+
+fn primary(tag: &str) -> String {
+    tag.split('-').next().unwrap_or_default().to_ascii_lowercase()
+}
+
+/// A collection to add, as checked by the user.
+#[derive(Deserialize)]
+struct Added {
+    text: String,
+    #[serde(default)]
+    url: String,
+    #[serde(default)]
+    origin: String,
+    #[serde(default)]
+    etag: String,
+    #[serde(default)]
+    last_modified: String,
+}
+
+/// The ways to set out, each a fixed rule over the collections.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Way {
+    /// 偶遇: one video from every collection turned on.
+    #[default]
+    Surprise,
+    /// 每日一遇: the day's poem, music and curiosity.
+    Daily,
+    /// 时光胶囊: published more than ten years before today.
+    TimeCapsule,
+    /// 世界之窗: live cameras.
+    Window,
+    /// 世界电台: the radio collection.
+    Radio,
+    /// 星期日电影院: the week's film.
+    Cinema,
+    /// 漂流瓶: what strangers sent in.
+    Bottles,
+}
+
+/// What the user chose on the page, and what the app hides.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Choices {
+    pub way: Way,
+    pub topic: Option<String>,
+    pub language: Option<String>,
+    pub source: Option<String>,
+    /// The user's local date, YYYY-MM-DD.
+    pub today: String,
+    /// Videos the app's block rules and filters hide.
+    pub exclude: Vec<String>,
+}
+
+/// The local date [today] as days since 1970-01-01.
+fn day_number(today: &str) -> Result<i64, String> {
+    if today.len() != 10 {
+        return Err("the date is not YYYY-MM-DD".into());
+    }
+    wander::parse_time(today)
+        .map(|seconds| seconds.div_euclid(86_400))
+        .ok_or_else(|| "the date is not YYYY-MM-DD".into())
+}
+
+/// The date [years] before [today]; 29 February becomes the 28th in a
+/// year without it.
+fn years_before(today: &str, years: i64) -> Result<String, String> {
+    let (year, month, day) = wander::civil_from_days(day_number(today)?);
+    let year = year - years;
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let day = if month == 2 && day == 29 && !leap { 28 } else { day };
+    Ok(format!("{year:04}-{month:02}-{day:02}"))
+}
+
+/// The Sunday on or before [today].
+fn sunday_of(today: &str) -> Result<String, String> {
+    let days = day_number(today)?;
+    // 1970-01-01 was a Thursday: day 0 is weekday 4 counting from Sunday.
+    let sunday = days - (days + 4).rem_euclid(7);
+    let (year, month, day) = wander::civil_from_days(sunday);
+    Ok(format!("{year:04}-{month:02}-{day:02}"))
+}
+
+impl Choices {
+    /// The filters [Choices::way] and the user's choices make.
+    pub fn filters(&self) -> Result<Filters, String> {
+        let mut filters = Filters {
+            topics: self.topic.iter().cloned().collect(),
+            languages: self.language.iter().cloned().collect(),
+            exclude: self.exclude.clone(),
+            ..Filters::default()
+        };
+        filters.sources = match self.way {
+            Way::Window => vec!["windows".into()],
+            Way::Radio => vec!["radio".into()],
+            Way::Bottles => vec!["bottles".into()],
+            Way::Cinema => vec!["cinema".into()],
+            Way::Surprise | Way::Daily | Way::TimeCapsule => self.source.iter().cloned().collect(),
+        };
+        match self.way {
+            Way::Window => filters.live = Some(true),
+            Way::TimeCapsule => filters.published_before = Some(years_before(&self.today, 10)?),
+            _ => {}
+        }
+        Ok(filters)
+    }
+}
+
+/// Which collection and which date the day's pick of [kind] is drawn
+/// from: the week's Sunday for the cinema.
+fn today_source(kind: &str, today: &str) -> Result<(&'static str, String), String> {
+    let source = match kind {
+        "poem" => "poems",
+        "music" => "radio",
+        "curiosity" => "curiosities",
+        "cinema" => return Ok(("cinema", sunday_of(today)?)),
+        _ => return Err(format!("there is no pick of the day called {kind}")),
+    };
+    day_number(today)?;
+    Ok((source, today.to_string()))
+}
+
+fn fail(error: impl std::fmt::Display) -> *mut c_char {
+    give_json(&serde_json::json!({ "error": error.to_string() }))
+}
+
+/// Reads [json] passed from Dart.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+unsafe fn ask<'a, T: Deserialize<'a>>(json: *const u8, length: usize) -> Result<T, String> {
+    // SAFETY: Upheld by the caller, per this function's `# Safety`.
+    serde_json::from_str(unsafe { text(json, length) }).map_err(|e| e.to_string())
+}
+
+/// Runs [change] on the open store and answers the [View], or `{error}`
+/// with nothing changed on disk when the change was refused.
+fn with_store(change: impl FnOnce(&mut Store) -> Result<(), String>) -> *mut c_char {
+    let mut store = STORE.lock().expect("lock poisoned by a panic");
+    let Some(store) = store.as_mut() else {
+        return fail("Wander is not open");
+    };
+    match change(store) {
+        Ok(()) => give_json(&store.view()),
+        Err(e) => fail(e),
+    }
+}
+
+/// Opens Wander's store, `{"folder", "built_in": {id: text}}`, and loads
+/// the collections. Answers the [View].
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_open(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        folder: String,
+        #[serde(default)]
+        built_in: BTreeMap<String, String>,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    let asked = match unsafe { ask::<Ask>(json, length) } {
+        Ok(a) => a,
+        Err(e) => return fail(e),
+    };
+    let shipped = asked
+        .built_in
+        .into_iter()
+        .filter(|(id, _)| BUILT_IN.contains(&id.as_str()))
+        .collect();
+    let store = Store::open(Path::new(&asked.folder), shipped);
+    let view = store.view();
+    *STORE.lock().expect("lock poisoned by a panic") = Some(store);
+    give_json(&view)
+}
+
+/// The [View] of the open store.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8 (it is not read).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_view(_json: *const u8, _length: usize) -> *mut c_char {
+    with_store(|_| Ok(()))
+}
+
+/// Every video of the enabled collections once, for the app's block rules.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8 (it is not read).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_videos(_json: *const u8, _length: usize) -> *mut c_char {
+    give_json(&serde_json::json!({ "videos": wander::videos() }))
+}
+
+/// Adds a collection, [json] being `{"text", "url"?, "origin"?, "etag"?,
+/// "last_modified"?}`. Answers the [View] or `{error}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_add(json: *const u8, length: usize) -> *mut c_char {
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    match unsafe { ask::<Added>(json, length) } {
+        Ok(asked) => with_store(|store| store.add(asked)),
+        Err(e) => fail(e),
+    }
+}
+
+#[derive(Deserialize)]
+struct ById {
+    id: String,
+    #[serde(default)]
+    enabled: bool,
+}
+
+/// Removes the collection `{"id"}` the user added. Answers the [View].
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_remove(json: *const u8, length: usize) -> *mut c_char {
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    match unsafe { ask::<ById>(json, length) } {
+        Ok(asked) => with_store(|store| store.remove(&asked.id)),
+        Err(e) => fail(e),
+    }
+}
+
+/// Turns the collection `{"id", "enabled"}` on or off, built-in or added.
+/// Answers the [View] or `{error}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_enable(json: *const u8, length: usize) -> *mut c_char {
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    match unsafe { ask::<ById>(json, length) } {
+        Ok(asked) => with_store(|store| store.set_enabled(&asked.id, asked.enabled)),
+        Err(e) => fail(e),
+    }
+}
+
+/// Sets the rule picks follow, `{"mode": {"kind", …}}`. Answers the [View].
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_set_mode(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        mode: Mode,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    match unsafe { ask::<Ask>(json, length) } {
+        Ok(asked) => with_store(|store| store.set_mode(asked.mode)),
+        Err(e) => fail(e),
+    }
+}
+
+/// Asks the servers of the collections `{"ids"}` once for newer versions,
+/// with the validators kept (W-F05); a built-in id asks GitHub. A failed
+/// or refused update keeps the last good version (W-N02). Blocks for the
+/// network: call it off the UI thread. Answers `{view, failed: [text]}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_refresh(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        ids: Vec<String>,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    let asked = match unsafe { ask::<Ask>(json, length) } {
+        Ok(a) => a,
+        Err(e) => return fail(e),
+    };
+    let mut failed = Vec::new();
+    for id in asked.ids.iter().take(MAX_SOURCES + BUILT_IN.len()) {
+        // The store is not held while the network answers.
+        let asking = {
+            let store = STORE.lock().expect("lock poisoned by a panic");
+            store.as_ref().and_then(|s| s.asking(id))
+        };
+        let Some((url, etag, last_modified)) = asking else {
+            failed.push(format!("{id}: there is no address to ask"));
+            continue;
+        };
+        let fetched = crate::http::runtime().block_on(wander_fetch::fetch(&url, &etag, &last_modified));
+        let taken = match fetched {
+            Ok(fetched) => {
+                let mut store = STORE.lock().expect("lock poisoned by a panic");
+                match store.as_mut() {
+                    Some(store) => store.take_fetched(id, &url, fetched),
+                    None => Err("Wander is not open".into()),
+                }
+            }
+            Err(e) => Err(e),
+        };
+        if let Err(e) = taken {
+            failed.push(format!("{id}: {e}"));
+        }
+    }
+    let store = STORE.lock().expect("lock poisoned by a panic");
+    match store.as_ref() {
+        Some(store) => give_json(&serde_json::json!({ "view": store.view(), "failed": failed })),
+        None => fail("Wander is not open"),
+    }
+}
+
+/// Opens a session under [Choices] `{"choices"}` with the kept rule.
+/// Answers `{session, videos}` or `{error}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_begin(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        choices: Choices,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    let asked = match unsafe { ask::<Ask>(json, length) } {
+        Ok(a) => a,
+        Err(e) => return fail(e),
+    };
+    let filters = match asked.choices.filters() {
+        Ok(f) => f,
+        Err(e) => return fail(e),
+    };
+    let mode = {
+        let store = STORE.lock().expect("lock poisoned by a panic");
+        store.as_ref().map(|s| s.saved.mode.clone()).unwrap_or_default()
+    };
+    let (session, videos) = wander::open_session(&filters, mode);
+    give_json(&serde_json::json!({ "session": session, "videos": videos }))
+}
+
+/// How the pool under `{"choices"}` is spread, and each group's exact
+/// chance at the next pick under the kept rule.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_spread(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        choices: Choices,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    let asked = match unsafe { ask::<Ask>(json, length) } {
+        Ok(a) => a,
+        Err(e) => return fail(e),
+    };
+    let filters = match asked.choices.filters() {
+        Ok(f) => f,
+        Err(e) => return fail(e),
+    };
+    let mode = {
+        let store = STORE.lock().expect("lock poisoned by a panic");
+        store.as_ref().map(|s| s.saved.mode.clone()).unwrap_or_default()
+    };
+    give_json(&wander::spread_under(&filters, &mode))
+}
+
+/// The pick of the day `{"kind": "poem" | "music" | "curiosity" |
+/// "cinema", "today": "YYYY-MM-DD", "exclude": [id]}`: the same for
+/// everyone on that date (the week's Sunday for the cinema), passing over
+/// what the user hides. A [wander::Candidate], `{"none": true}` or
+/// `{error}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_today(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        kind: String,
+        today: String,
+        #[serde(default)]
+        exclude: BTreeSet<String>,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    let asked = match unsafe { ask::<Ask>(json, length) } {
+        Ok(a) => a,
+        Err(e) => return fail(e),
+    };
+    let (source, date) = match today_source(&asked.kind, &asked.today) {
+        Ok(s) => s,
+        Err(e) => return fail(e),
+    };
+    match wander::daily_from(source, &date, &asked.kind, &asked.exclude) {
+        Some(candidate) => give_json(&candidate),
+        None => give_json(&serde_json::json!({ "none": true })),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn collection(title: &str, ids: &[&str]) -> String {
+        let entries: Vec<String> = ids
+            .iter()
+            .map(|id| format!(r#"{{"video_id":"{id}","title":"T","topics":["nature"],"languages":["en-GB"]}}"#))
+            .collect();
+        format!(
+            r#"{{"schema_version":1,"title":"{title}","author":"A","entries":[{}]}}"#,
+            entries.join(",")
+        )
+    }
+
+    fn folder(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("lumtub-wander-store-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn dates_are_worked_out_in_the_core() {
+        assert_eq!(years_before("2026-11-29", 10).unwrap(), "2016-11-29");
+        assert_eq!(years_before("2028-02-29", 10).unwrap(), "2018-02-28");
+        assert_eq!(sunday_of("2026-11-29").unwrap(), "2026-11-29");
+        assert_eq!(sunday_of("2026-12-05").unwrap(), "2026-11-29");
+        assert_eq!(sunday_of("2026-11-30").unwrap(), "2026-11-29");
+        assert_eq!(sunday_of("1970-01-01").unwrap(), "1969-12-28");
+        assert!(sunday_of("2026-13-01").is_err());
+        assert!(day_number("2026-11-29T10:00:00Z").is_err());
+        assert_eq!(today_source("music", "2026-11-29").unwrap().0, "radio");
+        assert!(today_source("weather", "2026-11-29").is_err());
+    }
+
+    #[test]
+    fn each_way_is_a_fixed_rule() {
+        let choices = |way| Choices {
+            way,
+            topic: Some("nature".into()),
+            source: Some("mine".into()),
+            today: "2026-11-29".into(),
+            exclude: vec!["EXAMPLE0001".into()],
+            ..Choices::default()
+        };
+        let surprise = choices(Way::Surprise).filters().unwrap();
+        assert_eq!(surprise.sources, ["mine"]);
+        assert_eq!(surprise.topics, ["nature"]);
+        assert_eq!(surprise.exclude, ["EXAMPLE0001"]);
+        let window = choices(Way::Window).filters().unwrap();
+        assert_eq!(window.sources, ["windows"]);
+        assert_eq!(window.live, Some(true));
+        let capsule = choices(Way::TimeCapsule).filters().unwrap();
+        assert_eq!(capsule.published_before.as_deref(), Some("2016-11-29"));
+        assert!(Choices { way: Way::TimeCapsule, ..Choices::default() }.filters().is_err());
+    }
+
+    #[test]
+    fn the_store_keeps_collections_and_sets_a_broken_file_aside() {
+        let dir = folder("keep");
+        let shipped = BTreeMap::from([("poems".to_string(), collection("Poems", &["EXAMPLE0001"]))]);
+        let mut store = Store::open(&dir, shipped.clone());
+        assert!(store.problems.is_empty());
+        assert_eq!(store.view().built_in.len(), 1);
+        store
+            .add(Added {
+                text: collection("Mine", &["EXAMPLE0002", "EXAMPLE0003"]),
+                url: "https://example.com/c.json".into(),
+                origin: String::new(),
+                etag: "\"1\"".into(),
+                last_modified: String::new(),
+            })
+            .unwrap();
+        // The same address again updates rather than adds.
+        store
+            .add(Added {
+                text: collection("Mine", &["EXAMPLE0002"]),
+                url: "https://example.com/c.json".into(),
+                origin: String::new(),
+                etag: "\"2\"".into(),
+                last_modified: String::new(),
+            })
+            .unwrap();
+        assert!(store
+            .add(Added {
+                text: "{}".into(),
+                url: String::new(),
+                origin: String::new(),
+                etag: String::new(),
+                last_modified: String::new(),
+            })
+            .is_err());
+        let id = store.view().sources[0].id.clone();
+        store.set_enabled("poems", false).unwrap();
+        store.set_mode(Mode::Pure).unwrap();
+        assert_eq!(store.view().languages, ["en"]);
+        let again = Store::open(&dir, shipped.clone());
+        let view = again.view();
+        assert_eq!(view.sources.len(), 1);
+        assert_eq!(view.sources[0].collection.as_ref().unwrap().videos, 1);
+        assert!(!view.built_in[0].enabled);
+        assert_eq!(view.mode, Mode::Pure);
+        let mut again = again;
+        again.remove(&id).unwrap();
+        assert!(again.view().sources.is_empty());
+
+        fs::write(dir.join("wander.json"), b"{not json").unwrap();
+        let broken = Store::open(&dir, shipped);
+        assert_eq!(broken.problems.len(), 1);
+        assert!(!dir.join("wander.json").exists());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_refused_update_keeps_the_last_good_version() {
+        let dir = folder("update");
+        let mut store = Store::open(&dir, BTreeMap::from([("radio".to_string(), collection("Radio", &["EXAMPLE0001"]))]));
+        let bad = Fetched::Ok {
+            text: "{}".into(),
+            etag: String::new(),
+            last_modified: String::new(),
+            final_url: String::new(),
+        };
+        assert!(store.take_fetched("radio", "https://example.com/r.json", bad).is_err());
+        assert!(!store.view().built_in[0].updated);
+        let good = Fetched::Ok {
+            text: collection("Radio", &["EXAMPLE0001", "EXAMPLE0002"]),
+            etag: "\"x\"".into(),
+            last_modified: String::new(),
+            final_url: String::new(),
+        };
+        store.take_fetched("radio", "https://example.com/r.json", good).unwrap();
+        let view = store.view();
+        assert!(view.built_in[0].updated);
+        assert_eq!(view.built_in[0].collection.as_ref().unwrap().videos, 2);
+        assert_eq!(store.asking("radio").unwrap().1, "\"x\"");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn file_names_are_kept_plain() {
+        assert_eq!(plain_name(r"C:\Users\me\cool.json"), "cool.json");
+        assert_eq!(plain_name("a\u{202e}b/c\u{0007}d.json"), "cd.json");
+    }
+}

@@ -70,10 +70,16 @@ def ai_badge(badge):
     innertube::ai_label reads it."""
     style = badge.get('style', '')
     icon = badge.get('icon', {}).get('iconType', '')
+
+    def said(value):
+        return runs(value) if isinstance(value, dict) else str(value or '')
+
     words = ' '.join(
-        [runs(badge.get('label')) if isinstance(badge.get('label'), dict) else str(badge.get('label', '')),
-         runs(badge.get('tooltip')) if isinstance(badge.get('tooltip'), dict) else str(badge.get('tooltip', '')),
-         badge.get('accessibilityData', {}).get('label', '')]
+        [
+            said(badge.get('label')),
+            said(badge.get('tooltip')),
+            said(badge.get('accessibilityData', {}).get('label')),
+        ]
     ).lower()
     return (
         ('SIMPLE' in style and 'INFO' in icon)
@@ -126,13 +132,15 @@ def facts(video_id):
             date_text = runs(primary.get('dateText'))
             match = DATE.search(date_text)
             if match:
-                found['published'] = datetime.strptime(match.group(1), '%b %d, %Y').strftime('%Y-%m-%d')
+                when = datetime.strptime(match.group(1), '%b %d, %Y')
+                found['published'] = when.strftime('%Y-%m-%d')
             views = primary.get('viewCount', {}).get('videoViewCountRenderer', {})
             found['live'] = bool(views.get('isLive'))
             digits = re.sub(r'\D', '', runs(views.get('viewCount')))
             if digits and not found['live']:
                 found['views'] = int(digits)
-            found['ai'] = any(ai_badge(b.get('metadataBadgeRenderer', {})) for b in primary.get('badges', []))
+            badges = primary.get('badges', [])
+            found['ai'] = any(ai_badge(b.get('metadataBadgeRenderer', {})) for b in badges)
         secondary = part.get('videoSecondaryInfoRenderer')
         if secondary:
             owner = secondary.get('owner', {}).get('videoOwnerRenderer', {})
@@ -166,9 +174,14 @@ def check(folder):
     made_with_ai = 0
     listed_ai = ai_channels()
     for path in sorted(Path(folder).glob('*.json')):
+        if path.name == 'schema.json':
+            continue
         collection = json.loads(path.read_text(encoding='utf-8'))
         print(f'\n## {path.name}: {collection.get("title")}\n')
-        print('| video | public | title (list) | title (YouTube) | channel | uploaded (list / YouTube) |')
+        print(
+            '| video | public | title (list) | title (YouTube) | channel '
+            '| uploaded (list / YouTube) |'
+        )
         print('|---|---|---|---|---|---|')
         for entry in collection.get('entries', []):
             video_id = entry['video_id']
@@ -179,11 +192,15 @@ def check(folder):
             channel_id = entry.get('channel_id') or seen.get('channel_id', '')
             if seen.get('ai') or channel_id in listed_ai:
                 made_with_ai += 1
-                print(f'{video_id}: labeled as made with AI, or its channel is on an AI channel list', file=sys.stderr)
+                print(
+                    f'{video_id}: labeled as made with AI, or its channel is on an AI list',
+                    file=sys.stderr,
+                )
             listed = (entry.get('published_at') or '')[:10]
             mark = '' if not listed or listed == seen.get('published', listed) else ' DIFFERENT'
             print(
-                f'| {video_id} | {public} | {entry.get("title", "")[:60]} | {seen.get("title", "")[:60]} '
+                f'| {video_id} | {public} | {entry.get("title", "")[:60]} '
+                f'| {seen.get("title", "")[:60]} '
                 f'| {seen.get("channel", "")} | {listed} / {seen.get("published", "")}{mark} |',
                 flush=True,
             )

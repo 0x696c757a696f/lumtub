@@ -105,7 +105,7 @@ class _WanderViewState extends State<WanderView> {
       ],
       switch (way) {
         WanderWay.daily => _Daily(controller: widget.controller, wander: wander),
-        WanderWay.cinema => _single(context, wander.weekly(),
+        WanderWay.cinema => _single(context, wander.today('cinema'),
             empty: tr('No film this week: the cinema collection is empty or turned off.'),
             heading: tr('This week’s film')),
         _ => _encounter(context, wander),
@@ -437,9 +437,9 @@ class _Daily extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final picks = [
-      (tr('A poem'), wander.daily('poems', 'poem')),
-      (tr('Some music'), wander.daily('radio', 'music')),
-      (tr('Something worth knowing'), wander.daily('curiosities', 'curiosity')),
+      (tr('A poem'), wander.today('poem')),
+      (tr('Some music'), wander.today('music')),
+      (tr('Something worth knowing'), wander.today('curiosity')),
     ];
     if (wander.isChecking) {
       return const Center(child: CircularProgressIndicator());

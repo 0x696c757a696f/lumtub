@@ -101,6 +101,7 @@ pub mod vault;
 pub mod vtt;
 pub mod wander;
 pub mod wander_fetch;
+pub mod wander_store;
 pub mod web_account;
 pub mod word_import;
 pub mod words;

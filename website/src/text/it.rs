@@ -208,9 +208,9 @@ pub static IT: Text = Text {
             body: "Sottotitoli bilingui con stile in tempo reale, traduzione con qualsiasi modello compatibile con l'API OpenAI, sottotitoli da riconoscimento vocale e riassunti con la tua chiave.",
         },
         Feature {
-            icon: "compass",
-            title: "Esplora e video correlati",
-            body: "Zone ordinate per «Consigliati per te», Popolari, Recenti o Perle nascoste, filtrate per lingua parlata. I video correlati si restringono a questo canale, a contenuti simili o agli ultimi caricamenti.",
+            icon: "shuffle",
+            title: "Passeggiata ed Esplora",
+            body: "Passeggiata sceglie un video alla volta, sul tuo dispositivo, da raccolte fatte da persone vere: puro caso, scelta umana, nessuna profilazione. Niente tendenze, classifiche, scorrimento infinito o riproduzione automatica. Esplora ordina ancora le zone per lingua parlata.",
         },
         Feature {
             icon: "skip-forward",

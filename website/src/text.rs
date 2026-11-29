@@ -419,9 +419,9 @@ pub static EN: Text = Text {
             body: "Bilingual subtitles with live styling, translation through any model that speaks the OpenAI API, speech to text subtitles and summaries with your own key.",
         },
         Feature {
-            icon: "compass",
-            title: "Explore and related videos",
-            body: "Zones sorted by For you, Popular, Latest or Hidden gems, filtered by spoken language. Related videos narrow to this channel, related content or recent uploads.",
+            icon: "shuffle",
+            title: "Wander, and Explore",
+            body: "Wander picks one video at a time, on your device, from collections real people made: pure chance, human curation, no profiling. No trending, rankings, infinite scroll or autoplay. Explore still sorts zones by spoken language.",
         },
         Feature {
             icon: "skip-forward",
@@ -801,9 +801,9 @@ pub static ZH: Text = Text {
             body: "双语字幕样式实时可调，翻译可接任何兼容 OpenAI 接口的模型，用自己的 key 还能语音转字幕、生成视频摘要。",
         },
         Feature {
-            icon: "compass",
-            title: "分区与相关视频",
-            body: "像 B 站一样按分区看，可按推荐、热门、最新、冷门佳作排序，并按实际语言筛选。相关视频可只看本频道、相关内容或最近上传。",
+            icon: "shuffle",
+            title: "漫游与分区",
+            body: "「漫游」在本机从真人整理的收藏集里，一次为你挑一个视频：纯粹的偶然，人类的选择，没有用户画像。没有热搜、排行、无限滚动和自动播放。分区照样能按实际语言筛选。",
         },
         Feature {
             icon: "skip-forward",

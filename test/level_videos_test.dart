@@ -253,6 +253,11 @@ void main() {
           greaterThan(levelVideoScore(VideoLevel.right, r(0.96, perMinute: 220))));
       expect(levelVideoScore(VideoLevel.right, r(0.96)),
           greaterThan(levelVideoScore(VideoLevel.right, r(0.96, hardest: 0.7))));
+      // A video bringing back words being learnt ranks a little higher.
+      final learning = LevelReading.fromJson({...r(0.96).toJson(), 'g': 4})!;
+      expect(learning.learning, 4);
+      expect(levelVideoScore(VideoLevel.right, learning),
+          greaterThan(levelVideoScore(VideoLevel.right, r(0.96))));
       // Fast speech and hard stretches read as less understood.
       expect(r(0.96, perMinute: 220).heard!, lessThan(r(0.96).heard!));
       expect(r(0.96, hardest: 0.8).heard!, closeTo(r(0.96).heard! - 0.02, 1e-9));

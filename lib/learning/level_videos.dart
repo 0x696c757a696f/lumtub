@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -18,6 +19,7 @@ import '../video_languages.dart';
 import '../youtube_player_probe.dart';
 import 'english_dictionary.dart' show EnglishLevel;
 import 'known_words.dart';
+import 'learner_model.dart' show learnerModelOf;
 import 'learning.dart';
 import 'video_difficulty.dart';
 import 'video_words.dart';
@@ -592,7 +594,12 @@ class LevelMeasure {
       required this.newWords,
       required this.perMinute,
       required this.newPerMinute,
-      required this.hardestMinute});
+      required this.hardestMinute,
+      this.learning = 0});
+
+  /// Different words of the vocabulary book being learnt that it says:
+  /// a video that brings them back helps them stay (narrow listening).
+  final int learning;
 
   /// The share of what is said known, each word counted every time.
   final double known;
@@ -616,9 +623,23 @@ class LevelMeasure {
 /// [characters] are the Chinese and Japanese characters of words they
 /// know elsewhere. As `coverage` in the core counts: a new Chinese or
 /// Japanese word made only of known characters counts as half known.
+///
+/// With [chance], a word not known still counts by its chance of being
+/// known (the learner model): what is understood is the expected share.
+/// [learning] says which words are being learnt.
 LevelMeasure measureLevel(
-    LevelFeatures features, bool Function(WordToken word) knows, Set<int> characters) {
+    LevelFeatures features, bool Function(WordToken word) knows, Set<int> characters,
+    {double Function(WordToken word)? chance, bool Function(WordToken word)? learning}) {
   final known = [for (final w in features.words) knows(w)];
+  final partly = [
+    for (final (i, w) in features.words.indexed)
+      known[i] || chance == null ? 0.0 : chance(w).clamp(0.0, 1.0)
+  ];
+  final studied = learning == null
+      ? 0
+      : [for (final (i, w) in features.words.indexed) !known[i] && learning(w)]
+          .where((b) => b)
+          .length;
   final chars = {...characters};
   for (final (i, w) in features.words.indexed) {
     if (known[i]) chars.addAll(w.text.runes);
@@ -649,7 +670,7 @@ LevelMeasure measureLevel(
       final i = raw >= 0 ? raw : -raw - 1;
       // A name says nothing about what is understood, unless known.
       if (raw < 0 && !known[i]) continue;
-      final got = known[i] ? 1.0 : (half[i] ? 0.5 : 0.0);
+      final got = known[i] ? 1.0 : math.max(half[i] ? 0.5 : 0.0, partly[i]);
       said++;
       understood += got;
       if (!known[i]) unknown.add(i);
@@ -673,6 +694,7 @@ LevelMeasure measureLevel(
     perMinute: features.units / minutes,
     newPerMinute: (said - understood) / minutes,
     hardestMinute: shares.isEmpty ? null : shares[((shares.length - 1) * 0.1).floor()],
+    learning: studied,
   );
 }
 
@@ -691,7 +713,11 @@ class LevelReading {
     required this.at,
     required this.stamp,
     this.confidence = 100,
+    this.learning = 0,
   });
+
+  /// [LevelMeasure.learning].
+  final int learning;
 
   final String language;
 
@@ -796,6 +822,7 @@ class LevelReading {
         confidence: features.confidence,
         at: at,
         stamp: stamp,
+        learning: measure.learning,
       );
 
   double _round(double v) => (v * 1000).roundToDouble() / 1000;
@@ -809,6 +836,7 @@ class LevelReading {
         'q': _round(newPerMinute),
         if (hardestMinute != null) 'h': _round(hardestMinute!),
         'c': confidence,
+        if (learning > 0) 'g': learning,
         't': at,
         'v': stamp,
       };
@@ -854,6 +882,7 @@ class LevelReading {
       confidence: confidence,
       at: at,
       stamp: stamp,
+      learning: raw['g'] is int ? (raw['g'] as int).clamp(0, 100000) : 0,
     );
   }
 }
@@ -1095,7 +1124,8 @@ class LevelVideos extends ChangeNotifier {
   /// What the learner knows of [language] now, in a few characters: the
   /// levels, how many words were marked, how many reviewed until known.
   static String stampOf(Learning learning, KnownWords known) =>
-      '${learning.levelKey}|${known.marked}|${known.review.knownKeys.length}';
+      '${learning.levelKey}|${known.marked}|${known.review.knownKeys.length}|'
+      '${learnerModelOf(known.book).events.length ~/ 50}';
 
   File? _featuresFile(String id) =>
       _folder == null ? null : File('${_folder!.path}${Platform.pathSeparator}$id.json.gz');
@@ -1377,7 +1407,8 @@ class LevelVideos extends ChangeNotifier {
 
   static LevelMeasure _measure(LevelFeatures features, Learning learning, KnownWords known) =>
       measureLevel(features, (w) => known.knows(w) || learning.belowLevel(w),
-          known.characters(features.language));
+          known.characters(features.language),
+          chance: (w) => learning.chanceKnown(w, known), learning: known.learning);
 
   Future<LevelFeatures?> _loadFeatures(String id) async {
     final file = _featuresFile(id);
@@ -1592,6 +1623,9 @@ double levelVideoScore(VideoLevel? band, LevelReading reading,
     if (seconds >= from && seconds <= to) score += 0.004;
   }
   if (channelFit != null) score += 0.005 * channelFit;
+  // Words being learnt heard again in a new video stay better: a little
+  // more for each, up to five.
+  score += 0.003 * math.min(reading.learning, 5);
   return score;
 }
 

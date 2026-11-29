@@ -316,7 +316,7 @@ def rewrite(path, update):
 
 
 def android_libmpv(changes):
-    """Android libmpv jars from Predidit/libmpv-android-video-build, pinned by release and SHA-256."""
+    """Android libmpv jars from Predidit/libmpv-android-video-build, pinned by tag and SHA-256."""
 
     def update(text):
         pinned = re.search(r'def libmpvRelease = "(v[\d.]+)"', text)

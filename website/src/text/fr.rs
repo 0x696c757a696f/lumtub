@@ -176,9 +176,10 @@ pub static FR: Text = Text {
             "Étudiez une vidéo en quatre étapes : écouter sans sous-titres, lire en même temps, répéter les répliques difficiles, réécouter.",
         ],
         buy: "Acheter sur 爱发电 · 69 ¥",
+        buy_card: "Acheter par carte ou PayPal · 12 €",
         guide: "Installation et remboursements",
         trial: "Essayez d'abord : vos 30 premières recherches ont tout activé, sans compte. Ensuite, sans le pack, 3 par jour.",
-        price: "Prix de lancement 69 ¥ jusqu'au 3 janvier 2027, puis 89 ¥. Un seul paiement, sans abonnement, sur 爱发电 (Alipay ou WeChat Pay). Le paiement par carte arrivera plus tard.",
+        price: "Prix de lancement 69 ¥ jusqu'au 3 janvier 2027, puis 89 ¥. Un seul paiement, sans abonnement, par carte ou PayPal sur Ko-fi (12 €, puis 16 €) ou avec Alipay ou WeChat Pay sur 爱发电.",
         fine: "Windows, macOS et Linux. Une licence pour 5 de vos appareils au maximum ; l'app la vérifie en ligne environ tous les 30 jours.",
         free_title: "Gratuit pour tous",
         free: [

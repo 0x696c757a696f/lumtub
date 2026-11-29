@@ -70,6 +70,7 @@ part 'learning_home.dart';
 part 'learning_referral.dart';
 part 'level_test_page.dart';
 part 'level_videos_page.dart';
+part 'learning_pitch.dart';
 part 'vocabulary_overview.dart';
 
 /// 学习: the rail's page; over the watch page while a video is open, so
@@ -359,7 +360,8 @@ class LearningPriceTag extends StatelessWidget {
     String shown(({String euro, String yuan}) price) =>
         currentLanguage.isChinese ? '${price.yuan} / ${price.euro}' : price.euro;
     final pre = learningPresale;
-    final small = TextStyle(fontSize: size * 0.8, color: colors.outline);
+    // A big price keeps its notes at reading size.
+    final small = TextStyle(fontSize: math.min(size * 0.8, 14), color: colors.outline);
     return Text.rich(TextSpan(children: [
       if (pre != null)
         TextSpan(
@@ -998,139 +1000,6 @@ Future<void> showLearningSources(BuildContext context) => showDialog<void>(
       ),
     );
 
-class _Pitch extends StatelessWidget {
-  const _Pitch({required this.learning});
-  final Learning learning;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final zh = currentLanguage.isChinese;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(Space.xl),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            _Badge(icon: AppIcons.graduationCap, size: 48),
-            const SizedBox(width: Space.m),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('Learning pack'),
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                const LearningPriceTag(),
-              ]),
-            ),
-          ]),
-          const SizedBox(height: Space.l),
-          _FeatureGrid(features: [
-            (
-              AppIcons.handTap,
-              tr('Tap any word in a subtitle'),
-              tr('Offline dictionaries for nine languages, Chinese meanings first; conjugated and inflected forms lead to their word.')
-            ),
-            (
-              AppIcons.textAa,
-              tr('Readings above the words'),
-              tr('Pinyin above Chinese, kana above Japanese, romanization above Korean.')
-            ),
-            (
-              AppIcons.sparkle,
-              tr('Harder words stand out'),
-              tr('English words above your level are highlighted, from middle school and CET-4 up to TOEFL, IELTS and GRE; Korean words show their level.')
-            ),
-            (
-              AppIcons.speakerHigh,
-              tr('Hear it'),
-              tr('The word read aloud, or the line once more in the speaker\'s own voice.')
-            ),
-            (
-              AppIcons.bookOpenText,
-              tr('A vocabulary book that remembers where'),
-              tr('Each word keeps its line, translation, video and moment: tap it to watch that moment again.')
-            ),
-            (
-              AppIcons.brain,
-              tr('Review at the right time'),
-              tr('Words come back just before you would forget them, in the line they were said in, with its own sound.')
-            ),
-            (
-              AppIcons.cards,
-              tr('Anki with the real sound'),
-              tr('Send words to Anki in one tap with the audio of the line, or save an Anki import file or CSV.')
-            ),
-            (
-              AppIcons.graduationCap,
-              tr('Study a video in four steps'),
-              tr('Listen without subtitles, read along, shadow the hard lines, listen again.')
-            ),
-            (
-              AppIcons.cloudSlash,
-              tr('Works offline'),
-              tr('Dictionaries live on your computer: lookups need no internet and send nothing anywhere.')
-            ),
-          ]),
-          const SizedBox(height: Space.m),
-          _FreeExtras(),
-          const SizedBox(height: 8),
-          Text(
-            tr('Chinese, English, Japanese, Korean, Spanish, French, German, Italian, Russian and Portuguese. One payment, up to 5 devices, no account, no subscription. Buying it keeps Lumtub alive.'),
-            style: TextStyle(color: theme.colorScheme.outline, fontSize: 12, height: 1.5),
-          ),
-          const SizedBox(height: Space.s),
-          Text(learningTrialLine(learning), style: theme.textTheme.bodyMedium),
-          if (learning.inTrial && learning.trialTotalLeft < learning.trialFree) ...[
-            const SizedBox(height: 6),
-            _TrialBar(used: (learning.trialFree - learning.trialTotalLeft) / learning.trialFree),
-          ],
-          const SizedBox(height: 12),
-          FutureBuilder<Uri?>(
-            future: cardCheckout(),
-            builder: (context, snapshot) {
-              final card = snapshot.data != null;
-              final afdianFirst = zh || !card;
-              return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    FilledButton(
-                      onPressed: () =>
-                          unawaited(afdianFirst ? openExternal(learningAfdianItem) : _buyByCard()),
-                      child: Text(afdianFirst
-                          ? tr('Buy on Afdian (Alipay, WeChat)')
-                          : tr('Buy on Ko-fi (card, PayPal)')),
-                    ),
-                    if (card)
-                      OutlinedButton(
-                        onPressed: () =>
-                            unawaited(zh ? _buyByCard() : openExternal(learningAfdianItem)),
-                        child: Text(zh
-                            ? tr('Buy on Ko-fi (card, PayPal)')
-                            : tr('Buy on Afdian (Alipay, WeChat)')),
-                      ),
-                    OutlinedButton(
-                      onPressed: () => unawaited(
-                          openExternal(afdianFirst ? learningAfdianDuoItem : learningKofiDuoItem)),
-                      child: Text(tr('Two-person pack {0}',
-                          [afdianFirst ? learningDuoYuan : learningDuoEuro])),
-                    ),
-                    TextButton(
-                        onPressed: () =>
-                            unawaited(claimPurchase(context, learning, afdianFirst: zh)),
-                        child: Text(tr('I bought it: unlock'))),
-                    if (learningReferralsOn && learning.friendReferral.isEmpty)
-                      TextButton(
-                          onPressed: () => unawaited(enterFriendReferral(context, learning)),
-                          child: Text(tr('Have a friend\'s referral code?'))),
-                  ]);
-            },
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
 /// How much of the free trial is used, filling up to where it stands.
 class _TrialBar extends StatelessWidget {
   const _TrialBar({required this.used});
@@ -1155,53 +1024,6 @@ class _TrialBar extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// The pack's features as tiles, three across on a wide page.
-class _FeatureGrid extends StatelessWidget {
-  const _FeatureGrid({required this.features});
-  final List<(IconData, String, String)> features;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return LayoutBuilder(builder: (context, constraints) {
-      final across = constraints.maxWidth > 760 ? 3 : (constraints.maxWidth > 480 ? 2 : 1);
-      final width = (constraints.maxWidth - (across - 1) * Space.s) / across;
-      return Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-        for (final (i, (icon, title, detail)) in features.indexed)
-          Entrance(
-            duration: Motion.of(Duration(milliseconds: 260 + 50 * i)),
-            scale: 0.95,
-            child: Container(
-              width: width,
-              constraints: const BoxConstraints(minHeight: 128),
-              padding: const EdgeInsets.all(Space.m),
-              decoration: BoxDecoration(
-                  border: Border.all(color: colors.outlineVariant),
-                  borderRadius: BorderRadius.circular(8)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: colors.primaryContainer, shape: BoxShape.circle),
-                  child: Icon(icon, size: 18, color: colors.primary),
-                ),
-                const SizedBox(height: Space.s),
-                Text(title,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                Text(detail,
-                    style:
-                        theme.textTheme.bodySmall?.copyWith(color: colors.outline, height: 1.45)),
-              ]),
-            ),
-          ),
-      ]);
-    });
   }
 }
 

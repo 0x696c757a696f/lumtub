@@ -5,8 +5,8 @@
 # Lumtub
 
 **Watch YouTube your way.**<br>
-No ads, mpv playback, recommendations that say why, two subtitles at once and live chat as danmaku.<br>
-No account needed to watch.
+Tired of ads, a feed you can't explain and sluggish browser playback?<br>
+Lumtub is a free native app: no ads, mpv playback, recommendations that say why, two subtitles at once and live chat as danmaku. No account needed to watch.
 
 **English** · [简体中文](README.zh-Hans.md)
 
@@ -51,7 +51,7 @@ Lumtub is free and open source, with no ads, no accounts of its own and no telem
 
 ## 🆕 Learn languages from real videos
 
-**Learn languages from the videos you already love.** Click a word in the subtitles, see what it means, hear it, save it with its sentence and review it later with the line from the video.
+**Learn languages from the videos you already love.** No more pausing to copy a word into a dictionary: click a word in the subtitles, see what it means, hear it, save it with its sentence and review it later with the line from the video.
 
 <p align="center">
 <img src="docs/screenshots/learning/lookup-en.gif" alt="Clicking a Japanese word in the subtitles of a Kyoto travel video opens its reading, meaning and pronunciation, then saves it" width="80%">

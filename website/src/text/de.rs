@@ -150,7 +150,7 @@ pub static DE: Text = Text {
     features_title: "Alles, was du erwartest, und mehr",
     learn: Learn {
         title: "Sprachen lernen mit echten Videos",
-        lead: "Klick auf ein Wort im Untertitel: Bedeutung sehen, Aussprache hören, mit seinem Satz speichern und später mit der Zeile aus dem Video wiederholen. Offline-Wörterbücher, einmal bezahlen.",
+        lead: "Nie mehr das Video anhalten, um ein Wort ins Wörterbuch zu kopieren. Klick auf ein Wort im Untertitel: Bedeutung sehen, Aussprache hören, mit seinem Satz speichern und später mit der Zeile aus dem Video wiederholen. Offline-Wörterbücher, einmal bezahlen.",
         demo_note: "Eine echte Aufnahme von Lumtub mit Ton, 45 Sekunden. Kein Mock-up.",
         shots_alt: &[
             "Klick auf ein Wort im Untertitel: Lesung, Bedeutung und die Originalzeile, mit einem Klick gespeichert",

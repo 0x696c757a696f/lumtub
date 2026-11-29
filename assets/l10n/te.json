@@ -4522,5 +4522,9 @@
   "Sync across devices": "పరికరాల మధ్య సింక్ చేయండి",
   "Sync is on": "సింక్ ఆన్‌లో ఉంది",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connectionలో చూపిన చిరునామా మరియు యాప్ పాస్‌వర్డ్",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ముందుగా NASలో WebDAV ఆన్ చేయండి; http:// మీ ఇంటి నెట్‌వర్క్‌లో మాత్రమే పనిచేస్తుంది"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ముందుగా NASలో WebDAV ఆన్ చేయండి; http:// మీ ఇంటి నెట్‌వర్క్‌లో మాత్రమే పనిచేస్తుంది",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (ఉచితం, కీ అవసరం లేదు)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan బ్రౌజర్ ఎక్స్‌టెన్షన్ యొక్క అనధికారిక వెబ్ ఇంటర్‌ఫేస్: ఉచితం, కీ అవసరం లేదు, కానీ నోటీసు లేకుండా పరిమితం కావచ్చు లేదా పనిచేయడం ఆగిపోవచ్చు. వచనం Tencent కు పంపబడుతుంది, అది కొన్ని అంశాలను తిరస్కరిస్తుంది.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan ఈ వచనాన్ని అనువదించడానికి నిరాకరించింది",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan ఈ భాషలోకి అనువదించదు"
 }

@@ -4522,5 +4522,9 @@
   "Sync across devices": "சாதனங்களுக்கிடையே ஒத்திசை",
   "Sync is on": "ஒத்திசைவு இயக்கத்தில் உள்ளது",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection இல் காட்டப்படும் முகவரி மற்றும் ஆப்ஸ் கடவுச்சொல்",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "முதலில் NAS இல் WebDAV ஐ இயக்குங்கள்; http:// உங்கள் வீட்டு நெட்வொர்க்கில் மட்டுமே வேலை செய்யும்"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "முதலில் NAS இல் WebDAV ஐ இயக்குங்கள்; http:// உங்கள் வீட்டு நெட்வொர்க்கில் மட்டுமே வேலை செய்யும்",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (இலவசம், விசை தேவையில்லை)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan உலாவி நீட்டிப்பின் அதிகாரப்பூர்வமற்ற இணைய இடைமுகம்: இலவசம், விசை தேவையில்லை; ஆனால் அறிவிப்பின்றி வரம்புக்கு உட்படலாம் அல்லது செயல்படாமல் போகலாம். உரை Tencent-க்கு அனுப்பப்படுகிறது, அது சில தலைப்புகளை மறுக்கிறது.",
+  "Tencent Hunyuan refused to translate this text": "இந்த உரையை மொழிபெயர்க்க Tencent Hunyuan மறுத்துவிட்டது",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan இந்த மொழிக்கு மொழிபெயர்க்காது"
 }

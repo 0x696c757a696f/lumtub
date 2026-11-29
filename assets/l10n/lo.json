@@ -4522,5 +4522,9 @@
   "Sync across devices": "ຊິງຄ໌ຂ້າມອຸປະກອນ",
   "Sync is on": "ເປີດການຊິງຄ໌ແລ້ວ",
   "The address and app password shown in My Page › Apps Connection": "ທີ່ຢູ່ ແລະ ລະຫັດຜ່ານແອັບທີ່ສະແດງໃນ My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ເປີດ WebDAV ໃນ NAS ກ່ອນ; http:// ໃຊ້ໄດ້ສະເພາະໃນເຄືອຂ່າຍເຮືອນຂອງທ່ານ"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ເປີດ WebDAV ໃນ NAS ກ່ອນ; http:// ໃຊ້ໄດ້ສະເພາະໃນເຄືອຂ່າຍເຮືອນຂອງທ່ານ",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (ຟຣີ, ບໍ່ຕ້ອງໃຊ້ຄີ)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "ອິນເຕີເຟດເວັບທີ່ບໍ່ເປັນທາງການຂອງສ່ວນຂະຫຍາຍບຣາວເຊີ Tencent Hunyuan: ຟຣີ ແລະ ບໍ່ຕ້ອງໃຊ້ຄີ, ແຕ່ອາດຖືກຈຳກັດ ຫຼື ຢຸດເຮັດວຽກໂດຍບໍ່ແຈ້ງລ່ວງໜ້າ. ຂໍ້ຄວາມຖືກສົ່ງໄປຫາ Tencent ເຊິ່ງປະຕິເສດບາງຫົວຂໍ້.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan ປະຕິເສດການແປຂໍ້ຄວາມນີ້",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan ບໍ່ແປເປັນພາສານີ້"
 }

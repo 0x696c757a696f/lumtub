@@ -4522,5 +4522,9 @@
   "Sync across devices": "სინქრონიზაცია მოწყობილობებს შორის",
   "Sync is on": "სინქრონიზაცია ჩართულია",
   "The address and app password shown in My Page › Apps Connection": "მისამართი და აპის პაროლი, რომლებიც ჩანს My Page › Apps Connection-ში",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ჯერ NAS-ზე ჩართეთ WebDAV; http:// მუშაობს მხოლოდ სახლის ქსელში"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ჯერ NAS-ზე ჩართეთ WebDAV; http:// მუშაობს მხოლოდ სახლის ქსელში",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (უფასო, გასაღების გარეშე)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan-ის ბრაუზერის გაფართოების არაოფიციალური ვებ ინტერფეისი: უფასოა და გასაღებს არ საჭიროებს, მაგრამ შეიძლება შეიზღუდოს ან გაფრთხილების გარეშე შეწყვიტოს მუშაობა. ტექსტი იგზავნება Tencent-ში, რომელიც ზოგ თემაზე უარს ამბობს.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan-მა უარი თქვა ამ ტექსტის თარგმნაზე",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan ამ ენაზე არ თარგმნის"
 }

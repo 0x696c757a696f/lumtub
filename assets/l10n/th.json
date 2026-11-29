@@ -4522,5 +4522,9 @@
   "Sync across devices": "ซิงค์ข้ามอุปกรณ์",
   "Sync is on": "เปิดการซิงค์อยู่",
   "The address and app password shown in My Page › Apps Connection": "ที่อยู่และรหัสผ่านแอปที่แสดงใน My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "เปิด WebDAV บน NAS ก่อน http:// ใช้ได้เฉพาะในเครือข่ายที่บ้านเท่านั้น"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "เปิด WebDAV บน NAS ก่อน http:// ใช้ได้เฉพาะในเครือข่ายที่บ้านเท่านั้น",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (ฟรี ไม่ต้องใช้คีย์)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "อินเทอร์เฟซเว็บที่ไม่เป็นทางการของส่วนขยายเบราว์เซอร์ Tencent Hunyuan: ใช้ฟรีและไม่ต้องใช้คีย์ แต่อาจถูกจำกัดหรือหยุดทำงานโดยไม่แจ้งล่วงหน้า ข้อความจะถูกส่งไปยัง Tencent ซึ่งปฏิเสธบางหัวข้อ",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan ปฏิเสธที่จะแปลข้อความนี้",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan ไม่แปลเป็นภาษานี้"
 }

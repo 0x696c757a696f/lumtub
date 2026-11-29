@@ -1312,8 +1312,18 @@ class _VocabularyPageState extends State<_VocabularyPage> {
 
   bool _sending = false;
   String? _language;
+  String? _video;
   String _query = '';
   final _listKey = GlobalKey();
+
+  /// Narrows the list with [change], then scrolls down to it.
+  void _show(VoidCallback change) {
+    setState(change);
+    final list = _listKey.currentContext;
+    if (list != null) {
+      unawaited(Scrollable.ensureVisible(list, duration: Motion.of(Ease.move), curve: Ease.curve));
+    }
+  }
 
   Widget _wordTile(BuildContext context, VocabularyBook book, VocabularyWord w) {
     final colors = Theme.of(context).colorScheme;
@@ -1432,6 +1442,7 @@ class _VocabularyPageState extends State<_VocabularyPage> {
                 final words = [
                   for (final w in all)
                     if ((_language == null || w.language == _language) &&
+                        (_video == null || w.videoId == _video) &&
                         (query.isEmpty ||
                             w.word.toLowerCase().contains(query) ||
                             w.meaning.toLowerCase().contains(query) ||
@@ -1448,14 +1459,14 @@ class _VocabularyPageState extends State<_VocabularyPage> {
                         child: _VocabularyOverview(
                             controller: widget.controller,
                             book: book,
-                            onView: (language) {
-                              setState(() => _language = language);
-                              final list = _listKey.currentContext;
-                              if (list != null) {
-                                unawaited(Scrollable.ensureVisible(list,
-                                    duration: Motion.of(Ease.move), curve: Ease.curve));
-                              }
-                            }),
+                            onLanguage: (language) => _show(() {
+                                  _language = language;
+                                  _video = null;
+                                }),
+                            onVideo: (video) => _show(() {
+                                  _video = video;
+                                  _language = null;
+                                })),
                       ),
                     ),
                     SliverPadding(
@@ -1470,12 +1481,29 @@ class _VocabularyPageState extends State<_VocabularyPage> {
                             Text(tr('All words'),
                                 style: context.text.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.w700)),
+                            if (_video != null)
+                              InputChip(
+                                label: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 280),
+                                  child: Text(
+                                      all
+                                          .firstWhere((w) => w.videoId == _video,
+                                              orElse: () => all.first)
+                                          .videoTitle,
+                                      overflow: TextOverflow.ellipsis),
+                                ),
+                                avatar: Icon(AppIcons.playCircle, size: 16),
+                                onDeleted: () => setState(() => _video = null),
+                              ),
                             if (languages.length > 1)
                               for (final l in [null, ...languages])
                                 ChoiceChip(
                                   label: Text(l == null ? tr('All') : _bookLanguageName(l)),
                                   selected: _language == l,
-                                  onSelected: (_) => setState(() => _language = l),
+                                  onSelected: (_) => setState(() {
+                                    _language = l;
+                                    _video = null;
+                                  }),
                                 ),
                             SizedBox(
                               width: 240,

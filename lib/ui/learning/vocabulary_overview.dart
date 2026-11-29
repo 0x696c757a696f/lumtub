@@ -1,15 +1,23 @@
 part of 'learning_page.dart';
 
-/// The vocabulary book's overview above its words: today's progress with
-/// the one main action, a card per language, the days reviewed over half
-/// a year and the last seven days.
+/// The vocabulary book's overview above its words. Lumtub's words come
+/// from videos, so the page leads with them: today's review with the
+/// videos its words were heard in, where each language's words stand,
+/// the days reviewed, and the videos most words came from.
 class _VocabularyOverview extends StatefulWidget {
-  const _VocabularyOverview({required this.controller, required this.book, required this.onView});
+  const _VocabularyOverview(
+      {required this.controller,
+      required this.book,
+      required this.onLanguage,
+      required this.onVideo});
   final AppController controller;
   final VocabularyBook book;
 
   /// Shows the words of one language in the list below.
-  final ValueChanged<String> onView;
+  final ValueChanged<String> onLanguage;
+
+  /// Shows the words saved from one video in the list below.
+  final ValueChanged<String> onVideo;
 
   @override
   State<_VocabularyOverview> createState() => _VocabularyOverviewState();
@@ -35,65 +43,41 @@ class _VocabularyOverviewState extends State<_VocabularyOverview> {
           final wide = width >= 900 && scale <= 1.5;
           final words = widget.book.words;
           final now = DateTime.now();
-          final languages = <String, List<VocabularyWord>>{};
-          for (final w in words) {
-            languages.putIfAbsent(w.language, () => []).add(w);
-          }
-          final decks = languages.entries.toList()
-            ..sort((a, b) => b.value.length.compareTo(a.value.length));
-          final deckColumns = width >= 640 && scale <= 1.5 ? 2 : 1;
-          final heat = _HeatCard(
+          final dir = widget.controller.thumbnailDirectory;
+          // Wide: two rows of two cards, 3 : 2; the cards of a row share
+          // its height. Each card is told its inner width, as cards in an
+          // IntrinsicHeight cannot ask with a LayoutBuilder.
+          final big = wide ? (width - Space.l) * 3 / 5 : width;
+          final small = wide ? (width - Space.l) * 2 / 5 : width;
+          final today = _TodayCard(
               store: _store,
+              words: words,
               now: now,
-              width: (wide ? (width - Space.l) * 3 / 5 : width) - Space.xl * 2);
-          final week = _WeekCard(store: _store, now: now);
+              thumbnails: dir,
+              width: big - Space.xl * 2,
+              locked: !widget.controller.learning.unlocked,
+              onReview: _review);
+          final states = _StatesCard(store: _store, words: words, onLanguage: widget.onLanguage);
+          final activity = _ActivityCard(store: _store, now: now, width: big - Space.xl * 2);
+          final sources = _SourcesCard(
+              words: words, thumbnails: dir, width: small - Space.xl * 2, onVideo: widget.onVideo);
+          Widget row(Widget a, Widget b) => wide
+              ? IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Expanded(flex: 3, child: a),
+                    const SizedBox(width: Space.l),
+                    Expanded(flex: 2, child: b),
+                  ]),
+                )
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  IntrinsicHeight(child: a),
+                  const SizedBox(height: Space.l),
+                  IntrinsicHeight(child: b),
+                ]);
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _TodayHero(
-                store: _store,
-                words: words,
-                now: now,
-                locked: !widget.controller.learning.unlocked,
-                onReview: _review),
-            const SizedBox(height: Space.xl),
-            Text(tr('Word lists'),
-                style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: Space.m),
-            for (var i = 0; i < decks.length; i += deckColumns) ...[
-              if (i > 0) const SizedBox(height: Space.l),
-              IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  for (var j = i; j < i + deckColumns; j++) ...[
-                    if (j > i) const SizedBox(width: Space.l),
-                    Expanded(
-                      child: j < decks.length
-                          ? _DeckCard(
-                              language: decks[j].key,
-                              words: decks[j].value,
-                              store: _store,
-                              now: now,
-                              onView: () => widget.onView(decks[j].key),
-                              onReview: _review)
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ]),
-              ),
-            ],
-            const SizedBox(height: Space.xl),
-            if (wide)
-              IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(flex: 3, child: heat),
-                  const SizedBox(width: Space.l),
-                  Expanded(flex: 2, child: week),
-                ]),
-              )
-            else ...[
-              // Their spacers need a bounded height.
-              IntrinsicHeight(child: heat),
-              const SizedBox(height: Space.l),
-              IntrinsicHeight(child: week),
-            ],
+            row(today, states),
+            const SizedBox(height: Space.l),
+            row(activity, sources),
           ]);
         }),
       );
@@ -107,291 +91,165 @@ String _bookLanguageName(String language) {
   return language.toUpperCase();
 }
 
-/// Today: a ring of what is done against what is left, how much is left,
-/// the button that starts it, and the days in a row.
-class _TodayHero extends StatelessWidget {
-  const _TodayHero(
+TextStyle? _cardTitle(BuildContext context) =>
+    context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700);
+
+const _figures = [FontFeature.tabularFigures()];
+
+/// A video's picture, 16:9, rounded.
+Widget _videoPicture(String videoId, Directory? thumbnails, double width) => ClipRRect(
+      borderRadius: BorderRadius.circular(Radii.l),
+      child: SizedBox(
+        width: width,
+        height: width * 9 / 16,
+        child: Builder(
+          builder: (context) => ColoredBox(
+            color: context.colors.onSurface.withValues(alpha: 0.08),
+            child: Image(
+              image: thumbnailFor(
+                  VideoItem(
+                      id: videoId,
+                      title: '',
+                      channel: '',
+                      url: 'https://www.youtube.com/watch?v=$videoId'),
+                  thumbnails,
+                  width: 320,
+                  size: 'mqdefault'),
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+/// Today's review: how much is left and how long it takes, a bar of done
+/// against left, the videos today's words were heard in, and the button.
+class _TodayCard extends StatelessWidget {
+  const _TodayCard(
       {required this.store,
       required this.words,
       required this.now,
+      required this.thumbnails,
+      required this.width,
       required this.locked,
       required this.onReview});
   final ReviewStore store;
-  final bool locked;
   final List<VocabularyWord> words;
   final DateTime now;
+  final Directory? thumbnails;
+  final double width;
+  final bool locked;
   final VoidCallback onReview;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final queue = store.due(words, now);
-    final old = store.outlook(words, now).due;
-    final fresh = math.max(0, queue.length - old);
     final done = store.reviewedOn(now);
     final total = done + queue.length;
     final streak = store.streak(now);
-    final small = context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
-    final figures = const [FontFeature.tabularFigures()];
-    final ring = _ProgressRing(
-      value: total == 0 ? 1 : done / total,
-      size: 104,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('$done',
-            style: context.text.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.w700, fontFeatures: figures)),
-        Text('/ $total', style: context.text.bodySmall?.copyWith(color: colors.outline)),
-      ]),
-    );
-    final about = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(tr("Today's progress"), style: small),
-      const SizedBox(height: Space.xs),
-      Wrap(
-        crossAxisAlignment: WrapCrossAlignment.end,
-        spacing: Space.s,
-        children: [
-          Text(queue.isEmpty ? tr('All done for today') : tr('{0} left', [queue.length]),
-              style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-          if (queue.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Text(tr('About {0} min', [store.minutesFor(queue.length)]), style: small),
-            ),
-        ],
-      ),
-      const SizedBox(height: Space.s),
-      Wrap(spacing: Space.l, runSpacing: Space.xs, children: [
-        _Figure(label: tr('To review'), value: old),
-        _Figure(label: tr('New words'), value: fresh),
-      ]),
-    ]);
-    final start = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: Space.huge),
-      child: FilledButton.icon(
-        style: LearningStyle.action(context),
-        onPressed: onReview,
-        icon: Icon(locked ? AppIcons.lock : AppIcons.playCircle, size: 18),
-        label: Text(queue.isEmpty ? tr('Open') : tr('Start review')),
-      ),
-    );
-    final days = Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(tr('days in a row'), style: small),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Icon(AppIcons.fire, size: 22, color: LearningStyle.hard(colors)),
-            const SizedBox(width: Space.xs),
-            Text('$streak',
-                style: context.text.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: streak > 0 ? LearningStyle.hard(colors) : colors.outline,
-                    fontFeatures: figures)),
-          ],
-        ),
-      ],
-    );
+    final scenes = todaysScenes(queue).where((s) => s.videoId.isNotEmpty).take(3).toList();
+    final muted = context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final perRow = width >= 420 && scale <= 1.5 ? 3 : 2;
+    final picture = (width - Space.m * (perRow - 1)) / perRow;
+    final fire = LearningStyle.hard(colors);
     return _Panel(
       child: Padding(
         padding: const EdgeInsets.all(Space.xl),
-        child: LayoutBuilder(builder: (context, constraints) {
-          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-          if (constraints.maxWidth < 640 || scale > 1.5) {
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                ring,
-                const SizedBox(width: Space.l),
-                Expanded(child: about),
-              ]),
-              const SizedBox(height: Space.l),
-              Row(children: [Expanded(child: start), const SizedBox(width: Space.l), days]),
-            ]);
-          }
-          return Row(children: [
-            ring,
-            const SizedBox(width: Space.xl),
-            Expanded(child: about),
-            const SizedBox(width: Space.l),
-            start,
-            const SizedBox(width: Space.xxl),
-            days,
-          ]);
-        }),
-      ),
-    );
-  }
-}
-
-/// A label with its number after it: "To review 12".
-class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.value});
-  final String label;
-  final int value;
-
-  @override
-  Widget build(BuildContext context) => Text.rich(TextSpan(children: [
-        TextSpan(text: '$label  ', style: TextStyle(color: context.colors.onSurfaceVariant)),
-        TextSpan(
-            text: '$value',
-            style: const TextStyle(
-                fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()])),
-      ]));
-}
-
-/// A ring filled to [value] (0 to 1) around [child].
-class _ProgressRing extends StatelessWidget {
-  const _ProgressRing({required this.value, required this.size, required this.child});
-  final double value;
-  final double size;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return SizedBox.square(
-      dimension: size,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: value.clamp(0, 1).toDouble()),
-        duration: Motion.of(Ease.move),
-        curve: Ease.curve,
-        builder: (context, v, child) => CustomPaint(
-          painter: _RingPainter(
-              value: v, color: colors.primary, track: colors.onSurface.withValues(alpha: 0.08)),
-          child: Center(child: child),
-        ),
-        child: child,
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter({required this.value, required this.color, required this.track});
-  final double value;
-  final Color color;
-  final Color track;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const stroke = 9.0;
-    final rect = Offset.zero & size;
-    final arc = rect.deflate(stroke / 2);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(arc, 0, math.pi * 2, false, paint..color = track);
-    if (value > 0) {
-      canvas.drawArc(arc, -math.pi / 2, math.pi * 2 * value, false, paint..color = color);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.value != value || old.color != color || old.track != track;
-}
-
-/// One language of the book: how many words, the share learnt, what is
-/// waiting, and buttons to see its words or review.
-class _DeckCard extends StatelessWidget {
-  const _DeckCard(
-      {required this.language,
-      required this.words,
-      required this.store,
-      required this.now,
-      required this.onView,
-      required this.onReview});
-  final String language;
-  final List<VocabularyWord> words;
-  final ReviewStore store;
-  final DateTime now;
-  final VoidCallback onView;
-  final VoidCallback onReview;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final known = store.knownCount(words);
-    final share = words.isEmpty ? 0.0 : known / words.length;
-    final due = store.outlook(words, now).due;
-    final fresh = words.where((w) => !store.hasReviewed(w.key)).length;
-    final small = context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
-    final percent = (share * 100).round();
-    return _Panel(
-      child: Padding(
-        padding: const EdgeInsets.all(Space.l),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(Radii.l),
+          Row(children: [
+            Expanded(child: Text(tr("Today's review"), style: _cardTitle(context))),
+            if (streak > 0)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: width * 0.5),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xxs),
+                  decoration: BoxDecoration(
+                    color: fire.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(AppIcons.fire, size: 14, color: fire),
+                    const SizedBox(width: Space.xs),
+                    Flexible(
+                      child: Text(tr('{0} days in a row', [streak]),
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelMedium
+                              ?.copyWith(color: fire, fontWeight: FontWeight.w600)),
+                    ),
+                  ]),
+                ),
               ),
-              child: Icon(AppIcons.bookOpen, size: 20, color: colors.primary),
-            ),
-            const SizedBox(width: Space.m),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_bookLanguageName(language),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                Text(tr('{0} words', [words.length]), style: small),
-              ]),
-            ),
-            const SizedBox(width: Space.s),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text.rich(TextSpan(children: [
-                TextSpan(
-                    text: '$percent',
-                    style: context.text.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()])),
-                TextSpan(text: '%', style: small),
-              ])),
-              Text(tr('Learnt'), style: small),
-            ]),
           ]),
           const SizedBox(height: Space.m),
-          Semantics(
-            label: '${tr('Learnt')} $percent%',
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: share,
-                minHeight: 6,
-                color: colors.primary,
-                backgroundColor: colors.onSurface.withValues(alpha: 0.08),
-              ),
-            ),
-          ),
-          const Spacer(),
-          const SizedBox(height: Space.m),
           Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: Space.l,
-            runSpacing: Space.s,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: Space.s,
             children: [
-              Wrap(spacing: Space.l, runSpacing: Space.xs, children: [
-                _Figure(label: tr('To review'), value: due),
-                _Figure(label: tr('New words'), value: fresh),
-              ]),
-              Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-                OutlinedButton(onPressed: onView, child: Text(tr('View'))),
-                FilledButton(
-                    style: LearningStyle.soft(context),
-                    onPressed: onReview,
-                    child: Text(tr('Review'))),
-              ]),
+              Text(queue.isEmpty ? tr('All done for today') : tr('{0} left', [queue.length]),
+                  style: context.text.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.w700, fontFeatures: _figures)),
+              if (queue.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(tr('About {0} min', [store.minutesFor(queue.length)]), style: muted),
+                ),
             ],
+          ),
+          const SizedBox(height: Space.m),
+          _Meter(
+              label: tr('Reviewed today'),
+              value: total == 0 ? 1 : done / total,
+              trailing: '$done / $total'),
+          if (scenes.isNotEmpty) ...[
+            const SizedBox(height: Space.l),
+            Text(tr("Today's words come from"),
+                style: context.text.labelLarge?.copyWith(color: colors.onSurfaceVariant)),
+            const SizedBox(height: Space.s),
+            Wrap(spacing: Space.m, runSpacing: Space.m, children: [
+              for (final scene in scenes)
+                SizedBox(
+                  width: picture,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Stack(children: [
+                      _videoPicture(scene.videoId, thumbnails, picture),
+                      Positioned(
+                        left: Space.xs,
+                        bottom: Space.xs,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: Space.xs + 2, vertical: Space.xxs),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(Radii.s),
+                          ),
+                          child: Text(tr('{0} words', [scene.words.length]),
+                              style: context.text.labelSmall
+                                  ?.copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: Space.xs),
+                    Text(scene.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.bodySmall),
+                  ]),
+                ),
+            ]),
+          ],
+          const Spacer(),
+          const SizedBox(height: Space.l),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.huge),
+            child: FilledButton.icon(
+              style: LearningStyle.action(context),
+              onPressed: onReview,
+              icon: Icon(locked ? AppIcons.lock : AppIcons.playCircle, size: 18),
+              label: Text(queue.isEmpty ? tr('Open') : tr('Start review')),
+            ),
           ),
         ]),
       ),
@@ -399,59 +257,155 @@ class _DeckCard extends StatelessWidget {
   }
 }
 
-/// Reviews a day over the last six months, a square each, darker for more,
-/// with this week against the last below.
-class _HeatCard extends StatelessWidget {
-  const _HeatCard({required this.store, required this.now, required this.width});
+/// Where each language's words stand: new, being learnt, learnt, as one
+/// bar of three parts, each part also written out below.
+class _StatesCard extends StatelessWidget {
+  const _StatesCard({required this.store, required this.words, required this.onLanguage});
   final ReviewStore store;
-  final DateTime now;
-
-  /// The width inside the card's padding: no [LayoutBuilder], so the card
-  /// can sit in an [IntrinsicHeight] beside the week.
-  final double width;
-
-  static const _weeks = 26;
+  final List<VocabularyWord> words;
+  final ValueChanged<String> onLanguage;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final today = DateTime(now.year, now.month, now.day);
-    // Columns are weeks, Monday on top; the last column holds today.
-    final lastMonday = today.subtract(Duration(days: today.weekday - 1));
-    final first = lastMonday.subtract(const Duration(days: 7 * (_weeks - 1)));
-    final counts = <int>[];
-    for (var d = first; !d.isAfter(today); d = DateTime(d.year, d.month, d.day + 1)) {
-      counts.add(store.reviewedOn(d));
+    final by = <String, List<VocabularyWord>>{};
+    for (final w in words) {
+      by.putIfAbsent(w.language, () => []).add(w);
     }
-    final total = counts.fold(0, (a, b) => a + b);
-    int sumDays(int from, int to) {
-      var sum = 0;
-      for (var i = from; i < to; i++) {
-        sum += store.reviewedOn(DateTime(today.year, today.month, today.day - i));
+    final languages = by.entries.toList()..sort((a, b) => b.value.length.compareTo(a.value.length));
+    final shades = [
+      colors.onSurface.withValues(alpha: 0.16),
+      LearningStyle.learning(colors),
+      colors.primary,
+    ];
+    final names = [tr('New words'), tr('Being learnt'), tr('Learnt')];
+    final small = context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    final totals = [0, 0, 0];
+    final rows = <Widget>[];
+    for (final MapEntry(key: language, value: list) in languages) {
+      final fresh = list.where((w) => !store.hasReviewed(w.key)).length;
+      final known = store.knownCount(list);
+      final parts = [fresh, list.length - fresh - known, known];
+      for (var i = 0; i < 3; i++) {
+        totals[i] += parts[i];
       }
-      return sum;
+      rows.add(Semantics(
+        button: true,
+        label: '${_bookLanguageName(language)}, '
+            '${[for (var i = 0; i < 3; i++) '${names[i]} ${parts[i]}'].join(', ')}',
+        child: ExcludeSemantics(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.l),
+            onTap: () => onLanguage(language),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.s),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(
+                    child: Text(_bookLanguageName(language),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                  ),
+                  Text(tr('{0} words', [list.length]), style: small),
+                  const SizedBox(width: Space.xs),
+                  Icon(AppIcons.caretRight, size: 14, color: colors.outline),
+                ]),
+                const SizedBox(height: Space.s),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: SizedBox(
+                    height: 10,
+                    child: Row(children: [
+                      for (var i = 0; i < 3; i++)
+                        if (parts[i] > 0)
+                          Expanded(flex: parts[i], child: Container(color: shades[i])),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: Space.xs),
+                Text([for (var i = 0; i < 3; i++) '${names[i]} ${parts[i]}'].join('  ·  '),
+                    maxLines: 2, overflow: TextOverflow.ellipsis, style: small),
+              ]),
+            ),
+          ),
+        ),
+      ));
     }
+    return _Panel(
+      child: Padding(
+        padding: const EdgeInsets.all(Space.xl),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('Word states'), style: _cardTitle(context)),
+          const SizedBox(height: Space.s),
+          ...rows,
+          const Spacer(),
+          const SizedBox(height: Space.l),
+          // The legend, with the book's totals: colour never says it alone.
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var i = 0; i < 3; i++)
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${totals[i]}',
+                      style: context.text.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700, fontFeatures: _figures)),
+                  Row(children: [
+                    Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(color: shades[i], shape: BoxShape.circle)),
+                    const SizedBox(width: Space.xs),
+                    Flexible(
+                        child: Text(names[i],
+                            maxLines: 2, overflow: TextOverflow.ellipsis, style: small)),
+                  ]),
+                ]),
+              ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
 
-    final thisWeek = sumDays(0, 7);
-    final lastWeek = sumDays(7, 14);
+/// Reviews by day: the last seven days as bars, or half a year as squares,
+/// with this week against the last below.
+class _ActivityCard extends StatefulWidget {
+  const _ActivityCard({required this.store, required this.now, required this.width});
+  final ReviewStore store;
+  final DateTime now;
+  final double width;
+
+  @override
+  State<_ActivityCard> createState() => _ActivityCardState();
+}
+
+class _ActivityCardState extends State<_ActivityCard> {
+  static bool _months = false;
+
+  static const _weeks = 26;
+  static const _height = 168.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final store = widget.store;
+    final now = widget.now;
+    final today = DateTime(now.year, now.month, now.day);
+    int on(int daysAgo) => store.reviewedOn(DateTime(today.year, today.month, today.day - daysAgo));
+    var thisWeek = 0, lastWeek = 0;
+    for (var i = 0; i < 7; i++) {
+      thisWeek += on(i);
+      lastWeek += on(i + 7);
+    }
     final change = lastWeek == 0 ? null : ((thisWeek - lastWeek) * 100 / lastWeek).round();
     final small = context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
-    final months = <(int, String)>[];
-    final local = MaterialLocalizations.of(context);
-    for (var w = 0; w < _weeks; w++) {
-      final monday = DateTime(first.year, first.month, first.day + w * 7);
-      final sunday = DateTime(monday.year, monday.month, monday.day + 6);
-      if (sunday.day <= 7 && w < _weeks - 1) {
-        months.add((w, local.formatShortMonthDay(DateTime(sunday.year, sunday.month))));
-      }
-    }
     Widget stat(String value, String label) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(value,
-                style: context.text.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()])),
+                style: context.text.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700, fontFeatures: _figures)),
             Text(label, style: small),
           ],
         );
@@ -459,48 +413,42 @@ class _HeatCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(Space.xl),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr('Study activity'),
-              style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: Space.xxs),
-          Text(tr('Past six months · {0} reviews', [total]), style: small),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Space.m,
+            runSpacing: Space.s,
+            children: [
+              Text(tr('Study activity'), style: _cardTitle(context)),
+              // Chips, not a SegmentedButton: the card sits in an
+              // IntrinsicHeight, which a SegmentedButton cannot measure.
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final (months, label) in [
+                  (false, tr('Last 7 days')),
+                  (true, tr('Six months'))
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(left: Space.xs),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      selected: _months == months,
+                      onSelected: (_) => setState(() => _months = months),
+                    ),
+                  ),
+              ]),
+            ],
+          ),
           const SizedBox(height: Space.l),
-          Builder(builder: (context) {
-            const gap = 4.0;
-            final cell = ((width - gap * (_weeks - 1)) / _weeks).clamp(6.0, 24.0);
-            final step = cell + gap;
-            return Semantics(
-              label: tr('Past six months · {0} reviews', [total]),
-              child: ExcludeSemantics(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  CustomPaint(
-                    size: Size(step * _weeks - gap, step * 7 - gap),
-                    painter: _HeatPainter(
-                        counts: counts,
-                        cell: cell,
-                        gap: gap,
-                        color: colors.primary,
-                        empty: colors.onSurface.withValues(alpha: 0.07)),
-                  ),
-                  const SizedBox(height: Space.s),
-                  SizedBox(
-                    height: 18,
-                    width: step * _weeks,
-                    child: Stack(clipBehavior: Clip.none, children: [
-                      for (final (week, name) in months)
-                        Positioned(
-                          left: week * step,
-                          child: Text(name,
-                              style: context.text.labelSmall?.copyWith(color: colors.outline)),
-                        ),
-                    ]),
-                  ),
-                ]),
-              ),
-            );
-          }),
+          SizedBox(
+            height: _height,
+            child: AnimatedSwitcher(
+              duration: Motion.of(Ease.move),
+              child: _months ? _heat(context, today) : _bars(context, today),
+            ),
+          ),
           const Spacer(),
-          const SizedBox(height: Space.l),
-          const Divider(height: 1),
           const SizedBox(height: Space.l),
           Wrap(
             spacing: Space.xxl,
@@ -521,6 +469,126 @@ class _HeatCard extends StatelessWidget {
                           ?.copyWith(color: colors.primary, fontWeight: FontWeight.w600)),
                 ),
             ],
+          ),
+          const SizedBox(height: Space.s),
+          Text(tr('About {0} s per word', [store.secondsPerWord.round()]), style: small),
+        ]),
+      ),
+    );
+  }
+
+  Widget _bars(BuildContext context, DateTime today) {
+    final colors = context.colors;
+    final local = MaterialLocalizations.of(context);
+    final days = [for (var i = 6; i >= 0; i--) DateTime(today.year, today.month, today.day - i)];
+    final counts = [for (final d in days) widget.store.reviewedOn(d)];
+    final most = counts.fold(0, math.max);
+    return Row(
+        key: const ValueKey('bars'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < 7; i++)
+            Expanded(
+              child: Semantics(
+                label: '${local.narrowWeekdays[days[i].weekday % 7]} ${counts[i]}',
+                child: ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.s),
+                    child: Column(children: [
+                      Text(counts[i] > 0 ? '${counts[i]}' : '',
+                          style: context.text.labelSmall?.copyWith(
+                              color: i == 6 ? colors.primary : colors.outline,
+                              fontFeatures: _figures)),
+                      const SizedBox(height: Space.xxs),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: FractionallySizedBox(
+                            heightFactor: most == 0 ? 0.03 : math.max(0.03, counts[i] / most),
+                            child: Container(
+                              constraints: const BoxConstraints(maxWidth: 40),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: i == 6
+                                      ? [colors.primary, colors.primary.withValues(alpha: 0.7)]
+                                      : [
+                                          colors.primary.withValues(alpha: 0.4),
+                                          colors.primary.withValues(alpha: 0.18),
+                                        ],
+                                ),
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: Space.s),
+                      Text(local.narrowWeekdays[days[i].weekday % 7],
+                          style: context.text.labelSmall?.copyWith(
+                              color: i == 6 ? colors.primary : colors.outline,
+                              fontWeight: i == 6 ? FontWeight.w700 : null)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+        ]);
+  }
+
+  Widget _heat(BuildContext context, DateTime today) {
+    final colors = context.colors;
+    // Columns are weeks, Monday on top; the last column holds today.
+    final lastMonday = today.subtract(Duration(days: today.weekday - 1));
+    final first = DateTime(lastMonday.year, lastMonday.month, lastMonday.day - 7 * (_weeks - 1));
+    final counts = <int>[];
+    for (var d = first; !d.isAfter(today); d = DateTime(d.year, d.month, d.day + 1)) {
+      counts.add(widget.store.reviewedOn(d));
+    }
+    final total = counts.fold(0, (a, b) => a + b);
+    const gap = 3.0;
+    final cell = math
+        .min((widget.width - gap * (_weeks - 1)) / _weeks, (_height - 44 - gap * 6) / 7)
+        .clamp(4.0, 22.0);
+    final step = cell + gap;
+    final local = MaterialLocalizations.of(context);
+    final months = <(int, String)>[];
+    for (var w = 0; w < _weeks - 1; w++) {
+      final sunday = DateTime(first.year, first.month, first.day + w * 7 + 6);
+      if (sunday.day <= 7) {
+        months.add((w, local.formatShortMonthDay(DateTime(sunday.year, sunday.month))));
+      }
+    }
+    final label = tr('Past six months · {0} reviews', [total]);
+    return Semantics(
+      key: const ValueKey('heat'),
+      label: label,
+      child: ExcludeSemantics(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          const SizedBox(height: Space.s),
+          CustomPaint(
+            size: Size(step * _weeks - gap, step * 7 - gap),
+            painter: _HeatPainter(
+                counts: counts,
+                cell: cell,
+                gap: gap,
+                color: colors.primary,
+                empty: colors.onSurface.withValues(alpha: 0.07)),
+          ),
+          const SizedBox(height: Space.xs),
+          SizedBox(
+            height: 16,
+            width: step * _weeks,
+            child: Stack(clipBehavior: Clip.none, children: [
+              for (final (week, name) in months)
+                Positioned(
+                  left: week * step,
+                  child:
+                      Text(name, style: context.text.labelSmall?.copyWith(color: colors.outline)),
+                ),
+            ]),
           ),
         ]),
       ),
@@ -545,7 +613,7 @@ class _HeatPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final most = counts.fold(0, math.max);
     final paint = Paint();
-    final radius = Radius.circular(cell / 4);
+    final radius = Radius.circular(cell / 3);
     for (var i = 0; i < counts.length; i++) {
       final n = counts[i];
       final level = n == 0 || most == 0 ? 0 : (n * 4 / most).ceil().clamp(1, 4);
@@ -562,81 +630,74 @@ class _HeatPainter extends CustomPainter {
       !identical(old.counts, counts) || old.cell != cell || old.color != color;
 }
 
-/// Reviews on each of the last seven days as bars, today's in the accent.
-class _WeekCard extends StatelessWidget {
-  const _WeekCard({required this.store, required this.now});
-  final ReviewStore store;
-  final DateTime now;
+/// The videos most words were saved from; tapping one shows its words.
+class _SourcesCard extends StatelessWidget {
+  const _SourcesCard(
+      {required this.words, required this.thumbnails, required this.width, required this.onVideo});
+  final List<VocabularyWord> words;
+  final Directory? thumbnails;
+  final double width;
+  final ValueChanged<String> onVideo;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final local = MaterialLocalizations.of(context);
-    final days = [
-      for (var i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day - i),
-    ];
-    final counts = [for (final d in days) store.reviewedOn(d)];
-    final most = counts.fold(0, math.max);
+    final count = <String, int>{};
+    final titles = <String, String>{};
+    for (final w in words) {
+      if (w.videoId.isEmpty) continue;
+      count.update(w.videoId, (n) => n + 1, ifAbsent: () => 1);
+      if (w.videoTitle.isNotEmpty) titles[w.videoId] = w.videoTitle;
+    }
+    final videos = count.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final most = videos.isEmpty ? 1 : videos.first.value;
+    final picture = math.min(112.0, width * 0.36);
     final small = context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
     return _Panel(
       child: Padding(
         padding: const EdgeInsets.all(Space.xl),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr('Reviews this week'),
-              style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: Space.xxs),
-          Text(tr('Last 7 days'), style: small),
-          const SizedBox(height: Space.l),
-          // Takes what the heat card beside it leaves, at least 150.
-          Expanded(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 150),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (var i = 0; i < 7; i++)
+          Text(tr('Where your words come from'), style: _cardTitle(context)),
+          const SizedBox(height: Space.s),
+          if (videos.isEmpty)
+            Text(tr("Tap a word in a video's subtitles to save it."), style: small),
+          for (final MapEntry(key: id, value: n) in videos.take(4))
+            InkWell(
+              borderRadius: BorderRadius.circular(Radii.l),
+              onTap: () => onVideo(id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.s),
+                child: Row(children: [
+                  _videoPicture(id, thumbnails, picture),
+                  const SizedBox(width: Space.m),
                   Expanded(
-                    child: Semantics(
-                      label: '${local.narrowWeekdays[days[i].weekday % 7]} ${counts[i]}',
-                      child: ExcludeSemantics(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-                          child: Column(children: [
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.bottomCenter,
-                                child: FractionallySizedBox(
-                                  heightFactor: most == 0 ? 0.04 : math.max(0.04, counts[i] / most),
-                                  child: Tooltip(
-                                    message: '${counts[i]}',
-                                    child: Container(
-                                      constraints: const BoxConstraints(maxWidth: 36),
-                                      decoration: BoxDecoration(
-                                        color: i == 6
-                                            ? colors.primary
-                                            : colors.primary.withValues(alpha: 0.35),
-                                        borderRadius: BorderRadius.circular(Radii.m),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(titles[id] ?? id,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: Space.xs),
+                      Row(children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: LinearProgressIndicator(
+                              value: n / most,
+                              minHeight: 4,
+                              color: colors.primary,
+                              backgroundColor: colors.onSurface.withValues(alpha: 0.08),
                             ),
-                            const SizedBox(height: Space.s),
-                            Text(local.narrowWeekdays[days[i].weekday % 7],
-                                style: context.text.labelSmall?.copyWith(
-                                    color: i == 6 ? colors.primary : colors.outline,
-                                    fontWeight: i == 6 ? FontWeight.w700 : null)),
-                          ]),
+                          ),
                         ),
-                      ),
-                    ),
+                        const SizedBox(width: Space.s),
+                        Text(tr('{0} words', [n]), style: small),
+                      ]),
+                    ]),
                   ),
-              ]),
+                ]),
+              ),
             ),
-          ),
-          const SizedBox(height: Space.l),
-          const Divider(height: 1),
-          const SizedBox(height: Space.m),
-          Text(tr('About {0} s per word', [store.secondsPerWord.round()]), style: small),
+          const Spacer(),
         ]),
       ),
     );

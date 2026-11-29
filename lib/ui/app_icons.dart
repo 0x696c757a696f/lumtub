@@ -72,6 +72,9 @@ abstract final class AppIcons {
       ? const IconData(0xe0e6, fontFamily: 'Phosphor Fill')
       : const IconData(0xe0e6, fontFamily: 'Phosphor');
   static const bookOpenFill = IconData(0xe0e6, fontFamily: 'Phosphor Fill');
+  static IconData get fire => filled
+      ? const IconData(0xe242, fontFamily: 'Phosphor Fill')
+      : const IconData(0xe242, fontFamily: 'Phosphor');
   static IconData get bookOpenText => filled
       ? const IconData(0xe8f2, fontFamily: 'Phosphor Fill')
       : const IconData(0xe8f2, fontFamily: 'Phosphor');

@@ -272,16 +272,18 @@ jobs:
           set -euo pipefail
           # Lindera's dictionaries for cutting Japanese (IPADIC), Korean
           # (mecab-ko-dic) and Chinese (jieba) into words, built by the
-          # same Lindera as the core reads them with. Each source is the
-          # one the lindera-* crate builds from, checked by its MD5.
+          # same Lindera as the core reads them with. Each crate is checked
+          # by the SHA-256 crates.io lists for it; each source is the one
+          # that crate builds from, checked by the MD5 the crate pins.
           rustup update stable --no-self-update
           rustup default stable
           cargo build --release --locked --manifest-path .github/learning/lindera_dict/Cargo.toml
           tool="$PWD/.github/learning/lindera_dict/target/release/lindera_dict"
           seg="$RUNNER_TEMP/segmenters"
           mkdir -p "$seg"
-          while read -r code crate file md5 sub; do
+          while read -r code crate crate_sha256 file md5 sub; do
             curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/in/$crate.crate" "https://static.crates.io/crates/$crate/$crate-6.2.0.crate"
+            echo "$crate_sha256  $RUNNER_TEMP/in/$crate.crate" | sha256sum -c -
             tar -xzf "$RUNNER_TEMP/in/$crate.crate" -C "$RUNNER_TEMP/in"
             meta="$RUNNER_TEMP/in/$crate-6.2.0"
             curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/in/$file" "https://lindera.dev/$file"
@@ -294,9 +296,9 @@ jobs:
             (cd "$seg/$code" && zip -q -X -9 -r "$RUNNER_TEMP/out/$code-segmenter.zip" .)
             echo "$code segmenter: $(du -sb "$seg/$code" | cut -f1) bytes, $(stat -c %s "$RUNNER_TEMP/out/$code-segmenter.zip") zipped" | tee -a "$GITHUB_STEP_SUMMARY"
           done <<'LIST'
-          ja lindera-ipadic mecab-ipadic-2.7.0-20250920.tar.gz a95c409f12f1023fce8ef91f991ef042
-          ko lindera-ko-dic mecab-ko-dic-2.1.1-20180720.tar.gz b996764e91c96bc89dc32ea208514a96
-          zh lindera-jieba mecab-jieba-0.1.1.tar.gz 749dc1ab25a035e141d014cd3c1cf8e9 /dict-src
+          ja lindera-ipadic a768d9679036f287bbb94fef447148c263931dd72e9c438a04d75bf7d19111b8 mecab-ipadic-2.7.0-20250920.tar.gz a95c409f12f1023fce8ef91f991ef042
+          ko lindera-ko-dic bb09bbb8d3dbd6064f25831d06433a949f4057d8774361a7d69ca425e34bad7d mecab-ko-dic-2.1.1-20180720.tar.gz b996764e91c96bc89dc32ea208514a96
+          zh lindera-jieba ce428e3aeaed4602415f6410592bdfafc8b9fb48d0952b3c271ae3199a561d73 mecab-jieba-0.1.1.tar.gz 749dc1ab25a035e141d014cd3c1cf8e9 /dict-src
           LIST
           # The core cuts real sentences with them before they go out.
           LUMTUB_SEGMENTERS="$seg" cargo test --locked --manifest-path native/lumtub_core/Cargo.toml --lib real_segmenters -- --ignored --nocapture | tee -a "$GITHUB_STEP_SUMMARY"

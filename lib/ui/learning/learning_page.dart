@@ -21,6 +21,7 @@ import '../../learning/anki_connect.dart';
 import '../../learning/anki_package.dart';
 import '../../learning/english_dictionary.dart';
 import '../../learning/known_words.dart';
+import '../../learning/learner_model.dart';
 import '../../learning/learning.dart';
 import '../../learning/learning_log.dart';
 import '../../learning/level_test.dart';

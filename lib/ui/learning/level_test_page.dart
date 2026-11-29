@@ -2,10 +2,8 @@ part of 'learning_page.dart';
 
 /// Opens the level test; asks which language first when [language] is null.
 ///
-/// [onRealAnswer] is told each real word the learner answered, when the test is over.
-// TODO: pass `(language, word, yes) => learnerModelOf(book).note(KnownWords.keyOf(language, word),
-// yes ? LearnerSign.testYes : LearnerSign.testNo, skill: Skill.read)` once lib/learning/learner_model.dart
-// is here, so the answered words seed the learner model.
+/// [onRealAnswer] is told each real word the learner answered, when the test is over; by
+/// default the answers go to the learner model of the vocabulary book.
 Future<void> openLevelTest(BuildContext context, Learning learning,
         {String? language, void Function(String language, String word, bool yes)? onRealAnswer}) =>
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -103,7 +101,14 @@ class _LevelTestPageState extends State<_LevelTestPage> {
       if (session.done) {
         _result = session.result;
         _stage = _TestStage.done;
-        final note = widget.onRealAnswer;
+        final book = widget.learning.book;
+        final note = widget.onRealAnswer ??
+            (book == null
+                ? null
+                : (String language, String word, bool yes) => unawaited(learnerModelOf(book).note(
+                    KnownWords.keyOf(language, word),
+                    yes ? LearnerSign.testYes : LearnerSign.testNo,
+                    skill: Skill.read)));
         if (note != null) {
           for (final (item, said) in session.answers) {
             if (item.real) note(_language!, item.text, said);

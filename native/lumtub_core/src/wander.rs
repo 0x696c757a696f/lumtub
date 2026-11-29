@@ -1275,8 +1275,9 @@ pub fn daily(
             "lumtub-wander-daily-v1\n{kind}\n{}\n{date}\n{round}",
             source.id
         ));
-        for chunk in digest.chunks_exact(8) {
-            let value = u64::from_le_bytes(chunk.try_into().expect("chunks of eight bytes"));
+        let (chunks, _) = digest.as_chunks::<8>();
+        for chunk in chunks {
+            let value = u64::from_le_bytes(*chunk);
             if value < zone {
                 let entry = ids[(value % below) as usize];
                 return Some(Candidate {
@@ -2116,7 +2117,7 @@ mod tests {
             .collect();
         let s = [source("x", &collection(&ids.join(",")))];
         for mode in [Mode::Pure, Mode::Diverse] {
-            let mut session = Session::new(pool(&s, &Filters::default()), mode.clone());
+            let mut session = Session::new(pool(&s, &Filters::default()), mode);
             for i in 0..9 {
                 session.drop_video(&format!("EXAMPLE{i:04}"));
             }

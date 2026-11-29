@@ -24,7 +24,8 @@ class VideoWords {
       required this.oneNew,
       this.learningWords = 0,
       this.keyLines = const [],
-      this.language = ''});
+      this.language = '',
+      this.pace});
 
   /// From 0 to 1, each word counted every time it is said.
   final double known;
@@ -47,11 +48,16 @@ class VideoWords {
   /// (key_lines.rs).
   final List<int> keyLines;
 
+  /// How fast it speaks and where its new words crowd; null without
+  /// line times.
+  final VideoPace? pace;
+
   /// Different words neither known nor being learnt.
   int get freshWords => max(0, newWords - learningWords);
 
-  /// About how hard the video is for this learner, from what is known.
-  VideoLevel get level => levelFor(known);
+  /// About how hard the video is for this learner: from what is known,
+  /// a little harder when it speaks fast or its new words come in heaps.
+  VideoLevel get level => levelFor(known - (pace?.penalty(language) ?? 0));
 
   static VideoLevel levelFor(double known) => known >= 0.98
       ? VideoLevel.easy
@@ -62,6 +68,54 @@ class VideoWords {
               : known >= 0.80
                   ? VideoLevel.hard
                   : VideoLevel.tooHard;
+}
+
+/// How a video speaks, from its timed lines (review.rs `pace`).
+@immutable
+class VideoPace {
+  const VideoPace(
+      {required this.rate, required this.newPerMinute, required this.crowded, this.hardestAt});
+
+  /// Words said per second of speech.
+  final double rate;
+
+  /// New words (counted by how likely each is new) per minute of speech.
+  final double newPerMinute;
+
+  /// The share of lines with three or more likely new words.
+  final double crowded;
+
+  /// Where the minute with the least understood starts.
+  final Duration? hardestAt;
+
+  static VideoPace? fromJson(Object? json) {
+    if (json is! Map) return null;
+    double of(String key) => (json[key] as num?)?.toDouble() ?? 0;
+    final hardest = json['hardest'];
+    final at = hardest is Map ? hardest['at'] : null;
+    return VideoPace(
+        rate: of('rate'),
+        newPerMinute: of('newPerMinute'),
+        crowded: of('crowded'),
+        hardestAt: at is int ? Duration(milliseconds: at) : null);
+  }
+
+  /// Ordinary speech in words per second: written without spaces, a
+  /// language's words are shorter and come faster. Starting points, to
+  /// be tuned.
+  static double usualRate(String language) => _unspaced.contains(language) ? 3.2 : 2.6;
+
+  /// Whether it speaks well above the usual pace.
+  bool fast(String language) => rate > usualRate(language) * 1.15;
+
+  /// How much harder than its words alone it is to follow: up to three
+  /// points of coverage for fast speech, two for heaps of new words.
+  double penalty(String language) {
+    final over = rate / usualRate(language) - 1.15;
+    final speed = over <= 0 ? 0.0 : (over * 0.1).clamp(0.0, 0.03);
+    final heaps = crowded <= 0.1 ? 0.0 : ((crowded - 0.1) * 0.1).clamp(0.0, 0.02);
+    return speed + heaps;
+  }
 }
 
 /// From studies of viewing (Webb & Rodgers 2009, Durbahn et al. 2024):
@@ -119,6 +173,10 @@ Future<VideoWords?> _videoWords(Learning learning, KnownWords known, List<String
   final tokens = <String, WordToken>{};
   final knownKeys = <String>{};
   final learningKeys = <String>{};
+  // The chance each word is known: the coverage studies counted words
+  // known in writing, so reading it is; a marked word counts whole.
+  final chance = <String, double>{};
+  final now = DateTime.now();
   final languages = <String, int>{};
   final characters = {'zh': known.characters('zh'), 'ja': known.characters('ja')};
   final compounds = <String>{};
@@ -146,6 +204,8 @@ Future<VideoWords?> _videoWords(Learning learning, KnownWords known, List<String
       row.add(key);
       languages.update(Learning.languageOf(t), (n) => n + 1, ifAbsent: () => 1);
       if (tokens.putIfAbsent(key, () => t) == t) {
+        final p = known.markedKnown(t) ? 1.0 : learning.chanceKnown(t, known, now: now);
+        chance[key] = double.parse(p.toStringAsFixed(3));
         if (known.knows(t) || learning.belowLevel(t)) {
           knownKeys.add(key);
           characters[Learning.languageOf(t)]?.addAll(t.text.runes);
@@ -175,6 +235,7 @@ Future<VideoWords?> _videoWords(Learning learning, KnownWords known, List<String
     'lines': keys,
     'known': knownKeys.toList(),
     'half': compounds.toList(),
+    'chance': chance,
     'most': most,
     'learning': learningKeys.toList(),
     'keyLines': keyLinesWanted,
@@ -216,5 +277,6 @@ Future<VideoWords?> _videoWords(Learning learning, KnownWords known, List<String
         if (i is int && i >= 0 && i < lines.length) i
     ],
     language: language,
+    pace: VideoPace.fromJson(json['pace']),
   );
 }

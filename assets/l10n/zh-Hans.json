@@ -4554,5 +4554,9 @@
   "Sync across devices": "多设备同步",
   "Sync is on": "同步已开启",
   "The address and app password shown in My Page › Apps Connection": "在「My Page › Apps Connection」里显示的地址和应用密码",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先在 NAS 上打开 WebDAV；http:// 只能在家里的局域网用"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先在 NAS 上打开 WebDAV；http:// 只能在家里的局域网用",
+  "About {0} new words a minute": "约每分钟 {0} 个生词",
+  "Hardest from {0}": "最难的一段从 {0} 开始",
+  "Hard words only": "只显示难词",
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "只显示你可能听不出的词，其余的词先留空，点空白处也能查。"
 }

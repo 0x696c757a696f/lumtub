@@ -293,6 +293,17 @@ class _DrawerVideoWords extends StatelessWidget {
                     [words.words, words.newWords, words.oneNew.length]),
                 style: context.text.bodySmall?.copyWith(color: colors.outline),
               ),
+              if (words.pace case final pace? when pace.rate > 0) ...[
+                const SizedBox(height: 4),
+                Text(
+                  [
+                    tr('About {0} new words a minute', [pace.newPerMinute.round()]),
+                    if (pace.fast(words.language)) tr('Fast speech'),
+                    if (pace.hardestAt case final at?) tr('Hardest from {0}', [_clock(at)]),
+                  ].join(' · '),
+                  style: context.text.bodySmall?.copyWith(color: colors.outline),
+                ),
+              ],
               if (words.language.isNotEmpty &&
                   LevelScale.of(words.language) != null &&
                   learning.levelIn(words.language) == null) ...[
@@ -721,4 +732,12 @@ class _StudyPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A time in a video as 3:05 or 1:02:05.
+String _clock(Duration d) {
+  final s = d.inSeconds;
+  final m = (s ~/ 60) % 60, h = s ~/ 3600;
+  final ss = (s % 60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$ss' : '$m:$ss';
 }

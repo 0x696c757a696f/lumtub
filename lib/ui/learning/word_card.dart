@@ -13,6 +13,7 @@ import '../../learning/chinese_dictionary.dart';
 import '../../learning/english_dictionary.dart';
 import '../../learning/japanese_dictionary.dart';
 import '../../learning/known_words.dart';
+import '../../learning/learner_model.dart' show LearnerSign, learnerModelOf;
 import '../../learning/learning.dart';
 import '../../learning/review.dart' show reviewStoreOf;
 import '../../learning/video_difficulty.dart' show videoDifficulty;
@@ -50,6 +51,11 @@ Future<void> showWordCard(BuildContext context, AppController controller, WordTo
   if (!context.mounted) return;
   // A saved word opened again while watching was not remembered after all:
   // it comes back in today's review.
+  if (learning.book case final book?) {
+    // Opening a meaning says the word was not quite known: for the
+    // learner model only, never for the review schedule.
+    unawaited(learnerModelOf(book).note(KnownWords.tokenKey(token), LearnerSign.lookup));
+  }
   if (learning.book case final book? when learning.unlocked) {
     final reviews = reviewStoreOf(book);
     for (final word in {token.text, token.key, token.key.toLowerCase()}) {

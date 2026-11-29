@@ -25,6 +25,7 @@ class ChineseRubyLine extends StatelessWidget {
     this.learningColor = const Color(0xFF5EE0A0),
     this.unknown,
     this.unknownColor,
+    this.shown,
   });
 
   final List<WordToken> tokens;
@@ -56,6 +57,10 @@ class ChineseRubyLine extends StatelessWidget {
   /// for its letters).
   final bool Function(WordToken token)? unknown;
   final Color? unknownColor;
+
+  /// 只显示难词: the indexes of [tokens] shown; the other words keep their
+  /// place, unseen, and can still be tapped. Null shows every word.
+  final Set<int>? shown;
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +142,9 @@ class ChineseRubyLine extends StatelessWidget {
         else
           _text(token.text, wordStyle),
       ]);
+      if (shown != null && !shown!.contains(i)) {
+        block = Opacity(opacity: 0, child: block);
+      }
       if (hits?.chosen(i) ?? false) {
         block = DecoratedBox(
             decoration: BoxDecoration(

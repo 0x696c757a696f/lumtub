@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
+import '../../app/video_list_loader.dart';
 import '../../device.dart';
 import '../../explore_filters.dart';
 import '../../explore_topics.dart';
@@ -456,6 +457,22 @@ class _ExplorePageState extends State<ExplorePage> {
             const SliverToBoxAdapter(child: SizedBox(height: AppStyle.cardSpacing)),
           SliverSkeletonGrid(rows: items.isEmpty ? 3 : 1),
         ],
+        // Looked for its time and found few: says so, rather than reading on
+        // for minutes, and offers to go on or to loosen a filter.
+        if (!loading && error == null && items.isNotEmpty && (loader?.stopped ?? false))
+          SliverToBoxAdapter(
+              child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+                AppStyle.pagePadding, AppStyle.cardSpacing * 2, AppStyle.pagePadding, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('Only {0} found with these filters so far', [items.length]),
+                  style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(_lookedFor(), style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 12),
+              _loosenOrGoOn(loader!),
+            ]),
+          )),
         if (error != null)
           SliverToBoxAdapter(
               child: Padding(
@@ -477,11 +494,19 @@ class _ExplorePageState extends State<ExplorePage> {
                       [check.asked, controller.preferences.exploreLanguage.label]),
                   message: tr(
                       'Keep looking further, or try another category or a wider duration and region'),
-                  action: FilledButton.icon(
-                    onPressed: controller.searchExploreFurther,
-                    icon: Icon(AppIcons.magnifyingGlass),
-                    label: Text(tr('Keep looking')),
-                  ),
+                  action: _loosenOrGoOn(loader,
+                      goOn: loader != null && loader.stopped
+                          ? loader.keepLooking
+                          : controller.searchExploreFurther),
+                ))
+          else if (loader != null && loader.stopped)
+            SliverFillRemaining(
+                hasScrollBody: false,
+                child: StatusView(
+                  icon: AppIcons.compass,
+                  title: tr('Nothing found with these filters yet'),
+                  message: _lookedFor(),
+                  action: _loosenOrGoOn(loader),
                 ))
           else
             SliverFillRemaining(
@@ -501,16 +526,80 @@ class _ExplorePageState extends State<ExplorePage> {
                           [loader.read])
                       : null,
                   action: loader != null && loader.hasMore
-                      ? FilledButton.icon(
-                          onPressed: loader.loadMore,
-                          icon: Icon(AppIcons.magnifyingGlass),
-                          label: Text(tr('Keep looking')),
-                        )
-                      : null,
+                      ? _loosenOrGoOn(loader)
+                      : _loosenOrGoOn(null),
                 )),
         const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
       ]),
     );
+  }
+
+  /// What a load that stopped looked over, and what can be done.
+  String _lookedFor() {
+    final check = controller.exploreLanguageCheck;
+    return check != null && check.asked > 0
+        ? tr('Checked {0} videos. Keep looking, or loosen a filter.', [check.asked])
+        : tr('Keep looking, or loosen a filter.');
+  }
+
+  /// 继续找 (when [loader] can go on) and a chip for each filter set,
+  /// the narrowest first, which takes it off.
+  Widget _loosenOrGoOn(VideoListLoader? loader, {VoidCallback? goOn}) {
+    final go = goOn ??
+        (loader == null
+            ? null
+            : loader.stopped
+                ? loader.keepLooking
+                : loader.hasMore
+                    ? loader.loadMore
+                    : null);
+    final loosen = _loosen();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (go != null)
+          FilledButton.icon(
+            onPressed: go,
+            icon: Icon(AppIcons.magnifyingGlass),
+            label: Text(tr('Keep looking')),
+          ),
+        for (final (label, take) in loosen)
+          ActionChip(
+            avatar: Icon(AppIcons.x, size: 16),
+            label: Text(tr('Without {0}', [label])),
+            onPressed: take,
+          ),
+      ],
+    );
+  }
+
+  /// The filters set, each with what takes it off: the ones that narrow
+  /// most first (4K, a viewpoint, a type), the language picked last.
+  List<(String, VoidCallback)> _loosen() {
+    final c = controller;
+    final mode = c.exploreMode;
+    final live = c.exploreSection.isLive;
+    return [
+      if (c.exploreQuality != SearchQuality.any)
+        (c.exploreQuality.label, () => c.setExplore(quality: SearchQuality.any)),
+      if (c.exploreView != c.exploreViews.first)
+        (c.exploreView.label, () => c.setExplore(view: c.exploreViews.first)),
+      if (c.exploreFormat != c.exploreFormats.first)
+        (c.exploreFormat.label, () => c.setExplore(format: c.exploreFormats.first)),
+      if (!live && mode != ExploreMode.long && c.exploreDuration != SearchDuration.any)
+        (c.exploreDuration.label, () => c.setExplore(duration: SearchDuration.any)),
+      if (mode.hasPeriod && c.explorePeriod != SearchUploadDate.any)
+        (c.explorePeriod.label, () => c.setExplore(period: SearchUploadDate.any)),
+      if (c.exploreLeafNow case final leaf?) (leaf.label, () => c.setExplore(leaf: 0)),
+      if (c.exploreSubNow case final sub?) (sub.label, () => c.setExplore(sub: 0)),
+      if (c.preferences.exploreRegion != ExploreRegion.any)
+        (c.preferences.exploreRegion.label, () => c.setExplore(region: ExploreRegion.any)),
+      if (c.preferences.exploreLanguage != ExploreLanguage.any)
+        (c.preferences.exploreLanguage.label, () => c.setExplore(language: ExploreLanguage.any)),
+    ];
   }
 
   Future<void> _addTopic(BuildContext context, ExploreSection section) async {

@@ -40,6 +40,7 @@ void main() {
 
   test('appearance keeps the colour scheme (now a skin), schedules, warmth and layout', () {
     const a = AppearanceSettings(
+        skin: '',
         palette: 'nightVoyage',
         eyeCare: EyeCare.hours,
         warmth: 0.6,
@@ -181,5 +182,18 @@ void main() {
         }
       }
     }
+  });
+  test('Mint is the default skin; the legacy look stays chosen once saved', () {
+    expect(const AppearanceSettings().skin, 'mint');
+    expect(AppearanceSettings.fromJson(null).skin, 'mint');
+    // Saved before Mint: untouched settings move to it, a chosen accent keeps the old look.
+    expect(AppearanceSettings.fromJson({'skin': '', 'accentIndex': 0}).skin, 'mint');
+    expect(AppearanceSettings.fromJson({'skin': '', 'accentIndex': 3}).skin, '');
+    expect(AppearanceSettings.fromJson({'skin': '', 'accentIndex': -1}).skin, '');
+    expect(AppearanceSettings.fromJson({'skin': '', 'systemAccent': true}).skin, '');
+    // Legacy chosen after Mint came stays legacy.
+    final legacy = const AppearanceSettings().copyWith(skin: '');
+    expect(AppearanceSettings.fromJson(legacy.toJson()).skin, '');
+    expect(AppearanceSettings.fromJson({'skin': 'rime'}).skin, 'rime');
   });
 }

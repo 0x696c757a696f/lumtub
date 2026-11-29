@@ -49,6 +49,11 @@ The changes, marked "Lumtub" in the code:
   Each subtitle is kept to two lines where it can be (drawn down to 85 %
   of its size), its wrapped lines evened out, no wider than 90 % of the
   picture (`SubtitleLine`).
+  `setPadding` (`VideoState.setSubtitleViewPadding`) sets room added to
+  the configuration's padding instead of replacing it, and the view follows
+  a changed configuration: before, the controls' lift set the padding to 0
+  once they hid, so the subtitles sat on the picture's bottom edge and the
+  subtitle position setting did nothing.
 - `lib/src/video_controller/native_video_controller/real.dart`: a size set
   with `setSize` is kept when the next video's size arrives, instead of
   being replaced by the video's own size.

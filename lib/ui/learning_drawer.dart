@@ -11,6 +11,7 @@ import '../study_flow.dart';
 import '../subtitle_cues.dart';
 import 'app_icons.dart';
 import 'learning/learning_style.dart';
+import 'learning/shadow_parts.dart';
 import 'motion.dart';
 import 'player_panel.dart';
 import 'study_bar.dart';
@@ -812,7 +813,7 @@ class _LineWaveState extends State<_LineWave> {
           Icon(AppIcons.waveform, size: 16, color: colors.onSurfaceVariant),
           const SizedBox(width: Space.s),
           Expanded(child: Text(tr('This line as said'), style: context.text.labelLarge)),
-          if (shape != null && shape.hasTake) _Verdict(shape: shape),
+          if (shape != null && shape.hasTake) ShadowVerdict(shape: shape),
         ]),
         if (line != null) ...[
           const SizedBox(height: Space.xs),
@@ -830,7 +831,7 @@ class _LineWaveState extends State<_LineWave> {
                       ? const LinearProgressIndicator(minHeight: 2)
                       : Text(tr('Pause on a line to see its sound'),
                           style: context.text.labelSmall?.copyWith(color: colors.outline)))
-              : _Wave(
+              : ShadowWave(
                   peaks: shape.original,
                   pitch: shape.originalPitch,
                   color: colors.onSurfaceVariant.withValues(alpha: 0.45),
@@ -843,7 +844,7 @@ class _LineWaveState extends State<_LineWave> {
           const SizedBox(height: Space.xxs),
           SizedBox(
             height: 44,
-            child: _Wave(
+            child: ShadowWave(
                 peaks: shape.take,
                 pitch: shape.takePitch,
                 color: colors.primary.withValues(alpha: 0.35),
@@ -862,7 +863,7 @@ class _LineWaveState extends State<_LineWave> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final part in const ['pitch', 'rhythm', 'length'])
                   if (shape.notes[part] case final note?)
-                    _Note(
+                    ShadowNote(
                         part: part,
                         note: note,
                         fit: switch (part) {
@@ -900,161 +901,6 @@ class _LineWaveState extends State<_LineWave> {
       ]),
     );
   }
-}
-
-/// One part of what to work on after a take: in words, with a tick when
-/// it is close to the original.
-class _Note extends StatelessWidget {
-  const _Note({required this.part, required this.note, this.fit});
-  final String part;
-  final String note;
-
-  /// How closely it fits, 0 to 100, drawn as a bar without its number:
-  /// the scale is not calibrated against listeners yet.
-  final int? fit;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final close = note == 'close';
-    final text = switch ((part, note)) {
-      ('pitch', 'close') => tr('Pitch: close to the original'),
-      ('pitch', 'flat') => tr('Pitch: flatter than the original; let it rise and fall more'),
-      ('pitch', 'wide') => tr('Pitch: swings more than the original'),
-      ('pitch', _) => tr('Pitch: the melody goes another way'),
-      ('rhythm', 'close') => tr('Rhythm: in step with the original'),
-      ('rhythm', 'rushed early') => tr('Rhythm: ahead of the original in the first half'),
-      ('rhythm', 'dragged early') => tr('Rhythm: behind the original in the first half'),
-      ('rhythm', 'rushed late') => tr('Rhythm: ahead of the original in the second half'),
-      ('rhythm', _) => tr('Rhythm: behind the original in the second half'),
-      ('length', 'slow') => tr('Length: noticeably slower than the original'),
-      ('length', 'fast') => tr('Length: noticeably faster than the original'),
-      _ => tr('Length: about as long as the original'),
-    };
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.xxs),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: close
-              ? Icon(AppIcons.check, size: 14, color: LearningStyle.learning(colors))
-              : Container(
-                  width: 8,
-                  height: 8,
-                  margin: const EdgeInsets.all(3),
-                  decoration:
-                      BoxDecoration(color: LearningStyle.hard(colors), shape: BoxShape.circle)),
-        ),
-        const SizedBox(width: Space.s),
-        Expanded(child: Text(text, style: context.text.bodySmall)),
-        if (fit case final fit?) ...[
-          const SizedBox(width: Space.s),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: SizedBox(
-              width: 48,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                    value: fit / 100,
-                    minHeight: 4,
-                    color: close ? LearningStyle.learning(colors) : LearningStyle.hard(colors),
-                    backgroundColor: colors.onSurface.withValues(alpha: 0.08)),
-              ),
-            ),
-          ),
-        ],
-      ]),
-    );
-  }
-}
-
-/// The take in one of three words (很像 / 接近 / 再练练), not a number.
-class _Verdict extends StatelessWidget {
-  const _Verdict({required this.shape});
-  final ShadowShape shape;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final score = shape.score;
-    if (shape.incomplete || score == null) {
-      return StateChip(tr('Can’t judge'), color: colors.onSurfaceVariant);
-    }
-    return score >= 80
-        ? StateChip(tr('Very close'), color: LearningStyle.learning(colors))
-        : score >= 55
-            ? StateChip(tr('Close'), color: LearningStyle.hard(colors))
-            : StateChip(tr('Keep practising'), color: colors.onSurfaceVariant);
-  }
-}
-
-/// Loudness as bars mirrored about the middle, and the pitch over them.
-class _Wave extends StatelessWidget {
-  const _Wave({required this.peaks, required this.pitch, required this.color, required this.line});
-  final List<double> peaks;
-  final List<double?> pitch;
-  final Color color;
-  final Color line;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: Motion.of(const Duration(milliseconds: 400)),
-        curve: Ease.curve,
-        builder: (context, grown, _) => CustomPaint(
-          size: Size.infinite,
-          painter: _WavePainter(peaks, pitch, color, line, grown),
-        ),
-      );
-}
-
-class _WavePainter extends CustomPainter {
-  _WavePainter(this.peaks, this.pitch, this.color, this.line, this.grown);
-  final List<double> peaks;
-  final List<double?> pitch;
-  final Color color;
-  final Color line;
-  final double grown;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (peaks.isEmpty) return;
-    final step = size.width / peaks.length;
-    final middle = size.height / 2;
-    final bar = Paint()
-      ..color = color
-      ..strokeWidth = math.max(1, step * 0.6)
-      ..strokeCap = StrokeCap.round;
-    for (final (i, p) in peaks.indexed) {
-      final x = (i + 0.5) * step;
-      final h = math.max(1.0, p * middle * 0.95 * grown);
-      canvas.drawLine(Offset(x, middle - h), Offset(x, middle + h), bar);
-    }
-    // ±12 semitones from the speaker's median fill the height.
-    final melody = Paint()
-      ..color = line
-      ..strokeWidth = 1.6
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
-    final path = Path();
-    var open = false;
-    for (final (i, p) in pitch.indexed) {
-      if (p == null) {
-        open = false;
-        continue;
-      }
-      final x = (i + 0.5) * step;
-      final y = middle - (p / 12).clamp(-1.0, 1.0) * middle * 0.9 * grown;
-      open ? path.lineTo(x, y) : path.moveTo(x, y);
-      open = true;
-    }
-    canvas.drawPath(path, melody);
-  }
-
-  @override
-  bool shouldRepaint(_WavePainter old) =>
-      old.peaks != peaks || old.grown != grown || old.color != color || old.line != line;
 }
 
 /// The handle on the player's edge that opens the learning drawer.

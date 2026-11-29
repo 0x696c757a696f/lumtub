@@ -25,8 +25,41 @@ class VocabularyWord {
     this.videoTitle = '',
     this.at = Duration.zero,
     this.edited,
+    this.kind = '',
+    this.reviewOff = false,
+    this.id = '',
     this.extra = const {},
   });
+
+  /// A whole subtitle line kept as a card: the line is [word] and
+  /// [sentence], [meaning] holds the AI explanation's summary.
+  factory VocabularyWord.line({
+    required String text,
+    required String language,
+    required DateTime added,
+    String translation = '',
+    String explanation = '',
+    String videoId = '',
+    String videoTitle = '',
+    Duration at = Duration.zero,
+    bool reviewOff = false,
+  }) =>
+      VocabularyWord(
+        word: text,
+        language: language,
+        added: added,
+        meaning: explanation,
+        sentence: text,
+        translation: translation,
+        videoId: videoId,
+        videoTitle: videoTitle,
+        at: at,
+        kind: sentenceKind,
+        reviewOff: reviewOff,
+      );
+
+  /// [kind] of a sentence card; a word has none.
+  static const sentenceKind = 'sentence';
 
   final String word;
   final String language;
@@ -42,6 +75,18 @@ class VocabularyWord {
   /// When the entry last changed, for merging two devices' books: the
   /// later edit wins. Null for entries written before it was kept.
   final DateTime? edited;
+
+  /// `'sentence'` for a saved line; empty for a word.
+  final String kind;
+
+  /// Saved to keep, never asked in review. Only read for sentence cards.
+  final bool reviewOff;
+
+  /// The key a sentence card carries in the file, as another device wrote
+  /// it; empty for words and for cards made here ([key] forms it).
+  final String id;
+
+  bool get isSentence => kind == sentenceKind;
 
   /// Fields this version does not read, kept as they came so a newer
   /// version's data survives being saved here.
@@ -59,6 +104,9 @@ class VocabularyWord {
     'ms',
     'added',
     'edited',
+    'kind',
+    'reviewOff',
+    'key',
   };
 
   /// This entry changed at [time].
@@ -74,10 +122,38 @@ class VocabularyWord {
         videoTitle: videoTitle,
         at: at,
         edited: time,
+        kind: kind,
+        reviewOff: reviewOff,
+        id: id,
         extra: extra,
       );
 
-  String get key => '$language:$word';
+  /// This card with its review switched [off] or on.
+  VocabularyWord withReviewOff(bool off) => VocabularyWord(
+        word: word,
+        language: language,
+        added: added,
+        reading: reading,
+        meaning: meaning,
+        sentence: sentence,
+        translation: translation,
+        videoId: videoId,
+        videoTitle: videoTitle,
+        at: at,
+        edited: edited,
+        kind: kind,
+        reviewOff: off,
+        id: id,
+        extra: extra,
+      );
+
+  /// What a card is kept and reviewed under: `language:word` for a word,
+  /// `language:s:` and a hash of the line for a sentence card.
+  String get key => !isSentence
+      ? '$language:$word'
+      : id.isNotEmpty
+          ? id
+          : '$language:s:${sha1.convert(utf8.encode(word.trim())).toString().substring(0, 16)}';
 
   /// The video at the moment the line was spoken, a little before it.
   String get link {
@@ -99,6 +175,9 @@ class VocabularyWord {
         'ms': at.inMilliseconds,
         'added': added.toUtc().toIso8601String(),
         if (edited != null) 'edited': edited!.toUtc().toIso8601String(),
+        if (kind.isNotEmpty) 'kind': kind,
+        if (isSentence) 'key': key,
+        if (reviewOff) 'reviewOff': true,
       };
 
   static VocabularyWord? fromJson(Object? json) {
@@ -118,6 +197,9 @@ class VocabularyWord {
       at: Duration(milliseconds: json['ms'] is int ? json['ms'] as int : 0),
       added: DateTime.tryParse(text('added')) ?? DateTime.now(),
       edited: DateTime.tryParse(text('edited')),
+      kind: text('kind'),
+      reviewOff: json['reviewOff'] == true,
+      id: text('kind') == sentenceKind ? text('key') : '',
       extra: {
         for (final MapEntry(:key, :value) in json.entries)
           if (key is String && !_fields.contains(key)) key: value
@@ -152,6 +234,9 @@ class VocabularyBook extends ChangeNotifier {
   /// holding it is never surprised by a later change.
   List<VocabularyWord> get words => _view ??= List.unmodifiable(_words);
   List<VocabularyWord>? _view;
+
+  /// How many entries are words; saved lines are not counted.
+  int get wordCount => words.where((w) => !w.isSentence).length;
 
   @override
   void notifyListeners() {
@@ -215,6 +300,15 @@ class VocabularyBook extends ChangeNotifier {
     await _save();
   }
 
+  /// Keeps or stops asking the sentence card [word] in review, in place.
+  Future<void> setReviewOff(VocabularyWord word, bool off) async {
+    final at = _words.indexWhere((w) => w.key == word.key);
+    if (at < 0 || _words[at].reviewOff == off) return;
+    _words[at] = _words[at].withReviewOff(off).editedAt(DateTime.now());
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> remove(VocabularyWord word) async {
     if (_keys.remove(word.key)) _words.removeWhere((w) => w.key == word.key);
     _removed[word.key] = DateTime.now().millisecondsSinceEpoch;
@@ -265,7 +359,7 @@ String vocabularyCsv(List<VocabularyWord> words) {
       w.word,
       w.reading,
       w.meaning,
-      w.sentence,
+      w.isSentence ? '' : w.sentence,
       w.translation,
       w.videoTitle,
       clockOf(w.at),
@@ -288,14 +382,21 @@ String vocabularyAnki(List<VocabularyWord> words) {
       StringBuffer('#separator:tab\n#html:true\n#columns:Front\tBack\tTags\n#tags column:3\n');
   for (final w in words) {
     final sentence = html(w.sentence).replaceAll(html(w.word), '<b>${html(w.word)}</b>');
-    final back = [
-      if (w.reading.isNotEmpty) html(w.reading),
-      if (w.meaning.isNotEmpty) html(w.meaning),
-      if (w.sentence.isNotEmpty) '<br>$sentence',
-      if (w.translation.isNotEmpty) '<i>${html(w.translation)}</i>',
-      if (w.link.isNotEmpty)
-        '<a href="${html(w.link)}">${html(w.videoTitle.isEmpty ? w.link : '${w.videoTitle} ${clockOf(w.at)}')}</a>',
-    ].join('<br>');
+    final back = w.isSentence
+        ? [
+            if (w.translation.isNotEmpty) '<i>${html(w.translation)}</i>',
+            if (w.meaning.isNotEmpty) html(w.meaning),
+            if (w.link.isNotEmpty)
+              '<a href="${html(w.link)}">${html(w.videoTitle.isEmpty ? w.link : '${w.videoTitle} ${clockOf(w.at)}')}</a>',
+          ].join('<br>')
+        : [
+            if (w.reading.isNotEmpty) html(w.reading),
+            if (w.meaning.isNotEmpty) html(w.meaning),
+            if (w.sentence.isNotEmpty) '<br>$sentence',
+            if (w.translation.isNotEmpty) '<i>${html(w.translation)}</i>',
+            if (w.link.isNotEmpty)
+              '<a href="${html(w.link)}">${html(w.videoTitle.isEmpty ? w.link : '${w.videoTitle} ${clockOf(w.at)}')}</a>',
+          ].join('<br>');
     out.write('${html(w.word)}\t$back\tlumtub lumtub::${w.language}\n');
   }
   return out.toString();

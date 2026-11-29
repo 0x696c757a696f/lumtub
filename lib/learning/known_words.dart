@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../app_directories.dart' show writeFileAtomic;
 import '../app_log.dart';
+import 'learner_model.dart';
 import 'learning.dart';
 import 'review.dart';
 import 'vocabulary.dart';
@@ -131,6 +132,31 @@ class KnownWords extends ChangeNotifier {
     return state?.known ?? false;
   }
 
+  /// Marked as known or imported, the word itself or a word it is a form
+  /// of; reviews left out.
+  bool markedKnown(WordToken token) {
+    if (!token.isWord) return true;
+    final language = Learning.languageOf(token);
+    bool has(String word) {
+      final key = keyOf(language, word);
+      return _keys.containsKey(key) || _imported.containsKey(key);
+    }
+
+    return has(token.key) || (basesOf?.call(token) ?? const <String>[]).any(has);
+  }
+
+  /// The review state of [token] or of a word it is a form of.
+  ReviewState? reviewOf(WordToken token) {
+    if (!token.isWord) return null;
+    final language = Learning.languageOf(token);
+    for (final word in [token.key, ...?basesOf?.call(token)]) {
+      if (review.of('$language:$word') ?? review.of(keyOf(language, word)) case final state?) {
+        return state;
+      }
+    }
+    return null;
+  }
+
   /// In the vocabulary book and not yet known: a word being learnt.
   bool learning(WordToken token) {
     if (!token.isWord || knows(token)) return false;
@@ -147,6 +173,7 @@ class KnownWords extends ChangeNotifier {
 
   Future<void> mark(WordToken token, bool known) async {
     final key = tokenKey(token);
+    unawaited(learnerModelOf(book).note(key, known ? LearnerSign.known : LearnerSign.unknown));
     if (known) {
       if (_keys.containsKey(key)) return;
       _keys[key] = _now;
@@ -245,6 +272,8 @@ KnownWords knownWordsOf(VocabularyBook book) => _known.putIfAbsent(
             File('${book.file.parent.path}${Platform.pathSeparator}known.json'),
             book,
             reviewStoreOf(book));
+        // The learner's own signs move which words count as known.
+        learnerModelOf(book).addListener(words._changed);
         unawaited(words.load());
         return words;
       },

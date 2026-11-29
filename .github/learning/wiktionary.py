@@ -36,6 +36,9 @@ except ImportError:
 MAX_SENSES = 8
 MIN_WORDS = int(__import__("os").environ.get("MIN_WORDS", "20000"))
 WORD = re.compile(r"^[^\W\d_](?:[\w'’\-]*[^\W\d_])?$")
+# Two to four words, as the app finds multi-word entries (give up, tout à fait)
+# in a line; Korean spaces its phrases too much for that, so it keeps words only.
+PHRASE = re.compile(r"^[^\W\d_](?:[\w'’\-]*[^\W\d_])?(?: [^\W\d_](?:[\w'’\-]*[^\W\d_])?){1,3}$")
 SKIP_FORM_TAGS = {
     'table-tags',
     'inflection-template',
@@ -195,7 +198,7 @@ def main():
                 if entry.get('lang_code', code) != code:
                     continue
                 text = clean(entry.get('word', ''))
-                if not text or not WORD.match(text):
+                if not text or not (WORD.match(text) or (code != 'ko' and PHRASE.match(text))):
                     continue
                 record = word_of(text)
                 pos = POS.get(entry.get('pos', ''), '')

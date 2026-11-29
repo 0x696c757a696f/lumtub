@@ -9,6 +9,7 @@ import 'package:lumtub/caption_tracks.dart';
 import 'package:lumtub/explore_filters.dart';
 import 'package:lumtub/learning/english_dictionary.dart' show EnglishLevel;
 import 'package:lumtub/learning/known_words.dart';
+import 'package:lumtub/learning/learner_model.dart' show learnerModelOf;
 import 'package:lumtub/learning/learning.dart';
 import 'package:lumtub/learning/level_videos.dart';
 import 'package:lumtub/learning/seed_channels.dart';
@@ -253,6 +254,11 @@ void main() {
           greaterThan(levelVideoScore(VideoLevel.right, r(0.96, perMinute: 220))));
       expect(levelVideoScore(VideoLevel.right, r(0.96)),
           greaterThan(levelVideoScore(VideoLevel.right, r(0.96, hardest: 0.7))));
+      // A video bringing back words being learnt ranks a little higher.
+      final learning = LevelReading.fromJson({...r(0.96).toJson(), 'g': 4})!;
+      expect(learning.learning, 4);
+      expect(levelVideoScore(VideoLevel.right, learning),
+          greaterThan(levelVideoScore(VideoLevel.right, r(0.96))));
       // Fast speech and hard stretches read as less understood.
       expect(r(0.96, perMinute: 220).heard!, lessThan(r(0.96).heard!));
       expect(r(0.96, hardest: 0.8).heard!, closeTo(r(0.96).heard! - 0.02, 1e-9));
@@ -429,6 +435,10 @@ void main() {
       final videos = LevelVideos(MockClient((_) => Completer<http.Response>().future));
       final book = VocabularyBook(File('${folder.path}/vocabulary.json'));
       final known = knownWordsOf(book);
+      // Done reading the folder before the test deletes it (Windows keeps
+      // a file being read from being deleted).
+      await known.load();
+      await learnerModelOf(book).load();
       String line(String id) => jsonEncode({
             '_type': 'url',
             'ie_key': 'Youtube',

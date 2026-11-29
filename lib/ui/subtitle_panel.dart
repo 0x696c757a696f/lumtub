@@ -556,25 +556,33 @@ class LearningSwitches extends StatelessWidget {
               builder: (context, _) {
                 final learning = controller.learning;
                 if (learning.anyDictionary) {
-                  return Row(children: [
-                    Expanded(
-                      child: toggle(
-                          tr('Pinyin and kana'),
-                          tr('Above each Chinese or Japanese word. Tap any word to look it up.'),
-                          learning.showPinyin,
-                          (on) => unawaited(learning.setShowPinyin(on))),
-                    ),
-                    Expanded(
-                      child: ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                        leading: Icon(AppIcons.bookOpenText, size: 20),
-                        title: Text(tr('Vocabulary book')),
-                        subtitle: Text(tr('{0} words', [learning.book?.words.length ?? 0]),
-                            style: TextStyle(fontSize: 11, color: theme.colorScheme.outline)),
-                        onTap: () => unawaited(openVocabularyBook(context, controller)),
+                  final hardOnly = toggle(
+                      tr('Hard words only'),
+                      tr('Only the words you may miss by ear are shown; the others wait as gaps you can tap.'),
+                      learning.hardWordsOnly,
+                      (on) => unawaited(learning.setHardWordsOnly(on)));
+                  return Column(mainAxisSize: MainAxisSize.min, children: [
+                    if (learning.unlocked) hardOnly,
+                    Row(children: [
+                      Expanded(
+                        child: toggle(
+                            tr('Pinyin and kana'),
+                            tr('Above each Chinese or Japanese word. Tap any word to look it up.'),
+                            learning.showPinyin,
+                            (on) => unawaited(learning.setShowPinyin(on))),
                       ),
-                    ),
+                      Expanded(
+                        child: ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                          leading: Icon(AppIcons.bookOpenText, size: 20),
+                          title: Text(tr('Vocabulary book')),
+                          subtitle: Text(tr('{0} words', [learning.book?.wordCount ?? 0]),
+                              style: TextStyle(fontSize: 11, color: theme.colorScheme.outline)),
+                          onTap: () => unawaited(openVocabularyBook(context, controller)),
+                        ),
+                      ),
+                    ]),
                   ]);
                 }
                 return ListTile(

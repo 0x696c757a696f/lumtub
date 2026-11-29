@@ -33,7 +33,8 @@ pub const BUILT_IN: [&str; 8] = [
 ];
 /// Where the built-in collections are published, to update them when the
 /// user asks.
-pub const BUILT_IN_BASE: &str = "https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/wander/";
+pub const BUILT_IN_BASE: &str =
+    "https://raw.githubusercontent.com/0x696c757a696f/lumtub/main/wander/";
 /// The most collections the user may add.
 pub const MAX_SOURCES: usize = 32;
 /// The largest `wander.json` read: every collection at its largest, with
@@ -209,7 +210,8 @@ impl Store {
     fn save(&self) -> Result<(), String> {
         let mut saved = serde_json::to_vec(&self.saved).map_err(|e| e.to_string())?;
         saved.push(b'\n');
-        write_atomic(&self.file, &saved, None).map_err(|e| format!("wander.json was not written: {e}"))
+        write_atomic(&self.file, &saved, None)
+            .map_err(|e| format!("wander.json was not written: {e}"))
     }
 
     /// The text a built-in collection is read from: the update the user
@@ -446,7 +448,13 @@ impl Store {
             ));
         }
         let kept = self.saved.sources.iter().find(|k| k.id == id)?;
-        (!kept.url.is_empty()).then(|| (kept.url.clone(), kept.etag.clone(), kept.last_modified.clone()))
+        (!kept.url.is_empty()).then(|| {
+            (
+                kept.url.clone(),
+                kept.etag.clone(),
+                kept.last_modified.clone(),
+            )
+        })
     }
 }
 
@@ -506,13 +514,18 @@ fn set_aside(file: &Path, why: &str) -> String {
 fn plain_name(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
     base.chars()
-        .filter(|c| !c.is_control() && !matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'))
+        .filter(|c| {
+            !c.is_control() && !matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+        })
         .take(wander::MAX_NAME)
         .collect()
 }
 
 fn primary(tag: &str) -> String {
-    tag.split('-').next().unwrap_or_default().to_ascii_lowercase()
+    tag.split('-')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase()
 }
 
 /// A collection to add, as checked by the user.
@@ -580,7 +593,11 @@ fn years_before(today: &str, years: i64) -> Result<String, String> {
     let (year, month, day) = wander::civil_from_days(day_number(today)?);
     let year = year - years;
     let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-    let day = if month == 2 && day == 29 && !leap { 28 } else { day };
+    let day = if month == 2 && day == 29 && !leap {
+        28
+    } else {
+        day
+    };
     Ok(format!("{year:04}-{month:02}-{day:02}"))
 }
 
@@ -805,7 +822,8 @@ pub unsafe extern "C" fn lumtub_wander_refresh(json: *const u8, length: usize) -
             failed.push(format!("{id}: there is no address to ask"));
             continue;
         };
-        let fetched = crate::http::runtime().block_on(wander_fetch::fetch(&url, &etag, &last_modified));
+        let fetched =
+            crate::http::runtime().block_on(wander_fetch::fetch(&url, &etag, &last_modified));
         let taken = match fetched {
             Ok(fetched) => {
                 let mut store = STORE.lock().expect("lock poisoned by a panic");
@@ -850,7 +868,10 @@ pub unsafe extern "C" fn lumtub_wander_begin(json: *const u8, length: usize) -> 
     };
     let mode = {
         let store = STORE.lock().expect("lock poisoned by a panic");
-        store.as_ref().map(|s| s.saved.mode.clone()).unwrap_or_default()
+        store
+            .as_ref()
+            .map(|s| s.saved.mode.clone())
+            .unwrap_or_default()
     };
     let (session, videos) = wander::open_session(&filters, mode);
     give_json(&serde_json::json!({ "session": session, "videos": videos }))
@@ -879,7 +900,10 @@ pub unsafe extern "C" fn lumtub_wander_spread(json: *const u8, length: usize) ->
     };
     let mode = {
         let store = STORE.lock().expect("lock poisoned by a panic");
-        store.as_ref().map(|s| s.saved.mode.clone()).unwrap_or_default()
+        store
+            .as_ref()
+            .map(|s| s.saved.mode.clone())
+            .unwrap_or_default()
     };
     give_json(&wander::spread_under(&filters, &mode))
 }
@@ -924,7 +948,11 @@ mod tests {
     fn collection(title: &str, ids: &[&str]) -> String {
         let entries: Vec<String> = ids
             .iter()
-            .map(|id| format!(r#"{{"video_id":"{id}","title":"T","topics":["nature"],"languages":["en-GB"]}}"#))
+            .map(|id| {
+                format!(
+                    r#"{{"video_id":"{id}","title":"T","topics":["nature"],"languages":["en-GB"]}}"#
+                )
+            })
             .collect();
         format!(
             r#"{{"schema_version":1,"title":"{title}","author":"A","entries":[{}]}}"#,
@@ -933,7 +961,8 @@ mod tests {
     }
 
     fn folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("lumtub-wander-store-{name}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("lumtub-wander-store-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -972,13 +1001,21 @@ mod tests {
         assert_eq!(window.live, Some(true));
         let capsule = choices(Way::TimeCapsule).filters().unwrap();
         assert_eq!(capsule.published_before.as_deref(), Some("2016-11-29"));
-        assert!(Choices { way: Way::TimeCapsule, ..Choices::default() }.filters().is_err());
+        assert!(
+            Choices {
+                way: Way::TimeCapsule,
+                ..Choices::default()
+            }
+            .filters()
+            .is_err()
+        );
     }
 
     #[test]
     fn the_store_keeps_collections_and_sets_a_broken_file_aside() {
         let dir = folder("keep");
-        let shipped = BTreeMap::from([("poems".to_string(), collection("Poems", &["EXAMPLE0001"]))]);
+        let shipped =
+            BTreeMap::from([("poems".to_string(), collection("Poems", &["EXAMPLE0001"]))]);
         let mut store = Store::open(&dir, shipped.clone());
         assert!(store.problems.is_empty());
         assert_eq!(store.view().built_in.len(), 1);
@@ -1001,15 +1038,17 @@ mod tests {
                 last_modified: String::new(),
             })
             .unwrap();
-        assert!(store
-            .add(Added {
-                text: "{}".into(),
-                url: String::new(),
-                origin: String::new(),
-                etag: String::new(),
-                last_modified: String::new(),
-            })
-            .is_err());
+        assert!(
+            store
+                .add(Added {
+                    text: "{}".into(),
+                    url: String::new(),
+                    origin: String::new(),
+                    etag: String::new(),
+                    last_modified: String::new(),
+                })
+                .is_err()
+        );
         let id = store.view().sources[0].id.clone();
         store.set_enabled("poems", false).unwrap();
         store.set_mode(Mode::Pure).unwrap();
@@ -1035,14 +1074,21 @@ mod tests {
     #[test]
     fn a_refused_update_keeps_the_last_good_version() {
         let dir = folder("update");
-        let mut store = Store::open(&dir, BTreeMap::from([("radio".to_string(), collection("Radio", &["EXAMPLE0001"]))]));
+        let mut store = Store::open(
+            &dir,
+            BTreeMap::from([("radio".to_string(), collection("Radio", &["EXAMPLE0001"]))]),
+        );
         let bad = Fetched::Ok {
             text: "{}".into(),
             etag: String::new(),
             last_modified: String::new(),
             final_url: String::new(),
         };
-        assert!(store.take_fetched("radio", "https://example.com/r.json", bad).is_err());
+        assert!(
+            store
+                .take_fetched("radio", "https://example.com/r.json", bad)
+                .is_err()
+        );
         assert!(!store.view().built_in[0].updated);
         let good = Fetched::Ok {
             text: collection("Radio", &["EXAMPLE0001", "EXAMPLE0002"]),
@@ -1050,7 +1096,9 @@ mod tests {
             last_modified: String::new(),
             final_url: String::new(),
         };
-        store.take_fetched("radio", "https://example.com/r.json", good).unwrap();
+        store
+            .take_fetched("radio", "https://example.com/r.json", good)
+            .unwrap();
         let view = store.view();
         assert!(view.built_in[0].updated);
         assert_eq!(view.built_in[0].collection.as_ref().unwrap().videos, 2);

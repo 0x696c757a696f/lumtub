@@ -1052,7 +1052,14 @@ impl Tree {
         tree
     }
 
-    fn grow(&mut self, strata: &Strata, node: usize, videos: &[usize], level: usize, levels: usize) {
+    fn grow(
+        &mut self,
+        strata: &Strata,
+        node: usize,
+        videos: &[usize],
+        level: usize,
+        levels: usize,
+    ) {
         if level == levels {
             for &v in videos {
                 self.at[v].push((node, self.nodes[node].videos.len()));
@@ -1100,9 +1107,10 @@ impl Tree {
             let videos = &mut self.nodes[leaf].videos;
             videos.swap_remove(position);
             if let Some(&moved) = videos.get(position)
-                && let Some(entry) = self.at[moved].iter_mut().find(|(l, _)| *l == leaf) {
-                    entry.1 = position;
-                }
+                && let Some(entry) = self.at[moved].iter_mut().find(|(l, _)| *l == leaf)
+            {
+                entry.1 = position;
+            }
             if self.nodes[leaf].videos.is_empty() {
                 self.cut(leaf);
             }
@@ -1114,9 +1122,10 @@ impl Tree {
             let children = &mut self.nodes[parent].children;
             children.swap_remove(position);
             if let Some(&moved) = children.get(position)
-                && let Some(parent_of) = self.nodes[moved].parent.as_mut() {
-                    parent_of.1 = position;
-                }
+                && let Some(parent_of) = self.nodes[moved].parent.as_mut()
+            {
+                parent_of.1 = position;
+            }
             self.nodes[node].parent = None;
             if !self.nodes[parent].children.is_empty() {
                 return;
@@ -1194,7 +1203,11 @@ impl Session {
     /// Takes [video_id] out of the wander, so it never comes (a video the
     /// app found it must hide after it was picked). Repeating modes too.
     pub fn drop_video(&mut self, video_id: &str) {
-        let Ok(v) = self.strata.ids.binary_search_by(|id| id.as_str().cmp(video_id)) else {
+        let Ok(v) = self
+            .strata
+            .ids
+            .binary_search_by(|id| id.as_str().cmp(video_id))
+        else {
             return;
         };
         if !self.given[v] {
@@ -1981,9 +1994,7 @@ mod tests {
             let mut counts: HashMap<String, u32> = HashMap::new();
             let mut random = SystemRandom;
             for _ in 0..n {
-                let id = session.strata.ids
-                    [session.tree.pick(&mut random).unwrap()]
-                .clone();
+                let id = session.strata.ids[session.tree.pick(&mut random).unwrap()].clone();
                 let language = groups(&id, &pool[&id], Dimension::Language)
                     .into_iter()
                     .next()
@@ -2023,7 +2034,13 @@ mod tests {
 
     #[test]
     fn a_full_pool_is_quick_to_wander() {
-        let tag = |n: usize| format!("{}{}", char::from(b'a' + (n / 26) as u8), char::from(b'a' + (n % 26) as u8));
+        let tag = |n: usize| {
+            format!(
+                "{}{}",
+                char::from(b'a' + (n / 26) as u8),
+                char::from(b'a' + (n % 26) as u8)
+            )
+        };
         // As many videos as can be loaded, some in two languages, from as
         // many collections as that takes.
         let mut sources = Vec::new();
@@ -2068,10 +2085,10 @@ mod tests {
             }
             let each = started.elapsed() / picks as u32;
             assert_eq!(picks, MAX_LOADED);
-            assert!(matches!(
-                session.next(&mut SystemRandom).unwrap(),
-                Next::Exhausted
-            ) || mode.repeats());
+            assert!(
+                matches!(session.next(&mut SystemRandom).unwrap(), Next::Exhausted)
+                    || mode.repeats()
+            );
             // Generous bounds: unoptimized test builds on a slow runner.
             assert!(built.as_millis() < 3000, "{mode:?}: built in {built:?}");
             assert!(each.as_micros() < 1000, "{mode:?}: {each:?} a pick");
@@ -2131,12 +2148,19 @@ mod tests {
                 }
             }
             session.drop_video("EXAMPLE0009");
-            assert!(matches!(session.next(&mut SystemRandom).unwrap(), Next::Exhausted));
+            assert!(matches!(
+                session.next(&mut SystemRandom).unwrap(),
+                Next::Exhausted
+            ));
         }
         // The day's pick passes over what the user hides.
-        let first = daily(&s[0], "2026-11-29", "poem", &BTreeSet::new()).unwrap().video_id;
+        let first = daily(&s[0], "2026-11-29", "poem", &BTreeSet::new())
+            .unwrap()
+            .video_id;
         let hidden = BTreeSet::from([first.clone()]);
-        let other = daily(&s[0], "2026-11-29", "poem", &hidden).unwrap().video_id;
+        let other = daily(&s[0], "2026-11-29", "poem", &hidden)
+            .unwrap()
+            .video_id;
         assert_ne!(other, first);
         let all: BTreeSet<String> = (0..10).map(|i| format!("EXAMPLE{i:04}")).collect();
         assert!(daily(&s[0], "2026-11-29", "poem", &all).is_none());
@@ -2150,7 +2174,10 @@ mod tests {
             .collect();
         let s = source("poems", &collection(&ids.join(",")));
         let first = daily(&s, "2026-11-29", "poem", &none).unwrap().video_id;
-        assert_eq!(daily(&s, "2026-11-29", "poem", &none).unwrap().video_id, first);
+        assert_eq!(
+            daily(&s, "2026-11-29", "poem", &none).unwrap().video_id,
+            first
+        );
         let days: HashSet<String> = (1..=28)
             .map(|d| {
                 daily(&s, &format!("2026-02-{d:02}"), "poem", &none)
@@ -2163,7 +2190,10 @@ mod tests {
         let mut reversed = ids;
         reversed.reverse();
         let r = source("poems", &collection(&reversed.join(",")));
-        assert_eq!(daily(&r, "2026-11-29", "poem", &none).unwrap().video_id, first);
+        assert_eq!(
+            daily(&r, "2026-11-29", "poem", &none).unwrap().video_id,
+            first
+        );
     }
 
     #[test]

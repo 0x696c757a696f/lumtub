@@ -4522,5 +4522,9 @@
   "Sync across devices": "Synchronizare inter fabricas",
   "Sync is on": "Synchronizatio accensa est",
   "The address and app password shown in My Page › Apps Connection": "Inscriptio et tessera applicationis in My Page › Apps Connection ostensae",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Primum WebDAV in NAS accende; http:// tantum in rete domestica operatur"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Primum WebDAV in NAS accende; http:// tantum in rete domestica operatur",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (gratuitum, sine clave)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Interfacies interretialis non officialis extensionis navigatri Tencent Hunyuan: gratuita est nec clavem requirit, sed limitari potest vel sine monitu desinere. Textus ad Tencent mittitur, quod quaedam themata recusat.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan hunc textum vertere recusavit",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan in hanc linguam non vertit"
 }

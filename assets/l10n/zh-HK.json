@@ -4523,5 +4523,9 @@
   "Sync across devices": "多裝置同步",
   "Sync is on": "同步已開啟",
   "The address and app password shown in My Page › Apps Connection": "在「My Page › Apps Connection」裡顯示的位址和應用程式密碼",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先在 NAS 上開啟 WebDAV；http:// 只能在家裡的區域網路使用"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先在 NAS 上開啟 WebDAV；http:// 只能在家裡的區域網路使用",
+  "Tencent Hunyuan (free, no key)": "騰訊混元（免費，無需 key）",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "騰訊混元瀏覽器擴充功能的非官方網頁介面：免費、無需 key，但可能被限制或隨時失效。文字會傳送給騰訊，部分話題會被拒絕翻譯。",
+  "Tencent Hunyuan refused to translate this text": "騰訊混元拒絕翻譯這段文字",
+  "Tencent Hunyuan does not translate into this language": "騰訊混元不支援翻譯成這種語言"
 }

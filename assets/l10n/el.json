@@ -4522,5 +4522,9 @@
   "Sync across devices": "Συγχρονισμός συσκευών",
   "Sync is on": "Ο συγχρονισμός είναι ενεργός",
   "The address and app password shown in My Page › Apps Connection": "Η διεύθυνση και ο κωδικός εφαρμογής που εμφανίζονται στο My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ενεργοποιήστε πρώτα το WebDAV στο NAS· το http:// λειτουργεί μόνο στο οικιακό δίκτυο"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ενεργοποιήστε πρώτα το WebDAV στο NAS· το http:// λειτουργεί μόνο στο οικιακό δίκτυο",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (δωρεάν, χωρίς κλειδί)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Ανεπίσημη διεπαφή ιστού της επέκτασης προγράμματος περιήγησης Tencent Hunyuan: είναι δωρεάν και δεν χρειάζεται κλειδί, αλλά μπορεί να περιοριστεί ή να σταματήσει να λειτουργεί χωρίς ειδοποίηση. Το κείμενο στέλνεται στην Tencent, η οποία αρνείται ορισμένα θέματα.",
+  "Tencent Hunyuan refused to translate this text": "Το Tencent Hunyuan αρνήθηκε να μεταφράσει αυτό το κείμενο",
+  "Tencent Hunyuan does not translate into this language": "Το Tencent Hunyuan δεν μεταφράζει σε αυτή τη γλώσσα"
 }

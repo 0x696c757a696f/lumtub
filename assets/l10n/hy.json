@@ -4522,5 +4522,9 @@
   "Sync across devices": "Համաժամեցում սարքերի միջև",
   "Sync is on": "Համաժամեցումը միացված է",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection-ում ցուցադրվող հասցեն և հավելվածի գաղտնաբառը",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Նախ NAS-ում միացրեք WebDAV-ը․ http://-ն աշխատում է միայն ձեր տան ցանցում"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Նախ NAS-ում միացրեք WebDAV-ը․ http://-ն աշխատում է միայն ձեր տան ցանցում",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (անվճար, առանց բանալու)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan դիտարկիչի ընդլայնման ոչ պաշտոնական վեբ ինտերֆեյս. անվճար է և բանալի չի պահանջում, սակայն կարող է սահմանափակվել կամ առանց նախազգուշացման դադարել աշխատել։ Տեքստը ուղարկվում է Tencent-ին, որը մերժում է որոշ թեմաներ։",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan-ը հրաժարվեց թարգմանել այս տեքստը",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan-ը չի թարգմանում այս լեզվով"
 }

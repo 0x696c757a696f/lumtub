@@ -4522,5 +4522,9 @@
   "Sync across devices": "Sawazisha kwenye vifaa vyote",
   "Sync is on": "Usawazishaji umewashwa",
   "The address and app password shown in My Page › Apps Connection": "Anwani na nenosiri la programu vinavyoonyeshwa katika My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Washa WebDAV kwenye NAS kwanza; http:// hufanya kazi kwenye mtandao wako wa nyumbani pekee"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Washa WebDAV kwenye NAS kwanza; http:// hufanya kazi kwenye mtandao wako wa nyumbani pekee",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (bila malipo, bila ufunguo)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Kiolesura cha wavuti kisicho rasmi cha kiendelezi cha kivinjari cha Tencent Hunyuan: bila malipo na hakihitaji ufunguo, lakini kinaweza kuwekewa kikomo au kuacha kufanya kazi bila taarifa. Maandishi hutumwa kwa Tencent, ambayo hukataa baadhi ya mada.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan imekataa kutafsiri maandishi haya",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan haitafsiri kwa lugha hii"
 }

@@ -4525,5 +4525,9 @@
   "Sync across devices": "기기 간 동기화",
   "Sync is on": "동기화 켜짐",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection에 표시되는 주소와 앱 비밀번호",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "먼저 NAS에서 WebDAV를 켜세요. http://는 집 네트워크에서만 작동합니다"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "먼저 NAS에서 WebDAV를 켜세요. http://는 집 네트워크에서만 작동합니다",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (무료, 키 불필요)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan 브라우저 확장 프로그램의 비공식 웹 인터페이스: 무료이며 키가 필요 없지만 예고 없이 제한되거나 작동이 중단될 수 있습니다. 텍스트는 Tencent로 전송되며 일부 주제는 번역이 거부됩니다.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan이 이 텍스트의 번역을 거부했습니다",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan은 이 언어로 번역하지 않습니다"
 }

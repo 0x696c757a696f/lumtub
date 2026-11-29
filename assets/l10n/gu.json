@@ -4522,5 +4522,9 @@
   "Sync across devices": "ડિવાઇસ વચ્ચે સિંક કરો",
   "Sync is on": "સિંક ચાલુ છે",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connectionમાં બતાવેલ સરનામું અને એપ પાસવર્ડ",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "પહેલા NAS પર WebDAV ચાલુ કરો; http:// ફક્ત તમારા ઘરના નેટવર્ક પર ચાલે છે"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "પહેલા NAS પર WebDAV ચાલુ કરો; http:// ફક્ત તમારા ઘરના નેટવર્ક પર ચાલે છે",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (મફત, કી વગર)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan બ્રાઉઝર એક્સટેન્શનનું બિનસત્તાવાર વેબ ઇન્ટરફેસ: મફત છે અને કી જરૂરી નથી, પરંતુ તે મર્યાદિત થઈ શકે છે અથવા સૂચના વિના કામ કરવાનું બંધ કરી શકે છે. ટેક્સ્ટ Tencent ને મોકલવામાં આવે છે, જે કેટલાક વિષયો નકારે છે.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan એ આ ટેક્સ્ટનો અનુવાદ કરવાનો ઇનકાર કર્યો",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan આ ભાષામાં અનુવાદ કરતું નથી"
 }

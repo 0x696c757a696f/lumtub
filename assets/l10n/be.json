@@ -4522,5 +4522,9 @@
   "Sync across devices": "Сінхранізацыя паміж прыладамі",
   "Sync is on": "Сінхранізацыя ўключана",
   "The address and app password shown in My Page › Apps Connection": "Адрас і пароль праграмы, паказаныя ў My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Спачатку ўключыце WebDAV на NAS; http:// працуе толькі ў вашай хатняй сетцы"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Спачатку ўключыце WebDAV на NAS; http:// працуе толькі ў вашай хатняй сетцы",
+  "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (бясплатна, без ключа)",
+  "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Неафіцыйны вэб-інтэрфейс пашырэння браўзера Tencent Hunyuan: бясплатны і не патрабуе ключа, але можа быць абмежаваны або перастаць працаваць без папярэджання. Тэкст адпраўляецца ў Tencent, які адмаўляецца ад некаторых тэм.",
+  "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan адмовіўся перакладаць гэты тэкст",
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan не перакладае на гэту мову"
 }

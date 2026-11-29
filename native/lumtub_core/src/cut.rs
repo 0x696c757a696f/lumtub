@@ -129,7 +129,9 @@ pub fn cut_from<W: Write>(
 /// The pieces grouped into parts of about `every` time units, the first
 /// piece of each part starting one. Each part after the first starts at
 /// the quietest piece within `nudge` units of its due time; of equally
-/// quiet ones, the first at or after it, else the nearest before.
+/// quiet ones, the first at or after it, else the nearest before. Each
+/// piece is looked at once, and again only within the windows around due
+/// times, which hold a bounded share of the pieces: linear.
 fn groups(pieces: &[Piece], every: f64, nudge: f64) -> Vec<std::ops::Range<usize>> {
     let mut groups = Vec::new();
     let mut first = 0;
@@ -167,11 +169,18 @@ fn groups(pieces: &[Piece], every: f64, nudge: f64) -> Vec<std::ops::Range<usize
     groups
 }
 
-/// How loud a cluster starts and ends: the mean size of its first and of
-/// its last [EDGE_PACKETS] blocks in `bytes` (the cluster from its start,
-/// its children from `from`). The end is known only when `bytes` hold the
-/// whole cluster, ending at `end`; either is None without blocks.
-fn edges(bytes: &[u8], from: usize, end: usize) -> (Option<f64>, Option<f64>) {
+/// How loud a cluster is at its start and at its end: the mean size of
+/// its first and of its last [EDGE_PACKETS] blocks; None without blocks
+/// there, or for the end when not all of the cluster was read.
+#[derive(Debug, PartialEq)]
+struct Edges {
+    start: Option<f64>,
+    end: Option<f64>,
+}
+
+/// The [Edges] of the cluster in `bytes` (from its start), its children
+/// from `from`, ending at `end`. One pass over the blocks read.
+fn edges(bytes: &[u8], from: usize, end: usize) -> Edges {
     let mut sizes = Vec::new();
     let mut at = from;
     let mut whole = false;
@@ -202,13 +211,14 @@ fn edges(bytes: &[u8], from: usize, end: usize) -> (Option<f64>, Option<f64>) {
     }
     let mean =
         |s: &[usize]| (!s.is_empty()).then(|| s.iter().sum::<usize>() as f64 / s.len() as f64);
-    let head = mean(&sizes[..sizes.len().min(EDGE_PACKETS)]);
-    let tail = if whole {
-        mean(&sizes[sizes.len().saturating_sub(EDGE_PACKETS)..])
-    } else {
-        None
-    };
-    (head, tail)
+    Edges {
+        start: mean(&sizes[..sizes.len().min(EDGE_PACKETS)]),
+        end: if whole {
+            mean(&sizes[sizes.len().saturating_sub(EDGE_PACKETS)..])
+        } else {
+            None
+        },
+    }
 }
 
 fn webm<R: ReadSeek, W: Write>(
@@ -238,7 +248,7 @@ fn webm<R: ReadSeek, W: Write>(
     };
     let (mut info, mut tracks, mut scale) = (None, None, 1_000_000u64);
     let mut pieces = Vec::new();
-    let mut tails = Vec::new();
+    let mut ends = Vec::new();
     let mut position = head_end + segment.data as u64;
     while position < segment_end {
         let (e, _) = at(file, position)?;
@@ -280,7 +290,7 @@ fn webm<R: ReadSeek, W: Write>(
                 let stamp = element(&header, e.data)
                     .filter(|t| t.id == TIMESTAMP && t.end <= header.len())
                     .ok_or("cluster without a timestamp")?;
-                let (head, tail) = edges(&header, stamp.end, e.end);
+                let edges = edges(&header, stamp.end, e.end);
                 if stamp.end - stamp.data > 8 || position + stamp.end as u64 > end.min(total) {
                     return Err("damaged WebM".into());
                 }
@@ -291,9 +301,9 @@ fn webm<R: ReadSeek, W: Write>(
                     from: position,
                     to: end.min(total),
                     time,
-                    loud: head.unwrap_or(0.0),
+                    loud: edges.start.unwrap_or(0.0),
                 });
-                tails.push(tail);
+                ends.push(edges.end);
             }
             _ => {}
         }
@@ -306,7 +316,7 @@ fn webm<R: ReadSeek, W: Write>(
     // Where a part would start: the end of the cluster before and the
     // start of this one, the start alone when the end is not known.
     for i in (1..pieces.len()).rev() {
-        pieces[i].loud += tails[i - 1].unwrap_or(pieces[i].loud);
+        pieces[i].loud += ends[i - 1].unwrap_or(pieces[i].loud);
     }
     let ticks = 1e9 / scale as f64;
     let mut parts = Vec::new();
@@ -606,11 +616,29 @@ mod tests {
         }
         cluster.extend(ebml(&[0xa0], &ebml(&[0xa1], &[0; 70])));
         let end = cluster.len();
-        assert_eq!(edges(&cluster, 0, end), (Some(30.0), Some(50.0)));
-        assert_eq!(edges(&[], 0, 0), (None, None));
+        assert_eq!(
+            edges(&cluster, 0, end),
+            Edges {
+                start: Some(30.0),
+                end: Some(50.0)
+            }
+        );
+        assert_eq!(
+            edges(&[], 0, 0),
+            Edges {
+                start: None,
+                end: None
+            }
+        );
         // Cut off part way: the start from the blocks whose sizes were
         // read, the end unknown.
-        assert_eq!(edges(&cluster[..30], 0, end), (Some(15.0), None));
+        assert_eq!(
+            edges(&cluster[..30], 0, end),
+            Edges {
+                start: Some(15.0),
+                end: None
+            }
+        );
     }
 
     #[test]

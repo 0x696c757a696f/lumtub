@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
@@ -105,7 +107,7 @@ class _WriteDialogState extends State<_WriteDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
         FilledButton.icon(
           onPressed: _make,
-          icon: const Icon(AppIcons.link),
+          icon: Icon(AppIcons.link),
           label: Text(tr('Copy the link')),
         ),
       ],
@@ -229,9 +231,9 @@ class _PostcardDialog extends StatelessWidget {
           FilledButton.icon(
             onPressed: () {
               Navigator.pop(context);
-              controller.play(item, from: [item], at: at);
+              unawaited(controller.play(item, from: [item], at: at));
             },
-            icon: const Icon(AppIcons.playCircle),
+            icon: Icon(AppIcons.playCircle),
             label: Text(tr('Play from {0}', [moment])),
           ),
       ],

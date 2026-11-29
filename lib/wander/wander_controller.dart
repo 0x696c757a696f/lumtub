@@ -527,8 +527,8 @@ class WanderController extends ChangeNotifier {
   static String? export(
       {required String title,
       required String author,
-      String description = '',
       required List<VideoItem> items,
+      String description = '',
       Map<String, String> notes = const {}}) {
     final request = {
       'schema_version': 1,

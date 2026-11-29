@@ -135,8 +135,9 @@ class _CollectionsPage extends StatelessWidget {
     ]);
     if (file == null || !context.mounted) return;
     if (await file.length() > _maxFile) {
-      if (context.mounted)
+      if (context.mounted) {
         await _confirm(context, wander, null, tr('The file is larger than 1 MB'));
+      }
       return;
     }
     final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);

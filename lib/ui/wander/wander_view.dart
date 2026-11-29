@@ -360,7 +360,7 @@ class _CandidateCard extends StatelessWidget {
                 image: CachedThumbnail(item.thumbnail, null),
                 fit: BoxFit.cover,
                 excludeFromSemantics: true,
-                errorBuilder: (context, _, _) =>
+                errorBuilder: (context, error, stack) =>
                     Center(child: Icon(AppIcons.image, color: context.colors.onSurfaceVariant)),
               ),
             ),
@@ -490,7 +490,7 @@ class _ModePanelState extends State<_ModePanel> {
           TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
-              widget.wander.setMode(_mode, dimensions: _balance);
+              unawaited(widget.wander.setMode(_mode, dimensions: _balance));
               Navigator.pop(context);
             },
             child: Text(tr('Use this rule')),

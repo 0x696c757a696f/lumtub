@@ -146,8 +146,8 @@ import '../video_output_size.dart';
 import '../video_repository.dart';
 import '../video_summary.dart';
 import '../volume_balance.dart';
-import '../watch_time.dart';
 import '../wander/wander_controller.dart';
+import '../watch_time.dart';
 import '../window_glass.dart';
 import '../windows_video_info.dart';
 import '../youtube_account_feed.dart';
@@ -914,7 +914,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     return _wander ??= WanderController(
       dataFolder: folder,
       hidden: (items) {
-        final kept = {for (final item in this.visible(items)) item.id};
+        final kept = {for (final item in visible(items)) item.id};
         return {
           for (final item in items)
             if (!kept.contains(item.id)) item.id

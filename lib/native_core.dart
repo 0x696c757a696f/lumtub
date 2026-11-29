@@ -825,6 +825,44 @@ class NativeCore {
       library.lookupFunction<Pointer<Utf8> Function(Uint64), Pointer<Utf8> Function(int)>(
           'lumtub_record_stop');
 
+  late final _streamsLoad = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_streams_load');
+  late final _streamsTake = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_streams_take');
+
+  /// Whether this core reads the signed `streams.json` (stream_config.rs).
+  bool get hasStreamConfig => library.providesSymbol('lumtub_streams_take');
+
+  /// Uses the `streams.json` kept in [folder] when newer than what is in
+  /// use; answers `{version, ytDlpClients, client}` of what is in use.
+  Map<String, dynamic> streamsLoad(String folder) =>
+      _answer(take(withText(jsonEncode({'folder': folder}), _streamsLoad)));
+
+  /// Takes the downloaded [file] with its [signature] when newer, keeping
+  /// it in [folder]; answers `{version, newer}` or `{error}`.
+  Map<String, dynamic> streamsTake(
+          {required String file, required String signature, required String folder}) =>
+      _answer(take(withText(
+          jsonEncode({'file': file, 'signature': signature, 'folder': folder}), _streamsTake)));
+
+  Pointer<Utf8> Function(Pointer<Uint8>, int, Pointer<Uint8>, int)? _pot;
+
+  /// One step of making a PO token (native/lumtub_core/src/pot.rs), with
+  /// its answer; `{error}` when it failed or the core lacks it. Some steps
+  /// wait on the network, so run it on another isolate.
+  static Map<String, dynamic> pot(String step, Map<String, Object?> request) {
+    final core = instance;
+    if (core == null || !core.library.providesSymbol('lumtub_pot')) {
+      return const {'error': 'lumtub_core cannot make PO tokens'};
+    }
+    final call = core._pot ??= core.library.lookupFunction<
+        Pointer<Utf8> Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size),
+        Pointer<Utf8> Function(Pointer<Uint8>, int, Pointer<Uint8>, int)>('lumtub_pot');
+    final answer = core._answer(core.take(core.withText(
+        step, (s, sl) => core.withText(jsonEncode(request), (j, jl) => call(s, sl, j, jl)))));
+    return answer.isEmpty ? const {} : answer;
+  }
+
   /// For learning/video_words.dart, on its own isolate.
   late final wordCoverage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_word_coverage');

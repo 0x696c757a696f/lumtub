@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lumtub/native_core.dart';
 import 'package:lumtub/player_settings.dart';
+import 'package:lumtub/po_token.dart';
 import 'package:lumtub/stream_resolver.dart';
 import 'package:lumtub/video_codec.dart';
 
@@ -143,6 +144,28 @@ void main() {
     resolver.forget('dQw4w9WgXcQ');
     await resolver.resolve('dQw4w9WgXcQ', 'ytdl');
     expect(count.readAsLinesSync(), hasLength(2));
+  });
+
+  test('a newer yt-dlp set while the app runs takes the next request', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_swap');
+    addTearDown(() => dir.delete(recursive: true));
+    final log = File('${dir.path}/log');
+    Future<String> fake(String name) async {
+      final script = File('${dir.path}/$name');
+      await script.writeAsString(
+          '#!/bin/sh\necho $name >> ${log.path}\ncat <<\'JSON\'\n${jsonEncode(_info())}\nJSON\n');
+      await Process.run('chmod', ['+x', script.path]);
+      return script.path;
+    }
+
+    final resolver =
+        StreamResolver(await fake('old'), infoDirectory: Directory('${dir.path}/info'));
+    await resolver.resolve('dQw4w9WgXcQ', 'ytdl');
+    resolver.ytDlpPath = await fake('new');
+    resolver.forget('dQw4w9WgXcQ');
+    await resolver.resolve('dQw4w9WgXcQ', 'ytdl');
+    expect(log.readAsLinesSync(), ['old', 'new']);
   });
 
   test('a failed video is not prefetched again for a while, and a bot check pauses prefetching',
@@ -299,6 +322,48 @@ void main() {
     expect(resolver.arguments('dQw4w9WgXcQ', 'ytdl', live: true).join(' '),
         isNot(contains('visionos')),
         reason: 'live streams keep their own clients');
+  });
+
+  test('a video every client was refused for is asked with a PO token, which then comes first',
+      () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_token');
+    addTearDown(() => dir.delete(recursive: true));
+    final log = File('${dir.path}/log');
+    final script = File('${dir.path}/yt-dlp');
+    await script.writeAsString(
+        '#!/bin/sh\necho "\$*" >> ${log.path}\ncase "\$*" in *po_token=mweb.gvs+TOKEN*) ;; *) echo "ERROR: [youtube] dQw4w9WgXcQ: Sign in to confirm you\'re not a bot" >&2; exit 1;; esac\n'
+        'cat <<\'JSON\'\n${jsonEncode(_info())}\nJSON\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final tokens = _FakeTokens(dir.path);
+    final resolver = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
+      ..poTokens = tokens;
+    await resolver.resolve('dQw4w9WgXcQ', 'ytdl');
+    final runs = log.readAsLinesSync();
+    expect(tokens.asked, 1);
+    expect(runs.last,
+        contains('player_client=mweb;player_skip=webpage,configs;visitor_data=CgtWSVNJVE9S'));
+    expect(runs.first, isNot(contains('po_token')), reason: 'no token until YouTube refused');
+    log.writeAsStringSync('');
+    resolver.forget('dQw4w9WgXcQ');
+    await resolver.resolve('dQw4w9WgXcQ', 'ytdl');
+    expect(log.readAsLinesSync(), hasLength(1), reason: 'the token comes first now');
+    expect(tokens.asked, 1, reason: 'the kept token is used');
+  });
+
+  test('without a token to be had, a refusal stays a refusal', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_token');
+    addTearDown(() => dir.delete(recursive: true));
+    final script = File('${dir.path}/yt-dlp');
+    await script.writeAsString(
+        '#!/bin/sh\necho "ERROR: [youtube] x: Sign in to confirm you\'re not a bot" >&2\nexit 1\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final tokens = _FakeTokens(dir.path, give: false);
+    final resolver = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
+      ..poTokens = tokens;
+    await expectLater(resolver.resolve('dQw4w9WgXcQ', 'ytdl'), throwsStateError);
+    expect(tokens.asked, 1);
   });
 
   test('a video taken for a bot is asked again over the other address family, which is kept',
@@ -568,4 +633,19 @@ class _FakeCookies implements MembersCookies {
     final file = File(path);
     if (file.existsSync()) file.deleteSync();
   }
+}
+
+class _FakeTokens extends PoTokens {
+  _FakeTokens(String folder, {this.give = true}) : super(folder: folder);
+  final bool give;
+  int asked = 0;
+
+  @override
+  Future<PoToken?> get() async {
+    asked++;
+    return give ? last = (visitor: 'CgtWSVNJVE9S', token: 'TOKEN') : null;
+  }
+
+  @override
+  Future<void> forget() async => last = null;
 }

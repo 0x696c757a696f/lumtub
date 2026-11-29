@@ -15,9 +15,11 @@ import 'native_core.dart';
 import 'native_http.dart';
 import 'playback_failure.dart';
 import 'player_settings.dart';
+import 'po_token.dart';
 import 'process_priority.dart';
 import 'process_runner.dart';
 import 'storyboard.dart';
+import 'stream_config.dart';
 import 'video_codec.dart';
 import 'video_facts_lookup.dart';
 import 'volume_balance.dart';
@@ -208,17 +210,28 @@ abstract interface class MembersCookies {
 }
 
 class StreamResolver {
-  StreamResolver(this.ytDlpPath,
+  StreamResolver(String ytDlpPath,
       {required this.infoDirectory,
       this.cacheDirectory,
       this.deno,
       this.proxy,
       Map<String, String>? environment})
-      : _environment = environment {
+      : _ytDlpPath = ytDlpPath,
+        _environment = environment {
     unawaited(deleteStaleInfo());
   }
 
-  final String ytDlpPath;
+  /// The yt-dlp run for each request; a newer one installed while the app
+  /// runs takes over from the next request on.
+  String get ytDlpPath => _ytDlpPath;
+  String _ytDlpPath;
+  set ytDlpPath(String path) {
+    if (path == _ytDlpPath) return;
+    _ytDlpPath = path;
+    _standby?.end();
+    _standby = null;
+  }
+
   final String? cacheDirectory;
 
   /// The Deno yt-dlp solves YouTube's JavaScript challenges with. Without
@@ -234,6 +247,24 @@ class StreamResolver {
 
   /// yt-dlp's `--proxy` value at the time of each call.
   final String? Function()? proxy;
+
+  /// PO tokens, asked for only after YouTube refused every client yt-dlp
+  /// asks without one; null where none can be made.
+  PoTokens? poTokens;
+
+  /// Until when foreground runs ask with a PO token first, because the
+  /// last ones only played with one.
+  DateTime? _tokenFirstUntil;
+
+  /// How long that lasts after a run with a token played.
+  static const tokenFirstFor = Duration(minutes: 30);
+
+  /// yt-dlp's `--extractor-args` value that asks as mobile web with
+  /// [token], the client YouTube checks PO tokens for, as [token]'s
+  /// visitor (the token is bound to it).
+  static String tokenClients(PoToken token) =>
+      'youtube:player_client=mweb;player_skip=webpage,configs;'
+      'visitor_data=${token.visitor};po_token=mweb.gvs+${token.token}';
 
   /// Where info files for `--load-info-json` are kept.
   final Directory infoDirectory;
@@ -297,7 +328,7 @@ class StreamResolver {
 
   /// yt-dlp's `--extractor-args` value that asks only the client a quick
   /// start asks as (visionOS), leaving out the TV and web clients.
-  static const visionOnly = 'youtube:player_client=visionos';
+  static String get visionOnly => 'youtube:player_client=${StreamConfig.ytDlpClients}';
 
   /// The clients a run with the browser sign-in's cookies asks.
   static const signedClients = 'youtube:player_client=default,tv_samsung';
@@ -415,7 +446,7 @@ class StreamResolver {
   /// [live] also lists a live stream's separate picture and sound above
   /// 1080p, which have no manifest (see `LiveSplit`).
   List<String> arguments(String videoId, String format,
-      {String? formatSort, String? cookies, bool live = false}) {
+      {String? formatSort, String? cookies, bool live = false, PoToken? token}) {
     final proxy = this.proxy?.call();
     return [
       if (proxy != null) ...['--proxy', proxy],
@@ -435,6 +466,9 @@ class StreamResolver {
       else if (cookies != null) ...[
         '--extractor-args',
         signedClients
+      ] else if (token != null) ...[
+        '--extractor-args',
+        tokenClients(token)
       ] else if (avoidingTv) ...[
         '--extractor-args',
         visionOnly
@@ -782,10 +816,16 @@ class StreamResolver {
     // Background runs never open the cookies: that may bring up Windows Hello.
     final cookies = background ? null : members?.call();
     final signedIn = cookies != null && cookies.signedIn;
+    final tokenFirst = !background && !live && (_tokenFirstUntil?.isAfter(DateTime.now()) ?? false)
+        ? poTokens?.last
+        : null;
     Future<ProcessResult> run({bool signed = false}) => signed
         ? _signedIn(cookies!, videoId, format, formatSort: formatSort, live: live)
         : _ytDlp(videoId, format,
-            formatSort: formatSort, background: background ? videoId : null, live: live);
+            formatSort: formatSort,
+            background: background ? videoId : null,
+            live: live,
+            token: tokenFirst);
     var signed = membersOnly && signedIn;
     // Refused for a bot a moment ago: asking without the account again
     // would only be refused too, after seconds.
@@ -824,6 +864,36 @@ class StreamResolver {
           "Resolving $videoId as visionOS alone failed; asking yt-dlp's default clients for ${tvNeededFor.inMinutes} minutes");
       _tvNeededUntil = DateTime.now().add(tvNeededFor);
       result = await run(signed: signed);
+    }
+    final tokens = poTokens;
+    if (_failed(result) &&
+        tokens != null &&
+        tokenFirst == null &&
+        !live &&
+        !signed &&
+        !background &&
+        _tvMayHelp.hasMatch(result.stderr.toString())) {
+      // Every client yt-dlp asks without a token was refused: YouTube wants
+      // proof of a real browser on this network.
+      final token = await tokens.get();
+      if (token != null) {
+        logWarn('Resolving $videoId failed (${_lastLine(result)}); asking with a PO token');
+        final again = await _ytDlp(videoId, format, formatSort: formatSort, token: token);
+        if (_failed(again)) {
+          logWarn('The PO token did not help $videoId either (${_lastLine(again)})');
+          if (_tvMayHelp.hasMatch(again.stderr.toString())) unawaited(tokens.forget());
+        } else {
+          logInfo('$videoId played with a PO token; tokens come first for '
+              '${tokenFirstFor.inMinutes} minutes');
+          _tokenFirstUntil = DateTime.now().add(tokenFirstFor);
+          result = again;
+        }
+      }
+    } else if (_failed(result) && tokenFirst != null) {
+      // The token no longer gets through: asked as before.
+      _tokenFirstUntil = null;
+      unawaited(tokens?.forget());
+      result = await _ytDlp(videoId, format, formatSort: formatSort);
     }
     if (_failed(result) &&
         !signed &&
@@ -927,15 +997,20 @@ class StreamResolver {
   /// foreground goes to the standby yt-dlp when one with the same
   /// arguments is waiting, and another is started for the next.
   Future<ProcessResult> _ytDlp(String videoId, String format,
-      {String? formatSort, String? background, String? cookies, bool live = false}) async {
-    final plain = background == null && cookies == null && !live;
+      {String? formatSort,
+      String? background,
+      String? cookies,
+      bool live = false,
+      PoToken? token}) async {
+    final plain = background == null && cookies == null && !live && token == null;
     try {
       if (plain) {
         if (await _fromStandby(videoId, format, formatSort) case final result?) return result;
       }
       return await runWithTimeout(
         ytDlpPath,
-        arguments(videoId, format, formatSort: formatSort, cookies: cookies, live: live),
+        arguments(videoId, format,
+            formatSort: formatSort, cookies: cookies, live: live, token: token),
         timeout: _timeout,
         environment: _environment,
         onStart: (process) {
@@ -970,8 +1045,8 @@ class StreamResolver {
 
   /// What a standby was started with, so one started before the IPv4
   /// setting changed is not used after.
-  static String _standbyKey(List<String> args) =>
-      '${ProcessTree.familyArguments.join()}\u0000${args.join('\u0000')}';
+  String _standbyKey(List<String> args) =>
+      '$ytDlpPath\u0000${ProcessTree.familyArguments.join()}\u0000${args.join('\u0000')}';
 
   /// The arguments of the standby being started, so two calls start one.
   String? _starting;

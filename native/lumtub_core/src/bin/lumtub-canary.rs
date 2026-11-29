@@ -8,9 +8,13 @@
 //! plays, 2 when YouTube turned the machine away (a bot check: nothing
 //! learnt about Lumtub), and 1 when the answer no longer gives what Lumtub
 //! needs.
+//!
+//! With LUMTUB_STREAMS_FILE set, `body` and `headers` ask as that
+//! unsigned `streams.json` says (see stream_config.rs), so a file can be
+//! checked before it is signed.
 
 use lumtub_core::format_policy::Settings;
-use lumtub_core::quick;
+use lumtub_core::{quick, stream_config};
 use serde_json::Value;
 use std::process::ExitCode;
 
@@ -83,6 +87,15 @@ fn check(path: &str) -> ExitCode {
 }
 
 fn main() -> ExitCode {
+    if let Some(path) = std::env::var_os("LUMTUB_STREAMS_FILE") {
+        let used = std::fs::read(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|json| stream_config::use_unsigned(&json));
+        if let Err(e) = used {
+            eprintln!("{}: {e}", path.to_string_lossy());
+            return ExitCode::from(1);
+        }
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args
         .iter()

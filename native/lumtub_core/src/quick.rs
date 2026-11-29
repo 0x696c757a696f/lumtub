@@ -10,28 +10,19 @@ use std::ffi::c_char;
 use serde_json::{Map, Value, json};
 
 use crate::format_policy::{Audio, Codec, Settings};
+use crate::stream_config;
 
-/// The client, as yt-dlp's `visionos` sends it.
-pub const CLIENT_NAME: &str = "VISIONOS";
-pub const CLIENT_ID: u32 = 101;
-pub const CLIENT_VERSION: &str = "1.02";
-pub const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
-
-/// The `/player` request body for [video_id].
+/// The `/player` request body for [video_id], asked as the client in use
+/// (stream_config.rs: yt-dlp's `visionos` unless a newer signed file says
+/// otherwise).
 pub fn request(video_id: &str) -> Value {
+    let config = stream_config::current();
+    let mut client = config.quick.context.clone();
+    client.insert("hl".into(), json!("en"));
+    client.insert("timeZone".into(), json!("UTC"));
+    client.insert("utcOffsetMinutes".into(), json!(0));
     json!({
-        "context": {"client": {
-            "clientName": CLIENT_NAME,
-            "clientVersion": CLIENT_VERSION,
-            "deviceMake": "Apple",
-            "deviceModel": "RealityDevice17,1",
-            "userAgent": USER_AGENT,
-            "osName": "visionOS",
-            "osVersion": "26.5.23O471",
-            "hl": "en",
-            "timeZone": "UTC",
-            "utcOffsetMinutes": 0
-        }},
+        "context": {"client": client},
         "videoId": video_id,
         "playbackContext": {"contentPlaybackContext": {"html5Preference": "HTML5_PREF_WANTS"}},
         "contentCheckOk": true,
@@ -194,7 +185,7 @@ fn dubs<'a>(formats: &'a [Format<'a>], wanted: &str) -> Vec<&'a Format<'a>> {
     }
 }
 
-fn as_ytdlp(f: &Format) -> Value {
+fn as_ytdlp(f: &Format, user_agent: &str) -> Value {
     let mut out = Map::new();
     out.insert("format_id".into(), json!(f.itag));
     out.insert("url".into(), json!(f.url));
@@ -229,7 +220,7 @@ fn as_ytdlp(f: &Format) -> Value {
     if let Some(size) = number(f.raw.get("contentLength")) {
         out.insert("filesize".into(), json!(size));
     }
-    out.insert("http_headers".into(), json!({"User-Agent": USER_AGENT}));
+    out.insert("http_headers".into(), json!({"User-Agent": user_agent}));
     Value::Object(out)
 }
 
@@ -306,14 +297,18 @@ pub fn info(player: &Value, settings: &Settings) -> Option<Value> {
         .filter(|f| !f.video && !unsure && if marked { f.original } else { f.default_audio })
         .collect();
     let audio = loudest(&dub, limit).or_else(|| loudest(&own, limit))?;
+    // The addresses were issued for the User-Agent the request went with.
+    let config = stream_config::current();
+    let user_agent = config.quick.user_agent();
+    let all: Vec<Value> = formats.iter().map(|f| as_ytdlp(f, user_agent)).collect();
     Some(json!({
         "id": details.get("videoId"),
         "title": details.get("title"),
         "duration": number(details.get("lengthSeconds")),
         "live_status": "not_live",
-        "formats": formats.iter().map(as_ytdlp).collect::<Vec<_>>(),
-        "requested_formats": [as_ytdlp(video), as_ytdlp(audio)],
-        "http_headers": {"User-Agent": USER_AGENT}
+        "formats": all,
+        "requested_formats": [as_ytdlp(video, user_agent), as_ytdlp(audio, user_agent)],
+        "http_headers": {"User-Agent": user_agent}
     }))
 }
 
@@ -337,10 +332,12 @@ pub unsafe extern "C" fn lumtub_quick_request(id: *const u8, len: usize) -> *mut
 
 /// The headers the `/player` request goes with.
 pub fn headers() -> Value {
+    let config = stream_config::current();
+    let client = &config.quick;
     json!({
-        "X-YouTube-Client-Name": CLIENT_ID.to_string(),
-        "X-YouTube-Client-Version": CLIENT_VERSION,
-        "User-Agent": USER_AGENT,
+        "X-YouTube-Client-Name": client.id.to_string(),
+        "X-YouTube-Client-Version": client.version(),
+        "User-Agent": client.user_agent(),
         "Origin": "https://www.youtube.com"
     })
 }
@@ -476,7 +473,10 @@ mod tests {
         assert_eq!(s.clients, ["VISIONOS"]);
         assert_eq!(s.streams.unwrap().len(), 2);
         assert_eq!(s.all_heights, [2160, 1080, 720]);
-        assert_eq!(s.user_agent.as_deref(), Some(USER_AGENT));
+        assert_eq!(
+            s.user_agent.as_deref(),
+            Some(stream_config::built_in().quick.user_agent())
+        );
     }
 
     #[test]

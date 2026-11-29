@@ -3,6 +3,10 @@
 canary.py CHECKER TOOLS ID...: CHECKER is lumtub-canary, TOOLS the folder
 holding yt-dlp and deno. Exits 1 when anything is broken; being turned away
 by YouTube's bot check only warns.
+
+With TOOLS "-" only the quick start is checked (streams.yml checking a new
+streams.json), and it exits 3 when no video played at all, as nothing was
+then learnt either way.
 """
 
 import json
@@ -81,12 +85,13 @@ def ytdlp(tools, video):
 
 def main():
     checker, tools, videos = sys.argv[1], sys.argv[2], sys.argv[3:]
+    quick_only = tools == "-"
     rows = []
     for video in videos:
-        for way, check in (
-            ("quick start", lambda video=video: quick(checker, video)),
-            ("yt-dlp", lambda video=video: ytdlp(tools, video)),
-        ):
+        ways = [("quick start", lambda video=video: quick(checker, video))]
+        if not quick_only:
+            ways.append(("yt-dlp", lambda video=video: ytdlp(tools, video)))
+        for way, check in ways:
             try:
                 state, note = check()
             except Exception as e:  # noqa: BLE001, a crash in the check is a broken check
@@ -107,7 +112,11 @@ def main():
         )
     for video, way, _, note in broken:
         print(f"::error::{video} {way}: {note}")
-    sys.exit(1 if broken else 0)
+    if broken:
+        sys.exit(1)
+    if quick_only and not any(r[2] == "ok" for r in rows):
+        sys.exit(3)
+    sys.exit(0)
 
 
 main()

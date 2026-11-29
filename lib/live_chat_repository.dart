@@ -23,7 +23,7 @@ class LiveChatRepository {
     Map<String, String>? environment,
   }) : _environment = environment;
 
-  final String ytDlpPath;
+  String ytDlpPath;
   final String? cacheDirectory;
   final String? deno;
   final String? Function()? proxy;

@@ -1952,7 +1952,7 @@ Future<void> openPrivacyConnections(BuildContext context, AppController controll
         row(
           AppIcons.monitorPlay,
           'YouTube',
-          'www.youtube.com · *.googlevideo.com · i.ytimg.com',
+          'www.youtube.com · *.googlevideo.com · i.ytimg.com · jnn-pa.googleapis.com',
           tr('Search, lists, playback and thumbnails. YouTube sees your IP and what you watch, as in a browser'),
           state: tr('Required'),
         ),

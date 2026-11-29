@@ -49,6 +49,12 @@ export default [
     rules,
   },
   {
+    // The page PO tokens are made in (lib/po_token.dart).
+    files: ['assets/botguard/**/*.js'],
+    languageOptions: {sourceType: 'script', globals: workerGlobals},
+    rules,
+  },
+  {
     files: ['docs/cards/**/*.js'],
     languageOptions: {
       sourceType: 'commonjs',

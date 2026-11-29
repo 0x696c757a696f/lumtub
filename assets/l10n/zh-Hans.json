@@ -4572,5 +4572,10 @@
   "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "腾讯混元浏览器扩展的非官方网页接口：免费、无需 key，但可能被限制或随时失效。文字会发送给腾讯，部分话题会被拒绝翻译。",
   "Tencent Hunyuan refused to translate this text": "腾讯混元拒绝翻译这段文字",
   "Tencent Hunyuan does not translate into this language": "腾讯混元不支持翻译成这种语言",
-  "Recent imports and exports": "最近导入与导出"
+  "Recent imports and exports": "最近导入与导出",
+  "Only {0} found with these filters so far": "这些筛选下目前只找到 {0} 个视频",
+  "Nothing found with these filters yet": "这些筛选下暂时没找到视频",
+  "Checked {0} videos. Keep looking, or loosen a filter.": "已检查 {0} 个视频。可以继续找，或放宽一个筛选。",
+  "Keep looking, or loosen a filter.": "可以继续找，或放宽一个筛选。",
+  "Without {0}": "去掉“{0}”"
 }

@@ -44,6 +44,10 @@ const _keepExplore = Duration(minutes: 15);
 /// The same for live streams, which start and end all the time.
 const _keepLiveExplore = Duration(minutes: 2);
 
+/// How long one explore load looks once it found a video, and with none.
+Duration exploreBudget = const Duration(seconds: 15);
+Duration exploreEmptyBudget = const Duration(seconds: 40);
+
 /// The explore page's actions: its zones, filters and loading.
 extension ExploreActions on AppController {
   List<WordFilter> get exploreFormats => AppController.formatsOf(exploreSection);
@@ -573,6 +577,11 @@ extension ExploreActions on AppController {
           pages: mode == ExploreMode.liveUpcoming || mode == ExploreMode.liveReplay ? 8 : 25,
           name: 'Explore ${exploreSection.name} · ${exploreTopicNow.label} · ${mode.name}',
           dropped: dropped,
+          // Filters that leave next to nothing (a language and a narrow
+          // view and 4K) would otherwise look for minutes, each video a
+          // lookup: what was found shows, and the page asks before going on.
+          budget: exploreBudget,
+          emptyBudget: exploreEmptyBudget,
         )
           ..addListener(_passOn('explore'))
           ..loadMore());

@@ -1,0 +1,15 @@
+! id: poem
+! name: A poem for today
+! name.zh-Hans: 今日一首诗
+! kind: channel
+
+@poetryfoundation  # Poetry Foundation readings
+@PoetryOutLoud  # recitations
+@ButtonPoetry  # spoken word
+@poetrysociety  # The Poetry Society, UK
+@TheParisReview  # poets reading their work
+@faberbooks  # Faber poets
+@poetsorg  # Academy of American Poets
+@SpokenVerse  # Tom O'Bedlam reads classic poems
+@poetryarchive  # Poetry Archive: poets reading their own poems
+@TheBritishLibrary  # recordings and readings

@@ -1,0 +1,11 @@
+! id: call
+! name: Call the world
+! name.zh-Hans: 给世界拨个电话
+! kind: channel
+
+@Rambalac  # walks in Japan
+@ProWalkTours  # city walks worldwide
+@NomadicAmbience  # quiet walks in Asia and beyond
+@JapanWalk  # walks in Japan
+@WatchedWalker  # London walks
+@WalkEast  # walks in East and Southeast Asia

@@ -1,0 +1,18 @@
+! id: radio
+! name: Late night radio
+! name.zh-Hans: 深夜电台
+! kind: channel
+
+@LofiGirl  # lofi radio
+@CafeMusicBGMchannel  # jazz for a quiet evening
+@kexp  # Seattle radio sessions
+@nprmusic  # Tiny Desk concerts
+@NTSRadio  # London independent radio
+@worldwidefm  # Gilles Peterson's radio
+@bluenoterecords  # jazz label archive
+@ClassicFM  # classical radio
+@bbcradio3  # BBC Radio 3
+@BBCRadio4  # BBC Radio 4
+@GreatestAudioBooks  # public domain audiobooks
+@TheGuildOfAmbience  # ambient soundscapes
+@RadioParadise  # listener-supported radio

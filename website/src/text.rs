@@ -104,6 +104,8 @@ pub struct Learn {
     pub pack_title: &'static str,
     pub pack: [&'static str; 8],
     pub buy: &'static str,
+    /// The same pack by card or PayPal, on Ko-fi.
+    pub buy_card: &'static str,
     pub guide: &'static str,
     pub trial: &'static str,
     pub price: &'static str,
@@ -376,9 +378,10 @@ pub static EN: Text = Text {
             "Study one video in four steps: listen blind, read along, shadow the hard lines, listen again.",
         ],
         buy: "Buy on 爱发电 · ¥69",
+        buy_card: "Buy with card or PayPal · €12",
         guide: "Install guide and refunds",
         trial: "Try it first: your first 30 word lookups have everything switched on, no account needed. After that, without the pack, 3 lookups a day.",
-        price: "Early bird ¥69 until 3 January 2027, then ¥89. Paid once, no subscription, on 爱发电 (Alipay or WeChat Pay). Card payment is coming later.",
+        price: "Early bird ¥69 until 3 January 2027, then ¥89. Paid once, no subscription: by card or PayPal on Ko-fi (€12, then €16), or with Alipay or WeChat Pay on 爱发电.",
         fine: "Windows, macOS and Linux. One license for up to 5 of your devices; the app checks it online about once every 30 days.",
         free_title: "Free for everyone",
         free: [
@@ -757,6 +760,7 @@ pub static ZH: Text = Text {
             "精学一个视频，每段四步：盲听、带字幕精读、难句跟读、无字幕复听。",
         ],
         buy: "在爱发电购买 · ¥69",
+        buy_card: "银行卡或 PayPal 购买（Ko-fi）· €12",
         guide: "安装说明和退款",
         trial: "先试再买：前 30 次查词所有功能全部开放，不用注册。之后不买的话，每天能查 3 个词。",
         price: "早鸟价 ¥69，到 2027 年 1 月 3 日；之后 ¥89。一次付款，不订阅。",

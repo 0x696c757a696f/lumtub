@@ -226,9 +226,9 @@ class _CardTitle extends StatelessWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.icon, this.size = 40});
+  const _Badge({required this.icon});
   final IconData icon;
-  final double size;
+  static const size = 40.0;
 
   @override
   Widget build(BuildContext context) {

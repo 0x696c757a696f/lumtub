@@ -4485,5 +4485,19 @@
   "Continue where you left off": "ရပ်ထားသည့်နေရာမှ ဆက်လုပ်ရန်",
   "My learning": "ကျွန်ုပ်၏လေ့လာမှု",
   "Next: {0}": "နောက်တစ်ဆင့်- {0}",
-  "Anki, a word list or an exam level": "Anki၊ စကားလုံးစာရင်း သို့မဟုတ် စာမေးပွဲအဆင့်"
+  "Anki, a word list or an exam level": "Anki၊ စကားလုံးစာရင်း သို့မဟုတ် စာမေးပွဲအဆင့်",
+  "Today's progress": "ယနေ့တိုးတက်မှု",
+  "All done for today": "ယနေ့အတွက် အားလုံးပြီးပါပြီ",
+  "About {0} min": "ခန့်မှန်း {0} မိနစ်",
+  "New words": "စကားလုံးအသစ်",
+  "Word lists": "စကားလုံးစာရင်းများ",
+  "View": "ကြည့်ရန်",
+  "Study activity": "လေ့လာမှုလှုပ်ရှားမှု",
+  "Past six months · {0} reviews": "လွန်ခဲ့သော ခြောက်လ · ပြန်လေ့ကျင့်မှု {0} ကြိမ်",
+  "Reviewed this week": "ဤအပတ် ပြန်လေ့ကျင့်ပြီး",
+  "vs last week {0}": "ပြီးခဲ့သောအပတ်နှင့်နှိုင်းယှဉ်လျှင် {0}",
+  "Reviews this week": "ဤအပတ် ပြန်လေ့ကျင့်မှုများ",
+  "About {0} s per word": "စကားလုံးတစ်လုံးလျှင် ခန့်မှန်း {0} စက္ကန့်",
+  "All words": "စကားလုံးအားလုံး",
+  "Search words": "စကားလုံး ရှာရန်"
 }

@@ -4485,5 +4485,19 @@
   "Continue where you left off": "Тоқтаған жерден жалғастырыңыз",
   "My learning": "Менің оқуым",
   "Next: {0}": "Келесі: {0}",
-  "Anki, a word list or an exam level": "Anki, сөздер тізімі немесе емтихан деңгейі"
+  "Anki, a word list or an exam level": "Anki, сөздер тізімі немесе емтихан деңгейі",
+  "Today's progress": "Бүгінгі прогресс",
+  "All done for today": "Бүгінге бәрі дайын",
+  "About {0} min": "Шамамен {0} мин",
+  "New words": "Жаңа сөздер",
+  "Word lists": "Сөз тізімдері",
+  "View": "Көру",
+  "Study activity": "Оқу белсенділігі",
+  "Past six months · {0} reviews": "Соңғы алты ай · {0} қайталау",
+  "Reviewed this week": "Осы аптада қайталанды",
+  "vs last week {0}": "өткен аптамен салыстырғанда {0}",
+  "Reviews this week": "Осы аптадағы қайталаулар",
+  "About {0} s per word": "Бір сөзге шамамен {0} с",
+  "All words": "Барлық сөздер",
+  "Search words": "Сөздерді іздеу"
 }

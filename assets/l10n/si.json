@@ -4485,5 +4485,19 @@
   "Continue where you left off": "නැවතූ තැනින් දිගටම කරගෙන යන්න",
   "My learning": "මගේ ඉගෙනීම",
   "Next: {0}": "ඊළඟ: {0}",
-  "Anki, a word list or an exam level": "Anki, වචන ලැයිස්තුවක් හෝ විභාග මට්ටමක්"
+  "Anki, a word list or an exam level": "Anki, වචන ලැයිස්තුවක් හෝ විභාග මට්ටමක්",
+  "Today's progress": "අද ප්‍රගතිය",
+  "All done for today": "අදට සියල්ල අවසන්",
+  "About {0} min": "මිනිත්තු {0} ක් පමණ",
+  "New words": "නව වචන",
+  "Word lists": "වචන ලැයිස්තු",
+  "View": "බලන්න",
+  "Study activity": "අධ්‍යයන ක්‍රියාකාරකම",
+  "Past six months · {0} reviews": "පසුගිය මාස හය · පුනරීක්ෂණ {0}",
+  "Reviewed this week": "මෙම සතියේ පුනරීක්ෂණය කළ",
+  "vs last week {0}": "පසුගිය සතිය හා සසඳන විට {0}",
+  "Reviews this week": "මෙම සතියේ පුනරීක්ෂණ",
+  "About {0} s per word": "වචනයකට තත්පර {0} ක් පමණ",
+  "All words": "සියලු වචන",
+  "Search words": "වචන සොයන්න"
 }

@@ -4485,5 +4485,19 @@
   "Continue where you left off": "ካቆሙበት ይቀጥሉ",
   "My learning": "የእኔ ትምህርት",
   "Next: {0}": "ቀጣይ፦ {0}",
-  "Anki, a word list or an exam level": "Anki፣ የቃላት ዝርዝር ወይም የፈተና ደረጃ"
+  "Anki, a word list or an exam level": "Anki፣ የቃላት ዝርዝር ወይም የፈተና ደረጃ",
+  "Today's progress": "የዛሬ እድገት",
+  "All done for today": "ለዛሬ ጨርሰዋል",
+  "About {0} min": "ወደ {0} ደቂቃ",
+  "New words": "አዲስ ቃላት",
+  "Word lists": "የቃላት ዝርዝሮች",
+  "View": "ይመልከቱ",
+  "Study activity": "የጥናት እንቅስቃሴ",
+  "Past six months · {0} reviews": "ባለፉት ስድስት ወራት · {0} ክለሳዎች",
+  "Reviewed this week": "በዚህ ሳምንት የተከለሱ",
+  "vs last week {0}": "ከባለፈው ሳምንት ጋር {0}",
+  "Reviews this week": "የዚህ ሳምንት ክለሳዎች",
+  "About {0} s per word": "በአንድ ቃል ወደ {0} ሰከንድ",
+  "All words": "ሁሉም ቃላት",
+  "Search words": "ቃላትን ፈልግ"
 }

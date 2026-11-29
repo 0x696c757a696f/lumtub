@@ -4485,5 +4485,19 @@
   "Continue where you left off": "Continúa onde o deixaches",
   "My learning": "A miña aprendizaxe",
   "Next: {0}": "Seguinte: {0}",
-  "Anki, a word list or an exam level": "Anki, unha lista de palabras ou un nivel de exame"
+  "Anki, a word list or an exam level": "Anki, unha lista de palabras ou un nivel de exame",
+  "Today's progress": "Progreso de hoxe",
+  "All done for today": "Todo feito por hoxe",
+  "About {0} min": "Uns {0} min",
+  "New words": "Palabras novas",
+  "Word lists": "Listas de palabras",
+  "View": "Ver",
+  "Study activity": "Actividade de estudo",
+  "Past six months · {0} reviews": "Últimos seis meses · {0} revisións",
+  "Reviewed this week": "Revisadas esta semana",
+  "vs last week {0}": "vs. semana pasada {0}",
+  "Reviews this week": "Revisións desta semana",
+  "About {0} s per word": "Uns {0} s por palabra",
+  "All words": "Todas as palabras",
+  "Search words": "Buscar palabras"
 }

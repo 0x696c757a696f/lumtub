@@ -4485,5 +4485,19 @@
   "Continue where you left off": "ສືບຕໍ່ຈາກບ່ອນທີ່ຢຸດໄວ້",
   "My learning": "ການຮຽນຂອງຂ້ອຍ",
   "Next: {0}": "ຕໍ່ໄປ: {0}",
-  "Anki, a word list or an exam level": "Anki, ລາຍການຄຳສັບ ຫຼື ລະດັບການສອບ"
+  "Anki, a word list or an exam level": "Anki, ລາຍການຄຳສັບ ຫຼື ລະດັບການສອບ",
+  "Today's progress": "ຄວາມຄືບໜ້າມື້ນີ້",
+  "All done for today": "ສຳເລັດໝົດສຳລັບມື້ນີ້",
+  "About {0} min": "ປະມານ {0} ນາທີ",
+  "New words": "ຄຳສັບໃໝ່",
+  "Word lists": "ລາຍການຄຳສັບ",
+  "View": "ເບິ່ງ",
+  "Study activity": "ກິດຈະກຳການຮຽນ",
+  "Past six months · {0} reviews": "6 ເດືອນຜ່ານມາ · ທົບທວນ {0} ເທື່ອ",
+  "Reviewed this week": "ທົບທວນໃນອາທິດນີ້",
+  "vs last week {0}": "ທຽບກັບອາທິດກ່ອນ {0}",
+  "Reviews this week": "ການທົບທວນອາທິດນີ້",
+  "About {0} s per word": "ປະມານ {0} ວິນາທີຕໍ່ຄຳ",
+  "All words": "ຄຳສັບທັງໝົດ",
+  "Search words": "ຄົ້ນຫາຄຳສັບ"
 }

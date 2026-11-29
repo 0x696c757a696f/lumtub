@@ -4485,5 +4485,19 @@
   "Continue where you left off": "जिथे थांबलात तिथून पुढे चालू ठेवा",
   "My learning": "माझे शिक्षण",
   "Next: {0}": "पुढे: {0}",
-  "Anki, a word list or an exam level": "Anki, शब्दयादी किंवा परीक्षा स्तर"
+  "Anki, a word list or an exam level": "Anki, शब्दयादी किंवा परीक्षा स्तर",
+  "Today's progress": "आजची प्रगती",
+  "All done for today": "आजचे सर्व पूर्ण",
+  "About {0} min": "सुमारे {0} मिनिटे",
+  "New words": "नवीन शब्द",
+  "Word lists": "शब्द याद्या",
+  "View": "पहा",
+  "Study activity": "अभ्यास क्रियाकलाप",
+  "Past six months · {0} reviews": "गेले सहा महिने · {0} उजळणी",
+  "Reviewed this week": "या आठवड्यात उजळणी केलेले",
+  "vs last week {0}": "मागील आठवड्याच्या तुलनेत {0}",
+  "Reviews this week": "या आठवड्यातील उजळणी",
+  "About {0} s per word": "प्रति शब्द सुमारे {0} सेकंद",
+  "All words": "सर्व शब्द",
+  "Search words": "शब्द शोधा"
 }

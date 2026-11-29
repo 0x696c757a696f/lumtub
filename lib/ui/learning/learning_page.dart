@@ -70,6 +70,7 @@ part 'learning_home.dart';
 part 'learning_referral.dart';
 part 'level_test_page.dart';
 part 'level_videos_page.dart';
+part 'vocabulary_overview.dart';
 
 /// 学习: the rail's page; over the watch page while a video is open, so
 /// the video keeps playing.
@@ -1310,6 +1311,44 @@ class _VocabularyPageState extends State<_VocabularyPage> {
   }
 
   bool _sending = false;
+  String? _language;
+  String _query = '';
+  final _listKey = GlobalKey();
+
+  Widget _wordTile(BuildContext context, VocabularyBook book, VocabularyWord w) {
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      onTap: () => unawaited(showSavedWord(context, widget.controller, w)),
+      title: Text.rich(TextSpan(children: [
+        TextSpan(
+            text: w.word, style: const TextStyle(fontSize: 18).merge(languageStyle(w.language))),
+        if (w.reading.isNotEmpty)
+          TextSpan(text: '  ${w.reading}', style: TextStyle(color: colors.primary)),
+      ])),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (w.meaning.isNotEmpty) Text(w.meaning, maxLines: 2, overflow: TextOverflow.ellipsis),
+        if (w.sentence.isNotEmpty)
+          Text(w.sentence,
+              style: TextStyle(color: colors.outline).merge(languageStyle(w.language))),
+        if (w.videoTitle.isNotEmpty)
+          Text('${w.videoTitle} · ${clockOf(w.at)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: colors.outline)),
+      ]),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (w.videoId.isNotEmpty)
+          IconButton(
+              tooltip: tr('Watch this moment'),
+              icon: Icon(AppIcons.playCircle, size: 18),
+              onPressed: () => watchVocabularyMoment(context, widget.controller, w)),
+        IconButton(
+            tooltip: tr('Delete'),
+            icon: Icon(AppIcons.trash, size: 18),
+            onPressed: () => unawaited(book.remove(w))),
+      ]),
+    );
+  }
 
   /// Sends the book's words straight into Anki through AnkiConnect.
   Future<void> _sendToAnki() async {
@@ -1330,36 +1369,55 @@ class _VocabularyPageState extends State<_VocabularyPage> {
   Widget build(BuildContext context) {
     final book = _book;
     final colors = Theme.of(context).colorScheme;
+    final locked = !widget.controller.learning.unlocked;
     return Scaffold(
-      appBar: SkinAppBar(AppBar(title: Text(tr('Vocabulary book')), actions: [
-        TextButton.icon(
-          onPressed: _sending ? null : () => unawaited(_sendToAnki()),
-          icon: _sending
-              ? const SizedBox(
-                  width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : Icon(widget.controller.learning.unlocked ? AppIcons.paperPlaneRight : AppIcons.lock,
-                  size: 18),
-          label: Text(tr('Send to Anki')),
-        ),
-        TextButton.icon(
-            onPressed: _sending ? null : () => unawaited(_export(anki: true)),
-            icon: Icon(
-                widget.controller.learning.unlocked ? AppIcons.downloadSimple : AppIcons.lock,
-                size: 18),
-            label: const Text('Anki')),
-        TextButton.icon(
-            onPressed: () => unawaited(_export(anki: false)),
-            icon: Icon(AppIcons.downloadSimple, size: 18),
-            label: const Text('CSV')),
-        const SizedBox(width: 8),
-      ])),
+      appBar: SkinAppBar(AppBar(
+          title: Text(tr('Vocabulary book')),
+          actions: MediaQuery.sizeOf(context).width < 600
+              // A phone keeps the title: the exports fold into one menu.
+              ? [
+                  IconButton(
+                    tooltip: tr('Send to Anki'),
+                    onPressed: _sending ? null : () => unawaited(_sendToAnki()),
+                    icon: Icon(locked ? AppIcons.lock : AppIcons.paperPlaneRight, size: 20),
+                  ),
+                  PopupMenuButton<bool>(
+                    tooltip: tr('Export'),
+                    icon: Icon(AppIcons.downloadSimple, size: 20),
+                    onSelected: (anki) => unawaited(_export(anki: anki)),
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: true, child: Text('Anki')),
+                      PopupMenuItem(value: false, child: Text('CSV')),
+                    ],
+                  ),
+                  const SizedBox(width: 4),
+                ]
+              : [
+                  TextButton.icon(
+                    onPressed: _sending ? null : () => unawaited(_sendToAnki()),
+                    icon: _sending
+                        ? const SizedBox(
+                            width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Icon(locked ? AppIcons.lock : AppIcons.paperPlaneRight, size: 18),
+                    label: Text(tr('Send to Anki')),
+                  ),
+                  TextButton.icon(
+                      onPressed: _sending ? null : () => unawaited(_export(anki: true)),
+                      icon: Icon(locked ? AppIcons.lock : AppIcons.downloadSimple, size: 18),
+                      label: const Text('Anki')),
+                  TextButton.icon(
+                      onPressed: () => unawaited(_export(anki: false)),
+                      icon: Icon(AppIcons.downloadSimple, size: 18),
+                      label: const Text('CSV')),
+                  const SizedBox(width: 8),
+                ])),
       body: book == null
           ? const SizedBox.shrink()
           : ListenableBuilder(
               listenable: book,
               builder: (context, _) {
-                final words = book.words;
-                if (words.isEmpty) {
+                final all = book.words;
+                if (all.isEmpty) {
                   return Center(
                     child: Padding(
                       padding: const EdgeInsets.all(32),
@@ -1370,49 +1428,80 @@ class _VocabularyPageState extends State<_VocabularyPage> {
                     ),
                   );
                 }
-                return ListView.separated(
-                  padding: const EdgeInsets.only(bottom: 40),
-                  itemCount: words.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final w = words[i];
-                    return ListTile(
-                      onTap: () => unawaited(showSavedWord(context, widget.controller, w)),
-                      title: Text.rich(TextSpan(children: [
-                        TextSpan(
-                            text: w.word,
-                            style: const TextStyle(fontSize: 18).merge(languageStyle(w.language))),
-                        if (w.reading.isNotEmpty)
-                          TextSpan(text: '  ${w.reading}', style: TextStyle(color: colors.primary)),
-                      ])),
-                      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        if (w.meaning.isNotEmpty)
-                          Text(w.meaning, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        if (w.sentence.isNotEmpty)
-                          Text(w.sentence,
-                              style: TextStyle(color: colors.outline)
-                                  .merge(languageStyle(w.language))),
-                        if (w.videoTitle.isNotEmpty)
-                          Text('${w.videoTitle} · ${clockOf(w.at)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11, color: colors.outline)),
-                      ]),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (w.videoId.isNotEmpty)
-                          IconButton(
-                              tooltip: tr('Watch this moment'),
-                              icon: Icon(AppIcons.playCircle, size: 18),
-                              onPressed: () =>
-                                  watchVocabularyMoment(context, widget.controller, w)),
-                        IconButton(
-                            tooltip: tr('Delete'),
-                            icon: Icon(AppIcons.trash, size: 18),
-                            onPressed: () => unawaited(book.remove(w))),
-                      ]),
-                    );
-                  },
-                );
+                final query = _query.trim().toLowerCase();
+                final words = [
+                  for (final w in all)
+                    if ((_language == null || w.language == _language) &&
+                        (query.isEmpty ||
+                            w.word.toLowerCase().contains(query) ||
+                            w.meaning.toLowerCase().contains(query) ||
+                            w.reading.toLowerCase().contains(query)))
+                      w,
+                ];
+                final languages = {for (final w in all) w.language};
+                return LayoutBuilder(builder: (context, constraints) {
+                  final side = math.max(Space.l, (constraints.maxWidth - 1200) / 2);
+                  return CustomScrollView(slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(side, Space.l, side, Space.xl),
+                      sliver: SliverToBoxAdapter(
+                        child: _VocabularyOverview(
+                            controller: widget.controller,
+                            book: book,
+                            onView: (language) {
+                              setState(() => _language = language);
+                              final list = _listKey.currentContext;
+                              if (list != null) {
+                                unawaited(Scrollable.ensureVisible(list,
+                                    duration: Motion.of(Ease.move), curve: Ease.curve));
+                              }
+                            }),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: side),
+                      sliver: SliverToBoxAdapter(
+                        child: Wrap(
+                          key: _listKey,
+                          spacing: Space.m,
+                          runSpacing: Space.s,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(tr('All words'),
+                                style: context.text.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700)),
+                            if (languages.length > 1)
+                              for (final l in [null, ...languages])
+                                ChoiceChip(
+                                  label: Text(l == null ? tr('All') : _bookLanguageName(l)),
+                                  selected: _language == l,
+                                  onSelected: (_) => setState(() => _language = l),
+                                ),
+                            SizedBox(
+                              width: 240,
+                              child: TextField(
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  hintText: tr('Search words'),
+                                  prefixIcon: Icon(AppIcons.magnifyingGlass, size: 18),
+                                ),
+                                onChanged: (text) => setState(() => _query = text),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(side - Space.l, Space.s, side - Space.l, 40),
+                      sliver: SliverList.separated(
+                        itemCount: words.length,
+                        separatorBuilder: (context, index) => const Divider(height: 1),
+                        itemBuilder: (context, i) => _wordTile(context, book, words[i]),
+                      ),
+                    ),
+                  ]);
+                });
               },
             ),
     );

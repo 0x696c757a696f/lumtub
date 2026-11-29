@@ -4485,5 +4485,19 @@
   "Continue where you left off": "Fortsæt hvor du slap",
   "My learning": "Min læring",
   "Next: {0}": "Næste: {0}",
-  "Anki, a word list or an exam level": "Anki, en ordliste eller et eksamensniveau"
+  "Anki, a word list or an exam level": "Anki, en ordliste eller et eksamensniveau",
+  "Today's progress": "Dagens fremskridt",
+  "All done for today": "Alt færdigt for i dag",
+  "About {0} min": "Cirka {0} min",
+  "New words": "Nye ord",
+  "Word lists": "Ordlister",
+  "View": "Vis",
+  "Study activity": "Læringsaktivitet",
+  "Past six months · {0} reviews": "Seneste seks måneder · {0} gennemgange",
+  "Reviewed this week": "Gennemgået denne uge",
+  "vs last week {0}": "vs. sidste uge {0}",
+  "Reviews this week": "Gennemgange denne uge",
+  "About {0} s per word": "Cirka {0} s pr. ord",
+  "All words": "Alle ord",
+  "Search words": "Søg efter ord"
 }

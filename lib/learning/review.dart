@@ -447,6 +447,9 @@ class ReviewStore extends ChangeNotifier {
     return count;
   }
 
+  /// Whether [key] has been reviewed at least once.
+  bool hasReviewed(String key) => _states.containsKey(key);
+
   int reviewedOn(DateTime day) {
     final key = dayOf(day);
     return _dayCounts.values.fold(0, (sum, days) => sum + (days[key] ?? 0));

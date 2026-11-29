@@ -4485,5 +4485,19 @@
   "Continue where you left off": "Jatka siitä, mihin jäit",
   "My learning": "Oppimiseni",
   "Next: {0}": "Seuraavaksi: {0}",
-  "Anki, a word list or an exam level": "Anki, sanalista tai tutkintotaso"
+  "Anki, a word list or an exam level": "Anki, sanalista tai tutkintotaso",
+  "Today's progress": "Tämän päivän edistyminen",
+  "All done for today": "Tämän päivän työt tehty",
+  "About {0} min": "Noin {0} min",
+  "New words": "Uudet sanat",
+  "Word lists": "Sanalistat",
+  "View": "Näytä",
+  "Study activity": "Opiskeluaktiivisuus",
+  "Past six months · {0} reviews": "Viimeiset kuusi kuukautta · {0} kertausta",
+  "Reviewed this week": "Kerrattu tällä viikolla",
+  "vs last week {0}": "viime viikkoon verrattuna {0}",
+  "Reviews this week": "Tämän viikon kertaukset",
+  "About {0} s per word": "Noin {0} s sanaa kohti",
+  "All words": "Kaikki sanat",
+  "Search words": "Hae sanoja"
 }

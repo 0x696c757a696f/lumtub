@@ -4485,5 +4485,19 @@
   "Continue where you left off": "Vazhdo aty ku e le",
   "My learning": "Të nxënit tim",
   "Next: {0}": "Tjetra: {0}",
-  "Anki, a word list or an exam level": "Anki, një listë fjalësh ose një nivel provimi"
+  "Anki, a word list or an exam level": "Anki, një listë fjalësh ose një nivel provimi",
+  "Today's progress": "Progresi i sotëm",
+  "All done for today": "Gjithçka e kryer për sot",
+  "About {0} min": "Rreth {0} min",
+  "New words": "Fjalë të reja",
+  "Word lists": "Listat e fjalëve",
+  "View": "Shiko",
+  "Study activity": "Aktiviteti i mësimit",
+  "Past six months · {0} reviews": "Gjashtë muajt e fundit · {0} përsëritje",
+  "Reviewed this week": "Të përsëritura këtë javë",
+  "vs last week {0}": "kundrejt javës së kaluar {0}",
+  "Reviews this week": "Përsëritjet e kësaj jave",
+  "About {0} s per word": "Rreth {0} s për fjalë",
+  "All words": "Të gjitha fjalët",
+  "Search words": "Kërko fjalë"
 }

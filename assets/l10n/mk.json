@@ -4485,5 +4485,19 @@
   "Continue where you left off": "Продолжете каде што застанавте",
   "My learning": "Моето учење",
   "Next: {0}": "Следно: {0}",
-  "Anki, a word list or an exam level": "Anki, список на зборови или ниво на испит"
+  "Anki, a word list or an exam level": "Anki, список на зборови или ниво на испит",
+  "Today's progress": "Денешен напредок",
+  "All done for today": "Сè е готово за денес",
+  "About {0} min": "Околу {0} мин",
+  "New words": "Нови зборови",
+  "Word lists": "Листи со зборови",
+  "View": "Прикажи",
+  "Study activity": "Активност на учење",
+  "Past six months · {0} reviews": "Последните шест месеци · {0} повторувања",
+  "Reviewed this week": "Повторено оваа недела",
+  "vs last week {0}": "во споредба со минатата недела {0}",
+  "Reviews this week": "Повторувања оваа недела",
+  "About {0} s per word": "Околу {0} сек по збор",
+  "All words": "Сите зборови",
+  "Search words": "Пребарај зборови"
 }

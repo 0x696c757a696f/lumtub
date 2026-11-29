@@ -4485,5 +4485,19 @@
   "Continue where you left off": "To'xtagan joyingizdan davom eting",
   "My learning": "Mening o'rganishim",
   "Next: {0}": "Keyingisi: {0}",
-  "Anki, a word list or an exam level": "Anki, so'zlar ro'yxati yoki imtihon darajasi"
+  "Anki, a word list or an exam level": "Anki, so'zlar ro'yxati yoki imtihon darajasi",
+  "Today's progress": "Bugungi taraqqiyot",
+  "All done for today": "Bugungi ishlar tugadi",
+  "About {0} min": "Taxminan {0} daq",
+  "New words": "Yangi so'zlar",
+  "Word lists": "So'zlar ro'yxati",
+  "View": "Ko'rish",
+  "Study activity": "O'rganish faolligi",
+  "Past six months · {0} reviews": "Oxirgi olti oy · {0} takrorlash",
+  "Reviewed this week": "Shu hafta takrorlangan",
+  "vs last week {0}": "o'tgan haftaga nisbatan {0}",
+  "Reviews this week": "Shu haftadagi takrorlashlar",
+  "About {0} s per word": "Har bir so'zga taxminan {0} soniya",
+  "All words": "Barcha so'zlar",
+  "Search words": "So'z qidirish"
 }

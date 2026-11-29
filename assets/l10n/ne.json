@@ -4485,5 +4485,19 @@
   "Continue where you left off": "जहाँ छोड्नुभएको थियो त्यहीँबाट जारी राख्नुहोस्",
   "My learning": "मेरो सिकाइ",
   "Next: {0}": "अर्को: {0}",
-  "Anki, a word list or an exam level": "Anki, शब्द सूची वा परीक्षा स्तर"
+  "Anki, a word list or an exam level": "Anki, शब्द सूची वा परीक्षा स्तर",
+  "Today's progress": "आजको प्रगति",
+  "All done for today": "आजका लागि सबै सकियो",
+  "About {0} min": "करिब {0} मिनेट",
+  "New words": "नयाँ शब्द",
+  "Word lists": "शब्द सूची",
+  "View": "हेर्नुहोस्",
+  "Study activity": "अध्ययन गतिविधि",
+  "Past six months · {0} reviews": "पछिल्ला छ महिना · {0} दोहोर्याइ",
+  "Reviewed this week": "यो हप्ता दोहोर्याइएका",
+  "vs last week {0}": "गत हप्ताको तुलनामा {0}",
+  "Reviews this week": "यो हप्ताका दोहोर्याइ",
+  "About {0} s per word": "प्रति शब्द करिब {0} सेकेन्ड",
+  "All words": "सबै शब्द",
+  "Search words": "शब्द खोज्नुहोस्"
 }

@@ -4485,5 +4485,19 @@
   "Continue where you left off": "Qaldığınız yerdən davam edin",
   "My learning": "Öyrənməm",
   "Next: {0}": "Növbəti: {0}",
-  "Anki, a word list or an exam level": "Anki, söz siyahısı və ya imtahan səviyyəsi"
+  "Anki, a word list or an exam level": "Anki, söz siyahısı və ya imtahan səviyyəsi",
+  "Today's progress": "Bu günkü irəliləyiş",
+  "All done for today": "Bu gün üçün hamısı tamamdır",
+  "About {0} min": "Təxminən {0} dəq",
+  "New words": "Yeni sözlər",
+  "Word lists": "Söz siyahıları",
+  "View": "Bax",
+  "Study activity": "Öyrənmə fəaliyyəti",
+  "Past six months · {0} reviews": "Son altı ay · {0} təkrar",
+  "Reviewed this week": "Bu həftə təkrarlanıb",
+  "vs last week {0}": "Keçən həftəyə nisbətən {0}",
+  "Reviews this week": "Bu həftəki təkrarlar",
+  "About {0} s per word": "Söz başına təxminən {0} san",
+  "All words": "Bütün sözlər",
+  "Search words": "Söz axtar"
 }

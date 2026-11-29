@@ -4485,5 +4485,19 @@
   "Continue where you left off": "Jätka sealt, kus pooleli jäid",
   "My learning": "Minu õpe",
   "Next: {0}": "Järgmine: {0}",
-  "Anki, a word list or an exam level": "Anki, sõnaloend või eksamitase"
+  "Anki, a word list or an exam level": "Anki, sõnaloend või eksamitase",
+  "Today's progress": "Tänane edasiminek",
+  "All done for today": "Tänaseks kõik tehtud",
+  "About {0} min": "Umbes {0} min",
+  "New words": "Uued sõnad",
+  "Word lists": "Sõnaloendid",
+  "View": "Vaata",
+  "Study activity": "Õppimistegevus",
+  "Past six months · {0} reviews": "Viimased kuus kuud · {0} kordamist",
+  "Reviewed this week": "Sel nädalal kordatud",
+  "vs last week {0}": "võrreldes eelmise nädalaga {0}",
+  "Reviews this week": "Selle nädala kordamised",
+  "About {0} s per word": "Umbes {0} s sõna kohta",
+  "All words": "Kõik sõnad",
+  "Search words": "Otsi sõnu"
 }

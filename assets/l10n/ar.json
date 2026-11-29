@@ -4485,5 +4485,19 @@
   "Continue where you left off": "تابع من حيث توقفت",
   "My learning": "تعلّمي",
   "Next: {0}": "التالي: {0}",
-  "Anki, a word list or an exam level": "Anki أو قائمة كلمات أو مستوى اختبار"
+  "Anki, a word list or an exam level": "Anki أو قائمة كلمات أو مستوى اختبار",
+  "Today's progress": "تقدّم اليوم",
+  "All done for today": "أنجزت كل شيء لليوم",
+  "About {0} min": "نحو {0} دقيقة",
+  "New words": "كلمات جديدة",
+  "Word lists": "قوائم الكلمات",
+  "View": "عرض",
+  "Study activity": "نشاط الدراسة",
+  "Past six months · {0} reviews": "آخر 6 أشهر · {0} مراجعة",
+  "Reviewed this week": "روجع هذا الأسبوع",
+  "vs last week {0}": "مقابل الأسبوع الماضي {0}",
+  "Reviews this week": "مراجعات هذا الأسبوع",
+  "About {0} s per word": "نحو {0} ث للكلمة",
+  "All words": "كل الكلمات",
+  "Search words": "ابحث عن كلمات"
 }

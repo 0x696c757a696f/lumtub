@@ -4485,5 +4485,19 @@
   "Continue where you left off": "Орхисон газраасаа үргэлжлүүлэх",
   "My learning": "Миний суралцалт",
   "Next: {0}": "Дараах нь: {0}",
-  "Anki, a word list or an exam level": "Anki, үгийн жагсаалт эсвэл шалгалтын түвшин"
+  "Anki, a word list or an exam level": "Anki, үгийн жагсаалт эсвэл шалгалтын түвшин",
+  "Today's progress": "Өнөөдрийн ахиц",
+  "All done for today": "Өнөөдрийнх бүгд дууслаа",
+  "About {0} min": "Ойролцоогоор {0} мин",
+  "New words": "Шинэ үгс",
+  "Word lists": "Үгсийн жагсаалт",
+  "View": "Харах",
+  "Study activity": "Суралцах идэвх",
+  "Past six months · {0} reviews": "Сүүлийн зургаан сар · {0} давтлага",
+  "Reviewed this week": "Энэ долоо хоногт давтсан",
+  "vs last week {0}": "өмнөх долоо хоногоос {0}",
+  "Reviews this week": "Энэ долоо хоногийн давтлага",
+  "About {0} s per word": "Нэг үгэнд ойролцоогоор {0} сек",
+  "All words": "Бүх үгс",
+  "Search words": "Үг хайх"
 }

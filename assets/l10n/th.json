@@ -4485,5 +4485,19 @@
   "Continue where you left off": "เรียนต่อจากที่ค้างไว้",
   "My learning": "การเรียนของฉัน",
   "Next: {0}": "ถัดไป: {0}",
-  "Anki, a word list or an exam level": "Anki รายการคำศัพท์ หรือระดับข้อสอบ"
+  "Anki, a word list or an exam level": "Anki รายการคำศัพท์ หรือระดับข้อสอบ",
+  "Today's progress": "ความคืบหน้าวันนี้",
+  "All done for today": "วันนี้ทำครบแล้ว",
+  "About {0} min": "ประมาณ {0} นาที",
+  "New words": "คำศัพท์ใหม่",
+  "Word lists": "รายการคำศัพท์",
+  "View": "ดู",
+  "Study activity": "กิจกรรมการเรียน",
+  "Past six months · {0} reviews": "6 เดือนที่ผ่านมา · ทบทวน {0} ครั้ง",
+  "Reviewed this week": "ทบทวนแล้วในสัปดาห์นี้",
+  "vs last week {0}": "เทียบกับสัปดาห์ก่อน {0}",
+  "Reviews this week": "การทบทวนสัปดาห์นี้",
+  "About {0} s per word": "ประมาณ {0} วินาทีต่อคำ",
+  "All words": "คำศัพท์ทั้งหมด",
+  "Search words": "ค้นหาคำศัพท์"
 }

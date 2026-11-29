@@ -988,18 +988,6 @@ impl Strata {
         by.into_values().collect()
     }
 
-    /// One pick from [videos]: a group at each level, every group equally
-    /// likely, then a video. O(n × levels).
-    fn pick(&self, videos: &[usize], random: &mut impl Randomness) -> Result<usize, Problem> {
-        let mut now = videos.to_vec();
-        for level in 0..self.groups.first().map_or(0, Vec::len) {
-            let mut parts = self.split(&now, level);
-            let chosen = uniform(random, parts.len() as u64)? as usize;
-            now = parts.swap_remove(chosen);
-        }
-        Ok(now[uniform(random, now.len() as u64)? as usize])
-    }
-
     /// The exact chance of each of [videos] at the next pick. O(n × levels).
     fn chances(&self, videos: &[usize]) -> Vec<f64> {
         let mut out = vec![0.0; self.ids.len()];
@@ -1026,15 +1014,128 @@ impl Strata {
     }
 }
 
+/// The strata of a wander built once, so that a pick walks down one path
+/// and a given video leaves in constant time.
+///
+/// Node 0 is the root. A node at depth `d < levels` holds the groups of
+/// dimension `d` among its videos as children; a node at depth `levels`
+/// holds videos. Empty nodes are cut off their parent at once, so every
+/// child and every video in the tree is still to come. A pick is O(levels)
+/// and a removal amortized O(groups the video is in); building is
+/// O(n × levels × log groups).
+struct Tree {
+    nodes: Vec<Node>,
+    /// For each video, every (leaf, position) it sits at.
+    at: Vec<Vec<(usize, usize)>>,
+}
+
+struct Node {
+    /// Parent node and this node's position among its children.
+    parent: Option<(usize, usize)>,
+    children: Vec<usize>,
+    videos: Vec<usize>,
+}
+
+impl Tree {
+    fn new(strata: &Strata) -> Tree {
+        let levels = strata.groups.first().map_or(0, Vec::len);
+        let mut tree = Tree {
+            nodes: vec![Node {
+                parent: None,
+                children: Vec::new(),
+                videos: Vec::new(),
+            }],
+            at: vec![Vec::new(); strata.ids.len()],
+        };
+        let all: Vec<usize> = (0..strata.ids.len()).collect();
+        tree.grow(strata, 0, &all, 0, levels);
+        tree
+    }
+
+    fn grow(&mut self, strata: &Strata, node: usize, videos: &[usize], level: usize, levels: usize) {
+        if level == levels {
+            for &v in videos {
+                self.at[v].push((node, self.nodes[node].videos.len()));
+                self.nodes[node].videos.push(v);
+            }
+            return;
+        }
+        for part in strata.split(videos, level) {
+            let child = self.nodes.len();
+            let position = self.nodes[node].children.len();
+            self.nodes.push(Node {
+                parent: Some((node, position)),
+                children: Vec::new(),
+                videos: Vec::new(),
+            });
+            self.nodes[node].children.push(child);
+            self.grow(strata, child, &part, level + 1, levels);
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        let root = &self.nodes[0];
+        root.children.is_empty() && root.videos.is_empty()
+    }
+
+    /// One pick: a group at each level, every group still holding a video
+    /// equally likely, then a video. O(levels).
+    fn pick(&self, random: &mut impl Randomness) -> Result<usize, Problem> {
+        let mut node = 0;
+        while !self.nodes[node].children.is_empty() {
+            let children = &self.nodes[node].children;
+            node = children[uniform(random, children.len() as u64)? as usize];
+        }
+        let videos = &self.nodes[node].videos;
+        if videos.is_empty() {
+            return Err(Problem("the wander has no videos left".into()));
+        }
+        Ok(videos[uniform(random, videos.len() as u64)? as usize])
+    }
+
+    /// Takes [video] out of every leaf it is in, and cuts off the nodes
+    /// left empty.
+    fn remove(&mut self, video: usize) {
+        for (leaf, position) in std::mem::take(&mut self.at[video]) {
+            let videos = &mut self.nodes[leaf].videos;
+            videos.swap_remove(position);
+            if let Some(&moved) = videos.get(position)
+                && let Some(entry) = self.at[moved].iter_mut().find(|(l, _)| *l == leaf) {
+                    entry.1 = position;
+                }
+            if self.nodes[leaf].videos.is_empty() {
+                self.cut(leaf);
+            }
+        }
+    }
+
+    fn cut(&mut self, mut node: usize) {
+        while let Some((parent, position)) = self.nodes[node].parent {
+            let children = &mut self.nodes[parent].children;
+            children.swap_remove(position);
+            if let Some(&moved) = children.get(position)
+                && let Some(parent_of) = self.nodes[moved].parent.as_mut() {
+                    parent_of.1 = position;
+                }
+            self.nodes[node].parent = None;
+            if !self.nodes[parent].children.is_empty() {
+                return;
+            }
+            node = parent;
+        }
+    }
+}
+
 /// One wander: its pool, the rule it picks by and the videos still to
 /// come. Kept in memory only.
 pub struct Session {
     strata: Strata,
+    tree: Tree,
     pool: BTreeMap<String, Vec<Reference>>,
     mode: Mode,
-    /// Indexes into the pool of the videos not yet given (all of them for
-    /// [Mode::Pure]).
-    left: Vec<usize>,
+    /// Whether each video has been given ([Mode::Pure] gives none away).
+    given: Vec<bool>,
+    left: usize,
 }
 
 /// What [Session::next] gives.
@@ -1049,9 +1150,12 @@ pub enum Next {
 impl Session {
     pub fn new(pool: BTreeMap<String, Vec<Reference>>, mode: Mode) -> Session {
         let strata = Strata::new(&pool, &mode.balance());
-        let left = (0..strata.ids.len()).collect();
+        let tree = Tree::new(&strata);
+        let left = strata.ids.len();
         Session {
+            given: vec![false; left],
             strata,
+            tree,
             pool,
             mode,
             left,
@@ -1068,27 +1172,49 @@ impl Session {
 
     /// How many have not come yet.
     pub fn left(&self) -> usize {
-        self.left.len()
+        self.left
     }
 
-    /// The exact chance of each video at the next pick, by id.
+    fn still_to_come(&self) -> Vec<usize> {
+        (0..self.given.len()).filter(|&v| !self.given[v]).collect()
+    }
+
+    /// The exact chance of each video at the next pick, by id. O(n ×
+    /// levels).
     pub fn chances(&self) -> BTreeMap<String, f64> {
-        let chances = self.strata.chances(&self.left);
+        let left = self.still_to_come();
+        let chances = self.strata.chances(&left);
         let mut out = BTreeMap::new();
-        for &v in &self.left {
+        for v in left {
             out.insert(self.strata.ids[v].clone(), chances[v]);
         }
         out
     }
 
-    /// The next pick by the session's rule.
+    /// Takes [video_id] out of the wander, so it never comes (a video the
+    /// app found it must hide after it was picked). Repeating modes too.
+    pub fn drop_video(&mut self, video_id: &str) {
+        let Ok(v) = self.strata.ids.binary_search_by(|id| id.as_str().cmp(video_id)) else {
+            return;
+        };
+        if !self.given[v] {
+            self.left -= 1;
+        }
+        self.given[v] = true;
+        self.tree.remove(v);
+    }
+
+    /// The next pick by the session's rule. O(levels), plus the removal of
+    /// the video given.
     pub fn next(&mut self, random: &mut impl Randomness) -> Result<Next, Problem> {
-        if self.left.is_empty() {
+        if self.left == 0 || self.tree.is_empty() {
             return Ok(Next::Exhausted);
         }
-        let chosen = self.strata.pick(&self.left, random)?;
+        let chosen = self.tree.pick(random)?;
         if !self.mode.repeats() {
-            self.left.retain(|&v| v != chosen);
+            self.tree.remove(chosen);
+            self.given[chosen] = true;
+            self.left -= 1;
         }
         let video_id = self.strata.ids[chosen].clone();
         let references = self.pool.get(&video_id).cloned().unwrap_or_default();
@@ -1126,8 +1252,18 @@ pub fn chances_by(
 /// collection: the date and the collection's id are hashed, and the hash
 /// read as a uniform number over its videos in id order (W-F12). Changes
 /// only when the date or the collection does.
-pub fn daily(source: &Source, date: &str, kind: &str) -> Option<Candidate> {
-    let mut ids: Vec<&Entry> = source.collection.entries.iter().collect();
+pub fn daily(
+    source: &Source,
+    date: &str,
+    kind: &str,
+    exclude: &BTreeSet<String>,
+) -> Option<Candidate> {
+    let mut ids: Vec<&Entry> = source
+        .collection
+        .entries
+        .iter()
+        .filter(|e| !exclude.contains(&e.video_id))
+        .collect();
     if ids.is_empty() {
         return None;
     }
@@ -1464,6 +1600,33 @@ pub unsafe extern "C" fn lumtub_wander_close(json: *const u8, length: usize) -> 
     give_json(&serde_json::json!({}))
 }
 
+/// Takes a picked video out of a wander, [json] being `{"session",
+/// "video_id"}`: for a video the app hides after all (an AI label learned
+/// late, a block rule changed). Answers `{left}` or `{error}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_drop(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        session: u64,
+        video_id: String,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    let asked = match unsafe { ask::<Ask>(json, length) } {
+        Ok(a) => a,
+        Err(e) => return fail(e),
+    };
+    let mut catalog = CATALOG.write().expect("lock poisoned by a panic");
+    let Some(session) = catalog.sessions.get_mut(&asked.session) else {
+        return fail("the session has ended");
+    };
+    session.drop_video(&asked.video_id);
+    give_json(&serde_json::json!({"left": session.left()}))
+}
+
 /// The pick of the day, [json] being `{"source", "date": "YYYY-MM-DD",
 /// "kind"}`: a [Candidate], `{"none": true}` when the collection is empty
 /// or not loaded, or `{error}`.
@@ -1477,6 +1640,9 @@ pub unsafe extern "C" fn lumtub_wander_daily(json: *const u8, length: usize) -> 
         source: String,
         date: String,
         kind: String,
+        /// Videos the user's block rules and filters hide.
+        #[serde(default)]
+        exclude: BTreeSet<String>,
     }
     // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
     // Safety`.
@@ -1492,7 +1658,7 @@ pub unsafe extern "C" fn lumtub_wander_daily(json: *const u8, length: usize) -> 
         .sources
         .iter()
         .find(|s| s.id == asked.source)
-        .and_then(|s| daily(s, &asked.date, &asked.kind));
+        .and_then(|s| daily(s, &asked.date, &asked.kind, &asked.exclude));
     match picked {
         Some(candidate) => give_json(&candidate),
         None => give_json(&serde_json::json!({"none": true})),
@@ -1939,7 +2105,7 @@ mod tests {
             let mut random = SystemRandom;
             for _ in 0..n {
                 let id = session.strata.ids
-                    [session.strata.pick(&session.left, &mut random).unwrap()]
+                    [session.tree.pick(&mut random).unwrap()]
                 .clone();
                 let language = groups(&id, &pool[&id], Dimension::Language)
                     .into_iter()
@@ -1979,16 +2145,138 @@ mod tests {
     }
 
     #[test]
+    fn a_full_pool_is_quick_to_wander() {
+        let tag = |n: usize| format!("{}{}", char::from(b'a' + (n / 26) as u8), char::from(b'a' + (n % 26) as u8));
+        // As many videos as can be loaded, some in two languages, from as
+        // many collections as that takes.
+        let mut sources = Vec::new();
+        for c in 0..(MAX_LOADED / MAX_ENTRIES) {
+            let entries: Vec<String> = (0..MAX_ENTRIES)
+                .map(|i| {
+                    let n = c * MAX_ENTRIES + i;
+                    let languages = if n.is_multiple_of(7) {
+                        format!(r#""{}","{}""#, tag(n % 30), tag((n + 1) % 30))
+                    } else {
+                        format!(r#""{}""#, tag(n % 30))
+                    };
+                    one(
+                        &format!("V{n:010}"),
+                        &format!(
+                            r#","languages":[{languages}],"topics":["t{}"],"channel_id":"UC{:022}""#,
+                            n % 11,
+                            n % 400
+                        ),
+                    )
+                })
+                .collect();
+            sources.push(source(&format!("c{c}"), &collection(&entries.join(","))));
+        }
+        let pool = pool(&sources, &Filters::default());
+        assert_eq!(pool.len(), MAX_LOADED);
+        for mode in [Mode::Pure, Mode::Diverse] {
+            let started = std::time::Instant::now();
+            let mut session = Session::new(pool.clone(), mode.clone());
+            let built = started.elapsed();
+            let mut picks = 0;
+            let mut seen = HashSet::new();
+            let started = std::time::Instant::now();
+            while picks < MAX_LOADED {
+                match session.next(&mut SystemRandom).unwrap() {
+                    Next::Candidate(c) => {
+                        assert!(mode.repeats() || seen.insert(c.video_id));
+                        picks += 1;
+                    }
+                    Next::Exhausted => break,
+                }
+            }
+            let each = started.elapsed() / picks as u32;
+            assert_eq!(picks, MAX_LOADED);
+            assert!(matches!(
+                session.next(&mut SystemRandom).unwrap(),
+                Next::Exhausted
+            ) || mode.repeats());
+            // Generous bounds: unoptimized test builds on a slow runner.
+            assert!(built.as_millis() < 3000, "{mode:?}: built in {built:?}");
+            assert!(each.as_micros() < 1000, "{mode:?}: {each:?} a pick");
+        }
+    }
+
+    #[test]
+    fn picks_after_removals_follow_the_published_chances() {
+        let ids: Vec<String> = (0..60)
+            .map(|i| {
+                one(
+                    &format!("EXAMPLE{i:04}"),
+                    &format!(
+                        r#","languages":["{}"],"topics":["t{}"]"#,
+                        ["en", "it", "ja", "sw"][i % 4 * (i % 5).min(1)],
+                        i % 3
+                    ),
+                )
+            })
+            .collect();
+        let s = [source("x", &collection(&ids.join(",")))];
+        let mut session = Session::new(pool(&s, &Filters::default()), Mode::Diverse);
+        for _ in 0..25 {
+            session.next(&mut SystemRandom).unwrap();
+        }
+        let expected = session.chances();
+        let n = 60_000;
+        let mut counts: HashMap<String, u32> = HashMap::new();
+        for _ in 0..n {
+            let id = session.strata.ids[session.tree.pick(&mut SystemRandom).unwrap()].clone();
+            *counts.entry(id).or_default() += 1;
+        }
+        assert!(counts.keys().all(|id| expected.contains_key(id)));
+        let statistic = chi_square(&counts, &expected, n);
+        // 35 cells; the 0.999 quantile of chi-square with 34 degrees is ~65.
+        assert!(statistic < 65.0, "chi-square {statistic}");
+    }
+
+    #[test]
+    fn hidden_videos_never_come() {
+        let ids: Vec<String> = (0..10)
+            .map(|i| one(&format!("EXAMPLE{i:04}"), r#","languages":["en"]"#))
+            .collect();
+        let s = [source("x", &collection(&ids.join(",")))];
+        for mode in [Mode::Pure, Mode::Diverse] {
+            let mut session = Session::new(pool(&s, &Filters::default()), mode.clone());
+            for i in 0..9 {
+                session.drop_video(&format!("EXAMPLE{i:04}"));
+            }
+            session.drop_video("EXAMPLE0003");
+            session.drop_video("NOTINPOOL00");
+            assert_eq!(session.left(), 1);
+            for _ in 0..20 {
+                match session.next(&mut SystemRandom).unwrap() {
+                    Next::Candidate(c) => assert_eq!(c.video_id, "EXAMPLE0009"),
+                    Next::Exhausted => break,
+                }
+            }
+            session.drop_video("EXAMPLE0009");
+            assert!(matches!(session.next(&mut SystemRandom).unwrap(), Next::Exhausted));
+        }
+        // The day's pick passes over what the user hides.
+        let first = daily(&s[0], "2026-11-29", "poem", &BTreeSet::new()).unwrap().video_id;
+        let hidden = BTreeSet::from([first.clone()]);
+        let other = daily(&s[0], "2026-11-29", "poem", &hidden).unwrap().video_id;
+        assert_ne!(other, first);
+        let all: BTreeSet<String> = (0..10).map(|i| format!("EXAMPLE{i:04}")).collect();
+        assert!(daily(&s[0], "2026-11-29", "poem", &all).is_none());
+    }
+
+    #[test]
     fn the_daily_pick_depends_on_the_date_only() {
+        let none = BTreeSet::new();
         let ids: Vec<String> = (0..30)
             .map(|i| one(&format!("EXAMPLE{i:04}"), ""))
             .collect();
         let s = source("poems", &collection(&ids.join(",")));
-        let first = daily(&s, "2026-11-29", "poem").unwrap().video_id;
-        assert_eq!(daily(&s, "2026-11-29", "poem").unwrap().video_id, first);
+        let first = daily(&s, "2026-11-29", "poem", &none).unwrap().video_id;
+        assert_eq!(daily(&s, "2026-11-29", "poem", &none).unwrap().video_id, first);
         let days: HashSet<String> = (1..=28)
             .map(|d| {
-                daily(&s, &format!("2026-02-{d:02}"), "poem")
+                daily(&s, &format!("2026-02-{d:02}"), "poem", &none)
                     .unwrap()
                     .video_id
             })
@@ -1998,7 +2286,7 @@ mod tests {
         let mut reversed = ids;
         reversed.reverse();
         let r = source("poems", &collection(&reversed.join(",")));
-        assert_eq!(daily(&r, "2026-11-29", "poem").unwrap().video_id, first);
+        assert_eq!(daily(&r, "2026-11-29", "poem", &none).unwrap().video_id, first);
     }
 
     #[test]

@@ -65,6 +65,47 @@ def runs(node):
     return ''.join(r.get('text', '') for r in node.get('runs', []))
 
 
+def ai_badge(badge):
+    """Whether a /next badge is YouTube's made-with-AI label, as the core's
+    innertube::ai_label reads it."""
+    style = badge.get('style', '')
+    icon = badge.get('icon', {}).get('iconType', '')
+    words = ' '.join(
+        [runs(badge.get('label')) if isinstance(badge.get('label'), dict) else str(badge.get('label', '')),
+         runs(badge.get('tooltip')) if isinstance(badge.get('tooltip'), dict) else str(badge.get('tooltip', '')),
+         badge.get('accessibilityData', {}).get('label', '')]
+    ).lower()
+    return (
+        ('SIMPLE' in style and 'INFO' in icon)
+        or 'made with ai' in words
+        or 'synthetic' in words
+        or words.startswith('ai:')
+    )
+
+
+AI_LISTS = [
+    'https://api.killslop.app/api/v1/export/youtube-channels.json',
+    'https://raw.githubusercontent.com/theSiegs/aislist-channel-ids/main/lists/aislist_blocklist_ids.txt',
+    'https://raw.githubusercontent.com/theSiegs/aislist-channel-ids/main/lists/aislist_warnlist_ids.txt',
+]
+
+
+def ai_channels():
+    """Channel ids and handles on the AI channel lists Lumtub's AI filter
+    uses; empty for a list that does not answer."""
+    found = set()
+    for url in AI_LISTS:
+        try:
+            with urllib.request.urlopen(url, timeout=60) as reply:
+                body = reply.read().decode('utf-8', 'replace')
+        except Exception as error:  # noqa: BLE001, reported.
+            print(f'The AI channel list {url} did not answer: {error}', file=sys.stderr)
+            continue
+        found.update(re.findall(r'UC[A-Za-z0-9_-]{22}', body))
+        found.update(h.lower() for h in re.findall(r'@[A-Za-z0-9._-]{3,30}', body))
+    return found
+
+
 def facts(video_id):
     """Title, channel, channel id, upload date, views and live state from /next."""
     answer = post_json(NEXT, {'context': {'client': CLIENT}, 'videoId': video_id})
@@ -91,6 +132,7 @@ def facts(video_id):
             digits = re.sub(r'\D', '', runs(views.get('viewCount')))
             if digits and not found['live']:
                 found['views'] = int(digits)
+            found['ai'] = any(ai_badge(b.get('metadataBadgeRenderer', {})) for b in primary.get('badges', []))
         secondary = part.get('videoSecondaryInfoRenderer')
         if secondary:
             owner = secondary.get('owner', {}).get('videoOwnerRenderer', {})
@@ -121,6 +163,8 @@ def exists(video_id):
 
 def check(folder):
     gone = 0
+    made_with_ai = 0
+    listed_ai = ai_channels()
     for path in sorted(Path(folder).glob('*.json')):
         collection = json.loads(path.read_text(encoding='utf-8'))
         print(f'\n## {path.name}: {collection.get("title")}\n')
@@ -132,6 +176,10 @@ def check(folder):
             seen = facts(video_id) or {}
             if public is False:
                 gone += 1
+            channel_id = entry.get('channel_id') or seen.get('channel_id', '')
+            if seen.get('ai') or channel_id in listed_ai:
+                made_with_ai += 1
+                print(f'{video_id}: labeled as made with AI, or its channel is on an AI channel list', file=sys.stderr)
             listed = (entry.get('published_at') or '')[:10]
             mark = '' if not listed or listed == seen.get('published', listed) else ' DIFFERENT'
             print(
@@ -140,8 +188,8 @@ def check(folder):
                 flush=True,
             )
             time.sleep(random.uniform(0.4, 0.9))
-    print(f'\n{gone} videos are gone.')
-    return 1 if gone else 0
+    print(f'\n{gone} videos are gone; {made_with_ai} are made with AI or from a listed AI channel.')
+    return 1 if gone or made_with_ai else 0
 
 
 def listed(channel, tab, end, oldest):

@@ -75,8 +75,11 @@ void main() {
     wander.setWay(WanderWay.timeCapsule);
     await wander.begin();
     expect(wander.state, WanderState.ready);
-    // The first call checks the pick; the next one gives it.
-    expect(wander.today('poem'), isNull);
+    // The first call checks the pick and the next one gives it, unless the
+    // day's pick was already checked above (which picks it is depends on
+    // the date).
+    final first = wander.today('poem');
+    expect(first == null || !wander.isChecking, isTrue);
     for (var i = 0; i < 100 && wander.isChecking; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }

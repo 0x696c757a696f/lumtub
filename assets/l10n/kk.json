@@ -4533,5 +4533,7 @@
   "About {0} new words a minute": "Минутына шамамен {0} жаңа сөз",
   "Hardest from {0}": "Ең қиыны {0}-ден бастап",
   "Hard words only": "Тек қиын сөздер",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Тек құлақпен естімей қалуыңыз мүмкін сөздер көрсетіледі; қалғаны басуға болатын бос орын болып тұрады."
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Тек құлақпен естімей қалуыңыз мүмкін сөздер көрсетіледі; қалғаны басуға болатын бос орын болып тұрады.",
+  "Listen to the line: catch the word and think of what it means": "Жолды тыңда: сөзді тап та, мағынасын ойлан",
+  "Which word fills the gap, and what does it mean?": "Бос орынға қай сөз сәйкес келеді және ол нені білдіреді?"
 }

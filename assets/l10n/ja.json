@@ -4536,5 +4536,7 @@
   "About {0} new words a minute": "1分あたり約{0}語の新出単語",
   "Hardest from {0}": "最も難しい部分は{0}から",
   "Hard words only": "難しい単語のみ",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "耳で聞き逃しそうな単語だけを表示します。ほかの単語は空欄のままで、タップすると確認できます。"
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "耳で聞き逃しそうな単語だけを表示します。ほかの単語は空欄のままで、タップすると確認できます。",
+  "Listen to the line: catch the word and think of what it means": "セリフを聞こう：単語を聞き取って、意味を思い出そう",
+  "Which word fills the gap, and what does it mean?": "空欄に入る単語はどれ？その意味は？"
 }

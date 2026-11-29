@@ -4533,5 +4533,7 @@
   "About {0} new words a minute": "Minutuko {0} hitz berri inguru",
   "Hardest from {0}": "Zailena {0}tik aurrera",
   "Hard words only": "Hitz zailak soilik",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Entzunda galdu ditzakezun hitzak soilik erakusten dira; gainerakoak hutsune gisa geratzen dira, ukitu ditzakezunak."
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Entzunda galdu ditzakezun hitzak soilik erakusten dira; gainerakoak hutsune gisa geratzen dira, ukitu ditzakezunak.",
+  "Listen to the line: catch the word and think of what it means": "Entzun lerroa: atzeman hitza eta pentsatu zer esan nahi duen",
+  "Which word fills the gap, and what does it mean?": "Zein hitzek betetzen du hutsunea, eta zer esan nahi du?"
 }

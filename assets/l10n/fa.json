@@ -4533,5 +4533,7 @@
   "About {0} new words a minute": "حدود {0} واژهٔ جدید در دقیقه",
   "Hardest from {0}": "سخت‌ترین بخش از {0}",
   "Hard words only": "فقط واژه‌های سخت",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "فقط واژه‌هایی نشان داده می‌شوند که ممکن است با گوش متوجه نشوید؛ بقیه جای خالی می‌مانند که می‌توانید روی آن‌ها بزنید."
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "فقط واژه‌هایی نشان داده می‌شوند که ممکن است با گوش متوجه نشوید؛ بقیه جای خالی می‌مانند که می‌توانید روی آن‌ها بزنید.",
+  "Listen to the line: catch the word and think of what it means": "جمله را گوش کن: کلمه را تشخیص بده و به معنایش فکر کن",
+  "Which word fills the gap, and what does it mean?": "کدام کلمه جای خالی را پر می‌کند و معنایش چیست؟"
 }

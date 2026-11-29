@@ -4533,5 +4533,7 @@
   "About {0} new words a minute": "คำศัพท์ใหม่ประมาณ {0} คำต่อนาที",
   "Hardest from {0}": "ยากที่สุดตั้งแต่ {0}",
   "Hard words only": "เฉพาะคำยาก",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "แสดงเฉพาะคำที่คุณอาจฟังไม่ทัน ส่วนคำอื่นจะเว้นเป็นช่องว่างให้แตะดูได้"
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "แสดงเฉพาะคำที่คุณอาจฟังไม่ทัน ส่วนคำอื่นจะเว้นเป็นช่องว่างให้แตะดูได้",
+  "Listen to the line: catch the word and think of what it means": "ฟังประโยคนี้ แล้วจับคำศัพท์ให้ได้ พร้อมนึกถึงความหมายของมัน",
+  "Which word fills the gap, and what does it mean?": "คำไหนเติมช่องว่างได้ และมีความหมายว่าอะไร"
 }

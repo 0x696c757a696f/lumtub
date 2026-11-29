@@ -4533,5 +4533,7 @@
   "About {0} new words a minute": "Dakikada yaklaşık {0} yeni kelime",
   "Hardest from {0}": "En zor kısım {0} ile başlıyor",
   "Hard words only": "Yalnızca zor kelimeler",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Yalnızca kulaktan kaçırabileceğin kelimeler gösterilir; diğerleri dokunabileceğin boşluklar olarak bekler."
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Yalnızca kulaktan kaçırabileceğin kelimeler gösterilir; diğerleri dokunabileceğin boşluklar olarak bekler.",
+  "Listen to the line: catch the word and think of what it means": "Cümleyi dinle: kelimeyi yakala ve anlamını düşün",
+  "Which word fills the gap, and what does it mean?": "Boşluğa hangi kelime gelir ve anlamı nedir?"
 }

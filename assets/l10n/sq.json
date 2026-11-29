@@ -4533,5 +4533,7 @@
   "About {0} new words a minute": "Rreth {0} fjalë të reja në minutë",
   "Hardest from {0}": "Më e vështira nga {0}",
   "Hard words only": "Vetëm fjalë të vështira",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Shfaqen vetëm fjalët që mund t'i humbasësh me vesh; të tjerat presin si boshllëqe që mund t'i prekësh."
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Shfaqen vetëm fjalët që mund t'i humbasësh me vesh; të tjerat presin si boshllëqe që mund t'i prekësh.",
+  "Listen to the line: catch the word and think of what it means": "Dëgjo fjalinë: kap fjalën dhe mendo çfarë do të thotë",
+  "Which word fills the gap, and what does it mean?": "Cila fjalë e mbush boshllëkun dhe çfarë do të thotë?"
 }

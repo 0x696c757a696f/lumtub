@@ -4533,5 +4533,7 @@
   "About {0} new words a minute": "Минутад ойролцоогоор {0} шинэ үг",
   "Hardest from {0}": "Хамгийн хэцүү нь {0}-аас",
   "Hard words only": "Зөвхөн хэцүү үгс",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Чихээр өнгөрөөж магадгүй үгсийг л харуулна; бусад нь товшиж болох хоосон зай хэвээр үлдэнэ."
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Чихээр өнгөрөөж магадгүй үгсийг л харуулна; бусад нь товшиж болох хоосон зай хэвээр үлдэнэ.",
+  "Listen to the line: catch the word and think of what it means": "Мөрийг сонс: үгийг барьж аваад утгыг нь бод",
+  "Which word fills the gap, and what does it mean?": "Хоосон зайд аль үг тохирох вэ, утга нь юу вэ?"
 }

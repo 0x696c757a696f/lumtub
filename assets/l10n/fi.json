@@ -4533,5 +4533,7 @@
   "About {0} new words a minute": "Noin {0} uutta sanaa minuutissa",
   "Hardest from {0}": "Vaikein kohta alkaen {0}",
   "Hard words only": "Vain vaikeat sanat",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Vain sanat, joita et ehkä erota kuulemalla, näytetään; muut odottavat aukkoina, joita voi napauttaa."
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Vain sanat, joita et ehkä erota kuulemalla, näytetään; muut odottavat aukkoina, joita voi napauttaa.",
+  "Listen to the line: catch the word and think of what it means": "Kuuntele repliikki: tunnista sana ja mieti, mitä se tarkoittaa",
+  "Which word fills the gap, and what does it mean?": "Mikä sana sopii aukkoon, ja mitä se tarkoittaa?"
 }

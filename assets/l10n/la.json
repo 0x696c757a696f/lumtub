@@ -4533,5 +4533,7 @@
   "About {0} new words a minute": "Circa {0} nova verba in minuto",
   "Hardest from {0}": "Difficillimum ab {0}",
   "Hard words only": "Verba difficilia tantum",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Ea tantum verba ostenduntur quae auribus fortasse non capies; cetera spatia vacua manent quae tangere potes."
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "Ea tantum verba ostenduntur quae auribus fortasse non capies; cetera spatia vacua manent quae tangere potes.",
+  "Listen to the line: catch the word and think of what it means": "Versum audi: verbum cape et cogita quid significet",
+  "Which word fills the gap, and what does it mean?": "Quod verbum lacunam explet, et quid significat?"
 }

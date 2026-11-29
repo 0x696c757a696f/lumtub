@@ -4536,5 +4536,7 @@
   "About {0} new words a minute": "분당 새 단어 약 {0}개",
   "Hardest from {0}": "가장 어려운 구간은 {0}부터",
   "Hard words only": "어려운 단어만",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "귀로 놓칠 수 있는 단어만 표시돼요. 나머지는 빈칸으로 남고, 탭해서 볼 수 있어요."
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "귀로 놓칠 수 있는 단어만 표시돼요. 나머지는 빈칸으로 남고, 탭해서 볼 수 있어요.",
+  "Listen to the line: catch the word and think of what it means": "대사를 들어 보세요: 단어를 알아듣고 뜻을 떠올려 보세요",
+  "Which word fills the gap, and what does it mean?": "빈칸에 들어갈 단어는 무엇이고, 무슨 뜻일까요?"
 }

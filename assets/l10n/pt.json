@@ -4529,5 +4529,10 @@
   "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (grátis, sem chave)",
   "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Interface web não oficial da extensão de navegador Tencent Hunyuan: gratuita e sem chave, mas pode ser limitada ou deixar de funcionar sem aviso. O texto é enviado à Tencent, que recusa alguns temas.",
   "Tencent Hunyuan refused to translate this text": "A Tencent Hunyuan recusou-se a traduzir este texto",
-  "Tencent Hunyuan does not translate into this language": "A Tencent Hunyuan não traduz para este idioma"
+  "Tencent Hunyuan does not translate into this language": "A Tencent Hunyuan não traduz para este idioma",
+  "Only {0} found with these filters so far": "Até agora só {0} encontrados com estes filtros",
+  "Nothing found with these filters yet": "Ainda nada com estes filtros",
+  "Checked {0} videos. Keep looking, or loosen a filter.": "{0} vídeos verificados. Continue procurando ou afrouxe um filtro.",
+  "Keep looking, or loosen a filter.": "Continue procurando ou afrouxe um filtro.",
+  "Without {0}": "Sem \"{0}\""
 }

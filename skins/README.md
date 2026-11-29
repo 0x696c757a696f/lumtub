@@ -368,7 +368,7 @@ open a pull request that adds `skins/<id>/` with:
 
 **Colour schemes 配色方案** follow light and dark mode and keep Lumtub's
 own shapes; only the colours change. 跟随浅色/深色模式，保留 Lumtub 原本的形状，只换颜色：
-`rice-paper` 宣纸, `candlelight` 烛光, `ink-bamboo` 墨竹, `rime` 雾凇, `pine-soot` 松烟,
+`mint` 薄荷 (the default, in the app icon's colours 默认皮肤，取自应用图标配色), `rice-paper` 宣纸, `candlelight` 烛光, `ink-bamboo` 墨竹, `rime` 雾凇, `pine-soot` 松烟,
 `night-voyage` 夜航, `dusk-hills` 暮山, `falling-petals` 樱落, `sandstone` 砂岩,
 `high-contrast` 高对比.
 

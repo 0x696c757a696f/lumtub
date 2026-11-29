@@ -2004,7 +2004,7 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                   title: tr('Skins'),
                   subtitle: tr('Current: {0}', [
                     SkinLibrary.instance.byId(appearance.skin)?.nameIn(currentLanguage.tag) ??
-                        tr('Standard')
+                        tr('Legacy')
                   ]),
                   leading: _icon(AppIcons.paintBrush),
                   trailing: CircleAvatar(radius: 12, backgroundColor: controller.accentColor),

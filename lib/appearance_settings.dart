@@ -334,7 +334,7 @@ class AppearanceSettings {
     this.showStatusBar = true,
     this.language = AppLanguage.system,
     this.palette = '',
-    this.skin = '',
+    this.skin = defaultSkin,
     this.systemTitleBar = false,
     this.hideTitleBar = false,
     this.glassOpacity = 1,
@@ -394,6 +394,14 @@ class AppearanceSettings {
       skin: switch ((raw['skin'], raw['palette'])) {
         (final String skin, _) when skin.isNotEmpty => skin,
         (_, final String palette) when palette.isNotEmpty => paletteSkinId(palette),
+        // Saved before Mint became the default: the old look was the
+        // default, so whoever never chose a look or an accent gets Mint;
+        // an accent or app theme chosen keeps the legacy look it was made for.
+        _
+            when raw['skinDefault'] != defaultSkin &&
+                raw['systemAccent'] != true &&
+                (raw['accentIndex'] ?? 0) == 0 =>
+          defaultSkin,
         _ => '',
       },
       systemTitleBar: raw['systemTitleBar'] == true,
@@ -678,6 +686,7 @@ class AppearanceSettings {
         'language': language.tag,
         'palette': palette,
         'skin': skin,
+        'skinDefault': defaultSkin,
         'systemTitleBar': systemTitleBar,
         'hideTitleBar': hideTitleBar,
         'glassOpacity': glassOpacity,
@@ -739,6 +748,10 @@ class AppearanceSettingsStore {
     return _writes.run(() => writeFileAtomic(file, text));
   }
 }
+
+/// The skin a new install starts with, in the colours of the app icon. ''
+/// is the legacy look, Lumtub's own before it.
+const defaultSkin = 'mint';
 
 /// The skin a colour scheme saved before 0.2.30 became: ricePaper → rice-paper.
 String paletteSkinId(String palette) =>

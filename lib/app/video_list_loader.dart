@@ -25,7 +25,9 @@ class VideoListLoader extends ChangeNotifier {
       this.pages = 25,
       this.name,
       this.dropped,
-      this.trickle = false});
+      this.trickle = false,
+      this.budget,
+      this.emptyBudget});
 
   final Listing Function() _open;
   final int pageSize;
@@ -76,6 +78,19 @@ class VideoListLoader extends ChangeNotifier {
   /// a playlist page by page). Only without [rank].
   final bool trickle;
 
+  /// How long one [loadMore] may look once it has found something; with
+  /// nothing found it may go on until [emptyBudget]. Then the round stops
+  /// with what it has and the list reads on only when asked
+  /// ([keepLooking]), so filters that leave next to nothing do not keep
+  /// the network and the page busy for minutes (Italian 专业深度 4K looked
+  /// for minutes with nothing shown, 2026-11-29).
+  final Duration? budget;
+  final Duration? emptyBudget;
+
+  /// The last [loadMore] ran out of [budget] before the listing ended:
+  /// scrolling reads no further, [keepLooking] does.
+  bool stopped = false;
+
   List<VideoItem> items = const [];
 
   /// Set while the list is put away: it reads no further pages by itself.
@@ -104,6 +119,15 @@ class VideoListLoader extends ChangeNotifier {
   /// Where the videos the current [loadMore] adds begin.
   int _roundStart = 0;
   bool _disposed = false;
+  Timer? _budgetTimer;
+  bool _overBudget = false;
+
+  /// Videos the current [loadMore] found, shown yet or not.
+  int _roundFound = 0;
+
+  /// How often finds show while a page is still being read, where each
+  /// entry costs a lookup ([readAhead] off) or with [trickle].
+  static Duration showEvery = const Duration(milliseconds: 300);
 
   /// Entries read from the listing so far, shown or not.
   int _read = 0;
@@ -169,7 +193,7 @@ class VideoListLoader extends ChangeNotifier {
   /// over and skips what is already shown. Failures are retried a few
   /// times on their own, sooner when another list loads again.
   void loadMore({bool retry = false}) {
-    if (loading || !hasMore || (error != null && !retry)) return;
+    if (loading || !hasMore || (error != null && !retry) || (stopped && !retry)) return;
     if (rank != null && _pool.isNotEmpty && error == null && (_listing == null || _listing!.done)) {
       _roundStart = items.length;
       _showFromPool();
@@ -189,11 +213,42 @@ class VideoListLoader extends ChangeNotifier {
       _listing = _open();
     }
     loading = true;
+    stopped = false;
     error = null;
     _cause = null;
     _roundStart = items.length;
+    _armBudget();
     _notify();
     _page(_listing!, count, 0, 0);
+  }
+
+  /// Reads on after a [loadMore] that ran out of [budget].
+  void keepLooking() {
+    if (!stopped) return;
+    stopped = false;
+    loadMore();
+  }
+
+  void _armBudget() {
+    _budgetTimer?.cancel();
+    _budgetTimer = null;
+    _overBudget = false;
+    _roundFound = 0;
+    final limit = budget;
+    if (limit == null) return;
+    void stop() {
+      _budgetTimer = null;
+      if (_disposed || !loading) return;
+      _overBudget = true;
+      // The page being read ends at once with what it found.
+      _listing?.interrupt();
+    }
+
+    _budgetTimer = Timer(limit, () {
+      final longer = emptyBudget;
+      if (_roundFound > 0 || longer == null || longer <= limit) return stop();
+      _budgetTimer = Timer(longer - limit, stop);
+    });
   }
 
   void _page(Listing listing, int count, int skipped, int shownBefore) {
@@ -206,6 +261,25 @@ class VideoListLoader extends ChangeNotifier {
     final pendingChannels = <ChannelResult>[];
     final pendingPlaylists = <PlaylistResult>[];
     final sinceShown = Stopwatch()..start();
+    // Where each entry costs a lookup, finds show as they come rather than
+    // once a page of them is together: a strict filter may take a minute
+    // to fill a page, and the page sat on placeholders meanwhile.
+    final streams = !readAhead || (trickle && rank == null);
+    Timer? flush;
+    void publish() {
+      flush = null;
+      if (_disposed || pendingVideos.isEmpty) return;
+      final order = rank;
+      if (order == null) {
+        items = [...items, ...pendingVideos];
+      } else {
+        _pool.addAll([for (final item in pendingVideos) (item, order(item))]);
+        _showFromPool();
+      }
+      pendingVideos.clear();
+      _notify();
+    }
+
     _subscription = listing.next(count).listen(
       (entry) {
         fresh++;
@@ -228,11 +302,18 @@ class VideoListLoader extends ChangeNotifier {
           if (limit != null && items.length + pendingVideos.length >= limit!) return;
           pendingVideos.add(entry);
           shown++;
-          if (trickle && rank == null && sinceShown.elapsedMilliseconds >= 300) {
-            sinceShown.reset();
-            items = [...items, ...pendingVideos];
-            pendingVideos.clear();
-            _notify();
+          _roundFound++;
+          if (streams) {
+            if (sinceShown.elapsed >= showEvery) {
+              sinceShown.reset();
+              flush?.cancel();
+              publish();
+            } else {
+              flush ??= Timer(showEvery - sinceShown.elapsed, () {
+                sinceShown.reset();
+                publish();
+              });
+            }
           }
         }
       },
@@ -241,7 +322,9 @@ class VideoListLoader extends ChangeNotifier {
         error = friendlyError(e);
       },
       onDone: () {
+        flush?.cancel();
         final order = rank;
+        final overBudget = _overBudget;
         if (pendingVideos.isNotEmpty) {
           if (order == null) {
             items = [...items, ...pendingVideos];
@@ -252,18 +335,28 @@ class VideoListLoader extends ChangeNotifier {
         if (pendingChannels.isNotEmpty) channels = [...channels, ...pendingChannels];
         if (pendingPlaylists.isNotEmpty) playlists = [...playlists, ...pendingPlaylists];
         final full = limit != null && items.length >= limit!;
-        final more = !full && !listing.done && fresh > 0;
+        // Stopped for the time it took, the listing still has more.
+        final more = !full && !listing.done && (fresh > 0 || overBudget);
         // A filtered page with nothing to show would leave nothing to
         // scroll, so the next one is read straight away.
         // Ranked, a few pages more are read ahead, so the best of more
         // candidates shows first.
-        final wanting = order == null
+        // Where finds show as they come, the pool is drained as it fills:
+        // what this round found counts, as unranked, or every round read
+        // all its [pages] (500 videos looked up for one scroll).
+        final wanting = order == null || !readAhead
             ? (matches != null || where != null) && shown < fill
             : (_pool.length < fill && (matches != null || where != null)) ||
                 (readAhead &&
                     _pool.length < (pageSize * gather).ceil() &&
                     skipped < (gather * 2).ceil());
-        if (error == null && more && wanting && skipped < pages - 1 && !_disposed && !paused) {
+        if (error == null &&
+            more &&
+            wanting &&
+            !overBudget &&
+            skipped < pages - 1 &&
+            !_disposed &&
+            !paused) {
           // What was found so far shows while the next page is read.
           if (pendingVideos.isNotEmpty && (order == null || !readAhead)) {
             if (order != null) _showFromPool();
@@ -302,6 +395,14 @@ class VideoListLoader extends ChangeNotifier {
           }
         }
         loading = false;
+        _budgetTimer?.cancel();
+        _budgetTimer = null;
+        _overBudget = false;
+        stopped = overBudget && more && error == null;
+        if (stopped && name != null) {
+          logInfo(
+              '$name stopped looking after its time with $_roundFound found, read $_read entries');
+        }
         hasMore = !full && (error != null || more || _pool.isNotEmpty);
         if (error == null) {
           if (fresh > 0) _succeeded();
@@ -347,6 +448,7 @@ class VideoListLoader extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _retryTimer?.cancel();
+    _budgetTimer?.cancel();
     _failing.remove(this);
     unawaited(_subscription?.cancel());
     _listing?.close();

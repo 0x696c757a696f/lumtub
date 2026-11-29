@@ -219,3 +219,20 @@ by earlier versions in `heard_languages.json` are not read back.
 - Every check writes one log line:
   `Language <name>: kept K of N videos in S s (V a second, first shown after F s), H told by audio or captions; <source language count>…`.
   That line is the first thing to read when the filter misbehaves.
+
+## Time limits
+
+Filters together (a language, a viewpoint, a type, 4K) can leave one
+video in dozens, and each video read costs a lookup.
+
+- What is found shows as it is found (at most a few times a second),
+  not once a page of 20 is together.
+- One load looks for 15 s once it has found something, and for 40 s
+  while it has found nothing. Then it stops: the videos found stay, the
+  check of further videos stops (no lookups go on unseen), and the page
+  says how few were found and how many were checked.
+- Scrolling does not go on from there; **Keep looking** does, from where
+  it stopped. Beside it, one chip per filter that is set takes that
+  filter off, the narrowest first (quality, viewpoint, type, duration,
+  period, sub-category, region) and the language last.
+- The log says `<list> stopped looking after its time with N found`.

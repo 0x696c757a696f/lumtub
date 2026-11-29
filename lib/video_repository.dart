@@ -151,8 +151,17 @@ class Listing {
       lateError = e;
       return false;
     }
-    if (!more) _done = true;
+    // Ended by [interrupt], which leaves the listing to go on later.
+    if (!more && identical(lines, _lines)) _done = true;
     return more;
+  }
+
+  /// Stops reading now, as when idle: the source is closed (a language
+  /// check stops asking about further videos) and the next [next] opens it
+  /// again past what was already read. A [next] still reading ends at once.
+  void interrupt() {
+    _idle?.cancel();
+    _suspend();
   }
 
   void _suspend() {

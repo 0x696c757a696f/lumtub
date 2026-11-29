@@ -4529,5 +4529,10 @@
   "Tencent Hunyuan (free, no key)": "Tencent Hunyuan（無料・キー不要）",
   "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan ブラウザー拡張機能の非公式ウェブインターフェース：無料でキー不要ですが、予告なく制限されたり使えなくなったりすることがあります。テキストは Tencent に送信され、一部の話題は翻訳を拒否されます。",
   "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan はこのテキストの翻訳を拒否しました",
-  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan はこの言語への翻訳に対応していません"
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan はこの言語への翻訳に対応していません",
+  "Only {0} found with these filters so far": "この絞り込みでは今のところ {0} 本だけです",
+  "Nothing found with these filters yet": "この絞り込みではまだ見つかりません",
+  "Checked {0} videos. Keep looking, or loosen a filter.": "{0} 本を確認しました。探し続けるか、絞り込みを1つ緩めてください。",
+  "Keep looking, or loosen a filter.": "探し続けるか、絞り込みを1つ緩めてください。",
+  "Without {0}": "「{0}」を外す"
 }

@@ -496,6 +496,9 @@ class VideoLanguages {
   /// [listedInLanguage]: the listing was asked in [language], so its titles
   /// are already the reader's. Each video is then asked about in English,
   /// for [passes] to compare titles given in two languages.
+  ///
+  /// Once its reader cancels (an explore load that ran out of time) it
+  /// asks about no further videos.
   Stream<String> only(
     Stream<String> lines,
     ExploreLanguage language, {
@@ -503,6 +506,39 @@ class VideoLanguages {
     int giveUpAfter = giveUpAfterDefault,
     int heldUpTo = 12,
     void Function(LanguageCheck check)? done,
+  }) {
+    // An async* generator cancelled while it waits for lines or answers
+    // runs on until its next yield: with few videos in the language that
+    // was hundreds more lookups nobody would see.
+    var cancelled = false;
+    StreamSubscription<String>? checking;
+    late final StreamController<String> out;
+    out = StreamController<String>(
+      onListen: () => checking = _only(lines, language,
+          listedInLanguage: listedInLanguage,
+          giveUpAfter: giveUpAfter,
+          heldUpTo: heldUpTo,
+          done: done,
+          cancelled: () => cancelled).listen(out.add, onError: out.addError, onDone: out.close),
+      onPause: () => checking?.pause(),
+      onResume: () => checking?.resume(),
+      onCancel: () {
+        cancelled = true;
+        // Not waited for: a lookup under way finishes on its own.
+        unawaited(checking?.cancel());
+      },
+    );
+    return out.stream;
+  }
+
+  Stream<String> _only(
+    Stream<String> lines,
+    ExploreLanguage language, {
+    required bool listedInLanguage,
+    required int giveUpAfter,
+    required int heldUpTo,
+    required void Function(LanguageCheck check)? done,
+    required bool Function() cancelled,
   }) async* {
     final pending = <_Pending>[];
     final held = <String>[];
@@ -540,6 +576,7 @@ class VideoLanguages {
           yield line;
           continue;
         }
+        if (cancelled()) break;
         // Nothing in the first few hundred: the search found none to show.
         if (asked >= giveUpAfter && kept == 0) break;
         // A quarter of that, nearly all answered as another language: the
@@ -590,7 +627,7 @@ class VideoLanguages {
           yield* Stream.fromIterable(ready());
         }
       }
-      while (pending.isNotEmpty) {
+      while (pending.isNotEmpty && !cancelled()) {
         await Future.any([for (final p in pending) p.future]);
         yield* Stream.fromIterable(ready());
       }

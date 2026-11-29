@@ -52,7 +52,7 @@ void main() {
     final wander = make(hidden: {'EXAMPLE0000', 'EXAMPLE0001'}, aiLabeled: {'EXAMPLE0002'});
     await wander.load();
     expect(wander.official.keys, containsAll(['daily-life', 'poems', 'windows']));
-    wander.setMode(WanderMode.diverse);
+    await wander.setMode(WanderMode.diverse);
     final seen = <String>{};
     await wander.begin();
     while (wander.state == WanderState.ready) {
@@ -101,7 +101,7 @@ void main() {
   }, skip: skip);
 
   test('a postcard carries its moment and words', () {
-    final item = WanderEntry(videoId: 'EXAMPLE0001', title: 'A walk').item;
+    final item = const WanderEntry(videoId: 'EXAMPLE0001', title: 'A walk').item;
     final (link, error) = WanderController.postcard(item, '1:23', 'Listen here', 'B');
     expect(error, isNull);
     final (card, problem) = WanderController.readPostcard(link!);

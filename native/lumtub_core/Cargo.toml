@@ -86,6 +86,8 @@ serde_json = { version = "1.0.154", features = ["float_roundtrip", "preserve_ord
 # lumtub.db (store.rs): SQLite compiled in, so no system copy is needed.
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 sha1 = "0.11"
+# Review scheduling (review.rs): FSRS-7 with its default parameters.
+fsrs = "7.0.0"
 # Anki packages (anki.rs) are zip files.
 crc32fast = "1.5.3"
 # Edge's online voices (edge_tts.rs) over a blocking WebSocket on rustls.

@@ -25,20 +25,23 @@ enum ReviewGrade {
   final int value;
 }
 
-/// Where a word stands in review: how long it is likely to be remembered
-/// ([stability], in days), how hard it is ([difficulty], 1 to 10), and
-/// when it is next due.
+/// Where a word stands in review (FSRS-7): how long it is likely to be
+/// remembered ([stability] and the faster trace [stabilityFast], in
+/// days), how hard it is ([difficulty], 1 to 10), and when it is next due.
 @immutable
 class ReviewState {
-  const ReviewState(
-      {required this.stability,
-      required this.difficulty,
-      required this.due,
-      required this.last,
-      this.reps = 0,
-      this.lapses = 0});
+  const ReviewState({
+    required this.stability,
+    required this.stabilityFast,
+    required this.difficulty,
+    required this.due,
+    required this.last,
+    this.reps = 0,
+    this.lapses = 0,
+  });
 
   final double stability;
+  final double stabilityFast;
   final double difficulty;
   final DateTime due;
   final DateTime last;
@@ -47,6 +50,7 @@ class ReviewState {
 
   ReviewState copyWith({DateTime? due}) => ReviewState(
       stability: stability,
+      stabilityFast: stabilityFast,
       difficulty: difficulty,
       due: due ?? this.due,
       last: last,
@@ -58,166 +62,166 @@ class ReviewState {
 
   Map<String, Object?> toJson() => {
         's': double.parse(stability.toStringAsFixed(4)),
+        'sf': double.parse(stabilityFast.toStringAsFixed(4)),
         'd': double.parse(difficulty.toStringAsFixed(4)),
         'due': due.toUtc().toIso8601String(),
         'last': last.toUtc().toIso8601String(),
         'reps': reps,
         'lapses': lapses,
+        'v': Fsrs.version,
       };
 
+  /// The state as the core reads it, times in ms.
+  Map<String, Object?> toCore() => {
+        's': stability,
+        'sf': stabilityFast,
+        'd': difficulty,
+        'reps': reps,
+        'lapses': lapses,
+        'last': last.millisecondsSinceEpoch,
+        'due': due.millisecondsSinceEpoch,
+      };
+
+  /// A state read back; one kept before FSRS-7 (no fast trace) is none,
+  /// and its word starts again.
   static ReviewState? fromJson(Object? json) {
     if (json is! Map) return null;
-    final s = json['s'], d = json['d'];
+    final s = json['s'], sf = json['sf'], d = json['d'];
     final due = DateTime.tryParse('${json['due']}'), last = DateTime.tryParse('${json['last']}');
     if (s is! num ||
+        sf is! num ||
         d is! num ||
         due == null ||
         last == null ||
         !s.isFinite ||
         s <= 0 ||
+        !sf.isFinite ||
+        sf <= 0 ||
         !d.isFinite) {
       return null;
     }
     return ReviewState(
-      stability: s.toDouble(),
-      difficulty: d.toDouble().clamp(1, 10),
-      due: due,
-      last: last,
-      reps: json['reps'] is int ? json['reps'] as int : 0,
-      lapses: json['lapses'] is int ? json['lapses'] as int : 0,
-    );
+        stability: s.toDouble(),
+        stabilityFast: sf.toDouble(),
+        difficulty: d.toDouble().clamp(1, 10),
+        due: due,
+        last: last,
+        reps: json['reps'] is int ? json['reps'] as int : 0,
+        lapses: json['lapses'] is int ? json['lapses'] as int : 0);
+  }
+
+  static ReviewState? _fromCore(Object? json) {
+    if (json is! Map ||
+        json['s'] is! num ||
+        json['sf'] is! num ||
+        json['d'] is! num ||
+        json['due'] is! int ||
+        json['last'] is! int) {
+      return null;
+    }
+    return ReviewState(
+        stability: (json['s'] as num).toDouble(),
+        stabilityFast: (json['sf'] as num).toDouble(),
+        difficulty: (json['d'] as num).toDouble(),
+        due: DateTime.fromMillisecondsSinceEpoch(json['due'] as int),
+        last: DateTime.fromMillisecondsSinceEpoch(json['last'] as int),
+        reps: json['reps'] as int? ?? 1,
+        lapses: json['lapses'] as int? ?? 0);
   }
 }
 
-/// The FSRS scheduler (version 4.5, its published default weights): from
-/// a word's state and a grade, its next state, aiming at a 90 % chance of
-/// still knowing the word when it comes back.
+/// The review scheduler: FSRS-7 (the fsrs crate, its default
+/// parameters) in lumtub_core, aiming at a 90 % chance of still knowing a
+/// word when it comes back. Only review grades reach it; lookups and
+/// hearing a word go to the learner model.
 abstract final class Fsrs {
-  static const w = [
-    0.4072,
-    1.1829,
-    3.1262,
-    15.4722,
-    7.2102,
-    0.5316,
-    1.0651,
-    0.0234,
-    1.616,
-    0.1544,
-    1.0824,
-    1.9813,
-    0.0953,
-    0.2975,
-    2.2042,
-    0.2407,
-    2.9466
-  ];
-  static const _decay = -0.5;
-  static const _factor = 19 / 81;
-  static const retention = 0.9;
-  static const maxDays = 36500;
-
-  /// A word forgotten comes back this soon, within the same session.
-  static const relearn = Duration(minutes: 10);
-
-  /// The chance of still knowing a word [days] after the last review.
-  static double retrievability(double days, double stability) =>
-      math.pow(1 + _factor * days / stability, _decay).toDouble();
-
-  /// Days until the chance of knowing the word falls to [retention].
-  static int interval(double stability) =>
-      (stability / _factor * (math.pow(retention, 1 / _decay) - 1)).round().clamp(1, maxDays);
-
-  static double _initialDifficulty(int g) => (w[4] - (g - 3) * w[5]).clamp(1, 10).toDouble();
+  /// The algorithm each review log row names.
+  static const version = 'fsrs7';
 
   static final _core = NativeCore.instance?.library.lookupFunction<
       Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_review_next');
 
-  /// The state after reviewing [state] (null for a word never reviewed)
-  /// with [grade] at [now]: worked out by lumtub_core, or here when it is
-  /// not there (tests).
-  static ReviewState next(ReviewState? state, ReviewGrade grade, DateTime now) {
+  static Object? _ask(Map<String, Object?> input) {
     final core = NativeCore.instance, function = _core;
-    if (core != null && function != null) {
-      final input = jsonEncode({
-        if (state != null)
-          'state': {
-            's': state.stability,
-            'd': state.difficulty,
-            'reps': state.reps,
-            'lapses': state.lapses,
-            'last': state.last.millisecondsSinceEpoch,
-            'due': state.due.millisecondsSinceEpoch
-          },
-        'grade': grade.value,
-        'now': now.millisecondsSinceEpoch,
-      });
-      final answer = core.take(core.withText(input, function));
-      final json = answer == null ? null : jsonDecode(answer);
-      if (json is Map && json['s'] is num && json['due'] is int && json['last'] is int) {
-        return ReviewState(
-          stability: (json['s'] as num).toDouble(),
-          difficulty: (json['d'] as num).toDouble(),
-          due: DateTime.fromMillisecondsSinceEpoch(json['due'] as int),
-          last: DateTime.fromMillisecondsSinceEpoch(json['last'] as int),
-          reps: json['reps'] as int? ?? 1,
-          lapses: json['lapses'] as int? ?? 0,
-        );
-      }
+    if (core == null || function == null) {
+      throw StateError('The review scheduler needs lumtub_core');
     }
-    return _next(state, grade, now);
+    final answer = core.take(core.withText(jsonEncode(input), function));
+    return answer == null ? null : jsonDecode(answer);
   }
 
-  static ReviewState _next(ReviewState? state, ReviewGrade grade, DateTime now) {
-    final g = grade.value;
-    if (state == null) {
-      final stability = w[g - 1];
-      return ReviewState(
-        stability: stability,
-        difficulty: _initialDifficulty(g),
-        due: grade == ReviewGrade.again
-            ? now.add(relearn)
-            : now.add(Duration(days: interval(stability))),
-        last: now,
-        reps: 1,
-        lapses: grade == ReviewGrade.again ? 1 : 0,
-      );
-    }
-    final days = math.max(0, now.difference(state.last).inHours / 24);
-    final r = retrievability(days.toDouble(), state.stability);
-    final d0 = state.difficulty - w[6] * (g - 3);
-    final difficulty = (w[7] * _initialDifficulty(4) + (1 - w[7]) * d0).clamp(1, 10).toDouble();
-    final double stability;
-    if (grade == ReviewGrade.again) {
-      stability = math.min(
-          state.stability,
-          w[11] *
-              math.pow(difficulty, -w[12]) *
-              (math.pow(state.stability + 1, w[13]) - 1) *
-              math.exp(w[14] * (1 - r)));
-    } else {
-      final hard = grade == ReviewGrade.hard ? w[15] : 1.0;
-      final easy = grade == ReviewGrade.easy ? w[16] : 1.0;
-      stability = state.stability *
-          (math.exp(w[8]) *
-                  (11 - difficulty) *
-                  math.pow(state.stability, -w[9]) *
-                  (math.exp(w[10] * (1 - r)) - 1) *
-                  hard *
-                  easy +
-              1);
-    }
-    return ReviewState(
-      stability: stability,
-      difficulty: difficulty,
-      due: grade == ReviewGrade.again
-          ? now.add(relearn)
-          : now.add(Duration(days: interval(stability))),
-      last: now,
-      reps: state.reps + 1,
-      lapses: state.lapses + (grade == ReviewGrade.again ? 1 : 0),
-    );
+  /// The state after reviewing [state] (null for a word never reviewed)
+  /// with [grade] at [now].
+  static ReviewState next(ReviewState? state, ReviewGrade grade, DateTime now) {
+    final next = ReviewState._fromCore(_ask({
+      if (state != null) 'state': state.toCore(),
+      'grade': grade.value,
+      'now': now.millisecondsSinceEpoch,
+    }));
+    if (next == null) throw StateError('The review scheduler gave no state');
+    return next;
+  }
+
+  /// The chance the word of [state] is still known at [now].
+  static double recall(ReviewState state, DateTime now) {
+    final answer = _ask({
+      'state': state.toCore(),
+      'now': now.millisecondsSinceEpoch,
+      'recall': true,
+    });
+    final recall = answer is Map ? answer['recall'] : null;
+    return recall is num ? recall.toDouble() : 0;
+  }
+
+  /// The state [reviews] (time, grade) lead to, replayed from the first;
+  /// null for none.
+  static ReviewState? replay(Iterable<(DateTime, int)> reviews) => ReviewState._fromCore(_ask({
+        'replay': [
+          for (final (t, g) in reviews) [t.millisecondsSinceEpoch, g]
+        ],
+      }));
+}
+
+/// One review as the log keeps it: the word, when, the grade, the
+/// algorithm, what kind of study it was and the days since the review
+/// before (fractional; none for a word's first).
+@immutable
+class ReviewLogRow {
+  const ReviewLogRow(
+    this.key,
+    this.time,
+    this.grade, {
+    this.version = Fsrs.version,
+    this.type = 'review',
+    this.elapsed,
+  });
+
+  final String key;
+  final DateTime time;
+  final int grade;
+  final String version;
+  final String type;
+  final double? elapsed;
+
+  Map<String, Object?> toJson() => {
+        'k': key,
+        't': time.millisecondsSinceEpoch,
+        'g': grade,
+        'v': version,
+        'type': type,
+        if (elapsed != null) 'elapsed': double.parse(elapsed!.toStringAsFixed(4)),
+      };
+
+  static ReviewLogRow? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final k = json['k'], t = json['t'], g = json['g'];
+    if (k is! String || t is! int || g is! int || g < 1 || g > 4) return null;
+    final elapsed = json['elapsed'];
+    return ReviewLogRow(k, DateTime.fromMillisecondsSinceEpoch(t), g,
+        version: json['v'] is String ? json['v'] as String : Fsrs.version,
+        type: json['type'] is String ? json['type'] as String : 'review',
+        elapsed: elapsed is num && elapsed.isFinite ? elapsed.toDouble() : null);
   }
 }
 
@@ -246,7 +250,22 @@ class ReviewStore extends ChangeNotifier {
 
   /// Fields this version does not read, kept as they came.
   final Map<String, Object?> _extra = {};
-  static const _fields = {'version', 'words', 'days', 'dayCounts', 'pace', 'focus', 'autoplay'};
+  static const _fields = {
+    'version',
+    'words',
+    'days',
+    'dayCounts',
+    'revlog',
+    'pace',
+    'focus',
+    'autoplay',
+  };
+
+  /// Every review done, oldest first: what the schedule is replayed from
+  /// when reviews come in from another device, and what personal
+  /// parameters can later be fitted to.
+  final List<ReviewLogRow> _revlog = [];
+  List<ReviewLogRow> get revlog => List.unmodifiable(_revlog);
 
   Future<void>? _loading;
 
@@ -305,6 +324,13 @@ class ReviewStore extends ChangeNotifier {
     _states.clear();
     _dayCounts.clear();
     _extra.clear();
+    _revlog.clear();
+    if (json['revlog'] case final List<Object?> rows) {
+      for (final row in rows) {
+        if (ReviewLogRow.fromJson(row) case final row?) _revlog.add(row);
+      }
+      _revlog.sort((a, b) => a.time.compareTo(b.time));
+    }
     final words = json['words'];
     if (words is Map) {
       for (final MapEntry(:key, :value) in words.entries) {
@@ -323,7 +349,7 @@ class ReviewStore extends ChangeNotifier {
         if (key is! String || value is! Map) continue;
         _dayCounts[key] = {
           for (final MapEntry(:key, :value) in value.entries)
-            if (key is String && value is int) key: value
+            if (key is String && value is int) key: value,
         };
       }
     }
@@ -418,8 +444,7 @@ class ReviewStore extends ChangeNotifier {
   ({double recall, double stability})? memoryOf(String key, DateTime now) {
     final state = _states[key];
     if (state == null) return null;
-    final days = math.max(0, now.difference(state.last).inSeconds) / 86400;
-    return (recall: Fsrs.retrievability(days, state.stability), stability: state.stability);
+    return (recall: Fsrs.recall(state, now), stability: state.stability);
   }
 
   Future<void> setFocus(bool value) async {
@@ -463,9 +488,18 @@ class ReviewStore extends ChangeNotifier {
   /// Keeps [key]'s new state; [seconds] is how long the word was on
   /// screen, which teaches [secondsPerWord] (a word left open while the
   /// learner was away counts as a minute at most).
-  Future<void> grade(String key, ReviewGrade grade, DateTime now, {double? seconds}) async {
+  Future<void> grade(
+    String key,
+    ReviewGrade grade,
+    DateTime now, {
+    double? seconds,
+  }) async {
     await load();
-    _states[key] = Fsrs.next(_states[key], grade, now);
+    final before = _states[key];
+    _states[key] = Fsrs.next(before, grade, now);
+    _revlog.add(ReviewLogRow(key, now, grade.value,
+        elapsed:
+            before == null ? null : math.max(0, now.difference(before.last).inSeconds) / 86400));
     if (seconds != null && seconds > 0) {
       _pace = (_pace * 0.9 + seconds.clamp(2, 60) * 0.1).clamp(3, 60);
     }
@@ -491,17 +525,22 @@ class ReviewStore extends ChangeNotifier {
   /// Drops the schedule of words no longer in the book.
   Future<void> keepOnly(Iterable<String> keys) async {
     final kept = keys.toSet();
-    final before = _states.length;
+    final before = _states.length, rows = _revlog.length;
     _states.removeWhere((key, _) => !kept.contains(key));
-    if (_states.length != before) await _save();
+    // Their log goes too, or a replay would bring them back.
+    _revlog.removeWhere((row) => !kept.contains(row.key));
+    if (_states.length != before || _revlog.length != rows) await _save();
   }
 
   /// The schedule as it is kept on disk, for a backup or a sync.
   Map<String, Object?> snapshot() => {
         ..._extra,
         'version': 2,
-        'words': {for (final MapEntry(:key, :value) in _states.entries) key: value.toJson()},
+        'words': {
+          for (final MapEntry(:key, :value) in _states.entries) key: value.toJson(),
+        },
         'dayCounts': _dayCounts,
+        'revlog': [for (final row in _revlog) row.toJson()],
         'pace': double.parse(_pace.toStringAsFixed(2)),
         if (_focus) 'focus': true,
         if (!_autoplay) 'autoplay': false,
@@ -512,8 +551,25 @@ class ReviewStore extends ChangeNotifier {
   Future<void> absorb(Object? doc) async {
     await load();
     _read(doc, settings: false);
+    _replay();
     notifyListeners();
     await _save();
+  }
+
+  /// Words whose newest logged review is newer than their state (reviews
+  /// merged in from another device) get the state their whole log leads
+  /// to. The due date stays when the replay agrees on the last review.
+  void _replay() {
+    final by = <String, List<ReviewLogRow>>{};
+    for (final row in _revlog) {
+      if (row.type == 'review' && row.version == Fsrs.version) (by[row.key] ??= []).add(row);
+    }
+    for (final MapEntry(:key, :value) in by.entries) {
+      final state = _states[key];
+      if (state != null && !value.last.time.isAfter(state.last)) continue;
+      final replayed = Fsrs.replay([for (final r in value) (r.time, r.grade)]);
+      if (replayed != null) _states[key] = replayed;
+    }
   }
 
   Future<void> _save() async {

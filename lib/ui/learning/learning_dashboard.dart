@@ -62,7 +62,12 @@ class _Panel extends StatelessWidget {
 /// fills the row's height (a [Spacer] among them pushes what follows down).
 class _DashCard extends StatelessWidget {
   const _DashCard(
-      {required this.title, required this.children, this.subtitle, this.trailing, this.onTitle});
+      {super.key,
+      required this.title,
+      required this.children,
+      this.subtitle,
+      this.trailing,
+      this.onTitle});
   final String title;
   final String? subtitle;
   final Widget? trailing;

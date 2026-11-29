@@ -21,6 +21,7 @@ import 'anki_send.dart';
 import 'learning_page.dart' show LearningPriceTag, buyLearningPack;
 import 'learning_style.dart';
 import 'line_explanation.dart' show showLineExplanation;
+import 'line_sound.dart';
 
 /// 复习生词: the vocabulary book's words that are due, one at a time, each
 /// in the line it was heard in, with that line's own sound; only those
@@ -253,6 +254,15 @@ class _ReviewPageState extends State<ReviewPage> {
                       ])),
                 ),
         );
+    // The line's own sound, drawn; the back can be said along to.
+    Widget? lineSound(VocabularyWord word, {required bool record}) => _sound
+        ? LineSoundStrip(
+            key: ValueKey('sound-${word.key}-$record'),
+            controller: widget.controller,
+            word: word,
+            book: _book,
+            record: record)
+        : null;
     Widget card(VocabularyWord word) => GestureDetector(
           key: ValueKey('${word.key}#$_done#${_queue.length}#$scene'),
           // On a touch screen the card itself answers: a tap turns it
@@ -278,6 +288,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   onOpenVideo: () => _openVideo(word),
                   onExplain: word.sentence.isEmpty ? null : () => unawaited(_explain(word)),
                   onAnki: _touch ? null : () => unawaited(_toAnki(word)),
+                  lineSound: _shown ? lineSound(word, record: true) : null,
                 )
               : SavedWordCard(
                   word: word,
@@ -285,6 +296,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   sound: _sound,
                   onReplay: () => unawaited(_playLine(force: true)),
                   onOpenVideo: () => _openVideo(word),
+                  lineSound: _shown ? lineSound(word, record: true) : null,
                 ),
         );
     final stage = learning.unlocked && word != null && scene
@@ -316,6 +328,8 @@ class _ReviewPageState extends State<ReviewPage> {
               onOpenVideo: () => _openVideo(word),
               onExplain: word.sentence.isEmpty ? null : () => unawaited(_explain(word)),
               onAnki: _touch ? null : () => unawaited(_toAnki(word)),
+              lineSound: lineSound(word, record: true),
+              lineWave: lineSound(word, record: false),
             ),
           )
         : null;
@@ -448,7 +462,8 @@ class ReviewScenePanel extends StatelessWidget {
       required this.onOpenVideo,
       this.frame,
       this.onExplain,
-      this.onAnki});
+      this.onAnki,
+      this.lineSound});
   final VocabularyWord word;
   final bool shown;
   final bool sound;
@@ -465,6 +480,9 @@ class ReviewScenePanel extends StatelessWidget {
 
   /// Sends the word to Anki; null where Anki cannot be reached.
   final VoidCallback? onAnki;
+
+  /// The line's waveform and recording (LineSoundStrip); null without.
+  final Widget? lineSound;
 
   @override
   Widget build(BuildContext context) {
@@ -658,6 +676,7 @@ class ReviewScenePanel extends StatelessWidget {
               ),
           ]),
         ],
+        if (lineSound != null) ...[const SizedBox(height: Space.m), lineSound!],
       ]),
     );
     return SingleChildScrollView(
@@ -720,12 +739,16 @@ class SavedWordCard extends StatelessWidget {
       required this.shown,
       required this.sound,
       required this.onReplay,
-      required this.onOpenVideo});
+      required this.onOpenVideo,
+      this.lineSound});
   final VocabularyWord word;
   final bool shown;
   final bool sound;
   final VoidCallback onReplay;
   final VoidCallback onOpenVideo;
+
+  /// The line's waveform and recording (LineSoundStrip); null without.
+  final Widget? lineSound;
 
   @override
   Widget build(BuildContext context) {
@@ -797,6 +820,8 @@ class SavedWordCard extends StatelessWidget {
                               style: theme.textTheme.bodyMedium
                                   ?.copyWith(color: colors.onSurfaceVariant)),
                         ),
+                      if (lineSound != null)
+                        Padding(padding: const EdgeInsets.only(top: Space.m), child: lineSound),
                       if (word.videoId.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: Space.m),
@@ -1100,6 +1125,8 @@ class _SceneStage extends StatelessWidget {
     required this.onOpenVideo,
     this.onExplain,
     this.onAnki,
+    this.lineSound,
+    this.lineWave,
   });
   final VocabularyWord word;
   final ReviewStore store;
@@ -1117,6 +1144,12 @@ class _SceneStage extends StatelessWidget {
   final VoidCallback onOpenVideo;
   final VoidCallback? onExplain;
   final VoidCallback? onAnki;
+
+  /// The line's waveform and recording for the back; null without a clip.
+  final Widget? lineSound;
+
+  /// The waveform alone, for the front.
+  final Widget? lineWave;
 
   bool get _focus => store.focus;
 
@@ -1374,6 +1407,9 @@ class _SceneStage extends StatelessWidget {
             style: body?.merge(languageStyle(word.language)),
           ),
         ),
+      if (lineSound != null) ...[
+        Padding(padding: const EdgeInsets.only(bottom: Space.s), child: lineSound),
+      ],
       if (word.translation.isNotEmpty)
         _row(context, tr('Translation'),
             Text(word.translation, style: body?.copyWith(color: colors.onSurfaceVariant))),
@@ -1463,6 +1499,7 @@ class _SceneStage extends StatelessWidget {
           icon: Icon(AppIcons.speakerHigh, size: 18),
         ),
       const SizedBox(height: Space.l),
+      if (lineWave != null) ...[lineWave!, const SizedBox(height: Space.m)],
       Text(
           switch (ask) {
             _Ask.meaning => tr('Think of what it means, then turn the card over'),

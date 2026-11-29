@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../skins/skin.dart';
+import 'accent_clamp.dart';
 import 'linked_text.dart';
 import 'theme.dart';
 
@@ -193,7 +194,21 @@ ThemeData withGlass(ThemeData theme, {required double transparency, required boo
   final tint = glassTint(theme);
   final tones = theme.extension<AppTones>() ?? const AppTones();
   final look = GlassLook(alpha: math.min(1, alpha), whole: whole, tint: tint, chrome: tones.chrome);
+  // The accent writes words (links, chips, selected tabs) on the glass:
+  // moved, in hue-keeping steps, until it reads on the panel at its worst.
+  final dark = theme.brightness == Brightness.dark;
+  final accent = clampAccent(
+      theme.colorScheme.primary, glassPanelWorstCase(tint, floor, dark: dark),
+      dark: dark);
+  final scheme = accent == theme.colorScheme.primary
+      ? theme.colorScheme
+      : theme.colorScheme.copyWith(
+          primary: accent,
+          onPrimary: contrastRatio(Colors.white, accent) >= contrastRatio(Colors.black, accent)
+              ? Colors.white
+              : Colors.black);
   return theme.copyWith(
+    colorScheme: scheme,
     // Pages opened over the window: solid, or the glass itself.
     scaffoldBackgroundColor: whole ? Colors.transparent : tint,
     extensions: [

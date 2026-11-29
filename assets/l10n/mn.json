@@ -4539,5 +4539,6 @@
   "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (үнэгүй, түлхүүргүй)",
   "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan хөтчийн өргөтгөлийн албан бус вэб интерфейс: үнэгүй бөгөөд түлхүүр шаардахгүй, гэхдээ хязгаарлагдах эсвэл урьдчилан мэдэгдэлгүйгээр ажиллахаа болих магадлалтай. Текст Tencent рүү илгээгддэг бөгөөд тэрээр зарим сэдвийг няцаадаг.",
   "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan энэ текстийг орчуулахаас татгалзлаа",
-  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan энэ хэл рүү орчуулдаггүй"
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan энэ хэл рүү орчуулдаггүй",
+  "Recent imports and exports": "Сүүлийн импорт ба экспорт"
 }

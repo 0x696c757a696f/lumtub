@@ -213,7 +213,56 @@ class LineExplanationPanel extends StatefulWidget {
   State<LineExplanationPanel> createState() => _LineExplanationPanelState();
 }
 
+/// The parts of an explanation that have a heading, in the order they
+/// are shown: what the section rail on a wide panel lists.
+enum _Part {
+  parts,
+  grammar,
+  why,
+  others,
+  mistakes,
+  words;
+
+  IconData get icon => switch (this) {
+        parts => AppIcons.puzzlePiece,
+        grammar => AppIcons.textAa,
+        why => AppIcons.chatCenteredText,
+        others => AppIcons.arrowsLeftRight,
+        mistakes => AppIcons.warningCircle,
+        words => AppIcons.bookOpenText,
+      };
+
+  String get title => switch (this) {
+        parts => tr('Its parts'),
+        grammar => tr('How it is built'),
+        why => tr('Why it is said this way'),
+        others => tr('Other ways to say it'),
+        mistakes => tr('Common mistakes'),
+        words => tr('Words to learn'),
+      };
+
+  /// The parts [answer] has; none when it is plain text.
+  static List<_Part> of(SentenceExplanation answer) => [
+        if (answer.text.isEmpty) ...[
+          if (answer.parts.isNotEmpty) parts,
+          if (answer.grammar.isNotEmpty) grammar,
+          if (answer.why.isNotEmpty) why,
+          if (answer.others.isNotEmpty) others,
+          if (answer.mistakes.isNotEmpty) mistakes,
+          if (answer.words.isNotEmpty) words,
+        ]
+      ];
+}
+
 class _LineExplanationPanelState extends State<LineExplanationPanel> {
+  /// Where each part of an answer stands, to scroll to it; one set for
+  /// each answer, as two answers show at once while one fades into the
+  /// other.
+  final _anchors = Map<SentenceExplanation, Map<_Part, GlobalKey>>.identity();
+
+  Map<_Part, GlobalKey> _anchorsOf(SentenceExplanation answer) =>
+      _anchors.putIfAbsent(answer, () => {for (final p in _Part.values) p: GlobalKey()});
+
   SentenceExplanation? _answer;
   String? _error;
 
@@ -463,6 +512,7 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
     if (answer != null) {
       body = _ExplanationBody(
         answer: answer,
+        anchors: _anchorsOf(answer),
         added: _added.keys.toSet(),
         language: language,
         onAdd: language == null ? null : (word) => unawaited(_addWord(word, language)),
@@ -487,8 +537,10 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(AppIcons.info, size: 14, color: colors.outline),
                   const SizedBox(width: Space.xs),
-                  Text(tr('Explained from this line and the lines around it'),
-                      style: theme.textTheme.bodySmall?.copyWith(color: colors.outline)),
+                  Flexible(
+                    child: Text(tr('Explained from this line and the lines around it'),
+                        style: theme.textTheme.bodySmall?.copyWith(color: colors.outline)),
+                  ),
                 ]),
                 OutlinedButton.icon(
                   icon: Icon(AppIcons.copy, size: 16),
@@ -523,23 +575,43 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       header,
       Flexible(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(top: Space.s, bottom: Space.l),
-          child: SelectionArea(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              line,
-              const SizedBox(height: Space.m),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: phone ? Space.l : Space.xl),
-                child: AnimatedSwitcher(
-                  duration: Motion.of(Ease.fade),
-                  switchInCurve: Ease.curve,
-                  child: KeyedSubtree(key: ValueKey(answer ?? _error), child: body),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final scroll = SingleChildScrollView(
+            padding: const EdgeInsets.only(top: Space.s, bottom: Space.l),
+            child: SelectionArea(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                line,
+                const SizedBox(height: Space.m),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: phone ? Space.l : Space.xl),
+                  child: AnimatedSwitcher(
+                    duration: Motion.of(Ease.fade),
+                    switchInCurve: Ease.curve,
+                    child: KeyedSubtree(key: ValueKey(answer ?? _error), child: body),
+                  ),
                 ),
-              ),
-            ]),
-          ),
-        ),
+              ]),
+            ),
+          );
+          // Wide enough, a slim column of the parts' icons to jump to.
+          final parts = answer == null ? const <_Part>[] : _Part.of(answer);
+          if (answer == null || constraints.maxWidth < 560 || parts.length < 2) return scroll;
+          final anchors = _anchorsOf(answer);
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _SectionRail(
+                parts: parts,
+                onTap: (part) {
+                  final target = anchors[part]?.currentContext;
+                  if (target == null) return;
+                  unawaited(Scrollable.ensureVisible(
+                    target,
+                    duration: Motion.of(Ease.move),
+                    curve: Ease.curve,
+                  ));
+                }),
+            Expanded(child: scroll),
+          ]);
+        }),
       ),
       if (footer != null) ...[
         Divider(height: 1, color: colors.outlineVariant.withValues(alpha: 0.6)),
@@ -605,11 +677,13 @@ class _Badge extends StatelessWidget {
 class _ExplanationBody extends StatelessWidget {
   const _ExplanationBody(
       {required this.answer,
+      required this.anchors,
       required this.added,
       required this.language,
       this.onAdd,
       this.levelOf});
   final SentenceExplanation answer;
+  final Map<_Part, GlobalKey> anchors;
   final Set<String> added;
   final String? language;
   final ValueChanged<ExplainedWord>? onAdd;
@@ -628,12 +702,14 @@ class _ExplanationBody extends StatelessWidget {
       if (answer.meaning.isNotEmpty) Text(answer.meaning, style: body),
       if (answer.parts.isNotEmpty)
         _Section(
+          anchor: anchors[_Part.parts],
           icon: AppIcons.puzzlePiece,
           title: tr('Its parts'),
           child: _Parts(parts: answer.parts, foreign: foreign),
         ),
       if (answer.grammar.isNotEmpty)
         _Section(
+          anchor: anchors[_Part.grammar],
           icon: AppIcons.textAa,
           title: tr('How it is built'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -656,6 +732,7 @@ class _ExplanationBody extends StatelessWidget {
         ),
       if (answer.why.isNotEmpty)
         _Section(
+          anchor: anchors[_Part.why],
           icon: AppIcons.chatCenteredText,
           title: tr('Why it is said this way'),
           child: Container(
@@ -670,6 +747,7 @@ class _ExplanationBody extends StatelessWidget {
         ),
       if (answer.others.isNotEmpty)
         _Section(
+          anchor: anchors[_Part.others],
           icon: AppIcons.arrowsLeftRight,
           title: tr('Other ways to say it'),
           child: _Tiles(children: [
@@ -689,6 +767,7 @@ class _ExplanationBody extends StatelessWidget {
         ),
       if (answer.mistakes.isNotEmpty)
         _Section(
+          anchor: anchors[_Part.mistakes],
           icon: AppIcons.warningCircle,
           title: tr('Common mistakes'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -697,6 +776,7 @@ class _ExplanationBody extends StatelessWidget {
         ),
       if (answer.words.isNotEmpty)
         _Section(
+          anchor: anchors[_Part.words],
           icon: AppIcons.bookOpenText,
           title: tr('Words to learn'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -715,9 +795,40 @@ class _ExplanationBody extends StatelessWidget {
   }
 }
 
+/// A slim column of the parts' icons beside the explanation, each with
+/// its name as a tooltip, that scrolls to the part.
+class _SectionRail extends StatelessWidget {
+  const _SectionRail({required this.parts, required this.onTap});
+  final List<_Part> parts;
+  final ValueChanged<_Part> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      key: const ValueKey('section-rail'),
+      width: 48,
+      margin: const EdgeInsets.only(top: Space.s),
+      child: SingleChildScrollView(
+        child: Column(children: [
+          for (final part in parts)
+            IconButton(
+              tooltip: part.title,
+              onPressed: () => onTap(part),
+              icon: Icon(part.icon, size: 20, color: colors.onSurfaceVariant),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
 /// A part of the explanation under a small heading with [icon].
 class _Section extends StatelessWidget {
-  const _Section({required this.icon, required this.title, required this.child});
+  const _Section({required this.icon, required this.title, required this.child, this.anchor});
+
+  /// Marks the part, to scroll to it from the section rail.
+  final GlobalKey? anchor;
   final IconData icon;
   final String title;
   final Widget child;
@@ -750,6 +861,7 @@ class _Section extends StatelessWidget {
     // GPT's panel: each part a row, its heading in a grey block on the
     // left, a hairline between the rows.
     return DecoratedBox(
+      key: anchor,
       decoration: BoxDecoration(border: Border(top: BorderSide(color: colors.outlineVariant))),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.s + 2),

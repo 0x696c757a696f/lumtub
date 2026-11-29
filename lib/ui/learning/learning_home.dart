@@ -20,13 +20,19 @@ class _LearningHomeState extends State<LearningHome> {
   void initState() {
     super.initState();
     unawaited(learning.book?.load());
+    final book = learning.book;
+    if (book != null) unawaited(learningLogOf(book).load());
   }
 
   @override
   Widget build(BuildContext context) {
     final book = learning.book;
     return ListenableBuilder(
-      listenable: Listenable.merge([learning, controller.levelVideos, if (book != null) book]),
+      listenable: Listenable.merge([
+        learning,
+        controller.levelVideos,
+        if (book != null) ...[book, learningLogOf(book)],
+      ]),
       builder: (context, _) {
         final words = book?.wordCount ?? 0;
         final hasBook = book?.words.isNotEmpty ?? false;
@@ -53,6 +59,8 @@ class _LearningHomeState extends State<LearningHome> {
           final workbench = <Widget>[
             if (hasBook) _ReviewHomeCard(controller: controller, dashboard: true),
             _ToolsCard(controller: controller),
+            if (book != null && learningLogOf(book).entries.isNotEmpty)
+              _RecentLogCard(entries: learningLogOf(book).entries),
             if (_GettingStarted.needed(learning)) _GettingStarted(controller: controller),
           ];
           final videos = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -136,6 +144,52 @@ class _LearningHomeState extends State<LearningHome> {
   }
 
   static const _maxWidth = 1760.0;
+}
+
+/// 最近导入 / 导出: the last few things brought in or sent out, newest
+/// first; only shown once there is one.
+class _RecentLogCard extends StatelessWidget {
+  const _RecentLogCard({required this.entries});
+  final List<LearningLogEntry> entries;
+
+  static (IconData, String) _what(LearningLogKind kind) => switch (kind) {
+        LearningLogKind.knownWords => (AppIcons.fileArrowUp, tr('Import known words')),
+        LearningLogKind.levelList => (AppIcons.fileArrowUp, tr('Imported an exam word list')),
+        LearningLogKind.ankiFile => (AppIcons.cards, tr('Exported an Anki file')),
+        LearningLogKind.csv => (AppIcons.fileText, tr('Exported a CSV file')),
+        LearningLogKind.ankiSend => (AppIcons.paperPlaneRight, tr('Sent to Anki')),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return _DashCard(
+      key: const ValueKey('recent-log'),
+      title: tr('Recent imports and exports'),
+      children: [
+        for (final e in entries.take(5))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.xs, horizontal: Space.xs),
+            child: Row(children: [
+              Icon(_what(e.kind).$1, size: 18, color: colors.onSurfaceVariant),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_what(e.kind).$2,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text('${tr('{0} words', [e.count])} · ${formatAgo(e.at)}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                ]),
+              ),
+            ]),
+          ),
+      ],
+    );
+  }
 }
 
 /// The language learnt now and its level, in one button: the picks, the

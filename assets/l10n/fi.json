@@ -4539,5 +4539,6 @@
   "Tencent Hunyuan (free, no key)": "Tencent Hunyuan (ilmainen, ei avainta)",
   "Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.": "Tencent Hunyuan -selainlaajennuksen epävirallinen verkkorajapinta: ilmainen eikä tarvitse avainta, mutta sitä voidaan rajoittaa tai se voi lakata toimimasta ilman ilmoitusta. Teksti lähetetään Tencentille, joka kieltäytyy joistakin aiheista.",
   "Tencent Hunyuan refused to translate this text": "Tencent Hunyuan kieltäytyi kääntämästä tätä tekstiä",
-  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan ei käännä tälle kielelle"
+  "Tencent Hunyuan does not translate into this language": "Tencent Hunyuan ei käännä tälle kielelle",
+  "Recent imports and exports": "Viimeaikaiset tuonnit ja viennit"
 }

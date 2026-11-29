@@ -4117,7 +4117,7 @@
   "Try again": "다시 시도",
   "Which language?": "어느 언어인가요?",
   "Now: {0}": "현재: {0}",
-  "About 70 words, 2 to 3 minutes": "약 70단어, 2~3분",
+  "About 30 words, 1 to 2 minutes": "약 30단어, 1~2분",
   "Choose Know it only for words whose meaning you know. About a third are made up: saying you know one lowers your result, so don't guess.": "뜻을 아는 단어에만 “알아요”를 선택하세요. 약 3분의 1은 지어낸 단어이며, 안다고 답하면 결과가 낮아지니 찍지 마세요.",
   "Every test draws new words. The result is approximate, from words alone, not an exam grade.": "테스트마다 새 단어가 나옵니다. 결과는 단어만으로 낸 대략적인 값이며 시험 점수가 아닙니다.",
   "Beta: the made-up words in this language have not been checked by native speakers yet.": "베타: 이 언어의 지어낸 단어는 아직 원어민의 검수를 받지 않았습니다.",

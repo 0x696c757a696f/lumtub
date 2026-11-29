@@ -1,10 +1,16 @@
 part of 'learning_page.dart';
 
-/// Opens the two-minute level test; asks which language first when
-/// [language] is null.
-Future<void> openLevelTest(BuildContext context, Learning learning, {String? language}) =>
+/// Opens the level test; asks which language first when [language] is null.
+///
+/// [onRealAnswer] is told each real word the learner answered, when the test is over.
+// TODO: pass `(language, word, yes) => learnerModelOf(book).note(KnownWords.keyOf(language, word),
+// yes ? LearnerSign.testYes : LearnerSign.testNo, skill: Skill.read)` once lib/learning/learner_model.dart
+// is here, so the answered words seed the learner model.
+Future<void> openLevelTest(BuildContext context, Learning learning,
+        {String? language, void Function(String language, String word, bool yes)? onRealAnswer}) =>
     Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (context) => _LevelTestPage(learning: learning, language: language)));
+        builder: (context) =>
+            _LevelTestPage(learning: learning, language: language, onRealAnswer: onRealAnswer)));
 
 /// The languages to offer, those with a dictionary here first.
 List<String> _levelTestOrder(Learning learning) {
@@ -30,9 +36,10 @@ int _levelTestSetting(String language, int level) => language == 'en'
 enum _TestStage { pick, loading, missing, intro, asking, done }
 
 class _LevelTestPage extends StatefulWidget {
-  const _LevelTestPage({required this.learning, this.language});
+  const _LevelTestPage({required this.learning, this.language, this.onRealAnswer});
   final Learning learning;
   final String? language;
+  final void Function(String language, String word, bool yes)? onRealAnswer;
 
   @override
   State<_LevelTestPage> createState() => _LevelTestPageState();
@@ -46,8 +53,7 @@ class _LevelTestPageState extends State<_LevelTestPage> {
   var _stage = _TestStage.pick;
   String? _language;
   LevelTestBank? _bank;
-  var _items = <LevelTestItem>[];
-  final _answers = <(LevelTestItem, bool)>[];
+  LevelTestSession? _session;
   LevelTestResult? _result;
   var _applied = false;
 
@@ -80,28 +86,38 @@ class _LevelTestPageState extends State<_LevelTestPage> {
 
   void _start() {
     setState(() {
-      _items = _bank!.draw(_random);
-      _answers.clear();
+      final session = _session = LevelTestSession(_bank!, _random);
       _result = null;
       _applied = false;
-      _stage = _TestStage.asking;
+      // Without lumtub_core there is nothing to ask.
+      _stage = session.done ? _TestStage.missing : _TestStage.asking;
     });
     _focus.requestFocus();
   }
 
   void _answer(bool yes) {
-    if (_stage != _TestStage.asking || _answers.length >= _items.length) return;
+    final session = _session;
+    if (_stage != _TestStage.asking || session == null || session.done) return;
     setState(() {
-      _answers.add((_items[_answers.length], yes));
-      if (_answers.length == _items.length) {
-        _result = LevelTestResult.of(_language!, _answers);
+      session.answer(yes);
+      if (session.done) {
+        _result = session.result;
         _stage = _TestStage.done;
+        final note = widget.onRealAnswer;
+        if (note != null) {
+          for (final (item, said) in session.answers) {
+            if (item.real) note(_language!, item.text, said);
+          }
+        }
       }
     });
   }
 
   void _back() {
-    if (_stage == _TestStage.asking && _answers.isNotEmpty) setState(_answers.removeLast);
+    final session = _session;
+    if (_stage == _TestStage.asking && session != null && session.answers.isNotEmpty) {
+      setState(session.back);
+    }
   }
 
   Future<void> _apply() async {
@@ -208,7 +224,7 @@ class _LevelTestPageState extends State<_LevelTestPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(tr('About 70 words, 2 to 3 minutes'),
+            Text(tr('About 30 words, 1 to 2 minutes'),
                 style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: Space.m),
             Text(tr(
@@ -233,19 +249,19 @@ class _LevelTestPageState extends State<_LevelTestPage> {
   }
 
   Widget _asking(BuildContext context) {
-    final item = _items[_answers.length];
+    final session = _session!;
+    final item = session.current!;
     final colors = context.colors;
     final touch = Platform.isAndroid || Platform.isIOS;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ReviewPlate(
         padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
         child: Row(children: [
-          Expanded(child: LinearProgressIndicator(value: _answers.length / _items.length)),
+          Expanded(child: LinearProgressIndicator(value: session.progress)),
           const SizedBox(width: Space.m),
-          Text('${_answers.length + 1} / ${_items.length}', style: context.text.bodySmall),
           IconButton(
             tooltip: tr('Back one word (Backspace)'),
-            onPressed: _answers.isEmpty ? null : _back,
+            onPressed: session.answers.isEmpty ? null : _back,
             icon: Icon(AppIcons.arrowCounterClockwise, size: 18),
           ),
         ]),

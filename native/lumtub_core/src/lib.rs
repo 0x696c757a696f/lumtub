@@ -47,6 +47,7 @@ pub mod js;
 pub mod key_lines;
 pub mod learning_backup;
 pub mod learning_sync;
+pub mod level_cat;
 pub mod lexicon;
 pub mod listing;
 pub mod lists;

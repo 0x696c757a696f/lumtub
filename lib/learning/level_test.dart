@@ -1,7 +1,12 @@
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+
+import 'package:ffi/ffi.dart';
+
+import '../native_core.dart';
 
 /// The languages the level test is made for, in the order offered.
 const levelTestLanguages = ['en', 'zh', 'ja', 'ko', 'es', 'fr', 'de', 'it', 'pt', 'ru'];
@@ -71,51 +76,6 @@ class LevelTestBank {
         items.any((i) => !i.real);
   }
 
-  /// One test: about [words] real words spread evenly over the levels and
-  /// half as many made-up ones, each made-up word shaped like one of the
-  /// real words drawn (same script, about as long), so neither tells
-  /// itself apart by its look. In Chinese and Japanese no character is
-  /// met twice. A new draw every time.
-  List<LevelTestItem> draw(Random random, {int words = 48}) {
-    final levels = this.levels;
-    final perLevel = max(4, (words / levels.length).ceil());
-    final usedChars = <int>{};
-    final han = language == 'zh' || language == 'ja';
-    bool fresh(LevelTestItem item) =>
-        !han || item.text.runes.every((r) => r < 0x4e00 || !usedChars.contains(r));
-    void use(LevelTestItem item) {
-      if (han) usedChars.addAll(item.text.runes.where((r) => r >= 0x4e00));
-    }
-
-    final drawn = <LevelTestItem>[];
-    for (final level in levels) {
-      final reals = items.where((i) => i.real && i.level == level).toList()..shuffle(random);
-      final made = items.where((i) => !i.real && i.level == level).toList()..shuffle(random);
-      final picked = <LevelTestItem>[];
-      for (final item in reals) {
-        if (picked.length >= perLevel) break;
-        if (!fresh(item)) continue;
-        picked.add(item);
-        use(item);
-      }
-      drawn.addAll(picked);
-      final wanted = (picked.length / 2).ceil();
-      var taken = 0;
-      for (final real in [...picked]..shuffle(random)) {
-        if (taken >= wanted) break;
-        final shape = shapeOf(real.text);
-        final i = made.indexWhere((m) => shapeOf(m.text) == shape && fresh(m));
-        final j = i >= 0 ? i : made.indexWhere(fresh);
-        if (j < 0) break;
-        final item = made.removeAt(j);
-        drawn.add(item);
-        use(item);
-        taken++;
-      }
-    }
-    return drawn..shuffle(random);
-  }
-
   /// What a word looks like at a glance: its script in Japanese, its
   /// length elsewhere.
   String shapeOf(String word) {
@@ -129,8 +89,185 @@ class LevelTestBank {
   }
 }
 
-/// How a test went, scored the Ghent way: saying yes to made-up words
-/// takes from the yeses to real ones.
+/// What the estimator (native/lumtub_core/src/level_cat.rs) says after the
+/// answers so far.
+class LevelCatStep {
+  const LevelCatStep(
+      {required this.done,
+      required this.next,
+      required this.made,
+      required this.madeLevel,
+      required this.level,
+      required this.known,
+      required this.score,
+      required this.falseAlarms,
+      required this.warn});
+
+  /// A step that ends the test, for when lumtub_core is not there.
+  const LevelCatStep.none()
+      : done = true,
+        next = null,
+        made = false,
+        madeLevel = 1,
+        level = 0,
+        known = const [],
+        score = 0,
+        falseAlarms = 0,
+        warn = false;
+
+  final bool done;
+
+  /// The index in the pool given of the real word to ask next.
+  final int? next;
+
+  /// A made-up word comes next, of about [madeLevel].
+  final bool made;
+  final int madeLevel;
+
+  /// The highest level probably known; 0 for none.
+  final int level;
+
+  /// The chance of knowing each level, from the first.
+  final List<double> known;
+
+  /// The LexTALE-style figure, 0 to 100.
+  final double score;
+  final double falseAlarms;
+
+  /// Too many yeses to made-up words.
+  final bool warn;
+}
+
+/// The adaptive test's maths, worked out by lumtub_core.
+class LevelCat {
+  static final _core = NativeCore.instance?.library.lookupFunction<
+      Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_level_cat');
+
+  /// The state after [answers] (level, real, yes), what to ask next from
+  /// [pool] (the levels of the real words not asked), after [seconds].
+  static LevelCatStep step(List<(int, bool, bool)> answers, List<int> pool,
+      {required int top, required double seconds, bool madeLeft = true}) {
+    final core = NativeCore.instance, function = _core;
+    if (core == null || function == null) return const LevelCatStep.none();
+    final input = jsonEncode({
+      'answers': [
+        for (final (level, real, yes) in answers) [level, real, yes]
+      ],
+      'pool': pool,
+      'top': top,
+      'seconds': seconds,
+      'madeLeft': madeLeft,
+    });
+    final answer = core.take(core.withText(input, function));
+    final json = answer == null ? null : jsonDecode(answer);
+    if (json is! Map || json['done'] is! bool) return const LevelCatStep.none();
+    return LevelCatStep(
+      done: json['done'] as bool,
+      next: json['next'] as int?,
+      made: json['made'] as bool? ?? false,
+      madeLevel: json['madeLevel'] as int? ?? 1,
+      level: json['level'] as int? ?? 0,
+      known: [for (final p in json['known'] as List? ?? const []) (p as num).toDouble()],
+      score: (json['score'] as num? ?? 0).toDouble(),
+      falseAlarms: (json['falseAlarms'] as num? ?? 0).toDouble(),
+      warn: json['warn'] as bool? ?? false,
+    );
+  }
+}
+
+/// One adaptive test of [bank]: the next word is the one that tells most
+/// about the learner, with a made-up word for every two real ones. Over
+/// when the level is clear (after 12 real words at the soonest), at 30
+/// words or after two minutes.
+class LevelTestSession {
+  LevelTestSession(this.bank, this.random, {double Function()? seconds})
+      : _seconds = seconds ?? _stopwatchSeconds(),
+        top = max(1, bank.levels.fold(1, max)) {
+    _advance();
+  }
+
+  /// The most words a test asks.
+  static const maxWords = 30;
+
+  final LevelTestBank bank;
+  final Random random;
+  final double Function() _seconds;
+  final int top;
+  final answers = <(LevelTestItem, bool)>[];
+  LevelTestItem? _current;
+  LevelCatStep _step = const LevelCatStep.none();
+  LevelTestItem? _lastReal;
+
+  static double Function() _stopwatchSeconds() {
+    final clock = Stopwatch()..start();
+    return () => clock.elapsedMilliseconds / 1000;
+  }
+
+  /// The word to ask now; null when the test is over.
+  LevelTestItem? get current => _current;
+  bool get done => _current == null;
+
+  /// How far along, 0 to 1, by the most words there can be.
+  double get progress => min(1, answers.length / maxWords);
+
+  bool get _han => bank.language == 'zh' || bank.language == 'ja';
+
+  Set<int> _usedChars() => {
+        if (_han)
+          for (final (item, _) in answers) ...item.text.runes.where((r) => r >= 0x4e00),
+      };
+
+  bool _fresh(LevelTestItem item, Set<int> used) =>
+      !_han || item.text.runes.every((r) => r < 0x4e00 || !used.contains(r));
+
+  void _advance() {
+    final used = _usedChars();
+    final asked = {for (final (item, _) in answers) item};
+    final reals = bank.items.where((i) => i.real && !asked.contains(i) && _fresh(i, used)).toList()
+      ..shuffle(random);
+    final made = bank.items.where((i) => !i.real && !asked.contains(i) && _fresh(i, used)).toList()
+      ..shuffle(random);
+    final step = _step = LevelCat.step(
+        [for (final (i, yes) in answers) (i.level, i.real, yes)], [for (final i in reals) i.level],
+        top: top, seconds: _seconds(), madeLeft: made.isNotEmpty);
+    if (step.done) {
+      _current = null;
+      return;
+    }
+    if (step.made) {
+      // The made-up word nearest the level, shaped like the last real one.
+      final shape = _lastReal == null ? null : bank.shapeOf(_lastReal!.text);
+      int cost(LevelTestItem i) =>
+          (i.level - step.madeLevel).abs() * 2 +
+          (shape != null && bank.shapeOf(i.text) != shape ? 1 : 0);
+      _current = made.reduce((a, b) => cost(b) < cost(a) ? b : a);
+      return;
+    }
+    final next = step.next;
+    _current = next == null || next >= reals.length ? null : reals[next];
+    _lastReal = _current ?? _lastReal;
+  }
+
+  void answer(bool yes) {
+    final item = _current;
+    if (item == null) return;
+    answers.add((item, yes));
+    _advance();
+  }
+
+  /// Takes the last answer back and asks that word again.
+  void back() {
+    if (answers.isEmpty) return;
+    _current = answers.removeLast().$1;
+  }
+
+  /// The result; meant for when the test is [done].
+  LevelTestResult get result => LevelTestResult.fromStep(bank, _step, answers);
+}
+
+/// How a test went: the highest level the learner probably knows, worked
+/// out with the made-up words telling how much of the yeses was guessing.
 class LevelTestResult {
   LevelTestResult._(
       {required this.language,
@@ -139,22 +276,22 @@ class LevelTestResult {
       required this.falseAlarms,
       required this.score,
       required this.realCount,
-      required this.madeCount});
+      required this.madeCount,
+      required this.unreliable});
 
   final String language;
 
-  /// Each level's share of real words the learner knows, with guessing
-  /// taken out: (yes rate - false alarm rate) / (1 - false alarm rate).
+  /// The chance, per level, that the learner knows its words.
   final Map<int, double> known;
 
-  /// The highest level mostly known; 0 when not even the first is.
+  /// The highest level probably known; 0 when not even the first is.
   final int level;
 
   /// The share of made-up words answered yes.
   final double falseAlarms;
 
-  /// The Ghent score as a share of the real words: yeses to real words
-  /// minus yeses to made-up ones weighted by how many fewer there are.
+  /// How consistent the answers were, 0 to 1 (the LexTALE figure: yeses to
+  /// real words minus yeses to made-up ones). A quality figure, not the result.
   final double score;
 
   final int realCount;
@@ -162,43 +299,23 @@ class LevelTestResult {
 
   /// Many yeses to made-up words: the learner guessed, and the level is
   /// likely too high.
-  bool get unreliable => falseAlarms > 0.34;
+  final bool unreliable;
 
-  /// A level counts as known when, guessing taken out, at least [each] of
-  /// its words are, and on average [upTo] of the words up to it.
-  static const each = 0.6;
-  static const upTo = 0.75;
-
-  static LevelTestResult of(String language, List<(LevelTestItem, bool)> answers) {
-    final reals = answers.where((a) => a.$1.real).toList();
-    final made = answers.where((a) => !a.$1.real).toList();
-    final falseYes = made.where((a) => a.$2).length;
-    final f = made.isEmpty ? 0.0 : falseYes / made.length;
-    final levels = {for (final a in reals) a.$1.level}.toList()..sort();
-    final known = <int, double>{};
-    for (final level in levels) {
-      final here = reals.where((a) => a.$1.level == level).toList();
-      final h = here.where((a) => a.$2).length / here.length;
-      known[level] = f >= 1 ? 0 : ((h - f) / (1 - f)).clamp(0.0, 1.0);
-    }
-    var level = 0;
-    var sum = 0.0;
-    for (final (i, l) in levels.indexed) {
-      sum += known[l]!;
-      if (known[l]! >= each && sum / (i + 1) >= upTo) level = l;
-    }
-    final hits = reals.where((a) => a.$2).length;
-    final ghent = reals.isEmpty
-        ? 0.0
-        : ((hits - (made.isEmpty ? 0 : reals.length / made.length) * falseYes) / reals.length)
-            .clamp(0.0, 1.0);
+  static LevelTestResult fromStep(
+      LevelTestBank bank, LevelCatStep step, List<(LevelTestItem, bool)> answers) {
+    final levels = bank.levels.toSet().toList()..sort();
     return LevelTestResult._(
-        language: language,
-        known: known,
-        level: level,
-        falseAlarms: f,
-        score: ghent,
-        realCount: reals.length,
-        madeCount: made.length);
+      language: bank.language,
+      known: {
+        for (final l in levels)
+          if (l >= 1 && l <= step.known.length) l: step.known[l - 1],
+      },
+      level: step.level,
+      falseAlarms: step.falseAlarms,
+      score: (step.score / 100).clamp(0.0, 1.0),
+      realCount: answers.where((a) => a.$1.real).length,
+      madeCount: answers.where((a) => !a.$1.real).length,
+      unreliable: step.warn,
+    );
   }
 }

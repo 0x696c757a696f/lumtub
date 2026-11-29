@@ -59,24 +59,24 @@ task downloadDependencies(type: Exec) {
         // libmpv for each ABI, from Predidit/libmpv-android-video-build.
         // .github/scripts/upstream.py moves these lines to a newer release.
         def libmpvRelease = "v1.3.1"
-        def libmpvMd5 = [
-            "arm64-v8a": "9d1a1f12b8c815ac17ed767454d5388f",
-            "armeabi-v7a": "aa9b93a4c8b81fc569fca69b3f03f1bd",
-            "x86_64": "6ca3c4ea3332c5b7567108c7bea2eed3",
-            "x86": "2b0ffe2bae80ce672129d16cad46b756",
+        def libmpvSha256 = [
+            "arm64-v8a": "3bbceecd7616d5730e19865342a020834f00bdf77c25900e97c91a6e3e8141f8",
+            "armeabi-v7a": "96c37141ef20d1c73da01887f8ad6244aa7fccb44e805457d3eb15d2d71fde20",
+            "x86_64": "f01e9f1890091f4dd856cd37247e442d151b7815a86306581a1e9317ec566136",
+            "x86": "29919fb6d0e4cd3855ef4c951f1d1e7784889e8715bad3007e718f18b425d4bd",
         ]
-        def filesToDownload = libmpvMd5.collect { abi, md5 ->
-            ["url": "https://github.com/Predidit/libmpv-android-video-build/releases/download/${libmpvRelease}/default-${abi}.jar", "md5": md5, "destination": file("$buildDir/${libmpvRelease}/default-${abi}.jar")]
+        def filesToDownload = libmpvSha256.collect { abi, sha256 ->
+            ["url": "https://github.com/Predidit/libmpv-android-video-build/releases/download/${libmpvRelease}/default-${abi}.jar", "sha256": sha256, "destination": file("$buildDir/${libmpvRelease}/default-${abi}.jar")]
         }
 
         filesToDownload.each { fileInfo ->
             def destFile = fileInfo.destination
             if (destFile.exists()) {
-                def calculatedMD5 = MessageDigest.getInstance("MD5").digest(Files.readAllBytes(destFile.toPath())).encodeHex().toString()
+                def calculated = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(destFile.toPath())).encodeHex().toString()
 
-                if (calculatedMD5 != fileInfo.md5) {
+                if (calculated != fileInfo.sha256) {
                     destFile.delete()
-                    println "MD5 mismatch. File deleted: ${destFile}"
+                    println "SHA-256 mismatch. File deleted: ${destFile}"
                 }
 
             }
@@ -88,9 +88,9 @@ task downloadDependencies(type: Exec) {
                     os << new URL(fileInfo.url).openStream()
                 }
 
-                def calculatedMD5 = MessageDigest.getInstance("MD5").digest(Files.readAllBytes(destFile.toPath())).encodeHex().toString()
-                if (calculatedMD5 != fileInfo.md5) {
-                    throw new GradleException("MD5 verification failed for ${destFile}")
+                def calculated = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(destFile.toPath())).encodeHex().toString()
+                if (calculated != fileInfo.sha256) {
+                    throw new GradleException("SHA-256 verification failed for ${destFile}")
                 }
             }
 

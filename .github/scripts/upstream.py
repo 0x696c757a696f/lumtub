@@ -316,7 +316,7 @@ def rewrite(path, update):
 
 
 def android_libmpv(changes):
-    """Android libmpv jars from Predidit/libmpv-android-video-build, pinned by release and MD5."""
+    """Android libmpv jars from Predidit/libmpv-android-video-build, pinned by release and SHA-256."""
 
     def update(text):
         pinned = re.search(r'def libmpvRelease = "(v[\d.]+)"', text)
@@ -326,18 +326,16 @@ def android_libmpv(changes):
         tag = release["tag_name"]
         if not re.fullmatch(r"v\d+(\.\d+)*", tag) or version(tag) <= version(pinned[1]):
             return text
-        abis = re.findall(r'^ *"([\w-]+)": "[0-9a-f]{32}",$', text, re.M)
-        urls = {a["name"]: a["browser_download_url"] for a in release["assets"]}
-        if any(f"default-{abi}.jar" not in urls for abi in abis):
+        abis = re.findall(r'^ *"([\w-]+)": "[0-9a-f]{64}",$', text, re.M)
+        assets = {a["name"]: a for a in release["assets"]}
+        if any(f"default-{abi}.jar" not in assets for abi in abis):
             print(f"libmpv-android-video-build {tag} lacks a jar for {abis}; skipped.")
             return text
         for abi in abis:
-            md5 = hashlib.md5(
-                get(urls[f"default-{abi}.jar"], raw=True), usedforsecurity=False
-            ).hexdigest()
+            digest = sha256(assets[f"default-{abi}.jar"])
             text = re.sub(
-                rf'^( *"{re.escape(abi)}": ")[0-9a-f]{{32}}(",)$',
-                rf"\g<1>{md5}\g<2>",
+                rf'^( *"{re.escape(abi)}": ")[0-9a-f]{{64}}(",)$',
+                rf"\g<1>{digest}\g<2>",
                 text,
                 flags=re.M,
             )

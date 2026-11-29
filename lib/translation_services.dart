@@ -17,6 +17,7 @@ enum TranslationService {
   microsoft('Microsoft Translator (free, key optional)'),
   deepl('DeepL'),
   deeplx('DeepLX (no key)'),
+  hunyuan('Tencent Hunyuan (free, no key)'),
   baidu('Baidu Translate'),
   libre('LibreTranslate'),
   ai('AI model'),
@@ -47,6 +48,8 @@ enum TranslationService {
         baidu =>
           tr('Official API: needs your own key; the provider sets its free allowance and prices.'),
         libre => tr('Open-source service: use your own server, or a public one you trust.'),
+        hunyuan => tr(
+            'Unofficial web interface of the Tencent Hunyuan browser extension: free and needs no key, but it may be limited or stop working without notice. Text is sent to Tencent, which refuses some topics.'),
         microsoft || ai => '',
       };
 }
@@ -364,6 +367,214 @@ class DeepLXTranslator extends _LineTranslator {
     final joined = (await one(lines.join('\n'))).split('\n');
     if (joined.length == lines.length) return joined;
     return [for (final line in lines) await one(line)];
+  }
+}
+
+/// Tencent Hunyuan's translator, as its browser extension asks it: an
+/// anonymous sign-in with a device id made here gives a token, which goes
+/// with every request. A large model translates, so lines go in one
+/// request, joined, and one at a time when it merges or splits them.
+class HunyuanTranslator extends _LineTranslator {
+  HunyuanTranslator(super.client, {String? deviceId, super.cacheSize = 200})
+      : deviceId = deviceId ?? newDeviceId();
+
+  /// Only a UUID is accepted.
+  final String deviceId;
+
+  static const base = 'translate.hunyuan.tencent.com';
+
+  ({String id, String token, DateTime? expires})? _auth;
+  Future<({String id, String token, DateTime? expires})>? _signingIn;
+
+  @override
+  int get batchSize => 20;
+
+  static String newDeviceId() {
+    final random = math.Random.secure();
+    final b = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+    b[6] = b[6] & 0x0f | 0x40;
+    b[8] = b[8] & 0x3f | 0x80;
+    final hex = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-'
+        '${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  static const _languages = {
+    'zh', 'zh-TR', 'yue', 'en', 'ja', 'ko', 'fr', 'de', 'es', 'pt', 'ru', 'ar', 'it', 'th', //
+    'tr', 'vi', 'ms', 'id', 'fil', 'hi', 'pl', 'cs', 'nl', 'km', 'my', 'fa', 'gu', 'ur', 'te',
+    'mr', 'he', 'bn', 'ta', 'uk', 'bo', 'kk', 'mn', 'ug',
+  };
+
+  /// Its code for [target], or null when it does not translate into it.
+  static String? languageCode(String target) {
+    final code = switch (target) {
+      'zh-CN' || 'zh-Hans' || 'zh' => 'zh',
+      'zh-TW' || 'zh-HK' || 'zh-Hant' => 'zh-TR',
+      'iw' => 'he',
+      'tl' => 'fil',
+      _ => target.split('-').first,
+    };
+    return _languages.contains(code) ? code : null;
+  }
+
+  static const _userAgent =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
+
+  Future<({String id, String token, DateTime? expires})> _signIn() async {
+    final reply = await _post(
+      client,
+      Uri.https(base, '/api/login/anon'),
+      {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'X-Source': 'pc_plugin',
+        'User-Agent': _userAgent,
+      },
+      jsonEncode({'deviceId': deviceId}),
+      const {},
+      const Duration(seconds: 20),
+    );
+    final data = _decode(reply);
+    final id = data is Map ? data['userId'] ?? data['user_id'] : null;
+    final token = data is Map ? data['token'] : null;
+    if (id is! String || id.isEmpty || token is! String || token.isEmpty) throw _unrecognized();
+    final maxAge = data is Map ? data['maxAge'] ?? data['max_age'] : null;
+    final seconds = maxAge is num ? maxAge.toInt() : 0;
+    return (
+      id: id,
+      token: token,
+      expires: seconds > 0 ? DateTime.now().add(Duration(seconds: seconds - 60)) : null
+    );
+  }
+
+  Future<({String id, String token, DateTime? expires})> _authorize({bool fresh = false}) {
+    final auth = _auth;
+    if (!fresh &&
+        auth != null &&
+        (auth.expires == null || DateTime.now().isBefore(auth.expires!))) {
+      return Future.value(auth);
+    }
+    if (fresh) _auth = null;
+    return _signingIn ??= _signIn().then((a) => _auth = a).whenComplete(() => _signingIn = null);
+  }
+
+  /// The translation in [body]: server-sent events shaped like chat
+  /// completions, or one JSON answer. Throws when the text was refused.
+  static String parseReply(String body) {
+    final trimmed = body.trimLeft();
+    if (trimmed.startsWith('{')) {
+      final data = _decode(trimmed);
+      if (data is Map && data['error'] != null) throw _unrecognized();
+      final text = data is Map ? data['translated_text'] ?? data['translation'] : null;
+      return text is String ? text : '';
+    }
+    final out = StringBuffer();
+    for (final line in const LineSplitter().convert(body)) {
+      if (!line.startsWith('data:')) continue;
+      final data = line.substring(5).trim();
+      if (data == '[DONE]') break;
+      final Object? frame;
+      try {
+        frame = jsonDecode(data);
+      } on FormatException {
+        continue;
+      }
+      if (frame is! Map) continue;
+      final choices = frame['choices'];
+      final choice = choices is List && choices.isNotEmpty && choices.first is Map
+          ? choices.first as Map
+          : const <Object?, Object?>{};
+      final delta = choice['delta'];
+      final content = delta is Map ? delta['content'] : null;
+      if (content is String) out.write(content);
+      if (choice['finish_reason'] == 'content_filter') {
+        throw TranslationException(tr('Tencent Hunyuan refused to translate this text'));
+      }
+    }
+    return out.toString();
+  }
+
+  Future<String> _one(String text, String code, {String scene = 'web_auto'}) async {
+    for (var attempt = 0;; attempt++) {
+      final auth = await _authorize(fresh: attempt > 0);
+      final http.Response response;
+      try {
+        response = await client
+            .post(Uri.https(base, '/api/v1/translate'),
+                headers: {
+                  'Accept': 'text/event-stream',
+                  'Cache-Control': 'no-cache',
+                  'Content-Type': 'application/json',
+                  'User-Agent': _userAgent,
+                  'X-Source': 'pc_plugin',
+                  'X-ID': auth.id,
+                  'X-Token': auth.token,
+                },
+                body: jsonEncode({
+                  'source_text': text,
+                  'source_language': 'auto',
+                  'target_language': code,
+                  'scene': scene,
+                }))
+            .timeout(const Duration(seconds: 30));
+      } catch (_) {
+        throw TranslationException(tr('Translation failed. Check your network or proxy.'));
+      }
+      final status = response.statusCode;
+      // A token it no longer takes, or an empty answer, is what an expired
+      // sign-in looks like: sign in again once.
+      if ((status == 401 || status == 403) && attempt == 0) continue;
+      if (status == 429) throw TranslationException.busy();
+      if (status != 200) {
+        throw TranslationException(
+            tr('Translation service temporarily unavailable ({0})', [status]));
+      }
+      final translated = parseReply(utf8.decode(response.bodyBytes)).trim();
+      if (translated.isNotEmpty) return translated;
+      if (attempt > 0) throw _unrecognized();
+    }
+  }
+
+  static String _codeOrThrow(String target) =>
+      languageCode(target) ??
+      (throw TranslationException(tr('Tencent Hunyuan does not translate into this language')));
+
+  /// A selected word or phrase translated into [target] the way the
+  /// extension's word lookup does: its meaning and, when it is a word, a
+  /// short note on it. Not cached.
+  Future<({bool isWord, String meaning, String explanation})> explainWord(
+      String text, String target) async {
+    final answer = await _one(text.trim(), _codeOrThrow(target), scene: 'web_selection_word');
+    return parseWord(answer);
+  }
+
+  /// The word lookup's answer: a JSON object of `is_word`,
+  /// `translated_text` and `context_explanation`, or plain text.
+  static ({bool isWord, String meaning, String explanation}) parseWord(String answer) {
+    try {
+      final data = jsonDecode(answer);
+      if (data is Map && data['translated_text'] is String) {
+        final explanation = data['context_explanation'];
+        return (
+          isWord: data['is_word'] == true,
+          meaning: (data['translated_text'] as String).trim(),
+          explanation: explanation is String ? explanation.trim() : '',
+        );
+      }
+    } on FormatException {
+      // Plain text.
+    }
+    return (isWord: false, meaning: answer.trim(), explanation: '');
+  }
+
+  @override
+  Future<List<String>> translateBatch(List<String> lines, String target) async {
+    final code = _codeOrThrow(target);
+    if (lines.length > 1) {
+      final joined = (await _one(lines.join('\n'), code)).split('\n');
+      if (joined.length == lines.length) return joined;
+    }
+    return [for (final line in lines) await _one(line, code)];
   }
 }
 
@@ -1340,6 +1551,8 @@ Translator translatorFor(TranslationConfig config, Map<String, String> keys, htt
       return MicrosoftTranslator(client, key: key, region: config.microsoftRegion);
     case TranslationService.deeplx:
       return DeepLXTranslator(client, server: config.deeplxServer, key: key);
+    case TranslationService.hunyuan:
+      return HunyuanTranslator(client);
     case TranslationService.baidu:
       if (key.isEmpty) {
         return _FailingTranslator(tr('Fill in the key for {0} in Settings first', [service.label]));
@@ -1469,7 +1682,11 @@ bool speechReady(TranslationConfig config, Map<String, String> keys) {
 int chunkLengthOf(Translator translator) {
   if (translator is CachingTranslator) return chunkLengthOf(translator.inner);
   if (translator is AiTranslator) return 3000;
-  if (translator is DeepLXTranslator || translator is BaiduTranslator) return 2000;
+  if (translator is DeepLXTranslator ||
+      translator is BaiduTranslator ||
+      translator is HunyuanTranslator) {
+    return 2000;
+  }
   if (translator is DeepLTranslator ||
       translator is MicrosoftTranslator ||
       translator is LibreTranslator) {

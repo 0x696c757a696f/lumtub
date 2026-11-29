@@ -640,6 +640,7 @@ void main() {
       expect(build(TranslationService.ai, {}, 'ollama'), isA<AiTranslator>());
       expect(build(TranslationService.microsoft), isA<MicrosoftTranslator>());
       expect(build(TranslationService.deeplx), isA<DeepLXTranslator>());
+      expect(build(TranslationService.hunyuan), isA<HunyuanTranslator>());
       expect(build(TranslationService.baidu, {'baidu': 'k'}), isA<BaiduTranslator>());
     });
 
@@ -701,6 +702,74 @@ void main() {
       expect(translator.endpoint.toString(), 'http://localhost:1188/translate');
       expect(await _fails(DeepLXTranslator(client, server: '').translate('x', 'en')),
           tr('Fill in the DeepLX server address'));
+    });
+
+    test('Hunyuan signs in anonymously, joins lines and reads the event stream', () async {
+      final requests = <http.Request>[];
+      var logins = 0;
+      final client = MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/login/anon') {
+          logins++;
+          return _json({'userId': 'u$logins', 'token': 't$logins', 'maxAge': 3600});
+        }
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        // The first token is refused once, as an expired one is.
+        if (request.headers['X-Token'] == 't1') return http.Response('', 401);
+        final text = body['source_text'] as String;
+        final translated = text.split('\n').map((l) => '译$l').join('\n');
+        final frames = [
+          for (final part in [translated.substring(0, 1), translated.substring(1)])
+            'data: ${jsonEncode({
+                  'choices': [
+                    {
+                      'delta': {'content': part},
+                      'finish_reason': null
+                    }
+                  ]
+                })}\n\n',
+          'data: [DONE]\n\n',
+        ];
+        return http.Response.bytes(utf8.encode(frames.join()), 200,
+            headers: {'content-type': 'text/event-stream'});
+      });
+      final translator =
+          HunyuanTranslator(client, deviceId: '00000000-0000-4000-8000-000000000000');
+      expect(await translator.translate('a\n\nb', 'zh-TW'), '译a\n\n译b');
+      expect(logins, 2);
+      final login = jsonDecode(requests.first.body) as Map<String, dynamic>;
+      expect(login['deviceId'], '00000000-0000-4000-8000-000000000000');
+      final last = requests.last;
+      expect(last.url.toString(), 'https://translate.hunyuan.tencent.com/api/v1/translate');
+      expect(last.headers['X-Source'], 'pc_plugin');
+      expect(last.headers['X-ID'], 'u2');
+      final body = jsonDecode(last.body) as Map<String, dynamic>;
+      expect(body['target_language'], 'zh-TR');
+      expect(body['source_text'], 'a\nb');
+      expect(await _fails(translator.translate('x', 'sw')),
+          tr('Tencent Hunyuan does not translate into this language'));
+      expect(
+          RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+              .hasMatch(HunyuanTranslator.newDeviceId()),
+          isTrue);
+    });
+
+    test('Hunyuan reads a JSON answer and reports refused text', () {
+      expect(HunyuanTranslator.parseReply('{"translated_text":"你好"}'), '你好');
+      expect(HunyuanTranslator.languageCode('zh-CN'), 'zh');
+      expect(HunyuanTranslator.languageCode('iw'), 'he');
+      expect(HunyuanTranslator.languageCode('tl'), 'fil');
+      expect(HunyuanTranslator.languageCode('la'), isNull);
+      final word = HunyuanTranslator.parseWord(
+          '{"is_word":true,"translated_text":"境内","context_explanation":"寺院的范围"}');
+      expect(word.isWord, isTrue);
+      expect(word.meaning, '境内');
+      expect(word.explanation, '寺院的范围');
+      expect(HunyuanTranslator.parseWord('境内').meaning, '境内');
+      expect(
+          () => HunyuanTranslator.parseReply(
+              'data: {"choices":[{"delta":{"content":""},"finish_reason":"content_filter"}]}\n\n'),
+          throwsA(isA<TranslationException>()));
     });
 
     test('Baidu signs requests and reads trans_result', () async {

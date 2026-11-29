@@ -19,6 +19,7 @@ Usage: wander_check.py check DIR | harvest FILE
 import json
 import random
 import re
+import signal
 import sys
 import time
 import urllib.error
@@ -209,6 +210,14 @@ def check(folder):
     return 1 if gone or made_with_ai else 0
 
 
+class LateError(Exception):
+    """A listing that took longer than its share of the run."""
+
+
+def _late(_signum, _frame):
+    raise LateError
+
+
 def listed(channel, tab, end, oldest):
     base = (
         f'https://www.youtube.com/channel/{channel}'
@@ -219,17 +228,25 @@ def listed(channel, tab, end, oldest):
     if not oldest:
         options['playlistend'] = end
     for attempt in range(3):
+        print(f'listing {channel}/{tab}', file=sys.stderr, flush=True)
+        signal.signal(signal.SIGALRM, _late)
+        signal.alarm(90)
         try:
             with yt_dlp.YoutubeDL(options) as ydl:
                 page = ydl.extract_info(f'{base}/{tab}', download=False)
             entries = [e for e in page.get('entries') or [] if e and e.get('id')]
             return entries[-end:] if oldest else entries
+        except LateError:
+            print(json.dumps({'channel': channel, 'error': 'took too long'}), flush=True)
+            return []
         except Exception as error:  # noqa: BLE001, retried, then reported.
             text = str(error)
             if 'does not have a' in text or 'does not exist' in text:
                 print(json.dumps({'channel': channel, 'error': text[:200]}), flush=True)
                 return []
             time.sleep(6 * (attempt + 1))
+        finally:
+            signal.alarm(0)
     print(json.dumps({'channel': channel, 'error': 'not answered'}), flush=True)
     return []
 

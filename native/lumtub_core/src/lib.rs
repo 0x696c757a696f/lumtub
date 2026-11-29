@@ -59,6 +59,7 @@ pub mod pac;
 pub mod packs;
 pub mod playlist_sync;
 pub mod posts;
+pub mod pot;
 pub mod process_cpu;
 pub mod process_tree;
 #[cfg(unix)]
@@ -81,6 +82,7 @@ pub mod socks;
 pub mod speech;
 pub mod store;
 pub mod store_texts;
+pub mod stream_config;
 pub mod subtitles;
 pub mod suggestions;
 pub mod sync_crypto;
@@ -103,5 +105,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    71
+    72
 }

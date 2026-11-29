@@ -169,14 +169,25 @@ class Listing {
 }
 
 class VideoRepository {
-  VideoRepository(this.ytDlpPath,
+  VideoRepository(String ytDlpPath,
       {this.cacheDirectory,
       this.deno,
       this.toolDirectories = const [],
       this.proxy,
       http.Client? client})
-      : web = client == null ? null : YoutubeListing(client);
-  final String ytDlpPath;
+      : _ytDlpPath = ytDlpPath,
+        web = client == null ? null : YoutubeListing(client);
+
+  /// The yt-dlp run for each request. Set to a newer one installed while
+  /// the app runs, it takes over everywhere from the next request on.
+  String get ytDlpPath => _ytDlpPath;
+  String _ytDlpPath;
+  set ytDlpPath(String path) {
+    _ytDlpPath = path;
+    streams.ytDlpPath = path;
+    liveChat.ytDlpPath = path;
+  }
+
   final String? cacheDirectory;
 
   /// Deno for YouTube's JavaScript challenges.

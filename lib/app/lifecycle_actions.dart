@@ -123,8 +123,11 @@ extension LifecycleActions on AppController {
       await YtDlpTls.configure(directories.data,
           roots: settings.certificateRoots, quantum: settings.postQuantum);
       await JsChallengePlugin.prepare(directories.data.path);
+      streamConfig?.stop();
+      streamConfig = StreamConfig(client: _http, data: directories.data)..load();
       final paths = await manager.ensureReady();
       addToPath(paths.executableDirectories);
+      manager.onYtDlp = _useYtDlp;
       MediaKit.ensureInitialized(libmpv: paths.mpv.isEmpty ? null : paths.mpv);
       final player = madePlayer = Player(
           configuration: PlayerConfiguration(
@@ -324,7 +327,10 @@ extension LifecycleActions on AppController {
       unawaited(_warmUp(player));
       _afterStart = Timer(const Duration(seconds: 8), () {
         if (_disposed) return;
-        if (preferences.autoCheckUpdates) unawaited(manager.checkUpdates());
+        if (preferences.autoCheckUpdates) {
+          unawaited(manager.checkUpdates());
+          streamConfig?.start();
+        }
         if (preferences.autoCheckUpdates || preferences.autoUpdateApp) {
           updater.start(download: () => preferences.autoUpdateApp);
         }
@@ -436,6 +442,20 @@ extension LifecycleActions on AppController {
     } catch (e) {
       logWarn('Could not trim the thumbnail cache: $e');
     }
+  }
+
+  /// A newer yt-dlp, installed while the app runs, used from the next
+  /// request on: extraction, downloads, chat replay, and libmpv's ytdl_hook
+  /// (which finds it on PATH).
+  void _useYtDlp(String path) {
+    final old = paths;
+    if (old == null || _disposed) return;
+    final next = ToolPaths(mpv: old.mpv, ytDlp: path, deno: old.deno);
+    paths = next;
+    addToPath(next.executableDirectories);
+    _repository?.ytDlpPath = path;
+    downloads?.ytDlpPath = path;
+    _update(() {});
   }
 
   void retryInitialize() {

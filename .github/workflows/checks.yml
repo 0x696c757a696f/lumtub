@@ -106,7 +106,7 @@ jobs:
         run: actionlint
 
       - name: JavaScript (ESLint)
-        run: .github/lint/node_modules/.bin/eslint -c .github/lint/eslint.config.mjs license-server docs/cards
+        run: .github/lint/node_modules/.bin/eslint -c .github/lint/eslint.config.mjs license-server docs/cards assets/botguard
 
   analyze:
     name: Analyze

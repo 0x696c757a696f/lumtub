@@ -32,8 +32,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin"
           curl -fsSL --retry 4 -o "$RUNNER_TEMP/deno.zip" https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip
           unzip -q "$RUNNER_TEMP/deno.zip" -d "$RUNNER_TEMP/bin"
+      # Exit 3: Deno itself failed on the player, an upstream break. A pull
+      # request isn't held up by it; the weekly run fails, and the alarm
+      # opens an issue.
       - name: Compare with Deno on today's player
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
           export PATH="$RUNNER_TEMP/bin:$PATH"
           export LUMTUB_CORE="$PWD/native/lumtub_core/target/release/liblumtub_core.so"
-          python .github/scripts/challenge_check.py "$RUNNER_TEMP/check" python/lumtub_jsc.py
+          status=0
+          python .github/scripts/challenge_check.py "$RUNNER_TEMP/check" python/lumtub_jsc.py || status=$?
+          if [ "$status" = 3 ] && [ "$EVENT" = pull_request ]; then
+            exit 0
+          fi
+          exit "$status"

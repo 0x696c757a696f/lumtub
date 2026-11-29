@@ -33,7 +33,7 @@ struct Owned {
     lists: Vec<List>,
 }
 
-fn sha256(bytes: &[u8]) -> String {
+pub(crate) fn sha256(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -74,7 +74,7 @@ fn read_signed(keys: &[u8], json: &[u8], signature: &[u8]) -> Result<Owned, Stri
 /// whole or not at all.
 pub const KEPT: &str = "lists.signed";
 
-fn join(json: &[u8], signature: &[u8]) -> Vec<u8> {
+pub(crate) fn join(json: &[u8], signature: &[u8]) -> Vec<u8> {
     let mut kept = Vec::with_capacity(4 + signature.len() + json.len());
     kept.extend_from_slice(&(signature.len() as u32).to_le_bytes());
     kept.extend_from_slice(signature);
@@ -82,7 +82,7 @@ fn join(json: &[u8], signature: &[u8]) -> Vec<u8> {
     kept
 }
 
-fn split(kept: &[u8]) -> Option<(&[u8], &[u8])> {
+pub(crate) fn split(kept: &[u8]) -> Option<(&[u8], &[u8])> {
     let length = u32::from_le_bytes(kept.get(..4)?.try_into().ok()?) as usize;
     let signature = kept.get(4..4usize.checked_add(length)?)?;
     Some((&kept[4 + length..], signature))

@@ -2,6 +2,7 @@ import Cocoa
 import FlutterMacOS
 import IOKit.pwr_mgt
 import MediaPlayer
+import WebKit
 
 /// The macOS side of lib/windows_shell.dart, on the same method channel:
 /// the media keys and Now Playing in Control Center (MPRemoteCommandCenter),
@@ -36,6 +37,9 @@ final class MacShell: NSObject, NSWindowDelegate {
   private var lastPress: NSEvent?
   private var reportedMaximized = false
 
+  /// Where PO tokens are made (lib/po_token.dart).
+  private var botGuard: BotGuardPage?
+
   init(window: NSWindow, messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(name: "lumtub/windows_shell", binaryMessenger: messenger)
     frameChannel = FlutterMethodChannel(name: "lumtub/window_frame", binaryMessenger: messenger)
@@ -53,6 +57,7 @@ final class MacShell: NSObject, NSWindowDelegate {
       return event
     }
     attachCommands()
+    botGuard = BotGuardPage.register(messenger: messenger)
   }
 
   // MARK: Own title bar
@@ -509,5 +514,112 @@ private final class CappedDownload: NSObject, URLSessionDataDelegate, @unchecked
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
     done(error == nil && data.count <= limit ? data : nil)
     session.finishTasksAndInvalidate()
+  }
+}
+
+/// The hidden page lib/po_token.dart runs Google's BotGuard in, on the
+/// 'lumtub/botguard' channel: 'run' runs an async function body and answers
+/// the string it returns, 'close' drops the page. The page is blank and
+/// loads nothing; the core makes every request. Made only when a PO token is
+/// needed and closed right after, so it holds no memory while videos play.
+/// Everything runs on the main thread and only ever answers asynchronously.
+final class BotGuardPage: NSObject, WKNavigationDelegate {
+  private var view: WKWebView?
+  /// Scripts asked for before the blank page finished loading, which would
+  /// otherwise be wiped by the load.
+  private var queued: [(String, FlutterResult)]?
+  private var channel: FlutterMethodChannel?
+
+  static func register(messenger: FlutterBinaryMessenger) -> BotGuardPage {
+    let page = BotGuardPage()
+    let channel = FlutterMethodChannel(name: "lumtub/botguard", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak page] call, result in
+      guard let page else { return result(FlutterMethodNotImplemented) }
+      switch call.method {
+      case "run":
+        guard let script = (call.arguments as? [String: Any])?["script"] as? String else {
+          return result(FlutterError(code: "botguard", message: "No script", details: nil))
+        }
+        page.run(script, result)
+      case "close":
+        page.close()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    page.channel = channel
+    #if os(iOS)
+      NotificationCenter.default.addObserver(
+        forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+      ) { [weak page] _ in page?.close() }
+    #endif
+    return page
+  }
+
+  private func page() -> WKWebView {
+    if let view { return view }
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = .nonPersistent()
+    let made = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: configuration)
+    made.navigationDelegate = self
+    queued = []
+    view = made
+    made.loadHTMLString("<!doctype html><title>BotGuard</title>", baseURL: nil)
+    return made
+  }
+
+  private func run(_ script: String, _ result: @escaping FlutterResult) {
+    let page = page()
+    if queued != nil {
+      queued?.append((script, result))
+    } else {
+      evaluate(script, in: page, result)
+    }
+  }
+
+  private func evaluate(_ script: String, in page: WKWebView, _ result: @escaping FlutterResult) {
+    var answered = false
+    let answer: (Any?) -> Void = { value in
+      if answered { return }
+      answered = true
+      result(value)
+    }
+    // A page that never answers fails the call instead of holding it.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
+      answer(FlutterError(code: "botguard", message: "The BotGuard page did not answer in 25 s", details: nil))
+    }
+    page.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { outcome in
+      switch outcome {
+      case .success(let value):
+        answer(value as? String ?? "")
+      case .failure(let error):
+        answer(FlutterError(code: "botguard", message: error.localizedDescription, details: nil))
+      }
+    }
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    guard webView === view, let ready = queued else { return }
+    queued = nil
+    for (script, result) in ready {
+      evaluate(script, in: webView, result)
+    }
+  }
+
+  /// The system ended the page's process (memory, say): what waits fails.
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    guard webView === view else { return }
+    close()
+  }
+
+  func close() {
+    for (_, result) in queued ?? [] {
+      result(FlutterError(code: "botguard", message: "The BotGuard page was closed", details: nil))
+    }
+    queued = nil
+    view?.stopLoading()
+    view?.navigationDelegate = nil
+    view = nil
   }
 }

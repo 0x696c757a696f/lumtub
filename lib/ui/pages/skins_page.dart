@@ -83,8 +83,8 @@ class _SkinsPage extends StatelessWidget {
                   if (standard)
                     SkinCard(
                         skin: null,
-                        name: tr('Standard'),
-                        note: tr('Lumtub\'s own look'),
+                        name: tr('Legacy'),
+                        note: tr('Lumtub\'s earlier look'),
                         selected: appearance.skin.isEmpty,
                         onTap: () => choose('')),
                   for (final skin in skins)

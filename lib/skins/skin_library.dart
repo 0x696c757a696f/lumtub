@@ -20,6 +20,7 @@ class SkinLibrary extends ChangeNotifier {
   /// Lumtub's colour schemes as skins: they follow the theme mode and keep
   /// Lumtub's own shapes.
   static const colorSchemeIds = [
+    'mint',
     'rice-paper',
     'candlelight',
     'ink-bamboo',

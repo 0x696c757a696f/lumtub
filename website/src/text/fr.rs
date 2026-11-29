@@ -153,7 +153,7 @@ pub static FR: Text = Text {
     features_title: "Tout le reste que vous attendez, et plus encore",
     learn: Learn {
         title: "Apprenez les langues avec les vidéos que vous aimez déjà",
-        lead: "Cliquez sur un mot des sous-titres : voyez son sens, écoutez-le, gardez-le avec sa phrase et révisez-le plus tard avec la réplique de la vidéo. Dictionnaires hors ligne, un seul paiement.",
+        lead: "Fini de mettre la vidéo en pause pour copier un mot dans le dictionnaire. Cliquez sur un mot des sous-titres : voyez son sens, écoutez-le, gardez-le avec sa phrase et révisez-le plus tard avec la réplique de la vidéo. Dictionnaires hors ligne, un seul paiement.",
         demo_note: "Un vrai enregistrement de Lumtub avec le son, 45 secondes. Pas une maquette.",
         shots_alt: &[
             "Cliquez sur n'importe quel mot des sous-titres : lecture, sens et réplique d'origine, enregistrés en un clic",

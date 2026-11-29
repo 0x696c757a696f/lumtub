@@ -167,9 +167,10 @@ pub static IT: Text = Text {
             "Studia un video in quattro passaggi: ascolta senza sottotitoli, leggi insieme, ripeti le battute difficili, riascolta.",
         ],
         buy: "Acquista su 爱发电 · ¥69",
+        buy_card: "Acquista con carta o PayPal · 12 €",
         guide: "Installazione e rimborsi",
         trial: "Provalo prima: le tue prime 30 ricerche hanno tutto attivo, senza account. Dopo, senza il pacchetto, 3 al giorno.",
-        price: "Prezzo di lancio ¥69 fino al 3 gennaio 2027, poi ¥89. Un solo pagamento, nessun abbonamento, su 爱发电 (Alipay o WeChat Pay). Il pagamento con carta arriverà più avanti.",
+        price: "Prezzo di lancio ¥69 fino al 3 gennaio 2027, poi ¥89. Un solo pagamento, nessun abbonamento, con carta o PayPal su Ko-fi (12 €, poi 16 €) o con Alipay o WeChat Pay su 爱发电.",
         fine: "Windows, macOS e Linux. Una licenza per un massimo di 5 tuoi dispositivi; l'app la verifica online circa ogni 30 giorni.",
         free_title: "Gratis per tutti",
         free: [

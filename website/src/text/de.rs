@@ -173,9 +173,10 @@ pub static DE: Text = Text {
             "Ein Video in vier Schritten lernen: ohne Untertitel hören, mitlesen, schwierige Zeilen nachsprechen, noch einmal hören.",
         ],
         buy: "Bei 爱发电 kaufen · 69 ¥",
+        buy_card: "Mit Karte oder PayPal kaufen · 12 €",
         guide: "Installation und Erstattung",
         trial: "Erst ausprobieren: Bei deinen ersten 30 Wortsuchen ist alles freigeschaltet, ohne Konto. Danach ohne Paket 3 pro Tag.",
-        price: "Frühbucherpreis 69 ¥ bis 3. Januar 2027, danach 89 ¥. Einmal bezahlt, kein Abo, über 爱发电 (Alipay oder WeChat Pay). Kartenzahlung kommt später.",
+        price: "Frühbucherpreis 69 ¥ bis 3. Januar 2027, danach 89 ¥. Einmal bezahlt, kein Abo, mit Karte oder PayPal über Ko-fi (12 €, danach 16 €) oder mit Alipay oder WeChat Pay über 爱发电.",
         fine: "Windows, macOS und Linux. Eine Lizenz für bis zu 5 deiner Geräte; die App prüft sie etwa alle 30 Tage online.",
         free_title: "Kostenlos für alle",
         free: [

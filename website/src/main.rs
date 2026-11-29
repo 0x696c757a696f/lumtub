@@ -17,6 +17,8 @@ const RELEASES: &str = "https://github.com/0x696c757a696f/lumtub/releases/latest
 const SPONSORS: &str = "https://github.com/sponsors/0x696c757a696f";
 const AFDIAN: &str = "https://afdian.com/a/linmuqingfeng";
 const AFDIAN_PACK: &str = "https://afdian.com/item/1257acd0e5cc11f1a9d05254001e7c00";
+/// The learning pack on Ko-fi (card, PayPal): the shop's early bird link.
+const KOFI_PACK: &str = "https://ko-fi.com/0x696c757a696f/link/ACTUAL25";
 const KOFI: &str = "https://ko-fi.com/0x696c757a696f";
 const WEBLATE: &str = "https://hosted.weblate.org/engage/lumtub/";
 const SECTIONS: [&str; 5] = ["features", "download", "privacy", "faq", "support"];
@@ -414,7 +416,17 @@ fn Learning(t: &'static Text, lang: Lang) -> impl IntoView {
                         <p class="body-6">{l.trial}</p>
                         <p class="body-6"><strong>{l.price}</strong></p>
                         <div class="learn-buy">
-                            <a class="btn primary" href=AFDIAN_PACK rel="noopener">{l.buy}</a>
+                            {if lang == Lang::Zh {
+                                view! {
+                                    <a class="btn primary" href=AFDIAN_PACK rel="noopener">{l.buy}</a>
+                                    <a class="btn" href=KOFI_PACK rel="noopener">{l.buy_card}</a>
+                                }.into_any()
+                            } else {
+                                view! {
+                                    <a class="btn primary" href=KOFI_PACK rel="noopener">{l.buy_card}</a>
+                                    <a class="btn" href=AFDIAN_PACK rel="noopener">{l.buy}</a>
+                                }.into_any()
+                            }}
                             <a class="btn" href=guide>{l.guide}</a>
                         </div>
                         <p class="caption-2 muted">{l.fine}</p>

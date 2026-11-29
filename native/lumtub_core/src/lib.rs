@@ -57,6 +57,7 @@ pub mod mic;
 pub mod netwatch;
 pub mod pac;
 pub mod packs;
+pub mod phrases;
 pub mod playlist_sync;
 pub mod posts;
 pub mod pot;

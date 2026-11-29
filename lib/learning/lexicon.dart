@@ -8,6 +8,15 @@ import '../native_core.dart';
 /// word's forms rather than the word itself.
 typedef FoundLine = ({String line, bool form});
 
+/// A word of a line for [LineSource.phrases], and whether punctuation
+/// stands between it and the word before.
+typedef PhraseWord = ({String text, bool brk});
+
+/// A multi-word entry found in a line: its headword, its dictionary line,
+/// the places in the line's words of the words it is made of, and whether
+/// other words stand between them (`give it up`).
+typedef PhraseMatch = ({String head, String line, List<int> at, bool gap});
+
 /// Where a dictionary's lines come from: the core's SQLite file
 /// ([CoreLexicon]), or the word list in memory (tests, and the packs not
 /// moved to SQLite yet).
@@ -17,6 +26,10 @@ abstract class LineSource {
   List<FoundLine> find(String key);
 
   int get size;
+
+  /// The multi-word entries that the word [at] of [words] is part of,
+  /// the longest first; none where the source cannot tell.
+  List<PhraseMatch> phrases(List<PhraseWord> words, int at) => const [];
 }
 
 /// A dictionary in the core (lexicon.rs): looked up on disk, so it takes
@@ -72,6 +85,32 @@ class CoreLexicon implements LineSource {
     if (_cache.length > 4000) _cache.clear();
     return _cache[key] = found;
   }
+
+  @override
+  List<PhraseMatch> phrases(List<PhraseWord> words, int at) {
+    if (words.length < 2 || at < 0 || at >= words.length) return const [];
+    final answer = callCoreJson(
+        'lumtub_lexicon_phrases',
+        jsonEncode({
+          'language': language,
+          'tokens': [
+            for (final w in words) {'k': w.text, 'b': w.brk}
+          ],
+          'at': at
+        }));
+    final found = answer['matches'];
+    return [
+      if (found is List)
+        for (final m in found)
+          if (m is Map && m['head'] is String && m['line'] is String && m['at'] is List)
+            (
+              head: m['head'] as String,
+              line: m['line'] as String,
+              at: [for (final i in m['at'] as List) (i as num).toInt()],
+              gap: m['gap'] == true
+            ),
+    ];
+  }
 }
 
 /// A word list in memory, indexed like the core's SQLite file: each
@@ -112,6 +151,9 @@ class MemoryLines implements LineSource {
         if (!words.contains(at)) (line: _lines[at], form: true),
     ];
   }
+
+  @override
+  List<PhraseMatch> phrases(List<PhraseWord> words, int at) => const [];
 
   @override
   List<FoundLine> find(String key) {

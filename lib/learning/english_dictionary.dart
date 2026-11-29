@@ -53,6 +53,9 @@ class EnglishDictionary {
 
   bool knows(String word) => lookup(word).isNotEmpty;
 
+  /// The multi-word entries that the word [at] of [words] belongs to.
+  List<PhraseMatch> phrases(List<PhraseWord> words, int at) => _source.phrases(words, at);
+
   final _levels = <String, int?>{};
 
   /// How hard [word] is, as an index into [EnglishLevel.values]: the
@@ -287,6 +290,20 @@ class EnglishEntry {
     if (rank < 20000) return EnglishLevel.gre.index;
     return EnglishLevel.beyond.index;
   }
+
+  /// This entry with its senses in another order.
+  EnglishEntry withSenses({required List<String> meanings, required List<String> english}) =>
+      EnglishEntry(
+          word: word,
+          phonetic: phonetic,
+          meanings: meanings,
+          forms: forms,
+          tags: tags,
+          collins: collins,
+          rank: rank,
+          english: english,
+          cefr: cefr,
+          chineseReference: chineseReference);
 
   static EnglishEntry parse(String line) {
     final parts = line.split('\t');

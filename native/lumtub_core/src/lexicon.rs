@@ -18,6 +18,7 @@ use std::sync::{Mutex, OnceLock};
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 
+use crate::phrases::PhraseIndex;
 use crate::taste::{give_json, text};
 
 /// The pack format this build reads.
@@ -29,7 +30,9 @@ const MOST_KEYS: usize = 512;
 const MOST_ENTRIES: usize = 32;
 
 pub struct Lexicon {
-    db: Connection,
+    pub(crate) db: Connection,
+    /// The multi-word headwords by their first word, read once on opening.
+    pub(crate) phrase_index: PhraseIndex,
     /// The language's code, such as `es`: Spanish and Italian look for
     /// the word under its attached pronouns ([crate::words::without_pronouns]).
     language: String,
@@ -68,8 +71,10 @@ impl Lexicon {
         let _ = db.execute_batch(
             "PRAGMA cache_size = -2048; PRAGMA query_only = 1; PRAGMA mmap_size = 67108864;",
         );
+        let phrase_index = PhraseIndex::load(&db);
         Ok(Lexicon {
             db,
+            phrase_index,
             language: language.to_string(),
         })
     }
@@ -127,7 +132,7 @@ impl Lexicon {
             .unwrap_or(false)
     }
 
-    fn find_exact(&self, key: &str) -> Vec<Found> {
+    pub(crate) fn find_exact(&self, key: &str) -> Vec<Found> {
         let Ok(mut query) = self.db.prepare_cached(
             "SELECT e.line, t.form FROM term t JOIN entry e ON e.id = t.entry WHERE t.key = ?1 ORDER BY t.form, t.entry LIMIT ?2",
         ) else {

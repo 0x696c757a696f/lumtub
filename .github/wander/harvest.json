@@ -1,0 +1,46 @@
+{
+  "note": "Channels and searches the Wander candidates were first drawn from. Every candidate is read with /next and oEmbed; a person picks what goes into wander/*.json.",
+  "groups": [
+    {"collection": "daily-life", "take": 2, "tab": "videos", "channels": [
+      "@Rambalac", "@ProWalkTours", "@WatchedWalker", "@WalkEast",
+      "UCIUm6jYmiBYXgk2Osy9h2FQ", "UC9LL1mCPTh5rSwZEpUUsTwQ", "UCvOdeThow304h9eJ-uFslnQ",
+      "UCmcOV3wooh5NfHHR5Szy0-A", "UCtCeG4Nwxa7hXmrlqHw_Y3Q", "UCV2_l3k3JuZwIhiY1H0kSxA",
+      "UCIZ52PWMdlcF7cLu_Z94r_Q", "UCz4CHeOlNpgTFU7t4ydyibw", "UCR00N4v3VANtw2MQ40TqXcQ",
+      "UCs9MJ-TmN0-CLY2eNBHAltw", "UCA80qeJnAHFiycMVmE4-A-Q", "UCtMZD_UHQxCowHltovfEnvQ",
+      "UC5CaqipvFJc8aBAH124VwdQ", "UCP5NT3pF3HF-00RZEPYRW_A", "UCWPCbgVfugC9to_aDIxLI8g",
+      "UCnVMkgvrwDs4lOYhl5m64qw", "UCwivAqc3tPrvbionZl5SjJQ", "UCDJ3Eve27aIKq9IAe6cCpLQ",
+      "UCothui8rp91yR9ifVXZshlQ", "UCa6BKsN8eiTO90eG5Q-9tGw"
+    ]},
+    {"collection": "windows", "take": 3, "tab": "streams", "live": true, "channels": [
+      "@explorelivenaturecams", "@EarthCam", "@SkylineWebcams", "@VirtualRailfan",
+      "@MontereyBayAquarium", "@WebcamsdeMexico", "@WildEarth", "@sen", "@NASA",
+      "@africam", "@CornellLabBirdCams", "@CornellLab"
+    ]},
+    {"collection": "radio", "take": 3, "tab": "videos", "channels": [
+      "@LofiGirl", "@CafeMusicBGMchannel", "@kexp", "@nprmusic", "@worldwidefm",
+      "@bluenoterecords", "@BBCRadio4", "@GreatestAudioBooks", "@COLORSxSTUDIOS",
+      "@AudiotreeLive", "@Cercle", "@KCRW", "@jazzatlincolncenter"
+    ]},
+    {"collection": "poems", "take": 4, "tab": "videos", "channels": [
+      "@poetryfoundation", "@ButtonPoetry", "@faberbooks", "@SpokenVerse"
+    ]},
+    {"collection": "curiosities", "take": 3, "tab": "videos", "channels": [
+      "@TomScottGo", "@numberphile", "@minutephysics", "@3blue1brown", "@Vsauce",
+      "@PBSEons", "@smartereveryday", "@TechnologyConnections", "@periodicvideos",
+      "@AtlasObscura", "@NileRed"
+    ]},
+    {"collection": "cinema", "take": 3, "tab": "videos", "channels": [
+      "@nfb", "@NFBCanada", "@aeonvideo", "@dust", "@ShortoftheWeek", "@Omeleto"
+    ]},
+    {"collection": "archive", "take": 4, "tab": "videos", "oldest": true, "channels": [
+      "@britishpathe", "@PeriscopeFilm", "@ComputerHistory", "@APArchive",
+      "@BritishMovietone", "@LGR", "@Techmoan", "@CuriousMarc"
+    ]}
+  ],
+  "searches": [
+    "poème lu par l'auteur", "Rilke Gedicht gelesen", "Neruda poema leído por Neruda",
+    "Montale poesia letta", "Бродский читает стихи", "中原中也 朗読", "윤동주 시 낭송",
+    "Pessoa poema dito", "Szymborska czyta wiersz", "محمود درويش يلقي قصيدة",
+    "oral history interview grandmother village", "traditional craftsman documentary short"
+  ]
+}

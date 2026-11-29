@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "title": "Sunday cinema",
+  "author": "Lumtub",
+  "description": "Short films and documentaries that their makers put online whole.",
+  "entries": [
+    {
+      "video_id": "9uEptEinHUo",
+      "title": "HOSPITAL, WITH LOVE | Full Animated Film | National Film Board of Canada",
+      "note": "A National Film Board of Canada film.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "animation",
+        "short-film"
+      ],
+      "regions": [
+        "CA"
+      ],
+      "published_at": "2026-08-17",
+      "channel": "NFB",
+      "channel_id": "UCeihXBww7ckKsKDF3JX13gA"
+    },
+    {
+      "video_id": "Y0AG7Kls_Cw",
+      "title": "REDEFINED - RESTAURANT KIDS | Full Documentary | National Film Board of Canada",
+      "note": "A National Film Board of Canada film.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "documentary",
+        "food"
+      ],
+      "regions": [
+        "CA"
+      ],
+      "published_at": "2026-09-16",
+      "channel": "NFB",
+      "channel_id": "UCeihXBww7ckKsKDF3JX13gA"
+    },
+    {
+      "video_id": "0PsbBddONzQ",
+      "title": "Can we admire human achievement without blindly embracing it? | Ripple",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "documentary",
+        "philosophy"
+      ],
+      "published_at": "2026-05-06",
+      "channel": "Aeon Video",
+      "channel_id": "UC88WrCBH7BJi1je9q5AMf4Q"
+    },
+    {
+      "video_id": "5RY6lxyguzQ",
+      "title": "What’s it like to remember your past but forget your present? | SPACES",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "documentary",
+        "memory"
+      ],
+      "published_at": "2026-10-14",
+      "channel": "Aeon Video",
+      "channel_id": "UC88WrCBH7BJi1je9q5AMf4Q"
+    },
+    {
+      "video_id": "XAJ503lM7Qo",
+      "title": "Searching for Zoran, a mythic figure of Belgrade | Passportless Mess",
+      "languages": [
+        "sr",
+        "en"
+      ],
+      "topics": [
+        "documentary",
+        "city"
+      ],
+      "regions": [
+        "RS"
+      ],
+      "published_at": "2026-10-28",
+      "channel": "Aeon Video",
+      "channel_id": "UC88WrCBH7BJi1je9q5AMf4Q"
+    },
+    {
+      "video_id": "dmIDpUhgr3w",
+      "title": "One of Those | Practical FX Short Film",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film"
+      ],
+      "published_at": "2026-10-08",
+      "channel": "Short of the Week",
+      "channel_id": "UCyp-EzJrdTOd9uNPvmdst-w"
+    },
+    {
+      "video_id": "m7SP_RY54dY",
+      "title": "Best Friends with the Devil | SXSW Short Film",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film"
+      ],
+      "published_at": "2026-09-10",
+      "channel": "Short of the Week",
+      "channel_id": "UCyp-EzJrdTOd9uNPvmdst-w"
+    },
+    {
+      "video_id": "2zxpmees-70",
+      "title": "Complications | Award-Winning Short Film",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film"
+      ],
+      "published_at": "2026-09-07",
+      "channel": "Short of the Week",
+      "channel_id": "UCyp-EzJrdTOd9uNPvmdst-w"
+    },
+    {
+      "video_id": "LpQXTn7g_AA",
+      "title": "DELISTED | Omeleto",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film",
+        "drama"
+      ],
+      "published_at": "2026-10-05",
+      "channel": "Omeleto",
+      "channel_id": "UCTMt7iMWa7jy0fNXIktwyLA"
+    },
+    {
+      "video_id": "qzxrKOZRT4U",
+      "title": "BEYOND MEASURE | Omeleto",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film",
+        "drama"
+      ],
+      "published_at": "2026-11-20",
+      "channel": "Omeleto",
+      "channel_id": "UCTMt7iMWa7jy0fNXIktwyLA"
+    },
+    {
+      "video_id": "3EUcyEmThqY",
+      "title": "AN APOLOGY | Omeleto",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film",
+        "drama"
+      ],
+      "published_at": "2026-10-19",
+      "channel": "Omeleto",
+      "channel_id": "UCTMt7iMWa7jy0fNXIktwyLA"
+    }
+  ],
+  "channels": [
+    {
+      "channel_id": "UCeihXBww7ckKsKDF3JX13gA",
+      "channel": "NFB",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "documentary",
+        "short-film"
+      ],
+      "regions": [
+        "CA"
+      ]
+    },
+    {
+      "channel_id": "UC88WrCBH7BJi1je9q5AMf4Q",
+      "channel": "Aeon Video",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "documentary"
+      ]
+    },
+    {
+      "channel_id": "UCyp-EzJrdTOd9uNPvmdst-w",
+      "channel": "Short of the Week",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film"
+      ]
+    },
+    {
+      "channel_id": "UCTMt7iMWa7jy0fNXIktwyLA",
+      "channel": "Omeleto",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "short-film"
+      ]
+    }
+  ]
+}

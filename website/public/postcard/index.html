@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https://i.ytimg.com; base-uri 'none'; form-action 'none'">
+<title>Postcard · Lumtub</title>
+<link rel="icon" href="/favicon.png">
+<style>
+@font-face { font-family: "Geist"; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --bg: #fafafa; --card: #ffffff; --text: #09090b; --muted: #52525b; --line: #e4e4e7; --accent: #e53935; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #181818; --card: #202020; --text: #fafafa; --muted: #a1a1aa; --line: #313131; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font-family: "Geist", system-ui, sans-serif; padding: 24px 16px; }
+main { width: 100%; max-width: 520px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--line); }
+.body { padding: 20px; }
+.message { font-size: 18px; line-height: 28px; margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.from { color: var(--muted); margin: 0 0 16px; overflow-wrap: anywhere; }
+.video { font-size: 14px; line-height: 20px; color: var(--muted); margin: 0 0 20px; overflow-wrap: anywhere; }
+a.btn { display: inline-flex; gap: 8px; padding: 8px 16px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
+a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { font-size: 13px; line-height: 20px; color: var(--muted); margin: 16px 0 0; text-align: center; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<div class="card" id="card" hidden>
+  <img id="thumb" alt="">
+  <div class="body">
+    <p class="message" id="message"></p>
+    <p class="from" id="from"></p>
+    <p class="video" id="video"></p>
+    <a class="btn" id="watch" rel="noopener noreferrer">Watch on YouTube · 在 YouTube 观看</a>
+  </div>
+</div>
+<div id="broken" hidden>
+  <h1>This postcard does not read</h1>
+  <p class="note">这张明信片无法读取。The link may have been cut short when it was copied.</p>
+</div>
+<p class="note">The words of a postcard travel inside its link, after the #, which never reaches this website's server. 明信片的文字就在链接里，# 后面的部分不会发送到本网站的服务器。<br><a href="https://lumtub.app/">Lumtub</a></p>
+</main>
+<script>
+// Reads the postcard in the address (native/lumtub_core/src/postcard.rs):
+// base64url JSON with the same limits the app applies, shown only as text.
+(() => {
+  const fail = () => { document.getElementById("broken").hidden = false; };
+  const hash = location.hash.slice(1);
+  if (!hash || hash.length > 4096 || !/^[A-Za-z0-9_-]+=*$/.test(hash)) return fail();
+  let card;
+  try {
+    const b64 = hash.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
+    card = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch (e) {
+    return fail();
+  }
+  const text = (v, most) => {
+    if (v === undefined) return "";
+    if (typeof v !== "string") return null;
+    const t = v.trim();
+    if ([...t].length > most) return null;
+    if (/[\u0000-\u0009\u000b-\u001f\u007f-\u009f‪-‮⁦-⁩]/.test(t)) return null;
+    return t;
+  };
+  if (!card || card.v !== 1 || typeof card.id !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(card.id)) return fail();
+  const t = Number.isInteger(card.t) && card.t > 0 ? Math.min(card.t, 7 * 24 * 3600) : 0;
+  const message = text(card.m, 280), title = text(card.n, 120), from = text(card.f, 120);
+  if (message === null || title === null || from === null) return fail();
+  const moment = (s) => {
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = String(s % 60).padStart(2, "0");
+    return h ? h + ":" + String(m).padStart(2, "0") + ":" + r : m + ":" + r;
+  };
+  document.getElementById("message").textContent = message;
+  document.getElementById("message").hidden = !message;
+  document.getElementById("from").textContent = from ? "— " + from : "";
+  document.getElementById("from").hidden = !from;
+  document.getElementById("video").textContent = (title || card.id) + " · " + moment(t);
+  document.getElementById("thumb").src = "https://i.ytimg.com/vi/" + card.id + "/hqdefault.jpg";
+  document.getElementById("watch").href = "https://www.youtube.com/watch?v=" + card.id + (t ? "&t=" + t + "s" : "");
+  document.getElementById("card").hidden = false;
+})();
+</script>
+</body>
+</html>

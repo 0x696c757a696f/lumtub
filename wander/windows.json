@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "title": "Windows",
+  "author": "Lumtub",
+  "description": "Cameras that are always on: animals, reefs, trains, city squares and the Earth from orbit.",
+  "entries": [
+    {
+      "video_id": "Fz6sl9YJZE0",
+      "title": "Underwater Manatee Cam At Homosassa Springs | Fall in love with the beloved sea cows! | explore.org",
+      "note": "Homosassa Springs, Florida.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "nature",
+        "animals",
+        "underwater"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2025-11-13",
+      "live": true,
+      "channel": "Explore Live Nature Cams",
+      "channel_id": "UC-2KSeUU5SMCX6XLRD-AEvw"
+    },
+    {
+      "video_id": "GGIE1E-kaMQ",
+      "title": "Decorah Eagles - North Nest - 4k powered by EXPLORE.org",
+      "note": "A bald eagle nest in Decorah, Iowa.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "nature",
+        "birds"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2024-11-06",
+      "live": true,
+      "channel": "Explore Live Nature Cams",
+      "channel_id": "UC-2KSeUU5SMCX6XLRD-AEvw"
+    },
+    {
+      "video_id": "DHUnz4dyb54",
+      "title": "Tropical Reef Camera powered by EXPLORE.org",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "nature",
+        "underwater",
+        "reef"
+      ],
+      "published_at": "2023-01-06",
+      "live": true,
+      "channel": "Explore Live Nature Cams",
+      "channel_id": "UC-2KSeUU5SMCX6XLRD-AEvw"
+    },
+    {
+      "video_id": "YeEMPcYCbgQ",
+      "title": "EarthCam Live:  Cayman Islands",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "coast",
+        "city"
+      ],
+      "regions": [
+        "KY"
+      ],
+      "published_at": "2026-10-23",
+      "live": true,
+      "channel": "EarthCam",
+      "channel_id": "UC6qrG3W8SMK0jior2olka3g"
+    },
+    {
+      "video_id": "wiVzU1mcCTA",
+      "title": "EarthCam Live:  Tamariu, Spain",
+      "languages": [
+        "es",
+        "ca"
+      ],
+      "topics": [
+        "coast"
+      ],
+      "regions": [
+        "ES"
+      ],
+      "published_at": "2026-09-30",
+      "live": true,
+      "channel": "EarthCam",
+      "channel_id": "UC6qrG3W8SMK0jior2olka3g"
+    },
+    {
+      "video_id": "LJB2nAg80PA",
+      "title": "🔴 VENICE LIVE 24/7 With Piano Music | SkylineWebcams",
+      "languages": [
+        "it"
+      ],
+      "topics": [
+        "city",
+        "canal"
+      ],
+      "regions": [
+        "IT"
+      ],
+      "published_at": "2026-11-27",
+      "live": true,
+      "channel": "SkylineWebcams",
+      "channel_id": "UC2WMV4vCYurHdHPd9pCqYSg"
+    },
+    {
+      "video_id": "LInPY_D1Ln4",
+      "title": "Quanah, Texas, USA | LIVE Train Camera (PTZ)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "trains"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-06-16",
+      "live": true,
+      "channel": "Virtual Railfan",
+      "channel_id": "UCOIkT9bq-1N2BvrsBjhNlag"
+    },
+    {
+      "video_id": "8CgXXdx97DA",
+      "title": "Ashland, Virginia, USA | LIVE Train Camera (Fixed View — North)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "trains",
+        "town"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-08-31",
+      "live": true,
+      "channel": "Virtual Railfan",
+      "channel_id": "UCOIkT9bq-1N2BvrsBjhNlag"
+    },
+    {
+      "video_id": "8s3Z4E39jbQ",
+      "title": "Colorado Model Railroad Museum, Greeley, CO, USA | Virtual Railfan LIVE !",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "trains",
+        "models"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-11-24",
+      "live": true,
+      "channel": "Virtual Railfan",
+      "channel_id": "UCOIkT9bq-1N2BvrsBjhNlag"
+    },
+    {
+      "video_id": "1VBPxAkaNDU",
+      "title": "Live Coral Reef Cam | Monterey Bay Aquarium",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "nature",
+        "underwater",
+        "reef"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-10-30",
+      "live": true,
+      "channel": "Monterey Bay Aquarium",
+      "channel_id": "UCnM5iMGiKsZg-iOlIO2ZkdQ"
+    },
+    {
+      "video_id": "AWJi0LgyA28",
+      "title": "Live Aviary Cam | Monterey Bay Aquarium",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "nature",
+        "birds"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-10-01",
+      "live": true,
+      "channel": "Monterey Bay Aquarium",
+      "channel_id": "UCnM5iMGiKsZg-iOlIO2ZkdQ"
+    },
+    {
+      "video_id": "tEtg5Kg3voQ",
+      "title": "Live Shark Cam | Monterey Bay Aquarium",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "nature",
+        "underwater",
+        "sharks"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2024-03-28",
+      "live": true,
+      "channel": "Monterey Bay Aquarium",
+      "channel_id": "UCnM5iMGiKsZg-iOlIO2ZkdQ"
+    },
+    {
+      "video_id": "gj6lXqFzzbQ",
+      "title": "En vivo Zócalo de la Ciudad de México",
+      "languages": [
+        "es"
+      ],
+      "topics": [
+        "city",
+        "square"
+      ],
+      "regions": [
+        "MX"
+      ],
+      "published_at": "2026-10-17",
+      "live": true,
+      "channel": "webcamsdemexico",
+      "channel_id": "UColBcWm6ybTbQnNuQS8JaKg"
+    },
+    {
+      "video_id": "dNy02FTUQIE",
+      "title": "Basílica de Guadalupe en vivo",
+      "languages": [
+        "es"
+      ],
+      "topics": [
+        "city",
+        "church"
+      ],
+      "regions": [
+        "MX"
+      ],
+      "published_at": "2026-11-21",
+      "live": true,
+      "channel": "webcamsdemexico",
+      "channel_id": "UColBcWm6ybTbQnNuQS8JaKg"
+    },
+    {
+      "video_id": "oOsoFwMPbOg",
+      "title": "En vivo Panorámica del Zócalo de la Ciudad de México",
+      "languages": [
+        "es"
+      ],
+      "topics": [
+        "city",
+        "square"
+      ],
+      "regions": [
+        "MX"
+      ],
+      "published_at": "2026-09-22",
+      "live": true,
+      "channel": "webcamsdemexico",
+      "channel_id": "UColBcWm6ybTbQnNuQS8JaKg"
+    },
+    {
+      "video_id": "fO9e9jnhYK8",
+      "title": "Live 4K video of Earth and space: 24/7 Livestream of Earth by Sen’s 4K video cameras on the ISS",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "space",
+        "earth"
+      ],
+      "published_at": "2025-01-24",
+      "live": true,
+      "channel": "Sen",
+      "channel_id": "UCkvW_7kp9LJrztmgA4q4bJQ"
+    },
+    {
+      "video_id": "ROboUHfPUrU",
+      "title": "Live High-Definition Views from the International Space Station (Official NASA Stream)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "space",
+        "earth"
+      ],
+      "published_at": "2026-10-22",
+      "live": true,
+      "channel": "NASA",
+      "channel_id": "UCLA_DiR1FfKNvjuUpBHmylQ"
+    },
+    {
+      "video_id": "M3HKLzjvKPc",
+      "title": "Live Video from the International Space Station (Official NASA Stream)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "space",
+        "earth"
+      ],
+      "published_at": "2026-07-30",
+      "live": true,
+      "channel": "NASA",
+      "channel_id": "UCLA_DiR1FfKNvjuUpBHmylQ"
+    }
+  ]
+}

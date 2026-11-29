@@ -147,6 +147,7 @@ import '../video_output_size.dart';
 import '../video_repository.dart';
 import '../video_summary.dart';
 import '../volume_balance.dart';
+import '../wander/wander_controller.dart';
 import '../watch_time.dart';
 import '../window_glass.dart';
 import '../windows_video_info.dart';
@@ -903,6 +904,33 @@ class AppController extends ChangeNotifier with _ExploreState {
   VideoLanguages? _videoLanguages;
   SearchPhrases? _searchPhrases;
   AiFilter? _aiFilter;
+  WanderController? _wander;
+
+  /// Wander's collections and picks, made when the page first opens. What
+  /// it hides follows the same block rules and filters as every other
+  /// list, and the AI filter's answer for each video before it is shown.
+  WanderController? get wander {
+    final folder = directories?.data;
+    if (folder == null) return null;
+    return _wander ??= WanderController(
+      dataFolder: folder,
+      hidden: (items) {
+        final kept = {for (final item in visible(items)) item.id};
+        return {
+          for (final item in items)
+            if (!kept.contains(item.id)) item.id
+        };
+      },
+      hiddenOnceAsked: (item) async {
+        final ai = _aiFilter;
+        if (ai == null || ai.mode == AiFilterMode.off) return false;
+        if (item.channelId != null && (library?.isFollowing(item.channelId!) ?? false)) {
+          return false;
+        }
+        return ai.hidesOnceAsked(item);
+      },
+    );
+  }
 
   int _lastDrops = 0;
 
@@ -1721,6 +1749,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     homeFeed?.dispose();
     appUpdater?.dispose();
     _aiFilter?.dispose();
+    _wander?.dispose();
     library?.dispose();
     channelVideos?.dispose();
     searchResults?.dispose();

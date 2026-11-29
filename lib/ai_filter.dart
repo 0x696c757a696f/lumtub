@@ -85,6 +85,36 @@ class AiFilter extends ChangeNotifier {
         (_channels.contains(channel) || _channels.contains(item.channel.toLowerCase()));
   }
 
+  /// Whether [item] is hidden, asking YouTube about its label first when
+  /// it is not known yet, for a single video about to be shown on its own
+  /// (Wander). An answer that does not come within [within] leaves only
+  /// what is known: the channel lists and earlier answers.
+  Future<bool> hidesOnceAsked(VideoItem item,
+      {Duration within = const Duration(seconds: 5)}) async {
+    if (mode == AiFilterMode.off || !available) return hides(item);
+    final until = DateTime.now().add(within);
+    while (_labels == null && DateTime.now().isBefore(until)) {
+      unawaited(_loadOnce());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    final labels = _labels;
+    if (labels == null || labels.containsKey(item.id)) return hides(item);
+    if (_pending.add(item.id)) {
+      try {
+        await _ask(item.id).timeout(until.difference(DateTime.now()));
+      } on TimeoutException {
+        logDebug(() => 'No AI label for ${item.id} in time');
+      } finally {
+        _pending.remove(item.id);
+      }
+    } else {
+      while (_pending.contains(item.id) && DateTime.now().isBefore(until)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
+    return hides(item);
+  }
+
   /// Sets [next] and loads what it needs.
   Future<void> setMode(AiFilterMode next) async {
     if (next == mode) return;

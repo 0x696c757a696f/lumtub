@@ -1,0 +1,533 @@
+{
+  "schema_version": 1,
+  "title": "Curiosities",
+  "author": "Lumtub",
+  "description": "Short explanations of how things work: maths, physics, chemistry, machines.",
+  "entries": [
+    {
+      "video_id": "IJSO-BL3pEU",
+      "title": "This Mars rover's cool. But have you seen its wheels?",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering",
+        "space"
+      ],
+      "regions": [
+        "GB"
+      ],
+      "published_at": "2026-08-31",
+      "channel": "Tom Scott",
+      "channel_id": "UCBa659QWEk1AI4Tg--mrJ2A"
+    },
+    {
+      "video_id": "aZRXpmnys7I",
+      "title": "If you found candy with my name in it, here's why.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "oddities"
+      ],
+      "regions": [
+        "GB"
+      ],
+      "published_at": "2026-05-11",
+      "channel": "Tom Scott",
+      "channel_id": "UCBa659QWEk1AI4Tg--mrJ2A"
+    },
+    {
+      "video_id": "BxXfeotgVVA",
+      "title": "Clocks are so much more interesting than I thought.",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering",
+        "time"
+      ],
+      "regions": [
+        "GB"
+      ],
+      "published_at": "2026-10-19",
+      "channel": "Tom Scott",
+      "channel_id": "UCBa659QWEk1AI4Tg--mrJ2A"
+    },
+    {
+      "video_id": "1cvKGqgOx_8",
+      "title": "2081681993819799846994786333448627702865224538845305484256394568209274196127380153785256484516 (etc)",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "math",
+        "numbers"
+      ],
+      "regions": [
+        "GB"
+      ],
+      "published_at": "2026-07-13",
+      "channel": "Numberphile",
+      "channel_id": "UCoxcjq-8xIDTYp3uz647V5A"
+    },
+    {
+      "video_id": "EgnAN0ZUl08",
+      "title": "Squaring the Triangle - Numberphile",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "math",
+        "geometry"
+      ],
+      "regions": [
+        "GB"
+      ],
+      "published_at": "2026-10-25",
+      "channel": "Numberphile",
+      "channel_id": "UCoxcjq-8xIDTYp3uz647V5A"
+    },
+    {
+      "video_id": "tCsl6ZcY9ag",
+      "title": "The Physics Of Dissonance",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "physics",
+        "music"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2025-07-18",
+      "channel": "minutephysics",
+      "channel_id": "UCUHW94eEFW7hkUMVaZz4eDg"
+    },
+    {
+      "video_id": "ZWSvHBG7X0w",
+      "title": "Do *you* understand ISO?",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "physics",
+        "photography"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-03-11",
+      "channel": "minutephysics",
+      "channel_id": "UCUHW94eEFW7hkUMVaZz4eDg"
+    },
+    {
+      "video_id": "c2wafIzuvlI",
+      "title": "Does Pressure Keep the Deep Ocean From Freezing?",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "physics",
+        "ocean"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2024-08-26",
+      "channel": "minutephysics",
+      "channel_id": "UCUHW94eEFW7hkUMVaZz4eDg"
+    },
+    {
+      "video_id": "FE-hM1kRK4Y",
+      "title": "Why Laplace transforms are so useful",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "math"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2025-11-05",
+      "channel": "3Blue1Brown",
+      "channel_id": "UCYO_jab_esuFRV4b17AJtAw"
+    },
+    {
+      "video_id": "IQqtsm-bBRU",
+      "title": "This open problem taught me what topology is",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "math",
+        "topology"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2024-12-24",
+      "channel": "3Blue1Brown",
+      "channel_id": "UCYO_jab_esuFRV4b17AJtAw"
+    },
+    {
+      "video_id": "QDCcuCHOIyY",
+      "title": "The Power of Suggestion",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "psychology"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2017-12-20",
+      "channel": "Vsauce",
+      "channel_id": "UC6nSFpj9HTCZ5t-N3Rm3-HA"
+    },
+    {
+      "video_id": "zHL9GP_B30E",
+      "title": "Illusions of Time",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "psychology",
+        "time"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2021-01-08",
+      "channel": "Vsauce",
+      "channel_id": "UC6nSFpj9HTCZ5t-N3Rm3-HA"
+    },
+    {
+      "video_id": "_WHRWLnVm_M",
+      "title": "Laws & Causes",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "philosophy",
+        "physics"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2019-10-01",
+      "channel": "Vsauce",
+      "channel_id": "UC6nSFpj9HTCZ5t-N3Rm3-HA"
+    },
+    {
+      "video_id": "sEK6wZWMbCY",
+      "title": "Climbing Kilimanjaro - Smarter Every Day 302",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "travel",
+        "mountains"
+      ],
+      "regions": [
+        "TZ"
+      ],
+      "published_at": "2024-09-30",
+      "channel": "SmarterEveryDay",
+      "channel_id": "UC6107grRI4m0o2-emgoDnAA"
+    },
+    {
+      "video_id": "Bh7Xf3Ox7K8",
+      "title": "Touring the Vulcan Rocket on the Launch Pad - Smarter Every Day 297",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering",
+        "space"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2024-04-28",
+      "channel": "SmarterEveryDay",
+      "channel_id": "UC6107grRI4m0o2-emgoDnAA"
+    },
+    {
+      "video_id": "lylCYkgC63Q",
+      "title": "The Backwards Brain Tractor - Smarter Every Day 305",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "psychology",
+        "engineering"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2024-12-15",
+      "channel": "SmarterEveryDay",
+      "channel_id": "UC6107grRI4m0o2-emgoDnAA"
+    },
+    {
+      "video_id": "mmCfOazZCNQ",
+      "title": "Oil pressure is the only thing keeping an engine alive",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering",
+        "cars"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-03-21",
+      "channel": "Technology Connections",
+      "channel_id": "UCy0tKL1T7wFoYcxCe0xjN6Q"
+    },
+    {
+      "video_id": "oy7BrKNmZAQ",
+      "title": "It's the Christmas light video again - 2025 edition",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering",
+        "electricity"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2025-12-06",
+      "channel": "Technology Connections",
+      "channel_id": "UCy0tKL1T7wFoYcxCe0xjN6Q"
+    },
+    {
+      "video_id": "KnUFH5GX_fI",
+      "title": "Nobody understands the point of hybrid cars",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering",
+        "cars"
+      ],
+      "regions": [
+        "US"
+      ],
+      "published_at": "2026-05-06",
+      "channel": "Technology Connections",
+      "channel_id": "UCy0tKL1T7wFoYcxCe0xjN6Q"
+    },
+    {
+      "video_id": "eGTkk7gqA4Q",
+      "title": "Lithium dropped in 7 Up (the Zero Sugar version) - Periodic Table of Videos",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry"
+      ],
+      "regions": [
+        "GB"
+      ],
+      "published_at": "2026-01-07",
+      "channel": "Periodic Videos",
+      "channel_id": "UCtESv1e7ntJaLJYKIO1FoYw"
+    },
+    {
+      "video_id": "iKlLo0dY1Xo",
+      "title": "Bath Bombs - Periodic Table of Videos",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry"
+      ],
+      "regions": [
+        "GB"
+      ],
+      "published_at": "2025-10-30",
+      "channel": "Periodic Videos",
+      "channel_id": "UCtESv1e7ntJaLJYKIO1FoYw"
+    },
+    {
+      "video_id": "LqdPwLIaCQw",
+      "title": "Steak Cooked in 6.8 Seconds",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry",
+        "food"
+      ],
+      "regions": [
+        "GB"
+      ],
+      "published_at": "2026-07-15",
+      "channel": "Periodic Videos",
+      "channel_id": "UCtESv1e7ntJaLJYKIO1FoYw"
+    },
+    {
+      "video_id": "WYagO-nup6c",
+      "title": "Does cyanide actually smell like almonds?",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry"
+      ],
+      "regions": [
+        "CA"
+      ],
+      "published_at": "2020-10-31",
+      "channel": "NileRed",
+      "channel_id": "UCFhXFikryT4aFcLkLw2LBLA"
+    },
+    {
+      "video_id": "2BZGjycR7YM",
+      "title": "This chemical really doesn't want to exist",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry"
+      ],
+      "regions": [
+        "CA"
+      ],
+      "published_at": "2019-06-14",
+      "channel": "NileRed",
+      "channel_id": "UCFhXFikryT4aFcLkLw2LBLA"
+    },
+    {
+      "video_id": "zMaTrgUKC1w",
+      "title": "Turning styrofoam into cinnamon candy",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry",
+        "food"
+      ],
+      "regions": [
+        "CA"
+      ],
+      "published_at": "2024-03-16",
+      "channel": "NileRed",
+      "channel_id": "UCFhXFikryT4aFcLkLw2LBLA"
+    }
+  ],
+  "channels": [
+    {
+      "channel_id": "UCBa659QWEk1AI4Tg--mrJ2A",
+      "channel": "Tom Scott",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "curiosities"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCoxcjq-8xIDTYp3uz647V5A",
+      "channel": "Numberphile",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "math"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCUHW94eEFW7hkUMVaZz4eDg",
+      "channel": "minutephysics",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "physics"
+      ]
+    },
+    {
+      "channel_id": "UCYO_jab_esuFRV4b17AJtAw",
+      "channel": "3Blue1Brown",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "math"
+      ]
+    },
+    {
+      "channel_id": "UC6nSFpj9HTCZ5t-N3Rm3-HA",
+      "channel": "Vsauce",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "curiosities"
+      ]
+    },
+    {
+      "channel_id": "UC6107grRI4m0o2-emgoDnAA",
+      "channel": "SmarterEveryDay",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCy0tKL1T7wFoYcxCe0xjN6Q",
+      "channel": "Technology Connections",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "engineering"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCtESv1e7ntJaLJYKIO1FoYw",
+      "channel": "Periodic Videos",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCFhXFikryT4aFcLkLw2LBLA",
+      "channel": "NileRed",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "chemistry"
+      ]
+    }
+  ]
+}

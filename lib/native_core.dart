@@ -843,6 +843,24 @@ class NativeCore {
   /// Whether this core can record a live stream.
   static bool get canRecord => instance?.library.providesSymbol('lumtub_record_start') ?? false;
 
+  final _jsonCalls = <String, Pointer<Utf8> Function(Pointer<Uint8>, int)>{};
+
+  /// Calls [symbol], one of the core's exports taking JSON and answering
+  /// JSON (Wander's and the postcards': wander.rs, wander_fetch.rs,
+  /// postcard.rs), with [request]; `{error}` when the core lacks it.
+  /// `lumtub_wander_fetch` waits on the network: run it on another
+  /// isolate.
+  static Map<String, dynamic> jsonCall(String symbol, Map<String, Object?> request) {
+    final core = instance;
+    if (core == null || !core.library.providesSymbol(symbol)) {
+      return const {'error': 'lumtub_core does not have this'};
+    }
+    final call = core._jsonCalls[symbol] ??= core.library.lookupFunction<
+        Pointer<Utf8> Function(Pointer<Uint8>, Size),
+        Pointer<Utf8> Function(Pointer<Uint8>, int)>(symbol);
+    return core._answer(core.take(core.withText(jsonEncode(request), call)));
+  }
+
   Map<String, dynamic> _answer(String? text) {
     final map = text == null ? null : jsonDecode(text);
     return map is Map<String, dynamic> ? map : const {};

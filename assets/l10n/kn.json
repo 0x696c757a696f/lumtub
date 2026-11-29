@@ -4522,5 +4522,11 @@
   "Sync across devices": "ಸಾಧನಗಳ ನಡುವೆ ಸಿಂಕ್ ಮಾಡಿ",
   "Sync is on": "ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection ನಲ್ಲಿ ತೋರಿಸಿರುವ ವಿಳಾಸ ಮತ್ತು ಆ್ಯಪ್ ಪಾಸ್‌ವರ್ಡ್",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ಮೊದಲು NAS ನಲ್ಲಿ WebDAV ಆನ್ ಮಾಡಿ; http:// ನಿಮ್ಮ ಮನೆಯ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ಮೊದಲು NAS ನಲ್ಲಿ WebDAV ಆನ್ ಮಾಡಿ; http:// ನಿಮ್ಮ ಮನೆಯ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+  "Save this line": "ಈ ಸಾಲನ್ನು ಉಳಿಸಿ",
+  "Line saved": "ಸಾಲು ಉಳಿಸಲಾಗಿದೆ",
+  "Save only, don't review": "ಉಳಿಸಿ ಮಾತ್ರ, ಪುನರಾವರ್ತನೆ ಬೇಡ",
+  "Words": "ಪದಗಳು",
+  "Lines": "ಸಾಲುಗಳು",
+  "Explanation": "ವಿವರಣೆ"
 }

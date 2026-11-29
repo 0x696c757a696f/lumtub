@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sinkronkeun antarparangkat",
   "Sync is on": "Sinkronisasi hurung",
   "The address and app password shown in My Page › Apps Connection": "Alamat jeung kecap konci aplikasi anu dipidangkeun di My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Hurungkeun heula WebDAV dina NAS; http:// ngan jalan dina jaringan imah anjeun"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Hurungkeun heula WebDAV dina NAS; http:// ngan jalan dina jaringan imah anjeun",
+  "Save this line": "Simpen baris ieu",
+  "Line saved": "Baris geus disimpen",
+  "Save only, don't review": "Simpen wungkul, ulah diulang",
+  "Words": "Kecap",
+  "Lines": "Baris",
+  "Explanation": "Katerangan"
 }

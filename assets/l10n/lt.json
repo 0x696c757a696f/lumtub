@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sinchronizuoti tarp įrenginių",
   "Sync is on": "Sinchronizavimas įjungtas",
   "The address and app password shown in My Page › Apps Connection": "Adresas ir programėlės slaptažodis, rodomi My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Pirmiausia įjunkite WebDAV NAS įrenginyje; http:// veikia tik jūsų namų tinkle"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Pirmiausia įjunkite WebDAV NAS įrenginyje; http:// veikia tik jūsų namų tinkle",
+  "Save this line": "Išsaugoti šią eilutę",
+  "Line saved": "Eilutė išsaugota",
+  "Save only, don't review": "Tik išsaugoti, nekartoti",
+  "Words": "Žodžiai",
+  "Lines": "Eilutės",
+  "Explanation": "Paaiškinimas"
 }

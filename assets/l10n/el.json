@@ -4522,5 +4522,11 @@
   "Sync across devices": "Συγχρονισμός συσκευών",
   "Sync is on": "Ο συγχρονισμός είναι ενεργός",
   "The address and app password shown in My Page › Apps Connection": "Η διεύθυνση και ο κωδικός εφαρμογής που εμφανίζονται στο My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ενεργοποιήστε πρώτα το WebDAV στο NAS· το http:// λειτουργεί μόνο στο οικιακό δίκτυο"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ενεργοποιήστε πρώτα το WebDAV στο NAS· το http:// λειτουργεί μόνο στο οικιακό δίκτυο",
+  "Save this line": "Αποθήκευση αυτής της γραμμής",
+  "Line saved": "Η γραμμή αποθηκεύτηκε",
+  "Save only, don't review": "Μόνο αποθήκευση, χωρίς επανάληψη",
+  "Words": "Λέξεις",
+  "Lines": "Γραμμές",
+  "Explanation": "Εξήγηση"
 }

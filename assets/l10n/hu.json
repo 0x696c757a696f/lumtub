@@ -4522,5 +4522,11 @@
   "Sync across devices": "Szinkronizálás eszközök között",
   "Sync is on": "A szinkronizálás be van kapcsolva",
   "The address and app password shown in My Page › Apps Connection": "A My Page › Apps Connection alatt megjelenő cím és alkalmazásjelszó",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Előbb kapcsold be a WebDAV-ot a NAS-on; a http:// csak az otthoni hálózaton működik"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Előbb kapcsold be a WebDAV-ot a NAS-on; a http:// csak az otthoni hálózaton működik",
+  "Save this line": "Sor mentése",
+  "Line saved": "Sor mentve",
+  "Save only, don't review": "Csak mentés, ismétlés nélkül",
+  "Words": "Szavak",
+  "Lines": "Sorok",
+  "Explanation": "Magyarázat"
 }

@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sinkroniseer oor toestelle",
   "Sync is on": "Sinkronisering is aan",
   "The address and app password shown in My Page › Apps Connection": "Die adres en toepassingwagwoord wat in My Page › Apps Connection gewys word",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Skakel eers WebDAV op die NAS aan; http:// werk net op jou tuisnetwerk"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Skakel eers WebDAV op die NAS aan; http:// werk net op jou tuisnetwerk",
+  "Save this line": "Stoor hierdie reël",
+  "Line saved": "Reël gestoor",
+  "Save only, don't review": "Net stoor, nie hersien nie",
+  "Words": "Woorde",
+  "Lines": "Reëls",
+  "Explanation": "Verduideliking"
 }

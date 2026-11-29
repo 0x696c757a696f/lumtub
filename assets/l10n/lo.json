@@ -4522,5 +4522,11 @@
   "Sync across devices": "ຊິງຄ໌ຂ້າມອຸປະກອນ",
   "Sync is on": "ເປີດການຊິງຄ໌ແລ້ວ",
   "The address and app password shown in My Page › Apps Connection": "ທີ່ຢູ່ ແລະ ລະຫັດຜ່ານແອັບທີ່ສະແດງໃນ My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ເປີດ WebDAV ໃນ NAS ກ່ອນ; http:// ໃຊ້ໄດ້ສະເພາະໃນເຄືອຂ່າຍເຮືອນຂອງທ່ານ"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ເປີດ WebDAV ໃນ NAS ກ່ອນ; http:// ໃຊ້ໄດ້ສະເພາະໃນເຄືອຂ່າຍເຮືອນຂອງທ່ານ",
+  "Save this line": "ບັນທຶກແຖວນີ້",
+  "Line saved": "ບັນທຶກແຖວແລ້ວ",
+  "Save only, don't review": "ບັນທຶກເທົ່ານັ້ນ, ບໍ່ທົບທວນ",
+  "Words": "ຄຳສັບ",
+  "Lines": "ແຖວ",
+  "Explanation": "ຄຳອະທິບາຍ"
 }

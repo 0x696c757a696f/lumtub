@@ -4522,5 +4522,11 @@
   "Sync across devices": "சாதனங்களுக்கிடையே ஒத்திசை",
   "Sync is on": "ஒத்திசைவு இயக்கத்தில் உள்ளது",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection இல் காட்டப்படும் முகவரி மற்றும் ஆப்ஸ் கடவுச்சொல்",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "முதலில் NAS இல் WebDAV ஐ இயக்குங்கள்; http:// உங்கள் வீட்டு நெட்வொர்க்கில் மட்டுமே வேலை செய்யும்"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "முதலில் NAS இல் WebDAV ஐ இயக்குங்கள்; http:// உங்கள் வீட்டு நெட்வொர்க்கில் மட்டுமே வேலை செய்யும்",
+  "Save this line": "இந்த வரியைச் சேமி",
+  "Line saved": "வரி சேமிக்கப்பட்டது",
+  "Save only, don't review": "சேமிக்க மட்டும், மீளாய்வு வேண்டாம்",
+  "Words": "சொற்கள்",
+  "Lines": "வரிகள்",
+  "Explanation": "விளக்கம்"
 }

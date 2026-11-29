@@ -1136,6 +1136,9 @@ class _VocabularyPageState extends State<_VocabularyPage> {
   String? _language;
   String? _video;
   String _query = '';
+
+  /// Words only, lines only, or both (null).
+  bool? _lines;
   final _listKey = GlobalKey();
 
   /// Narrows the list with [change], then scrolls down to it.
@@ -1147,7 +1150,57 @@ class _VocabularyPageState extends State<_VocabularyPage> {
     }
   }
 
+  /// A saved line: the line, its translation, where it was heard and a
+  /// switch that leaves it out of review.
+  Widget _lineTile(BuildContext context, VocabularyBook book, VocabularyWord w) {
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      onTap: () => unawaited(showSavedWord(context, widget.controller, w)),
+      title: Text(w.word,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 16).merge(languageStyle(w.language))),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (w.translation.isNotEmpty)
+          Text(w.translation, maxLines: 2, overflow: TextOverflow.ellipsis),
+        if (w.videoTitle.isNotEmpty)
+          Text('${w.videoTitle} · ${clockOf(w.at)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: colors.outline)),
+        Row(children: [
+          Flexible(
+            child: Text(tr("Save only, don't review"),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
+          ),
+          const SizedBox(width: Space.xs),
+          SizedBox(
+            height: 28,
+            child: FittedBox(
+              child: Switch(
+                  value: w.reviewOff, onChanged: (off) => unawaited(book.setReviewOff(w, off))),
+            ),
+          ),
+        ]),
+      ]),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (w.videoId.isNotEmpty)
+          IconButton(
+              tooltip: tr('Watch this moment'),
+              icon: Icon(AppIcons.playCircle, size: 18),
+              onPressed: () => watchVocabularyMoment(context, widget.controller, w)),
+        IconButton(
+            tooltip: tr('Delete'),
+            icon: Icon(AppIcons.trash, size: 18),
+            onPressed: () => unawaited(book.remove(w))),
+      ]),
+    );
+  }
+
   Widget _wordTile(BuildContext context, VocabularyBook book, VocabularyWord w) {
+    if (w.isSentence) return _lineTile(context, book, w);
     final colors = Theme.of(context).colorScheme;
     return ListTile(
       onTap: () => unawaited(showSavedWord(context, widget.controller, w)),
@@ -1261,13 +1314,16 @@ class _VocabularyPageState extends State<_VocabularyPage> {
                   );
                 }
                 final query = _query.trim().toLowerCase();
+                final hasLines = all.any((w) => w.isSentence);
                 final words = [
                   for (final w in all)
-                    if ((_language == null || w.language == _language) &&
+                    if ((_lines == null || w.isSentence == _lines) &&
+                        (_language == null || w.language == _language) &&
                         (_video == null || w.videoId == _video) &&
                         (query.isEmpty ||
                             w.word.toLowerCase().contains(query) ||
                             w.meaning.toLowerCase().contains(query) ||
+                            w.translation.toLowerCase().contains(query) ||
                             w.reading.toLowerCase().contains(query)))
                       w,
                 ];
@@ -1317,6 +1373,17 @@ class _VocabularyPageState extends State<_VocabularyPage> {
                                 avatar: Icon(AppIcons.playCircle, size: 16),
                                 onDeleted: () => setState(() => _video = null),
                               ),
+                            if (hasLines)
+                              for (final (lines, label) in [
+                                (null, tr('All')),
+                                (false, tr('Words')),
+                                (true, tr('Lines')),
+                              ])
+                                ChoiceChip(
+                                  label: Text(label),
+                                  selected: _lines == lines,
+                                  onSelected: (_) => setState(() => _lines = lines),
+                                ),
                             if (languages.length > 1)
                               for (final l in [null, ...languages])
                                 ChoiceChip(

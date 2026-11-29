@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sincronizare între dispozitive",
   "Sync is on": "Sincronizarea este activată",
   "The address and app password shown in My Page › Apps Connection": "Adresa și parola de aplicație afișate în My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Activează mai întâi WebDAV pe NAS; http:// funcționează doar în rețeaua de acasă"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Activează mai întâi WebDAV pe NAS; http:// funcționează doar în rețeaua de acasă",
+  "Save this line": "Salvează această frază",
+  "Line saved": "Fraza a fost salvată",
+  "Save only, don't review": "Doar salvează, fără recapitulare",
+  "Words": "Cuvinte",
+  "Lines": "Fraze",
+  "Explanation": "Explicație"
 }

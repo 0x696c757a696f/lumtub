@@ -221,6 +221,10 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
   final _added = <String, VocabularyWord>{};
   bool _sending = false;
 
+  /// The line kept as a sentence card from this panel, or found in the
+  /// book already.
+  VocabularyWord? _line;
+
   /// Counts the asks, so an answer that comes after a newer ask is let go.
   int _asked = 0;
 
@@ -275,6 +279,45 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
     await book.add(saved);
     // The frame and sound are taken from the player, so only from the
     // video playing.
+    if (widget.video == null || widget.video!.id == item?.id) {
+      await widget.controller.keepWordFrame(saved.key, widget.at);
+      await widget.controller.keepWordSound(saved.key, widget.at);
+    }
+  }
+
+  VocabularyWord _lineCard({bool reviewOff = false}) {
+    final item = widget.controller.playing;
+    final video = widget.video ?? (id: item?.id ?? '', title: item?.title ?? '');
+    return VocabularyWord.line(
+      text: widget.text.trim(),
+      language: _language ?? 'en',
+      added: DateTime.now(),
+      translation: _answer?.translation ?? '',
+      explanation: _answer?.meaning ?? '',
+      videoId: video.id,
+      videoTitle: video.title,
+      at: widget.at,
+      reviewOff: reviewOff,
+    );
+  }
+
+  /// The line as it stands in the book now, when it is there.
+  VocabularyWord? get _kept {
+    final book = widget.controller.learning.book;
+    if (book == null) return null;
+    final key = _line?.key ?? _lineCard().key;
+    return book.words.where((w) => w.key == key).firstOrNull;
+  }
+
+  Future<void> _saveLine() async {
+    final learning = widget.controller.learning;
+    final book = learning.book;
+    if (book == null || _kept != null || widget.text.trim().isEmpty) return;
+    if (!learning.unlocked) return showLearningLocked(context, learning);
+    final saved = _lineCard();
+    setState(() => _line = saved);
+    await book.add(saved);
+    final item = widget.controller.playing;
     if (widget.video == null || widget.video!.id == item?.id) {
       await widget.controller.keepWordFrame(saved.key, widget.at);
       await widget.controller.keepWordSound(saved.key, widget.at);
@@ -403,6 +446,17 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
                           ?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
                 ),
         ),
+        if (widget.controller.learning.book case final book?)
+          ListenableBuilder(
+            listenable: book,
+            builder: (context, _) => _SaveLine(
+              kept: _kept,
+              onSave: () => unawaited(_saveLine()),
+              onReviewOff: (off) {
+                if (_kept case final kept?) unawaited(book.setReviewOff(kept, off));
+              },
+            ),
+          ),
       ]),
     );
     final Widget body;
@@ -891,6 +945,63 @@ class _Mistake extends StatelessWidget {
                     ?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
           ),
       ]),
+    );
+  }
+}
+
+/// 收藏该句: keeps the whole line as a sentence card in the vocabulary
+/// book; once kept, a switch leaves it out of review.
+class _SaveLine extends StatelessWidget {
+  const _SaveLine({required this.kept, required this.onSave, required this.onReviewOff});
+  final VocabularyWord? kept;
+  final VoidCallback onSave;
+  final ValueChanged<bool> onReviewOff;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final green = LearningStyle.learning(theme.colorScheme);
+    final card = kept;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s),
+      child: AnimatedSwitcher(
+        duration: Motion.of(Ease.fade),
+        child: card == null
+            ? Align(
+                key: const ValueKey('save'),
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.icon(
+                  style: LearningStyle.soft(context).copyWith(visualDensity: VisualDensity.compact),
+                  icon: Icon(AppIcons.plus, size: 16),
+                  label: Text(tr('Save this line')),
+                  onPressed: onSave,
+                ),
+              )
+            : Wrap(
+                key: const ValueKey('saved'),
+                spacing: Space.m,
+                runSpacing: Space.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(AppIcons.check, size: 16, color: green),
+                    const SizedBox(width: Space.xs),
+                    Text(tr('Line saved'),
+                        style: theme.textTheme.labelLarge?.copyWith(color: green)),
+                  ]),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(tr("Save only, don't review"), style: theme.textTheme.bodySmall),
+                    const SizedBox(width: Space.xs),
+                    SizedBox(
+                      height: 24,
+                      child: FittedBox(
+                        child: Switch(value: card.reviewOff, onChanged: onReviewOff),
+                      ),
+                    ),
+                  ]),
+                ],
+              ),
+      ),
     );
   }
 }

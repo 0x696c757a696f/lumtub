@@ -4522,5 +4522,11 @@
   "Sync across devices": "Cihazlar arası sinxronizasiya",
   "Sync is on": "Sinxronizasiya aktivdir",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection bölməsində göstərilən ünvan və tətbiq parolu",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Əvvəlcə NAS-da WebDAV-ı aktiv edin; http:// yalnız ev şəbəkənizdə işləyir"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Əvvəlcə NAS-da WebDAV-ı aktiv edin; http:// yalnız ev şəbəkənizdə işləyir",
+  "Save this line": "Bu sətri yadda saxla",
+  "Line saved": "Sətir saxlanıldı",
+  "Save only, don't review": "Yalnız saxla, təkrarlama",
+  "Words": "Sözlər",
+  "Lines": "Sətirlər",
+  "Explanation": "İzah"
 }

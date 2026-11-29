@@ -4522,5 +4522,11 @@
   "Sync across devices": "పరికరాల మధ్య సింక్ చేయండి",
   "Sync is on": "సింక్ ఆన్‌లో ఉంది",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connectionలో చూపిన చిరునామా మరియు యాప్ పాస్‌వర్డ్",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ముందుగా NASలో WebDAV ఆన్ చేయండి; http:// మీ ఇంటి నెట్‌వర్క్‌లో మాత్రమే పనిచేస్తుంది"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ముందుగా NASలో WebDAV ఆన్ చేయండి; http:// మీ ఇంటి నెట్‌వర్క్‌లో మాత్రమే పనిచేస్తుంది",
+  "Save this line": "ఈ పంక్తిని సేవ్ చేయండి",
+  "Line saved": "పంక్తి సేవ్ అయింది",
+  "Save only, don't review": "సేవ్ మాత్రమే, పునశ్చరణ వద్దు",
+  "Words": "పదాలు",
+  "Lines": "పంక్తులు",
+  "Explanation": "వివరణ"
 }

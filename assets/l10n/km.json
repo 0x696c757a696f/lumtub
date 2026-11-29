@@ -4522,5 +4522,11 @@
   "Sync across devices": "ធ្វើសមកាលកម្មឆ្លងឧបករណ៍",
   "Sync is on": "សមកាលកម្មបានបើក",
   "The address and app password shown in My Page › Apps Connection": "អាសយដ្ឋាន និងពាក្យសម្ងាត់កម្មវិធីដែលបង្ហាញក្នុង My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "បើក WebDAV លើ NAS ជាមុនសិន៖ http:// ដំណើរការតែលើបណ្តាញនៅផ្ទះរបស់អ្នកប៉ុណ្ណោះ"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "បើក WebDAV លើ NAS ជាមុនសិន៖ http:// ដំណើរការតែលើបណ្តាញនៅផ្ទះរបស់អ្នកប៉ុណ្ណោះ",
+  "Save this line": "រក្សាទុកបន្ទាត់នេះ",
+  "Line saved": "បានរក្សាទុកបន្ទាត់",
+  "Save only, don't review": "រក្សាទុកតែប៉ុណ្ណោះ មិនត្រូវរំលឹក",
+  "Words": "ពាក្យ",
+  "Lines": "បន្ទាត់",
+  "Explanation": "ការពន្យល់"
 }

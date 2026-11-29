@@ -4522,5 +4522,11 @@
   "Sync across devices": "Qurilmalar o‘rtasida sinxronlash",
   "Sync is on": "Sinxronlash yoqilgan",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection bo‘limida ko‘rsatilgan manzil va ilova paroli",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Avval NAS’da WebDAV’ni yoqing; http:// faqat uy tarmog‘ingizda ishlaydi"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Avval NAS’da WebDAV’ni yoqing; http:// faqat uy tarmog‘ingizda ishlaydi",
+  "Save this line": "Bu qatorni saqlash",
+  "Line saved": "Qator saqlandi",
+  "Save only, don't review": "Faqat saqlash, takrorlamaslik",
+  "Words": "So'zlar",
+  "Lines": "Qatorlar",
+  "Explanation": "Izoh"
 }

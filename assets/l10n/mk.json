@@ -4522,5 +4522,11 @@
   "Sync across devices": "Синхронизација меѓу уреди",
   "Sync is on": "Синхронизацијата е вклучена",
   "The address and app password shown in My Page › Apps Connection": "Адресата и лозинката за апликација прикажани во My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Прво вклучете WebDAV на NAS; http:// работи само на вашата домашна мрежа"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Прво вклучете WebDAV на NAS; http:// работи само на вашата домашна мрежа",
+  "Save this line": "Зачувај ја оваа реченица",
+  "Line saved": "Реченицата е зачувана",
+  "Save only, don't review": "Само зачувај, без повторување",
+  "Words": "Зборови",
+  "Lines": "Реченици",
+  "Explanation": "Објаснување"
 }

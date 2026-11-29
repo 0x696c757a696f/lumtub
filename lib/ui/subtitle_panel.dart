@@ -577,7 +577,7 @@ class LearningSwitches extends StatelessWidget {
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                           leading: Icon(AppIcons.bookOpenText, size: 20),
                           title: Text(tr('Vocabulary book')),
-                          subtitle: Text(tr('{0} words', [learning.book?.words.length ?? 0]),
+                          subtitle: Text(tr('{0} words', [learning.book?.wordCount ?? 0]),
                               style: TextStyle(fontSize: 11, color: theme.colorScheme.outline)),
                           onTap: () => unawaited(openVocabularyBook(context, controller)),
                         ),

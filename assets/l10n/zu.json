@@ -4522,5 +4522,11 @@
   "Sync across devices": "Vumelanisa kuzo zonke izidivayisi",
   "Sync is on": "Ukuvumelanisa kuvuliwe",
   "The address and app password shown in My Page › Apps Connection": "Ikheli nephasiwedi ye-app okuboniswa ku-My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Qala ngokuvula i-WebDAV ku-NAS; i-http:// isebenza kuphela kunethiwekhi yasekhaya"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Qala ngokuvula i-WebDAV ku-NAS; i-http:// isebenza kuphela kunethiwekhi yasekhaya",
+  "Save this line": "Gcina leli sethulo",
+  "Line saved": "Isethulo sigciniwe",
+  "Save only, don't review": "Gcina kuphela, ungaphindi",
+  "Words": "Amagama",
+  "Lines": "Imisho",
+  "Explanation": "Incazelo"
 }

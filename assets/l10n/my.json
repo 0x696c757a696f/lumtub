@@ -4522,5 +4522,11 @@
   "Sync across devices": "ကိရိယာများအကြား ထပ်တူပြုရန်",
   "Sync is on": "ထပ်တူပြုမှု ဖွင့်ထားသည်",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection တွင် ပြထားသော လိပ်စာနှင့် အက်ပ်စကားဝှက်",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "NAS ပေါ်တွင် WebDAV ကို အရင်ဖွင့်ပါ။ http:// သည် သင့်အိမ်ကွန်ရက်တွင်သာ အလုပ်လုပ်သည်"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "NAS ပေါ်တွင် WebDAV ကို အရင်ဖွင့်ပါ။ http:// သည် သင့်အိမ်ကွန်ရက်တွင်သာ အလုပ်လုပ်သည်",
+  "Save this line": "ဤစာကြောင်းကို သိမ်းမည်",
+  "Line saved": "စာကြောင်းကို သိမ်းပြီး",
+  "Save only, don't review": "သိမ်းရုံသာ၊ ပြန်မလေ့ကျင့်ပါ",
+  "Words": "စကားလုံးများ",
+  "Lines": "စာကြောင်းများ",
+  "Explanation": "ရှင်းလင်းချက်"
 }

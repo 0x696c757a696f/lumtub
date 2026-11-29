@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sinkronigi inter aparatoj",
   "Sync is on": "Sinkronigo estas ŝaltita",
   "The address and app password shown in My Page › Apps Connection": "La adreso kaj aplikaĵa pasvorto montrataj en My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Unue ŝaltu WebDAV sur la NAS; http:// funkcias nur en via hejma reto"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Unue ŝaltu WebDAV sur la NAS; http:// funkcias nur en via hejma reto",
+  "Save this line": "Konservi ĉi tiun linion",
+  "Line saved": "Linio konservita",
+  "Save only, don't review": "Nur konservi, ne ripeti",
+  "Words": "Vortoj",
+  "Lines": "Linioj",
+  "Explanation": "Klarigo"
 }

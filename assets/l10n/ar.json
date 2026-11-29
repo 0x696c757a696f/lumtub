@@ -4522,5 +4522,11 @@
   "Sync across devices": "المزامنة بين الأجهزة",
   "Sync is on": "المزامنة قيد التشغيل",
   "The address and app password shown in My Page › Apps Connection": "العنوان وكلمة مرور التطبيق المعروضان في My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "فعّل WebDAV على NAS أولًا؛ يعمل http:// على شبكتك المنزلية فقط"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "فعّل WebDAV على NAS أولًا؛ يعمل http:// على شبكتك المنزلية فقط",
+  "Save this line": "احفظ هذا السطر",
+  "Line saved": "تم حفظ السطر",
+  "Save only, don't review": "احفظ فقط دون مراجعة",
+  "Words": "كلمات",
+  "Lines": "جُمل",
+  "Explanation": "شرح"
 }

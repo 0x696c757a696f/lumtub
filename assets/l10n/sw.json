@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sawazisha kwenye vifaa vyote",
   "Sync is on": "Usawazishaji umewashwa",
   "The address and app password shown in My Page › Apps Connection": "Anwani na nenosiri la programu vinavyoonyeshwa katika My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Washa WebDAV kwenye NAS kwanza; http:// hufanya kazi kwenye mtandao wako wa nyumbani pekee"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Washa WebDAV kwenye NAS kwanza; http:// hufanya kazi kwenye mtandao wako wa nyumbani pekee",
+  "Save this line": "Hifadhi mstari huu",
+  "Line saved": "Mstari umehifadhiwa",
+  "Save only, don't review": "Hifadhi tu, usirudie",
+  "Words": "Maneno",
+  "Lines": "Mistari",
+  "Explanation": "Maelezo"
 }

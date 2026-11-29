@@ -41,7 +41,15 @@ class _VocabularyOverviewState extends State<_VocabularyOverview> {
           final width = constraints.maxWidth;
           final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
           final wide = width >= 900 && scale <= 1.5;
-          final words = widget.book.words;
+          // Saved lines are reviewed with the words but are not words:
+          // the counts and sources below leave them out.
+          final all = widget.book.words;
+          final words = all.any((w) => w.isSentence)
+              ? [
+                  for (final w in all)
+                    if (!w.isSentence) w
+                ]
+              : all;
           final now = DateTime.now();
           final dir = widget.controller.thumbnailDirectory;
           // Wide: two rows of two cards, 3 : 2; the cards of a row share
@@ -51,7 +59,7 @@ class _VocabularyOverviewState extends State<_VocabularyOverview> {
           final small = wide ? (width - Space.l) * 2 / 5 : width;
           final today = _TodayCard(
               store: _store,
-              words: words,
+              words: all,
               now: now,
               thumbnails: dir,
               width: big - Space.xl * 2,

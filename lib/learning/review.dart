@@ -379,6 +379,7 @@ class ReviewStore extends ChangeNotifier {
     final fresh = <VocabularyWord>[];
     var room = math.max(0, newPerDay - newToday);
     for (final w in words.reversed) {
+      if (w.reviewOff) continue;
       final state = _states[w.key];
       if (state == null) {
         if (room > 0) {

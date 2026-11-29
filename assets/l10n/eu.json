@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sinkronizatu gailuen artean",
   "Sync is on": "Sinkronizazioa aktibatuta dago",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection atalean erakusten diren helbidea eta aplikazio-pasahitza",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktibatu lehenik WebDAV NAS gailuan; http:// zure etxeko sarean bakarrik dabil"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktibatu lehenik WebDAV NAS gailuan; http:// zure etxeko sarean bakarrik dabil",
+  "Save this line": "Gorde lerro hau",
+  "Line saved": "Lerroa gordeta",
+  "Save only, don't review": "Gorde soilik, errepasatu gabe",
+  "Words": "Hitzak",
+  "Lines": "Lerroak",
+  "Explanation": "Azalpena"
 }

@@ -4522,5 +4522,11 @@
   "Sync across devices": "በመሣሪያዎች መካከል አመሳስል",
   "Sync is on": "ማመሳሰል በርቷል",
   "The address and app password shown in My Page › Apps Connection": "በMy Page › Apps Connection ውስጥ የሚታየው አድራሻ እና የመተግበሪያ ይለፍ ቃል",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "መጀመሪያ በNAS ላይ WebDAV ያብሩ፤ http:// የሚሰራው በቤትዎ አውታረ መረብ ላይ ብቻ ነው"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "መጀመሪያ በNAS ላይ WebDAV ያብሩ፤ http:// የሚሰራው በቤትዎ አውታረ መረብ ላይ ብቻ ነው",
+  "Save this line": "ይህን መስመር አስቀምጥ",
+  "Line saved": "መስመሩ ተቀምጧል",
+  "Save only, don't review": "ብቻ አስቀምጥ፣ አትከልስ",
+  "Words": "ቃላት",
+  "Lines": "መስመሮች",
+  "Explanation": "ማብራሪያ"
 }

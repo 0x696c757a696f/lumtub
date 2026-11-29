@@ -4522,5 +4522,11 @@
   "Sync across devices": "Synka mellan enheter",
   "Sync is on": "Synk är på",
   "The address and app password shown in My Page › Apps Connection": "Adressen och applösenordet som visas i My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktivera WebDAV på NAS:en först; http:// fungerar bara på ditt hemnätverk"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktivera WebDAV på NAS:en först; http:// fungerar bara på ditt hemnätverk",
+  "Save this line": "Spara den här raden",
+  "Line saved": "Raden är sparad",
+  "Save only, don't review": "Spara bara, ingen repetition",
+  "Words": "Ord",
+  "Lines": "Rader",
+  "Explanation": "Förklaring"
 }

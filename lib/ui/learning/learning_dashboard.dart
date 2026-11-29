@@ -834,7 +834,7 @@ class _ToolsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final learning = controller.learning;
     final colors = context.colors;
-    final words = learning.book?.words.length ?? 0;
+    final words = learning.book?.wordCount ?? 0;
     final ready = [
       for (final p in DictionaryPack.values)
         if (_ready(learning, p)) _packLanguage(p)

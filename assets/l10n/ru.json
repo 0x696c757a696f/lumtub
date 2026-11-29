@@ -4525,5 +4525,11 @@
   "Sync across devices": "Синхронизация между устройствами",
   "Sync is on": "Синхронизация включена",
   "The address and app password shown in My Page › Apps Connection": "Адрес и пароль приложения, показанные в My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Сначала включите WebDAV на NAS; http:// работает только в домашней сети"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Сначала включите WebDAV на NAS; http:// работает только в домашней сети",
+  "Save this line": "Сохранить эту фразу",
+  "Line saved": "Фраза сохранена",
+  "Save only, don't review": "Только сохранить, без повторения",
+  "Words": "Слова",
+  "Lines": "Фразы",
+  "Explanation": "Объяснение"
 }

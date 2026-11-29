@@ -4522,5 +4522,11 @@
   "Sync across devices": "උපාංග හරහා සමමුහුර්ත කරන්න",
   "Sync is on": "සමමුහුර්තය ක්‍රියාත්මකයි",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection හි පෙන්වන ලිපිනය සහ යෙදුම් මුරපදය",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "මුලින් NAS හි WebDAV සක්‍රිය කරන්න; http:// ක්‍රියා කරන්නේ ඔබේ ගෙදර ජාලයේ පමණි"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "මුලින් NAS හි WebDAV සක්‍රිය කරන්න; http:// ක්‍රියා කරන්නේ ඔබේ ගෙදර ජාලයේ පමණි",
+  "Save this line": "මෙම පේළිය සුරකින්න",
+  "Line saved": "පේළිය සුරකින ලදී",
+  "Save only, don't review": "සුරකින්න පමණි, පුනරීක්ෂණය නැත",
+  "Words": "වචන",
+  "Lines": "පේළි",
+  "Explanation": "පැහැදිලි කිරීම"
 }

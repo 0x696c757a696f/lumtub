@@ -4522,5 +4522,11 @@
   "Sync across devices": "ซิงค์ข้ามอุปกรณ์",
   "Sync is on": "เปิดการซิงค์อยู่",
   "The address and app password shown in My Page › Apps Connection": "ที่อยู่และรหัสผ่านแอปที่แสดงใน My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "เปิด WebDAV บน NAS ก่อน http:// ใช้ได้เฉพาะในเครือข่ายที่บ้านเท่านั้น"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "เปิด WebDAV บน NAS ก่อน http:// ใช้ได้เฉพาะในเครือข่ายที่บ้านเท่านั้น",
+  "Save this line": "บันทึกประโยคนี้",
+  "Line saved": "บันทึกประโยคแล้ว",
+  "Save only, don't review": "บันทึกอย่างเดียว ไม่ต้องทบทวน",
+  "Words": "คำ",
+  "Lines": "ประโยค",
+  "Explanation": "คำอธิบาย"
 }

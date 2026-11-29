@@ -4522,5 +4522,11 @@
   "Sync across devices": "Cihazlar arasında eşitle",
   "Sync is on": "Eşitleme açık",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection içinde gösterilen adres ve uygulama parolası",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Önce NAS’ta WebDAV’ı açın; http:// yalnızca ev ağınızda çalışır"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Önce NAS’ta WebDAV’ı açın; http:// yalnızca ev ağınızda çalışır",
+  "Save this line": "Bu satırı kaydet",
+  "Line saved": "Satır kaydedildi",
+  "Save only, don't review": "Yalnızca kaydet, tekrar etme",
+  "Words": "Kelimeler",
+  "Lines": "Cümleler",
+  "Explanation": "Açıklama"
 }

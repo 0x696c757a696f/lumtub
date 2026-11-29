@@ -4522,5 +4522,11 @@
   "Sync across devices": "Түзмөктөр арасында синхрондоо",
   "Sync is on": "Синхрондоо күйүк",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection бөлүмүндө көрсөтүлгөн дарек жана колдонмо сырсөзү",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Адегенде NAS'та WebDAV'ды күйгүзүңүз; http:// үй тармагында гана иштейт"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Адегенде NAS'та WebDAV'ды күйгүзүңүз; http:// үй тармагында гана иштейт",
+  "Save this line": "Бул саптарды сактоо",
+  "Line saved": "Сап сакталды",
+  "Save only, don't review": "Сактоо гана, кайталабоо",
+  "Words": "Сөздөр",
+  "Lines": "Саптар",
+  "Explanation": "Түшүндүрмө"
 }

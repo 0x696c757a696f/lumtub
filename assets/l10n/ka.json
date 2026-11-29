@@ -4522,5 +4522,11 @@
   "Sync across devices": "სინქრონიზაცია მოწყობილობებს შორის",
   "Sync is on": "სინქრონიზაცია ჩართულია",
   "The address and app password shown in My Page › Apps Connection": "მისამართი და აპის პაროლი, რომლებიც ჩანს My Page › Apps Connection-ში",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ჯერ NAS-ზე ჩართეთ WebDAV; http:// მუშაობს მხოლოდ სახლის ქსელში"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ჯერ NAS-ზე ჩართეთ WebDAV; http:// მუშაობს მხოლოდ სახლის ქსელში",
+  "Save this line": "ამ ხაზის შენახვა",
+  "Line saved": "ხაზი შენახულია",
+  "Save only, don't review": "მხოლოდ შენახვა, გამეორების გარეშე",
+  "Words": "სიტყვები",
+  "Lines": "ხაზები",
+  "Explanation": "ახსნა"
 }

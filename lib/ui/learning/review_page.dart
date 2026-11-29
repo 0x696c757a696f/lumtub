@@ -424,6 +424,11 @@ class ReviewPlate extends StatelessWidget {
   }
 }
 
+/// Where in [sentence] the word of [word] stands, to light it up; none in
+/// a sentence card, whose whole line is the front.
+int _litAt(VocabularyWord word, String sentence) =>
+    word.isSentence ? -1 : sentence.toLowerCase().indexOf(word.word.toLowerCase());
+
 /// 专注复习's card: the frame the word was seen in (else its video's
 /// picture) as a screen, its line over the
 /// picture as the subtitle it was (the word lit up in it), the line's
@@ -463,7 +468,7 @@ class ReviewScenePanel extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final sentence = word.sentence.isEmpty ? word.word : word.sentence;
-    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    final at = _litAt(word, sentence);
     const outline = [
       Shadow(blurRadius: 4),
       Shadow(blurRadius: 2),
@@ -609,10 +614,11 @@ class ReviewScenePanel extends StatelessWidget {
             spacing: Space.m,
             runSpacing: Space.xs,
             children: [
-              SelectableText(word.word,
-                  style: theme.textTheme.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)
-                      .merge(languageStyle(word.language))),
+              if (!word.isSentence)
+                SelectableText(word.word,
+                    style: theme.textTheme.headlineMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)
+                        .merge(languageStyle(word.language))),
               if (word.reading.isNotEmpty)
                 Text(word.reading,
                     style: theme.textTheme.titleMedium?.copyWith(color: colors.onSurfaceVariant)),
@@ -723,7 +729,7 @@ class SavedWordCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final sentence = word.sentence;
-    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    final at = _litAt(word, sentence);
     final lineStyle = theme.textTheme.titleMedium
         ?.copyWith(height: 1.6, fontWeight: FontWeight.w400)
         .merge(languageStyle(word.language));
@@ -732,10 +738,12 @@ class SavedWordCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
-                child: SelectableText(word.word,
-                    style: theme.textTheme.headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.w700)
-                        .merge(languageStyle(word.language)))),
+                child: word.isSentence
+                    ? const SizedBox.shrink()
+                    : SelectableText(word.word,
+                        style: theme.textTheme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w700)
+                            .merge(languageStyle(word.language)))),
             if (sound)
               IconButton(
                   tooltip: tr('Play the line again'),
@@ -1130,7 +1138,7 @@ class _SceneStage extends StatelessWidget {
   /// The line as its subtitle, the word lit as a word being learnt is.
   Widget _line(BuildContext context, double size) {
     final sentence = word.sentence.isEmpty ? word.word : word.sentence;
-    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    final at = _litAt(word, sentence);
     const lit = Color(0xFF5EE0A0);
     final style = TextStyle(
         color: Colors.white,
@@ -1253,7 +1261,9 @@ class _SceneStage extends StatelessWidget {
         ?.copyWith(fontWeight: FontWeight.w800, color: colors.onSurface)
         .merge(languageStyle(word.language));
     final children = [
-      SelectableText(word.word, style: title, textAlign: big ? TextAlign.center : null),
+      // A sentence card's line is already on the picture.
+      if (!word.isSentence)
+        SelectableText(word.word, style: title, textAlign: big ? TextAlign.center : null),
       if (word.reading.isNotEmpty)
         Text(word.reading,
             style: theme.textTheme.titleMedium?.copyWith(color: colors.onSurfaceVariant)),
@@ -1265,7 +1275,7 @@ class _SceneStage extends StatelessWidget {
         ),
       if (!big) StateChip(tr('Being learnt'), color: LearningStyle.learning(colors)),
     ];
-    return big
+    return big && !word.isSentence
         ? Column(children: [
             children.first,
             const SizedBox(height: Space.xs),
@@ -1276,6 +1286,7 @@ class _SceneStage extends StatelessWidget {
                 children: children.skip(1).toList()),
           ])
         : Wrap(
+            alignment: big ? WrapAlignment.center : WrapAlignment.start,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: Space.m,
             runSpacing: Space.xs,
@@ -1307,9 +1318,9 @@ class _SceneStage extends StatelessWidget {
   Widget _back(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final (:pos, :rest) = _wordClass(word.meaning);
-    final sentence = word.sentence;
-    final at = sentence.toLowerCase().indexOf(word.word.toLowerCase());
+    final (:pos, :rest) = word.isSentence ? (pos: '', rest: '') : _wordClass(word.meaning);
+    final sentence = word.isSentence ? '' : word.sentence;
+    final at = _litAt(word, sentence);
     final green = LearningStyle.learning(colors);
     final body = theme.textTheme.bodyLarge?.copyWith(height: 1.5);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1338,6 +1349,8 @@ class _SceneStage extends StatelessWidget {
       if (word.translation.isNotEmpty)
         _row(context, tr('Translation'),
             Text(word.translation, style: body?.copyWith(color: colors.onSurfaceVariant))),
+      if (word.isSentence && word.meaning.isNotEmpty)
+        _row(context, tr('Explanation'), Text(word.meaning, style: body)),
       const SizedBox(height: Space.xs),
       // 来自视频: the picture, title and moment, a tap back into it.
       Material(

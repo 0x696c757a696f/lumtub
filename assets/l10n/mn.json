@@ -4522,5 +4522,11 @@
   "Sync across devices": "Төхөөрөмжүүд хооронд синк хийх",
   "Sync is on": "Синк идэвхтэй",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection хэсэгт харагдах хаяг болон аппын нууц үг",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Эхлээд NAS дээр WebDAV-г асаана уу; http:// зөвхөн гэрийн сүлжээнд ажиллана"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Эхлээд NAS дээр WebDAV-г асаана уу; http:// зөвхөн гэрийн сүлжээнд ажиллана",
+  "Save this line": "Энэ мөрийг хадгалах",
+  "Line saved": "Мөр хадгалагдлаа",
+  "Save only, don't review": "Зөвхөн хадгалах, давтахгүй",
+  "Words": "Үгс",
+  "Lines": "Мөрүүд",
+  "Explanation": "Тайлбар"
 }

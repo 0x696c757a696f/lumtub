@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sinkronkan antarperangkat",
   "Sync is on": "Sinkronisasi aktif",
   "The address and app password shown in My Page › Apps Connection": "Alamat dan sandi aplikasi yang ditampilkan di My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktifkan WebDAV di NAS dulu; http:// hanya berfungsi di jaringan rumah Anda"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Aktifkan WebDAV di NAS dulu; http:// hanya berfungsi di jaringan rumah Anda",
+  "Save this line": "Simpan baris ini",
+  "Line saved": "Baris tersimpan",
+  "Save only, don't review": "Simpan saja, tanpa ulasan",
+  "Words": "Kata",
+  "Lines": "Baris",
+  "Explanation": "Penjelasan"
 }

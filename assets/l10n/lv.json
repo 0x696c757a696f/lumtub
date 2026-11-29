@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sinhronizēt starp ierīcēm",
   "Sync is on": "Sinhronizācija ir ieslēgta",
   "The address and app password shown in My Page › Apps Connection": "Adrese un lietotnes parole, kas redzama sadaļā My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Vispirms ieslēdziet WebDAV NAS ierīcē; http:// darbojas tikai mājas tīklā"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Vispirms ieslēdziet WebDAV NAS ierīcē; http:// darbojas tikai mājas tīklā",
+  "Save this line": "Saglabāt šo rindu",
+  "Line saved": "Rinda saglabāta",
+  "Save only, don't review": "Tikai saglabāt, bez atkārtošanas",
+  "Words": "Vārdi",
+  "Lines": "Rindas",
+  "Explanation": "Skaidrojums"
 }

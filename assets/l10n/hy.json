@@ -4522,5 +4522,11 @@
   "Sync across devices": "Համաժամեցում սարքերի միջև",
   "Sync is on": "Համաժամեցումը միացված է",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection-ում ցուցադրվող հասցեն և հավելվածի գաղտնաբառը",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Նախ NAS-ում միացրեք WebDAV-ը․ http://-ն աշխատում է միայն ձեր տան ցանցում"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Նախ NAS-ում միացրեք WebDAV-ը․ http://-ն աշխատում է միայն ձեր տան ցանցում",
+  "Save this line": "Պահել այս տողը",
+  "Line saved": "Տողը պահվեց",
+  "Save only, don't review": "Միայն պահել, առանց կրկնության",
+  "Words": "Բառեր",
+  "Lines": "Տողեր",
+  "Explanation": "Բացատրություն"
 }

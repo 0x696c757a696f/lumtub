@@ -4522,5 +4522,11 @@
   "Sync across devices": "I-sync sa lahat ng device",
   "Sync is on": "Naka-on ang sync",
   "The address and app password shown in My Page › Apps Connection": "Ang address at app password na ipinapakita sa My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "I-on muna ang WebDAV sa NAS; gumagana lang ang http:// sa iyong home network"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "I-on muna ang WebDAV sa NAS; gumagana lang ang http:// sa iyong home network",
+  "Save this line": "I-save ang linyang ito",
+  "Line saved": "Na-save ang linya",
+  "Save only, don't review": "I-save lang, huwag i-review",
+  "Words": "Mga salita",
+  "Lines": "Mga linya",
+  "Explanation": "Paliwanag"
 }

@@ -4522,5 +4522,11 @@
   "Sync across devices": "ഉപകരണങ്ങളിലുടനീളം സമന്വയിപ്പിക്കുക",
   "Sync is on": "സമന്വയം ഓണാണ്",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection-ൽ കാണിക്കുന്ന വിലാസവും ആപ്പ് പാസ്‌വേഡും",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ആദ്യം NAS-ൽ WebDAV ഓണാക്കുക; http:// നിങ്ങളുടെ വീട്ടിലെ നെറ്റ്‌വർക്കിൽ മാത്രമേ പ്രവർത്തിക്കൂ"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ആദ്യം NAS-ൽ WebDAV ഓണാക്കുക; http:// നിങ്ങളുടെ വീട്ടിലെ നെറ്റ്‌വർക്കിൽ മാത്രമേ പ്രവർത്തിക്കൂ",
+  "Save this line": "ഈ വരി സേവ് ചെയ്യുക",
+  "Line saved": "വരി സേവ് ചെയ്തു",
+  "Save only, don't review": "സേവ് മാത്രം, പുനരവലോകനം വേണ്ട",
+  "Words": "വാക്കുകൾ",
+  "Lines": "വരികൾ",
+  "Explanation": "വിശദീകരണം"
 }

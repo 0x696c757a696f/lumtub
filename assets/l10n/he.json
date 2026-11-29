@@ -4522,5 +4522,11 @@
   "Sync across devices": "סנכרון בין מכשירים",
   "Sync is on": "הסנכרון פועל",
   "The address and app password shown in My Page › Apps Connection": "הכתובת וסיסמת האפליקציה המוצגות ב-My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "הפעל קודם WebDAV ב-NAS; http:// פועל רק ברשת הביתית שלך"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "הפעל קודם WebDAV ב-NAS; http:// פועל רק ברשת הביתית שלך",
+  "Save this line": "שמור את השורה",
+  "Line saved": "השורה נשמרה",
+  "Save only, don't review": "לשמור בלבד, בלי חזרה",
+  "Words": "מילים",
+  "Lines": "שורות",
+  "Explanation": "הסבר"
 }

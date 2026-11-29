@@ -4558,5 +4558,11 @@
   "About {0} new words a minute": "约每分钟 {0} 个生词",
   "Hardest from {0}": "最难的一段从 {0} 开始",
   "Hard words only": "只显示难词",
-  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "只显示你可能听不出的词，其余的词先留空，点空白处也能查。"
+  "Only the words you may miss by ear are shown; the others wait as gaps you can tap.": "只显示你可能听不出的词，其余的词先留空，点空白处也能查。",
+  "Save this line": "收藏该句",
+  "Line saved": "已收藏该句",
+  "Save only, don't review": "只收藏，不复习",
+  "Words": "单词",
+  "Lines": "句子",
+  "Explanation": "讲解"
 }

@@ -4525,5 +4525,11 @@
   "Sync across devices": "端末間で同期",
   "Sync is on": "同期はオンです",
   "The address and app password shown in My Page › Apps Connection": "「My Page › Apps Connection」に表示されるアドレスとアプリパスワード",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先に NAS で WebDAV をオンにしてください。http:// は自宅のネットワークでのみ使えます"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先に NAS で WebDAV をオンにしてください。http:// は自宅のネットワークでのみ使えます",
+  "Save this line": "この文を保存",
+  "Line saved": "文を保存しました",
+  "Save only, don't review": "保存のみ（復習しない）",
+  "Words": "単語",
+  "Lines": "文",
+  "Explanation": "解説"
 }

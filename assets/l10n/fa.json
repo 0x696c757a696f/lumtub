@@ -4522,5 +4522,11 @@
   "Sync across devices": "همگام‌سازی بین دستگاه‌ها",
   "Sync is on": "همگام‌سازی روشن است",
   "The address and app password shown in My Page › Apps Connection": "نشانی و رمز عبور برنامه که در My Page › Apps Connection نشان داده می‌شود",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ابتدا WebDAV را روی NAS روشن کنید؛ http:// فقط در شبکه خانگی کار می‌کند"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ابتدا WebDAV را روی NAS روشن کنید؛ http:// فقط در شبکه خانگی کار می‌کند",
+  "Save this line": "ذخیره این جمله",
+  "Line saved": "جمله ذخیره شد",
+  "Save only, don't review": "فقط ذخیره، بدون مرور",
+  "Words": "واژه‌ها",
+  "Lines": "جمله‌ها",
+  "Explanation": "توضیح"
 }

@@ -4522,5 +4522,11 @@
   "Sync across devices": "Synchronizare inter fabricas",
   "Sync is on": "Synchronizatio accensa est",
   "The address and app password shown in My Page › Apps Connection": "Inscriptio et tessera applicationis in My Page › Apps Connection ostensae",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Primum WebDAV in NAS accende; http:// tantum in rete domestica operatur"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Primum WebDAV in NAS accende; http:// tantum in rete domestica operatur",
+  "Save this line": "Hanc lineam servare",
+  "Line saved": "Linea servata",
+  "Save only, don't review": "Tantum servare, non repetere",
+  "Words": "Verba",
+  "Lines": "Lineae",
+  "Explanation": "Explicatio"
 }

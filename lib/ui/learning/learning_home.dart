@@ -28,7 +28,7 @@ class _LearningHomeState extends State<LearningHome> {
     return ListenableBuilder(
       listenable: Listenable.merge([learning, controller.levelVideos, if (book != null) book]),
       builder: (context, _) {
-        final words = book?.words.length ?? 0;
+        final words = book?.wordCount ?? 0;
         final hasBook = book?.words.isNotEmpty ?? false;
         final language = _defaultLevelLanguage(controller);
         return LayoutBuilder(builder: (context, constraints) {

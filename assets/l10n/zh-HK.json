@@ -4523,5 +4523,11 @@
   "Sync across devices": "多裝置同步",
   "Sync is on": "同步已開啟",
   "The address and app password shown in My Page › Apps Connection": "在「My Page › Apps Connection」裡顯示的位址和應用程式密碼",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先在 NAS 上開啟 WebDAV；http:// 只能在家裡的區域網路使用"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "先在 NAS 上開啟 WebDAV；http:// 只能在家裡的區域網路使用",
+  "Save this line": "收藏該句",
+  "Line saved": "已收藏該句",
+  "Save only, don't review": "只收藏，不複習",
+  "Words": "單詞",
+  "Lines": "句子",
+  "Explanation": "講解"
 }

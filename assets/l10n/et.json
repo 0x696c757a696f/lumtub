@@ -4522,5 +4522,11 @@
   "Sync across devices": "Sünkrooni seadmete vahel",
   "Sync is on": "Sünkroonimine on sees",
   "The address and app password shown in My Page › Apps Connection": "Aadress ja rakenduse parool, mida näidatakse jaotises My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Lülita kõigepealt NAS-is WebDAV sisse; http:// töötab ainult koduvõrgus"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Lülita kõigepealt NAS-is WebDAV sisse; http:// töötab ainult koduvõrgus",
+  "Save this line": "Salvesta see rida",
+  "Line saved": "Rida salvestatud",
+  "Save only, don't review": "Ainult salvesta, ära korda",
+  "Words": "Sõnad",
+  "Lines": "Read",
+  "Explanation": "Selgitus"
 }

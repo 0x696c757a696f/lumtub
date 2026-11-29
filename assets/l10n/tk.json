@@ -4522,5 +4522,11 @@
   "Sync across devices": "Enjamlaryň arasynda sinhronlaşdyr",
   "Sync is on": "Sinhronlaşdyryş açyk",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection bölüminde görkezilýän salgy we programma paroly",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ilki NAS-da WebDAV-y açyň; http:// diňe öý toruňyzda işleýär"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ilki NAS-da WebDAV-y açyň; http:// diňe öý toruňyzda işleýär",
+  "Save this line": "Bu setiri sakla",
+  "Line saved": "Setir saklandy",
+  "Save only, don't review": "Diňe sakla, gaýtalama",
+  "Words": "Sözler",
+  "Lines": "Setirler",
+  "Explanation": "Düşündiriş"
 }

@@ -4522,5 +4522,11 @@
   "Sync across devices": "Synkronoi laitteiden välillä",
   "Sync is on": "Synkronointi on päällä",
   "The address and app password shown in My Page › Apps Connection": "Osoite ja sovellussalasana, jotka näkyvät kohdassa My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ota ensin WebDAV käyttöön NASissa; http:// toimii vain kotiverkossa"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Ota ensin WebDAV käyttöön NASissa; http:// toimii vain kotiverkossa",
+  "Save this line": "Tallenna tämä rivi",
+  "Line saved": "Rivi tallennettu",
+  "Save only, don't review": "Vain tallenna, ei kertausta",
+  "Words": "Sanat",
+  "Lines": "Rivit",
+  "Explanation": "Selitys"
 }

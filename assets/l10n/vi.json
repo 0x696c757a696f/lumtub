@@ -4522,5 +4522,11 @@
   "Sync across devices": "Đồng bộ giữa các thiết bị",
   "Sync is on": "Đồng bộ đang bật",
   "The address and app password shown in My Page › Apps Connection": "Địa chỉ và mật khẩu ứng dụng hiển thị trong My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Hãy bật WebDAV trên NAS trước; http:// chỉ dùng được trong mạng nhà bạn"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Hãy bật WebDAV trên NAS trước; http:// chỉ dùng được trong mạng nhà bạn",
+  "Save this line": "Lưu câu này",
+  "Line saved": "Đã lưu câu",
+  "Save only, don't review": "Chỉ lưu, không ôn tập",
+  "Words": "Từ",
+  "Lines": "Câu",
+  "Explanation": "Giải thích"
 }

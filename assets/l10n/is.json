@@ -4522,5 +4522,11 @@
   "Sync across devices": "Samstilla milli tækja",
   "Sync is on": "Kveikt er á samstillingu",
   "The address and app password shown in My Page › Apps Connection": "Heimilisfangið og forritslykilorðið sem birtist í My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Kveiktu fyrst á WebDAV á NAS; http:// virkar aðeins á heimanetinu þínu"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Kveiktu fyrst á WebDAV á NAS; http:// virkar aðeins á heimanetinu þínu",
+  "Save this line": "Vista þessa línu",
+  "Line saved": "Lína vistuð",
+  "Save only, don't review": "Aðeins vista, ekki æfa",
+  "Words": "Orð",
+  "Lines": "Línur",
+  "Explanation": "Skýring"
 }

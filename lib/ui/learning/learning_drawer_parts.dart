@@ -155,7 +155,7 @@ class _DrawerVocabulary extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: () => unawaited(openVocabularyBook(context, controller)),
-              child: Text(tr('See all {0} words', [book.words.length])),
+              child: Text(tr('See all {0} words', [book.wordCount])),
             ),
           ),
         ]);

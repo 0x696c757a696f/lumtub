@@ -4525,5 +4525,11 @@
   "Sync across devices": "기기 간 동기화",
   "Sync is on": "동기화 켜짐",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection에 표시되는 주소와 앱 비밀번호",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "먼저 NAS에서 WebDAV를 켜세요. http://는 집 네트워크에서만 작동합니다"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "먼저 NAS에서 WebDAV를 켜세요. http://는 집 네트워크에서만 작동합니다",
+  "Save this line": "이 문장 저장",
+  "Line saved": "문장을 저장했어요",
+  "Save only, don't review": "저장만 하고 복습 안 함",
+  "Words": "단어",
+  "Lines": "문장",
+  "Explanation": "설명"
 }

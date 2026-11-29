@@ -4522,5 +4522,11 @@
   "Sync across devices": "Synkroniser på tværs af enheder",
   "Sync is on": "Synkronisering er slået til",
   "The address and app password shown in My Page › Apps Connection": "Adressen og app-adgangskoden vist i My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Slå først WebDAV til på NAS’en; http:// virker kun på dit hjemmenetværk"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Slå først WebDAV til på NAS’en; http:// virker kun på dit hjemmenetværk",
+  "Save this line": "Gem denne linje",
+  "Line saved": "Linjen er gemt",
+  "Save only, don't review": "Gem kun, ingen repetition",
+  "Words": "Ord",
+  "Lines": "Linjer",
+  "Explanation": "Forklaring"
 }

@@ -4525,5 +4525,11 @@
   "Sync across devices": "Sincronizar entre dispositivos",
   "Sync is on": "La sincronización está activada",
   "The address and app password shown in My Page › Apps Connection": "La dirección y la contraseña de aplicación que aparecen en My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Activa primero WebDAV en el NAS; http:// solo funciona en tu red doméstica"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Activa primero WebDAV en el NAS; http:// solo funciona en tu red doméstica",
+  "Save this line": "Guardar esta frase",
+  "Line saved": "Frase guardada",
+  "Save only, don't review": "Solo guardar, sin repaso",
+  "Words": "Palabras",
+  "Lines": "Frases",
+  "Explanation": "Explicación"
 }

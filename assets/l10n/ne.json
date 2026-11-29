@@ -4522,5 +4522,11 @@
   "Sync across devices": "उपकरणहरूबीच सिंक गर्नुहोस्",
   "Sync is on": "सिंक चालु छ",
   "The address and app password shown in My Page › Apps Connection": "My Page › Apps Connection मा देखाइएको ठेगाना र एप पासवर्ड",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "पहिले NAS मा WebDAV चालु गर्नुहोस्; http:// तपाईंको घरको नेटवर्कमा मात्र चल्छ"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "पहिले NAS मा WebDAV चालु गर्नुहोस्; http:// तपाईंको घरको नेटवर्कमा मात्र चल्छ",
+  "Save this line": "यो पङ्क्ति सुरक्षित गर्नुहोस्",
+  "Line saved": "पङ्क्ति सुरक्षित भयो",
+  "Save only, don't review": "सुरक्षित मात्र, दोहोर्याउने होइन",
+  "Words": "शब्दहरू",
+  "Lines": "पङ्क्तिहरू",
+  "Explanation": "व्याख्या"
 }

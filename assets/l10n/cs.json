@@ -4522,5 +4522,11 @@
   "Sync across devices": "Synchronizace mezi zařízeními",
   "Sync is on": "Synchronizace je zapnutá",
   "The address and app password shown in My Page › Apps Connection": "Adresa a heslo aplikace zobrazené v My Page › Apps Connection",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Nejdřív na NASu zapněte WebDAV; http:// funguje jen v domácí síti"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "Nejdřív na NASu zapněte WebDAV; http:// funguje jen v domácí síti",
+  "Save this line": "Uložit tuto větu",
+  "Line saved": "Věta uložena",
+  "Save only, don't review": "Jen uložit, neopakovat",
+  "Words": "Slova",
+  "Lines": "Věty",
+  "Explanation": "Vysvětlení"
 }

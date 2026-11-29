@@ -4522,5 +4522,11 @@
   "Sync across devices": "ኣብ መንጎ መሳርሒታት ሰማምዕ",
   "Sync is on": "ምሰማምዓ ኣብ ኢዩ",
   "The address and app password shown in My Page › Apps Connection": "ኣብ My Page › Apps Connection ዝርከብ ኣድራሻን ናይ ኣፕ ቃል ሓለፍን",
-  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ኣብ NAS ቅድም WebDAV ኣኽንዎ፤ http:// ኣብ ናይ ገዛኹም መርበብ ጥራይ እዩ ዝሰርሕ"
+  "Turn on WebDAV on the NAS first; http:// works only on your home network": "ኣብ NAS ቅድም WebDAV ኣኽንዎ፤ http:// ኣብ ናይ ገዛኹም መርበብ ጥራይ እዩ ዝሰርሕ",
+  "Save this line": "እዚ መስመር ኣቐምጥ",
+  "Line saved": "መስመር ተቐሚጡ",
+  "Save only, don't review": "ኣቐምጥ ጥራይ፣ ኣይትድገም",
+  "Words": "ቃላት",
+  "Lines": "መስመራት",
+  "Explanation": "ትርጉም"
 }

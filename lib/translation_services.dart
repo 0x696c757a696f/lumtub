@@ -389,9 +389,17 @@ class DeepLXTranslator extends _LineTranslator {
       throw _unrecognized();
     }
 
+    if (lines.length == 1) return [await one(lines.single)];
     final joined = (await one(lines.join('\n'))).split('\n');
     if (joined.length == lines.length) return joined;
-    return [for (final line in lines) await one(line)];
+    // Asked again in halves side by side, not line after line, which takes
+    // a request per line in turn.
+    final half = lines.length ~/ 2;
+    final parts = await Future.wait([
+      translateBatch(lines.sublist(0, half), target, from: from),
+      translateBatch(lines.sublist(half), target, from: from),
+    ]);
+    return [...parts[0], ...parts[1]];
   }
 }
 

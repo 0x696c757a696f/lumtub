@@ -687,7 +687,7 @@ void main() {
       expect(MicrosoftTranslator.parseReply(['x', 'y']), ['x', 'y']);
     });
 
-    test('DeepLX joins lines and falls back to one request per line', () async {
+    test('DeepLX joins lines and asks again in halves when it loses a line break', () async {
       final bodies = <Map<String, dynamic>>[];
       final client = MockClient((request) async {
         final body = jsonDecode(request.body) as Map<String, dynamic>;

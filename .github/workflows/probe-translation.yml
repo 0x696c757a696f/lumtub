@@ -6,7 +6,7 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -18,9 +18,16 @@ jobs:
           tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
+      - name: Start LibreTranslate and DeepLX
+        run: |
+          docker run -d --name libre -p 5000:5000 -e LT_LOAD_ONLY=it,zh,zt,en libretranslate/libretranslate:latest
+          docker run -d --name deeplx -p 1188:1188 ghcr.io/owo-network/deeplx:latest
+          for i in $(seq 1 120); do curl -sf http://localhost:5000/languages >/dev/null && break; sleep 5; done
+          curl -s http://localhost:5000/languages | head -c 400; echo
+          curl -s -X POST http://localhost:1188/translate -H 'Content-Type: application/json' -d '{"text":"ciao a tutti\noggi siamo a Kabul","source_lang":"IT","target_lang":"ZH"}' | head -c 400; echo
       - name: Live subtitle translation
         env:
           LUMTUB_LIVE_TRANSLATION: '1'
-          LUMTUB_LIVE_LIBRE: 'https://libretranslate.de https://translate.fedilab.app https://lt.vern.cc'
-          LUMTUB_LIVE_DEEPLX: 'https://deeplx.mingming.dev/translate'
-        run: flutter test test/zz_live_subtitle_translation_test.dart --reporter expanded 2>&1 | grep -E "LIVE|✓|✗|\[E\]|Expected|Actual|Exception|passed|failed|seconds" | head -200
+          LUMTUB_LIVE_LIBRE: 'http://localhost:5000'
+          LUMTUB_LIVE_DEEPLX: 'http://localhost:1188'
+        run: flutter test test/zz_live_subtitle_translation_test.dart --reporter expanded 2>&1 | tail -80

@@ -487,10 +487,19 @@ class SubtitleFiles {
       [String? from]) async {
     final ai = _aiOf(translator);
     final text = texts.join('\n');
-    final reply = (await (ai != null && before.isNotEmpty
-            ? ai.translateInContext(text, target, before, from: from)
-            : translator.translate(text, target, from: from)))
-        .trim();
+    Future<String> plain() => translator.translate(text, target, from: from);
+    Future<String> inContext() async {
+      try {
+        return await ai!.translateInContext(text, target, before, from: from);
+      } on TranslationException catch (e) {
+        // Lines it could not keep apart, or a reply it refused: asked the
+        // usual way, which another service stands in for.
+        if (e.busy) rethrow;
+        return plain();
+      }
+    }
+
+    final reply = (await (ai != null && before.isNotEmpty ? inContext() : plain())).trim();
     if (texts.length == 1) return [reply.replaceAll('\n', ' ')];
     final lines = reply.split('\n');
     if (lines.length == texts.length) {

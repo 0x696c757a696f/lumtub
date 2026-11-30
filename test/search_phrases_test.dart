@@ -12,7 +12,7 @@ class _Fake implements Translator {
   bool refuse = false;
 
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     asked.add(text);
     if (refuse) throw TranslationException.busy();
     return text.split('\n').map((l) => '$target:$l').join('\n');

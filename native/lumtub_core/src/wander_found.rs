@@ -131,10 +131,17 @@ pub struct FoundVideo {
     pub language: String,
 }
 
+/// How finds are filed now. Before 2, a find was filed under the language
+/// searched in, though listings show titles translated into it; from 2 on
+/// the app files a video only once the video itself tells its language.
+pub const FOUND_VERSION: u32 = 2;
+
 /// What the searches found so far, newest first.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Found {
+    /// How these finds were filed: see [FOUND_VERSION].
+    pub version: u32,
     /// Seconds since 1970 of the last round.
     pub checked: i64,
     /// Where the next round starts in the cycle of searches.
@@ -207,7 +214,19 @@ impl Found {
         fresh.truncate(MAX_FOUND);
         self.videos = fresh;
         self.checked = now;
+        self.version = FOUND_VERSION;
         self.next = (self.next % searches() + asked.min(searches())) % searches();
+    }
+
+    /// Drops finds filed the way before [FOUND_VERSION], so a new round
+    /// starts at once and files them again.
+    pub fn renew(&mut self) {
+        if self.version < FOUND_VERSION {
+            *self = Found {
+                version: FOUND_VERSION,
+                ..Found::default()
+            };
+        }
     }
 
     /// Whether a round is due at [now].
@@ -292,6 +311,21 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn finds_filed_the_old_way_are_dropped() {
+        let mut old: Found = serde_json::from_str(
+            r#"{"checked":100,"next":7,"videos":[{"video_id":"EXAMPLE0001","title":"T","topic":"nature","language":"nl"}]}"#,
+        )
+        .unwrap();
+        old.renew();
+        assert!(old.videos.is_empty());
+        assert!(old.due(FOUND_EVERY), "a new round starts at once");
+        let mut new = Found::default();
+        new.take(Vec::new(), 1, 100);
+        new.renew();
+        assert_eq!(new.checked, 100, "finds filed the new way stay");
     }
 
     #[test]

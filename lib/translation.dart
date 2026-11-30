@@ -150,8 +150,12 @@ enum TranslationStyle {
 /// Something that turns text into another language.
 abstract class Translator {
   /// [text] in [target] (a [TranslationLanguage.code]); throws
-  /// [TranslationException] with a short message when it cannot.
-  Future<String> translate(String text, String target);
+  /// [TranslationException] with a short message when it cannot. [from] is
+  /// the language [text] is in, as a BCP 47 tag, when it is known (a
+  /// subtitle track says its own): the service is told it instead of
+  /// guessing, which goes wrong on short lines ("Spy norsk", Norwegian
+  /// for "spew Norwegian", read as English).
+  Future<String> translate(String text, String target, {String? from});
 }
 
 class TranslationException implements Exception {
@@ -184,12 +188,16 @@ class GoogleTranslator implements Translator {
   final _cache = <String, String>{};
 
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     if (text.trim().isEmpty) return text;
-    final key = '$target\u0000$text';
+    final key = '$target\u0000${from ?? ''}\u0000$text';
     final cached = _cache.remove(key);
     if (cached != null) return _cache[key] = cached;
-    final parts = [for (final chunk in splitText(text)) await _request(chunk, target)];
+    final source = from == null ? null : sourceCode(from);
+    final parts = [
+      for (final chunk in splitText(text))
+        source == null ? await _request(chunk, target) : await _ask(chunk, target, source),
+    ];
     final result = parts.join();
     _cache[key] = result;
     if (_cache.length > cacheSize) _cache.remove(_cache.keys.first);
@@ -205,6 +213,22 @@ class GoogleTranslator implements Translator {
     if (!_unchanged(result, chunk)) return result;
     final source = _guessSource(chunk, target);
     return source == null ? result : _ask(chunk, target, source);
+  }
+
+  /// Google's code for the language tagged [tag]: Chinese by script,
+  /// Norwegian as one language, the rest without their region.
+  static String sourceCode(String tag) {
+    final lower = tag.toLowerCase();
+    final base = lower.split(RegExp('[-_]')).first;
+    return switch (base) {
+      'zh' => lower.contains('hant') || lower.endsWith('-tw') || lower.endsWith('-hk')
+          ? 'zh-TW'
+          : 'zh-CN',
+      'nb' || 'nn' => 'no',
+      'fil' => 'tl',
+      'he' => 'iw',
+      _ => base,
+    };
   }
 
   /// The language [text] seems to be written in, other than [target]: from

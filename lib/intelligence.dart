@@ -76,7 +76,7 @@ abstract class IntelligenceProvider {
       throw UnsupportedError('$id cannot transcribe');
 
   /// [text] in [target], line for line.
-  Future<String> translate(String text, String target) =>
+  Future<String> translate(String text, String target, {String? from}) =>
       throw UnsupportedError('$id cannot translate');
 
   /// One answer to [prompt] under [system].
@@ -135,8 +135,8 @@ class Intelligence {
       _for(Capability.transcribe)
           .transcribe(parts, language: language, onProgress: onProgress, cancelled: cancelled);
 
-  Future<String> translate(String text, String target) async =>
-      _for(Capability.translate).translate(text, target);
+  Future<String> translate(String text, String target, {String? from}) async =>
+      _for(Capability.translate).translate(text, target, from: from);
 
   Future<String> complete(String system, String prompt, {double temperature = 0.3}) async =>
       _for(Capability.complete).complete(system, prompt, temperature: temperature);
@@ -276,8 +276,9 @@ class CloudIntelligence extends IntelligenceProvider {
   }
 
   @override
-  Future<String> translate(String text, String target) =>
-      ai == null ? super.translate(text, target) : ai!.translate(text, target);
+  Future<String> translate(String text, String target, {String? from}) => ai == null
+      ? super.translate(text, target, from: from)
+      : ai!.translate(text, target, from: from);
 
   @override
   Future<String> complete(String system, String prompt, {double temperature = 0.3}) => ai == null

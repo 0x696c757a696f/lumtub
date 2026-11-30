@@ -14,7 +14,7 @@ class _Recorder implements Translator {
   bool fail = false;
 
   @override
-  Future<String> translate(String text, String target) {
+  Future<String> translate(String text, String target, {String? from}) {
     asked.add(text);
     if (fail) return Future.error(const TranslationException('no'));
     if (hold) return (waiting[text] = Completer<String>()).future;

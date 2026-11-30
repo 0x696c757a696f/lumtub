@@ -14,10 +14,18 @@ import 'translation.dart';
 /// [source] translated into [target] by YouTube.
 SubtitleOption translatedOption(SubtitleOption source, TranslationLanguage target) {
   final uri = Uri.parse(source.url);
+  // YouTube's addresses name their language; 语音识别's own file is given
+  // it, so whatever translates it is told the language too.
+  final named =
+      uri.queryParameters.containsKey('lang') || uri.scheme != 'file' || source.language.isEmpty;
   return SubtitleOption(
     language: target.youtube,
     name: '',
-    url: uri.replace(queryParameters: {...uri.queryParameters, 'tlang': target.youtube}).toString(),
+    url: uri.replace(queryParameters: {
+      ...uri.queryParameters,
+      if (!named) 'lang': source.language,
+      'tlang': target.youtube,
+    }).toString(),
     kind: SubtitleKind.translated,
   );
 }

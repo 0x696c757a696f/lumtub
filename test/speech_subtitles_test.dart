@@ -13,7 +13,7 @@ import 'package:lumtub/translation_services.dart';
 
 class _Upper implements Translator {
   @override
-  Future<String> translate(String text, String target) async => text.toUpperCase();
+  Future<String> translate(String text, String target, {String? from}) async => text.toUpperCase();
 }
 
 void main() {

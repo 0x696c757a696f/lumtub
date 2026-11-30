@@ -5,7 +5,7 @@ import 'package:lumtub/translation.dart';
 class _Echo implements Translator {
   final sent = <String>[];
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     sent.add(text);
     return text.split('\n').map((l) => '[$l]').join('\n');
   }
@@ -36,5 +36,5 @@ void main() {
 
 class _Join implements Translator {
   @override
-  Future<String> translate(String text, String target) async => 'X';
+  Future<String> translate(String text, String target, {String? from}) async => 'X';
 }

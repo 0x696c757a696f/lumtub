@@ -14,10 +14,12 @@ import 'package:lumtub/translation.dart';
 class _Upper implements Translator {
   final asked = <String>[];
   final targets = <String>[];
+  final froms = <String?>[];
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     asked.add(text);
     targets.add(target);
+    froms.add(from);
     return text.toUpperCase();
   }
 }
@@ -27,7 +29,7 @@ class _Upper implements Translator {
 class _Emptying implements Translator {
   final asked = <String>[];
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     asked.add(text);
     final lines = text.split('\n');
     if (lines.length < 2) return text.toUpperCase();
@@ -41,7 +43,7 @@ class _Emptying implements Translator {
 class _Joining implements Translator {
   final asked = <String>[];
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     asked.add(text);
     final lines = text.split('\n');
     return [for (var i = 0; i < lines.length; i += 2) lines.skip(i).take(2).join(' ').toUpperCase()]
@@ -55,7 +57,7 @@ class _Busy implements Translator {
   int busy;
   int asked = 0;
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     asked++;
     if (busy-- > 0) throw TranslationException.busy();
     return text.toUpperCase();
@@ -68,7 +70,7 @@ class _Slow implements Translator {
   final int Function() running;
   final void Function(int) set;
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     set(running() + 1);
     await Future<void>.delayed(const Duration(milliseconds: 5));
     set(running() - 1);
@@ -139,6 +141,7 @@ void main() {
     expect(asked.last.queryParameters.containsKey('tlang'), isFalse);
     expect(translator.asked, ['hello world how & why']);
     expect(translator.targets, ['zh-CN']);
+    expect(translator.froms, ['en'], reason: 'the track says its language; nothing guesses it');
     // Translated as one sentence, shown in the lines the original shows.
     final cues = WebVtt.cues(await File(path).readAsString());
     expect([for (final c in cues) c.text], ['HELLO WORLD', 'HOW & WHY']);

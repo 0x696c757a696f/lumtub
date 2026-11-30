@@ -201,23 +201,25 @@ class CachingTranslator implements Translator {
   final _timers = <String, Timer>{};
 
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     if (text.trim().isEmpty) return text;
     await cache.load();
     final hit = cache.get(scope, target, text);
     if (hit != null) return hit;
-    final key = '$target\u0000$text';
+    final key = '$target\u0000${from ?? ''}\u0000$text';
     // The callback returns nothing: given the removed future, whenComplete
     // would wait on itself.
-    return _pending[key] ??= _fetch(text, target).whenComplete(() {
+    return _pending[key] ??= _fetch(text, target, from).whenComplete(() {
       unawaited(_pending.remove(key));
     });
   }
 
-  Future<String> _fetch(String text, String target) async {
-    final result = batch && !text.contains('\n') && text.length <= lineChars
+  /// A text whose language is known goes alone, with it; batches gather
+  /// texts the service tells the language of.
+  Future<String> _fetch(String text, String target, String? from) async {
+    final result = from == null && batch && !text.contains('\n') && text.length <= lineChars
         ? await _gathered(text, target)
-        : await inner.translate(text, target);
+        : await inner.translate(text, target, from: from);
     cache.put(scope, target, text, result);
     return result;
   }

@@ -114,18 +114,18 @@ abstract class _CachedTranslator implements Translator {
   final _cache = <String, String>{};
 
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     if (text.trim().isEmpty) return text;
-    final key = '$target\u0000$text';
+    final key = '$target\u0000${from ?? ''}\u0000$text';
     final cached = _cache.remove(key);
     if (cached != null) return _cache[key] = cached;
-    final result = await translateUncached(text, target);
+    final result = await translateUncached(text, target, from: from);
     _cache[key] = result;
     if (_cache.length > cacheSize) _cache.remove(_cache.keys.first);
     return result;
   }
 
-  Future<String> translateUncached(String text, String target);
+  Future<String> translateUncached(String text, String target, {String? from});
 }
 
 /// A service that translates a list of lines at a time. Empty lines are not
@@ -135,10 +135,10 @@ abstract class _LineTranslator extends _CachedTranslator {
 
   int get batchSize;
 
-  Future<List<String>> translateBatch(List<String> lines, String target);
+  Future<List<String>> translateBatch(List<String> lines, String target, {String? from});
 
   @override
-  Future<String> translateUncached(String text, String target) async {
+  Future<String> translateUncached(String text, String target, {String? from}) async {
     final lines = text.split('\n');
     final out = List<String>.of(lines);
     final indexes = [
@@ -147,7 +147,7 @@ abstract class _LineTranslator extends _CachedTranslator {
     ];
     for (var start = 0; start < indexes.length; start += batchSize) {
       final part = indexes.sublist(start, math.min(start + batchSize, indexes.length));
-      final result = await translateBatch([for (final i in part) lines[i]], target);
+      final result = await translateBatch([for (final i in part) lines[i]], target, from: from);
       if (result.length != part.length) throw _unrecognized();
       for (var k = 0; k < part.length; k++) {
         out[part[k]] = result[k].replaceAll(RegExp(r'\r\n|\r|\n'), ' ');
@@ -208,12 +208,15 @@ class DeepLTranslator extends _LineTranslator {
       };
 
   @override
-  Future<List<String>> translateBatch(List<String> lines, String target) async {
+  Future<List<String>> translateBatch(List<String> lines, String target, {String? from}) async {
     final code = languageCode(target);
     if (code == null) throw TranslationException(tr('DeepL does not support this language'));
+    // DeepL names a source language without its variant.
+    final source = from == null ? null : languageCode(from)?.split('-').first;
     final body = [
       for (final line in lines) 'text=${Uri.encodeQueryComponent(line)}',
-      'target_lang=$code'
+      'target_lang=$code',
+      if (source != null) 'source_lang=$source',
     ].join('&');
     final reply = await _post(
       client,
@@ -260,17 +263,24 @@ class MicrosoftTranslator extends _LineTranslator {
       };
 
   @override
-  Future<List<String>> translateBatch(List<String> lines, String target) async {
+  Future<List<String>> translateBatch(List<String> lines, String target, {String? from}) async {
     final free = key.trim().isEmpty;
     // Without a key: the address Microsoft Edge translates pages with since
     // its token address (edge.microsoft.com/translate/auth) went away in
     // 2026. It takes the texts as a JSON array of strings, needs no token,
     // and detects the source itself (a `from` of auto is refused).
+    final source = from == null ? null : languageCode(from);
     final uri = free
-        ? Uri.https('edge.microsoft.com', '/translate/translatetext',
-            {'to': languageCode(target), 'isEnterpriseClient': 'false'})
-        : Uri.https('api.cognitive.microsofttranslator.com', '/translate',
-            {'api-version': '3.0', 'to': languageCode(target)});
+        ? Uri.https('edge.microsoft.com', '/translate/translatetext', {
+            if (source != null) 'from': source,
+            'to': languageCode(target),
+            'isEnterpriseClient': 'false',
+          })
+        : Uri.https('api.cognitive.microsofttranslator.com', '/translate', {
+            'api-version': '3.0',
+            if (source != null) 'from': source,
+            'to': languageCode(target),
+          });
     final headers = {
       if (free) 'User-Agent': edgeUserAgent else 'Ocp-Apim-Subscription-Key': key.trim(),
       if (!free && region.trim().isNotEmpty) 'Ocp-Apim-Subscription-Region': region.trim(),
@@ -340,7 +350,7 @@ class DeepLXTranslator extends _LineTranslator {
   }
 
   @override
-  Future<List<String>> translateBatch(List<String> lines, String target) async {
+  Future<List<String>> translateBatch(List<String> lines, String target, {String? from}) async {
     final code = DeepLTranslator.languageCode(target);
     if (code == null) throw TranslationException(tr('DeepL does not support this language'));
     Future<String> one(String text) async {
@@ -353,7 +363,9 @@ class DeepLXTranslator extends _LineTranslator {
         },
         jsonEncode({
           'text': text,
-          'source_lang': 'auto',
+          'source_lang': from == null
+              ? 'auto'
+              : DeepLTranslator.languageCode(from)?.split('-').first ?? 'auto',
           'target_lang': code == 'ZH-HANS' || code == 'ZH-HANT' ? 'ZH' : code.split('-').first
         }),
         {401: tr('The DeepLX key is invalid')},
@@ -568,7 +580,7 @@ class HunyuanTranslator extends _LineTranslator {
   }
 
   @override
-  Future<List<String>> translateBatch(List<String> lines, String target) async {
+  Future<List<String>> translateBatch(List<String> lines, String target, {String? from}) async {
     final code = _codeOrThrow(target);
     if (lines.length > 1) {
       final joined = (await _one(lines.join('\n'), code)).split('\n');
@@ -600,7 +612,7 @@ class BaiduTranslator extends _LineTranslator {
       };
 
   @override
-  Future<List<String>> translateBatch(List<String> lines, String target) async {
+  Future<List<String>> translateBatch(List<String> lines, String target, {String? from}) async {
     if (appId.trim().isEmpty) {
       throw TranslationException(tr('Fill in the Baidu Translate APP ID in Settings first'));
     }
@@ -609,7 +621,7 @@ class BaiduTranslator extends _LineTranslator {
     final sign = md5.convert(utf8.encode('${appId.trim()}$query$salt${key.trim()}')).toString();
     final body = {
       'q': query,
-      'from': 'auto',
+      'from': from == null ? 'auto' : languageCode(from),
       'to': languageCode(target),
       'appid': appId.trim(),
       'salt': salt,
@@ -729,15 +741,16 @@ class LibreTranslator extends _LineTranslator {
   }
 
   @override
-  Future<List<String>> translateBatch(List<String> lines, String target) async {
+  Future<List<String>> translateBatch(List<String> lines, String target, {String? from}) async {
     final uri = endpoint;
     final code = await codeFor(target);
     if (code == null) {
       throw TranslationException(tr('{0} does not support this language', ['LibreTranslate']));
     }
+    final source = from == null ? null : await codeFor(from);
     final body = {
       'q': lines,
-      'source': 'auto',
+      'source': source ?? 'auto',
       'target': code,
       'format': 'text',
       if (key.trim().isNotEmpty) 'api_key': key.trim(),
@@ -802,7 +815,7 @@ class MyMemoryTranslator extends _CachedTranslator {
   }
 
   @override
-  Future<String> translateUncached(String text, String target) async {
+  Future<String> translateUncached(String text, String target, {String? from}) async {
     if (coolingDown) throw TranslationException.busy();
     if (utf8.encode(text).length > textBytes) {
       throw TranslationException(tr('This text is too long for {0}', ['MyMemory']));
@@ -814,16 +827,16 @@ class MyMemoryTranslator extends _CachedTranslator {
     final out = <String>[];
     // Lines that end up in one request stay joined; the rest keep their breaks.
     for (final piece in pieces) {
-      out.add(piece.trim().isEmpty ? piece : await _one(piece, target));
+      out.add(piece.trim().isEmpty ? piece : await _one(piece, target, from));
     }
     return out.join('\n');
   }
 
-  Future<String> _one(String text, String target) async {
+  Future<String> _one(String text, String target, String? from) async {
     final email = _email().trim();
     final uri = Uri.https('api.mymemory.translated.net', '/get', {
       'q': text,
-      'langpair': 'autodetect|${languageCode(target)}',
+      'langpair': '${from == null ? 'autodetect' : languageCode(from)}|${languageCode(target)}',
       if (email.contains('@')) 'de': email
     });
     final http.Response response;
@@ -974,7 +987,7 @@ class AiTranslator extends _CachedTranslator {
   ];
 
   @override
-  Future<String> translateUncached(String text, String target) async {
+  Future<String> translateUncached(String text, String target, {String? from}) async {
     final lines = text.split('\n');
     final out = List<String>.of(lines);
     final indexes = [
@@ -991,7 +1004,7 @@ class AiTranslator extends _CachedTranslator {
         end++;
       }
       final part = indexes.sublist(start, end);
-      final result = await _translatePiece([for (final i in part) lines[i]], target);
+      final result = await _translatePiece([for (final i in part) lines[i]], target, from: from);
       for (var k = 0; k < part.length; k++) {
         out[part[k]] = result[k];
       }
@@ -1003,7 +1016,8 @@ class AiTranslator extends _CachedTranslator {
   /// [text] in [target], with [before] (the lines that came just before
   /// it, as subtitle sentences do) sent along to read but not translate.
   /// Not cached: the same line can read differently after other lines.
-  Future<String> translateInContext(String text, String target, List<String> before) async {
+  Future<String> translateInContext(String text, String target, List<String> before,
+      {String? from}) async {
     if (text.trim().isEmpty) return text;
     final lines = text.split('\n');
     final out = List<String>.of(lines);
@@ -1012,7 +1026,8 @@ class AiTranslator extends _CachedTranslator {
         if (lines[i].trim().isNotEmpty) i
     ];
     final result = await _translatePiece([for (final i in indexes) lines[i]], target,
-        before.sublist(before.length > contextLines ? before.length - contextLines : 0));
+        given: before.sublist(before.length > contextLines ? before.length - contextLines : 0),
+        from: from);
     for (var k = 0; k < indexes.length; k++) {
       out[indexes[k]] = result[k];
     }
@@ -1020,7 +1035,7 @@ class AiTranslator extends _CachedTranslator {
   }
 
   Future<List<String>> _translatePiece(List<String> lines, String target,
-      [List<String>? given]) async {
+      {List<String>? given, String? from}) async {
     final input = lines.join('\n');
     final context = given ??
         (contextLines <= 0
@@ -1034,13 +1049,13 @@ class AiTranslator extends _CachedTranslator {
     // number, so a model that joins two lines cannot shift the rest; one
     // that does not answer in JSON gets them as lines.
     if (lines.length > 1) {
-      final numbered = _segments(await _askSegments(lines, target, context), lines.length);
+      final numbered = _segments(await _askSegments(lines, target, context, from), lines.length);
       if (numbered != null) return numbered;
     }
-    final first = _split(await _ask(input, lines.length, target, null, context));
+    final first = _split(await _ask(input, lines.length, target, null, context, from));
     if (first.length == lines.length) return first;
-    final second = _split(
-        await _ask(input, lines.length, target, 'Return exactly ${lines.length} lines.', context));
+    final second = _split(await _ask(
+        input, lines.length, target, 'Return exactly ${lines.length} lines.', context, from));
     if (second.length == lines.length) return second;
     throw TranslationException(
         tr('The AI returned a different number of lines, so the subtitles cannot be aligned'));
@@ -1063,7 +1078,8 @@ class AiTranslator extends _CachedTranslator {
 
   /// The system prompt with the target, line count, style and the terms
   /// [text] uses filled in.
-  String systemPrompt(String target, int count, List<String> context, [String text = '']) {
+  String systemPrompt(String target, int count, List<String> context,
+      [String text = '', String? from]) {
     final terms = glossaryFor(text);
     final parts = [
       prompt
@@ -1072,6 +1088,8 @@ class AiTranslator extends _CachedTranslator {
       if (target.toLowerCase().startsWith('zh') && promptPresets.any((p) => p.text == prompt))
         chineseStyle,
       if (tone.isNotEmpty) tone,
+      if (from != null)
+        'The text is in ${TranslationLanguage.ofTag(from)?.englishName ?? from}, even where a word looks like another language.',
       if (terms.isNotEmpty)
         'Always translate these terms as given (original = translation):\n${terms.join('\n')}',
       if (context.isNotEmpty)
@@ -1097,10 +1115,11 @@ class AiTranslator extends _CachedTranslator {
 
   static List<String> _split(String reply) => reply.split('\n');
 
-  Future<String> _askSegments(List<String> lines, String target, List<String> context) {
+  Future<String> _askSegments(
+      List<String> lines, String target, List<String> context, String? from) {
     final input = lines.join('\n');
     final rule = _lineRule.replaceAll('{lines}', '${lines.length}');
-    final system = systemPrompt(target, lines.length, context, input).replaceAll(rule, '');
+    final system = systemPrompt(target, lines.length, context, input, from).replaceAll(rule, '');
     return _chat([
       {'role': 'system', 'content': '$system\n\n$segmentRule'},
       {
@@ -1137,9 +1156,10 @@ class AiTranslator extends _CachedTranslator {
     return out.contains(null) ? null : out.cast<String>();
   }
 
-  Future<String> _ask(String input, int count, String target, String? note, List<String> context) =>
+  Future<String> _ask(String input, int count, String target, String? note, List<String> context,
+          String? from) =>
       _chat([
-        {'role': 'system', 'content': systemPrompt(target, count, context, input)},
+        {'role': 'system', 'content': systemPrompt(target, count, context, input, from)},
         {'role': 'user', 'content': input},
         if (note != null) {'role': 'user', 'content': note},
       ], temperature, const Duration(seconds: 60));
@@ -1447,14 +1467,14 @@ class FallbackTranslator implements Translator {
   final Translator then;
 
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     final String result;
     try {
-      result = await first.translate(text, target);
+      result = await first.translate(text, target, from: from);
     } on TranslationException catch (e) {
       _tell(first, e);
       if (first is! FallbackTranslator) _note(first, answered: false);
-      final answer = await then.translate(text, target);
+      final answer = await then.translate(text, target, from: from);
       if (then is! FallbackTranslator) _note(then, answered: true);
       return answer;
     }
@@ -1519,7 +1539,7 @@ class _FailingTranslator implements Translator {
   final String message;
 
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     if (text.trim().isEmpty) return text;
     throw TranslationException(message);
   }

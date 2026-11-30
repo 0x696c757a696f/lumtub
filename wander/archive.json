@@ -12,9 +12,8 @@
         "en"
       ],
       "topics": [
-        "history",
-        "newsreel",
-        "sea"
+        "archive",
+        "history"
       ],
       "regions": [
         "UY"
@@ -30,8 +29,8 @@
         "en"
       ],
       "topics": [
-        "history",
-        "newsreel"
+        "archive",
+        "history"
       ],
       "regions": [
         "US",
@@ -48,9 +47,9 @@
         "en"
       ],
       "topics": [
+        "archive",
         "history",
-        "film",
-        "sea"
+        "film"
       ],
       "regions": [
         "US"
@@ -66,9 +65,9 @@
         "en"
       ],
       "topics": [
+        "archive",
         "history",
-        "film",
-        "sea"
+        "film"
       ],
       "regions": [
         "US"
@@ -84,9 +83,9 @@
         "en"
       ],
       "topics": [
+        "archive",
         "history",
-        "computing",
-        "talk"
+        "technology"
       ],
       "regions": [
         "US"
@@ -103,9 +102,9 @@
         "en"
       ],
       "topics": [
+        "archive",
         "history",
-        "computing",
-        "talk"
+        "technology"
       ],
       "regions": [
         "US"
@@ -121,9 +120,9 @@
         "en"
       ],
       "topics": [
+        "archive",
         "history",
-        "computing",
-        "talk"
+        "technology"
       ],
       "regions": [
         "US"
@@ -139,9 +138,9 @@
         "en"
       ],
       "topics": [
+        "archive",
         "history",
-        "computing",
-        "talk"
+        "technology"
       ],
       "regions": [
         "US"
@@ -159,6 +158,7 @@
         "en"
       ],
       "topics": [
+        "archive",
         "history",
         "film"
       ],
@@ -173,8 +173,9 @@
         "en"
       ],
       "topics": [
+        "archive",
         "history",
-        "computing"
+        "technology"
       ],
       "regions": [
         "US"

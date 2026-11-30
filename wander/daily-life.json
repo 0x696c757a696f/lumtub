@@ -12,8 +12,7 @@
         "ja"
       ],
       "topics": [
-        "walk",
-        "suburb"
+        "daily-life"
       ],
       "regions": [
         "JP"
@@ -29,8 +28,7 @@
         "it"
       ],
       "topics": [
-        "walk",
-        "coast"
+        "daily-life"
       ],
       "regions": [
         "IT"
@@ -46,8 +44,7 @@
         "it"
       ],
       "topics": [
-        "bike-ride",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "IT"
@@ -63,9 +60,7 @@
         "en"
       ],
       "topics": [
-        "walk",
-        "city",
-        "winter"
+        "daily-life"
       ],
       "regions": [
         "GB"
@@ -81,9 +76,7 @@
         "en"
       ],
       "topics": [
-        "walk",
-        "city",
-        "autumn"
+        "daily-life"
       ],
       "regions": [
         "GB"
@@ -99,8 +92,7 @@
         "zh"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "CN"
@@ -116,9 +108,7 @@
         "zh"
       ],
       "topics": [
-        "walk",
-        "city",
-        "night"
+        "daily-life"
       ],
       "regions": [
         "CN"
@@ -134,8 +124,7 @@
         "es"
       ],
       "topics": [
-        "walk",
-        "town"
+        "daily-life"
       ],
       "regions": [
         "MX"
@@ -151,8 +140,7 @@
         "fr"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "FR"
@@ -168,10 +156,7 @@
         "hy"
       ],
       "topics": [
-        "walk",
-        "city",
-        "night",
-        "summer"
+        "daily-life"
       ],
       "regions": [
         "AM"
@@ -187,8 +172,7 @@
         "hy"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "AM"
@@ -204,8 +188,7 @@
         "vi"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "VN"
@@ -221,8 +204,7 @@
         "zh"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "CN"
@@ -238,9 +220,7 @@
         "es"
       ],
       "topics": [
-        "walk",
-        "coast",
-        "border"
+        "daily-life"
       ],
       "regions": [
         "MX"
@@ -256,8 +236,7 @@
         "zh"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "CN"
@@ -273,8 +252,7 @@
         "am"
       ],
       "topics": [
-        "walk",
-        "neighborhood"
+        "daily-life"
       ],
       "regions": [
         "ET"
@@ -290,9 +268,7 @@
         "am"
       ],
       "topics": [
-        "walk",
-        "neighborhood",
-        "market"
+        "daily-life"
       ],
       "regions": [
         "ET"
@@ -308,8 +284,7 @@
         "ar"
       ],
       "topics": [
-        "walk",
-        "monuments"
+        "daily-life"
       ],
       "regions": [
         "EG"
@@ -326,8 +301,7 @@
         "ca"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "ES"
@@ -343,9 +317,7 @@
         "es"
       ],
       "topics": [
-        "walk",
-        "city",
-        "street-life"
+        "daily-life"
       ],
       "regions": [
         "CU"
@@ -362,8 +334,7 @@
         "es"
       ],
       "topics": [
-        "walk",
-        "old-town"
+        "daily-life"
       ],
       "regions": [
         "CU"
@@ -376,12 +347,10 @@
       "video_id": "K3uHVsMrj8U",
       "title": "🇳🇬THE ROOTS OF ONE OF NIGERIA BIGGEST FOTBALL STAR -OLUSOSUN -OJOTA -LAGOS -NIGERIA-",
       "languages": [
-        "en",
-        "yo"
+        "en"
       ],
       "topics": [
-        "walk",
-        "neighborhood"
+        "daily-life"
       ],
       "regions": [
         "NG"
@@ -394,13 +363,10 @@
       "video_id": "rELj5ffuhYk",
       "title": "🇳🇬Lekki’s Hidden Side: Jakande, Ologolo ,Alpha Beach",
       "languages": [
-        "en",
-        "yo"
+        "en"
       ],
       "topics": [
-        "walk",
-        "neighborhood",
-        "coast"
+        "daily-life"
       ],
       "regions": [
         "NG"
@@ -413,13 +379,10 @@
       "video_id": "WodXQtgUwfY",
       "title": "🇳🇵Nightlife in Janakpur✨ Festive Shopping Rush & Festive Lights (4K Walking Tour Nepal)",
       "languages": [
-        "ne",
-        "mai"
+        "ne"
       ],
       "topics": [
-        "walk",
-        "night",
-        "market"
+        "daily-life"
       ],
       "regions": [
         "NP"
@@ -435,8 +398,7 @@
         "ne"
       ],
       "topics": [
-        "walk",
-        "night"
+        "daily-life"
       ],
       "regions": [
         "NP"
@@ -452,8 +414,7 @@
         "es"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "MX"
@@ -469,8 +430,7 @@
         "hi"
       ],
       "topics": [
-        "walk",
-        "village"
+        "daily-life"
       ],
       "regions": [
         "IN"
@@ -486,8 +446,8 @@
         "mn"
       ],
       "topics": [
-        "parade",
-        "festival"
+        "daily-life",
+        "culture"
       ],
       "regions": [
         "MN"
@@ -503,8 +463,7 @@
         "ko"
       ],
       "topics": [
-        "walk",
-        "town"
+        "daily-life"
       ],
       "regions": [
         "KR"
@@ -520,8 +479,7 @@
         "th"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "TH"
@@ -537,9 +495,7 @@
         "hy"
       ],
       "topics": [
-        "walk",
-        "city",
-        "summer"
+        "daily-life"
       ],
       "regions": [
         "AM"
@@ -555,9 +511,7 @@
         "ru"
       ],
       "topics": [
-        "walk",
-        "city",
-        "snow"
+        "daily-life"
       ],
       "regions": [
         "RU"
@@ -573,8 +527,7 @@
         "pt"
       ],
       "topics": [
-        "walk",
-        "rain"
+        "daily-life"
       ],
       "regions": [
         "PT"
@@ -590,8 +543,7 @@
         "en"
       ],
       "topics": [
-        "walk",
-        "suburb"
+        "daily-life"
       ],
       "regions": [
         "US"
@@ -609,8 +561,8 @@
         "tl"
       ],
       "topics": [
-        "market",
-        "food"
+        "daily-life",
+        "culture"
       ],
       "regions": [
         "PH"
@@ -627,8 +579,7 @@
         "tl"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "PH"
@@ -644,9 +595,7 @@
         "tr"
       ],
       "topics": [
-        "walk",
-        "rain",
-        "market"
+        "daily-life"
       ],
       "regions": [
         "TR"
@@ -663,9 +612,7 @@
         "vi"
       ],
       "topics": [
-        "walk",
-        "lake",
-        "morning"
+        "daily-life"
       ],
       "regions": [
         "VN"
@@ -681,8 +628,8 @@
         "vi"
       ],
       "topics": [
-        "food",
-        "morning"
+        "daily-life",
+        "culture"
       ],
       "regions": [
         "VN"
@@ -699,9 +646,7 @@
         "en"
       ],
       "topics": [
-        "walk",
-        "park",
-        "autumn"
+        "daily-life"
       ],
       "regions": [
         "CA"
@@ -717,8 +662,7 @@
         "vi"
       ],
       "topics": [
-        "walk",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "VN"
@@ -736,7 +680,7 @@
         "ja"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "JP"
@@ -746,7 +690,7 @@
       "channel_id": "UCNzul4dnciIlDg8BAcn5-cQ",
       "channel": "Prowalk Tours",
       "topics": [
-        "walk"
+        "daily-life"
       ]
     },
     {
@@ -756,7 +700,7 @@
         "en"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "GB"
@@ -769,7 +713,7 @@
         "zh"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "CN"
@@ -779,7 +723,7 @@
       "channel_id": "UCIUm6jYmiBYXgk2Osy9h2FQ",
       "channel": "traveler_HIRO",
       "topics": [
-        "walk"
+        "daily-life"
       ]
     },
     {
@@ -789,7 +733,7 @@
         "hy"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "AM"
@@ -799,14 +743,14 @@
       "channel_id": "UCvOdeThow304h9eJ-uFslnQ",
       "channel": "4K WORLD TOUR",
       "topics": [
-        "walk"
+        "daily-life"
       ]
     },
     {
       "channel_id": "UCmcOV3wooh5NfHHR5Szy0-A",
       "channel": "Walking Expedition",
       "topics": [
-        "walk"
+        "daily-life"
       ]
     },
     {
@@ -816,7 +760,7 @@
         "am"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "ET"
@@ -826,7 +770,7 @@
       "channel_id": "UCV2_l3k3JuZwIhiY1H0kSxA",
       "channel": "HP Walking Tours",
       "topics": [
-        "walk"
+        "daily-life"
       ]
     },
     {
@@ -836,7 +780,7 @@
         "es"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "CU"
@@ -846,11 +790,10 @@
       "channel_id": "UCz4CHeOlNpgTFU7t4ydyibw",
       "channel": "4K WALK LAGOS VIDEOS",
       "languages": [
-        "en",
-        "yo"
+        "en"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "NG"
@@ -863,7 +806,7 @@
         "ne"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "NP"
@@ -873,7 +816,7 @@
       "channel_id": "UCs9MJ-TmN0-CLY2eNBHAltw",
       "channel": "Wanna Walk",
       "topics": [
-        "walk"
+        "daily-life"
       ]
     },
     {
@@ -893,7 +836,7 @@
       "channel_id": "UC5CaqipvFJc8aBAH124VwdQ",
       "channel": "Vagabondity Walks",
       "topics": [
-        "walk"
+        "daily-life"
       ]
     },
     {
@@ -903,7 +846,7 @@
         "hy"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "AM"
@@ -913,7 +856,7 @@
       "channel_id": "UCWPCbgVfugC9to_aDIxLI8g",
       "channel": "Virtual Strolls",
       "topics": [
-        "walk"
+        "daily-life"
       ]
     },
     {
@@ -924,7 +867,7 @@
         "tl"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "PH"
@@ -937,7 +880,7 @@
         "vi"
       ],
       "topics": [
-        "walk"
+        "daily-life"
       ],
       "regions": [
         "VN"
@@ -947,7 +890,7 @@
       "channel_id": "UCa6BKsN8eiTO90eG5Q-9tGw",
       "channel": "WAZ HERE World",
       "topics": [
-        "walk"
+        "daily-life"
       ]
     }
   ]

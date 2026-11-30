@@ -12,8 +12,8 @@
         "en"
       ],
       "topics": [
-        "animation",
-        "short-film"
+        "film",
+        "animation"
       ],
       "regions": [
         "CA"
@@ -30,8 +30,9 @@
         "en"
       ],
       "topics": [
+        "film",
         "documentary",
-        "food"
+        "culture"
       ],
       "regions": [
         "CA"
@@ -47,8 +48,9 @@
         "en"
       ],
       "topics": [
+        "film",
         "documentary",
-        "philosophy"
+        "curiosity"
       ],
       "published_at": "2026-05-06",
       "channel": "Aeon Video",
@@ -61,8 +63,8 @@
         "en"
       ],
       "topics": [
-        "documentary",
-        "memory"
+        "film",
+        "documentary"
       ],
       "published_at": "2026-10-14",
       "channel": "Aeon Video",
@@ -76,8 +78,9 @@
         "en"
       ],
       "topics": [
+        "film",
         "documentary",
-        "city"
+        "daily-life"
       ],
       "regions": [
         "RS"
@@ -93,7 +96,7 @@
         "en"
       ],
       "topics": [
-        "short-film"
+        "film"
       ],
       "published_at": "2026-10-08",
       "channel": "Short of the Week",
@@ -106,7 +109,7 @@
         "en"
       ],
       "topics": [
-        "short-film"
+        "film"
       ],
       "published_at": "2026-09-10",
       "channel": "Short of the Week",
@@ -119,7 +122,7 @@
         "en"
       ],
       "topics": [
-        "short-film"
+        "film"
       ],
       "published_at": "2026-09-07",
       "channel": "Short of the Week",
@@ -132,8 +135,7 @@
         "en"
       ],
       "topics": [
-        "short-film",
-        "drama"
+        "film"
       ],
       "published_at": "2026-10-05",
       "channel": "Omeleto",
@@ -146,8 +148,7 @@
         "en"
       ],
       "topics": [
-        "short-film",
-        "drama"
+        "film"
       ],
       "published_at": "2026-11-20",
       "channel": "Omeleto",
@@ -160,8 +161,7 @@
         "en"
       ],
       "topics": [
-        "short-film",
-        "drama"
+        "film"
       ],
       "published_at": "2026-10-19",
       "channel": "Omeleto",
@@ -176,8 +176,8 @@
         "en"
       ],
       "topics": [
-        "documentary",
-        "short-film"
+        "film",
+        "documentary"
       ],
       "regions": [
         "CA"
@@ -190,6 +190,7 @@
         "en"
       ],
       "topics": [
+        "film",
         "documentary"
       ]
     },
@@ -200,7 +201,7 @@
         "en"
       ],
       "topics": [
-        "short-film"
+        "film"
       ]
     },
     {
@@ -210,7 +211,7 @@
         "en"
       ],
       "topics": [
-        "short-film"
+        "film"
       ]
     }
   ]

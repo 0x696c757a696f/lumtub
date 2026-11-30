@@ -11,7 +11,8 @@
         "en"
       ],
       "topics": [
-        "engineering",
+        "curiosity",
+        "technology",
         "space"
       ],
       "regions": [
@@ -28,7 +29,7 @@
         "en"
       ],
       "topics": [
-        "oddities"
+        "curiosity"
       ],
       "regions": [
         "GB"
@@ -44,8 +45,9 @@
         "en"
       ],
       "topics": [
-        "engineering",
-        "time"
+        "curiosity",
+        "technology",
+        "science"
       ],
       "regions": [
         "GB"
@@ -61,8 +63,8 @@
         "en"
       ],
       "topics": [
-        "math",
-        "numbers"
+        "curiosity",
+        "mathematics"
       ],
       "regions": [
         "GB"
@@ -78,8 +80,8 @@
         "en"
       ],
       "topics": [
-        "math",
-        "geometry"
+        "curiosity",
+        "mathematics"
       ],
       "regions": [
         "GB"
@@ -95,7 +97,8 @@
         "en"
       ],
       "topics": [
-        "physics",
+        "curiosity",
+        "science",
         "music"
       ],
       "regions": [
@@ -112,8 +115,8 @@
         "en"
       ],
       "topics": [
-        "physics",
-        "photography"
+        "curiosity",
+        "science"
       ],
       "regions": [
         "US"
@@ -129,8 +132,8 @@
         "en"
       ],
       "topics": [
-        "physics",
-        "ocean"
+        "curiosity",
+        "science"
       ],
       "regions": [
         "US"
@@ -146,7 +149,8 @@
         "en"
       ],
       "topics": [
-        "math"
+        "curiosity",
+        "mathematics"
       ],
       "regions": [
         "US"
@@ -162,8 +166,8 @@
         "en"
       ],
       "topics": [
-        "math",
-        "topology"
+        "curiosity",
+        "mathematics"
       ],
       "regions": [
         "US"
@@ -179,7 +183,7 @@
         "en"
       ],
       "topics": [
-        "psychology"
+        "curiosity"
       ],
       "regions": [
         "US"
@@ -195,8 +199,8 @@
         "en"
       ],
       "topics": [
-        "psychology",
-        "time"
+        "curiosity",
+        "science"
       ],
       "regions": [
         "US"
@@ -212,8 +216,8 @@
         "en"
       ],
       "topics": [
-        "philosophy",
-        "physics"
+        "curiosity",
+        "science"
       ],
       "regions": [
         "US"
@@ -229,8 +233,8 @@
         "en"
       ],
       "topics": [
-        "travel",
-        "mountains"
+        "curiosity",
+        "travel"
       ],
       "regions": [
         "TZ"
@@ -246,7 +250,8 @@
         "en"
       ],
       "topics": [
-        "engineering",
+        "curiosity",
+        "technology",
         "space"
       ],
       "regions": [
@@ -263,8 +268,8 @@
         "en"
       ],
       "topics": [
-        "psychology",
-        "engineering"
+        "curiosity",
+        "technology"
       ],
       "regions": [
         "US"
@@ -280,8 +285,8 @@
         "en"
       ],
       "topics": [
-        "engineering",
-        "cars"
+        "curiosity",
+        "technology"
       ],
       "regions": [
         "US"
@@ -297,8 +302,9 @@
         "en"
       ],
       "topics": [
-        "engineering",
-        "electricity"
+        "curiosity",
+        "technology",
+        "science"
       ],
       "regions": [
         "US"
@@ -314,8 +320,8 @@
         "en"
       ],
       "topics": [
-        "engineering",
-        "cars"
+        "curiosity",
+        "technology"
       ],
       "regions": [
         "US"
@@ -331,7 +337,8 @@
         "en"
       ],
       "topics": [
-        "chemistry"
+        "curiosity",
+        "science"
       ],
       "regions": [
         "GB"
@@ -347,7 +354,8 @@
         "en"
       ],
       "topics": [
-        "chemistry"
+        "curiosity",
+        "science"
       ],
       "regions": [
         "GB"
@@ -363,8 +371,9 @@
         "en"
       ],
       "topics": [
-        "chemistry",
-        "food"
+        "curiosity",
+        "science",
+        "culture"
       ],
       "regions": [
         "GB"
@@ -380,7 +389,8 @@
         "en"
       ],
       "topics": [
-        "chemistry"
+        "curiosity",
+        "science"
       ],
       "regions": [
         "CA"
@@ -396,7 +406,8 @@
         "en"
       ],
       "topics": [
-        "chemistry"
+        "curiosity",
+        "science"
       ],
       "regions": [
         "CA"
@@ -412,8 +423,9 @@
         "en"
       ],
       "topics": [
-        "chemistry",
-        "food"
+        "curiosity",
+        "science",
+        "culture"
       ],
       "regions": [
         "CA"
@@ -431,7 +443,7 @@
         "en"
       ],
       "topics": [
-        "curiosities"
+        "curiosity"
       ],
       "regions": [
         "GB"
@@ -444,7 +456,8 @@
         "en"
       ],
       "topics": [
-        "math"
+        "curiosity",
+        "mathematics"
       ],
       "regions": [
         "GB"
@@ -457,7 +470,8 @@
         "en"
       ],
       "topics": [
-        "physics"
+        "curiosity",
+        "science"
       ]
     },
     {
@@ -467,7 +481,8 @@
         "en"
       ],
       "topics": [
-        "math"
+        "curiosity",
+        "mathematics"
       ]
     },
     {
@@ -477,7 +492,7 @@
         "en"
       ],
       "topics": [
-        "curiosities"
+        "curiosity"
       ]
     },
     {
@@ -487,7 +502,8 @@
         "en"
       ],
       "topics": [
-        "engineering"
+        "curiosity",
+        "technology"
       ],
       "regions": [
         "US"
@@ -500,7 +516,8 @@
         "en"
       ],
       "topics": [
-        "engineering"
+        "curiosity",
+        "technology"
       ],
       "regions": [
         "US"
@@ -513,7 +530,8 @@
         "en"
       ],
       "topics": [
-        "chemistry"
+        "curiosity",
+        "science"
       ],
       "regions": [
         "GB"
@@ -526,7 +544,8 @@
         "en"
       ],
       "topics": [
-        "chemistry"
+        "curiosity",
+        "science"
       ]
     }
   ]

@@ -929,6 +929,17 @@ class AppController extends ChangeNotifier with _ExploreState {
         }
         return ai.hidesOnceAsked(item);
       },
+      search: (query, language) async {
+        final repository = _repository;
+        if (repository == null) return const [];
+        final listing = repository.search(query, filter: SearchFilter.videos, hl: language);
+        return listing
+            .next(20)
+            .where((item) => item is VideoItem)
+            .cast<VideoItem>()
+            .toList()
+            .timeout(const Duration(seconds: 40));
+      },
     );
   }
 

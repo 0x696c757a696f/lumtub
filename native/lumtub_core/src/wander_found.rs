@@ -31,165 +31,43 @@ const TOPICS: [&str; 8] = [
     "film",
 ];
 
-/// For each language, the words searched for each of [TOPICS], in order.
-const SEEDS: [(&str, [&str; 8]); 12] = [
-    (
-        "en",
-        [
-            "walking tour",
-            "nature documentary",
-            "live session",
-            "poetry reading",
-            "science explained",
-            "traditional craftsman",
-            "historical archive footage",
-            "short film",
-        ],
-    ),
-    (
-        "zh",
-        [
-            "城市漫步",
-            "自然纪录片",
-            "现场演奏",
-            "诗歌朗诵",
-            "科普讲解",
-            "传统手艺",
-            "历史影像",
-            "短片",
-        ],
-    ),
-    (
-        "es",
-        [
-            "paseo por la ciudad",
-            "documental de naturaleza",
-            "sesión en vivo",
-            "recital de poesía",
-            "ciencia explicada",
-            "artesanía tradicional",
-            "imágenes de archivo históricas",
-            "cortometraje",
-        ],
-    ),
-    (
-        "fr",
-        [
-            "balade en ville",
-            "documentaire nature",
-            "session live",
-            "lecture de poésie",
-            "science expliquée",
-            "artisanat traditionnel",
-            "images d'archives",
-            "court métrage",
-        ],
-    ),
-    (
-        "de",
-        [
-            "Stadtspaziergang",
-            "Naturdokumentation",
-            "Live Session",
-            "Gedicht gelesen",
-            "Wissenschaft erklärt",
-            "traditionelles Handwerk",
-            "historische Archivaufnahmen",
-            "Kurzfilm",
-        ],
-    ),
-    (
-        "ja",
-        [
-            "散歩",
-            "自然ドキュメンタリー",
-            "ライブセッション",
-            "詩の朗読",
-            "科学 解説",
-            "伝統工芸",
-            "昔の映像",
-            "短編映画",
-        ],
-    ),
-    (
-        "ko",
-        [
-            "산책",
-            "자연 다큐멘터리",
-            "라이브 세션",
-            "시 낭송",
-            "과학 설명",
-            "전통 공예",
-            "옛날 영상",
-            "단편영화",
-        ],
-    ),
-    (
-        "pt",
-        [
-            "caminhada pela cidade",
-            "documentário natureza",
-            "sessão ao vivo",
-            "poesia declamada",
-            "ciência explicada",
-            "artesanato tradicional",
-            "imagens de arquivo",
-            "curta-metragem",
-        ],
-    ),
-    (
-        "it",
-        [
-            "passeggiata in città",
-            "documentario natura",
-            "sessione live",
-            "poesia letta",
-            "scienza spiegata",
-            "artigianato tradizionale",
-            "filmati d'archivio",
-            "cortometraggio",
-        ],
-    ),
-    (
-        "ru",
-        [
-            "прогулка по городу",
-            "документальный фильм о природе",
-            "живое выступление",
-            "чтение стихов",
-            "наука объясняет",
-            "традиционное ремесло",
-            "архивные кадры",
-            "короткометражный фильм",
-        ],
-    ),
-    (
-        "ar",
-        [
-            "جولة سيرا في المدينة",
-            "وثائقي طبيعة",
-            "جلسة موسيقية حية",
-            "إلقاء شعر",
-            "العلوم ببساطة",
-            "حرف تقليدية",
-            "لقطات أرشيفية",
-            "فيلم قصير",
-        ],
-    ),
-    (
-        "hi",
-        [
-            "शहर की सैर",
-            "प्रकृति वृत्तचित्र",
-            "लाइव सेशन",
-            "कविता पाठ",
-            "विज्ञान समझाया",
-            "पारंपरिक शिल्प",
-            "पुराने वीडियो",
-            "लघु फिल्म",
-        ],
-    ),
+/// The languages searched in, as ISO 639-1 codes.
+const LANGUAGES: [&str; 12] = [
+    "en", "zh", "es", "fr", "de", "ja", "ko", "pt", "it", "ru", "ar", "hi",
 ];
+
+/// The most words kept for one language and topic.
+const MAX_WORDS: usize = 10;
+
+/// For each language, the words searched for each topic: a JSON object of
+/// language code, then topic slug, then a list of searches.
+const WORDS: &str = include_str!("wander_searches.json");
+
+/// [WORDS], read once: for each of [LANGUAGES], for each of [TOPICS], the
+/// searches. A language or topic the file lacks has none.
+fn words() -> &'static [[Vec<String>; 8]; 12] {
+    static TABLE: std::sync::OnceLock<[[Vec<String>; 8]; 12]> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| {
+        let read: std::collections::HashMap<
+            String,
+            std::collections::HashMap<String, Vec<String>>,
+        > = serde_json::from_str(WORDS).unwrap_or_default();
+        std::array::from_fn(|language| {
+            std::array::from_fn(|topic| {
+                read.get(LANGUAGES[language])
+                    .and_then(|topics| topics.get(TOPICS[topic]))
+                    .map(|list| {
+                        list.iter()
+                            .take(MAX_WORDS)
+                            .map(|w| plain(w))
+                            .filter(|w| !w.is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default()
+            })
+        })
+    })
+}
 
 /// One search to make: the words, and the topic and language its finds
 /// are filed under.
@@ -202,21 +80,26 @@ pub struct Search {
 
 /// How many searches there are before they repeat.
 pub fn searches() -> usize {
-    SEEDS.len() * TOPICS.len()
+    let most = words().iter().flatten().map(Vec::len).max().unwrap_or(0);
+    LANGUAGES.len() * TOPICS.len() * most.max(1)
 }
 
 /// The [k]th search of the cycle. Each run of twelve covers every language
-/// once and the topics shift from run to run, so every pair comes once in
-/// [searches] steps.
+/// once and the topics shift from run to run, so every language and topic
+/// comes once in 96 steps; the next 96 take each one's next words.
 pub fn search(k: usize) -> Search {
+    let pairs = LANGUAGES.len() * TOPICS.len();
     let k = k % searches();
-    let language = k % SEEDS.len();
-    let topic = (k / SEEDS.len() + k) % TOPICS.len();
-    let (code, words) = &SEEDS[language];
+    let pair = k % pairs;
+    let language = pair % LANGUAGES.len();
+    let topic = (pair / LANGUAGES.len() + pair) % TOPICS.len();
+    let list = &words()[language][topic];
     Search {
-        query: words[topic],
+        query: list
+            .get((k / pairs) % list.len().max(1))
+            .map_or("", String::as_str),
         topic: TOPICS[topic],
-        language: code,
+        language: LANGUAGES[language],
     }
 }
 
@@ -283,7 +166,7 @@ impl Found {
         let mut fresh = Vec::new();
         for mut video in found {
             let known = TOPICS.contains(&video.topic.as_str())
-                && SEEDS.iter().any(|(code, _)| *code == video.language);
+                && LANGUAGES.contains(&video.language.as_str());
             if !known || !wander::is_video_id(&video.video_id) {
                 continue;
             }
@@ -362,18 +245,42 @@ mod tests {
 
     #[test]
     fn every_search_comes_once_a_cycle() {
-        let all: std::collections::HashSet<(&str, &str)> = (0..searches())
+        let pairs: std::collections::HashSet<(&str, &str)> = (0..96)
             .map(|k| (search(k).topic, search(k).language))
             .collect();
-        assert_eq!(all.len(), searches());
+        assert_eq!(pairs.len(), 96, "every language and topic once in 96 steps");
+        let all: std::collections::HashSet<&str> =
+            (0..searches()).map(|k| search(k).query).collect();
+        let words: usize = words().iter().flatten().map(Vec::len).sum();
+        assert_eq!(all.len(), words, "every search word comes in a cycle");
         let languages: std::collections::HashSet<&str> =
             round(5).iter().map(|s| s.language).collect();
         assert_eq!(
             languages.len(),
-            SEEDS.len(),
+            LANGUAGES.len(),
             "a round covers every language"
         );
         assert_eq!(search(searches()), search(0));
+    }
+
+    #[test]
+    fn every_language_has_words_for_every_topic() {
+        for (language, topics) in LANGUAGES.iter().zip(words()) {
+            for (topic, list) in TOPICS.iter().zip(topics) {
+                assert!(
+                    (5..=MAX_WORDS).contains(&list.len()),
+                    "{language} {topic}: {}",
+                    list.len()
+                );
+                let unique: std::collections::HashSet<String> =
+                    list.iter().map(|w| w.to_lowercase()).collect();
+                assert_eq!(
+                    unique.len(),
+                    list.len(),
+                    "{language} {topic} repeats a search"
+                );
+            }
+        }
     }
 
     #[test]

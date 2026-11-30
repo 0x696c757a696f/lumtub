@@ -1222,6 +1222,9 @@ class AiTranslator extends _CachedTranslator {
       throw TranslationException(tr('The AI endpoint address or model name is wrong'));
     }
     final body = {'model': model, 'temperature': temperature, 'messages': messages};
+    // A model on this computer shares its processor or graphics card with
+    // the video and answers requests one after another: it gets longer.
+    if (_isLocalUrl(baseUrl)) timeout *= 3;
     final reply = await _post(
       client,
       uri,

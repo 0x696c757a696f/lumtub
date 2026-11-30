@@ -24,10 +24,10 @@ jobs:
           docker run -d --name deeplx -p 1188:1188 ghcr.io/owo-network/deeplx:latest
           docker run -d --name ollama -p 11434:11434 ollama/ollama:latest
           for i in $(seq 1 60); do curl -sf http://localhost:11434/api/tags >/dev/null && break; sleep 2; done
-          docker exec ollama ollama pull qwen2.5:0.5b
+          docker exec ollama ollama pull qwen2.5:1.5b
           text=$(python3 -c "print(('allora ragazzi oggi siamo finalmente arrivati a Kabul dopo un viaggio lunghissimo e devo dire che la città è molto diversa ' * 12)[:1500])")
-          body=$(python3 -c "import json,sys; print(json.dumps({'model':'qwen2.5:0.5b','temperature':0.2,'messages':[{'role':'system','content':'Translate into Simplified Chinese.'},{'role':'user','content':sys.argv[1]}]}))" "$text")
-          for n in 1 2; do /usr/bin/time -f "ollama one request: %e s" curl -s -o /dev/null http://localhost:11434/v1/chat/completions -H 'Content-Type: application/json' -d "$body"; done
+          body=$(python3 -c "import json,sys; print(json.dumps({'model':'qwen2.5:1.5b','temperature':0.2,'messages':[{'role':'system','content':'Translate into Simplified Chinese.'},{'role':'user','content':sys.argv[1]}]}))" "$text")
+          for n in 1 2; do /usr/bin/time -f "ollama one request: %e s" curl -s http://localhost:11434/v1/chat/completions -H 'Content-Type: application/json' -d "$body"; done
           for i in $(seq 1 120); do curl -sf http://localhost:5000/languages >/dev/null && break; sleep 5; done
           curl -s http://localhost:5000/languages | head -c 400; echo
           curl -s -X POST http://localhost:1188/translate -H 'Content-Type: application/json' -d '{"text":"ciao a tutti\noggi siamo a Kabul","source_lang":"IT","target_lang":"ZH"}' | head -c 400; echo
@@ -36,5 +36,5 @@ jobs:
           LUMTUB_LIVE_TRANSLATION: '1'
           LUMTUB_LIVE_LIBRE: 'http://localhost:5000'
           LUMTUB_LIVE_DEEPLX: 'http://localhost:1188'
-          LUMTUB_LIVE_OLLAMA_MODEL: 'qwen2.5:0.5b'
+          LUMTUB_LIVE_OLLAMA_MODEL: 'qwen2.5:1.5b'
         run: flutter test test/zz_live_subtitle_translation_test.dart --reporter expanded 2>&1 | tail -80

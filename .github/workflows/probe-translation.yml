@@ -6,7 +6,7 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -22,6 +22,9 @@ jobs:
         run: |
           docker run -d --name libre -p 5000:5000 -e LT_LOAD_ONLY=it,zh,zt,en libretranslate/libretranslate:latest
           docker run -d --name deeplx -p 1188:1188 ghcr.io/owo-network/deeplx:latest
+          docker run -d --name ollama -p 11434:11434 ollama/ollama:latest
+          for i in $(seq 1 60); do curl -sf http://localhost:11434/api/tags >/dev/null && break; sleep 2; done
+          docker exec ollama ollama pull qwen2.5:1.5b
           for i in $(seq 1 120); do curl -sf http://localhost:5000/languages >/dev/null && break; sleep 5; done
           curl -s http://localhost:5000/languages | head -c 400; echo
           curl -s -X POST http://localhost:1188/translate -H 'Content-Type: application/json' -d '{"text":"ciao a tutti\noggi siamo a Kabul","source_lang":"IT","target_lang":"ZH"}' | head -c 400; echo
@@ -30,4 +33,5 @@ jobs:
           LUMTUB_LIVE_TRANSLATION: '1'
           LUMTUB_LIVE_LIBRE: 'http://localhost:5000'
           LUMTUB_LIVE_DEEPLX: 'http://localhost:1188'
+          LUMTUB_LIVE_OLLAMA_MODEL: 'qwen2.5:1.5b'
         run: flutter test test/zz_live_subtitle_translation_test.dart --reporter expanded 2>&1 | tail -80

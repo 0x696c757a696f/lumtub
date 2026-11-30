@@ -95,6 +95,12 @@ void main() {
       if (server.isNotEmpty) 'libre $server': () => LibreTranslator(client, server: server),
     for (final server in (Platform.environment['LUMTUB_LIVE_DEEPLX'] ?? '').split(' '))
       if (server.isNotEmpty) 'deeplx $server': () => DeepLXTranslator(client, server: server),
+    if (Platform.environment['LUMTUB_LIVE_OLLAMA_MODEL'] case final model? when model.isNotEmpty)
+      'ai ollama $model': () => translatorFor(
+          TranslationConfig(service: TranslationService.ai, aiPreset: 'ollama', aiModel: model),
+          {},
+          client,
+          fallback: google),
   };
 
   for (final MapEntry(key: name, value: make) in services.entries) {
@@ -128,8 +134,9 @@ void main() {
       print('LIVE $name: first ${firstSeconds}s (${first.split('-->').length - 1} cues), '
           'whole ${wholeSeconds}s, $chinese of ${lines.length} lines in Chinese; '
           'not: $untranslated');
-      expect(firstSeconds, lessThan(20));
+      // A model on the runner's CPU is slow; only the services are timed.
+      if (!name.startsWith('ai ')) expect(firstSeconds, lessThan(20));
       expect(chinese, greaterThanOrEqualTo((lines.length * 0.95).floor()));
-    }, skip: live ? false : 'live requests', timeout: const Timeout(Duration(minutes: 6)));
+    }, skip: live ? false : 'live requests', timeout: const Timeout(Duration(minutes: 20)));
   }
 }

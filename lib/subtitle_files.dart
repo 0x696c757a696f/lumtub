@@ -506,11 +506,14 @@ class SubtitleFiles {
       return lines;
     }
     final half = texts.length ~/ 2;
-    return [
-      ...await _translateLines(texts.sublist(0, half), target, translator, before, from),
-      ...await _translateLines(
+    // Both halves at once: the second reads the first's originals before it,
+    // not its translation, so it need not wait.
+    final parts = await Future.wait([
+      _translateLines(texts.sublist(0, half), target, translator, before, from),
+      _translateLines(
           texts.sublist(half), target, translator, [...before, ...texts.sublist(0, half)], from),
-    ];
+    ]);
+    return [...parts[0], ...parts[1]];
   }
 
   /// How many sentences before a request AI is shown.

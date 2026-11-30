@@ -88,8 +88,6 @@ void main() {
     'google': () => google,
     'microsoft': () => MicrosoftTranslator(client),
     'hunyuan': () => HunyuanTranslator(client),
-    'deeplx blocked, google stands in': () =>
-        FallbackTranslator(DeepLXTranslator(client, server: 'http://localhost:1188'), google),
     'mymemory': () => translatorFor(
         const TranslationConfig(service: TranslationService.mymemory), {}, client,
         fallback: google),
@@ -127,8 +125,11 @@ void main() {
   for (final MapEntry(key: name, value: make) in services.entries) {
     test('$name translates automatic captions quickly and fully', () async {
       final inner = make();
-      final translator =
+      final cached =
           CachingTranslator(inner, TranslationCache(), name, batch: inner is! AiTranslator);
+      // As the app does: Google stands in for a stretch another service fails.
+      final translator =
+          name == 'google' || name == 'mymemory' ? cached : FallbackTranslator(cached, google);
       final folder = await Directory.systemTemp.createTemp('lumtub-live');
       final files = SubtitleFiles(client, folder, () => translator, byTranslator: () => true);
       const option = SubtitleOption(

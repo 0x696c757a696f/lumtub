@@ -251,13 +251,34 @@ final class PlayerLayer: NSObject {
   @objc private func didBecomeActive() {
     // iOS interrupts the layer while the app is in the background.
     sink.resume()
+    if returning {
+      returning = false
+      closePipOnReturn()
+    }
   }
+
+  /// Set between a return from the background and the app becoming active.
+  private var returning = false
 
   /// Back from the background, the video belongs in the app again: the
   /// floating window closes. Only a return from the background counts, so a
   /// window opened with the app on screen stays.
   @objc private func willEnterForeground() {
+    returning = true
     stopPip()
+  }
+
+  /// iOS ignores a stop asked for while the app is still on its way back
+  /// (the window then stays over the app): asked again once the app is
+  /// active, and once more a moment later if the window is still open.
+  private func closePipOnReturn() {
+    guard pipActive else { return }
+    events("returned", nil)
+    stopPip()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+      guard let self, self.pipActive, UIApplication.shared.applicationState == .active else { return }
+      self.stopPip()
+    }
   }
 
   // MARK: Picture in picture

@@ -1,0 +1,26 @@
+name: Probe subtitle translation
+on:
+  push:
+    branches: [claude/project-thread-2lj1du]
+    paths: [.github/workflows/probe-translation.yml, test/zz_live_subtitle_translation_test.dart]
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        run: |
+          version=$(tr -d '[:space:]' < .flutter-version)
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/flutter.tar.xz" "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$version-stable.tar.xz"
+          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - name: Live subtitle translation
+        env:
+          LUMTUB_LIVE_TRANSLATION: '1'
+          LUMTUB_LIVE_LIBRE: 'https://libretranslate.de https://translate.fedilab.app https://lt.vern.cc'
+          LUMTUB_LIVE_DEEPLX: 'https://deeplx.mingming.dev/translate'
+        run: flutter test test/zz_live_subtitle_translation_test.dart --reporter expanded 2>&1 | grep -E "LIVE|✓|✗|\[E\]|Expected|Actual|Exception|passed|failed|seconds" | head -200

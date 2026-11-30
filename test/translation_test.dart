@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:lumtub/app/app_controller.dart';
 import 'package:lumtub/app_preferences.dart';
 import 'package:lumtub/models.dart';
+import 'package:lumtub/native_core.dart';
 import 'package:lumtub/subtitle_translation.dart';
 import 'package:lumtub/translation.dart';
 import 'package:lumtub/translation_services.dart';
@@ -85,6 +86,16 @@ void main() {
     }));
     expect(await translator.translate('So tell me which phone you bought 😁', 'zh-CN'), '那么告诉我');
     expect(sources, ['auto', 'en']);
+  });
+
+  test('a text is given its language only when the core is sure of it', () {
+    if (NativeCore.instance == null) return markTestSkipped('needs LUMTUB_CORE_DLL');
+    expect(sureLanguageOf('Ich weiß nicht, was ich sagen soll'), 'de');
+    expect(sureLanguageOf('这个视频很好'), 'zh-Hans');
+    expect(sureLanguageOf('Spy norsk'), isNull, reason: 'too short to tell; the service decides');
+    expect(sourceLanguageOf('en-orig'), 'en');
+    expect(sourceLanguageOf('zh-TW'), 'zh-Hant');
+    expect(sourceLanguageOf('Norwegian'), isNull);
   });
 
   test('tells the endpoint the language when it is known instead of guessing', () async {

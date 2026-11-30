@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'app_log.dart';
+import 'explore_filters.dart' show ExploreLanguage;
 import 'l10n/l10n.dart';
 import 'language_guess.dart';
+import 'native_core.dart';
 
 /// A language text can be translated into. [code] is Google Translate's;
 /// [youtube] is the `tlang` YouTube's auto-translated captions use; [tags]
@@ -353,23 +355,52 @@ class GoogleTranslator implements Translator {
   }
 }
 
+/// The language tag [track] names, as translation services take it:
+/// Chinese with its script, every other language without its region or
+/// YouTube's suffixes (`en-orig`); null when it names none.
+String? sourceLanguageOf(String? track) {
+  final tag = track?.trim() ?? '';
+  if (!RegExp(r'^[A-Za-z]{2,3}([-_][A-Za-z0-9]+)*$').hasMatch(tag)) return null;
+  final parts = tag.split(RegExp('[-_]'));
+  final base = parts.first.toLowerCase();
+  if (base == 'und' || base == 'mul' || base == 'zxx') return null;
+  if (base != 'zh') return base;
+  final lower = tag.toLowerCase();
+  return lower.contains('hant') || lower.endsWith('-tw') || lower.endsWith('-hk')
+      ? 'zh-Hant'
+      : 'zh-Hans';
+}
+
+/// The language [text] is surely written in, as the core reads it (a
+/// script only it writes, its own letters or small words); null when the
+/// reading is not sure, and the service is left to tell.
+String? sureLanguageOf(String text) {
+  final core = NativeCore.instance;
+  if (core == null || text.trim().isEmpty) return null;
+  final index = core.withText(text, core.sureLanguage);
+  if (index <= 0 || index >= ExploreLanguage.values.length) return null;
+  return sourceLanguageOf(ExploreLanguage.values[index].code);
+}
+
 /// [text] in [target], translating only the lines not already in it, so a
 /// comment written in two languages gets its foreign half translated
 /// instead of coming back unchanged. [isTarget] tells which lines are.
-/// Lines are sent together in one request.
+/// Lines are sent together in one request, with their language: [from]
+/// when it is known, else the one they are surely written in.
 Future<String> translateForeignLines(
-    Translator translator, String text, String target, bool Function(String line) isTarget) async {
+    Translator translator, String text, String target, bool Function(String line) isTarget,
+    {String? from}) async {
   final lines = text.split('\n');
   final foreign = [
     for (final (i, line) in lines.indexed)
       if (line.trim().isNotEmpty && !isTarget(line)) i,
   ];
   if (foreign.isEmpty || foreign.length == lines.where((l) => l.trim().isNotEmpty).length) {
-    return translator.translate(text, target);
+    return translator.translate(text, target, from: from ?? sureLanguageOf(text));
   }
+  final asked = [for (final i in foreign) lines[i]].join('\n');
   final translated =
-      (await translator.translate([for (final i in foreign) lines[i]].join('\n'), target))
-          .split('\n');
+      (await translator.translate(asked, target, from: from ?? sureLanguageOf(asked))).split('\n');
   final out = [...lines];
   if (translated.length == foreign.length) {
     for (final (k, i) in foreign.indexed) {

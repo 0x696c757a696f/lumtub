@@ -120,7 +120,7 @@ extension IosPipActions on AppController {
         unawaited(player.pause());
       case IosPipEvent.skip:
         if (seconds != null) unawaited(seekBy(Duration(milliseconds: (seconds * 1000).round())));
-      case IosPipEvent.restore:
+      case IosPipEvent.restore || IosPipEvent.returned:
         _iosPip?.restoredAt = DateTime.now();
       case IosPipEvent.failed:
         if (!_windowHidden) _notice(tr('Could not open picture in picture'));

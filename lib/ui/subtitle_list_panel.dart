@@ -20,7 +20,7 @@ import '../learning/vocabulary.dart' show VocabularyBook;
 import '../models.dart' show SubtitleOption;
 import '../save_file.dart';
 import '../subtitle_cues.dart';
-import '../translation.dart' show translateForeignLines;
+import '../translation.dart' show sourceLanguageOf, translateForeignLines;
 import 'app_icons.dart';
 import 'common.dart';
 import 'learning/learning_style.dart';
@@ -108,9 +108,10 @@ class _SubtitleListState extends State<SubtitleList> {
         bool done(String line) => readsAs(line, target, chineseAsOne: prefs.chineseAsOne);
         if (done(sentence)) return null;
         try {
-          final result =
-              (await translateForeignLines(widget.controller.translator, sentence, target, done))
-                  .trim();
+          final result = (await translateForeignLines(
+                  widget.controller.translator, sentence, target, done,
+                  from: sourceLanguageOf(widget.player.state.track.subtitle.language)))
+              .trim();
           return result.isEmpty || result == sentence.trim()
               ? null
               : ChurchWording.apply(result, target,

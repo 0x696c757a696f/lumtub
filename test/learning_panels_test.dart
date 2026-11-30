@@ -19,7 +19,14 @@ Future<AppController> _controller(WidgetTester tester) async {
   final controller = AppController()..ready = true;
   await tester.runAsync(() async {
     final root = Directory.systemTemp.createTempSync('panels');
-    addTearDown(() => root.deleteSync(recursive: true));
+    // Windows may still hold the learning store open as the test ends.
+    addTearDown(() {
+      try {
+        root.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Left in the temp folder.
+      }
+    });
     Directory('${root.path}/config').createSync(recursive: true);
     await controller.learning.start(AppDirectories.at(root));
   });

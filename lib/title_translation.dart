@@ -214,7 +214,7 @@ class TitleTranslations {
     _inFlight.add(text);
     final generation = _generation;
     final target = _target;
-    unawaited(translator.translate(text, target).then((result) {
+    unawaited(translator.translate(text, target, from: sureLanguageOf(text)).then((result) {
       if (generation != _generation) return;
       _inFlight.remove(text);
       _tries.remove(text);

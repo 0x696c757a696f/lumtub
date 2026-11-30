@@ -281,7 +281,7 @@ class SubtitleFiles {
     return (
       url: uri.replace(queryParameters: {...uri.queryParameters}..remove('tlang')).toString(),
       target: target,
-      from: from == null || from.isEmpty ? null : from,
+      from: sourceLanguageOf(from),
     );
   }
 

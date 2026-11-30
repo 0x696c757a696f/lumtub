@@ -7,7 +7,7 @@ class _Upper implements Translator {
   bool joinLines = false;
 
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     asked.add(text);
     await Future<void>.delayed(const Duration(milliseconds: 5));
     final out = text.toUpperCase();

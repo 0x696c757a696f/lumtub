@@ -209,7 +209,7 @@ impl Store {
     fn open(folder: &Path, shipped: BTreeMap<String, String>) -> Store {
         let file = folder.join("wander.json");
         let mut problems = Vec::new();
-        let saved = match fs::metadata(&file) {
+        let mut saved = match fs::metadata(&file) {
             Err(_) => Saved::default(),
             Ok(meta) if meta.len() > MAX_FILE => {
                 problems.push(set_aside(&file, "it is too large"));
@@ -226,6 +226,7 @@ impl Store {
                 }
             },
         };
+        saved.found.renew();
         let mut store = Store {
             file,
             shipped,

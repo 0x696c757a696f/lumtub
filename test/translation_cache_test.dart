@@ -8,7 +8,7 @@ import 'package:lumtub/translation_cache.dart';
 class _Counting implements Translator {
   int calls = 0;
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     calls++;
     return '[$target] $text';
   }

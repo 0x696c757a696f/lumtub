@@ -166,6 +166,8 @@ class NativeCore {
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_youtube_post_comments'),
         titleLanguage = library.lookupFunction<Uint32 Function(Pointer<Uint8>, Size),
             int Function(Pointer<Uint8>, int)>('lumtub_title_language'),
+        sureLanguage = library.lookupFunction<Uint32 Function(Pointer<Uint8>, Size),
+            int Function(Pointer<Uint8>, int)>('lumtub_text_language_sure'),
         looksLikeBait = library.lookupFunction<Bool Function(Pointer<Uint8>, Size),
             bool Function(Pointer<Uint8>, int)>('lumtub_looks_like_bait'),
         isShort = library.lookupFunction<Bool Function(Pointer<Uint8>, Size),
@@ -450,6 +452,10 @@ class NativeCore {
 
   /// The place in ExploreLanguage of the language a title reads as.
   final int Function(Pointer<Uint8> title, int length) titleLanguage;
+
+  /// The place in ExploreLanguage of the language a text surely reads as;
+  /// 0xFFFFFFFF when its reading is not sure.
+  final int Function(Pointer<Uint8> text, int length) sureLanguage;
   final bool Function(Pointer<Uint8> title, int length) looksLikeBait;
   final bool Function(Pointer<Uint8> json, int length) isShort;
   final Pointer<Void> Function(Pointer<Uint8> json, int length) blocksNew;

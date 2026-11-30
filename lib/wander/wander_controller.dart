@@ -105,6 +105,7 @@ class WanderController extends ChangeNotifier {
     required this.hidden,
     this.hiddenOnceAsked,
     this.search,
+    this.spokenIn,
     Future<String> Function(String asset)? loadAsset,
     DateTime Function()? clock,
   })  : _loadAsset = loadAsset ?? rootBundle.loadString,
@@ -124,6 +125,13 @@ class WanderController extends ChangeNotifier {
   /// A YouTube search for [query] as asked in [language], its first
   /// videos; null when Wander should not search by itself.
   final Future<List<VideoItem>> Function(String query, String language)? search;
+
+  /// The title of a video a search found, as its uploader wrote it, when
+  /// the video itself tells it is spoken in [language]; null when it is
+  /// in another language or nothing tells. Listings show titles
+  /// translated into the language searched in, so a video is filed under
+  /// a language only once this says so. Null to file it as found.
+  final Future<String?> Function(VideoItem item, String language)? spokenIn;
   final Future<String> Function(String asset) _loadAsset;
   final DateTime Function() _clock;
 
@@ -274,11 +282,23 @@ class WanderController extends ChangeNotifier {
             item
       ];
       final hide = hidden(usable);
-      for (final item in usable) {
-        if (hide.contains(item.id)) continue;
+      final shown = [
+        for (final item in usable)
+          if (!hide.contains(item.id)) item
+      ];
+      final spokenIn = this.spokenIn;
+      final titles = spokenIn == null
+          ? [for (final item in shown) item.title]
+          : await Future.wait([
+              for (final item in shown) spokenIn(item, language).catchError((_) => null),
+            ]);
+      if (_closed) return;
+      for (final (index, item) in shown.indexed) {
+        final title = titles[index];
+        if (title == null) continue;
         found.add({
           'video_id': item.id,
-          'title': item.title,
+          'title': title.isEmpty ? item.title : title,
           if (item.published case final p?) 'published_at': p.toUtc().toIso8601String(),
           'channel': item.channel,
           'channel_id': item.channelId ?? '',

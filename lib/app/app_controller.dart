@@ -932,18 +932,7 @@ class AppController extends ChangeNotifier with _ExploreState {
       search: (query, language) async {
         final repository = _repository;
         if (repository == null) return const [];
-        // Wander's codes are ISO 639; Explore's languages know which
-        // interface YouTube offers for each, and the words that keep a
-        // search in a language YouTube has no interface in.
-        final code = switch (language) {
-          'nb' => 'no',
-          'fil' => 'tl',
-          _ => language,
-        };
-        final explore = ExploreLanguage.values.firstWhere(
-          (l) => l.code == code,
-          orElse: () => ExploreLanguage.any,
-        );
+        final explore = _wanderLanguage(language);
         final known = explore != ExploreLanguage.any;
         final anchor = known ? explore.searchAnchor : null;
         final listing = repository.search(
@@ -958,6 +947,35 @@ class AppController extends ChangeNotifier with _ExploreState {
             .toList()
             .timeout(const Duration(seconds: 40));
       },
+      spokenIn: (item, language) async {
+        final languages = _videoLanguages;
+        if (languages == null) return null;
+        final explore = _wanderLanguage(language);
+        final spoken = await languages.of(item.id, asking: explore, channel: item.channelId);
+        final told = spoken?.language;
+        if (spoken == null || told == null) return null;
+        // A language Explore does not offer is told only as "another
+        // one": enough to leave out the videos heard in a language it does.
+        final matches = explore == ExploreLanguage.any
+            ? told == ExploreLanguage.any
+            : told == explore || (spoken.source == 'guess' && spoken.alike.contains(explore));
+        return matches ? spoken.title : null;
+      },
+    );
+  }
+
+  /// Explore's language for one of Wander's ISO 639 codes, which knows
+  /// the interface YouTube offers for it and the words that keep a search
+  /// in a language YouTube has no interface in; any for one it lacks.
+  static ExploreLanguage _wanderLanguage(String language) {
+    final code = switch (language) {
+      'nb' => 'no',
+      'fil' => 'tl',
+      _ => language,
+    };
+    return ExploreLanguage.values.firstWhere(
+      (l) => l.code == code,
+      orElse: () => ExploreLanguage.any,
     );
   }
 

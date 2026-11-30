@@ -1106,6 +1106,23 @@ pub unsafe extern "C" fn lumtub_title_language(title: *const u8, length: usize) 
     title_language(unsafe { text(title, length) }) as u32
 }
 
+/// The language of the UTF-8 text, as its place in [Language], when
+/// [reading] is sure of it; `u32::MAX` when it is not. Translation tells a
+/// service this language rather than leave it to guess, which goes wrong
+/// on short lines.
+///
+/// # Safety
+/// `text` points at `length` readable bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_text_language_sure(text_bytes: *const u8, length: usize) -> u32 {
+    // SAFETY: The caller passes `text_bytes` pointing at `length` readable bytes, as this
+    // function requires.
+    match reading(unsafe { text(text_bytes, length) }) {
+        (language, true) if language != Language::Any => language as u32,
+        _ => u32::MAX,
+    }
+}
+
 /// Whether the UTF-8 title reads like bait.
 ///
 /// # Safety

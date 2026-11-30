@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lumtub/models.dart';
 import 'package:lumtub/native_core.dart';
 import 'package:lumtub/wander/wander_controller.dart';
 import 'package:lumtub/wander/wander_models.dart';
@@ -116,5 +117,35 @@ void main() {
     expect(card['m'], 'Listen here');
     expect(WanderController.postcard(item, '1:75', '', '').$1, isNull);
     expect(WanderController.moment(const Duration(seconds: 3723)), '1:02:03');
+  }, skip: skip);
+
+  test('a video a search found is kept only once it tells its own language', () async {
+    VideoItem video(String id) => VideoItem(
+        id: id,
+        title: 'Niveau 1 tot 100 $id',
+        channel: 'C',
+        url: 'https://www.youtube.com/watch?v=$id',
+        duration: 600);
+    final asked = <String>[];
+    final wander = WanderController(
+      dataFolder: folder,
+      hidden: (_) => const {},
+      clock: () => DateTime(2026, 11, 30),
+      loadAsset: (asset) async => throw StateError('no $asset'),
+      search: (query, language) async => [video('SPOKENDUTCH'), video('TRANSLATED')],
+      spokenIn: (item, language) async {
+        asked.add(item.id);
+        return item.id == 'SPOKENDUTCH' ? 'Wandeling door de stad' : null;
+      },
+    );
+    await wander.load();
+    await wander.follow();
+    for (var i = 0; i < 100 && (wander.official['found']?.videos ?? 0) == 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(asked, containsAll(['SPOKENDUTCH', 'TRANSLATED']));
+    expect(wander.official['found']?.videos, 1,
+        reason: 'a title translated into the language searched in does not make it that language');
+    wander.dispose();
   }, skip: skip);
 }

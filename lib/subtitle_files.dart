@@ -162,7 +162,7 @@ class SubtitleFiles {
       final original = await _get(source.url);
       try {
         result = await _translate(original, source.target, translator, key, save,
-            asr: _isAsr(source.url));
+            asr: _isAsr(source.url), from: source.from);
       } on TranslationException catch (e) {
         // The service still refuses after its pauses: YouTube's own
         // translation, fragment by fragment, rather than none.
@@ -202,7 +202,7 @@ class SubtitleFiles {
         // YouTube refused, or gave its "translation" back in the original's
         // language: translated here.
         result = await _translate(await _get(source!.url), source.target, _translator(), key, save,
-            asr: _isAsr(source.url));
+            asr: _isAsr(source.url), from: source.from);
       }
     }
     final text = worded(result.text);
@@ -260,14 +260,17 @@ class SubtitleFiles {
     }
   }
 
-  /// The original of a YouTube translation and the language asked for.
-  static ({String url, String target})? _sourceOf(SubtitleOption option) {
+  /// The original of a YouTube translation, the language asked for, and
+  /// the original's language when its address names it.
+  static ({String url, String target, String? from})? _sourceOf(SubtitleOption option) {
     final uri = Uri.parse(option.url);
     final target = uri.queryParameters['tlang'];
     if (target == null || target.isEmpty) return null;
+    final from = uri.queryParameters['lang'];
     return (
       url: uri.replace(queryParameters: {...uri.queryParameters}..remove('tlang')).toString(),
-      target: target
+      target: target,
+      from: sourceLanguageOf(from),
     );
   }
 
@@ -280,7 +283,7 @@ class SubtitleFiles {
 
   Future<({String text, Future<String?>? rest})> _translate(String vtt, String tlang,
       Translator translator, String key, Future<bool> Function(String text) save,
-      {bool asr = false}) async {
+      {bool asr = false, String? from}) async {
     // Whole sentences, not the fragments captions show, so each is
     // translated with all its words and never split between two requests.
     // A sentence of a track's own cues shown as several of them has its
@@ -365,7 +368,7 @@ class SubtitleFiles {
           ];
           final originals = [for (final cue in cues.sublist(start, end)) cue.text];
           final lines =
-              await _patiently(() => _translateLines(originals, target, translator, before));
+              await _patiently(() => _translateLines(originals, target, translator, before, from));
           final last = wording;
           translated[i] = last == null
               ? lines
@@ -469,12 +472,13 @@ class SubtitleFiles {
   }
 
   static Future<List<String>> _translateLines(
-      List<String> texts, String target, Translator translator, List<String> before) async {
+      List<String> texts, String target, Translator translator, List<String> before,
+      [String? from]) async {
     final ai = _aiOf(translator);
     final text = texts.join('\n');
     final reply = (await (ai != null && before.isNotEmpty
-            ? ai.translateInContext(text, target, before)
-            : translator.translate(text, target)))
+            ? ai.translateInContext(text, target, before, from: from)
+            : translator.translate(text, target, from: from)))
         .trim();
     if (texts.length == 1) return [reply.replaceAll('\n', ' ')];
     final lines = reply.split('\n');
@@ -484,7 +488,7 @@ class SubtitleFiles {
       for (var i = 0; i < lines.length; i++) {
         if (lines[i].trim().isEmpty && texts[i].trim().isNotEmpty) {
           lines[i] = (await _translateLines(
-                  [texts[i]], target, translator, [...before, ...texts.sublist(0, i)]))
+                  [texts[i]], target, translator, [...before, ...texts.sublist(0, i)], from))
               .single;
         }
       }
@@ -492,9 +496,9 @@ class SubtitleFiles {
     }
     final half = texts.length ~/ 2;
     return [
-      ...await _translateLines(texts.sublist(0, half), target, translator, before),
+      ...await _translateLines(texts.sublist(0, half), target, translator, before, from),
       ...await _translateLines(
-          texts.sublist(half), target, translator, [...before, ...texts.sublist(0, half)]),
+          texts.sublist(half), target, translator, [...before, ...texts.sublist(0, half)], from),
     ];
   }
 

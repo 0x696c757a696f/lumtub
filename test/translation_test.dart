@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:lumtub/app/app_controller.dart';
 import 'package:lumtub/app_preferences.dart';
 import 'package:lumtub/models.dart';
+import 'package:lumtub/native_core.dart';
 import 'package:lumtub/subtitle_translation.dart';
 import 'package:lumtub/translation.dart';
 import 'package:lumtub/translation_services.dart';
@@ -16,7 +17,7 @@ class _Fake implements Translator {
   int calls = 0;
   bool fail = false;
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     calls++;
     if (fail) throw const TranslationException('出错了');
     return '[$target] $text';
@@ -27,7 +28,7 @@ class _BusyGoogle extends GoogleTranslator {
   _BusyGoogle() : super(MockClient((_) async => http.Response('', 500)));
   bool busy = true;
   @override
-  Future<String> translate(String text, String target) async {
+  Future<String> translate(String text, String target, {String? from}) async {
     if (busy) throw const TranslationException('busy', busy: true);
     return 'G:$text';
   }
@@ -36,7 +37,7 @@ class _BusyGoogle extends GoogleTranslator {
 class _Microsoft extends MicrosoftTranslator {
   _Microsoft() : super(MockClient((_) async => http.Response('', 500)));
   @override
-  Future<String> translate(String text, String target) async => 'M:$text';
+  Future<String> translate(String text, String target, {String? from}) async => 'M:$text';
 }
 
 void main() {
@@ -85,6 +86,30 @@ void main() {
     }));
     expect(await translator.translate('So tell me which phone you bought 😁', 'zh-CN'), '那么告诉我');
     expect(sources, ['auto', 'en']);
+  });
+
+  test('a text is given its language only when the core is sure of it', () {
+    if (NativeCore.instance == null) return markTestSkipped('needs LUMTUB_CORE_DLL');
+    expect(sureLanguageOf('Ich weiß nicht, was ich sagen soll'), 'de');
+    expect(sureLanguageOf('这个视频很好'), 'zh-Hans');
+    expect(sureLanguageOf('Spy norsk'), isNull, reason: 'too short to tell; the service decides');
+    expect(sourceLanguageOf('en-orig'), 'en');
+    expect(sourceLanguageOf('zh-TW'), 'zh-Hant');
+    expect(sourceLanguageOf('Norwegian'), isNull);
+  });
+
+  test('tells the endpoint the language when it is known instead of guessing', () async {
+    final sources = <String>[];
+    final translator = GoogleTranslator(MockClient((request) async {
+      sources.add(request.url.queryParameters['sl']!);
+      return http.Response('[[["吐掉挪威语","Spy norsk"]]]', 200,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    }));
+    expect(await translator.translate('Spy norsk', 'zh-CN', from: 'nn'), '吐掉挪威语');
+    expect(await translator.translate('Hei', 'zh-CN', from: 'zh-Hant'), '吐掉挪威语');
+    expect(sources, ['no', 'zh-TW']);
+    expect(GoogleTranslator.sourceCode('fil'), 'tl');
+    expect(GoogleTranslator.sourceCode('pt-BR'), 'pt');
   });
 
   test('asks the endpoint with the target language and caches the answer', () async {

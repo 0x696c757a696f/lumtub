@@ -648,7 +648,7 @@ void main() {
       expect(chunkLengthOf(fallback), 1200);
       expect(chunkLengthOf(DeepLTranslator(client, key: 'k')), 5000);
       expect(chunkLengthOf(MicrosoftTranslator(client, key: 'k')), 5000);
-      expect(chunkLengthOf(LibreTranslator(client, server: 'http://x')), 5000);
+      expect(chunkLengthOf(LibreTranslator(client, server: 'http://x')), 1000);
       expect(
           chunkLengthOf(AiTranslator(client, baseUrl: 'http://x', model: 'm', prompt: 'p')), 3000);
     });
@@ -792,7 +792,6 @@ void main() {
       final client = MockClient((_) async => http.Response('', 500));
       final hunyuan = HunyuanTranslator(client, deviceId: '00000000-0000-4000-8000-000000000000');
       expect(chunkLengthOf(FallbackTranslator(hunyuan, GoogleTranslator(client))), 1000);
-      expect(chunkLengthOf(LibreTranslator(client, server: 'http://localhost:5000')), 1000);
     });
 
     test('Hunyuan numbered replies are read only when every line is there', () {

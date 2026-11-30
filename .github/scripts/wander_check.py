@@ -9,11 +9,16 @@ check DIR      every entry's video must still be public: oEmbed answers for
 harvest FILE   for each channel group in FILE, lists a few videos of every
                channel (its oldest ones when asked) and reads each with
                /next, printing JSON lines a person picks entries from.
+vet FILE       for each channel FILE suggests: finds its id, and passes it
+               only when it has at least 20 uploads, uploaded in the last
+               180 days, is on no AI list or Lumtub block list, is not
+               followed already, and its newest videos carry no AI label.
+               Prints a table and one JSON line per channel that passes.
 
 /next and oEmbed answer without the bot check the player page now puts in
 front of GitHub's runners; the player is never asked.
 
-Usage: wander_check.py check DIR | harvest FILE
+Usage: wander_check.py check DIR | harvest FILE | vet FILE
 """
 
 import json
@@ -349,12 +354,108 @@ def harvest(file):
             time.sleep(random.uniform(0.4, 0.9))
 
 
+def blocked_channels(folder='lists'):
+    """Channel ids and handles on Lumtub's own block lists."""
+    found = set()
+    for path in Path(folder).rglob('*.txt'):
+        body = path.read_text(encoding='utf-8', errors='replace')
+        found.update(re.findall(r'UC[A-Za-z0-9_-]{22}', body))
+        found.update(h.lower() for h in re.findall(r'@[A-Za-z0-9._-]{3,30}', body))
+    return found
+
+
+def followed_channels(folder='wander'):
+    found = set()
+    for path in Path(folder).glob('*.json'):
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if isinstance(data, dict):
+            found.update(c.get('channel_id', '') for c in data.get('channels', []))
+    return found
+
+
+def uploads(handle):
+    """(channel id, name, how many uploads up to 25) of a handle, or None."""
+    options = {**FLAT, 'playlistend': 25}
+    for attempt in range(3):
+        signal.signal(signal.SIGALRM, _late)
+        signal.alarm(90)
+        try:
+            with yt_dlp.YoutubeDL(options) as ydl:
+                page = ydl.extract_info(f'https://www.youtube.com/{handle}/videos', download=False)
+            entries = [e for e in page.get('entries') or [] if e and e.get('id')]
+            channel_id = page.get('channel_id') or page.get('id') or ''
+            name = page.get('channel') or page.get('uploader') or page.get('title') or ''
+            return channel_id, name.removesuffix(' - Videos'), len(entries)
+        except LateError:
+            return None
+        except Exception as error:  # noqa: BLE001, retried, then reported.
+            if 'does not exist' in str(error) or '404' in str(error):
+                return None
+            time.sleep(6 * (attempt + 1))
+        finally:
+            signal.alarm(0)
+    return None
+
+
+def vet(file, recent_days=180, least=20):
+    plan = json.loads(Path(file).read_text(encoding='utf-8'))
+    listed_ai = ai_channels()
+    blocked = blocked_channels()
+    followed = followed_channels()
+    now = datetime.now()
+    print('| handle | channel | uploads | newest | verdict |')
+    print('|---|---|---|---|---|')
+    passed = []
+    for suggested in plan['channels']:
+        handle = suggested['handle']
+        found = uploads(handle)
+        if not found or not found[0].startswith('UC'):
+            print(f'| {handle} | | | | not found |', flush=True)
+            continue
+        channel_id, name, count = found
+        why = []
+        if channel_id in followed:
+            why.append('followed already')
+        if channel_id in blocked or handle.lower() in blocked:
+            why.append('on a block list')
+        if channel_id in listed_ai or handle.lower() in listed_ai:
+            why.append('on an AI list')
+        if count < least:
+            why.append(f'fewer than {least} uploads')
+        videos = feed_videos(channel_id) or []
+        newest = ''
+        for index, video_id in enumerate(videos[:3]):
+            seen = facts(video_id) or {}
+            if index == 0:
+                newest = seen.get('published', '')
+            if seen.get('ai'):
+                why.append('videos made with AI')
+                break
+            time.sleep(random.uniform(0.4, 0.9))
+        if not newest or (now - datetime.strptime(newest, '%Y-%m-%d')).days > recent_days:
+            why.append(f'nothing in {recent_days} days')
+        verdict = ', '.join(why) or 'passes'
+        print(f'| {handle} | {name} | {count} | {newest} | {verdict} |', flush=True)
+        if not why:
+            channel = {'channel_id': channel_id, 'channel': name}
+            for key in ('languages', 'topics', 'regions'):
+                if suggested.get(key):
+                    channel[key] = suggested[key]
+            passed.append({'collection': suggested['collection'], 'channel': channel})
+    print(f'\n{len(passed)} of {len(plan["channels"])} channels pass.\n')
+    for row in passed:
+        print('PASS ' + json.dumps(row, ensure_ascii=False), flush=True)
+
+
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ('check', 'harvest'):
+    if len(sys.argv) != 3 or sys.argv[1] not in ('check', 'harvest', 'vet'):
         print(__doc__)
         sys.exit(2)
     if sys.argv[1] == 'check':
         sys.exit(check(sys.argv[2]))
+    if sys.argv[1] == 'vet':
+        vet(sys.argv[2])
+        return
     harvest(sys.argv[2])
 
 

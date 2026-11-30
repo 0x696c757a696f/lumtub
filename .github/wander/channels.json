@@ -1,0 +1,1210 @@
+{
+ "channels": [
+  {
+   "handle": "@Rambalac",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "ja"
+   ],
+   "regions": [
+    "JP"
+   ]
+  },
+  {
+   "handle": "@VirtualJapan",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "ja"
+   ],
+   "regions": [
+    "JP"
+   ]
+  },
+  {
+   "handle": "@ProwalkTours",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ]
+  },
+  {
+   "handle": "@WatchedWalker",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@NomadicAmbience",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@ActionKid",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "handle": "@SeoulWalker",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "ko"
+   ],
+   "regions": [
+    "KR"
+   ]
+  },
+  {
+   "handle": "@WalkEast",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "zh"
+   ],
+   "regions": [
+    "CN"
+   ]
+  },
+  {
+   "handle": "@PaolofromTOKYO",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "JP"
+   ]
+  },
+  {
+   "handle": "@ProgettoHappiness",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "it"
+   ],
+   "regions": [
+    "IT"
+   ]
+  },
+  {
+   "handle": "@JoeHattab",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "ar"
+   ],
+   "regions": [
+    "JO"
+   ]
+  },
+  {
+   "handle": "@ElifromRussia",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "ru"
+   ],
+   "regions": [
+    "RU"
+   ]
+  },
+  {
+   "handle": "@WDRReisen",
+   "collection": "daily-life",
+   "topics": [
+    "daily-life"
+   ],
+   "languages": [
+    "de"
+   ],
+   "regions": [
+    "DE"
+   ]
+  },
+  {
+   "handle": "@bbcearth",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@NatGeo",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@NatGeoFrance",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "fr"
+   ],
+   "regions": [
+    "FR"
+   ]
+  },
+  {
+   "handle": "@NatGeoAbuDhabi",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "ar"
+   ],
+   "regions": [
+    "AE"
+   ]
+  },
+  {
+   "handle": "@LabofOrnithology",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@MBARIvideo",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@EVNautilus",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@CrimePaysButBotanyDoesnt",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@ZooSparkle",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "it"
+   ],
+   "regions": [
+    "IT"
+   ]
+  },
+  {
+   "handle": "@wuqiongxiaoliang",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ],
+   "languages": [
+    "zh"
+   ],
+   "regions": [
+    "CN"
+   ]
+  },
+  {
+   "handle": "@KraigAdams",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ]
+  },
+  {
+   "handle": "@HarmenHoek",
+   "collection": "windows",
+   "topics": [
+    "nature"
+   ]
+  },
+  {
+   "handle": "@nprmusic",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@kexp",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@COLORSxSTUDIOS",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ]
+  },
+  {
+   "handle": "@LaBlogotheque",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ],
+   "languages": [
+    "fr"
+   ],
+   "regions": [
+    "FR"
+   ]
+  },
+  {
+   "handle": "@sofarsounds",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ]
+  },
+  {
+   "handle": "@Audiotree",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@MahoganySessions",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@The_FirstTake",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ],
+   "languages": [
+    "ja"
+   ],
+   "regions": [
+    "JP"
+   ]
+  },
+  {
+   "handle": "@arteconcert",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ]
+  },
+  {
+   "handle": "@boilerroom",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ]
+  },
+  {
+   "handle": "@triplej",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "AU"
+   ]
+  },
+  {
+   "handle": "@tinydeskkorea",
+   "collection": "radio",
+   "topics": [
+    "music"
+   ],
+   "languages": [
+    "ko"
+   ],
+   "regions": [
+    "KR"
+   ]
+  },
+  {
+   "handle": "@PoetryFoundation",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@poetsorg",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@ButtonPoetry",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@ThePoetrySociety",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@MaisondelaPoesieParis",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "fr"
+   ],
+   "regions": [
+    "FR"
+   ]
+  },
+  {
+   "handle": "@HausfuerPoesie",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "de"
+   ],
+   "regions": [
+    "DE"
+   ]
+  },
+  {
+   "handle": "@FestivaldePoesiadeMedellin",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "es"
+   ],
+   "regions": [
+    "CO"
+   ]
+  },
+  {
+   "handle": "@Arzamaschannel",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "ru"
+   ],
+   "regions": [
+    "RU"
+   ]
+  },
+  {
+   "handle": "@Rekhta",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "hi"
+   ],
+   "regions": [
+    "IN"
+   ]
+  },
+  {
+   "handle": "@YiXi",
+   "collection": "poems",
+   "topics": [
+    "poetry"
+   ],
+   "languages": [
+    "zh"
+   ],
+   "regions": [
+    "CN"
+   ]
+  },
+  {
+   "handle": "@veritasium",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@3blue1brown",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@smartereveryday",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@ScienceEtonnante",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "fr"
+   ],
+   "regions": [
+    "FR"
+   ]
+  },
+  {
+   "handle": "@BaladeMentale",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "fr"
+   ],
+   "regions": [
+    "FR"
+   ]
+  },
+  {
+   "handle": "@scilabus",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "fr"
+   ],
+   "regions": [
+    "CA"
+   ]
+  },
+  {
+   "handle": "@maiLab",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "de"
+   ],
+   "regions": [
+    "DE"
+   ]
+  },
+  {
+   "handle": "@TerraXLeschundCo",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "de"
+   ],
+   "regions": [
+    "DE"
+   ]
+  },
+  {
+   "handle": "@QuantumFracture",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "es"
+   ],
+   "regions": [
+    "ES"
+   ]
+  },
+  {
+   "handle": "@CienciaTodoDia",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "pt"
+   ],
+   "regions": [
+    "BR"
+   ]
+  },
+  {
+   "handle": "@manualdomundo",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "pt"
+   ],
+   "regions": [
+    "BR"
+   ]
+  },
+  {
+   "handle": "@link4universe",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "it"
+   ],
+   "regions": [
+    "IT"
+   ]
+  },
+  {
+   "handle": "@LiYongle",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "zh"
+   ],
+   "regions": [
+    "CN"
+   ]
+  },
+  {
+   "handle": "@toplesofficial",
+   "collection": "curiosities",
+   "topics": [
+    "science"
+   ],
+   "languages": [
+    "ru"
+   ],
+   "regions": [
+    "RU"
+   ]
+  },
+  {
+   "handle": "@BaumgartnerRestoration",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@ISHITANIFURNITURE",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "ja"
+   ],
+   "regions": [
+    "JP"
+   ]
+  },
+  {
+   "handle": "@floriangadsby",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@torbjornahman",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "regions": [
+    "SE"
+   ]
+  },
+  {
+   "handle": "@FoureyesFurniture",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@WristwatchRevival",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@Paul.Sellers",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@GrandpaAmu",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "zh"
+   ],
+   "regions": [
+    "CN"
+   ]
+  },
+  {
+   "handle": "@cnliziqi",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "zh"
+   ],
+   "regions": [
+    "CN"
+   ]
+  },
+  {
+   "handle": "@ProcessX",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "ja"
+   ],
+   "regions": [
+    "JP"
+   ]
+  },
+  {
+   "handle": "@DASBookbinding",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "AU"
+   ]
+  },
+  {
+   "handle": "@KoreaCrafts",
+   "collection": "daily-life",
+   "topics": [
+    "craft"
+   ],
+   "languages": [
+    "ko"
+   ],
+   "regions": [
+    "KR"
+   ]
+  },
+  {
+   "handle": "@britishpathe",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@PeriscopeFilm",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@BFI",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@inaofficiel",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "fr"
+   ],
+   "regions": [
+    "FR"
+   ]
+  },
+  {
+   "handle": "@CinecittaLuce",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "it"
+   ],
+   "regions": [
+    "IT"
+   ]
+  },
+  {
+   "handle": "@notabenemovies",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "fr"
+   ],
+   "regions": [
+    "FR"
+   ]
+  },
+  {
+   "handle": "@NovaLectio",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "it"
+   ],
+   "regions": [
+    "IT"
+   ]
+  },
+  {
+   "handle": "@nerdologia",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "pt"
+   ],
+   "regions": [
+    "BR"
+   ]
+  },
+  {
+   "handle": "@TamaraEidelmanHistory",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "ru"
+   ],
+   "regions": [
+    "RU"
+   ]
+  },
+  {
+   "handle": "@AlJazeeraDocumentary",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "ar"
+   ],
+   "regions": [
+    "QA"
+   ]
+  },
+  {
+   "handle": "@FallofCivilizations",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@NationalArchivesUK",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "GB"
+   ]
+  },
+  {
+   "handle": "@USNationalArchives",
+   "collection": "archive",
+   "topics": [
+    "history"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@Omeleto",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ]
+  },
+  {
+   "handle": "@ShortoftheWeek",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ]
+  },
+  {
+   "handle": "@watchdust",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "handle": "@WatchALTER",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "handle": "@NOWNESS",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ]
+  },
+  {
+   "handle": "@NewYorker",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "languages": [
+    "en"
+   ],
+   "regions": [
+    "US"
+   ]
+  },
+  {
+   "handle": "@AeonVideo",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "handle": "@artede",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "languages": [
+    "de"
+   ],
+   "regions": [
+    "DE"
+   ]
+  },
+  {
+   "handle": "@arte",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "languages": [
+    "fr"
+   ],
+   "regions": [
+    "FR"
+   ]
+  },
+  {
+   "handle": "@NFB",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "regions": [
+    "CA"
+   ]
+  },
+  {
+   "handle": "@gobelins",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "regions": [
+    "FR"
+   ]
+  },
+  {
+   "handle": "@LargeShortFilms",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "languages": [
+    "hi"
+   ],
+   "regions": [
+    "IN"
+   ]
+  },
+  {
+   "handle": "@EntrePlanos",
+   "collection": "cinema",
+   "topics": [
+    "film"
+   ],
+   "languages": [
+    "pt"
+   ],
+   "regions": [
+    "BR"
+   ]
+  }
+ ]
+}

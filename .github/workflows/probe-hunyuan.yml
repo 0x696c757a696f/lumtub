@@ -43,12 +43,23 @@ jobs:
                   out += ((c.get('delta') or {}).get('content') or '')
               return out
           lines = ['allora oggi siamo arrivati', 'finalmente a Kabul dopo un', 'viaggio lunghissimo e devo dire', 'che la città è molto diversa', 'da come me la immaginavo', 'ci sono tantissime persone', 'per strada e i telegiornali', 'non raccontano mai queste cose', 'adesso andiamo a cercare', 'un posto dove dormire', 'perché è già quasi sera', 'e qui con il buio non', 'conviene girare troppo', 'vediamo cosa troviamo', 'grazie a tutti per', 'essere qui con me', 'iscrivetevi al canale', 'e lasciate un like', 'ci vediamo nel prossimo', 'video ciao a tutti']
-          for label, text, src in [('one', 'Ciao a tutti, oggi siamo a Kabul.', 'auto'),
-                              ('joined20', '\n'.join(lines), 'auto'),
-                              ('joined20-it', '\n'.join(lines), 'it'),
-                              ('joined5', '\n'.join(lines[:5]), 'auto')]:
-              for scene in ['web_auto']:
-                  s, d, t = post('/api/v1/translate', {'source_text': text, 'source_language': src, 'target_language': 'zh', 'scene': scene}, H)
+          import concurrent.futures as cf
+          tests = [
+            ('numbered', '\n'.join(f'{i+1}. {l}' for i, l in enumerate(lines))),
+            ('bracket', '\n'.join(f'[{i+1}] {l}' for i, l in enumerate(lines))),
+            ('blank', '\n\n'.join(lines)),
+            ('tags', ''.join(f'<p>{l}</p>' for l in lines)),
+            ('tags-nl', '\n'.join(f'<p>{l}</p>' for l in lines)),
+            ('pipes', ' | '.join(lines)),
+            ('sentences', 'Allora oggi siamo arrivati finalmente a Kabul dopo un viaggio lunghissimo.\nE devo dire che la città è molto diversa da come me la immaginavo.\nCi sono tantissime persone per strada.'),
+          ]
+          for label, text in tests:
+              for scene in ['web_auto', 'web_sidebar']:
+                  s, d, t = post('/api/v1/translate', {'source_text': text, 'source_language': 'it', 'target_language': 'zh', 'scene': scene}, H)
                   r = parse(d) if s == 200 else ''
-                  print('==', label, scene, 'status', s, 'secs', round(t, 2), 'in', text.count('\n') + 1, 'out', r.strip().count('\n') + 1 if r else 0)
-                  print(d[:1200] if not r else r)
+                  print('==', label, scene, 'status', s, 'secs', round(t, 2), 'out lines', r.strip().count('\n') + 1 if r else 0)
+                  print(r if r else d[:600])
+          t0 = time.time()
+          with cf.ThreadPoolExecutor(8) as ex:
+              res = list(ex.map(lambda l: post('/api/v1/translate', {'source_text': l, 'source_language': 'it', 'target_language': 'zh', 'scene': 'web_auto'}, H), lines))
+          print('== parallel8 x20 secs', round(time.time() - t0, 2), [r[0] for r in res])

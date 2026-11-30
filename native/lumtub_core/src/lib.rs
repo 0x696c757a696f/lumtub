@@ -105,6 +105,7 @@ pub mod vault;
 pub mod vtt;
 pub mod wander;
 pub mod wander_fetch;
+pub mod wander_found;
 pub mod wander_store;
 pub mod web_account;
 pub mod word_import;
@@ -114,5 +115,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    76
+    77
 }

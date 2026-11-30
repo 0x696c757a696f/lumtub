@@ -12,9 +12,9 @@
         "en"
       ],
       "topics": [
+        "live-cam",
         "nature",
-        "animals",
-        "underwater"
+        "animals"
       ],
       "regions": [
         "US"
@@ -32,8 +32,9 @@
         "en"
       ],
       "topics": [
+        "live-cam",
         "nature",
-        "birds"
+        "animals"
       ],
       "regions": [
         "US"
@@ -50,9 +51,9 @@
         "en"
       ],
       "topics": [
+        "live-cam",
         "nature",
-        "underwater",
-        "reef"
+        "animals"
       ],
       "published_at": "2023-01-06",
       "live": true,
@@ -66,8 +67,8 @@
         "en"
       ],
       "topics": [
-        "coast",
-        "city"
+        "live-cam",
+        "daily-life"
       ],
       "regions": [
         "KY"
@@ -85,7 +86,8 @@
         "ca"
       ],
       "topics": [
-        "coast"
+        "live-cam",
+        "daily-life"
       ],
       "regions": [
         "ES"
@@ -102,8 +104,9 @@
         "it"
       ],
       "topics": [
-        "city",
-        "canal"
+        "live-cam",
+        "daily-life",
+        "travel"
       ],
       "regions": [
         "IT"
@@ -120,7 +123,8 @@
         "en"
       ],
       "topics": [
-        "trains"
+        "live-cam",
+        "technology"
       ],
       "regions": [
         "US"
@@ -137,8 +141,9 @@
         "en"
       ],
       "topics": [
-        "trains",
-        "town"
+        "live-cam",
+        "technology",
+        "daily-life"
       ],
       "regions": [
         "US"
@@ -155,8 +160,8 @@
         "en"
       ],
       "topics": [
-        "trains",
-        "models"
+        "live-cam",
+        "technology"
       ],
       "regions": [
         "US"
@@ -173,9 +178,9 @@
         "en"
       ],
       "topics": [
+        "live-cam",
         "nature",
-        "underwater",
-        "reef"
+        "animals"
       ],
       "regions": [
         "US"
@@ -192,8 +197,9 @@
         "en"
       ],
       "topics": [
+        "live-cam",
         "nature",
-        "birds"
+        "animals"
       ],
       "regions": [
         "US"
@@ -210,9 +216,9 @@
         "en"
       ],
       "topics": [
+        "live-cam",
         "nature",
-        "underwater",
-        "sharks"
+        "animals"
       ],
       "regions": [
         "US"
@@ -229,8 +235,9 @@
         "es"
       ],
       "topics": [
-        "city",
-        "square"
+        "live-cam",
+        "daily-life",
+        "travel"
       ],
       "regions": [
         "MX"
@@ -247,8 +254,9 @@
         "es"
       ],
       "topics": [
-        "city",
-        "church"
+        "live-cam",
+        "daily-life",
+        "culture"
       ],
       "regions": [
         "MX"
@@ -265,8 +273,9 @@
         "es"
       ],
       "topics": [
-        "city",
-        "square"
+        "live-cam",
+        "daily-life",
+        "travel"
       ],
       "regions": [
         "MX"
@@ -283,8 +292,8 @@
         "en"
       ],
       "topics": [
-        "space",
-        "earth"
+        "live-cam",
+        "space"
       ],
       "published_at": "2025-01-24",
       "live": true,
@@ -298,8 +307,8 @@
         "en"
       ],
       "topics": [
-        "space",
-        "earth"
+        "live-cam",
+        "space"
       ],
       "published_at": "2026-10-22",
       "live": true,
@@ -313,8 +322,8 @@
         "en"
       ],
       "topics": [
-        "space",
-        "earth"
+        "live-cam",
+        "space"
       ],
       "published_at": "2026-07-30",
       "live": true,

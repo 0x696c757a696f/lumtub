@@ -104,6 +104,7 @@ class WanderController extends ChangeNotifier {
     required this.dataFolder,
     required this.hidden,
     this.hiddenOnceAsked,
+    this.search,
     Future<String> Function(String asset)? loadAsset,
     DateTime Function()? clock,
   })  : _loadAsset = loadAsset ?? rootBundle.loadString,
@@ -119,6 +120,10 @@ class WanderController extends ChangeNotifier {
   /// not known about it yet (its AI label) has been asked; null to rely on
   /// [hidden] alone.
   final Future<bool> Function(VideoItem item)? hiddenOnceAsked;
+
+  /// A YouTube search for [query] as asked in [language], its first
+  /// videos; null when Wander should not search by itself.
+  final Future<List<VideoItem>> Function(String query, String language)? search;
   final Future<String> Function(String asset) _loadAsset;
   final DateTime Function() _clock;
 
@@ -224,12 +229,78 @@ class WanderController extends ChangeNotifier {
       }
       final failed = answer['failed'] as List? ?? const [];
       if (failed.isNotEmpty) logInfo('Wander: ${failed.length} channel feeds did not answer');
-      if ((answer['read'] as num? ?? 0) == 0) return;
-      _take(answer['view'] as Map<String, dynamic>? ?? const {});
-      notifyListeners();
+      if ((answer['read'] as num? ?? 0) > 0) {
+        _take(answer['view'] as Map<String, dynamic>? ?? const {});
+        notifyListeners();
+      }
+      await _discover();
     } finally {
       _following = false;
     }
+  }
+
+  /// Wander's own round of searches, when one is due (once a day): fixed
+  /// words over topics and languages the core chooses, never anything
+  /// about the user. Shorts, live streams, members-only videos and what
+  /// the block rules hide are left out here; every pick is checked again.
+  Future<void> _discover() async {
+    final search = this.search;
+    if (search == null || _closed) return;
+    final plan =
+        await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_search_plan', const {}));
+    final searches = plan['searches'] as List? ?? const [];
+    if (searches.isEmpty || _closed) return;
+    final found = <Map<String, Object?>>[];
+    var failed = 0;
+    for (final s in searches.whereType<Map<String, dynamic>>()) {
+      final query = s['query'] as String? ?? '';
+      final topic = s['topic'] as String? ?? '';
+      final language = s['language'] as String? ?? '';
+      List<VideoItem> items;
+      try {
+        items = await search(query, language);
+      } catch (e) {
+        failed++;
+        continue;
+      }
+      if (_closed) return;
+      final usable = [
+        for (final item in items)
+          if (!item.isLive &&
+              !item.isShortListing &&
+              !item.membersOnly &&
+              item.liveStatus != 'is_upcoming' &&
+              (item.duration ?? 0) >= 90)
+            item
+      ];
+      final hide = hidden(usable);
+      for (final item in usable) {
+        if (hide.contains(item.id)) continue;
+        found.add({
+          'video_id': item.id,
+          'title': item.title,
+          if (item.published case final p?) 'published_at': p.toUtc().toIso8601String(),
+          'channel': item.channel,
+          'channel_id': item.channelId ?? '',
+          'topic': topic,
+          'language': language,
+        });
+      }
+    }
+    if (failed == searches.length) {
+      logInfo('Wander: none of its $failed searches answered; trying again later');
+      return;
+    }
+    final ask = {'videos': found, 'asked': searches.length};
+    final answer = await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_found', ask));
+    if (_closed) return;
+    if (answer['error'] case final String e) {
+      logWarn('Wander: what its searches found was not kept: $e');
+      return;
+    }
+    logInfo('Wander: ${found.length} videos found by ${searches.length} searches');
+    _take(answer['view'] as Map<String, dynamic>? ?? const {});
+    notifyListeners();
   }
 
   /// Takes in the core's view of the collections; null with the error

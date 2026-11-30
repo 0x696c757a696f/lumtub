@@ -6,6 +6,7 @@ import '../../app/app_controller.dart';
 import '../../l10n/l10n.dart';
 import '../../models.dart';
 import '../../thumbnail_cache.dart';
+import '../../translation.dart';
 import '../../wander/wander_controller.dart';
 import '../../wander/wander_models.dart';
 import '../app_icons.dart';
@@ -254,8 +255,14 @@ class _WanderViewState extends State<WanderView> {
   }
 }
 
-String _languageName(String code) =>
-    code == 'und' ? tr('Language not known') : SubtitleOption.languageName(code);
+/// A language's name in the interface language, never its bare code when
+/// Lumtub knows it.
+String _languageName(String code) {
+  if (code == 'und') return tr('Language not known');
+  final named = SubtitleOption.languageName(code);
+  if (named != code) return named;
+  return TranslationLanguage.ofTag(code)?.label ?? code;
+}
 
 /// Before the first pick: one button, as the user asked (W-F02).
 class _Start extends StatelessWidget {
@@ -382,7 +389,7 @@ class _CandidateCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: Space.xs),
             child: Row(children: [
-              Icon(r.official ? AppIcons.sealCheck : AppIcons.link,
+              Icon(r.official ? AppIcons.sealCheck : (found(r) ? AppIcons.compass : AppIcons.link),
                   size: 16, color: context.colors.onSurfaceVariant),
               const SizedBox(width: Space.xs),
               Flexible(
@@ -390,8 +397,10 @@ class _CandidateCard extends StatelessWidget {
                   r.official
                       ? tr('From the collection “{0}” · reviewed in Lumtub’s repository',
                           [r.sourceTitle])
-                      : tr('From “{0}” by {1} · added by you, not reviewed by Lumtub',
-                          [r.sourceTitle, r.author]),
+                      : found(r)
+                          ? tr('Found by Lumtub’s own search, not chosen by a person')
+                          : tr('From “{0}” by {1} · added by you, not reviewed by Lumtub',
+                              [r.sourceTitle, r.author]),
                   style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
                 ),
               ),
@@ -530,3 +539,5 @@ class _ModePanelState extends State<_ModePanel> {
         ]),
       );
 }
+
+bool found(WanderReference r) => r.source == 'found';

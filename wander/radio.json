@@ -8,9 +8,7 @@
       "video_id": "fQ35eh6k0RI",
       "title": "deep sleep music with purring sounds 💤 8 hours of ambient mix",
       "topics": [
-        "music",
-        "ambient",
-        "sleep"
+        "music"
       ],
       "regions": [
         "FR"
@@ -26,9 +24,7 @@
         "en"
       ],
       "topics": [
-        "music",
-        "live-session",
-        "rock"
+        "music"
       ],
       "regions": [
         "US"
@@ -44,9 +40,7 @@
         "en"
       ],
       "topics": [
-        "music",
-        "live-session",
-        "rock"
+        "music"
       ],
       "regions": [
         "US"
@@ -62,9 +56,7 @@
         "en"
       ],
       "topics": [
-        "music",
-        "live-session",
-        "rock"
+        "music"
       ],
       "regions": [
         "US"
@@ -79,9 +71,7 @@
         "en"
       ],
       "topics": [
-        "music",
-        "live-session",
-        "pop"
+        "music"
       ],
       "regions": [
         "US"
@@ -97,9 +87,7 @@
         "es"
       ],
       "topics": [
-        "music",
-        "live-session",
-        "cumbia"
+        "music"
       ],
       "regions": [
         "US",
@@ -115,9 +103,7 @@
         "es"
       ],
       "topics": [
-        "music",
-        "live-session",
-        "rock"
+        "music"
       ],
       "regions": [
         "US",
@@ -132,9 +118,7 @@
       "title": "Rhodes TRIOLOGY Sessions: Amaro Freitas",
       "topics": [
         "music",
-        "live-session",
-        "jazz",
-        "piano"
+        "jazz"
       ],
       "regions": [
         "BR"
@@ -148,9 +132,7 @@
       "title": "Rhodes TRIOLOGY Sessions: Florian Pellissier (Cotonete)",
       "topics": [
         "music",
-        "live-session",
-        "jazz",
-        "piano"
+        "jazz"
       ],
       "regions": [
         "FR"
@@ -203,7 +185,6 @@
       ],
       "topics": [
         "music",
-        "live-session",
         "jazz"
       ],
       "regions": [
@@ -235,7 +216,8 @@
       ],
       "topics": [
         "audiobook",
-        "philosophy"
+        "literature",
+        "curiosity"
       ],
       "published_at": "2023-11-10",
       "channel": "Greatest AudioBooks",
@@ -248,8 +230,7 @@
         "es"
       ],
       "topics": [
-        "music",
-        "live-session"
+        "music"
       ],
       "regions": [
         "AR"
@@ -264,9 +245,7 @@
         "en"
       ],
       "topics": [
-        "music",
-        "live-session",
-        "soul"
+        "music"
       ],
       "regions": [
         "US"
@@ -278,9 +257,7 @@
       "video_id": "wMrHilUfnCE",
       "title": "Ben Böhmer live at Cercle Odyssey, Paris, France",
       "topics": [
-        "music",
-        "live-session",
-        "electronic"
+        "music"
       ],
       "regions": [
         "FR"
@@ -294,9 +271,7 @@
       "title": "Hania Rani live at Cercle Odyssey, Mexico City, Mexico",
       "note": "Hania Rani, a pianist from Poland, playing in Mexico City.",
       "topics": [
-        "music",
-        "live-session",
-        "piano"
+        "music"
       ],
       "regions": [
         "MX"
@@ -309,8 +284,7 @@
       "video_id": "YDJJFh6UjpU",
       "title": "Darkmosphere | 5 Hour Ambient Mix",
       "topics": [
-        "music",
-        "ambient"
+        "music"
       ],
       "regions": [
         "US"
@@ -325,8 +299,7 @@
       "channel_id": "UC3I2GFN_F8WudD_2jUZbojA",
       "channel": "KEXP",
       "topics": [
-        "music",
-        "live-session"
+        "music"
       ],
       "regions": [
         "US"
@@ -336,8 +309,7 @@
       "channel_id": "UC4eYXhJI4-7wSWc8UNRwD4A",
       "channel": "NPR Music",
       "topics": [
-        "music",
-        "live-session"
+        "music"
       ],
       "regions": [
         "US"
@@ -358,9 +330,7 @@
       "channel_id": "UCPKT_csvP72boVX0XrMtagQ",
       "channel": "Cercle",
       "topics": [
-        "music",
-        "live-session",
-        "electronic"
+        "music"
       ]
     }
   ]

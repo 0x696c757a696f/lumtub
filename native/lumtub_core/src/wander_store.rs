@@ -20,6 +20,7 @@ use crate::learning_backup::write_atomic;
 use crate::taste::{give_json, text};
 use crate::wander::{self, Collection, Filters, Followed, Mode, Related, Source};
 use crate::wander_fetch::{self, Fetched};
+use crate::wander_found::{FOUND, Found, FoundVideo};
 
 /// The collections built into Lumtub, under `wander/` in the repository.
 pub const BUILT_IN: [&str; 8] = [
@@ -88,6 +89,8 @@ struct Saved {
     mode: Mode,
     /// What each followed channel's feed last gave, by channel id.
     follows: BTreeMap<String, Follow>,
+    /// What Wander's own searches found.
+    found: Found,
 }
 
 /// A followed channel's videos, newest first, and when its feed was read.
@@ -283,8 +286,20 @@ impl Store {
         for kept in &self.saved.sources {
             wanted.push((kept.id.clone(), false, kept.enabled, kept.text.clone()));
         }
+        // Found videos come last, so chosen ones are loaded first.
+        wanted.push((
+            FOUND.to_string(),
+            false,
+            !self.saved.disabled.contains(FOUND),
+            String::new(),
+        ));
         for (id, official, enabled, text) in wanted {
-            let collection = match wander::parse(text.as_bytes()) {
+            let parsed = if id == FOUND && !official {
+                Ok(self.saved.found.collection())
+            } else {
+                wander::parse(text.as_bytes())
+            };
+            let collection = match parsed {
                 Ok(c) => c,
                 Err(e) => {
                     problems.push(format!("{id}: {e}"));
@@ -365,6 +380,12 @@ impl Store {
                         collection: self.summaries.get(id).cloned(),
                     })
                 })
+                .chain(std::iter::once(BuiltInView {
+                    id: FOUND.to_string(),
+                    enabled: !self.saved.disabled.contains(FOUND),
+                    updated: false,
+                    collection: self.summaries.get(FOUND).cloned(),
+                }))
                 .collect(),
             mode: self.saved.mode.clone(),
             problems: self.problems.clone(),
@@ -417,7 +438,7 @@ impl Store {
     }
 
     fn set_enabled(&mut self, id: &str, enabled: bool) -> Result<(), String> {
-        if BUILT_IN.contains(&id) {
+        if BUILT_IN.contains(&id) || id == FOUND {
             if enabled {
                 self.saved.disabled.remove(id);
             } else {
@@ -1043,6 +1064,66 @@ pub unsafe extern "C" fn lumtub_wander_follow(json: *const u8, length: usize) ->
     give_json(&serde_json::json!({ "view": store.view(), "read": read, "failed": failed }))
 }
 
+/// The searches Wander's next round makes, when one is due and finding is
+/// on; otherwise none. Answers `{searches: [{query, topic, language}]}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_search_plan(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {}
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    if let Err(e) = unsafe { ask::<Ask>(json, length) } {
+        return fail(e);
+    }
+    let store = STORE.lock().expect("lock poisoned by a panic");
+    let Some(store) = store.as_ref() else {
+        return fail("Wander is not open");
+    };
+    let searches = if store.saved.disabled.contains(FOUND) || !store.saved.found.due(seconds()) {
+        Vec::new()
+    } else {
+        crate::wander_found::round(store.saved.found.next)
+    };
+    give_json(&serde_json::json!({ "searches": searches }))
+}
+
+/// Keeps what a round of searches found, `{videos: [FoundVideo], asked}`,
+/// and loads the collections again. Answers `{view}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_found(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        videos: Vec<FoundVideo>,
+        asked: usize,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    let asked = match unsafe { ask::<Ask>(json, length) } {
+        Ok(a) => a,
+        Err(e) => return fail(e),
+    };
+    let mut store = STORE.lock().expect("lock poisoned by a panic");
+    let Some(store) = store.as_mut() else {
+        return fail("Wander is not open");
+    };
+    let videos = asked
+        .videos
+        .into_iter()
+        .take(crate::wander_found::PER_ROUND * crate::wander_found::PER_SEARCH * 2)
+        .collect();
+    store.saved.found.take(videos, asked.asked, seconds());
+    if let Err(e) = store.changed() {
+        return fail(e);
+    }
+    give_json(&serde_json::json!({ "view": store.view() }))
+}
+
 /// Opens a session under [Choices] `{"choices"}` with the kept rule.
 /// Answers `{session, videos}` or `{error}`.
 ///
@@ -1216,7 +1297,7 @@ mod tests {
             BTreeMap::from([("poems".to_string(), collection("Poems", &["EXAMPLE0001"]))]);
         let mut store = Store::open(&dir, shipped.clone());
         assert!(store.problems.is_empty());
-        assert_eq!(store.view().built_in.len(), 1);
+        assert_eq!(store.view().built_in.len(), 2, "poems and the found videos");
         store
             .add(Added {
                 text: collection("Mine", &["EXAMPLE0002", "EXAMPLE0003"]),

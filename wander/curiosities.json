@@ -638,6 +638,36 @@
       "regions": [
         "IT"
       ]
+    },
+    {
+      "channel_id": "UCyHDQ5C6z1NDmJ4g6SerW8g",
+      "channel": "MAITHINK X",
+      "languages": [
+        "de"
+      ],
+      "topics": [
+        "science"
+      ]
+    },
+    {
+      "channel_id": "UCOkZAutyBE89KBDe7PMsyQw",
+      "channel": "國立臺灣科學教育館",
+      "languages": [
+        "zh"
+      ],
+      "topics": [
+        "science"
+      ]
+    },
+    {
+      "channel_id": "UCKFB_rVEFEF3l-onQGvGx1A",
+      "channel": "一席YiXi",
+      "languages": [
+        "zh"
+      ],
+      "topics": [
+        "science"
+      ]
     }
   ]
 }

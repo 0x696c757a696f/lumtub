@@ -289,6 +289,16 @@
       "regions": [
         "FR"
       ]
+    },
+    {
+      "channel_id": "UC9dGqMAPJRpA7M0oSdgtQgg",
+      "channel": "BFI",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "film"
+      ]
     }
   ]
 }

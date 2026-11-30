@@ -392,6 +392,26 @@
       "regions": [
         "AU"
       ]
+    },
+    {
+      "channel_id": "UCFAKGci5lneha2x4XMbzYrQ",
+      "channel": "Blogothèque",
+      "languages": [
+        "fr"
+      ],
+      "topics": [
+        "music"
+      ]
+    },
+    {
+      "channel_id": "UCmD_hRhMgxsf5e-6cEuxjSg",
+      "channel": "스페이스 공감",
+      "languages": [
+        "ko"
+      ],
+      "topics": [
+        "music"
+      ]
     }
   ]
 }

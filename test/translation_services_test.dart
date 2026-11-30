@@ -788,6 +788,13 @@ void main() {
       expect(sources, {'it'});
     });
 
+    test('pieces are sized for the chosen service behind a stand-in', () {
+      final client = MockClient((_) async => http.Response('', 500));
+      final hunyuan = HunyuanTranslator(client, deviceId: '00000000-0000-4000-8000-000000000000');
+      expect(chunkLengthOf(FallbackTranslator(hunyuan, GoogleTranslator(client))), 1000);
+      expect(chunkLengthOf(LibreTranslator(client, server: 'http://localhost:5000')), 1000);
+    });
+
     test('Hunyuan numbered replies are read only when every line is there', () {
       expect(HunyuanTranslator.numberedLines('[1] 你好\n\n[2]  世界 ', 2), ['你好', '世界']);
       expect(HunyuanTranslator.numberedLines('[1] 你好世界', 2), isNull);

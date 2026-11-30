@@ -526,6 +526,7 @@ class SubtitleFiles {
   static AiTranslator? _aiOf(Translator translator) => switch (translator) {
         AiTranslator() => translator.contextLines > 0 ? translator : null,
         CachingTranslator(:final inner) => _aiOf(inner),
+        FallbackTranslator(:final first) => _aiOf(first),
         _ => null,
       };
 

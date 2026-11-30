@@ -103,6 +103,25 @@ void main() {
           fallback: google),
   };
 
+  test('which topics Tencent Hunyuan refuses', () async {
+    final hunyuan = HunyuanTranslator(client);
+    for (final text in [
+      'Nel 1989 a piazza Tienanmen l esercito ha ucciso centinaia di studenti',
+      'Il Dalai Lama vive in esilio in India dal 1959',
+      'I talebani hanno preso il potere a Kabul nel 2021',
+      'Il Falun Gong è perseguitato in Cina',
+      'Gesù Cristo è risorto dai morti',
+    ]) {
+      try {
+        // ignore: avoid_print
+        print('LIVE hunyuan topic: ${await hunyuan.translate(text, 'zh-CN')}');
+      } on TranslationException catch (e) {
+        // ignore: avoid_print
+        print('LIVE hunyuan topic refused: $text: $e');
+      }
+    }
+  }, skip: live ? false : 'live requests');
+
   for (final MapEntry(key: name, value: make) in services.entries) {
     test('$name translates automatic captions quickly and fully', () async {
       final inner = make();

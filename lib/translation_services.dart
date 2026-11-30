@@ -705,7 +705,9 @@ class LibreTranslator extends _LineTranslator {
   final String key;
 
   @override
-  int get batchSize => 100;
+  // A server of one's own often runs on a small CPU, where a hundred lines
+  // take longer than a request may.
+  int get batchSize => 25;
 
   /// The codes LibreTranslate may know [target] (Google's code) by, the
   /// current one first: servers before 1.6 call Chinese `zh` and `zt`.
@@ -799,7 +801,7 @@ class LibreTranslator extends _LineTranslator {
       if (key.trim().isNotEmpty) 'api_key': key.trim(),
     };
     final reply = await _post(client, uri, {'Content-Type': 'application/json'}, jsonEncode(body),
-        const {}, const Duration(seconds: 30));
+        const {}, const Duration(seconds: 60));
     final data = _decode(reply);
     if (data is Map) {
       final result = data['translatedText'];
@@ -1744,15 +1746,17 @@ bool speechReady(TranslationConfig config, Map<String, String> keys) {
 /// How many characters of text to hand [translator] at a time.
 int chunkLengthOf(Translator translator) {
   if (translator is CachingTranslator) return chunkLengthOf(translator.inner);
+  if (translator is FallbackTranslator) return chunkLengthOf(translator.first);
   if (translator is AiTranslator) return 3000;
-  // A large model answers each request in seconds: smaller pieces start
-  // subtitles sooner.
-  if (translator is HunyuanTranslator) return 1000;
-  if (translator is DeepLXTranslator || translator is BaiduTranslator) return 2000;
-  if (translator is DeepLTranslator ||
-      translator is MicrosoftTranslator ||
+  // A large model, DeepL's web page through DeepLX, or a server on a small
+  // CPU answers each request in seconds: smaller pieces start subtitles
+  // sooner.
+  if (translator is HunyuanTranslator ||
+      translator is DeepLXTranslator ||
       translator is LibreTranslator) {
-    return 5000;
+    return 1000;
   }
+  if (translator is BaiduTranslator) return 2000;
+  if (translator is DeepLTranslator || translator is MicrosoftTranslator) return 5000;
   return GoogleTranslator.chunkLength;
 }

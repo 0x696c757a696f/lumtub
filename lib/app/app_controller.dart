@@ -844,6 +844,23 @@ class AppController extends ChangeNotifier with _ExploreState {
     );
   }
 
+  /// Behind translated subtitles: the chosen service, and Google's free
+  /// endpoint for a stretch it fails or refuses (Tencent Hunyuan refuses
+  /// some topics), so the subtitle goes on rather than stopping there.
+  Translator get _subtitleTranslator {
+    if (preferences.translation.service.subtitlesOnGoogle) return translator;
+    final made = _subtitleStandIn;
+    if (made != null && identical(made.$1, translator)) return made.$2;
+    final standIn = FallbackTranslator(
+        translator,
+        CachingTranslator(_googleFirst, _translationCache, preferences.translation.cacheScope,
+            batch: true));
+    _subtitleStandIn = (translator, standIn);
+    return standIn;
+  }
+
+  (Translator, Translator)? _subtitleStandIn;
+
   Translator _textTranslatorOf(Translator translator) => switch (preferences.translation.service) {
         TranslationService.google => CachingTranslator(
             _googleThenOthers, _translationCache, preferences.translation.cacheScope,
@@ -1316,7 +1333,7 @@ class AppController extends ChangeNotifier with _ExploreState {
   late final _subtitleFiles = SubtitleFiles(
     _http,
     Directory('${Directory.systemTemp.path}${Platform.pathSeparator}Lumtub subtitles'),
-    () => translator,
+    () => _subtitleTranslator,
     byTranslator: () =>
         preferences.subtitlesByService && !preferences.translation.service.subtitlesOnGoogle,
     position: () => player?.state.position ?? Duration.zero,

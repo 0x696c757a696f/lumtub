@@ -332,6 +332,66 @@
       "topics": [
         "music"
       ]
+    },
+    {
+      "channel_id": "UCRLZb8PpI9N7COmYqHiDH7A",
+      "channel": "Sofar Sounds",
+      "topics": [
+        "music"
+      ]
+    },
+    {
+      "channel_id": "UCWjmAUHmajb1-eo5WKk_22A",
+      "channel": "Audiotree",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UC9zY_E8mcAo_Oq772LEZq8Q",
+      "channel": "THE FIRST TAKE",
+      "languages": [
+        "ja"
+      ],
+      "topics": [
+        "music"
+      ],
+      "regions": [
+        "JP"
+      ]
+    },
+    {
+      "channel_id": "UC-smeLB9AnOTeypr1YyjJ3A",
+      "channel": "ARTE Concert",
+      "topics": [
+        "music"
+      ]
+    },
+    {
+      "channel_id": "UCGBpxWJr9FNOcFYA5GkKrMg",
+      "channel": "Boiler Room",
+      "topics": [
+        "music"
+      ]
+    },
+    {
+      "channel_id": "UCd2KNtfphz8HvYzM4pwtHmg",
+      "channel": "triple j",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "music"
+      ],
+      "regions": [
+        "AU"
+      ]
     }
   ]
 }

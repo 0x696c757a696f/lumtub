@@ -50,6 +50,10 @@ jobs:
         if: ${{ !inputs.harvest && hashFiles('wander/*.json') != '' }}
         run: python3 -u .github/scripts/wander_check.py check wander | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Vet suggested channels
+        if: ${{ !cancelled() && !inputs.harvest && hashFiles('.github/wander/channels.json') != '' }}
+        run: python3 -u .github/scripts/wander_check.py vet .github/wander/channels.json | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Draw candidates
         if: ${{ inputs.harvest || (github.event_name == 'push' && hashFiles('wander/*.json') == '') }}
         run: python3 -u .github/scripts/wander_check.py harvest .github/wander/harvest.json | tee "$RUNNER_TEMP/candidates.jsonl"

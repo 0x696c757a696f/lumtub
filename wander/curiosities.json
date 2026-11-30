@@ -547,6 +547,97 @@
         "curiosity",
         "science"
       ]
+    },
+    {
+      "channel_id": "UCHnyfMqiRRG1u-2MsSQLbXA",
+      "channel": "Veritasium",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "science"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCaNlbnghtwlsGF-KzAFThqA",
+      "channel": "ScienceEtonnante",
+      "languages": [
+        "fr"
+      ],
+      "topics": [
+        "science"
+      ],
+      "regions": [
+        "FR"
+      ]
+    },
+    {
+      "channel_id": "UCeR8BYZS7IHYjk_9Mh5JgkA",
+      "channel": "Scilabus",
+      "languages": [
+        "fr"
+      ],
+      "topics": [
+        "science"
+      ],
+      "regions": [
+        "CA"
+      ]
+    },
+    {
+      "channel_id": "UC5E9-r42JlymhLPnDv2wHuA",
+      "channel": "Terra X Lesch & Co",
+      "languages": [
+        "de"
+      ],
+      "topics": [
+        "science"
+      ],
+      "regions": [
+        "DE"
+      ]
+    },
+    {
+      "channel_id": "UCn9Erjy00mpnWeLnRqhsA1g",
+      "channel": "Ciência Todo Dia",
+      "languages": [
+        "pt"
+      ],
+      "topics": [
+        "science"
+      ],
+      "regions": [
+        "BR"
+      ]
+    },
+    {
+      "channel_id": "UCKHhA5hN2UohhFDfNXB_cvQ",
+      "channel": "Manual do Mundo",
+      "languages": [
+        "pt"
+      ],
+      "topics": [
+        "science"
+      ],
+      "regions": [
+        "BR"
+      ]
+    },
+    {
+      "channel_id": "UCHRTziAevLPgAE9Y5VhSs5g",
+      "channel": "link4universe",
+      "languages": [
+        "it"
+      ],
+      "topics": [
+        "science"
+      ],
+      "regions": [
+        "IT"
+      ]
     }
   ]
 }

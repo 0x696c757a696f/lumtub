@@ -213,6 +213,82 @@
       "topics": [
         "film"
       ]
+    },
+    {
+      "channel_id": "UC7sDT8jZ76VLV1u__krUutA",
+      "channel": "DUST",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "film"
+      ]
+    },
+    {
+      "channel_id": "UCMOB6uDg7e-h8OuCw8dK2_Q",
+      "channel": "ALTER",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "film"
+      ]
+    },
+    {
+      "channel_id": "UCpYHEAhSUx1hBn2SkvXvTrg",
+      "channel": "NOWNESS",
+      "topics": [
+        "film"
+      ]
+    },
+    {
+      "channel_id": "UCsD-Qms-AkXDrsU962OicLw",
+      "channel": "The New Yorker",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "film"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCLLibJTCy3sXjHLVaDimnpQ",
+      "channel": "ARTEde",
+      "languages": [
+        "de"
+      ],
+      "topics": [
+        "film"
+      ],
+      "regions": [
+        "DE"
+      ]
+    },
+    {
+      "channel_id": "UCwI-JbGNsojunnHbFAc0M4Q",
+      "channel": "ARTE",
+      "languages": [
+        "fr"
+      ],
+      "topics": [
+        "film"
+      ],
+      "regions": [
+        "FR"
+      ]
+    },
+    {
+      "channel_id": "UC-vrN89jIox3XqAKbEMeFgQ",
+      "channel": "GOBELINS",
+      "topics": [
+        "film"
+      ],
+      "regions": [
+        "FR"
+      ]
     }
   ]
 }

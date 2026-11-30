@@ -222,6 +222,32 @@
       "topics": [
         "poetry"
       ]
+    },
+    {
+      "channel_id": "UC619ICOyetHSIIO4svertuw",
+      "channel": "The Poetry Society",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "poetry"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCVgvnGSFU41kIhEc09aztEg",
+      "channel": "Arzamas",
+      "languages": [
+        "ru"
+      ],
+      "topics": [
+        "poetry"
+      ],
+      "regions": [
+        "RU"
+      ]
     }
   ]
 }

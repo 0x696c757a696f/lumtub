@@ -180,6 +180,97 @@
       "regions": [
         "US"
       ]
+    },
+    {
+      "channel_id": "UCGp4u0WHLsK8OAxnvwiTyhA",
+      "channel": "British Pathé",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCPlxmWbGbwVM2baH8q7MK6w",
+      "channel": "INA",
+      "languages": [
+        "fr"
+      ],
+      "topics": [
+        "history"
+      ],
+      "regions": [
+        "FR"
+      ]
+    },
+    {
+      "channel_id": "UCP46_MXP_WG_auH88FnfS1A",
+      "channel": "Nota Bene",
+      "languages": [
+        "fr"
+      ],
+      "topics": [
+        "history"
+      ],
+      "regions": [
+        "FR"
+      ]
+    },
+    {
+      "channel_id": "UCRCWJCFoZUvkkWzIqzfBy6g",
+      "channel": "Nova Lectio",
+      "languages": [
+        "it"
+      ],
+      "topics": [
+        "history"
+      ],
+      "regions": [
+        "IT"
+      ]
+    },
+    {
+      "channel_id": "UCNYejKoEJ84iGgXPwTBkCCg",
+      "channel": "Tamara Eidelman",
+      "languages": [
+        "ru"
+      ],
+      "topics": [
+        "history"
+      ],
+      "regions": [
+        "RU"
+      ]
+    },
+    {
+      "channel_id": "UCT6Y5JJPKe_JDMivpKgVXew",
+      "channel": "Fall of Civilizations",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCnAsiniI4DF7vAAe7omWWFQ",
+      "channel": "US National Archives",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "history"
+      ],
+      "regions": [
+        "US"
+      ]
     }
   ]
 }

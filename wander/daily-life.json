@@ -892,6 +892,185 @@
       "topics": [
         "daily-life"
       ]
+    },
+    {
+      "channel_id": "UCMTv_Dg1BXFUglzWIIincpQ",
+      "channel": "Virtual Japan",
+      "languages": [
+        "ja"
+      ],
+      "topics": [
+        "daily-life"
+      ],
+      "regions": [
+        "JP"
+      ]
+    },
+    {
+      "channel_id": "UCqRTj-Nu_8to3jIBlXptOtA",
+      "channel": "Nomadic Ambience",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "daily-life"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCSZXwdBppzhYpcqf69WNOIg",
+      "channel": "Seoul Walker",
+      "languages": [
+        "ko"
+      ],
+      "topics": [
+        "daily-life"
+      ],
+      "regions": [
+        "KR"
+      ]
+    },
+    {
+      "channel_id": "UCixD9UbKvDxzGNiPC_fgHyA",
+      "channel": "Paolo fromTOKYO",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "daily-life"
+      ],
+      "regions": [
+        "JP"
+      ]
+    },
+    {
+      "channel_id": "UCe6eisvsctSPvBhmincn6kA",
+      "channel": "Joe Hattab",
+      "languages": [
+        "ar"
+      ],
+      "topics": [
+        "daily-life"
+      ],
+      "regions": [
+        "JO"
+      ]
+    },
+    {
+      "channel_id": "UCc3a1REv31FQzun8yXtXBqw",
+      "channel": "Eli from Russia",
+      "languages": [
+        "ru"
+      ],
+      "topics": [
+        "daily-life"
+      ],
+      "regions": [
+        "RU"
+      ]
+    },
+    {
+      "channel_id": "UCvZe6ZCbF9xgbbbdkiodPKQ",
+      "channel": "Baumgartner Restoration",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "craft"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UC7FkqjV8SU5I8FCHXQSQe9Q",
+      "channel": "ISHITANI FURNITURE",
+      "languages": [
+        "ja"
+      ],
+      "topics": [
+        "craft"
+      ],
+      "regions": [
+        "JP"
+      ]
+    },
+    {
+      "channel_id": "UCqZL_f4Jp8yHnv2KNvcsWeg",
+      "channel": "Florian Gadsby",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "craft"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UCSFaYYQzNMLo2U6rSNLpghg",
+      "channel": "Torbjörn Åhman",
+      "topics": [
+        "craft"
+      ],
+      "regions": [
+        "SE"
+      ]
+    },
+    {
+      "channel_id": "UCD80T1s2Za4K682CQDGwEKQ",
+      "channel": "Wristwatch Revival",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "craft"
+      ],
+      "regions": [
+        "US"
+      ]
+    },
+    {
+      "channel_id": "UCc3EpWncNq5QL0QhwUNQb7w",
+      "channel": "Paul Sellers",
+      "languages": [
+        "en"
+      ],
+      "topics": [
+        "craft"
+      ],
+      "regions": [
+        "GB"
+      ]
+    },
+    {
+      "channel_id": "UClaEdLrmti779-tyovta8zw",
+      "channel": "阿木爷爷 Grandpa Amu",
+      "languages": [
+        "zh"
+      ],
+      "topics": [
+        "craft"
+      ],
+      "regions": [
+        "CN"
+      ]
+    },
+    {
+      "channel_id": "UChZgikssAJkmiQOv_sO-ngQ",
+      "channel": "ProcessX",
+      "languages": [
+        "ja"
+      ],
+      "topics": [
+        "craft"
+      ],
+      "regions": [
+        "JP"
+      ]
     }
   ]
 }

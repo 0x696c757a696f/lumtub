@@ -14,6 +14,10 @@ enum IosPipEvent {
 
   /// Its button to go back to the app was pressed.
   restore,
+
+  /// The app came back from the background with the window open: it is
+  /// being closed.
+  returned,
   play,
   pause,
 

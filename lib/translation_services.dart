@@ -37,6 +37,19 @@ enum TranslationService {
   /// too small for them.
   bool get subtitlesOnGoogle => this == google || this == mymemory;
 
+  /// The service that translates subtitles when this one is chosen, by
+  /// its name alone, as the 字幕 panel names who translates a track.
+  String get subtitleName => switch (this) {
+        google || mymemory => tr('Google Translate'),
+        microsoft => tr('Microsoft Translator'),
+        deepl => 'DeepL',
+        deeplx => 'DeepLX',
+        hunyuan => tr('Tencent Hunyuan'),
+        baidu => tr('Baidu Translate'),
+        libre => 'LibreTranslate',
+        ai => tr('AI model'),
+      };
+
   /// What kind of interface it is, for 设置: an official API, an unofficial
   /// web endpoint, or a server of one's own. Empty where the page says it.
   String get kind => switch (this) {
@@ -376,9 +389,17 @@ class DeepLXTranslator extends _LineTranslator {
       throw _unrecognized();
     }
 
+    if (lines.length == 1) return [await one(lines.single)];
     final joined = (await one(lines.join('\n'))).split('\n');
     if (joined.length == lines.length) return joined;
-    return [for (final line in lines) await one(line)];
+    // Asked again in halves side by side, not line after line, which takes
+    // a request per line in turn.
+    final half = lines.length ~/ 2;
+    final parts = await Future.wait([
+      translateBatch(lines.sublist(0, half), target, from: from),
+      translateBatch(lines.sublist(half), target, from: from),
+    ]);
+    return [...parts[0], ...parts[1]];
   }
 }
 
@@ -506,7 +527,8 @@ class HunyuanTranslator extends _LineTranslator {
     return out.toString();
   }
 
-  Future<String> _one(String text, String code, {String scene = 'web_auto'}) async {
+  Future<String> _one(String text, String code,
+      {String scene = 'web_auto', String source = 'auto'}) async {
     for (var attempt = 0;; attempt++) {
       final auth = await _authorize(fresh: attempt > 0);
       final http.Response response;
@@ -524,7 +546,7 @@ class HunyuanTranslator extends _LineTranslator {
                 },
                 body: jsonEncode({
                   'source_text': text,
-                  'source_language': 'auto',
+                  'source_language': source,
                   'target_language': code,
                   'scene': scene,
                 }))
@@ -582,11 +604,32 @@ class HunyuanTranslator extends _LineTranslator {
   @override
   Future<List<String>> translateBatch(List<String> lines, String target, {String? from}) async {
     final code = _codeOrThrow(target);
-    if (lines.length > 1) {
-      final joined = (await _one(lines.join('\n'), code)).split('\n');
-      if (joined.length == lines.length) return joined;
+    final source = from == null ? 'auto' : languageCode(from) ?? 'auto';
+    if (lines.length == 1) return [await _one(lines.single, code, source: source)];
+    // Lines joined plainly come back as one paragraph; numbered, they keep
+    // their places. A reply that still does not fit is asked again in halves.
+    final numbered = [for (final (i, line) in lines.indexed) '[${i + 1}] $line'].join('\n');
+    final reply = await _one(numbered, code, source: source);
+    if (numberedLines(reply, lines.length) case final out?) return out;
+    final half = lines.length ~/ 2;
+    final parts = await Future.wait([
+      translateBatch(lines.sublist(0, half), target, from: from),
+      translateBatch(lines.sublist(half), target, from: from),
+    ]);
+    return [...parts[0], ...parts[1]];
+  }
+
+  /// The [count] lines of a reply to lines sent as `[1] text`, `[2] text`,
+  /// without their numbers; null when they are not all there, in order.
+  static List<String>? numberedLines(String reply, int count) {
+    final out = <String>[];
+    for (final line in const LineSplitter().convert(reply)) {
+      if (line.trim().isEmpty) continue;
+      final match = RegExp(r'^\s*\[(\d+)\]\s?(.*)$').firstMatch(line);
+      if (match == null || int.parse(match[1]!) != out.length + 1) return null;
+      out.add(match[2]!.trim());
     }
-    return [for (final line in lines) await _one(line, code)];
+    return out.length == count ? out : null;
   }
 }
 
@@ -662,7 +705,9 @@ class LibreTranslator extends _LineTranslator {
   final String key;
 
   @override
-  int get batchSize => 100;
+  // A server of one's own often runs on a small CPU, where a hundred lines
+  // take longer than a request may.
+  int get batchSize => 25;
 
   /// The codes LibreTranslate may know [target] (Google's code) by, the
   /// current one first: servers before 1.6 call Chinese `zh` and `zt`.
@@ -756,7 +801,7 @@ class LibreTranslator extends _LineTranslator {
       if (key.trim().isNotEmpty) 'api_key': key.trim(),
     };
     final reply = await _post(client, uri, {'Content-Type': 'application/json'}, jsonEncode(body),
-        const {}, const Duration(seconds: 30));
+        const {}, const Duration(seconds: 60));
     final data = _decode(reply);
     if (data is Map) {
       final result = data['translatedText'];
@@ -1177,6 +1222,9 @@ class AiTranslator extends _CachedTranslator {
       throw TranslationException(tr('The AI endpoint address or model name is wrong'));
     }
     final body = {'model': model, 'temperature': temperature, 'messages': messages};
+    // A model on this computer shares its processor or graphics card with
+    // the video and answers requests one after another: it gets longer.
+    if (_isLocalUrl(baseUrl)) timeout *= 3;
     final reply = await _post(
       client,
       uri,
@@ -1701,16 +1749,19 @@ bool speechReady(TranslationConfig config, Map<String, String> keys) {
 /// How many characters of text to hand [translator] at a time.
 int chunkLengthOf(Translator translator) {
   if (translator is CachingTranslator) return chunkLengthOf(translator.inner);
-  if (translator is AiTranslator) return 3000;
-  if (translator is DeepLXTranslator ||
-      translator is BaiduTranslator ||
-      translator is HunyuanTranslator) {
-    return 2000;
-  }
-  if (translator is DeepLTranslator ||
-      translator is MicrosoftTranslator ||
+  if (translator is FallbackTranslator) return chunkLengthOf(translator.first);
+  // A model writes its answer a word at a time: half as much text starts
+  // subtitles twice as soon, and the lines before go along anyway.
+  if (translator is AiTranslator) return 1500;
+  // A large model, DeepL's web page through DeepLX, or a server on a small
+  // CPU answers each request in seconds: smaller pieces start subtitles
+  // sooner.
+  if (translator is HunyuanTranslator ||
+      translator is DeepLXTranslator ||
       translator is LibreTranslator) {
-    return 5000;
+    return 1000;
   }
+  if (translator is BaiduTranslator) return 2000;
+  if (translator is DeepLTranslator || translator is MicrosoftTranslator) return 5000;
   return GoogleTranslator.chunkLength;
 }

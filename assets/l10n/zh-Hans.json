@@ -4708,5 +4708,7 @@
   "Diverse wander": "多元漫游",
   "Free wander": "自由漫游",
   "You can add up to {0} collections; remove one first.": "最多可以添加 {0} 个收藏集，请先移除一个。",
-  "Found by Lumtub’s own search, not chosen by a person": "由 Lumtub 自己搜索找到，不是人工挑选的"
+  "Found by Lumtub’s own search, not chosen by a person": "由 Lumtub 自己搜索找到，不是人工挑选的",
+  "{0}: {1} ({2})": "{0}：{1}（{2}）",
+  "Google Translate": "Google 翻译"
 }

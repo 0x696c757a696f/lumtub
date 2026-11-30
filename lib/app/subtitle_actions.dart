@@ -2,6 +2,11 @@ part of 'app_controller.dart';
 
 /// Subtitles, the subtitle list, chapter translation and speech recognition on the watch page.
 extension SubtitleActions on AppController {
+  /// Who translates [option], a translated subtitle, for the 字幕 panel:
+  /// the chosen service's name, or null when YouTube does.
+  String? subtitleTranslatorName(SubtitleOption option) =>
+      _subtitleFiles.translatesItself(option) ? preferences.translation.service.subtitleName : null;
+
   /// Whether the main subtitle is YouTube's speech recognition (or ours),
   /// whose words may be misheard.
   bool get mainSubtitleAutomatic {

@@ -10,6 +10,7 @@ import 'package:lumtub/scripts.dart';
 import 'package:lumtub/subtitle_cues.dart';
 import 'package:lumtub/subtitle_files.dart';
 import 'package:lumtub/translation.dart';
+import 'package:lumtub/translation_services.dart';
 
 class _Upper implements Translator {
   final asked = <String>[];
@@ -109,6 +110,19 @@ void main() {
     const vtt =
         'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\n \n\n00:00:01.000 --> 00:00:02.000\nhello\n\n00:00:02.000 --> 00:00:02.010\n&nbsp;\n';
     expect(WebVtt.cues(vtt).map((c) => c.text), ['hello']);
+  });
+
+  test('says which translations the chosen service makes rather than YouTube', () {
+    var byService = false;
+    final files = SubtitleFiles(http.Client(), folder, _Upper.new, byTranslator: () => byService);
+    SubtitleOption of(String url) => SubtitleOption(language: 'zh-Hans', name: 'Chinese', url: url);
+    const base = 'https://www.youtube.com/api/timedtext?v=a&lang=it';
+    expect(files.translatesItself(of('$base&kind=asr&tlang=zh-Hans')), isTrue);
+    expect(files.translatesItself(of('$base&tlang=zh-Hans')), isFalse);
+    expect(files.translatesItself(of('file:///tmp/speech.vtt?tlang=zh-Hans')), isTrue);
+    expect(files.translatesItself(of(base)), isFalse);
+    byService = true;
+    expect(files.translatesItself(of('$base&tlang=zh-Hans')), isTrue);
   });
 
   test('retries a 429 and saves the track to a file', () async {
@@ -401,6 +415,45 @@ void main() {
     position = const Duration(minutes: 30);
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(translator.asked, hasLength(asked));
+  });
+
+  test('lines an AI model cannot keep apart are asked of the service standing in', () async {
+    final vtt = StringBuffer('WEBVTT\n\n');
+    for (var i = 0; i < 120; i++) {
+      final s = i.toString().padLeft(2, '0');
+      vtt.write('00:${(i ~/ 60).toString().padLeft(2, '0')}:${(i % 60).toString().padLeft(2, '0')}'
+          '.000 --> 00:${(i ~/ 60).toString().padLeft(2, '0')}:'
+          '${(i % 60).toString().padLeft(2, '0')}.900\nline number $s here.\n\n');
+    }
+    final client = MockClient((request) async {
+      if (request.url.host == 'ai.test') {
+        // Always one line, however many were sent.
+        return http.Response(
+            jsonEncode({
+              'choices': [
+                {
+                  'message': {'content': 'x'}
+                }
+              ]
+            }),
+            200);
+      }
+      return http.Response(vtt.toString(), 200);
+    });
+    final ai = AiTranslator(client,
+        baseUrl: 'https://ai.test/v1', key: 'k', model: 'm', prompt: 'p', contextLines: 3);
+    final standIn = _Upper();
+    final translator = FallbackTranslator(ai, standIn);
+    final files = SubtitleFiles(client, folder, () => translator, pauses: const [Duration.zero]);
+    const option = SubtitleOption(
+        language: 'zh-Hans',
+        name: '',
+        url: 'https://www.youtube.com/api/timedtext?v=a&lang=en&tlang=zh-Hans',
+        kind: SubtitleKind.translated);
+    final whole = await File(await files.wholePathFor(option)).readAsString();
+    for (final n in ['00', '59', '119']) {
+      expect(whole, contains('LINE NUMBER $n HERE.'));
+    }
   });
 
   test('joins caption fragments into sentences for translation', () {

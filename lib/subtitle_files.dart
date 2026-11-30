@@ -111,6 +111,17 @@ class SubtitleFiles {
     });
   }
 
+  /// Whether [option], a translation, is made here by the chosen service
+  /// rather than asked of YouTube.
+  bool translatesItself(SubtitleOption option) {
+    final source = _sourceOf(option);
+    if (source == null) return false;
+    // Automatic captions always are (see [_keyOf]), and 语音识别's own files
+    // are never YouTube's to translate.
+    final uri = Uri.parse(source.url);
+    return byTranslator() || uri.queryParameters['kind'] == 'asr' || uri.scheme == 'file';
+  }
+
   (String, Translator?) _keyOf(SubtitleOption option) {
     final source = _sourceOf(option);
     // YouTube translates automatic captions fragment by fragment, words of
@@ -476,10 +487,19 @@ class SubtitleFiles {
       [String? from]) async {
     final ai = _aiOf(translator);
     final text = texts.join('\n');
-    final reply = (await (ai != null && before.isNotEmpty
-            ? ai.translateInContext(text, target, before, from: from)
-            : translator.translate(text, target, from: from)))
-        .trim();
+    Future<String> plain() => translator.translate(text, target, from: from);
+    Future<String> inContext() async {
+      try {
+        return await ai!.translateInContext(text, target, before, from: from);
+      } on TranslationException catch (e) {
+        // Lines it could not keep apart, or a reply it refused: asked the
+        // usual way, which another service stands in for.
+        if (e.busy) rethrow;
+        return plain();
+      }
+    }
+
+    final reply = (await (ai != null && before.isNotEmpty ? inContext() : plain())).trim();
     if (texts.length == 1) return [reply.replaceAll('\n', ' ')];
     final lines = reply.split('\n');
     if (lines.length == texts.length) {
@@ -495,11 +515,14 @@ class SubtitleFiles {
       return lines;
     }
     final half = texts.length ~/ 2;
-    return [
-      ...await _translateLines(texts.sublist(0, half), target, translator, before, from),
-      ...await _translateLines(
+    // Both halves at once: the second reads the first's originals before it,
+    // not its translation, so it need not wait.
+    final parts = await Future.wait([
+      _translateLines(texts.sublist(0, half), target, translator, before, from),
+      _translateLines(
           texts.sublist(half), target, translator, [...before, ...texts.sublist(0, half)], from),
-    ];
+    ]);
+    return [...parts[0], ...parts[1]];
   }
 
   /// How many sentences before a request AI is shown.
@@ -512,6 +535,7 @@ class SubtitleFiles {
   static AiTranslator? _aiOf(Translator translator) => switch (translator) {
         AiTranslator() => translator.contextLines > 0 ? translator : null,
         CachingTranslator(:final inner) => _aiOf(inner),
+        FallbackTranslator(:final first) => _aiOf(first),
         _ => null,
       };
 

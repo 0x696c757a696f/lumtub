@@ -4678,5 +4678,6 @@
   "Pure chance": "순수한 우연",
   "Diverse wander": "다채로운 산책",
   "Free wander": "자유 산책",
-  "Found by Lumtub’s own search, not chosen by a person": "Lumtub가 직접 검색해 찾은 것으로, 사람이 고른 것이 아닙니다"
+  "Found by Lumtub’s own search, not chosen by a person": "Lumtub가 직접 검색해 찾은 것으로, 사람이 고른 것이 아닙니다",
+  "{0}: {1} ({2})": "{0}: {1}({2})"
 }

@@ -1747,7 +1747,9 @@ bool speechReady(TranslationConfig config, Map<String, String> keys) {
 int chunkLengthOf(Translator translator) {
   if (translator is CachingTranslator) return chunkLengthOf(translator.inner);
   if (translator is FallbackTranslator) return chunkLengthOf(translator.first);
-  if (translator is AiTranslator) return 3000;
+  // A model writes its answer a word at a time: half as much text starts
+  // subtitles twice as soon, and the lines before go along anyway.
+  if (translator is AiTranslator) return 1500;
   // A large model, DeepL's web page through DeepLX, or a server on a small
   // CPU answers each request in seconds: smaller pieces start subtitles
   // sooner.

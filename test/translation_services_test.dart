@@ -650,7 +650,7 @@ void main() {
       expect(chunkLengthOf(MicrosoftTranslator(client, key: 'k')), 5000);
       expect(chunkLengthOf(LibreTranslator(client, server: 'http://x')), 1000);
       expect(
-          chunkLengthOf(AiTranslator(client, baseUrl: 'http://x', model: 'm', prompt: 'p')), 3000);
+          chunkLengthOf(AiTranslator(client, baseUrl: 'http://x', model: 'm', prompt: 'p')), 1500);
     });
   });
 

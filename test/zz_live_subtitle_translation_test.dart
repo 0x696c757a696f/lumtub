@@ -88,6 +88,8 @@ void main() {
     'google': () => google,
     'microsoft': () => MicrosoftTranslator(client),
     'hunyuan': () => HunyuanTranslator(client),
+    'deeplx blocked, google stands in': () =>
+        FallbackTranslator(DeepLXTranslator(client, server: 'http://localhost:1188'), google),
     'mymemory': () => translatorFor(
         const TranslationConfig(service: TranslationService.mymemory), {}, client,
         fallback: google),

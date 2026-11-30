@@ -4670,5 +4670,6 @@
   "Pure chance": "Puhdas sattuma",
   "Diverse wander": "Monipuolinen kuljeskelu",
   "Free wander": "Vapaa kuljeskelu",
-  "Found by Lumtub’s own search, not chosen by a person": "Lumtubin oman haun löytämä, ei ihmisen valitsema"
+  "Found by Lumtub’s own search, not chosen by a person": "Lumtubin oman haun löytämä, ei ihmisen valitsema",
+  "{0}: {1} ({2})": "{0}: {1} ({2})"
 }

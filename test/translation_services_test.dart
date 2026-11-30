@@ -704,7 +704,7 @@ void main() {
           tr('Fill in the DeepLX server address'));
     });
 
-    test('Hunyuan signs in anonymously, joins lines and reads the event stream', () async {
+    test('Hunyuan signs in anonymously, numbers lines and reads the event stream', () async {
       final requests = <http.Request>[];
       var logins = 0;
       final client = MockClient((request) async {
@@ -717,7 +717,10 @@ void main() {
         // The first token is refused once, as an expired one is.
         if (request.headers['X-Token'] == 't1') return http.Response('', 401);
         final text = body['source_text'] as String;
-        final translated = text.split('\n').map((l) => '译$l').join('\n');
+        final translated = text
+            .split('\n')
+            .map((l) => l.replaceFirstMapped(RegExp(r'^(\[\d+\] )?'), (m) => '${m[0]}译'))
+            .join('\n');
         final frames = [
           for (final part in [translated.substring(0, 1), translated.substring(1)])
             'data: ${jsonEncode({
@@ -745,13 +748,51 @@ void main() {
       expect(last.headers['X-ID'], 'u2');
       final body = jsonDecode(last.body) as Map<String, dynamic>;
       expect(body['target_language'], 'zh-TR');
-      expect(body['source_text'], 'a\nb');
+      expect(body['source_text'], '[1] a\n[2] b');
       expect(await _fails(translator.translate('x', 'sw')),
           tr('Tencent Hunyuan does not translate into this language'));
       expect(
           RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
               .hasMatch(HunyuanTranslator.newDeviceId()),
           isTrue);
+    });
+
+    test('Hunyuan asks again in halves when it merges numbered lines', () async {
+      final asked = <String>[];
+      final sources = <Object?>{};
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/login/anon') return _json({'userId': 'u', 'token': 't'});
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final text = body['source_text'] as String;
+        sources.add(body['source_language']);
+        asked.add(text);
+        // Four lines come back as one sentence; two keep their numbers.
+        final reply = text.split('\n').length > 2
+            ? '译${text.replaceAll(RegExp(r'\[\d+\] |\n'), '')}'
+            : text.replaceAllMapped(RegExp(r'\] '), (_) => '] 译');
+        return http.Response.bytes(
+            utf8.encode('data: ${jsonEncode({
+                  'choices': [
+                    {
+                      'delta': {'content': reply}
+                    }
+                  ]
+                })}\n\ndata: [DONE]\n\n'),
+            200);
+      });
+      final translator =
+          HunyuanTranslator(client, deviceId: '00000000-0000-4000-8000-000000000000');
+      expect(await translator.translateBatch(['a', 'b', 'c', 'd'], 'zh-CN', from: 'it-IT'),
+          ['译a', '译b', '译c', '译d']);
+      expect(asked, ['[1] a\n[2] b\n[3] c\n[4] d', '[1] a\n[2] b', '[1] c\n[2] d']);
+      expect(sources, {'it'});
+    });
+
+    test('Hunyuan numbered replies are read only when every line is there', () {
+      expect(HunyuanTranslator.numberedLines('[1] 你好\n\n[2]  世界 ', 2), ['你好', '世界']);
+      expect(HunyuanTranslator.numberedLines('[1] 你好世界', 2), isNull);
+      expect(HunyuanTranslator.numberedLines('[2] 世界\n[1] 你好', 2), isNull);
+      expect(HunyuanTranslator.numberedLines('你好\n世界', 2), isNull);
     });
 
     test('Hunyuan reads a JSON answer and reports refused text', () {

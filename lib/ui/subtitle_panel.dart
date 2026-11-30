@@ -292,9 +292,14 @@ class _SubtitlePanelState extends State<_SubtitlePanel> {
                 row(
                   (
                     key: 'o:${r.option.label}',
-                    label: r.option.kind == SubtitleKind.translated
-                        ? tr('{0}: {1} (YouTube translation)', [r.name, r.language.label])
-                        : tr('{0}: {1}', [r.name, r.option.label]),
+                    label: r.option.kind != SubtitleKind.translated
+                        ? tr('{0}: {1}', [r.name, r.option.label])
+                        : switch (controller.subtitleTranslatorName(r.option)) {
+                            final service? =>
+                              tr('{0}: {1} ({2})', [r.name, r.language.label, service]),
+                            null =>
+                              tr('{0}: {1} (YouTube translation)', [r.name, r.language.label]),
+                          },
                     detail: null,
                     option: r.option,
                     track: null,
@@ -306,7 +311,10 @@ class _SubtitlePanelState extends State<_SubtitlePanel> {
             for (final (title, rows) in visible) ...[heading(title), for (final c in rows) row(c)],
             if (shownTranslated.isNotEmpty) ...[
               if (searching || _allLanguages) ...[
-                heading(tr('YouTube auto-translate')),
+                heading(switch (controller.subtitleTranslatorName(shownTranslated.first.option!)) {
+                  final service? => tr('{0}: {1}', [tr('Auto-translated'), service]),
+                  null => tr('YouTube auto-translate'),
+                }),
                 for (final c in shownTranslated) row(c)
               ] else
                 TextButton.icon(

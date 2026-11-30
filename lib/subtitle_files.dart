@@ -111,6 +111,17 @@ class SubtitleFiles {
     });
   }
 
+  /// Whether [option], a translation, is made here by the chosen service
+  /// rather than asked of YouTube.
+  bool translatesItself(SubtitleOption option) {
+    final source = _sourceOf(option);
+    if (source == null) return false;
+    // Automatic captions always are (see [_keyOf]), and 语音识别's own files
+    // are never YouTube's to translate.
+    final uri = Uri.parse(source.url);
+    return byTranslator() || uri.queryParameters['kind'] == 'asr' || uri.scheme == 'file';
+  }
+
   (String, Translator?) _keyOf(SubtitleOption option) {
     final source = _sourceOf(option);
     // YouTube translates automatic captions fragment by fragment, words of

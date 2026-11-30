@@ -4670,5 +4670,6 @@
   "Pure chance": "ສຸ່ມລ້ວນໆ",
   "Diverse wander": "ທ່ອງຫຼາກຫຼາຍ",
   "Free wander": "ທ່ອງອິດສະຣະ",
-  "Found by Lumtub’s own search, not chosen by a person": "ພົບໂດຍການຄົ້ນຫາຂອງ Lumtub ເອງ, ບໍ່ແມ່ນຄົນເລືອກ"
+  "Found by Lumtub’s own search, not chosen by a person": "ພົບໂດຍການຄົ້ນຫາຂອງ Lumtub ເອງ, ບໍ່ແມ່ນຄົນເລືອກ",
+  "{0}: {1} ({2})": "{0}: {1} ({2})"
 }

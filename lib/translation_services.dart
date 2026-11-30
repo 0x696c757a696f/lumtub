@@ -37,6 +37,19 @@ enum TranslationService {
   /// too small for them.
   bool get subtitlesOnGoogle => this == google || this == mymemory;
 
+  /// The service that translates subtitles when this one is chosen, by
+  /// its name alone, as the 字幕 panel names who translates a track.
+  String get subtitleName => switch (this) {
+        google || mymemory => tr('Google Translate'),
+        microsoft => tr('Microsoft Translator'),
+        deepl => 'DeepL',
+        deeplx => 'DeepLX',
+        hunyuan => tr('Tencent Hunyuan'),
+        baidu => tr('Baidu Translate'),
+        libre => 'LibreTranslate',
+        ai => tr('AI model'),
+      };
+
   /// What kind of interface it is, for 设置: an official API, an unofficial
   /// web endpoint, or a server of one's own. Empty where the page says it.
   String get kind => switch (this) {
@@ -506,7 +519,8 @@ class HunyuanTranslator extends _LineTranslator {
     return out.toString();
   }
 
-  Future<String> _one(String text, String code, {String scene = 'web_auto'}) async {
+  Future<String> _one(String text, String code,
+      {String scene = 'web_auto', String source = 'auto'}) async {
     for (var attempt = 0;; attempt++) {
       final auth = await _authorize(fresh: attempt > 0);
       final http.Response response;
@@ -524,7 +538,7 @@ class HunyuanTranslator extends _LineTranslator {
                 },
                 body: jsonEncode({
                   'source_text': text,
-                  'source_language': 'auto',
+                  'source_language': source,
                   'target_language': code,
                   'scene': scene,
                 }))
@@ -582,11 +596,32 @@ class HunyuanTranslator extends _LineTranslator {
   @override
   Future<List<String>> translateBatch(List<String> lines, String target, {String? from}) async {
     final code = _codeOrThrow(target);
-    if (lines.length > 1) {
-      final joined = (await _one(lines.join('\n'), code)).split('\n');
-      if (joined.length == lines.length) return joined;
+    final source = from == null ? 'auto' : languageCode(from) ?? 'auto';
+    if (lines.length == 1) return [await _one(lines.single, code, source: source)];
+    // Lines joined plainly come back as one paragraph; numbered, they keep
+    // their places. A reply that still does not fit is asked again in halves.
+    final numbered = [for (final (i, line) in lines.indexed) '[${i + 1}] $line'].join('\n');
+    final reply = await _one(numbered, code, source: source);
+    if (numberedLines(reply, lines.length) case final out?) return out;
+    final half = lines.length ~/ 2;
+    final parts = await Future.wait([
+      translateBatch(lines.sublist(0, half), target, from: from),
+      translateBatch(lines.sublist(half), target, from: from),
+    ]);
+    return [...parts[0], ...parts[1]];
+  }
+
+  /// The [count] lines of a reply to lines sent as `[1] text`, `[2] text`,
+  /// without their numbers; null when they are not all there, in order.
+  static List<String>? numberedLines(String reply, int count) {
+    final out = <String>[];
+    for (final line in const LineSplitter().convert(reply)) {
+      if (line.trim().isEmpty) continue;
+      final match = RegExp(r'^\s*\[(\d+)\]\s?(.*)$').firstMatch(line);
+      if (match == null || int.parse(match[1]!) != out.length + 1) return null;
+      out.add(match[2]!.trim());
     }
-    return [for (final line in lines) await _one(line, code)];
+    return out.length == count ? out : null;
   }
 }
 
@@ -1702,11 +1737,10 @@ bool speechReady(TranslationConfig config, Map<String, String> keys) {
 int chunkLengthOf(Translator translator) {
   if (translator is CachingTranslator) return chunkLengthOf(translator.inner);
   if (translator is AiTranslator) return 3000;
-  if (translator is DeepLXTranslator ||
-      translator is BaiduTranslator ||
-      translator is HunyuanTranslator) {
-    return 2000;
-  }
+  // A large model answers each request in seconds: smaller pieces start
+  // subtitles sooner.
+  if (translator is HunyuanTranslator) return 1000;
+  if (translator is DeepLXTranslator || translator is BaiduTranslator) return 2000;
   if (translator is DeepLTranslator ||
       translator is MicrosoftTranslator ||
       translator is LibreTranslator) {

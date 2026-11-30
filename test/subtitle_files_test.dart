@@ -111,6 +111,19 @@ void main() {
     expect(WebVtt.cues(vtt).map((c) => c.text), ['hello']);
   });
 
+  test('says which translations the chosen service makes rather than YouTube', () {
+    var byService = false;
+    final files = SubtitleFiles(http.Client(), folder, _Upper.new, byTranslator: () => byService);
+    SubtitleOption of(String url) => SubtitleOption(language: 'zh-Hans', name: 'Chinese', url: url);
+    const base = 'https://www.youtube.com/api/timedtext?v=a&lang=it';
+    expect(files.translatesItself(of('$base&kind=asr&tlang=zh-Hans')), isTrue);
+    expect(files.translatesItself(of('$base&tlang=zh-Hans')), isFalse);
+    expect(files.translatesItself(of('file:///tmp/speech.vtt?tlang=zh-Hans')), isTrue);
+    expect(files.translatesItself(of(base)), isFalse);
+    byService = true;
+    expect(files.translatesItself(of('$base&tlang=zh-Hans')), isTrue);
+  });
+
   test('retries a 429 and saves the track to a file', () async {
     var calls = 0;
     final client = MockClient(

@@ -38,3 +38,4 @@ jobs:
           LUMTUB_LIVE_DEEPLX: 'http://localhost:1188'
           LUMTUB_LIVE_OLLAMA_MODEL: 'qwen2.5:1.5b'
         run: flutter test test/zz_live_subtitle_translation_test.dart --reporter expanded 2>&1 | tail -80
+# run

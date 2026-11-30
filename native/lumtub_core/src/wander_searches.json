@@ -1148,5 +1148,3891 @@
    "फिल्म स्कूल प्रोजेक्ट",
    "इंटरनेशनल फिल्म फेस्टिवल शॉर्ट"
   ]
+ },
+ "nl": {
+  "daily-life": [
+   "wandeling door de binnenstad",
+   "een dag op de markt",
+   "dorpsleven in Nederland",
+   "straatbeelden Amsterdam",
+   "wandelen door oude wijken"
+  ],
+  "nature": [
+   "vogels in de Biesbosch",
+   "dieren op de Veluwe",
+   "bosgeluiden zonder muziek",
+   "wadvogels filmen",
+   "wildcamera Nederlandse natuur"
+  ],
+  "music": [
+   "klein liveconcert",
+   "Nederlandse volksmuziek live",
+   "beiaardconcert",
+   "accordeon op straat",
+   "akoestische huiskamersessie"
+  ],
+  "poetry": [
+   "dichter leest eigen werk",
+   "gedichten voordragen",
+   "poëzieavond opname",
+   "Nederlandstalige spoken word",
+   "poëzie op het podium"
+  ],
+  "science": [
+   "wetenschappelijke proefjes",
+   "universitair publiekscollege",
+   "experiment in het laboratorium",
+   "natuurkunde demonstratie",
+   "lezing sterrenkunde"
+  ],
+  "craft": [
+   "ambachtelijke klompenmaker",
+   "Delfts blauw schilderen",
+   "molenaar aan het werk",
+   "traditionele scheepsbouw",
+   "pottenbakker in zijn atelier"
+  ],
+  "history": [
+   "Nederland oude filmbeelden",
+   "historische straatbeelden",
+   "ooggetuigen vertellen",
+   "Polygoonjournaal archief",
+   "vroeger op het platteland"
+  ],
+  "film": [
+   "Nederlandse korte film",
+   "afstudeerfilm filmacademie",
+   "onafhankelijke korte film",
+   "korte documentaire Nederland",
+   "studentenfilm Nederlands"
+  ]
+ },
+ "pl": {
+  "daily-life": [
+   "spacer po starym mieście",
+   "życie na polskiej wsi",
+   "targowisko miejskie",
+   "spacer ulicami Krakowa",
+   "codzienne życie na Podlasiu"
+  ],
+  "nature": [
+   "dzikie zwierzęta w Polsce",
+   "odgłosy Puszczy Białowieskiej",
+   "ptaki nad Biebrzą",
+   "przyroda Tatr",
+   "nagrania z fotopułapki"
+  ],
+  "music": [
+   "muzyka ludowa na żywo",
+   "koncert kameralny",
+   "kapela podhalańska",
+   "skrzypce ludowe oberki",
+   "koncert akustyczny"
+  ],
+  "poetry": [
+   "poeta czyta własne wiersze",
+   "wieczór poetycki",
+   "recytacja polskiej poezji",
+   "slam poetycki",
+   "spotkanie autorskie z poetą"
+  ],
+  "science": [
+   "doświadczenia fizyczne",
+   "wykład popularnonaukowy",
+   "pokazy chemiczne",
+   "wykład otwarty uniwersytet",
+   "obserwacje astronomiczne"
+  ],
+  "craft": [
+   "garncarz przy pracy",
+   "tradycyjne rzemiosło ludowe",
+   "wycinanki łowickie",
+   "kowalstwo tradycyjne",
+   "tkactwo dwuosnowowe"
+  ],
+  "history": [
+   "Polska przedwojenne nagrania",
+   "Polska Kronika Filmowa",
+   "historia mówiona świadkowie",
+   "archiwalne nagrania Warszawy",
+   "dawne życie na wsi"
+  ],
+  "film": [
+   "polski film krótkometrażowy",
+   "etiuda studencka",
+   "film dyplomowy szkoła filmowa",
+   "niezależne kino krótkometrażowe",
+   "krótki film dokumentalny"
+  ]
+ },
+ "sv": {
+  "daily-life": [
+   "promenad genom Gamla stan",
+   "vardagsliv på landsbygden",
+   "svensk torghandel",
+   "promenad i Göteborg",
+   "livet i en svensk småstad"
+  ],
+  "nature": [
+   "vilda djur i Sverige",
+   "fågelliv vid Hornborgasjön",
+   "skogsljud utan musik",
+   "naturfilm från fjällen",
+   "viltkamera i skogen"
+  ],
+  "music": [
+   "svensk folkmusik live",
+   "nyckelharpa spelmansstämma",
+   "akustisk konsert",
+   "fiolspel på spelmansstämma",
+   "visa framförd live"
+  ],
+  "poetry": [
+   "poet läser egna dikter",
+   "svensk diktuppläsning",
+   "poesikväll",
+   "poetry slam Sverige",
+   "författarsamtal med poet"
+  ],
+  "science": [
+   "populärvetenskaplig föreläsning",
+   "fysikexperiment demonstration",
+   "öppen föreläsning universitet",
+   "kemiska experiment i labbet",
+   "astronomiföreläsning"
+  ],
+  "craft": [
+   "traditionellt svenskt hantverk",
+   "tälja med kniv",
+   "slöjdare i arbete",
+   "näverslöjd tillverkning",
+   "väva på vävstol"
+  ],
+  "history": [
+   "gamla svenska journalfilmer",
+   "historiska filmer Stockholm",
+   "intervjuer muntlig historia",
+   "arkivfilm från landsbygden",
+   "gamla filmer från Sverige"
+  ],
+  "film": [
+   "svensk kortfilm",
+   "examensfilm filmskola",
+   "oberoende kortfilm",
+   "studentfilm Sverige",
+   "svensk kortdokumentär"
+  ]
+ },
+ "nb": {
+  "daily-life": [
+   "byvandring i Bergen",
+   "hverdagsliv på bygda",
+   "folkeliv på torget",
+   "gåtur gjennom Oslo",
+   "livet i en norsk kystby"
+  ],
+  "nature": [
+   "ville dyr i norsk natur",
+   "fugleliv på Runde",
+   "naturlyder fra skogen",
+   "dyreliv på Dovrefjell",
+   "viltkamera i Norge"
+  ],
+  "music": [
+   "norsk folkemusikk live",
+   "hardingfele konsert",
+   "slåttespill på kappleik",
+   "akustisk konsertopptak",
+   "joik liveopptak"
+  ],
+  "poetry": [
+   "dikter leser egne dikt",
+   "norsk diktlesning",
+   "poesikveld opptak",
+   "lyrikk på scenen",
+   "poesislam Norge"
+  ],
+  "science": [
+   "populærvitenskapelig foredrag",
+   "fysikkforsøk demonstrasjon",
+   "åpen forelesning universitet",
+   "kjemiforsøk på laboratoriet",
+   "astronomiforedrag"
+  ],
+  "craft": [
+   "tradisjonelt norsk håndverk",
+   "bygging av trebåt",
+   "rosemaling i praksis",
+   "bunadssøm håndverk",
+   "smed på verkstedet"
+  ],
+  "history": [
+   "gamle norske filmopptak",
+   "historiske filmer fra Oslo",
+   "muntlig historie intervjuer",
+   "gamle norske filmaviser",
+   "livet på bygda i gamle dager"
+  ],
+  "film": [
+   "norsk kortfilm",
+   "studentfilm filmskole",
+   "uavhengig norsk kortfilm",
+   "eksamensfilm filmskolen",
+   "norsk kortdokumentar"
+  ]
+ },
+ "da": {
+  "daily-life": [
+   "byvandring i København",
+   "hverdagsliv på landet",
+   "livet på torvet",
+   "gåtur gennem Aarhus",
+   "hverdagen i en dansk landsby"
+  ],
+  "nature": [
+   "vilde dyr i Danmark",
+   "fugleliv i Vadehavet",
+   "naturlyde fra skoven",
+   "dyreliv på den danske hede",
+   "optagelser fra vildtkamera"
+  ],
+  "music": [
+   "dansk folkemusik live",
+   "spillemandsmusik koncert",
+   "akustisk koncertoptagelse",
+   "fællessang med spillemænd",
+   "dansk visesang live"
+  ],
+  "poetry": [
+   "digter læser egne digte",
+   "dansk digtoplæsning",
+   "poesiaften optagelse",
+   "lyrik på scenen",
+   "poetry slam Danmark"
+  ],
+  "science": [
+   "populærvidenskabeligt foredrag",
+   "fysikforsøg demonstration",
+   "offentlig forelæsning universitet",
+   "kemiforsøg i laboratoriet",
+   "foredrag om astronomi"
+  ],
+  "craft": [
+   "traditionelt dansk håndværk",
+   "pottemager ved drejeskiven",
+   "fletning af pilekurve",
+   "traditionelt bådebyggeri",
+   "møbelsnedker i værkstedet"
+  ],
+  "history": [
+   "gamle danske filmoptagelser",
+   "historiske film fra København",
+   "erindringer fra øjenvidner",
+   "danske arkivfilm",
+   "livet på landet i gamle dage"
+  ],
+  "film": [
+   "dansk kortfilm",
+   "afgangsfilm filmskolen",
+   "uafhængig dansk kortfilm",
+   "dansk studenterfilm",
+   "kort dokumentarfilm"
+  ]
+ },
+ "fi": {
+  "daily-life": [
+   "kävely Helsingin kaduilla",
+   "arkielämää maaseudulla",
+   "torielämää Suomessa",
+   "kävely vanhassa Porvoossa",
+   "elämää suomalaisessa pikkukaupungissa"
+  ],
+  "nature": [
+   "Suomen luonnonvaraiset eläimet",
+   "metsän äänet ilman musiikkia",
+   "lintujen elämää Suomessa",
+   "Lapin luonto eläimet",
+   "riistakameran kuvamateriaalia"
+  ],
+  "music": [
+   "suomalaista kansanmusiikkia livenä",
+   "kantelekonsertti",
+   "pelimannimusiikki Kaustinen",
+   "akustinen konsertti",
+   "runolaulua esitys"
+  ],
+  "poetry": [
+   "runoilija lukee omia runojaan",
+   "suomalaisten runojen lausuntaa",
+   "runonlausuntailta",
+   "runoklubi esitys",
+   "lavarunous Suomi"
+  ],
+  "science": [
+   "yleistajuinen tiedeluento",
+   "fysiikan kokeet",
+   "yliopiston avoin luento",
+   "kemian kokeita laboratoriossa",
+   "tähtitiede luento"
+  ],
+  "craft": [
+   "perinteiset suomalaiset käsityöt",
+   "tuohityöt valmistus",
+   "puukon valmistus käsityönä",
+   "ryijyn kutominen",
+   "perinteinen veneenrakennus"
+  ],
+  "history": [
+   "vanhat suomalaiset filmikuvat",
+   "Suomen historialliset uutisfilmit",
+   "muistitietohaastattelu",
+   "vanha Helsinki arkistofilmi",
+   "entisajan maalaiselämää"
+  ],
+  "film": [
+   "suomalainen lyhytelokuva",
+   "elokuvaopiskelijan lopputyö",
+   "riippumaton lyhytelokuva",
+   "opiskelijoiden lyhytelokuva",
+   "suomalainen lyhytdokumentti"
+  ]
+ },
+ "is": {
+  "daily-life": [
+   "gönguferð um Reykjavík",
+   "daglegt líf á Íslandi",
+   "lífið í íslensku sjávarþorpi",
+   "gönguferð um Akureyri",
+   "mannlíf í miðbænum"
+  ],
+  "nature": [
+   "fuglalíf á Íslandi",
+   "íslensk náttúra náttúruhljóð",
+   "lundar í Vestmannaeyjum",
+   "dýralíf við Íslandsstrendur",
+   "hljóð úr íslenskri náttúru"
+  ],
+  "music": [
+   "íslensk þjóðlagatónlist á tónleikum",
+   "rímnakveðskapur flutningur",
+   "langspil tónleikar",
+   "íslenskir kammertónleikar",
+   "kvæðamenn kveða"
+  ],
+  "poetry": [
+   "skáld les eigin ljóð",
+   "íslenskur ljóðalestur",
+   "ljóðakvöld upptaka",
+   "upplestur íslenskra ljóða",
+   "skáldakvöld"
+  ],
+  "science": [
+   "vísindafyrirlestur",
+   "tilraunir í eðlisfræði",
+   "opinn fyrirlestur Háskóla Íslands",
+   "eldfjöll og jarðfræði fyrirlestur",
+   "efnafræðitilraunir"
+  ],
+  "craft": [
+   "hefðbundið íslenskt handverk",
+   "prjón á íslenskri lopapeysu",
+   "útskurður í tré",
+   "íslensk torfhús smíði",
+   "bátasmíði handverk"
+  ],
+  "history": [
+   "gamlar kvikmyndir frá Íslandi",
+   "Reykjavík gamlar filmur",
+   "sögulegar upptökur Íslands",
+   "viðtöl um gamla tíma",
+   "mannlíf á Íslandi í gamla daga"
+  ],
+  "film": [
+   "íslensk stuttmynd",
+   "lokaverkefni kvikmyndaskóla",
+   "sjálfstæð íslensk stuttmynd",
+   "stuttmynd eftir nemendur",
+   "stutt heimildarmynd"
+  ]
+ },
+ "cs": {
+  "daily-life": [
+   "procházka historickým centrem",
+   "život na českém venkově",
+   "ruch na tržišti",
+   "procházka ulicemi Prahy",
+   "každodenní život na Moravě"
+  ],
+  "nature": [
+   "divoká zvířata v Česku",
+   "zvuky lesa bez hudby",
+   "ptáci na Šumavě",
+   "příroda Krkonoš",
+   "záběry z fotopasti"
+  ],
+  "music": [
+   "česká lidová hudba živě",
+   "cimbálová muzika koncert",
+   "folklorní soubor vystoupení",
+   "komorní koncert záznam",
+   "akustický koncert"
+  ],
+  "poetry": [
+   "básník čte vlastní básně",
+   "recitace české poezie",
+   "autorské čtení poezie",
+   "poetický večer",
+   "slam poetry Česko"
+  ],
+  "science": [
+   "popularizační přednáška",
+   "fyzikální pokusy",
+   "veřejná přednáška univerzita",
+   "chemické pokusy v laboratoři",
+   "astronomická přednáška"
+  ],
+  "craft": [
+   "tradiční česká řemesla",
+   "ruční výroba skla",
+   "výroba modrotisku",
+   "hrnčíř při práci",
+   "ruční paličkování krajek"
+  ],
+  "history": [
+   "historické filmové záběry Česka",
+   "československý filmový týdeník",
+   "Paměť národa rozhovory",
+   "Praha archivní záběry",
+   "život na venkově kdysi"
+  ],
+  "film": [
+   "český krátkometrážní film",
+   "studentský film FAMU",
+   "nezávislý krátký film",
+   "absolventský film",
+   "krátký dokumentární film"
+  ]
+ },
+ "sk": {
+  "daily-life": [
+   "prechádzka historickým centrom",
+   "život na slovenskom vidieku",
+   "trhovisko na Slovensku",
+   "prechádzka ulicami Bratislavy",
+   "každodenný život na Orave"
+  ],
+  "nature": [
+   "divé zvieratá na Slovensku",
+   "zvuky slovenského lesa",
+   "príroda Vysokých Tatier",
+   "vtáctvo pri Dunaji",
+   "zábery z fotopasce"
+  ],
+  "music": [
+   "slovenská ľudová hudba naživo",
+   "hra na fujare",
+   "cimbalová muzika koncert",
+   "folklórne vystúpenie",
+   "komorný koncert záznam"
+  ],
+  "poetry": [
+   "básnik číta vlastné básne",
+   "prednes slovenskej poézie",
+   "autorské čítanie poézie",
+   "literárny večer básnici",
+   "Hviezdoslavov Kubín recitácia"
+  ],
+  "science": [
+   "popularizačná vedecká prednáška",
+   "fyzikálne pokusy",
+   "verejná prednáška univerzita",
+   "chemické pokusy v laboratóriu",
+   "prednáška o astronómii"
+  ],
+  "craft": [
+   "tradičné slovenské remeslá",
+   "drotárstvo výroba",
+   "výroba fujary",
+   "hrnčiar pri práci",
+   "tradičné tkanie na krosnách"
+  ],
+  "history": [
+   "historické zábery Slovenska",
+   "archívne filmy Bratislava",
+   "spomienky pamätníkov",
+   "československé filmové týždenníky",
+   "život na dedine kedysi"
+  ],
+  "film": [
+   "slovenský krátkometrážny film",
+   "študentský film VŠMU",
+   "nezávislý krátky film",
+   "absolventský film VŠMU",
+   "krátky dokumentárny film"
+  ]
+ },
+ "hu": {
+  "daily-life": [
+   "séta Budapest utcáin",
+   "vidéki élet Magyarországon",
+   "piaci életképek",
+   "séta a régi városrészben",
+   "falusi hétköznapok"
+  ],
+  "nature": [
+   "magyarországi vadállatok",
+   "erdei hangok zene nélkül",
+   "Hortobágy madárvilága",
+   "természetfilm a Bükkből",
+   "vadkamera felvételek"
+  ],
+  "music": [
+   "magyar népzene élőben",
+   "táncház élő zene",
+   "cimbalom koncert",
+   "tekerőlant népzene",
+   "akusztikus koncertfelvétel"
+  ],
+  "poetry": [
+   "költő saját verseit olvassa",
+   "magyar versmondás",
+   "költői felolvasóest",
+   "irodalmi est költőkkel",
+   "slam poetry Magyarország"
+  ],
+  "science": [
+   "tudományos ismeretterjesztő előadás",
+   "fizikai kísérletek",
+   "nyilvános egyetemi előadás",
+   "kémiai kísérletek laboratóriumban",
+   "csillagászati előadás"
+  ],
+  "craft": [
+   "hagyományos magyar kézművesség",
+   "fazekas munka közben",
+   "kékfestés készítése",
+   "matyó hímzés készítése",
+   "kosárfonás kézzel"
+  ],
+  "history": [
+   "régi magyar filmfelvételek",
+   "magyar filmhíradó archívum",
+   "szemtanúk visszaemlékezései",
+   "régi Budapest archív felvételek",
+   "falusi élet régen"
+  ],
+  "film": [
+   "magyar rövidfilm",
+   "egyetemi vizsgafilm",
+   "független magyar kisfilm",
+   "filmes diplomamunka",
+   "rövid dokumentumfilm"
+  ]
+ },
+ "ro": {
+  "daily-life": [
+   "plimbare prin centrul vechi",
+   "viața la sat în România",
+   "o zi la piață",
+   "plimbare pe străzile Bucureștiului",
+   "viața de zi cu zi în Maramureș"
+  ],
+  "nature": [
+   "animale sălbatice din România",
+   "sunetele pădurii fără muzică",
+   "păsări din Delta Dunării",
+   "fauna Munților Carpați",
+   "imagini de la camerele de monitorizare a faunei"
+  ],
+  "music": [
+   "muzică populară românească live",
+   "concert de muzică de cameră",
+   "taraf tradițional concert",
+   "nai românesc recital",
+   "concert acustic înregistrare"
+  ],
+  "poetry": [
+   "poetul își citește poeziile",
+   "recitare de poezie românească",
+   "lectură publică de poezie",
+   "seară de poezie",
+   "cenaclu literar poezie"
+  ],
+  "science": [
+   "experimente de fizică",
+   "conferință de popularizare a științei",
+   "curs universitar deschis",
+   "experimente de chimie în laborator",
+   "prelegere de astronomie"
+  ],
+  "craft": [
+   "meșteșuguri tradiționale românești",
+   "olar la roată",
+   "țesut la război",
+   "încondeierea ouălor în Bucovina",
+   "sculptură în lemn Maramureș"
+  ],
+  "history": [
+   "filmări vechi din România",
+   "jurnale de actualități arhivă",
+   "istorie orală mărturii",
+   "București imagini de arhivă",
+   "viața la sat pe vremuri"
+  ],
+  "film": [
+   "scurtmetraj românesc",
+   "film studențesc UNATC",
+   "scurtmetraj independent",
+   "film de absolvire",
+   "scurtmetraj documentar"
+  ]
+ },
+ "bg": {
+  "daily-life": [
+   "разходка из стария град",
+   "животът на българското село",
+   "ден на пазара",
+   "разходка по улиците на София",
+   "всекидневие в Родопите"
+  ],
+  "nature": [
+   "диви животни в България",
+   "звуци от гората без музика",
+   "птици край Дунав",
+   "природата на Родопите",
+   "кадри от фотокапан"
+  ],
+  "music": [
+   "българска народна музика на живо",
+   "изпълнение на кавал",
+   "родопска гайда концерт",
+   "народен оркестър на живо",
+   "камерен концерт запис"
+  ],
+  "poetry": [
+   "поет чете свои стихове",
+   "рецитал на българска поезия",
+   "литературно четене поезия",
+   "поетична вечер",
+   "авторско четене на стихове"
+  ],
+  "science": [
+   "научнопопулярна лекция",
+   "физични експерименти",
+   "публична университетска лекция",
+   "химични опити в лаборатория",
+   "лекция по астрономия"
+  ],
+  "craft": [
+   "традиционни български занаяти",
+   "грънчар на колелото",
+   "изработка на чанове",
+   "тъкане на чипровски килими",
+   "майстор дърворезбар"
+  ],
+  "history": [
+   "стари филмови кадри от България",
+   "български кинохроники",
+   "разкази на очевидци",
+   "стара София архивни кадри",
+   "селският живот едно време"
+  ],
+  "film": [
+   "български късометражен филм",
+   "студентски филм НАТФИЗ",
+   "независимо късометражно кино",
+   "дипломен филм",
+   "кратък документален филм"
+  ]
+ },
+ "uk": {
+  "daily-life": [
+   "прогулянка старим містом",
+   "повсякденне життя українського села",
+   "життя на міському базарі",
+   "прогулянка вулицями Львова",
+   "будні в Карпатах"
+  ],
+  "nature": [
+   "дикі тварини України",
+   "звуки лісу без музики",
+   "птахи українського Полісся",
+   "природа Карпат",
+   "відео з фотопастки"
+  ],
+  "music": [
+   "українська народна музика наживо",
+   "бандура живий виступ",
+   "троїсті музики виступ",
+   "гра на цимбалах концерт",
+   "камерний концерт запис"
+  ],
+  "poetry": [
+   "поет читає власні вірші",
+   "декламація української поезії",
+   "авторські читання поезії",
+   "поетичний вечір запис",
+   "літературний слем"
+  ],
+  "science": [
+   "науково-популярна лекція",
+   "досліди з фізики",
+   "відкрита лекція університету",
+   "хімічні досліди в лабораторії",
+   "лекція з астрономії"
+  ],
+  "craft": [
+   "традиційні українські ремесла",
+   "гончар за роботою",
+   "петриківський розпис майстер",
+   "писанкарство процес",
+   "виготовлення ліжника"
+  ],
+  "history": [
+   "архівні кінокадри України",
+   "українська кінохроніка",
+   "усна історія спогади",
+   "старий Київ архівні кадри",
+   "життя українського села колись"
+  ],
+  "film": [
+   "український короткометражний фільм",
+   "студентський короткометражний фільм",
+   "незалежне українське кіно короткий метр",
+   "дипломний фільм кіношколи",
+   "короткометражний документальний фільм"
+  ]
+ },
+ "be": {
+  "daily-life": [
+   "прагулка па старым горадзе",
+   "жыццё ў беларускай вёсцы",
+   "будні на вясковым падворку",
+   "прагулка па вуліцах Мінска",
+   "штодзённае жыццё на Палессі"
+  ],
+  "nature": [
+   "дзікія жывёлы Беларусі",
+   "гукі лесу без музыкі",
+   "птушкі беларускага Палесся",
+   "прырода Белавежскай пушчы",
+   "відэа з фотапасткі"
+  ],
+  "music": [
+   "беларуская народная музыка нажывую",
+   "беларуская дуда выступ",
+   "традыцыйныя спевы Палесся",
+   "гранне на цымбалах",
+   "фальклорны гурт канцэрт"
+  ],
+  "poetry": [
+   "паэт чытае ўласныя вершы",
+   "чытанне беларускіх вершаў",
+   "паэтычны вечар",
+   "аўтарскія чытанні паэзіі",
+   "выступ беларускіх паэтаў"
+  ],
+  "science": [
+   "навукова-папулярная лекцыя",
+   "доследы па фізіцы",
+   "адкрытая лекцыя па-беларуску",
+   "хімічныя доследы",
+   "лекцыя па астраноміі"
+  ],
+  "craft": [
+   "традыцыйныя беларускія рамёствы",
+   "ганчар за працай",
+   "саломапляценне майстар",
+   "ткацтва на кроснах",
+   "выраб беларускай дуды"
+  ],
+  "history": [
+   "старыя кінакадры Беларусі",
+   "беларуская кінахроніка",
+   "вусная гісторыя ўспаміны",
+   "стары Мінск архіўныя кадры",
+   "жыццё беларускай вёскі раней"
+  ],
+  "film": [
+   "беларускі кароткаметражны фільм",
+   "студэнцкі кароткаметражны фільм",
+   "незалежнае беларускае кіно",
+   "дыпломная кінаработа",
+   "кароткі дакументальны фільм"
+  ]
+ },
+ "el": {
+  "daily-life": [
+   "βόλτα στην παλιά πόλη",
+   "καθημερινή ζωή στο ελληνικό χωριό",
+   "μια μέρα στη λαϊκή αγορά",
+   "περπάτημα στους δρόμους της Αθήνας",
+   "ζωή σε νησιώτικο χωριό"
+  ],
+  "nature": [
+   "άγρια ζώα της Ελλάδας",
+   "ήχοι του δάσους χωρίς μουσική",
+   "πουλιά στη λίμνη Κερκίνη",
+   "άγρια φύση της Πίνδου",
+   "καταγραφές από κάμερα άγριας ζωής"
+  ],
+  "music": [
+   "ελληνική παραδοσιακή μουσική ζωντανά",
+   "κρητική λύρα ζωντανή εκτέλεση",
+   "ρεμπέτικο ζωντανά",
+   "ηπειρώτικο κλαρίνο πανηγύρι",
+   "συναυλία μουσικής δωματίου"
+  ],
+  "poetry": [
+   "ποιητής διαβάζει ποιήματά του",
+   "απαγγελία ελληνικών ποιημάτων",
+   "βραδιά ποίησης",
+   "δημόσια ανάγνωση ποίησης",
+   "ποιητές διαβάζουν στο κοινό"
+  ],
+  "science": [
+   "ομιλία εκλαΐκευσης της επιστήμης",
+   "πειράματα φυσικής",
+   "ανοιχτή πανεπιστημιακή διάλεξη",
+   "πειράματα χημείας στο εργαστήριο",
+   "διάλεξη αστρονομίας"
+  ],
+  "craft": [
+   "παραδοσιακά ελληνικά επαγγέλματα",
+   "αγγειοπλάστης στον τροχό",
+   "ύφανση στον αργαλειό",
+   "κατασκευή παραδοσιακών μουσικών οργάνων",
+   "ηπειρώτικη αργυροχοΐα"
+  ],
+  "history": [
+   "παλιά κινηματογραφικά πλάνα Ελλάδας",
+   "ελληνικά κινηματογραφικά επίκαιρα",
+   "προφορική ιστορία μαρτυρίες",
+   "παλιά Αθήνα αρχειακό υλικό",
+   "η ζωή στο χωριό παλιά"
+  ],
+  "film": [
+   "ελληνική ταινία μικρού μήκους",
+   "φοιτητική ταινία μικρού μήκους",
+   "ανεξάρτητη ελληνική ταινία μικρού μήκους",
+   "πτυχιακή ταινία κινηματογράφου",
+   "ντοκιμαντέρ μικρού μήκους"
+  ]
+ },
+ "hr": {
+  "daily-life": [
+   "šetnja starom gradskom jezgrom",
+   "svakodnevni život na hrvatskom selu",
+   "život na gradskoj tržnici",
+   "šetnja ulicama Zagreba",
+   "život u dalmatinskom mjestu"
+  ],
+  "nature": [
+   "divlje životinje Hrvatske",
+   "zvukovi šume bez glazbe",
+   "ptice Kopačkog rita",
+   "priroda Velebita",
+   "snimke kamere za divlje životinje"
+  ],
+  "music": [
+   "hrvatska tradicijska glazba uživo",
+   "dalmatinske klape uživo",
+   "tamburaški sastav koncert",
+   "istarska sopila svirka",
+   "komorni koncert snimka"
+  ],
+  "poetry": [
+   "pjesnik čita vlastite pjesme",
+   "recitiranje hrvatske poezije",
+   "večer poezije",
+   "autorsko čitanje poezije",
+   "pjesnički susret"
+  ],
+  "science": [
+   "znanstvenopopularno predavanje",
+   "pokusi iz fizike",
+   "javno sveučilišno predavanje",
+   "kemijski pokusi u laboratoriju",
+   "predavanje o astronomiji"
+  ],
+  "craft": [
+   "tradicijski hrvatski obrti",
+   "lončar za lončarskim kolom",
+   "izrada licitarskih srca",
+   "paška čipka izrada",
+   "tradicionalna gradnja drvenih brodova"
+  ],
+  "history": [
+   "stare filmske snimke Hrvatske",
+   "hrvatski filmski žurnali",
+   "usmena povijest svjedočanstva",
+   "stari Zagreb arhivske snimke",
+   "život na selu nekada"
+  ],
+  "film": [
+   "hrvatski kratkometražni film",
+   "studentski film ADU",
+   "nezavisni kratki film",
+   "diplomski film",
+   "kratki dokumentarni film"
+  ]
+ },
+ "sr": {
+  "daily-life": [
+   "шетња старим делом града",
+   "свакодневни живот на српском селу",
+   "један дан на пијаци",
+   "шетња улицама Београда",
+   "живот у варошици"
+  ],
+  "nature": [
+   "дивље животиње Србије",
+   "звуци шуме без музике",
+   "птице Засавице",
+   "природа Старе планине",
+   "снимци са фото-замке"
+  ],
+  "music": [
+   "српска народна музика уживо",
+   "свирање на фрули",
+   "гусле наступ",
+   "тамбурашки оркестар концерт",
+   "камерни концерт снимак"
+  ],
+  "poetry": [
+   "песник чита своје песме",
+   "рецитовање српске поезије",
+   "песничко вече",
+   "ауторско читање поезије",
+   "књижевно вече песника"
+  ],
+  "science": [
+   "научнопопуларно предавање",
+   "огледи из физике",
+   "јавно универзитетско предавање",
+   "хемијски огледи у лабораторији",
+   "предавање из астрономије"
+  ],
+  "craft": [
+   "традиционални српски занати",
+   "злакуско лончарство",
+   "израда пиротског ћилима",
+   "казанџија у радионици",
+   "израда дрвених фрула"
+  ],
+  "history": [
+   "стари филмски снимци Србије",
+   "филмске новости архива",
+   "усмена историја сведочанства",
+   "стари Београд архивски снимци",
+   "живот на селу некада"
+  ],
+  "film": [
+   "српски краткометражни филм",
+   "студентски филм ФДУ",
+   "независни кратки филм",
+   "дипломски филм",
+   "кратки документарни филм"
+  ]
+ },
+ "bs": {
+  "daily-life": [
+   "šetnja Baščaršijom",
+   "svakodnevni život na bosanskom selu",
+   "jedan dan na pijaci",
+   "šetnja ulicama Sarajeva",
+   "život u maloj bosanskoj kasabi"
+  ],
+  "nature": [
+   "divlje životinje Bosne i Hercegovine",
+   "zvukovi šume bez muzike",
+   "ptice Hutovog blata",
+   "priroda planine Prenj",
+   "snimci divljih životinja iz fotozamke"
+  ],
+  "music": [
+   "sevdalinka uživo",
+   "saz i sevdalinka nastup",
+   "bosanska izvorna muzika uživo",
+   "tradicionalno sviranje šargije",
+   "akustični koncert snimak"
+  ],
+  "poetry": [
+   "pjesnik čita svoje pjesme",
+   "recitovanje bosanske poezije",
+   "večer bosanske poezije",
+   "autorsko čitanje stihova",
+   "književna večer pjesnika"
+  ],
+  "science": [
+   "naučnopopularno predavanje",
+   "eksperimenti iz fizike",
+   "javno univerzitetsko predavanje",
+   "hemijski eksperimenti u laboratoriji",
+   "predavanje o astronomiji Sarajevo"
+  ],
+  "craft": [
+   "stari bosanski zanati",
+   "kazandžija na Baščaršiji",
+   "konjičko drvorezbarstvo",
+   "tkanje bosanskog ćilima",
+   "ručna izrada tradicionalnih opanaka"
+  ],
+  "history": [
+   "stari filmski snimci Bosne",
+   "arhivski snimci Sarajeva",
+   "usmena historija svjedočenja",
+   "stari filmski žurnali BiH",
+   "život na bosanskom selu nekada"
+  ],
+  "film": [
+   "bosanskohercegovački kratkometražni film",
+   "studentski film ASU Sarajevo",
+   "nezavisni kratki film BiH",
+   "diplomski film ASU",
+   "kratki dokumentarac BiH"
+  ]
+ },
+ "sl": {
+  "daily-life": [
+   "sprehod po starem mestnem jedru",
+   "vsakdanje življenje na podeželju",
+   "utrip mestne tržnice",
+   "sprehod po Ljubljani",
+   "življenje v slovenski vasi"
+  ],
+  "nature": [
+   "divje živali Slovenije",
+   "zvoki gozda brez glasbe",
+   "ptice na Cerkniškem jezeru",
+   "narava Triglavskega narodnega parka",
+   "posnetki gozdne kamere"
+  ],
+  "music": [
+   "slovenska ljudska glasba v živo",
+   "diatonična harmonika nastop",
+   "ljudsko petje v živo",
+   "citre koncert",
+   "komorni koncert posnetek"
+  ],
+  "poetry": [
+   "pesnik bere svoje pesmi",
+   "recitiranje slovenske poezije",
+   "pesniški večer",
+   "avtorsko branje poezije",
+   "pesniški slam Slovenija"
+  ],
+  "science": [
+   "poljudnoznanstveno predavanje",
+   "fizikalni poskusi",
+   "javno univerzitetno predavanje",
+   "kemijski poskusi v laboratoriju",
+   "astronomsko predavanje v slovenščini"
+  ],
+  "craft": [
+   "tradicionalne slovenske obrti",
+   "izdelovanje idrijske čipke",
+   "lončar pri delu",
+   "izdelava suhe robe",
+   "pletenje košar iz vrbovih šib"
+  ],
+  "history": [
+   "stari filmski posnetki Slovenije",
+   "slovenski filmski obzorniki",
+   "ustna zgodovina pričevanja",
+   "stara Ljubljana arhivski posnetki",
+   "življenje na vasi nekoč"
+  ],
+  "film": [
+   "slovenski kratki film",
+   "študentski film AGRFT",
+   "neodvisni kratki film",
+   "diplomski film AGRFT",
+   "slovenski kratki dokumentarec"
+  ]
+ },
+ "mk": {
+  "daily-life": [
+   "прошетка низ старата чаршија",
+   "секојдневие во македонско село",
+   "еден ден на пазар",
+   "прошетка низ Скопје",
+   "живот покрај Охридското Езеро"
+  ],
+  "nature": [
+   "диви животни во Македонија",
+   "звуци од шума без музика",
+   "птици на Преспанското Езеро",
+   "природата на Шар Планина",
+   "снимки од фотозамка"
+  ],
+  "music": [
+   "македонска народна музика во живо",
+   "свирење на кавал",
+   "македонска гајда настап",
+   "тамбура традиционална музика",
+   "камерен концерт снимка"
+  ],
+  "poetry": [
+   "поет чита свои песни",
+   "рецитирање македонска поезија",
+   "поетска вечер",
+   "Струшки вечери на поезијата читање",
+   "авторско читање поезија"
+  ],
+  "science": [
+   "научнопопуларно предавање на македонски",
+   "експерименти по физика",
+   "отворено универзитетско предавање",
+   "хемиски експерименти во лабораторија",
+   "предавање по астрономија"
+  ],
+  "craft": [
+   "традиционални македонски занаети",
+   "грнчар на работа",
+   "македонска филигранска изработка",
+   "традиционално ткаење",
+   "изработка на македонска гајда"
+  ],
+  "history": [
+   "стари филмски снимки од Македонија",
+   "македонски филмски хроники",
+   "усна историја сведоштва",
+   "старо Скопје архивски снимки",
+   "селски живот некогаш"
+  ],
+  "film": [
+   "македонски краткометражен филм",
+   "студентски краток филм",
+   "независен македонски краток филм",
+   "дипломски филм ФДУ Скопје",
+   "краток документарен филм"
+  ]
+ },
+ "sq": {
+  "daily-life": [
+   "shëtitje në qytetin e vjetër",
+   "jeta e përditshme në fshat",
+   "një ditë në treg",
+   "shëtitje në rrugët e Tiranës",
+   "jeta në fshatrat e veriut"
+  ],
+  "nature": [
+   "kafshët e egra të Shqipërisë",
+   "tingujt e pyllit pa muzikë",
+   "shpendët e lagunës së Karavastasë",
+   "natyra e Alpeve Shqiptare",
+   "pamje nga kamerat kurth"
+  ],
+  "music": [
+   "muzikë popullore shqiptare live",
+   "iso polifoni shqiptare interpretim",
+   "lahutë këngë epike",
+   "çifteli interpretim live",
+   "koncert akustik shqiptar"
+  ],
+  "poetry": [
+   "poeti lexon poezitë e veta",
+   "recitim poezish shqip",
+   "mbrëmje poetike",
+   "lexim publik i poezisë",
+   "takim letrar me poetë"
+  ],
+  "science": [
+   "ligjëratë shkencore për publikun",
+   "eksperimente në fizikë",
+   "leksion i hapur universitar",
+   "eksperimente kimike në laborator",
+   "ligjëratë për astronominë"
+  ],
+  "craft": [
+   "zejtari tradicionale shqiptare",
+   "punimi i qeleshes",
+   "poçari duke punuar",
+   "punimi i qilimave në tezgjah",
+   "punime filigrani me dorë"
+  ],
+  "history": [
+   "pamje të vjetra filmike nga Shqipëria",
+   "kronika filmike shqiptare",
+   "histori gojore dëshmi",
+   "Tirana e vjetër pamje arkivore",
+   "jeta në fshat dikur"
+  ],
+  "film": [
+   "film shqiptar me metrazh të shkurtër",
+   "film i shkurtër studentor",
+   "film i pavarur shqiptar i shkurtër",
+   "film diplome",
+   "dokumentar me metrazh të shkurtër"
+  ]
+ },
+ "lt": {
+  "daily-life": [
+   "pasivaikščiojimas po senamiestį",
+   "kasdienybė Lietuvos kaime",
+   "gyvenimas miesto turguje",
+   "pasivaikščiojimas Vilniaus gatvėmis",
+   "gyvenimas Lietuvos miestelyje"
+  ],
+  "nature": [
+   "Lietuvos laukiniai gyvūnai",
+   "miško garsai be muzikos",
+   "Nemuno deltos paukščiai",
+   "Dzūkijos gamta",
+   "miško kameros užfiksuoti gyvūnai"
+  ],
+  "music": [
+   "lietuvių liaudies muzika gyvai",
+   "sutartinių atlikimas",
+   "kanklių koncertas",
+   "tradicinė armonikos muzika",
+   "kamerinės muzikos koncertas"
+  ],
+  "poetry": [
+   "poetas skaito savo eilėraščius",
+   "lietuvių poezijos skaitymai",
+   "poezijos vakaras",
+   "Poezijos pavasaris skaitymai",
+   "slemo poezija Lietuvoje"
+  ],
+  "science": [
+   "mokslo populiarinimo paskaita",
+   "fizikos eksperimentai",
+   "vieša universiteto paskaita",
+   "chemijos bandymai laboratorijoje",
+   "astronomijos paskaita"
+  ],
+  "craft": [
+   "tradiciniai lietuvių amatai",
+   "puodžius prie žiedimo rato",
+   "šiaudinių sodų rišimas",
+   "tradicinė kryždirbystė",
+   "juostų audimas rankomis"
+  ],
+  "history": [
+   "seni Lietuvos kino kadrai",
+   "Lietuvos kino kronikos",
+   "sakytinė istorija prisiminimai",
+   "senasis Vilnius archyviniai kadrai",
+   "kaimo gyvenimas seniau"
+  ],
+  "film": [
+   "lietuviškas trumpametražis filmas",
+   "studentų trumpametražis filmas",
+   "nepriklausomas trumpametražis kinas",
+   "baigiamasis kino studentų filmas",
+   "trumpametražis dokumentinis filmas"
+  ]
+ },
+ "lv": {
+  "daily-life": [
+   "pastaiga pa Vecrīgu",
+   "ikdienas dzīve Latvijas laukos",
+   "dzīve pilsētas tirgū",
+   "pastaiga pa Rīgas ielām",
+   "dzīve mazpilsētā Latvijā"
+  ],
+  "nature": [
+   "Latvijas savvaļas dzīvnieki",
+   "meža skaņas bez mūzikas",
+   "Engures ezera putni",
+   "Gaujas senlejas daba",
+   "meža kameras ieraksti"
+  ],
+  "music": [
+   "latviešu tautas mūzika dzīvajā",
+   "kokles spēle koncertā",
+   "tradicionālā kapela koncerts",
+   "latviešu tautasdziesmu dziedāšana",
+   "kamermūzikas koncerta ieraksts"
+  ],
+  "poetry": [
+   "dzejnieks lasa savus dzejoļus",
+   "latviešu dzejas lasījumi",
+   "dzejas vakars",
+   "Dzejas dienu lasījumi",
+   "dzejas slams Latvijā"
+  ],
+  "science": [
+   "populārzinātniska lekcija",
+   "fizikas eksperimenti",
+   "atklāta universitātes lekcija",
+   "ķīmijas eksperimenti laboratorijā",
+   "astronomijas lekcija"
+  ],
+  "craft": [
+   "latviešu tradicionālie amati",
+   "podnieks pie ripas",
+   "Lielvārdes jostas aušana",
+   "Latgales keramika tapšana",
+   "klūdziņu grozu pīšana"
+  ],
+  "history": [
+   "senie Latvijas kino kadri",
+   "Latvijas kinohronika",
+   "mutvārdu vēsture atmiņas",
+   "vecā Rīga arhīva kadri",
+   "lauku dzīve senāk"
+  ],
+  "film": [
+   "latviešu īsfilma",
+   "studentu īsfilma",
+   "neatkarīgā latviešu īsfilma",
+   "kino diplomdarbs",
+   "dokumentālā īsfilma"
+  ]
+ },
+ "tr": {
+  "daily-life": [
+   "eski İstanbul sokaklarında yürüyüş",
+   "Anadolu köylerinde günlük yaşam",
+   "semt pazarında bir gün",
+   "mahalle hayatı belgeseli",
+   "tarihi çarşıda yürüyüş"
+  ],
+  "nature": [
+   "Türkiye yaban hayatı çekimleri",
+   "orman sesleri müziksiz",
+   "Kızılırmak Deltası kuşları",
+   "Anadolu yaban hayvanları",
+   "fotokapan görüntüleri"
+  ],
+  "music": [
+   "Türk halk müziği canlı icra",
+   "bağlama dinletisi",
+   "âşık atışması canlı",
+   "Karadeniz kemençe dinletisi",
+   "ney taksimi canlı kayıt"
+  ],
+  "poetry": [
+   "şair kendi şiirini okuyor",
+   "şiir dinletisi",
+   "Türkçe şiir okuma gecesi",
+   "şairlerle edebiyat söyleşisi",
+   "halk ozanı şiir okuyor"
+  ],
+  "science": [
+   "bilim söyleşisi",
+   "fizik deneyleri gösterisi",
+   "üniversite halka açık ders",
+   "laboratuvarda kimya deneyleri",
+   "astronomi konferansı"
+  ],
+  "craft": [
+   "geleneksel Anadolu el sanatları",
+   "bakırcı ustası iş başında",
+   "çömlek yapımı usta",
+   "geleneksel ebru sanatı yapımı",
+   "el dokuması kilim yapımı"
+  ],
+  "history": [
+   "Türkiye eski arşiv görüntüleri",
+   "eski İstanbul film kayıtları",
+   "sözlü tarih tanık anlatımları",
+   "eski haber filmleri",
+   "eskiden Anadolu köylerinde yaşam"
+  ],
+  "film": [
+   "Türkçe kısa film",
+   "öğrenci kısa filmi",
+   "bağımsız Türk kısa filmi",
+   "sinema bölümü bitirme filmi",
+   "kısa belgesel film"
+  ]
+ },
+ "fa": {
+  "daily-life": [
+   "پیاده روی در محله های قدیمی تهران",
+   "زندگی روزمره در روستاهای ایران",
+   "یک روز در بازار سنتی",
+   "قدم زدن در بازار تبریز",
+   "زندگی روزمره در شمال ایران"
+  ],
+  "nature": [
+   "تصاویر حیات وحش ایران",
+   "صدای طبیعی جنگل بدون موسیقی",
+   "پرندگان تالاب انزلی",
+   "حیات وحش زاگرس",
+   "فیلم دوربین تله ای حیات وحش"
+  ],
+  "music": [
+   "اجرای زنده موسیقی سنتی ایرانی",
+   "تکنوازی سه تار",
+   "اجرای زنده کمانچه",
+   "موسیقی مقامی خراسان اجرای زنده",
+   "نوازندگی دف در اجرای زنده"
+  ],
+  "poetry": [
+   "شاعر شعر خودش را می خواند",
+   "شعرخوانی شاعران معاصر",
+   "شب شعر فارسی",
+   "دکلمه شعر فارسی",
+   "محفل شعرخوانی"
+  ],
+  "science": [
+   "سخنرانی علمی برای عموم",
+   "آزمایش های فیزیک",
+   "جلسه درس دانشگاه",
+   "آزمایش شیمی در آزمایشگاه",
+   "سخنرانی نجوم"
+  ],
+  "craft": [
+   "مراحل ساخت صنایع دستی ایران",
+   "استاد سفالگر در کارگاه",
+   "قلمزنی مس اصفهان",
+   "بافت قالی دستباف",
+   "ساخت ساز سنتور"
+  ],
+  "history": [
+   "فیلم های آرشیوی قدیمی ایران",
+   "تصاویر تهران قدیم",
+   "تاریخ شفاهی خاطرات",
+   "فیلم خبری قدیمی ایران",
+   "زندگی روستایی ایران در گذشته"
+  ],
+  "film": [
+   "فیلم کوتاه ایرانی",
+   "فیلم کوتاه دانشجویی",
+   "فیلم کوتاه مستقل فارسی",
+   "فیلم پایان نامه دانشجوی سینما",
+   "مستند کوتاه ایرانی"
+  ]
+ },
+ "he": {
+  "daily-life": [
+   "הליכה ברחובות ירושלים",
+   "חיי היומיום בשכונה",
+   "יום בשוק מחנה יהודה",
+   "טיול רגלי ביפו העתיקה",
+   "חיי היומיום בקיבוץ"
+  ],
+  "nature": [
+   "חיות בר בישראל",
+   "קולות הטבע ללא מוזיקה",
+   "ציפורים באגמון החולה",
+   "חיות בר במדבר יהודה",
+   "תיעוד ממצלמת שביל"
+  ],
+  "music": [
+   "מוזיקה עממית בהופעה חיה",
+   "נגן עוד בהופעה חיה",
+   "פיוטים בביצוע חי",
+   "מוזיקה כליזמרית בהופעה",
+   "הופעה אקוסטית מוקלטת"
+  ],
+  "poetry": [
+   "משורר קורא משיריו",
+   "הקראת שירה עברית",
+   "ערב שירה",
+   "קריאת שירים בפני קהל",
+   "פואטרי סלאם בעברית"
+  ],
+  "science": [
+   "הרצאה מדעית לקהל הרחב",
+   "ניסויים בפיזיקה",
+   "הרצאה פתוחה באוניברסיטה",
+   "ניסויים בכימיה במעבדה",
+   "הרצאה באסטרונומיה"
+  ],
+  "craft": [
+   "מלאכות יד מסורתיות",
+   "קדר בעבודה על האובניים",
+   "כתיבת ספר תורה סופר סתם",
+   "קליעת סלים מסורתית",
+   "עבודת צורפות מסורתית"
+  ],
+  "history": [
+   "צילומי ארכיון ישנים",
+   "יומני קולנוע היסטוריים",
+   "היסטוריה שבעל פה עדויות",
+   "תל אביב הישנה סרטי ארכיון",
+   "חיי היומיום בארץ ישראל בעבר"
+  ],
+  "film": [
+   "סרט קצר בעברית",
+   "סרט סטודנטים ישראלי",
+   "סרט קצר עצמאי",
+   "סרט גמר בית ספר לקולנוע",
+   "סרט תיעודי קצר"
+  ]
+ },
+ "ur": {
+  "daily-life": [
+   "پرانے لاہور کی گلیوں کی سیر",
+   "پاکستانی دیہات کی روزمرہ زندگی",
+   "مقامی بازار میں ایک دن",
+   "اندرون شہر کی پیدل سیر",
+   "گاؤں کی روزمرہ زندگی"
+  ],
+  "nature": [
+   "پاکستان کی جنگلی حیات",
+   "جنگل کی قدرتی آوازیں",
+   "پاکستان کے مقامی پرندے",
+   "ہمالیہ کے جنگلی جانور",
+   "جنگلی جانوروں کی کیمرا ٹریپ ویڈیو"
+  ],
+  "music": [
+   "لوک موسیقی کی محفل",
+   "قوالی کی براہ راست محفل",
+   "رباب کی دھنیں براہ راست",
+   "سارنگی کی محفل",
+   "کلاسیکی موسیقی کی محفل"
+  ],
+  "poetry": [
+   "شاعر اپنی شاعری سناتے ہوئے",
+   "اردو مشاعرہ مکمل",
+   "اردو نظم خوانی",
+   "غزل خوانی کی محفل",
+   "ادبی نشست میں شاعری"
+  ],
+  "science": [
+   "اردو میں سائنسی لیکچر",
+   "طبیعیات کے تجربات",
+   "یونیورسٹی کا علمی لیکچر",
+   "کیمیا کے عملی تجربات",
+   "فلکیات پر اردو لیکچر"
+  ],
+  "craft": [
+   "پاکستان کے روایتی دستکاری کے ہنر",
+   "کمہار برتن بناتے ہوئے",
+   "سندھی اجرک کی تیاری",
+   "ملتان کی نیلی کاشی گری",
+   "روایتی کھڈی پر کپڑا بننا"
+  ],
+  "history": [
+   "پاکستان کی پرانی فلمی فوٹیج",
+   "پرانے لاہور کی فلمیں",
+   "زبانی تاریخ عینی شاہدین",
+   "پاکستان کے پرانے نیوز ریل",
+   "پرانے زمانے کی دیہاتی زندگی"
+  ],
+  "film": [
+   "اردو مختصر فلم",
+   "طلبہ کی بنائی ہوئی مختصر فلم",
+   "آزاد اردو شارٹ فلم",
+   "فلم کے طالب علموں کا فائنل پراجیکٹ",
+   "اردو مختصر دستاویزی فلم"
+  ]
+ },
+ "az": {
+  "daily-life": [
+   "İçərişəhərdə piyada gəzinti",
+   "Azərbaycan kəndində gündəlik həyat",
+   "Bakı bazarında bir gün",
+   "Bakının köhnə küçələrində gəzinti",
+   "dağ kəndində həyat"
+  ],
+  "nature": [
+   "Azərbaycanın vəhşi heyvanları",
+   "musiqisiz meşə səsləri",
+   "Qızılağac qoruğunun quşları",
+   "Qafqaz dağlarının təbiəti",
+   "fototələ görüntüləri"
+  ],
+  "music": [
+   "Azərbaycan xalq musiqisi canlı ifa",
+   "muğam canlı ifa",
+   "tar solo ifa",
+   "aşıq deyişməsi",
+   "kamança konserti"
+  ],
+  "poetry": [
+   "şair öz şeirini oxuyur",
+   "Azərbaycan şeirlərinin bədii qiraəti",
+   "şeir gecəsi",
+   "şairlərlə ədəbi görüş",
+   "canlı meyxana deyişməsi"
+  ],
+  "science": [
+   "elmi-kütləvi mühazirə",
+   "fizika təcrübələri",
+   "universitetdə açıq mühazirə",
+   "laboratoriyada kimya təcrübələri",
+   "astronomiya mühazirəsi"
+  ],
+  "craft": [
+   "Azərbaycanın ənənəvi sənətkarlığı",
+   "Lahıc misgərlik sənəti",
+   "əl ilə xalça toxunması",
+   "Şəki kəlağayı hazırlanması",
+   "şəbəkə ustası iş başında"
+  ],
+  "history": [
+   "Azərbaycanın köhnə arxiv kadrları",
+   "köhnə Bakı film görüntüləri",
+   "şifahi tarix müsahibələri",
+   "Azərbaycan kinoxronikası",
+   "keçmişdə kənd həyatı"
+  ],
+  "film": [
+   "Azərbaycan qısametrajlı filmi",
+   "tələbə qısametrajlı filmi",
+   "müstəqil qısametrajlı film",
+   "kino diplom işi",
+   "qısametrajlı sənədli film"
+  ]
+ },
+ "ka": {
+  "daily-life": [
+   "გასეირნება ძველ თბილისში",
+   "ყოველდღიური ცხოვრება ქართულ სოფელში",
+   "ერთი დღე ბაზარში",
+   "თბილისის ქუჩებში სეირნობა",
+   "ცხოვრება სვანეთის სოფლებში"
+  ],
+  "nature": [
+   "საქართველოს ველური ბუნება",
+   "ტყის ხმები მუსიკის გარეშე",
+   "ჯავახეთის ტბების ფრინველები",
+   "კავკასიონის ველური ცხოველები",
+   "ფოტოხაფანგის კადრები"
+  ],
+  "music": [
+   "ქართული ხალხური მუსიკა ცოცხალი შესრულება",
+   "ქართული მრავალხმიანი სიმღერა",
+   "ფანდურზე დაკვრა",
+   "ჩონგურზე შესრულებული სიმღერა",
+   "ქართული ხალხური ანსამბლის კონცერტი"
+  ],
+  "poetry": [
+   "პოეტი საკუთარ ლექსებს კითხულობს",
+   "ქართული ლექსების კითხვა",
+   "პოეზიის საღამო",
+   "ლიტერატურული შეხვედრა პოეტთან",
+   "ლექსების საჯარო კითხვა"
+  ],
+  "science": [
+   "სამეცნიერო პოპულარული ლექცია",
+   "ფიზიკის ექსპერიმენტები",
+   "ღია ლექცია უნივერსიტეტში",
+   "ქიმიური ცდები ლაბორატორიაში",
+   "ასტრონომიის ლექცია"
+  ],
+  "craft": [
+   "ქართული ტრადიციული ხელსაქმე",
+   "ქვევრის დამზადება",
+   "ტიხრული მინანქრის დამზადება",
+   "მეჭურჭლე მუშაობის პროცესში",
+   "ტრადიციული ფარდაგის ქსოვა"
+  ],
+  "history": [
+   "საქართველოს ძველი კინოკადრები",
+   "ქართული კინოქრონიკა",
+   "ზეპირი ისტორია მოგონებები",
+   "ძველი თბილისი საარქივო კადრები",
+   "ქართული სოფლის ცხოვრება ძველად"
+  ],
+  "film": [
+   "ქართული მოკლემეტრაჟიანი ფილმი",
+   "სტუდენტური მოკლემეტრაჟიანი ფილმი",
+   "დამოუკიდებელი ქართული მოკლემეტრაჟიანი ფილმი",
+   "სადიპლომო ფილმი",
+   "მოკლემეტრაჟიანი დოკუმენტური ფილმი"
+  ]
+ },
+ "hy": {
+  "daily-life": [
+   "զբոսանք հին Երևանի փողոցներով",
+   "առօրյա կյանքը հայկական գյուղում",
+   "մեկ օր շուկայում",
+   "զբոսանք Գյումրիում",
+   "կյանքը Հայաստանի լեռնային գյուղերում"
+  ],
+  "nature": [
+   "Հայաստանի վայրի կենդանիները",
+   "անտառի ձայներ առանց երաժշտության",
+   "Սևանա լճի թռչունները",
+   "Հայաստանի լեռների բնությունը",
+   "ֆոտոթակարդի տեսագրություններ"
+  ],
+  "music": [
+   "հայկական ժողովրդական երաժշտություն կենդանի կատարում",
+   "դուդուկի կենդանի կատարում",
+   "քամանչայի համերգ",
+   "աշուղական երգերի կատարում",
+   "հայկական կամերային համերգ"
+  ],
+  "poetry": [
+   "բանաստեղծը կարդում է իր բանաստեղծությունները",
+   "հայկական պոեզիայի ասմունք",
+   "պոեզիայի երեկո",
+   "բանաստեղծությունների հեղինակային ընթերցում",
+   "գրական հանդիպում բանաստեղծի հետ"
+  ],
+  "science": [
+   "գիտահանրամատչելի դասախոսություն",
+   "ֆիզիկայի փորձեր",
+   "բաց դասախոսություն համալսարանում",
+   "քիմիական փորձեր լաբորատորիայում",
+   "աստղագիտության դասախոսություն"
+  ],
+  "craft": [
+   "հայկական ավանդական արհեստներ",
+   "խաչքարի պատրաստում",
+   "դուդուկի պատրաստման ընթացքը",
+   "գորգագործություն ձեռքով",
+   "կավագործը աշխատանքի ընթացքում"
+  ],
+  "history": [
+   "Հայաստանի հին կինոկադրեր",
+   "հայկական կինոխրոնիկա",
+   "բանավոր պատմություն հիշողություններ",
+   "հին Երևան արխիվային կադրեր",
+   "հայկական գյուղի կյանքը նախկինում"
+  ],
+  "film": [
+   "հայկական կարճամետրաժ ֆիլմ",
+   "ուսանողական կարճամետրաժ ֆիլմ",
+   "անկախ հայկական կարճամետրաժ ֆիլմ",
+   "դիպլոմային ֆիլմ",
+   "կարճամետրաժ վավերագրական ֆիլմ"
+  ]
+ },
+ "kk": {
+  "daily-life": [
+   "Алматы көшелерімен серуен",
+   "қазақ ауылының күнделікті тіршілігі",
+   "базардағы бір күн",
+   "ескі қала көшелерімен серуен",
+   "ауылдағы қарапайым өмір"
+  ],
+  "nature": [
+   "Қазақстанның жабайы жануарлары",
+   "орманның табиғи дыбыстары",
+   "Қорғалжын қорығының құстары",
+   "қазақ даласының табиғаты",
+   "фототұзаққа түскен аңдар"
+  ],
+  "music": [
+   "қазақтың халық музыкасы жанды орындау",
+   "домбырамен күй орындау",
+   "қобыздың жанды дауысы",
+   "ақындар айтысы толық нұсқа",
+   "дәстүрлі әншілер концерті"
+  ],
+  "poetry": [
+   "ақын өз өлеңін оқиды",
+   "қазақша өлең оқу",
+   "поэзия кеші",
+   "ақынмен әдеби кездесу",
+   "жыр мүшәйрасы"
+  ],
+  "science": [
+   "қазақша ғылыми танымдық дәріс",
+   "физикадан тәжірибелер",
+   "университеттің ашық дәрісі",
+   "зертханада химиялық тәжірибелер",
+   "астрономия туралы дәріс"
+  ],
+  "craft": [
+   "қазақтың дәстүрлі қолөнері",
+   "домбыра жасайтын шебер",
+   "киіз басу барысы",
+   "қазақтың ер тұрман жасау өнері",
+   "зергердің күміс бұйым жасауы"
+  ],
+  "history": [
+   "Қазақстанның ескі мұрағат кадрлары",
+   "қазақ кинохроникасы",
+   "ауызша тарих естеліктер",
+   "ескі Алматы бейнежазбалары",
+   "бұрынғы қазақ ауылының тұрмысы"
+  ],
+  "film": [
+   "қазақша қысқаметражды фильм",
+   "студенттік қысқаметражды фильм",
+   "тәуелсіз қазақ қысқаметражды фильмі",
+   "кино мамандығы дипломдық фильмі",
+   "қысқаметражды деректі фильм"
+  ]
+ },
+ "ky": {
+  "daily-life": [
+   "Бишкектин көчөлөрүндө сейилдөө",
+   "кыргыз айылындагы күнүмдүк жашоо",
+   "базардагы бир күн",
+   "Ош шаарында жөө сейилдөө",
+   "жайлоодогу күнүмдүк турмуш"
+  ],
+  "nature": [
+   "Кыргызстандын жапайы жаныбарлары",
+   "токойдун табигый үндөрү",
+   "Ысык-Көлдүн канаттуулары",
+   "Ала-Тоонун жаратылышы",
+   "фотокапканга түшкөн жаныбарлар"
+  ],
+  "music": [
+   "кыргыз элдик музыкасы жандуу аткаруу",
+   "комузда күү чертүү",
+   "манасчынын айтуусу",
+   "кыл кыяк менен аткаруу",
+   "төкмө акындардын айтышы"
+  ],
+  "poetry": [
+   "акын өз ырларын окуйт",
+   "кыргызча көркөм ыр окуу",
+   "поэзия кечеси",
+   "акын менен адабий жолугушуу",
+   "кыргыз поэзиясын көркөм окуу"
+  ],
+  "science": [
+   "кыргызча илимий лекция",
+   "физика боюнча тажрыйбалар",
+   "университетте ачык лекция",
+   "химиялык лабораториялык тажрыйбалар",
+   "астрономия боюнча лекция"
+  ],
+  "craft": [
+   "кыргыздын салттуу кол өнөрчүлүгү",
+   "шырдак жасоо",
+   "комуз жасаган уста",
+   "боз үйдүн керегесин жасоо",
+   "ала кийиз жасоо"
+  ],
+  "history": [
+   "Кыргызстандын эски архивдик кадрлары",
+   "кыргыз кинохроникасы",
+   "оозеки тарых эскерүүлөр",
+   "эски Фрунзе шаарынын кадрлары",
+   "мурдагы кыргыз айылынын турмушу"
+  ],
+  "film": [
+   "кыргызча кыска метраждуу тасма",
+   "студенттердин кыска метраждуу тасмасы",
+   "кыргыздын көз карандысыз кыска тасмасы",
+   "дипломдук тасма",
+   "кыска даректүү тасма"
+  ]
+ },
+ "uz": {
+  "daily-life": [
+   "eski Toshkent ko‘chalarida sayr",
+   "o‘zbek qishlog‘ida kundalik hayot",
+   "bozorda bir kun",
+   "Samarqand ko‘chalarida piyoda sayr",
+   "mahalladagi oddiy hayot"
+  ],
+  "nature": [
+   "O‘zbekistonning yovvoyi hayvonlari",
+   "o‘rmonning tabiiy tovushlari",
+   "Aydarko‘l qushlari",
+   "Hisor tog‘lari tabiati",
+   "fotoqopqonga tushgan hayvonlar"
+  ],
+  "music": [
+   "o‘zbek xalq musiqasi jonli ijro",
+   "shashmaqom jonli ijro",
+   "dutor chertish",
+   "baxshi doston aytmoqda",
+   "tanbur jonli ijro"
+  ],
+  "poetry": [
+   "shoir o‘z she’rlarini o‘qiydi",
+   "o‘zbekcha she’rxonlik",
+   "she’riyat kechasi",
+   "shoir bilan adabiy uchrashuv",
+   "g‘azal o‘qish kechasi"
+  ],
+  "science": [
+   "ilmiy ommabop ma’ruza",
+   "fizikadan tajribalar",
+   "universitetda ochiq ma’ruza",
+   "laboratoriyada kimyo tajribalari",
+   "astronomiya bo‘yicha ma’ruza"
+  ],
+  "craft": [
+   "o‘zbek milliy hunarmandchiligi",
+   "Rishton kuloli ish jarayonida",
+   "Marg‘ilon atlas to‘qish",
+   "Buxoro zardo‘zlik san’ati",
+   "yog‘och o‘ymakorligi ustasi"
+  ],
+  "history": [
+   "O‘zbekistonning eski arxiv kadrlari",
+   "o‘zbek kinoxronikasi",
+   "og‘zaki tarix xotiralar",
+   "eski Toshkent kino lavhalari",
+   "eski qishloq turmushi"
+  ],
+  "film": [
+   "o‘zbekcha qisqa metrajli film",
+   "talabalar qisqa metrajli filmi",
+   "mustaqil o‘zbek qisqa filmi",
+   "kino diplom ishi",
+   "qisqa metrajli hujjatli film"
+  ]
+ },
+ "tk": {
+  "daily-life": [
+   "Aşgabadyň köçelerinde gezelenç",
+   "türkmen obasynda gündelik durmuş",
+   "bazarda bir gün",
+   "köne şäherde pyýada gezelenç",
+   "oba adamlarynyň durmuşy"
+  ],
+  "nature": [
+   "Türkmenistanyň ýabany haýwanlary",
+   "tebigatyň sesleri aýdym-sazsyz",
+   "Hazar deňziniň kenaryndaky guşlar",
+   "Köpetdagyň tebigaty",
+   "Garagum çölüniň haýwanlary"
+  ],
+  "music": [
+   "türkmen halk aýdymlary janly ýerine ýetiriş",
+   "dutarda saz çalmak",
+   "bagşylaryň dessan aýtmagy",
+   "gyjakda saz çalmak",
+   "türkmen halk sazlary konsert"
+  ],
+  "poetry": [
+   "şahyr öz goşgularyny okaýar",
+   "türkmençe goşgy okamak",
+   "şygyr agşamy",
+   "şahyr bilen edebi duşuşyk",
+   "Magtymgulynyň goşgularyny çeper okamak"
+  ],
+  "science": [
+   "türkmençe ylmy leksiýa",
+   "fizika boýunça tejribeler",
+   "uniwersitetde açyk leksiýa",
+   "himiýa tejribeleri",
+   "astronomiýa barada leksiýa"
+  ],
+  "craft": [
+   "türkmen milli senetçiligi",
+   "türkmen halysynyň dokalyşy",
+   "dutar ýasaýan ussa",
+   "keçe taýýarlamak",
+   "türkmen şaý-sepleriniň ýasalyşy"
+  ],
+  "history": [
+   "Türkmenistanyň köne arhiw kadrlary",
+   "köne Aşgabat kino kadrlary",
+   "ýaşulularyň ýatlamalary",
+   "türkmen kinohronikasy",
+   "öňki türkmen obasynyň durmuşy"
+  ],
+  "film": [
+   "türkmençe gysga metražly film",
+   "talyplaryň gysga metražly filmi",
+   "türkmen gysga çeper filmi",
+   "talybyň diplom filmi",
+   "gysga dokumental film"
+  ]
+ },
+ "mn": {
+  "daily-life": [
+   "Улаанбаатарын гудамжаар алхах",
+   "монгол малчны өдөр тутмын амьдрал",
+   "зах дээрх нэг өдөр",
+   "хөдөөгийн айлын амьдрал",
+   "хуучин хотын гудамжаар аялах"
+  ],
+  "nature": [
+   "Монголын зэрлэг амьтад",
+   "байгалийн чимээ хөгжимгүй",
+   "Хөвсгөлийн шувууд",
+   "Говийн зэрлэг амьтдын бичлэг",
+   "камерын хавханд бичигдсэн амьтад"
+  ],
+  "music": [
+   "монгол ардын хөгжим амьд тоглолт",
+   "морин хуурын тоглолт",
+   "хөөмийн амьд тоглолт",
+   "уртын дууны дуучны тоглолт",
+   "ятгын гоцлол тоглолт"
+  ],
+  "poetry": [
+   "яруу найрагч өөрийн шүлгээ унших",
+   "монгол шүлэг уран уншлага",
+   "яруу найргийн үдэш",
+   "яруу найрагчтай уулзалт",
+   "Болор цом шүлэг уншлага"
+  ],
+  "science": [
+   "шинжлэх ухааны танин мэдэхүйн лекц",
+   "физикийн туршилтууд",
+   "их сургуулийн нээлттэй лекц",
+   "лабораторийн химийн туршилт",
+   "одон орны лекц"
+  ],
+  "craft": [
+   "монгол уламжлалт гар урлал",
+   "морин хуур хийх үйл явц",
+   "эсгий хийх уламжлалт арга",
+   "монгол гэрийн мод хийх",
+   "монгол мөнгөн эдлэлийн дархан"
+  ],
+  "history": [
+   "Монголын хуучин архивын бичлэг",
+   "монгол кино мэдээ",
+   "аман түүх дурсамж",
+   "хуучны Улаанбаатарын дүрс бичлэг",
+   "хуучны малчдын ахуй амьдрал"
+  ],
+  "film": [
+   "монгол богино хэмжээний кино",
+   "оюутны богино хэмжээний кино",
+   "бие даасан богино хэмжээний кино",
+   "киноны дипломын бүтээл",
+   "богино хэмжээний баримтат кино"
+  ]
+ },
+ "sw": {
+  "daily-life": [
+   "matembezi mitaani Dar es Salaam",
+   "maisha ya kila siku kijijini",
+   "siku moja sokoni",
+   "matembezi katika mji mkongwe Zanzibar",
+   "maisha ya kawaida Nairobi"
+  ],
+  "nature": [
+   "wanyama pori wa Tanzania",
+   "sauti za msituni bila muziki",
+   "ndege wa Afrika Mashariki",
+   "wanyama pori Serengeti",
+   "video za kamera za kunasa wanyama pori"
+  ],
+  "music": [
+   "muziki wa asili wa Tanzania moja kwa moja",
+   "taarab onyesho la moja kwa moja",
+   "ngoma za asili Zanzibar",
+   "zeze ala ya muziki ikipigwa",
+   "maonyesho ya marimba"
+  ],
+  "poetry": [
+   "mshairi akisoma mashairi yake",
+   "usomaji wa mashairi ya Kiswahili",
+   "jioni ya ushairi",
+   "utenzi wa Kiswahili ukisomwa",
+   "mashindano ya kughani mashairi"
+  ],
+  "science": [
+   "mhadhara wa sayansi kwa Kiswahili",
+   "majaribio ya fizikia",
+   "mhadhara wa wazi chuoni",
+   "majaribio ya kemia maabara",
+   "mhadhara kuhusu astronomia"
+  ],
+  "craft": [
+   "ufundi wa jadi Afrika Mashariki",
+   "mfinyanzi akitengeneza vyungu",
+   "uchongaji wa mbao wa Makonde",
+   "ufumaji wa mikeka",
+   "utengenezaji wa jahazi la mbao"
+  ],
+  "history": [
+   "video za kihistoria za Tanzania",
+   "filamu za zamani za Zanzibar",
+   "historia simulizi mahojiano",
+   "filamu za kumbukumbu za Afrika Mashariki",
+   "maisha ya kijijini zamani"
+  ],
+  "film": [
+   "filamu fupi ya Kiswahili",
+   "filamu fupi za wanafunzi",
+   "filamu fupi huru ya Kiswahili",
+   "filamu ya mradi wa mwisho wa mwanafunzi",
+   "filamu fupi ya makala"
+  ]
+ },
+ "am": {
+  "daily-life": [
+   "በአዲስ አበባ ጎዳናዎች በእግር መጓዝ",
+   "የገጠር ዕለታዊ ኑሮ",
+   "በገበያ አንድ ቀን",
+   "የሐረር ጀጎል ጎዳናዎች",
+   "የኢትዮጵያ ገበሬዎች ኑሮ"
+  ],
+  "nature": [
+   "የኢትዮጵያ የዱር እንስሳት",
+   "የደን ተፈጥሯዊ ድምፆች",
+   "የሰሜን ተራሮች የዱር እንስሳት",
+   "የኢትዮጵያ ወፎች",
+   "የባሌ ተራሮች ተፈጥሮ"
+  ],
+  "music": [
+   "የኢትዮጵያ ባህላዊ ሙዚቃ በቀጥታ",
+   "የማሲንቆ ትርኢት",
+   "የክራር አጨዋወት",
+   "የበገና መዝሙር",
+   "የዋሽንት ሙዚቃ ትርኢት"
+  ],
+  "poetry": [
+   "ገጣሚ የራሱን ግጥም ሲያነብ",
+   "የአማርኛ ግጥም ንባብ",
+   "የግጥም ምሽት",
+   "የሥነ ጽሑፍ መድረክ ግጥም",
+   "የገጣሚዎች ግጥም ንባብ"
+  ],
+  "science": [
+   "የሳይንስ ትምህርት በአማርኛ",
+   "የፊዚክስ ሙከራዎች",
+   "የዩኒቨርሲቲ የሳይንስ ንግግር",
+   "የኬሚስትሪ ላቦራቶሪ ሙከራ",
+   "የሥነ ፈለክ ትምህርት"
+  ],
+  "craft": [
+   "የኢትዮጵያ ባህላዊ የእጅ ሥራ",
+   "የሸክላ ዕቃ አሠራር",
+   "የባህል ልብስ ሽመና",
+   "የሰፌድ አሠራር",
+   "ባህላዊ የብር ጌጣጌጥ አሠራር"
+  ],
+  "history": [
+   "የኢትዮጵያ የድሮ ፊልሞች",
+   "የቀድሞዋ አዲስ አበባ ቪዲዮ",
+   "የአፍ ታሪክ ቃለ መጠይቅ",
+   "የድሮ የኢትዮጵያ ዜና ፊልሞች",
+   "የድሮ የገጠር ኑሮ"
+  ],
+  "film": [
+   "የአማርኛ አጭር ፊልም",
+   "የተማሪዎች አጭር ፊልም",
+   "የኢትዮጵያ ነፃ አጭር ፊልም",
+   "የፊልም ተማሪዎች የምረቃ ሥራ",
+   "አጭር ዘጋቢ ፊልም"
+  ]
+ },
+ "ti": {
+  "daily-life": [
+   "ኣብ ጎደናታት ኣስመራ ምዝዋር",
+   "መዓልታዊ ናብራ ገጠር",
+   "ዕዳጋ ኣስመራ",
+   "ናብራ ሓረስቶት",
+   "መዓልታዊ ህይወት ኣብ ዓዲ"
+  ],
+  "nature": [
+   "ናይ ኤርትራ እንስሳታት በረኻ",
+   "ድምጺ ተፈጥሮ",
+   "ኣዕዋፍ ኤርትራ",
+   "ተፈጥሮ ቀይሕ ባሕሪ",
+   "እንስሳታት በረኻ ቪድዮ"
+  ],
+  "music": [
+   "ባህላዊ ሙዚቃ ትግርኛ ቀጥታ",
+   "ክራር ምጽዋት",
+   "ዋጣ ባህላዊ ሙዚቃ",
+   "ባህላዊ ደርፊ ኣብ መድረኽ",
+   "ባህላዊ ጓይላ ኤርትራ"
+  ],
+  "poetry": [
+   "ገጣሚ ናቱ ግጥሚ የንብብ",
+   "ግጥሚ ትግርኛ ንባብ",
+   "መድረኽ ግጥሚ",
+   "ግጥሚ ብገጣሚ",
+   "ግጥሚ ኣብ ቅድሚ ህዝቢ"
+  ],
+  "science": [
+   "ሳይንስ ብትግርኛ",
+   "ፈተነታት ፊዚክስ",
+   "ትምህርቲ ሳይንስ ኣብ ዩኒቨርሲቲ",
+   "ፈተነታት ኬሚስትሪ",
+   "ትምህርቲ ስነ ፈለኽ"
+  ],
+  "craft": [
+   "ባህላዊ ኢደ ጥበብ ኤርትራ",
+   "ኣሰራርሓ ኣቕሑ መሬት",
+   "ኣሰራርሓ መሶብ",
+   "ባህላዊ ሽመና",
+   "ኣሰራርሓ ክራር"
+  ],
+  "history": [
+   "ናይ ቀደም ቪድዮ ኤርትራ",
+   "ኣስመራ ናይ ቀደም ፊልም",
+   "ታሪኽ ብቓል ዝኽሪ",
+   "ዛንታ ናይ ዓበይቲ",
+   "ናብራ ገጠር ብዘመን ቀደም"
+  ],
+  "film": [
+   "ሓጺር ፊልም ትግርኛ",
+   "ሓጺር ፊልም ተማሃሮ",
+   "ናጻ ሓጺር ፊልም",
+   "ሓጺር ፊልም ኤርትራ",
+   "ሓጺር ዶክመንታሪ ትግርኛ"
+  ]
+ },
+ "zu": {
+  "daily-life": [
+   "ukuhamba emigwaqweni yaseThekwini",
+   "impilo yansuku zonke emakhaya",
+   "usuku emakethe",
+   "impilo yaselokishini",
+   "impilo yasemakhaya KwaZulu Natali"
+  ],
+  "nature": [
+   "izilwane zasendle KwaZulu Natali",
+   "imisindo yemvelo ehlathini",
+   "izinyoni zaseNingizimu Afrika",
+   "izilwane zasendle eHluhluwe",
+   "izilwane eziqoshwe yikhamera yasendle"
+  ],
+  "music": [
+   "umculo wesintu bukhoma",
+   "isicathamiya esiteji",
+   "ukudlala umakhweyana",
+   "ukudlala ugubhu",
+   "umaskandi odlalwa bukhoma"
+  ],
+  "poetry": [
+   "imbongi ihaya izinkondlo zayo",
+   "izinkondlo zesiZulu ezihaywayo",
+   "ubusuku bezinkondlo",
+   "izibongo zesiZulu ezihaywayo",
+   "imbongi esiteji"
+  ],
+  "science": [
+   "izifundo zesayensi ngesiZulu",
+   "izivivinyo zefiziksi",
+   "inkulumo yesayensi eyunivesithi",
+   "izivivinyo zekhemistri elabhorethri",
+   "isifundo ngezinkanyezi"
+  ],
+  "craft": [
+   "imisebenzi yezandla yesintu",
+   "ukweluka obhasikidi besiZulu",
+   "ukubumba izimbiza zobumba",
+   "ukwenza ubuhlalu besiZulu",
+   "ukwenza izinsimbi zomculo zesintu"
+  ],
+  "history": [
+   "amavidiyo amadala aseNingizimu Afrika",
+   "amafilimu akudala aseThekwini",
+   "abantu abadala bexoxa ngomlando",
+   "izingxoxo zomlando womlomo",
+   "impilo yasemakhaya ngezikhathi zakudala"
+  ],
+  "film": [
+   "ifilimu emfushane yesiZulu",
+   "amafilimu amafushane abafundi",
+   "ifilimu ezimele yesiZulu",
+   "ifilimu emfushane yaseNingizimu Afrika",
+   "ifilimu emfushane eyidokhumentari"
+  ]
+ },
+ "af": {
+  "daily-life": [
+   "stap deur Kaapstad se strate",
+   "alledaagse lewe op die platteland",
+   "een dag op die mark",
+   "lewe in 'n Karoodorpie",
+   "stap deur die Bo-Kaap"
+  ],
+  "nature": [
+   "wilde diere in Suid-Afrika",
+   "natuurgeluide sonder musiek",
+   "voëllewe in die Karoo",
+   "wildlewe in die Krugerwildtuin",
+   "wildkamera beeldmateriaal"
+  ],
+  "music": [
+   "Afrikaanse volksmusiek regstreeks",
+   "boeremusiek konsert",
+   "konsertina musiek lewendige uitvoering",
+   "Kaapse klopse musiekoptrede",
+   "Afrikaanse akoestiese konsert"
+  ],
+  "poetry": [
+   "digter lees eie gedigte",
+   "Afrikaanse gedigvoorlesing",
+   "poësievoorlesing",
+   "Afrikaanse poësieaand",
+   "Afrikaanse digters op die verhoog"
+  ],
+  "science": [
+   "wetenskaplike lesing in Afrikaans",
+   "fisika eksperimente demonstrasie",
+   "openbare universiteitslesing",
+   "chemie eksperimente in die laboratorium",
+   "sterrekunde lesing Afrikaans"
+  ],
+  "craft": [
+   "tradisionele Suid-Afrikaanse handwerk",
+   "pottebakker aan die werk",
+   "rietmandjies vleg",
+   "tradisionele leerskoene maak",
+   "handgemaakte konsertina vervaardiging"
+  ],
+  "history": [
+   "ou Suid-Afrikaanse filmopnames",
+   "historiese nuusrolprente",
+   "mondelinge geskiedenis onderhoude",
+   "ou Kaapstad argiefmateriaal",
+   "plattelandse lewe in die ou dae"
+  ],
+  "film": [
+   "Afrikaanse kortfilm",
+   "Afrikaanse studentefilm",
+   "onafhanklike Afrikaanse kortfilm",
+   "filmstudent finale projek",
+   "Afrikaanse kort dokumentêr"
+  ]
+ },
+ "ca": {
+  "daily-life": [
+   "passeig pel barri antic",
+   "vida quotidiana als pobles catalans",
+   "un dia al mercat municipal",
+   "passeig pels carrers de Barcelona",
+   "vida rural als Pirineus"
+  ],
+  "nature": [
+   "fauna salvatge de Catalunya",
+   "sons del bosc sense música",
+   "ocells del delta de l'Ebre",
+   "natura dels Pirineus",
+   "imatges de fototrampeig"
+  ],
+  "music": [
+   "música tradicional catalana en directe",
+   "concert de cobla",
+   "gralla actuació en directe",
+   "cant de glosa improvisada",
+   "concert acústic en català"
+  ],
+  "poetry": [
+   "poeta recita els seus poemes",
+   "recital de poesia catalana",
+   "vetllada poètica",
+   "lectura pública de poesia",
+   "poesia oral catalana"
+  ],
+  "science": [
+   "xerrada de divulgació científica",
+   "experiments de física",
+   "conferència oberta universitària",
+   "experiments de química al laboratori",
+   "xerrada d'astronomia"
+  ],
+  "craft": [
+   "oficis tradicionals catalans",
+   "ceramista al torn",
+   "elaboració artesanal d'espardenyes",
+   "construcció de gralles",
+   "cisteller treballant amb vímet"
+  ],
+  "history": [
+   "imatges d'arxiu de Catalunya",
+   "noticiaris cinematogràfics antics",
+   "història oral testimonis",
+   "Barcelona antiga imatges d'arxiu",
+   "vida rural catalana d'abans"
+  ],
+  "film": [
+   "curtmetratge en català",
+   "curtmetratge d'estudiants",
+   "cinema independent català curtmetratges",
+   "treball final d'escola de cinema",
+   "curtmetratge documental"
+  ]
+ },
+ "eu": {
+  "daily-life": [
+   "Bilboko kaleetan barrena",
+   "eguneroko bizitza Euskal Herriko herrietan",
+   "egun bat azokan",
+   "Donostiako alde zaharrean paseoan",
+   "baserriko eguneroko bizimodua"
+  ],
+  "nature": [
+   "Euskal Herriko basa animaliak",
+   "basoko soinuak musikarik gabe",
+   "Urdaibaiko hegaztiak",
+   "Pirinioetako natura",
+   "fototranpa bidezko irudiak"
+  ],
+  "music": [
+   "euskal herri musika zuzenean",
+   "trikitixa emanaldia",
+   "txalaparta emanaldia",
+   "alboka jotzen",
+   "bertsolarien zuzeneko saioa"
+  ],
+  "poetry": [
+   "poetak bere poemak irakurtzen",
+   "euskarazko poema errezitaldia",
+   "poesia emanaldia",
+   "bertsolaritza saio osoa",
+   "euskal poetekin literatura saioa"
+  ],
+  "science": [
+   "zientzia dibulgazio hitzaldia euskaraz",
+   "fisikako esperimentuak",
+   "unibertsitateko hitzaldi irekia",
+   "kimikako esperimentuak laborategian",
+   "astronomiari buruzko hitzaldia"
+  ],
+  "craft": [
+   "Euskal Herriko artisautza tradizionala",
+   "makila egiteko prozesua",
+   "txalaparta egiten",
+   "saskigintza artisaua lanean",
+   "euskal zeramika tradizionala"
+  ],
+  "history": [
+   "Euskal Herriko artxiboko filmak",
+   "Bilboko irudi zaharrak",
+   "ahozko historia lekukotasunak",
+   "euskal zinemako irudi zaharrak",
+   "garai bateko baserriko bizimodua"
+  ],
+  "film": [
+   "euskarazko film laburra",
+   "ikasleen film laburrak",
+   "euskal film labur independentea",
+   "zinema ikasleen amaierako lana",
+   "dokumental laburra euskaraz"
+  ]
+ },
+ "gl": {
+  "daily-life": [
+   "paseo polo casco vello",
+   "vida cotiá na aldea galega",
+   "un día na feira",
+   "paseo polas rúas de Santiago",
+   "vida nunha vila mariñeira"
+  ],
+  "nature": [
+   "fauna salvaxe de Galicia",
+   "sons do bosque sen música",
+   "aves das illas Cíes",
+   "natureza dos Ancares",
+   "gravacións de fototrampeo"
+  ],
+  "music": [
+   "música tradicional galega ao vivo",
+   "gaita galega actuación",
+   "pandeireteiras en directo",
+   "cantos de taberna tradicionais",
+   "concerto acústico en galego"
+  ],
+  "poetry": [
+   "poeta le os seus propios poemas",
+   "recital de poesía galega",
+   "velada poética",
+   "lectura pública de poemas",
+   "encontro literario con poetas"
+  ],
+  "science": [
+   "charla de divulgación científica en galego",
+   "experimentos de física",
+   "conferencia aberta na universidade",
+   "experimentos de química no laboratorio",
+   "charla de astronomía"
+  ],
+  "craft": [
+   "oficios tradicionais galegos",
+   "oleiro de Buño traballando",
+   "encaixe de Camariñas feito á man",
+   "construción de gaitas galegas",
+   "cesteiro tecendo vimbios"
+  ],
+  "history": [
+   "imaxes antigas de Galicia",
+   "filmacións galegas de arquivo",
+   "historia oral testemuños",
+   "Santiago antigo imaxes de arquivo",
+   "vida na aldea de antes"
+  ],
+  "film": [
+   "curtametraxe en galego",
+   "curtametraxe de estudantes",
+   "curtametraxe independente galega",
+   "proxecto final de escola de cinema",
+   "curtametraxe documental"
+  ]
+ },
+ "et": {
+  "daily-life": [
+   "jalutuskäik Tallinna vanalinnas",
+   "igapäevaelu Eesti külas",
+   "üks päev turul",
+   "jalutuskäik Tartu tänavatel",
+   "elu Eesti väikelinnas"
+  ],
+  "nature": [
+   "Eesti metsloomad",
+   "metsahääled ilma muusikata",
+   "Matsalu linnustik",
+   "Eesti rabade loodus",
+   "rajakaamera salvestused"
+  ],
+  "music": [
+   "eesti rahvamuusika kontsert",
+   "kandlekontsert",
+   "regilaulu esitamine",
+   "eesti torupilli mäng",
+   "akustilise kontserdi salvestus"
+  ],
+  "poetry": [
+   "luuletaja loeb oma luuletusi",
+   "eesti luule ettelugemine",
+   "luuleõhtu",
+   "luuletajate esinemine",
+   "luuleprõmm Eesti"
+  ],
+  "science": [
+   "populaarteaduslik loeng",
+   "füüsikakatsed",
+   "ülikooli avalik loeng",
+   "keemiakatsed laboris",
+   "astronoomialoeng"
+  ],
+  "craft": [
+   "eesti traditsiooniline käsitöö",
+   "keraamik savi vormimas",
+   "Kihnu kinnaste kudumine",
+   "kasetohust käsitöö",
+   "traditsiooniline puupaadi ehitus"
+  ],
+  "history": [
+   "vanad Eesti filmikaadrid",
+   "Eesti filmikroonika",
+   "suuline ajalugu mälestused",
+   "vana Tallinn arhiivikaadrid",
+   "kunagine elu Eesti külas"
+  ],
+  "film": [
+   "eesti lühifilm",
+   "tudengite lühifilm",
+   "sõltumatu eesti lühifilm",
+   "filmikooli lõputöö",
+   "lühidokumentaalfilm"
+  ]
+ },
+ "eo": {
+  "daily-life": [
+   "promenado tra urbo en Esperanto",
+   "ĉiutaga vivo en Esperanto",
+   "vizito al loka bazaro en Esperanto",
+   "promenado kun esperantista ĉiĉerono",
+   "vilaĝa vivo dokumentita en Esperanto"
+  ],
+  "nature": [
+   "sovaĝaj bestoj dokumentario en Esperanto",
+   "sonoj de la naturo en Esperanto",
+   "birdobservado en Esperanto",
+   "ekskurso en naturo kun esperantistoj",
+   "naturfilmo kun Esperanta komentario"
+  ],
+  "music": [
+   "Esperantaj kantoj viva koncerto",
+   "popolmuziko kantata en Esperanto",
+   "akustika koncerto en Esperanto",
+   "Esperanta koruso koncerto",
+   "koncerto en Universala Kongreso"
+  ],
+  "poetry": [
+   "poeto legas proprajn poemojn en Esperanto",
+   "Esperanta deklamado de poemoj",
+   "Esperanta poezia vespero",
+   "publika legado de Esperanto-poezio",
+   "originala Esperanta poezio deklamado"
+  ],
+  "science": [
+   "scienca prelego en Esperanto",
+   "fizikaj eksperimentoj en Esperanto",
+   "universitata prelego en Esperanto",
+   "kemiaj eksperimentoj en Esperanto",
+   "astronomia prelego en Esperanto"
+  ],
+  "craft": [
+   "tradicia metiarto en Esperanto",
+   "ceramikisto montras sian laboron en Esperanto",
+   "manlaboro kun Esperanto klarigo",
+   "tradicia teksado en Esperanto",
+   "lignaĵisto montras sian laboron en Esperanto"
+  ],
+  "history": [
+   "historiaj filmoj de Esperanto-movado",
+   "malnovaj filmoj Universala Kongreso",
+   "buŝa historio intervjuo en Esperanto",
+   "historiaj filmoj pri Zamenhof",
+   "historia dokumentario en Esperanto"
+  ],
+  "film": [
+   "Esperanta mallonga filmo",
+   "studenta filmo en Esperanto",
+   "sendependa mallonga filmo en Esperanto",
+   "Esperanta originala fikcia filmo",
+   "mallonga dokumenta filmo en Esperanto"
+  ]
+ },
+ "id": {
+  "daily-life": [
+   "jalan kaki di kota tua",
+   "kehidupan sehari hari di desa",
+   "suasana pasar tradisional",
+   "menyusuri gang kampung Jakarta",
+   "keseharian warga desa nelayan"
+  ],
+  "nature": [
+   "satwa liar Indonesia di habitat asli",
+   "suara alam hutan tanpa musik",
+   "pengamatan burung di Papua",
+   "kehidupan orangutan di hutan",
+   "rekaman kamera jebak satwa"
+  ],
+  "music": [
+   "musik tradisional Indonesia pertunjukan langsung",
+   "gamelan Jawa pentas langsung",
+   "pertunjukan angklung",
+   "musik sasando dimainkan langsung",
+   "konser keroncong langsung"
+  ],
+  "poetry": [
+   "penyair membacakan puisi sendiri",
+   "pembacaan puisi Indonesia",
+   "malam baca puisi",
+   "panggung sastra pembacaan puisi",
+   "pertunjukan musikalisasi puisi"
+  ],
+  "science": [
+   "kuliah umum sains",
+   "demonstrasi percobaan fisika",
+   "kuliah terbuka universitas",
+   "praktikum kimia di laboratorium",
+   "ceramah astronomi Indonesia"
+  ],
+  "craft": [
+   "pengrajin tradisional sedang bekerja",
+   "proses membatik tulis",
+   "pembuatan keris tradisional",
+   "proses menenun ikat",
+   "pembuatan wayang kulit"
+  ],
+  "history": [
+   "rekaman arsip Indonesia tempo dulu",
+   "film berita Indonesia zaman dulu",
+   "sejarah lisan wawancara saksi",
+   "Jakarta tempo dulu film arsip",
+   "kehidupan desa zaman dahulu"
+  ],
+  "film": [
+   "film pendek Indonesia",
+   "film pendek karya mahasiswa",
+   "film pendek independen Indonesia",
+   "film tugas akhir mahasiswa film",
+   "film dokumenter pendek Indonesia"
+  ]
+ },
+ "ms": {
+  "daily-life": [
+   "berjalan kaki di bandar lama",
+   "kehidupan harian di kampung",
+   "suasana pasar pagi",
+   "jalan jalan di Melaka lama",
+   "kehidupan masyarakat nelayan"
+  ],
+  "nature": [
+   "hidupan liar Malaysia di habitat asal",
+   "bunyi hutan tanpa muzik",
+   "burung liar di Sabah",
+   "hidupan liar hutan Belum",
+   "rakaman kamera perangkap haiwan"
+  ],
+  "music": [
+   "muzik tradisional Melayu persembahan langsung",
+   "persembahan gamelan Melayu",
+   "dikir barat persembahan",
+   "ghazal Johor persembahan langsung",
+   "persembahan sape Sarawak"
+  ],
+  "poetry": [
+   "penyair membaca sajak sendiri",
+   "deklamasi sajak Melayu",
+   "malam puisi",
+   "persembahan pantun Melayu",
+   "acara baca puisi"
+  ],
+  "science": [
+   "ceramah sains untuk umum",
+   "demonstrasi eksperimen fizik",
+   "kuliah umum universiti",
+   "eksperimen kimia di makmal",
+   "ceramah astronomi Bahasa Melayu"
+  ],
+  "craft": [
+   "pertukangan tradisional Melayu",
+   "proses menenun songket",
+   "pembuatan wau tradisional",
+   "pembuatan labu sayong",
+   "ukiran kayu tradisional Kelantan"
+  ],
+  "history": [
+   "rakaman arkib Tanah Melayu",
+   "filem berita Malaysia lama",
+   "sejarah lisan temu bual",
+   "Kuala Lumpur zaman dahulu rakaman",
+   "kehidupan kampung zaman dahulu"
+  ],
+  "film": [
+   "filem pendek Bahasa Melayu",
+   "filem pendek pelajar universiti",
+   "filem pendek bebas Malaysia",
+   "filem projek akhir pelajar",
+   "filem dokumentari pendek"
+  ]
+ },
+ "vi": {
+  "daily-life": [
+   "đi bộ quanh phố cổ Hà Nội",
+   "cuộc sống thường ngày ở làng quê",
+   "một buổi chợ quê",
+   "dạo quanh phố cổ Hội An",
+   "sinh hoạt đời thường làng chài"
+  ],
+  "nature": [
+   "động vật hoang dã Việt Nam",
+   "âm thanh rừng tự nhiên không nhạc",
+   "quan sát chim ở Tràm Chim",
+   "động vật rừng Cúc Phương",
+   "hình ảnh động vật từ bẫy ảnh"
+  ],
+  "music": [
+   "biểu diễn nhạc dân tộc trực tiếp",
+   "độc tấu đàn bầu",
+   "biểu diễn ca trù",
+   "đờn ca tài tử biểu diễn",
+   "hát quan họ tại làng"
+  ],
+  "poetry": [
+   "nhà thơ đọc thơ của mình",
+   "ngâm thơ Việt Nam",
+   "đêm thơ",
+   "giao lưu nhà thơ đọc thơ",
+   "đọc thơ lục bát"
+  ],
+  "science": [
+   "bài giảng khoa học phổ thông",
+   "thí nghiệm vật lý trực quan",
+   "bài giảng mở đại học",
+   "thí nghiệm hóa học trong phòng thí nghiệm",
+   "bài giảng thiên văn học"
+  ],
+  "craft": [
+   "nghệ nhân làng nghề truyền thống",
+   "quy trình làm gốm Bát Tràng",
+   "nghệ nhân làm tranh Đông Hồ",
+   "dệt lụa thủ công Vạn Phúc",
+   "quy trình đan nón lá"
+  ],
+  "history": [
+   "thước phim tư liệu Việt Nam xưa",
+   "phim thời sự tư liệu cũ",
+   "lời kể nhân chứng lịch sử",
+   "Hà Nội xưa phim tư liệu",
+   "đời sống làng quê ngày xưa"
+  ],
+  "film": [
+   "phim ngắn Việt Nam",
+   "phim ngắn sinh viên",
+   "phim ngắn độc lập",
+   "phim tốt nghiệp sinh viên điện ảnh",
+   "phim tài liệu ngắn"
+  ]
+ },
+ "th": {
+  "daily-life": [
+   "เดินชมย่านเมืองเก่า",
+   "วิถีชีวิตชาวบ้านในชนบท",
+   "บรรยากาศตลาดเช้า",
+   "เดินเที่ยวตรอกซอยกรุงเทพ",
+   "ชีวิตประจำวันชุมชนริมน้ำ"
+  ],
+  "nature": [
+   "สัตว์ป่าไทยในธรรมชาติ",
+   "เสียงธรรมชาติในป่าไม่มีเพลง",
+   "ดูนกในป่าชายเลน",
+   "สัตว์ป่าเขาใหญ่",
+   "ภาพจากกล้องดักถ่ายสัตว์ป่า"
+  ],
+  "music": [
+   "ดนตรีพื้นบ้านไทยแสดงสด",
+   "บรรเลงระนาดเอกสด",
+   "แคนอีสานบรรเลงสด",
+   "การแสดงหมอลำกลอน",
+   "ดนตรีล้านนาบรรเลงสด"
+  ],
+  "poetry": [
+   "กวีอ่านบทกวีของตัวเอง",
+   "อ่านบทกวีภาษาไทย",
+   "เวทีอ่านบทกวี",
+   "การอ่านทำนองเสนาะ",
+   "งานพบปะกวีอ่านบทกวี"
+  ],
+  "science": [
+   "บรรยายวิทยาศาสตร์สำหรับประชาชน",
+   "สาธิตการทดลองฟิสิกส์",
+   "บรรยายวิชาการมหาวิทยาลัย",
+   "การทดลองเคมีในห้องปฏิบัติการ",
+   "บรรยายดาราศาสตร์"
+  ],
+  "craft": [
+   "ช่างฝีมือพื้นบ้านไทย",
+   "ขั้นตอนทำเครื่องปั้นดินเผา",
+   "การทอผ้าไหมมัดหมี่",
+   "การทำเครื่องเขินล้านนา",
+   "ช่างทำหัวโขน"
+  ],
+  "history": [
+   "ภาพยนตร์เก่าจากหอภาพยนตร์",
+   "ภาพกรุงเทพสมัยก่อน",
+   "ประวัติศาสตร์บอกเล่าสัมภาษณ์",
+   "ฟิล์มข่าวเก่าประเทศไทย",
+   "วิถีชีวิตชนบทไทยสมัยก่อน"
+  ],
+  "film": [
+   "หนังสั้นไทย",
+   "หนังสั้นนักศึกษา",
+   "หนังสั้นอิสระ",
+   "หนังสั้นวิทยานิพนธ์",
+   "สารคดีสั้นไทย"
+  ]
+ },
+ "fil": {
+  "daily-life": [
+   "paglalakad sa lumang Maynila",
+   "pang araw araw na buhay sa probinsya",
+   "isang araw sa palengke",
+   "paglalakad sa mga eskinita",
+   "buhay sa baryong mangingisda"
+  ],
+  "nature": [
+   "mga ligaw na hayop sa Pilipinas",
+   "tunog ng gubat walang musika",
+   "pagmamasid ng mga ibon sa Pilipinas",
+   "kalikasan ng Sierra Madre",
+   "mga hayop na nakunan ng camera trap"
+  ],
+  "music": [
+   "musikang bayan na live",
+   "rondalla pagtatanghal",
+   "pagtugtog ng kulintang",
+   "kundiman live na pagtatanghal",
+   "harana aktuwal na pagtatanghal"
+  ],
+  "poetry": [
+   "makata binibigkas ang sariling tula",
+   "pagbigkas ng tulang Filipino",
+   "gabi ng pagtula",
+   "balagtasan pagtatanghal",
+   "spoken word poetry Tagalog"
+  ],
+  "science": [
+   "panayam tungkol sa agham Filipino",
+   "mga eksperimento sa pisika",
+   "bukas na panayam sa unibersidad",
+   "eksperimento sa kimika sa laboratoryo",
+   "talakayan tungkol sa astronomiya"
+  ],
+  "craft": [
+   "tradisyonal na gawang kamay sa Pilipinas",
+   "paggawa ng palayok",
+   "paghahabi ng t'nalak",
+   "paglililok ng kahoy sa Paete",
+   "paggawa ng banig"
+  ],
+  "history": [
+   "lumang kuha ng Pilipinas",
+   "mga lumang pelikulang pangbalita",
+   "kasaysayang pasalita panayam",
+   "lumang Maynila archival footage",
+   "buhay sa baryo noong araw"
+  ],
+  "film": [
+   "maikling pelikulang Filipino",
+   "maikling pelikula ng mga estudyante",
+   "independiyenteng maikling pelikula",
+   "thesis film Filipino",
+   "maikling dokumentaryo"
+  ]
+ },
+ "jv": {
+  "daily-life": [
+   "mlaku mlaku ing kampung Jawa",
+   "urip saben dina ing desa",
+   "suasana pasar tradisional Jawa",
+   "mlaku ing kuthane Solo",
+   "kegiatan wong desa saben dina"
+  ],
+  "nature": [
+   "kewan alas ing Jawa",
+   "swara alas tanpa musik",
+   "manuk liar ing Jawa",
+   "alam pegunungan Jawa",
+   "rekaman kamera jebak kewan alas"
+  ],
+  "music": [
+   "karawitan Jawa pentas langsung",
+   "klenengan gamelan Jawa",
+   "tembang macapat ditembangake",
+   "siteran Jawa langsung",
+   "uyon uyon gamelan"
+  ],
+  "poetry": [
+   "geguritan diwaca panggurite",
+   "maca geguritan basa Jawa",
+   "pentas maca geguritan",
+   "macapat laras Jawa",
+   "pagelaran sastra Jawa"
+  ],
+  "science": [
+   "ceramah ilmu pengetahuan basa Jawa",
+   "percobaan fisika nganggo basa Jawa",
+   "sinau ilmu alam basa Jawa",
+   "percobaan kimia basa Jawa",
+   "panjelasan astronomi basa Jawa"
+  ],
+  "craft": [
+   "pengrajin Jawa lagi nyambut gawe",
+   "proses gawe batik tulis",
+   "tukang gawe keris",
+   "cara gawe wayang kulit",
+   "nganyam pring tradisional"
+  ],
+  "history": [
+   "rekaman lawas tanah Jawa",
+   "film dokumenter lawas Jawa",
+   "crita sejarah saka wong tuwa",
+   "Solo jaman biyen rekaman asli",
+   "urip wong desa jaman biyen"
+  ],
+  "film": [
+   "film cekak basa Jawa",
+   "film pendek mahasiswa basa Jawa",
+   "film indie basa Jawa",
+   "film tugas akhir basa Jawa",
+   "dokumenter cekak basa Jawa"
+  ]
+ },
+ "su": {
+  "daily-life": [
+   "leumpang di lembur Sunda",
+   "kahirupan sapopoé di lembur",
+   "suasana pasar tradisional Sunda",
+   "leumpang di jalan Bandung",
+   "kahirupan urang lembur"
+  ],
+  "nature": [
+   "sasatoan leuweung Jawa Barat",
+   "sora alam di leuweung",
+   "manuk liar di Tatar Sunda",
+   "alam pagunungan Priangan",
+   "rekaman sasatoan di leuweung"
+  ],
+  "music": [
+   "pagelaran musik tradisional Sunda",
+   "kacapi suling dipintonkeun langsung",
+   "pagelaran degung Sunda",
+   "tarawangsa Sumedang pagelaran",
+   "tembang Sunda Cianjuran"
+  ],
+  "poetry": [
+   "pangarang maca sajak sorangan",
+   "maca sajak basa Sunda",
+   "pintonan maca sajak Sunda",
+   "mamaos pupuh Sunda",
+   "pagelaran sastra Sunda"
+  ],
+  "science": [
+   "pedaran élmu pangaweruh basa Sunda",
+   "percobaan fisika basa Sunda",
+   "pangajaran élmu alam basa Sunda",
+   "percobaan kimia basa Sunda",
+   "pedaran astronomi basa Sunda"
+  ],
+  "craft": [
+   "karajinan tradisional Sunda",
+   "prosés nyieun angklung",
+   "nganyam awi ku leungeun",
+   "prosés nyieun wayang golék",
+   "prosés nyieun kujang"
+  ],
+  "history": [
+   "rékaman heubeul Tatar Sunda",
+   "film arsip Bandung baheula",
+   "carita sajarah ti kolot baheula",
+   "kahirupan urang Sunda baheula",
+   "wawancara sajarah lisan basa Sunda"
+  ],
+  "film": [
+   "film pondok basa Sunda",
+   "film pondok karya mahasiswa Sunda",
+   "film indie basa Sunda",
+   "film tugas ahir basa Sunda",
+   "film dokumenter pondok basa Sunda"
+  ]
+ },
+ "km": {
+  "daily-life": [
+   "ដើរលេងតាមផ្លូវភ្នំពេញ",
+   "ជីវិតប្រចាំថ្ងៃនៅតាមជនបទ",
+   "មួយថ្ងៃនៅផ្សារខ្មែរ",
+   "ដើរលេងក្នុងក្រុងចាស់",
+   "ជីវភាពអ្នកភូមិនេសាទ"
+  ],
+  "nature": [
+   "សត្វព្រៃនៅប្រទេសកម្ពុជា",
+   "សំឡេងធម្មជាតិក្នុងព្រៃ",
+   "សត្វស្លាបនៅតំបន់ព្រែកទាល់",
+   "សត្វព្រៃនៅជួរភ្នំក្រវាញ",
+   "វីដេអូកាមេរ៉ាស្វ័យប្រវត្តិថតសត្វព្រៃ"
+  ],
+  "music": [
+   "ការប្រគំតន្ត្រីបុរាណខ្មែរផ្ទាល់",
+   "ការសម្តែងចាប៉ីដងវែង",
+   "ការប្រគំភ្លេងពិណពាទ្យ",
+   "ការលេងទ្រខ្មែរ",
+   "ការសម្តែងភ្លេងមហោរី"
+  ],
+  "poetry": [
+   "កវីអានកំណាព្យរបស់ខ្លួន",
+   "ការស្មូតកំណាព្យខ្មែរ",
+   "កម្មវិធីអានកំណាព្យ",
+   "ការសូត្រកំណាព្យខ្មែរលើឆាក",
+   "ជំនួបអក្សរសិល្ប៍ជាមួយកវី"
+  ],
+  "science": [
+   "បទបង្ហាញវិទ្យាសាស្ត្រជាភាសាខ្មែរ",
+   "ការពិសោធន៍រូបវិទ្យា",
+   "បាឋកថាសាធារណៈនៅសាកលវិទ្យាល័យ",
+   "ការពិសោធន៍គីមីក្នុងមន្ទីរពិសោធន៍",
+   "បទបង្ហាញអំពីតារាសាស្ត្រ"
+  ],
+  "craft": [
+   "សិប្បកម្មប្រពៃណីខ្មែរ",
+   "ការតម្បាញហូលផាមួង",
+   "ដំណើរការធ្វើគ្រឿងស្មូន",
+   "ការឆ្លាក់ថ្មដោយដៃ",
+   "ការធ្វើចាប៉ីដងវែង"
+  ],
+  "history": [
+   "វីដេអូឯកសារចាស់ៗរបស់កម្ពុជា",
+   "ភាពយន្តឯកសារប្រវត្តិសាស្ត្រខ្មែរ",
+   "ប្រវត្តិសាស្ត្រផ្ទាល់មាត់បទសម្ភាសន៍",
+   "រូបភាពភ្នំពេញសម័យមុន",
+   "ជីវិតតាមជនបទកាលពីដើម"
+  ],
+  "film": [
+   "ភាពយន្តខ្នាតខ្លីខ្មែរ",
+   "ភាពយន្តខ្នាតខ្លីស្នាដៃនិស្សិត",
+   "ភាពយន្តខ្នាតខ្លីឯករាជ្យ",
+   "ភាពយន្តគម្រោងបញ្ចប់ការសិក្សា",
+   "ភាពយន្តឯកសារខ្នាតខ្លី"
+  ]
+ },
+ "lo": {
+  "daily-life": [
+   "ຍ່າງຊົມເມືອງຫຼວງພະບາງ",
+   "ຊີວິດປະຈຳວັນຢູ່ບ້ານນອກ",
+   "ບັນຍາກາດຕະຫຼາດເຊົ້າ",
+   "ຍ່າງຕາມຖະໜົນວຽງຈັນ",
+   "ວິຖີຊີວິດຊາວບ້ານລຽບແມ່ນ້ຳຂອງ"
+  ],
+  "nature": [
+   "ສັດປ່າໃນປະເທດລາວ",
+   "ສຽງທຳມະຊາດໃນປ່າ",
+   "ນົກປ່າໃນລາວ",
+   "ທຳມະຊາດປ່າພູເຂົາລາວ",
+   "ວິດີໂອສັດປ່າຈາກກ້ອງດັກຖ່າຍ"
+  ],
+  "music": [
+   "ການສະແດງດົນຕີພື້ນເມືອງລາວ",
+   "ເປົ່າແຄນລາວສົດ",
+   "ໝໍລຳກອນສະແດງສົດ",
+   "ການຫຼິ້ນດົນຕີລາວບູຮານ",
+   "ການສະແດງລຳວົງພື້ນບ້ານ"
+  ],
+  "poetry": [
+   "ນັກກະວີອ່ານບົດກະວີຂອງຕົນເອງ",
+   "ການອ່ານບົດກະວີລາວ",
+   "ງານອ່ານບົດກະວີ",
+   "ການອ່ານກາບກອນລາວ",
+   "ພົບປະນັກກະວີລາວ"
+  ],
+  "science": [
+   "ບັນຍາຍວິທະຍາສາດພາສາລາວ",
+   "ການທົດລອງຟີຊິກ",
+   "ບົດບັນຍາຍຢູ່ມະຫາວິທະຍາໄລ",
+   "ການທົດລອງເຄມີ",
+   "ບົດຮຽນດາລາສາດ"
+  ],
+  "craft": [
+   "ຫັດຖະກຳພື້ນເມືອງລາວ",
+   "ການຕ່ຳຫູກຜ້າໄໝ",
+   "ວິທີເຮັດແຄນລາວ",
+   "ການຈັກສານໄມ້ໄຜ່",
+   "ຊ່າງປັ້ນໝໍ້ດິນ"
+  ],
+  "history": [
+   "ຮູບເງົາເກົ່າຂອງລາວ",
+   "ພາບເມືອງວຽງຈັນໃນອະດີດ",
+   "ສຳພາດຜູ້ເຖົ້າເລົ່າປະຫວັດສາດ",
+   "ພາບເອກະສານປະຫວັດສາດລາວ",
+   "ວິຖີຊີວິດຊົນນະບົດສະໄໝກ່ອນ"
+  ],
+  "film": [
+   "ຮູບເງົາສັ້ນລາວ",
+   "ຮູບເງົາສັ້ນນັກສຶກສາ",
+   "ຮູບເງົາສັ້ນອິດສະຫຼະ",
+   "ຜົນງານຮູບເງົານັກສຶກສາ",
+   "ສາລະຄະດີສັ້ນພາສາລາວ"
+  ]
+ },
+ "my": {
+  "daily-life": [
+   "ရန်ကုန်မြို့ထဲ လမ်းလျှောက်",
+   "မြန်မာ့ကျေးလက်နေ့စဉ်ဘဝ",
+   "မနက်ခင်းဈေးမြင်ကွင်း",
+   "မန္တလေးမြို့ လမ်းလျှောက်",
+   "အင်းလေးကန် ရွာသူရွာသားဘဝ"
+  ],
+  "nature": [
+   "မြန်မာနိုင်ငံ တောရိုင်းတိရစ္ဆာန်များ",
+   "တောတွင်း သဘာဝအသံများ",
+   "မြန်မာ့ငှက်မျိုးစိတ်များ",
+   "အင်းတော်ကြီးကန် ငှက်များ",
+   "ကင်မရာထောင်ချောက် တောရိုင်းတိရစ္ဆာန်"
+  ],
+  "music": [
+   "မြန်မာ့ရိုးရာဂီတ တိုက်ရိုက်ဖျော်ဖြေမှု",
+   "မြန်မာ့စောင်းတီးခတ်မှု",
+   "ဆိုင်းဝိုင်း တီးခတ်ဖျော်ဖြေမှု",
+   "ပတ္တလား တီးခတ်မှု",
+   "မဟာဂီတ သီဆိုဖျော်ဖြေမှု"
+  ],
+  "poetry": [
+   "ကဗျာဆရာ ကိုယ်တိုင် ကဗျာရွတ်ဆို",
+   "မြန်မာကဗျာ ရွတ်ဆိုပွဲ",
+   "ကဗျာည",
+   "ကဗျာဆရာ စာပေဟောပြောပွဲ",
+   "မြန်မာကဗျာ စင်မြင့်ဖျော်ဖြေမှု"
+  ],
+  "science": [
+   "မြန်မာလို သိပ္ပံဟောပြောပွဲ",
+   "ရူပဗေဒ လက်တွေ့စမ်းသပ်ချက်",
+   "တက္ကသိုလ် ပညာရပ်ဆိုင်ရာ ဟောပြောပွဲ",
+   "ဓာတုဗေဒ လက်တွေ့စမ်းသပ်မှု",
+   "နက္ခတ္တဗေဒ မြန်မာလို"
+  ],
+  "craft": [
+   "မြန်မာ့ရိုးရာလက်မှုပညာ",
+   "ပုဂံ ယွန်းထည်ပြုလုပ်ပုံ",
+   "အိုးလုပ်ငန်း လက်တွေ့",
+   "ချိတ်ထည် ရက်လုပ်ပုံ",
+   "မြန်မာ့စောင်း ပြုလုပ်ပုံ"
+  ],
+  "history": [
+   "ရှေးဟောင်း မြန်မာရုပ်ရှင်မှတ်တမ်း",
+   "ရှေးခေတ် ရန်ကုန် ရုပ်ရှင်မှတ်တမ်း",
+   "မျက်မြင်သက်သေ သမိုင်းအင်တာဗျူး",
+   "မြန်မာ့သတင်းမှတ်တမ်း ရုပ်ရှင်ဟောင်း",
+   "ရှေးခေတ် ကျေးလက်လူနေမှုဘဝ"
+  ],
+  "film": [
+   "မြန်မာရုပ်ရှင်ဇာတ်လမ်းတို",
+   "ကျောင်းသားရုပ်ရှင်ဇာတ်လမ်းတို",
+   "လွတ်လပ်ရုပ်ရှင်ဇာတ်လမ်းတို",
+   "ရုပ်ရှင်သင်တန်း ကျောင်းသားလက်ရာ",
+   "မြန်မာ မှတ်တမ်းရုပ်ရှင်တို"
+  ]
+ },
+ "bn": {
+  "daily-life": [
+   "পুরান ঢাকার রাস্তায় হাঁটা",
+   "গ্রাম বাংলার দৈনন্দিন জীবন",
+   "হাট বাজারের দৃশ্য",
+   "কলকাতার পুরনো পাড়ায় হাঁটা",
+   "নদীপাড়ের মানুষের জীবন"
+  ],
+  "nature": [
+   "বাংলার বন্যপ্রাণী",
+   "বনের প্রাকৃতিক শব্দ",
+   "সুন্দরবনের বন্যপ্রাণীর ভিডিও",
+   "বাংলাদেশের পাখি পর্যবেক্ষণ",
+   "ক্যামেরা ট্র্যাপে ধরা বন্যপ্রাণী"
+  ],
+  "music": [
+   "বাংলা লোকগানের সরাসরি আসর",
+   "বাউল গানের আসর",
+   "দোতারা বাদন",
+   "ভাটিয়ালি গান সরাসরি",
+   "সেতার সরোদ সরাসরি পরিবেশনা"
+  ],
+  "poetry": [
+   "কবি নিজের কবিতা পাঠ করছেন",
+   "বাংলা কবিতা আবৃত্তির আসর",
+   "কবিতা পাঠের অনুষ্ঠান",
+   "কবির কণ্ঠে কবিতা",
+   "কবি সম্মেলন কবিতা পাঠ"
+  ],
+  "science": [
+   "বাংলায় বিজ্ঞান বিষয়ক বক্তৃতা",
+   "পদার্থবিজ্ঞানের হাতে কলমে পরীক্ষা",
+   "বিশ্ববিদ্যালয়ের উন্মুক্ত বক্তৃতা",
+   "রসায়নের ল্যাবরেটরি পরীক্ষা",
+   "বাংলায় জ্যোতির্বিজ্ঞানের আলোচনা"
+  ],
+  "craft": [
+   "বাংলার ঐতিহ্যবাহী কারুশিল্প",
+   "জামদানি শাড়ি বোনার দৃশ্য",
+   "কুমোরের মাটির পাত্র তৈরি",
+   "শোলার কাজ তৈরির পদ্ধতি",
+   "নকশিকাঁথা সেলাইয়ের কাজ"
+  ],
+  "history": [
+   "বাংলার পুরনো চলচ্চিত্রের ফুটেজ",
+   "পুরনো ঢাকার আর্কাইভ ভিডিও",
+   "মৌখিক ইতিহাস সাক্ষাৎকার",
+   "পুরনো সংবাদচিত্র বাংলা",
+   "আগেকার গ্রাম বাংলার জীবন"
+  ],
+  "film": [
+   "বাংলা স্বল্পদৈর্ঘ্য চলচ্চিত্র",
+   "ছাত্রদের তৈরি বাংলা শর্ট ফিল্ম",
+   "স্বাধীন বাংলা স্বল্পদৈর্ঘ্য চলচ্চিত্র",
+   "ফিল্ম স্কুলের শিক্ষার্থীদের ছবি",
+   "বাংলা স্বল্পদৈর্ঘ্য প্রামাণ্যচিত্র"
+  ]
+ },
+ "ta": {
+  "daily-life": [
+   "மதுரை வீதிகளில் நடைப்பயணம்",
+   "தமிழக கிராமத்து அன்றாட வாழ்க்கை",
+   "காலை சந்தை காட்சிகள்",
+   "சென்னை பழைய தெருக்களில் நடைப்பயணம்",
+   "மீனவ கிராம வாழ்க்கை"
+  ],
+  "nature": [
+   "தமிழக வனவிலங்குகள் நேரடி காட்சிகள்",
+   "இசையில்லாத காட்டின் இயற்கை ஒலி",
+   "வேடந்தாங்கல் பறவைகள்",
+   "மேற்கு தொடர்ச்சி மலை வனவிலங்குகள்",
+   "கேமரா பொறியில் பதிவான விலங்குகள்"
+  ],
+  "music": [
+   "தமிழ் நாட்டுப்புற இசை நேரடி நிகழ்ச்சி",
+   "நாதஸ்வர கச்சேரி",
+   "வில்லுப்பாட்டு நிகழ்ச்சி",
+   "வீணை நேரடி கச்சேரி",
+   "பறை இசை நிகழ்ச்சி"
+  ],
+  "poetry": [
+   "கவிஞர் தனது கவிதையை வாசிக்கிறார்",
+   "தமிழ் கவிதை வாசிப்பு",
+   "கவியரங்கம் முழு நிகழ்ச்சி",
+   "கவிஞர் குரலில் கவிதை",
+   "தமிழ் கவிதை வாசிப்பு விழா"
+  ],
+  "science": [
+   "தமிழில் அறிவியல் சொற்பொழிவு",
+   "இயற்பியல் செய்முறை பரிசோதனைகள்",
+   "பல்கலைக்கழக அறிவியல் உரை",
+   "வேதியியல் ஆய்வக பரிசோதனை",
+   "தமிழில் வானியல் சொற்பொழிவு"
+  ],
+  "craft": [
+   "தமிழக பாரம்பரிய கைவினை",
+   "காஞ்சிபுரம் பட்டு நெசவு",
+   "மண்பாண்டம் செய்யும் குயவர்",
+   "தஞ்சாவூர் வீணை தயாரிப்பு",
+   "சுவாமிமலை வெண்கல சிலை உருவாக்கம்"
+  ],
+  "history": [
+   "தமிழக பழைய திரைப்பட ஆவணக் காட்சிகள்",
+   "பழைய சென்னை ஆவணப்படம்",
+   "வாய்மொழி வரலாறு நேர்காணல்",
+   "தமிழக பழைய செய்திப்படம்",
+   "அக்கால கிராமத்து வாழ்க்கை"
+  ],
+  "film": [
+   "தமிழ் குறும்படம்",
+   "மாணவர்கள் இயக்கிய தமிழ் குறும்படம்",
+   "சுயாதீன தமிழ் குறும்படம்",
+   "திரைப்படக் கல்லூரி மாணவர் குறும்படம்",
+   "தமிழ் குறு ஆவணப்படம்"
+  ]
+ },
+ "te": {
+  "daily-life": [
+   "హైదరాబాద్ పాతబస్తీ వీధుల్లో నడక",
+   "తెలుగు పల్లెటూరి రోజువారీ జీవితం",
+   "సంతలో ఒక రోజు",
+   "విజయవాడ వీధుల్లో నడక",
+   "గోదావరి తీర గ్రామ జీవితం"
+  ],
+  "nature": [
+   "తెలుగు రాష్ట్రాల వన్యప్రాణులు",
+   "అడవిలో సహజమైన శబ్దాలు",
+   "కొల్లేరు పక్షుల దృశ్యాలు",
+   "నల్లమల అడవి జంతువులు",
+   "కెమెరా ట్రాప్ వన్యప్రాణుల వీడియో"
+  ],
+  "music": [
+   "తెలుగు జానపద సంగీతం ప్రత్యక్ష ప్రదర్శన",
+   "బుర్రకథ పూర్తి ప్రదర్శన",
+   "వీణ కచేరీ ప్రత్యక్షం",
+   "డప్పు వాయిద్య ప్రదర్శన",
+   "కర్ణాటక సంగీత కచేరీ ప్రత్యక్షం"
+  ],
+  "poetry": [
+   "కవి తన కవితను చదువుతున్న వీడియో",
+   "తెలుగు కవితా పఠనం",
+   "కవి సమ్మేళనం పూర్తి కార్యక్రమం",
+   "అవధానం పద్య పఠనం",
+   "కవుల గొంతులో కవితలు"
+  ],
+  "science": [
+   "తెలుగులో విజ్ఞానశాస్త్ర ఉపన్యాసం",
+   "భౌతికశాస్త్ర ప్రయోగాలు ప్రత్యక్షంగా",
+   "విశ్వవిద్యాలయ బహిరంగ ఉపన్యాసం",
+   "రసాయనశాస్త్ర ప్రయోగశాల ప్రయోగాలు",
+   "తెలుగులో ఖగోళశాస్త్ర ఉపన్యాసం"
+  ],
+  "craft": [
+   "తెలుగు సంప్రదాయ చేతివృత్తులు",
+   "కొండపల్లి బొమ్మల తయారీ",
+   "పోచంపల్లి చేనేత ప్రక్రియ",
+   "కుమ్మరి కుండలు తయారు చేయడం",
+   "కలంకారీ చేతిపని"
+  ],
+  "history": [
+   "ఆంధ్రప్రదేశ్ పాత చలనచిత్ర దృశ్యాలు",
+   "పాత హైదరాబాద్ ఆర్కైవ్ వీడియో",
+   "మౌఖిక చరిత్ర ఇంటర్వ్యూలు",
+   "తెలుగు పాత వార్తా చిత్రాలు",
+   "పాతకాలపు పల్లెటూరి జీవితం"
+  ],
+  "film": [
+   "తెలుగు లఘు చిత్రం",
+   "విద్యార్థులు తీసిన తెలుగు షార్ట్ ఫిల్మ్",
+   "స్వతంత్ర తెలుగు లఘు చిత్రం",
+   "ఫిల్మ్ స్కూల్ విద్యార్థుల లఘు చిత్రం",
+   "తెలుగు చిన్న డాక్యుమెంటరీ"
+  ]
+ },
+ "kn": {
+  "daily-life": [
+   "ಮೈಸೂರಿನ ಬೀದಿಗಳಲ್ಲಿ ನಡಿಗೆ",
+   "ಕರ್ನಾಟಕದ ಹಳ್ಳಿಯ ದಿನನಿತ್ಯದ ಬದುಕು",
+   "ಸಂತೆಯ ದೃಶ್ಯಗಳು",
+   "ಹಳೆಯ ಬೆಂಗಳೂರಿನ ಬೀದಿಗಳಲ್ಲಿ ನಡಿಗೆ",
+   "ಕರಾವಳಿಯ ಮೀನುಗಾರರ ಜೀವನ"
+  ],
+  "nature": [
+   "ಕರ್ನಾಟಕದ ಕಾಡುಪ್ರಾಣಿಗಳ ದೃಶ್ಯಗಳು",
+   "ಸಂಗೀತವಿಲ್ಲದ ಕಾಡಿನ ನೈಸರ್ಗಿಕ ಶಬ್ದಗಳು",
+   "ರಂಗನತಿಟ್ಟು ಪಕ್ಷಿಗಳ ವೀಕ್ಷಣೆ",
+   "ಪಶ್ಚಿಮ ಘಟ್ಟದ ವನ್ಯಜೀವಿಗಳು",
+   "ಕ್ಯಾಮೆರಾ ಟ್ರ್ಯಾಪ್ ವನ್ಯಜೀವಿಗಳ ದೃಶ್ಯಗಳು"
+  ],
+  "music": [
+   "ಕನ್ನಡ ಜನಪದ ಸಂಗೀತ ನೇರ ಪ್ರದರ್ಶನ",
+   "ಯಕ್ಷಗಾನ ನೇರ ಪ್ರದರ್ಶನ",
+   "ವೀಣಾ ವಾದನ ಕಛೇರಿ",
+   "ಡೊಳ್ಳು ಕುಣಿತ ಪ್ರದರ್ಶನ",
+   "ಕರ್ನಾಟಕ ಶಾಸ್ತ್ರೀಯ ಸಂಗೀತ ಕಛೇರಿ"
+  ],
+  "poetry": [
+   "ಕವಿ ತಮ್ಮ ಕವಿತೆ ಓದುತ್ತಿದ್ದಾರೆ",
+   "ಕನ್ನಡ ಕವನ ವಾಚನ",
+   "ಕವಿಗೋಷ್ಠಿ ಕವನ ವಾಚನ",
+   "ಕವಿಯ ಧ್ವನಿಯಲ್ಲಿ ಕವಿತೆ",
+   "ಕನ್ನಡ ವಚನಗಳ ವಾಚನ"
+  ],
+  "science": [
+   "ಕನ್ನಡದಲ್ಲಿ ವಿಜ್ಞಾನ ಉಪನ್ಯಾಸ",
+   "ಭೌತಶಾಸ್ತ್ರದ ಪ್ರಾಯೋಗಿಕ ಪ್ರಯೋಗಗಳು",
+   "ವಿಶ್ವವಿದ್ಯಾಲಯದ ಸಾರ್ವಜನಿಕ ಉಪನ್ಯಾಸ",
+   "ರಸಾಯನಶಾಸ್ತ್ರ ಪ್ರಯೋಗಾಲಯದ ಪ್ರಯೋಗಗಳು",
+   "ಕನ್ನಡದಲ್ಲಿ ಖಗೋಳ ವಿಜ್ಞಾನ ಉಪನ್ಯಾಸ"
+  ],
+  "craft": [
+   "ಕರ್ನಾಟಕದ ಸಾಂಪ್ರದಾಯಿಕ ಕರಕುಶಲ",
+   "ಚನ್ನಪಟ್ಟಣದ ಗೊಂಬೆ ತಯಾರಿಕೆ",
+   "ಇಳಕಲ್ ಸೀರೆ ನೇಯ್ಗೆ",
+   "ಕುಂಬಾರ ಮಡಿಕೆ ಮಾಡುವುದು",
+   "ಬಿದರಿ ಕಲೆ ತಯಾರಿಕೆ"
+  ],
+  "history": [
+   "ಕರ್ನಾಟಕದ ಹಳೆಯ ಚಲನಚಿತ್ರ ದೃಶ್ಯಗಳು",
+   "ಹಳೆಯ ಬೆಂಗಳೂರು ಆರ್ಕೈವ್ ವಿಡಿಯೋ",
+   "ಮೌಖಿಕ ಇತಿಹಾಸ ಸಂದರ್ಶನ",
+   "ಹಳೆಯ ಕನ್ನಡ ಸುದ್ದಿ ಚಿತ್ರಗಳು",
+   "ಹಿಂದಿನ ಕಾಲದ ಹಳ್ಳಿಯ ಬದುಕು"
+  ],
+  "film": [
+   "ಕನ್ನಡ ಕಿರುಚಿತ್ರ",
+   "ವಿದ್ಯಾರ್ಥಿಗಳು ನಿರ್ಮಿಸಿದ ಕನ್ನಡ ಕಿರುಚಿತ್ರ",
+   "ಸ್ವತಂತ್ರ ಕನ್ನಡ ಕಿರುಚಿತ್ರ",
+   "ಚಲನಚಿತ್ರ ವಿದ್ಯಾರ್ಥಿಗಳ ಕಿರುಚಿತ್ರ",
+   "ಕನ್ನಡ ಕಿರು ಸಾಕ್ಷ್ಯಚಿತ್ರ"
+  ]
+ },
+ "ml": {
+  "daily-life": [
+   "കോഴിക്കോടിന്റെ തെരുവുകളിലൂടെ നടത്തം",
+   "കേരളത്തിലെ ഗ്രാമീണ ജീവിതം",
+   "ചന്തയിലെ പ്രഭാത കാഴ്ചകൾ",
+   "ഫോർട്ട് കൊച്ചിയിലെ തെരുവുകളിലൂടെ",
+   "മത്സ്യത്തൊഴിലാളികളുടെ ദൈനംദിന ജീവിതം"
+  ],
+  "nature": [
+   "കേരളത്തിലെ വന്യജീവികളുടെ ദൃശ്യങ്ങൾ",
+   "കാട്ടിലെ സ്വാഭാവിക ശബ്ദങ്ങൾ",
+   "തട്ടേക്കാട് പക്ഷിനിരീക്ഷണം",
+   "പശ്ചിമഘട്ടത്തിലെ വന്യജീവികൾ",
+   "ക്യാമറ ട്രാപ്പിൽ പതിഞ്ഞ വന്യജീവികൾ"
+  ],
+  "music": [
+   "മലയാള നാടൻപാട്ട് തത്സമയ അവതരണം",
+   "സോപാന സംഗീതം അവതരണം",
+   "ചെണ്ടമേളം തത്സമയം",
+   "ഇടയ്ക്ക വാദനം",
+   "കർണാടക സംഗീത കച്ചേരി തത്സമയം"
+  ],
+  "poetry": [
+   "കവി സ്വന്തം കവിത ചൊല്ലുന്നു",
+   "മലയാള കവിത ചൊല്ലൽ",
+   "കവിയരങ്ങ് പൂർണ്ണ പരിപാടി",
+   "കവിയുടെ ശബ്ദത്തിൽ കവിത",
+   "കവിതാ വായന പരിപാടി"
+  ],
+  "science": [
+   "മലയാളത്തിൽ ശാസ്ത്ര പ്രഭാഷണം",
+   "ഭൗതികശാസ്ത്ര പരീക്ഷണങ്ങൾ",
+   "സർവകലാശാലയിലെ പൊതുപ്രഭാഷണം",
+   "രസതന്ത്ര ലാബ് പരീക്ഷണങ്ങൾ",
+   "മലയാളത്തിൽ ജ്യോതിശാസ്ത്ര ക്ലാസ്"
+  ],
+  "craft": [
+   "കേരളത്തിലെ പരമ്പരാഗത കരകൗശലങ്ങൾ",
+   "ആറന്മുള കണ്ണാടി നിർമ്മാണം",
+   "മൺപാത്ര നിർമ്മാണം കുശവൻ",
+   "കൈത്തറി നെയ്ത്ത് ബാലരാമപുരം",
+   "ചുണ്ടൻ വള്ളം നിർമ്മാണം"
+  ],
+  "history": [
+   "കേരളത്തിലെ പഴയ ചലച്ചിത്ര ദൃശ്യങ്ങൾ",
+   "പഴയ കൊച്ചി ആർക്കൈവ് ദൃശ്യങ്ങൾ",
+   "വാമൊഴി ചരിത്ര അഭിമുഖം",
+   "കേരളത്തിലെ പഴയ വാർത്താചിത്രങ്ങൾ",
+   "പഴയകാല ഗ്രാമജീവിതം"
+  ],
+  "film": [
+   "മലയാളം ഹ്രസ്വചിത്രം",
+   "വിദ്യാർത്ഥികൾ ഒരുക്കിയ മലയാളം ഷോർട്ട് ഫിലിം",
+   "സ്വതന്ത്ര മലയാള ഹ്രസ്വചിത്രം",
+   "ഫിലിം ഇൻസ്റ്റിറ്റ്യൂട്ട് വിദ്യാർത്ഥികളുടെ സിനിമ",
+   "മലയാളം ഹ്രസ്വ ഡോക്യുമെന്ററി"
+  ]
+ },
+ "mr": {
+  "daily-life": [
+   "पुण्याच्या जुन्या पेठांमधून फेरफटका",
+   "महाराष्ट्रातील गावाकडचे दैनंदिन जीवन",
+   "आठवडी बाजाराची दृश्ये",
+   "मुंबईच्या जुन्या गल्ल्यांमधून फेरफटका",
+   "कोकणातील गावचे जीवन"
+  ],
+  "nature": [
+   "महाराष्ट्रातील वन्यप्राण्यांचे चित्रीकरण",
+   "जंगलातील नैसर्गिक आवाज",
+   "भिगवणचे पक्षी निरीक्षण",
+   "सह्याद्रीतील वन्यजीव",
+   "कॅमेरा ट्रॅपमध्ये टिपलेले वन्यप्राणी"
+  ],
+  "music": [
+   "मराठी लोकसंगीत थेट कार्यक्रम",
+   "पोवाडा सादरीकरण",
+   "अभंग गायन मैफल",
+   "लेझीम ढोलकी लोककला",
+   "शास्त्रीय संगीत मैफल संपूर्ण"
+  ],
+  "poetry": [
+   "कवी स्वतःची कविता वाचताना",
+   "मराठी कविता वाचन",
+   "कविसंमेलन संपूर्ण",
+   "कवीच्या आवाजात कविता",
+   "मराठी कवितेची मैफल"
+  ],
+  "science": [
+   "मराठीत विज्ञान व्याख्यान",
+   "भौतिकशास्त्राचे प्रत्यक्ष प्रयोग",
+   "विद्यापीठाचे खुले व्याख्यान",
+   "रसायनशास्त्राचे प्रयोग प्रयोगशाळेत",
+   "मराठीत खगोलशास्त्र व्याख्यान"
+  ],
+  "craft": [
+   "महाराष्ट्रातील पारंपरिक हस्तकला",
+   "पैठणी विणण्याची प्रक्रिया",
+   "कुंभार मडकी बनवताना",
+   "वारली चित्रकला प्रत्यक्ष काम",
+   "कोल्हापुरी चप्पल बनवण्याची प्रक्रिया"
+  ],
+  "history": [
+   "महाराष्ट्रातील जुन्या चित्रफिती",
+   "जुनी मुंबई मूळ चित्रफीत",
+   "मौखिक इतिहास मुलाखती",
+   "जुने मराठी वृत्तचित्र",
+   "पूर्वीचे गावाकडचे जीवन"
+  ],
+  "film": [
+   "मराठी लघुपट",
+   "विद्यार्थ्यांनी बनवलेला मराठी लघुपट",
+   "स्वतंत्र मराठी लघुपट",
+   "चित्रपट संस्थेतील विद्यार्थ्यांचा लघुपट",
+   "मराठी लघु माहितीपट"
+  ]
+ },
+ "gu": {
+  "daily-life": [
+   "જૂના અમદાવાદની પોળોમાં ફરવું",
+   "ગુજરાતના ગામડાનું રોજિંદું જીવન",
+   "ગામના હાટ બજારના દૃશ્યો",
+   "જૂના શહેરની શેરીઓમાં ફરવું",
+   "કચ્છના ગામડાનું જીવન"
+  ],
+  "nature": [
+   "ગુજરાતના જંગલી પ્રાણીઓના દૃશ્યો",
+   "જંગલના કુદરતી અવાજો",
+   "નળસરોવરના પક્ષીઓ",
+   "ગીરના જંગલી પ્રાણીઓ",
+   "કેમેરા ટ્રેપમાં કેદ થયેલા વન્યજીવો"
+  ],
+  "music": [
+   "ગુજરાતી લોકસંગીત જીવંત કાર્યક્રમ",
+   "સંતવાણીનો કાર્યક્રમ",
+   "કચ્છી સુરંદો વાદન",
+   "દાયરો લોકગીતો",
+   "ગુજરાતી ભજનની જીવંત બેઠક"
+  ],
+  "poetry": [
+   "કવિ પોતાની કવિતા વાંચે છે",
+   "ગુજરાતી કવિતા પઠન",
+   "ગુજરાતી કવિ સંમેલન",
+   "કવિના અવાજમાં કવિતા",
+   "ગુજરાતી મુશાયરો"
+  ],
+  "science": [
+   "ગુજરાતીમાં વિજ્ઞાન વ્યાખ્યાન",
+   "ભૌતિકશાસ્ત્રના પ્રયોગો",
+   "યુનિવર્સિટીમાં જાહેર વ્યાખ્યાન",
+   "રસાયણશાસ્ત્રના પ્રયોગો પ્રયોગશાળામાં",
+   "ગુજરાતીમાં ખગોળવિજ્ઞાન વ્યાખ્યાન"
+  ],
+  "craft": [
+   "ગુજરાતની પરંપરાગત હસ્તકલા",
+   "પાટણના પટોળા વણવાની પ્રક્રિયા",
+   "કચ્છની અજરખ છાપકામ પ્રક્રિયા",
+   "કુંભાર માટીના વાસણ બનાવે છે",
+   "રોગાન કળા કારીગર"
+  ],
+  "history": [
+   "ગુજરાતના જૂના ફિલ્મી દૃશ્યો",
+   "જૂના અમદાવાદની આર્કાઇવ ફિલ્મ",
+   "મૌખિક ઇતિહાસ મુલાકાત",
+   "ગુજરાતના જૂના સમાચારચિત્રો",
+   "જૂના જમાનાનું ગામડાનું જીવન"
+  ],
+  "film": [
+   "ગુજરાતી ટૂંકી ફિલ્મ",
+   "વિદ્યાર્થીઓની ગુજરાતી શોર્ટ ફિલ્મ",
+   "સ્વતંત્ર ગુજરાતી ટૂંકી ફિલ્મ",
+   "ફિલ્મ સ્કૂલના વિદ્યાર્થીઓની ફિલ્મ",
+   "ગુજરાતી ટૂંકી દસ્તાવેજી ફિલ્મ"
+  ]
+ },
+ "pa": {
+  "daily-life": [
+   "ਅੰਮ੍ਰਿਤਸਰ ਦੀਆਂ ਪੁਰਾਣੀਆਂ ਗਲੀਆਂ ਵਿੱਚ ਸੈਰ",
+   "ਪੰਜਾਬ ਦੇ ਪਿੰਡਾਂ ਦਾ ਰੋਜ਼ਾਨਾ ਜੀਵਨ",
+   "ਪੰਜਾਬੀ ਪਿੰਡ ਦੀ ਮੰਡੀ",
+   "ਲੁਧਿਆਣਾ ਦੀਆਂ ਗਲੀਆਂ ਵਿੱਚ ਸੈਰ",
+   "ਪੰਜਾਬੀ ਕਿਸਾਨਾਂ ਦਾ ਰੋਜ਼ਾਨਾ ਜੀਵਨ"
+  ],
+  "nature": [
+   "ਪੰਜਾਬ ਦੇ ਜੰਗਲੀ ਜੀਵ",
+   "ਜੰਗਲ ਦੀਆਂ ਕੁਦਰਤੀ ਆਵਾਜ਼ਾਂ",
+   "ਹਰੀਕੇ ਪੱਤਣ ਦੇ ਪੰਛੀ",
+   "ਪੰਜਾਬ ਦੇ ਦੇਸੀ ਪੰਛੀਆਂ ਦੀ ਵੀਡੀਓ",
+   "ਕੈਮਰਾ ਟ੍ਰੈਪ ਵਿੱਚ ਕੈਦ ਜੰਗਲੀ ਜੀਵ"
+  ],
+  "music": [
+   "ਪੰਜਾਬੀ ਲੋਕ ਸੰਗੀਤ ਲਾਈਵ",
+   "ਤੂੰਬੀ ਵਜਾਉਂਦੇ ਕਲਾਕਾਰ",
+   "ਢਾਡੀ ਜਥੇ ਦੀ ਪੇਸ਼ਕਾਰੀ",
+   "ਪੰਜਾਬੀ ਕਵੀਸ਼ਰੀ ਦਾ ਅਖਾੜਾ",
+   "ਅਲਗੋਜ਼ੇ ਦੀ ਲਾਈਵ ਪੇਸ਼ਕਾਰੀ"
+  ],
+  "poetry": [
+   "ਕਵੀ ਆਪਣੀ ਕਵਿਤਾ ਪੜ੍ਹਦਾ ਹੋਇਆ",
+   "ਪੰਜਾਬੀ ਕਵਿਤਾ ਪਾਠ",
+   "ਕਵੀ ਦਰਬਾਰ ਪੂਰਾ ਪ੍ਰੋਗਰਾਮ",
+   "ਕਵੀ ਦੀ ਆਵਾਜ਼ ਵਿੱਚ ਕਵਿਤਾ",
+   "ਪੰਜਾਬੀ ਮੁਸ਼ਾਇਰਾ"
+  ],
+  "science": [
+   "ਪੰਜਾਬੀ ਵਿੱਚ ਵਿਗਿਆਨ ਲੈਕਚਰ",
+   "ਭੌਤਿਕ ਵਿਗਿਆਨ ਦੇ ਪ੍ਰਯੋਗ",
+   "ਯੂਨੀਵਰਸਿਟੀ ਦਾ ਜਨਤਕ ਭਾਸ਼ਣ",
+   "ਰਸਾਇਣ ਵਿਗਿਆਨ ਦੇ ਲੈਬ ਪ੍ਰਯੋਗ",
+   "ਪੰਜਾਬੀ ਵਿੱਚ ਖਗੋਲ ਵਿਗਿਆਨ"
+  ],
+  "craft": [
+   "ਪੰਜਾਬ ਦੀ ਰਵਾਇਤੀ ਦਸਤਕਾਰੀ",
+   "ਫੁਲਕਾਰੀ ਕੱਢਣ ਦੀ ਪ੍ਰਕਿਰਿਆ",
+   "ਘੁਮਿਆਰ ਭਾਂਡੇ ਬਣਾਉਂਦਾ ਹੋਇਆ",
+   "ਪੰਜਾਬੀ ਜੁੱਤੀ ਬਣਾਉਣ ਵਾਲਾ ਕਾਰੀਗਰ",
+   "ਮੰਜਾ ਬੁਣਨ ਦੀ ਕਲਾ"
+  ],
+  "history": [
+   "ਪੰਜਾਬ ਦੀਆਂ ਪੁਰਾਣੀਆਂ ਫਿਲਮੀ ਰਿਕਾਰਡਿੰਗਾਂ",
+   "ਪੁਰਾਣੇ ਅੰਮ੍ਰਿਤਸਰ ਦੀ ਅਸਲੀ ਫੁਟੇਜ",
+   "ਪੰਜਾਬ ਦਾ ਮੌਖਿਕ ਇਤਿਹਾਸ ਇੰਟਰਵਿਊ",
+   "ਪੰਜਾਬ ਦੀਆਂ ਪੁਰਾਣੀਆਂ ਖ਼ਬਰੀ ਫਿਲਮਾਂ",
+   "ਪੁਰਾਣੇ ਸਮੇਂ ਦਾ ਪੇਂਡੂ ਜੀਵਨ"
+  ],
+  "film": [
+   "ਪੰਜਾਬੀ ਲਘੂ ਫਿਲਮ",
+   "ਵਿਦਿਆਰਥੀਆਂ ਦੀ ਪੰਜਾਬੀ ਛੋਟੀ ਫਿਲਮ",
+   "ਸੁਤੰਤਰ ਪੰਜਾਬੀ ਛੋਟੀ ਫਿਲਮ",
+   "ਫਿਲਮ ਸਕੂਲ ਦੇ ਵਿਦਿਆਰਥੀਆਂ ਦੀ ਫਿਲਮ",
+   "ਪੰਜਾਬੀ ਛੋਟੀ ਦਸਤਾਵੇਜ਼ੀ ਫਿਲਮ"
+  ]
+ },
+ "or": {
+  "daily-life": [
+   "ପୁରୁଣା କଟକର ଗଳିରେ ବୁଲିବା",
+   "ଓଡ଼ିଶା ଗାଁର ଦୈନନ୍ଦିନ ଜୀବନ",
+   "ଗାଁ ହାଟର ଦୃଶ୍ୟ",
+   "ପୁରୀ ସହରର ରାସ୍ତାରେ ବୁଲିବା",
+   "ଚିଲିକା କୂଳରେ ମତ୍ସ୍ୟଜୀବୀଙ୍କ ଜୀବନ"
+  ],
+  "nature": [
+   "ଓଡ଼ିଶାର ବନ୍ୟପ୍ରାଣୀ ଦୃଶ୍ୟ",
+   "ଜଙ୍ଗଲର ପ୍ରାକୃତିକ ଶବ୍ଦ",
+   "ଚିଲିକାର ପକ୍ଷୀ",
+   "ସିମିଳିପାଳର ବନ୍ୟପ୍ରାଣୀ",
+   "କ୍ୟାମେରା ଟ୍ରାପରେ ବନ୍ୟପ୍ରାଣୀ"
+  ],
+  "music": [
+   "ଓଡ଼ିଆ ଲୋକସଙ୍ଗୀତ ମଞ୍ଚ ପରିବେଷଣ",
+   "ସମ୍ବଲପୁରୀ ଲୋକଗୀତ ପରିବେଷଣ",
+   "ଓଡ଼ିଶୀ ସଙ୍ଗୀତ ଆସର",
+   "ମର୍ଦ୍ଦଳ ବାଦନ",
+   "ଓଡ଼ିଆ ପାଲା ପରିବେଷଣ"
+  ],
+  "poetry": [
+   "କବି ନିଜ କବିତା ପଢ଼ୁଛନ୍ତି",
+   "ଓଡ଼ିଆ କବିତା ପାଠ",
+   "କବିତା ଆସର",
+   "କବିଙ୍କ କଣ୍ଠରେ କବିତା",
+   "ଓଡ଼ିଆ କବି ସମ୍ମିଳନୀ"
+  ],
+  "science": [
+   "ଓଡ଼ିଆରେ ବିଜ୍ଞାନ ବ୍ୟାଖ୍ୟାନ",
+   "ପଦାର୍ଥ ବିଜ୍ଞାନ ପରୀକ୍ଷଣ",
+   "ବିଶ୍ୱବିଦ୍ୟାଳୟର ବିଜ୍ଞାନ ବକ୍ତୃତା",
+   "ରସାୟନ ବିଜ୍ଞାନ ପ୍ରୟୋଗଶାଳା ପରୀକ୍ଷଣ",
+   "ଓଡ଼ିଆରେ ଜ୍ୟୋତିର୍ବିଜ୍ଞାନ"
+  ],
+  "craft": [
+   "ଓଡ଼ିଶାର ପାରମ୍ପରିକ ହସ୍ତଶିଳ୍ପ",
+   "ରଘୁରାଜପୁର ପଟ୍ଟଚିତ୍ର ଅଙ୍କନ",
+   "କଟକ ତାରକସି କାମ",
+   "ସମ୍ବଲପୁରୀ ଶାଢ଼ି ବୁଣା",
+   "କୁମ୍ଭାର ମାଟିପାତ୍ର ତିଆରି"
+  ],
+  "history": [
+   "ଓଡ଼ିଶାର ପୁରୁଣା ଚଳଚ୍ଚିତ୍ର ଦୃଶ୍ୟ",
+   "ପୁରୁଣା କଟକର ଭିଡିଓ",
+   "ମୌଖିକ ଇତିହାସ ସାକ୍ଷାତକାର",
+   "ଓଡ଼ିଶାର ପୁରୁଣା ସମ୍ବାଦ ଚଳଚ୍ଚିତ୍ର",
+   "ପୁରୁଣା ଦିନର ଗାଁ ଜୀବନ"
+  ],
+  "film": [
+   "ଓଡ଼ିଆ କ୍ଷୁଦ୍ର ଚଳଚ୍ଚିତ୍ର",
+   "ଛାତ୍ରଛାତ୍ରୀଙ୍କ ଓଡ଼ିଆ କ୍ଷୁଦ୍ର ଚଳଚ୍ଚିତ୍ର",
+   "ସ୍ୱାଧୀନ ଓଡ଼ିଆ କ୍ଷୁଦ୍ର ଚଳଚ୍ଚିତ୍ର",
+   "ଚଳଚ୍ଚିତ୍ର ଛାତ୍ରଙ୍କ ନିର୍ମିତ ଫିଲ୍ମ",
+   "ଓଡ଼ିଆ କ୍ଷୁଦ୍ର ବୃତ୍ତଚିତ୍ର"
+  ]
+ },
+ "as": {
+  "daily-life": [
+   "গুৱাহাটীৰ পুৰণি বাটেৰে খোজকাঢ়ি",
+   "অসমৰ গাঁৱৰ দৈনন্দিন জীৱন",
+   "সাপ্তাহিক বজাৰৰ দৃশ্য",
+   "শিৱসাগৰৰ বাটেৰে খোজকাঢ়ি",
+   "ব্ৰহ্মপুত্ৰৰ পাৰৰ গাঁৱৰ জীৱন"
+  ],
+  "nature": [
+   "অসমৰ বন্যপ্ৰাণীৰ দৃশ্য",
+   "হাবিৰ প্ৰাকৃতিক শব্দ",
+   "দীপৰ বিলৰ চৰাই",
+   "কাজিৰঙাৰ বন্যপ্ৰাণী",
+   "কেমেৰা ট্ৰেপত ধৰা পৰা বন্যপ্ৰাণী"
+  ],
+  "music": [
+   "অসমীয়া লোকসংগীতৰ লাইভ অনুষ্ঠান",
+   "বিহু ঢোল পেঁপা বাদন",
+   "বৰগীত পৰিৱেশন",
+   "টোকাৰী গীতৰ অনুষ্ঠান",
+   "দোতৰা বাদন লাইভ"
+  ],
+  "poetry": [
+   "কবিয়ে নিজৰ কবিতা পাঠ কৰিছে",
+   "অসমীয়া কবিতা আবৃত্তি",
+   "কবিতা পাঠৰ অনুষ্ঠান",
+   "কবিৰ কণ্ঠত কবিতা",
+   "অসমীয়া কবি সন্মিলন"
+  ],
+  "science": [
+   "অসমীয়াত বিজ্ঞান বক্তৃতা",
+   "পদাৰ্থ বিজ্ঞানৰ হাতে কামে পৰীক্ষা",
+   "বিশ্ববিদ্যালয়ৰ মুকলি বক্তৃতা",
+   "ৰসায়ন বিজ্ঞানৰ পৰীক্ষাগাৰৰ পৰীক্ষা",
+   "অসমীয়াত জ্যোতিৰ্বিজ্ঞানৰ আলোচনা"
+  ],
+  "craft": [
+   "অসমৰ পৰম্পৰাগত হস্তশিল্প",
+   "শুৱালকুছিৰ পাটৰ কাপোৰ বোৱা",
+   "মাজুলীৰ মুখা নিৰ্মাণ",
+   "সৰ্থেবাৰীৰ কাঁহৰ বাচন নিৰ্মাণ",
+   "বাঁহৰ খৰাহী সজা"
+  ],
+  "history": [
+   "অসমৰ পুৰণি চলচ্চিত্ৰৰ দৃশ্য",
+   "পুৰণি গুৱাহাটীৰ ভিডিঅ'",
+   "মৌখিক ইতিহাস সাক্ষাৎকাৰ",
+   "অসমৰ পুৰণি বাতৰিৰ চলচ্চিত্ৰ",
+   "আগৰ দিনৰ গাঁৱৰ জীৱন"
+  ],
+  "film": [
+   "অসমীয়া চুটি ছবি",
+   "ছাত্ৰ ছাত্ৰীৰ নিৰ্মিত অসমীয়া চুটি ছবি",
+   "স্বতন্ত্ৰ অসমীয়া চুটি ছবি",
+   "চলচ্চিত্ৰ শিক্ষাৰ্থীৰ চুটি ছবি",
+   "অসমীয়া চুটি তথ্যচিত্ৰ"
+  ]
+ },
+ "ne": {
+  "daily-life": [
+   "काठमाडौंका पुराना गल्लीमा पैदल यात्रा",
+   "नेपाली गाउँको दैनिक जीवन",
+   "हाटबजारमा एक दिन",
+   "भक्तपुरका गल्लीमा हिँड्दै",
+   "हिमाली गाउँको जनजीवन"
+  ],
+  "nature": [
+   "नेपालका वन्यजन्तुको दृश्य",
+   "जंगलका प्राकृतिक आवाज",
+   "कोशी टप्पुका चराहरू",
+   "चितवनका वन्यजन्तु",
+   "क्यामेरा ट्र्यापमा कैद भएका वन्यजन्तु"
+  ],
+  "music": [
+   "नेपाली लोकसंगीत प्रत्यक्ष प्रस्तुति",
+   "सारङ्गी बजाउँदै गन्धर्व",
+   "मादलको प्रत्यक्ष वादन",
+   "पञ्चेबाजा प्रत्यक्ष प्रस्तुति",
+   "नेपाली लोकदोहोरी प्रत्यक्ष कार्यक्रम"
+  ],
+  "poetry": [
+   "कविले आफ्नै कविता वाचन गर्दै",
+   "नेपाली कविता वाचन",
+   "कवि गोष्ठी",
+   "कविको आवाजमा कविता",
+   "नेपाली गजल वाचन कार्यक्रम"
+  ],
+  "science": [
+   "नेपालीमा विज्ञान व्याख्यान",
+   "भौतिकशास्त्रका प्रयोगहरू",
+   "विश्वविद्यालयको खुला व्याख्यान",
+   "रसायनशास्त्रका प्रयोगशाला प्रयोगहरू",
+   "नेपालीमा खगोल विज्ञान व्याख्यान"
+  ],
+  "craft": [
+   "नेपालका परम्परागत हस्तकला",
+   "भक्तपुरमा माटाका भाँडा बनाउँदै",
+   "नेपाली ढाका बुन्ने प्रक्रिया",
+   "काठको झ्याल कुँद्ने कारीगर",
+   "सारङ्गी बनाउने प्रक्रिया"
+  ],
+  "history": [
+   "नेपालका पुराना चलचित्रका दृश्य",
+   "पुरानो काठमाडौंको अभिलेखीय भिडियो",
+   "मौखिक इतिहास अन्तर्वार्ता",
+   "नेपालका पुराना समाचार चलचित्र",
+   "पहिलेको नेपाली गाउँको जीवन"
+  ],
+  "film": [
+   "नेपाली लघु चलचित्र",
+   "विद्यार्थीले बनाएको नेपाली छोटो फिल्म",
+   "स्वतन्त्र नेपाली लघु चलचित्र",
+   "चलचित्र अध्ययनका विद्यार्थीको फिल्म",
+   "नेपाली छोटो वृत्तचित्र"
+  ]
+ },
+ "si": {
+  "daily-life": [
+   "පැරණි කොළඹ වීදි දිගේ ඇවිදීම",
+   "ශ්‍රී ලංකාවේ ගැමි දෛනික ජීවිතය",
+   "ගමේ පොළේ දර්ශන",
+   "ගාලු කොටුවේ වීදි දිගේ ඇවිදීම",
+   "ධීවර ගම්මානයක ජීවිතය"
+  ],
+  "nature": [
+   "ශ්‍රී ලංකාවේ වන සතුන්ගේ දර්ශන",
+   "සංගීතය නැති වනාන්තරයේ ස්වභාවික හඬ",
+   "කුමන පක්ෂීන් නිරීක්ෂණය",
+   "සිංහරාජ වනාන්තරයේ වනජීවීන්",
+   "කැමරා උගුලට හසු වූ වන සතුන්"
+  ],
+  "music": [
+   "සිංහල ජන සංගීත සජීවී ප්‍රසංග",
+   "රබන් වාදන ඉදිරිපත් කිරීම",
+   "උඩරට බෙර වාදනය",
+   "වන්නම් සජීවී ගායනය",
+   "පැල් කවි ගායනා වැඩසටහන"
+  ],
+  "poetry": [
+   "කවියෙකු තම කවි කියවීම",
+   "සිංහල කවි කියවීම",
+   "කවි මඩුව සම්පූර්ණ වැඩසටහන",
+   "කවියාගේ හඬින් කවි",
+   "හිටිවන කවි ඉදිරිපත් කිරීම"
+  ],
+  "science": [
+   "සිංහලෙන් විද්‍යා දේශනය",
+   "භෞතික විද්‍යා ප්‍රායෝගික පරීක්ෂණ",
+   "විශ්වවිද්‍යාල විවෘත දේශනය",
+   "රසායන විද්‍යා රසායනාගාර පරීක්ෂණ",
+   "සිංහලෙන් තාරකා විද්‍යා දේශනය"
+  ],
+  "craft": [
+   "ශ්‍රී ලංකාවේ සාම්ප්‍රදායික හස්ත කර්මාන්ත",
+   "අම්බලන්ගොඩ වෙස් මුහුණු කැටයම් කිරීම",
+   "මැටි බඳුන් සාදන කුඹල්කරු",
+   "දුම්බර පැදුරු විවීම",
+   "සාම්ප්‍රදායික බෙර නිෂ්පාදනය"
+  ],
+  "history": [
+   "ශ්‍රී ලංකාවේ පැරණි චිත්‍රපට දර්ශන",
+   "පැරණි කොළඹ ලේඛනාගාර වීඩියෝ",
+   "වාචික ඉතිහාස සම්මුඛ සාකච්ඡා",
+   "ශ්‍රී ලංකාවේ පැරණි පුවත් චිත්‍රපට",
+   "අතීතයේ ගැමි ජීවිතය"
+  ],
+  "film": [
+   "සිංහල කෙටි චිත්‍රපට",
+   "සිසුන් නිර්මාණය කළ සිංහල කෙටි චිත්‍රපට",
+   "ස්වාධීන සිංහල කෙටි චිත්‍රපට",
+   "සිනමා සිසුන්ගේ අවසන් ව්‍යාපෘති චිත්‍රපට",
+   "සිංහල කෙටි වාර්තා චිත්‍රපට"
+  ]
  }
 }

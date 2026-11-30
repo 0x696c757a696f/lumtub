@@ -248,6 +248,16 @@
       "regions": [
         "RU"
       ]
+    },
+    {
+      "channel_id": "UCBHtPALSbWn0WaRusU9_gFg",
+      "channel": "Hindi Kavita",
+      "languages": [
+        "hi"
+      ],
+      "topics": [
+        "poetry"
+      ]
     }
   ]
 }

@@ -932,7 +932,25 @@ class AppController extends ChangeNotifier with _ExploreState {
       search: (query, language) async {
         final repository = _repository;
         if (repository == null) return const [];
-        final listing = repository.search(query, filter: SearchFilter.videos, hl: language);
+        // Wander's codes are ISO 639; Explore's languages know which
+        // interface YouTube offers for each, and the words that keep a
+        // search in a language YouTube has no interface in.
+        final code = switch (language) {
+          'nb' => 'no',
+          'fil' => 'tl',
+          _ => language,
+        };
+        final explore = ExploreLanguage.values.firstWhere(
+          (l) => l.code == code,
+          orElse: () => ExploreLanguage.any,
+        );
+        final known = explore != ExploreLanguage.any;
+        final anchor = known ? explore.searchAnchor : null;
+        final listing = repository.search(
+          anchor == null ? query : '$query $anchor',
+          filter: SearchFilter.videos,
+          hl: known ? explore.youtubeHl : language,
+        );
         return listing
             .next(20)
             .where((item) => item is VideoItem)

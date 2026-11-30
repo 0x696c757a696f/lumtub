@@ -31,9 +31,13 @@ const TOPICS: [&str; 8] = [
     "film",
 ];
 
-/// The languages searched in, as ISO 639-1 codes.
-const LANGUAGES: [&str; 12] = [
-    "en", "zh", "es", "fr", "de", "ja", "ko", "pt", "it", "ru", "ar", "hi",
+/// The languages searched in, as ISO 639 codes.
+const LANGUAGES: [&str; 79] = [
+    "en", "zh", "es", "fr", "de", "ja", "ko", "pt", "it", "ru", "ar", "hi", "nl", "pl", "sv", "nb",
+    "da", "fi", "is", "cs", "sk", "hu", "ro", "bg", "uk", "be", "el", "hr", "sr", "bs", "sl", "mk",
+    "sq", "lt", "lv", "tr", "fa", "he", "ur", "az", "ka", "hy", "kk", "ky", "uz", "tk", "mn", "sw",
+    "am", "ti", "zu", "af", "ca", "eu", "gl", "et", "eo", "id", "ms", "vi", "th", "fil", "jv",
+    "su", "km", "lo", "my", "bn", "ta", "te", "kn", "ml", "mr", "gu", "pa", "or", "as", "ne", "si",
 ];
 
 /// The most words kept for one language and topic.
@@ -45,8 +49,9 @@ const WORDS: &str = include_str!("wander_searches.json");
 
 /// [WORDS], read once: for each of [LANGUAGES], for each of [TOPICS], the
 /// searches. A language or topic the file lacks has none.
-fn words() -> &'static [[Vec<String>; 8]; 12] {
-    static TABLE: std::sync::OnceLock<[[Vec<String>; 8]; 12]> = std::sync::OnceLock::new();
+fn words() -> &'static [[Vec<String>; 8]; LANGUAGES.len()] {
+    static TABLE: std::sync::OnceLock<[[Vec<String>; 8]; LANGUAGES.len()]> =
+        std::sync::OnceLock::new();
     TABLE.get_or_init(|| {
         let read: std::collections::HashMap<
             String,
@@ -84,15 +89,17 @@ pub fn searches() -> usize {
     LANGUAGES.len() * TOPICS.len() * most.max(1)
 }
 
-/// The [k]th search of the cycle. Each run of twelve covers every language
-/// once and the topics shift from run to run, so every language and topic
-/// comes once in 96 steps; the next 96 take each one's next words.
+/// The [k]th search of the cycle. Each run of [LANGUAGES] covers every
+/// language once and each language's topic moves on by one from run to
+/// run, so neighbouring searches differ in topic and every language and
+/// topic comes once in `LANGUAGES × TOPICS` steps; the next ones take each
+/// one's next words.
 pub fn search(k: usize) -> Search {
     let pairs = LANGUAGES.len() * TOPICS.len();
     let k = k % searches();
     let pair = k % pairs;
     let language = pair % LANGUAGES.len();
-    let topic = (pair / LANGUAGES.len() + pair) % TOPICS.len();
+    let topic = (pair / LANGUAGES.len() + language) % TOPICS.len();
     let list = &words()[language][topic];
     Search {
         query: list
@@ -245,21 +252,25 @@ mod tests {
 
     #[test]
     fn every_search_comes_once_a_cycle() {
-        let pairs: std::collections::HashSet<(&str, &str)> = (0..96)
+        let steps = LANGUAGES.len() * TOPICS.len();
+        let pairs: std::collections::HashSet<(&str, &str)> = (0..steps)
             .map(|k| (search(k).topic, search(k).language))
             .collect();
-        assert_eq!(pairs.len(), 96, "every language and topic once in 96 steps");
-        let all: std::collections::HashSet<&str> =
-            (0..searches()).map(|k| search(k).query).collect();
+        assert_eq!(pairs.len(), steps, "every language and topic once a pass");
+        let all: std::collections::HashSet<(&str, &str)> = (0..searches())
+            .map(|k| (search(k).language, search(k).query))
+            .collect();
         let words: usize = words().iter().flatten().map(Vec::len).sum();
         assert_eq!(all.len(), words, "every search word comes in a cycle");
         let languages: std::collections::HashSet<&str> =
             round(5).iter().map(|s| s.language).collect();
         assert_eq!(
             languages.len(),
-            LANGUAGES.len(),
-            "a round covers every language"
+            PER_ROUND,
+            "a round asks in as many languages as it can"
         );
+        let topics: std::collections::HashSet<&str> = round(5).iter().map(|s| s.topic).collect();
+        assert_eq!(topics.len(), TOPICS.len(), "a round asks about every topic");
         assert_eq!(search(searches()), search(0));
     }
 

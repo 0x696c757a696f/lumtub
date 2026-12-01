@@ -12,7 +12,9 @@ import '../../wander/wander_models.dart';
 import '../app_icons.dart';
 import '../common.dart';
 import '../haptics.dart';
+import '../pages/channel_page.dart' show ChannelAvatar;
 import '../theme.dart';
+import '../video_card.dart' show DurationBadge, WithVideoFacts;
 import 'wander_collections_page.dart';
 import 'wander_postcard.dart';
 
@@ -377,7 +379,6 @@ class _CandidateCard extends StatelessWidget {
       ...candidate.languages.map(_languageName),
       ...candidate.topics.take(2).map(wanderTopicLabel),
       if (entry.publishedAt case final published?) '${published.year}',
-      if (entry.channel.isNotEmpty) entry.channel,
     ].join(' · ');
     final note = candidate.note;
     // Only this video: the queue holds nothing after it, so the wander
@@ -397,11 +398,31 @@ class _CandidateCard extends StatelessWidget {
               child: InkWell(
                 key: const ValueKey('wander-thumbnail'),
                 onTap: play,
-                child: Ink.image(
-                  image: CachedThumbnail(item.thumbnail, null),
-                  fit: BoxFit.cover,
-                  onImageError: (_, __) {},
-                ),
+                child: Stack(fit: StackFit.expand, children: [
+                  Ink.image(
+                    image: CachedThumbnail(item.thumbnail, null),
+                    fit: BoxFit.cover,
+                    onImageError: (_, __) {},
+                  ),
+                  const Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: Color(0x73000000), shape: BoxShape.circle),
+                      child: Padding(
+                        padding: EdgeInsets.all(Space.m),
+                        child: Icon(AppIcons.playFill, size: 32, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  // Its length, once the video's facts have come.
+                  PositionedDirectional(
+                    end: Space.s,
+                    bottom: Space.s,
+                    child: WithVideoFacts(item,
+                        builder: (context, item) => item.durationLabel.isEmpty
+                            ? const SizedBox.shrink()
+                            : DurationBadge(item.durationLabel)),
+                  ),
+                ]),
               ),
             ),
           ),
@@ -409,6 +430,22 @@ class _CandidateCard extends StatelessWidget {
       ),
     );
     final details = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (entry.channel.isNotEmpty) ...[
+        Row(children: [
+          ChannelAvatar(
+              name: entry.channel,
+              radius: 14,
+              channelId: entry.channelId.isEmpty ? null : entry.channelId),
+          const SizedBox(width: Space.s),
+          Flexible(
+            child: Text(entry.channel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+          ),
+        ]),
+        const SizedBox(height: Space.m),
+      ],
       Text(entry.title, style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
       if (meta.isNotEmpty) ...[
         const SizedBox(height: Space.xs),
@@ -417,7 +454,17 @@ class _CandidateCard extends StatelessWidget {
       ],
       if (note.isNotEmpty) ...[
         const SizedBox(height: Space.m),
-        Text(note, style: context.text.bodyLarge),
+        // What the person who chose it wrote, set apart as their words.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+                start: BorderSide(color: context.colors.outlineVariant, width: 3)),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: Space.m),
+            child: Text(note, style: context.text.bodyLarge?.copyWith(fontStyle: FontStyle.italic)),
+          ),
+        ),
       ],
       const SizedBox(height: Space.m),
       for (final r in candidate.references.take(3))
@@ -479,11 +526,21 @@ class _CandidateCard extends StatelessWidget {
       container: true,
       child: LayoutBuilder(
         builder: (context, box) => box.maxWidth >= _CandidateCard.sideBySide
-            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(flex: 11, child: picture),
-                const SizedBox(width: Space.xl),
-                Expanded(flex: 9, child: details),
-              ])
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.colors.surfaceContainerLow,
+                  borderRadius: AppStyle.cardRadius,
+                  border: Border.all(color: context.colors.outlineVariant),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.l),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(flex: 3, child: picture),
+                    const SizedBox(width: Space.xl),
+                    Expanded(flex: 2, child: details),
+                  ]),
+                ),
+              )
             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 picture,
                 const SizedBox(height: Space.m),

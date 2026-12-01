@@ -4670,5 +4670,22 @@
   "Diverse wander": "Kluyuran werna-werna",
   "Free wander": "Kluyuran bebas",
   "Found by Lumtub’s own search, not chosen by a person": "Ditemokake dening panelusuran Lumtub dhewe, dudu dipilih manungsa",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Terjemahan",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, daftar sing dienggo Firefox (baku)",
+  "System": "Sistem",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Saiki: {0}. Nganggo Mozilla utawa Google, mung otoritas sertifikat ing daftar kuwi sing dipercaya, dudu sertifikat root sing ditambahake ing sistem; sertifikat kudu kacathet umum (Certificate Transparency), lan YouTube karo Google mung bisa dijangkau liwat kunci duweke Google dhewe, dadi sertifikat palsu ditolak. Yen jaringan kantor, antivirus, utawa piranti proxy sengaja mriksa HTTPS, pilih Sistem. yt-dlp, video, lan siaran langsung uga ngetutake; server Piped lan Invidious ora",
+  "Restricted CA trust": "Kapercayan CA winates",
+  "Off (default)": "Mati (baku)",
+  "Core: {0} countries and regions": "Inti: {0} negara lan wilayah",
+  "Extended: {0} countries and regions": "Dilebokake: {0} negara lan wilayah",
+  "Extended and under review: {0}": "Dilebokake lan lagi ditinjau: {0}",
+  "My own list": "Daftarku dhewe",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Saiki: {0}. Nolak situs apa wae sing rantai sertifikat sing wis diverifikasi ngemot otoritas sertifikat saka yurisdiksi iki, kalebu sing ditandatangani silang, tuladhane negara sing bisa mrentah sertifikat palsu. Dikelompokake miturut sensor lan pencegatan HTTPS sing wis dikenal, dudu miturut rekam jejak otoritase dhewe; situs sing disertifikasi ing kana ora bakal mbukak. Ditrapake ing saben daftar, kalebu Sistem",
+  "Country codes, such as CN HK RU": "Kode negara, kayata CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "kapercayan CA winates yurisdiksi negara otoritas sertifikat Tiongkok MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Server YouTube utawa Google mangsuli nganggo sertifikat sing ora diterbitake Google; sambungan bisa wae dicegat. Yen jaringanmu sengaja mriksa HTTPS, setel Otoritas sertifikat dadi Sistem",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Sertifikat situs iki asale saka otoritas sertifikat sing dibatesi (Kapercayan CA winates)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Sertifikat situs iki ora kacathet umum (Certificate Transparency); bisa wae palsu. Yen jaringanmu sengaja mriksa HTTPS, setel Otoritas sertifikat dadi Sistem",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sertifikat situs iki asale saka otoritas sertifikat sing wis ora dipercaya Lumtub"
 }

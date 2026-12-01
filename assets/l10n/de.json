@@ -4678,5 +4678,22 @@
   "Diverse wander": "Vielfältiger Streifzug",
   "Free wander": "Freier Streifzug",
   "Found by Lumtub’s own search, not chosen by a person": "Von Lumtubs eigener Suche gefunden, nicht von einem Menschen ausgewählt",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Translate",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, die von Firefox verwendete Liste (Standard)",
+  "System": "System",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Aktuell: {0}. Bei Mozilla oder Google werden nur die Zertifizierungsstellen dieser Liste vertraut, nicht den zum System hinzugefügten Stammzertifikaten; Zertifikate müssen öffentlich protokolliert sein (Certificate Transparency), und YouTube und Google werden nur über Googles eigene Schlüssel erreicht, sodass ein gefälschtes Zertifikat abgelehnt wird. Wo ein Firmennetzwerk, Virenscanner oder Proxy-Tool HTTPS absichtlich prüft, wählen Sie System. yt-dlp, Videos und Livestreams folgen dem ebenfalls; Piped- und Invidious-Server nicht",
+  "Restricted CA trust": "Eingeschränktes CA-Vertrauen",
+  "Off (default)": "Aus (Standard)",
+  "Core: {0} countries and regions": "Kern: {0} Länder und Regionen",
+  "Extended: {0} countries and regions": "Erweitert: {0} Länder und Regionen",
+  "Extended and under review: {0}": "Erweitert und in Prüfung: {0}",
+  "My own list": "Eigene Liste",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Aktuell: {0}. Lehnt jede Website ab, deren geprüfte Zertifikatskette eine Zertifizierungsstelle aus diesen Rechtsräumen enthält, auch kreuzsignierte, zum Beispiel ein Staat, der ein gefälschtes Zertifikat anordnen könnte. Gruppiert nach Zensur und bekannter HTTPS-Abfangung, nicht nach der eigenen Bilanz einer Stelle; dort zertifizierte Websites lassen sich nicht öffnen. Gilt für jede Liste, auch für System",
+  "Country codes, such as CN HK RU": "Ländercodes, z. B. CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "eingeschränktes CA Vertrauen Rechtsraum Land Zertifizierungsstelle China MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Ein YouTube- oder Google-Server hat mit einem Zertifikat geantwortet, das nicht von Google ausgestellt wurde; die Verbindung wird möglicherweise abgefangen. Wenn Ihr Netzwerk HTTPS absichtlich prüft, stellen Sie Zertifizierungsstellen auf System",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Das Zertifikat dieser Website stammt von einer Zertifizierungsstelle, die Sie eingeschränkt haben (Eingeschränktes CA-Vertrauen)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Das Zertifikat dieser Website ist nicht öffentlich protokolliert (Certificate Transparency); es könnte gefälscht sein. Wenn Ihr Netzwerk HTTPS absichtlich prüft, stellen Sie Zertifizierungsstellen auf System",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Das Zertifikat dieser Website stammt von einer Zertifizierungsstelle, der Lumtub nicht mehr vertraut"
 }

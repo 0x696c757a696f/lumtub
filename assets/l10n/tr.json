@@ -4670,5 +4670,22 @@
   "Diverse wander": "Çeşitli gezinti",
   "Free wander": "Serbest gezinti",
   "Found by Lumtub’s own search, not chosen by a person": "Lumtub’ın kendi aramasıyla bulundu, bir insan seçmedi",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Çeviri",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, Firefox'un kullandığı liste (varsayılan)",
+  "System": "Sistem",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Şu an: {0}. Mozilla veya Google seçildiğinde yalnızca o listedeki sertifika yetkililerine güvenilir, sisteme sonradan eklenen kök sertifikalara güvenilmez; sertifikalar herkese açık olarak kaydedilmiş olmalıdır (Certificate Transparency) ve YouTube ile Google'a yalnızca Google'ın kendi anahtarlarıyla ulaşılır, bu yüzden sahte sertifika reddedilir. Şirket ağı, antivirüs veya proxy aracı HTTPS'i bilerek denetliyorsa Sistem'i seçin. yt-dlp, videolar ve canlı yayınlar da buna uyar; Piped ve Invidious sunucuları uymaz",
+  "Restricted CA trust": "Kısıtlı CA güveni",
+  "Off (default)": "Kapalı (varsayılan)",
+  "Core: {0} countries and regions": "Çekirdek: {0} ülke ve bölge",
+  "Extended: {0} countries and regions": "Genişletilmiş: {0} ülke ve bölge",
+  "Extended and under review: {0}": "Genişletilmiş ve incelemede: {0}",
+  "My own list": "Kendi listem",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Şu an: {0}. Doğrulanmış sertifika zincirinde bu yargı bölgelerinden bir sertifika yetkilisi bulunan siteleri, çapraz imzalılar dahil, reddeder; örneğin sahte sertifika düzenletebilecek bir devlet. Sansür ve bilinen HTTPS müdahalesine göre gruplanmıştır, herhangi bir yetkilinin kendi sicilini yansıtmaz; orada sertifikalanmış siteler açılmaz. Sistem dahil her liste için geçerlidir",
+  "Country codes, such as CN HK RU": "Ülke kodları, örneğin CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "kısıtlı CA güveni yargı bölgesi ülke sertifika yetkilisi Çin MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Bir YouTube veya Google sunucusu Google tarafından verilmemiş bir sertifikayla yanıt verdi; bağlantı araya girilmiş olabilir. Ağınız HTTPS'i bilerek denetliyorsa Sertifika yetkililerini Sistem olarak ayarlayın",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Bu sitenin sertifikası kısıtladığınız bir sertifika yetkilisinden geliyor (Kısıtlı CA güveni)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Bu sitenin sertifikası herkese açık olarak kaydedilmemiş (Certificate Transparency); sahte olabilir. Ağınız HTTPS'i bilerek denetliyorsa Sertifika yetkililerini Sistem olarak ayarlayın",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu sitenin sertifikası Lumtub'ın güvenmeyi bıraktığı bir sertifika yetkilisinden geliyor"
 }

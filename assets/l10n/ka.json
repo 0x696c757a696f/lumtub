@@ -4670,5 +4670,22 @@
   "Diverse wander": "მრავალფეროვანი ხეტიალი",
   "Free wander": "თავისუფალი ხეტიალი",
   "Found by Lumtub’s own search, not chosen by a person": "ნაპოვნია Lumtub-ის საკუთარი ძიებით, ადამიანს არ აურჩევია",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google თარგმანი",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, სია, რომელსაც Firefox იყენებს (ნაგულისხმევი)",
+  "System": "სისტემა",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ახლა: {0}. Mozilla-ს ან Google-ის არჩევისას ენდობა მხოლოდ ამ სიაში მყოფ სერტიფიკატების წყაროებს და არა სისტემაში დამატებულ ძირეულ სერტიფიკატებს; სერტიფიკატები საჯაროდ უნდა იყოს რეგისტრირებული (Certificate Transparency), YouTube-სა და Google-ზე კი წვდომა მხოლოდ Google-ის საკუთარი გასაღებებითაა შესაძლებელი, ამიტომ გაყალბებული სერტიფიკატი უარყოფილია. თუ კომპანიის ქსელი, ანტივირუსი ან პროქსი-ხელსაწყო განზრახ ამოწმებს HTTPS-ს, აირჩიეთ სისტემა. yt-dlp, ვიდეოები და პირდაპირი ეთერები ამასაც მიჰყვება; Piped-ისა და Invidious-ის სერვერები — არა",
+  "Restricted CA trust": "CA-ს შეზღუდული ნდობა",
+  "Off (default)": "გამორთულია (ნაგულისხმევი)",
+  "Core: {0} countries and regions": "ძირითადი: {0} ქვეყანა და რეგიონი",
+  "Extended: {0} countries and regions": "გაფართოებული: {0} ქვეყანა და რეგიონი",
+  "Extended and under review: {0}": "გაფართოებული და გადასახედი: {0}",
+  "My own list": "ჩემი საკუთარი სია",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "ახლა: {0}. უარყოფს ნებისმიერ საიტს, რომლის გადამოწმებული სერტიფიკატების ჯაჭვში ამ იურისდიქციების სერტიფიკაციის ორგანოა, ჯვარედინად ხელმოწერილების ჩათვლით, მაგალითად სახელმწიფო, რომელსაც შეუძლია გაყალბებული სერტიფიკატის გაცემა ბრძანოს. დაჯგუფებულია ცენზურისა და HTTPS-ის ცნობილი ჩარევის მიხედვით და არა რომელიმე ორგანოს საკუთარი ისტორიით; იქ სერტიფიცირებული საიტები არ გაიხსნება. მოქმედებს ყველა სიაზე, სისტემაზეც",
+  "Country codes, such as CN HK RU": "ქვეყნის კოდები, მაგალითად CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "CA შეზღუდული ნდობა იურისდიქცია ქვეყანა სერტიფიკატების წყარო ჩინეთი MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube-ის ან Google-ის სერვერმა უპასუხა სერტიფიკატით, რომელიც Google-ს არ გაუცია; კავშირი შესაძლოა ჩაჭრილია. თუ თქვენი ქსელი განზრახ ამოწმებს HTTPS-ს, დააყენეთ სერტიფიკატების წყარო მნიშვნელობაზე სისტემა",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ამ საიტის სერტიფიკატი მოდის თქვენ მიერ შეზღუდული სერტიფიკატების წყაროდან (CA-ს შეზღუდული ნდობა)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ამ საიტის სერტიფიკატი საჯაროდ რეგისტრირებული არ არის (Certificate Transparency); შესაძლოა გაყალბებულია. თუ თქვენი ქსელი განზრახ ამოწმებს HTTPS-ს, დააყენეთ სერტიფიკატების წყარო მნიშვნელობაზე სისტემა",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ამ საიტის სერტიფიკატი მოდის სერტიფიკატების წყაროდან, რომელსაც Lumtub-ი აღარ ენდობა"
 }

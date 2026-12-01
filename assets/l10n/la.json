@@ -4670,5 +4670,22 @@
   "Diverse wander": "Vagatio varia",
   "Free wander": "Vagatio libera",
   "Found by Lumtub’s own search, not chosen by a person": "Inventum a Lumtub ipso quaerente, non ab homine electum",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Translate",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, index quo Firefox utitur (praeceptum)",
+  "System": "Systema",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Nunc: {0}. Cum Mozilla vel Google eligitur, solae auctoritates certificationis in illo indice fiduciam habent, non radices certificatorum systemati additae; certificata publice inscripta esse debent (Certificate Transparency), et YouTube ac Google solum per claves Google ipsius adeuntur, ita ut certificatum falsum repudietur. Ubi rete societatis, antivirus vel instrumentum procurationis HTTPS de industria inspicit, elige Systema. yt-dlp, video et fluxus vivi hoc quoque sequuntur; servientes Piped et Invidious non sequuntur",
+  "Restricted CA trust": "Fiducia CA limitata",
+  "Off (default)": "Exstinctum (praeceptum)",
+  "Core: {0} countries and regions": "Nucleus: {0} terrae et regiones",
+  "Extended: {0} countries and regions": "Amplificatum: {0} terrae et regiones",
+  "Extended and under review: {0}": "Amplificatum et sub examine: {0}",
+  "My own list": "Index meus",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Nunc: {0}. Omnem locum respuit, cuius catena certificatorum verificata auctoritatem certificationis harum iurisdictionum continet, etiam cruce subscriptam, exempli gratia civitatis quae certificatum falsum iubere possit. Secundum censuram et interceptionem HTTPS notam ordinatur, non secundum acta ipsarum auctoritatum; loci ibi certificati non aperientur. Ad omnes indices valet, etiam Systema",
+  "Country codes, such as CN HK RU": "Codices terrarum, ut CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "fiducia CA limitata iurisdictio terra auctoritas certificationis Sina MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Servidor YouTube vel Google certificatum respondit quod a Google non est editum; nexus fortasse intercipitur. Si rete tuum HTTPS de industria inspicit, Auctoritates certificationis ad Systema muta",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certificatum huius loci ab auctoritate certificationis venit quam restrinxisti (Fiducia CA limitata)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certificatum huius loci publice inscriptum non est (Certificate Transparency); fortasse falsum est. Si rete tuum HTTPS de industria inspicit, Auctoritates certificationis ad Systema muta",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certificatum huius loci ab auctoritate certificationis venit cui Lumtub fidere desiit"
 }

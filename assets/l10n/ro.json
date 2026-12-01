@@ -4670,5 +4670,22 @@
   "Diverse wander": "Rătăcire diversă",
   "Free wander": "Rătăcire liberă",
   "Found by Lumtub’s own search, not chosen by a person": "Găsit de căutarea proprie a Lumtub, nu ales de un om",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Traducere",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, lista folosită de Firefox (implicit)",
+  "System": "Sistem",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Acum: {0}. Cu Mozilla sau Google, au încredere doar autoritățile de certificare din acea listă, nu certificatele rădăcină adăugate în sistem; certificatele trebuie să fie înregistrate public (Certificate Transparency), iar YouTube și Google sunt accesate doar prin cheile proprii ale Google, deci un certificat falsificat este refuzat. Acolo unde o rețea de companie, un antivirus sau un instrument proxy inspectează HTTPS în mod deliberat, alege Sistem. yt-dlp, videoclipurile și transmisiunile live urmează și ele această setare; serverele Piped și Invidious nu",
+  "Restricted CA trust": "Încredere restricționată în CA",
+  "Off (default)": "Dezactivat (implicit)",
+  "Core: {0} countries and regions": "De bază: {0} țări și regiuni",
+  "Extended: {0} countries and regions": "Extins: {0} țări și regiuni",
+  "Extended and under review: {0}": "Extins și în analiză: {0}",
+  "My own list": "Lista mea",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Acum: {0}. Refuză orice site al cărui lanț de certificate verificat conține o autoritate de certificare din aceste jurisdicții, inclusiv cele semnate încrucișat, de exemplu un stat care ar putea dispune un certificat falsificat. Grupate după cenzură și interceptarea HTTPS cunoscută, nu după istoricul autorităților înseși; site-urile certificate acolo nu se vor deschide. Se aplică tuturor listelor, inclusiv Sistem",
+  "Country codes, such as CN HK RU": "Coduri de țări, de exemplu CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "încredere restricționată CA jurisdicție țară autoritate de certificare China MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Un server YouTube sau Google a răspuns cu un certificat care nu a fost emis de Google; conexiunea poate fi interceptată. Dacă rețeaua ta inspectează HTTPS în mod deliberat, setează Autorități de certificare la Sistem",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certificatul acestui site provine de la o autoritate de certificare pe care ai restricționat-o (Încredere restricționată în CA)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certificatul acestui site nu este înregistrat public (Certificate Transparency); poate fi falsificat. Dacă rețeaua ta inspectează HTTPS în mod deliberat, setează Autorități de certificare la Sistem",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certificatul acestui site provine de la o autoritate de certificare în care Lumtub a încetat să aibă încredere"
 }

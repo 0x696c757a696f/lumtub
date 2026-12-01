@@ -4670,5 +4670,22 @@
   "Diverse wander": "Kelana pelbagai",
   "Free wander": "Kelana bebas",
   "Found by Lumtub’s own search, not chosen by a person": "Ditemui oleh carian Lumtub sendiri, bukan dipilih oleh manusia",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Translate",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, senarai yang digunakan Firefox (lalai)",
+  "System": "Sistem",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Kini: {0}. Dengan Mozilla atau Google, hanya pihak berkuasa sijil dalam senarai itu dipercayai, bukan sijil akar yang ditambah ke sistem; sijil mesti dilog secara awam (Certificate Transparency), dan YouTube serta Google dicapai hanya melalui kunci Google sendiri, jadi sijil palsu ditolak. Jika rangkaian syarikat, antivirus atau alat proksi sengaja memeriksa HTTPS, pilih Sistem. yt-dlp, video dan siaran langsung turut mengikutinya; pelayan Piped dan Invidious tidak",
+  "Restricted CA trust": "Kepercayaan CA terhad",
+  "Off (default)": "Mati (lalai)",
+  "Core: {0} countries and regions": "Teras: {0} negara dan wilayah",
+  "Extended: {0} countries and regions": "Dilanjutkan: {0} negara dan wilayah",
+  "Extended and under review: {0}": "Dilanjutkan dan dalam semakan: {0}",
+  "My own list": "Senarai saya sendiri",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Kini: {0}. Menolak mana-mana tapak yang rantaian sijilnya yang disahkan mengandungi pihak berkuasa sijil dari bidang kuasa ini, termasuk yang ditandatangani silang, contohnya negara yang boleh mengarahkan sijil palsu. Dikelompokkan mengikut penapisan dan pemintasan HTTPS yang diketahui, bukan mengikut rekod mana-mana pihak berkuasa; tapak yang disijilkan di sana tidak akan dibuka. Terpakai pada setiap senarai, termasuk Sistem",
+  "Country codes, such as CN HK RU": "Kod negara, seperti CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "kepercayaan CA terhad bidang kuasa negara pihak berkuasa sijil China MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Pelayan YouTube atau Google menjawab dengan sijil yang tidak dikeluarkan oleh Google; sambungan mungkin dipintas. Jika rangkaian anda sengaja memeriksa HTTPS, tetapkan Pihak berkuasa sijil kepada Sistem",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Sijil tapak ini datang daripada pihak berkuasa sijil yang anda hadkan (Kepercayaan CA terhad)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Sijil tapak ini tidak dilog secara awam (Certificate Transparency); ia mungkin palsu. Jika rangkaian anda sengaja memeriksa HTTPS, tetapkan Pihak berkuasa sijil kepada Sistem",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sijil tapak ini datang daripada pihak berkuasa sijil yang Lumtub telah berhenti percayai"
 }

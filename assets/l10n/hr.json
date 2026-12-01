@@ -4670,5 +4670,22 @@
   "Diverse wander": "Raznoliko lutanje",
   "Free wander": "Slobodno lutanje",
   "Found by Lumtub’s own search, not chosen by a person": "Pronašla ga je Lumtubova vlastita pretraga, nije ga odabrala osoba",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google prevoditelj",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, popis koji koristi Firefox (zadano)",
+  "System": "Sustav",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Trenutno: {0}. S Mozillom ili Googleom vjeruje se samo certifikacijskim tijelima s tog popisa, a ne korijenskim certifikatima dodanima u sustav; certifikati moraju biti javno zabilježeni (Certificate Transparency), a YouTube i Google dostupni su samo preko Googleovih vlastitih ključeva, pa se krivotvoreni certifikat odbija. Ako tvrtkina mreža, antivirus ili proxy alat namjerno pregledava HTTPS, odaberite Sustav. yt-dlp, videozapisi i izravni prijenosi također to slijede; poslužitelji Piped i Invidious ne",
+  "Restricted CA trust": "Ograničeno povjerenje u CA",
+  "Off (default)": "Isključeno (zadano)",
+  "Core: {0} countries and regions": "Osnovno: {0} zemalja i regija",
+  "Extended: {0} countries and regions": "Prošireno: {0} zemalja i regija",
+  "Extended and under review: {0}": "Prošireno i pod nadzorom: {0}",
+  "My own list": "Moj vlastiti popis",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Trenutno: {0}. Odbija svaku web-stranicu čiji provjereni lanac certifikata sadrži certifikacijsko tijelo iz ovih jurisdikcija, uključujući unakrsno potpisana, primjerice država koja bi mogla naložiti krivotvoreni certifikat. Grupirano prema cenzuri i poznatom presretanju HTTPS-a, a ne prema zapisu pojedinog tijela; stranice certificirane tamo neće se otvoriti. Vrijedi za svaki popis, i za Sustav",
+  "Country codes, such as CN HK RU": "Kodovi zemalja, npr. CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "ograničeno povjerenje CA jurisdikcija zemlja certifikacijsko tijelo Kina MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Poslužitelj YouTubea ili Googlea odgovorio je certifikatom koji nije izdao Google; veza je možda presretnuta. Ako vaša mreža namjerno pregledava HTTPS, postavite Certifikacijska tijela na Sustav",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certifikat ove stranice dolazi od certifikacijskog tijela koje ste ograničili (Ograničeno povjerenje u CA)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certifikat ove stranice nije javno zabilježen (Certificate Transparency); možda je krivotvoren. Ako vaša mreža namjerno pregledava HTTPS, postavite Certifikacijska tijela na Sustav",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikat ove stranice dolazi od certifikacijskog tijela kojem Lumtub više ne vjeruje"
 }

@@ -4678,5 +4678,22 @@
   "Diverse wander": "Passeggiata varia",
   "Free wander": "Passeggiata libera",
   "Found by Lumtub’s own search, not chosen by a person": "Trovato dalla ricerca di Lumtub, non scelto da una persona",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Traduttore",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, l'elenco usato da Firefox (predefinito)",
+  "System": "Sistema",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Ora: {0}. Con Mozilla o Google ci si fida solo delle autorità di certificazione di quell'elenco, non dei certificati radice aggiunti al sistema; i certificati devono essere registrati pubblicamente (Certificate Transparency), e YouTube e Google si raggiungono solo con le chiavi proprie di Google, quindi un certificato falsificato viene rifiutato. Dove una rete aziendale, un antivirus o uno strumento proxy ispeziona HTTPS di proposito, scegli Sistema. Anche yt-dlp, i video e le dirette lo seguono; i server Piped e Invidious no",
+  "Restricted CA trust": "Fiducia CA limitata",
+  "Off (default)": "Disattivato (predefinito)",
+  "Core: {0} countries and regions": "Base: {0} paesi e regioni",
+  "Extended: {0} countries and regions": "Esteso: {0} paesi e regioni",
+  "Extended and under review: {0}": "Esteso e in revisione: {0}",
+  "My own list": "Il mio elenco",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Ora: {0}. Rifiuta qualsiasi sito la cui catena di certificati verificata contenga un'autorità di certificazione di queste giurisdizioni, comprese quelle con firma incrociata, per esempio uno stato che potrebbe ordinare un certificato falso. Raggruppate per censura e intercettazione HTTPS nota, non per i precedenti di una singola autorità; i siti certificati lì non si apriranno. Vale per ogni elenco, anche Sistema",
+  "Country codes, such as CN HK RU": "Codici paese, come CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "fiducia CA limitata giurisdizione paese autorità di certificazione Cina MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Un server YouTube o Google ha risposto con un certificato non emesso da Google; la connessione potrebbe essere intercettata. Se la tua rete ispeziona HTTPS di proposito, imposta Autorità di certificazione su Sistema",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Il certificato di questo sito proviene da un'autorità di certificazione che hai limitato (Fiducia CA limitata)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Il certificato di questo sito non è registrato pubblicamente (Certificate Transparency); potrebbe essere falso. Se la tua rete ispeziona HTTPS di proposito, imposta Autorità di certificazione su Sistema",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Il certificato di questo sito proviene da un'autorità di certificazione di cui Lumtub non si fida più"
 }

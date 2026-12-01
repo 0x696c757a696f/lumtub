@@ -4670,5 +4670,22 @@
   "Diverse wander": "ដើរលេងចម្រុះ",
   "Free wander": "ដើរលេងដោយសេរី",
   "Found by Lumtub’s own search, not chosen by a person": "រកឃើញដោយការស្វែងរករបស់ Lumtub ផ្ទាល់ មិនមែនមនុស្សជ្រើសរើសទេ",
-  "{0}: {1} ({2})": "{0}៖ {1} ({2})"
+  "{0}: {1} ({2})": "{0}៖ {1} ({2})",
+  "Google Translate": "Google បកប្រែ",
+  "Mozilla, the list Firefox uses (default)": "Mozilla បញ្ជីដែល Firefox ប្រើ (លំនាំដើម)",
+  "System": "ប្រព័ន្ធ",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ឥឡូវនេះ៖ {0}។ ជាមួយ Mozilla ឬ Google ទុកចិត្តតែអាជ្ញាធរវិញ្ញាបនបត្រក្នុងបញ្ជីនោះប៉ុណ្ណោះ មិនមែនវិញ្ញាបនបត្រឫសដែលបានបន្ថែមក្នុងប្រព័ន្ធទេ។ វិញ្ញាបនបត្រត្រូវតែបានកត់ត្រាជាសាធារណៈ (Certificate Transparency) ហើយ YouTube និង Google ត្រូវបានភ្ជាប់តាមរយៈកូនសោរបស់ Google ផ្ទាល់ប៉ុណ្ណោះ ដូច្នេះវិញ្ញាបនបត្រក្លែងក្លាយនឹងត្រូវបដិសេធ។ ប្រសិនបើបណ្តាញក្រុមហ៊ុន កម្មវិធីកំចាត់មេរោគ ឬឧបករណ៍ប្រូកស៊ីបានពិនិត្យ HTTPS ដោយចេតនា សូមជ្រើសរើសប្រព័ន្ធ។ yt-dlp វីដេអូ និងការផ្សាយផ្ទាល់ក៏អនុវត្តតាមដែរ ប៉ុន្តែម៉ាស៊ីនមេ Piped និង Invidious មិនអនុវត្តតាមទេ",
+  "Restricted CA trust": "ការទុកចិត្ត CA មានកម្រិត",
+  "Off (default)": "បិទ (លំនាំដើម)",
+  "Core: {0} countries and regions": "ស្នូល៖ {0} ប្រទេស និងតំបន់",
+  "Extended: {0} countries and regions": "ពង្រីក៖ {0} ប្រទេស និងតំបន់",
+  "Extended and under review: {0}": "ពង្រីក និងកំពុងត្រួតពិនិត្យ៖ {0}",
+  "My own list": "បញ្ជីផ្ទាល់ខ្លួនរបស់ខ្ញុំ",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "ឥឡូវនេះ៖ {0}។ បដិសេធគ្រប់គេហទំព័រដែលខ្សែសង្វាក់វិញ្ញាបនបត្រដែលបានផ្ទៀងផ្ទាត់មានអាជ្ញាធរវិញ្ញាបនបត្រពីយុត្តាធិការទាំងនេះ រួមទាំងអ្វីដែលចុះហត្ថលេខាឆ្លងគ្នា ឧទាហរណ៍រដ្ឋដែលអាចបញ្ជាឱ្យចេញវិញ្ញាបនបត្រក្លែងក្លាយ។ ដាក់ជាក្រុមតាមការត្រួតពិនិត្យ និងការស្ទាក់ HTTPS ដែលគេដឹង មិនមែនតាមកំណត់ត្រារបស់អាជ្ញាធរណាមួយទេ។ គេហទំព័រដែលបានបញ្ជាក់នៅទីនោះនឹងបើកមិនបាន។ អនុវត្តចំពោះគ្រប់បញ្ជី រួមទាំងប្រព័ន្ធ",
+  "Country codes, such as CN HK RU": "លេខកូដប្រទេស ដូចជា CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "ការទុកចិត្ត CA មានកម្រិត យុត្តាធិការ ប្រទេស អាជ្ញាធរវិញ្ញាបនបត្រ ចិន MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ម៉ាស៊ីនមេ YouTube ឬ Google បានឆ្លើយតបដោយវិញ្ញាបនបត្រដែលមិនមែនចេញដោយ Google ការតភ្ជាប់អាចត្រូវបានស្ទាក់។ ប្រសិនបើបណ្តាញរបស់អ្នកពិនិត្យ HTTPS ដោយចេតនា សូមកំណត់អាជ្ញាធរវិញ្ញាបនបត្រទៅប្រព័ន្ធ",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "វិញ្ញាបនបត្ររបស់គេហទំព័រនេះមកពីអាជ្ញាធរវិញ្ញាបនបត្រដែលអ្នកបានដាក់កម្រិត (ការទុកចិត្ត CA មានកម្រិត)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "វិញ្ញាបនបត្ររបស់គេហទំព័រនេះមិនត្រូវបានកត់ត្រាជាសាធារណៈទេ (Certificate Transparency) វាអាចក្លែងក្លាយ។ ប្រសិនបើបណ្តាញរបស់អ្នកពិនិត្យ HTTPS ដោយចេតនា សូមកំណត់អាជ្ញាធរវិញ្ញាបនបត្រទៅប្រព័ន្ធ",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "វិញ្ញាបនបត្ររបស់គេហទំព័រនេះមកពីអាជ្ញាធរវិញ្ញាបនបត្រដែល Lumtub លែងទុកចិត្តទៀតហើយ"
 }

@@ -4670,5 +4670,22 @@
   "Diverse wander": "ዝተፈላለየ ጉዕዞ",
   "Free wander": "ነጻ ጉዕዞ",
   "Found by Lumtub’s own search, not chosen by a person": "ብናይ Lumtub ናይ ባዕሉ ምድላይ ዝተረኽበ፡ ሰብ ዘይመረጾ",
-  "{0}: {1} ({2})": "{0}፦ {1} ({2})"
+  "{0}: {1} ({2})": "{0}፦ {1} ({2})",
+  "Google Translate": "Google ትርጉም",
+  "Mozilla, the list Firefox uses (default)": "Mozilla፣ Firefox ዝጥቀመላ ዝርዝር (ነባሪ)",
+  "System": "ስርዓት",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ሕጂ: {0}. Mozilla ወይ Google ምስ ዝትምረጽ፣ ኣብታ ዝርዝር ዘለዋ ምንጪታት ምስክር ጥራይ እየን ዝእመና፣ ናብ ስርዓት ዝተወሰኽ ሩት ምስክራት ኣይእመን; ምስክራት ኣብ ህዝባዊ ምዝገባ ክህልዎም ኣለዎ (Certificate Transparency)፣ YouTube ከምኡውን Google ብናይ Google ባዕሉ መፍቲሕቲ ጥራይ እዮም ዝበጽሑ፣ ስለዚ ሓሶት ምስክር ይኣበ። ኣብ ኩባንያ መርበብ፣ ጸረ-ቫይረስ ወይ ፕሮክሲ መሳርሒ HTTPS ሞዲዱ እንተፈተሸ፣ ስርዓት ምረጽ። yt-dlp፣ ቪድዮታትን ቀጥታ ስርጭታትን እውን ይስዕብዎ; ሰርቨራት Piped ከምኡውን Invidious ግን ኣይስዕብዎን",
+  "Restricted CA trust": "ዝተገደበ CA እምነት",
+  "Off (default)": "ጠፍአ (ነባሪ)",
+  "Core: {0} countries and regions": "ማእከል: {0} ሃገራትን ከባቢታትን",
+  "Extended: {0} countries and regions": "ዝተወሰኸ: {0} ሃገራትን ከባቢታትን",
+  "Extended and under review: {0}": "ዝተወሰኸን ኣብ ግምገማ ዘሎን: {0}",
+  "My own list": "ናተይ ዝርዝር",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "ሕጂ: {0}. ዝተረጋገጸ ሰንሰለት ምስክር ናይዘን ስልጣናት ምንጪ ምስክር (ተሓላልፎም ዝተፈረሙ ጨምሩ) ዘለዎ ዝዀነ ሳይት ይኣብዮ፣ ንኣብነት ሓሶት ምስክር ክእዝዝ ዝኽእል ሃገር። ብሳንሱርን ዝፍለጥ HTTPS ምቅላዕን እዩ ዝተኻፈለ፣ ብናይ እቲ ምንጪ ባዕሉ ሰነድ ኣይኮነን; ኣብኡ ዝተመስከሩ ሳይታት ኣይኽፈቱን። ንኩሉ ዝርዝር ይሰርሕ፣ ስርዓትውን ኣብ ውሽጡ",
+  "Country codes, such as CN HK RU": "ኮዳት ሃገር፣ ከም CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "ዝተገደበ CA እምነት ስልጣን ሃገር ምንጪ ምስክር ቻይና MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ሰርቨር YouTube ወይ Google ብ Google ዘይተዋህበ ምስክር መለሰ; ርክብ ክድረቕ ይኽእል። መርበብካ ብዘይ ድንገት HTTPS እንተፈተሸ፣ ምንጪታት ምስክር ናብ ስርዓት ኣቐምጥ",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ምስክር እዚ ሳይት ካብ ዝገደብካዮ ምንጪ ምስክር እዩ (ዝተገደበ CA እምነት)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ምስክር እዚ ሳይት ኣብ ህዝባዊ ኣይተመዝገበን (Certificate Transparency); ሓሶት ክኸውን ይኽእል። መርበብካ ሞዲዱ HTTPS እንተፈተሸ፣ ምንጪታት ምስክር ናብ ስርዓት ኣቐምጥ",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ምስክር እዚ ሳይት Lumtub ምእማን ዘቋረጸላ ምንጪ ምስክር እዩ"
 }

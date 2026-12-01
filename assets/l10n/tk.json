@@ -4670,5 +4670,22 @@
   "Diverse wander": "Dürli aýlanyşyk",
   "Free wander": "Erkin aýlanyşyk",
   "Found by Lumtub’s own search, not chosen by a person": "Lumtub-yň öz gözlegi bilen tapyldy, adam saýlamady",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Terjime",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, Firefox ulanýan sanaw (adaty)",
+  "System": "Ulgam",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Häzir: {0}. Mozilla ýa-da Google saýlananda diňe şol sanawdaky sertifikat edaralaryna ynanylýar, ulgama goşulan kök sertifikatlara ynanylmaýar; sertifikatlar köpçülige açyk hasaba alnan bolmaly (Certificate Transparency), YouTube we Google diňe Google-yň öz açarlary arkaly ýetilýär, şol sebäpli galp sertifikat ret edilýär. Kompaniýa tory, wirusa garşy programma ýa-da proksi guraly HTTPS-i bilkastlaýyn barlasa, Ulgam saýlaň. yt-dlp, wideolar we göni ýaýlymlar hem muňa eýerýär; Piped we Invidious serwerleri eýermeýär",
+  "Restricted CA trust": "Çäklendirilen CA ynamy",
+  "Off (default)": "Öçük (adaty)",
+  "Core: {0} countries and regions": "Esasy: {0} ýurt we sebit",
+  "Extended: {0} countries and regions": "Giňeldilen: {0} ýurt we sebit",
+  "Extended and under review: {0}": "Giňeldilen we gözden geçirilýän: {0}",
+  "My own list": "Öz sanawym",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Häzir: {0}. Barlanan sertifikat zynjyrynda bu ýurisdiksiýalaryň sertifikat edarasy bar bolan islendik sahypany ret edýär, çapraz gol çekilenler hem, mysal üçin galp sertifikat bermegi buýruk berip biljek döwlet. Sensura we mälim HTTPS ele salmalara görä toparlanan, edaralaryň öz ýazgylaryna görä däl; ol ýerde sertifikatlaşdyrylan sahypalar açylmaz. Her sanawa, şol sanda Ulgama hem degişli",
+  "Country codes, such as CN HK RU": "Ýurt kodlary, meselem CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "çäklendirilen CA ynamy ýurisdiksiýa ýurt sertifikat edarasy Hytaý MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube ýa-da Google serweri Google tarapyndan berilmedik sertifikat bilen jogap berdi; birikme ele salnan bolmagy mümkin. Eger toruňyz HTTPS-i bilkastlaýyn barlaýan bolsa, Sertifikat edaralaryny Ulgam diýip belläň",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Bu sahypanyň sertifikaty siziň çäklendiren sertifikat edaraňyzdan gelýär (Çäklendirilen CA ynamy)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Bu sahypanyň sertifikaty köpçülige açyk hasaba alnandy däl (Certificate Transparency); galp bolmagy mümkin. Eger toruňyz HTTPS-i bilkastlaýyn barlaýan bolsa, Sertifikat edaralaryny Ulgam diýip belläň",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu sahypanyň sertifikaty Lumtub-yň ynanmagy bes eden sertifikat edarasyndan gelýär"
 }

@@ -4670,5 +4670,22 @@
   "Diverse wander": "ವೈವಿಧ್ಯಮಯ ಅಲೆದಾಟ",
   "Free wander": "ಮುಕ್ತ ಅಲೆದಾಟ",
   "Found by Lumtub’s own search, not chosen by a person": "Lumtub ನ ಸ್ವಂತ ಹುಡುಕಾಟದಿಂದ ಸಿಕ್ಕಿದ್ದು, ಯಾರೂ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google ಅನುವಾದ",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, Firefox ಬಳಸುವ ಪಟ್ಟಿ (ಡೀಫಾಲ್ಟ್)",
+  "System": "ಸಿಸ್ಟಮ್",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ಈಗ: {0}. Mozilla ಅಥವಾ Google ಜೊತೆಗೆ, ಆ ಪಟ್ಟಿಯಲ್ಲಿರುವ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರಗಳನ್ನು ಮಾತ್ರ ನಂಬಲಾಗುತ್ತದೆ, ಸಿಸ್ಟಮ್‌ಗೆ ಸೇರಿಸಿದ ರೂಟ್ ಪ್ರಮಾಣಪತ್ರಗಳನ್ನಲ್ಲ; ಪ್ರಮಾಣಪತ್ರಗಳು ಸಾರ್ವಜನಿಕವಾಗಿ ದಾಖಲಾಗಿರಬೇಕು (Certificate Transparency), ಮತ್ತು YouTube ಹಾಗೂ Google ಅನ್ನು Google ನ ಸ್ವಂತ ಕೀಗಳ ಮೂಲಕ ಮಾತ್ರ ತಲುಪಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ನಕಲಿ ಪ್ರಮಾಣಪತ್ರವನ್ನು ತಿರಸ್ಕರಿಸಲಾಗುತ್ತದೆ. ಕಂಪನಿ ನೆಟ್‌ವರ್ಕ್, ಆಂಟಿವೈರಸ್ ಅಥವಾ ಪ್ರಾಕ್ಸಿ ಸಾಧನ ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ HTTPS ಪರಿಶೀಲಿಸುವಲ್ಲಿ ಸಿಸ್ಟಮ್ ಆಯ್ಕೆಮಾಡಿ. yt-dlp, ವೀಡಿಯೊಗಳು ಮತ್ತು ಲೈವ್ ಸ್ಟ್ರೀಮ್‌ಗಳೂ ಇದನ್ನು ಅನುಸರಿಸುತ್ತವೆ; Piped ಮತ್ತು Invidious ಸರ್ವರ್‌ಗಳು ಅನುಸರಿಸುವುದಿಲ್ಲ",
+  "Restricted CA trust": "ಸೀಮಿತ CA ವಿಶ್ವಾಸ",
+  "Off (default)": "ಆಫ್ (ಡೀಫಾಲ್ಟ್)",
+  "Core: {0} countries and regions": "ಮುಖ್ಯ: {0} ದೇಶಗಳು ಮತ್ತು ಪ್ರದೇಶಗಳು",
+  "Extended: {0} countries and regions": "ವಿಸ್ತೃತ: {0} ದೇಶಗಳು ಮತ್ತು ಪ್ರದೇಶಗಳು",
+  "Extended and under review: {0}": "ವಿಸ್ತೃತ ಮತ್ತು ಪರಿಶೀಲನೆಯಲ್ಲಿ: {0}",
+  "My own list": "ನನ್ನ ಸ್ವಂತ ಪಟ್ಟಿ",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "ಈಗ: {0}. ಪರಿಶೀಲಿತ ಪ್ರಮಾಣಪತ್ರ ಸರಣಿಯಲ್ಲಿ ಈ ನ್ಯಾಯವ್ಯಾಪ್ತಿಗಳ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರ ಇರುವ ಯಾವುದೇ ಸೈಟ್ ಅನ್ನು ತಿರಸ್ಕರಿಸುತ್ತದೆ, ಕ್ರಾಸ್-ಸೈನ್ ಮಾಡಿದವುಗಳೂ ಸೇರಿ, ಉದಾಹರಣೆಗೆ ನಕಲಿ ಪ್ರಮಾಣಪತ್ರಕ್ಕೆ ಆದೇಶಿಸಬಲ್ಲ ರಾಜ್ಯ. ಸೆನ್ಸಾರ್‌ಶಿಪ್ ಮತ್ತು ತಿಳಿದಿರುವ HTTPS ತಡೆಹಿಡಿಯುವಿಕೆಯ ಆಧಾರದ ಮೇಲೆ ಗುಂಪುಮಾಡಲಾಗಿದೆ, ಯಾವುದೇ ಪ್ರಾಧಿಕಾರದ ಸ್ವಂತ ದಾಖಲೆಯ ಆಧಾರದ ಮೇಲಲ್ಲ; ಅಲ್ಲಿ ಪ್ರಮಾಣೀಕರಿಸಿದ ಸೈಟ್‌ಗಳು ತೆರೆಯುವುದಿಲ್ಲ. ಪ್ರತಿ ಪಟ್ಟಿಗೂ ಅನ್ವಯಿಸುತ್ತದೆ, ಸಿಸ್ಟಮ್‌ಗೂ",
+  "Country codes, such as CN HK RU": "ದೇಶ ಕೋಡ್‌ಗಳು, ಉದಾ. CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "ಸೀಮಿತ CA ವಿಶ್ವಾಸ ನ್ಯಾಯವ್ಯಾಪ್ತಿ ದೇಶ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರ ಚೀನಾ MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube ಅಥವಾ Google ಸರ್ವರ್ Google ನೀಡದ ಪ್ರಮಾಣಪತ್ರದೊಂದಿಗೆ ಉತ್ತರಿಸಿತು; ಸಂಪರ್ಕವನ್ನು ತಡೆಹಿಡಿಯಲಾಗಿರಬಹುದು. ನಿಮ್ಮ ನೆಟ್‌ವರ್ಕ್ ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ HTTPS ಪರಿಶೀಲಿಸಿದರೆ, ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರಗಳು ಅನ್ನು ಸಿಸ್ಟಮ್‌ಗೆ ಹೊಂದಿಸಿ",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ ನೀವು ಸೀಮಿತಗೊಳಿಸಿದ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರದಿಂದ ಬಂದಿದೆ (ಸೀಮಿತ CA ವಿಶ್ವಾಸ)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ ಸಾರ್ವಜನಿಕವಾಗಿ ದಾಖಲಾಗಿಲ್ಲ (Certificate Transparency); ಅದು ನಕಲಿಯಾಗಿರಬಹುದು. ನಿಮ್ಮ ನೆಟ್‌ವರ್ಕ್ ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ HTTPS ಪರಿಶೀಲಿಸಿದರೆ, ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರಗಳು ಅನ್ನು ಸಿಸ್ಟಮ್‌ಗೆ ಹೊಂದಿಸಿ",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ Lumtub ನಂಬುವುದನ್ನು ನಿಲ್ಲಿಸಿದ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರದಿಂದ ಬಂದಿದೆ"
 }

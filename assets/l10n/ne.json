@@ -4670,5 +4670,22 @@
   "Diverse wander": "विविध भ्रमण",
   "Free wander": "स्वतन्त्र भ्रमण",
   "Found by Lumtub’s own search, not chosen by a person": "Lumtub को आफ्नै खोजले भेटेको, कुनै मान्छेले छानेको होइन",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google अनुवाद",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, Firefox ले प्रयोग गर्ने सूची (पूर्वनिर्धारित)",
+  "System": "प्रणाली",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "अहिले: {0}. Mozilla वा Google छनोट गर्दा त्यस सूचीका प्रमाणपत्र अधिकारीहरूमाथि मात्र विश्वास गरिन्छ, प्रणालीमा थपिएका रुट प्रमाणपत्रमाथि होइन; प्रमाणपत्र सार्वजनिक रूपमा लग गरिएको हुनुपर्छ (Certificate Transparency), र YouTube तथा Google मा Google कै आफ्नै कुञ्जीहरू मार्फत मात्र पुगिन्छ, त्यसैले नक्कली प्रमाणपत्र अस्वीकार गरिन्छ। कम्पनी नेटवर्क, एन्टिभाइरस वा प्रोक्सी उपकरणले जानाजानी HTTPS जाँच गर्ने ठाउँमा प्रणाली छनोट गर्नुहोस्। yt-dlp, भिडियो र प्रत्यक्ष प्रसारणले पनि यसलाई पछ्याउँछन्; Piped र Invidious सर्भरले पछ्याउँदैनन्",
+  "Restricted CA trust": "सीमित CA विश्वास",
+  "Off (default)": "बन्द (पूर्वनिर्धारित)",
+  "Core: {0} countries and regions": "मुख्य: {0} देश र क्षेत्र",
+  "Extended: {0} countries and regions": "विस्तारित: {0} देश र क्षेत्र",
+  "Extended and under review: {0}": "विस्तारित र समीक्षाधीन: {0}",
+  "My own list": "मेरो आफ्नै सूची",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "अहिले: {0}. प्रमाणित प्रमाणपत्र शृङ्खलामा यी क्षेत्राधिकारका प्रमाणपत्र अधिकारी (क्रस-साइन गरिएका सहित) भएको जुनसुकै साइट अस्वीकार गर्छ, जस्तै नक्कली प्रमाणपत्र जारी गर्न आदेश दिन सक्ने राज्य। सेन्सरसिप र ज्ञात HTTPS अवरोधका आधारमा समूहबद्ध गरिएको हो, कुनै अधिकारीको आफ्नै रेकर्डका आधारमा होइन; त्यहाँ प्रमाणित साइटहरू खुल्दैनन्। प्रत्येक सूचीमा लागू हुन्छ, प्रणाली मा पनि",
+  "Country codes, such as CN HK RU": "देशका कोड, जस्तै CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "सीमित CA विश्वास क्षेत्राधिकार देश प्रमाणपत्र अधिकारी चीन MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube वा Google को सर्भरले Google ले जारी नगरेको प्रमाणपत्रसहित जवाफ दियो; जडान अवरोध गरिएको हुन सक्छ। तपाईंको नेटवर्कले जानाजानी HTTPS जाँच गर्छ भने प्रमाणपत्र अधिकारीहरू लाई प्रणाली मा सेट गर्नुहोस्",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "यो साइटको प्रमाणपत्र तपाईंले सीमित गरेको प्रमाणपत्र अधिकारीबाट आएको हो (सीमित CA विश्वास)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "यो साइटको प्रमाणपत्र सार्वजनिक रूपमा लग गरिएको छैन (Certificate Transparency); यो नक्कली हुन सक्छ। तपाईंको नेटवर्कले जानाजानी HTTPS जाँच गर्छ भने प्रमाणपत्र अधिकारीहरू लाई प्रणाली मा सेट गर्नुहोस्",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "यो साइटको प्रमाणपत्र Lumtub ले विश्वास गर्न छाडेको प्रमाणपत्र अधिकारीबाट आएको हो"
 }

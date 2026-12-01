@@ -4670,5 +4670,22 @@
   "Diverse wander": "Олон янзын тэнүүчлэл",
   "Free wander": "Чөлөөт тэнүүчлэл",
   "Found by Lumtub’s own search, not chosen by a person": "Lumtub өөрөө хайж олсон, хүн сонгоогүй",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Орчуулагч",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, Firefox-ийн ашигладаг жагсаалт (өгөгдмөл)",
+  "System": "Систем",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Одоо: {0}. Mozilla эсвэл Google сонгосон үед зөвхөн тэр жагсаалтын гэрчилгээний эх сурвалжид итгэх бөгөөд системд нэмсэн үндсэн гэрчилгээнд итгэхгүй; гэрчилгээ олон нийтэд бүртгэгдсэн байх ёстой (Certificate Transparency), YouTube болон Google-д зөвхөн Google-ийн өөрийн түлхүүрээр хандах тул хуурамч гэрчилгээг няцаана. Компанийн сүлжээ, вирусны эсрэг програм эсвэл прокси хэрэгсэл HTTPS-ийг зориудаар шалгадаг бол Систем-ийг сонгоно уу. yt-dlp, видео болон шууд дамжуулалт мөн үүнийг дагана; Piped болон Invidious серверүүд дагахгүй",
+  "Restricted CA trust": "Хязгаарлагдмал CA итгэл",
+  "Off (default)": "Унтраасан (өгөгдмөл)",
+  "Core: {0} countries and regions": "Үндсэн: {0} улс ба бүс нутаг",
+  "Extended: {0} countries and regions": "Өргөтгөсөн: {0} улс ба бүс нутаг",
+  "Extended and under review: {0}": "Өргөтгөсөн ба хяналтад буй: {0}",
+  "My own list": "Миний өөрийн жагсаалт",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Одоо: {0}. Баталгаажсан гэрчилгээний гинжэнд эдгээр харьяаллын гэрчилгээний эх сурвалж (хөндлөнгийн гарын үсэгтэйг оруулаад) байгаа аливаа сайтаас татгалзана, жишээлбэл хуурамч гэрчилгээ гаргуулахыг тушааж болох улс. Цензур болон мэдэгдэж буй HTTPS таслан сонсолтоор бүлэглэсэн, аль нэг эх сурвалжийн өөрийн түүхээр биш; тэнд гэрчлүүлсэн сайтууд нээгдэхгүй. Бүх жагсаалтад үйлчилнэ, Систем-д ч мөн",
+  "Country codes, such as CN HK RU": "Улсын код, жишээ нь CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "хязгаарлагдмал CA итгэл харьяалал улс гэрчилгээний эх сурвалж Хятад MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube эсвэл Google сервер Google-ээс олгоогүй гэрчилгээгээр хариулав; холболтыг таслан сонссон байж магадгүй. Таны сүлжээ HTTPS-ийг зориудаар шалгадаг бол Гэрчилгээний эх сурвалжийг Систем болгож тохируулна уу",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Энэ сайтын гэрчилгээ таны хязгаарласан гэрчилгээний эх сурвалжаас ирсэн (Хязгаарлагдмал CA итгэл)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Энэ сайтын гэрчилгээ олон нийтэд бүртгэгдээгүй (Certificate Transparency); хуурамч байж магадгүй. Таны сүлжээ HTTPS-ийг зориудаар шалгадаг бол Гэрчилгээний эх сурвалжийг Систем болгож тохируулна уу",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Энэ сайтын гэрчилгээ Lumtub-ийн итгэхээ больсон гэрчилгээний эх сурвалжаас ирсэн"
 }

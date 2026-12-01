@@ -4670,5 +4670,22 @@
   "Diverse wander": "Shëtitje e larmishme",
   "Free wander": "Shëtitje e lirë",
   "Found by Lumtub’s own search, not chosen by a person": "Gjetur nga kërkimi i vetë Lumtub, jo i zgjedhur nga një njeri",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Përkthe",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, lista që përdor Firefox (parazgjedhja)",
+  "System": "Sistemi",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Tani: {0}. Me Mozilla ose Google besohen vetëm autoritetet e certifikatave në atë listë, jo certifikatat rrënjë të shtuara në sistem; certifikatat duhet të jenë të regjistruara publikisht (Certificate Transparency), dhe YouTube e Google arrihen vetëm përmes çelësave të vetë Google, kështu që një certifikatë e falsifikuar refuzohet. Aty ku një rrjet kompanie, antivirus ose mjet proxy inspekton HTTPS qëllimisht, zgjidhni Sistemi. Edhe yt-dlp, videot dhe transmetimet drejtpërdrejt e ndjekin; serverët Piped dhe Invidious jo",
+  "Restricted CA trust": "Besim i kufizuar CA",
+  "Off (default)": "Joaktiv (parazgjedhja)",
+  "Core: {0} countries and regions": "Bërthama: {0} vende dhe rajone",
+  "Extended: {0} countries and regions": "E zgjeruar: {0} vende dhe rajone",
+  "Extended and under review: {0}": "E zgjeruar dhe nën shqyrtim: {0}",
+  "My own list": "Lista ime",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Tani: {0}. Refuzon çdo sajt, zinxhiri i verifikuar i certifikatave të të cilit përmban një autoritet certifikatash të këtyre juridiksioneve, përfshirë ato me nënshkrim të ndërsjellë, për shembull një shtet që mund të urdhërojë një certifikatë të falsifikuar. Grupuar sipas censurës dhe përgjimit të njohur të HTTPS, jo sipas të dhënave të vetë autoriteteve; sajtet e certifikuara aty nuk do të hapen. Vlen për çdo listë, edhe Sistemi",
+  "Country codes, such as CN HK RU": "Kodet e vendeve, si CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "besim i kufizuar CA juridiksion vend autoritet certifikatash Kina MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Një server i YouTube ose Google u përgjigj me një certifikatë që nuk është lëshuar nga Google; lidhja mund të jetë përgjuar. Nëse rrjeti juaj inspekton HTTPS qëllimisht, vendosni Autoritetet e certifikatave te Sistemi",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certifikata e këtij sajti vjen nga një autoritet certifikatash që keni kufizuar (Besim i kufizuar CA)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certifikata e këtij sajti nuk është e regjistruar publikisht (Certificate Transparency); mund të jetë e falsifikuar. Nëse rrjeti juaj inspekton HTTPS qëllimisht, vendosni Autoritetet e certifikatave te Sistemi",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikata e këtij sajti vjen nga një autoritet certifikatash që Lumtub e ka ndaluar së besuari"
 }

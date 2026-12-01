@@ -4670,5 +4670,22 @@
   "Diverse wander": "เดินเล่นหลากหลาย",
   "Free wander": "เดินเล่นอิสระ",
   "Found by Lumtub’s own search, not chosen by a person": "พบด้วยการค้นหาของ Lumtub เอง ไม่ได้มีคนเลือก",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google แปลภาษา",
+  "Mozilla, the list Firefox uses (default)": "Mozilla รายการที่ Firefox ใช้ (ค่าเริ่มต้น)",
+  "System": "ระบบ",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ตอนนี้: {0}. เมื่อเลือก Mozilla หรือ Google จะเชื่อถือเฉพาะผู้ออกใบรับรองในรายการนั้น ไม่เชื่อถือใบรับรองรากที่เพิ่มในระบบ; ใบรับรองต้องถูกบันทึกต่อสาธารณะ (Certificate Transparency) และ YouTube กับ Google เข้าถึงได้เฉพาะผ่านกุญแจของ Google เอง ใบรับรองปลอมจึงถูกปฏิเสธ หากเครือข่ายองค์กร โปรแกรมป้องกันไวรัส หรือเครื่องมือพร็อกซีตรวจสอบ HTTPS โดยเจตนา ให้เลือกระบบ yt-dlp วิดีโอ และไลฟ์สตรีมก็ทำตามค่านี้ด้วย ส่วนเซิร์ฟเวอร์ Piped และ Invidious ไม่ทำตาม",
+  "Restricted CA trust": "จำกัดความเชื่อถือ CA",
+  "Off (default)": "ปิด (ค่าเริ่มต้น)",
+  "Core: {0} countries and regions": "หลัก: {0} ประเทศและภูมิภาค",
+  "Extended: {0} countries and regions": "ขยาย: {0} ประเทศและภูมิภาค",
+  "Extended and under review: {0}": "ขยายและอยู่ระหว่างตรวจสอบ: {0}",
+  "My own list": "รายการของฉันเอง",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "ตอนนี้: {0}. ปฏิเสธเว็บไซต์ใดก็ตามที่ห่วงโซ่ใบรับรองที่ตรวจสอบแล้วมีผู้ออกใบรับรองจากเขตอำนาจเหล่านี้ รวมถึงที่ลงนามไขว้ เช่น รัฐที่อาจสั่งให้ออกใบรับรองปลอมได้ จัดกลุ่มตามการเซ็นเซอร์และการดักฟัง HTTPS ที่ทราบกัน ไม่ใช่ตามประวัติของผู้ออกใบรับรองเอง เว็บไซต์ที่ได้รับรองจากที่นั่นจะเปิดไม่ได้ ใช้กับทุกรายการ รวมถึงระบบ",
+  "Country codes, such as CN HK RU": "รหัสประเทศ เช่น CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "จำกัดความเชื่อถือ CA เขตอำนาจ ประเทศ ผู้ออกใบรับรอง จีน MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "เซิร์ฟเวอร์ YouTube หรือ Google ตอบกลับด้วยใบรับรองที่ Google ไม่ได้เป็นผู้ออก การเชื่อมต่ออาจถูกดักฟัง หากเครือข่ายของคุณตรวจสอบ HTTPS โดยเจตนา ให้ตั้งผู้ออกใบรับรองเป็นระบบ",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ใบรับรองของเว็บไซต์นี้มาจากผู้ออกใบรับรองที่คุณจำกัดไว้ (จำกัดความเชื่อถือ CA)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ใบรับรองของเว็บไซต์นี้ไม่ได้ถูกบันทึกต่อสาธารณะ (Certificate Transparency) อาจเป็นของปลอม หากเครือข่ายของคุณตรวจสอบ HTTPS โดยเจตนา ให้ตั้งผู้ออกใบรับรองเป็นระบบ",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ใบรับรองของเว็บไซต์นี้มาจากผู้ออกใบรับรองที่ Lumtub เลิกเชื่อถือแล้ว"
 }

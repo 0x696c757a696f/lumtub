@@ -4670,5 +4670,22 @@
   "Diverse wander": "Paseo diverso",
   "Free wander": "Paseo libre",
   "Found by Lumtub’s own search, not chosen by a person": "Atopado pola propia busca de Lumtub, non escollido por unha persoa",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Tradutor",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, a lista que usa Firefox (predeterminado)",
+  "System": "Sistema",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Agora: {0}. Con Mozilla ou Google, só se confía nas autoridades de certificación desa lista, non nos certificados raíz engadidos ao sistema; os certificados deben estar rexistrados publicamente (Certificate Transparency), e YouTube e Google só se alcanzan coas claves propias de Google, así que un certificado falsificado é rexeitado. Se unha rede de empresa, un antivirus ou unha ferramenta de proxy inspecciona HTTPS de forma intencionada, escolle Sistema. yt-dlp, os vídeos e as emisións en directo tamén o seguen; os servidores de Piped e Invidious non",
+  "Restricted CA trust": "Confianza restrinxida en CA",
+  "Off (default)": "Desactivado (predeterminado)",
+  "Core: {0} countries and regions": "Básica: {0} países e rexións",
+  "Extended: {0} countries and regions": "Ampliada: {0} países e rexións",
+  "Extended and under review: {0}": "Ampliada e en revisión: {0}",
+  "My own list": "A miña propia lista",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Agora: {0}. Rexeita calquera sitio cuxa cadea de certificados verificada conteña unha autoridade de certificación destas xurisdicións, incluídas as de sinatura cruzada, por exemplo un estado que puidese ordenar un certificado falsificado. Agrupadas por censura e interceptación coñecida de HTTPS, non polo historial de ningunha autoridade; os sitios certificados alí non se abrirán. Aplícase a todas as listas, tamén a Sistema",
+  "Country codes, such as CN HK RU": "Códigos de país, como CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "confianza restrinxida CA xurisdición país autoridade de certificación China MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Un servidor de YouTube ou Google respondeu cun certificado non emitido por Google; a conexión podería estar interceptada. Se a túa rede inspecciona HTTPS de forma intencionada, axusta Autoridades de certificación en Sistema",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "O certificado deste sitio vén dunha autoridade de certificación que restrinxiches (Confianza restrinxida en CA)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "O certificado deste sitio non está rexistrado publicamente (Certificate Transparency); podería estar falsificado. Se a túa rede inspecciona HTTPS de forma intencionada, axusta Autoridades de certificación en Sistema",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "O certificado deste sitio vén dunha autoridade de certificación na que Lumtub deixou de confiar"
 }

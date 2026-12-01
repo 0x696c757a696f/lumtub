@@ -4670,5 +4670,22 @@
   "Diverse wander": "Dạo chơi đa dạng",
   "Free wander": "Dạo chơi tự do",
   "Found by Lumtub’s own search, not chosen by a person": "Do Lumtub tự tìm thấy, không phải do người chọn",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Dịch",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, danh sách Firefox dùng (mặc định)",
+  "System": "Hệ thống",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Hiện tại: {0}. Khi chọn Mozilla hoặc Google, chỉ tin cậy các tổ chức cấp chứng chỉ trong danh sách đó, không tin cậy chứng chỉ gốc được thêm vào hệ thống; chứng chỉ phải được ghi nhận công khai (Certificate Transparency), và YouTube cùng Google chỉ được truy cập qua khóa riêng của Google, nên chứng chỉ giả mạo sẽ bị từ chối. Nếu mạng công ty, phần mềm diệt virus hoặc công cụ proxy cố ý kiểm tra HTTPS, hãy chọn Hệ thống. yt-dlp, video và phát trực tiếp cũng theo tùy chọn này; máy chủ Piped và Invidious thì không",
+  "Restricted CA trust": "Hạn chế tin cậy CA",
+  "Off (default)": "Tắt (mặc định)",
+  "Core: {0} countries and regions": "Cốt lõi: {0} quốc gia và vùng",
+  "Extended: {0} countries and regions": "Mở rộng: {0} quốc gia và vùng",
+  "Extended and under review: {0}": "Mở rộng và đang xem xét: {0}",
+  "My own list": "Danh sách của tôi",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Hiện tại: {0}. Từ chối mọi trang web có chuỗi chứng chỉ đã xác minh chứa tổ chức cấp chứng chỉ thuộc các khu vực pháp lý này, kể cả chứng chỉ ký chéo, ví dụ một quốc gia có thể ra lệnh cấp chứng chỉ giả. Được nhóm theo kiểm duyệt và việc chặn bắt HTTPS đã biết, không dựa trên hồ sơ của chính các tổ chức; trang web được cấp chứng chỉ ở đó sẽ không mở được. Áp dụng cho mọi danh sách, kể cả Hệ thống",
+  "Country codes, such as CN HK RU": "Mã quốc gia, ví dụ CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "hạn chế tin cậy CA khu vực pháp lý quốc gia tổ chức cấp chứng chỉ Trung Quốc MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Máy chủ YouTube hoặc Google trả lời bằng chứng chỉ không do Google cấp; kết nối có thể bị chặn bắt. Nếu mạng của bạn cố ý kiểm tra HTTPS, hãy đặt Nguồn chứng chỉ thành Hệ thống",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Chứng chỉ của trang này đến từ một tổ chức cấp chứng chỉ bạn đã hạn chế (Hạn chế tin cậy CA)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Chứng chỉ của trang này không được ghi nhận công khai (Certificate Transparency); có thể là giả mạo. Nếu mạng của bạn cố ý kiểm tra HTTPS, hãy đặt Nguồn chứng chỉ thành Hệ thống",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Chứng chỉ của trang này đến từ một tổ chức cấp chứng chỉ mà Lumtub đã ngừng tin cậy"
 }

@@ -4670,5 +4670,22 @@
   "Diverse wander": "Diverse dwaal",
   "Free wander": "Vrye dwaal",
   "Found by Lumtub’s own search, not chosen by a person": "Deur Lumtub se eie soektog gevind, nie deur ’n mens gekies nie",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Translate",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, die lys wat Firefox gebruik (verstek)",
+  "System": "Stelsel",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Nou: {0}. Met Mozilla of Google word slegs die sertifikaatowerhede op daardie lys vertrou, nie wortelsertifikate wat by die stelsel gevoeg is nie; sertifikate moet openbaar aangeteken wees (Certificate Transparency), en YouTube en Google word slegs deur Google se eie sleutels bereik, sodat 'n vervalste sertifikaat geweier word. Waar 'n maatskappynetwerk, antivirus- of proxy-program HTTPS doelbewus inspekteer, kies Stelsel. yt-dlp, video's en regstreekse stromings volg dit ook; Piped- en Invidious-bedieners nie",
+  "Restricted CA trust": "Beperkte CA-vertroue",
+  "Off (default)": "Af (verstek)",
+  "Core: {0} countries and regions": "Kern: {0} lande en streke",
+  "Extended: {0} countries and regions": "Uitgebreid: {0} lande en streke",
+  "Extended and under review: {0}": "Uitgebreid en onder hersiening: {0}",
+  "My own list": "My eie lys",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Nou: {0}. Weier enige werf waarvan die geverifieerde sertifikaatketting 'n sertifikaatowerheid van hierdie jurisdiksies bevat, ook kruisgetekende, byvoorbeeld 'n staat wat 'n vervalste sertifikaat kan beveel. Gegroepeer volgens sensorskap en bekende HTTPS-onderskepping, nie volgens enige owerheid se eie rekord nie; werwe wat daar gesertifiseer is, sal nie oopmaak nie. Geld vir elke lys, ook Stelsel",
+  "Country codes, such as CN HK RU": "Landkodes, soos CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "beperkte CA vertroue jurisdiksie land sertifikaatowerheid sertifikaat China MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "'n YouTube- of Google-bediener het met 'n sertifikaat geantwoord wat nie deur Google uitgereik is nie; die verbinding word dalk onderskep. As jou netwerk HTTPS doelbewus inspekteer, stel Sertifikaatowerhede op Stelsel",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Hierdie werf se sertifikaat kom van 'n sertifikaatowerheid wat jy beperk het (Beperkte CA-vertroue)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Hierdie werf se sertifikaat is nie openbaar aangeteken nie (Certificate Transparency); dit kan vervals wees. As jou netwerk HTTPS doelbewus inspekteer, stel Sertifikaatowerhede op Stelsel",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Hierdie werf se sertifikaat kom van 'n sertifikaatowerheid wat Lumtub opgehou vertrou het"
 }

@@ -4670,5 +4670,22 @@
   "Diverse wander": "Ποικίλη βόλτα",
   "Free wander": "Ελεύθερη βόλτα",
   "Found by Lumtub’s own search, not chosen by a person": "Βρέθηκε από τη δική αναζήτηση του Lumtub, δεν το διάλεξε άνθρωπος",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Translate",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, η λίστα που χρησιμοποιεί το Firefox (προεπιλογή)",
+  "System": "Σύστημα",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Τώρα: {0}. Με Mozilla ή Google εμπιστεύονται μόνο οι αρχές πιστοποίησης αυτής της λίστας, όχι τα βασικά πιστοποιητικά που προστέθηκαν στο σύστημα· τα πιστοποιητικά πρέπει να έχουν καταγραφεί δημόσια (Certificate Transparency), και στο YouTube και στο Google η πρόσβαση γίνεται μόνο μέσω των δικών κλειδιών της Google, ώστε ένα πλαστό πιστοποιητικό να απορρίπτεται. Όπου ένα εταιρικό δίκτυο, antivirus ή εργαλείο proxy ελέγχει σκόπιμα το HTTPS, επιλέξτε Σύστημα. Το ακολουθούν και το yt-dlp, τα βίντεο και οι ζωντανές μεταδόσεις· οι διακομιστές Piped και Invidious όχι",
+  "Restricted CA trust": "Περιορισμένη εμπιστοσύνη CA",
+  "Off (default)": "Ανενεργό (προεπιλογή)",
+  "Core: {0} countries and regions": "Βασική: {0} χώρες και περιοχές",
+  "Extended: {0} countries and regions": "Εκτεταμένη: {0} χώρες και περιοχές",
+  "Extended and under review: {0}": "Εκτεταμένη και υπό αξιολόγηση: {0}",
+  "My own list": "Η δική μου λίστα",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Τώρα: {0}. Απορρίπτει κάθε ιστότοπο του οποίου η επαληθευμένη αλυσίδα πιστοποιητικών περιέχει αρχή πιστοποίησης από αυτές τις δικαιοδοσίες, και τις διασταυρούμενα υπογεγραμμένες, για παράδειγμα ένα κράτος που θα μπορούσε να διατάξει πλαστό πιστοποιητικό. Ομαδοποιημένες με βάση τη λογοκρισία και την γνωστή υποκλοπή HTTPS, όχι με βάση το δικό ιστορικό κάθε αρχής· ιστότοποι που πιστοποιούνται εκεί δεν θα ανοίγουν. Ισχύει για κάθε λίστα, και για Σύστημα",
+  "Country codes, such as CN HK RU": "Κωδικοί χωρών, π.χ. CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "περιορισμένη εμπιστοσύνη CA δικαιοδοσία χώρα αρχή πιστοποίησης Κίνα MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Ένας διακομιστής του YouTube ή της Google απάντησε με πιστοποιητικό που δεν εκδόθηκε από τη Google· η σύνδεση ίσως υποκλέπτεται. Αν το δίκτυό σας ελέγχει σκόπιμα το HTTPS, ορίστε το «Αρχές πιστοποίησης» σε «Σύστημα»",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Το πιστοποιητικό αυτού του ιστότοπου προέρχεται από αρχή πιστοποίησης που έχετε περιορίσει (Περιορισμένη εμπιστοσύνη CA)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Το πιστοποιητικό αυτού του ιστότοπου δεν έχει καταγραφεί δημόσια (Certificate Transparency)· μπορεί να είναι πλαστό. Αν το δίκτυό σας ελέγχει σκόπιμα το HTTPS, ορίστε το «Αρχές πιστοποίησης» σε «Σύστημα»",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Το πιστοποιητικό αυτού του ιστότοπου προέρχεται από αρχή πιστοποίησης που το Lumtub έπαψε να εμπιστεύεται"
 }

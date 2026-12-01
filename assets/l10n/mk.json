@@ -4670,5 +4670,22 @@
   "Diverse wander": "Разноврсно талкање",
   "Free wander": "Слободно талкање",
   "Found by Lumtub’s own search, not chosen by a person": "Пронајдено со сопственото пребарување на Lumtub, не е избрано од човек",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Преведувач",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, списокот што го користи Firefox (стандардно)",
+  "System": "Системски",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Сега: {0}. Со Mozilla или Google се верува само на сертификациските тела од тој список, а не на коренските сертификати додадени во системот; сертификатите мора да се јавно запишани (Certificate Transparency), а до YouTube и Google се стигнува само преку сопствените клучеви на Google, па лажен сертификат се одбива. Таму каде што корпоративна мрежа, антивирус или прокси-алатка намерно го проверува HTTPS, изберете Системски. yt-dlp, видеата и преносите во живо го следат тоа исто така; серверите Piped и Invidious не го следат",
+  "Restricted CA trust": "Ограничена доверба во CA",
+  "Off (default)": "Исклучено (стандардно)",
+  "Core: {0} countries and regions": "Основно: {0} земји и региони",
+  "Extended: {0} countries and regions": "Проширено: {0} земји и региони",
+  "Extended and under review: {0}": "Проширено и под преглед: {0}",
+  "My own list": "Мој список",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Сега: {0}. Го одбива секое место чиј потврден синџир на сертификати содржи сертификациско тело од овие јурисдикции, вклучително и вкрстено потпишаните, на пример држава што би можела да нареди лажен сертификат. Групирано според цензура и познато пресретнување на HTTPS, а не според евиденцијата на самите тела; местата сертифицирани таму нема да се отворат. Важи за секој список, вклучително и Системски",
+  "Country codes, such as CN HK RU": "Кодови на земји, на пр. CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "ограничена доверба CA јурисдикција земја сертификациско тело Кина MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Сервер на YouTube или Google одговори со сертификат што не е издаден од Google; врската може да е пресретната. Ако вашата мрежа намерно го проверува HTTPS, поставете Сертификациски тела на Системски",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Сертификатот на ова место е од сертификациско тело што сте го ограничиле (Ограничена доверба во CA)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Сертификатот на ова место не е јавно запишан (Certificate Transparency); може да е лажен. Ако вашата мрежа намерно го проверува HTTPS, поставете Сертификациски тела на Системски",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Сертификатот на ова место е од сертификациско тело на кое Lumtub престана да му верува"
 }

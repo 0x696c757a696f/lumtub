@@ -4670,5 +4670,22 @@
   "Diverse wander": "Разнастайнае блуканне",
   "Free wander": "Вольнае блуканне",
   "Found by Lumtub’s own search, not chosen by a person": "Знойдзена ўласным пошукам Lumtub, не выбрана чалавекам",
-  "{0}: {1} ({2})": "{0}: {1} ({2})"
+  "{0}: {1} ({2})": "{0}: {1} ({2})",
+  "Google Translate": "Google Translate",
+  "Mozilla, the list Firefox uses (default)": "Mozilla, спіс, які выкарыстоўвае Firefox (стандартна)",
+  "System": "Сістэма",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Зараз: {0}. З Mozilla або Google давяраюць толькі цэнтрам сертыфікацыі з гэтага спісу, а не каранёвым сертыфікатам, дададзеным у сістэму; сертыфікаты павінны быць публічна зарэгістраваныя (Certificate Transparency), а да YouTube і Google падключаюцца толькі праз уласныя ключы Google, таму падроблены сертыфікат адхіляецца. Калі карпаратыўная сетка, антывірус або проксі наўмысна правяраюць HTTPS, абярыце Сістэма. yt-dlp, відэа і прамыя трансляцыі таксама ім кіруюцца; серверы Piped і Invidious — не",
+  "Restricted CA trust": "Абмежаваная даверанасць да CA",
+  "Off (default)": "Выкл. (стандартна)",
+  "Core: {0} countries and regions": "Асноўныя: {0} краін і рэгіёнаў",
+  "Extended: {0} countries and regions": "Пашыраныя: {0} краін і рэгіёнаў",
+  "Extended and under review: {0}": "Пашыраныя і пад праглядам: {0}",
+  "My own list": "Мой уласны спіс",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "Зараз: {0}. Адхіляе любы сайт, у правераным ланцужку сертыфікатаў якога ёсць цэнтр сертыфікацыі з гэтых юрысдыкцый, уключаючы перакрыжавана падпісаныя, напрыклад дзяржава, якая можа загадаць выдаць падроблены сертыфікат. Згрупавана па цэнзуры і вядомым перахопе HTTPS, а не па ўласным вопыце цэнтраў; сайты з іх сертыфікатамі не адкрыюцца. Дзейнічае для кожнага спісу, у тым ліку Сістэма",
+  "Country codes, such as CN HK RU": "Коды краін, напрыклад CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "абмежаваная даверанасць CA юрысдыкцыя краіна цэнтр сертыфікацыі Кітай MITM",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Сервер YouTube або Google адказаў сертыфікатам, выдадзеным не Google; злучэнне можа быць перахоплена. Калі ваша сетка наўмысна правярае HTTPS, у наладзе «Цэнтры сертыфікацыі» абярыце «Сістэма»",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Сертыфікат гэтага сайта выдадзены цэнтрам сертыфікацыі, які вы абмежавалі (Абмежаваная даверанасць да CA)",
+  "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Сертыфікат гэтага сайта не зарэгістраваны публічна (Certificate Transparency); ён можа быць падроблены. Калі ваша сетка наўмысна правярае HTTPS, у наладзе «Цэнтры сертыфікацыі» абярыце «Сістэма»",
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Сертыфікат гэтага сайта выдадзены цэнтрам сертыфікацыі, якому Lumtub перастаў давяраць"
 }

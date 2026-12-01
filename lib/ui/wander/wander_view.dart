@@ -12,7 +12,9 @@ import '../../wander/wander_models.dart';
 import '../app_icons.dart';
 import '../common.dart';
 import '../haptics.dart';
+import '../pages/channel_page.dart' show ChannelAvatar;
 import '../theme.dart';
+import '../video_card.dart' show DurationBadge, WithVideoFacts;
 import 'wander_collections_page.dart';
 import 'wander_postcard.dart';
 
@@ -28,7 +30,7 @@ class WanderView extends StatefulWidget {
   final Widget header;
 
   /// The widest the card and its text grow.
-  static const maxWidth = 720.0;
+  static const maxWidth = 1040.0;
 
   @override
   State<WanderView> createState() => _WanderViewState();
@@ -363,6 +365,9 @@ class _CandidateCard extends StatelessWidget {
   final Future<void> Function()? another;
   final String? anotherLabel;
 
+  /// The narrowest a card lays its picture and words side by side.
+  static const sideBySide = 720.0;
+
   @override
   Widget build(BuildContext context) {
     final entry = candidate.entry;
@@ -374,95 +379,174 @@ class _CandidateCard extends StatelessWidget {
       ...candidate.languages.map(_languageName),
       ...candidate.topics.take(2).map(wanderTopicLabel),
       if (entry.publishedAt case final published?) '${published.year}',
-      if (entry.channel.isNotEmpty) entry.channel,
     ].join(' · ');
     final note = candidate.note;
-    return Semantics(
-      container: true,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        ClipRRect(
-          borderRadius: AppStyle.thumbnailRadius,
-          child: AspectRatio(
-            aspectRatio: 16 / 9,
-            child: ColoredBox(
-              color: context.colors.surfaceContainerHighest,
-              child: Image(
-                image: CachedThumbnail(item.thumbnail, null),
-                fit: BoxFit.cover,
-                excludeFromSemantics: true,
-                errorBuilder: (context, error, stack) =>
-                    Center(child: Icon(AppIcons.image, color: context.colors.onSurfaceVariant)),
+    // Only this video: the queue holds nothing after it, so the wander
+    // does not roll on by itself (W-F02).
+    void play() => unawaited(controller.play(item, from: [item]));
+    final picture = ClipRRect(
+      borderRadius: AppStyle.thumbnailRadius,
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ColoredBox(
+          color: context.colors.surfaceContainerHighest,
+          // A tap on the picture plays, as Play below does (which
+          // screen readers use).
+          child: ExcludeSemantics(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: const ValueKey('wander-thumbnail'),
+                onTap: play,
+                child: Stack(fit: StackFit.expand, children: [
+                  Ink.image(
+                    image: CachedThumbnail(item.thumbnail, null),
+                    fit: BoxFit.cover,
+                    onImageError: (_, __) {},
+                  ),
+                  const Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: Color(0x73000000), shape: BoxShape.circle),
+                      child: Padding(
+                        padding: EdgeInsets.all(Space.m),
+                        child: Icon(AppIcons.playFill, size: 32, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  // Its length, once the video's facts have come.
+                  PositionedDirectional(
+                    end: Space.s,
+                    bottom: Space.s,
+                    child: WithVideoFacts(item,
+                        builder: (context, item) => item.durationLabel.isEmpty
+                            ? const SizedBox.shrink()
+                            : DurationBadge(item.durationLabel)),
+                  ),
+                ]),
               ),
             ),
           ),
         ),
-        const SizedBox(height: Space.m),
-        Text(entry.title, style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-        if (meta.isNotEmpty) ...[
-          const SizedBox(height: Space.xs),
-          Text(meta,
-              style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
-        ],
-        if (note.isNotEmpty) ...[
-          const SizedBox(height: Space.m),
-          Text(note, style: context.text.bodyLarge),
-        ],
-        const SizedBox(height: Space.m),
-        for (final r in candidate.references.take(3))
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.xs),
-            child: Row(children: [
-              Icon(r.official ? AppIcons.sealCheck : (found(r) ? AppIcons.compass : AppIcons.link),
-                  size: 16, color: context.colors.onSurfaceVariant),
-              const SizedBox(width: Space.xs),
-              Flexible(
-                child: Text(
-                  r.official
-                      ? tr('From the collection “{0}” · reviewed in Lumtub’s repository',
-                          [r.sourceTitle])
-                      : found(r)
-                          ? tr('Found by Lumtub’s own search, not chosen by a person')
-                          : tr('From “{0}” by {1} · added by you, not reviewed by Lumtub',
-                              [r.sourceTitle, r.author]),
-                  style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-                ),
-              ),
-            ]),
-          ),
-        if (candidate.references.length > 3)
-          Text(tr('{0} more collections chose it too', ['${candidate.references.length - 3}']),
-              style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
-        const SizedBox(height: Space.l),
-        Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-          FilledButton.icon(
-            icon: Icon(AppIcons.playCircle, size: 18),
-            label: Text(tr('Play')),
-            // Only this video: the queue holds nothing after it, so the
-            // wander does not roll on by itself (W-F02).
-            onPressed: () => unawaited(controller.play(item, from: [item])),
-          ),
-          if (another != null)
-            OutlinedButton.icon(
-              icon: Icon(AppIcons.shuffle, size: 18),
-              label: Text(anotherLabel ?? tr('Meet another')),
-              onPressed: another,
-            ),
-          if (library != null)
-            OutlinedButton.icon(
-              icon: Icon(favorite ? AppIcons.checkCircle : AppIcons.heart, size: 18),
-              label: Text(favorite ? tr('In favorites') : tr('Add to favorites')),
-              onPressed: () {
-                library.toggleFavorite(item);
-                (context as Element).markNeedsBuild();
-              },
-            ),
-          OutlinedButton.icon(
-            icon: Icon(AppIcons.paperPlaneRight, size: 18),
-            label: Text(tr('Postcard')),
-            onPressed: () => writePostcard(context, item, Duration.zero),
+      ),
+    );
+    final details = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (entry.channel.isNotEmpty) ...[
+        Row(children: [
+          ChannelAvatar(
+              name: entry.channel,
+              radius: 14,
+              channelId: entry.channelId.isEmpty ? null : entry.channelId),
+          const SizedBox(width: Space.s),
+          Flexible(
+            child: Text(entry.channel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
           ),
         ]),
+        const SizedBox(height: Space.m),
+      ],
+      Text(entry.title, style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+      if (meta.isNotEmpty) ...[
+        const SizedBox(height: Space.xs),
+        Text(meta,
+            style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+      ],
+      if (note.isNotEmpty) ...[
+        const SizedBox(height: Space.m),
+        // What the person who chose it wrote, set apart as their words.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+                start: BorderSide(color: context.colors.outlineVariant, width: 3)),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: Space.m),
+            child: Text(note, style: context.text.bodyLarge?.copyWith(fontStyle: FontStyle.italic)),
+          ),
+        ),
+      ],
+      const SizedBox(height: Space.m),
+      for (final r in candidate.references.take(3))
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.xs),
+          child: Row(children: [
+            Icon(r.official ? AppIcons.sealCheck : (found(r) ? AppIcons.compass : AppIcons.link),
+                size: 16, color: context.colors.onSurfaceVariant),
+            const SizedBox(width: Space.xs),
+            Flexible(
+              child: Text(
+                r.official
+                    ? tr('From the collection “{0}” · reviewed in Lumtub’s repository',
+                        [r.sourceTitle])
+                    : found(r)
+                        ? tr('Found by Lumtub’s own search, not chosen by a person')
+                        : tr('From “{0}” by {1} · added by you, not reviewed by Lumtub',
+                            [r.sourceTitle, r.author]),
+                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+              ),
+            ),
+          ]),
+        ),
+      if (candidate.references.length > 3)
+        Text(tr('{0} more collections chose it too', ['${candidate.references.length - 3}']),
+            style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+      const SizedBox(height: Space.l),
+      Wrap(spacing: Space.s, runSpacing: Space.s, children: [
+        FilledButton.icon(
+          icon: Icon(AppIcons.playCircle, size: 18),
+          label: Text(tr('Play')),
+          onPressed: play,
+        ),
+        if (another != null)
+          OutlinedButton.icon(
+            icon: Icon(AppIcons.shuffle, size: 18),
+            label: Text(anotherLabel ?? tr('Meet another')),
+            onPressed: another,
+          ),
+        if (library != null)
+          OutlinedButton.icon(
+            icon: Icon(favorite ? AppIcons.checkCircle : AppIcons.heart, size: 18),
+            label: Text(favorite ? tr('In favorites') : tr('Add to favorites')),
+            onPressed: () {
+              library.toggleFavorite(item);
+              (context as Element).markNeedsBuild();
+            },
+          ),
+        OutlinedButton.icon(
+          icon: Icon(AppIcons.paperPlaneRight, size: 18),
+          label: Text(tr('Postcard')),
+          onPressed: () => writePostcard(context, item, Duration.zero),
+        ),
       ]),
+    ]);
+    // Side by side where there is room, so the picture, what it is and
+    // its buttons are seen at once on a desktop window.
+    return Semantics(
+      container: true,
+      child: LayoutBuilder(
+        builder: (context, box) => box.maxWidth >= _CandidateCard.sideBySide
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.colors.surfaceContainerLow,
+                  borderRadius: AppStyle.cardRadius,
+                  border: Border.all(color: context.colors.outlineVariant),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.l),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(flex: 3, child: picture),
+                    const SizedBox(width: Space.xl),
+                    Expanded(flex: 2, child: details),
+                  ]),
+                ),
+              )
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                picture,
+                const SizedBox(height: Space.m),
+                details,
+              ]),
+      ),
     );
   }
 }

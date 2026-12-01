@@ -126,7 +126,10 @@ class PlayerOptionApplicator {
       // reads sub-text either way. Set here, a switch applies at once.
       'sub-ass': settings.libassSubtitles ? 'yes' : 'no',
       'sub-visibility': settings.libassSubtitles ? 'yes' : 'no',
-      'secondary-sub-visibility': settings.libassSubtitles ? 'yes' : 'no',
+      // The second one shows once Lumtub's copy of it in its own style is
+      // on (AppController._restyleNow): before that it would be drawn in
+      // the main one's style, white.
+      'secondary-sub-visibility': 'no',
       // Tracks yt-dlp lists are added as "auto": mpv selects one only when
       // its language is in slang. media_kit's subs-fallback=yes would pick
       // some track even with subtitles off.

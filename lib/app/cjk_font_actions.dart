@@ -85,7 +85,6 @@ extension CjkFontActions on AppController {
       if (platform is NativePlayer) {
         await _useDownloadedSubtitleFonts(platform);
         // Lumtub's copies name the new fonts for their stretches.
-        _plainFits.clear();
         if (player case final player?) _restyleSubtitles(player);
       }
     } catch (e) {

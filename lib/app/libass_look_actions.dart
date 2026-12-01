@@ -34,13 +34,21 @@ extension LibassLookActions on AppController {
   void _showLibassSubtitles() {
     final platform = player?.platform;
     if (platform is! NativePlayer || !libassDraws) return;
-    final value = subtitlesOff ? 'no' : 'yes';
-    for (final name in ['sub-visibility', 'secondary-sub-visibility']) {
+    for (final (name, show) in [
+      ('sub-visibility', !subtitlesOff),
+      ('secondary-sub-visibility', !subtitlesOff && _secondReady),
+    ]) {
       unawaited(platform
-          .setProperty(name, value)
+          .setProperty(name, show ? 'yes' : 'no')
           .catchError((Object e) => logDebug(() => 'Could not set $name: $e')));
     }
   }
+
+  /// Whether libmpv's second subtitle may show: in its own style, or as it
+  /// is where no copy of it can be made. A track waiting for its copy
+  /// stays hidden, or it would show in the main one's style (white).
+  bool get _secondReady =>
+      _subtitleCopies[secondaryTrackId]?.second ?? _secondAsIs == secondaryTrackId;
 
   /// Options were set from the settings alone: the look for the player's
   /// size goes back at once, and the copies are checked against them.
@@ -277,7 +285,7 @@ extension LibassLookActions on AppController {
       if (shown == 'no' || shown == 'auto' || shown.isEmpty) return false;
       final copy = _subtitleCopies[shown];
       if (!libassDraws) return copy != null;
-      if (copy == null) return second || !_plainFits.contains('$shown|$_mainCopyKey');
+      if (copy == null) return true;
       return copy.second != second || copy.key != (second ? _secondCopyKey : _mainCopyKey);
     }
 
@@ -293,9 +301,9 @@ extension LibassLookActions on AppController {
     if (platform is! NativePlayer || !current()) return;
     await _askSecondScale(player, platform);
     if (!current()) return;
-    // The second one first: it is hidden until its copy is on, while the
-    // main one shows meanwhile, only with its lines not yet broken.
-    var quick = false;
+    // The second one first: it is hidden until both copies are on, while
+    // the main one shows meanwhile, only with its lines not yet broken.
+    var quick = false, showSecond = false;
     for (final second in [true, false]) {
       final shown = await platform.getProperty(second ? 'secondary-sid' : 'sid');
       if (!current()) return;
@@ -315,12 +323,18 @@ extension LibassLookActions on AppController {
         }
         if (!second) await syncMainSubtitle();
       }
-      // Hidden while its copy was made (the secondary-sid listener); shown
-      // now in its own style, or as it is where no copy could be made.
       if (second) {
-        await platform.setProperty(
-            'secondary-sub-visibility', libassDraws && !subtitlesOff ? 'yes' : 'no');
+        _secondAsIs = libassDraws && wanted == source ? source : '';
+        showSecond = true;
       }
+    }
+    // Hidden while its copy was made (the secondary-sid listener); shown
+    // now in its own style, or as it is where no copy could be made, once
+    // the main one is in its copy too: the second one's copy makes room
+    // for the main one's lines as the copy breaks them.
+    if (showSecond && current()) {
+      await platform.setProperty(
+          'secondary-sub-visibility', libassDraws && !subtitlesOff ? 'yes' : 'no');
     }
     // The second subtitle went on with the lines around now only: the
     // whole track follows (the restyle sees the quick copy's key).
@@ -350,7 +364,7 @@ extension LibassLookActions on AppController {
   }
 
   /// The track to show for [source]: its copy, made now if need be, or the
-  /// track itself where it needs none or none can be made.
+  /// track itself where none can be made.
   /// [blurred] asks for the second subtitle's copy blurred or not, made
   /// whole at once, rather than as it shows now.
   Future<String> _copyFor(NativePlayer platform, String source,
@@ -363,7 +377,7 @@ extension LibassLookActions on AppController {
         .firstOrNull;
     if (made != null) return made.key;
     final track = tracks[source];
-    if (track == null || !second && _plainFits.contains('$source|$key')) return source;
+    if (track == null) return source;
     var cues = await _trackCues(platform, track);
     if (cues.isEmpty || !current()) return source;
     // The second subtitle is hidden until its copy is on. A long track is
@@ -436,13 +450,10 @@ extension LibassLookActions on AppController {
         wrapped.add(w);
         mixed.add(_mixedRuns(w, language));
       }
-      // Nothing runs past the edges and no line mixes scripts: the track
-      // shows as it is.
-      if (Iterable<int>.generate(cues.length)
-          .every((i) => wrapped[i] == cues[i].text && mixed[i] == null)) {
-        _plainFits.add('$source|$key');
-        return source;
-      }
+      // Always a copy, even where every line fits: the track's own file
+      // may show other lines than its cues (automatic captions repeat the
+      // line before, a cue on two lines is read as one), and the second
+      // subtitle's copy makes room for the cues, not for what mpv shows.
       // Blank lines would end an SRT cue.
       text = toSrt([
         for (final (i, c) in cues.indexed)

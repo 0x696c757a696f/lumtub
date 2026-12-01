@@ -902,16 +902,12 @@ extension SubtitleActions on AppController {
     _forgetReveal();
     unawaited(_forgetShadowing());
     _studyVideoChanged();
-    _plainFits.clear();
     if (!libassCantDraw) return;
     libassCantDraw = false;
     final platform = player?.platform;
     if (platform is! NativePlayer || !settings.libassSubtitles || subtitlesOff) return;
-    for (final name in ['sub-visibility', 'secondary-sub-visibility']) {
-      unawaited(platform
-          .setProperty(name, 'yes')
-          .catchError((Object e) => logDebug(() => 'Could not show $name: $e')));
-    }
+    // The second one only in its copy: the new video's copy comes later.
+    _showLibassSubtitles();
   }
 
   /// Raises subtitles drawn by mpv by [percent] of the picture's height,

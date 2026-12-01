@@ -535,6 +535,9 @@ discussion<00:00:03.000><c> of</c><00:00:03.500><c> the</c><00:00:04.000><c> var
       await native.command(['sub-add', second.path, 'auto', 'Chinese', 'zh']);
       final secondId = await added(second);
       if (secondId != null) await native.setProperty('secondary-sid', secondId);
+      // One still frame for both pictures: the test video moves, and a
+      // yellow or white part of it moving would pass for letters.
+      await native.setProperty('pause', 'yes');
       await native.command(['seek', '4', 'absolute+exact']);
       // Both copies on, the second one shown.
       bool ready() =>
@@ -546,7 +549,9 @@ discussion<00:00:03.000><c> of</c><00:00:03.500><c> the</c><00:00:04.000><c> var
         await Future<void>.delayed(const Duration(milliseconds: 250));
       }
       result['copies'] = ready();
+      await native.setProperty('pause', 'yes');
       await Future<void>.delayed(const Duration(seconds: 2));
+      result['paused'] = await native.getProperty('pause');
       final shown = File('$out.bilingual.png'), plain = File('$out.bilingual-plain.png');
       await native.command(['screenshot-to-file', shown.path, 'subtitles']);
       await native.command(['screenshot-to-file', plain.path, 'video']);
@@ -562,8 +567,8 @@ discussion<00:00:03.000><c> of</c><00:00:03.500><c> the</c><00:00:04.000><c> var
       final found = subtitleOverlap(withSubtitles, without, width, second: 0xFFFF00);
       result
         ..['apart'] = found.apart
-        ..['secondBottom'] = found.secondBottom
-        ..['mainTop'] = found.mainTop
+        ..['second'] = '${found.secondTop}-${found.secondBottom}'
+        ..['main'] = '${found.mainTop}-${found.mainBottom}'
         ..['sharedRows'] = found.sharedRows;
     } catch (e) {
       result['apart'] = false;

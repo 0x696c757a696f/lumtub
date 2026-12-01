@@ -16,7 +16,15 @@ void main() {
     return (data!.buffer.asUint8List(), image.width);
   }
 
-  Future<({int secondBottom, int mainTop, int sharedRows, bool apart})> check(String name) async {
+  Future<
+      ({
+        int secondTop,
+        int secondBottom,
+        int mainTop,
+        int mainBottom,
+        int sharedRows,
+        bool apart
+      })> check(String name) async {
     final (shown, width) = await rgba(name);
     final (plain, _) = await rgba('without');
     return subtitleOverlap(shown, plain, width, second: 0xFFFF00);
@@ -36,5 +44,18 @@ void main() {
   test('a picture without either subtitle is not apart', () {
     final blank = Uint8List(4 * 10 * 10);
     expect(subtitleOverlap(blank, blank, 10, second: 0xFFFF00).apart, isFalse);
+  });
+
+  test('an outline darkening a yellow part of the picture is not the second subtitle', () {
+    const width = 4, height = 4;
+    final plain = Uint8List(4 * width * height), shown = Uint8List(4 * width * height);
+    for (var i = 0; i < width * height; i++) {
+      plain.setAll(i * 4, [255, 255, 0, 255]);
+      // Row 0: yellow letters over grey would count; here the picture is
+      // yellow and the outline's edge darkens it a little.
+      shown.setAll(i * 4, i < 2 * width ? [220, 220, 0, 255] : [255, 255, 0, 255]);
+    }
+    final result = subtitleOverlap(shown, plain, width, second: 0xFFFF00);
+    expect(result.secondBottom, -1);
   });
 }

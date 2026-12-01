@@ -156,7 +156,10 @@ impl Pins {
             let mut words = line.split_whitespace();
             match (words.next(), words.next()) {
                 (Some("updated"), Some(at)) => {
-                    pins.until = at.parse::<u64>().unwrap_or(0) + LIFETIME.as_secs();
+                    pins.until = at
+                        .parse::<u64>()
+                        .unwrap_or(0)
+                        .saturating_add(LIFETIME.as_secs());
                 }
                 (Some("pin"), Some(hash)) => pins.keys.extend(hex32(hash)),
                 (Some("bad"), Some(hash)) => pins.bad.extend(hex32(hash)),

@@ -37,15 +37,37 @@ class WanderView extends StatefulWidget {
 class _WanderViewState extends State<WanderView> {
   WanderController? get wander => widget.controller.wander;
 
+  WanderController? _watched;
+
   @override
   void initState() {
     super.initState();
+    _watch();
+  }
+
+  /// The page below is built only once the collections are loaded, so it
+  /// has to hear when that happens. Wander exists once the data folder is
+  /// known, which may be after the page first shows.
+  void _watch() {
     final wander = this.wander;
-    if (wander != null && !wander.loaded) unawaited(wander.load());
+    if (wander == null || identical(wander, _watched)) return;
+    _watched?.removeListener(_loadedChanged);
+    _watched = wander..addListener(_loadedChanged);
+    _wasLoaded = wander.loaded;
+    if (!wander.loaded) unawaited(wander.load());
+  }
+
+  bool _wasLoaded = false;
+
+  void _loadedChanged() {
+    final loaded = _watched?.loaded ?? false;
+    if (loaded == _wasLoaded || !mounted) return;
+    setState(() => _wasLoaded = loaded);
   }
 
   @override
   void dispose() {
+    _watched?.removeListener(_loadedChanged);
     // Leaving the page ends the wander and forgets what came (W-N04).
     wander?.leave();
     super.dispose();
@@ -53,6 +75,7 @@ class _WanderViewState extends State<WanderView> {
 
   @override
   Widget build(BuildContext context) {
+    _watch();
     final wander = this.wander;
     return CustomScrollView(key: const PageStorageKey('wander'), slivers: [
       SliverToBoxAdapter(child: widget.header),

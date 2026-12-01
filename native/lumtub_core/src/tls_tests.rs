@@ -2,6 +2,7 @@ use super::*;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use rustls::{ClientConnection, ServerConfig, ServerConnection, StreamOwned};
+use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 
@@ -474,7 +475,14 @@ fn test_pins(until: u64) -> &'static Pins {
 }
 
 fn guarded(pins: Option<&'static Pins>, restrict: Restrict) -> ClientConfig {
-    config_guarded(Quantum::Prefer, Some(pin_roots()), pins, restrict, Transparency::Off).unwrap()
+    config_guarded(
+        Quantum::Prefer,
+        Some(pin_roots()),
+        pins,
+        restrict,
+        Transparency::Off,
+    )
+    .unwrap()
 }
 
 #[test]
@@ -511,6 +519,49 @@ fn a_pinned_host_is_reached_only_through_its_pinned_key() {
         other,
     )
     .unwrap();
+}
+
+#[test]
+fn a_distrusted_key_anywhere_in_the_chain_is_refused_on_every_list() {
+    let root = pem_certs(PINNED_ROOT).remove(0);
+    let root_key = crate::pins::anchor_key(&webpki::anchor_from_trusted_cert(&root).unwrap());
+    let leaf = pem_certs(include_bytes!("../testdata/pins/other-leaf.pem")).remove(0);
+    let leaf_key = Sha256::digest(
+        webpki::EndEntityCert::try_from(&leaf)
+            .unwrap()
+            .subject_public_key_info()
+            .as_ref(),
+    )
+    .into();
+    let config = |keys: Vec<[u8; 32]>| {
+        config_with(
+            Quantum::Prefer,
+            Some(pin_roots()),
+            None,
+            Restrict::OFF,
+            Transparency::Off,
+            Distrust::Fixed(keys),
+        )
+        .unwrap()
+    };
+    let pinned = || {
+        pin_server(
+            &[include_bytes!("../testdata/pins/pinned-leaf.pem")],
+            include_bytes!("../testdata/pins/pinned-leaf.key"),
+        )
+    };
+    let other = || {
+        pin_server(
+            &[include_bytes!("../testdata/pins/other-leaf.pem")],
+            include_bytes!("../testdata/pins/other-leaf.key"),
+        )
+    };
+    let refused = handshake(config(vec![root_key]), "localhost", pinned()).unwrap_err();
+    assert!(refused.contains("Distrusted"), "{refused}");
+    handshake(config(vec![root_key]), "localhost", other()).unwrap();
+    let refused = handshake(config(vec![leaf_key]), "localhost", other()).unwrap_err();
+    assert!(refused.contains("Distrusted"), "{refused}");
+    handshake(config(Vec::new()), "localhost", pinned()).unwrap();
 }
 
 #[test]

@@ -198,6 +198,35 @@ impl Pins {
 pub static GOOGLE: LazyLock<Pins> =
     LazyLock::new(|| Pins::from_text(include_str!("../roots/google-pins.txt")));
 
+/// [base] with what the signed trust policy (crate::trust_policy) adds at
+/// [now]: more Google keys and a later end. Only Google's built-in pins take
+/// the policy's additions.
+pub fn with_policy(base: &'static Pins, now: u64) -> std::borrow::Cow<'static, Pins> {
+    if !std::ptr::eq(base, &*GOOGLE) {
+        return std::borrow::Cow::Borrowed(base);
+    }
+    let keys = crate::trust_policy::google_keys(now);
+    let until = crate::trust_policy::pins_until(now).filter(|until| *until > base.until);
+    if keys.is_empty() && until.is_none() {
+        return std::borrow::Cow::Borrowed(base);
+    }
+    let mut pins = base.clone();
+    for key in keys {
+        if !pins.keys.contains(&key) && !pins.bad.contains(&key) {
+            pins.keys.push(key);
+        }
+    }
+    if let Some(until) = until {
+        pins.until = until;
+    }
+    std::borrow::Cow::Owned(pins)
+}
+
+/// Google's pins in force at [now].
+pub fn google(now: u64) -> std::borrow::Cow<'static, Pins> {
+    with_policy(&GOOGLE, now)
+}
+
 /// Why a chain was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refusal {
@@ -211,6 +240,8 @@ pub enum Refusal {
     Restricted,
     /// The certificate fails Certificate Transparency.
     Transparency(String),
+    /// A key the signed trust policy distrusts is in the chain.
+    Distrusted,
 }
 
 impl std::fmt::Display for Refusal {
@@ -228,6 +259,10 @@ impl std::fmt::Display for Refusal {
             Refusal::Transparency(reason) => {
                 write!(f, "certificate transparency: {reason}")
             }
+            Refusal::Distrusted => write!(
+                f,
+                "distrusted key: a key the trust policy distrusts is in the chain"
+            ),
             Refusal::Restricted => write!(
                 f,
                 "restricted CA trust: the key of a restricted certificate authority is in the chain"
@@ -264,11 +299,16 @@ pub struct Rules<'a> {
     pub pins: Option<&'a Pins>,
     pub restrict: Restrict,
     pub transparency: Option<Transparency<'a>>,
+    /// SHA-256 of keys no certificate in the chain may hold.
+    pub distrust: &'a [[u8; 32]],
 }
 
 impl Rules<'_> {
     pub fn is_empty(&self) -> bool {
-        self.pins.is_none() && self.restrict.is_off() && self.transparency.is_none()
+        self.pins.is_none()
+            && self.restrict.is_off()
+            && self.transparency.is_none()
+            && self.distrust.is_empty()
     }
 
     /// Why [path] does not pass, or None when it does.
@@ -290,6 +330,14 @@ impl Rules<'_> {
             .map(|c| hash(c.subject_public_key_info().as_ref()))
             .chain([anchor_key(anchor)])
             .collect();
+        let leaf = hash(path.end_entity().subject_public_key_info().as_ref());
+        if authorities
+            .iter()
+            .chain([&leaf])
+            .any(|k| self.distrust.contains(k))
+        {
+            return Some(Refusal::Distrusted);
+        }
         let restricted = self.restrict.keys();
         if authorities.iter().any(|k| restricted.contains(k)) {
             return Some(Refusal::Restricted);
@@ -310,7 +358,7 @@ impl Rules<'_> {
         }
         let pins = self.pins?;
         let mut keys = authorities;
-        keys.push(hash(path.end_entity().subject_public_key_info().as_ref()));
+        keys.push(leaf);
         pins.refuse(&keys)
     }
 }
@@ -361,32 +409,65 @@ pub fn country(subject: &[u8]) -> Option<String> {
     }
 }
 
-/// The pins as JSON for the TLS outside the core (yt-dlp's plugin):
-/// `{"hosts": [...], "keys": [hex...], "bad": [hex...], "until": seconds}`;
-/// no keys once they have expired.
-pub fn json(now: u64) -> serde_json::Value {
-    let pins = &*GOOGLE;
+/// The checks as JSON for the TLS outside the core (yt-dlp's plugin):
+/// `{"hosts": [...], "keys": [hex...], "bad": [hex...], "until": seconds,
+/// "distrust": [hex...], "restricted": [hex...]}`. No keys once they have
+/// expired, or when not [pinned] (the system's store); `distrust` is the
+/// trust policy's, `restricted` the keys of [restrict]'s roots.
+pub fn json(now: u64, pinned: bool, restrict: Restrict) -> serde_json::Value {
+    let pins = google(now);
     let hex = |keys: &[[u8; 32]]| -> Vec<String> {
         keys.iter()
             .map(|k| k.iter().map(|b| format!("{b:02x}")).collect())
             .collect()
     };
-    let live = now < pins.until;
+    let live = pinned && now < pins.until;
     serde_json::json!({
         "hosts": pins.hosts,
         "keys": if live { hex(&pins.keys) } else { Vec::new() },
         "bad": hex(&pins.bad),
         "until": pins.until,
+        "distrust": hex(&crate::trust_policy::distrusted()),
+        "restricted": hex(restrict.keys()),
     })
 }
 
-/// [json] for now. Free it with lumtub_string_free.
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// [json] for now, pinned, no country restricted. Free it with
+/// lumtub_string_free.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_tls_pins() -> *mut std::os::raw::c_char {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    crate::taste::give(json(now).to_string())
+    crate::taste::give(json(now(), true, Restrict::OFF).to_string())
+}
+
+/// [json] for now: [pinned] unless the system's store is used, [countries]
+/// the restricted codes separated by commas. Free it with
+/// lumtub_string_free.
+///
+/// # Safety
+/// [countries] points to [countries_len] readable bytes, or is null when
+/// [countries_len] is 0.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_tls_checks(
+    pinned: bool,
+    countries: *const u8,
+    countries_len: usize,
+) -> *mut std::os::raw::c_char {
+    let text = if countries.is_null() || countries_len == 0 || countries_len > 4096 {
+        ""
+    } else {
+        // SAFETY: `countries` points to `countries_len` readable bytes, per
+        // this function's `# Safety`, and was checked not to be null.
+        let bytes = unsafe { std::slice::from_raw_parts(countries, countries_len) };
+        std::str::from_utf8(bytes).unwrap_or("")
+    };
+    let list: Vec<&str> = text.split(',').collect();
+    crate::taste::give(json(now(), pinned, Restrict::new(&list)).to_string())
 }
 
 #[cfg(test)]
@@ -485,7 +566,19 @@ mod tests {
     #[test]
     fn json_drops_keys_once_expired() {
         let pins = &*GOOGLE;
-        assert!(!json(pins.until - 1)["keys"].as_array().unwrap().is_empty());
-        assert!(json(pins.until)["keys"].as_array().unwrap().is_empty());
+        let at = |now| {
+            json(now, true, Restrict::OFF)["keys"]
+                .as_array()
+                .unwrap()
+                .len()
+        };
+        assert!(at(pins.until - 1) > 0);
+        assert_eq!(at(pins.until), 0);
+        assert_eq!(
+            json(pins.until - 1, false, Restrict::OFF)["keys"],
+            serde_json::json!([])
+        );
+        let china = json(0, true, Restrict::new(&["CN"]));
+        assert!(!china["restricted"].as_array().unwrap().is_empty());
     }
 }

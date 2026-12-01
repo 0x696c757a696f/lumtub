@@ -138,6 +138,7 @@ import '../tool_manager.dart';
 import '../translation.dart';
 import '../translation_cache.dart';
 import '../translation_services.dart';
+import '../trust_policy.dart';
 import '../ui/accessibility.dart';
 import '../upscale_shaders.dart';
 import '../video_codec.dart';
@@ -255,6 +256,7 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// Daily download of the signed block lists; set once ready.
   BlockListUpdates? blockListUpdates;
+  TrustPolicyUpdates? trustPolicy;
 
   /// The signed stream settings (stream_config.dart).
   StreamConfig? streamConfig;
@@ -1800,6 +1802,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     _thumbnailTrimTimer?.cancel();
     _afterStart?.cancel();
     blockListUpdates?.stop();
+    trustPolicy?.stop();
     streamConfig?.stop();
     for (final subscription in _playerSubscriptions) {
       unawaited(subscription.cancel());

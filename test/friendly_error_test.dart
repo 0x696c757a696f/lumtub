@@ -28,6 +28,14 @@ void main() {
         friendlyError(Exception(
             "[SSL: CERTIFICATE_VERIFY_FAILED] www.youtube.com: certificate pinning: not issued by Google's own certificate authorities")),
         contains('not issued by Google'));
+    expect(
+        friendlyError(http.ClientException(
+            'invalid peer certificate: Other(OtherError(Refused(Transparency("no signed certificate timestamps"))))')),
+        contains('Certificate Transparency'));
+    expect(
+        friendlyError(Exception(
+            '[SSL: CERTIFICATE_VERIFY_FAILED] x.com: distrusted key: a key the trust policy distrusts is in the chain')),
+        contains('stopped trusting'));
   });
 
   test('other errors keep their message without the type name', () {

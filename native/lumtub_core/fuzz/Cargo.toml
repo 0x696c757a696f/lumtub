@@ -173,3 +173,10 @@ path = "fuzz_targets/ct.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "trust_policy"
+path = "fuzz_targets/trust_policy.rs"
+test = false
+doc = false
+bench = false

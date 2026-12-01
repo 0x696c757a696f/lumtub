@@ -112,6 +112,9 @@ extension LifecycleActions on AppController {
       _tools = manager;
       packs?.dispose();
       packs = PackManager(Directory('${directories.data.path}${sep}packs'), manager);
+      // The trust policy kept from before counts from the first connection.
+      trustPolicy?.stop();
+      trustPolicy = TrustPolicyUpdates(client: _http, data: directories.data)..load();
       // The proxy comes before the component downloads, which use it too.
       await (_refreshProxy(), cacheManager.prepare(settings), manager.initialize()).wait;
       unawaited(packs!.load().then((_) async {
@@ -338,6 +341,9 @@ extension LifecycleActions on AppController {
         (blockListUpdates =
                 BlockListUpdates(client: _http, data: directories.data, cache: directories.cache))
             .start(wanted: () => preferences.updateBlockLists);
+        // A newer policy reaches the core at once; dart:io's and yt-dlp's
+        // TLS are given it again.
+        trustPolicy?.start(wanted: () => preferences.autoCheckUpdates, taken: _refreshProxy);
         unawaited(_refreshCacheSize());
         unawaited(_trimThumbnails());
         unawaited(_nameLinkedVideos());

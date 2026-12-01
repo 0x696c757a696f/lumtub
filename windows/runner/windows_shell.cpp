@@ -9,7 +9,9 @@
 
 #include <systemmediatransportcontrolsinterop.h>
 
+#include <shcore.h>
 #include <shellapi.h>
+#include <shlwapi.h>
 
 #include <chrono>
 #include <set>
@@ -209,8 +211,25 @@ struct WindowsShell::Media {
       if (thumbnail.empty()) {
         updater.Thumbnail(nullptr);
       } else {
-        updater.Thumbnail(RandomAccessStreamReference::CreateFromUri(
-            winrt::Windows::Foundation::Uri(winrt::to_hstring(thumbnail))));
+        // A file the app fetched (lib/now_playing_art.dart), with its own
+        // certificate checks; Windows' HTTPS would follow none of them.
+        const std::wstring url = winrt::to_hstring(thumbnail).c_str();
+        std::wstring path(32768, L'\0');
+        DWORD length = static_cast<DWORD>(path.size());
+        if (url.rfind(L"file:", 0) != 0 ||
+            FAILED(PathCreateFromUrlW(url.c_str(), path.data(), &length, 0))) {
+          updater.Thumbnail(nullptr);
+        } else {
+          path.resize(length);
+          winrt::Windows::Storage::Streams::IRandomAccessStream stream{nullptr};
+          // 0: FileAccessMode::Read.
+          winrt::check_hresult(CreateRandomAccessStreamOnFile(
+              path.c_str(), 0,
+              winrt::guid_of<
+                  winrt::Windows::Storage::Streams::IRandomAccessStream>(),
+              winrt::put_abi(stream)));
+          updater.Thumbnail(RandomAccessStreamReference::CreateFromStream(stream));
+        }
       }
     } catch (...) {
       // A bad address only loses the picture.

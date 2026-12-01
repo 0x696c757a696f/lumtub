@@ -72,15 +72,30 @@ fn days_since_1970(date: &str) -> i64 {
 
 #[test]
 fn chromes_policy_decides() {
-    assert_eq!(check(include_bytes!("../testdata/ct/two-operators.der")), None);
+    assert_eq!(
+        check(include_bytes!("../testdata/ct/two-operators.der")),
+        None
+    );
     assert_eq!(check(include_bytes!("../testdata/ct/long-three.der")), None);
     for (name, cert) in [
         ("no SCTs", &include_bytes!("../testdata/ct/no-scts.der")[..]),
         ("one SCT", include_bytes!("../testdata/ct/one-sct.der")),
-        ("one operator", include_bytes!("../testdata/ct/one-operator.der")),
-        ("long life, two SCTs", include_bytes!("../testdata/ct/long-two.der")),
-        ("a bad signature", include_bytes!("../testdata/ct/bad-signature.der")),
-        ("an SCT after retirement", include_bytes!("../testdata/ct/after-retirement.der")),
+        (
+            "one operator",
+            include_bytes!("../testdata/ct/one-operator.der"),
+        ),
+        (
+            "long life, two SCTs",
+            include_bytes!("../testdata/ct/long-two.der"),
+        ),
+        (
+            "a bad signature",
+            include_bytes!("../testdata/ct/bad-signature.der"),
+        ),
+        (
+            "an SCT after retirement",
+            include_bytes!("../testdata/ct/after-retirement.der"),
+        ),
     ] {
         assert!(check(cert).is_some(), "{name}");
     }
@@ -100,7 +115,13 @@ fn a_newer_list_replaces_the_embedded_one_only_when_newer() {
 
 #[test]
 fn bad_input_reads_as_nothing() {
-    for bytes in [&b""[..], b"\x30", b"\x30\x84\xff\xff\xff\xff", b"\x30\x80", &[0x30; 64]] {
+    for bytes in [
+        &b""[..],
+        b"\x30",
+        b"\x30\x84\xff\xff\xff\xff",
+        b"\x30\x80",
+        &[0x30; 64],
+    ] {
         assert!(split(bytes).is_none());
         assert!(lifetime(bytes).is_none());
     }

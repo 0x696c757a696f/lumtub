@@ -41,7 +41,7 @@ abstract final class YtDlpTls {
   static String? _source;
 
   /// Writes the plugin, the certificate list of [roots] (less the
-  /// authorities of the countries in [restrict]), Google's key pins and the
+  /// authorities of the countries in [restrict]), the chain checks and the
   /// OpenSSL configuration of [quantum] under [folder].
   static Future<void> configure(Directory folder,
       {required String roots, required String quantum, List<String> restrict = const []}) async {
@@ -70,12 +70,12 @@ abstract final class YtDlpTls {
         logWarn('No $roots certificate list for yt-dlp; its HTTPS will fail');
       }
       // The plugin checks every chain it verified against these, as the
-      // core does: Google's pins (not with the system's store) and the
-      // restricted countries.
-      final pins = roots == 'system' ? null : NativeCore.tlsPins();
-      if (pins != null) {
-        final file = File('${tls.path}${sep}google-pins.json');
-        _writeIfChanged(file, pins);
+      // core does: Google's pins (not with the system's store), the trust
+      // policy's distrusted keys and the restricted countries' root keys.
+      final checks = NativeCore.tlsChecks(pinned: roots != 'system', restrict: restrict);
+      if (checks != null) {
+        final file = File('${tls.path}${sep}checks.json');
+        _writeIfChanged(file, checks);
         env['LUMTUB_PINS'] = file.path;
       }
       if (restrict.isNotEmpty) env['LUMTUB_RESTRICT'] = restrict.join(',');

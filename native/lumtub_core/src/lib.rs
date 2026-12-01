@@ -99,6 +99,7 @@ pub mod sync_remote;
 pub mod system_proxy;
 pub mod taste;
 pub mod tls;
+pub mod trust_policy;
 pub mod tv_account;
 pub mod tv_browse;
 pub mod tv_history;

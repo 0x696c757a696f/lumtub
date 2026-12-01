@@ -237,7 +237,11 @@ pub fn config(tls: Tls) -> Result<ClientConfig, rustls::Error> {
         crate::roots::list(tls.roots, tls.restrict),
         own.then_some(&*crate::pins::GOOGLE),
         tls.restrict,
-        if own { Transparency::Current } else { Transparency::Off },
+        if own {
+            Transparency::Current
+        } else {
+            Transparency::Off
+        },
     )
 }
 
@@ -268,11 +272,24 @@ fn config_trusting(
 #[derive(Debug)]
 struct Guarded {
     inner: Arc<dyn ServerCertVerifier>,
-    roots: Arc<rustls::RootCertStore>,
+    /// The roots paths are built to; None for the system's own check, whose
+    /// path is built again from the system's roots and the known lists.
+    roots: Option<Arc<rustls::RootCertStore>>,
     algorithms: WebPkiSupportedAlgorithms,
     pins: Option<&'static Pins>,
     restrict: Restrict,
     transparency: Transparency,
+    distrust: Distrust,
+}
+
+/// Where a [Guarded] check finds the keys no chain may hold.
+#[derive(Debug, Clone)]
+enum Distrust {
+    /// crate::trust_policy::distrusted(), read at each handshake.
+    Policy,
+    /// The tests' own.
+    #[cfg(test)]
+    Fixed(Vec<[u8; 32]>),
 }
 
 // security-lint: allow tls-bypass (adds pin and jurisdiction checks after the full check it wraps)
@@ -299,16 +316,26 @@ impl ServerCertVerifier for Guarded {
             Transparency::Fixed(logs) => Some(logs.clone()),
         }
         .filter(|logs| logs.live(now.as_secs()));
+        // The signed trust policy is read at each handshake, so one taken
+        // after the configuration was built still counts.
+        let pins = self
+            .pins
+            .map(|pins| crate::pins::with_policy(pins, now.as_secs()))
+            .filter(|pins| pins.covers(&host(server_name), now.as_secs()));
+        let distrust = match &self.distrust {
+            Distrust::Policy => crate::trust_policy::distrusted(),
+            #[cfg(test)]
+            Distrust::Fixed(keys) => keys.clone(),
+        };
         let rules = Rules {
-            pins: self
-                .pins
-                .filter(|pins| pins.covers(&host(server_name), now.as_secs())),
+            pins: pins.as_deref(),
             restrict: self.restrict,
             transparency: logs.as_deref().map(|logs| crate::pins::Transparency {
                 logs,
                 certificate: end_entity.as_ref(),
                 now: now.as_secs(),
             }),
+            distrust: &distrust,
         };
         if rules.is_empty() {
             return Ok(verified);
@@ -323,9 +350,13 @@ impl ServerCertVerifier for Guarded {
                 Err(webpki::Error::UnknownIssuer)
             }
         };
+        let roots = self
+            .roots
+            .clone()
+            .unwrap_or_else(crate::roots::system_and_known);
         match cert.verify_for_usage(
             self.algorithms.all,
-            &self.roots.roots,
+            &roots.roots,
             intermediates,
             now,
             webpki::KeyUsage::server_auth(),
@@ -382,33 +413,46 @@ fn config_guarded(
     restrict: Restrict,
     transparency: Transparency,
 ) -> Result<ClientConfig, rustls::Error> {
+    config_with(
+        quantum,
+        roots,
+        pins,
+        restrict,
+        transparency,
+        Distrust::Policy,
+    )
+}
+
+fn config_with(
+    quantum: Quantum,
+    roots: Option<Arc<rustls::RootCertStore>>,
+    pins: Option<&'static Pins>,
+    restrict: Restrict,
+    transparency: Transparency,
+    distrust: Distrust,
+) -> Result<ClientConfig, rustls::Error> {
     let provider = Arc::new(provider(quantum));
     let builder = ClientConfig::builder_with_provider(provider.clone())
         .with_protocol_versions(versions(quantum))?;
-    let (inner, recheck): (Arc<dyn ServerCertVerifier>, Arc<rustls::RootCertStore>) = match roots {
+    let (inner, recheck): (
+        Arc<dyn ServerCertVerifier>,
+        Option<Arc<rustls::RootCertStore>>,
+    ) = match roots {
         Some(list) => {
             let inner = WebPkiServerVerifier::builder_with_provider(list.clone(), provider.clone())
                 .build()
                 .map_err(|e| rustls::Error::General(e.to_string()))?;
-            (inner, list)
+            (inner, Some(list))
         }
-        None => {
-            let inner = Arc::new(rustls_platform_verifier::Verifier::new(provider.clone())?);
-            if restrict.is_off() && matches!(transparency, Transparency::Off) {
-                let config = builder
-                    // security-lint: allow tls-bypass (installs Guarded or the platform check, never less)
-                    .dangerous()
-                    .with_custom_certificate_verifier(inner)
-                    .with_no_client_auth();
-                return Ok(finish(config));
-            }
-            // The system's own check cannot say which path it took, so the
-            // path is built again from the system's roots and the lists.
-            (inner, crate::roots::system_and_known())
-        }
+        // Wrapped even with nothing to add now: a distrust the trust
+        // policy brings later must reach the system's check too.
+        None => (
+            Arc::new(rustls_platform_verifier::Verifier::new(provider.clone())?),
+            None,
+        ),
     };
     let config = builder
-        // security-lint: allow tls-bypass (installs Guarded or the platform check, never less)
+        // security-lint: allow tls-bypass (installs Guarded around the full check, never less)
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(Guarded {
             inner,
@@ -417,6 +461,7 @@ fn config_guarded(
             pins,
             restrict,
             transparency,
+            distrust,
         }))
         .with_no_client_auth();
     Ok(finish(config))

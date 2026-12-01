@@ -17,8 +17,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * Keeps Lumtub playing while it is in the background: a foreground service
@@ -167,23 +165,13 @@ class PlaybackService : Service() {
             artworkLoader.execute {
                 if (wantedArtwork != address) return@execute
                 val bitmap = try {
-                    // Lumtub's own requests to the internet are https only.
-                    val url = URL(address)
-                    if (url.protocol != "https") throw java.io.IOException("not https")
-                    val connection = url.openConnection() as HttpURLConnection
-                    connection.connectTimeout = 8000
-                    connection.readTimeout = 8000
-                    val bytes = connection.inputStream.use { stream ->
-                        // A thumbnail is well under this; anything larger is not drawn.
-                        val out = java.io.ByteArrayOutputStream()
-                        val buffer = ByteArray(16 * 1024)
-                        while (out.size() <= ARTWORK_LIMIT && wantedArtwork == address) {
-                            val n = stream.read(buffer)
-                            if (n < 0) break
-                            out.write(buffer, 0, n)
-                        }
-                        if (out.size() > ARTWORK_LIMIT || wantedArtwork != address) null else out.toByteArray()
-                    }
+                    // A file the app fetched (lib/now_playing_art.dart), with
+                    // its own certificate checks; Android's HTTPS would follow
+                    // none of them.
+                    val uri = android.net.Uri.parse(address)
+                    if (uri.scheme != "file") throw java.io.IOException("not a file")
+                    val file = java.io.File(uri.path ?: "")
+                    val bytes = if (file.length() in 1..ARTWORK_LIMIT.toLong()) file.readBytes() else null
                     bytes?.let { artworkBitmap(it) }
                 } catch (e: Exception) {
                     null

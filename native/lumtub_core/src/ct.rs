@@ -275,7 +275,14 @@ fn time(element: Element, der: &[u8]) -> Option<i64> {
     let (year, rest) = match element.tag {
         0x17 if text.len() == 12 => {
             let short: i64 = text.get(..2)?.parse().ok()?;
-            (if short >= 50 { 1900 + short } else { 2000 + short }, &text[2..])
+            (
+                if short >= 50 {
+                    1900 + short
+                } else {
+                    2000 + short
+                },
+                &text[2..],
+            )
         }
         0x18 if text.len() == 14 => (text.get(..4)?.parse().ok()?, &text[4..]),
         _ => return None,

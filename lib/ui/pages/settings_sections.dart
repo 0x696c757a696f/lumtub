@@ -1301,7 +1301,7 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
           return NormalItem(
             title: tr('Certificate authorities'),
             subtitle: tr(
-                'Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system, and YouTube and Google only through Google\'s own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not',
+                'Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google\'s own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not',
                 [labelOf(roots, settings.certificateRoots)]),
             leading: _icon(AppIcons.sealCheck),
             onTap: () => pickFromDialog<String>(context,

@@ -150,9 +150,12 @@ pub fn pem(roots: Roots, restrict: Restrict) -> Option<String> {
         Roots::Google => CertificateDer::pem_slice_iter(CHROME).flatten().collect(),
         Roots::System => system()?,
     };
-    if !restrict.is_off() {
+    let distrust = crate::trust_policy::distrusted();
+    if !restrict.is_off() || !distrust.is_empty() {
         certs.retain(|cert| {
-            webpki::anchor_from_trusted_cert(cert).is_ok_and(|a| !restricted(&a, restrict))
+            webpki::anchor_from_trusted_cert(cert).is_ok_and(|a| {
+                !restricted(&a, restrict) && !distrust.contains(&crate::pins::anchor_key(&a))
+            })
         });
     }
     if certs.is_empty() {
@@ -185,10 +188,11 @@ fn system() -> Option<Vec<CertificateDer<'static>>> {
 /// pinned keys, as PEM text: for a TLS that can only be told which roots to
 /// trust (dart:io), talking to Google's hosts. None once the pins expired.
 pub fn pinned_pem() -> Option<String> {
-    let pins = &*crate::pins::GOOGLE;
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
+    let pins = crate::pins::google(now);
+    let distrust = crate::trust_policy::distrusted();
     if now >= pins.until {
         return None;
     }
@@ -199,7 +203,8 @@ pub fn pinned_pem() -> Option<String> {
         .chain(CertificateDer::pem_slice_iter(CHROME).flatten())
     {
         let pinned = webpki::anchor_from_trusted_cert(&cert)
-            .is_ok_and(|a| pins.keys.contains(&crate::pins::anchor_key(&a)));
+            .map(|a| crate::pins::anchor_key(&a))
+            .is_ok_and(|key| pins.keys.contains(&key) && !distrust.contains(&key));
         if pinned && !certs.contains(&cert) {
             certs.push(cert);
         }

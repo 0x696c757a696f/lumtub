@@ -1,0 +1,77 @@
+name: Trust policy
+
+# Builds lumtub-trust-policy.json from native/lumtub_core/roots/
+# trust-policy.json and Chrome's current Certificate Transparency log list,
+# signs it with the update key and puts it on the `trust-policy` release,
+# which Lumtub checks once a day. Weekly, so apps between releases keep a
+# live log list; on main when the source changes, for a distrust or a new
+# Google key at once.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native/lumtub_core/roots/trust-policy.json'
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish the trust policy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-trust-policy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain
+        run: |
+          # rustup-init itself, pinned by version and checksum (pins.env).
+          rustup_version=$(grep -E '^RUSTUP_VERSION=' .github/pins.env | cut -d= -f2)
+          rustup_sum=$(grep -E '^RUSTUP_SHA256_X86_64_LINUX=' .github/pins.env | cut -d= -f2)
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/rustup-init" "https://static.rust-lang.org/rustup/archive/$rustup_version/x86_64-unknown-linux-gnu/rustup-init"
+          echo "$rustup_sum  $RUNNER_TEMP/rustup-init" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --profile minimal --default-toolchain stable --no-modify-path
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: native/lumtub_core
+          key: trust-policy
+
+      - name: Read Chrome's current log list
+        run: native/lumtub_core/roots/update-ct-logs.sh
+
+      - name: Build, sign and publish the policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LUMTUB_UPDATE_KEY: ${{ secrets.LUMTUB_UPDATE_KEY }}
+        run: |
+          if [[ -z "$LUMTUB_UPDATE_KEY" ]]; then
+            echo "::error::The LUMTUB_UPDATE_KEY secret is not set; the policy cannot be signed."
+            exit 1
+          fi
+          cargo build --manifest-path native/lumtub_core/Cargo.toml --release --bin lumtub-trust-policy --bin lumtub-sign
+          tools=native/lumtub_core/target/release
+          roots=native/lumtub_core/roots
+          mkdir -p "$RUNNER_TEMP/out"
+          out="$RUNNER_TEMP/out/lumtub-trust-policy.json"
+          "$tools/lumtub-trust-policy" "$roots/trust-policy.json" "$roots/ct-logs.txt" "$out"
+          "$tools/lumtub-sign" "$out"
+          if ! gh release view trust-policy --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create trust-policy --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title 'Trust policy' --notes 'What Lumtub trusts between releases (extra Google keys, distrusted keys, the Certificate Transparency log list), signed. Lumtub checks this release once a day; it is not an app release.'
+          fi
+          gh release upload trust-policy "$out" "$out.sig" --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Published the trust policy ($(date -u +%Y-%m-%dT%H:%MZ))" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -53,7 +53,28 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   authority's subject and by the keys of those countries' roots in Mozilla's
   and Chrome's lists. The groups follow censorship and known HTTPS
   interception, not any authority's own record. yt-dlp's own HTTPS applies
-  the same pins and restrictions through Lumtub's plugin.
+  the same pins, restrictions and distrust through Lumtub's plugin.
+- **Certificate Transparency**: with Mozilla's or Google's list, a site's
+  certificate must carry signed certificate timestamps (RFC 6962, embedded in
+  the certificate) that verify, from logs in Chrome's log list, under
+  Chrome's policy: two for a certificate valid 180 days or less, three
+  beyond, from at least two log operators, at least one from a log still
+  usable. A certificate forged with a trusted authority's key but never
+  logged is refused. The log list is refreshed with the lockfiles
+  (`native/lumtub_core/roots/update-ct-logs.sh`) and by the trust policy; a
+  list more than 70 days old is no longer enforced, as in Chrome. Not with
+  the system's store, whose private roots are never logged.
+- **The trust policy** (`lumtub-trust-policy.json` on the `trust-policy`
+  release, built weekly by `.github/workflows/trust-policy.yml`) is signed
+  like an update package (Ed25519 and ML-DSA-65) and taken only when both
+  signatures hold and it is newer than the one in force, so an old policy
+  served again changes nothing. It can add Google keys to the pins and keep
+  them enforced past the built-in date (at most two years ahead, while the
+  policy has not expired), distrust keys on every list, the system's store
+  included, and bring a newer log list. It cannot trust anything new.
+- **Media controls pictures**: the playing video's picture for the system's
+  media controls is fetched by the app with the checks above and handed to
+  the system as a file, not as an address the system's HTTPS would fetch.
 - **Sign-ins** are sealed with AES-256-GCM under a key the system keeps: a TPM
   key with DPAPI on Windows, the keychain on macOS, the Secret Service keyring
   on Linux. In memory they stay in locked pages that are wiped after use.

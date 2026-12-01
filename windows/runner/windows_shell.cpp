@@ -228,7 +228,8 @@ struct WindowsShell::Media {
               winrt::guid_of<
                   winrt::Windows::Storage::Streams::IRandomAccessStream>(),
               winrt::put_abi(stream)));
-          updater.Thumbnail(RandomAccessStreamReference::CreateFromStream(stream));
+          updater.Thumbnail(
+              RandomAccessStreamReference::CreateFromStream(stream));
         }
       }
     } catch (...) {

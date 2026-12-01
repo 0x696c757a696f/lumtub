@@ -712,61 +712,71 @@ class _AppShellState extends State<AppShell> {
                               if (tabs != null && tabs.top) tabBar(tabs),
                               Expanded(
                                   child: Stack(children: [
-                                Row(children: [
-                                  AnimatedVisibility.rail(
-                                    visible: rail && !watchingOnPhone && !railAside,
-                                    child: FocusTraversalGroup(
-                                        child: _region(
-                                      () => (
-                                        _selectedIndex,
-                                        _controller.mode == PageMode.settings &&
-                                            !_controller.onWatchPage,
-                                        currentLanguage
-                                      ),
-                                      (context) => skinRail
-                                          ? SkinRail(
-                                              skin: skin,
-                                              destinations: [
-                                                for (final d in _destinations) (d.$2, d.$3, d.$4)
-                                              ],
-                                              selected: _selectedIndex,
-                                              onSelected: _select,
-                                            )
-                                          : _navigationRail(context),
-                                    )),
-                                  ),
-                                  Expanded(
+                                // A phone's mini player is a bar across the bottom: the
+                                // page ends above it, so its last rows can still be reached.
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                      bottom: _controller.mini &&
+                                              _controller.playing != null &&
+                                              isPhone(context)
+                                          ? MiniPlayer.barHeight
+                                          : 0),
+                                  child: Row(children: [
+                                    AnimatedVisibility.rail(
+                                      visible: rail && !watchingOnPhone && !railAside,
                                       child: FocusTraversalGroup(
-                                          child: KeyedSubtree(
-                                              key: KeyScroll.area,
-                                              child: _region(
-                                                () => (_pageKey, _slideIndex),
-                                                (context) => PageSwitcher(
-                                                  // Keyed per page so each page's list keeps its scroll position
-                                                  // (PageStorage) when the user comes back to it.
-                                                  pageKey: _pageKey,
-                                                  index: _slideIndex,
-                                                  slides: !rail,
-                                                  child: _LivePage(
-                                                    controller: _controller,
+                                          child: _region(
+                                        () => (
+                                          _selectedIndex,
+                                          _controller.mode == PageMode.settings &&
+                                              !_controller.onWatchPage,
+                                          currentLanguage
+                                        ),
+                                        (context) => skinRail
+                                            ? SkinRail(
+                                                skin: skin,
+                                                destinations: [
+                                                  for (final d in _destinations) (d.$2, d.$3, d.$4)
+                                                ],
+                                                selected: _selectedIndex,
+                                                onSelected: _select,
+                                              )
+                                            : _navigationRail(context),
+                                      )),
+                                    ),
+                                    Expanded(
+                                        child: FocusTraversalGroup(
+                                            child: KeyedSubtree(
+                                                key: KeyScroll.area,
+                                                child: _region(
+                                                  () => (_pageKey, _slideIndex),
+                                                  (context) => PageSwitcher(
+                                                    // Keyed per page so each page's list keeps its scroll position
+                                                    // (PageStorage) when the user comes back to it.
                                                     pageKey: _pageKey,
-                                                    shownKey: () => _pageKey,
-                                                    onBuilt: _frames.pageRebuilt,
-                                                    builder: (context) => VideoActions(
-                                                        controller: _controller,
-                                                        child: _veiled(
-                                                            skin,
-                                                            !rail &&
-                                                                    !_controller.onWatchPage &&
-                                                                    _library
-                                                                        .contains(_controller.mode)
-                                                                ? _libraryTabs(
-                                                                    _refreshable(_content()))
-                                                                : _refreshable(_content()))),
+                                                    index: _slideIndex,
+                                                    slides: !rail,
+                                                    child: _LivePage(
+                                                      controller: _controller,
+                                                      pageKey: _pageKey,
+                                                      shownKey: () => _pageKey,
+                                                      onBuilt: _frames.pageRebuilt,
+                                                      builder: (context) => VideoActions(
+                                                          controller: _controller,
+                                                          child: _veiled(
+                                                              skin,
+                                                              !rail &&
+                                                                      !_controller.onWatchPage &&
+                                                                      _library.contains(
+                                                                          _controller.mode)
+                                                                  ? _libraryTabs(
+                                                                      _refreshable(_content()))
+                                                                  : _refreshable(_content()))),
+                                                    ),
                                                   ),
-                                                ),
-                                              )))),
-                                ]),
+                                                )))),
+                                  ]),
+                                ),
                                 // The video keeps playing over the pages; the watch page
                                 // is not mounted meanwhile, so the card has the only Video.
                                 if (_controller.mini && _controller.playing != null)

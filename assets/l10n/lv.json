@@ -2863,7 +2863,6 @@
   "System (default)": "Sistēma (noklusējums)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox izmantotais saraksts)",
   "Google (the list Chrome uses)": "Google (Chrome izmantotais saraksts)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Pašlaik: {0}. Izvēloties Mozilla vai Google, tiek uzticēts tikai tajā sarakstā esošajām sertifikātu iestādēm, nevis sistēmai pievienotajiem saknes sertifikātiem; ja uzņēmuma tīkls, pretvīrusu programma vai starpniekservera rīks pārbauda HTTPS, savienojumi neizdosies, tāpēc paturiet „Sistēma“. yt-dlp, video un tiešraides arī to ievēro; Piped un Invidious serveri – nē",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "sertifikāts CA saknes sertifikāts TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 līdz {1}:00",
   "The sun does not rise today": "Šodien saule nepaceļas",

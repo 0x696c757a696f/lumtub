@@ -2863,7 +2863,6 @@
   "System (default)": "Systema (praeceptum)",
   "Mozilla (the list Firefox uses)": "Mozilla (index quo Firefox utitur)",
   "Google (the list Chrome uses)": "Google (index quo Chrome utitur)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Nunc: {0}. Cum Mozilla vel Google, tantum auctoritates certificationis in illo indice fidae sunt, non testimonia radicalia systemati addita; ubi rete societatis, antivirus vel instrumentum procuratoris HTTPS inspicit, nexus deficiunt, itaque Systema serva. yt-dlp, video et streams in vivo etiam eam sequuntur; servientes Piped et Invidious non",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "testimonium CA radix TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 ad {1}:00",
   "The sun does not rise today": "Sol hodie non oritur",

@@ -2,12 +2,42 @@ import 'dart:convert';
 import 'dart:ffi' show Abi;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lumtub/ca_restrict.dart';
 import 'package:lumtub/decoder_status.dart';
 import 'package:lumtub/player_settings.dart';
 import 'package:lumtub/subtitle_translation.dart';
 import 'package:lumtub/video_codec.dart';
 
 void main() {
+  test('certificate authorities move from the old System default to Mozilla once', () {
+    expect(PlayerSettings.fromJson(const {}).certificateRoots, 'mozilla');
+    expect(
+        PlayerSettings.fromJson(const {'certificateRoots': 'system'}).certificateRoots, 'mozilla');
+    expect(
+        PlayerSettings.fromJson(const {'certificateRoots': 'google'}).certificateRoots, 'google');
+    final chosen = PlayerSettings.fromJson(const {'certificateRoots': 'mozilla'})
+        .copyWith(certificateRoots: 'system');
+    final saved = jsonDecode(jsonEncode(chosen.toJson())) as Map<String, dynamic>;
+    expect(PlayerSettings.fromJson(saved).certificateRoots, 'system');
+  });
+
+  test('restricted CA trust reads its level and the user\'s own list', () {
+    expect(PlayerSettings.fromJson(const {}).restrictedCountries, isEmpty);
+    expect(PlayerSettings.fromJson(const {'caRestrict': 'nonsense'}).caRestrict, 'off');
+    expect(PlayerSettings.fromJson(const {'caRestrict': 'core'}).restrictedCountries,
+        containsAll(['CN', 'HK', 'MO', 'RU', 'KZ']));
+    final all = PlayerSettings.fromJson(const {'caRestrict': 'all'}).restrictedCountries;
+    expect(
+        all.length, CaRestrict.core.length + CaRestrict.extended.length + CaRestrict.review.length);
+    expect(all.toSet().length, all.length);
+    final own = PlayerSettings.fromJson(
+        const {'caRestrict': 'custom', 'caRestrictCustom': 'cn, hk;RU  china x tr'});
+    expect(own.restrictedCountries, ['CN', 'HK', 'RU', 'TR']);
+    final back =
+        PlayerSettings.fromJson(jsonDecode(jsonEncode(own.toJson())) as Map<String, dynamic>);
+    expect(back.restrictedCountries, own.restrictedCountries);
+  });
+
   test('invalid persisted values return safe defaults', () {
     final settings = PlayerSettings.fromJson({
       'hwdec': 'unsafe',

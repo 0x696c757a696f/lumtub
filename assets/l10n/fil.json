@@ -2863,7 +2863,6 @@
   "System (default)": "System (default)",
   "Mozilla (the list Firefox uses)": "Mozilla (ang listahang ginagamit ng Firefox)",
   "Google (the list Chrome uses)": "Google (ang listahang ginagamit ng Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Ngayon: {0}. Sa Mozilla o Google, ang mga certificate authority lang sa listahang iyon ang pinagkakatiwalaan, hindi ang mga root certificate na idinagdag sa system; kung sinusuri ng network ng kumpanya, antivirus o proxy tool ang HTTPS, mabibigo ang mga koneksyon, kaya panatilihin ang System. Sumusunod din dito ang yt-dlp, mga video at live stream; hindi ang mga server ng Piped at Invidious",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 hanggang {1}:00",
   "The sun does not rise today": "Hindi sumisikat ang araw ngayon",

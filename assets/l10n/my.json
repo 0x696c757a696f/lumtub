@@ -2863,7 +2863,6 @@
   "System (default)": "စနစ် (မူလ)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox သုံးသည့် စာရင်း)",
   "Google (the list Chrome uses)": "Google (Chrome သုံးသည့် စာရင်း)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ယခု- {0}။ Mozilla သို့မဟုတ် Google ကို ရွေးလျှင် ထိုစာရင်းရှိ လက်မှတ်ထုတ်ပေးသော အဖွဲ့အစည်းများကိုသာ ယုံကြည်ပြီး စနစ်တွင် ထပ်ထည့်ထားသော root လက်မှတ်များကို မယုံကြည်တော့ပါ၊ ကုမ္ပဏီကွန်ရက်၊ ဗိုင်းရပ်စ်နှိမ်နင်းရေး ဆော့ဖ်ဝဲ သို့မဟုတ် ပရောက်စီကိရိယာက HTTPS ကို စစ်ဆေးသည့်နေရာတွင် ချိတ်ဆက်မှု မအောင်မြင်နိုင်သဖြင့် “စနစ်” ကို ထားပါ။ yt-dlp၊ ဗီဒီယိုများနှင့် တိုက်ရိုက်ထုတ်လွှင့်မှုများသည်လည်း ၎င်းကို လိုက်နာသည်၊ Piped နှင့် Invidious ဆာဗာများမူ မလိုက်နာပါ",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "လက်မှတ် CA root လက်မှတ် TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 မှ {1}:00 အထိ",
   "The sun does not rise today": "ယနေ့ နေမထွက်ပါ",

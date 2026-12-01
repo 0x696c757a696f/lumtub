@@ -2863,7 +2863,6 @@
   "System (default)": "Hệ thống (mặc định)",
   "Mozilla (the list Firefox uses)": "Mozilla (danh sách Firefox dùng)",
   "Google (the list Chrome uses)": "Google (danh sách Chrome dùng)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Hiện tại: {0}. Khi chọn Mozilla hoặc Google, chỉ tin cậy các tổ chức chứng chỉ trong danh sách đó, không còn tin cậy các chứng chỉ gốc được cài thêm trong hệ thống; mạng công ty, phần mềm diệt virus hoặc công cụ proxy kiểm tra HTTPS sẽ không kết nối được, vì vậy hãy giữ \"Hệ thống\". yt-dlp, video và phát trực tiếp cũng theo cài đặt này; máy chủ Piped và Invidious thì không",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "chứng chỉ CA chứng chỉ gốc TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 đến {1}:00",
   "The sun does not rise today": "Hôm nay mặt trời không mọc",

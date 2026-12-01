@@ -2863,7 +2863,6 @@
   "System (default)": "Systém (predvolené)",
   "Mozilla (the list Firefox uses)": "Mozilla (zoznam používaný vo Firefoxe)",
   "Google (the list Chrome uses)": "Google (zoznam používaný v Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Teraz: {0}. Pri Mozille alebo Google sa dôveruje iba certifikačným autoritám z daného zoznamu, nie koreňovým certifikátom pridaným do systému; ak firemná sieť, antivírus alebo proxy nástroj kontroluje HTTPS, pripojenie zlyhá, preto ponechajte Systém. yt-dlp, videá a prenosy naživo sa ním riadia tiež; servery Piped a Invidious nie.",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "certifikát CA koreňový certifikát TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 až {1}:00",
   "The sun does not rise today": "Dnes slnko nevyjde",

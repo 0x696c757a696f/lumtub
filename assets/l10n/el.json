@@ -2863,7 +2863,6 @@
   "System (default)": "Σύστημα (προεπιλογή)",
   "Mozilla (the list Firefox uses)": "Mozilla (η λίστα που χρησιμοποιεί το Firefox)",
   "Google (the list Chrome uses)": "Google (η λίστα που χρησιμοποιεί το Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Τρέχουσα τιμή: {0}. Με Mozilla ή Google, εμπιστεύονται μόνο οι αρχές πιστοποίησης αυτής της λίστας και όχι τα ριζικά πιστοποιητικά που προστέθηκαν στο σύστημα· όπου ένα εταιρικό δίκτυο, antivirus ή εργαλείο διακομιστή μεσολάβησης ελέγχει το HTTPS, οι συνδέσεις αποτυγχάνουν, γι' αυτό διατηρήστε το «Σύστημα». Το yt-dlp, τα βίντεο και οι ζωντανές μεταδόσεις την ακολουθούν επίσης· οι διακομιστές Piped και Invidious όχι",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "πιστοποιητικό CA ριζικό πιστοποιητικό TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 έως {1}:00",
   "The sun does not rise today": "Ο ήλιος δεν ανατέλλει σήμερα",

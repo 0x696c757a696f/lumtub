@@ -833,13 +833,26 @@ class NativeCore {
   }
 
   /// The certificate authorities [roots] (`system`, `mozilla`, `google`)
-  /// names, as PEM text; null with none to give or a core without it.
-  static String? rootsPem(String roots) {
+  /// names, less those of the countries in [restrict], as PEM text; with
+  /// `pinned`, the roots holding Google's pinned keys. Null with none to
+  /// give or a core without it.
+  static String? rootsPem(String roots, {List<String> restrict = const []}) {
+    if (restrict.isNotEmpty) roots = '$roots:${restrict.join(',')}';
     final core = instance;
     if (core == null || !core.library.providesSymbol('lumtub_roots_pem')) return null;
     final pem = core.library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
         Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_roots_pem');
     return core.withBytes(utf8.encode(roots), (p, n) => core.take(pem(p, n)));
+  }
+
+  /// Google's key pins as JSON text (`{hosts, keys, bad, until}`, no keys
+  /// once they expired); null with a core without them.
+  static String? tlsPins() {
+    final core = instance;
+    if (core == null || !core.library.providesSymbol('lumtub_tls_pins')) return null;
+    final pins = core.library
+        .lookupFunction<Pointer<Utf8> Function(), Pointer<Utf8> Function()>('lumtub_tls_pins');
+    return core.take(pins());
   }
 
   static bool get canJoin => instance?.library.providesSymbol('lumtub_join') ?? false;

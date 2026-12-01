@@ -2863,7 +2863,6 @@
   "System (default)": "システム（デフォルト）",
   "Mozilla (the list Firefox uses)": "Mozilla（Firefox が使用するリスト）",
   "Google (the list Chrome uses)": "Google（Chrome が使用するリスト）",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "現在：{0}。Mozilla または Google を選ぶと、そのリストにある認証局のみを信頼し、システムに追加したルート証明書は信頼されなくなります。社内ネットワーク、ウイルス対策ソフト、プロキシツールが HTTPS を検査している環境では接続できなくなるため、「システム」のままにしてください。yt-dlp、動画、ライブ配信もこの設定に従いますが、Piped と Invidious のサーバーは従いません",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "証明書 CA ルート証明書 TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 〜 {1}:00",
   "The sun does not rise today": "今日は極夜です",

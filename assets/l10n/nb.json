@@ -2863,7 +2863,6 @@
   "System (default)": "System (standard)",
   "Mozilla (the list Firefox uses)": "Mozilla (listen Firefox bruker)",
   "Google (the list Chrome uses)": "Google (listen Chrome bruker)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Nå: {0}. Med Mozilla eller Google stoles det bare på sertifiseringsinstansene på den listen, ikke på rotsertifikater som er lagt til i systemet. Der et firmanettverk, antivirus eller proxyverktøy inspiserer HTTPS, mislykkes tilkoblinger, så behold System. yt-dlp, videoer og direktesendinger følger den også; Piped- og Invidious-tjenere gjør det ikke",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "sertifikat CA rotsertifikat TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 til {1}:00",
   "The sun does not rise today": "Solen står ikke opp i dag",

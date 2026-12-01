@@ -2863,7 +2863,6 @@
   "System (default)": "ስርዓት (ቀዳማይ)",
   "Mozilla (the list Firefox uses)": "Mozilla (ዝርዝር Firefox ዝጥቀመሉ)",
   "Google (the list Chrome uses)": "Google (ዝርዝር Chrome ዝጥቀመሉ)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ሕጂ፦ {0}። ምስ Mozilla ወይ Google ኣብ ዝርዝር ዘለዉ ትካላት ምስክር ጥራይ ይኣመኑ፣ ኣብ ስርዓት ዝተወሰኹ ምስክራት ሱር ኣይኣመኑን፤ ኣብ ኔትወርክ ትካል፣ ጸረ-ቫይረስ ወይ መሳርሒ ፕሮክሲ HTTPS ዝፈትሹሉ ርክብ ይፈሽል፣ ስለዚ \"ስርዓት\" ሓዝ። yt-dlpን ቪድዮታትን ቀጥታ ስርጭትን ድማ ይስዕብዎ፤ ሰርቨራት Piped ከምኡ Invidious ግን ኣይስዕቡን",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "ምስክር CA ምስክር ሱር TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 ክሳብ {1}:00",
   "The sun does not rise today": "ሎሚ ጸሓይ ኣይትወጽእን",

@@ -40,7 +40,11 @@ fn require_offers_only_hybrids_over_tls_13() {
 fn every_setting_builds() {
     for roots in [Roots::System, Roots::Mozilla, Roots::Google] {
         for quantum in [Quantum::Prefer, Quantum::Off, Quantum::Require] {
-            let tls = Tls { roots, quantum };
+            let tls = Tls {
+                roots,
+                quantum,
+                restrict: Restrict::OFF,
+            };
             config(tls).unwrap();
             apply(reqwest::Client::builder(), tls).build().unwrap();
         }
@@ -99,6 +103,16 @@ fn server(
             .flatten()
             .collect();
     let key = PrivateKeyDer::from_pem_slice(include_bytes!("../testdata/server.key")).unwrap();
+    server_with(certs, key, groups, versions)
+}
+
+/// A local HTTPS server sending [certs] (the chain) and signing with [key].
+fn server_with(
+    certs: Vec<CertificateDer<'static>>,
+    key: PrivateKeyDer<'static>,
+    groups: Vec<&'static dyn SupportedKxGroup>,
+    versions: &'static [&'static SupportedProtocolVersion],
+) -> std::net::SocketAddr {
     let provider = CryptoProvider {
         kx_groups: groups,
         ..aws_lc_rs::default_provider()
@@ -209,7 +223,12 @@ fn an_unknown_authority_is_refused_in_every_setting() {
     let address = server(aws_lc_rs::DEFAULT_KX_GROUPS.to_vec(), TLS13_AND_12);
     for roots in [Roots::Mozilla, Roots::Google] {
         for quantum in [Quantum::Prefer, Quantum::Off, Quantum::Require] {
-            let config = config(Tls { roots, quantum }).unwrap();
+            let config = config(Tls {
+                roots,
+                quantum,
+                restrict: Restrict::OFF,
+            })
+            .unwrap();
             assert!(handshake(config, "localhost", address).is_err());
         }
     }
@@ -330,7 +349,12 @@ fn direct_http_and_socks5_connections_agree_on_the_hybrid() {
 fn live_cloudflare_agrees_on_the_hybrid() {
     for roots in [Roots::System, Roots::Mozilla, Roots::Google] {
         for quantum in [Quantum::Prefer, Quantum::Require] {
-            let config = config(Tls { roots, quantum }).unwrap();
+            let config = config(Tls {
+                roots,
+                quantum,
+                restrict: Restrict::OFF,
+            })
+            .unwrap();
             let (group, version) = handshake(config, "cloudflare.com", "cloudflare.com:443")
                 .unwrap_or_else(|e| panic!("{roots:?} {quantum:?}: {e}"));
             println!("cloudflare.com {roots:?} {quantum:?}: {group} {version:?}");
@@ -341,6 +365,7 @@ fn live_cloudflare_agrees_on_the_hybrid() {
     let config = config(Tls {
         roots: Roots::System,
         quantum: Quantum::Off,
+        restrict: Restrict::OFF,
     })
     .unwrap();
     let (group, _) = handshake(config, "cloudflare.com", "cloudflare.com:443").unwrap();
@@ -353,6 +378,7 @@ fn live_requests_note_what_each_host_agreed_on() {
     let tls = Tls {
         roots: Roots::System,
         quantum: Quantum::Prefer,
+        restrict: Restrict::OFF,
     };
     let client = apply(
         reqwest::Client::builder().timeout(std::time::Duration::from_secs(20)),
@@ -399,11 +425,158 @@ fn live_requests_note_what_each_host_agreed_on() {
         let required = config(Tls {
             roots: Roots::System,
             quantum: Quantum::Require,
+            restrict: Restrict::OFF,
         })
         .unwrap();
         println!(
             "{host} with the hybrid required: {:?}",
             handshake(required, host, (host, 443))
         );
+    }
+}
+
+fn pem_certs(bytes: &[u8]) -> Vec<CertificateDer<'static>> {
+    CertificateDer::pem_slice_iter(bytes).flatten().collect()
+}
+
+/// A server for www.youtube.com and localhost sending [chain].
+fn pin_server(chain: &[&[u8]], key: &[u8]) -> std::net::SocketAddr {
+    let certs = chain.iter().flat_map(|c| pem_certs(c)).collect();
+    let key = PrivateKeyDer::from_pem_slice(key).unwrap();
+    server_with(
+        certs,
+        key,
+        aws_lc_rs::DEFAULT_KX_GROUPS.to_vec(),
+        TLS13_AND_12,
+    )
+}
+
+const PINNED_ROOT: &[u8] = include_bytes!("../testdata/pins/pinned-root.pem");
+const OTHER_ROOT: &[u8] = include_bytes!("../testdata/pins/other-root.pem");
+const RESTRICTED_CA: &[u8] = include_bytes!("../testdata/pins/restricted-ca.pem");
+
+fn pin_roots() -> Arc<rustls::RootCertStore> {
+    let mut store = rustls::RootCertStore::empty();
+    store.add_parsable_certificates([PINNED_ROOT, OTHER_ROOT].iter().flat_map(|c| pem_certs(c)));
+    Arc::new(store)
+}
+
+/// Pins for youtube.com on the pinned test root's key, enforced until [until].
+fn test_pins(until: u64) -> &'static Pins {
+    let root = pem_certs(PINNED_ROOT).remove(0);
+    let anchor = webpki::anchor_from_trusted_cert(&root).unwrap();
+    Box::leak(Box::new(Pins {
+        keys: vec![crate::pins::anchor_key(&anchor)],
+        bad: Vec::new(),
+        hosts: vec!["youtube.com".into()],
+        until,
+    }))
+}
+
+fn guarded(pins: Option<&'static Pins>, restrict: Restrict) -> ClientConfig {
+    config_guarded(Quantum::Prefer, Some(pin_roots()), pins, restrict).unwrap()
+}
+
+#[test]
+fn a_pinned_host_is_reached_only_through_its_pinned_key() {
+    let pins = test_pins(u64::MAX);
+    let pinned = pin_server(
+        &[include_bytes!("../testdata/pins/pinned-leaf.pem")],
+        include_bytes!("../testdata/pins/pinned-leaf.key"),
+    );
+    let other = pin_server(
+        &[include_bytes!("../testdata/pins/other-leaf.pem")],
+        include_bytes!("../testdata/pins/other-leaf.key"),
+    );
+    // A pinned root sent along that is not part of the chain counts for nothing.
+    let decoy = pin_server(
+        &[
+            include_bytes!("../testdata/pins/other-leaf.pem"),
+            PINNED_ROOT,
+        ],
+        include_bytes!("../testdata/pins/other-leaf.key"),
+    );
+    let config = || guarded(Some(pins), Restrict::OFF);
+    handshake(config(), "www.youtube.com", pinned).unwrap();
+    let refused = handshake(config(), "www.youtube.com", other).unwrap_err();
+    assert!(refused.contains("NotPinned"), "{refused}");
+    assert!(handshake(config(), "www.youtube.com", decoy).is_err());
+    // Hosts the pins do not cover only need a trusted chain.
+    handshake(config(), "localhost", other).unwrap();
+    // Without pins, or once they have expired, the trusted chain is enough.
+    handshake(guarded(None, Restrict::OFF), "www.youtube.com", other).unwrap();
+    handshake(
+        guarded(Some(test_pins(1)), Restrict::OFF),
+        "www.youtube.com",
+        other,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_restricted_authority_anywhere_in_the_chain_is_refused() {
+    let cross = pin_server(
+        &[
+            include_bytes!("../testdata/pins/restricted-leaf.pem"),
+            RESTRICTED_CA,
+        ],
+        include_bytes!("../testdata/pins/restricted-leaf.key"),
+    );
+    // Trusted through another country's root, as a cross-signed CA is.
+    handshake(guarded(None, Restrict::OFF), "localhost", cross).unwrap();
+    let china = Restrict::new(&["CN", "HK", "MO"]);
+    let refused = handshake(guarded(None, china), "localhost", cross).unwrap_err();
+    assert!(refused.contains("Country(\"CN\")"), "{refused}");
+    handshake(guarded(None, Restrict::new(&["RU"])), "localhost", cross).unwrap();
+    // Other chains are untouched.
+    let other = pin_server(
+        &[include_bytes!("../testdata/pins/other-leaf.pem")],
+        include_bytes!("../testdata/pins/other-leaf.key"),
+    );
+    handshake(guarded(None, china), "localhost", other).unwrap();
+}
+
+#[test]
+fn every_list_but_the_systems_pins_googles_hosts() {
+    for (roots, pinned) in [
+        (Roots::Mozilla, true),
+        (Roots::Google, true),
+        (Roots::System, false),
+    ] {
+        let config = config(Tls {
+            roots,
+            quantum: Quantum::Prefer,
+            restrict: Restrict::OFF,
+        })
+        .unwrap();
+        let debug = format!("{config:?}");
+        assert_eq!(
+            debug.contains("hosts: [\"youtube.com\""),
+            pinned,
+            "{roots:?}"
+        );
+    }
+}
+
+#[test]
+#[ignore]
+fn live_youtube_passes_its_pins_and_restrictions() {
+    let strictest = Restrict::new(&["CN", "HK", "MO", "RU", "TR"]);
+    for roots in [Roots::Mozilla, Roots::Google, Roots::System] {
+        for host in [
+            "www.youtube.com",
+            "i.ytimg.com",
+            "youtubei.googleapis.com",
+            "redirector.googlevideo.com",
+            "yt3.ggpht.com",
+        ] {
+            let config = config(Tls {
+                roots,
+                quantum: Quantum::Prefer,
+                restrict: strictest,
+            })
+            .unwrap();
+            handshake(config, host, format!("{host}:443")).unwrap();
+        }
     }
 }

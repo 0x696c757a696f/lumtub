@@ -22,6 +22,18 @@ String friendlyError(Object error) {
       text.contains('too many requests')) {
     return tr('Too many requests; YouTube is limiting access for now, try again later');
   }
+  if (text.contains('certificate pinning') ||
+      text.contains('notpinned') ||
+      text.contains('refused(badkey')) {
+    return tr(
+        'A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System');
+  }
+  if (text.contains('restricted ca trust') ||
+      text.contains('refused(country') ||
+      text.contains('refused(restricted')) {
+    return tr(
+        'This site\'s certificate comes from a certificate authority you restricted (Restricted CA trust)');
+  }
   if (error is HandshakeException ||
       error is TlsException ||
       text.contains('certificate_verify_failed') ||

@@ -2863,7 +2863,6 @@
   "System (default)": "Систем (үндсэн)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox-ийн ашигладаг жагсаалт)",
   "Google (the list Chrome uses)": "Google (Chrome-ийн ашигладаг жагсаалт)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Одоо: {0}. Mozilla эсвэл Google-ийг сонговол зөвхөн тэр жагсаалтын гэрчилгээ олгогчдод итгэх бөгөөд системд нэмсэн үндсэн гэрчилгээнд итгэхгүй; компанийн сүлжээ, вирусны эсрэг програм эсвэл прокси хэрэгсэл HTTPS-ийг шалгадаг бол холбогдохгүй тул \"Систем\"-ийг хэвээр байлгана уу. yt-dlp, видео болон шууд дамжуулалт ч үүнийг дагана; Piped болон Invidious серверүүд дагахгүй",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "гэрчилгээ CA үндсэн гэрчилгээ TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00-аас {1}:00 хүртэл",
   "The sun does not rise today": "Өнөөдөр нар мандахгүй",

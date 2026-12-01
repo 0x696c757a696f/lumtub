@@ -2863,7 +2863,6 @@
   "System (default)": "Tizim (standart)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox ishlatadigan ro'yxat)",
   "Google (the list Chrome uses)": "Google (Chrome ishlatadigan ro'yxat)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Hozir: {0}. Mozilla yoki Google tanlansa, faqat shu ro'yxatdagi sertifikat organlariga ishoniladi, tizimga qo'shilgan boshqa ildiz sertifikatlariga ishonilmaydi; kompaniya tarmog'i, antivirus yoki proksi vositasi HTTPS'ni tekshirsa, ulanish amalga oshmaydi, shuning uchun \"Tizim\"ni qoldiring. yt-dlp, videolar va jonli efirlar ham unga amal qiladi; Piped va Invidious serverlari amal qilmaydi",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "sertifikat CA ildiz sertifikati TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 dan {1}:00 gacha",
   "The sun does not rise today": "Bugun qutb kechasi",

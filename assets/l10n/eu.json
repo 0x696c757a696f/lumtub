@@ -2863,7 +2863,6 @@
   "System (default)": "Sistema (lehenetsia)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox-ek erabiltzen duen zerrenda)",
   "Google (the list Chrome uses)": "Google (Chrome-k erabiltzen duen zerrenda)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Orain: {0}. Mozilla edo Google aukeratuta, zerrenda horretako ziurtagiri-emaileak bakarrik hartzen dira fidagarritzat, ez sisteman gehitutako erro-ziurtagiriak; enpresa-sareek, antibirusek edo proxy-tresnek HTTPS ikuskatzen duten lekuetan konexioek huts egingo dute, beraz mantendu Sistema. yt-dlp-k, bideoek eta zuzeneko emisioek ere jarraitzen diote; Piped eta Invidious zerbitzariek, ez",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "ziurtagiria CA erro-ziurtagiria TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 - {1}:00",
   "The sun does not rise today": "Gaur eguzkia ez da irteten",

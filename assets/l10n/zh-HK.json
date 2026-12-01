@@ -2863,7 +2863,6 @@
   "System (default)": "系統（預設）",
   "Mozilla (the list Firefox uses)": "Mozilla（Firefox 使用的清單）",
   "Google (the list Chrome uses)": "Google（Chrome 使用的清單）",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "目前：{0}。選 Mozilla 或 Google 時只信任該清單裡的憑證機構，系統裡另外安裝的根憑證不再被信任；公司網絡、防毒軟件或代理工具檢查 HTTPS 時會連不上，請保持「系統」。yt-dlp、影片和直播的連線也遵循此項；Piped 和 Invidious 伺服器除外",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "憑證 CA 根憑證 TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 到 {1}:00",
   "The sun does not rise today": "今天是極夜",

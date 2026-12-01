@@ -2863,7 +2863,6 @@
   "System (default)": "Сістэмныя (па змоўчанні)",
   "Mozilla (the list Firefox uses)": "Mozilla (спіс, які выкарыстоўвае Firefox)",
   "Google (the list Chrome uses)": "Google (спіс, які выкарыстоўвае Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Зараз: {0}. З Mozilla або Google давяраюцца толькі цэнтры сертыфікацыі з гэтага спісу, але не каранёвыя сертыфікаты, дададзеныя ў сістэму; там, дзе карпаратыўная сетка, антывірус або проксі правяраюць HTTPS, падключэнне не ўдаецца, таму пакіньце «Сістэмныя». yt-dlp, відэа і трансляцыі таксама яму падпарадкоўваюцца; серверы Piped і Invidious — не",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "сертыфікат CA каранёвы сертыфікат TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "З {0}:00 да {1}:00",
   "The sun does not rise today": "Сёння сонца не ўзыходзіць",

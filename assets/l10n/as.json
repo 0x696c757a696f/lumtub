@@ -2863,7 +2863,6 @@
   "System (default)": "ছিষ্টেম (ডিফল্ট)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox এ ব্যৱহাৰ কৰা তালিকা)",
   "Google (the list Chrome uses)": "Google (Chrome এ ব্যৱহাৰ কৰা তালিকা)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "বৰ্তমান: {0}। Mozilla বা Google ৰ সৈতে, কেৱল সেই তালিকাৰ প্ৰমাণপত্ৰ কৰ্তৃপক্ষকহে বিশ্বাস কৰা হয়, ছিষ্টেমত যোগ কৰা ৰুট প্ৰমাণপত্ৰক নহয়; য'ত কোনো কোম্পানীৰ নেটৱৰ্ক, এণ্টিভাইৰাছ বা প্ৰক্সি সঁজুলিয়ে HTTPS পৰীক্ষা কৰে তাত সংযোগ বিফল হয়, গতিকে ছিষ্টেম ৰাখক। yt-dlp, ভিডিঅ' আৰু লাইভ ষ্ট্ৰীমেও ইয়াক অনুসৰণ কৰে; Piped আৰু Invidious ছাৰ্ভাৰে নকৰে",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "প্ৰমাণপত্ৰ CA ৰুট TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 ৰ পৰা {1}:00 লৈ",
   "The sun does not rise today": "আজি সূৰ্য উদয় নহয়",

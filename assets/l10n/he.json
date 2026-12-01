@@ -2863,7 +2863,6 @@
   "System (default)": "המערכת (ברירת מחדל)",
   "Mozilla (the list Firefox uses)": "Mozilla (הרשימה שבה Firefox משתמש)",
   "Google (the list Chrome uses)": "Google (הרשימה שבה Chrome משתמש)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "נוכחי: {0}. עם Mozilla או Google, רק רשויות האישורים שברשימה הזו נחשבות אמינות, ולא תעודות שורש שנוספו למערכת; ברשתות ארגוניות, בתוכנות אנטי-וירוס או בכלי פרוקסי שבודקים HTTPS החיבורים ייכשלו, ולכן השאירו \"המערכת\". גם yt-dlp, סרטונים ושידורים חיים פועלים לפיה; שרתי Piped ו-Invidious לא",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "תעודה CA תעודת שורש TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 עד {1}:00",
   "The sun does not rise today": "היום השמש אינה זורחת",

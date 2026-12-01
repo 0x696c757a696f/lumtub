@@ -2863,7 +2863,6 @@
   "System (default)": "கணினி (இயல்புநிலை)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox பயன்படுத்தும் பட்டியல்)",
   "Google (the list Chrome uses)": "Google (Chrome பயன்படுத்தும் பட்டியல்)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "தற்போது: {0}. Mozilla அல்லது Google தேர்ந்தால், அந்தப் பட்டியலிலுள்ள சான்றிதழ் அதிகார அமைப்புகள் மட்டுமே நம்பப்படும்; கணினியில் சேர்த்த மூலச் சான்றிதழ்கள் நம்பப்படாது. நிறுவனப் பிணையம், வைரஸ் தடுப்பு அல்லது ப்ராக்ஸி கருவி HTTPS-ஐ ஆய்வு செய்யும் இடங்களில் இணைப்பு தோல்வியடையும்; எனவே \"கணினி\" என்பதையே வைத்திருக்கவும். yt-dlp, வீடியோக்கள், நேரலைகள் ஆகியவையும் இதைப் பின்பற்றும்; Piped, Invidious சேவையகங்கள் பின்பற்றாது",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "சான்றிதழ் CA மூலச் சான்றிதழ் TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 முதல் {1}:00 வரை",
   "The sun does not rise today": "இன்று சூரியன் உதிக்காது",

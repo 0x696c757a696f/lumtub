@@ -121,7 +121,9 @@ extension LifecycleActions on AppController {
         await ensureCjkFont(currentLanguage.tag);
       }).catchError((Object e) => logWarn('Could not read the data packs: $e')));
       await YtDlpTls.configure(directories.data,
-          roots: settings.certificateRoots, quantum: settings.postQuantum);
+          roots: settings.certificateRoots,
+          quantum: settings.postQuantum,
+          restrict: settings.restrictedCountries);
       await JsChallengePlugin.prepare(directories.data.path);
       streamConfig?.stop();
       streamConfig = StreamConfig(client: _http, data: directories.data)..load();

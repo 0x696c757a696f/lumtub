@@ -2863,7 +2863,6 @@
   "System (default)": "Жүйе (әдепкі)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox қолданатын тізім)",
   "Google (the list Chrome uses)": "Google (Chrome қолданатын тізім)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Қазір: {0}. Mozilla немесе Google таңдалса, тек сол тізімдегі сертификаттау орталықтарына сенеді, жүйеге қосылған түбірлік сертификаттарға сенбейді; корпоративтік желі, антивирус немесе прокси құралы HTTPS-ті тексерсе, қосылымдар сәтсіз аяқталады, сондықтан \"Жүйе\" күйінде қалдырыңыз. yt-dlp, бейнелер және тікелей эфирлер де соған бағынады; Piped және Invidious серверлері бағынбайды",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "сертификат CA түбір TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 - {1}:00",
   "The sun does not rise today": "Бүгін күн шықпайды",

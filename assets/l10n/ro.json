@@ -2863,7 +2863,6 @@
   "System (default)": "Sistem (implicit)",
   "Mozilla (the list Firefox uses)": "Mozilla (lista folosită de Firefox)",
   "Google (the list Chrome uses)": "Google (lista folosită de Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Acum: {0}. Cu Mozilla sau Google, sunt de încredere doar autoritățile de certificare din acea listă, nu și certificatele rădăcină adăugate în sistem; acolo unde o rețea de companie, un antivirus sau un instrument proxy inspectează HTTPS, conexiunile eșuează, așa că păstrează Sistem. yt-dlp, videoclipurile și transmisiunile live îl urmează și ele; serverele Piped și Invidious nu",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "certificat CA certificat rădăcină TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 – {1}:00",
   "The sun does not rise today": "Soarele nu răsare astăzi",

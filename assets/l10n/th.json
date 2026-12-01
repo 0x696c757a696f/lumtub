@@ -2863,7 +2863,6 @@
   "System (default)": "ระบบ (ค่าเริ่มต้น)",
   "Mozilla (the list Firefox uses)": "Mozilla (รายการที่ Firefox ใช้)",
   "Google (the list Chrome uses)": "Google (รายการที่ Chrome ใช้)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ปัจจุบัน: {0} เมื่อเลือก Mozilla หรือ Google จะเชื่อถือเฉพาะผู้ออกใบรับรองในรายการนั้น ใบรับรองรากที่ติดตั้งเพิ่มในระบบจะไม่ถูกเชื่อถืออีก หากเครือข่ายองค์กร โปรแกรมป้องกันไวรัส หรือเครื่องมือพร็อกซีตรวจสอบ HTTPS จะเชื่อมต่อไม่ได้ ในกรณีนั้นโปรดใช้ \"ระบบ\" yt-dlp วิดีโอ และการถ่ายทอดสดก็เป็นไปตามนี้เช่นกัน ส่วนเซิร์ฟเวอร์ Piped และ Invidious ไม่เป็นไปตามนี้",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "ใบรับรอง CA ใบรับรองราก TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 ถึง {1}:00",
   "The sun does not rise today": "วันนี้ดวงอาทิตย์ไม่ขึ้น",

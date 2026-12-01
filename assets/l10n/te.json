@@ -2863,7 +2863,6 @@
   "System (default)": "సిస్టమ్ (డిఫాల్ట్)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox ఉపయోగించే జాబితా)",
   "Google (the list Chrome uses)": "Google (Chrome ఉపయోగించే జాబితా)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ప్రస్తుతం: {0}. Mozilla లేదా Googleతో, ఆ జాబితాలోని సర్టిఫికెట్ అథారిటీలను మాత్రమే విశ్వసిస్తుంది, సిస్టమ్‌కు జోడించిన రూట్ సర్టిఫికెట్‌లను కాదు; కంపెనీ నెట్‌వర్క్, యాంటీవైరస్ లేదా ప్రాక్సీ సాధనం HTTPSను తనిఖీ చేసే చోట కనెక్షన్‌లు విఫలమవుతాయి, కాబట్టి సిస్టమ్‌నే ఉంచండి. yt-dlp, వీడియోలు మరియు ప్రత్యక్ష ప్రసారాలు కూడా దీన్ని అనుసరిస్తాయి; Piped మరియు Invidious సర్వర్లు అనుసరించవు",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "సర్టిఫికెట్ CA రూట్ సర్టిఫికెట్ TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 నుండి {1}:00 వరకు",
   "The sun does not rise today": "ఈ రోజు సూర్యుడు ఉదయించడు",

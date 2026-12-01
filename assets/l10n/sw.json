@@ -2863,7 +2863,6 @@
   "System (default)": "Mfumo (chaguo-msingi)",
   "Mozilla (the list Firefox uses)": "Mozilla (orodha ambayo Firefox hutumia)",
   "Google (the list Chrome uses)": "Google (orodha ambayo Chrome hutumia)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Sasa: {0}. Kwa Mozilla au Google, mamlaka za vyeti zilizo kwenye orodha hiyo pekee ndizo huaminiwa, si vyeti vya msingi vilivyoongezwa kwenye mfumo; ambapo mtandao wa kampuni, antivirusi au zana ya seva mbadala hukagua HTTPS, miunganisho hushindwa, kwa hivyo weka Mfumo. yt-dlp, video na matangazo ya moja kwa moja pia hufuata; seva za Piped na Invidious hazifuati",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "cheti CA cheti cha msingi TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 hadi {1}:00",
   "The sun does not rise today": "Jua halichomozi leo",

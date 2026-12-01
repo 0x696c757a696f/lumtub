@@ -2863,7 +2863,6 @@
   "System (default)": "Тутумдук (демейки)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox колдонгон тизме)",
   "Google (the list Chrome uses)": "Google (Chrome колдонгон тизме)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Азыр: {0}. Mozilla же Google менен ошол тизмедеги сертификат органдарына гана ишенилет, тутумга кошулган тамыр сертификаттарына эмес; корпоративдик тармак, антивирус же прокси куралы HTTPS'ти текшерген жерде туташуулар ишке ашпайт, ошондуктан Тутумдукту калтырыңыз. yt-dlp, видеолор жана түз эфирлер да ага баш ийет; Piped жана Invidious серверлери баш ийбейт",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "сертификат CA тамыр сертификаты TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 ден {1}:00 го чейин",
   "The sun does not rise today": "Бүгүн күн чыкпайт",

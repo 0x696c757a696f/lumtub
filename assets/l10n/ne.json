@@ -2863,7 +2863,6 @@
   "System (default)": "प्रणाली (पूर्वनिर्धारित)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox ले प्रयोग गर्ने सूची)",
   "Google (the list Chrome uses)": "Google (Chrome ले प्रयोग गर्ने सूची)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "अहिले: {0}। Mozilla वा Google सँग, त्यो सूचीका प्रमाणपत्र अधिकारी मात्र विश्वास गरिन्छन्, प्रणालीमा थपिएका रुट प्रमाणपत्र होइन; कम्पनी नेटवर्क, एन्टिभाइरस वा प्रोक्सी उपकरणले HTTPS जाँच्ने ठाउँमा जडान असफल हुन्छ, त्यसैले प्रणाली नै राख्नुहोस्। yt-dlp, भिडियो र प्रत्यक्ष प्रसारणले पनि यसलाई पछ्याउँछन्; Piped र Invidious सर्भरले पछ्याउँदैनन्",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "प्रमाणपत्र CA रुट TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 देखि {1}:00 सम्म",
   "The sun does not rise today": "आज सूर्य उदाउँदैन",

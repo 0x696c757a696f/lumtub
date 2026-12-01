@@ -2863,7 +2863,6 @@
   "System (default)": "시스템(기본값)",
   "Mozilla (the list Firefox uses)": "Mozilla(Firefox가 사용하는 목록)",
   "Google (the list Chrome uses)": "Google(Chrome이 사용하는 목록)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "현재: {0}. Mozilla 또는 Google을 선택하면 해당 목록에 있는 인증 기관만 신뢰하며, 시스템에 따로 설치한 루트 인증서는 신뢰하지 않습니다. 회사 네트워크, 백신, 프록시 도구가 HTTPS를 검사하는 환경에서는 연결되지 않으므로 \"시스템\"을 유지하세요. yt-dlp, 동영상, 실시간 스트림도 이 설정을 따르지만 Piped와 Invidious 서버는 따르지 않습니다",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "인증서 CA 루트 인증서 TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 ~ {1}:00",
   "The sun does not rise today": "오늘은 극야입니다",

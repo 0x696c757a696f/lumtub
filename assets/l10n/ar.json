@@ -2863,7 +2863,6 @@
   "System (default)": "النظام (افتراضي)",
   "Mozilla (the list Firefox uses)": "Mozilla (القائمة التي يستخدمها Firefox)",
   "Google (the list Chrome uses)": "Google (القائمة التي يستخدمها Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "الحالي: {0}. عند اختيار Mozilla أو Google لا يُوثَق إلا بجهات إصدار الشهادات في تلك القائمة، ولا يُوثَق بالشهادات الجذرية المضافة إلى النظام؛ وفي الشبكات المؤسسية أو مع برامج مكافحة الفيروسات أو أدوات الوكيل التي تفحص HTTPS تفشل الاتصالات، لذا أبقِ الخيار «النظام». يسري ذلك أيضًا على yt-dlp ومقاطع الفيديو والبث المباشر، أما خوادم Piped وInvidious فلا",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "شهادة CA شهادة جذرية TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "من {0}:00 إلى {1}:00",
   "The sun does not rise today": "لا تشرق الشمس اليوم",

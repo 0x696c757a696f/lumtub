@@ -2863,7 +2863,6 @@
   "System (default)": "Kerfi (sjálfgefið)",
   "Mozilla (the list Firefox uses)": "Mozilla (listinn sem Firefox notar)",
   "Google (the list Chrome uses)": "Google (listinn sem Chrome notar)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Núna: {0}. Með Mozilla eða Google er aðeins treyst vottunaraðilum á þeim lista, ekki rótarskilríkjum sem bætt hefur verið við kerfið; þar sem fyrirtækjanet, vírusvörn eða milliþjónstól skoðar HTTPS mistekst tengingin, svo haltu Kerfi. yt-dlp, myndbönd og bein útsending fylgja því líka; Piped og Invidious þjónar gera það ekki",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "skilríki CA rótarskilríki TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 til {1}:00",
   "The sun does not rise today": "Sólin kemur ekki upp í dag",

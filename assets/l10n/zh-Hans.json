@@ -2863,7 +2863,6 @@
   "System (default)": "系统（默认）",
   "Mozilla (the list Firefox uses)": "Mozilla（Firefox 使用的列表）",
   "Google (the list Chrome uses)": "Google（Chrome 使用的列表）",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "当前：{0}。选 Mozilla 或 Google 时只信任该列表里的证书机构，系统里另装的根证书不再被信任；公司网络、杀毒软件或代理工具检查 HTTPS 时会连不上，请保持“系统”。yt-dlp、视频和直播的连接也遵循此项；Piped 和 Invidious 服务器除外",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "证书 CA 根证书 TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 到 {1}:00",
   "The sun does not rise today": "今天是极夜",
@@ -4710,5 +4709,19 @@
   "You can add up to {0} collections; remove one first.": "最多可以添加 {0} 个收藏集，请先移除一个。",
   "Found by Lumtub’s own search, not chosen by a person": "由 Lumtub 自己搜索找到，不是人工挑选的",
   "{0}: {1} ({2})": "{0}：{1}（{2}）",
-  "Google Translate": "Google 翻译"
+  "Google Translate": "Google 翻译",
+  "Mozilla, the list Firefox uses (default)": "Mozilla（Firefox 使用的列表，默认）",
+  "System": "系统",
+  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system, and YouTube and Google only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "当前：{0}。选 Mozilla 或 Google 时只信任该列表里的证书机构，不信任系统里另装的根证书；YouTube 和 Google 的连接还必须经过 Google 自己的密钥，伪造的证书会被拒绝。公司网络、杀毒软件或代理工具有意检查 HTTPS 时，请选“系统”。yt-dlp、视频和直播的连接也遵循此项；Piped 和 Invidious 服务器除外",
+  "Restricted CA trust": "限制 CA 信任范围",
+  "Off (default)": "关闭（默认）",
+  "Core: {0} countries and regions": "核心：{0} 个国家和地区",
+  "Extended: {0} countries and regions": "扩展：{0} 个国家和地区",
+  "Extended and under review: {0}": "扩展加审慎审查：{0} 个",
+  "My own list": "自定义列表",
+  "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too": "当前：{0}。只要网站经验证的证书链里有这些司法管辖区的证书机构（包括交叉签名的），就拒绝连接，用来防范可能被要求签发伪造证书的国家。分组依据是审查和已知的 HTTPS 拦截，不代表这些机构本身有违规；由它们签发证书的网站将打不开。对所有证书来源都生效，包括“系统”",
+  "Country codes, such as CN HK RU": "国家或地区代码，例如 CN HK RU",
+  "restricted CA trust jurisdiction country certificate authority China MITM": "限制 CA 信任范围 司法管辖区 国家 证书机构 中国 中间人 高安全",
+  "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube 或 Google 的服务器返回了一张不是 Google 签发的证书，连接可能被拦截。如果你的网络有意检查 HTTPS，请把“证书来源”改为“系统”",
+  "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "这个网站的证书来自你限制的证书机构（限制 CA 信任范围）"
 }

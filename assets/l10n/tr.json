@@ -2863,7 +2863,6 @@
   "System (default)": "Sistem (varsayılan)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox'un kullandığı liste)",
   "Google (the list Chrome uses)": "Google (Chrome'un kullandığı liste)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Şu an: {0}. Mozilla veya Google seçildiğinde yalnızca o listedeki sertifika yetkilerine güvenilir, sisteme eklenen kök sertifikalara güvenilmez. Bir şirket ağı, antivirüs veya proxy aracı HTTPS trafiğini denetliyorsa bağlantılar başarısız olur; bu durumda Sistem'i seçili tutun. yt-dlp, videolar ve canlı yayınlar da bu ayara uyar; Piped ve Invidious sunucuları uymaz",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "sertifika CA kök sertifika TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 – {1}:00",
   "The sun does not rise today": "Bugün güneş doğmuyor",

@@ -2863,7 +2863,6 @@
   "System (default)": "ລະບົບ (ຄ່າເລີ່ມຕົ້ນ)",
   "Mozilla (the list Firefox uses)": "Mozilla (ລາຍການທີ່ Firefox ໃຊ້)",
   "Google (the list Chrome uses)": "Google (ລາຍການທີ່ Chrome ໃຊ້)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ຕອນນີ້: {0}. ດ້ວຍ Mozilla ຫຼື Google, ເຊື່ອຖືສະເພາະຜູ້ອອກໃບຮັບຮອງໃນລາຍການນັ້ນ, ບໍ່ແມ່ນໃບຮັບຮອງຮາກທີ່ເພີ່ມໃສ່ລະບົບ; ບ່ອນທີ່ເຄືອຂ່າຍບໍລິສັດ, ໂປຣແກຣມປ້ອງກັນໄວຣັດ ຫຼື ເຄື່ອງມືພຣັອກຊີກວດ HTTPS, ການເຊື່ອມຕໍ່ຈະລົ້ມເຫຼວ, ດັ່ງນັ້ນໃຫ້ໃຊ້ ລະບົບ. yt-dlp, ວິດີໂອ ແລະ ການຖ່າຍທອດສົດ ກໍ່ໃຊ້ຕາມນີ້ເຊັ່ນກັນ; ເຊີບເວີ Piped ແລະ Invidious ບໍ່ໃຊ້",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "ໃບຮັບຮອງ CA ຮາກ TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 ຫາ {1}:00",
   "The sun does not rise today": "ມື້ນີ້ຕາເວັນບໍ່ຂຶ້ນ",

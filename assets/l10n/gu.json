@@ -2863,7 +2863,6 @@
   "System (default)": "સિસ્ટમ (ડિફૉલ્ટ)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox વાપરે છે તે યાદી)",
   "Google (the list Chrome uses)": "Google (Chrome વાપરે છે તે યાદી)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "હાલમાં: {0}. Mozilla અથવા Google સાથે ફક્ત તે યાદીના પ્રમાણપત્ર સત્તાધિકારીઓ પર ભરોસો કરાય છે, સિસ્ટમમાં ઉમેરેલા રૂટ પ્રમાણપત્રો પર નહીં; જ્યાં કંપની નેટવર્ક, એન્ટિવાયરસ કે પ્રોક્સી ટૂલ HTTPS તપાસે છે ત્યાં કનેક્શન નિષ્ફળ જાય છે, તેથી સિસ્ટમ રાખો. yt-dlp, વિડિયો અને લાઇવ સ્ટ્રીમ પણ તેને અનુસરે છે; Piped અને Invidious સર્વર અનુસરતા નથી",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "પ્રમાણપત્ર CA રૂટ પ્રમાણપત્ર TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 થી {1}:00",
   "The sun does not rise today": "આજે સૂર્ય ઊગતો નથી",

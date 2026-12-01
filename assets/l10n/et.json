@@ -2863,7 +2863,6 @@
   "System (default)": "Süsteem (vaikimisi)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefoxi kasutatav loend)",
   "Google (the list Chrome uses)": "Google (Chrome'i kasutatav loend)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Praegu: {0}. Mozilla või Google valimisel usaldatakse ainult selle loendi sertifitseerimisasutusi, mitte süsteemi lisatud juursertifikaate; kui ettevõtte võrk, viirusetõrje või puhverserveri tööriist HTTPS-i kontrollib, ühendused ebaõnnestuvad, seega jätke Süsteem. Sellele allub ka yt-dlp, videod ja otseülekanded; Piped ja Invidious serverid mitte",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "sertifikaat CA juursertifikaat TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 kuni {1}:00",
   "The sun does not rise today": "Täna päike ei tõuse",

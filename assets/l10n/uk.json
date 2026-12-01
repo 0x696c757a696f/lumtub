@@ -2863,7 +2863,6 @@
   "System (default)": "Системні (за замовчуванням)",
   "Mozilla (the list Firefox uses)": "Mozilla (список, який використовує Firefox)",
   "Google (the list Chrome uses)": "Google (список, який використовує Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Зараз: {0}. З Mozilla або Google довіряються лише центри сертифікації з цього списку, а кореневі сертифікати, додані в систему, — ні; там, де корпоративна мережа, антивірус чи проксі-засіб перевіряє HTTPS, підключення не вдаватимуться, тому залишайте «Системні». yt-dlp, відео й трансляції також його дотримуються; сервери Piped і Invidious — ні",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "сертифікат CA кореневий сертифікат TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "З {0}:00 до {1}:00",
   "The sun does not rise today": "Сьогодні сонце не сходить",

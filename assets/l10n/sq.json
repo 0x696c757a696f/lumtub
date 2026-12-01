@@ -2863,7 +2863,6 @@
   "System (default)": "Sistemi (parazgjedhje)",
   "Mozilla (the list Firefox uses)": "Mozilla (lista që përdor Firefox)",
   "Google (the list Chrome uses)": "Google (lista që përdor Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Tani: {0}. Me Mozilla ose Google besohen vetëm autoritetet e certifikatave në atë listë, jo certifikatat rrënjë të shtuara në sistem; ku një rrjet kompanie, antivirus ose mjet proxy inspekton HTTPS, lidhjet dështojnë, ndaj mbaje Sistemi. yt-dlp, videot dhe transmetimet e drejtpërdrejta e ndjekin gjithashtu; serverët Piped dhe Invidious jo",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "certifikatë CA certifikatë rrënjë TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 deri {1}:00",
   "The sun does not rise today": "Sot dielli nuk lind",

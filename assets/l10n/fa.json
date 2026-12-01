@@ -2863,7 +2863,6 @@
   "System (default)": "سیستم (پیش‌فرض)",
   "Mozilla (the list Firefox uses)": "Mozilla (فهرست مورد استفاده Firefox)",
   "Google (the list Chrome uses)": "Google (فهرست مورد استفاده Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "فعلی: {0}. با انتخاب Mozilla یا Google فقط به مراجع گواهی همان فهرست اعتماد می‌شود و گواهی‌های ریشه‌ای که جداگانه به سیستم اضافه شده‌اند معتبر نیستند؛ در شبکه‌های سازمانی یا جایی که ضدویروس یا ابزار پروکسی HTTPS را بررسی می‌کند اتصال برقرار نمی‌شود، پس «سیستم» را نگه دارید. yt-dlp، ویدیوها و پخش زنده هم از آن پیروی می‌کنند؛ سرورهای Piped و Invidious نه",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "گواهی CA گواهی ریشه TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 تا {1}:00",
   "The sun does not rise today": "امروز خورشید طلوع نمی‌کند",

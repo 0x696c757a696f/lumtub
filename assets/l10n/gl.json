@@ -2863,7 +2863,6 @@
   "System (default)": "Sistema (predeterminado)",
   "Mozilla (the list Firefox uses)": "Mozilla (a lista que usa Firefox)",
   "Google (the list Chrome uses)": "Google (a lista que usa Chrome)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Actual: {0}. Con Mozilla ou Google, só se confía nas autoridades de certificación desa lista, non nos certificados raíz engadidos ao sistema; onde unha rede corporativa, un antivirus ou unha ferramenta de proxy inspeccionan HTTPS, as conexións fallan, así que mantén Sistema. yt-dlp, os vídeos e as emisións en directo tamén o seguen; os servidores de Piped e Invidious, non",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "certificado CA certificado raíz TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 a {1}:00",
   "The sun does not rise today": "Hoxe o sol non sae",

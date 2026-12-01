@@ -2863,7 +2863,6 @@
   "System (default)": "Järjestelmä (oletus)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefoxin käyttämä luettelo)",
   "Google (the list Chrome uses)": "Google (Chromen käyttämä luettelo)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Nykyinen: {0}. Kun valitaan Mozilla tai Google, luotetaan vain kyseisen luettelon varmenteiden myöntäjiin eikä järjestelmään lisättyihin juurivarmenteisiin. Jos yritysverkko, virustorjunta tai välityspalvelintyökalu tarkastaa HTTPS-liikennettä, yhteydet epäonnistuvat, joten pidä asetuksena Järjestelmä. Myös yt-dlp, videot ja livelähetykset noudattavat sitä; Piped- ja Invidious-palvelimet eivät",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "varmenne CA juurivarmenne TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00–{1}:00",
   "The sun does not rise today": "Aurinko ei nouse tänään",

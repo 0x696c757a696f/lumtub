@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'app_log.dart';
 import 'l10n/l10n.dart';
 import 'native_core.dart';
 import 'system_env.dart';
@@ -285,9 +286,46 @@ class ProxyHttpOverrides extends HttpOverrides {
   String? endpoint;
   bool useEnvironment = false;
 
+  /// The authorities dart:io trusts when a client brings none of its own;
+  /// null for the system's (证书来源 System).
+  SecurityContext? context;
+
+  /// For clients that only talk to YouTube's and Google's hosts: just the
+  /// roots holding Google's pinned keys, since dart:io cannot pin keys
+  /// itself. Null when the system's store is chosen or the pins expired.
+  SecurityContext? googleContext;
+
+  /// Trusts the authorities of 证书来源 [roots] less those of the countries
+  /// in [restrict]. Should the list be unavailable, dart:io trusts nothing
+  /// rather than the system's store.
+  void trust(String roots, List<String> restrict) {
+    if (roots == 'system' || NativeCore.instance == null) {
+      context = null;
+      googleContext = null;
+      return;
+    }
+    context = securityContextOf(NativeCore.rootsPem(roots, restrict: restrict));
+    final pinned = NativeCore.rootsPem('pinned');
+    googleContext = pinned == null ? null : securityContextOf(pinned);
+  }
+
+  /// A context trusting only the certificates in [pem]; none for null.
+  static SecurityContext securityContextOf(String? pem) {
+    // Without the platform's trusted roots: only those in [pem].
+    final context = SecurityContext();
+    if (pem != null && pem.isNotEmpty) {
+      try {
+        context.setTrustedCertificatesBytes(utf8.encode(pem));
+      } on Object catch (e) {
+        logWarn('Could not load the certificate list for dart:io: $e');
+      }
+    }
+    return context;
+  }
+
   @override
   HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
+    final client = super.createHttpClient(context ?? this.context);
     client.findProxy = route;
     return client;
   }

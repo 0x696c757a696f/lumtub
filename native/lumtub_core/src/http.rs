@@ -156,6 +156,9 @@ struct Settings {
     /// exchange.
     #[serde(default)]
     quantum: crate::tls::Quantum,
+    /// Which jurisdictions' certificate authorities are refused.
+    #[serde(default)]
+    restrict: crate::pins::Restrict,
 }
 
 impl Settings {
@@ -163,6 +166,7 @@ impl Settings {
         crate::tls::Tls {
             roots: self.roots,
             quantum: self.quantum,
+            restrict: self.restrict,
         }
     }
 }
@@ -221,6 +225,7 @@ pub(crate) fn outside_builder() -> Option<(reqwest::ClientBuilder, bool)> {
         dns: Default::default(),
         roots: Default::default(),
         quantum: Default::default(),
+        restrict: Default::default(),
     });
     let proxied = settings
         .proxy
@@ -277,6 +282,7 @@ static CLIENT: LazyLock<RwLock<reqwest::Client>> = LazyLock::new(|| {
         dns: Default::default(),
         roots: Default::default(),
         quantum: Default::default(),
+        restrict: Default::default(),
     }))
 });
 static RUNNING: LazyLock<Mutex<HashMap<i64, AbortHandle>>> =
@@ -457,7 +463,8 @@ pub unsafe extern "C" fn lumtub_http_init(post: PostCObject) {
 
 /// Sets the proxy and encrypted DNS from JSON `{"proxy": "socks5://…" | null,
 /// "system": bool, "dns": {"url", "bootstrap"}, "roots": "system" |
-/// "mozilla" | "google", "quantum": "prefer" | "off" | "require"}`;
+/// "mozilla" | "google", "quantum": "prefer" | "off" | "require",
+/// "restrict": "off" | "core" | "extended"}`;
 /// connections already open finish on the old route.
 ///
 /// # Safety

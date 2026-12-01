@@ -31,7 +31,29 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   installer is checked once more through a handle that keeps the file from
   changing until it has started.
 - **Connections** use rustls with the X25519MLKEM768 post-quantum hybrid key
-  exchange first, and the operating system's certificate check.
+  exchange first, TLS 1.2 and 1.3 only. Certificates are checked against
+  Mozilla's root list by default (Google's, or the system's store, can be
+  chosen in Settings), so a root certificate added to the system, as an
+  interception tool or a state-mandated root would be, is not trusted. A
+  failed check is never retried with a looser one.
+- **YouTube and Google hosts** (youtube.com, youtu.be, googlevideo.com,
+  ytimg.com, ggpht.com, googleapis.com, googleusercontent.com, gstatic.com,
+  google.com and their subdomains) are reached only through a chain that holds
+  one of Google's own keys: the "google" key pins Chromium ships, refreshed
+  with the lockfiles (`native/lumtub_core/roots/update-pins.sh`). A key is
+  matched anywhere in the verified chain, so Google's backup key and
+  cross-signed roots count, and a certificate a server merely sends along does
+  not. The pins stop being enforced a year after Chromium last changed them,
+  so an app left without updates falls back to its root list instead of
+  losing YouTube. With the system's store chosen there is no pinning, for
+  networks that inspect HTTPS on purpose.
+- **Restricted CA trust** (off by default) refuses any chain with a
+  certificate authority of chosen jurisdictions anywhere in it, root,
+  intermediate or cross-signed copy, judged by the country in each
+  authority's subject and by the keys of those countries' roots in Mozilla's
+  and Chrome's lists. The groups follow censorship and known HTTPS
+  interception, not any authority's own record. yt-dlp's own HTTPS applies
+  the same pins and restrictions through Lumtub's plugin.
 - **Sign-ins** are sealed with AES-256-GCM under a key the system keeps: a TPM
   key with DPAPI on Windows, the keychain on macOS, the Secret Service keyring
   on Linux. In memory they stay in locked pages that are wiped after use.

@@ -2863,7 +2863,6 @@
   "System (default)": "පද්ධතිය (පෙරනිමි)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox භාවිතා කරන ලැයිස්තුව)",
   "Google (the list Chrome uses)": "Google (Chrome භාවිතා කරන ලැයිස්තුව)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "දැන්: {0}. Mozilla හෝ Google සමඟ, විශ්වාස කෙරෙන්නේ එම ලැයිස්තුවේ ඇති සහතික අධිකාරීන් පමණි, පද්ධතියට එක් කළ මූල සහතික නොවේ; සමාගම් ජාලයක්, ප්‍රති-වයිරස් හෝ ප්‍රොක්සි මෙවලමක් HTTPS පරීක්ෂා කරන තැන සම්බන්ධතා අසාර්ථක වන බැවින්, පද්ධතිය තබා ගන්න. yt-dlp, වීඩියෝ සහ සජීවී විකාශන ද එයට අනුගත වේ; Piped සහ Invidious සේවාදායක නොවේ",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "සහතිකය CA මූල TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 සිට {1}:00 දක්වා",
   "The sun does not rise today": "අද සූර්යයා උදා නොවේ",

@@ -2863,7 +2863,6 @@
   "System (default)": "Համակարգ (կանխադրված)",
   "Mozilla (the list Firefox uses)": "Mozilla (Firefox-ի օգտագործած ցանկը)",
   "Google (the list Chrome uses)": "Google (Chrome-ի օգտագործած ցանկը)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "Ընթացիկ՝ {0}։ Mozilla-ի կամ Google-ի դեպքում վստահվում են միայն այդ ցանկի վկայագրող մարմինները, ոչ թե համակարգում ավելացված արմատային վկայականները. եթե կորպորատիվ ցանցը, հակավիրուսը կամ պրոքսի գործիքը ստուգում է HTTPS-ը, միացումները կձախողվեն, ուստի թողեք «Համակարգ»։ yt-dlp-ը, տեսանյութերը և ուղիղ եթերները նույնպես հետևում են դրան; Piped և Invidious սերվերները՝ ոչ",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "վկայական CA արմատային վկայական TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00-ից {1}:00",
   "The sun does not rise today": "Այսօր արևը չի ծագում",

@@ -2863,7 +2863,6 @@
   "System (default)": "ប្រព័ន្ធ (លំនាំដើម)",
   "Mozilla (the list Firefox uses)": "Mozilla (បញ្ជីដែល Firefox ប្រើ)",
   "Google (the list Chrome uses)": "Google (បញ្ជីដែល Chrome ប្រើ)",
-  "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not": "ឥឡូវនេះ៖ {0}។ ជាមួយ Mozilla ឬ Google ទុកចិត្តតែអាជ្ញាធរវិញ្ញាបនបត្រនៅលើបញ្ជីនោះប៉ុណ្ណោះ មិនមែនវិញ្ញាបនបត្ររូតដែលបានបន្ថែមទៅប្រព័ន្ធទេ; កន្លែងដែលបណ្តាញក្រុមហ៊ុន កម្មវិធីកំចាត់មេរោគ ឬឧបករណ៍ប្រូកស៊ីពិនិត្យ HTTPS ការតភ្ជាប់នឹងបរាជ័យ ដូច្នេះសូមទុក ប្រព័ន្ធ។ yt-dlp វីដេអូ និងការផ្សាយផ្ទាល់ក៏អនុវត្តតាមដែរ ប៉ុន្តែម៉ាស៊ីនមេ Piped និង Invidious មិនអនុវត្តតាមទេ",
   "certificate CA root TLS HTTPS Mozilla Google Chrome Firefox": "វិញ្ញាបនបត្រ CA វិញ្ញាបនបត្ររូត TLS HTTPS Mozilla Google Chrome Firefox",
   "{0}:00 to {1}:00": "{0}:00 ដល់ {1}:00",
   "The sun does not rise today": "ថ្ងៃនេះព្រះអាទិត្យមិនរះទេ",

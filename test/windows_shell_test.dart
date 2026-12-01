@@ -93,7 +93,9 @@ void main() {
     final byMethod = {for (final c in calls) c.method: c.arguments};
     expect((byMethod['setMetadata'] as Map)['title'], 'T b');
     expect((byMethod['setMetadata'] as Map)['artist'], 'C b');
-    expect((byMethod['setMetadata'] as Map)['thumbnail'], contains('/b/'));
+    // Without a cache folder there is no picture the app fetched, and the
+    // address is never handed to the system to fetch itself.
+    expect((byMethod['setMetadata'] as Map)['thumbnail'], '');
     expect(byMethod['setButtons'], {'next': true, 'previous': true});
     expect((byMethod['setTray'] as Map)['enabled'], isTrue);
     expect((byMethod['setTray'] as Map)['minimize'], isFalse);

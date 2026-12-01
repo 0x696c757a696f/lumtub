@@ -263,7 +263,11 @@ extension PlaybackOpening on AppController {
               relay: relay == null
                   ? null
                   : (url, size) =>
-                      relay.register(url, size: size, userAgent: agent, proxy: proxy.url))
+                      relay.register(url, size: size, userAgent: agent, proxy: proxy.url),
+              fragments: relay == null
+                  ? null
+                  : (url, count, seconds) => relay.registerFragments(url,
+                      count: count, seconds: seconds, userAgent: agent, proxy: proxy.url))
           : null;
       _openedDirect = direct != null ? item.id : null;
       final split = live && video != null && relay != null && _liveSplitOff != item.id

@@ -65,6 +65,7 @@ impl Files {
             chunk: 8 << 20,
             live: None,
             hls: Default::default(),
+            fragments: None,
         })
     }
 }

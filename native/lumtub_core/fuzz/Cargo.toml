@@ -159,3 +159,24 @@ path = "fuzz_targets/wander.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "pins"
+path = "fuzz_targets/pins.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ct"
+path = "fuzz_targets/ct.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "trust_policy"
+path = "fuzz_targets/trust_policy.rs"
+test = false
+doc = false
+bench = false

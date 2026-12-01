@@ -40,10 +40,11 @@ abstract final class YtDlpTls {
 
   static String? _source;
 
-  /// Writes the plugin, the certificate list of [roots] and the OpenSSL
-  /// configuration of [quantum] under [folder].
+  /// Writes the plugin, the certificate list of [roots] (less the
+  /// authorities of the countries in [restrict]), the chain checks and the
+  /// OpenSSL configuration of [quantum] under [folder].
   static Future<void> configure(Directory folder,
-      {required String roots, required String quantum}) async {
+      {required String roots, required String quantum, List<String> restrict = const []}) async {
     final sep = Platform.pathSeparator;
     try {
       _source ??= await rootBundle.loadString(asset);
@@ -55,7 +56,7 @@ abstract final class YtDlpTls {
     final env = <String, String>{};
     try {
       final tls = Directory('${folder.path}${sep}tls')..createSync(recursive: true);
-      final pem = NativeCore.rootsPem(roots);
+      final pem = NativeCore.rootsPem(roots, restrict: restrict);
       if (pem != null) {
         final file = File('${tls.path}${sep}roots-$roots.pem');
         _writeIfChanged(file, pem);
@@ -68,6 +69,16 @@ abstract final class YtDlpTls {
         env['LUMTUB_CA_ONLY'] = '1';
         logWarn('No $roots certificate list for yt-dlp; its HTTPS will fail');
       }
+      // The plugin checks every chain it verified against these, as the
+      // core does: Google's pins (not with the system's store), the trust
+      // policy's distrusted keys and the restricted countries' root keys.
+      final checks = NativeCore.tlsChecks(pinned: roots != 'system', restrict: restrict);
+      if (checks != null) {
+        final file = File('${tls.path}${sep}checks.json');
+        _writeIfChanged(file, checks);
+        env['LUMTUB_PINS'] = file.path;
+      }
+      if (restrict.isNotEmpty) env['LUMTUB_RESTRICT'] = restrict.join(',');
       final config = opensslConfig(quantum);
       if (config != null) {
         final file = File('${tls.path}${sep}openssl-$quantum.cnf');

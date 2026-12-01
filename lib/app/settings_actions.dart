@@ -414,6 +414,7 @@ extension SettingsActions on AppController {
         next.dnsServer != oldSettings.dnsServer ||
         next.dnsCustomUrl != oldSettings.dnsCustomUrl ||
         next.certificateRoots != oldSettings.certificateRoots ||
+        !listEquals(next.restrictedCountries, oldSettings.restrictedCountries) ||
         next.postQuantum != oldSettings.postQuantum ||
         next.ipVersion != oldSettings.ipVersion) {
       await _refreshProxy();

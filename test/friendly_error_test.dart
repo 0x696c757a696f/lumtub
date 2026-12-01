@@ -16,6 +16,26 @@ void main() {
     expect(friendlyError(Exception('HTTP 403')), contains('403'));
     expect(friendlyError(const HandshakeException('CERTIFICATE_VERIFY_FAILED')),
         contains('secure connection'));
+    expect(
+        friendlyError(http.ClientException(
+            'error sending request: invalid peer certificate: Other(OtherError(Refused(NotPinned)))')),
+        contains('not issued by Google'));
+    expect(
+        friendlyError(http.ClientException(
+            'invalid peer certificate: Other(OtherError(Refused(Country("CN"))))')),
+        contains('Restricted CA trust'));
+    expect(
+        friendlyError(Exception(
+            "[SSL: CERTIFICATE_VERIFY_FAILED] www.youtube.com: certificate pinning: not issued by Google's own certificate authorities")),
+        contains('not issued by Google'));
+    expect(
+        friendlyError(http.ClientException(
+            'invalid peer certificate: Other(OtherError(Refused(Transparency("no signed certificate timestamps"))))')),
+        contains('Certificate Transparency'));
+    expect(
+        friendlyError(Exception(
+            '[SSL: CERTIFICATE_VERIFY_FAILED] x.com: distrusted key: a key the trust policy distrusts is in the chain')),
+        contains('stopped trusting'));
   });
 
   test('other errors keep their message without the type name', () {

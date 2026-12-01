@@ -6,6 +6,7 @@ import 'dart:math';
 import 'app_log.dart';
 import 'l10n/l10n.dart';
 import 'native_core.dart';
+import 'network_proxy.dart';
 
 /// Serves YouTube streams to libmpv from 127.0.0.1 in pieces YouTube does
 /// not throttle.
@@ -144,7 +145,10 @@ class NativeRelay implements StreamRelay {
 /// do. Only addresses the app registered are served, only on 127.0.0.1.
 /// Used when lumtub_core's [NativeRelay] cannot start.
 class ChunkedRelay implements StreamRelay {
-  ChunkedRelay({this.chunkSize = 9 << 20, HttpClient? client}) : _client = client ?? HttpClient();
+  /// YouTube's streams only: trusting just the roots of Google's pinned
+  /// keys while the app has its own certificate list.
+  ChunkedRelay({this.chunkSize = 9 << 20, HttpClient? client})
+      : _client = client ?? HttpClient(context: appHttpOverrides.googleContext);
 
   final int chunkSize;
   final HttpClient _client;

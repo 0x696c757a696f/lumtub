@@ -70,7 +70,10 @@ four lines above, or `# zizmor: ignore[<audit>] <reason>` in a workflow.
     the address its answer came from, never at a host it names; redirects are
     off for device requests.
 15. **Certificates are always checked.** No `badCertificateCallback`, no
-    rustls `dangerous()` verifier, no `onReceivedSslError` override.
+    `onReceivedSslError` override, and rustls's `dangerous()` only to install
+    a verifier that runs the full check first and can only refuse more
+    (`Guarded` in tls.rs: pins, restriction, Certificate Transparency,
+    distrust), marked `security-lint: allow tls-bypass`.
 16. **Local servers** (cast, relay) bind with a random port and an
     unguessable token from `getrandom`, and serve only what was registered.
 

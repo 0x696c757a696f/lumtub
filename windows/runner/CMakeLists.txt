@@ -41,6 +41,8 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "comctl32.lib")
 target_link_libraries(${BINARY_NAME} PRIVATE "dbghelp.lib")
 target_link_libraries(${BINARY_NAME} PRIVATE "dwrite.lib")
+# The media overlay reads the picture the app fetched from a file.
+target_link_libraries(${BINARY_NAME} PRIVATE "shcore.lib" "shlwapi.lib")
 # The media overlay uses C++/WinRT (headers from the Windows SDK), which needs
 # C++20 coroutines; without it the SDK falls back to the removed /await ones.
 target_compile_features(${BINARY_NAME} PRIVATE cxx_std_20)

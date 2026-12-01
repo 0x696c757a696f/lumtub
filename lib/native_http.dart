@@ -13,7 +13,7 @@ import 'native_core.dart';
 import 'network_proxy.dart';
 
 /// The app's HTTP client: requests go to the Rust core's pooled client
-/// (HTTP/2, compressed bodies, the system's TLS, the app's proxy) and the
+/// (HTTP/2, compressed bodies, the app's TLS, the app's proxy) and the
 /// answers stream back on a port. Without the core, or where something
 /// other than the app has replaced dart:io's clients (as widget tests do),
 /// it is dart:io's client.
@@ -51,14 +51,16 @@ abstract final class NativeHttp {
   /// Routes new connections through [proxy] (`http://…` or `socks5://…`);
   /// with none, through the system's proxy when [system], else directly.
   /// [dns] looks names up for direct connections instead of the system.
-  /// [roots] names the certificate authorities trusted: `system`,
-  /// `mozilla` or `google`.
+  /// [roots] names the certificate authorities trusted: `mozilla`,
+  /// `google` or `system`; no authority of the countries in [restrict] is
+  /// trusted anywhere in a chain.
   static void configure(
       {String? proxy,
       bool system = false,
       DnsServer? dns,
-      String roots = 'system',
-      String quantum = 'prefer'}) {
+      String roots = 'mozilla',
+      String quantum = 'prefer',
+      List<String> restrict = const []}) {
     final native = _native;
     if (native == null) return;
     final bytes = utf8.encode(jsonEncode({
@@ -66,7 +68,8 @@ abstract final class NativeHttp {
       'system': system,
       'dns': dns?.toJson() ?? const {},
       'roots': roots,
-      'quantum': quantum
+      'quantum': quantum,
+      'restrict': restrict
     }));
     _withBytes(bytes, native.configure);
   }

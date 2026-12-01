@@ -11,6 +11,7 @@ import '../../app_preferences.dart';
 import '../../app_window.dart';
 import '../../appearance_settings.dart';
 import '../../blocked_groups.dart';
+import '../../ca_restrict.dart';
 import '../../decoder_status.dart';
 import '../../device.dart';
 import '../../downloads/download_manager.dart' show DownloadManager;
@@ -45,6 +46,7 @@ import '../motion.dart';
 import '../player_shortcuts.dart';
 import '../shortcut_settings.dart';
 import '../theme.dart';
+import '../video_card.dart' show promptText;
 import 'account_settings.dart';
 import 'downloads_page.dart' show openInExplorer;
 import 'learning_sync_settings.dart';
@@ -1292,14 +1294,14 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
             subtitle: tr('DNS DoH DNS-over-HTTPS Cloudflare Google Quad9 encrypted poisoning')),
         SettingEntry(tr('Certificate authorities'), (context) {
           final roots = [
-            ('system', tr('System (default)')),
-            ('mozilla', tr('Mozilla (the list Firefox uses)')),
+            ('mozilla', tr('Mozilla, the list Firefox uses (default)')),
             ('google', tr('Google (the list Chrome uses)')),
+            ('system', tr('System')),
           ];
           return NormalItem(
             title: tr('Certificate authorities'),
             subtitle: tr(
-                'Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; where a company network, antivirus or proxy tool inspects HTTPS, connections fail, so keep System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not',
+                'Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google\'s own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not',
                 [labelOf(roots, settings.certificateRoots)]),
             leading: _icon(AppIcons.sealCheck),
             onTap: () => pickFromDialog<String>(context,
@@ -1309,6 +1311,64 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                 onSelected: (value) => save(settings.copyWith(certificateRoots: value))),
           );
         }, subtitle: tr('certificate CA root TLS HTTPS Mozilla Google Chrome Firefox')),
+        SettingEntry(tr('Restricted CA trust'), (context) {
+          final levels = [
+            ('off', tr('Off (default)')),
+            ('core', tr('Core: {0} countries and regions', ['${CaRestrict.core.length}'])),
+            (
+              'extended',
+              tr('Extended: {0} countries and regions',
+                  ['${CaRestrict.core.length + CaRestrict.extended.length}'])
+            ),
+            (
+              'all',
+              tr('Extended and under review: {0}', [
+                '${CaRestrict.core.length + CaRestrict.extended.length + CaRestrict.review.length}'
+              ])
+            ),
+            ('custom', tr('My own list')),
+          ];
+          final countries = settings.restrictedCountries;
+          return NormalItem(
+            title: tr('Restricted CA trust'),
+            subtitle: tr(
+                'Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority\'s own record; sites certified there will not open. Applies to every list, System too',
+                [
+                  countries.isEmpty
+                      ? labelOf(levels, settings.caRestrict)
+                      : '${labelOf(levels, settings.caRestrict)} (${countries.join(' ')})'
+                ]),
+            leading: _icon(AppIcons.shield),
+            onTap: () async {
+              // Picking My own list again edits it, so the dialog is not
+              // pickFromDialog, which ignores the current choice.
+              final value = await showDialog<String>(
+                  context: context,
+                  builder: (_) => SelectDialog<String>(
+                      value: settings.caRestrict,
+                      values: levels,
+                      title: tr('Restricted CA trust')));
+              if (value == null || !context.mounted) return;
+              if (value != 'custom') {
+                if (value != settings.caRestrict) save(settings.copyWith(caRestrict: value));
+                return;
+              }
+              final initial = settings.caRestrictCustom.isNotEmpty
+                  ? settings.caRestrictCustom
+                  : CaRestrict.core.join(' ');
+              final text = await promptText(context,
+                  title: tr('My own list'),
+                  hint: tr('Country codes, such as CN HK RU'),
+                  confirm: tr('Save'),
+                  initial: initial);
+              if (text == null) return;
+              save(settings.copyWith(
+                  caRestrict: 'custom', caRestrictCustom: CaRestrict.parse(text).join(' ')));
+            },
+          );
+        },
+            subtitle:
+                tr('restricted CA trust jurisdiction country certificate authority China MITM')),
         SettingEntry(tr('Post-quantum encryption'), (context) {
           final modes = [
             ('prefer', tr('Prefer (default)')),

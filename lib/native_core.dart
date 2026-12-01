@@ -833,13 +833,44 @@ class NativeCore {
   }
 
   /// The certificate authorities [roots] (`system`, `mozilla`, `google`)
-  /// names, as PEM text; null with none to give or a core without it.
-  static String? rootsPem(String roots) {
+  /// names, less those of the countries in [restrict], as PEM text; with
+  /// `pinned`, the roots holding Google's pinned keys. Null with none to
+  /// give or a core without it.
+  static String? rootsPem(String roots, {List<String> restrict = const []}) {
+    if (restrict.isNotEmpty) roots = '$roots:${restrict.join(',')}';
     final core = instance;
     if (core == null || !core.library.providesSymbol('lumtub_roots_pem')) return null;
     final pem = core.library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
         Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_roots_pem');
     return core.withBytes(utf8.encode(roots), (p, n) => core.take(pem(p, n)));
+  }
+
+  /// The checks the TLS outside the core makes, as JSON text: Google's
+  /// key pins (`hosts`, `keys`, `bad`, `until`; no keys once they expired
+  /// or when not [pinned]), the trust policy's `distrust` and the keys of
+  /// [restrict]'s roots (`restricted`). Null with a core without them.
+  static String? tlsChecks({required bool pinned, List<String> restrict = const []}) {
+    final core = instance;
+    if (core == null || !core.library.providesSymbol('lumtub_tls_checks')) return null;
+    final checks = core.library.lookupFunction<Pointer<Utf8> Function(Bool, Pointer<Uint8>, Size),
+        Pointer<Utf8> Function(bool, Pointer<Uint8>, int)>('lumtub_tls_checks');
+    return core.withBytes(
+        utf8.encode(restrict.join(',')), (p, n) => core.take(checks(pinned, p, n)));
+  }
+
+  /// Checks the signed trust policy [json] with its [signature] and takes it
+  /// when it is newer than the one in force: JSON text
+  /// `{ok, newer, version, error}`. Null with a core without it.
+  static Map<String, dynamic>? trustPolicy(List<int> json, List<int> signature) {
+    final core = instance;
+    if (core == null || !core.library.providesSymbol('lumtub_trust_policy')) return null;
+    final take = core.library.lookupFunction<
+        Pointer<Utf8> Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size),
+        Pointer<Utf8> Function(Pointer<Uint8>, int, Pointer<Uint8>, int)>('lumtub_trust_policy');
+    final answer = core.withBytes(
+        json, (j, jl) => core.withBytes(signature, (s, sl) => core.take(take(j, jl, s, sl))));
+    final decoded = answer == null ? null : jsonDecode(answer);
+    return decoded is Map<String, dynamic> ? decoded : null;
   }
 
   static bool get canJoin => instance?.library.providesSymbol('lumtub_join') ?? false;

@@ -10,6 +10,9 @@ import 'appearance_settings.dart';
 import 'device.dart';
 import 'kwin_keep_above.dart';
 import 'l10n/l10n.dart';
+import 'models.dart';
+import 'native_http.dart';
+import 'now_playing_art.dart';
 
 /// The runner's side of Windows' media overlay (System Media Transport
 /// Controls: media keys, Bluetooth buttons, the volume flyout, the lock
@@ -80,7 +83,8 @@ class WindowsShell {
     }
   }
 
-  /// What the overlay shows; [thumbnail] is an https address, may be empty.
+  /// What the overlay shows; [thumbnail] is a file: address of a picture
+  /// the app fetched, may be empty.
   Future<void> setMetadata(
           {required String title, required String artist, String thumbnail = ''}) =>
       _send('setMetadata', {'title': title, 'artist': artist, 'thumbnail': thumbnail});
@@ -154,6 +158,7 @@ class WindowsShellSync {
   (bool, bool)? _tray;
   AppIcon? _icon;
   Duration _duration = Duration.zero;
+  final _http = appHttpClient();
 
   /// The playing video's frame rate as mpv reads it, and the one the
   /// screen was last asked to fit (0: its own choice).
@@ -195,10 +200,7 @@ class WindowsShellSync {
       if (video == null) {
         unawaited(shell.setStatus('stopped'));
       } else {
-        unawaited(shell.setMetadata(
-            title: video.title,
-            artist: controller.playingChannel?.name ?? video.channel,
-            thumbnail: video.thumbnail));
+        unawaited(_metadata(video, controller.playingChannel?.name ?? video.channel));
         _hasNext = _hasPrevious = null;
         _status(player?.state.playing ?? false);
       }
@@ -273,7 +275,21 @@ class WindowsShellSync {
     ]);
   }
 
+  /// Gives the system [video]'s title, [artist] and picture, once the
+  /// picture is fetched or has failed.
+  Future<void> _metadata(VideoItem video, String artist) async {
+    final cache = controller.directories?.cache;
+    final art =
+        cache == null ? null : await NowPlayingArt.fetch(_http, cache, video.id, video.thumbnail);
+    if (_videoId != video.id) return;
+    await shell.setMetadata(
+        title: video.title,
+        artist: artist,
+        thumbnail: art == null ? '' : Uri.file(art.path).toString());
+  }
+
   void dispose() {
+    _http.close();
     controller.removeListener(_changed);
     for (final s in _subscriptions) {
       unawaited(s.cancel());

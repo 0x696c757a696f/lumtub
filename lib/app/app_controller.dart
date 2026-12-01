@@ -138,6 +138,7 @@ import '../tool_manager.dart';
 import '../translation.dart';
 import '../translation_cache.dart';
 import '../translation_services.dart';
+import '../trust_policy.dart';
 import '../ui/accessibility.dart';
 import '../upscale_shaders.dart';
 import '../video_codec.dart';
@@ -255,6 +256,7 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// Daily download of the signed block lists; set once ready.
   BlockListUpdates? blockListUpdates;
+  TrustPolicyUpdates? trustPolicy;
 
   /// The signed stream settings (stream_config.dart).
   StreamConfig? streamConfig;
@@ -1622,10 +1624,14 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// The yt-dlp format expression for the video [id]: the audio language
   /// chosen for it, else the one the settings ask for.
-  /// Whether 证书来源 or 抗量子加密 asks for more than libmpv's own HTTPS
-  /// gives: streams then always go through the core's relay, never
-  /// libmpv's own connection as a fallback.
-  bool get _strictTls => settings.certificateRoots != 'system' || settings.postQuantum == 'require';
+  /// Whether 证书来源, 限制 CA 信任范围 or 抗量子加密 asks for more than
+  /// libmpv's own HTTPS gives (its own roots, no key pinning): streams then
+  /// always go through the core's relay, never libmpv's own connection as
+  /// a fallback.
+  bool get _strictTls =>
+      settings.certificateRoots != 'system' ||
+      settings.postQuantum == 'require' ||
+      settings.restrictedCountries.isNotEmpty;
 
   String _formatFor(String? id) =>
       FormatPolicy.expression(_playback, audioLanguage: _audioLanguageFor(id));
@@ -1796,6 +1802,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     _thumbnailTrimTimer?.cancel();
     _afterStart?.cancel();
     blockListUpdates?.stop();
+    trustPolicy?.stop();
     streamConfig?.stop();
     for (final subscription in _playerSubscriptions) {
       unawaited(subscription.cancel());

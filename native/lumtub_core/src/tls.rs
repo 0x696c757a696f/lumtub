@@ -9,18 +9,29 @@
 //! a server without it cannot be reached. The group each host agreed on is
 //! kept and shown in the settings (lumtub_tls_seen).
 //!
+//! With a certificate list of the app's own (Mozilla's, the default, or
+//! Google's), every chain must also pass crate::pins: YouTube's and
+//! Google's hosts only through Google's own keys, and with 限制 CA 信任范围
+//! no authority of a restricted jurisdiction anywhere in the chain. A chain
+//! that fails is refused; nothing falls back to a looser check.
+//!
 //! libmpv reads YouTube through the core's relay, live HLS included
 //! (crate::relay_hls). yt-dlp keeps its own OpenSSL, which the app points
-//! at the same certificate list (roots::pem) and key exchange groups.
+//! at the same certificate list (roots::pem), pins and key exchange groups.
 
+use crate::pins::{Pins, Restrict, Rules};
 use crate::roots::Roots;
+use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::client::{
     ClientSessionMemoryCache, ClientSessionStore, Resumption, Tls12ClientSessionValue,
-    Tls13ClientSessionValue,
+    Tls13ClientSessionValue, WebPkiServerVerifier,
 };
-use rustls::crypto::{CryptoProvider, SupportedKxGroup, aws_lc_rs};
-use rustls::pki_types::ServerName;
-use rustls::{ClientConfig, NamedGroup, SupportedProtocolVersion};
+use rustls::crypto::{CryptoProvider, SupportedKxGroup, WebPkiSupportedAlgorithms, aws_lc_rs};
+use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
+use rustls::{
+    CertificateError, ClientConfig, DigitallySignedStruct, NamedGroup, OtherError, SignatureScheme,
+    SupportedProtocolVersion,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::os::raw::c_char;
@@ -44,11 +55,13 @@ pub enum Quantum {
 pub struct Tls {
     pub roots: Roots,
     pub quantum: Quantum,
+    pub restrict: Restrict,
 }
 
 static CURRENT: RwLock<Tls> = RwLock::new(Tls {
-    roots: Roots::System,
+    roots: Roots::Mozilla,
     quantum: Quantum::Prefer,
+    restrict: Restrict::OFF,
 });
 
 pub fn current() -> Tls {
@@ -214,27 +227,250 @@ impl ClientSessionStore for Noting {
 
 /// The client configuration for [tls].
 pub fn config(tls: Tls) -> Result<ClientConfig, rustls::Error> {
-    config_trusting(tls.quantum, crate::roots::list(tls.roots))
+    // The system's store is for networks that inspect HTTPS with a root of
+    // their own, which pins would refuse.
+    // Nor Certificate Transparency: a root added to the system may be a
+    // private one whose certificates are never logged.
+    let own = tls.roots != Roots::System;
+    config_guarded(
+        tls.quantum,
+        crate::roots::list(tls.roots, tls.restrict),
+        own.then_some(&*crate::pins::GOOGLE),
+        tls.restrict,
+        if own {
+            Transparency::Current
+        } else {
+            Transparency::Off
+        },
+    )
+}
+
+/// Which Certificate Transparency log list a [Guarded] check uses.
+#[derive(Debug, Clone)]
+enum Transparency {
+    Off,
+    /// crate::ct::current(), read at each handshake.
+    Current,
+    /// A list of the tests' own.
+    #[cfg(test)]
+    Fixed(Arc<crate::ct::Logs>),
 }
 
 /// The client configuration for [quantum], trusting [roots], or the
 /// system's own check when none.
+#[cfg(test)]
 fn config_trusting(
     quantum: Quantum,
     roots: Option<Arc<rustls::RootCertStore>>,
 ) -> Result<ClientConfig, rustls::Error> {
-    let builder = ClientConfig::builder_with_provider(Arc::new(provider(quantum)))
-        .with_protocol_versions(versions(quantum))?;
-    let mut config = match roots {
-        Some(list) => builder.with_root_certificates(list).with_no_client_auth(),
-        None => {
-            use rustls_platform_verifier::BuilderVerifierExt;
-            builder.with_platform_verifier()?.with_no_client_auth()
+    config_guarded(quantum, roots, None, Restrict::OFF, Transparency::Off)
+}
+
+/// A certificate check ([inner]) that every chain must also pass [pins]
+/// (for the hosts they cover) and [restrict] in: one path to [roots] that
+/// meets both must exist, or the certificate is refused.
+#[derive(Debug)]
+struct Guarded {
+    inner: Arc<dyn ServerCertVerifier>,
+    /// The roots paths are built to; None for the system's own check, whose
+    /// path is built again from the system's roots and the known lists.
+    roots: Option<Arc<rustls::RootCertStore>>,
+    algorithms: WebPkiSupportedAlgorithms,
+    pins: Option<&'static Pins>,
+    restrict: Restrict,
+    transparency: Transparency,
+    distrust: Distrust,
+}
+
+/// Where a [Guarded] check finds the keys no chain may hold.
+#[derive(Debug, Clone)]
+enum Distrust {
+    /// crate::trust_policy::distrusted(), read at each handshake.
+    Policy,
+    /// The tests' own.
+    #[cfg(test)]
+    Fixed(Vec<[u8; 32]>),
+}
+
+// security-lint: allow tls-bypass (adds pin and jurisdiction checks after the full check it wraps)
+impl ServerCertVerifier for Guarded {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        server_name: &ServerName<'_>,
+        ocsp_response: &[u8],
+        now: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
+        let verified = self.inner.verify_server_cert(
+            end_entity,
+            intermediates,
+            server_name,
+            ocsp_response,
+            now,
+        )?;
+        let logs = match &self.transparency {
+            Transparency::Off => None,
+            Transparency::Current => Some(crate::ct::current()),
+            #[cfg(test)]
+            Transparency::Fixed(logs) => Some(logs.clone()),
         }
+        .filter(|logs| logs.live(now.as_secs()));
+        // The signed trust policy is read at each handshake, so one taken
+        // after the configuration was built still counts.
+        let pins = self
+            .pins
+            .map(|pins| crate::pins::with_policy(pins, now.as_secs()))
+            .filter(|pins| pins.covers(&host(server_name), now.as_secs()));
+        let distrust = match &self.distrust {
+            Distrust::Policy => crate::trust_policy::distrusted(),
+            #[cfg(test)]
+            Distrust::Fixed(keys) => keys.clone(),
+        };
+        let rules = Rules {
+            pins: pins.as_deref(),
+            restrict: self.restrict,
+            transparency: logs.as_deref().map(|logs| crate::pins::Transparency {
+                logs,
+                certificate: end_entity.as_ref(),
+                now: now.as_secs(),
+            }),
+            distrust: &distrust,
+        };
+        if rules.is_empty() {
+            return Ok(verified);
+        }
+        let cert = webpki::EndEntityCert::try_from(end_entity)
+            .map_err(|_| rustls::Error::InvalidCertificate(CertificateError::BadEncoding))?;
+        let refused = std::cell::RefCell::new(None);
+        let check = |path: &webpki::VerifiedPath<'_>| match rules.refuse(path) {
+            None => Ok(()),
+            Some(reason) => {
+                refused.borrow_mut().get_or_insert(reason);
+                Err(webpki::Error::UnknownIssuer)
+            }
+        };
+        let roots = self
+            .roots
+            .clone()
+            .unwrap_or_else(crate::roots::system_and_known);
+        match cert.verify_for_usage(
+            self.algorithms.all,
+            &roots.roots,
+            intermediates,
+            now,
+            webpki::KeyUsage::server_auth(),
+            None,
+            Some(&check),
+        ) {
+            Ok(_) => Ok(verified),
+            Err(e) => {
+                let reason = refused.into_inner();
+                eprintln!(
+                    "lumtub: refused the certificate of {}: {}",
+                    host(server_name),
+                    reason
+                        .as_ref()
+                        .map_or_else(|| e.to_string(), |r| r.to_string())
+                );
+                Err(rustls::Error::InvalidCertificate(match reason {
+                    Some(reason) => {
+                        CertificateError::Other(OtherError(Arc::new(crate::pins::Refused(reason))))
+                    }
+                    None => CertificateError::UnknownIssuer,
+                }))
+            }
+        }
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.inner.verify_tls12_signature(message, cert, dss)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.inner.verify_tls13_signature(message, cert, dss)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.inner.supported_verify_schemes()
+    }
+}
+
+fn config_guarded(
+    quantum: Quantum,
+    roots: Option<Arc<rustls::RootCertStore>>,
+    pins: Option<&'static Pins>,
+    restrict: Restrict,
+    transparency: Transparency,
+) -> Result<ClientConfig, rustls::Error> {
+    config_with(
+        quantum,
+        roots,
+        pins,
+        restrict,
+        transparency,
+        Distrust::Policy,
+    )
+}
+
+fn config_with(
+    quantum: Quantum,
+    roots: Option<Arc<rustls::RootCertStore>>,
+    pins: Option<&'static Pins>,
+    restrict: Restrict,
+    transparency: Transparency,
+    distrust: Distrust,
+) -> Result<ClientConfig, rustls::Error> {
+    let provider = Arc::new(provider(quantum));
+    let builder = ClientConfig::builder_with_provider(provider.clone())
+        .with_protocol_versions(versions(quantum))?;
+    let (inner, recheck): (
+        Arc<dyn ServerCertVerifier>,
+        Option<Arc<rustls::RootCertStore>>,
+    ) = match roots {
+        Some(list) => {
+            let inner = WebPkiServerVerifier::builder_with_provider(list.clone(), provider.clone())
+                .build()
+                .map_err(|e| rustls::Error::General(e.to_string()))?;
+            (inner, Some(list))
+        }
+        // Wrapped even with nothing to add now: a distrust the trust
+        // policy brings later must reach the system's check too.
+        None => (
+            Arc::new(rustls_platform_verifier::Verifier::new(provider.clone())?),
+            None,
+        ),
     };
+    let config = builder
+        // security-lint: allow tls-bypass (installs Guarded around the full check, never less)
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(Guarded {
+            inner,
+            roots: recheck,
+            algorithms: provider.signature_verification_algorithms,
+            pins,
+            restrict,
+            transparency,
+            distrust,
+        }))
+        .with_no_client_auth();
+    Ok(finish(config))
+}
+
+fn finish(mut config: ClientConfig) -> ClientConfig {
     config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
     config.resumption = Resumption::store(Arc::new(Noting(ClientSessionMemoryCache::new(256))));
-    Ok(config)
+    config
 }
 
 /// [builder] with the TLS of [tls]. Should that fail, with no

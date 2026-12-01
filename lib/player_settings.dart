@@ -5,6 +5,7 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'app_directories.dart';
 import 'appearance_settings.dart' show cjkFormOf, downloadedCjkFamilies;
+import 'ca_restrict.dart';
 import 'decoder_status.dart';
 import 'device_memory.dart';
 import 'l10n/l10n.dart';
@@ -487,7 +488,9 @@ class PlayerSettings {
     this.proxyAddress = '',
     this.dnsServer = '',
     this.dnsCustomUrl = '',
-    this.certificateRoots = 'system',
+    this.certificateRoots = 'mozilla',
+    this.caRestrict = 'off',
+    this.caRestrictCustom = '',
     this.postQuantum = 'prefer',
     this.ipVersion = 'auto',
     this.signInWhenBlocked = false,
@@ -710,9 +713,17 @@ class PlayerSettings {
       proxyAddress: NetworkProxy.normalize(raw['proxyAddress']?.toString() ?? '') ?? '',
       dnsServer: raw['dnsServer']?.toString() ?? '',
       dnsCustomUrl: raw['dnsCustomUrl']?.toString() ?? '',
-      certificateRoots: const ['mozilla', 'google'].contains(raw['certificateRoots'])
-          ? raw['certificateRoots'] as String
-          : 'system',
+      // Before version 2, `system` was the default rather than a choice:
+      // those settings move to Mozilla's list, which a root added to the
+      // system cannot get into.
+      certificateRoots: switch (raw['certificateRoots']) {
+        'mozilla' || 'google' => raw['certificateRoots'] as String,
+        'system' when raw['certificateRootsVersion'] == 2 => 'system',
+        _ => 'mozilla',
+      },
+      caRestrict:
+          CaRestrict.levels.contains(raw['caRestrict']) ? raw['caRestrict'] as String : 'off',
+      caRestrictCustom: raw['caRestrictCustom']?.toString() ?? '',
       postQuantum: const ['off', 'require'].contains(raw['postQuantum'])
           ? raw['postQuantum'] as String
           : 'prefer',
@@ -927,9 +938,18 @@ class PlayerSettings {
   final String dnsServer;
   final String dnsCustomUrl;
 
-  /// The certificate authorities the app's HTTPS trusts: `system` (the
-  /// system's store), `mozilla` or `google`.
+  /// The certificate authorities the app's HTTPS trusts: `mozilla` (the
+  /// default), `google` or `system` (the system's store, roots added to it
+  /// included, and no key pinning for Google's hosts).
   final String certificateRoots;
+
+  /// 限制 CA 信任范围: a [CaRestrict.levels] entry; with `custom`, the
+  /// codes in [caRestrictCustom].
+  final String caRestrict;
+  final String caRestrictCustom;
+
+  /// The countries whose certificate authorities are refused.
+  List<String> get restrictedCountries => CaRestrict.countries(caRestrict, caRestrictCustom);
 
   /// The post-quantum key exchange on the core's connections: 'prefer',
   /// 'off' or 'require'.
@@ -1056,6 +1076,8 @@ class PlayerSettings {
     String? dnsServer,
     String? dnsCustomUrl,
     String? certificateRoots,
+    String? caRestrict,
+    String? caRestrictCustom,
     String? postQuantum,
     String? ipVersion,
     bool? signInWhenBlocked,
@@ -1134,6 +1156,8 @@ class PlayerSettings {
         dnsServer: dnsServer ?? this.dnsServer,
         dnsCustomUrl: dnsCustomUrl ?? this.dnsCustomUrl,
         certificateRoots: certificateRoots ?? this.certificateRoots,
+        caRestrict: caRestrict ?? this.caRestrict,
+        caRestrictCustom: caRestrictCustom ?? this.caRestrictCustom,
         postQuantum: postQuantum ?? this.postQuantum,
         ipVersion: ipVersion ?? this.ipVersion,
         signInWhenBlocked: signInWhenBlocked ?? this.signInWhenBlocked,
@@ -1220,6 +1244,9 @@ class PlayerSettings {
         'dnsServer': dnsServer,
         'dnsCustomUrl': dnsCustomUrl,
         'certificateRoots': certificateRoots,
+        'certificateRootsVersion': 2,
+        'caRestrict': caRestrict,
+        'caRestrictCustom': caRestrictCustom,
         'postQuantum': postQuantum,
         'ipVersion': ipVersion,
         'signInWhenBlocked': signInWhenBlocked,

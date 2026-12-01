@@ -307,9 +307,11 @@ final class LumtubShell: NSObject, FlutterPlugin, UIDocumentPickerDelegate, ASWe
 
   private func loadArtwork(_ address: String) {
     artworkAddress = address
-    guard let url = URL(string: address), url.scheme == "https" else { return }
-    CappedDownload.start(url, limit: 8 << 20) { [weak self] data in
-      guard let data, let image = UIImage(data: data) else { return }
+    // A file the app fetched (lib/now_playing_art.dart), with its own
+    // certificate checks; the system's HTTPS would follow none of them.
+    guard let url = URL(string: address), url.isFileURL else { return }
+    DispatchQueue.global(qos: .utility).async { [weak self] in
+      guard let image = UIImage(contentsOfFile: url.path) else { return }
       DispatchQueue.main.async {
         guard let self, self.artworkAddress == address, !self.info.isEmpty else { return }
         self.info[MPMediaItemPropertyArtwork] = LumtubShell.artwork(image)
@@ -477,44 +479,6 @@ final class WebSignInController: UIViewController, WKNavigationDelegate, UIAdapt
       wrapped.dismiss(animated: true)
     }
     done(path)
-  }
-}
-
-/// Downloads at most [limit] bytes (a thumbnail for Now Playing);
-/// a larger answer is dropped instead of read into memory whole.
-private final class CappedDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-  private let limit: Int
-  private let done: (Data?) -> Void
-  private var data = Data()
-
-  private init(limit: Int, done: @escaping (Data?) -> Void) {
-    self.limit = limit
-    self.done = done
-    super.init()
-  }
-
-  static func start(_ url: URL, limit: Int, done: @escaping (Data?) -> Void) {
-    // The session keeps its delegate until it is invalidated, when the
-    // download ends; its delegate queue runs one callback at a time.
-    let session = URLSession(configuration: .ephemeral, delegate: CappedDownload(limit: limit, done: done), delegateQueue: nil)
-    session.dataTask(with: url).resume()
-  }
-
-  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
-                  completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-    completionHandler(response.expectedContentLength > Int64(limit) ? .cancel : .allow)
-  }
-
-  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive chunk: Data) {
-    data.append(chunk)
-    if data.count > limit {
-      dataTask.cancel()
-    }
-  }
-
-  func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-    done(error == nil && data.count <= limit ? data : nil)
-    session.finishTasksAndInvalidate()
   }
 }
 

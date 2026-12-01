@@ -1,20 +1,25 @@
-//! Which certificate authorities the core's HTTPS trusts: the system's
-//! store (the default), or only Mozilla's list (the one Firefox ships) or
-//! Google's (the Chrome Root Store). With a list of its own, a root
-//! certificate someone added to the system is not trusted, and neither
-//! is the root a proxy or security tool that inspects HTTPS installs.
+//! Which certificate authorities the core's HTTPS trusts: Mozilla's list
+//! (the one Firefox ships, the default), Google's (the Chrome Root Store),
+//! or the system's store. With a list of its own, a root certificate
+//! someone added to the system is not trusted, and neither is the root a
+//! proxy or security tool that inspects HTTPS installs; the system's store
+//! is for networks that need that.
+//!
+//! 限制 CA 信任范围 (crate::pins::Restrict) takes the roots of restricted
+//! jurisdictions out of the list as well.
 
+use crate::pins::Restrict;
 use rustls::RootCertStore;
-use rustls::pki_types::CertificateDer;
 use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, TrustAnchor};
 use serde::Deserialize;
 use std::sync::{Arc, LazyLock};
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Roots {
-    #[default]
     System,
+    #[default]
     Mozilla,
     Google,
 }
@@ -77,10 +82,53 @@ pub(crate) fn android_verifier_ready() {
     ANDROID_VERIFIER.store(true, std::sync::atomic::Ordering::SeqCst);
 }
 
-/// The authorities [roots] names, none for the system's own check
-/// (rustls-platform-verifier). On Android, before that check is ready,
-/// the system's store files.
-pub(crate) fn list(roots: Roots) -> Option<Arc<RootCertStore>> {
+/// Every root of Mozilla's and Google's lists.
+pub(crate) fn every_anchor() -> impl Iterator<Item = &'static TrustAnchor<'static>> {
+    let mozilla: &'static RootCertStore = &MOZILLA;
+    let google: &'static RootCertStore = &GOOGLE;
+    mozilla.roots.iter().chain(google.roots.iter())
+}
+
+/// The system's roots (where they can be read) and every root of
+/// Mozilla's and Google's lists, read once.
+pub(crate) fn system_and_known() -> Arc<RootCertStore> {
+    static ALL: LazyLock<Arc<RootCertStore>> = LazyLock::new(|| {
+        let mut store = RootCertStore::empty();
+        store.add_parsable_certificates(system().unwrap_or_default());
+        store.roots.extend(every_anchor().cloned());
+        Arc::new(store)
+    });
+    ALL.clone()
+}
+
+/// Whether [restrict] leaves [anchor] out.
+fn restricted(anchor: &TrustAnchor<'_>, restrict: Restrict) -> bool {
+    if restrict.is_off() {
+        return false;
+    }
+    crate::pins::country(anchor.subject.as_ref()).is_some_and(|c| restrict.has(&c))
+        || restrict.keys().contains(&crate::pins::anchor_key(anchor))
+}
+
+/// The authorities [roots] names less those [restrict] leaves out; none
+/// for the system's own check (rustls-platform-verifier). On Android,
+/// before that check is ready, the system's store files.
+pub(crate) fn list(roots: Roots, restrict: Restrict) -> Option<Arc<RootCertStore>> {
+    let all = full(roots)?;
+    if restrict.is_off() {
+        return Some(all);
+    }
+    let mut store = RootCertStore::empty();
+    store.roots = all
+        .roots
+        .iter()
+        .filter(|a| !restricted(a, restrict))
+        .cloned()
+        .collect();
+    Some(Arc::new(store))
+}
+
+fn full(roots: Roots) -> Option<Arc<RootCertStore>> {
     match roots {
         #[cfg(target_os = "android")]
         Roots::System if !ANDROID_VERIFIER.load(std::sync::atomic::Ordering::SeqCst) => {
@@ -92,29 +140,28 @@ pub(crate) fn list(roots: Roots) -> Option<Arc<RootCertStore>> {
     }
 }
 
-/// The authorities [roots] names as PEM text, for programs with a TLS of
-/// their own (yt-dlp). For the system, the certificates in its store,
-/// read now; none where they cannot be read (iOS keeps them to itself).
-pub fn pem(roots: Roots) -> Option<String> {
-    let certs: Vec<CertificateDer<'static>> = match roots {
+/// The authorities [roots] names, less those [restrict] leaves out, as
+/// PEM text for programs with a TLS of their own (yt-dlp, dart:io). For
+/// the system, the certificates in its store, read now; none where they
+/// cannot be read (iOS keeps them to itself).
+pub fn pem(roots: Roots, restrict: Restrict) -> Option<String> {
+    let mut certs: Vec<CertificateDer<'static>> = match roots {
         Roots::Mozilla => webpki_root_certs::TLS_SERVER_ROOT_CERTS.to_vec(),
-        Roots::Google => return Some(String::from_utf8_lossy(CHROME).into_owned()),
+        Roots::Google => CertificateDer::pem_slice_iter(CHROME).flatten().collect(),
         Roots::System => system()?,
     };
+    let distrust = crate::trust_policy::distrusted();
+    if !restrict.is_off() || !distrust.is_empty() {
+        certs.retain(|cert| {
+            webpki::anchor_from_trusted_cert(cert).is_ok_and(|a| {
+                !restricted(&a, restrict) && !distrust.contains(&crate::pins::anchor_key(&a))
+            })
+        });
+    }
     if certs.is_empty() {
         return None;
     }
-    let mut text = String::new();
-    for cert in &certs {
-        text.push_str("-----BEGIN CERTIFICATE-----\n");
-        let encoded = base64(cert.as_ref());
-        for line in encoded.as_bytes().chunks(64) {
-            text.push_str(std::str::from_utf8(line).unwrap_or_default());
-            text.push('\n');
-        }
-        text.push_str("-----END CERTIFICATE-----\n");
-    }
-    Some(text)
+    Some(to_pem(&certs))
 }
 
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
@@ -135,6 +182,48 @@ fn system() -> Option<Vec<CertificateDer<'static>>> {
 )))]
 fn system() -> Option<Vec<CertificateDer<'static>>> {
     None
+}
+
+/// The roots of Mozilla's and Google's lists that hold one of Google's
+/// pinned keys, as PEM text: for a TLS that can only be told which roots to
+/// trust (dart:io), talking to Google's hosts. None once the pins expired.
+pub fn pinned_pem() -> Option<String> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let pins = crate::pins::google(now);
+    let distrust = crate::trust_policy::distrusted();
+    if now >= pins.until {
+        return None;
+    }
+    let mut certs: Vec<CertificateDer<'static>> = Vec::new();
+    for cert in webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .cloned()
+        .chain(CertificateDer::pem_slice_iter(CHROME).flatten())
+    {
+        let pinned = webpki::anchor_from_trusted_cert(&cert)
+            .map(|a| crate::pins::anchor_key(&a))
+            .is_ok_and(|key| pins.keys.contains(&key) && !distrust.contains(&key));
+        if pinned && !certs.contains(&cert) {
+            certs.push(cert);
+        }
+    }
+    (!certs.is_empty()).then(|| to_pem(&certs))
+}
+
+fn to_pem(certs: &[CertificateDer<'_>]) -> String {
+    let mut text = String::new();
+    for cert in certs {
+        text.push_str("-----BEGIN CERTIFICATE-----\n");
+        let encoded = base64(cert.as_ref());
+        for line in encoded.as_bytes().chunks(64) {
+            text.push_str(std::str::from_utf8(line).unwrap_or_default());
+            text.push('\n');
+        }
+        text.push_str("-----END CERTIFICATE-----\n");
+    }
+    text
 }
 
 fn base64(bytes: &[u8]) -> String {
@@ -159,7 +248,8 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// [pem] for the list named in [name] (`system`, `mozilla`, `google`),
-/// null when there is none. Free it with lumtub_string_free.
+/// followed by `:` and the restricted countries (`google:CN,HK`) for 限制
+/// CA 信任范围; null when there is none. Free it with lumtub_string_free.
 ///
 /// # Safety
 /// [name] points to [len] bytes of UTF-8.
@@ -170,9 +260,15 @@ pub unsafe extern "C" fn lumtub_roots_pem(
 ) -> *mut std::os::raw::c_char {
     // SAFETY: `name` points to `len` readable bytes, per this function's `# Safety`.
     let name = unsafe { crate::taste::text(name, len) };
-    match serde_json::from_value::<Roots>(serde_json::Value::String(name.to_string()))
+    if name == "pinned" {
+        return pinned_pem().map_or(std::ptr::null_mut(), crate::taste::give);
+    }
+    let (roots, countries) = name.split_once(':').unwrap_or((name, ""));
+    let countries: Vec<&str> = countries.split(',').collect();
+    let restrict = Restrict::new(&countries);
+    match serde_json::from_value::<Roots>(serde_json::Value::String(roots.to_string()))
         .ok()
-        .and_then(pem)
+        .and_then(|roots| pem(roots, restrict))
     {
         Some(text) => crate::taste::give(text),
         None => std::ptr::null_mut(),
@@ -218,14 +314,14 @@ mod tests {
     #[test]
     fn writes_each_list_as_pem() {
         for roots in [Roots::Mozilla, Roots::Google] {
-            let text = pem(roots).unwrap();
+            let text = pem(roots, Restrict::OFF).unwrap();
             let back: Vec<CertificateDer> = CertificateDer::pem_slice_iter(text.as_bytes())
                 .flatten()
                 .collect();
-            let list = list(roots).unwrap();
+            let list = list(roots, Restrict::OFF).unwrap();
             assert_eq!(back.len(), list.len(), "{roots:?}");
         }
-        let text = pem(Roots::Mozilla).unwrap();
+        let text = pem(Roots::Mozilla, Restrict::OFF).unwrap();
         let back: Vec<CertificateDer> = CertificateDer::pem_slice_iter(text.as_bytes())
             .flatten()
             .collect();
@@ -238,6 +334,45 @@ mod tests {
             (b"foob", "Zm9vYg=="),
         ] {
             assert_eq!(base64(bytes), encoded);
+        }
+    }
+
+    #[test]
+    fn restricting_leaves_out_the_roots_of_those_countries() {
+        let all = list(Roots::Mozilla, Restrict::OFF).unwrap();
+        let china = Restrict::new(&["CN", "HK", "MO"]);
+        let wider = Restrict::new(&["CN", "HK", "MO", "TR", "TN"]);
+        let core = list(Roots::Mozilla, china).unwrap();
+        let extended = list(Roots::Mozilla, wider).unwrap();
+        assert!(all.len() - core.len() >= 13, "{} {}", all.len(), core.len());
+        assert!(extended.len() < core.len());
+        for anchor in &extended.roots {
+            let country = crate::pins::country(anchor.subject.as_ref());
+            assert!(
+                !country.is_some_and(|c| wider.has(&c)),
+                "{:?}",
+                anchor.subject
+            );
+        }
+        let text = pem(Roots::Google, china).unwrap();
+        let back = CertificateDer::pem_slice_iter(text.as_bytes()).count();
+        assert_eq!(back, list(Roots::Google, china).unwrap().len());
+        assert!(back < GOOGLE.len());
+    }
+
+    #[test]
+    fn the_pinned_roots_are_googles() {
+        let text = pinned_pem().unwrap();
+        let certs: Vec<CertificateDer> = CertificateDer::pem_slice_iter(text.as_bytes())
+            .flatten()
+            .collect();
+        // GTS Root R1, GTS Root R4 and GlobalSign's ECC R4, in both lists.
+        assert_eq!(certs.len(), 3, "{text}");
+        for cert in &certs {
+            let anchor = webpki::anchor_from_trusted_cert(cert).unwrap();
+            let subject = anchor.subject.as_ref();
+            let named = |name: &[u8]| subject.windows(name.len()).any(|w| w == name);
+            assert!(named(b"GTS Root R") || named(b"GlobalSign"), "{subject:?}");
         }
     }
 

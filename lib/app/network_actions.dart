@@ -26,11 +26,15 @@ extension NetworkActions on AppController {
       dns: DnsServer.of(settings.dnsServer, settings.dnsCustomUrl),
       roots: settings.certificateRoots,
       quantum: settings.postQuantum,
+      restrict: settings.restrictedCountries,
     );
+    appHttpOverrides.trust(settings.certificateRoots, settings.restrictedCountries);
     final folder = directories?.data;
     if (folder != null) {
       await YtDlpTls.configure(folder,
-          roots: settings.certificateRoots, quantum: settings.postQuantum);
+          roots: settings.certificateRoots,
+          quantum: settings.postQuantum,
+          restrict: settings.restrictedCountries);
     }
     if (next.url != proxy.url) {
       logInfo(next.url == null

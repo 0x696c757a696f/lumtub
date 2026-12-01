@@ -166,3 +166,10 @@ path = "fuzz_targets/pins.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "ct"
+path = "fuzz_targets/ct.rs"
+test = false
+doc = false
+bench = false

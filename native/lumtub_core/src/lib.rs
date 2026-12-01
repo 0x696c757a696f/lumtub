@@ -27,6 +27,7 @@ pub mod church_words;
 pub mod comment_action;
 pub mod comments;
 pub mod counts;
+pub mod ct;
 pub mod cut;
 pub mod danmaku;
 pub mod dns;

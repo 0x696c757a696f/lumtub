@@ -474,7 +474,7 @@ fn test_pins(until: u64) -> &'static Pins {
 }
 
 fn guarded(pins: Option<&'static Pins>, restrict: Restrict) -> ClientConfig {
-    config_guarded(Quantum::Prefer, Some(pin_roots()), pins, restrict).unwrap()
+    config_guarded(Quantum::Prefer, Some(pin_roots()), pins, restrict, Transparency::Off).unwrap()
 }
 
 #[test]
@@ -579,4 +579,40 @@ fn live_youtube_passes_its_pins_and_restrictions() {
             handshake(config, host, format!("{host}:443")).unwrap();
         }
     }
+}
+
+#[test]
+fn a_certificate_without_transparency_is_refused_when_it_is_checked() {
+    let address = pin_server(
+        &[include_bytes!("../testdata/pins/other-leaf.pem")],
+        include_bytes!("../testdata/pins/other-leaf.key"),
+    );
+    let logs = Arc::new(crate::ct::Logs::from_text(include_str!(
+        "../testdata/ct/logs.txt"
+    )));
+    let checked = |logs: crate::ct::Logs| {
+        config_guarded(
+            Quantum::Prefer,
+            Some(pin_roots()),
+            None,
+            Restrict::OFF,
+            Transparency::Fixed(Arc::new(logs)),
+        )
+        .unwrap()
+    };
+    let live = crate::ct::Logs {
+        updated: SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+        ..(*logs).clone()
+    };
+    let refused = handshake(checked(live), "localhost", address).unwrap_err();
+    assert!(refused.contains("Transparency"), "{refused}");
+    // A list past its lifetime is not enforced.
+    let expired = crate::ct::Logs {
+        updated: 0,
+        ..(*logs).clone()
+    };
+    handshake(checked(expired), "localhost", address).unwrap();
 }

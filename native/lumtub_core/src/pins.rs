@@ -143,8 +143,9 @@ fn hex32(text: &str) -> Option<[u8; 32]> {
 }
 
 impl Pins {
-    /// Reads the format update-pins.sh writes.
-    pub fn parse(text: &str) -> Pins {
+    /// Reads the format update-pins.sh writes; lines that do not read are
+    /// left out.
+    pub fn from_text(text: &str) -> Pins {
         let mut pins = Pins {
             keys: Vec::new(),
             bad: Vec::new(),
@@ -195,7 +196,7 @@ impl Pins {
 
 /// Google's pins, built into the app.
 pub static GOOGLE: LazyLock<Pins> =
-    LazyLock::new(|| Pins::parse(include_str!("../roots/google-pins.txt")));
+    LazyLock::new(|| Pins::from_text(include_str!("../roots/google-pins.txt")));
 
 /// Why a chain was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -208,6 +209,8 @@ pub enum Refusal {
     Country(String),
     /// The key of a restricted country's root is in the chain.
     Restricted,
+    /// The certificate fails Certificate Transparency.
+    Transparency(String),
 }
 
 impl std::fmt::Display for Refusal {
@@ -222,6 +225,9 @@ impl std::fmt::Display for Refusal {
                 f,
                 "restricted CA trust: a certificate authority from {country} is in the chain"
             ),
+            Refusal::Transparency(reason) => {
+                write!(f, "certificate transparency: {reason}")
+            }
             Refusal::Restricted => write!(
                 f,
                 "restricted CA trust: the key of a restricted certificate authority is in the chain"
@@ -242,26 +248,37 @@ impl std::fmt::Display for Refused {
 
 impl std::error::Error for Refused {}
 
+/// Certificate Transparency for one connection: the server's certificate
+/// and the log list it is checked against.
+#[derive(Debug, Clone, Copy)]
+pub struct Transparency<'a> {
+    pub logs: &'a crate::ct::Logs,
+    pub certificate: &'a [u8],
+    /// Seconds since 1970.
+    pub now: u64,
+}
+
 /// The checks one connection's chain must pass.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Rules<'a> {
     pub pins: Option<&'a Pins>,
     pub restrict: Restrict,
+    pub transparency: Option<Transparency<'a>>,
 }
 
 impl Rules<'_> {
     pub fn is_empty(&self) -> bool {
-        self.pins.is_none() && self.restrict.is_off()
+        self.pins.is_none() && self.restrict.is_off() && self.transparency.is_none()
     }
 
     /// Why [path] does not pass, or None when it does.
     pub fn refuse(&self, path: &VerifiedPath<'_>) -> Option<Refusal> {
         let anchor = path.anchor();
-        for subject in path
+        let subjects = path
             .intermediate_certificates()
             .map(|c| c.subject())
-            .chain([anchor.subject.as_ref()])
-        {
+            .chain([anchor.subject.as_ref()]);
+        for subject in subjects {
             if let Some(country) = country(subject)
                 && self.restrict.has(&country)
             {
@@ -277,6 +294,20 @@ impl Rules<'_> {
         if authorities.iter().any(|k| restricted.contains(k)) {
             return Some(Refusal::Restricted);
         }
+        if let Some(ct) = self.transparency {
+            // The key that signed the certificate: the first intermediate's,
+            // or the root's when the root issued it directly.
+            let issuer = match path.intermediate_certificates().next() {
+                Some(cert) => cert.subject_public_key_info().as_ref().to_vec(),
+                None => anchor_spki(anchor),
+            };
+            let lifetime = crate::ct::lifetime(ct.certificate).unwrap_or(u64::MAX);
+            if let Some(reason) =
+                crate::ct::refuse(ct.certificate, lifetime, &issuer, ct.logs, ct.now)
+            {
+                return Some(Refusal::Transparency(reason));
+            }
+        }
         let pins = self.pins?;
         let mut keys = authorities;
         keys.push(hash(path.end_entity().subject_public_key_info().as_ref()));
@@ -291,6 +322,11 @@ fn hash(bytes: &[u8]) -> [u8; 32] {
 /// The SHA-256 of a trust anchor's subjectPublicKeyInfo, which rustls keeps
 /// without its outer SEQUENCE.
 pub fn anchor_key(anchor: &TrustAnchor<'_>) -> [u8; 32] {
+    hash(&anchor_spki(anchor))
+}
+
+/// A trust anchor's subjectPublicKeyInfo with its outer SEQUENCE.
+pub fn anchor_spki(anchor: &TrustAnchor<'_>) -> Vec<u8> {
     let inner = anchor.subject_public_key_info.as_ref();
     let mut der = vec![0x30];
     let len = inner.len();
@@ -306,7 +342,7 @@ pub fn anchor_key(anchor: &TrustAnchor<'_>) -> [u8; 32] {
         der.extend(bytes);
     }
     der.extend_from_slice(inner);
-    hash(&der)
+    der
 }
 
 /// The countryName of a certificate's subject (its DER contents), upper

@@ -59,6 +59,8 @@ jobs:
         run: native/lumtub_core/roots/update-chrome.sh
       - name: Google key pins
         run: native/lumtub_core/roots/update-pins.sh
+      - name: Certificate Transparency logs
+        run: native/lumtub_core/roots/update-ct-logs.sh
       - name: Push and build
         env:
           GH_TOKEN: ${{ github.token }}

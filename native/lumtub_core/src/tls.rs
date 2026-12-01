@@ -229,13 +229,27 @@ impl ClientSessionStore for Noting {
 pub fn config(tls: Tls) -> Result<ClientConfig, rustls::Error> {
     // The system's store is for networks that inspect HTTPS with a root of
     // their own, which pins would refuse.
-    let pins = (tls.roots != Roots::System).then_some(&*crate::pins::GOOGLE);
+    // Nor Certificate Transparency: a root added to the system may be a
+    // private one whose certificates are never logged.
+    let own = tls.roots != Roots::System;
     config_guarded(
         tls.quantum,
         crate::roots::list(tls.roots, tls.restrict),
-        pins,
+        own.then_some(&*crate::pins::GOOGLE),
         tls.restrict,
+        if own { Transparency::Current } else { Transparency::Off },
     )
+}
+
+/// Which Certificate Transparency log list a [Guarded] check uses.
+#[derive(Debug, Clone)]
+enum Transparency {
+    Off,
+    /// crate::ct::current(), read at each handshake.
+    Current,
+    /// A list of the tests' own.
+    #[cfg(test)]
+    Fixed(Arc<crate::ct::Logs>),
 }
 
 /// The client configuration for [quantum], trusting [roots], or the
@@ -245,7 +259,7 @@ fn config_trusting(
     quantum: Quantum,
     roots: Option<Arc<rustls::RootCertStore>>,
 ) -> Result<ClientConfig, rustls::Error> {
-    config_guarded(quantum, roots, None, Restrict::OFF)
+    config_guarded(quantum, roots, None, Restrict::OFF, Transparency::Off)
 }
 
 /// A certificate check ([inner]) that every chain must also pass [pins]
@@ -258,6 +272,7 @@ struct Guarded {
     algorithms: WebPkiSupportedAlgorithms,
     pins: Option<&'static Pins>,
     restrict: Restrict,
+    transparency: Transparency,
 }
 
 // security-lint: allow tls-bypass (adds pin and jurisdiction checks after the full check it wraps)
@@ -277,11 +292,23 @@ impl ServerCertVerifier for Guarded {
             ocsp_response,
             now,
         )?;
+        let logs = match &self.transparency {
+            Transparency::Off => None,
+            Transparency::Current => Some(crate::ct::current()),
+            #[cfg(test)]
+            Transparency::Fixed(logs) => Some(logs.clone()),
+        }
+        .filter(|logs| logs.live(now.as_secs()));
         let rules = Rules {
             pins: self
                 .pins
                 .filter(|pins| pins.covers(&host(server_name), now.as_secs())),
             restrict: self.restrict,
+            transparency: logs.as_deref().map(|logs| crate::pins::Transparency {
+                logs,
+                certificate: end_entity.as_ref(),
+                now: now.as_secs(),
+            }),
         };
         if rules.is_empty() {
             return Ok(verified);
@@ -353,6 +380,7 @@ fn config_guarded(
     roots: Option<Arc<rustls::RootCertStore>>,
     pins: Option<&'static Pins>,
     restrict: Restrict,
+    transparency: Transparency,
 ) -> Result<ClientConfig, rustls::Error> {
     let provider = Arc::new(provider(quantum));
     let builder = ClientConfig::builder_with_provider(provider.clone())
@@ -366,7 +394,7 @@ fn config_guarded(
         }
         None => {
             let inner = Arc::new(rustls_platform_verifier::Verifier::new(provider.clone())?);
-            if restrict.is_off() {
+            if restrict.is_off() && matches!(transparency, Transparency::Off) {
                 let config = builder
                     // security-lint: allow tls-bypass (installs Guarded or the platform check, never less)
                     .dangerous()
@@ -388,6 +416,7 @@ fn config_guarded(
             algorithms: provider.signature_verification_algorithms,
             pins,
             restrict,
+            transparency,
         }))
         .with_no_client_auth();
     Ok(finish(config))

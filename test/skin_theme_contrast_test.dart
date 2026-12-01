@@ -85,8 +85,10 @@ void main() {
           // What has the keyboard focus must stand out (WCAG 1.4.11).
           'focus ring': (solid(focusRingColor(scheme), page), page, 3),
           'focused card border': (scheme.primary, page, 3),
+          // Flutter draws a chosen chip's label in secondaryLabelStyle, not
+          // in labelStyle's selected colour.
           'chip label, chosen': (
-            (theme.chipTheme.labelStyle!.color! as WidgetStateColor).resolve(selected),
+            theme.chipTheme.secondaryLabelStyle!.color!,
             solid(theme.chipTheme.selectedColor!, page),
             4.5
           ),

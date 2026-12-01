@@ -197,15 +197,23 @@ class WanderController extends ChangeNotifier {
         '${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
   }
 
-  Future<void> load() async {
+  Future<void>? _loading;
+
+  /// Reads the collections once; a second call waits for the first.
+  Future<void> load() => _loading ??= _load().catchError((Object e) {
+        _loading = null;
+        logWarn('Wander: the collections were not read: $e');
+      });
+
+  Future<void> _load() async {
     final shipped = <String, String>{};
-    for (final id in builtIn) {
-      try {
-        shipped[id] = await _loadAsset('wander/$id.json');
-      } catch (e) {
-        logWarn('Wander: the built-in collection $id is missing: $e');
-      }
-    }
+    await Future.wait([
+      for (final id in builtIn)
+        _loadAsset('wander/$id.json').then((text) => shipped[id] = text, onError: (Object e) {
+          logWarn('Wander: the built-in collection $id is missing: $e');
+          return '';
+        }),
+    ]);
     final ask = {'folder': dataFolder.path, 'built_in': shipped};
     _take(await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_open', ask)));
     loaded = true;

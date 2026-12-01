@@ -70,7 +70,7 @@ def _tlv(der, at):
     content = at + 2
     if length & 0x80:
         count = length & 0x7F
-        length = int.from_bytes(der[content:content + count], 'big')
+        length = int.from_bytes(der[content : content + count], 'big')
         content += count
     return tag, at, content, content + length
 
@@ -100,7 +100,7 @@ def _country(subject):
     at = subject.find(_COUNTRY)
     if at < 0:
         return None
-    rest = subject[at + len(_COUNTRY):at + len(_COUNTRY) + 4]
+    rest = subject[at + len(_COUNTRY) : at + len(_COUNTRY) + 4]
     if len(rest) == 4 and rest[0] in (0x13, 0x0C) and rest[1] == 2:
         return rest[2:4].decode('ascii', 'replace').upper()
     return None
@@ -139,8 +139,10 @@ def check_chain(host, chain, pins, restrict):
     if keys and _covered(host, pins.get('hosts') or []):
         hashes = {hashlib.sha256(key).hexdigest() for _, key in parsed}
         if hashes & set(pins.get('bad') or []) or not hashes & set(keys):
-            return ('certificate pinning: not issued by Google\'s own certificate '
-                    'authorities; the connection may be intercepted')
+            return (
+                'certificate pinning: not issued by Google\'s own certificate '
+                'authorities; the connection may be intercepted'
+            )
     return None
 
 
@@ -157,9 +159,8 @@ def _check(sock):
         )
     chain = []
     for cert in verified() or []:
-        if hasattr(cert, 'public_bytes'):
-            cert = cert.public_bytes(ssl._ssl.ENCODING_DER)
-        chain.append(bytes(cert))
+        der = cert.public_bytes(ssl._ssl.ENCODING_DER) if hasattr(cert, 'public_bytes') else cert
+        chain.append(bytes(der))
     reason = check_chain(host, chain, pins, restrict) if chain else 'no verified chain'
     if reason:
         raise ssl.SSLCertVerificationError(f'{host}: {reason}')

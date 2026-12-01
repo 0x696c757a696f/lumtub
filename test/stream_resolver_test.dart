@@ -94,14 +94,17 @@ void main() {
     final info = _info();
     info['live_status'] = 'post_live';
     info['duration'] = 10;
-    for (final track in (info['requested_formats'] as List).cast<Map<String, dynamic>>()) {
-      final url = '${track['url']}&mime=video%2Fmp4';
-      track['url'] = url;
-      track['protocol'] = 'http_dash_segments';
-      track['fragments'] = [
-        for (var n = 0; n < 2; n++) {'url': '$url&sq=$n'}
-      ];
-    }
+    info['requested_formats'] = [
+      for (final track in (info['requested_formats'] as List).cast<Map<String, Object>>())
+        {
+          ...track,
+          'url': '${track['url']}&mime=video%2Fmp4',
+          'protocol': 'http_dash_segments',
+          'fragments': [
+            for (var n = 0; n < 2; n++) {'url': '${track['url']}&mime=video%2Fmp4&sq=$n'}
+          ],
+        }
+    ];
     final video = ResolvedVideo(info, file, 'f');
     expect(video.directUrl, isNull);
     final asked = <(int, double)>[];

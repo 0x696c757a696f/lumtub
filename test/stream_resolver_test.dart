@@ -90,6 +90,33 @@ void main() {
     expect(heightLabel(1080, null, 'p', 16 / 9), '1080p');
   });
 
+  test('plays a finished live stream fragment by fragment through the relay', () {
+    final info = _info();
+    info['live_status'] = 'post_live';
+    info['duration'] = 10;
+    for (final track in (info['requested_formats'] as List).cast<Map>()) {
+      final url = '${track['url']}&mime=video%2Fmp4';
+      track['url'] = url;
+      track['protocol'] = 'http_dash_segments';
+      track['fragments'] = [
+        for (var n = 0; n < 2; n++) {'url': '$url&sq=$n'}
+      ];
+    }
+    final video = ResolvedVideo(info, file, 'f');
+    expect(video.directUrl, isNull);
+    final asked = <(int, double)>[];
+    final address = video.directAddress(fragments: (url, count, seconds) {
+      asked.add((count, seconds));
+      return 'http://127.0.0.1:9/t';
+    })!;
+    expect(asked, [(2, 5.0), (2, 5.0)]);
+    expect(
+        address,
+        startsWith('edl://!new_stream;!mp4_dash;'
+            '%26%http://127.0.0.1:9/t/0.mp4,length=5.000;'));
+    expect(video.directAddress(fragments: (url, count, seconds) => null), isNull);
+  });
+
   test('leaves live and fragmented streams to ytdl_hook', () {
     expect(ResolvedVideo({..._info(), 'is_live': true}, file, 'f').directUrl, isNull);
     final fragmented = _info();

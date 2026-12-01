@@ -29,6 +29,13 @@ abstract interface class StreamRelay {
   /// DNS carry the whole stream. Null when this relay cannot serve HLS.
   String? registerHls(String url, {String? userAgent, String? proxy});
 
+  /// A loopback address under which fragment N of a live stream that has
+  /// ended, but that YouTube still serves only fragment by fragment, is at
+  /// `/N.ext` (see `ResolvedVideo.directAddress`). Null when this relay
+  /// cannot serve them.
+  String? registerFragments(String url,
+      {required int count, required double seconds, String? userAgent, String? proxy});
+
   /// Listens again when the system took the listening socket away, as iOS
   /// does to a suspended app: connections to the port are then refused.
   Future<void> revive();
@@ -128,6 +135,21 @@ class NativeRelay implements StreamRelay {
     return _core.take(_core.withText(json, _core.relayRegister));
   }
 
+  @override
+  String? registerFragments(String url,
+      {required int count, required double seconds, String? userAgent, String? proxy}) {
+    final json = jsonEncode({
+      'url': url,
+      'size': 0,
+      'userAgent': userAgent,
+      'proxy': proxy,
+      'chunk': chunkSize,
+      'fragments': {'count': count, 'seconds': seconds}
+    });
+    _watchLog();
+    return _core.take(_core.withText(json, _core.relayRegister));
+  }
+
   /// The native relay runs until Lumtub exits.
   @override
   Future<void> close() async {
@@ -187,6 +209,11 @@ class ChunkedRelay implements StreamRelay {
 
   @override
   String? registerHls(String url, {String? userAgent, String? proxy}) => null;
+
+  @override
+  String? registerFragments(String url,
+          {required int count, required double seconds, String? userAgent, String? proxy}) =>
+      null;
 
   /// Listens again, on the same port when it is free, when nothing takes
   /// connections there any more.

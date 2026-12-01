@@ -23,6 +23,109 @@ pub enum Hls {
     Part,
 }
 
+/// A finished live stream's fragments: `&sq=0` to `&sq=count-1` of its
+/// address, each about [Fragments::seconds] long and whole on its own
+/// (each begins with its own header, as YouTube sends a live stream).
+/// The relay serves fragment N at its address with `/N.ext` added, and
+/// libmpv joins them in an EDL (see [crate::resolved::edl]).
+#[derive(serde::Deserialize, Clone, Copy, PartialEq, Debug)]
+pub struct Fragments {
+    pub count: u64,
+    pub seconds: f64,
+}
+
+/// The most fragments served: five days of one-second ones.
+const MAX_FRAGMENTS: u64 = 432_000;
+
+/// Answers one GET for a fragment [part] of a finished live stream, sent
+/// chunked so that libmpv knows where it ends.
+pub fn serve_fragment(
+    writer: &mut TcpStream,
+    part: &Target,
+    fetch: &dyn Fetch,
+    log: &dyn Fn(String),
+) {
+    let (status, mut body) = match fetch.get(part, &part.url) {
+        Ok(reply) => reply,
+        Err(e) => {
+            log(format!("Fragment relay could not fetch: {e}"));
+            let _ = writer.write_all(
+                b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            );
+            return;
+        }
+    };
+    if !(200..300).contains(&status) {
+        log(format!("Fragment relay: YouTube answered {status}"));
+        let _ = write!(
+            writer,
+            "HTTP/1.1 {status} Upstream Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        );
+        return;
+    }
+    let mime = part.mime.as_deref().unwrap_or("application/octet-stream");
+    if write!(
+        writer,
+        "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
+    )
+    .is_err()
+    {
+        return;
+    }
+    let mut buffer = vec![0u8; 64 << 10];
+    loop {
+        let n = match body.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => {
+                // Without the closing chunk libmpv sees the reply cut short.
+                log(format!("Fragment relay stopped a fragment: {e}"));
+                return;
+            }
+        };
+        if write!(writer, "{n:x}\r\n").is_err()
+            || writer.write_all(&buffer[..n]).is_err()
+            || writer.write_all(b"\r\n").is_err()
+        {
+            return;
+        }
+    }
+    let _ = writer.write_all(b"0\r\n\r\n");
+}
+
+/// The fragment [piece] (`N.ext`) of [target] as a part to fetch as is;
+/// none past its last one or for anything else.
+pub fn fragment(target: &Target, piece: &str, fragments: Fragments) -> Option<Target> {
+    let n: u64 = piece
+        .split_once('.')
+        .map_or(piece, |(n, _)| n)
+        .parse()
+        .ok()?;
+    if n >= fragments.count.min(MAX_FRAGMENTS) {
+        return None;
+    }
+    let (head, query) = target.url.split_once('?')?;
+    let mut pairs: Vec<&str> = query
+        .split('&')
+        .filter(|p| !p.is_empty() && !p.starts_with("sq="))
+        .collect();
+    let sq = format!("sq={n}");
+    pairs.push(&sq);
+    let url = format!("{head}?{}", pairs.join("&"));
+    Some(Target {
+        url,
+        size: 0,
+        user_agent: target.user_agent.clone(),
+        mime: target.mime.clone(),
+        proxy: target.proxy.clone(),
+        chunk: target.chunk,
+        live: None,
+        hls: Hls::Part,
+        fragments: None,
+    })
+}
+
 /// The longest playlist read; YouTube's are a few kilobytes.
 const MAX_PLAYLIST: u64 = 4 << 20;
 
@@ -78,6 +181,7 @@ pub fn serve(
                     chunk: target.chunk,
                     live: None,
                     hls,
+                    fragments: None,
                 })
             },
         );

@@ -563,6 +563,7 @@ mod tests {
             chunk: crate::relay::CHUNK,
             live: Some("pair".into()),
             hls: Default::default(),
+            fragments: None,
         }
     }
 

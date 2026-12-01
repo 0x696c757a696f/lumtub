@@ -296,8 +296,9 @@ class NativeCore {
   String? resolved(String info, String ask) =>
       take(withText(info, (i, il) => withText(ask, (a, al) => _resolved(i, il, a, al))));
 
-  /// An mpv EDL address playing [addresses] as one video.
-  String? edl(List<String> addresses) => take(withText(jsonEncode(addresses), _edl));
+  /// An mpv EDL joining [tracks]: addresses, or a finished live stream's
+  /// fragments as `{address, count, seconds, mime}`.
+  String? edl(List<Object> tracks) => take(withText(jsonEncode(tracks), _edl));
 
   /// The `actions` lists for `browse/edit_playlist` that put a YouTube
   /// playlist's entries ([current]: video id and setVideoId, in YouTube's

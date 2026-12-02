@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
 import '../../app_log.dart';
+import '../../device.dart';
 import '../../l10n/l10n.dart';
 import '../../learning/vocabulary.dart';
 import '../../native_core.dart';
@@ -27,7 +28,8 @@ double? wavSeconds(List<int> bytes) {
     return null;
   }
   final view = ByteData.sublistView(data);
-  int? byteRate, dataLength;
+  int? byteRate;
+  int? dataLength;
   var at = 12;
   while (at + 8 <= data.length) {
     final id = String.fromCharCodes(data.sublist(at, at + 4));
@@ -53,13 +55,15 @@ double? wavSeconds(List<int> bytes) {
 /// number. Nothing is drawn while the word has no sound clip or the core
 /// cannot read it; the recording buttons go when there is no microphone.
 class LineSoundStrip extends StatefulWidget {
-  const LineSoundStrip(
-      {super.key,
-      required this.controller,
-      required this.word,
-      required this.book,
-      this.record = true,
-      this.microphone});
+  const LineSoundStrip({
+    super.key,
+    required this.controller,
+    required this.word,
+    required this.book,
+    this.record = true,
+    this.microphone,
+  });
+
   final AppController controller;
   final VocabularyWord word;
   final VocabularyBook book;
@@ -186,18 +190,21 @@ class _LineSoundStripState extends State<LineSoundStrip> {
       return;
     }
     final shadowing = _shadowing ??= Shadowing(
-        Directory('${Directory.systemTemp.path}${Platform.pathSeparator}Lumtub review takes'),
-        microphone: widget.microphone ??
-            CoreMicrophone(mixWithOthers: widget.controller.settings.mixWithOthers));
+      Directory('${Directory.systemTemp.path}${Platform.pathSeparator}Lumtub review takes'),
+      microphone: widget.microphone ??
+          CoreMicrophone(mixWithOthers: widget.controller.settings.mixWithOthers),
+    );
     try {
       await shadowing.start(onTooLong: () => unawaited(_stopRecording()));
     } on ShadowException catch (e) {
       logWarn('Could not record: $e');
       if (!mounted) return;
       setState(() => _noMicrophone = !e.denied);
-      _say(e.denied
-          ? tr("Lumtub can't use the microphone. Allow it in the system settings.")
-          : tr('Could not start recording: {0}', [e.detail]));
+      _say(
+        e.denied
+            ? tr("Lumtub can't use the microphone. Allow it in the system settings.")
+            : tr('Could not start recording: {0}', [e.detail]),
+      );
       return;
     }
     if (mounted) setState(() => _recording = true);
@@ -252,97 +259,140 @@ class _LineSoundStripState extends State<LineSoundStrip> {
   Widget build(BuildContext context) {
     final shape = _shape;
     final colors = context.colors;
+    final tv = Device.tv;
     if (shape == null) {
       return _loading
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: Space.s),
-              child: LinearProgressIndicator(minHeight: 2))
+              child: LinearProgressIndicator(minHeight: 2),
+            )
           : const SizedBox.shrink();
     }
     final record = widget.record && !_noMicrophone && NativeCore.instance != null;
     final hasTake = shape.hasTake;
+    final buttonHeight = tv ? 48.0 : 40.0;
+
     return Container(
       key: const ValueKey('line-sound'),
-      padding: const EdgeInsets.all(Space.m),
+      padding: EdgeInsets.all(tv ? Space.l : Space.m),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(Radii.l),
+        color: colors.surfaceContainerLow,
+        borderRadius: context.cardRadius,
         border: Border.all(color: colors.outlineVariant),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Icon(AppIcons.waveform, size: 16, color: colors.onSurfaceVariant),
-          const SizedBox(width: Space.s),
-          Expanded(child: Text(tr('This line as said'), style: context.text.labelLarge)),
-          if (hasTake) ShadowVerdict(shape: shape),
-        ]),
-        const SizedBox(height: Space.s),
-        SizedBox(
-          height: 44,
-          child: ShadowWave(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(AppIcons.waveform, size: tv ? 20 : 16, color: colors.onSurfaceVariant),
+              const SizedBox(width: Space.s),
+              Expanded(
+                child: Text(
+                  tr('This line as said'),
+                  style: tv ? context.text.titleSmall : context.text.labelLarge,
+                ),
+              ),
+              if (hasTake) ShadowVerdict(shape: shape),
+            ],
+          ),
+          const SizedBox(height: Space.s),
+          SizedBox(
+            height: tv ? 52 : 44,
+            child: ShadowWave(
               peaks: shape.original,
               pitch: shape.originalPitch,
               color: colors.onSurfaceVariant.withValues(alpha: 0.45),
-              line: colors.onSurface.withValues(alpha: 0.8)),
-        ),
-        if (hasTake) ...[
-          const SizedBox(height: Space.xs),
-          Text(tr('Your take'),
-              style: context.text.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
-          const SizedBox(height: Space.xxs),
-          SizedBox(
-            height: 44,
-            child: ShadowWave(
+              line: colors.onSurface.withValues(alpha: 0.85),
+            ),
+          ),
+          if (hasTake) ...[
+            const SizedBox(height: Space.s),
+            Text(
+              tr('Your take'),
+              style: context.text.labelSmall?.copyWith(color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(height: Space.xxs),
+            SizedBox(
+              height: tv ? 52 : 44,
+              child: ShadowWave(
                 peaks: shape.take,
                 pitch: shape.takePitch,
                 color: colors.primary.withValues(alpha: 0.35),
-                line: colors.primary),
-          ),
-          if (shape.incomplete)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s),
-              child: Text(
-                  tr('Can’t compare this take reliably: too much of the line is missing or too quiet. Record it again.'),
-                  style: context.text.bodySmall?.copyWith(color: LearningStyle.hard(colors))),
-            )
-          else if (shape.notes.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (final part in const ['pitch', 'rhythm', 'length'])
-                  if (shape.notes[part] case final note?)
-                    ShadowNote(
-                        part: part,
-                        note: note,
-                        fit: switch (part) {
-                          'pitch' => shape.pitch,
-                          'rhythm' => shape.rhythm,
-                          _ => shape.speed,
-                        }),
-              ]),
-            ),
-        ],
-        if (record) ...[
-          const SizedBox(height: Space.s),
-          Wrap(spacing: Space.s, runSpacing: Space.s, children: [
-            FilledButton.icon(
-              style: _recording
-                  ? FilledButton.styleFrom(
-                      backgroundColor: colors.error, foregroundColor: colors.onError)
-                  : LearningStyle.soft(context),
-              onPressed: () => unawaited(_toggleRecording()),
-              icon: Icon(_recording ? AppIcons.stop : AppIcons.microphoneStage, size: 16),
-              label: Text(_recording ? tr('Stop recording') : tr('Record yourself')),
-            ),
-            if (_take != null && !_recording)
-              OutlinedButton.icon(
-                onPressed: () => _comparing ? _stopComparing() : unawaited(_compareTake()),
-                icon: Icon(_comparing ? AppIcons.stop : AppIcons.playFill, size: 16),
-                label: Text(tr('Compare')),
+                line: colors.primary,
               ),
-          ]),
+            ),
+            if (shape.incomplete)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s),
+                child: Text(
+                  tr(
+                    'Can’t compare this take reliably: too much of the line is missing or too quiet. Record it again.',
+                  ),
+                  style: context.text.bodySmall?.copyWith(color: LearningStyle.hard(colors)),
+                ),
+              )
+            else if (shape.notes.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final part in const ['pitch', 'rhythm', 'length'])
+                      if (shape.notes[part] case final note?)
+                        ShadowNote(
+                          part: part,
+                          note: note,
+                          fit: switch (part) {
+                            'pitch' => shape.pitch,
+                            'rhythm' => shape.rhythm,
+                            _ => shape.speed,
+                          },
+                        ),
+                  ],
+                ),
+              ),
+          ],
+          if (record) ...[
+            const SizedBox(height: Space.m),
+            Wrap(
+              spacing: Space.s,
+              runSpacing: Space.s,
+              children: [
+                LearningFocusFrame(
+                  child: FilledButton.icon(
+                    style: (_recording
+                            ? FilledButton.styleFrom(
+                                backgroundColor: colors.error,
+                                foregroundColor: colors.onError,
+                              )
+                            : LearningStyle.soft(context))
+                        .copyWith(minimumSize: WidgetStatePropertyAll(Size(0, buttonHeight))),
+                    onPressed: () => unawaited(_toggleRecording()),
+                    icon: Icon(
+                      _recording ? AppIcons.stop : AppIcons.microphoneStage,
+                      size: tv ? 20 : 16,
+                    ),
+                    label: Text(_recording ? tr('Stop recording') : tr('Record yourself')),
+                  ),
+                ),
+                if (_take != null && !_recording)
+                  LearningFocusFrame(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: Size(0, buttonHeight)),
+                      onPressed: () => _comparing ? _stopComparing() : unawaited(_compareTake()),
+                      icon: Icon(
+                        _comparing ? AppIcons.stop : AppIcons.playFill,
+                        size: tv ? 20 : 16,
+                      ),
+                      label: Text(tr('Compare')),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }

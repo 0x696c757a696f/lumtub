@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/l10n.dart';
 import '../../shadowing.dart';
 import '../app_icons.dart';
-import '../motion.dart';
+import '../common.dart' show textGrowth;
 import '../theme.dart';
 import 'learning_style.dart';
 
@@ -13,6 +13,7 @@ import 'learning_style.dart';
 /// it is close to the original.
 class ShadowNote extends StatelessWidget {
   const ShadowNote({super.key, required this.part, required this.note, this.fit});
+
   final String part;
   final String note;
 
@@ -24,6 +25,8 @@ class ShadowNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final close = note == 'close';
+    final accent = close ? LearningStyle.learning(colors) : LearningStyle.hard(colors);
+    final stackBar = textGrowth(context) > 1.35;
     final text = switch ((part, note)) {
       ('pitch', 'close') => tr('Pitch: close to the original'),
       ('pitch', 'flat') => tr('Pitch: flatter than the original; let it rise and fall more'),
@@ -38,40 +41,66 @@ class ShadowNote extends StatelessWidget {
       ('length', 'fast') => tr('Length: noticeably faster than the original'),
       _ => tr('Length: about as long as the original'),
     };
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.xxs),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: close
-              ? Icon(AppIcons.check, size: 14, color: LearningStyle.learning(colors))
-              : Container(
-                  width: 8,
-                  height: 8,
-                  margin: const EdgeInsets.all(3),
-                  decoration:
-                      BoxDecoration(color: LearningStyle.hard(colors), shape: BoxShape.circle)),
-        ),
-        const SizedBox(width: Space.s),
-        Expanded(child: Text(text, style: context.text.bodySmall)),
-        if (fit case final fit?) ...[
-          const SizedBox(width: Space.s),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: SizedBox(
-              width: 48,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                    value: fit / 100,
-                    minHeight: 4,
-                    color: close ? LearningStyle.learning(colors) : LearningStyle.hard(colors),
-                    backgroundColor: colors.onSurface.withValues(alpha: 0.08)),
-              ),
+
+    Widget buildBar(int value) => ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(Radii.xs),
+            child: LinearProgressIndicator(
+              value: (value / 100).clamp(0.0, 1.0),
+              minHeight: 4,
+              color: accent,
+              backgroundColor: colors.onSurface.withValues(alpha: 0.08),
             ),
           ),
-        ],
-      ]),
+        );
+
+    return Semantics(
+      label: text,
+      child: Padding(
+        padding: const EdgeInsets.only(top: Space.xs),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: Space.xxs),
+                    child: close
+                        ? Icon(AppIcons.check, size: 14, color: accent)
+                        : Container(
+                            width: 8,
+                            height: 8,
+                            margin: const EdgeInsets.all(Space.xxs),
+                            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                          ),
+                  ),
+                ),
+                const SizedBox(width: Space.s),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: context.text.bodySmall?.copyWith(color: colors.onSurface),
+                  ),
+                ),
+                if (!stackBar && fit != null) ...[
+                  const SizedBox(width: Space.s),
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xs + Space.xxs),
+                    child: SizedBox(width: 52, child: buildBar(fit!)),
+                  ),
+                ],
+              ],
+            ),
+            if (stackBar && fit != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: Space.xl, top: Space.xs),
+                child: buildBar(fit!),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -79,6 +108,7 @@ class ShadowNote extends StatelessWidget {
 /// The take in one of three words (很像 / 接近 / 再练练), not a number.
 class ShadowVerdict extends StatelessWidget {
   const ShadowVerdict({super.key, required this.shape});
+
   final ShadowShape shape;
 
   @override
@@ -98,31 +128,36 @@ class ShadowVerdict extends StatelessWidget {
 
 /// Loudness as bars mirrored about the middle, and the pitch over them.
 class ShadowWave extends StatelessWidget {
-  const ShadowWave(
-      {super.key,
-      required this.peaks,
-      required this.pitch,
-      required this.color,
-      required this.line});
+  const ShadowWave({
+    super.key,
+    required this.peaks,
+    required this.pitch,
+    required this.color,
+    required this.line,
+  });
+
   final List<double> peaks;
   final List<double?> pitch;
   final Color color;
   final Color line;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: Motion.of(const Duration(milliseconds: 400)),
-        curve: Ease.curve,
-        builder: (context, grown, _) => CustomPaint(
-          size: Size.infinite,
-          painter: ShadowWavePainter(peaks, pitch, color, line, grown),
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: learningMotion(context, 280),
+          curve: Curves.easeOutCubic,
+          builder: (context, grown, _) => CustomPaint(
+            size: Size.infinite,
+            painter: ShadowWavePainter(peaks, pitch, color, line, grown),
+          ),
         ),
       );
 }
 
 class ShadowWavePainter extends CustomPainter {
   ShadowWavePainter(this.peaks, this.pitch, this.color, this.line, this.grown);
+
   final List<double> peaks;
   final List<double?> pitch;
   final Color color;

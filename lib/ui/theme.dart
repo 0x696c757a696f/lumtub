@@ -515,8 +515,13 @@ ThemeData buildAppTheme(
             ? skin?.chipSelectedText ?? scheme.surface
             : skin?.chipText ?? scheme.onSurface),
       )),
+      // What a chosen chip's label is drawn in: the skin's own colour for
+      // it, as above.
       secondaryLabelStyle: font(TextStyle(
-          fontSize: 14, height: 20 / 14, color: scheme.surface, fontWeight: FontWeight.w600)),
+          fontSize: 14,
+          height: 20 / 14,
+          color: skin?.chipSelectedText ?? scheme.surface,
+          fontWeight: FontWeight.w600)),
       padding: const EdgeInsets.symmetric(horizontal: Space.s),
       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
       elevation: 0,

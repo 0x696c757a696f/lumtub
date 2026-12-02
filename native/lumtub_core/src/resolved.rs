@@ -30,6 +30,16 @@ pub struct Stream {
     pub url: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub size: Option<u64>,
+    /// For a live stream that has ended but is still served fragment by
+    /// fragment (yt-dlp's post_live): how many and how long each.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fragments: Option<Fragments>,
+}
+
+#[derive(Serialize, Debug, Clone, Copy, PartialEq)]
+pub struct Fragments {
+    pub count: u64,
+    pub seconds: f64,
 }
 
 /// The tallest picture up to the cap exists only in disabled codecs.
@@ -318,18 +328,61 @@ fn streams(info: &Value, tracks: &[&Value]) -> Option<Vec<Stream>> {
             let url = track.get("url").and_then(Value::as_str).unwrap_or("");
             let protocol = track.get("protocol").and_then(Value::as_str).unwrap_or("");
             let fragmented = track.get("fragments").is_some_and(|f| !f.is_null());
-            if fragmented
-                || !(protocol == "https" || protocol == "http")
-                || !url.starts_with("http")
-            {
+            if !url.starts_with("http") {
+                return None;
+            }
+            if fragmented {
+                let fragments = post_live_fragments(info, track, url)?;
+                return Some(Stream {
+                    url: url.to_owned(),
+                    size: None,
+                    fragments: Some(fragments),
+                });
+            }
+            if !(protocol == "https" || protocol == "http") {
                 return None;
             }
             Some(Stream {
                 url: url.to_owned(),
                 size: track.get("filesize").and_then(Value::as_u64),
+                fragments: None,
             })
         })
         .collect()
+}
+
+/// The fragments of [track], a stream of a live stream that has ended
+/// and that YouTube still serves only fragment by fragment: yt-dlp lists
+/// them as [url] with `&sq=0`, `&sq=1`… Each lasts about the stream's
+/// target duration; the video's length spread over them when known.
+fn post_live_fragments(info: &Value, track: &Value, url: &str) -> Option<Fragments> {
+    if info.get("live_status").and_then(Value::as_str) != Some("post_live") {
+        return None;
+    }
+    let list = track.get("fragments")?.as_array()?;
+    let count = list.len() as u64;
+    let sequential = list.iter().enumerate().all(|(n, f)| {
+        f.get("url")
+            .and_then(Value::as_str)
+            .is_some_and(|u| query(u, "sq") == Some(n.to_string().as_str()))
+    });
+    if count == 0 || !sequential || !list[0]["url"].as_str()?.starts_with(url) {
+        return None;
+    }
+    let target = track
+        .get("target_duration")
+        .and_then(Value::as_f64)
+        .filter(|s| s.is_finite() && *s > 0.0)
+        .unwrap_or(5.0);
+    let spread = info
+        .get("duration")
+        .and_then(Value::as_f64)
+        .map(|d| d / count as f64)
+        .filter(|s| s.is_finite() && *s > target / 2.0 && *s < target * 2.0);
+    Some(Fragments {
+        count,
+        seconds: spread.unwrap_or(target),
+    })
 }
 
 pub fn summary(info: &Value, ask: &Ask) -> Summary {
@@ -472,12 +525,56 @@ pub fn summary(info: &Value, ask: &Ask) -> Summary {
     }
 }
 
-/// An mpv EDL address playing [addresses] as one video, the way mpv's
-/// ytdl_hook builds it.
-pub fn edl(addresses: &[String]) -> String {
-    let parts: Vec<String> = addresses
+/// A stream an EDL joins: one address, or the fragments of a finished
+/// live stream served at `address/N.ext` (see [crate::relay_hls::Fragments]).
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[serde(untagged)]
+pub enum Track {
+    Whole(String),
+    Fragmented {
+        address: String,
+        count: u64,
+        seconds: f64,
+        #[serde(default)]
+        mime: Option<String>,
+    },
+}
+
+/// The most fragments joined: five days of one-second ones.
+const MAX_FRAGMENTS: u64 = 432_000;
+
+/// An mpv EDL address playing [tracks] as one video, the way mpv's
+/// ytdl_hook builds it. Fragments are joined as DASH: libmpv opens each
+/// only when it plays it and seeks by their lengths.
+pub fn edl(tracks: &[Track]) -> String {
+    let parts: Vec<String> = tracks
         .iter()
-        .map(|a| format!("!new_stream;!no_clip;!no_chapters;%{}%{a}", a.len()))
+        .map(|track| match track {
+            Track::Whole(a) => format!("!new_stream;!no_clip;!no_chapters;%{}%{a}", a.len()),
+            Track::Fragmented {
+                address,
+                count,
+                seconds,
+                mime,
+            } => {
+                let ext = match mime.as_deref().unwrap_or("") {
+                    m if m.contains("webm") => "webm",
+                    m if m.starts_with("audio") => "m4a",
+                    _ => "mp4",
+                };
+                let seconds = if seconds.is_finite() && *seconds > 0.0 {
+                    *seconds
+                } else {
+                    5.0
+                };
+                let mut out = String::from("!new_stream;!mp4_dash");
+                for n in 0..(*count).min(MAX_FRAGMENTS) {
+                    let url = format!("{address}/{n}.{ext}");
+                    out.push_str(&format!(";%{}%{url},length={seconds:.3}", url.len()));
+                }
+                out
+            }
+        })
         .collect();
     format!("edl://{}", parts.join(";"))
 }
@@ -506,14 +603,14 @@ pub unsafe extern "C" fn lumtub_resolved(
     }
 }
 
-/// [edl] of the JSON list of addresses [json]; null when it does not parse.
+/// [edl] of the JSON list of [Track]s [json]; null when it does not parse.
 ///
 /// # Safety
 /// [json] must point to [len] bytes of UTF-8.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn lumtub_edl(json: *const u8, len: usize) -> *mut c_char {
     // SAFETY: The caller passes `json` pointing at `len` readable bytes, as this function requires.
-    match serde_json::from_str::<Vec<String>>(unsafe { crate::taste::text(json, len) }) {
+    match serde_json::from_str::<Vec<Track>>(unsafe { crate::taste::text(json, len) }) {
         Ok(list) if !list.is_empty() => crate::taste::give(edl(&list)),
         _ => std::ptr::null_mut(),
     }
@@ -699,9 +796,77 @@ mod tests {
     }
 
     #[test]
+    fn builds_edl_of_fragments() {
+        let address = "http://127.0.0.1:9/t".to_string();
+        let edl = edl(&[
+            Track::Fragmented {
+                address: address.clone(),
+                count: 2,
+                seconds: 5.0,
+                mime: Some("video/mp4".into()),
+            },
+            Track::Fragmented {
+                address,
+                count: 1,
+                seconds: 2.0,
+                mime: Some("audio/mp4".into()),
+            },
+        ]);
+        assert_eq!(
+            edl,
+            "edl://!new_stream;!mp4_dash;%26%http://127.0.0.1:9/t/0.mp4,length=5.000;%26%http://127.0.0.1:9/t/1.mp4,length=5.000;\
+             !new_stream;!mp4_dash;%26%http://127.0.0.1:9/t/0.m4a,length=2.000"
+        );
+        let parsed: Vec<Track> =
+            serde_json::from_str(r#"["https://a",{"address":"http://x","count":3,"seconds":5}]"#)
+                .unwrap();
+        assert_eq!(parsed[0], Track::Whole("https://a".into()));
+        assert!(matches!(parsed[1], Track::Fragmented { count: 3, .. }));
+    }
+
+    #[test]
+    fn streams_a_finished_live_stream_by_its_fragments() {
+        let base = "https://r1.googlevideo.com/videoplayback?expire=1900003600&c=VISIONOS&itag=136";
+        let track = |itag: &str, n: usize| {
+            let url = base.replace("136", itag);
+            json!({
+                "format_id": itag,
+                "url": url,
+                "protocol": "http_dash_segments",
+                "target_duration": 5.0,
+                "fragments": (0..n).map(|i| json!({"url": format!("{url}&sq={i}"), "fragment_count": n})).collect::<Vec<_>>(),
+            })
+        };
+        let mut info = json!({
+            "live_status": "post_live",
+            "duration": 30.0,
+            "requested_formats": [track("136", 6), track("140", 6)],
+        });
+        let streams = summary(&info, &Ask::default()).streams.unwrap();
+        assert_eq!(streams.len(), 2);
+        assert_eq!(streams[0].url, base);
+        assert_eq!(
+            streams[1].fragments,
+            Some(Fragments {
+                count: 6,
+                seconds: 5.0
+            })
+        );
+        // Fragments of anything else, or not in order, are left to libmpv.
+        info["live_status"] = json!("was_live");
+        assert_eq!(summary(&info, &Ask::default()).streams, None);
+        info["live_status"] = json!("post_live");
+        info["requested_formats"][0]["fragments"][1]["url"] = json!(format!("{base}&sq=4"));
+        assert_eq!(summary(&info, &Ask::default()).streams, None);
+    }
+
+    #[test]
     fn builds_edl_with_byte_lengths() {
         assert_eq!(
-            edl(&["https://a/é".into(), "https://b".into()]),
+            edl(&[
+                Track::Whole("https://a/é".into()),
+                Track::Whole("https://b".into())
+            ]),
             "edl://!new_stream;!no_clip;!no_chapters;%12%https://a/é;!new_stream;!no_clip;!no_chapters;%9%https://b"
         );
     }

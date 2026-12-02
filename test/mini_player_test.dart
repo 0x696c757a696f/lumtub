@@ -5,8 +5,10 @@ import 'package:lumtub/app_preferences.dart';
 import 'package:lumtub/main.dart';
 import 'package:lumtub/models.dart';
 import 'package:lumtub/ui/app_icons.dart';
+import 'package:lumtub/ui/common.dart' show debugTouchFirst;
 import 'package:lumtub/ui/lights_off.dart';
 import 'package:lumtub/ui/mini_player.dart';
+import 'package:lumtub/ui/page_switcher.dart';
 import 'package:lumtub/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -309,6 +311,29 @@ void main() {
     controller.stopWatching();
     await tester.pump();
     expect(find.byType(MiniPlayer), findsNothing);
+    expect(tester.takeException(), isNull);
+    controller.player = null;
+  });
+
+  testWidgets('on a phone the pages end above the mini player bar', (tester) async {
+    debugTouchFirst = true;
+    addTearDown(() => debugTouchFirst = null);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(LumtubApp(controller: controller));
+    controller.enterMini();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final bar = find.descendant(of: find.byType(MiniPlayer), matching: find.byType(Material));
+    final page = tester.getRect(find.byType(PageSwitcher));
+    expect(page.bottom, tester.getRect(bar.first).top);
+    expect(tester.getRect(find.byType(NavigationBar)).top, page.bottom + MiniPlayer.barHeight);
+
+    controller.stopWatching();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getRect(find.byType(PageSwitcher)).bottom,
+        tester.getRect(find.byType(NavigationBar)).top);
     expect(tester.takeException(), isNull);
     controller.player = null;
   });

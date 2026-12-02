@@ -50,6 +50,11 @@ pub struct Target {
     /// An HLS playlist, or a part one named (see [crate::relay_hls]).
     #[serde(default)]
     pub hls: crate::relay_hls::Hls,
+    /// A finished live stream YouTube still serves fragment by fragment
+    /// (`&sq=N` of [Target::url]): served as an HLS playlist of them, so
+    /// it can be seeked (see [crate::relay_hls::fragment_playlist]).
+    #[serde(default)]
+    pub fragments: Option<crate::relay_hls::Fragments>,
 }
 
 fn chunk() -> u64 {
@@ -334,7 +339,10 @@ impl Relay {
     /// A loopback address that serves [target], or none when its size is
     /// unknown (it is needed for seeking).
     pub fn register(&self, mut target: Target) -> Option<String> {
-        if (target.size == 0 && target.live.is_none() && target.hls == crate::relay_hls::Hls::No)
+        if (target.size == 0
+            && target.live.is_none()
+            && target.hls == crate::relay_hls::Hls::No
+            && target.fragments.is_none())
             || target.url.is_empty()
             || target.chunk == 0
         {
@@ -595,14 +603,20 @@ fn answer(
         let keep_open = !headers
             .get("connection")
             .is_some_and(|v| v.eq_ignore_ascii_case("close"));
+        // A fragmented stream's fragments are its token, a slash and the
+        // fragment's number.
+        let (token, piece) = match path.trim_start_matches('/').split_once('/') {
+            Some((token, piece)) => (token, Some(piece)),
+            None => (path.trim_start_matches('/'), None),
+        };
         let target = {
             let shared = shared.lock().expect("lock poisoned by a panic");
-            let token = path.trim_start_matches('/');
             shared
                 .targets
                 .get(token)
                 .or_else(|| shared.parts.get(token))
                 .cloned()
+                .filter(|t| piece.is_none() || t.fragments.is_some())
         };
         // Nothing it may have: the connection is not kept for more.
         let Some(target) = target.filter(|_| method == "GET" || method == "HEAD") else {
@@ -611,6 +625,28 @@ fn answer(
             );
             return;
         };
+        if let Some(fragments) = target.fragments {
+            match piece.and_then(|piece| crate::relay_hls::fragment(&target, piece, fragments)) {
+                Some(part) if method == "GET" => {
+                    crate::relay_hls::serve_fragment(writer, &part, fetch, &|line| {
+                        log(shared, line)
+                    })
+                }
+                Some(part) => {
+                    let mime = part.mime.as_deref().unwrap_or("application/octet-stream");
+                    let _ = write!(
+                        writer,
+                        "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nConnection: close\r\n\r\n"
+                    );
+                }
+                None => {
+                    let _ = writer.write_all(
+                        b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    );
+                }
+            }
+            return;
+        }
         if target.hls != crate::relay_hls::Hls::No {
             if method == "GET" {
                 let port = writer.local_addr().map_or(0, |a| a.port());
@@ -1198,6 +1234,7 @@ mod tests {
             chunk: chunk(),
             live: None,
             hls: Default::default(),
+            fragments: None,
         };
         let (status, mut body) = Web::default()
             .get(
@@ -1271,6 +1308,7 @@ mod tests {
             chunk: CHUNK,
             live: None,
             hls: Default::default(),
+            fragments: None,
         }
     }
 
@@ -1524,6 +1562,74 @@ mod tests {
                 .unwrap()
                 .contains(&"https://m.example/sq/7/seg.ts".to_string())
         );
+    }
+
+    /// Serves the fragment `&sq=N` of a finished live stream from [0].
+    struct Fragmented(Vec<Vec<u8>>, Mutex<Vec<String>>);
+
+    impl Fetch for Fragmented {
+        fn get(&self, _: &Target, url: &str) -> Result<(u16, Box<dyn Read + Send>), String> {
+            self.1.lock().unwrap().push(url.to_string());
+            let n: usize = query(url, "sq").ok_or("no sq")?.parse().map_err(|_| "sq")?;
+            match self.0.get(n) {
+                Some(bytes) => Ok((200, Box::new(Cursor::new(bytes.clone())))),
+                None => Ok((404, Box::new(Cursor::new(Vec::new())))),
+            }
+        }
+    }
+
+    fn dechunk(mut body: &[u8]) -> Vec<u8> {
+        let mut out = vec![];
+        loop {
+            let line = body.windows(2).position(|w| w == b"\r\n").unwrap();
+            let n = usize::from_str_radix(std::str::from_utf8(&body[..line]).unwrap(), 16).unwrap();
+            if n == 0 {
+                return out;
+            }
+            out.extend_from_slice(&body[line + 2..line + 2 + n]);
+            body = &body[line + 4 + n..];
+        }
+    }
+
+    #[test]
+    fn serves_the_fragments_of_a_finished_live_stream() {
+        let pieces: Vec<Vec<u8>> = (0..3u8).map(|n| vec![n; 100_000 + n as usize]).collect();
+        let fetch = Arc::new(Fragmented(pieces.clone(), Mutex::new(vec![])));
+        let relay = Relay::start(fetch.clone()).unwrap();
+        let address = relay
+            .register(Target {
+                url: "https://r1.googlevideo.com/videoplayback?id=x&mime=video%2Fmp4&sq=9&sig=a%3D"
+                    .into(),
+                fragments: Some(crate::relay_hls::Fragments {
+                    count: 3,
+                    seconds: 5.0,
+                }),
+                ..target(0)
+            })
+            .unwrap();
+        for (n, piece) in pieces.iter().enumerate() {
+            let (head, bytes) = get(&format!("{address}/{n}.mp4"), None);
+            assert!(head.starts_with("HTTP/1.1 200"), "{head}");
+            assert!(head.contains("video/mp4"), "{head}");
+            assert!(head.contains("chunked"), "{head}");
+            assert_eq!(&dechunk(&bytes), piece);
+        }
+        assert_eq!(
+            fetch.1.lock().unwrap()[1],
+            "https://r1.googlevideo.com/videoplayback?id=x&mime=video%2Fmp4&sig=a%3D&sq=1"
+        );
+        for gone in [
+            format!("{address}/3.mp4"),
+            address.clone(),
+            format!("{address}/x"),
+        ] {
+            let (head, _) = get(&gone, None);
+            assert!(head.starts_with("HTTP/1.1 404"), "{head}");
+        }
+        // Only a fragmented stream has pieces.
+        let plain = relay.register(target(10)).unwrap();
+        let (head, _) = get(&format!("{plain}/0.mp4"), None);
+        assert!(head.starts_with("HTTP/1.1 404"), "{head}");
     }
 
     #[test]

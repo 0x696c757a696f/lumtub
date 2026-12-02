@@ -182,15 +182,35 @@ class ResolvedVideo {
   String? get directUrl => directAddress();
 
   /// [directUrl] with each stream address passed through [relay], which
-  /// may return another address for it (see `ChunkedRelay`).
-  String? directAddress({String? Function(String url, int? size)? relay}) {
+  /// may return another address for it (see `ChunkedRelay`). A live stream
+  /// that has ended but is still served fragment by fragment plays only
+  /// through [fragments], which gives the address its fragments are under.
+  String? directAddress({
+    String? Function(String url, int? size)? relay,
+    String? Function(String url, int count, double seconds)? fragments,
+  }) {
     final streams = _summary()?['streams'];
     if (streams is! List || streams.isEmpty) return null;
-    final addresses = [
-      for (final stream in streams.cast<Map<dynamic, dynamic>>())
-        relay?.call(stream['url'] as String, stream['size'] as int?) ?? stream['url'] as String,
-    ];
-    return NativeCore.instance?.edl(addresses);
+    final tracks = <Object>[];
+    for (final stream in streams.cast<Map<dynamic, dynamic>>()) {
+      final url = stream['url'] as String;
+      final pieces = stream['fragments'];
+      if (pieces is Map) {
+        final count = pieces['count'] as int;
+        final seconds = (pieces['seconds'] as num).toDouble();
+        final address = fragments?.call(url, count, seconds);
+        if (address == null) return null;
+        tracks.add({
+          'address': address,
+          'count': count,
+          'seconds': seconds,
+          'mime': Uri.tryParse(url)?.queryParameters['mime'],
+        });
+      } else {
+        tracks.add(relay?.call(url, stream['size'] as int?) ?? url);
+      }
+    }
+    return NativeCore.instance?.edl(tracks);
   }
 
   /// The User-Agent the stream addresses were issued for.

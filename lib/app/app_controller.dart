@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color, PaintingBinding, Size;
@@ -129,6 +130,7 @@ import '../stream_resolver.dart';
 import '../study_flow.dart';
 import '../subtitle_cues.dart';
 import '../subtitle_files.dart';
+import '../subtitle_overlap_check.dart';
 import '../subtitle_translation.dart';
 import '../support_reminder.dart';
 import '../system_env.dart';
@@ -1465,9 +1467,11 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// Where the quick copy of the second subtitle starts (_copyFor).
   Duration _quickFrom = Duration.zero;
 
-  /// Tracks that fit on screen as they are while libmpv draws.
-  final Set<String> _plainFits = {};
   Future<void> _restyling = Future.value();
+
+  /// The second subtitle's track shown as it is while libmpv draws, as no
+  /// copy of it could be made (LibassLookActions._secondReady).
+  String _secondAsIs = '';
   int _copySerial = 0;
 
   /// mpv's `sid` as it last said.

@@ -983,11 +983,18 @@ mod tests {
             format!("DEFAULT 0 1 0\nSPACE 0 1 0\n{categories}\n0x0020 SPACE\n"),
         )
         .unwrap();
-        std::fs::write(
-            source.join("unk.def"),
-            "DEFAULT,0,0,10000,SY,*,*,*,*,*,*,*\nSPACE,0,0,10000,SY,*,*,*,*,*,*,*\n",
-        )
-        .unwrap();
+        // A line for every category char.def names, as Lindera 7 asks.
+        let unknown: String = ["DEFAULT", "SPACE"]
+            .into_iter()
+            .chain(
+                categories
+                    .lines()
+                    .filter(|line| !line.starts_with("0x"))
+                    .filter_map(|line| line.split_whitespace().next()),
+            )
+            .map(|category| format!("{category},0,0,10000,SY,*,*,*,*,*,*,*\n"))
+            .collect();
+        std::fs::write(source.join("unk.def"), unknown).unwrap();
         let metadata: Metadata = serde_json::from_str(metadata).unwrap();
         DictionaryBuilder::new(metadata)
             .build_dictionary(&source, &folder.join("dict"))

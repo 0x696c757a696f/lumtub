@@ -433,6 +433,9 @@ extension SmokeCheck on AppController {
         await player.open(Media(local));
         results['local'] = await _smokeWatch(player, '${out.path}.local.png');
         passed = (results['local']! as Map)['played'] == true;
+        final bilingual = await _smokeBilingual(player, local, out.path);
+        results['bilingual'] = bilingual;
+        passed = passed && bilingual['apart'] == true;
       }
       final youtube = Platform.environment['LUMTUB_SMOKE_YOUTUBE'];
       if (youtube != null && youtube.isNotEmpty) {
@@ -477,6 +480,113 @@ extension SmokeCheck on AppController {
       logDebug(() => 'Shutdown after the smoke check failed: $e');
     }
     exit(passed ? 0 : 1);
+  }
+
+  /// Two subtitles drawn by libmpv (libass): a main one from automatic
+  /// captions, whose every cue repeats the line before as YouTube's do, and
+  /// a yellow second one (Latin letters: a build machine may have no font
+  /// for Chinese, and libass leaves out what no font draws), which must sit wholly above the main one. Told
+  /// apart by colour in pictures of the frame with and without them.
+  Future<Map<String, Object?>> _smokeBilingual(Player player, String video, String out) async {
+    final native = player.platform;
+    if (native is! NativePlayer) return {'apart': true, 'skipped': 'no libmpv'};
+    final before = settings;
+    final result = <String, Object?>{};
+    try {
+      await saveSettings(before.copyWith(libassSubtitles: true, secondaryColor: 0xFFFF00));
+      final main = File('$out.captions.vtt'), second = File('$out.translation.vtt');
+      await main.writeAsString('''WEBVTT
+Kind: captions
+Language: en
+
+00:00:00.000 --> 00:00:02.000 align:start position:0%
+of AI systems escaping the box meant to<00:00:01.000><c> contain</c>
+
+00:00:02.000 --> 00:00:02.010 align:start position:0%
+contain them, and a technical
+\u0020
+
+00:00:02.010 --> 00:00:30.000 align:start position:0%
+contain them, and a technical
+discussion<00:00:03.000><c> of</c><00:00:03.500><c> the</c><00:00:04.000><c> various</c><00:00:04.500><c> future</c>
+''');
+      await second.writeAsString('''WEBVTT
+
+00:00:00.000 --> 00:00:30.000
+Escaping the box meant to hold them, and a technical talk
+''');
+      _ensureVideo(player);
+      await player.open(Media(video), play: false);
+      Future<String?> added(File file) async {
+        final list = jsonDecode(await native.getProperty('track-list'));
+        return list is List
+            ? list
+                .whereType<Map<Object?, Object?>>()
+                .where((t) => t['type'] == 'sub' && t['external-filename'] == file.path)
+                .map((t) => '${t['id']}')
+                .lastOrNull
+            : null;
+      }
+
+      final clock = Stopwatch()..start();
+      while (clock.elapsed < const Duration(seconds: 20) && (player.state.width ?? 0) == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      await native.command(['sub-add', main.path, 'select', 'English', 'en']);
+      await native.command(['sub-add', second.path, 'auto', 'Chinese', 'zh']);
+      final secondId = await added(second);
+      if (secondId != null) await native.setProperty('secondary-sid', secondId);
+      // One still frame for both pictures: the test video moves, and a
+      // yellow or white part of it moving would pass for letters.
+      await native.setProperty('pause', 'yes');
+      await native.command(['seek', '4', 'absolute+exact']);
+      // Both copies on, the second one shown.
+      bool ready() =>
+          (_subtitleCopies[_mainTrackId]?.second == false) &&
+          (_subtitleCopies[secondaryTrackId]?.second ?? false);
+      clock.reset();
+      while (clock.elapsed < const Duration(seconds: 30) &&
+          !(ready() && await native.getProperty('secondary-sub-visibility') == 'yes')) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      result['copies'] = ready();
+      await native.setProperty('pause', 'yes');
+      await Future<void>.delayed(const Duration(seconds: 2));
+      result['paused'] = await native.getProperty('pause');
+      // Kept beside the results for a look when the check fails.
+      final shown = File('$out.bilingual.png'), plain = File('$out.bilingual-plain.png');
+      for (final (file, subtitles) in [(shown, true), (plain, false)]) {
+        final png = await player.screenshot(format: 'image/png', includeLibassSubtitles: subtitles);
+        if (png == null) throw StateError('No picture of the frame (subtitles: $subtitles)');
+        await file.writeAsBytes(png);
+      }
+      Future<(Uint8List, int)> rgba(File file) async {
+        final codec = await ui.instantiateImageCodec(await file.readAsBytes());
+        final image = (await codec.getNextFrame()).image;
+        final data = await image.toByteData();
+        return (data!.buffer.asUint8List(), image.width);
+      }
+
+      final (withSubtitles, width) = await rgba(shown);
+      final (without, _) = await rgba(plain);
+      final found = subtitleOverlap(withSubtitles, without, width, second: 0xFFFF00);
+      result
+        ..['apart'] = found.apart
+        ..['second'] = '${found.secondTop}-${found.secondBottom}'
+        ..['main'] = '${found.mainTop}-${found.mainBottom}'
+        ..['sharedRows'] = found.sharedRows;
+    } catch (e) {
+      result['apart'] = false;
+      result['error'] = '$e';
+    } finally {
+      try {
+        await player.stop();
+        await saveSettings(before);
+      } catch (e) {
+        logDebug(() => 'Could not end the bilingual subtitle check: $e');
+      }
+    }
+    return result;
   }
 
   /// Waits until [player] is three seconds into a video with a picture.

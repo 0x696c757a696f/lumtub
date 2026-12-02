@@ -71,11 +71,23 @@ jobs:
           echo "$sum  $RUNNER_TEMP/yt-dlp" | sha256sum -c -
           client=$(jq -r .quickClient streams/source.json)
           # The zip app imports like a folder; only the one client is read.
-          python3 -I -c 'import json, sys
+          # Since 2026-11 some keys are enums (StreamingProtocol) and some
+          # values dataclasses (PO token policies), which json cannot take.
+          python3 -I -c 'import dataclasses, enum, json, sys
           sys.path.insert(0, sys.argv[1])
           from yt_dlp.extractor.youtube._base import INNERTUBE_CLIENTS
+          def plain(v):
+              if isinstance(v, enum.Enum):
+                  return plain(v.value)
+              if dataclasses.is_dataclass(v) and not isinstance(v, type):
+                  return plain(dataclasses.asdict(v))
+              if isinstance(v, dict):
+                  return {str(plain(k)): plain(x) for k, x in v.items()}
+              if isinstance(v, (list, tuple, set, frozenset)):
+                  return [plain(x) for x in v]
+              return v
           name = sys.argv[2]
-          json.dump({name: INNERTUBE_CLIENTS[name]} if name in INNERTUBE_CLIENTS else {}, sys.stdout, default=str)
+          json.dump(plain({name: INNERTUBE_CLIENTS[name]} if name in INNERTUBE_CLIENTS else {}), sys.stdout, default=str)
           ' "$RUNNER_TEMP/yt-dlp" "$client" > "$RUNNER_TEMP/table.json"
           echo "yt-dlp $(python3 -I "$RUNNER_TEMP/yt-dlp" --version)"
 

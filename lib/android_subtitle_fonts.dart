@@ -166,6 +166,10 @@ class AndroidSubtitleFonts {
       r'[A-Za-z\u00AA-\u052F\u1D00-\u1FFF\u1100-\u11FF\u2E80-\u9FFF\uA960-\uA97F\uAC00-\uD7FF\uF900-\uFAFF\uFF00-\uFFEF]|[\u{20000}-\u{3FFFF}]',
       unicode: true);
 
+  /// Text of Latin, Greek and Cyrillic letters, digits, the usual
+  /// punctuation and currency signs only, all of which [latin] has.
+  static final _latinOnly = RegExp(r'^[\s -~ -ɏͰ-ͷͺ-Ϳ΄-ΊΌΎ-ΡΣ-ϡϰ-ԯḀ-ỿ‐-‧‰-›₠-₿]*$');
+
   /// Chinese, Japanese or Korean characters, which [latin] lacks.
   static final _cjkText = RegExp(
       r'[\u1100-\u11FF\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]|[\u{20000}-\u{3FFFF}]',
@@ -443,6 +447,10 @@ class AndroidSubtitleFonts {
     // Polish, Czech, Vietnamese, Ukrainian and the like: the Latin font,
     // unless the text has Chinese too, which that one lacks.
     if (_beyondCjk.hasMatch(other)) return _cjkText.hasMatch(text) ? null : latin;
+    // English, French, Russian and the like: the Latin font, whose quotes,
+    // apostrophes, dashes and ellipses are as narrow as the letters; the
+    // CJK font draws ’ “ ” — … a Chinese character wide.
+    if (latin != null && _latinOnly.hasMatch(text) && _letter.hasMatch(text)) return latin;
     // Han characters are drawn in the shapes of the language read.
     if (_kana.hasMatch(text) || language.startsWith('ja')) return cjkFamilies['ja'];
     if (_hangul.hasMatch(text) || language.startsWith('ko')) return cjkFamilies['ko'];

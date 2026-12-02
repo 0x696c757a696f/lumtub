@@ -26,7 +26,20 @@ void main() {
     expect(AndroidSubtitleFonts.familyFor('因此', language: 'zh-Hant'), 'Noto Sans CJK TC');
     expect(AndroidSubtitleFonts.familyFor('そして最初に'), 'Noto Sans CJK JP');
     expect(AndroidSubtitleFonts.familyFor('안녕하세요 hello'), 'Noto Sans CJK KR');
-    expect(AndroidSubtitleFonts.familyFor('Привет, мир'), 'Noto Sans CJK SC');
+    expect(AndroidSubtitleFonts.familyFor('Привет, мир'), 'Roboto',
+        reason: 'lines without Chinese, Japanese or Korean take the Latin font');
+  });
+
+  test('quotes, apostrophes and dashes in Western lines are not a Chinese character wide', () {
+    expect(AndroidSubtitleFonts.familyFor('actually that way at all—that’s what I'), 'Roboto');
+    expect(AndroidSubtitleFonts.familyFor('“Hello,” she said… ‘fine’'), 'Roboto');
+    expect(AndroidSubtitleFonts.familyFor('珍视或视作理所当然的东西——我'), 'Noto Sans CJK SC');
+    expect(AndroidSubtitleFonts.familyFor('♪ la la la ♪'), 'Noto Sans CJK SC',
+        reason: 'the Latin font may lack the note');
+    expect(AndroidSubtitleFonts.familyFor('2026 — 1:30'), 'Noto Sans CJK SC',
+        reason: 'no letters, nothing to tell the language by');
+    AndroidSubtitleFonts.latin = null;
+    expect(AndroidSubtitleFonts.familyFor('that’s what I'), 'Noto Sans CJK SC');
   });
 
   test('accented letters Noto Sans CJK lacks get the Latin font, as whole lines', () {
@@ -39,9 +52,8 @@ void main() {
         reason: 'decomposed accents too');
     expect(AndroidSubtitleFonts.familyFor('Dobrý den, příteli'), 'Roboto');
     expect(AndroidSubtitleFonts.familyFor('Привіт, їжак'), 'Roboto');
-    expect(AndroidSubtitleFonts.familyFor('Xin chào thế giới'), 'Noto Sans CJK SC',
-        reason: 'Noto Sans SC has Vietnamese');
-    expect(AndroidSubtitleFonts.familyFor('café, naïve, Müller · lǜ'), 'Noto Sans CJK SC');
+    expect(AndroidSubtitleFonts.familyFor('Xin chào thế giới'), 'Roboto');
+    expect(AndroidSubtitleFonts.familyFor('café, naïve, Müller · lǜ'), 'Roboto');
     expect(AndroidSubtitleFonts.familyFor('圣人的短篇故事\nhistoria świętego'), isNull,
         reason: 'no one font has both');
     AndroidSubtitleFonts.latin = null;
@@ -63,8 +75,7 @@ void main() {
     expect(AndroidSubtitleFonts.forLines(['圣人的短篇故事 historia świętego', '']),
         (drawable: true, main: null),
         reason: 'drawn in stretches');
-    expect(AndroidSubtitleFonts.forLines(['hello', 'مرحبا 你好']),
-        (drawable: true, main: 'Noto Sans CJK SC'));
+    expect(AndroidSubtitleFonts.forLines(['hello', 'مرحبا 你好']), (drawable: true, main: 'Roboto'));
     expect(AndroidSubtitleFonts.forLines(['hello', 'नमस्ते']).drawable, isFalse,
         reason: 'no Devanagari font was found');
     // The second subtitle's copy holds the main lines after a blank line.
@@ -81,10 +92,10 @@ void main() {
     AndroidSubtitleFonts.families['Adlam'] = 'Noto Sans Adlam';
     final runs = AndroidSubtitleFonts.runs;
     expect(runs('ogni componente del sistema'),
-        [(text: 'ogni componente del sistema', family: 'Noto Sans CJK SC')]);
+        [(text: 'ogni componente del sistema', family: 'Roboto')]);
     expect(runs('यह iPhone बहुत अच्छा है'), [
       (text: 'यह ', family: 'Noto Sans Devanagari'),
-      (text: 'iPhone ', family: 'Noto Sans CJK SC'),
+      (text: 'iPhone ', family: 'Roboto'),
       (text: 'बहुत अच्छा है', family: 'Noto Sans Devanagari'),
     ]);
     expect(runs('مرحبا 你好!'),
@@ -93,19 +104,15 @@ void main() {
       (text: '圣人的短篇故事 ', family: 'Noto Sans CJK SC'),
       (text: 'historia świętego', family: 'Roboto')
     ]);
-    expect(runs('“Hello” — สวัสดี.'), [
-      (text: '“Hello” — ', family: 'Noto Sans CJK SC'),
-      (text: 'สวัสดี.', family: 'Noto Sans Thai')
-    ]);
-    expect(runs('नमस्ते\nhello'), [
-      (text: 'नमस्ते\n', family: 'Noto Sans Devanagari'),
-      (text: 'hello', family: 'Noto Sans CJK SC')
-    ]);
+    expect(runs('“Hello” — สวัสดี.'),
+        [(text: '“Hello” — ', family: 'Roboto'), (text: 'สวัสดี.', family: 'Noto Sans Thai')]);
+    expect(runs('नमस्ते\nhello'),
+        [(text: 'नमस्ते\n', family: 'Noto Sans Devanagari'), (text: 'hello', family: 'Roboto')]);
     expect(
         runs('\u{1E900}\u{1E901} hello'),
         [
           (text: '\u{1E900}\u{1E901} ', family: 'Noto Sans Adlam'),
-          (text: 'hello', family: 'Noto Sans CJK SC')
+          (text: 'hello', family: 'Roboto')
         ],
         reason: 'beyond the BMP');
     expect(runs('hello ᠮᠣᠩᠭᠣᠯ'), isNull, reason: 'no Mongolian font was found');

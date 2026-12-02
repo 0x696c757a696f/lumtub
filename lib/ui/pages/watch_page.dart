@@ -10,7 +10,15 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../app/app_controller.dart';
 import '../../appearance_settings.dart'
-    show blankFont, bundledFont, cjkFormOf, downloadedScriptFamilies, languageStyle;
+    show
+        blankFont,
+        bundledFont,
+        cjkFormOf,
+        downloadedScriptFamilies,
+        interFont,
+        isSimplifiedChineseTag,
+        languageStyle,
+        quotesFont;
 import '../../dearrow.dart';
 import '../../device.dart';
 import '../../l10n/l10n.dart';
@@ -1953,6 +1961,24 @@ Color _hardColorOn(Color? text) {
 
 const _amber = Color(0xFFFFC23D);
 
+/// Whether [family] is a Chinese, Japanese or Korean face, which draws
+/// Western curly quotes a character wide.
+@visibleForTesting
+bool quotesWideIn(String family) => RegExp(
+        r'^(noto (sans|serif) (cjk|sc|tc|hk|jp|kr)|source han|pingfang|hiragino|songti|kaiti|heiti|'
+        r'stheiti|simsun|nsimsun|simhei|kaiti|fangsong|dengxian|microsoft (yahei|jhenghei)|'
+        r'wenquanyi|yu gothic|meiryo|ms (p?gothic|p?mincho)|malgun|apple sd gothic|lumtub)',
+        caseSensitive: false)
+    .hasMatch(family);
+
+final _notoCjk = RegExp(r'^noto (sans|serif) (cjk|sc)', caseSensitive: false);
+
+/// Whether [language] is Chinese, Japanese or Korean, where full-width
+/// quotes belong; an unknown language counts as one.
+@visibleForTesting
+bool cjkLanguage(String language) =>
+    language.isEmpty || cjkFormOf(language) != null || isSimplifiedChineseTag(language);
+
 SubtitleViewConfiguration subtitleViewFor(
   PlayerSettings settings, {
   Size? smallWindow,
@@ -2003,20 +2029,39 @@ SubtitleViewConfiguration subtitleViewFor(
               blurRadius: 10.0,
             ),
           ];
+    // The default font is the system's face for the line's language: a
+    // Latin one for languages other than Chinese, Japanese and Korean.
+    final family = font.isEmpty
+        ? null
+        : font == PlayerSettings.defaultSubtitleFont &&
+                language.isNotEmpty &&
+                !(Platform.isAndroid || Platform.isIOS)
+            ? PlayerSettings.fontForThisSystem(font, language: language)
+            : font;
+    // Where the font is missing (another system), fall back to bundled faces.
+    final fallback = languageStyle(language)?.fontFamilyFallback ??
+        <String>[bundledFont, ...downloadedScriptFamilies, blankFont];
+    // A Chinese face draws ‘ ’ “ ” — … a character wide, so lines in other
+    // languages never reach Noto Sans CJK / SC (the only choice on a phone):
+    // Inter comes first, as libmpv draws them in a Latin font. Another
+    // Chinese face the user chose keeps its letters and takes narrow quotes.
+    final western = !cjkLanguage(language);
+    final wide = western && family != null && quotesWideIn(family);
+    final first = !wide
+        ? family
+        : _notoCjk.hasMatch(family)
+            ? interFont
+            : quotesFont;
     return TextStyle(
       height: isSecondary ? 1.28 : 1.32,
       fontSize: 32 * scale,
-      fontFamily: font.isEmpty
-          ? null
-          : font == PlayerSettings.defaultSubtitleFont &&
-                  cjkFormOf(language) != null &&
-                  !(Platform.isAndroid || Platform.isIOS)
-              ? PlayerSettings.fontForThisSystem(font, language: language)
-              : font,
+      fontFamily: first,
       locale: languageStyle(language)?.locale,
-      // Where the font is missing (another system), fall back to bundled faces.
-      fontFamilyFallback: languageStyle(language)?.fontFamilyFallback ??
-          <String>[bundledFont, ...downloadedScriptFamilies, blankFont],
+      fontFamilyFallback: [
+        if (wide) family,
+        if (western) interFont,
+        ...fallback,
+      ],
       letterSpacing: 0.0,
       wordSpacing: 0.0,
       color: Color(0xFF000000 | color).withValues(alpha: opacity),

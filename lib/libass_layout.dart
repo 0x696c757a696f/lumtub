@@ -285,6 +285,8 @@ class LibassLook {
         'arial' || 'liberation sans' || 'helvetica' => 1.117,
         'inter' => 1.21,
         'roboto' => 1.172,
+        'noto sans' => 1.519,
+        'helvetica neue' => 1.193,
         'dejavu sans' || 'dejavu serif' => 1.164,
         _ => 1.3,
       };

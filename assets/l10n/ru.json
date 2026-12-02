@@ -4695,5 +4695,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Сервер YouTube или Google ответил сертификатом, выданным не Google; соединение могли перехватить. Если ваша сеть намеренно проверяет HTTPS, установите для «Источник сертификатов» значение Система",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Сертификат этого сайта выдан центром сертификации, который вы ограничили (Ограничение доверия к CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Сертификат этого сайта не зарегистрирован публично (Certificate Transparency); он может быть поддельным. Если ваша сеть намеренно проверяет HTTPS, установите для «Источник сертификатов» значение Система",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Сертификат этого сайта выдан центром сертификации, которому Lumtub больше не доверяет"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Сертификат этого сайта выдан центром сертификации, которому Lumtub больше не доверяет",
+  "Subscribe, import or share collections": "Подписывайтесь, импортируйте или делитесь подборками",
+  "See what is in the pool and exact chances": "Посмотрите, что есть в пуле, и точные шансы",
+  "Read a link someone sent you": "Откройте ссылку, которую вам кто-то прислал"
 }

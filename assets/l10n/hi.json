@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube या Google के सर्वर ने ऐसा प्रमाणपत्र दिया जो Google ने जारी नहीं किया; कनेक्शन बीच में पकड़ा गया हो सकता है। अगर आपका नेटवर्क जानबूझकर HTTPS की जाँच करता है, तो प्रमाणपत्र प्राधिकरण को सिस्टम पर सेट करें",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "इस साइट का प्रमाणपत्र उस प्रमाणपत्र प्राधिकरण से है जिसे आपने सीमित किया है (सीमित CA भरोसा)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "इस साइट का प्रमाणपत्र सार्वजनिक रूप से दर्ज नहीं है (Certificate Transparency); वह नकली हो सकता है। अगर आपका नेटवर्क जानबूझकर HTTPS की जाँच करता है, तो प्रमाणपत्र प्राधिकरण को सिस्टम पर सेट करें",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "इस साइट का प्रमाणपत्र उस प्रमाणपत्र प्राधिकरण से है जिस पर Lumtub ने भरोसा करना बंद कर दिया है"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "इस साइट का प्रमाणपत्र उस प्रमाणपत्र प्राधिकरण से है जिस पर Lumtub ने भरोसा करना बंद कर दिया है",
+  "Subscribe, import or share collections": "संग्रह सब्सक्राइब, इंपोर्ट या शेयर करें",
+  "See what is in the pool and exact chances": "देखें पूल में क्या है और सटीक संभावनाएँ",
+  "Read a link someone sent you": "किसी के भेजे गए लिंक को पढ़ें"
 }

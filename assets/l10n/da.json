@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "En YouTube- eller Google-server svarede med et certifikat, der ikke er udstedt af Google; forbindelsen kan være aflyttet. Hvis dit netværk bevidst inspicerer HTTPS, så sæt Certifikatudstedere til System",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Dette websteds certifikat kommer fra en certifikatudsteder, du har begrænset (Begrænset CA-tillid)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Dette websteds certifikat er ikke offentligt logget (Certificate Transparency); det kan være forfalsket. Hvis dit netværk bevidst inspicerer HTTPS, så sæt Certifikatudstedere til System",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Dette websteds certifikat kommer fra en certifikatudsteder, som Lumtub er holdt op med at stole på"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Dette websteds certifikat kommer fra en certifikatudsteder, som Lumtub er holdt op med at stole på",
+  "Subscribe, import or share collections": "Abonner på, importér eller del samlinger",
+  "See what is in the pool and exact chances": "Se hvad der er i puljen og de præcise chancer",
+  "Read a link someone sent you": "Læs et link, som nogen har sendt dig"
 }

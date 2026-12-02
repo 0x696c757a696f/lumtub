@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ഒരു YouTube അല്ലെങ്കിൽ Google സെർവർ Google നൽകാത്ത സർട്ടിഫിക്കറ്റുമായി പ്രതികരിച്ചു; കണക്ഷൻ തടസ്സപ്പെടുത്തപ്പെട്ടിരിക്കാം. നിങ്ങളുടെ നെറ്റ്‌വർക്ക് മനഃപൂർവം HTTPS പരിശോധിക്കുന്നുവെങ്കിൽ, സർട്ടിഫിക്കറ്റ് അതോറിറ്റികൾ സിസ്റ്റം ആയി സജ്ജമാക്കുക",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ഈ സൈറ്റിന്റെ സർട്ടിഫിക്കറ്റ് നിങ്ങൾ പരിമിതപ്പെടുത്തിയ ഒരു സർട്ടിഫിക്കറ്റ് അതോറിറ്റിയിൽ നിന്നുള്ളതാണ് (പരിമിത CA വിശ്വാസം)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ഈ സൈറ്റിന്റെ സർട്ടിഫിക്കറ്റ് പരസ്യമായി രേഖപ്പെടുത്തിയിട്ടില്ല (Certificate Transparency); അത് വ്യാജമായിരിക്കാം. നിങ്ങളുടെ നെറ്റ്‌വർക്ക് മനഃപൂർവം HTTPS പരിശോധിക്കുന്നുവെങ്കിൽ, സർട്ടിഫിക്കറ്റ് അതോറിറ്റികൾ സിസ്റ്റം ആയി സജ്ജമാക്കുക",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ഈ സൈറ്റിന്റെ സർട്ടിഫിക്കറ്റ് Lumtub വിശ്വസിക്കുന്നത് നിർത്തിയ ഒരു സർട്ടിഫിക്കറ്റ് അതോറിറ്റിയിൽ നിന്നുള്ളതാണ്"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ഈ സൈറ്റിന്റെ സർട്ടിഫിക്കറ്റ് Lumtub വിശ്വസിക്കുന്നത് നിർത്തിയ ഒരു സർട്ടിഫിക്കറ്റ് അതോറിറ്റിയിൽ നിന്നുള്ളതാണ്",
+  "Subscribe, import or share collections": "ശേഖരങ്ങൾ സബ്‌സ്‌ക്രൈബ് ചെയ്യുക, ഇംപോർട്ട് ചെയ്യുക അല്ലെങ്കിൽ പങ്കിടുക",
+  "See what is in the pool and exact chances": "പൂളിൽ എന്താണുള്ളതെന്നും കൃത്യമായ സാധ്യതകളും കാണുക",
+  "Read a link someone sent you": "ആരോ അയച്ച ലിങ്ക് വായിക്കുക"
 }

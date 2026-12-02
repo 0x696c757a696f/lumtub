@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Egy YouTube- vagy Google-kiszolgáló nem a Google által kiállított tanúsítvánnyal válaszolt; a kapcsolatot esetleg lehallgatják. Ha a hálózata szándékosan vizsgálja a HTTPS-t, állítsa a Tanúsítványkiadók beállítást Rendszer értékre",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Ennek a webhelynek a tanúsítványa egy Ön által korlátozott tanúsítványkiadótól származik (Korlátozott CA-bizalom)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Ennek a webhelynek a tanúsítványa nincs nyilvánosan naplózva (Certificate Transparency); lehet, hogy hamis. Ha a hálózata szándékosan vizsgálja a HTTPS-t, állítsa a Tanúsítványkiadók beállítást Rendszer értékre",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Ennek a webhelynek a tanúsítványa olyan tanúsítványkiadótól származik, amelyben a Lumtub már nem bízik"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Ennek a webhelynek a tanúsítványa olyan tanúsítványkiadótól származik, amelyben a Lumtub már nem bízik",
+  "Subscribe, import or share collections": "Gyűjtemények feliratkozása, importálása vagy megosztása",
+  "See what is in the pool and exact chances": "Nézd meg, mi van a készletben, és a pontos esélyeket",
+  "Read a link someone sent you": "Olvass el egy linket, amit valaki küldött neked"
 }

@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube эсвэл Google сервер Google-ээс олгоогүй гэрчилгээгээр хариулав; холболтыг таслан сонссон байж магадгүй. Таны сүлжээ HTTPS-ийг зориудаар шалгадаг бол Гэрчилгээний эх сурвалжийг Систем болгож тохируулна уу",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Энэ сайтын гэрчилгээ таны хязгаарласан гэрчилгээний эх сурвалжаас ирсэн (Хязгаарлагдмал CA итгэл)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Энэ сайтын гэрчилгээ олон нийтэд бүртгэгдээгүй (Certificate Transparency); хуурамч байж магадгүй. Таны сүлжээ HTTPS-ийг зориудаар шалгадаг бол Гэрчилгээний эх сурвалжийг Систем болгож тохируулна уу",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Энэ сайтын гэрчилгээ Lumtub-ийн итгэхээ больсон гэрчилгээний эх сурвалжаас ирсэн"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Энэ сайтын гэрчилгээ Lumtub-ийн итгэхээ больсон гэрчилгээний эх сурвалжаас ирсэн",
+  "Subscribe, import or share collections": "Цуглуулгад бүртгүүлэх, импортлох эсвэл хуваалцах",
+  "See what is in the pool and exact chances": "Санд юу байгаа болон яг магадлалыг харах",
+  "Read a link someone sent you": "Хэн нэгний илгээсэн холбоосыг унших"
 }

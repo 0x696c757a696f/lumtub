@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "'n YouTube- of Google-bediener het met 'n sertifikaat geantwoord wat nie deur Google uitgereik is nie; die verbinding word dalk onderskep. As jou netwerk HTTPS doelbewus inspekteer, stel Sertifikaatowerhede op Stelsel",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Hierdie werf se sertifikaat kom van 'n sertifikaatowerheid wat jy beperk het (Beperkte CA-vertroue)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Hierdie werf se sertifikaat is nie openbaar aangeteken nie (Certificate Transparency); dit kan vervals wees. As jou netwerk HTTPS doelbewus inspekteer, stel Sertifikaatowerhede op Stelsel",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Hierdie werf se sertifikaat kom van 'n sertifikaatowerheid wat Lumtub opgehou vertrou het"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Hierdie werf se sertifikaat kom van 'n sertifikaatowerheid wat Lumtub opgehou vertrou het",
+  "Subscribe, import or share collections": "Teken in op, voer in of deel versamelings",
+  "See what is in the pool and exact chances": "Sien wat in die poel is en die presiese kanse",
+  "Read a link someone sent you": "Lees ’n skakel wat iemand vir jou gestuur het"
 }

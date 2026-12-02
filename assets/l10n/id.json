@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Server YouTube atau Google menjawab dengan sertifikat yang tidak diterbitkan oleh Google; koneksi mungkin dicegat. Jika jaringan Anda sengaja memeriksa HTTPS, setel Otoritas sertifikat ke Sistem",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Sertifikat situs ini berasal dari otoritas sertifikat yang Anda batasi (Kepercayaan CA terbatas)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Sertifikat situs ini tidak tercatat secara publik (Certificate Transparency); mungkin palsu. Jika jaringan Anda sengaja memeriksa HTTPS, setel Otoritas sertifikat ke Sistem",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sertifikat situs ini berasal dari otoritas sertifikat yang tidak lagi dipercaya Lumtub"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sertifikat situs ini berasal dari otoritas sertifikat yang tidak lagi dipercaya Lumtub",
+  "Subscribe, import or share collections": "Berlangganan, impor, atau bagikan koleksi",
+  "See what is in the pool and exact chances": "Lihat isi kumpulan dan peluang pastinya",
+  "Read a link someone sent you": "Baca tautan yang dikirim seseorang kepadamu"
 }

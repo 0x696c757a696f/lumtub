@@ -4725,5 +4725,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube 或 Google 的服务器返回了一张不是 Google 签发的证书，连接可能被拦截。如果你的网络有意检查 HTTPS，请把“证书来源”改为“系统”",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "这个网站的证书来自你限制的证书机构（限制 CA 信任范围）",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "这个网站的证书没有公开登记（证书透明度），可能是伪造的。如果你的网络有意检查 HTTPS，请把“证书来源”改为“系统”",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "这个网站的证书来自 Lumtub 已停止信任的证书机构"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "这个网站的证书来自 Lumtub 已停止信任的证书机构",
+  "Subscribe, import or share collections": "订阅、导入或分享收藏集",
+  "See what is in the pool and exact chances": "查看内容池里有什么，以及确切的概率",
+  "Read a link someone sent you": "打开别人发给你的链接"
 }

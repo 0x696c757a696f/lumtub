@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Ένας διακομιστής του YouTube ή της Google απάντησε με πιστοποιητικό που δεν εκδόθηκε από τη Google· η σύνδεση ίσως υποκλέπτεται. Αν το δίκτυό σας ελέγχει σκόπιμα το HTTPS, ορίστε το «Αρχές πιστοποίησης» σε «Σύστημα»",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Το πιστοποιητικό αυτού του ιστότοπου προέρχεται από αρχή πιστοποίησης που έχετε περιορίσει (Περιορισμένη εμπιστοσύνη CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Το πιστοποιητικό αυτού του ιστότοπου δεν έχει καταγραφεί δημόσια (Certificate Transparency)· μπορεί να είναι πλαστό. Αν το δίκτυό σας ελέγχει σκόπιμα το HTTPS, ορίστε το «Αρχές πιστοποίησης» σε «Σύστημα»",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Το πιστοποιητικό αυτού του ιστότοπου προέρχεται από αρχή πιστοποίησης που το Lumtub έπαψε να εμπιστεύεται"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Το πιστοποιητικό αυτού του ιστότοπου προέρχεται από αρχή πιστοποίησης που το Lumtub έπαψε να εμπιστεύεται",
+  "Subscribe, import or share collections": "Εγγραφείτε, εισαγάγετε ή μοιραστείτε συλλογές",
+  "See what is in the pool and exact chances": "Δείτε τι περιέχει η δεξαμενή και τις ακριβείς πιθανότητες",
+  "Read a link someone sent you": "Διαβάστε έναν σύνδεσμο που σας έστειλε κάποιος"
 }

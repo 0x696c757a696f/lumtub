@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Bir YouTube veya Google sunucusu Google tarafından verilmemiş bir sertifikayla yanıt verdi; bağlantı araya girilmiş olabilir. Ağınız HTTPS'i bilerek denetliyorsa Sertifika yetkililerini Sistem olarak ayarlayın",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Bu sitenin sertifikası kısıtladığınız bir sertifika yetkilisinden geliyor (Kısıtlı CA güveni)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Bu sitenin sertifikası herkese açık olarak kaydedilmemiş (Certificate Transparency); sahte olabilir. Ağınız HTTPS'i bilerek denetliyorsa Sertifika yetkililerini Sistem olarak ayarlayın",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu sitenin sertifikası Lumtub'ın güvenmeyi bıraktığı bir sertifika yetkilisinden geliyor"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu sitenin sertifikası Lumtub'ın güvenmeyi bıraktığı bir sertifika yetkilisinden geliyor",
+  "Subscribe, import or share collections": "Koleksiyonlara abone olun, içe aktarın ya da paylaşın",
+  "See what is in the pool and exact chances": "Havuzda ne olduğunu ve kesin olasılıkları görün",
+  "Read a link someone sent you": "Birinin size gönderdiği bağlantıyı açın"
 }

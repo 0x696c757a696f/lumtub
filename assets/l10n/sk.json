@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Server YouTube alebo Google odpovedal certifikátom, ktorý nevydal Google; spojenie môže byť zachytávané. Ak vaša sieť zámerne kontroluje HTTPS, nastavte Certifikačné autority na Systém",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certifikát tejto stránky pochádza od certifikačnej autority, ktorú ste obmedzili (Obmedzená dôvera CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certifikát tejto stránky nie je verejne zaznamenaný (Certificate Transparency); môže byť sfalšovaný. Ak vaša sieť zámerne kontroluje HTTPS, nastavte Certifikačné autority na Systém",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikát tejto stránky pochádza od certifikačnej autority, ktorej Lumtub prestal dôverovať"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikát tejto stránky pochádza od certifikačnej autority, ktorej Lumtub prestal dôverovať",
+  "Subscribe, import or share collections": "Odoberajte, importujte alebo zdieľajte zbierky",
+  "See what is in the pool and exact chances": "Pozrite sa, čo je vo výbere, a presné šance",
+  "Read a link someone sent you": "Otvorte odkaz, ktorý vám niekto poslal"
 }

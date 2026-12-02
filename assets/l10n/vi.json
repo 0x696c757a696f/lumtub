@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Máy chủ YouTube hoặc Google trả lời bằng chứng chỉ không do Google cấp; kết nối có thể bị chặn bắt. Nếu mạng của bạn cố ý kiểm tra HTTPS, hãy đặt Nguồn chứng chỉ thành Hệ thống",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Chứng chỉ của trang này đến từ một tổ chức cấp chứng chỉ bạn đã hạn chế (Hạn chế tin cậy CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Chứng chỉ của trang này không được ghi nhận công khai (Certificate Transparency); có thể là giả mạo. Nếu mạng của bạn cố ý kiểm tra HTTPS, hãy đặt Nguồn chứng chỉ thành Hệ thống",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Chứng chỉ của trang này đến từ một tổ chức cấp chứng chỉ mà Lumtub đã ngừng tin cậy"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Chứng chỉ của trang này đến từ một tổ chức cấp chứng chỉ mà Lumtub đã ngừng tin cậy",
+  "Subscribe, import or share collections": "Đăng ký, nhập hoặc chia sẻ bộ sưu tập",
+  "See what is in the pool and exact chances": "Xem trong kho có gì và xác suất chính xác",
+  "Read a link someone sent you": "Đọc một liên kết ai đó đã gửi cho bạn"
 }

@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube-ის ან Google-ის სერვერმა უპასუხა სერტიფიკატით, რომელიც Google-ს არ გაუცია; კავშირი შესაძლოა ჩაჭრილია. თუ თქვენი ქსელი განზრახ ამოწმებს HTTPS-ს, დააყენეთ სერტიფიკატების წყარო მნიშვნელობაზე სისტემა",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ამ საიტის სერტიფიკატი მოდის თქვენ მიერ შეზღუდული სერტიფიკატების წყაროდან (CA-ს შეზღუდული ნდობა)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ამ საიტის სერტიფიკატი საჯაროდ რეგისტრირებული არ არის (Certificate Transparency); შესაძლოა გაყალბებულია. თუ თქვენი ქსელი განზრახ ამოწმებს HTTPS-ს, დააყენეთ სერტიფიკატების წყარო მნიშვნელობაზე სისტემა",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ამ საიტის სერტიფიკატი მოდის სერტიფიკატების წყაროდან, რომელსაც Lumtub-ი აღარ ენდობა"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ამ საიტის სერტიფიკატი მოდის სერტიფიკატების წყაროდან, რომელსაც Lumtub-ი აღარ ენდობა",
+  "Subscribe, import or share collections": "გამოიწერეთ, შემოიტანეთ ან გააზიარეთ კოლექციები",
+  "See what is in the pool and exact chances": "ნახეთ, რა არის აუზში და ზუსტი შანსები",
+  "Read a link someone sent you": "წაიკითხეთ ბმული, რომელიც ვინმემ გამოგიგზავნათ"
 }

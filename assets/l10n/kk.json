@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube немесе Google сервері Google шығармаған сертификатпен жауап берді; байланыс ұсталып жатқан болуы мүмкін. Желіңіз HTTPS-ті әдейі тексерсе, Сертификаттау орталықтарын Жүйе етіп орнатыңыз",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Бұл сайттың сертификаты сіз шектеген сертификаттау орталығынан келген (CA сенімін шектеу)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Бұл сайттың сертификаты жария тіркелмеген (Certificate Transparency); жалған болуы мүмкін. Желіңіз HTTPS-ті әдейі тексерсе, Сертификаттау орталықтарын Жүйе етіп орнатыңыз",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Бұл сайттың сертификаты Lumtub енді сенбейтін сертификаттау орталығынан келген"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Бұл сайттың сертификаты Lumtub енді сенбейтін сертификаттау орталығынан келген",
+  "Subscribe, import or share collections": "Жинақтарға жазылу, импорттау не бөлісу",
+  "See what is in the pool and exact chances": "Қорда не бар екенін және нақты мүмкіндіктерді көріңіз",
+  "Read a link someone sent you": "Біреу жіберген сілтемені ашыңыз"
 }

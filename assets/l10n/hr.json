@@ -4687,5 +4687,8 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Poslužitelj YouTubea ili Googlea odgovorio je certifikatom koji nije izdao Google; veza je možda presretnuta. Ako vaša mreža namjerno pregledava HTTPS, postavite Certifikacijska tijela na Sustav",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certifikat ove stranice dolazi od certifikacijskog tijela koje ste ograničili (Ograničeno povjerenje u CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certifikat ove stranice nije javno zabilježen (Certificate Transparency); možda je krivotvoren. Ako vaša mreža namjerno pregledava HTTPS, postavite Certifikacijska tijela na Sustav",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikat ove stranice dolazi od certifikacijskog tijela kojem Lumtub više ne vjeruje"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikat ove stranice dolazi od certifikacijskog tijela kojem Lumtub više ne vjeruje",
+  "Subscribe, import or share collections": "Pretplatite se, uvezite ili podijelite zbirke",
+  "See what is in the pool and exact chances": "Pogledajte što je u skupu i točne izglede",
+  "Read a link someone sent you": "Pročitajte poveznicu koju vam je netko poslao"
 }

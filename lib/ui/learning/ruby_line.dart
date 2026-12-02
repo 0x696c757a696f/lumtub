@@ -88,7 +88,8 @@ class ChineseRubyLine extends StatelessWidget {
     final alpha = style.color?.a ?? 1.0;
 
     // Ruby sits compactly above the main line without crowding adjacent lines.
-    final rubyFontSize = (size * 0.45).clamp(9.0, size);
+    // Half the word, as before, but never under 9 px unless the word itself is.
+    final rubyFontSize = size < 9 ? size : (size * 0.5 < 9 ? 9.0 : size * 0.5);
     final rubyGap = (size * 0.07).clamp(1.0, 3.0);
     final rubyStyle = style.copyWith(
       fontSize: rubyFontSize,

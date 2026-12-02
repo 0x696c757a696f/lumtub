@@ -4692,5 +4692,7 @@
   "Paste": "Beillesztés",
   "Difficulty": "Nehézség",
   "In progress": "Folyamatban",
-  "Explanation language": "Magyarázatok nyelve"
+  "Explanation language": "Magyarázatok nyelve",
+  "Mark as known": "Megjelölés ismertként",
+  "No matching words": "Nincs egyező szó"
 }

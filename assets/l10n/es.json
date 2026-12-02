@@ -4700,5 +4700,7 @@
   "Paste": "Pegar",
   "Difficulty": "Dificultad",
   "In progress": "En curso",
-  "Explanation language": "Idioma de las explicaciones"
+  "Explanation language": "Idioma de las explicaciones",
+  "Mark as known": "Marcar como conocida",
+  "No matching words": "No hay palabras que coincidan"
 }

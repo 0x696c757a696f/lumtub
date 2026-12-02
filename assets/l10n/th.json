@@ -4692,5 +4692,7 @@
   "Paste": "วาง",
   "Difficulty": "ความยาก",
   "In progress": "กำลังดำเนินการ",
-  "Explanation language": "ภาษาคำอธิบาย"
+  "Explanation language": "ภาษาคำอธิบาย",
+  "Mark as known": "ทำเครื่องหมายว่ารู้แล้ว",
+  "No matching words": "ไม่มีคำที่ตรงกัน"
 }

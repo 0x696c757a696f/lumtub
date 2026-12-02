@@ -4692,5 +4692,7 @@
   "Paste": "Буулгах",
   "Difficulty": "Хүндрэл",
   "In progress": "Явагдаж байна",
-  "Explanation language": "Тайлбарын хэл"
+  "Explanation language": "Тайлбарын хэл",
+  "Mark as known": "Мэддэг гэж тэмдэглэх",
+  "No matching words": "Тохирох үг алга"
 }

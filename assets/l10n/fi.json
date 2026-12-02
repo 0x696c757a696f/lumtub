@@ -4692,5 +4692,7 @@
   "Paste": "Liitä",
   "Difficulty": "Vaikeus",
   "In progress": "Käynnissä",
-  "Explanation language": "Selitysten kieli"
+  "Explanation language": "Selitysten kieli",
+  "Mark as known": "Merkitse tutuksi",
+  "No matching words": "Ei vastaavia sanoja"
 }

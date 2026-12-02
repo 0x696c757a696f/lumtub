@@ -4700,5 +4700,7 @@
   "Paste": "貼り付け",
   "Difficulty": "難しさ",
   "In progress": "進行中",
-  "Explanation language": "解説の言語"
+  "Explanation language": "解説の言語",
+  "Mark as known": "知っている単語にする",
+  "No matching words": "一致する単語はありません"
 }

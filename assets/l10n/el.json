@@ -4692,5 +4692,7 @@
   "Paste": "Επικόλληση",
   "Difficulty": "Δυσκολία",
   "In progress": "Σε εξέλιξη",
-  "Explanation language": "Γλώσσα επεξήγησης"
+  "Explanation language": "Γλώσσα επεξήγησης",
+  "Mark as known": "Σήμανση ως γνωστή",
+  "No matching words": "Δεν υπάρχουν λέξεις που ταιριάζουν"
 }

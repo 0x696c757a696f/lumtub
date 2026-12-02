@@ -4692,5 +4692,7 @@
   "Paste": "Yapıştır",
   "Difficulty": "Zorluk",
   "In progress": "Devam ediyor",
-  "Explanation language": "Açıklama dili"
+  "Explanation language": "Açıklama dili",
+  "Mark as known": "Bilinen olarak işaretle",
+  "No matching words": "Eşleşen kelime yok"
 }

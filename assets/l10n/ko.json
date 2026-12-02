@@ -4700,5 +4700,7 @@
   "Paste": "붙여넣기",
   "Difficulty": "난이도",
   "In progress": "진행 중",
-  "Explanation language": "설명 언어"
+  "Explanation language": "설명 언어",
+  "Mark as known": "아는 단어로 표시",
+  "No matching words": "일치하는 단어가 없습니다"
 }

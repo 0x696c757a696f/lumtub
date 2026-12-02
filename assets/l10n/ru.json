@@ -4700,5 +4700,7 @@
   "Paste": "Вставить",
   "Difficulty": "Сложность",
   "In progress": "В процессе",
-  "Explanation language": "Язык объяснений"
+  "Explanation language": "Язык объяснений",
+  "Mark as known": "Отметить как известное",
+  "No matching words": "Нет подходящих слов"
 }

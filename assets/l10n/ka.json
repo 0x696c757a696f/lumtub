@@ -4692,5 +4692,7 @@
   "Paste": "ჩასმა",
   "Difficulty": "სირთულე",
   "In progress": "მიმდინარე",
-  "Explanation language": "ახსნის ენა"
+  "Explanation language": "ახსნის ენა",
+  "Mark as known": "ნაცნობად მონიშვნა",
+  "No matching words": "შესაბამისი სიტყვები არ არის"
 }

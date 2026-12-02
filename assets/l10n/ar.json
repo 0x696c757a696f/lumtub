@@ -4692,5 +4692,7 @@
   "Paste": "لصق",
   "Difficulty": "الصعوبة",
   "In progress": "قيد التقدم",
-  "Explanation language": "لغة الشرح"
+  "Explanation language": "لغة الشرح",
+  "Mark as known": "وضع علامة كمعروفة",
+  "No matching words": "لا توجد كلمات مطابقة"
 }

@@ -484,7 +484,8 @@ extension SmokeCheck on AppController {
 
   /// Two subtitles drawn by libmpv (libass): a main one from automatic
   /// captions, whose every cue repeats the line before as YouTube's do, and
-  /// a yellow second one, which must sit wholly above the main one. Told
+  /// a yellow second one (Latin letters: a build machine may have no font
+  /// for Chinese, and libass leaves out what no font draws), which must sit wholly above the main one. Told
   /// apart by colour in pictures of the frame with and without them.
   Future<Map<String, Object?>> _smokeBilingual(Player player, String video, String out) async {
     final native = player.platform;
@@ -512,7 +513,7 @@ discussion<00:00:03.000><c> of</c><00:00:03.500><c> the</c><00:00:04.000><c> var
       await second.writeAsString('''WEBVTT
 
 00:00:00.000 --> 00:00:30.000
-逃离本应约束它们的“盒子”，同时也是一场技术性讨论
+Escaping the box meant to hold them, and a technical talk
 ''');
       _ensureVideo(player);
       await player.open(Media(video), play: false);
@@ -552,9 +553,13 @@ discussion<00:00:03.000><c> of</c><00:00:03.500><c> the</c><00:00:04.000><c> var
       await native.setProperty('pause', 'yes');
       await Future<void>.delayed(const Duration(seconds: 2));
       result['paused'] = await native.getProperty('pause');
+      // Kept beside the results for a look when the check fails.
       final shown = File('$out.bilingual.png'), plain = File('$out.bilingual-plain.png');
-      await native.command(['screenshot-to-file', shown.path, 'subtitles']);
-      await native.command(['screenshot-to-file', plain.path, 'video']);
+      for (final (file, subtitles) in [(shown, true), (plain, false)]) {
+        final png = await player.screenshot(format: 'image/png', includeLibassSubtitles: subtitles);
+        if (png == null) throw StateError('No picture of the frame (subtitles: $subtitles)');
+        await file.writeAsBytes(png);
+      }
       Future<(Uint8List, int)> rgba(File file) async {
         final codec = await ui.instantiateImageCodec(await file.readAsBytes());
         final image = (await codec.getNextFrame()).image;

@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certifikát tejto stránky nie je verejne zaznamenaný (Certificate Transparency); môže byť sfalšovaný. Ak vaša sieť zámerne kontroluje HTTPS, nastavte Certifikačné autority na Systém",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikát tejto stránky pochádza od certifikačnej autority, ktorej Lumtub prestal dôverovať",
   "Ways to wander": "Spôsoby túlania",
-  "Paste": "Vložiť"
+  "Paste": "Vložiť",
+  "Difficulty": "Náročnosť",
+  "In progress": "Prebieha",
+  "Explanation language": "Jazyk vysvetlení"
 }

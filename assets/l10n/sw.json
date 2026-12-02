@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Cheti cha tovuti hii hakijaandikwa hadharani (Certificate Transparency); huenda ni bandia. Ikiwa mtandao wako unakagua HTTPS kwa makusudi, weka Mamlaka za vyeti kuwa Mfumo",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Cheti cha tovuti hii kinatoka kwa mamlaka ya vyeti ambayo Lumtub imeacha kuiamini",
   "Ways to wander": "Njia za kuzurura",
-  "Paste": "Bandika"
+  "Paste": "Bandika",
+  "Difficulty": "Ugumu",
+  "In progress": "Inaendelea",
+  "Explanation language": "Lugha ya maelezo"
 }

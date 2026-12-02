@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Chứng chỉ của trang này không được ghi nhận công khai (Certificate Transparency); có thể là giả mạo. Nếu mạng của bạn cố ý kiểm tra HTTPS, hãy đặt Nguồn chứng chỉ thành Hệ thống",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Chứng chỉ của trang này đến từ một tổ chức cấp chứng chỉ mà Lumtub đã ngừng tin cậy",
   "Ways to wander": "Những cách dạo chơi",
-  "Paste": "Dán"
+  "Paste": "Dán",
+  "Difficulty": "Độ khó",
+  "In progress": "Đang học",
+  "Explanation language": "Ngôn ngữ giải thích"
 }

@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Šios svetainės sertifikatas nėra viešai registruotas (Certificate Transparency); jis gali būti suklastotas. Jei jūsų tinklas tyčia tikrina HTTPS, nustatykite Sertifikatų institucijos į Sistema",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Šios svetainės sertifikatą išdavė sertifikatų institucija, kuria Lumtub nebepasitiki",
   "Ways to wander": "Klajonių būdai",
-  "Paste": "Įklijuoti"
+  "Paste": "Įklijuoti",
+  "Difficulty": "Sunkumas",
+  "In progress": "Vyksta",
+  "Explanation language": "Paaiškinimų kalba"
 }

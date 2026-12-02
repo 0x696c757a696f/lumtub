@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "இந்தத் தளத்தின் சான்றிதழ் பொதுவில் பதிவு செய்யப்படவில்லை (Certificate Transparency); அது போலியாக இருக்கலாம். உங்கள் வலையமைப்பு வேண்டுமென்றே HTTPS-ஐ சோதித்தால், சான்றிதழ் அதிகார அமைப்புகளை கணினி என அமைக்கவும்",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "இந்தத் தளத்தின் சான்றிதழ் Lumtub நம்புவதை நிறுத்திய சான்றிதழ் அதிகார அமைப்பிடமிருந்து வந்தது",
   "Ways to wander": "உலாவும் வழிகள்",
-  "Paste": "ஒட்டு"
+  "Paste": "ஒட்டு",
+  "Difficulty": "கடினம்",
+  "In progress": "நடைபெறுகிறது",
+  "Explanation language": "விளக்க மொழி"
 }

@@ -4727,5 +4727,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "这个网站的证书没有公开登记（证书透明度），可能是伪造的。如果你的网络有意检查 HTTPS，请把“证书来源”改为“系统”",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "这个网站的证书来自 Lumtub 已停止信任的证书机构",
   "Ways to wander": "漫游方式",
-  "Paste": "粘贴"
+  "Paste": "粘贴",
+  "Difficulty": "难度",
+  "In progress": "进行中",
+  "Explanation language": "讲解语言"
 }

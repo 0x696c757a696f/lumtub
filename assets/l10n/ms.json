@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Sijil tapak ini tidak dilog secara awam (Certificate Transparency); ia mungkin palsu. Jika rangkaian anda sengaja memeriksa HTTPS, tetapkan Pihak berkuasa sijil kepada Sistem",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sijil tapak ini datang daripada pihak berkuasa sijil yang Lumtub telah berhenti percayai",
   "Ways to wander": "Cara merayau",
-  "Paste": "Tampal"
+  "Paste": "Tampal",
+  "Difficulty": "Kesukaran",
+  "In progress": "Sedang berjalan",
+  "Explanation language": "Bahasa penerangan"
 }

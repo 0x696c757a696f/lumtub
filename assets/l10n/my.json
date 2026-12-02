@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ဤဆိုက်၏ လက်မှတ်ကို အများမြင်စာရင်းတွင် မှတ်တမ်းမတင်ထားပါ (Certificate Transparency)၊ အတုဖြစ်နိုင်သည်။ သင့်ကွန်ယက်က HTTPS ကို ရည်ရွယ်ချက်ရှိရှိ စစ်ဆေးပါက လက်မှတ်ထုတ်ပေးသော အဖွဲ့အစည်းများ ကို စနစ် သို့ သတ်မှတ်ပါ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ဤဆိုက်၏ လက်မှတ်သည် Lumtub ယုံကြည်ခြင်းရပ်ထားသော လက်မှတ်ထုတ်ပေးသည့်အဖွဲ့အစည်းထံမှ ဖြစ်သည်",
   "Ways to wander": "လှည့်လည်ရန် နည်းလမ်းများ",
-  "Paste": "ကူးထည့်ရန်"
+  "Paste": "ကူးထည့်ရန်",
+  "Difficulty": "ခက်ခဲမှု",
+  "In progress": "ဆောင်ရွက်ဆဲ",
+  "Explanation language": "ရှင်းလင်းချက် ဘာသာစကား"
 }

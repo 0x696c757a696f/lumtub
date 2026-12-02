@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Bu saytning sertifikati ochiq qayd etilmagan (Certificate Transparency); soxta bo'lishi mumkin. Tarmog'ingiz HTTPS'ni ataylab tekshirsa, Sertifikat manbaini Tizim qilib belgilang",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu saytning sertifikati Lumtub ishonishni to'xtatgan sertifikat manbasidan keladi",
   "Ways to wander": "Sayr qilish yo‘llari",
-  "Paste": "Qo‘yish"
+  "Paste": "Qo‘yish",
+  "Difficulty": "Qiyinlik",
+  "In progress": "Davom etmoqda",
+  "Explanation language": "Izoh tili"
 }

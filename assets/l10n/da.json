@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Dette websteds certifikat er ikke offentligt logget (Certificate Transparency); det kan være forfalsket. Hvis dit netværk bevidst inspicerer HTTPS, så sæt Certifikatudstedere til System",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Dette websteds certifikat kommer fra en certifikatudsteder, som Lumtub er holdt op med at stole på",
   "Ways to wander": "Måder at strejfe på",
-  "Paste": "Indsæt"
+  "Paste": "Indsæt",
+  "Difficulty": "Sværhedsgrad",
+  "In progress": "I gang",
+  "Explanation language": "Forklaringssprog"
 }

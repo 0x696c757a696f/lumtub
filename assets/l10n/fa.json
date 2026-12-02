@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "گواهی این سایت به‌صورت عمومی ثبت نشده است (Certificate Transparency)؛ ممکن است جعلی باشد. اگر شبکهٔ شما عمداً HTTPS را بازرسی می‌کند، مراجع گواهی را روی سیستم بگذارید",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "گواهی این سایت از مرجع گواهی‌ای است که Lumtub دیگر به آن اعتماد نمی‌کند",
   "Ways to wander": "راه‌های گشت‌وگذار",
-  "Paste": "چسباندن"
+  "Paste": "چسباندن",
+  "Difficulty": "دشواری",
+  "In progress": "در حال انجام",
+  "Explanation language": "زبان توضیح"
 }

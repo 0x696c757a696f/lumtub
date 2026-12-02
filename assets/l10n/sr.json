@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Сертификат овог сајта није јавно забележен (Certificate Transparency); можда је лажан. Ако ваша мрежа намерно прегледа HTTPS, подесите Ауторитети за сертификате на Систем",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Сертификат овог сајта потиче од ауторитета за сертификате коме Lumtub више не верује",
   "Ways to wander": "Начини лутања",
-  "Paste": "Налепи"
+  "Paste": "Налепи",
+  "Difficulty": "Тежина",
+  "In progress": "У току",
+  "Explanation language": "Језик објашњења"
 }

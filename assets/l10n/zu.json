@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Isitifiketi salesi sizinda asibhalwanga esidlangalaleni (Certificate Transparency); kungenzeka senziwe ngenkohliso. Uma inethiwekhi yakho ihlola i-HTTPS ngamabomu, setha Ababusi bezitifiketi kusiwe Isistimu",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Isitifiketi salesi sizinda sivela kumbusi wezitifiketi i-Lumtub eyeke ukumethemba",
   "Ways to wander": "Izindlela zokuzula",
-  "Paste": "Namathisela"
+  "Paste": "Namathisela",
+  "Difficulty": "Ubunzima",
+  "In progress": "Kuyaqhubeka",
+  "Explanation language": "Ulimi lwencazelo"
 }

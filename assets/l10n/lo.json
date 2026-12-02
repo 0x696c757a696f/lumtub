@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ໃບຮັບຮອງຂອງເວັບໄຊນີ້ບໍ່ໄດ້ຖືກບັນທຶກສາທາລະນະ (Certificate Transparency); ອາດເປັນໃບປອມ. ຖ້າເຄືອຂ່າຍຂອງເຈົ້າຕັ້ງໃຈກວດ HTTPS ໃຫ້ຕັ້ງ ຜູ້ອອກໃບຮັບຮອງ ເປັນ ລະບົບ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ໃບຮັບຮອງຂອງເວັບໄຊນີ້ມາຈາກຜູ້ອອກໃບຮັບຮອງທີ່ Lumtub ເຊົາເຊື່ອຖືແລ້ວ",
   "Ways to wander": "ວິທີທ່ອງທ່ຽວ",
-  "Paste": "ວາງ"
+  "Paste": "ວາງ",
+  "Difficulty": "ຄວາມຍາກ",
+  "In progress": "ກຳລັງດຳເນີນ",
+  "Explanation language": "ພາສາຄຳອະທິບາຍ"
 }

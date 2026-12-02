@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "O certificado deste sitio non está rexistrado publicamente (Certificate Transparency); podería estar falsificado. Se a túa rede inspecciona HTTPS de forma intencionada, axusta Autoridades de certificación en Sistema",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "O certificado deste sitio vén dunha autoridade de certificación na que Lumtub deixou de confiar",
   "Ways to wander": "Xeitos de pasear",
-  "Paste": "Pegar"
+  "Paste": "Pegar",
+  "Difficulty": "Dificultade",
+  "In progress": "En curso",
+  "Explanation language": "Lingua das explicacións"
 }

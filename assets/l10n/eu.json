@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Gune honen ziurtagiria ez dago publikoki erregistratuta (Certificate Transparency); faltsua izan liteke. Zure sareak nahita HTTPS ikuskatzen badu, ezarri Ziurtagiri-emaileak honela: Sistema",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Gune honen ziurtagiria Lumtub-ek fidatzeari utzi dion ziurtagiri-emaile batengandik dator",
   "Ways to wander": "Ibiltzeko moduak",
-  "Paste": "Itsatsi"
+  "Paste": "Itsatsi",
+  "Difficulty": "Zailtasuna",
+  "In progress": "Abian",
+  "Explanation language": "Azalpenen hizkuntza"
 }

@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ใบรับรองของเว็บไซต์นี้ไม่ได้ถูกบันทึกต่อสาธารณะ (Certificate Transparency) อาจเป็นของปลอม หากเครือข่ายของคุณตรวจสอบ HTTPS โดยเจตนา ให้ตั้งผู้ออกใบรับรองเป็นระบบ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ใบรับรองของเว็บไซต์นี้มาจากผู้ออกใบรับรองที่ Lumtub เลิกเชื่อถือแล้ว",
   "Ways to wander": "วิธีท่องไป",
-  "Paste": "วาง"
+  "Paste": "วาง",
+  "Difficulty": "ความยาก",
+  "In progress": "กำลังดำเนินการ",
+  "Explanation language": "ภาษาคำอธิบาย"
 }

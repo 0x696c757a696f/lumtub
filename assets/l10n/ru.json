@@ -4697,5 +4697,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Сертификат этого сайта не зарегистрирован публично (Certificate Transparency); он может быть поддельным. Если ваша сеть намеренно проверяет HTTPS, установите для «Источник сертификатов» значение Система",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Сертификат этого сайта выдан центром сертификации, которому Lumtub больше не доверяет",
   "Ways to wander": "Способы странствовать",
-  "Paste": "Вставить"
+  "Paste": "Вставить",
+  "Difficulty": "Сложность",
+  "In progress": "В процессе",
+  "Explanation language": "Язык объяснений"
 }

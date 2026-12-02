@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ምስክር እዚ ሳይት ኣብ ህዝባዊ ኣይተመዝገበን (Certificate Transparency); ሓሶት ክኸውን ይኽእል። መርበብካ ሞዲዱ HTTPS እንተፈተሸ፣ ምንጪታት ምስክር ናብ ስርዓት ኣቐምጥ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ምስክር እዚ ሳይት Lumtub ምእማን ዘቋረጸላ ምንጪ ምስክር እዩ",
   "Ways to wander": "መንገድታት ምዝዋር",
-  "Paste": "ለጥፍ"
+  "Paste": "ለጥፍ",
+  "Difficulty": "ክብደት",
+  "In progress": "ኣብ መስርሕ",
+  "Explanation language": "ቋንቋ መብርሂ"
 }

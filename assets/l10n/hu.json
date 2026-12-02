@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Ennek a webhelynek a tanúsítványa nincs nyilvánosan naplózva (Certificate Transparency); lehet, hogy hamis. Ha a hálózata szándékosan vizsgálja a HTTPS-t, állítsa a Tanúsítványkiadók beállítást Rendszer értékre",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Ennek a webhelynek a tanúsítványa olyan tanúsítványkiadótól származik, amelyben a Lumtub már nem bízik",
   "Ways to wander": "Barangolási módok",
-  "Paste": "Beillesztés"
+  "Paste": "Beillesztés",
+  "Difficulty": "Nehézség",
+  "In progress": "Folyamatban",
+  "Explanation language": "Magyarázatok nyelve"
 }

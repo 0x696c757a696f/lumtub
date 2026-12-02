@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Sértifikat situs ieu teu dicatet sacara umum (Certificate Transparency); bisa jadi palsu. Lamun jaringan anjeun ngariksa HTTPS dihaja, setél Sumber sértifikat jadi Sistem",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sértifikat situs ieu asalna tina otoritas sértifikat anu geus eureun dipercaya ku Lumtub",
   "Ways to wander": "Cara ulin-ulin",
-  "Paste": "Témpél"
+  "Paste": "Témpél",
+  "Difficulty": "Kasesahan",
+  "In progress": "Keur lumangsung",
+  "Explanation language": "Basa katerangan"
 }

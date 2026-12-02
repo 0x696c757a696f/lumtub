@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Tämän sivuston varmennetta ei ole kirjattu julkisesti (Certificate Transparency); se saattaa olla väärennetty. Jos verkkosi tarkastaa HTTPS:ää tarkoituksella, aseta Varmenteiden myöntäjät-asetukseksi Järjestelmä",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Tämän sivuston varmenne on varmenteen myöntäjältä, jota Lumtub ei enää luota",
   "Ways to wander": "Tapoja vaeltaa",
-  "Paste": "Liitä"
+  "Paste": "Liitä",
+  "Difficulty": "Vaikeus",
+  "In progress": "Käynnissä",
+  "Explanation language": "Selitysten kieli"
 }

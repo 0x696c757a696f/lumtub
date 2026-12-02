@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Hindi nakatala sa publiko ang certificate ng site na ito (Certificate Transparency); maaaring peke ito. Kung sadyang sinusuri ng network mo ang HTTPS, itakda ang Mga certificate authority sa System",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Ang certificate ng site na ito ay galing sa certificate authority na hindi na pinagkakatiwalaan ng Lumtub",
   "Ways to wander": "Mga paraan ng paglalakbay",
-  "Paste": "I-paste"
+  "Paste": "I-paste",
+  "Difficulty": "Hirap",
+  "In progress": "Isinasagawa",
+  "Explanation language": "Wika ng paliwanag"
 }

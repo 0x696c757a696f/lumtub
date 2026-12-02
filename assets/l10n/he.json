@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "התעודה של האתר הזה אינה רשומה בפומבי (Certificate Transparency); ייתכן שהיא מזויפת. אם הרשת שלכם בודקת HTTPS בכוונה, הגדירו את מקורות תעודות ל„מערכת”",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "התעודה של האתר הזה מגיעה ממקור תעודות ש-Lumtub הפסיק לסמוך עליו",
   "Ways to wander": "דרכים לשוטט",
-  "Paste": "הדבקה"
+  "Paste": "הדבקה",
+  "Difficulty": "רמת קושי",
+  "In progress": "בתהליך",
+  "Explanation language": "שפת ההסברים"
 }

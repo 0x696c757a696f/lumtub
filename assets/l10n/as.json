@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "এই ছাইটৰ প্ৰমাণপত্ৰ সৰ্বসাধাৰণৰ বাবে লগ কৰা হোৱা নাই (Certificate Transparency); ই জালিয়াতি হ'ব পাৰে। আপোনাৰ নেটৱৰ্কে ইচ্ছাকৃতভাৱে HTTPS পৰীক্ষা কৰিলে প্ৰমাণপত্ৰ কৰ্তৃপক্ষ চিস্টেম লৈ ছেট কৰক",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "এই ছাইটৰ প্ৰমাণপত্ৰ এনে প্ৰমাণপত্ৰ কৰ্তৃপক্ষৰ পৰা আহিছে যাক Lumtub-এ বিশ্বাস কৰা বন্ধ কৰিছে",
   "Ways to wander": "ঘূৰি ফুৰাৰ উপায়",
-  "Paste": "পেষ্ট কৰক"
+  "Paste": "পেষ্ট কৰক",
+  "Difficulty": "কঠিনতা",
+  "In progress": "চলি আছে",
+  "Explanation language": "ব্যাখ্যাৰ ভাষা"
 }

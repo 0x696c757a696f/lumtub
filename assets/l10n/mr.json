@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "या साइटचे प्रमाणपत्र सार्वजनिकरित्या नोंदलेले नाही (Certificate Transparency); ते बनावट असू शकते. तुमचे नेटवर्क मुद्दाम HTTPS तपासत असेल तर प्रमाणपत्र प्राधिकरणे सिस्टम वर सेट करा",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "या साइटचे प्रमाणपत्र Lumtub ने विश्वास ठेवणे थांबवलेल्या प्रमाणपत्र प्राधिकरणाकडून आले आहे",
   "Ways to wander": "भटकण्याचे मार्ग",
-  "Paste": "पेस्ट करा"
+  "Paste": "पेस्ट करा",
+  "Difficulty": "काठिण्य",
+  "In progress": "सुरू आहे",
+  "Explanation language": "स्पष्टीकरणाची भाषा"
 }

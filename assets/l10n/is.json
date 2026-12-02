@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Skírteini þessa vefsvæðis er ekki skráð opinberlega (Certificate Transparency); það gæti verið falsað. Ef netið þitt skoðar HTTPS af ásettu ráði skaltu stilla Vottunaraðilar á Kerfi",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Skírteini þessa vefsvæðis kemur frá vottunaraðila sem Lumtub treystir ekki lengur",
   "Ways to wander": "Leiðir til að ráfa",
-  "Paste": "Líma"
+  "Paste": "Líma",
+  "Difficulty": "Erfiðleikastig",
+  "In progress": "Í gangi",
+  "Explanation language": "Tungumál skýringa"
 }

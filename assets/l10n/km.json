@@ -4689,5 +4689,8 @@
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "វិញ្ញាបនបត្ររបស់គេហទំព័រនេះមិនត្រូវបានកត់ត្រាជាសាធារណៈទេ (Certificate Transparency) វាអាចក្លែងក្លាយ។ ប្រសិនបើបណ្តាញរបស់អ្នកពិនិត្យ HTTPS ដោយចេតនា សូមកំណត់អាជ្ញាធរវិញ្ញាបនបត្រទៅប្រព័ន្ធ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "វិញ្ញាបនបត្ររបស់គេហទំព័រនេះមកពីអាជ្ញាធរវិញ្ញាបនបត្រដែល Lumtub លែងទុកចិត្តទៀតហើយ",
   "Ways to wander": "វិធីដើរលេង",
-  "Paste": "បិទភ្ជាប់"
+  "Paste": "បិទភ្ជាប់",
+  "Difficulty": "កម្រិតលំបាក",
+  "In progress": "កំពុងដំណើរការ",
+  "Explanation language": "ភាសាពន្យល់"
 }

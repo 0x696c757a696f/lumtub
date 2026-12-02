@@ -1,8 +1,9 @@
 name: Merge dependency updates
 
-# Merges a Dependabot pull request once its build has passed. Major version
-# bumps of Dart packages are left for review, since they often need code
-# changes the build alone cannot judge. Refreshed lockfiles (see
+# Merges a Dependabot pull request once every check on its commit has
+# passed, packages built and tests run. Breaking updates (a new major
+# version, or minor before 1.0) of any package, grouped or not, are left
+# for review, since they often need code changes. Refreshed lockfiles (see
 # lockfiles.yml) and newer pinned tools (see upstream.yml) go into main the
 # same way, when main has not moved since. Weblate's translation pull
 # requests are merged too when they touch nothing but assets/l10n; the
@@ -23,9 +24,11 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    # Woken by either workflow: whichever ends last merges, once every
+    # check on the commit has passed (see the step).
     if: >-
-      github.event.workflow_run.name == 'Build' &&
-      github.event.workflow_run.path == '.github/workflows/build.yml' &&
+      (github.event.workflow_run.path == '.github/workflows/build.yml' ||
+       github.event.workflow_run.path == '.github/workflows/checks.yml') &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success' &&
@@ -45,8 +48,37 @@ jobs:
           if [ -z "$pr" ]; then echo "No open Dependabot pull request for $BRANCH."; exit 0; fi
           number=${pr%%$'\t'*}
           title=${pr#*$'\t'}
-          if [[ "$BRANCH" == dependabot/pub/* ]] && [[ "$title" =~ from\ v?([0-9]+)[^\ ]*\ to\ v?([0-9]+) ]] && [ "${BASH_REMATCH[1]}" != "${BASH_REMATCH[2]}" ]; then
-            echo "#$number is a major Dart package update; left for review."
+          # A breaking update of any package, alone or in a group, is left
+          # for review: a major version, or a minor one before 1.0. Read
+          # from every "from X to Y" in the title and body (a group lists
+          # each package there).
+          body=$(gh pr view "$number" --repo "$REPO" --json body --jq .body)
+          breaking=$(printf '%s\n%s\n' "$title" "$body" | python3 -I -c '
+          import re, sys
+          for old, new in re.findall(r"from `?v?(\d+(?:\.\d+)?)[^ `]*`? to `?v?(\d+(?:\.\d+)?)", sys.stdin.read()):
+              o, n = old.split("."), new.split(".")
+              if o[0] != n[0] or (o[0] == "0" and o[1:2] != n[1:2]):
+                  print(f"{old} to {new}")
+          ')
+          if [ -n "$breaking" ]; then
+            echo "#$number has a breaking update ($(head -n1 <<< "$breaking")); left for review."
+            exit 0
+          fi
+          # Every check on the commit has ended and passed, and Build really
+          # built packages: a Build run that skipped them all also ends in
+          # success (#322 went in that way with its tests failing).
+          checks=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" --jq '.check_runs[] | "\(.status) \(.conclusion) \(.name)"')
+          echo "$checks"
+          if grep -vqE '^completed (success|skipped|neutral) ' <<< "$checks"; then
+            echo "#$number: a check has not passed or is still running; the last one to end merges."
+            exit 0
+          fi
+          if ! grep -qE '^completed success (Windows|Linux|macOS|iOS|Android)' <<< "$checks"; then
+            echo "#$number: no package was built; left for review."
+            exit 0
+          fi
+          if ! grep -qE '^completed success Tests' <<< "$checks"; then
+            echo "#$number: the tests did not run; left for review."
             exit 0
           fi
           gh pr merge "$number" --repo "$REPO" --squash --delete-branch --match-head-commit "$SHA"

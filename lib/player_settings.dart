@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'app_directories.dart';
-import 'appearance_settings.dart' show cjkFormOf, downloadedCjkFamilies;
+import 'appearance_settings.dart' show cjkFormOf, downloadedCjkFamilies, isSimplifiedChineseTag;
 import 'ca_restrict.dart';
 import 'decoder_status.dart';
 import 'device_memory.dart';
@@ -1289,9 +1289,25 @@ class PlayerSettings {
     // picks for the text.
     if (Platform.isIOS) return iosSubtitleFont;
     if (font != defaultSubtitleFont) return font;
+    if (westernSubtitleLanguage(language)) return latinFontOn(Platform.operatingSystem);
     return defaultFontOn(Platform.operatingSystem, cjkFormOf(language),
         downloaded: downloadedCjkFamilies);
   }
+
+  /// Whether [language] is known and neither Chinese, Japanese nor Korean:
+  /// its subtitles are drawn in a Latin face, as a Chinese one draws
+  /// ‘ ’ “ ” — … a character wide.
+  static bool westernSubtitleLanguage(String language) =>
+      language.isNotEmpty && cjkFormOf(language) == null && !isSimplifiedChineseTag(language);
+
+  /// The default subtitle font on [system] for languages other than
+  /// Chinese, Japanese and Korean, part of every install of that system
+  /// (the system falls back to another font for scripts it lacks).
+  static String latinFontOn(String system) => switch (system) {
+        'windows' => 'Segoe UI',
+        'macos' => 'Helvetica Neue',
+        _ => 'Noto Sans',
+      };
 
   /// The default subtitle font on [system] (Platform.operatingSystem) for
   /// text in [forms] (see cjkFormOf; null for simplified Chinese and every

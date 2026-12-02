@@ -74,6 +74,15 @@ void main() {
     expect(PlayerSettings.defaultFontOn('macos', null), 'PingFang SC');
     expect(PlayerSettings.defaultFontOn('linux', 'ja'), 'Noto Sans CJK JP');
     expect(PlayerSettings.defaultFontOn('linux', null), 'Noto Sans CJK SC');
+    expect(PlayerSettings.latinFontOn('windows'), 'Segoe UI');
+    expect(PlayerSettings.latinFontOn('macos'), 'Helvetica Neue');
+    expect(PlayerSettings.latinFontOn('linux'), 'Noto Sans');
+    for (final l in ['en', 'fr-FR', 'ru', 'pl', 'ar']) {
+      expect(PlayerSettings.westernSubtitleLanguage(l), isTrue, reason: l);
+    }
+    for (final l in ['', 'zh', 'zh-Hans', 'zh-TW', 'yue', 'ja', 'ko']) {
+      expect(PlayerSettings.westernSubtitleLanguage(l), isFalse, reason: l);
+    }
     expect(PlayerSettings.defaultFontOn('linux', 'ja', downloaded: {'ja': 'Noto Sans JP'}),
         'Noto Sans JP');
   });

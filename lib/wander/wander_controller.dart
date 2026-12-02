@@ -124,7 +124,7 @@ class WanderController extends ChangeNotifier {
 
   /// A YouTube search for [query] as asked in [language], its first
   /// videos; null when Wander should not search by itself.
-  final Future<List<VideoItem>> Function(String query, String language)? search;
+  final Future<List<VideoItem>> Function(String query, String language, {bool live})? search;
 
   /// The title of a video a search found, as its uploader wrote it, when
   /// the video itself tells it is spoken in [language]; null when it is
@@ -268,13 +268,19 @@ class WanderController extends ChangeNotifier {
     if (searches.isEmpty || _closed) return;
     final found = <Map<String, Object?>>[];
     var failed = 0;
+    var topical = 0;
     for (final s in searches.whereType<Map<String, dynamic>>()) {
       final query = s['query'] as String? ?? '';
       final topic = s['topic'] as String? ?? '';
       final language = s['language'] as String? ?? '';
+      // Live cameras for 世界之窗, and old videos for 时光胶囊.
+      final live = s['live'] == true;
+      final years = (s['older_than_years'] as num?)?.toInt() ?? 0;
+      if (!live && years == 0) topical++;
+      final before = years == 0 ? null : _clock().subtract(Duration(days: 365 * years));
       List<VideoItem> items;
       try {
-        items = await search(query, language);
+        items = await search(query, language, live: live);
       } catch (e) {
         failed++;
         continue;
@@ -282,11 +288,12 @@ class WanderController extends ChangeNotifier {
       if (_closed) return;
       final usable = [
         for (final item in items)
-          if (!item.isLive &&
+          if (item.isLive == live &&
               !item.isShortListing &&
               !item.membersOnly &&
               item.liveStatus != 'is_upcoming' &&
-              (item.duration ?? 0) >= 90)
+              (live || (item.duration ?? 0) >= 90) &&
+              (before == null || (item.published?.isBefore(before) ?? false)))
             item
       ];
       final hide = hidden(usable);
@@ -295,7 +302,8 @@ class WanderController extends ChangeNotifier {
           if (!hide.contains(item.id)) item
       ];
       final spokenIn = this.spokenIn;
-      final titles = spokenIn == null
+      // A camera is filed under no language: it rarely speaks.
+      final titles = spokenIn == null || live
           ? [for (final item in shown) item.title]
           : await Future.wait([
               for (final item in shown) spokenIn(item, language).catchError((_) => null),
@@ -311,7 +319,8 @@ class WanderController extends ChangeNotifier {
           'channel': item.channel,
           'channel_id': item.channelId ?? '',
           'topic': topic,
-          'language': language,
+          'language': live ? '' : language,
+          if (live) 'live': true,
         });
       }
     }
@@ -319,7 +328,8 @@ class WanderController extends ChangeNotifier {
       logInfo('Wander: none of its $failed searches answered; trying again later');
       return;
     }
-    final ask = {'videos': found, 'asked': searches.length};
+    // The cycle of topic searches moves on by those asked.
+    final ask = {'videos': found, 'asked': topical};
     final answer = await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_found', ask));
     if (_closed) return;
     if (answer['error'] case final String e) {

@@ -18,6 +18,78 @@ pub const FOUND_EVERY: i64 = 24 * 60 * 60;
 pub const PER_ROUND: usize = 24;
 /// How many videos one search may add.
 pub const PER_SEARCH: usize = 15;
+/// While fewer videos than this are kept, a round makes twice
+/// [PER_ROUND] searches, so a new pool fills in days, not weeks.
+pub const FIRST_FILL: usize = 600;
+/// The topic live cameras are filed under, as the 世界之窗 collection does.
+pub const LIVE_TOPIC: &str = "live-cam";
+/// How many searches for live cameras a round makes.
+pub const LIVE_PER_ROUND: usize = 4;
+/// How long a live camera found is kept: a stream that ended is no
+/// longer live, and the next rounds find the ones still running.
+pub const LIVE_KEPT: i64 = 3 * 24 * 60 * 60;
+/// How many searches for old videos (时光胶囊) a round makes.
+pub const CAPSULE_PER_ROUND: usize = 4;
+/// Of what those searches find, only videos older than this are kept.
+pub const CAPSULE_YEARS: u32 = 10;
+
+/// Searches for live cameras, with the language each is asked in. What
+/// they find is filed under no language: a camera rarely speaks.
+const LIVE_SEARCHES: [(&str, &str); 24] = [
+    ("live cam", "en"),
+    ("webcam live 24/7", "en"),
+    ("wildlife live cam", "en"),
+    ("beach live cam", "en"),
+    ("city live cam", "en"),
+    ("train live cam", "en"),
+    ("aquarium live cam", "en"),
+    ("bird feeder live cam", "en"),
+    ("harbour live webcam", "en"),
+    ("airport live cam", "en"),
+    ("cámara en vivo", "es"),
+    ("webcam en vivo playa", "es"),
+    ("caméra en direct", "fr"),
+    ("Live-Webcam", "de"),
+    ("webcam in diretta", "it"),
+    ("câmera ao vivo", "pt"),
+    ("веб-камера онлайн", "ru"),
+    ("ライブカメラ", "ja"),
+    ("라이브 캠", "ko"),
+    ("实时 摄像头 直播", "zh"),
+    ("canlı kamera", "tr"),
+    ("kamera na żywo", "pl"),
+    ("livecam", "nl"),
+    ("kamera live", "id"),
+];
+
+/// Searches likely to turn up videos from long ago, with the topic and
+/// language their finds are filed under.
+const CAPSULE_SEARCHES: [(&str, &str, &str); 24] = [
+    ("archive footage 1960s", "history", "en"),
+    ("old newsreel", "history", "en"),
+    ("vintage film 1930s", "film", "en"),
+    ("1980s home video", "daily-life", "en"),
+    ("old music video 1990s", "music", "en"),
+    ("vintage commercials 1970s", "history", "en"),
+    ("classic cartoon 1940s", "film", "en"),
+    ("old time radio show", "music", "en"),
+    ("poetry reading 1960s", "poetry", "en"),
+    ("1950s science film", "science", "en"),
+    ("old craftsman documentary", "craft", "en"),
+    ("nature documentary 1970s", "nature", "en"),
+    ("documental antiguo", "history", "es"),
+    ("archives années 60", "history", "fr"),
+    ("alte Filmaufnahmen", "history", "de"),
+    ("filmato d'epoca", "history", "it"),
+    ("filme antigo", "film", "pt"),
+    ("старая кинохроника", "history", "ru"),
+    ("昔の映像", "history", "ja"),
+    ("老电影", "film", "zh"),
+    ("옛날 영상", "history", "ko"),
+    ("eski Türk filmi", "film", "tr"),
+    ("stara kronika filmowa", "history", "pl"),
+    ("oude filmbeelden", "history", "nl"),
+];
 
 /// The topics searched for, as Wander's topic slugs.
 const TOPICS: [&str; 8] = [
@@ -81,6 +153,16 @@ pub struct Search {
     pub query: &'static str,
     pub topic: &'static str,
     pub language: &'static str,
+    /// Only live streams are asked for and kept.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
+    /// Only videos older than this many years are kept; 0 for any.
+    #[serde(skip_serializing_if = "is_zero_years")]
+    pub older_than_years: u32,
+}
+
+fn is_zero_years(n: &u32) -> bool {
+    *n == 0
 }
 
 /// How many searches there are before they repeat.
@@ -107,6 +189,8 @@ pub fn search(k: usize) -> Search {
             .map_or("", String::as_str),
         topic: TOPICS[topic],
         language: LANGUAGES[language],
+        live: false,
+        older_than_years: 0,
     }
 }
 
@@ -115,6 +199,43 @@ pub fn round(next: usize) -> Vec<Search> {
     (0..PER_ROUND)
         .map(|i| search(next.wrapping_add(i)))
         .collect()
+}
+
+/// Everything the next round asks, with [kept] videos found so far: the
+/// topic searches from [next] on (twice as many while the pool is
+/// young), then [LIVE_PER_ROUND] searches for live cameras and
+/// [CAPSULE_PER_ROUND] for old videos, each its round's share of a fixed
+/// list. The number of topic searches is what [Found::take] moves on by.
+pub fn plan(next: usize, kept: usize) -> Vec<Search> {
+    let topical = if kept < FIRST_FILL {
+        2 * PER_ROUND
+    } else {
+        PER_ROUND
+    };
+    let turn = next / PER_ROUND;
+    let mut all: Vec<Search> = (0..topical).map(|i| search(next.wrapping_add(i))).collect();
+    all.extend((0..LIVE_PER_ROUND).map(|i| {
+        let (query, language) = LIVE_SEARCHES[(turn * LIVE_PER_ROUND + i) % LIVE_SEARCHES.len()];
+        Search {
+            query,
+            topic: LIVE_TOPIC,
+            language,
+            live: true,
+            older_than_years: 0,
+        }
+    }));
+    all.extend((0..CAPSULE_PER_ROUND).map(|i| {
+        let (query, topic, language) =
+            CAPSULE_SEARCHES[(turn * CAPSULE_PER_ROUND + i) % CAPSULE_SEARCHES.len()];
+        Search {
+            query,
+            topic,
+            language,
+            live: false,
+            older_than_years: CAPSULE_YEARS,
+        }
+    }));
+    all
 }
 
 /// A video a search found, as kept on the device.
@@ -128,7 +249,18 @@ pub struct FoundVideo {
     pub channel: String,
     pub channel_id: String,
     pub topic: String,
+    /// Filed under no language when empty: a live camera.
     pub language: String,
+    /// A live stream when it was found.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
+    /// Seconds since 1970 when it was first found; 0 before this was kept.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub found: i64,
+}
+
+fn is_zero(n: &i64) -> bool {
+    *n == 0
 }
 
 /// How finds are filed now. Before 2, a find was filed under the language
@@ -179,11 +311,17 @@ impl Found {
             std::collections::HashMap::new();
         let mut fresh = Vec::new();
         for mut video in found {
-            let known = TOPICS.contains(&video.topic.as_str())
-                && LANGUAGES.contains(&video.language.as_str());
+            let known = if video.live {
+                video.topic == LIVE_TOPIC
+                    && (video.language.is_empty() || LANGUAGES.contains(&video.language.as_str()))
+            } else {
+                TOPICS.contains(&video.topic.as_str())
+                    && LANGUAGES.contains(&video.language.as_str())
+            };
             if !known || !wander::is_video_id(&video.video_id) {
                 continue;
             }
+            video.found = now;
             video.title = plain(&video.title);
             video.channel = plain(&video.channel);
             if video.title.is_empty() || !seen.insert(video.video_id.clone()) {
@@ -200,13 +338,23 @@ impl Found {
             let count = per_search
                 .entry((video.topic.clone(), video.language.clone()))
                 .or_default();
-            if *count >= PER_SEARCH {
+            let most = if video.live {
+                PER_SEARCH * LIVE_PER_ROUND
+            } else {
+                PER_SEARCH
+            };
+            if *count >= most {
                 continue;
             }
             *count += 1;
             fresh.push(video);
         }
         for old in std::mem::take(&mut self.videos) {
+            // A camera found days ago may have stopped; newer rounds find
+            // the ones still running.
+            if old.live && now.saturating_sub(old.found) > LIVE_KEPT {
+                continue;
+            }
             if seen.insert(old.video_id.clone()) {
                 fresh.push(old);
             }
@@ -250,11 +398,15 @@ impl Found {
                     video_id: v.video_id.clone(),
                     title: v.title.clone(),
                     note: String::new(),
-                    languages: vec![v.language.clone()],
+                    languages: if v.language.is_empty() {
+                        Vec::new()
+                    } else {
+                        vec![v.language.clone()]
+                    },
                     topics: vec![v.topic.clone()],
                     regions: Vec::new(),
                     published_at: v.published_at.clone(),
-                    live: false,
+                    live: v.live,
                     channel: v.channel.clone(),
                     channel_id: v.channel_id.clone(),
                 })
@@ -314,6 +466,68 @@ mod tests {
     }
 
     #[test]
+    fn a_round_also_asks_for_live_cameras_and_old_videos() {
+        let young = plan(0, 0);
+        let grown = plan(0, FIRST_FILL);
+        let topical = |p: &[Search]| {
+            p.iter()
+                .filter(|s| !s.live && s.older_than_years == 0)
+                .count()
+        };
+        assert_eq!(topical(&young), 2 * PER_ROUND, "a young pool fills faster");
+        assert_eq!(topical(&grown), PER_ROUND);
+        assert_eq!(young.iter().filter(|s| s.live).count(), LIVE_PER_ROUND);
+        assert!(
+            young
+                .iter()
+                .filter(|s| s.live)
+                .all(|s| s.topic == LIVE_TOPIC)
+        );
+        assert_eq!(
+            young
+                .iter()
+                .filter(|s| s.older_than_years == CAPSULE_YEARS)
+                .count(),
+            CAPSULE_PER_ROUND
+        );
+        for (_, topic, language) in CAPSULE_SEARCHES {
+            assert!(TOPICS.contains(&topic) && LANGUAGES.contains(&language));
+        }
+        for (_, language) in LIVE_SEARCHES {
+            assert!(LANGUAGES.contains(&language));
+        }
+        assert_ne!(
+            plan(PER_ROUND, FIRST_FILL)[PER_ROUND].query,
+            grown[PER_ROUND].query,
+            "the next round asks for other cameras"
+        );
+    }
+
+    #[test]
+    fn live_cameras_are_kept_a_few_days() {
+        let camera = |id: &str| FoundVideo {
+            video_id: id.into(),
+            title: "Harbour".into(),
+            topic: LIVE_TOPIC.into(),
+            live: true,
+            ..FoundVideo::default()
+        };
+        let mut found = Found::default();
+        found.take(vec![camera("EXAMPLE0001")], 1, 1000);
+        assert_eq!(found.videos.len(), 1);
+        let entry = &found.collection().entries[0];
+        assert!(entry.live && entry.languages.is_empty());
+        found.take(vec![camera("EXAMPLE0002")], 1, 1000 + LIVE_KEPT);
+        assert_eq!(found.videos.len(), 2);
+        found.take(Vec::new(), 1, 1001 + LIVE_KEPT);
+        assert_eq!(found.videos.len(), 1, "the camera found first is let go");
+        let mut not_live = camera("EXAMPLE0003");
+        not_live.live = false;
+        found.take(vec![not_live], 1, 1002 + LIVE_KEPT);
+        assert_eq!(found.videos.len(), 1, "only live finds go under live-cam");
+    }
+
+    #[test]
     fn finds_filed_the_old_way_are_dropped() {
         let mut old: Found = serde_json::from_str(
             r#"{"checked":100,"next":7,"videos":[{"video_id":"EXAMPLE0001","title":"T","topic":"nature","language":"nl"}]}"#,
@@ -338,6 +552,7 @@ mod tests {
             channel_id: "bad".into(),
             topic: topic.into(),
             language: "en".into(),
+            ..FoundVideo::default()
         };
         let mut found = Found::default();
         found.take(

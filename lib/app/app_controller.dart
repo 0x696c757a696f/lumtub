@@ -950,7 +950,7 @@ class AppController extends ChangeNotifier with _ExploreState {
         }
         return ai.hidesOnceAsked(item);
       },
-      search: (query, language) async {
+      search: (query, language, {live = false}) async {
         final repository = _repository;
         if (repository == null) return const [];
         final explore = _wanderLanguage(language);
@@ -958,7 +958,7 @@ class AppController extends ChangeNotifier with _ExploreState {
         final anchor = known ? explore.searchAnchor : null;
         final listing = repository.search(
           anchor == null ? query : '$query $anchor',
-          filter: SearchFilter.videos,
+          filter: live ? SearchFilter.live : SearchFilter.videos,
           hl: known ? explore.youtubeHl : language,
         );
         return listing

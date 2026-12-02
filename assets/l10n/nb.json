@@ -4694,5 +4694,7 @@
   "In progress": "Pågår",
   "Explanation language": "Forklaringsspråk",
   "Mark as known": "Merk som kjent",
-  "No matching words": "Ingen samsvarende ord"
+  "No matching words": "Ingen samsvarende ord",
+  "Decrease {0}": "Reduser {0}",
+  "Increase {0}": "Øk {0}"
 }

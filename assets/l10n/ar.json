@@ -4694,5 +4694,7 @@
   "In progress": "قيد التقدم",
   "Explanation language": "لغة الشرح",
   "Mark as known": "وضع علامة كمعروفة",
-  "No matching words": "لا توجد كلمات مطابقة"
+  "No matching words": "لا توجد كلمات مطابقة",
+  "Decrease {0}": "تقليل {0}",
+  "Increase {0}": "زيادة {0}"
 }

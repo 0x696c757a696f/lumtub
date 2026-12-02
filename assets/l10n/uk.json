@@ -4694,5 +4694,7 @@
   "In progress": "Триває",
   "Explanation language": "Мова пояснень",
   "Mark as known": "Позначити як відоме",
-  "No matching words": "Немає відповідних слів"
+  "No matching words": "Немає відповідних слів",
+  "Decrease {0}": "Зменшити {0}",
+  "Increase {0}": "Збільшити {0}"
 }

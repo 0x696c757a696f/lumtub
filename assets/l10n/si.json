@@ -4694,5 +4694,7 @@
   "In progress": "සිදුවෙමින්",
   "Explanation language": "පැහැදිලි කිරීමේ භාෂාව",
   "Mark as known": "දන්නා ලෙස සලකුණු කරන්න",
-  "No matching words": "ගැළපෙන වචන නැත"
+  "No matching words": "ගැළපෙන වචන නැත",
+  "Decrease {0}": "{0} අඩු කරන්න",
+  "Increase {0}": "{0} වැඩි කරන්න"
 }

@@ -4694,5 +4694,7 @@
   "In progress": "У працэсе",
   "Explanation language": "Мова тлумачэння",
   "Mark as known": "Пазначыць як вядомае",
-  "No matching words": "Няма адпаведных слоў"
+  "No matching words": "Няма адпаведных слоў",
+  "Decrease {0}": "Паменшыць {0}",
+  "Increase {0}": "Павялічыць {0}"
 }

@@ -4694,5 +4694,7 @@
   "In progress": "En curso",
   "Explanation language": "Lingua das explicacións",
   "Mark as known": "Marcar como coñecida",
-  "No matching words": "Non hai palabras coincidentes"
+  "No matching words": "Non hai palabras coincidentes",
+  "Decrease {0}": "Reducir {0}",
+  "Increase {0}": "Aumentar {0}"
 }

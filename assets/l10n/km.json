@@ -4694,5 +4694,7 @@
   "In progress": "កំពុងដំណើរការ",
   "Explanation language": "ភាសាពន្យល់",
   "Mark as known": "សម្គាល់ថាស្គាល់",
-  "No matching words": "គ្មានពាក្យដែលត្រូវគ្នា"
+  "No matching words": "គ្មានពាក្យដែលត្រូវគ្នា",
+  "Decrease {0}": "បន្ថយ {0}",
+  "Increase {0}": "បង្កើន {0}"
 }

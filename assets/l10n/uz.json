@@ -4694,5 +4694,7 @@
   "In progress": "Davom etmoqda",
   "Explanation language": "Izoh tili",
   "Mark as known": "Maʼlum deb belgilash",
-  "No matching words": "Mos so‘zlar yo‘q"
+  "No matching words": "Mos so‘zlar yo‘q",
+  "Decrease {0}": "{0} kamaytirish",
+  "Increase {0}": "{0} oshirish"
 }

@@ -4694,5 +4694,7 @@
   "In progress": "Жүрүп жатат",
   "Explanation language": "Түшүндүрмө тили",
   "Mark as known": "Тааныш деп белгилөө",
-  "No matching words": "Дал келген сөздөр жок"
+  "No matching words": "Дал келген сөздөр жок",
+  "Decrease {0}": "{0} азайтуу",
+  "Increase {0}": "{0} көбөйтүү"
 }

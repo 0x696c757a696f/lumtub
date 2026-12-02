@@ -4702,5 +4702,7 @@
   "In progress": "В процессе",
   "Explanation language": "Язык объяснений",
   "Mark as known": "Отметить как известное",
-  "No matching words": "Нет подходящих слов"
+  "No matching words": "Нет подходящих слов",
+  "Decrease {0}": "Уменьшить {0}",
+  "Increase {0}": "Увеличить {0}"
 }

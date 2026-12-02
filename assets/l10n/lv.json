@@ -4694,5 +4694,7 @@
   "In progress": "Notiek",
   "Explanation language": "Skaidrojumu valoda",
   "Mark as known": "Atzīmēt kā zināmu",
-  "No matching words": "Nav atbilstošu vārdu"
+  "No matching words": "Nav atbilstošu vārdu",
+  "Decrease {0}": "Samazināt {0}",
+  "Increase {0}": "Palielināt {0}"
 }

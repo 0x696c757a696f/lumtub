@@ -4694,5 +4694,7 @@
   "In progress": "Σε εξέλιξη",
   "Explanation language": "Γλώσσα επεξήγησης",
   "Mark as known": "Σήμανση ως γνωστή",
-  "No matching words": "Δεν υπάρχουν λέξεις που ταιριάζουν"
+  "No matching words": "Δεν υπάρχουν λέξεις που ταιριάζουν",
+  "Decrease {0}": "Μείωση {0}",
+  "Increase {0}": "Αύξηση {0}"
 }

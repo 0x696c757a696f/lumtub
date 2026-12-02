@@ -4694,5 +4694,7 @@
   "In progress": "நடைபெறுகிறது",
   "Explanation language": "விளக்க மொழி",
   "Mark as known": "தெரிந்ததாகக் குறி",
-  "No matching words": "பொருந்தும் சொற்கள் இல்லை"
+  "No matching words": "பொருந்தும் சொற்கள் இல்லை",
+  "Decrease {0}": "{0} குறை",
+  "Increase {0}": "{0} கூட்டு"
 }

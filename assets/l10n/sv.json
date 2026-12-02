@@ -4694,5 +4694,7 @@
   "In progress": "Pågår",
   "Explanation language": "Förklaringsspråk",
   "Mark as known": "Markera som känt",
-  "No matching words": "Inga matchande ord"
+  "No matching words": "Inga matchande ord",
+  "Decrease {0}": "Minska {0}",
+  "Increase {0}": "Öka {0}"
 }

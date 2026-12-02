@@ -4694,5 +4694,7 @@
   "In progress": "Käynnissä",
   "Explanation language": "Selitysten kieli",
   "Mark as known": "Merkitse tutuksi",
-  "No matching words": "Ei vastaavia sanoja"
+  "No matching words": "Ei vastaavia sanoja",
+  "Decrease {0}": "Pienennä {0}",
+  "Increase {0}": "Suurenna {0}"
 }

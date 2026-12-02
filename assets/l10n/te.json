@@ -4694,5 +4694,7 @@
   "In progress": "జరుగుతోంది",
   "Explanation language": "వివరణ భాష",
   "Mark as known": "తెలిసినదిగా గుర్తించు",
-  "No matching words": "సరిపోలే పదాలు లేవు"
+  "No matching words": "సరిపోలే పదాలు లేవు",
+  "Decrease {0}": "{0} తగ్గించు",
+  "Increase {0}": "{0} పెంచు"
 }

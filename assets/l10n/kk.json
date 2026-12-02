@@ -4694,5 +4694,7 @@
   "In progress": "Орындалуда",
   "Explanation language": "Түсіндіру тілі",
   "Mark as known": "Таныс деп белгілеу",
-  "No matching words": "Сәйкес сөздер жоқ"
+  "No matching words": "Сәйкес сөздер жоқ",
+  "Decrease {0}": "{0} азайту",
+  "Increase {0}": "{0} арттыру"
 }

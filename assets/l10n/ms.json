@@ -4694,5 +4694,7 @@
   "In progress": "Sedang berjalan",
   "Explanation language": "Bahasa penerangan",
   "Mark as known": "Tandakan sebagai diketahui",
-  "No matching words": "Tiada perkataan yang sepadan"
+  "No matching words": "Tiada perkataan yang sepadan",
+  "Decrease {0}": "Kurangkan {0}",
+  "Increase {0}": "Tambahkan {0}"
 }

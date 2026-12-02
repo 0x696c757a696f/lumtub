@@ -4694,5 +4694,7 @@
   "In progress": "Abian",
   "Explanation language": "Azalpenen hizkuntza",
   "Mark as known": "Markatu ezagun gisa",
-  "No matching words": "Ez dago bat datorren hitzik"
+  "No matching words": "Ez dago bat datorren hitzik",
+  "Decrease {0}": "Txikitu {0}",
+  "Increase {0}": "Handitu {0}"
 }

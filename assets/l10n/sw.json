@@ -4694,5 +4694,7 @@
   "In progress": "Inaendelea",
   "Explanation language": "Lugha ya maelezo",
   "Mark as known": "Weka alama kuwa inajulikana",
-  "No matching words": "Hakuna maneno yanayolingana"
+  "No matching words": "Hakuna maneno yanayolingana",
+  "Decrease {0}": "Punguza {0}",
+  "Increase {0}": "Ongeza {0}"
 }

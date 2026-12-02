@@ -1953,15 +1953,17 @@ Color _hardColorOn(Color? text) {
 
 const _amber = Color(0xFFFFC23D);
 
-SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
-    {Size? smallWindow,
-    Object? secondary,
-    bool byHeight = false,
-    bool? libass,
-    TranslationRevealing? reveal,
-    SubtitleWords? words,
-    String mainLanguage = '',
-    String secondLanguage = ''}) {
+SubtitleViewConfiguration subtitleViewFor(
+  PlayerSettings settings, {
+  Size? smallWindow,
+  Object? secondary,
+  bool byHeight = false,
+  bool? libass,
+  TranslationRevealing? reveal,
+  SubtitleWords? words,
+  String mainLanguage = '',
+  String secondLanguage = '',
+}) {
   // The view scales by area against 1080p, which makes the text tiny in a
   // small window. There a line is about a twentieth of the picture's
   // height, as on a TV, but never under 13 px, which stays readable, nor
@@ -1976,44 +1978,81 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
   if (ghost && !blur) return const SubtitleViewConfiguration(visible: false);
   final border = settings.subtitleBorder;
   final lookUp = !ghost && (words?.learning.anyDictionary ?? false);
-  // Each line in its own language's character forms: the default font
-  // gives way to that language's, and the locale and fallback follow it.
-  TextStyle style(String font, double scale, int color, double opacity, String language) =>
-      TextStyle(
-        height: 1.3,
-        fontSize: 32 * scale,
-        fontFamily: font.isEmpty
-            ? null
-            : font == PlayerSettings.defaultSubtitleFont &&
-                    cjkFormOf(language) != null &&
-                    !(Platform.isAndroid || Platform.isIOS)
-                ? PlayerSettings.fontForThisSystem(font, language: language)
-                : font,
-        locale: languageStyle(language)?.locale,
-        // Where the font is missing (another system), the bundled one.
-        fontFamilyFallback: languageStyle(language)?.fontFamilyFallback ??
-            [bundledFont, ...downloadedScriptFamilies, blankFont],
-        letterSpacing: 0.0,
-        wordSpacing: 0.0,
-        color: Color(0xFF000000 | color).withValues(alpha: opacity),
-        fontWeight: settings.subtitleBold ? FontWeight.w700 : FontWeight.normal,
-        backgroundColor:
-            settings.subtitleBackground ? Color.fromRGBO(0, 0, 0, 0.67 * opacity) : null,
-      );
+
+  // Each line keeps the user's chosen font, scale, colour, boldness, and
+  // opacity, while adding a restrained ambient shadow when no plate is drawn
+  // so text stays legible over bright or detailed scenes regardless of skin.
+  TextStyle style(
+    String font,
+    double scale,
+    int color,
+    double opacity,
+    String language, {
+    required bool isSecondary,
+  }) {
+    final shadows = settings.subtitleBackground
+        ? null
+        : <Shadow>[
+            Shadow(
+              color: Color.fromRGBO(0, 0, 0, (isSecondary ? 0.68 : 0.78) * opacity),
+              blurRadius: isSecondary ? 4.0 : 5.0,
+              offset: const Offset(0, 1.5),
+            ),
+            Shadow(
+              color: Color.fromRGBO(0, 0, 0, 0.35 * opacity),
+              blurRadius: 10.0,
+            ),
+          ];
+    return TextStyle(
+      height: isSecondary ? 1.28 : 1.32,
+      fontSize: 32 * scale,
+      fontFamily: font.isEmpty
+          ? null
+          : font == PlayerSettings.defaultSubtitleFont &&
+                  cjkFormOf(language) != null &&
+                  !(Platform.isAndroid || Platform.isIOS)
+              ? PlayerSettings.fontForThisSystem(font, language: language)
+              : font,
+      locale: languageStyle(language)?.locale,
+      // Where the font is missing (another system), fall back to bundled faces.
+      fontFamilyFallback: languageStyle(language)?.fontFamilyFallback ??
+          <String>[bundledFont, ...downloadedScriptFamilies, blankFont],
+      letterSpacing: 0.0,
+      wordSpacing: 0.0,
+      color: Color(0xFF000000 | color).withValues(alpha: opacity),
+      fontWeight: settings.subtitleBold ? FontWeight.w700 : FontWeight.normal,
+      shadows: shadows,
+      backgroundColor:
+          settings.subtitleBackground ? Color.fromRGBO(10, 12, 16, 0.74 * opacity) : null,
+    );
+  }
+
   return SubtitleViewConfiguration(
-    style: style(settings.subtitleFont, settings.subtitleScale, settings.subtitleColor,
-        settings.subtitleOpacity, mainLanguage),
-    secondaryStyle: style(settings.secondaryFont, settings.secondaryScale, settings.secondaryColor,
-        settings.secondaryOpacity, secondLanguage),
+    style: style(
+      settings.subtitleFont,
+      settings.subtitleScale,
+      settings.subtitleColor,
+      settings.subtitleOpacity,
+      mainLanguage,
+      isSecondary: false,
+    ),
+    secondaryStyle: style(
+      settings.secondaryFont,
+      settings.secondaryScale,
+      settings.secondaryColor,
+      settings.secondaryOpacity,
+      secondLanguage,
+      isSecondary: true,
+    ),
     // sub-pos counts from the top; 100 is the bottom edge.
     textScaler: textScaler,
     scaleFor: byHeight
         ? (size) =>
             TextScaler.linear(androidSubtitleScale(size, Device.captionScale, smallWindow != null))
         : null,
-    spacing: 6,
+    spacing: 8,
     // The same solid outline libmpv draws (LibassLook.border), so either
-    // drawing them looks alike.
+    // renderer stays consistent.
     outline: settings.subtitleBackground ? 0 : LibassLook.outlineFor(border),
     secondaryKey: secondary,
     ghost: ghost,
@@ -2032,17 +2071,23 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
             final learning = words.learning;
             final shown = known == null || !learning.hardWordsOnly
                 ? null
-                : wordsToShow(tokens,
+                : wordsToShow(
+                    tokens,
                     chance: (t) => known.markedKnown(t)
                         ? 1
                         : learning.chanceKnown(t, known, skill: Skill.listen),
-                    term: (t) => learning.levelOfWord(t) == null && looksLikeName(t));
+                    term: (t) => learning.levelOfWord(t) == null && looksLikeName(t),
+                  );
+            final lineWidthFactor = smallWindow != null ? 0.92 : 0.88;
             return LayoutBuilder(
               builder: (context, constraints) => ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.9),
-                child: ValueListenableBuilder(
-                  valueListenable: _videoWords.selection,
-                  builder: (context, chosen, child) => ChineseRubyLine(
+                constraints: BoxConstraints(maxWidth: constraints.maxWidth * lineWidthFactor),
+                child: ListenableBuilder(
+                  listenable: Listenable.merge(<Listenable>[
+                    _videoWords.selection,
+                    _videoWords.active,
+                  ]),
+                  builder: (context, _) => ChineseRubyLine(
                     tokens: tokens,
                     style: style,
                     textScaler: scaler,
@@ -2067,12 +2112,13 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
         : (global) {
             final token = _videoWords.wordAt(global);
             if (token != null) {
+              _videoWords.markActiveAt(global);
               words!.onWord(token, _videoWords.line, _videoWords.anchorAt(global));
             }
           },
     onMainHover: !lookUp ? null : words!.onHover,
-    // A press held on a word and drawn to another looks up the words
-    // between as one, such as a phrase or a name.
+    // A press held on a word and drawn to another looks up the words between
+    // as one, such as a phrase or a name.
     onMainSelect: !lookUp
         ? null
         : (from, to, done) {
@@ -2080,13 +2126,15 @@ SubtitleViewConfiguration subtitleViewFor(PlayerSettings settings,
             if (token != null) words!.onWord(token, _videoWords.line, _videoWords.anchor);
           },
     onMainSwipe: !lookUp ? null : words!.onSwipe,
-    padding: EdgeInsets.fromLTRB(16 * paddingScale, 0, 16 * paddingScale,
-        (24 + (100 - settings.subtitlePosition) * 4.0) * paddingScale),
+    padding: EdgeInsets.fromLTRB(
+      16 * paddingScale,
+      0,
+      16 * paddingScale,
+      (24 + (100 - settings.subtitlePosition) * 4.0) * paddingScale,
+    ),
   );
 }
 
-/// A phone's channel, title and action row on their own, for tests.
-@visibleForTesting
 Widget debugPhoneIntro(AppController controller) => Column(children: [
       _PhoneDetails(controller: controller),
       const SizedBox(height: 12),

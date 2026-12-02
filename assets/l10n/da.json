@@ -4694,5 +4694,7 @@
   "In progress": "I gang",
   "Explanation language": "Forklaringssprog",
   "Mark as known": "Markér som kendt",
-  "No matching words": "Ingen matchende ord"
+  "No matching words": "Ingen matchende ord",
+  "Decrease {0}": "Formindsk {0}",
+  "Increase {0}": "Forøg {0}"
 }

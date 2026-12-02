@@ -4694,5 +4694,7 @@
   "In progress": "ဆောင်ရွက်ဆဲ",
   "Explanation language": "ရှင်းလင်းချက် ဘာသာစကား",
   "Mark as known": "သိပြီးဟု မှတ်ရန်",
-  "No matching words": "ကိုက်ညီသော စကားလုံး မရှိပါ"
+  "No matching words": "ကိုက်ညီသော စကားလုံး မရှိပါ",
+  "Decrease {0}": "{0} လျှော့ရန်",
+  "Increase {0}": "{0} တိုးရန်"
 }

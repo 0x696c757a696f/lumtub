@@ -4694,5 +4694,7 @@
   "In progress": "Ընթացքում",
   "Explanation language": "Բացատրության լեզու",
   "Mark as known": "Նշել որպես ծանոթ",
-  "No matching words": "Համապատասխան բառեր չկան"
+  "No matching words": "Համապատասխան բառեր չկան",
+  "Decrease {0}": "Նվազեցնել {0}",
+  "Increase {0}": "Ավելացնել {0}"
 }

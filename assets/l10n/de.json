@@ -4702,5 +4702,7 @@
   "In progress": "In Arbeit",
   "Explanation language": "Sprache der Erklärungen",
   "Mark as known": "Als bekannt markieren",
-  "No matching words": "Keine passenden Wörter"
+  "No matching words": "Keine passenden Wörter",
+  "Decrease {0}": "{0} verringern",
+  "Increase {0}": "{0} erhöhen"
 }

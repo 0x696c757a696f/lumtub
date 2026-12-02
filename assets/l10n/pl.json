@@ -4694,5 +4694,7 @@
   "In progress": "W toku",
   "Explanation language": "Język objaśnień",
   "Mark as known": "Oznacz jako znane",
-  "No matching words": "Brak pasujących słów"
+  "No matching words": "Brak pasujących słów",
+  "Decrease {0}": "Zmniejsz {0}",
+  "Increase {0}": "Zwiększ {0}"
 }

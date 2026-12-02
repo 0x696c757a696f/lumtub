@@ -4694,5 +4694,7 @@
   "In progress": "ኣብ መስርሕ",
   "Explanation language": "ቋንቋ መብርሂ",
   "Mark as known": "ከም ዝፍለጥ ምልክት ግበር",
-  "No matching words": "ዝሰማማዕ ቃላት የለን"
+  "No matching words": "ዝሰማማዕ ቃላት የለን",
+  "Decrease {0}": "{0} ኣንኪ",
+  "Increase {0}": "{0} ወስኽ"
 }

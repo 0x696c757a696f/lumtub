@@ -4702,5 +4702,7 @@
   "In progress": "진행 중",
   "Explanation language": "설명 언어",
   "Mark as known": "아는 단어로 표시",
-  "No matching words": "일치하는 단어가 없습니다"
+  "No matching words": "일치하는 단어가 없습니다",
+  "Decrease {0}": "{0} 줄이기",
+  "Increase {0}": "{0} 늘리기"
 }

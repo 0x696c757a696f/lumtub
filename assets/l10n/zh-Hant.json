@@ -4708,5 +4708,7 @@
   "In progress": "進行中",
   "Explanation language": "講解語言",
   "Mark as known": "標為熟詞",
-  "No matching words": "沒有符合的詞"
+  "No matching words": "沒有符合的詞",
+  "Decrease {0}": "減少{0}",
+  "Increase {0}": "增加{0}"
 }

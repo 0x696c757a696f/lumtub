@@ -4694,5 +4694,7 @@
   "In progress": "Sedang berlangsung",
   "Explanation language": "Bahasa penjelasan",
   "Mark as known": "Tandai sudah dikenal",
-  "No matching words": "Tidak ada kata yang cocok"
+  "No matching words": "Tidak ada kata yang cocok",
+  "Decrease {0}": "Kurangi {0}",
+  "Increase {0}": "Tambah {0}"
 }

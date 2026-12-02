@@ -4694,5 +4694,7 @@
   "In progress": "ກຳລັງດຳເນີນ",
   "Explanation language": "ພາສາຄຳອະທິບາຍ",
   "Mark as known": "ໝາຍວ່າຮູ້ແລ້ວ",
-  "No matching words": "ບໍ່ມີຄຳທີ່ກົງກັນ"
+  "No matching words": "ບໍ່ມີຄຳທີ່ກົງກັນ",
+  "Decrease {0}": "ຫຼຸດ {0}",
+  "Increase {0}": "ເພີ່ມ {0}"
 }

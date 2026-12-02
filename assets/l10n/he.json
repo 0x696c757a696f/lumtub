@@ -4694,5 +4694,7 @@
   "In progress": "בתהליך",
   "Explanation language": "שפת ההסברים",
   "Mark as known": "סימון כמוכרת",
-  "No matching words": "אין מילים תואמות"
+  "No matching words": "אין מילים תואמות",
+  "Decrease {0}": "הקטנת {0}",
+  "Increase {0}": "הגדלת {0}"
 }

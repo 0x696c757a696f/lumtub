@@ -4694,5 +4694,7 @@
   "In progress": "Isinasagawa",
   "Explanation language": "Wika ng paliwanag",
   "Mark as known": "Markahan bilang alam na",
-  "No matching words": "Walang tugmang salita"
+  "No matching words": "Walang tugmang salita",
+  "Decrease {0}": "Bawasan ang {0}",
+  "Increase {0}": "Dagdagan ang {0}"
 }

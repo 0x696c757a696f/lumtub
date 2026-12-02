@@ -4694,5 +4694,7 @@
   "In progress": "Në vazhdim",
   "Explanation language": "Gjuha e shpjegimeve",
   "Mark as known": "Shëno si të njohur",
-  "No matching words": "Nuk ka fjalë që përputhen"
+  "No matching words": "Nuk ka fjalë që përputhen",
+  "Decrease {0}": "Ul {0}",
+  "Increase {0}": "Rrit {0}"
 }

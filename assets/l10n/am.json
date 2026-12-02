@@ -4694,5 +4694,7 @@
   "In progress": "በሂደት ላይ",
   "Explanation language": "የማብራሪያ ቋንቋ",
   "Mark as known": "እንደሚታወቅ ምልክት አድርግ",
-  "No matching words": "የሚዛመዱ ቃላት የሉም"
+  "No matching words": "የሚዛመዱ ቃላት የሉም",
+  "Decrease {0}": "{0} ቀንስ",
+  "Increase {0}": "{0} ጨምር"
 }

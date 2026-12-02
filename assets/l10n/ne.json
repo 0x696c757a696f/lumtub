@@ -4694,5 +4694,7 @@
   "In progress": "जारी छ",
   "Explanation language": "व्याख्याको भाषा",
   "Mark as known": "चिनेको भनी चिन्ह लगाउनुहोस्",
-  "No matching words": "मिल्ने शब्द छैनन्"
+  "No matching words": "मिल्ने शब्द छैनन्",
+  "Decrease {0}": "{0} घटाउनुहोस्",
+  "Increase {0}": "{0} बढाउनुहोस्"
 }

@@ -4694,5 +4694,7 @@
   "In progress": "Đang học",
   "Explanation language": "Ngôn ngữ giải thích",
   "Mark as known": "Đánh dấu đã biết",
-  "No matching words": "Không có từ phù hợp"
+  "No matching words": "Không có từ phù hợp",
+  "Decrease {0}": "Giảm {0}",
+  "Increase {0}": "Tăng {0}"
 }

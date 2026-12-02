@@ -4694,5 +4694,7 @@
   "In progress": "सुरू आहे",
   "Explanation language": "स्पष्टीकरणाची भाषा",
   "Mark as known": "माहीत म्हणून चिन्हांकित करा",
-  "No matching words": "जुळणारे शब्द नाहीत"
+  "No matching words": "जुळणारे शब्द नाहीत",
+  "Decrease {0}": "{0} कमी करा",
+  "Increase {0}": "{0} वाढवा"
 }

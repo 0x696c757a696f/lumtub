@@ -4694,5 +4694,7 @@
   "In progress": "Явагдаж байна",
   "Explanation language": "Тайлбарын хэл",
   "Mark as known": "Мэддэг гэж тэмдэглэх",
-  "No matching words": "Тохирох үг алга"
+  "No matching words": "Тохирох үг алга",
+  "Decrease {0}": "{0} багасгах",
+  "Increase {0}": "{0} нэмэгдүүлэх"
 }

@@ -4694,5 +4694,7 @@
   "In progress": "Í gangi",
   "Explanation language": "Tungumál skýringa",
   "Mark as known": "Merkja sem þekkt",
-  "No matching words": "Engin samsvarandi orð"
+  "No matching words": "Engin samsvarandi orð",
+  "Decrease {0}": "Minnka {0}",
+  "Increase {0}": "Auka {0}"
 }

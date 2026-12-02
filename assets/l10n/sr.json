@@ -4694,5 +4694,7 @@
   "In progress": "У току",
   "Explanation language": "Језик објашњења",
   "Mark as known": "Означи као познато",
-  "No matching words": "Нема одговарајућих речи"
+  "No matching words": "Нема одговарајућих речи",
+  "Decrease {0}": "Смањи {0}",
+  "Increase {0}": "Повећај {0}"
 }

@@ -4694,5 +4694,7 @@
   "In progress": "Besig",
   "Explanation language": "Verduidelikingstaal",
   "Mark as known": "Merk as bekend",
-  "No matching words": "Geen passende woorde nie"
+  "No matching words": "Geen passende woorde nie",
+  "Decrease {0}": "Verminder {0}",
+  "Increase {0}": "Verhoog {0}"
 }

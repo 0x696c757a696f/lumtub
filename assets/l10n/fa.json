@@ -4694,5 +4694,7 @@
   "In progress": "در حال انجام",
   "Explanation language": "زبان توضیح",
   "Mark as known": "علامت‌گذاری به‌عنوان آشنا",
-  "No matching words": "واژهٔ منطبقی نیست"
+  "No matching words": "واژهٔ منطبقی نیست",
+  "Decrease {0}": "کاهش {0}",
+  "Increase {0}": "افزایش {0}"
 }

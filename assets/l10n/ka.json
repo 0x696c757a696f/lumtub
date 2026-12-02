@@ -4694,5 +4694,7 @@
   "In progress": "მიმდინარე",
   "Explanation language": "ახსნის ენა",
   "Mark as known": "ნაცნობად მონიშვნა",
-  "No matching words": "შესაბამისი სიტყვები არ არის"
+  "No matching words": "შესაბამისი სიტყვები არ არის",
+  "Decrease {0}": "{0}-ის შემცირება",
+  "Increase {0}": "{0}-ის გაზრდა"
 }

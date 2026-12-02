@@ -4694,5 +4694,7 @@
   "In progress": "V teku",
   "Explanation language": "Jezik razlag",
   "Mark as known": "Označi kot znano",
-  "No matching words": "Ni ustreznih besed"
+  "No matching words": "Ni ustreznih besed",
+  "Decrease {0}": "Zmanjšaj {0}",
+  "Increase {0}": "Povečaj {0}"
 }

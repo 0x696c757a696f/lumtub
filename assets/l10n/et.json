@@ -4694,5 +4694,7 @@
   "In progress": "Pooleli",
   "Explanation language": "Selgituste keel",
   "Mark as known": "Märgi tuntuks",
-  "No matching words": "Sobivaid sõnu pole"
+  "No matching words": "Sobivaid sõnu pole",
+  "Decrease {0}": "Vähenda {0}",
+  "Increase {0}": "Suurenda {0}"
 }

@@ -4694,5 +4694,7 @@
   "In progress": "In cursu",
   "Explanation language": "Lingua explicationum",
   "Mark as known": "Nota ut notum",
-  "No matching words": "Nulla verba congruentia"
+  "No matching words": "Nulla verba congruentia",
+  "Decrease {0}": "Minue {0}",
+  "Increase {0}": "Auge {0}"
 }

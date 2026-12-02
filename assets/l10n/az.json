@@ -4694,5 +4694,7 @@
   "In progress": "Davam edir",
   "Explanation language": "İzah dili",
   "Mark as known": "Bilinən kimi qeyd et",
-  "No matching words": "Uyğun söz yoxdur"
+  "No matching words": "Uyğun söz yoxdur",
+  "Decrease {0}": "{0} azalt",
+  "Increase {0}": "{0} artır"
 }

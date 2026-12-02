@@ -4694,5 +4694,7 @@
   "In progress": "Lagi mlaku",
   "Explanation language": "Basa panjelasan",
   "Mark as known": "Tandhani wis ngerti",
-  "No matching words": "Ora ana tembung sing cocog"
+  "No matching words": "Ora ana tembung sing cocog",
+  "Decrease {0}": "Kurangi {0}",
+  "Increase {0}": "Tambahi {0}"
 }

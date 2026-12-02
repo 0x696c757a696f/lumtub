@@ -4694,5 +4694,7 @@
   "In progress": "ਜਾਰੀ ਹੈ",
   "Explanation language": "ਵਿਆਖਿਆ ਦੀ ਭਾਸ਼ਾ",
   "Mark as known": "ਜਾਣਿਆ ਵਜੋਂ ਨਿਸ਼ਾਨ ਲਗਾਓ",
-  "No matching words": "ਕੋਈ ਮੇਲ ਖਾਂਦੇ ਸ਼ਬਦ ਨਹੀਂ"
+  "No matching words": "ਕੋਈ ਮੇਲ ਖਾਂਦੇ ਸ਼ਬਦ ਨਹੀਂ",
+  "Decrease {0}": "{0} ਘਟਾਓ",
+  "Increase {0}": "{0} ਵਧਾਓ"
 }

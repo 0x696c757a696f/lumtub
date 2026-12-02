@@ -4694,5 +4694,7 @@
   "In progress": "Vyksta",
   "Explanation language": "Paaiškinimų kalba",
   "Mark as known": "Pažymėti kaip žinomą",
-  "No matching words": "Atitinkančių žodžių nėra"
+  "No matching words": "Atitinkančių žodžių nėra",
+  "Decrease {0}": "Sumažinti {0}",
+  "Increase {0}": "Padidinti {0}"
 }

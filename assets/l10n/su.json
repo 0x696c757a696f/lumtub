@@ -4694,5 +4694,7 @@
   "In progress": "Keur lumangsung",
   "Explanation language": "Basa katerangan",
   "Mark as known": "Tandaan geus dipikanyaho",
-  "No matching words": "Teu aya kecap nu cocog"
+  "No matching words": "Teu aya kecap nu cocog",
+  "Decrease {0}": "Kurangan {0}",
+  "Increase {0}": "Tambahan {0}"
 }

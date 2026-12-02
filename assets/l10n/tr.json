@@ -4694,5 +4694,7 @@
   "In progress": "Devam ediyor",
   "Explanation language": "Açıklama dili",
   "Mark as known": "Bilinen olarak işaretle",
-  "No matching words": "Eşleşen kelime yok"
+  "No matching words": "Eşleşen kelime yok",
+  "Decrease {0}": "{0} azalt",
+  "Increase {0}": "{0} artır"
 }

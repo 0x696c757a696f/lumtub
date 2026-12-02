@@ -4694,5 +4694,7 @@
   "In progress": "În curs",
   "Explanation language": "Limba explicațiilor",
   "Mark as known": "Marchează drept cunoscut",
-  "No matching words": "Niciun cuvânt potrivit"
+  "No matching words": "Niciun cuvânt potrivit",
+  "Decrease {0}": "Micșorează {0}",
+  "Increase {0}": "Mărește {0}"
 }

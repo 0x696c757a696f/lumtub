@@ -4732,5 +4732,7 @@
   "In progress": "进行中",
   "Explanation language": "讲解语言",
   "Mark as known": "标为熟词",
-  "No matching words": "没有符合的词"
+  "No matching words": "没有符合的词",
+  "Decrease {0}": "减小{0}",
+  "Increase {0}": "增大{0}"
 }

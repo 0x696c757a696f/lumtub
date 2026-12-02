@@ -4694,5 +4694,7 @@
   "In progress": "Prebieha",
   "Explanation language": "Jazyk vysvetlení",
   "Mark as known": "Označiť ako známe",
-  "No matching words": "Žiadne zodpovedajúce slová"
+  "No matching words": "Žiadne zodpovedajúce slová",
+  "Decrease {0}": "Znížiť {0}",
+  "Increase {0}": "Zvýšiť {0}"
 }

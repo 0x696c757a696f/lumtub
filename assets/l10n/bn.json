@@ -4694,5 +4694,7 @@
   "In progress": "চলছে",
   "Explanation language": "ব্যাখ্যার ভাষা",
   "Mark as known": "জানা হিসেবে চিহ্নিত করুন",
-  "No matching words": "কোনো মিলে যাওয়া শব্দ নেই"
+  "No matching words": "কোনো মিলে যাওয়া শব্দ নেই",
+  "Decrease {0}": "{0} কমান",
+  "Increase {0}": "{0} বাড়ান"
 }

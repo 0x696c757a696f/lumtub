@@ -4694,5 +4694,7 @@
   "In progress": "Kuyaqhubeka",
   "Explanation language": "Ulimi lwencazelo",
   "Mark as known": "Maka njengokwaziwayo",
-  "No matching words": "Awekho amagama afanayo"
+  "No matching words": "Awekho amagama afanayo",
+  "Decrease {0}": "Nciphisa {0}",
+  "Increase {0}": "Khulisa {0}"
 }

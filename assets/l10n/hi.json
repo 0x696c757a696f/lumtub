@@ -4694,5 +4694,7 @@
   "In progress": "जारी है",
   "Explanation language": "व्याख्या की भाषा",
   "Mark as known": "ज्ञात के रूप में चिह्नित करें",
-  "No matching words": "कोई मिलते-जुलते शब्द नहीं"
+  "No matching words": "कोई मिलते-जुलते शब्द नहीं",
+  "Decrease {0}": "{0} घटाएँ",
+  "Increase {0}": "{0} बढ़ाएँ"
 }

@@ -4694,5 +4694,7 @@
   "In progress": "Bezig",
   "Explanation language": "Taal van uitleg",
   "Mark as known": "Markeren als bekend",
-  "No matching words": "Geen overeenkomende woorden"
+  "No matching words": "Geen overeenkomende woorden",
+  "Decrease {0}": "{0} verlagen",
+  "Increase {0}": "{0} verhogen"
 }

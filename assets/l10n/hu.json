@@ -4694,5 +4694,7 @@
   "In progress": "Folyamatban",
   "Explanation language": "Magyarázatok nyelve",
   "Mark as known": "Megjelölés ismertként",
-  "No matching words": "Nincs egyező szó"
+  "No matching words": "Nincs egyező szó",
+  "Decrease {0}": "{0} csökkentése",
+  "Increase {0}": "{0} növelése"
 }

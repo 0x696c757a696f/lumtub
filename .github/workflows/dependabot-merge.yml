@@ -53,6 +53,8 @@ jobs:
           # from every "from X to Y" in the title and body (a group lists
           # each package there).
           body=$(gh pr view "$number" --repo "$REPO" --json body --jq .body)
+          # Python, not shell: its backticks are the body's own.
+          # shellcheck disable=SC2016
           breaking=$(printf '%s\n%s\n' "$title" "$body" | python3 -I -c '
           import re, sys
           for old, new in re.findall(r"from `?v?(\d+(?:\.\d+)?)[^ `]*`? to `?v?(\d+(?:\.\d+)?)", sys.stdin.read()):

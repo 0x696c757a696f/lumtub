@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "একটি YouTube বা Google সার্ভার Google-এর দেওয়া নয় এমন সার্টিফিকেট দিয়ে সাড়া দিয়েছে; সংযোগ আটক করা হয়ে থাকতে পারে। আপনার নেটওয়ার্ক ইচ্ছাকৃতভাবে HTTPS পরীক্ষা করলে সার্টিফিকেট কর্তৃপক্ষ সেটিং সিস্টেম করুন",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "এই সাইটের সার্টিফিকেট এমন সার্টিফিকেট কর্তৃপক্ষ থেকে এসেছে যাকে আপনি সীমিত করেছেন (সীমিত CA বিশ্বাস)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "এই সাইটের সার্টিফিকেট প্রকাশ্যে লগ করা নেই (Certificate Transparency); এটি জাল হতে পারে। আপনার নেটওয়ার্ক ইচ্ছাকৃতভাবে HTTPS পরীক্ষা করলে সার্টিফিকেট কর্তৃপক্ষ সেটিং সিস্টেম করুন",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "এই সাইটের সার্টিফিকেট এমন সার্টিফিকেট কর্তৃপক্ষ থেকে এসেছে যাকে Lumtub আর বিশ্বাস করে না"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "এই সাইটের সার্টিফিকেট এমন সার্টিফিকেট কর্তৃপক্ষ থেকে এসেছে যাকে Lumtub আর বিশ্বাস করে না",
+  "Ways to wander": "ঘুরে বেড়ানোর উপায়",
+  "Paste": "পেস্ট করুন",
+  "Difficulty": "কাঠিন্য",
+  "In progress": "চলছে",
+  "Explanation language": "ব্যাখ্যার ভাষা",
+  "Mark as known": "জানা হিসেবে চিহ্নিত করুন",
+  "No matching words": "কোনো মিলে যাওয়া শব্দ নেই",
+  "Decrease {0}": "{0} কমান",
+  "Increase {0}": "{0} বাড়ান"
 }

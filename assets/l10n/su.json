@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Server YouTube atawa Google ngajawab maké sértifikat anu lain diterbitkeun ku Google; sambunganana bisa jadi disadap. Lamun jaringan anjeun ngariksa HTTPS dihaja, setél Sumber sértifikat jadi Sistem",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Sértifikat situs ieu asalna tina otoritas sértifikat anu anjeun watesan (Kapercayaan CA diwatesan)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Sértifikat situs ieu teu dicatet sacara umum (Certificate Transparency); bisa jadi palsu. Lamun jaringan anjeun ngariksa HTTPS dihaja, setél Sumber sértifikat jadi Sistem",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sértifikat situs ieu asalna tina otoritas sértifikat anu geus eureun dipercaya ku Lumtub"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sértifikat situs ieu asalna tina otoritas sértifikat anu geus eureun dipercaya ku Lumtub",
+  "Ways to wander": "Cara ulin-ulin",
+  "Paste": "Témpél",
+  "Difficulty": "Kasesahan",
+  "In progress": "Keur lumangsung",
+  "Explanation language": "Basa katerangan",
+  "Mark as known": "Tandaan geus dipikanyaho",
+  "No matching words": "Teu aya kecap nu cocog",
+  "Decrease {0}": "Kurangan {0}",
+  "Increase {0}": "Tambahan {0}"
 }

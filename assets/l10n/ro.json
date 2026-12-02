@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Un server YouTube sau Google a răspuns cu un certificat care nu a fost emis de Google; conexiunea poate fi interceptată. Dacă rețeaua ta inspectează HTTPS în mod deliberat, setează Autorități de certificare la Sistem",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certificatul acestui site provine de la o autoritate de certificare pe care ai restricționat-o (Încredere restricționată în CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certificatul acestui site nu este înregistrat public (Certificate Transparency); poate fi falsificat. Dacă rețeaua ta inspectează HTTPS în mod deliberat, setează Autorități de certificare la Sistem",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certificatul acestui site provine de la o autoritate de certificare în care Lumtub a încetat să aibă încredere"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certificatul acestui site provine de la o autoritate de certificare în care Lumtub a încetat să aibă încredere",
+  "Ways to wander": "Moduri de hoinărit",
+  "Paste": "Lipește",
+  "Difficulty": "Dificultate",
+  "In progress": "În curs",
+  "Explanation language": "Limba explicațiilor",
+  "Mark as known": "Marchează drept cunoscut",
+  "No matching words": "Niciun cuvânt potrivit",
+  "Decrease {0}": "Micșorează {0}",
+  "Increase {0}": "Mărește {0}"
 }

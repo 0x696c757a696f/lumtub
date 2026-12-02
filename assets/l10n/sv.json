@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "En YouTube- eller Google-server svarade med ett certifikat som inte utfärdats av Google; anslutningen kan vara avlyssnad. Om ditt nätverk medvetet granskar HTTPS, ställ in Certifikatutfärdare på System",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Den här webbplatsens certifikat kommer från en certifikatutfärdare som du har begränsat (Begränsat CA-förtroende)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Den här webbplatsens certifikat är inte offentligt loggat (Certificate Transparency); det kan vara förfalskat. Om ditt nätverk medvetet granskar HTTPS, ställ in Certifikatutfärdare på System",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Den här webbplatsens certifikat kommer från en certifikatutfärdare som Lumtub har slutat lita på"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Den här webbplatsens certifikat kommer från en certifikatutfärdare som Lumtub har slutat lita på",
+  "Ways to wander": "Sätt att ströva",
+  "Paste": "Klistra in",
+  "Difficulty": "Svårighet",
+  "In progress": "Pågår",
+  "Explanation language": "Förklaringsspråk",
+  "Mark as known": "Markera som känt",
+  "No matching words": "Inga matchande ord",
+  "Decrease {0}": "Minska {0}",
+  "Increase {0}": "Öka {0}"
 }

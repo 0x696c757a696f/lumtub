@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ເຊີບເວີ YouTube ຫຼື Google ຕອບກັບດ້ວຍໃບຮັບຮອງທີ່ Google ບໍ່ໄດ້ອອກ; ການເຊື່ອມຕໍ່ອາດຖືກດັກ. ຖ້າເຄືອຂ່າຍຂອງເຈົ້າຕັ້ງໃຈກວດ HTTPS ໃຫ້ຕັ້ງ ຜູ້ອອກໃບຮັບຮອງ ເປັນ ລະບົບ",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ໃບຮັບຮອງຂອງເວັບໄຊນີ້ມາຈາກຜູ້ອອກໃບຮັບຮອງທີ່ເຈົ້າຈຳກັດໄວ້ (ຈຳກັດຄວາມເຊື່ອຖື CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ໃບຮັບຮອງຂອງເວັບໄຊນີ້ບໍ່ໄດ້ຖືກບັນທຶກສາທາລະນະ (Certificate Transparency); ອາດເປັນໃບປອມ. ຖ້າເຄືອຂ່າຍຂອງເຈົ້າຕັ້ງໃຈກວດ HTTPS ໃຫ້ຕັ້ງ ຜູ້ອອກໃບຮັບຮອງ ເປັນ ລະບົບ",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ໃບຮັບຮອງຂອງເວັບໄຊນີ້ມາຈາກຜູ້ອອກໃບຮັບຮອງທີ່ Lumtub ເຊົາເຊື່ອຖືແລ້ວ"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ໃບຮັບຮອງຂອງເວັບໄຊນີ້ມາຈາກຜູ້ອອກໃບຮັບຮອງທີ່ Lumtub ເຊົາເຊື່ອຖືແລ້ວ",
+  "Ways to wander": "ວິທີທ່ອງທ່ຽວ",
+  "Paste": "ວາງ",
+  "Difficulty": "ຄວາມຍາກ",
+  "In progress": "ກຳລັງດຳເນີນ",
+  "Explanation language": "ພາສາຄຳອະທິບາຍ",
+  "Mark as known": "ໝາຍວ່າຮູ້ແລ້ວ",
+  "No matching words": "ບໍ່ມີຄຳທີ່ກົງກັນ",
+  "Decrease {0}": "ຫຼຸດ {0}",
+  "Increase {0}": "ເພີ່ມ {0}"
 }

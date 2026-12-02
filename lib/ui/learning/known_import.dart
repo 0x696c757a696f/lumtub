@@ -12,13 +12,15 @@ Future<void> importKnownWords(BuildContext context, AppController controller) as
   final book = learning.book;
   if (book == null) return;
   if (!learning.unlocked) return showLearningLocked(context, learning);
-  await showDialog<void>(
-      context: context,
-      builder: (context) => _KnownImportDialog(known: knownWordsOf(book), book: book));
+  await showPanel<void>(
+    context,
+    (context) => _KnownImportDialog(known: knownWordsOf(book), book: book),
+  );
 }
 
 class _KnownImportDialog extends StatefulWidget {
   const _KnownImportDialog({required this.known, required this.book});
+
   final KnownWords known;
   final VocabularyBook book;
 
@@ -27,7 +29,7 @@ class _KnownImportDialog extends StatefulWidget {
 }
 
 class _KnownImportDialogState extends State<_KnownImportDialog> {
-  // AnkiConnect listens on the computer Anki runs on; phones have none.
+  // AnkiConnect listens on the computer Anki runs on; phones and TVs have none.
   static final _ankiHere = !Platform.isAndroid && !Platform.isIOS;
 
   late _KnownSource _source = _ankiHere ? _KnownSource.anki : _KnownSource.file;
@@ -103,7 +105,8 @@ class _KnownImportDialogState extends State<_KnownImportDialog> {
 
   static String _ankiError(AnkiException e) => e.notRunning
       ? tr(
-          'Anki did not answer. Open Anki with the AnkiConnect add-on (code 2055492159), or use a word list instead.')
+          'Anki did not answer. Open Anki with the AnkiConnect add-on (code 2055492159), or use a word list instead.',
+        )
       : tr('Anki said: {0}', [e.detail]);
 
   Future<void> _import() async {
@@ -117,18 +120,25 @@ class _KnownImportDialogState extends State<_KnownImportDialog> {
     try {
       final List<String>? words;
       if (_source == _KnownSource.anki) {
-        final deck = _deck, field = _field;
+        final deck = _deck;
+        final field = _field;
         if (deck == null) return;
         final texts = await _anki.studiedFields(deck, field: field ?? '', mature: _mature);
         words = await WordImport.ofFields(texts, language);
       } else {
-        final file = await openFile(acceptedTypeGroups: [
-          XTypeGroup(label: tr('Word list'), extensions: const ['txt', 'csv', 'tsv'])
-        ]);
+        final file = await openFile(
+          acceptedTypeGroups: [
+            XTypeGroup(label: tr('Word list'), extensions: const ['txt', 'csv', 'tsv']),
+          ],
+        );
         if (file == null) return;
         if (await file.length() > _maxListBytes) {
-          setState(() => _error =
-              tr('That file is too large for a word list (over {0} MB)', [_maxListBytes >> 20]));
+          setState(
+            () => _error = tr(
+              'That file is too large for a word list (over {0} MB)',
+              [_maxListBytes >> 20],
+            ),
+          );
           return;
         }
         final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
@@ -139,18 +149,28 @@ class _KnownImportDialogState extends State<_KnownImportDialog> {
         return;
       }
       if (words.isEmpty) {
-        setState(() => _error = _source == _KnownSource.anki
-            ? tr('No studied words were found in this deck.')
-            : tr('No words were found in this file.'));
+        setState(
+          () => _error = _source == _KnownSource.anki
+              ? tr('No studied words were found in this deck.')
+              : tr('No words were found in this file.'),
+        );
         return;
       }
       final added = await widget.known.importWords(language, words);
-      unawaited(learningLogOf(widget.book).add(LearningLogKind.knownWords, words.length,
-          detail: _source == _KnownSource.anki ? 'Anki · ${_deck ?? ''}' : language));
+      unawaited(
+        learningLogOf(widget.book).add(
+          LearningLogKind.knownWords,
+          words.length,
+          detail: _source == _KnownSource.anki ? 'Anki · ${_deck ?? ''}' : language,
+        ),
+      );
       logInfo('Imported ${words.length} known words ($added new) for $language');
       navigator.pop();
-      messenger?.showSnackBar(SnackBar(
-          content: Text(tr('{0} words marked as known ({1} read)', [added, words.length]))));
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(tr('{0} words marked as known ({1} read)', [added, words.length])),
+        ),
+      );
     } on AnkiException catch (e) {
       logWarn('Could not read the words from Anki: $e');
       if (mounted) setState(() => _error = _ankiError(e));
@@ -169,127 +189,272 @@ class _KnownImportDialogState extends State<_KnownImportDialog> {
     await widget.known.forgetImported();
     if (!mounted) return;
     setState(() {});
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(tr('{0} imported words removed', [count]))));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(tr('{0} imported words removed', [count]))),
+    );
+  }
+
+  Future<void> _pickStringModal({
+    required String title,
+    required String? current,
+    required List<String> values,
+    required String Function(String) name,
+    required ValueChanged<String> onPicked,
+  }) async {
+    if (values.isEmpty) return;
+    if (LearningDevice.tv) {
+      final picked = await showDialog<_ModalChoice<String>>(
+        context: context,
+        builder: (context) => _LearningTvOptionDialog<String>(
+          title: title,
+          current: current ?? values.first,
+          values: values,
+          label: name,
+        ),
+      );
+      if (picked != null) onPicked(picked.value);
+      return;
+    }
+
+    final picked = await pickFromSheet<_ModalChoice<String>>(
+      context,
+      [
+        for (final v in values)
+          (value: _ModalChoice<String>(v), icon: null, label: name(v), selected: v == current),
+      ],
+      title: title,
+    );
+    if (picked != null) onPicked(picked.value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final small = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final colors = context.colors;
+    final tv = LearningDevice.tv;
+    final phone = LearningDevice.phone(context);
+    final small = context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant);
     final anki = _source == _KnownSource.anki;
     final ready = !_busy && (!anki || (_deck != null && _error == null));
-    return AlertDialog(
+
+    Widget selectField({
+      required String label,
+      required String? value,
+      required List<String> values,
+      required String Function(String) name,
+      required ValueChanged<String> onChanged,
+    }) {
+      if (tv || phone) {
+        final shown = value == null ? '' : name(value);
+        return _row(
+          label,
+          LearningFocusFrame(
+            child: Semantics(
+              button: true,
+              label: '$label: $shown',
+              child: Material(
+                color: colors.surfaceContainerLow,
+                shape: RoundedRectangleBorder(
+                  borderRadius: context.controlRadius,
+                  side: BorderSide(color: colors.outlineVariant),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _busy
+                      ? null
+                      : () => unawaited(
+                            _pickStringModal(
+                              title: label,
+                              current: value,
+                              values: values,
+                              name: name,
+                              onPicked: onChanged,
+                            ),
+                          ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: tv ? 52 : 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              shown,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tv ? context.text.titleSmall : context.text.bodyMedium,
+                            ),
+                          ),
+                          Icon(AppIcons.caretDown, size: 16, color: colors.onSurfaceVariant),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      return _row(
+        label,
+        InputDecorator(
+          decoration: const InputDecoration(
+            contentPadding: EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: value,
+              isExpanded: true,
+              isDense: true,
+              onChanged: _busy
+                  ? null
+                  : (v) {
+                      if (v != null) onChanged(v);
+                    },
+              items: [
+                for (final v in values)
+                  DropdownMenuItem(
+                    value: v,
+                    child: Text(name(v), overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final languages = [for (final pack in DictionaryPack.values) pack.language];
+    String languageLabel(String code) =>
+        _packLanguage(DictionaryPack.values.firstWhere((p) => p.language == code));
+
+    return PanelDialog(
       title: Text(tr('Import known words')),
-      content: SizedBox(
-        width: 440,
-        child: SingleChildScrollView(
+      scrollable: true,
+      content: FocusTraversalGroup(
+        policy: ReadingOrderTraversalPolicy(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: dialogWidth(context, 460)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                  tr('Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.'),
-                  style: small),
-              const SizedBox(height: Space.m),
-              _row(
-                tr('Language'),
-                DropdownButton<String>(
-                  value: _language,
-                  isExpanded: true,
-                  onChanged: _busy ? null : (v) => setState(() => _language = v ?? _language),
-                  items: [
-                    for (final pack in DictionaryPack.values)
-                      DropdownMenuItem(value: pack.language, child: Text(_packLanguage(pack))),
-                  ],
+                tr(
+                  'Words you know lose their reading above the subtitles and count toward how hard a video is. Only the words are read; nothing is sent anywhere.',
                 ),
+                style: small,
+              ),
+              const SizedBox(height: Space.m),
+              selectField(
+                label: tr('Language'),
+                value: _language,
+                values: languages,
+                name: languageLabel,
+                onChanged: (v) => setState(() => _language = v),
               ),
               if (_ankiHere) ...[
-                const SizedBox(height: Space.s),
-                SegmentedButton<_KnownSource>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                        value: _KnownSource.anki,
-                        icon: Icon(AppIcons.cards, size: 18),
-                        label: Text(tr('From Anki'))),
-                    ButtonSegment(
-                        value: _KnownSource.file,
-                        icon: Icon(AppIcons.fileArrowUp, size: 18),
-                        label: Text(tr('From a word list'))),
+                const SizedBox(height: Space.m),
+                Wrap(
+                  spacing: Space.s,
+                  runSpacing: Space.s,
+                  children: [
+                    _LearningFilterPill(
+                      icon: AppIcons.cards,
+                      label: tr('From Anki'),
+                      selected: _source == _KnownSource.anki,
+                      onTap: () {
+                        if (_busy || _source == _KnownSource.anki) return;
+                        setState(() {
+                          _source = _KnownSource.anki;
+                          _error = null;
+                        });
+                        if (_decks == null) unawaited(_loadDecks());
+                      },
+                    ),
+                    _LearningFilterPill(
+                      icon: AppIcons.fileArrowUp,
+                      label: tr('From a word list'),
+                      selected: _source == _KnownSource.file,
+                      onTap: () {
+                        if (_busy || _source == _KnownSource.file) return;
+                        setState(() {
+                          _source = _KnownSource.file;
+                          _error = null;
+                        });
+                      },
+                    ),
                   ],
-                  selected: {_source},
-                  onSelectionChanged: _busy
-                      ? null
-                      : (picked) {
-                          setState(() {
-                            _source = picked.first;
-                            _error = null;
-                          });
-                          if (_source == _KnownSource.anki && _decks == null) {
-                            unawaited(_loadDecks());
-                          }
-                        },
                 ),
               ],
-              const SizedBox(height: Space.s),
+              const SizedBox(height: Space.m),
               if (anki) ...[
                 if (_decks != null) ...[
-                  _row(
-                    tr('Deck'),
-                    DropdownButton<String>(
-                      value: _deck,
-                      isExpanded: true,
-                      onChanged: _busy
-                          ? null
-                          : (v) {
-                              setState(() => _deck = v);
-                              unawaited(_loadFields());
-                            },
-                      items: [
-                        for (final deck in _decks!)
-                          DropdownMenuItem(
-                              value: deck, child: Text(deck, overflow: TextOverflow.ellipsis)),
-                      ],
-                    ),
+                  selectField(
+                    label: tr('Deck'),
+                    value: _deck,
+                    values: _decks!,
+                    name: (d) => d,
+                    onChanged: (v) {
+                      setState(() => _deck = v);
+                      unawaited(_loadFields());
+                    },
                   ),
-                  if (_fields.isNotEmpty)
-                    _row(
-                      tr('Field with the word'),
-                      DropdownButton<String>(
-                        value: _field,
-                        isExpanded: true,
-                        onChanged: _busy ? null : (v) => setState(() => _field = v),
-                        items: [
-                          for (final field in _fields)
-                            DropdownMenuItem(value: field, child: Text(field)),
-                        ],
-                      ),
+                  if (_fields.isNotEmpty) ...[
+                    const SizedBox(height: Space.s),
+                    selectField(
+                      label: tr('Field with the word'),
+                      value: _field,
+                      values: _fields,
+                      name: (f) => f,
+                      onChanged: (v) => setState(() => _field = v),
                     ),
+                  ],
+                  const SizedBox(height: Space.xs),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(tr('Only mature cards')),
-                    subtitle: Text(tr(
-                        'Cards shown at least three weeks apart; otherwise every card already studied')),
+                    subtitle: Text(
+                      tr(
+                        'Cards shown at least three weeks apart; otherwise every card already studied',
+                      ),
+                    ),
                     value: _mature,
                     onChanged: _busy ? null : (on) => setState(() => _mature = on),
                   ),
                 ],
               ] else
-                Text(
-                    tr('A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.'),
-                    style: small),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: context.controlRadius,
+                    border: Border.all(color: colors.outlineVariant),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.m),
+                    child: Text(
+                      tr(
+                        'A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.',
+                      ),
+                      style: small,
+                    ),
+                  ),
+                ),
               if (_error != null) ...[
-                const SizedBox(height: Space.s),
-                Text(_error!, style: small?.copyWith(color: theme.colorScheme.error)),
+                const SizedBox(height: Space.m),
+                ErrorBanner(_error!),
               ],
               if (widget.known.imported > 0) ...[
-                const SizedBox(height: Space.s),
+                const SizedBox(height: Space.m),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    onPressed: _busy ? null : () => unawaited(_forget()),
-                    child: Text(tr('Remove the {0} imported words', [widget.known.imported])),
+                  child: LearningFocusFrame(
+                    child: TextButton.icon(
+                      icon: Icon(AppIcons.trash, size: 16),
+                      onPressed: _busy ? null : () => unawaited(_forget()),
+                      label: Text(tr('Remove the {0} imported words', [widget.known.imported])),
+                    ),
                   ),
                 ),
               ],
@@ -298,24 +463,36 @@ class _KnownImportDialogState extends State<_KnownImportDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
-        FilledButton(
-          onPressed: ready ? () => unawaited(_import()) : null,
-          child: _busy
-              ? const SizedBox(
-                  width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(anki ? tr('Import') : tr('Choose a file…')),
+        LearningFocusFrame(
+          child: TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
+        ),
+        LearningFocusFrame(
+          child: FilledButton(
+            style: LearningStyle.action(context),
+            onPressed: ready ? () => unawaited(_import()) : null,
+            child: _busy
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(anki ? tr('Import') : tr('Choose a file…')),
+          ),
         ),
       ],
     );
   }
 
-  // The label above its field, so a large text size still fits.
+  // The label above its field so enlarged text scales stay readable.
   Widget _row(String label, Widget field) => Padding(
         padding: const EdgeInsets.only(top: Space.xs),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(label, style: Theme.of(context).textTheme.labelMedium),
-          field,
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(label, style: context.text.labelMedium),
+            const SizedBox(height: Space.xs),
+            field,
+          ],
+        ),
       );
 }

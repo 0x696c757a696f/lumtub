@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube эсвэл Google сервер Google-ээс олгоогүй гэрчилгээгээр хариулав; холболтыг таслан сонссон байж магадгүй. Таны сүлжээ HTTPS-ийг зориудаар шалгадаг бол Гэрчилгээний эх сурвалжийг Систем болгож тохируулна уу",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Энэ сайтын гэрчилгээ таны хязгаарласан гэрчилгээний эх сурвалжаас ирсэн (Хязгаарлагдмал CA итгэл)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Энэ сайтын гэрчилгээ олон нийтэд бүртгэгдээгүй (Certificate Transparency); хуурамч байж магадгүй. Таны сүлжээ HTTPS-ийг зориудаар шалгадаг бол Гэрчилгээний эх сурвалжийг Систем болгож тохируулна уу",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Энэ сайтын гэрчилгээ Lumtub-ийн итгэхээ больсон гэрчилгээний эх сурвалжаас ирсэн"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Энэ сайтын гэрчилгээ Lumtub-ийн итгэхээ больсон гэрчилгээний эх сурвалжаас ирсэн",
+  "Ways to wander": "Тэнүүчлэх арга",
+  "Paste": "Буулгах",
+  "Difficulty": "Хүндрэл",
+  "In progress": "Явагдаж байна",
+  "Explanation language": "Тайлбарын хэл",
+  "Mark as known": "Мэддэг гэж тэмдэглэх",
+  "No matching words": "Тохирох үг алга",
+  "Decrease {0}": "{0} багасгах",
+  "Increase {0}": "{0} нэмэгдүүлэх"
 }

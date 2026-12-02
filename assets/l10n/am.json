@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "የYouTube ወይም Google አገልጋይ በGoogle ያልተሰጠ ምስክር ወረቀት መልሷል፤ ግንኙነቱ ሊጠለፍ ይችላል። አውታረ መረብዎ ሆን ብሎ HTTPS የሚመረምር ከሆነ የምስክር ወረቀት ባለሥልጣናት ወደ ሲስተም ያቀናብሩ",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "የዚህ ጣቢያ ምስክር ወረቀት እርስዎ ከገደቡት የምስክር ወረቀት ባለሥልጣን የመጣ ነው (የተገደበ የCA እምነት)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "የዚህ ጣቢያ ምስክር ወረቀት በይፋ አልተመዘገበም (Certificate Transparency)፤ የተጭበረበረ ሊሆን ይችላል። አውታረ መረብዎ ሆን ብሎ HTTPS የሚመረምር ከሆነ የምስክር ወረቀት ባለሥልጣናት ወደ ሲስተም ያቀናብሩ",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "የዚህ ጣቢያ ምስክር ወረቀት Lumtub መተማመን ካቆመበት የምስክር ወረቀት ባለሥልጣን የመጣ ነው"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "የዚህ ጣቢያ ምስክር ወረቀት Lumtub መተማመን ካቆመበት የምስክር ወረቀት ባለሥልጣን የመጣ ነው",
+  "Ways to wander": "የመዘዋወሪያ መንገዶች",
+  "Paste": "ለጥፍ",
+  "Difficulty": "ክብደት",
+  "In progress": "በሂደት ላይ",
+  "Explanation language": "የማብራሪያ ቋንቋ",
+  "Mark as known": "እንደሚታወቅ ምልክት አድርግ",
+  "No matching words": "የሚዛመዱ ቃላት የሉም",
+  "Decrease {0}": "{0} ቀንስ",
+  "Increase {0}": "{0} ጨምር"
 }

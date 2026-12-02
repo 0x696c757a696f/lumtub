@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube वा Google को सर्भरले Google ले जारी नगरेको प्रमाणपत्रसहित जवाफ दियो; जडान अवरोध गरिएको हुन सक्छ। तपाईंको नेटवर्कले जानाजानी HTTPS जाँच गर्छ भने प्रमाणपत्र अधिकारीहरू लाई प्रणाली मा सेट गर्नुहोस्",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "यो साइटको प्रमाणपत्र तपाईंले सीमित गरेको प्रमाणपत्र अधिकारीबाट आएको हो (सीमित CA विश्वास)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "यो साइटको प्रमाणपत्र सार्वजनिक रूपमा लग गरिएको छैन (Certificate Transparency); यो नक्कली हुन सक्छ। तपाईंको नेटवर्कले जानाजानी HTTPS जाँच गर्छ भने प्रमाणपत्र अधिकारीहरू लाई प्रणाली मा सेट गर्नुहोस्",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "यो साइटको प्रमाणपत्र Lumtub ले विश्वास गर्न छाडेको प्रमाणपत्र अधिकारीबाट आएको हो"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "यो साइटको प्रमाणपत्र Lumtub ले विश्वास गर्न छाडेको प्रमाणपत्र अधिकारीबाट आएको हो",
+  "Ways to wander": "घुम्ने तरिकाहरू",
+  "Paste": "टाँस्नुहोस्",
+  "Difficulty": "कठिनाइ",
+  "In progress": "जारी छ",
+  "Explanation language": "व्याख्याको भाषा",
+  "Mark as known": "चिनेको भनी चिन्ह लगाउनुहोस्",
+  "No matching words": "मिल्ने शब्द छैनन्",
+  "Decrease {0}": "{0} घटाउनुहोस्",
+  "Increase {0}": "{0} बढाउनुहोस्"
 }

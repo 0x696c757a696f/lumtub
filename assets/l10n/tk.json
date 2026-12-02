@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube ýa-da Google serweri Google tarapyndan berilmedik sertifikat bilen jogap berdi; birikme ele salnan bolmagy mümkin. Eger toruňyz HTTPS-i bilkastlaýyn barlaýan bolsa, Sertifikat edaralaryny Ulgam diýip belläň",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Bu sahypanyň sertifikaty siziň çäklendiren sertifikat edaraňyzdan gelýär (Çäklendirilen CA ynamy)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Bu sahypanyň sertifikaty köpçülige açyk hasaba alnandy däl (Certificate Transparency); galp bolmagy mümkin. Eger toruňyz HTTPS-i bilkastlaýyn barlaýan bolsa, Sertifikat edaralaryny Ulgam diýip belläň",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu sahypanyň sertifikaty Lumtub-yň ynanmagy bes eden sertifikat edarasyndan gelýär"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu sahypanyň sertifikaty Lumtub-yň ynanmagy bes eden sertifikat edarasyndan gelýär",
+  "Ways to wander": "Gezelenç ýollary",
+  "Paste": "Goý",
+  "Difficulty": "Kynlyk",
+  "In progress": "Dowam edýär",
+  "Explanation language": "Düşündiriş dili",
+  "Mark as known": "Bilinýän diýip belle",
+  "No matching words": "Gabat gelýän söz ýok",
+  "Decrease {0}": "{0} azalt",
+  "Increase {0}": "{0} artdyr"
 }

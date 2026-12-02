@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube vai Google serveris atbildēja ar sertifikātu, ko nav izdevis Google; savienojums var tikt pārtverts. Ja jūsu tīkls HTTPS pārbauda ar nolūku, iestatiet Sertifikātu iestādes uz Sistēma",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Šīs vietnes sertifikātu izdevusi sertifikātu iestāde, ko esat ierobežojis (Ierobežota CA uzticēšanās)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Šīs vietnes sertifikāts nav publiski reģistrēts (Certificate Transparency); tas var būt viltots. Ja jūsu tīkls HTTPS pārbauda ar nolūku, iestatiet Sertifikātu iestādes uz Sistēma",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Šīs vietnes sertifikātu izdevusi sertifikātu iestāde, kurai Lumtub vairs neuzticas"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Šīs vietnes sertifikātu izdevusi sertifikātu iestāde, kurai Lumtub vairs neuzticas",
+  "Ways to wander": "Klejošanas veidi",
+  "Paste": "Ielīmēt",
+  "Difficulty": "Grūtība",
+  "In progress": "Notiek",
+  "Explanation language": "Skaidrojumu valoda",
+  "Mark as known": "Atzīmēt kā zināmu",
+  "No matching words": "Nav atbilstošu vārdu",
+  "Decrease {0}": "Samazināt {0}",
+  "Increase {0}": "Palielināt {0}"
 }

@@ -4695,5 +4695,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Un servidor de YouTube o Google respondió con un certificado que Google no emitió; la conexión podría estar interceptada. Si tu red inspecciona HTTPS a propósito, configura Autoridades de certificación como Sistema",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "El certificado de este sitio procede de una autoridad de certificación que restringiste (Confianza restringida en CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "El certificado de este sitio no está registrado públicamente (Certificate Transparency); podría ser falso. Si tu red inspecciona HTTPS a propósito, configura Autoridades de certificación como Sistema",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "El certificado de este sitio procede de una autoridad de certificación en la que Lumtub ha dejado de confiar"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "El certificado de este sitio procede de una autoridad de certificación en la que Lumtub ha dejado de confiar",
+  "Ways to wander": "Formas de deambular",
+  "Paste": "Pegar",
+  "Difficulty": "Dificultad",
+  "In progress": "En curso",
+  "Explanation language": "Idioma de las explicaciones",
+  "Mark as known": "Marcar como conocida",
+  "No matching words": "No hay palabras que coincidan",
+  "Decrease {0}": "Reducir {0}",
+  "Increase {0}": "Aumentar {0}"
 }

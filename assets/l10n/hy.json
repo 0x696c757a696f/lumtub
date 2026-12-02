@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube-ի կամ Google-ի սերվերը պատասխանեց Google-ի կողմից չտրված վկայագրով․ կապը կարող է գաղտնալսվել։ Եթե ձեր ցանցը դիտավորյալ ստուգում է HTTPS-ը, Վկայագրող մարմիններ կարգավորումը դրեք Համակարգ",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Այս կայքի վկայագիրը ստացված է ձեր սահմանափակած վկայագրող մարմնից (Սահմանափակ CA վստահություն)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Այս կայքի վկայագիրը հրապարակայնորեն գրանցված չէ (Certificate Transparency)․ այն կարող է կեղծ լինել։ Եթե ձեր ցանցը դիտավորյալ ստուգում է HTTPS-ը, Վկայագրող մարմիններ կարգավորումը դրեք Համակարգ",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Այս կայքի վկայագիրը ստացված է վկայագրող մարմնից, որին Lumtub-ն այլևս չի վստահում"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Այս կայքի վկայագիրը ստացված է վկայագրող մարմնից, որին Lumtub-ն այլևս չի վստահում",
+  "Ways to wander": "Թափառելու ձևեր",
+  "Paste": "Տեղադրել",
+  "Difficulty": "Բարդություն",
+  "In progress": "Ընթացքում",
+  "Explanation language": "Բացատրության լեզու",
+  "Mark as known": "Նշել որպես ծանոթ",
+  "No matching words": "Համապատասխան բառեր չկան",
+  "Decrease {0}": "Նվազեցնել {0}",
+  "Increase {0}": "Ավելացնել {0}"
 }

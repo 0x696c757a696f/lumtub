@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "En YouTube- eller Google-server svarte med et sertifikat som ikke er utstedt av Google; tilkoblingen kan være avlyttet. Hvis nettverket ditt med vilje inspiserer HTTPS, setter du Sertifiseringsinstanser til System",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Sertifikatet til dette nettstedet kommer fra en sertifiseringsinstans du har begrenset (Begrenset CA-tillit)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Sertifikatet til dette nettstedet er ikke offentlig loggført (Certificate Transparency); det kan være forfalsket. Hvis nettverket ditt med vilje inspiserer HTTPS, setter du Sertifiseringsinstanser til System",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sertifikatet til dette nettstedet kommer fra en sertifiseringsinstans Lumtub har sluttet å stole på"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sertifikatet til dette nettstedet kommer fra en sertifiseringsinstans Lumtub har sluttet å stole på",
+  "Ways to wander": "Måter å streife på",
+  "Paste": "Lim inn",
+  "Difficulty": "Vanskelighetsgrad",
+  "In progress": "Pågår",
+  "Explanation language": "Forklaringsspråk",
+  "Mark as known": "Merk som kjent",
+  "No matching words": "Ingen samsvarende ord",
+  "Decrease {0}": "Reduser {0}",
+  "Increase {0}": "Øk {0}"
 }

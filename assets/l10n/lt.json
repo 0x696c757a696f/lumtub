@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube arba Google serveris atsakė sertifikatu, kurio neišdavė Google; ryšys gali būti perimamas. Jei jūsų tinklas tyčia tikrina HTTPS, nustatykite Sertifikatų institucijos į Sistema",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Šios svetainės sertifikatą išdavė jūsų apribota sertifikatų institucija (Ribotas CA pasitikėjimas)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Šios svetainės sertifikatas nėra viešai registruotas (Certificate Transparency); jis gali būti suklastotas. Jei jūsų tinklas tyčia tikrina HTTPS, nustatykite Sertifikatų institucijos į Sistema",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Šios svetainės sertifikatą išdavė sertifikatų institucija, kuria Lumtub nebepasitiki"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Šios svetainės sertifikatą išdavė sertifikatų institucija, kuria Lumtub nebepasitiki",
+  "Ways to wander": "Klajonių būdai",
+  "Paste": "Įklijuoti",
+  "Difficulty": "Sunkumas",
+  "In progress": "Vyksta",
+  "Explanation language": "Paaiškinimų kalba",
+  "Mark as known": "Pažymėti kaip žinomą",
+  "No matching words": "Atitinkančių žodžių nėra",
+  "Decrease {0}": "Sumažinti {0}",
+  "Increase {0}": "Padidinti {0}"
 }

@@ -11,6 +11,7 @@ import '../app/app_controller.dart';
 import '../app_log.dart';
 import '../app_preferences.dart' show SubtitleListMode;
 import '../church_wording.dart';
+import '../device.dart';
 import '../friendly_error.dart';
 import '../l10n/l10n.dart';
 import '../language_guess.dart' show readsAs;
@@ -23,30 +24,31 @@ import '../subtitle_cues.dart';
 import '../translation.dart' show sourceLanguageOf, translateForeignLines;
 import 'app_icons.dart';
 import 'common.dart';
+import 'haptics.dart';
 import 'learning/learning_style.dart';
 import 'learning/line_explanation.dart' show showLineExplanation;
 import 'learning/ruby_line.dart';
 import 'learning/word_card.dart';
-import 'motion.dart';
 import 'player_panel.dart';
 import 'study_bar.dart' show StudyVeil;
+import 'theme.dart';
 import 'video_notes.dart';
 
-/// 字幕列表: every line of the main subtitle beside the video, with the
-/// second subtitle's words under it, the one being spoken marked and kept
-/// in view. A tap jumps there; the copy button copies the line, and a
-/// right click or long press offers to copy it, explain it with AI or keep
-/// it as a note. Words searched for are marked.
+/// 字幕列表: every line of the main subtitle beside the video (or below it
+/// on portrait screens), with the second subtitle's words under it, the line
+/// being spoken marked and kept in view. A tap jumps there; right click or
+/// long press offers to copy, explain with AI, or save as a note.
 Future<void> showSubtitleList(BuildContext context, AppController controller, Player player) =>
     showPlayerPanel(
       context,
       title: tr('Subtitle list'),
-      width: 420,
+      width: Device.tv ? 500 : 430,
       builder: (context) => SubtitleList(controller: controller, player: player),
     );
 
 class SubtitleList extends StatefulWidget {
   const SubtitleList({super.key, required this.controller, required this.player});
+
   final AppController controller;
   final Player player;
 
@@ -109,30 +111,42 @@ class _SubtitleListState extends State<SubtitleList> {
         if (done(sentence)) return null;
         try {
           final result = (await translateForeignLines(
-                  widget.controller.translator, sentence, target, done,
-                  from: sourceLanguageOf(widget.player.state.track.subtitle.language)))
+            widget.controller.translator,
+            sentence,
+            target,
+            done,
+            from: sourceLanguageOf(widget.player.state.track.subtitle.language),
+          ))
               .trim();
           return result.isEmpty || result == sentence.trim()
               ? null
-              : ChurchWording.apply(result, target,
-                  rite: widget.controller.playingRite, original: sentence);
+              : ChurchWording.apply(
+                  result,
+                  target,
+                  rite: widget.controller.playingRite,
+                  original: sentence,
+                );
         } catch (_) {
           return null;
         }
       });
 
-  void _toggleSentences() => setState(() {
-        _bySentence = _readBySentence = !_bySentence;
-        _current = -1;
-        _match = -1;
-        unawaited(_positions?.cancel());
-        _positions = null;
-      });
+  void _toggleSentences() {
+    Haptics.select();
+    setState(() {
+      _bySentence = _readBySentence = !_bySentence;
+      _current = -1;
+      _match = -1;
+      unawaited(_positions?.cancel());
+      _positions = null;
+    });
+  }
 
   /// Seeks to the next ([step] 1) or previous (-1) line that matches the
-  /// search, as YouTube Digest's arrows do, and marks it.
+  /// search, and marks it.
   void _stepMatch(List<PairedCue> rows, List<int> shown, int step) {
     if (shown.isEmpty) return;
+    Haptics.select();
     final at = shown.indexOf(_current);
     final from = at >= 0 ? at : _match;
     final next = from < 0 ? (step > 0 ? 0 : shown.length - 1) : (from + step) % shown.length;
@@ -170,9 +184,8 @@ class _SubtitleListState extends State<SubtitleList> {
   }
 
   /// The rows built, each with whether it was the playing line. When the
-  /// playing line moves only its old and new rows are built again: building
-  /// every row shown, each line cut into words with readings, took the
-  /// window's thread long enough to drop frames of a 60 fps video.
+  /// playing line moves only its old and new rows are built again so 60 fps
+  /// playback never stutters.
   final _rows = <int, (bool, Widget)>{};
   Object? _rowsFor;
   int _learningSeen = 0;
@@ -180,14 +193,12 @@ class _SubtitleListState extends State<SubtitleList> {
   (List<PairedCue>, String)? _shownFor;
 
   /// The lines that match the search, by index; null for all of them.
-  /// Worked out once for each list and search, not each time the playing
-  /// line moves.
   List<int>? _shownOf(List<PairedCue> cues) {
     if (_query.isEmpty) return null;
     final key = _shownFor;
     if (key != null && identical(key.$1, cues) && key.$2 == _query) return _shown;
     _shownFor = (cues, _query);
-    return _shown = [
+    return _shown = <int>[
       for (final (i, cue) in cues.indexed)
         if (cue.cue.text.toLowerCase().contains(_query) ||
             (cue.second?.toLowerCase().contains(_query) ?? false))
@@ -195,12 +206,15 @@ class _SubtitleListState extends State<SubtitleList> {
     ];
   }
 
-  /// [text] as words with pinyin a tap looks up, when it is Chinese and
-  /// the learning pack's dictionary is there; otherwise plain.
   /// A line whose words a tap looks up; while searching, the matches
   /// marked instead.
-  Widget _line(String text, TextStyle style,
-      {required String? other, required Duration at, required ColorScheme colors}) {
+  Widget _line(
+    String text,
+    TextStyle style, {
+    required String? other,
+    required Duration at,
+    required ColorScheme colors,
+  }) {
     if (_query.isNotEmpty) return _marked(text, style, colors);
     if (!widget.controller.learningOn) return Text(text, style: style);
     final learning = widget.controller.learning;
@@ -214,7 +228,7 @@ class _SubtitleListState extends State<SubtitleList> {
       style: style,
       pinyin: learning.showPinyin,
       hard: learning.isHard,
-      hardColor: LearningStyle.hard(Theme.of(context).colorScheme),
+      hardColor: LearningStyle.hard(colors),
       highlight: book == null
           ? null
           : (token) =>
@@ -222,27 +236,34 @@ class _SubtitleListState extends State<SubtitleList> {
               book.contains(Learning.languageOf(token), token.key.toLowerCase()),
       known: known?.knows,
       learning: states ? known.learning : null,
-      learningColor: LearningStyle.learning(Theme.of(context).colorScheme),
+      learningColor: LearningStyle.learning(colors),
       unknown: states ? (t) => KnownWords.counts(t) && !known.knows(t) : null,
-      onWord: (token, anchor) => unawaited(showWordCard(context, widget.controller, token,
-          sentence: text, translation: other, at: at, anchor: anchor)),
+      onWord: (token, anchor) => unawaited(
+        showWordCard(
+          context,
+          widget.controller,
+          token,
+          sentence: text,
+          translation: other,
+          at: at,
+          anchor: anchor,
+        ),
+      ),
     );
     if (known == null || !known.oneNew(tokens)) return line;
     // One word away from understood: the line most worth learning from.
-    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Flexible(child: line),
-      const SizedBox(width: 6),
-      Tooltip(
-        message: tr('One new word in this line: the easiest line to learn from'),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-          decoration:
-              BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(6)),
-          child: Text('+1',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: colors.primary)),
+    return Wrap(
+      spacing: Space.xs,
+      runSpacing: Space.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        line,
+        Tooltip(
+          message: tr('One new word in this line: the easiest line to learn from'),
+          child: StateChip('+1', color: colors.primary),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 
   void _reload() => setState(() {
@@ -268,7 +289,7 @@ class _SubtitleListState extends State<SubtitleList> {
   /// Both subtitles are on, so there is a choice of what to list.
   bool get _bothOn {
     final main = widget.player.state.track.subtitle;
-    if (const {'no', 'auto'}.contains(main.id)) return false;
+    if (const <String>{'no', 'auto'}.contains(main.id)) return false;
     // A translation is listed with its original lines too.
     return widget.controller.secondaryOn || widget.controller.listedOriginalOf(main) != null;
   }
@@ -276,8 +297,11 @@ class _SubtitleListState extends State<SubtitleList> {
   Widget _modeMenu(ColorScheme colors) => PopupMenuButton<SubtitleListMode>(
         tooltip: tr('List shows'),
         initialValue: _mode,
-        onSelected: (mode) => unawaited(widget.controller
-            .savePreferences(widget.controller.preferences.copyWith(subtitleListMode: mode))),
+        onSelected: (mode) => unawaited(
+          widget.controller.savePreferences(
+            widget.controller.preferences.copyWith(subtitleListMode: mode),
+          ),
+        ),
         itemBuilder: (context) => [
           for (final mode in SubtitleListMode.values)
             CheckedPopupMenuItem(value: mode, checked: mode == _mode, child: Text(mode.label)),
@@ -313,27 +337,25 @@ class _SubtitleListState extends State<SubtitleList> {
     WidgetsBinding.instance.addPostFrameCallback((_) => at(widget.player.state.position));
   }
 
-  /// Scrolls the playing row to a third of the way down. Rows differ in
-  /// height, so one not built yet is first jumped near by the average.
-  /// Only this list moves: Scrollable.ensureVisible would also scroll the
-  /// page around it, as a phone's watch page.
+  /// Scrolls the playing row to a third of the way down without scrolling
+  /// outer containers such as a portrait phone watch page.
   void _reveal(int index, int count, {bool jump = false}) {
     if (!mounted || !_scroll.hasClients) return;
     if (_rowOffset() case final target?) {
       final position = _scroll.position;
       if ((target - position.pixels).abs() < 1) return;
-      final duration = jump ? Duration.zero : Motion.of(const Duration(milliseconds: 200));
+      final duration = jump ? Duration.zero : learningMotion(context, 220);
       duration == Duration.zero
           ? position.jumpTo(target)
-          : unawaited(position.animateTo(target, duration: duration, curve: Ease.curve));
+          : unawaited(position.animateTo(target, duration: duration, curve: Curves.easeOutCubic));
       return;
     }
     if (count == 0) return;
     final position = _scroll.position;
     final average = (position.maxScrollExtent + position.viewportDimension) / count;
     position.jumpTo(
-        (index * average - position.viewportDimension / 3).clamp(0.0, position.maxScrollExtent));
-    // Once built, the row is put exactly in place.
+      (index * average - position.viewportDimension / 3).clamp(0.0, position.maxScrollExtent),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = mounted && _scroll.hasClients ? _rowOffset() : null;
       if (target != null) _scroll.position.jumpTo(target);
@@ -354,94 +376,137 @@ class _SubtitleListState extends State<SubtitleList> {
         .clamp(position.minScrollExtent, position.maxScrollExtent);
   }
 
-  /// Saves every line, with its translation, as a CSV file where the
-  /// person picks: for Anki, a spreadsheet or a word list.
+  /// Saves every line, with its translation, as a CSV file.
   Future<void> _export(List<PairedCue> cues) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final id = widget.controller.playing?.id ?? 'video';
     try {
-      if (!await saveFileAs('lumtub-subtitles-$id.csv', utf8.encode(pairedCuesCsv(cues)),
-          mime: 'text/csv', label: 'CSV', extension: 'csv')) {
+      if (!await saveFileAs(
+        'lumtub-subtitles-$id.csv',
+        utf8.encode(pairedCuesCsv(cues)),
+        mime: 'text/csv',
+        label: 'CSV',
+        extension: 'csv',
+      )) {
         return;
       }
       messenger?.showSnackBar(SnackBar(content: Text(tr('Subtitles exported'))));
     } catch (e) {
       logError('Could not export the subtitles', e);
-      messenger
-          ?.showSnackBar(SnackBar(content: Text(tr('Export failed: {0}', [friendlyFileError(e)]))));
+      messenger?.showSnackBar(
+        SnackBar(content: Text(tr('Export failed: {0}', [friendlyFileError(e)]))),
+      );
     }
   }
 
-  /// Copy, AI 讲解 and 记笔记 for line [i], where the person right-clicked
-  /// or long-pressed it.
+  /// Copy, AI 讲解, and 记笔记 for line [i].
   Future<void> _menu(List<PairedCue> cues, int i, Offset at) async {
     final line = cues[i];
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (overlay == null) return;
     final local = overlay.globalToLocal(at);
-    // Part of a line picked with the mouse: what 讲解 and 记笔记 take.
     final part = _selected.trim();
     final picked = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(
-          local.dx, local.dy, overlay.size.width - local.dx, overlay.size.height - local.dy),
-      items: [
+        local.dx,
+        local.dy,
+        overlay.size.width - local.dx,
+        overlay.size.height - local.dy,
+      ),
+      items: <PopupMenuEntry<String>>[
         if (part.isNotEmpty && widget.controller.canSummarize)
           PopupMenuItem(
-              value: 'explainPart',
-              child: ListTile(
-                  dense: true,
-                  leading: Icon(AppIcons.lightbulb, size: 18),
-                  title: Text(tr('Explain the selection with AI')))),
+            value: 'explainPart',
+            child: ListTile(
+              dense: true,
+              leading: Icon(AppIcons.lightbulb, size: 18),
+              title: Text(tr('Explain the selection with AI')),
+            ),
+          ),
         if (part.isNotEmpty)
           PopupMenuItem(
-              value: 'notePart',
-              child: ListTile(
-                  dense: true,
-                  leading: Icon(AppIcons.notePencil, size: 18),
-                  title: Text(tr('Save the selection as a note')))),
+            value: 'notePart',
+            child: ListTile(
+              dense: true,
+              leading: Icon(AppIcons.notePencil, size: 18),
+              title: Text(tr('Save the selection as a note')),
+            ),
+          ),
         if (part.isNotEmpty) const PopupMenuDivider(),
         PopupMenuItem(
-            value: 'copy',
-            child: ListTile(
-                dense: true, leading: Icon(AppIcons.copy, size: 18), title: Text(tr('Copy')))),
+          value: 'copy',
+          child: ListTile(
+            dense: true,
+            leading: Icon(AppIcons.copy, size: 18),
+            title: Text(tr('Copy')),
+          ),
+        ),
         if (widget.controller.canSummarize)
           PopupMenuItem(
-              value: 'explain',
-              child: ListTile(
-                  dense: true,
-                  leading: Icon(AppIcons.lightbulb, size: 18),
-                  title: Text(tr('Explain with AI')))),
-        PopupMenuItem(
-            value: 'note',
+            value: 'explain',
             child: ListTile(
-                dense: true,
-                leading: Icon(AppIcons.notePencil, size: 18),
-                title: Text(tr('Save as note')))),
+              dense: true,
+              leading: Icon(AppIcons.lightbulb, size: 18),
+              title: Text(tr('Explain with AI')),
+            ),
+          ),
+        PopupMenuItem(
+          value: 'note',
+          child: ListTile(
+            dense: true,
+            leading: Icon(AppIcons.notePencil, size: 18),
+            title: Text(tr('Save as note')),
+          ),
+        ),
       ],
     );
     if (!mounted || picked == null) return;
-    final text = [line.cue.text, if (line.second != null) line.second!].join('\n');
+    final text = <String>[line.cue.text, if (line.second != null) line.second!].join('\n');
     String words(PairedCue c) => c.cue.text;
     final before = [for (final c in cues.sublist(i > 3 ? i - 3 : 0, i)) words(c)];
     final after = [
-      for (final c in cues.sublist(i + 1, i + 4 < cues.length ? i + 4 : cues.length)) words(c)
+      for (final c in cues.sublist(i + 1, i + 4 < cues.length ? i + 4 : cues.length)) words(c),
     ];
     switch (picked) {
       case 'explainPart':
-        await showLineExplanation(context, widget.controller,
-            text: part, at: line.cue.start, before: [...before, line.cue.text], after: after);
+        await showLineExplanation(
+          context,
+          widget.controller,
+          text: part,
+          at: line.cue.start,
+          before: [...before, line.cue.text],
+          after: after,
+        );
       case 'notePart':
-        await showNoteEditor(context, widget.controller,
-            at: line.cue.start, quote: part, before: [...before, line.cue.text], after: after);
+        await showNoteEditor(
+          context,
+          widget.controller,
+          at: line.cue.start,
+          quote: part,
+          before: [...before, line.cue.text],
+          after: after,
+        );
       case 'copy':
         _copy(line);
       case 'explain':
-        await showLineExplanation(context, widget.controller,
-            text: line.cue.text, at: line.cue.start, before: before, after: after);
+        await showLineExplanation(
+          context,
+          widget.controller,
+          text: line.cue.text,
+          at: line.cue.start,
+          before: before,
+          after: after,
+        );
       case 'note':
-        await showNoteEditor(context, widget.controller,
-            at: line.cue.start, quote: text, before: before, after: after);
+        await showNoteEditor(
+          context,
+          widget.controller,
+          at: line.cue.start,
+          quote: text,
+          before: before,
+          after: after,
+        );
     }
   }
 
@@ -456,10 +521,15 @@ class _SubtitleListState extends State<SubtitleList> {
     var from = 0;
     for (var at = lower.indexOf(query); at >= 0; at = lower.indexOf(query, at + query.length)) {
       if (at > from) spans.add(TextSpan(text: text.substring(from, at)));
-      spans.add(TextSpan(
+      spans.add(
+        TextSpan(
           text: text.substring(at, at + query.length),
           style: TextStyle(
-              backgroundColor: colors.tertiaryContainer, color: colors.onTertiaryContainer)));
+            backgroundColor: colors.tertiaryContainer,
+            color: colors.onTertiaryContainer,
+          ),
+        ),
+      );
       from = at + query.length;
     }
     if (from < text.length) spans.add(TextSpan(text: text.substring(from)));
@@ -467,138 +537,186 @@ class _SubtitleListState extends State<SubtitleList> {
   }
 
   void _copy(PairedCue line) {
-    unawaited(Clipboard.setData(
-        ClipboardData(text: [line.cue.text, if (line.second != null) line.second!].join('\n'))));
+    Haptics.select();
+    unawaited(
+      Clipboard.setData(
+        ClipboardData(
+          text: <String>[line.cue.text, if (line.second != null) line.second!].join('\n'),
+        ),
+      ),
+    );
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(tr('Subtitle copied')), duration: const Duration(seconds: 1)));
+      SnackBar(content: Text(tr('Subtitle copied')), duration: const Duration(seconds: 1)),
+    );
   }
 
   Widget _row(List<PairedCue> cues, int i, bool playing, ColorScheme colors) {
+    final tv = Device.tv;
+    final stackTime = textGrowth(context) > 1.55;
     final line = cues[i];
     final cue = line.cue;
     final swap = _mode == SubtitleListMode.secondOver && line.second != null;
     final top = swap ? line.second! : cue.text;
     final under = swap ? cue.text : line.second;
-    return GestureDetector(
+    final stampText = formatClock(cue.start);
+
+    final mainTextStyle = (tv ? context.text.bodyLarge : context.text.bodyMedium)!.copyWith(
+      height: 1.45,
+      color: playing ? colors.onSecondaryContainer : colors.onSurface,
+      fontWeight: playing ? FontWeight.w600 : FontWeight.w400,
+    );
+    final secondaryTextStyle = (tv ? context.text.bodyMedium : context.text.bodySmall)!.copyWith(
+      height: 1.4,
+      color:
+          playing ? colors.onSecondaryContainer.withValues(alpha: 0.85) : colors.onSurfaceVariant,
+    );
+
+    final stamp = Text(
+      stampText,
+      style: context.text.labelSmall?.copyWith(
+        color: playing ? colors.primary : colors.onSurfaceVariant,
+        fontWeight: playing ? FontWeight.w700 : FontWeight.w500,
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+      ),
+    );
+
+    final linesColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (stackTime) ...[
+          stamp,
+          const SizedBox(height: Space.xs),
+        ],
+        _line(top, mainTextStyle, other: under, at: cue.start, colors: colors),
+        if (_bySentence && !swap)
+          FutureBuilder<String?>(
+            future: _wholeTranslation(cue.text),
+            builder: (context, snapshot) {
+              final words = snapshot.data ?? under;
+              if (words == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: Space.xs),
+                child: _line(words, secondaryTextStyle, other: top, at: cue.start, colors: colors),
+              );
+            },
+          )
+        else if (under != null) ...[
+          const SizedBox(height: Space.xs),
+          _line(under, secondaryTextStyle, other: top, at: cue.start, colors: colors),
+        ],
+      ],
+    );
+
+    return Padding(
       key: playing ? _currentKey : null,
-      onSecondaryTapUp: (details) => unawaited(_menu(cues, i, details.globalPosition)),
-      onLongPressStart: (details) => unawaited(_menu(cues, i, details.globalPosition)),
-      child: Material(
-        color: playing ? colors.secondaryContainer : Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            // The tapped line lights up at once, before the
-            // player gets there.
-            setState(() {
-              _follow = true;
-              _current = i;
-            });
-            unawaited(widget.controller.seek(cue.start));
-          },
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(
-                width: 52,
-                child: Text(formatClock(cue.start),
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: playing ? colors.onSecondaryContainer : colors.outline,
-                        fontFeatures: const [FontFeature.tabularFigures()])),
+      padding: EdgeInsets.symmetric(
+        horizontal: tv ? Space.l : Space.m,
+        vertical: Space.xs / 2,
+      ),
+      child: GestureDetector(
+        onSecondaryTapUp: (details) => unawaited(_menu(cues, i, details.globalPosition)),
+        onLongPressStart: (details) => unawaited(_menu(cues, i, details.globalPosition)),
+        child: LearningFocusFrame(
+          radius: context.controlRadius,
+          child: Semantics(
+            button: true,
+            selected: playing,
+            label: '$stampText, $top',
+            child: Material(
+              color: playing ? colors.secondaryContainer : Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: context.controlRadius,
+                side: playing ? BorderSide(color: colors.outlineVariant) : BorderSide.none,
               ),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _line(
-                        top,
-                        TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: playing ? colors.onSecondaryContainer : colors.onSurface,
-                            fontWeight: playing ? FontWeight.w600 : null),
-                        other: under,
-                        at: cue.start,
-                        colors: colors,
-                      ),
-                      if (_bySentence && !swap)
-                        // The whole sentence translated as one, in place of the
-                        // second subtitle's lines joined, once it is there.
-                        FutureBuilder<String?>(
-                          future: _wholeTranslation(cue.text),
-                          builder: (context, snapshot) {
-                            final words = snapshot.data ?? under;
-                            if (words == null) return const SizedBox.shrink();
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: _line(
-                                words,
-                                TextStyle(
-                                    fontSize: 12,
-                                    height: 1.4,
-                                    color: playing
-                                        ? colors.onSecondaryContainer.withValues(alpha: 0.8)
-                                        : colors.onSurfaceVariant),
-                                other: top,
-                                at: cue.start,
-                                colors: colors,
-                              ),
-                            );
-                          },
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  Haptics.select();
+                  setState(() {
+                    _follow = true;
+                    _current = i;
+                  });
+                  unawaited(widget.controller.seek(cue.start));
+                },
+                child: DecoratedBox(
+                  decoration: playing
+                      ? BoxDecoration(
+                          border: BorderDirectional(
+                            start: BorderSide(color: colors.primary, width: 3),
+                          ),
                         )
-                      else if (under != null) ...[
-                        const SizedBox(height: 2),
-                        _line(
-                          under,
-                          TextStyle(
-                              fontSize: 12,
-                              height: 1.4,
-                              color: playing
-                                  ? colors.onSecondaryContainer.withValues(alpha: 0.8)
-                                  : colors.onSurfaceVariant),
-                          other: top,
-                          at: cue.start,
-                          colors: colors,
+                      : const BoxDecoration(),
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      Space.m,
+                      tv ? Space.m : Space.s,
+                      Space.xs,
+                      tv ? Space.m : Space.s,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (!stackTime) ...[
+                          SizedBox(
+                            width: tv ? 60 : 50,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: Space.xs / 2),
+                              child: stamp,
+                            ),
+                          ),
+                          const SizedBox(width: Space.xs),
+                        ],
+                        Expanded(child: linesColumn),
+                        ValueListenableBuilder<int>(
+                          valueListenable: widget.controller.shadowTakes,
+                          builder: (context, takes, child) => widget.controller.hasTakeOf(cue)
+                              ? LearningFocusFrame(
+                                  child: IconButton(
+                                    tooltip: tr('Compare with the original'),
+                                    visualDensity:
+                                        tv ? VisualDensity.standard : VisualDensity.compact,
+                                    iconSize: tv ? 20 : 16,
+                                    icon: Icon(AppIcons.userSound, color: colors.primary),
+                                    onPressed: () =>
+                                        unawaited(widget.controller.compareShadowing(cue)),
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
                         ),
+                        if (!tv)
+                          LearningFocusFrame(
+                            child: IconButton(
+                              tooltip: tr('Copy'),
+                              visualDensity: VisualDensity.compact,
+                              iconSize: 16,
+                              icon: Icon(AppIcons.copy, color: colors.onSurfaceVariant),
+                              onPressed: () => _copy(line),
+                            ),
+                          ),
                       ],
-                    ]),
+                    ),
+                  ),
+                ),
               ),
-              ValueListenableBuilder<int>(
-                valueListenable: widget.controller.shadowTakes,
-                builder: (context, takes, child) => widget.controller.hasTakeOf(cue)
-                    ? IconButton(
-                        tooltip: tr('Compare with the original'),
-                        visualDensity: VisualDensity.compact,
-                        iconSize: 16,
-                        icon: Icon(AppIcons.userSound, color: colors.primary),
-                        onPressed: () => unawaited(widget.controller.compareShadowing(cue)),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              IconButton(
-                tooltip: tr('Copy'),
-                visualDensity: VisualDensity.compact,
-                iconSize: 16,
-                icon: Icon(AppIcons.copy, color: colors.outline),
-                onPressed: () => _copy(line),
-              ),
-            ]),
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// With a mouse, words can be picked out of the lines (a right click
-  /// then offers to explain or keep just those); a finger long-presses a
-  /// line for its menu instead, so touch lists stay as they are.
+  /// With a mouse, words can be picked out of the lines (a right click then
+  /// offers to explain or keep just those); touch lists stay as they are.
   Widget _selectable(Widget list) {
-    const mouse = {TargetPlatform.windows, TargetPlatform.linux, TargetPlatform.macOS};
+    const mouse = <TargetPlatform>{
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+    };
     if (!mouse.contains(defaultTargetPlatform)) return list;
     return SelectionArea(
       onSelectionChanged: (content) => _selected = content?.plainText ?? '',
-      // The line's own menu (right click) carries 讲解 and 记笔记 for it.
       contextMenuBuilder: (context, state) => const SizedBox.shrink(),
       child: list,
     );
@@ -606,7 +724,10 @@ class _SubtitleListState extends State<SubtitleList> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final tv = Device.tv;
+    final pad = tv ? Space.l : Space.m;
+
     return FutureBuilder<List<PairedCue>>(
       future: _cues,
       builder: (context, snapshot) {
@@ -617,146 +738,200 @@ class _SubtitleListState extends State<SubtitleList> {
         if (cues.isEmpty) {
           return Center(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(Space.xl),
               child: Text(
-                const {'no', 'auto'}.contains(widget.player.state.track.subtitle.id) &&
+                const <String>{'no', 'auto'}.contains(widget.player.state.track.subtitle.id) &&
                         widget.controller.secondarySubtitle == null
                     ? tr('Turn on a subtitle first')
                     : tr("This subtitle can't be listed"),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: colors.outline),
+                style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
               ),
             ),
           );
         }
         if (_positions == null) _listen(cues);
-        // Anything a row shows but the playing line builds them all again.
-        final rowsFor = Object.hash(cues, _query, _mode, _bySentence, colors, _learningSeen,
-            Localizations.maybeLocaleOf(context), MediaQuery.textScalerOf(context));
+        // Anything a row shows except the playing state invalidates the row cache.
+        final rowsFor = Object.hash(
+          cues,
+          _query,
+          _mode,
+          _bySentence,
+          colors,
+          _learningSeen,
+          Localizations.maybeLocaleOf(context),
+          MediaQuery.textScalerOf(context),
+        );
         if (rowsFor != _rowsFor) {
           _rowsFor = rowsFor;
           _rows.clear();
         }
         final shown = _shownOf(cues);
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(16, 0, _bothOn ? 4 : 16, 8),
-            child: Row(children: [
-              Expanded(
-                child: LeavesByKeys(
-                    child: TextField(
-                  decoration: InputDecoration(
-                      isDense: true,
-                      prefixIcon: Icon(AppIcons.magnifyingGlass, size: 20),
-                      hintText: tr('Search subtitles')),
-                  onChanged: (v) {
-                    // Filtering thousands of lines waits for a pause in typing.
-                    _typing?.cancel();
-                    _typing = Timer(const Duration(milliseconds: 250), () {
-                      if (mounted) {
-                        setState(() {
-                          _query = v.trim().toLowerCase();
-                          _match = -1;
-                        });
-                      }
-                    });
-                  },
-                )),
-              ),
-              if (shown != null) ...[
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 8),
-                  child: Text(
-                    shown.isEmpty ? '0' : '${_match < 0 ? 0 : _match + 1}/${shown.length}',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: colors.outline,
-                        fontFeatures: const [FontFeature.tabularFigures()]),
-                  ),
-                ),
-                IconButton(
-                  tooltip: tr('Previous match'),
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(AppIcons.caretUp, size: 18),
-                  onPressed: shown.isEmpty ? null : () => _stepMatch(cues, shown, -1),
-                ),
-                IconButton(
-                  tooltip: tr('Next match'),
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(AppIcons.caretDown, size: 18),
-                  onPressed: shown.isEmpty ? null : () => _stepMatch(cues, shown, 1),
-                ),
-              ],
-              IconButton(
-                tooltip: _bySentence
-                    ? tr('Show line by line')
-                    : tr('Read by whole sentence, translated as a whole'),
-                isSelected: _bySentence,
-                icon: Icon(AppIcons.bookOpenText, size: 20),
-                onPressed: _toggleSentences,
-              ),
-              if (_bothOn) _modeMenu(colors),
-              IconButton(
-                tooltip: tr('Export as CSV'),
-                icon: Icon(AppIcons.downloadSimple, size: 20),
-                onPressed: () => unawaited(_export(cues)),
-              ),
-            ]),
-          ),
-          Expanded(
-            // The way back floats over the list, so it stays in sight however
-            // short the panel is.
-            child: Stack(children: [
-              Positioned.fill(
-                child: StudyVeil(
-                    controller: widget.controller,
-                    child: NotificationListener<ScrollStartNotification>(
-                      // Following stops when the person drags the list, not when it
-                      // moves by itself or the page around it scrolls.
-                      onNotification: (n) {
-                        if (n.depth == 0 && n.dragDetails != null && _follow) {
-                          setState(() => _follow = false);
-                        }
-                        return false;
-                      },
-                      child: _selectable(ListView.builder(
-                        controller: _scroll,
-                        // Room under the last line for the way back to the playing one.
-                        padding: const EdgeInsets.only(bottom: 64),
-                        itemCount: shown?.length ?? cues.length,
-                        itemBuilder: (context, k) {
-                          final i = shown == null ? k : shown[k];
-                          final playing = i == _current;
-                          if (_rows[i] case (final was, final row) when was == playing) return row;
-                          final row = _row(cues, i, playing, colors);
-                          _rows[i] = (playing, row);
-                          return row;
-                        },
-                      )),
-                    )),
-              ),
-              if (!_follow)
-                PositionedDirectional(
-                  start: 0,
-                  end: 0,
-                  bottom: 12,
-                  child: Center(
-                    child: FilledButton.tonalIcon(
-                      onPressed: () {
-                        setState(() => _follow = true);
-                        if (_current >= 0) {
-                          WidgetsBinding.instance
-                              .addPostFrameCallback((_) => _reveal(_current, cues.length));
-                        }
-                      },
-                      icon: Icon(AppIcons.crosshair, size: 18),
-                      label: Text(tr('Back to the current line')),
+
+        return FocusTraversalGroup(
+          policy: ReadingOrderTraversalPolicy(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(pad, 0, pad, Space.s),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: LeavesByKeys(
+                            child: TextField(
+                              decoration: InputDecoration(
+                                isDense: !tv,
+                                prefixIcon: Icon(AppIcons.magnifyingGlass, size: 20),
+                                hintText: tr('Search subtitles'),
+                              ),
+                              onChanged: (v) {
+                                // Filtering thousands of lines waits for a pause in typing.
+                                _typing?.cancel();
+                                _typing = Timer(const Duration(milliseconds: 250), () {
+                                  if (mounted) {
+                                    setState(() {
+                                      _query = v.trim().toLowerCase();
+                                      _match = -1;
+                                    });
+                                  }
+                                });
+                              },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: Space.xs),
+                        LearningFocusFrame(
+                          child: IconButton(
+                            tooltip: _bySentence
+                                ? tr('Show line by line')
+                                : tr('Read by whole sentence, translated as a whole'),
+                            isSelected: _bySentence,
+                            icon: Icon(
+                              AppIcons.bookOpenText,
+                              size: tv ? 22 : 20,
+                              color: _bySentence ? colors.primary : colors.onSurfaceVariant,
+                            ),
+                            onPressed: _toggleSentences,
+                          ),
+                        ),
+                        if (_bothOn) _modeMenu(colors),
+                        LearningFocusFrame(
+                          child: IconButton(
+                            tooltip: tr('Export as CSV'),
+                            icon: Icon(
+                              AppIcons.downloadSimple,
+                              size: tv ? 22 : 20,
+                              color: colors.onSurfaceVariant,
+                            ),
+                            onPressed: () => unawaited(_export(cues)),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                    if (shown != null) ...[
+                      const SizedBox(height: Space.xs),
+                      Row(
+                        children: [
+                          Text(
+                            shown.isEmpty ? '0' : '${_match < 0 ? 0 : _match + 1}/${shown.length}',
+                            style: context.text.labelMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          const Spacer(),
+                          LearningFocusFrame(
+                            child: IconButton(
+                              tooltip: tr('Previous match'),
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(AppIcons.caretUp, size: 18),
+                              onPressed: shown.isEmpty ? null : () => _stepMatch(cues, shown, -1),
+                            ),
+                          ),
+                          LearningFocusFrame(
+                            child: IconButton(
+                              tooltip: tr('Next match'),
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(AppIcons.caretDown, size: 18),
+                              onPressed: shown.isEmpty ? null : () => _stepMatch(cues, shown, 1),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
-            ]),
+              ),
+              Divider(height: 1, color: colors.outlineVariant),
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: StudyVeil(
+                        controller: widget.controller,
+                        child: NotificationListener<ScrollStartNotification>(
+                          onNotification: (n) {
+                            if (n.depth == 0 && n.dragDetails != null && _follow) {
+                              setState(() => _follow = false);
+                            }
+                            return false;
+                          },
+                          child: _selectable(
+                            ListView.builder(
+                              controller: _scroll,
+                              padding: const EdgeInsets.only(top: Space.xs, bottom: Space.huge),
+                              itemCount: shown?.length ?? cues.length,
+                              itemBuilder: (context, k) {
+                                final i = shown == null ? k : shown[k];
+                                final playing = i == _current;
+                                if (_rows[i] case (final was, final row) when was == playing) {
+                                  return row;
+                                }
+                                final row = _row(cues, i, playing, colors);
+                                _rows[i] = (playing, row);
+                                return row;
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (!_follow)
+                      PositionedDirectional(
+                        start: Space.l,
+                        end: Space.l,
+                        bottom: Space.m,
+                        child: Center(
+                          child: LearningFocusFrame(
+                            child: FilledButton.tonalIcon(
+                              style: tv
+                                  ? FilledButton.styleFrom(minimumSize: const Size(0, 48))
+                                  : null,
+                              onPressed: () {
+                                Haptics.select();
+                                setState(() => _follow = true);
+                                if (_current >= 0) {
+                                  WidgetsBinding.instance.addPostFrameCallback(
+                                    (_) => _reveal(_current, cues.length),
+                                  );
+                                }
+                              },
+                              icon: Icon(AppIcons.crosshair, size: 18),
+                              label: Text(tr('Back to the current line')),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ]);
+        );
       },
     );
   }

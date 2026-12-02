@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ଏକ YouTube କିମ୍ବା Google ସର୍ଭର Google ଦେଇନଥିବା ସାର୍ଟିଫିକେଟ ସହିତ ଉତ୍ତର ଦେଲା; ସଂଯୋଗ ବାଧା ପାଇଥାଇପାରେ। ଆପଣଙ୍କ ନେଟୱାର୍କ ଜାଣିଶୁଣି HTTPS ଯାଞ୍ଚ କଲେ, ସାର୍ଟିଫିକେଟ ଅଥରିଟି କୁ ସିଷ୍ଟମ ରଖନ୍ତୁ",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ଏହି ସାଇଟର ସାର୍ଟିଫିକେଟ ଆପଣ ସୀମିତ କରିଥିବା ସାର୍ଟିଫିକେଟ ଅଥରିଟିରୁ ଆସିଛି (ସୀମିତ CA ଭରସା)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ଏହି ସାଇଟର ସାର୍ଟିଫିକେଟ ସାର୍ବଜନୀନ ଭାବେ ଲଗ ହୋଇନାହିଁ (Certificate Transparency); ଏହା ନକଲି ହୋଇପାରେ। ଆପଣଙ୍କ ନେଟୱାର୍କ ଜାଣିଶୁଣି HTTPS ଯାଞ୍ଚ କଲେ, ସାର୍ଟିଫିକେଟ ଅଥରିଟି କୁ ସିଷ୍ଟମ ରଖନ୍ତୁ",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ଏହି ସାଇଟର ସାର୍ଟିଫିକେଟ Lumtub ଭରସା କରିବା ବନ୍ଦ କରିଥିବା ସାର୍ଟିଫିକେଟ ଅଥରିଟିରୁ ଆସିଛି"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ଏହି ସାଇଟର ସାର୍ଟିଫିକେଟ Lumtub ଭରସା କରିବା ବନ୍ଦ କରିଥିବା ସାର୍ଟିଫିକେଟ ଅଥରିଟିରୁ ଆସିଛି",
+  "Ways to wander": "ବୁଲିବାର ଉପାୟ",
+  "Paste": "ପେଷ୍ଟ କରନ୍ତୁ",
+  "Difficulty": "କଠିନତା",
+  "In progress": "ଚାଲିଛି",
+  "Explanation language": "ବ୍ୟାଖ୍ୟାର ଭାଷା",
+  "Mark as known": "ଜଣା ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ",
+  "No matching words": "ମେଳ ଖାଉଥିବା ଶବ୍ଦ ନାହିଁ",
+  "Decrease {0}": "{0} କମାନ୍ତୁ",
+  "Increase {0}": "{0} ବଢ଼ାନ୍ତୁ"
 }

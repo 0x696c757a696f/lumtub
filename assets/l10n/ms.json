@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Pelayan YouTube atau Google menjawab dengan sijil yang tidak dikeluarkan oleh Google; sambungan mungkin dipintas. Jika rangkaian anda sengaja memeriksa HTTPS, tetapkan Pihak berkuasa sijil kepada Sistem",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Sijil tapak ini datang daripada pihak berkuasa sijil yang anda hadkan (Kepercayaan CA terhad)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Sijil tapak ini tidak dilog secara awam (Certificate Transparency); ia mungkin palsu. Jika rangkaian anda sengaja memeriksa HTTPS, tetapkan Pihak berkuasa sijil kepada Sistem",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sijil tapak ini datang daripada pihak berkuasa sijil yang Lumtub telah berhenti percayai"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Sijil tapak ini datang daripada pihak berkuasa sijil yang Lumtub telah berhenti percayai",
+  "Ways to wander": "Cara merayau",
+  "Paste": "Tampal",
+  "Difficulty": "Kesukaran",
+  "In progress": "Sedang berjalan",
+  "Explanation language": "Bahasa penerangan",
+  "Mark as known": "Tandakan sebagai diketahui",
+  "No matching words": "Tiada perkataan yang sepadan",
+  "Decrease {0}": "Kurangkan {0}",
+  "Increase {0}": "Tambahkan {0}"
 }

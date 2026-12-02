@@ -99,7 +99,7 @@ void main() {
     expect(hits.selection.value, (2, 4));
     expect(
         find.byWidgetPredicate((w) =>
-            w is DecoratedBox && (w.decoration as BoxDecoration).color == const Color(0x993B82F6)),
+            w is DecoratedBox && (w.decoration as BoxDecoration).color == const Color(0x5C38BDF8)),
         findsNWidgets(2));
     final phrase = hits.select(to, to, done: true)!;
     expect(phrase.text, 'Looked up');
@@ -145,7 +145,8 @@ void main() {
     ));
     TextStyle? styleOf(String text) => tester.widget<Text>(find.text(text).last).style;
     expect(styleOf('neu')?.decorationStyle, TextDecorationStyle.dotted);
-    expect(styleOf('neu')?.decorationColor, const Color(0xFF0000FF));
+    // The dots are a little softer than the colour, so they mark without shouting.
+    expect(styleOf('neu')?.decorationColor, const Color(0xFF0000FF).withValues(alpha: 0.78));
     // Being learnt wins over new: its colour, no dots.
     expect(styleOf('lerne')?.color, const Color(0xFF00FF00));
     expect(styleOf('lerne')?.decoration, isNot(TextDecoration.underline));

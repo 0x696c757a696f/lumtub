@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ਇੱਕ YouTube ਜਾਂ Google ਸਰਵਰ ਨੇ ਅਜਿਹੇ ਸਰਟੀਫਿਕੇਟ ਨਾਲ ਜਵਾਬ ਦਿੱਤਾ ਜੋ Google ਨੇ ਜਾਰੀ ਨਹੀਂ ਕੀਤਾ; ਕਨੈਕਸ਼ਨ ਵਿੱਚ ਰੁਕਾਵਟ ਪਾਈ ਗਈ ਹੋ ਸਕਦੀ ਹੈ। ਜੇ ਤੁਹਾਡਾ ਨੈੱਟਵਰਕ ਜਾਣਬੁੱਝ ਕੇ HTTPS ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ, ਤਾਂ ਸਰਟੀਫਿਕੇਟ ਅਥਾਰਟੀਆਂ ਨੂੰ ਸਿਸਟਮ ਤੇ ਸੈੱਟ ਕਰੋ",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ਇਸ ਸਾਈਟ ਦਾ ਸਰਟੀਫਿਕੇਟ ਉਸ ਸਰਟੀਫਿਕੇਟ ਅਥਾਰਟੀ ਤੋਂ ਹੈ ਜਿਸਨੂੰ ਤੁਸੀਂ ਸੀਮਤ ਕੀਤਾ ਹੈ (ਸੀਮਤ CA ਭਰੋਸਾ)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ਇਸ ਸਾਈਟ ਦਾ ਸਰਟੀਫਿਕੇਟ ਜਨਤਕ ਤੌਰ ਤੇ ਲੌਗ ਨਹੀਂ ਹੋਇਆ (Certificate Transparency); ਇਹ ਜਾਅਲੀ ਹੋ ਸਕਦਾ ਹੈ। ਜੇ ਤੁਹਾਡਾ ਨੈੱਟਵਰਕ ਜਾਣਬੁੱਝ ਕੇ HTTPS ਦੀ ਜਾਂਚ ਕਰਦਾ ਹੈ, ਤਾਂ ਸਰਟੀਫਿਕੇਟ ਅਥਾਰਟੀਆਂ ਨੂੰ ਸਿਸਟਮ ਤੇ ਸੈੱਟ ਕਰੋ",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ਇਸ ਸਾਈਟ ਦਾ ਸਰਟੀਫਿਕੇਟ ਉਸ ਸਰਟੀਫਿਕੇਟ ਅਥਾਰਟੀ ਤੋਂ ਹੈ ਜਿਸ ਉੱਤੇ Lumtub ਨੇ ਭਰੋਸਾ ਕਰਨਾ ਬੰਦ ਕਰ ਦਿੱਤਾ ਹੈ"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ਇਸ ਸਾਈਟ ਦਾ ਸਰਟੀਫਿਕੇਟ ਉਸ ਸਰਟੀਫਿਕੇਟ ਅਥਾਰਟੀ ਤੋਂ ਹੈ ਜਿਸ ਉੱਤੇ Lumtub ਨੇ ਭਰੋਸਾ ਕਰਨਾ ਬੰਦ ਕਰ ਦਿੱਤਾ ਹੈ",
+  "Ways to wander": "ਘੁੰਮਣ ਦੇ ਤਰੀਕੇ",
+  "Paste": "ਪੇਸਟ ਕਰੋ",
+  "Difficulty": "ਮੁਸ਼ਕਲ",
+  "In progress": "ਜਾਰੀ ਹੈ",
+  "Explanation language": "ਵਿਆਖਿਆ ਦੀ ਭਾਸ਼ਾ",
+  "Mark as known": "ਜਾਣਿਆ ਵਜੋਂ ਨਿਸ਼ਾਨ ਲਗਾਓ",
+  "No matching words": "ਕੋਈ ਮੇਲ ਖਾਂਦੇ ਸ਼ਬਦ ਨਹੀਂ",
+  "Decrease {0}": "{0} ਘਟਾਓ",
+  "Increase {0}": "{0} ਵਧਾਓ"
 }

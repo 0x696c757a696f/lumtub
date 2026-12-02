@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "یک سرور YouTube یا Google با گواهی‌ای پاسخ داد که Google صادر نکرده است؛ ممکن است اتصال شنود شده باشد. اگر شبکهٔ شما عمداً HTTPS را بازرسی می‌کند، مراجع گواهی را روی سیستم بگذارید",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "گواهی این سایت از مرجع گواهی‌ای است که محدود کرده‌اید (اعتماد محدود به CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "گواهی این سایت به‌صورت عمومی ثبت نشده است (Certificate Transparency)؛ ممکن است جعلی باشد. اگر شبکهٔ شما عمداً HTTPS را بازرسی می‌کند، مراجع گواهی را روی سیستم بگذارید",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "گواهی این سایت از مرجع گواهی‌ای است که Lumtub دیگر به آن اعتماد نمی‌کند"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "گواهی این سایت از مرجع گواهی‌ای است که Lumtub دیگر به آن اعتماد نمی‌کند",
+  "Ways to wander": "راه‌های گشت‌وگذار",
+  "Paste": "چسباندن",
+  "Difficulty": "دشواری",
+  "In progress": "در حال انجام",
+  "Explanation language": "زبان توضیح",
+  "Mark as known": "علامت‌گذاری به‌عنوان آشنا",
+  "No matching words": "واژهٔ منطبقی نیست",
+  "Decrease {0}": "کاهش {0}",
+  "Increase {0}": "افزایش {0}"
 }

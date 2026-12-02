@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Strežnik YouTube ali Google je odgovoril s potrdilom, ki ga ni izdal Google; povezava je morda prestrežena. Če omrežje namenoma pregleduje HTTPS, nastavite Overitelje potrdil na Sistem",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Potrdilo tega mesta izvira od overitelja potrdil, ki ste ga omejili (Omejeno zaupanje v CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Potrdilo tega mesta ni javno zabeleženo (Certificate Transparency); morda je ponarejeno. Če omrežje namenoma pregleduje HTTPS, nastavite Overitelje potrdil na Sistem",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Potrdilo tega mesta izvira od overitelja potrdil, ki mu Lumtub ne zaupa več"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Potrdilo tega mesta izvira od overitelja potrdil, ki mu Lumtub ne zaupa več",
+  "Ways to wander": "Načini potepanja",
+  "Paste": "Prilepi",
+  "Difficulty": "Težavnost",
+  "In progress": "V teku",
+  "Explanation language": "Jezik razlag",
+  "Mark as known": "Označi kot znano",
+  "No matching words": "Ni ustreznih besed",
+  "Decrease {0}": "Zmanjšaj {0}",
+  "Increase {0}": "Povečaj {0}"
 }

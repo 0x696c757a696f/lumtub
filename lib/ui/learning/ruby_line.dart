@@ -1,11 +1,16 @@
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../device.dart';
 import '../../learning/word_token.dart';
+import '../theme.dart';
+import 'learning_style.dart';
 
-/// A line as words, each with its reading (pinyin) above it when
-/// [pinyin] is on. Tapping a word calls [onWord] with where the word is
-/// on screen; on the video, where the controls lie above the line, [hits]
-/// keeps where each word is instead.
+/// A line as words, each with its reading (pinyin, kana, or romanization)
+/// above it when [pinyin] is on. Tapping a word calls [onWord] with where
+/// the word is on screen; on the video, where the controls lie above the
+/// line, [hits] keeps where each word is instead.
 class ChineseRubyLine extends StatelessWidget {
   const ChineseRubyLine({
     super.key,
@@ -48,13 +53,12 @@ class ChineseRubyLine extends StatelessWidget {
   final bool Function(WordToken token)? known;
 
   /// With word states on ([Learning.wordStates]): words being learnt,
-  /// drawn in [learningColor]...
+  /// drawn in [learningColor].
   final bool Function(WordToken token)? learning;
   final Color learningColor;
 
-  /// ...and words not known yet, underlined with dots in [unknownColor],
-  /// or in the word's own colour without one (a hard one keeps [hardColor]
-  /// for its letters).
+  /// Words not known yet, underlined with quiet dots in [unknownColor],
+  /// or in the word's own colour without one.
   final bool Function(WordToken token)? unknown;
   final Color? unknownColor;
 
@@ -62,151 +66,254 @@ class ChineseRubyLine extends StatelessWidget {
   /// place, unseen, and can still be tapped. Null shows every word.
   final Set<int>? shown;
 
+  // Hoisted regular expressions avoid recompiling patterns on every caption build.
+  static final RegExp _nonWordPieces = RegExp(r'\S+\s*|\s+');
+  static final RegExp _newlines = RegExp(r'\s*\n\s*');
+  static final RegExp _trailingSpace = RegExp(r'\s$');
+  static final RegExp _leadingSpace = RegExp(r'^\s');
+  static final Paint _transparentPaint = Paint()..color = const Color(0x00000000);
+
   @override
   Widget build(BuildContext context) {
     hits?.clear(tokens);
-    // A subtitle background goes once behind the whole line, not behind
-    // each word as a box of its own.
+    // A subtitle background goes once behind the whole line, not behind each
+    // word as a box of its own.
     final back = this.style.backgroundColor ?? this.style.background?.color;
-    final clear = Paint()..color = const Color(0x00000000);
     final style = back == null
         ? this.style
         : (this.style.background != null
-            ? this.style.copyWith(background: clear)
+            ? this.style.copyWith(background: _transparentPaint)
             : this.style.copyWith(backgroundColor: const Color(0x00000000)));
-    final size = style.fontSize ?? 14;
-    // Half the line's size, but never too small to read in a list.
+    final size = style.fontSize ?? 14.0;
+    final alpha = style.color?.a ?? 1.0;
+
+    // Ruby sits compactly above the main line without crowding adjacent lines.
+    // Half the word, as before, but never under 9 px unless the word itself is.
+    final rubyFontSize = size < 9 ? size : (size * 0.5 < 9 ? 9.0 : size * 0.5);
+    final rubyGap = (size * 0.07).clamp(1.0, 3.0);
     final rubyStyle = style.copyWith(
-        fontSize: size * 0.5 < 9 ? (size < 9 ? size : 9.0) : size * 0.5,
-        height: 1.1,
-        fontWeight: FontWeight.normal);
-    final children = <Widget>[];
-    bool ruby(int i) =>
+      fontSize: rubyFontSize,
+      height: 1.08,
+      fontWeight: FontWeight.w500,
+      color: (style.color ?? Colors.white).withValues(alpha: 0.92 * alpha),
+    );
+
+    // Build shared stroke paints once per line rather than once per token.
+    final wordStroke = outline <= 0
+        ? null
+        : (Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = outline * 2
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFF000000).withValues(alpha: alpha));
+    final rubyStroke = outline <= 0
+        ? null
+        : (Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = outline * 1.15
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFF000000).withValues(alpha: 0.92 * alpha));
+
+    bool hasRuby(int i) =>
         i >= 0 &&
         i < tokens.length &&
         tokens[i].isWord &&
         pinyin &&
         tokens[i].reading != null &&
         !(known?.call(tokens[i]) ?? false);
+
+    bool spaced(int j, {required bool before}) =>
+        j >= 0 &&
+        j < tokens.length &&
+        !tokens[j].isWord &&
+        (before ? _trailingSpace : _leadingSpace).hasMatch(tokens[j].text);
+
+    final children = <Widget>[];
     for (final (i, token) in tokens.indexed) {
       if (!token.isWord) {
-        // Text between words wraps at its spaces.
-        // A caption's line break is a space here: the words stand in one row.
-        for (final piece
-            in RegExp(r'\S+\s*|\s+').allMatches(token.text.replaceAll(RegExp(r'\s*\n\s*'), ' '))) {
-          children.add(_text(piece[0]!, style));
+        // Text between words wraps at its spaces; line breaks fold into spaces.
+        for (final piece in _nonWordPieces.allMatches(token.text.replaceAll(_newlines, ' '))) {
+          children.add(_outlinedText(piece[0]!, style, wordStroke));
         }
         continue;
       }
+
       final marked = highlight?.call(token) ?? false;
-      final alpha = style.color?.a ?? 1;
       final studying = learning?.call(token) ?? false;
+      final isHard = !studying && (hard?.call(token) ?? false);
+      final isUnknown = !studying && (unknown?.call(token) ?? false);
+      final isSelected = (hits?.chosen(i) ?? false) || (hits?.isActive(i) ?? false);
+
       var wordStyle = studying
           ? style.copyWith(color: learningColor.withValues(alpha: alpha))
-          : (hard?.call(token) ?? false)
+          : isHard
               ? style.copyWith(color: hardColor.withValues(alpha: alpha))
               : style;
-      if (!studying && (unknown?.call(token) ?? false)) {
+
+      if (isUnknown) {
+        final dotColor = (unknownColor ?? wordStyle.color ?? Colors.white).withValues(
+          alpha: 0.78 * alpha,
+        );
         wordStyle = wordStyle.copyWith(
-            decoration: TextDecoration.underline,
-            decorationStyle: TextDecorationStyle.dotted,
-            decorationColor: unknownColor?.withValues(alpha: alpha) ?? wordStyle.color,
-            decorationThickness: 2);
-      } else if (marked) {
+          decoration: TextDecoration.underline,
+          decorationStyle: TextDecorationStyle.dotted,
+          decorationColor: dotColor,
+          decorationThickness: 1.8,
+        );
+      } else if (marked && !studying) {
         wordStyle = wordStyle.copyWith(
-            decoration: TextDecoration.underline,
-            decorationColor: wordStyle.color,
-            decorationThickness: 2);
+          decoration: TextDecoration.underline,
+          decorationColor: (wordStyle.color ?? Colors.white).withValues(alpha: 0.85 * alpha),
+          decorationThickness: 1.8,
+        );
       }
-      // Japanese is written without spaces: its words stand close, and a
-      // reading longer than its word (しょうぎょう over 商業) reaches over a
-      // neighbour that has none, else is set smaller, as furigana is.
+
       final japanese = token.language == 'ja';
-      Widget block = Column(mainAxisSize: MainAxisSize.min, children: [
-        if (ruby(i))
-          japanese
-              ? _furigana(token.text, wordStyle, token.reading!, rubyStyle,
-                  left: !ruby(i - 1), right: !ruby(i + 1))
-              : _text(token.reading!, rubyStyle, outlineScale: 0.6),
-        if (studying)
-          // A word being learnt sits on a soft green block, as both
-          // mockups draw it, so it reads apart from a hard word's amber.
-          DecoratedBox(
-            decoration: BoxDecoration(
-                color: learningColor.withValues(alpha: 0.22 * alpha),
-                borderRadius: BorderRadius.circular(size * 0.18)),
-            child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: size * 0.14),
-                child: _text(token.text, wordStyle)),
-          )
-        else
-          _text(token.text, wordStyle),
-      ]);
+      final showRuby = hasRuby(i);
+
+      var wordBody = _outlinedText(token.text, wordStyle, wordStroke);
+      if (studying) {
+        // Calm green tint with a subtle bottom hairline marks words being learnt
+        // without turning the caption into a loud highlighter bar.
+        wordBody = DecoratedBox(
+          decoration: BoxDecoration(
+            color: learningColor.withValues(alpha: 0.14 * alpha),
+            borderRadius: BorderRadius.circular((size * 0.18).clamp(3.0, Radii.m)),
+            border: Border(
+              bottom: BorderSide(
+                color: learningColor.withValues(alpha: 0.62 * alpha),
+                width: (size * 0.06).clamp(1.2, 2.0),
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: (size * 0.12).clamp(2.0, 4.0)),
+            child: wordBody,
+          ),
+        );
+      }
+
+      Widget block = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showRuby) ...[
+            japanese
+                ? _furigana(
+                    token.text,
+                    wordStyle,
+                    token.reading!,
+                    rubyStyle,
+                    rubyStroke,
+                    left: !hasRuby(i - 1),
+                    right: !hasRuby(i + 1),
+                  )
+                : _outlinedText(token.reading!, rubyStyle, rubyStroke),
+            SizedBox(height: rubyGap),
+          ],
+          wordBody,
+        ],
+      );
+
       if (shown != null && !shown!.contains(i)) {
         block = Opacity(opacity: 0, child: block);
       }
-      if (hits?.chosen(i) ?? false) {
+
+      if (isSelected) {
+        // High-contrast translucent selection pill shows exactly which word or
+        // phrase triggered the word card, independent of skin colours.
         block = DecoratedBox(
-            decoration: BoxDecoration(
-                color: const Color(0x993B82F6), borderRadius: BorderRadius.circular(size * 0.12)),
-            child: block);
+          decoration: BoxDecoration(
+            color: const Color(0x5C38BDF8),
+            borderRadius: BorderRadius.circular((size * 0.2).clamp(4.0, Radii.l)),
+            border: Border.all(
+              color: const Color(0xE67DD3FC),
+              width: (size * 0.055).clamp(1.2, 2.0),
+            ),
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: (size * 0.08).clamp(1.5, 3.0),
+              vertical: 0.5,
+            ),
+            child: block,
+          ),
+        );
       }
+
       if (hits != null) {
         final key = GlobalKey();
         hits!._add(key, i);
         block = KeyedSubtree(key: key, child: block);
       }
+
       if (onWord != null) {
-        final word = block;
-        block = MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: Builder(builder: (context) {
-            void tap() => onWord!(token, _rectOf(context));
-            return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTap: tap,
-                child: Semantics(button: true, onTap: tap, child: word));
-          }),
+        block = _InteractiveRubyWord(
+          token: token,
+          radius: (size * 0.18).clamp(3.0, Radii.m),
+          onWord: onWord!,
+          child: block,
         );
       }
-      // The outline reaches past the letters; the room keeps the space between words.
-      // Room for the outline, but not beside a space, which already
-      // keeps words apart (with it, words on the video stood far apart).
-      final room = (japanese ? 0 : 1) + outline / 2;
-      bool spaced(int j) =>
-          j >= 0 &&
-          j < tokens.length &&
-          !tokens[j].isWord &&
-          RegExp(j < i ? r'\s$' : r'^\s').hasMatch(tokens[j].text);
-      children.add(Padding(
+
+      // Leave room for the stroke outline, except next to spaces that already
+      // separate neighbouring words.
+      final room = (japanese ? 0.0 : 1.0) + outline / 2;
+      children.add(
+        Padding(
           padding: EdgeInsetsDirectional.only(
-              start: spaced(i - 1) ? 0 : room, end: spaced(i + 1) ? 0 : room),
-          child: block));
+            start: spaced(i - 1, before: true) ? 0 : room,
+            end: spaced(i + 1, before: false) ? 0 : room,
+          ),
+          child: block,
+        ),
+      );
     }
-    final line =
-        Wrap(alignment: alignment, crossAxisAlignment: WrapCrossAlignment.end, children: children);
+
+    final line = Wrap(
+      alignment: alignment,
+      crossAxisAlignment: WrapCrossAlignment.end,
+      runSpacing: (size * 0.14).clamp(2.0, 6.0),
+      children: children,
+    );
+
     if (back == null || back.a == 0) return line;
     return DecoratedBox(
-      decoration: BoxDecoration(color: back, borderRadius: BorderRadius.circular(size * 0.12)),
+      decoration: BoxDecoration(
+        color: back,
+        borderRadius: BorderRadius.circular((size * 0.24).clamp(Radii.s, Radii.xl)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10 * alpha)),
+      ),
       child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: size * 0.25, vertical: size * 0.05),
-          child: line),
+        padding: EdgeInsets.symmetric(
+          horizontal: (size * 0.36).clamp(Space.s, Space.m),
+          vertical: (size * 0.14).clamp(Space.xxs, Space.xs + Space.xxs),
+        ),
+        child: line,
+      ),
     );
   }
 
   /// [reading] over [word], as wide as the word and, on a side with no
   /// reading next to it, up to half a letter more; shrunk when longer.
-  Widget _furigana(String word, TextStyle wordStyle, String reading, TextStyle style,
-      {required bool left, required bool right}) {
+  Widget _furigana(
+    String word,
+    TextStyle wordStyle,
+    String reading,
+    TextStyle style,
+    Paint? stroke, {
+    required bool left,
+    required bool right,
+  }) {
     final scaler = textScaler ?? TextScaler.noScaling;
     (double, double) measure(String text, TextStyle s) {
       final painter = TextPainter(
-          text: TextSpan(text: text, style: s),
-          textDirection: TextDirection.ltr,
-          textScaler: scaler,
-          maxLines: 1)
-        ..layout();
+        text: TextSpan(text: text, style: s),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
       final size = (painter.width, painter.height);
       painter.dispose();
       return size;
@@ -214,48 +321,105 @@ class ChineseRubyLine extends StatelessWidget {
 
     final (width, _) = measure(word, wordStyle);
     final (needed, height) = measure(reading, style);
-    // Centred over the word when it fits; past it only when it must be.
-    final reach = needed <= width ? 0.0 : (wordStyle.fontSize ?? 14) * scaler.scale(1) * 0.5;
+    final reach = needed <= width ? 0.0 : (wordStyle.fontSize ?? 14.0) * scaler.scale(1) * 0.5;
     final before = left ? reach : 0.0;
     final after = right ? reach : 0.0;
     return SizedBox(
       width: width,
       height: height,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(
-          left: -before,
-          width: width + before + after,
-          top: 0,
-          height: height,
-          child: FittedBox(fit: BoxFit.scaleDown, child: _text(reading, style, outlineScale: 0.6)),
-        ),
-      ]),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -before,
+            width: width + before + after,
+            top: 0,
+            height: height,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _outlinedText(reading, style, stroke),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _text(String text, TextStyle style, {double outlineScale = 1}) {
+  Widget _outlinedText(String text, TextStyle style, Paint? stroke) {
     final letters = Text(text, style: style, textScaler: textScaler, softWrap: false);
-    if (outline <= 0) return letters;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = outline * 2 * outlineScale
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF000000).withValues(alpha: style.color?.a ?? 1);
-    return Stack(children: [
-      Text(text,
+    if (stroke == null) return letters;
+    return Stack(
+      children: [
+        Text(
+          text,
           style: style.copyWith(
-              foreground: stroke, shadows: const [], decoration: TextDecoration.none),
+            foreground: stroke,
+            shadows: const <Shadow>[],
+            decoration: TextDecoration.none,
+          ),
           textScaler: textScaler,
-          softWrap: false),
-      letters,
-    ]);
+          softWrap: false,
+        ),
+        letters,
+      ],
+    );
   }
 }
 
-/// Where each word of a [ChineseRubyLine] is, to find the one under a
-/// pointer that something above it took, and the words a press drawn
-/// across the line has chosen.
+/// Gives tappable list words subtle desktop hover feedback without rebuilding
+/// the surrounding subtitle line.
+class _InteractiveRubyWord extends StatefulWidget {
+  const _InteractiveRubyWord({
+    required this.token,
+    required this.radius,
+    required this.onWord,
+    required this.child,
+  });
+
+  final WordToken token;
+  final double radius;
+  final void Function(WordToken token, Rect? anchor) onWord;
+  final Widget child;
+
+  @override
+  State<_InteractiveRubyWord> createState() => _InteractiveRubyWordState();
+}
+
+class _InteractiveRubyWordState extends State<_InteractiveRubyWord> {
+  bool _hovered = false;
+
+  void _tap() => widget.onWord(widget.token, _rectOf(context));
+
+  @override
+  Widget build(BuildContext context) {
+    // Over the video, not the skin: a light veil reads on any frame.
+    final hoverColor = Colors.white.withValues(alpha: 0.12);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: Device.tv ? null : (_) => setState(() => _hovered = true),
+      onExit: Device.tv ? null : (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: _tap,
+        child: Semantics(
+          button: true,
+          label: widget.token.text,
+          onTap: _tap,
+          child: AnimatedContainer(
+            duration: learningMotion(context, 160),
+            decoration: BoxDecoration(
+              color: _hovered ? hoverColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(widget.radius),
+            ),
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Where the widget of [context] is on screen, if laid out.
 Rect? _rectOf(BuildContext context) {
   final box = context.findRenderObject();
@@ -263,6 +427,9 @@ Rect? _rectOf(BuildContext context) {
   return box.localToGlobal(Offset.zero) & box.size;
 }
 
+/// Where each word of a [ChineseRubyLine] is, to find the one under a
+/// pointer that something above it took, and the words a tap or drag
+/// across the line has chosen.
 class RubyHits {
   final _words = <(GlobalKey, int)>[];
   var _tokens = const <WordToken>[];
@@ -273,7 +440,16 @@ class RubyHits {
   /// The words chosen, first and last index into the line's tokens, while
   /// a press is drawn across them.
   final selection = ValueNotifier<(int, int)?>(null);
+
+  /// The word or phrase last tapped on [line], so the caption stays visibly
+  /// highlighted while the word card is open. Bound to the line string so
+  /// moving to another subtitle clears the highlight without mutating a
+  /// notifier during build.
+  final active = ValueNotifier<(String, int, int)?>(null);
+
   int? _anchor;
+
+  static bool get _touchScreen => (Platform.isAndroid || Platform.isIOS) && !Device.tv;
 
   void clear(List<WordToken> tokens) {
     _words.clear();
@@ -284,11 +460,32 @@ class RubyHits {
   void _add(GlobalKey key, int index) => _words.add((key, index));
 
   int? _indexAt(Offset global) {
+    // Prefer an exact glyph hit first; fall back to an inflated touch target
+    // and pick the nearest centre so small words stay easy to tap on phones.
+    final padX = _touchScreen ? 5.0 : 2.0;
+    final padY = _touchScreen ? 8.0 : 2.0;
+    int? bestIndex;
+    var bestDistance = double.infinity;
+
     for (final (key, index) in _words) {
       final rect = key.currentContext == null ? null : _rectOf(key.currentContext!);
-      if (rect != null && rect.inflate(2).contains(global)) return index;
+      if (rect == null) continue;
+      if (rect.contains(global)) return index;
+      final hit = Rect.fromLTRB(
+        rect.left - padX,
+        rect.top - padY,
+        rect.right + padX,
+        rect.bottom + padY,
+      );
+      if (hit.contains(global)) {
+        final distance = (rect.center - global).distanceSquared;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = index;
+        }
+      }
     }
-    return null;
+    return bestIndex;
   }
 
   /// Where the words [from] to [to] (token indexes) are on screen, as one
@@ -313,28 +510,45 @@ class RubyHits {
     return anchor = index == null ? null : rectOf(index, index);
   }
 
-  /// The word at [global], with a little room around each.
+  /// Marks the word at [global] as the active lookup on the current [line].
+  void markActiveAt(Offset global) {
+    final index = _indexAt(global);
+    active.value = index == null ? null : (line, index, index);
+  }
+
+  /// Clears any active lookup highlight.
+  void clearActive() => active.value = null;
+
+  /// The word at [global], with touch-friendly slop on phones.
   WordToken? wordAt(Offset global) {
     final index = _indexAt(global);
     return index == null ? null : _tokens[index];
   }
 
-  /// Whether the token at [index] is among those chosen.
+  /// Whether the token at [index] is currently being dragged over.
   bool chosen(int index) {
     final range = selection.value;
     return range != null && index >= range.$1 && index <= range.$2;
   }
 
+  /// Whether the token at [index] is the active tapped word or phrase on the
+  /// current [line].
+  bool isActive(int index) {
+    final current = active.value;
+    return current != null && current.$1 == line && index >= current.$2 && index <= current.$3;
+  }
+
   /// Follows a press drawn across the line: [from] is where it began,
   /// [to] where the finger is. Lifted, it answers the words chosen as one
-  /// token to look up (a single word as it is), and the choice clears.
+  /// token to look up (a single word as it is), keeps them marked as active,
+  /// and clears the drag selection.
   WordToken? select(Offset from, Offset to, {required bool done}) {
     if (!done) {
       _anchor ??= _indexAt(from);
       final end = _indexAt(to);
-      final anchor = _anchor;
-      if (anchor != null && end != null) {
-        selection.value = anchor <= end ? (anchor, end) : (end, anchor);
+      final start = _anchor;
+      if (start != null && end != null) {
+        selection.value = start <= end ? (start, end) : (end, start);
       }
       return null;
     }
@@ -342,8 +556,12 @@ class RubyHits {
     _anchor = null;
     anchor = range == null ? null : rectOf(range.$1, range.$2);
     selection.value = null;
-    // The line may have moved on under the finger.
-    return range == null || range.$2 >= _tokens.length ? null : phrase(range.$1, range.$2);
+    if (range == null || range.$2 >= _tokens.length) {
+      active.value = null;
+      return null;
+    }
+    active.value = (line, range.$1, range.$2);
+    return phrase(range.$1, range.$2);
   }
 
   /// Tokens [first] to [last] of the line as one, with what stands between
@@ -353,7 +571,12 @@ class RubyHits {
     final parts = _tokens.sublist(first, last + 1);
     final text = parts.map((t) => t.text).join().replaceAll(RegExp(r'\s+'), ' ').trim();
     final lower = parts.any((t) => t.lookup != null);
-    return WordToken(text, null,
-        isWord: true, lookup: lower ? text.toLowerCase() : null, language: parts.first.language);
+    return WordToken(
+      text,
+      null,
+      isWord: true,
+      lookup: lower ? text.toLowerCase() : null,
+      language: parts.first.language,
+    );
   }
 }

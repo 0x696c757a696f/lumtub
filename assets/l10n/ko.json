@@ -4695,5 +4695,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube 또는 Google 서버가 Google이 발급하지 않은 인증서로 응답했습니다. 연결이 가로채어졌을 수 있습니다. 네트워크가 의도적으로 HTTPS를 검사한다면 인증서 출처를 시스템으로 설정하세요",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "이 사이트의 인증서는 제한한 인증 기관에서 발급되었습니다(CA 신뢰 제한)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "이 사이트의 인증서는 공개적으로 기록되어 있지 않습니다(인증서 투명성). 위조되었을 수 있습니다. 네트워크가 의도적으로 HTTPS를 검사한다면 인증서 출처를 시스템으로 설정하세요",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "이 사이트의 인증서는 Lumtub이 더 이상 신뢰하지 않는 인증 기관에서 발급되었습니다"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "이 사이트의 인증서는 Lumtub이 더 이상 신뢰하지 않는 인증 기관에서 발급되었습니다",
+  "Ways to wander": "산책 방법",
+  "Paste": "붙여넣기",
+  "Difficulty": "난이도",
+  "In progress": "진행 중",
+  "Explanation language": "설명 언어",
+  "Mark as known": "아는 단어로 표시",
+  "No matching words": "일치하는 단어가 없습니다",
+  "Decrease {0}": "{0} 줄이기",
+  "Increase {0}": "{0} 늘리기"
 }

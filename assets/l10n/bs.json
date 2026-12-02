@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube ili Google server odgovorio je certifikatom koji nije izdao Google; veza je možda presretnuta. Ako vaša mreža namjerno provjerava HTTPS, postavite Certifikacijska tijela na Sistem",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certifikat ove stranice dolazi od certifikacijskog tijela koje ste ograničili (Ograničeno povjerenje u CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certifikat ove stranice nije javno evidentiran (Certificate Transparency); možda je krivotvoren. Ako vaša mreža namjerno provjerava HTTPS, postavite Certifikacijska tijela na Sistem",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikat ove stranice dolazi od certifikacijskog tijela kojem Lumtub više ne vjeruje"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikat ove stranice dolazi od certifikacijskog tijela kojem Lumtub više ne vjeruje",
+  "Ways to wander": "Načini lutanja",
+  "Paste": "Zalijepi",
+  "Difficulty": "Težina",
+  "In progress": "U toku",
+  "Explanation language": "Jezik objašnjenja",
+  "Mark as known": "Označi kao poznato",
+  "No matching words": "Nema odgovarajućih riječi",
+  "Decrease {0}": "Smanji {0}",
+  "Increase {0}": "Povećaj {0}"
 }

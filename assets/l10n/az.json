@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube və ya Google serveri Google tərəfindən verilməmiş sertifikatla cavab verdi; bağlantı ələ keçirilmiş ola bilər. Şəbəkəniz HTTPS-i qəsdən yoxlayırsa, Sertifikat mərkəzləri parametrini Sistem edin",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Bu saytın sertifikatı məhdudlaşdırdığınız sertifikat mərkəzindən gəlir (Məhdud CA etibarı)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Bu saytın sertifikatı açıq şəkildə qeydə alınmayıb (Certificate Transparency); saxta ola bilər. Şəbəkəniz HTTPS-i qəsdən yoxlayırsa, Sertifikat mərkəzləri parametrini Sistem edin",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu saytın sertifikatı Lumtub-un etibar etməyi dayandırdığı sertifikat mərkəzindən gəlir"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu saytın sertifikatı Lumtub-un etibar etməyi dayandırdığı sertifikat mərkəzindən gəlir",
+  "Ways to wander": "Gəzinti yolları",
+  "Paste": "Yapışdır",
+  "Difficulty": "Çətinlik",
+  "In progress": "Davam edir",
+  "Explanation language": "İzah dili",
+  "Mark as known": "Bilinən kimi qeyd et",
+  "No matching words": "Uyğun söz yoxdur",
+  "Decrease {0}": "{0} azalt",
+  "Increase {0}": "{0} artır"
 }

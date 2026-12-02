@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Servilo de YouTube aŭ Google respondis per atestilo ne eldonita de Google; la konekto eble estas kaptata. Se via reto intence inspektas HTTPS, agordu Atestilaj aŭtoritatoj al Sistemo",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "La atestilo de ĉi tiu retejo venas de atestila aŭtoritato, kiun vi limigis (Limigita fido al CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "La atestilo de ĉi tiu retejo ne estas publike registrita (Certificate Transparency); ĝi eble estas falsita. Se via reto intence inspektas HTTPS, agordu Atestilaj aŭtoritatoj al Sistemo",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "La atestilo de ĉi tiu retejo venas de atestila aŭtoritato, kiun Lumtub ĉesis fidi"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "La atestilo de ĉi tiu retejo venas de atestila aŭtoritato, kiun Lumtub ĉesis fidi",
+  "Ways to wander": "Manieroj vagadi",
+  "Paste": "Alglui",
+  "Difficulty": "Malfacileco",
+  "In progress": "Okazanta",
+  "Explanation language": "Lingvo de klarigoj",
+  "Mark as known": "Marki kiel konatan",
+  "No matching words": "Neniuj kongruaj vortoj",
+  "Decrease {0}": "Malpliigi {0}",
+  "Increase {0}": "Pliigi {0}"
 }

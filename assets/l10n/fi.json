@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube- tai Google-palvelin vastasi varmenteella, jota Google ei ole myöntänyt; yhteys saattaa olla siepattu. Jos verkkosi tarkastaa HTTPS:ää tarkoituksella, aseta Varmenteiden myöntäjät-asetukseksi Järjestelmä",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Tämän sivuston varmenne on varmenteen myöntäjältä, jonka olet rajoittanut (Rajoitettu CA-luottamus)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Tämän sivuston varmennetta ei ole kirjattu julkisesti (Certificate Transparency); se saattaa olla väärennetty. Jos verkkosi tarkastaa HTTPS:ää tarkoituksella, aseta Varmenteiden myöntäjät-asetukseksi Järjestelmä",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Tämän sivuston varmenne on varmenteen myöntäjältä, jota Lumtub ei enää luota"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Tämän sivuston varmenne on varmenteen myöntäjältä, jota Lumtub ei enää luota",
+  "Ways to wander": "Tapoja vaeltaa",
+  "Paste": "Liitä",
+  "Difficulty": "Vaikeus",
+  "In progress": "Käynnissä",
+  "Explanation language": "Selitysten kieli",
+  "Mark as known": "Merkitse tutuksi",
+  "No matching words": "Ei vastaavia sanoja",
+  "Decrease {0}": "Pienennä {0}",
+  "Increase {0}": "Suurenna {0}"
 }

@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "เซิร์ฟเวอร์ YouTube หรือ Google ตอบกลับด้วยใบรับรองที่ Google ไม่ได้เป็นผู้ออก การเชื่อมต่ออาจถูกดักฟัง หากเครือข่ายของคุณตรวจสอบ HTTPS โดยเจตนา ให้ตั้งผู้ออกใบรับรองเป็นระบบ",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ใบรับรองของเว็บไซต์นี้มาจากผู้ออกใบรับรองที่คุณจำกัดไว้ (จำกัดความเชื่อถือ CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ใบรับรองของเว็บไซต์นี้ไม่ได้ถูกบันทึกต่อสาธารณะ (Certificate Transparency) อาจเป็นของปลอม หากเครือข่ายของคุณตรวจสอบ HTTPS โดยเจตนา ให้ตั้งผู้ออกใบรับรองเป็นระบบ",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ใบรับรองของเว็บไซต์นี้มาจากผู้ออกใบรับรองที่ Lumtub เลิกเชื่อถือแล้ว"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ใบรับรองของเว็บไซต์นี้มาจากผู้ออกใบรับรองที่ Lumtub เลิกเชื่อถือแล้ว",
+  "Ways to wander": "วิธีท่องไป",
+  "Paste": "วาง",
+  "Difficulty": "ความยาก",
+  "In progress": "กำลังดำเนินการ",
+  "Explanation language": "ภาษาคำอธิบาย",
+  "Mark as known": "ทำเครื่องหมายว่ารู้แล้ว",
+  "No matching words": "ไม่มีคำที่ตรงกัน",
+  "Decrease {0}": "ลด {0}",
+  "Increase {0}": "เพิ่ม {0}"
 }

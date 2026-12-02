@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ردّ خادم YouTube أو Google بشهادة لم تصدرها Google؛ قد يكون الاتصال معترَضًا. إذا كانت شبكتك تفحص HTTPS عمدًا، فاضبط جهات إصدار الشهادات على النظام",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "شهادة هذا الموقع صادرة عن جهة إصدار شهادات قمتَ بتقييدها (تقييد الثقة في CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "شهادة هذا الموقع غير مسجلة علنًا (Certificate Transparency)؛ وقد تكون مزوّرة. إذا كانت شبكتك تفحص HTTPS عمدًا، فاضبط جهات إصدار الشهادات على النظام",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "شهادة هذا الموقع صادرة عن جهة إصدار شهادات توقف Lumtub عن الوثوق بها"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "شهادة هذا الموقع صادرة عن جهة إصدار شهادات توقف Lumtub عن الوثوق بها",
+  "Ways to wander": "طرق التجوال",
+  "Paste": "لصق",
+  "Difficulty": "الصعوبة",
+  "In progress": "قيد التقدم",
+  "Explanation language": "لغة الشرح",
+  "Mark as known": "وضع علامة كمعروفة",
+  "No matching words": "لا توجد كلمات مطابقة",
+  "Decrease {0}": "تقليل {0}",
+  "Increase {0}": "زيادة {0}"
 }

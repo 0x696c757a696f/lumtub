@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Server YouTube nebo Google odpověděl certifikátem, který nevydal Google; spojení může být zachytáváno. Pokud vaše síť záměrně kontroluje HTTPS, nastavte Certifikační autority na Systém",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certifikát tohoto webu pochází od certifikační autority, kterou jste omezili (Omezená důvěra v CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certifikát tohoto webu není veřejně zaznamenán (Certificate Transparency); může být padělaný. Pokud vaše síť záměrně kontroluje HTTPS, nastavte Certifikační autority na Systém",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikát tohoto webu pochází od certifikační autority, které Lumtub přestal důvěřovat"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certifikát tohoto webu pochází od certifikační autority, které Lumtub přestal důvěřovat",
+  "Ways to wander": "Způsoby toulání",
+  "Paste": "Vložit",
+  "Difficulty": "Obtížnost",
+  "In progress": "Probíhá",
+  "Explanation language": "Jazyk vysvětlení",
+  "Mark as known": "Označit jako známé",
+  "No matching words": "Žádná odpovídající slova",
+  "Decrease {0}": "Snížit {0}",
+  "Increase {0}": "Zvýšit {0}"
 }

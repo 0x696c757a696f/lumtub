@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube ಅಥವಾ Google ಸರ್ವರ್ Google ನೀಡದ ಪ್ರಮಾಣಪತ್ರದೊಂದಿಗೆ ಉತ್ತರಿಸಿತು; ಸಂಪರ್ಕವನ್ನು ತಡೆಹಿಡಿಯಲಾಗಿರಬಹುದು. ನಿಮ್ಮ ನೆಟ್‌ವರ್ಕ್ ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ HTTPS ಪರಿಶೀಲಿಸಿದರೆ, ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರಗಳು ಅನ್ನು ಸಿಸ್ಟಮ್‌ಗೆ ಹೊಂದಿಸಿ",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ ನೀವು ಸೀಮಿತಗೊಳಿಸಿದ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರದಿಂದ ಬಂದಿದೆ (ಸೀಮಿತ CA ವಿಶ್ವಾಸ)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ ಸಾರ್ವಜನಿಕವಾಗಿ ದಾಖಲಾಗಿಲ್ಲ (Certificate Transparency); ಅದು ನಕಲಿಯಾಗಿರಬಹುದು. ನಿಮ್ಮ ನೆಟ್‌ವರ್ಕ್ ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ HTTPS ಪರಿಶೀಲಿಸಿದರೆ, ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರಗಳು ಅನ್ನು ಸಿಸ್ಟಮ್‌ಗೆ ಹೊಂದಿಸಿ",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ Lumtub ನಂಬುವುದನ್ನು ನಿಲ್ಲಿಸಿದ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರದಿಂದ ಬಂದಿದೆ"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ Lumtub ನಂಬುವುದನ್ನು ನಿಲ್ಲಿಸಿದ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರದಿಂದ ಬಂದಿದೆ",
+  "Ways to wander": "ಅಲೆದಾಡುವ ವಿಧಾನಗಳು",
+  "Paste": "ಅಂಟಿಸಿ",
+  "Difficulty": "ಕಷ್ಟ",
+  "In progress": "ಪ್ರಗತಿಯಲ್ಲಿದೆ",
+  "Explanation language": "ವಿವರಣೆಯ ಭಾಷೆ",
+  "Mark as known": "ಗೊತ್ತಿರುವುದು ಎಂದು ಗುರುತಿಸಿ",
+  "No matching words": "ಹೊಂದುವ ಪದಗಳಿಲ್ಲ",
+  "Decrease {0}": "{0} ಕಡಿಮೆ ಮಾಡಿ",
+  "Increase {0}": "{0} ಹೆಚ್ಚಿಸಿ"
 }

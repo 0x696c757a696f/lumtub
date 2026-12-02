@@ -4695,5 +4695,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube または Google のサーバーが、Google が発行していない証明書で応答しました。通信が傍受されている可能性があります。ネットワークが意図的に HTTPS を検査している場合は、「証明書の提供元」を「システム」に設定してください",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "このサイトの証明書は、制限した認証局から発行されています（CA 信頼の制限）",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "このサイトの証明書は公開記録されていません（証明書の透明性）。偽造の可能性があります。ネットワークが意図的に HTTPS を検査している場合は、「証明書の提供元」を「システム」に設定してください",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "このサイトの証明書は、Lumtub が信頼しなくなった認証局から発行されています"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "このサイトの証明書は、Lumtub が信頼しなくなった認証局から発行されています",
+  "Ways to wander": "さんぽの仕方",
+  "Paste": "貼り付け",
+  "Difficulty": "難しさ",
+  "In progress": "進行中",
+  "Explanation language": "解説の言語",
+  "Mark as known": "知っている単語にする",
+  "No matching words": "一致する単語はありません",
+  "Decrease {0}": "{0}を下げる",
+  "Increase {0}": "{0}を上げる"
 }

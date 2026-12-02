@@ -4687,5 +4687,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Seva ya YouTube au Google ilijibu kwa cheti kisichotolewa na Google; muunganisho unaweza kuwa umenaswa. Ikiwa mtandao wako unakagua HTTPS kwa makusudi, weka Mamlaka za vyeti kuwa Mfumo",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Cheti cha tovuti hii kinatoka kwa mamlaka ya vyeti uliyoizuia (Imani ndogo ya CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Cheti cha tovuti hii hakijaandikwa hadharani (Certificate Transparency); huenda ni bandia. Ikiwa mtandao wako unakagua HTTPS kwa makusudi, weka Mamlaka za vyeti kuwa Mfumo",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Cheti cha tovuti hii kinatoka kwa mamlaka ya vyeti ambayo Lumtub imeacha kuiamini"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Cheti cha tovuti hii kinatoka kwa mamlaka ya vyeti ambayo Lumtub imeacha kuiamini",
+  "Ways to wander": "Njia za kuzurura",
+  "Paste": "Bandika",
+  "Difficulty": "Ugumu",
+  "In progress": "Inaendelea",
+  "Explanation language": "Lugha ya maelezo",
+  "Mark as known": "Weka alama kuwa inajulikana",
+  "No matching words": "Hakuna maneno yanayolingana",
+  "Decrease {0}": "Punguza {0}",
+  "Increase {0}": "Ongeza {0}"
 }

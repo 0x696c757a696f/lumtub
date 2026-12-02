@@ -4688,5 +4688,14 @@
   "A YouTube or Google server answered with a certificate not issued by Google; the connection may be intercepted. If your network inspects HTTPS on purpose, set Certificate authorities to System": "YouTube 或 Google 的伺服器傳回了一張不是 Google 簽發的憑證，連線可能被攔截。如果你的網路有意檢查 HTTPS，請把「憑證來源」改為「系統」",
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "這個網站的憑證來自你限制的憑證機構（限制 CA 信任範圍）",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "這個網站的憑證沒有公開登記（憑證透明度），可能是偽造的。如果你的網路有意檢查 HTTPS，請把「憑證來源」改為「系統」",
-  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "這個網站的憑證來自 Lumtub 已停止信任的憑證機構"
+  "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "這個網站的憑證來自 Lumtub 已停止信任的憑證機構",
+  "Ways to wander": "漫遊方式",
+  "Paste": "貼上",
+  "Difficulty": "難度",
+  "In progress": "進行中",
+  "Explanation language": "講解語言",
+  "Mark as known": "標為熟詞",
+  "No matching words": "沒有符合的詞",
+  "Decrease {0}": "減少{0}",
+  "Increase {0}": "增加{0}"
 }

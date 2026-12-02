@@ -699,6 +699,9 @@ struct Added {
     last_modified: String,
 }
 
+/// What 世界电台 plays when no topic is chosen.
+const RADIO_TOPICS: [&str; 5] = ["music", "jazz", "audiobook", "radio", "podcast"];
+
 /// The ways to set out, each a fixed rule over the collections.
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -710,9 +713,9 @@ pub enum Way {
     Daily,
     /// 时光胶囊: published more than ten years before today.
     TimeCapsule,
-    /// 世界之窗: live cameras.
+    /// 世界之窗: live streams, from every collection turned on.
     Window,
-    /// 世界电台: the radio collection.
+    /// 世界电台: music, readings and radio, from every collection turned on.
     Radio,
     /// 星期日电影院: the week's film.
     Cinema,
@@ -776,15 +779,21 @@ impl Choices {
             exclude: self.exclude.clone(),
             ..Filters::default()
         };
+        // 世界之窗 and 世界电台 draw on every collection turned on, the
+        // videos Wander found among them: what makes a video theirs is
+        // that it is live, or what it is about.
         filters.sources = match self.way {
-            Way::Window => vec!["windows".into()],
-            Way::Radio => vec!["radio".into()],
             Way::Bottles => vec!["bottles".into()],
             Way::Cinema => vec!["cinema".into()],
-            Way::Surprise | Way::Daily | Way::TimeCapsule => self.source.iter().cloned().collect(),
+            Way::Window | Way::Radio | Way::Surprise | Way::Daily | Way::TimeCapsule => {
+                self.source.iter().cloned().collect()
+            }
         };
         match self.way {
             Way::Window => filters.live = Some(true),
+            Way::Radio if filters.topics.is_empty() => {
+                filters.topics = RADIO_TOPICS.iter().map(|t| t.to_string()).collect();
+            }
             Way::TimeCapsule => filters.published_before = Some(years_before(&self.today, 10)?),
             _ => {}
         }
@@ -1086,7 +1095,7 @@ pub unsafe extern "C" fn lumtub_wander_search_plan(json: *const u8, length: usiz
     let searches = if store.saved.disabled.contains(FOUND) || !store.saved.found.due(seconds()) {
         Vec::new()
     } else {
-        crate::wander_found::round(store.saved.found.next)
+        crate::wander_found::plan(store.saved.found.next, store.saved.found.videos.len())
     };
     give_json(&serde_json::json!({ "searches": searches }))
 }
@@ -1116,7 +1125,12 @@ pub unsafe extern "C" fn lumtub_wander_found(json: *const u8, length: usize) -> 
     let videos = asked
         .videos
         .into_iter()
-        .take(crate::wander_found::PER_ROUND * crate::wander_found::PER_SEARCH * 2)
+        .take(
+            (2 * crate::wander_found::PER_ROUND
+                + crate::wander_found::LIVE_PER_ROUND
+                + crate::wander_found::CAPSULE_PER_ROUND)
+                * crate::wander_found::PER_SEARCH,
+        )
         .collect();
     store.saved.found.take(videos, asked.asked, seconds());
     if let Err(e) = store.changed() {
@@ -1277,8 +1291,18 @@ mod tests {
         assert_eq!(surprise.topics, ["nature"]);
         assert_eq!(surprise.exclude, ["EXAMPLE0001"]);
         let window = choices(Way::Window).filters().unwrap();
-        assert_eq!(window.sources, ["windows"]);
+        assert_eq!(window.sources, ["mine"]);
         assert_eq!(window.live, Some(true));
+        let radio = Choices {
+            way: Way::Radio,
+            today: "2026-11-29".into(),
+            ..Choices::default()
+        }
+        .filters()
+        .unwrap();
+        assert!(radio.sources.is_empty(), "every collection turned on");
+        assert!(radio.topics.iter().any(|t| t == "music"));
+        assert_eq!(choices(Way::Radio).filters().unwrap().topics, ["nature"]);
         let capsule = choices(Way::TimeCapsule).filters().unwrap();
         assert_eq!(capsule.published_before.as_deref(), Some("2016-11-29"));
         assert!(

@@ -132,7 +132,16 @@ void main() {
       hidden: (_) => const {},
       clock: () => DateTime(2026, 11, 30),
       loadAsset: (asset) async => throw StateError('no $asset'),
-      search: (query, language) async => [video('SPOKENDUTCH'), video('TRANSLATED')],
+      search: (query, language, {live = false}) async => live
+          ? [
+              const VideoItem(
+                  id: 'HARBOURCAM1',
+                  title: 'Harbour live',
+                  channel: 'C',
+                  url: 'https://www.youtube.com/watch?v=HARBOURCAM1',
+                  liveStatus: 'is_live'),
+            ]
+          : [video('SPOKENDUTCH'), video('TRANSLATED')],
       spokenIn: (item, language) async {
         asked.add(item.id);
         return item.id == 'SPOKENDUTCH' ? 'Wandeling door de stad' : null;
@@ -144,8 +153,10 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     expect(asked, containsAll(['SPOKENDUTCH', 'TRANSLATED']));
-    expect(wander.official['found']?.videos, 1,
-        reason: 'a title translated into the language searched in does not make it that language');
+    expect(asked, isNot(contains('HARBOURCAM1')), reason: 'a camera is filed under no language');
+    expect(wander.official['found']?.videos, 2,
+        reason: 'a title translated into the language searched in does not make it that language; '
+            'the live camera is kept');
     wander.dispose();
   }, skip: skip);
 }

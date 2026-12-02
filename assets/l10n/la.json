@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Certificatum huius loci ab auctoritate certificationis venit quam restrinxisti (Fiducia CA limitata)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Certificatum huius loci publice inscriptum non est (Certificate Transparency); fortasse falsum est. Si rete tuum HTTPS de industria inspicit, Auctoritates certificationis ad Systema muta",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Certificatum huius loci ab auctoritate certificationis venit cui Lumtub fidere desiit",
-  "Subscribe, import or share collections": "Collectiones subscribe, importa aut communica",
-  "See what is in the pool and exact chances": "Vide quae in copia sint et casus accuratos",
-  "Read a link someone sent you": "Lege nexum quem aliquis tibi misit"
+  "Ways to wander": "Modi vagandi",
+  "Paste": "Insere"
 }

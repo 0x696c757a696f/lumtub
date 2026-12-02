@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "এই সাইটের সার্টিফিকেট এমন সার্টিফিকেট কর্তৃপক্ষ থেকে এসেছে যাকে আপনি সীমিত করেছেন (সীমিত CA বিশ্বাস)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "এই সাইটের সার্টিফিকেট প্রকাশ্যে লগ করা নেই (Certificate Transparency); এটি জাল হতে পারে। আপনার নেটওয়ার্ক ইচ্ছাকৃতভাবে HTTPS পরীক্ষা করলে সার্টিফিকেট কর্তৃপক্ষ সেটিং সিস্টেম করুন",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "এই সাইটের সার্টিফিকেট এমন সার্টিফিকেট কর্তৃপক্ষ থেকে এসেছে যাকে Lumtub আর বিশ্বাস করে না",
-  "Subscribe, import or share collections": "সংগ্রহ সাবস্ক্রাইব, ইমপোর্ট বা শেয়ার করুন",
-  "See what is in the pool and exact chances": "পুলে কী আছে এবং সঠিক সম্ভাবনা দেখুন",
-  "Read a link someone sent you": "কেউ আপনাকে পাঠানো একটি লিংক পড়ুন"
+  "Ways to wander": "ঘুরে বেড়ানোর উপায়",
+  "Paste": "পেস্ট করুন"
 }

@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "اس سائٹ کا سرٹیفکیٹ ایسی سرٹیفکیٹ اتھارٹی سے آیا ہے جسے آپ نے محدود کیا ہے (محدود CA بھروسا)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "اس سائٹ کا سرٹیفکیٹ عوامی طور پر درج نہیں (Certificate Transparency)؛ یہ جعلی ہو سکتا ہے۔ اگر آپ کا نیٹ ورک جان بوجھ کر HTTPS کا معائنہ کرتا ہے تو سرٹیفکیٹ اتھارٹیز کو سسٹم پر سیٹ کریں",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "اس سائٹ کا سرٹیفکیٹ ایسی سرٹیفکیٹ اتھارٹی سے آیا ہے جس پر Lumtub نے بھروسا کرنا چھوڑ دیا ہے",
-  "Subscribe, import or share collections": "مجموعے سبسکرائب، درآمد یا شیئر کریں",
-  "See what is in the pool and exact chances": "دیکھیں پول میں کیا ہے اور درست امکانات",
-  "Read a link someone sent you": "کسی کا بھیجا ہوا لنک پڑھیں"
+  "Ways to wander": "گھومنے کے طریقے",
+  "Paste": "چسپاں کریں"
 }

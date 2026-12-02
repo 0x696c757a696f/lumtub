@@ -4696,7 +4696,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "このサイトの証明書は、制限した認証局から発行されています（CA 信頼の制限）",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "このサイトの証明書は公開記録されていません（証明書の透明性）。偽造の可能性があります。ネットワークが意図的に HTTPS を検査している場合は、「証明書の提供元」を「システム」に設定してください",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "このサイトの証明書は、Lumtub が信頼しなくなった認証局から発行されています",
-  "Subscribe, import or share collections": "コレクションを購読・読み込み・共有する",
-  "See what is in the pool and exact chances": "プールの中身と正確な確率を見る",
-  "Read a link someone sent you": "誰かから届いたリンクを開く"
+  "Ways to wander": "さんぽの仕方",
+  "Paste": "貼り付け"
 }

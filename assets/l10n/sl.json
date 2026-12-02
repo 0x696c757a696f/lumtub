@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Potrdilo tega mesta izvira od overitelja potrdil, ki ste ga omejili (Omejeno zaupanje v CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Potrdilo tega mesta ni javno zabeleženo (Certificate Transparency); morda je ponarejeno. Če omrežje namenoma pregleduje HTTPS, nastavite Overitelje potrdil na Sistem",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Potrdilo tega mesta izvira od overitelja potrdil, ki mu Lumtub ne zaupa več",
-  "Subscribe, import or share collections": "Naročite se, uvozite ali delite zbirke",
-  "See what is in the pool and exact chances": "Oglejte si, kaj je v naboru, in natančne možnosti",
-  "Read a link someone sent you": "Odprite povezavo, ki vam jo je nekdo poslal"
+  "Ways to wander": "Načini potepanja",
+  "Paste": "Prilepi"
 }

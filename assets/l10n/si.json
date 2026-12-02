@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "මෙම අඩවියේ සහතිකය ඔබ සීමා කළ සහතික අධිකාරියකින් පැමිණේ (සීමිත CA විශ්වාසය)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "මෙම අඩවියේ සහතිකය ප්‍රසිද්ධියේ ලොග් කර නැත (Certificate Transparency); එය ව්‍යාජ විය හැක. ඔබේ ජාලය හිතාමතා HTTPS පරීක්ෂා කරන්නේ නම්, සහතික අධිකාරීන් පද්ධතිය ලෙස සකසන්න",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "මෙම අඩවියේ සහතිකය Lumtub විශ්වාස කිරීම නතර කළ සහතික අධිකාරියකින් පැමිණේ",
-  "Subscribe, import or share collections": "එකතු වලට දායක වන්න, ආයාත කරන්න හෝ බෙදාගන්න",
-  "See what is in the pool and exact chances": "සංචිතයේ ඇති දේ සහ නිවැරදි අවස්ථා බලන්න",
-  "Read a link someone sent you": "කවුරුන් හෝ ඔබට එවූ සබැඳියක් කියවන්න"
+  "Ways to wander": "සැරිසැරීමේ ක්‍රම",
+  "Paste": "අලවන්න"
 }

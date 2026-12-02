@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ ನೀವು ಸೀಮಿತಗೊಳಿಸಿದ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರದಿಂದ ಬಂದಿದೆ (ಸೀಮಿತ CA ವಿಶ್ವಾಸ)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ ಸಾರ್ವಜನಿಕವಾಗಿ ದಾಖಲಾಗಿಲ್ಲ (Certificate Transparency); ಅದು ನಕಲಿಯಾಗಿರಬಹುದು. ನಿಮ್ಮ ನೆಟ್‌ವರ್ಕ್ ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ HTTPS ಪರಿಶೀಲಿಸಿದರೆ, ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರಗಳು ಅನ್ನು ಸಿಸ್ಟಮ್‌ಗೆ ಹೊಂದಿಸಿ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ಈ ಸೈಟ್‌ನ ಪ್ರಮಾಣಪತ್ರ Lumtub ನಂಬುವುದನ್ನು ನಿಲ್ಲಿಸಿದ ಪ್ರಮಾಣಪತ್ರ ಪ್ರಾಧಿಕಾರದಿಂದ ಬಂದಿದೆ",
-  "Subscribe, import or share collections": "ಸಂಗ್ರಹಗಳಿಗೆ ಚಂದಾದಾರರಾಗಿ, ಆಮದು ಮಾಡಿ ಅಥವಾ ಹಂಚಿಕೊಳ್ಳಿ",
-  "See what is in the pool and exact chances": "ಪೂಲ್‌ನಲ್ಲಿ ಏನಿದೆ ಮತ್ತು ನಿಖರ ಸಾಧ್ಯತೆಗಳನ್ನು ನೋಡಿ",
-  "Read a link someone sent you": "ಯಾರೋ ಕಳುಹಿಸಿದ ಲಿಂಕ್ ಓದಿ"
+  "Ways to wander": "ಅಲೆದಾಡುವ ವಿಧಾನಗಳು",
+  "Paste": "ಅಂಟಿಸಿ"
 }

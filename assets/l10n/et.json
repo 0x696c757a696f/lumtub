@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Selle saidi sertifikaat pärineb sertifitseerimisasutuselt, mille olete piiranud (Piiratud CA usaldus)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Selle saidi sertifikaat pole avalikult logitud (Certificate Transparency); see võib olla võlts. Kui teie võrk kontrollib HTTPS-i tahtlikult, määrake Sertifitseerimisasutused väärtuseks Süsteem",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Selle saidi sertifikaat pärineb sertifitseerimisasutuselt, mida Lumtub enam ei usalda",
-  "Subscribe, import or share collections": "Telli, impordi või jaga kogusid",
-  "See what is in the pool and exact chances": "Vaata, mis on valikus, ja täpseid tõenäosusi",
-  "Read a link someone sent you": "Ava link, mille keegi sulle saatis"
+  "Ways to wander": "Rändamise viisid",
+  "Paste": "Kleebi"
 }

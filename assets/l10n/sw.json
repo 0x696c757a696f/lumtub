@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Cheti cha tovuti hii kinatoka kwa mamlaka ya vyeti uliyoizuia (Imani ndogo ya CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Cheti cha tovuti hii hakijaandikwa hadharani (Certificate Transparency); huenda ni bandia. Ikiwa mtandao wako unakagua HTTPS kwa makusudi, weka Mamlaka za vyeti kuwa Mfumo",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Cheti cha tovuti hii kinatoka kwa mamlaka ya vyeti ambayo Lumtub imeacha kuiamini",
-  "Subscribe, import or share collections": "Jisajili, ingiza au shiriki mikusanyiko",
-  "See what is in the pool and exact chances": "Ona kilicho kwenye kundi na nafasi kamili",
-  "Read a link someone sent you": "Soma kiungo ambacho mtu amekutumia"
+  "Ways to wander": "Njia za kuzurura",
+  "Paste": "Bandika"
 }

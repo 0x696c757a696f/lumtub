@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ใบรับรองของเว็บไซต์นี้มาจากผู้ออกใบรับรองที่คุณจำกัดไว้ (จำกัดความเชื่อถือ CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ใบรับรองของเว็บไซต์นี้ไม่ได้ถูกบันทึกต่อสาธารณะ (Certificate Transparency) อาจเป็นของปลอม หากเครือข่ายของคุณตรวจสอบ HTTPS โดยเจตนา ให้ตั้งผู้ออกใบรับรองเป็นระบบ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ใบรับรองของเว็บไซต์นี้มาจากผู้ออกใบรับรองที่ Lumtub เลิกเชื่อถือแล้ว",
-  "Subscribe, import or share collections": "ติดตาม นำเข้า หรือแชร์คอลเลกชัน",
-  "See what is in the pool and exact chances": "ดูว่ามีอะไรอยู่ในกลุ่มและโอกาสที่แน่นอน",
-  "Read a link someone sent you": "อ่านลิงก์ที่มีคนส่งมาให้คุณ"
+  "Ways to wander": "วิธีท่องไป",
+  "Paste": "วาง"
 }

@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Gune honen ziurtagiria zuk mugatutako ziurtagiri-emaile batengandik dator (CA konfiantza murriztua)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Gune honen ziurtagiria ez dago publikoki erregistratuta (Certificate Transparency); faltsua izan liteke. Zure sareak nahita HTTPS ikuskatzen badu, ezarri Ziurtagiri-emaileak honela: Sistema",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Gune honen ziurtagiria Lumtub-ek fidatzeari utzi dion ziurtagiri-emaile batengandik dator",
-  "Subscribe, import or share collections": "Harpidetu, inportatu edo partekatu bildumak",
-  "See what is in the pool and exact chances": "Ikusi zer dagoen multzoan eta probabilitate zehatzak",
-  "Read a link someone sent you": "Ireki norbaitek bidali dizun esteka bat"
+  "Ways to wander": "Ibiltzeko moduak",
+  "Paste": "Itsatsi"
 }

@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Сертификатът на този сайт идва от сертифициращ орган, който сте ограничили (Ограничено доверие към CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Сертификатът на този сайт не е публично регистриран (Certificate Transparency); може да е подправен. Ако мрежата ви проверява HTTPS нарочно, задайте „Източник на сертификати“ на „Система“",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Сертификатът на този сайт идва от сертифициращ орган, на който Lumtub вече не се доверява",
-  "Subscribe, import or share collections": "Абонирайте се, импортирайте или споделяйте колекции",
-  "See what is in the pool and exact chances": "Вижте какво има в пула и точните шансове",
-  "Read a link someone sent you": "Отворете връзка, която някой ви е изпратил"
+  "Ways to wander": "Начини за скитане",
+  "Paste": "Постави"
 }

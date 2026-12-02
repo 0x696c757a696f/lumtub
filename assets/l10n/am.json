@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "የዚህ ጣቢያ ምስክር ወረቀት እርስዎ ከገደቡት የምስክር ወረቀት ባለሥልጣን የመጣ ነው (የተገደበ የCA እምነት)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "የዚህ ጣቢያ ምስክር ወረቀት በይፋ አልተመዘገበም (Certificate Transparency)፤ የተጭበረበረ ሊሆን ይችላል። አውታረ መረብዎ ሆን ብሎ HTTPS የሚመረምር ከሆነ የምስክር ወረቀት ባለሥልጣናት ወደ ሲስተም ያቀናብሩ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "የዚህ ጣቢያ ምስክር ወረቀት Lumtub መተማመን ካቆመበት የምስክር ወረቀት ባለሥልጣን የመጣ ነው",
-  "Subscribe, import or share collections": "ስብስቦችን ይመዝገቡ፣ ያስገቡ ወይም ያጋሩ",
-  "See what is in the pool and exact chances": "በገንዳው ውስጥ ያለውን እና ትክክለኛ ዕድሎችን ይመልከቱ",
-  "Read a link someone sent you": "አንድ ሰው የላከልዎትን አገናኝ ያንብቡ"
+  "Ways to wander": "የመዘዋወሪያ መንገዶች",
+  "Paste": "ለጥፍ"
 }

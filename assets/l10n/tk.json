@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Bu sahypanyň sertifikaty siziň çäklendiren sertifikat edaraňyzdan gelýär (Çäklendirilen CA ynamy)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Bu sahypanyň sertifikaty köpçülige açyk hasaba alnandy däl (Certificate Transparency); galp bolmagy mümkin. Eger toruňyz HTTPS-i bilkastlaýyn barlaýan bolsa, Sertifikat edaralaryny Ulgam diýip belläň",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Bu sahypanyň sertifikaty Lumtub-yň ynanmagy bes eden sertifikat edarasyndan gelýär",
-  "Subscribe, import or share collections": "Ýygyndylara ýazylyň, import ediň ýa-da paýlaşyň",
-  "See what is in the pool and exact chances": "Howuzda näme bardygyny we takyk mümkinçilikleri görüň",
-  "Read a link someone sent you": "Biriniň size iberen baglanyşygyny okaň"
+  "Ways to wander": "Gezelenç ýollary",
+  "Paste": "Goý"
 }

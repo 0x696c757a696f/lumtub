@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "התעודה של האתר הזה מגיעה ממקור תעודות שהגבלתם (אמון מוגבל ב-CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "התעודה של האתר הזה אינה רשומה בפומבי (Certificate Transparency); ייתכן שהיא מזויפת. אם הרשת שלכם בודקת HTTPS בכוונה, הגדירו את מקורות תעודות ל„מערכת”",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "התעודה של האתר הזה מגיעה ממקור תעודות ש-Lumtub הפסיק לסמוך עליו",
-  "Subscribe, import or share collections": "הירשמו, ייבאו או שתפו אוספים",
-  "See what is in the pool and exact chances": "ראו מה יש במאגר ואת הסיכויים המדויקים",
-  "Read a link someone sent you": "פתחו קישור שמישהו שלח לכם"
+  "Ways to wander": "דרכים לשוטט",
+  "Paste": "הדבקה"
 }

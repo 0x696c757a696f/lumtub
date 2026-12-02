@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Isitifiketi salesi sizinda sivela kumbusi wezitifiketi owamkhawulele (Ukwethemba i-CA okukhawulelwe)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Isitifiketi salesi sizinda asibhalwanga esidlangalaleni (Certificate Transparency); kungenzeka senziwe ngenkohliso. Uma inethiwekhi yakho ihlola i-HTTPS ngamabomu, setha Ababusi bezitifiketi kusiwe Isistimu",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Isitifiketi salesi sizinda sivela kumbusi wezitifiketi i-Lumtub eyeke ukumethemba",
-  "Subscribe, import or share collections": "Bhalisela, ngenisa noma wabelane ngamaqoqo",
-  "See what is in the pool and exact chances": "Bona okusechibini namathuba aqondile",
-  "Read a link someone sent you": "Funda isixhumanisi othile akuthumelele sona"
+  "Ways to wander": "Izindlela zokuzula",
+  "Paste": "Namathisela"
 }

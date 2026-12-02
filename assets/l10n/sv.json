@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Den här webbplatsens certifikat kommer från en certifikatutfärdare som du har begränsat (Begränsat CA-förtroende)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Den här webbplatsens certifikat är inte offentligt loggat (Certificate Transparency); det kan vara förfalskat. Om ditt nätverk medvetet granskar HTTPS, ställ in Certifikatutfärdare på System",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Den här webbplatsens certifikat kommer från en certifikatutfärdare som Lumtub har slutat lita på",
-  "Subscribe, import or share collections": "Prenumerera på, importera eller dela samlingar",
-  "See what is in the pool and exact chances": "Se vad som finns i poolen och de exakta chanserna",
-  "Read a link someone sent you": "Läs en länk som någon har skickat till dig"
+  "Ways to wander": "Sätt att ströva",
+  "Paste": "Klistra in"
 }

@@ -4696,7 +4696,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "Le certificat de ce site provient d'une autorité de certification que vous avez restreinte (Confiance CA restreinte)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "Le certificat de ce site n'est pas enregistré publiquement (Certificate Transparency) ; il est peut-être falsifié. Si votre réseau inspecte volontairement le HTTPS, réglez Autorités de certification sur Système",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "Le certificat de ce site provient d'une autorité de certification que Lumtub n'approuve plus",
-  "Subscribe, import or share collections": "S’abonner à des collections, les importer ou les partager",
-  "See what is in the pool and exact chances": "Voir ce que contient le réservoir et les chances exactes",
-  "Read a link someone sent you": "Lire un lien que quelqu’un vous a envoyé"
+  "Ways to wander": "Façons de flâner",
+  "Paste": "Coller"
 }

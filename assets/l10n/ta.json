@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "இந்தத் தளத்தின் சான்றிதழ் நீங்கள் வரையறுத்த சான்றிதழ் அதிகார அமைப்பிடமிருந்து வந்தது (வரையறுக்கப்பட்ட CA நம்பிக்கை)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "இந்தத் தளத்தின் சான்றிதழ் பொதுவில் பதிவு செய்யப்படவில்லை (Certificate Transparency); அது போலியாக இருக்கலாம். உங்கள் வலையமைப்பு வேண்டுமென்றே HTTPS-ஐ சோதித்தால், சான்றிதழ் அதிகார அமைப்புகளை கணினி என அமைக்கவும்",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "இந்தத் தளத்தின் சான்றிதழ் Lumtub நம்புவதை நிறுத்திய சான்றிதழ் அதிகார அமைப்பிடமிருந்து வந்தது",
-  "Subscribe, import or share collections": "தொகுப்புகளுக்குக் குழுசேரவும், இறக்குமதி செய்யவும் அல்லது பகிரவும்",
-  "See what is in the pool and exact chances": "தொகுப்பில் என்ன உள்ளது, துல்லியமான வாய்ப்புகளைப் பாருங்கள்",
-  "Read a link someone sent you": "யாரோ அனுப்பிய இணைப்பைப் படியுங்கள்"
+  "Ways to wander": "உலாவும் வழிகள்",
+  "Paste": "ஒட்டு"
 }

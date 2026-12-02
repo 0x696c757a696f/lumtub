@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ଏହି ସାଇଟର ସାର୍ଟିଫିକେଟ ଆପଣ ସୀମିତ କରିଥିବା ସାର୍ଟିଫିକେଟ ଅଥରିଟିରୁ ଆସିଛି (ସୀମିତ CA ଭରସା)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ଏହି ସାଇଟର ସାର୍ଟିଫିକେଟ ସାର୍ବଜନୀନ ଭାବେ ଲଗ ହୋଇନାହିଁ (Certificate Transparency); ଏହା ନକଲି ହୋଇପାରେ। ଆପଣଙ୍କ ନେଟୱାର୍କ ଜାଣିଶୁଣି HTTPS ଯାଞ୍ଚ କଲେ, ସାର୍ଟିଫିକେଟ ଅଥରିଟି କୁ ସିଷ୍ଟମ ରଖନ୍ତୁ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ଏହି ସାଇଟର ସାର୍ଟିଫିକେଟ Lumtub ଭରସା କରିବା ବନ୍ଦ କରିଥିବା ସାର୍ଟିଫିକେଟ ଅଥରିଟିରୁ ଆସିଛି",
-  "Subscribe, import or share collections": "ସଂଗ୍ରହ ସବସ୍କ୍ରାଇବ, ଆମଦାନି କିମ୍ବା ସେୟାର କରନ୍ତୁ",
-  "See what is in the pool and exact chances": "ପୁଲରେ କ’ଣ ଅଛି ଏବଂ ସଠିକ ସମ୍ଭାବନା ଦେଖନ୍ତୁ",
-  "Read a link someone sent you": "କେହି ପଠାଇଥିବା ଲିଙ୍କ ପଢ଼ନ୍ତୁ"
+  "Ways to wander": "ବୁଲିବାର ଉପାୟ",
+  "Paste": "ପେଷ୍ଟ କରନ୍ତୁ"
 }

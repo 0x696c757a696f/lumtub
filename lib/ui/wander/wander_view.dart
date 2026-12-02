@@ -32,7 +32,7 @@ class WanderView extends StatefulWidget {
   /// The Explore page's heading, with the switch between its halves.
   final Widget header;
 
-  /// The widest the Wander stage grows on desktop windows.
+  /// The widest the Wander editorial canvas grows on desktop and TV.
   static const maxWidth = 1160.0;
 
   @override
@@ -44,6 +44,8 @@ class _WanderViewState extends State<WanderView> {
 
   WanderController? _watched;
   bool _wasLoaded = false;
+  bool _tvFocusedOnce = false;
+  final FocusNode _primaryActionFocus = FocusNode(debugLabel: 'wander-primary-action');
 
   @override
   void initState() {
@@ -60,19 +62,41 @@ class _WanderViewState extends State<WanderView> {
     _watched?.removeListener(_loadedChanged);
     _watched = wander..addListener(_loadedChanged);
     _wasLoaded = wander.loaded;
-    if (!wander.loaded) unawaited(wander.load());
+    if (!wander.loaded) {
+      unawaited(wander.load());
+    } else {
+      _scheduleTvFocus();
+    }
   }
 
   void _loadedChanged() {
     final loaded = _watched?.loaded ?? false;
     if (loaded == _wasLoaded || !mounted) return;
     setState(() => _wasLoaded = loaded);
-    if (loaded && Device.tv) Device.focusFirstOnTv();
+    if (loaded) _scheduleTvFocus();
+  }
+
+  /// Places initial focus on the main button on TV once content is ready,
+  /// without stealing focus while a candidate is still loading.
+  void _scheduleTvFocus() {
+    if (!Device.tv || _tvFocusedOnce) return;
+    _tvFocusedOnce = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final current = wander;
+      if (current == null || current.state == WanderState.loading) return;
+      if (_primaryActionFocus.canRequestFocus && _primaryActionFocus.context != null) {
+        _primaryActionFocus.requestFocus();
+      } else {
+        Device.focusFirstOnTv();
+      }
+    });
   }
 
   @override
   void dispose() {
     _watched?.removeListener(_loadedChanged);
+    _primaryActionFocus.dispose();
     // Leaving the page ends the wander and forgets what came (W-N04).
     wander?.leave();
     super.dispose();
@@ -82,16 +106,28 @@ class _WanderViewState extends State<WanderView> {
   Widget build(BuildContext context) {
     _watch();
     final wander = this.wander;
+    final phone = Device.phone(context);
     final tv = Device.tv;
-    final horizontal = tv ? Space.xxl : AppStyle.pagePadding;
+    final horizontalPadding = tv
+        ? Space.xxl
+        : phone
+            ? Space.l
+            : AppStyle.pagePadding;
+
     return CustomScrollView(
       key: const PageStorageKey('wander'),
       slivers: [
         SliverToBoxAdapter(child: widget.header),
         if (wander == null || !wander.loaded)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: Semantics(
+                liveRegion: true,
+                label: tr('Checking…'),
+                child: const CircularProgressIndicator(),
+              ),
+            ),
           )
         else
           SliverToBoxAdapter(
@@ -103,12 +139,16 @@ class _WanderViewState extends State<WanderView> {
                   constraints: const BoxConstraints(maxWidth: WanderView.maxWidth),
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                      horizontal,
-                      0,
-                      horizontal,
-                      tv ? Space.huge : Space.xxxl,
+                      horizontalPadding,
+                      tv ? Space.s : Space.xs,
+                      horizontalPadding,
+                      Space.huge,
                     ),
-                    child: _WanderBody(controller: widget.controller, wander: wander),
+                    child: _WanderLayout(
+                      controller: widget.controller,
+                      wander: wander,
+                      primaryFocusNode: _primaryActionFocus,
+                    ),
                   ),
                 ),
               ),
@@ -119,202 +159,539 @@ class _WanderViewState extends State<WanderView> {
   }
 }
 
-class _WanderBody extends StatelessWidget {
-  const _WanderBody({required this.controller, required this.wander});
+/// Adapts Wander's reading-desk composition to phone, tablet, desktop, and TV.
+class _WanderLayout extends StatelessWidget {
+  const _WanderLayout({
+    required this.controller,
+    required this.wander,
+    required this.primaryFocusNode,
+  });
 
   final AppController controller;
   final WanderController wander;
+  final FocusNode primaryFocusNode;
 
   @override
   Widget build(BuildContext context) {
-    final way = wander.way;
     final tv = Device.tv;
-    final showFilters = way != WanderWay.daily && way != WanderWay.cinema;
-    final stageKey = ValueKey(
-      '${way.name}:${wander.state.name}:${wander.candidate?.videoId ?? ''}',
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (!tv) ...[
-          Text(
-            tr('Find good things you would never have searched for.'),
-            style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: Space.l),
-        ],
-        FocusTraversalGroup(child: _WayBar(wander: wander)),
-        SizedBox(height: tv ? Space.l : Space.m),
-        FocusTraversalGroup(
-          child: _ContextStrip(
-            wander: wander,
-            showFilters: showFilters,
-          ),
-        ),
-        SizedBox(height: tv ? Space.xl : Space.l),
-        FocusTraversalGroup(
-          child: AnimatedSwitcher(
-            duration: _motionDuration(context, 240),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            child: KeyedSubtree(
-              key: stageKey,
-              child: switch (way) {
-                WanderWay.daily => _DailyStage(controller: controller, wander: wander),
-                WanderWay.cinema => _CinemaStage(controller: controller, wander: wander),
-                _ => _EncounterStage(controller: controller, wander: wander),
-              },
-            ),
-          ),
-        ),
-        SizedBox(height: tv ? Space.xxl : Space.xl),
-        FocusTraversalGroup(child: _FooterShelf(controller: controller)),
-      ],
-    );
-  }
-}
+    final phone = Device.phone(context);
+    final growth = textGrowth(context);
 
-/// Destination pills for each [WanderWay]. Scrolls horizontally on phones and
-/// TVs so the stage stays high on screen; wraps gently on desktop and tablets.
-class _WayBar extends StatelessWidget {
-  const _WayBar({required this.wander});
-
-  final WanderController wander;
-
-  @override
-  Widget build(BuildContext context) {
-    final horizontal = Device.tv || Device.phone(context);
-    final items = [
-      for (final w in WanderWay.values)
-        _WayPill(
-          way: w,
-          selected: w == wander.way,
-          onTap: () {
-            Haptics.select();
-            wander.setWay(w);
-          },
-        ),
-    ];
-    if (horizontal) {
-      return SingleChildScrollView(
-        key: const PageStorageKey('wander-ways'),
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(vertical: Space.xxs),
-        child: Row(
-          children: [
-            for (final (i, item) in items.indexed) ...[
-              if (i > 0) SizedBox(width: Device.tv ? Space.m : Space.s),
-              item,
-            ],
-          ],
-        ),
-      );
-    }
-    return Wrap(spacing: Space.s, runSpacing: Space.s, children: items);
-  }
-}
-
-class _WayPill extends StatelessWidget {
-  const _WayPill({required this.way, required this.selected, required this.onTap});
-
-  final WanderWay way;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final tv = Device.tv;
-    final background = selected ? colors.onSurface : colors.surfaceContainerLow;
-    final foreground = selected ? colors.surface : colors.onSurface;
-    final borderColor = selected ? colors.onSurface : colors.outlineVariant;
-    final labelStyle = (tv ? context.text.titleSmall : context.text.labelLarge)?.copyWith(
-      color: foreground,
-      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-    );
-    return _FocusFrame(
-      borderRadius: context.controlRadius,
-      onTap: onTap,
-      semanticLabel: way.label,
-      selected: selected,
-      child: AnimatedContainer(
-        duration: _motionDuration(context, 180),
-        padding: EdgeInsets.symmetric(
-          horizontal: tv ? Space.l : Space.m,
-          vertical: tv ? Space.m : Space.s,
-        ),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: context.controlRadius,
-          border: Border.all(color: borderColor),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(_wayIcon(way), size: tv ? 22 : 18, color: foreground),
-            const SizedBox(width: Space.s),
-            Text(way.label, style: labelStyle),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Pairs the active way's one-line description with the explicit filters so
-/// desktop keeps controls on a single quiet row instead of a tall stack.
-class _ContextStrip extends StatelessWidget {
-  const _ContextStrip({required this.wander, required this.showFilters});
-
-  final WanderController wander;
-  final bool showFilters;
-
-  @override
-  Widget build(BuildContext context) {
-    final description = Text(
-      wander.way.description,
-      style: (Device.tv ? context.text.bodyLarge : context.text.bodyMedium)?.copyWith(
-        color: context.colors.onSurfaceVariant,
-      ),
-    );
-    if (!showFilters) return description;
-    final filters = _FilterBar(wander: wander);
     return LayoutBuilder(
       builder: (context, box) {
-        final sideBySide =
-            !Device.tv && !Device.phone(context) && box.maxWidth >= 880 * textGrowth(context);
-        if (!sideBySide) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              description,
-              const SizedBox(height: Space.m),
-              filters,
-            ],
+        // Wide desktop and landscape tablets pair a quiet itinerary rail with
+        // the postcard stage so the canvas never feels bare or utilitarian.
+        final useSideRail = !tv && !phone && box.maxWidth >= 900 * math.min(growth, 1.35);
+        final stage = _StageColumn(
+          controller: controller,
+          wander: wander,
+          primaryFocusNode: primaryFocusNode,
+          showWayHeading: useSideRail,
+        );
+
+        if (useSideRail) {
+          final railWidth = (box.maxWidth * 0.25).clamp(236.0, 276.0);
+          return FocusTraversalGroup(
+            policy: ReadingOrderTraversalPolicy(),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: railWidth,
+                  child: _WayRail(controller: controller, wander: wander),
+                ),
+                const SizedBox(width: Space.xxl),
+                Expanded(child: stage),
+              ],
+            ),
           );
         }
-        return Row(
-          children: [
-            Expanded(flex: 2, child: description),
-            const SizedBox(width: Space.l),
-            Flexible(
-              flex: 3,
-              child: Align(alignment: AlignmentDirectional.centerEnd, child: filters),
+
+        // Portrait tablets receive wider margins than phones while staying in
+        // a calm single column.
+        final tabletPortraitInset = !tv && !phone && box.maxWidth >= 640 ? Space.l : 0.0;
+
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: tabletPortraitInset),
+          child: FocusTraversalGroup(
+            policy: ReadingOrderTraversalPolicy(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!tv) ...[
+                  Text(
+                    tr('Find good things you would never have searched for.'),
+                    style: context.text.bodyLarge?.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: Space.m),
+                ],
+                FocusTraversalGroup(
+                  policy: ReadingOrderTraversalPolicy(),
+                  child: _WayRibbon(wander: wander),
+                ),
+                SizedBox(height: tv ? Space.l : Space.m),
+                FocusTraversalGroup(
+                  policy: ReadingOrderTraversalPolicy(),
+                  child: stage,
+                ),
+                SizedBox(height: tv ? Space.xxl : Space.xl),
+                Divider(color: context.colors.outlineVariant),
+                SizedBox(height: tv ? Space.l : Space.m),
+                FocusTraversalGroup(
+                  policy: ReadingOrderTraversalPolicy(),
+                  child: _UtilityBar(controller: controller),
+                ),
+                const SizedBox(height: Space.m),
+                Text(
+                  tr('No trending · No rankings · No endless scrolling'),
+                  style: (tv ? context.text.bodyMedium : context.text.bodySmall)?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         );
       },
     );
   }
 }
 
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({required this.wander});
+/// Left itinerary rail on desktop and landscape tablets: the seven ways to
+/// wander, followed by collection management, pool statistics, and postcards.
+class _WayRail extends StatelessWidget {
+  const _WayRail({required this.controller, required this.wander});
+
+  final AppController controller;
+  final WanderController wander;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: context.cardRadius,
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Space.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              tr('Find good things you would never have searched for.'),
+              style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(height: Space.l),
+            Semantics(
+              header: true,
+              child: Text(
+                tr('Ways to wander'),
+                style: context.text.labelMedium?.copyWith(color: colors.onSurfaceVariant),
+              ),
+            ),
+            const SizedBox(height: Space.s),
+            for (final way in WanderWay.values) ...[
+              _WayRailTile(
+                way: way,
+                selected: wander.way == way,
+                onTap: () {
+                  Haptics.select();
+                  wander.setWay(way);
+                },
+              ),
+              if (way != WanderWay.values.last) const SizedBox(height: Space.xs),
+            ],
+            const SizedBox(height: Space.l),
+            Divider(color: colors.outlineVariant),
+            const SizedBox(height: Space.m),
+            _RailLink(
+              icon: AppIcons.stack,
+              label: tr('Manage my collections'),
+              onTap: () => unawaited(openWanderCollections(context, controller)),
+            ),
+            const SizedBox(height: Space.xs),
+            _RailLink(
+              icon: AppIcons.chartBar,
+              label: tr('Pool and rules'),
+              onTap: () => unawaited(openWanderPool(context, controller)),
+            ),
+            const SizedBox(height: Space.xs),
+            _RailLink(
+              icon: AppIcons.paperPlaneRight,
+              label: tr('Open a postcard'),
+              onTap: () => unawaited(openPostcardLink(context, controller)),
+            ),
+            const SizedBox(height: Space.l),
+            Text(
+              tr('No trending · No rankings · No endless scrolling'),
+              style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WayRailTile extends StatefulWidget {
+  const _WayRailTile({
+    required this.way,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final WanderWay way;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_WayRailTile> createState() => _WayRailTileState();
+}
+
+class _WayRailTileState extends State<_WayRailTile> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final selected = widget.selected;
+    final foreground = selected ? colors.onSecondaryContainer : colors.onSurface;
+    final iconColor = selected ? colors.primary : colors.onSurfaceVariant;
+    final ring = focusRingColor(colors);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: widget.way.label,
+      child: Material(
+        color: selected ? colors.secondaryContainer : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: context.controlRadius,
+          side: _focused
+              ? BorderSide(color: ring, width: 2)
+              : selected
+                  ? BorderSide(color: colors.outlineVariant)
+                  : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          onFocusChange: (focused) => setState(() => _focused = focused),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 42),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+              child: Row(
+                children: [
+                  Icon(_wayIcon(widget.way), size: 18, color: iconColor),
+                  const SizedBox(width: Space.m),
+                  Expanded(
+                    child: Text(
+                      widget.way.label,
+                      style: context.text.labelLarge?.copyWith(
+                        color: foreground,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RailLink extends StatefulWidget {
+  const _RailLink({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_RailLink> createState() => _RailLinkState();
+}
+
+class _RailLinkState extends State<_RailLink> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: Material(
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: context.controlRadius,
+          side: _focused ? BorderSide(color: focusRingColor(colors), width: 2) : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          onFocusChange: (focused) => setState(() => _focused = focused),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
+              child: Row(
+                children: [
+                  Icon(widget.icon, size: 18, color: colors.onSurfaceVariant),
+                  const SizedBox(width: Space.m),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      style: context.text.bodyMedium?.copyWith(color: colors.onSurface),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Single-row horizontal destination strip for phones, portrait tablets, and TV.
+class _WayRibbon extends StatelessWidget {
+  const _WayRibbon({required this.wander});
 
   final WanderController wander;
 
   @override
   Widget build(BuildContext context) {
+    final tv = Device.tv;
+    return Semantics(
+      label: tr('Ways to wander'),
+      child: SingleChildScrollView(
+        key: const PageStorageKey('wander-ways'),
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final (index, way) in WanderWay.values.indexed) ...[
+              if (index > 0) SizedBox(width: tv ? Space.m : Space.s),
+              _WayPill(
+                way: way,
+                selected: wander.way == way,
+                onTap: () {
+                  Haptics.select();
+                  wander.setWay(way);
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WayPill extends StatefulWidget {
+  const _WayPill({
+    required this.way,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final WanderWay way;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_WayPill> createState() => _WayPillState();
+}
+
+class _WayPillState extends State<_WayPill> {
+  bool _focused = false;
+
+  void _onFocusChange(bool focused) {
+    setState(() => _focused = focused);
+    if (focused && mounted) {
+      unawaited(
+        Scrollable.ensureVisible(
+          context,
+          duration: _motionDuration(context, 200),
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tv = Device.tv;
+    final selected = widget.selected;
+    final bg = selected ? colors.onSurface : colors.surfaceContainerLow;
+    final fg = selected ? colors.surface : colors.onSurface;
+    final ring = focusRingColor(colors);
+
+    return AnimatedScale(
+      scale: tv && _focused ? 1.04 : 1.0,
+      duration: _motionDuration(context, 200),
+      curve: Curves.easeOutCubic,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: widget.way.label,
+        child: Material(
+          color: bg,
+          shape: RoundedRectangleBorder(
+            borderRadius: context.controlRadius,
+            side: _focused
+                ? BorderSide(color: ring, width: tv ? 3 : 2)
+                : BorderSide(color: selected ? colors.onSurface : colors.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onTap,
+            onFocusChange: _onFocusChange,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: tv ? 52 : 42),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: tv ? Space.l : Space.m,
+                  vertical: tv ? Space.m : Space.s,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(_wayIcon(widget.way), size: tv ? 22 : 18, color: fg),
+                    const SizedBox(width: Space.s),
+                    Text(
+                      widget.way.label,
+                      style: (tv ? context.text.titleSmall : context.text.labelLarge)?.copyWith(
+                        color: fg,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Main postcard stage: way masthead, restrained filters, and current encounter.
+class _StageColumn extends StatelessWidget {
+  const _StageColumn({
+    required this.controller,
+    required this.wander,
+    required this.primaryFocusNode,
+    required this.showWayHeading,
+  });
+
+  final AppController controller;
+  final WanderController wander;
+  final FocusNode primaryFocusNode;
+  final bool showWayHeading;
+
+  @override
+  Widget build(BuildContext context) {
+    final way = wander.way;
+    final tv = Device.tv;
+    final colors = context.colors;
+    final showsFilters = way != WanderWay.daily && way != WanderWay.cinema;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showWayHeading) ...[
+          Row(
+            children: [
+              Icon(_wayIcon(way), size: 22, color: colors.primary),
+              const SizedBox(width: Space.s),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    way.label,
+                    style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
+        ],
+        Text(
+          way.description,
+          style: (tv ? context.text.bodyLarge : context.text.bodyMedium)?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        if (showsFilters) ...[
+          SizedBox(height: tv ? Space.l : Space.m),
+          _FilterBar(wander: wander),
+        ],
+        SizedBox(height: tv ? Space.xl : Space.l),
+        AnimatedSwitcher(
+          duration: _motionDuration(context, 240),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: KeyedSubtree(
+            key: ValueKey('${way.name}-${wander.state.name}-${wander.candidate?.videoId ?? ''}'),
+            child: switch (way) {
+              WanderWay.daily => _Daily(
+                  controller: controller,
+                  wander: wander,
+                  primaryFocusNode: primaryFocusNode,
+                ),
+              WanderWay.cinema => _SingleEncounter(
+                  controller: controller,
+                  wander: wander,
+                  candidate: wander.today('cinema'),
+                  empty: tr('No film this week: the cinema collection is empty or turned off.'),
+                  heading: tr('This week’s film'),
+                  icon: AppIcons.filmSlate,
+                  primaryFocusNode: primaryFocusNode,
+                ),
+              _ => _Encounter(
+                  controller: controller,
+                  wander: wander,
+                  primaryFocusNode: primaryFocusNode,
+                ),
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Restrained filter and sampling-rule bar: uses menus on desktop/tablet,
+/// thumb-friendly bottom sheets on phones, and D-pad dialogs on TV.
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({required this.wander});
+
+  final WanderController wander;
+
+  bool get _fixedSource => switch (wander.way) {
+        WanderWay.window || WanderWay.radio || WanderWay.bottles => true,
+        _ => false,
+      };
+
+  bool get _hasActiveFilters =>
+      wander.topic != null || wander.language != null || (!_fixedSource && wander.source != null);
+
+  @override
+  Widget build(BuildContext context) {
+    final tv = Device.tv;
+    final phone = Device.phone(context);
     final topics = <String?>[null, ...wander.topics];
     final languages = <String?>[
       null,
@@ -332,97 +709,380 @@ class _FilterBar extends StatelessWidget {
         wander.official[id]?.title ??
         wander.sources.where((s) => s.id == id).firstOrNull?.collection.title ??
         id;
-    final fixedSource = switch (wander.way) {
-      WanderWay.window || WanderWay.radio || WanderWay.bottles => true,
-      _ => false,
-    };
-    return FilterFlow(
-      spacing: Device.tv ? Space.m : Space.s,
-      children: [
-        OptionChip<String?>(
-          icon: AppIcons.shapes,
-          value: wander.topic,
-          values: topics,
-          label: (v) => v == null ? tr('All topics') : wanderTopicLabel(v),
-          item: (v) => v == null ? tr('All topics') : wanderTopicLabel(v),
-          changed: wander.topic != null,
-          onSelected: wander.setTopic,
-        ),
-        OptionChip<String?>(
-          icon: AppIcons.translate,
-          value: wander.language,
-          values: languages,
-          label: (v) => v == null ? tr('All languages') : _languageName(v),
-          item: (v) => v == null ? tr('All languages') : _languageName(v),
-          changed: wander.language != null,
-          onSelected: wander.setLanguage,
-        ),
-        if (!fixedSource)
-          OptionChip<String?>(
-            icon: AppIcons.stack,
-            value: wander.source,
-            values: sources,
-            label: (v) => v == null ? tr('All collections') : sourceName(v),
-            item: (v) => v == null ? tr('All collections') : sourceName(v),
-            changed: wander.source != null,
-            onSelected: wander.setSource,
+
+    Widget picker({
+      required IconData icon,
+      required String title,
+      required String? value,
+      required List<String?> values,
+      required String Function(String?) label,
+      required ValueChanged<String?> onSelected,
+    }) {
+      final changed = value != null;
+      if (!phone && !tv) {
+        return OptionChip<String?>(
+          icon: icon,
+          value: value,
+          values: values,
+          label: label,
+          item: label,
+          changed: changed,
+          onSelected: onSelected,
+        );
+      }
+      return _ModalFilterPill(
+        icon: icon,
+        label: label(value),
+        selected: changed,
+        onTap: () => unawaited(
+          _openPicker(
+            context,
+            title: title,
+            value: value,
+            values: values,
+            label: label,
+            onSelected: onSelected,
           ),
+        ),
+      );
+    }
+
+    final controls = <Widget>[
+      picker(
+        icon: AppIcons.shapes,
+        title: tr('All topics'),
+        value: wander.topic,
+        values: topics,
+        label: (v) => v == null ? tr('All topics') : wanderTopicLabel(v),
+        onSelected: wander.setTopic,
+      ),
+      picker(
+        icon: AppIcons.translate,
+        title: tr('All languages'),
+        value: wander.language,
+        values: languages,
+        label: (v) => v == null ? tr('All languages') : _languageName(v),
+        onSelected: wander.setLanguage,
+      ),
+      if (!_fixedSource)
+        picker(
+          icon: AppIcons.stack,
+          title: tr('All collections'),
+          value: wander.source,
+          values: sources,
+          label: (v) => v == null ? tr('All collections') : sourceName(v),
+          onSelected: wander.setSource,
+        ),
+      if (tv || phone)
+        _ModalFilterPill(
+          icon: AppIcons.shuffle,
+          label: wander.mode.label,
+          selected: false,
+          showCaret: false,
+          onTap: () => unawaited(_pickMode(context, wander)),
+        )
+      else
         ActionChip(
-          avatar: Icon(AppIcons.shuffle, size: 18),
+          avatar: Icon(AppIcons.shuffle, size: 18, color: context.colors.onSurfaceVariant),
           label: Text(wander.mode.label),
           tooltip: wander.mode.rule,
-          onPressed: () => unawaited(_openModePanel(context, wander)),
+          onPressed: () => unawaited(_pickMode(context, wander)),
         ),
+      if (_hasActiveFilters)
+        _ClearFiltersButton(
+          onPressed: () {
+            Haptics.select();
+            wander.setTopic(null);
+            wander.setLanguage(null);
+            if (!_fixedSource) wander.setSource(null);
+          },
+        ),
+    ];
+
+    return Semantics(
+      label: tr('Filters'),
+      child: tv
+          ? SingleChildScrollView(
+              key: const PageStorageKey('wander-filters-tv'),
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (index, child) in controls.indexed) ...[
+                    if (index > 0) const SizedBox(width: Space.m),
+                    child,
+                  ],
+                ],
+              ),
+            )
+          : Wrap(
+              spacing: Space.s,
+              runSpacing: Space.s,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: controls,
+            ),
+    );
+  }
+}
+
+/// Wraps a nullable selection so dismissing a sheet returns null without
+/// clearing the current filter.
+class _PickOption<T> {
+  const _PickOption(this.value);
+  final T value;
+}
+
+Future<void> _openPicker(
+  BuildContext context, {
+  required String title,
+  required String? value,
+  required List<String?> values,
+  required String Function(String?) label,
+  required ValueChanged<String?> onSelected,
+}) async {
+  if (Device.tv) {
+    final picked = await showDialog<_PickOption<String?>>(
+      context: context,
+      builder: (context) => _TvOptionDialog(
+        title: title,
+        current: value,
+        values: values,
+        label: label,
+      ),
+    );
+    if (picked != null && picked.value != value) onSelected(picked.value);
+    return;
+  }
+
+  final picked = await pickFromSheet<_PickOption<String?>>(
+    context,
+    [
+      for (final v in values)
+        (
+          value: _PickOption<String?>(v),
+          icon: null,
+          label: label(v),
+          selected: v == value,
+        ),
+    ],
+    title: title,
+  );
+  if (picked != null && picked.value != value) {
+    Haptics.select();
+    onSelected(picked.value);
+  }
+}
+
+class _ModalFilterPill extends StatefulWidget {
+  const _ModalFilterPill({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.showCaret = true,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool showCaret;
+
+  @override
+  State<_ModalFilterPill> createState() => _ModalFilterPillState();
+}
+
+class _ModalFilterPillState extends State<_ModalFilterPill> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tv = Device.tv;
+    final fg = widget.selected ? colors.surface : colors.onSurface;
+    final bg = widget.selected ? colors.onSurface : colors.surface;
+    final ring = focusRingColor(colors);
+
+    return AnimatedScale(
+      scale: tv && _focused ? 1.04 : 1.0,
+      duration: _motionDuration(context, 200),
+      curve: Curves.easeOutCubic,
+      child: Semantics(
+        button: true,
+        selected: widget.selected,
+        label: widget.label,
+        child: Material(
+          color: bg,
+          shape: RoundedRectangleBorder(
+            borderRadius: context.controlRadius,
+            side: _focused
+                ? BorderSide(color: ring, width: tv ? 3 : 2)
+                : BorderSide(color: widget.selected ? colors.onSurface : colors.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onTap,
+            onFocusChange: (focused) => setState(() => _focused = focused),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: tv ? 48 : 38),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: tv ? Space.l : Space.m,
+                  vertical: Space.s,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(widget.icon, size: tv ? 20 : 18, color: fg),
+                    const SizedBox(width: Space.s),
+                    Flexible(
+                      child: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: (tv ? context.text.titleSmall : context.text.labelLarge)?.copyWith(
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                    if (widget.showCaret) ...[
+                      const SizedBox(width: Space.xs),
+                      Icon(AppIcons.caretDown, size: tv ? 18 : 16, color: fg),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClearFiltersButton extends StatelessWidget {
+  const _ClearFiltersButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tv = Device.tv;
+    return TextButton.icon(
+      style: tv
+          ? TextButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
+            )
+          : null,
+      icon: Icon(AppIcons.x, size: tv ? 18 : 16),
+      label: Text(tr('Reset')),
+      onPressed: onPressed,
+    );
+  }
+}
+
+/// D-pad friendly selection dialog used on TV instead of tiny dropdown menus.
+class _TvOptionDialog extends StatelessWidget {
+  const _TvOptionDialog({
+    required this.title,
+    required this.current,
+    required this.values,
+    required this.label,
+  });
+
+  final String title;
+  final String? current;
+  final List<String?> values;
+  final String Function(String?) label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: dialogWidth(context, 480),
+        height: math.min(440, MediaQuery.sizeOf(context).height * 0.6),
+        child: ListView.separated(
+          itemCount: values.length,
+          separatorBuilder: (_, __) => const SizedBox(height: Space.xs),
+          itemBuilder: (context, index) {
+            final value = values[index];
+            final selected = value == current;
+            return ListTile(
+              autofocus: selected || (current == null && index == 0),
+              minTileHeight: 54,
+              selected: selected,
+              leading: Icon(selected ? AppIcons.check : null, size: 20),
+              title: Text(label(value), style: context.text.titleSmall),
+              shape: RoundedRectangleBorder(
+                borderRadius: context.controlRadius,
+                side: BorderSide(
+                  color: selected ? colors.primary : colors.outlineVariant,
+                ),
+              ),
+              onTap: () => Navigator.pop(context, _PickOption<String?>(value)),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
       ],
     );
   }
 }
 
-Future<void> _openModePanel(BuildContext context, WanderController wander) {
-  if (Device.tv) {
-    return showDialog<void>(
-      context: context,
-      builder: (context) => _ModePanel(wander: wander),
+Future<void> _pickMode(BuildContext context, WanderController wander) => showPanel<void>(
+      context,
+      (context) => _ModePanel(wander: wander),
     );
-  }
-  return showPanel<void>(context, (context) => _ModePanel(wander: wander));
-}
 
-class _EncounterStage extends StatelessWidget {
-  const _EncounterStage({required this.controller, required this.wander});
+class _Encounter extends StatelessWidget {
+  const _Encounter({
+    required this.controller,
+    required this.wander,
+    required this.primaryFocusNode,
+  });
 
   final AppController controller;
   final WanderController wander;
+  final FocusNode primaryFocusNode;
 
   @override
   Widget build(BuildContext context) {
     final candidate = wander.candidate;
+    final hasFilters = wander.topic != null || wander.language != null || wander.source != null;
+
     return switch (wander.state) {
-      WanderState.idle => _StartStage(
+      WanderState.idle => _Start(
           way: wander.way,
           mode: wander.mode,
+          primaryFocusNode: primaryFocusNode,
           onStart: () => unawaited(wander.begin()),
+          onPickMode: () => unawaited(_pickMode(context, wander)),
         ),
-      WanderState.loading => const _LoadingStage(),
+      WanderState.loading => _LoadingCard(way: wander.way),
       WanderState.ready when candidate != null => _CandidateCard(
           controller: controller,
           candidate: candidate,
+          primaryFocusNode: primaryFocusNode,
           another: wander.way == WanderWay.radio || wander.mayChange
               ? () => unawaited(wander.another())
               : null,
           anotherLabel: wander.way == WanderWay.radio ? tr('Turn the dial') : tr('Meet another'),
-          autofocusPlay: Device.tv,
         ),
-      WanderState.exhausted => _NoteStage(
+      WanderState.exhausted => _NoteCard(
           icon: AppIcons.checkCircle,
           title: tr('You have met every video here once'),
           body: tr(
             'That was the whole pool for these choices. You can start again, or leave it here.',
           ),
           action: tr('Start again'),
+          primaryFocusNode: primaryFocusNode,
           onAction: () => unawaited(wander.restart()),
         ),
-      WanderState.empty => _NoteStage(
+      WanderState.empty => _NoteCard(
           icon: AppIcons.compass,
           title: tr('Nothing matches these choices'),
           body: wander.way == WanderWay.bottles
@@ -430,239 +1090,269 @@ class _EncounterStage extends StatelessWidget {
                   'No drift bottles yet. Anyone can send one in on GitHub; it is added after a review.',
                 )
               : tr('Nothing is loosened behind your back: change a filter, or add a collection.'),
-          action: wander.way == WanderWay.bottles ? tr('Send a bottle') : null,
+          action: wander.way == WanderWay.bottles
+              ? tr('Send a bottle')
+              : hasFilters
+                  ? tr('Reset')
+                  : null,
+          primaryFocusNode: primaryFocusNode,
           onAction: wander.way == WanderWay.bottles
               ? () => unawaited(
                     openExternal(
                       'https://github.com/0x696c757a696f/lumtub/issues/new?template=wander_bottle.yml',
                     ),
                   )
-              : null,
+              : hasFilters
+                  ? () {
+                      wander.setTopic(null);
+                      wander.setLanguage(null);
+                      wander.setSource(null);
+                    }
+                  : null,
         ),
-      _ => _NoteStage(
+      _ => _NoteCard(
           icon: AppIcons.warningCircle,
           title: tr('Could not pick a video'),
           body: wander.error ?? '',
           action: tr('Try again'),
+          primaryFocusNode: primaryFocusNode,
           onAction: () => unawaited(wander.restart()),
         ),
     };
   }
 }
 
-/// Before the first pick: a calm, framed invitation canvas so desktop feels
-/// purposeful rather than empty, while keeping one explicit trigger (W-F02).
-class _StartStage extends StatelessWidget {
-  const _StartStage({required this.way, required this.mode, required this.onStart});
+class _SingleEncounter extends StatelessWidget {
+  const _SingleEncounter({
+    required this.controller,
+    required this.wander,
+    required this.candidate,
+    required this.empty,
+    required this.heading,
+    required this.icon,
+    required this.primaryFocusNode,
+  });
+
+  final AppController controller;
+  final WanderController wander;
+  final WanderCandidate? candidate;
+  final String empty;
+  final String heading;
+  final IconData icon;
+  final FocusNode primaryFocusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    if (candidate == null && wander.isChecking) {
+      return _LoadingCard(way: wander.way);
+    }
+    if (candidate == null) {
+      return _NoteCard(icon: icon, title: empty, body: '');
+    }
+    return _CandidateCard(
+      controller: controller,
+      candidate: candidate!,
+      kicker: heading,
+      kickerIcon: icon,
+      primaryFocusNode: primaryFocusNode,
+    );
+  }
+}
+
+/// A language's name in the interface language, never its bare code when
+/// Lumtub knows it.
+String _languageName(String code) {
+  if (code == 'und') return tr('Language not known');
+  final named = SubtitleOption.languageName(code);
+  if (named != code) return named;
+  return TranslationLanguage.ofTag(code)?.label ?? code;
+}
+
+/// Before the first pick: a calm postcard invitation with one primary button,
+/// honouring W-F02 (nothing is fetched or played until asked).
+class _Start extends StatelessWidget {
+  const _Start({
+    required this.way,
+    required this.mode,
+    required this.primaryFocusNode,
+    required this.onStart,
+    required this.onPickMode,
+  });
 
   final WanderWay way;
   final WanderMode mode;
+  final FocusNode primaryFocusNode;
   final VoidCallback onStart;
+  final VoidCallback onPickMode;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final tv = Device.tv;
     final phone = Device.phone(context);
-    final actionLabel =
+    final growth = textGrowth(context);
+    final buttonLabel =
         way == WanderWay.radio ? tr('Switch on the radio') : tr('Take me somewhere');
-    final button = FilledButton.icon(
-      autofocus: tv,
-      style: _primaryActionStyle(context),
-      icon: Icon(way == WanderWay.radio ? AppIcons.radio : AppIcons.compass, size: tv ? 22 : 18),
-      label: Text(actionLabel),
-      onPressed: () {
-        Haptics.select();
-        onStart();
-      },
+    final emblemIcon = _wayIcon(way);
+
+    final emblem = Container(
+      width: tv ? 132 : 108,
+      height: tv ? 132 : 108,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: colors.primary.withValues(alpha: 0.10),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      alignment: Alignment.center,
+      child: Container(
+        width: tv ? 88 : 72,
+        height: tv ? 88 : 72,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: colors.surface,
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        alignment: Alignment.center,
+        child: Icon(emblemIcon, size: tv ? 42 : 34, color: colors.primary),
+      ),
     );
+
+    final primaryButton = _TvFocusButton(
+      focusNode: primaryFocusNode,
+      child: FilledButton.icon(
+        focusNode: primaryFocusNode,
+        style: FilledButton.styleFrom(
+          minimumSize: Size(phone ? double.infinity : 0, tv ? 56 : 48),
+          padding: EdgeInsets.symmetric(
+            horizontal: tv ? Space.xxl : Space.xl,
+            vertical: Space.m,
+          ),
+        ),
+        icon: Icon(way == WanderWay.radio ? AppIcons.radio : AppIcons.compass, size: tv ? 22 : 18),
+        label: Text(
+          buttonLabel,
+          style: tv ? context.text.titleMedium?.copyWith(color: colors.surface) : null,
+        ),
+        onPressed: onStart,
+      ),
+    );
+
+    final ruleLink = TextButton.icon(
+      style: tv
+          ? TextButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
+            )
+          : null,
+      icon: Icon(AppIcons.shuffle, size: tv ? 20 : 16, color: colors.onSurfaceVariant),
+      label: Text(
+        mode.label,
+        style: (tv ? context.text.titleSmall : context.text.labelLarge)?.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+      onPressed: onPickMode,
+    );
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
         borderRadius: context.cardRadius,
         border: Border.all(color: colors.outlineVariant),
       ),
-      child: ClipRRect(
-        borderRadius: context.cardRadius,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final wide = !phone && box.maxWidth >= 720 * textGrowth(context);
-            final emblem = _StageEmblem(way: way, compact: !wide);
-            final copy = Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: wide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-              children: [
-                _TonalBadge(
-                  icon: AppIcons.shuffle,
-                  label: mode.label,
-                ),
-                const SizedBox(height: Space.m),
-                Text(
-                  way.label,
-                  textAlign: wide ? TextAlign.start : TextAlign.center,
-                  style: (tv ? context.text.displaySmall : context.text.headlineMedium)?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: Space.s),
-                Text(
-                  tr('There are still many good things in the world, waiting to meet you by chance.'),
-                  textAlign: wide ? TextAlign.start : TextAlign.center,
-                  style: (tv ? context.text.titleMedium : context.text.bodyLarge)?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                SizedBox(height: tv ? Space.xl : Space.l),
-                if (phone) SizedBox(width: double.infinity, child: button) else button,
-              ],
-            );
-            if (!wide) {
-              return Padding(
-                padding: EdgeInsets.all(phone ? Space.l : Space.xl),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    emblem,
-                    const SizedBox(height: Space.l),
-                    copy,
-                  ],
-                ),
-              );
-            }
-            return IntrinsicHeight(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final wide = box.maxWidth >= 620 * math.min(growth, 1.35);
+          if (wide) {
+            return Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: tv ? Space.xxxl : Space.xxl,
+                vertical: tv ? Space.huge : Space.xxxl,
+              ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    flex: 5,
-                    child: Container(
-                      padding: EdgeInsets.all(tv ? Space.xxl : Space.xl),
-                      decoration: BoxDecoration(
-                        border: BorderDirectional(
-                          end: BorderSide(color: colors.outlineVariant),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      emblem,
+                      const SizedBox(height: Space.m),
+                      Text(
+                        way.label,
+                        style: context.text.labelMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
-                      child: Center(child: emblem),
-                    ),
+                    ],
                   ),
+                  SizedBox(width: tv ? Space.xxxl : Space.xxl),
                   Expanded(
-                    flex: 6,
-                    child: Padding(
-                      padding: EdgeInsets.all(tv ? Space.xxl : Space.xl),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: copy,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          tr(
+                            'There are still many good things in the world, waiting to meet you by chance.',
+                          ),
+                          style: (tv ? context.text.headlineMedium : context.text.headlineSmall)
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: Space.m),
+                        Text(
+                          mode.rule,
+                          style: (tv ? context.text.bodyLarge : context.text.bodyMedium)?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        SizedBox(height: tv ? Space.xxl : Space.xl),
+                        Wrap(
+                          spacing: Space.m,
+                          runSpacing: Space.s,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [primaryButton, ruleLink],
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             );
-          },
-        ),
-      ),
-    );
-  }
-}
+          }
 
-/// Decorative geometric emblem for the start stage. Uses only theme colours so
-/// it adapts to every light, dark, high-contrast and skin palette.
-class _StageEmblem extends StatelessWidget {
-  const _StageEmblem({required this.way, required this.compact});
-
-  final WanderWay way;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final size = compact ? 132.0 : (Device.tv ? 220.0 : 196.0);
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _EmblemPainter(
-                  accent: colors.primary,
-                  line: colors.outlineVariant,
-                  way: way,
+          return Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: phone ? Space.l : Space.xl,
+              vertical: Space.xxl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                emblem,
+                const SizedBox(height: Space.l),
+                Text(
+                  tr(
+                    'There are still many good things in the world, waiting to meet you by chance.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600),
                 ),
-              ),
+                const SizedBox(height: Space.xl),
+                primaryButton,
+                const SizedBox(height: Space.s),
+                ruleLink,
+              ],
             ),
-            Container(
-              width: size * 0.42,
-              height: size * 0.42,
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
-              ),
-              child: Icon(
-                _wayIcon(way),
-                size: size * 0.21,
-                color: colors.onPrimaryContainer,
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 }
 
-class _EmblemPainter extends CustomPainter {
-  const _EmblemPainter({required this.accent, required this.line, required this.way});
+class _LoadingCard extends StatelessWidget {
+  const _LoadingCard({required this.way});
 
-  final Color accent;
-  final Color line;
   final WanderWay way;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2;
-    final ringPaint = Paint()
-      ..color = line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    final accentRing = Paint()
-      ..color = accent.withValues(alpha: 0.25)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-
-    // Subtle concentric frame rings.
-    canvas.drawCircle(center, radius * 0.94, ringPaint);
-    canvas.drawCircle(center, radius * 0.72, accentRing);
-
-    // Directional tick marks or radio arcs to give each way a quiet silhouette.
-    final tickPaint = Paint()
-      ..color = accent.withValues(alpha: 0.45)
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    final count = way == WanderWay.radio ? 12 : 4;
-    for (var i = 0; i < count; i++) {
-      final angle = (math.pi * 2 / count) * i - math.pi / 2;
-      final inner = radius * (way == WanderWay.radio ? 0.79 : 0.80);
-      final outer = radius * 0.94;
-      canvas.drawLine(
-        center + Offset(math.cos(angle) * inner, math.sin(angle) * inner),
-        center + Offset(math.cos(angle) * outer, math.sin(angle) * outer),
-        tickPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_EmblemPainter old) =>
-      old.accent != accent || old.line != line || old.way != way;
-}
-
-class _LoadingStage extends StatelessWidget {
-  const _LoadingStage();
 
   @override
   Widget build(BuildContext context) {
@@ -673,21 +1363,38 @@ class _LoadingStage extends StatelessWidget {
         borderRadius: context.cardRadius,
         border: Border.all(color: colors.outlineVariant),
       ),
-      child: const SizedBox(
-        height: 280,
-        child: Center(child: CircularProgressIndicator()),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.huge),
+        child: Center(
+          child: Semantics(
+            liveRegion: true,
+            label: tr('Checking…'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: Space.l),
+                Text(
+                  tr('Checking…'),
+                  style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _NoteStage extends StatelessWidget {
-  const _NoteStage({
+class _NoteCard extends StatelessWidget {
+  const _NoteCard({
     required this.icon,
     required this.title,
     required this.body,
     this.action,
     this.onAction,
+    this.primaryFocusNode,
   });
 
   final IconData icon;
@@ -695,6 +1402,7 @@ class _NoteStage extends StatelessWidget {
   final String body;
   final String? action;
   final VoidCallback? onAction;
+  final FocusNode? primaryFocusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -707,10 +1415,7 @@ class _NoteStage extends StatelessWidget {
         border: Border.all(color: colors.outlineVariant),
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: tv ? Space.xxl : Space.xl,
-          vertical: tv ? Space.xxxl : Space.xxl,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: Space.xl, vertical: Space.xxxl),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
@@ -721,14 +1426,11 @@ class _NoteStage extends StatelessWidget {
                   width: tv ? 72 : 56,
                   height: tv ? 72 : 56,
                   decoration: BoxDecoration(
-                    color: colors.secondaryContainer,
                     shape: BoxShape.circle,
+                    color: colors.surfaceContainerHigh,
                   ),
-                  child: Icon(
-                    icon,
-                    size: tv ? 34 : 26,
-                    color: colors.onSecondaryContainer,
-                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, size: tv ? 34 : 28, color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: Space.l),
                 Semantics(
@@ -753,12 +1455,21 @@ class _NoteStage extends StatelessWidget {
                   ),
                 ],
                 if (action != null && onAction != null) ...[
-                  const SizedBox(height: Space.l),
-                  FilledButton(
-                    autofocus: tv,
-                    style: _primaryActionStyle(context),
-                    onPressed: onAction,
-                    child: Text(action!),
+                  const SizedBox(height: Space.xl),
+                  _TvFocusButton(
+                    focusNode: primaryFocusNode,
+                    child: OutlinedButton(
+                      focusNode: primaryFocusNode,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: Size(0, tv ? 52 : 44),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: tv ? Space.xxl : Space.xl,
+                          vertical: Space.m,
+                        ),
+                      ),
+                      onPressed: onAction,
+                      child: Text(action!),
+                    ),
                   ),
                 ],
               ],
@@ -772,147 +1483,133 @@ class _NoteStage extends StatelessWidget {
 
 /// One video and why it is here: who chose it, from which collection, and
 /// what they wrote (W-F04). Nothing plays until the user presses Play.
-class _CandidateCard extends StatelessWidget {
+class _CandidateCard extends StatefulWidget {
   const _CandidateCard({
     required this.controller,
     required this.candidate,
     this.another,
     this.anotherLabel,
-    this.autofocusPlay = false,
+    this.kicker,
+    this.kickerIcon,
+    this.primaryFocusNode,
   });
 
   final AppController controller;
   final WanderCandidate candidate;
   final VoidCallback? another;
   final String? anotherLabel;
-  final bool autofocusPlay;
+  final String? kicker;
+  final IconData? kickerIcon;
+  final FocusNode? primaryFocusNode;
 
-  /// Narrower than this (scaled by text growth), the postcard stacks cleanly.
-  static const _sideBySide = 780.0;
+  /// The narrowest width at which the picture and details sit side by side.
+  static const sideBySide = 680.0;
+
+  @override
+  State<_CandidateCard> createState() => _CandidateCardState();
+}
+
+class _CandidateCardState extends State<_CandidateCard> {
+  void _play() {
+    final item = widget.candidate.entry.item;
+    // Only this video: the queue holds nothing after it, so the wander does
+    // not roll on by itself (W-F02).
+    unawaited(widget.controller.play(item, from: [item]));
+  }
+
+  void _toggleFavorite() {
+    final library = widget.controller.library;
+    if (library == null) return;
+    Haptics.select();
+    setState(() => library.toggleFavorite(widget.candidate.entry.item));
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final entry = candidate.entry;
-    final item = entry.item;
     final tv = Device.tv;
     final phone = Device.phone(context);
-    final tags = [
-      ...candidate.languages.map(_languageName),
-      ...candidate.topics.take(2).map(wanderTopicLabel),
-      if (entry.publishedAt case final published?) '${published.year}',
-    ];
-    final note = candidate.note;
-    // Only this video: the queue holds nothing after it, so the wander
-    // does not roll on by itself (W-F02).
-    void play() {
-      Haptics.select();
-      unawaited(controller.play(item, from: [item]));
-    }
+    final growth = textGrowth(context);
+    final candidate = widget.candidate;
+    final entry = candidate.entry;
+    final item = entry.item;
+    final library = widget.controller.library;
+    final favorite = library?.isFavorite(item.id) ?? false;
 
-    final picture = _PostcardPicture(item: item, live: entry.live, onPlay: play);
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (entry.channel.isNotEmpty) ...[
-          Row(
-            children: [
-              ChannelAvatar(
-                name: entry.channel,
-                radius: tv ? 18 : 14,
-                channelId: entry.channelId.isEmpty ? null : entry.channelId,
-              ),
-              const SizedBox(width: Space.s),
-              Expanded(
-                child: Text(
-                  entry.channel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: (tv ? context.text.titleMedium : context.text.titleSmall)?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.m),
-        ],
-        Text(
-          entry.title,
-          style: (tv ? context.text.headlineMedium : context.text.headlineSmall)?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if (tags.isNotEmpty) ...[
-          const SizedBox(height: Space.s),
-          Wrap(
-            spacing: Space.xs,
-            runSpacing: Space.xs,
-            children: [
-              for (final tag in tags) _MetaTag(label: tag),
-            ],
-          ),
-        ],
-        if (note.isNotEmpty) ...[
-          const SizedBox(height: Space.l),
-          _CuratorNote(note: note),
-        ],
-        const SizedBox(height: Space.l),
-        _ProvenanceList(references: candidate.references),
-        SizedBox(height: tv ? Space.xl : Space.l),
-        _CardActions(
-          controller: controller,
-          item: item,
-          onPlay: play,
-          another: another,
-          anotherLabel: anotherLabel,
-          autofocusPlay: autofocusPlay,
-          phone: phone,
-        ),
-      ],
+    final picture = _PostcardPicture(
+      item: item,
+      live: entry.live,
+      onPlay: _play,
+    );
+
+    final details = _PostcardDetails(
+      candidate: candidate,
+      kicker: widget.kicker,
+      kickerIcon: widget.kickerIcon,
+      favorite: favorite,
+      hasLibrary: library != null,
+      anotherLabel: widget.anotherLabel,
+      primaryFocusNode: widget.primaryFocusNode,
+      onPlay: _play,
+      onAnother: widget.another,
+      onToggleFavorite: _toggleFavorite,
+      onWritePostcard: () => unawaited(writePostcard(context, item, Duration.zero)),
     );
 
     return Semantics(
       container: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerLow,
-          borderRadius: context.cardRadius,
-          border: Border.all(color: colors.outlineVariant),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(tv ? Space.xl : (phone ? Space.m : Space.l)),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final wide = !phone && box.maxWidth >= _sideBySide * textGrowth(context);
-              if (wide) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 11, child: picture),
-                    SizedBox(width: tv ? Space.xxl : Space.xl),
-                    Expanded(flex: 9, child: details),
-                  ],
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  picture,
-                  SizedBox(height: phone ? Space.m : Space.l),
-                  details,
-                ],
-              );
-            },
-          ),
-        ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final split =
+              tv ? box.maxWidth >= 680 : box.maxWidth >= _CandidateCard.sideBySide * growth;
+
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: context.cardRadius,
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(
+                tv
+                    ? Space.xl
+                    : phone
+                        ? Space.m
+                        : Space.l,
+              ),
+              child: split
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 11, child: picture),
+                        SizedBox(width: tv ? Space.xxl : Space.xl),
+                        Expanded(flex: 9, child: details),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        picture,
+                        SizedBox(height: phone ? Space.m : Space.l),
+                        details,
+                      ],
+                    ),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
+/// The postcard's visual window: 16:9 thumbnail, gentle hover response, live
+/// marker, and duration badge. Tapping plays immediately.
 class _PostcardPicture extends StatefulWidget {
-  const _PostcardPicture({required this.item, required this.live, required this.onPlay});
+  const _PostcardPicture({
+    required this.item,
+    required this.live,
+    required this.onPlay,
+  });
 
   final VideoItem item;
   final bool live;
@@ -924,44 +1621,32 @@ class _PostcardPicture extends StatefulWidget {
 
 class _PostcardPictureState extends State<_PostcardPicture> {
   bool _hovered = false;
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final radius = context.thumbnailRadius;
-    final warmth = context.pictureWarmth;
     final tv = Device.tv;
-    final active = _hovered || _focused;
-    final focusColor = focusRingColor(colors);
-    return Semantics(
-      button: true,
-      label: tr('Play'),
-      onTap: widget.onPlay,
-      child: AnimatedScale(
-        scale: tv && _focused ? 1.02 : 1.0,
-        duration: _motionDuration(context, 180),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: _focused
-                ? Border.all(color: focusColor, width: tv ? 3 : 2)
-                : Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: AspectRatio(
-              aspectRatio: 16 / 9,
+    final duration = _motionDuration(context, 220);
+
+    return ClipRRect(
+      borderRadius: context.thumbnailRadius,
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ColoredBox(
+          color: colors.surfaceContainerHighest,
+          // A tap on the picture plays, as Play below does (which screen
+          // readers and TV D-pad focus use).
+          child: ExcludeSemantics(
+            child: MouseRegion(
+              onEnter: (_) => setState(() => _hovered = true),
+              onExit: (_) => setState(() => _hovered = false),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(color: colors.surfaceContainerHighest),
                   Image(
                     image: CachedThumbnail(widget.item.thumbnail, null),
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,
-                    color: warmth,
-                    colorBlendMode: warmth == null ? null : BlendMode.modulate,
                     errorBuilder: (_, __, ___) => Center(
                       child: Icon(
                         AppIcons.filmSlate,
@@ -970,65 +1655,27 @@ class _PostcardPictureState extends State<_PostcardPicture> {
                       ),
                     ),
                   ),
-                  // Gentle dark scrim at edges so badges and the play disc stay readable.
-                  const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: [0, 0.45, 1],
-                          colors: [
-                            Color(0x33000000),
-                            Color(0x00000000),
-                            Color(0x66000000),
-                          ],
-                        ),
+                  // Soft edge scrim so the duration and live pills remain
+                  // legible over bright frames in every theme.
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0.55, 1.0],
+                        colors: [Color(0x00000000), Color(0x8A000000)],
                       ),
                     ),
                   ),
-                  if (widget.live)
-                    PositionedDirectional(
-                      start: Space.m,
-                      top: Space.m,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: const Color(0xCC000000),
-                            borderRadius: context.controlRadius,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Space.s,
-                              vertical: Space.xs,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(AppIcons.broadcast, size: 14, color: Colors.white),
-                                const SizedBox(width: Space.xs),
-                                Text(
-                                  tr('Live now'),
-                                  style: context.text.labelMedium?.copyWith(color: Colors.white),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                   Center(
                     child: AnimatedScale(
-                      scale: active ? 1.08 : 1.0,
-                      duration: _motionDuration(context, 180),
+                      scale: _hovered ? 1.08 : 1.0,
+                      duration: duration,
+                      curve: Curves.easeOutCubic,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: active ? const Color(0xB3000000) : const Color(0x8A000000),
+                          color: _hovered ? const Color(0xB3000000) : const Color(0x78000000),
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: active ? 0.9 : 0.45),
-                            width: 1.5,
-                          ),
                         ),
                         child: Padding(
                           padding: EdgeInsets.all(tv ? Space.l : Space.m),
@@ -1041,29 +1688,51 @@ class _PostcardPictureState extends State<_PostcardPicture> {
                       ),
                     ),
                   ),
-                  // Its length, once the video's facts have come.
+                  if (widget.live)
+                    PositionedDirectional(
+                      start: Space.s,
+                      top: Space.s,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: const Color(0xCC000000),
+                          borderRadius: context.controlRadius,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Space.s,
+                            vertical: Space.xs,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(AppIcons.broadcast, size: 14, color: Colors.white),
+                              const SizedBox(width: Space.xs),
+                              Text(
+                                tr('Live now'),
+                                style: context.text.labelSmall?.copyWith(color: Colors.white),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   PositionedDirectional(
                     end: Space.s,
                     bottom: Space.s,
-                    child: IgnorePointer(
-                      child: WithVideoFacts(
-                        widget.item,
-                        builder: (context, item) => item.durationLabel.isEmpty
-                            ? const SizedBox.shrink()
-                            : DurationBadge(item.durationLabel),
-                      ),
+                    child: WithVideoFacts(
+                      widget.item,
+                      builder: (context, item) => item.durationLabel.isEmpty
+                          ? const SizedBox.shrink()
+                          : DurationBadge(item.durationLabel),
                     ),
                   ),
                   Positioned.fill(
-                    child: ExcludeSemantics(
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          key: const ValueKey('wander-thumbnail'),
-                          onTap: widget.onPlay,
-                          onHover: (v) => setState(() => _hovered = v),
-                          onFocusChange: (v) => setState(() => _focused = v),
-                        ),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        key: const ValueKey('wander-thumbnail'),
+                        canRequestFocus: false,
+                        onTap: widget.onPlay,
                       ),
                     ),
                   ),
@@ -1077,103 +1746,158 @@ class _PostcardPictureState extends State<_PostcardPicture> {
   }
 }
 
-class _MetaTag extends StatelessWidget {
-  const _MetaTag({required this.label});
+/// The postcard's written side: channel, title, metadata, curator's words,
+/// provenance, and actions.
+class _PostcardDetails extends StatelessWidget {
+  const _PostcardDetails({
+    required this.candidate,
+    required this.favorite,
+    required this.hasLibrary,
+    required this.onPlay,
+    required this.onToggleFavorite,
+    required this.onWritePostcard,
+    this.kicker,
+    this.kickerIcon,
+    this.anotherLabel,
+    this.primaryFocusNode,
+    this.onAnother,
+  });
 
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
-        borderRadius: context.controlRadius,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
-        child: Text(
-          label,
-          style: (Device.tv ? context.text.bodyMedium : context.text.labelMedium)?.copyWith(
-            color: colors.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// What the person who chose the video wrote, set apart like a postcard note.
-class _CuratorNote extends StatelessWidget {
-  const _CuratorNote({required this.note});
-
-  final String note;
+  final WanderCandidate candidate;
+  final bool favorite;
+  final bool hasLibrary;
+  final VoidCallback onPlay;
+  final VoidCallback onToggleFavorite;
+  final VoidCallback onWritePostcard;
+  final String? kicker;
+  final IconData? kickerIcon;
+  final String? anotherLabel;
+  final FocusNode? primaryFocusNode;
+  final VoidCallback? onAnother;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final tv = Device.tv;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: context.controlRadius,
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(tv ? Space.l : Space.m),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DecoratedBox(
+    final phone = Device.phone(context);
+    final entry = candidate.entry;
+    final note = candidate.note;
+    final meta = [
+      if (entry.live) tr('Live now'),
+      ...candidate.languages.map(_languageName),
+      ...candidate.topics.take(2).map(wanderTopicLabel),
+      if (entry.publishedAt case final published?) '${published.year}',
+    ].join(' · ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (kicker case final kickerText?) ...[
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (kickerIcon case final icon?) ...[
+                Icon(icon, size: tv ? 18 : 16, color: colors.primary),
+                const SizedBox(width: Space.xs),
+              ],
+              Flexible(
+                child: Text(
+                  kickerText,
+                  style: (tv ? context.text.titleSmall : context.text.labelLarge)?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.s),
+        ],
+        if (entry.channel.isNotEmpty) ...[
+          Row(
+            children: [
+              ExcludeSemantics(
+                child: ChannelAvatar(
+                  name: entry.channel,
+                  radius: tv ? 16 : 13,
+                  channelId: entry.channelId.isEmpty ? null : entry.channelId,
+                ),
+              ),
+              const SizedBox(width: Space.s),
+              Expanded(
+                child: Text(
+                  entry.channel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: (tv ? context.text.titleMedium : context.text.titleSmall)?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.s),
+        ],
+        Text(
+          entry.title,
+          style: (tv
+                  ? context.text.headlineMedium
+                  : phone
+                      ? context.text.titleLarge
+                      : context.text.headlineSmall)
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        if (meta.isNotEmpty) ...[
+          const SizedBox(height: Space.xs),
+          Text(
+            meta,
+            style: (tv ? context.text.bodyLarge : context.text.bodyMedium)?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+        if (note.isNotEmpty) ...[
+          const SizedBox(height: Space.l),
+          // What the person who chose it wrote, framed as a postcard note.
+          // Clipped rather than given a radius: a border on one side only
+          // cannot be rounded, and skins with square corners would assert.
+          ClipRRect(
+            borderRadius: context.controlRadius,
+            child: DecoratedBox(
               decoration: BoxDecoration(
+                color: colors.surfaceContainer,
                 border: BorderDirectional(
                   start: BorderSide(color: colors.primary, width: 3),
                 ),
               ),
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: Space.m),
+                padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.m),
                 child: Text(
                   note,
                   style: (tv ? context.text.titleMedium : context.text.bodyLarge)?.copyWith(
                     fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w400,
+                    color: colors.onSurface,
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProvenanceList extends StatelessWidget {
-  const _ProvenanceList({required this.references});
-
-  final List<WanderReference> references;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final style = (Device.tv ? context.text.bodyMedium : context.text.bodySmall)?.copyWith(
-      color: colors.onSurfaceVariant,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final r in references.take(3))
+          ),
+        ],
+        const SizedBox(height: Space.l),
+        for (final r in candidate.references.take(3))
           Padding(
             padding: const EdgeInsets.only(bottom: Space.xs),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: Space.xxs),
+                  padding: const EdgeInsets.only(top: Space.xs / 2),
                   child: Icon(
                     r.official ? AppIcons.sealCheck : (found(r) ? AppIcons.compass : AppIcons.link),
-                    size: Device.tv ? 20 : 16,
-                    color: r.official ? colors.primary : colors.onSurfaceVariant,
+                    size: tv ? 18 : 15,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(width: Space.s),
@@ -1190,83 +1914,149 @@ class _ProvenanceList extends StatelessWidget {
                                 'From “{0}” by {1} · added by you, not reviewed by Lumtub',
                                 [r.sourceTitle, r.author],
                               ),
-                    style: style,
+                    style: (tv ? context.text.bodyMedium : context.text.bodySmall)?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        if (references.length > 3)
-          Text(
-            tr('{0} more collections chose it too', ['${references.length - 3}']),
-            style: style,
+        if (candidate.references.length > 3)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Text(
+              tr('{0} more collections chose it too', ['${candidate.references.length - 3}']),
+              style: (tv ? context.text.bodyMedium : context.text.bodySmall)?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
           ),
+        const SizedBox(height: Space.xl),
+        _ActionBar(
+          favorite: favorite,
+          hasLibrary: hasLibrary,
+          anotherLabel: anotherLabel,
+          primaryFocusNode: primaryFocusNode,
+          onPlay: onPlay,
+          onAnother: onAnother,
+          onToggleFavorite: onToggleFavorite,
+          onWritePostcard: onWritePostcard,
+        ),
       ],
     );
   }
 }
 
-class _CardActions extends StatelessWidget {
-  const _CardActions({
-    required this.controller,
-    required this.item,
+/// Primary and secondary postcard actions, laid out for thumb reach on phones,
+/// crisp inline grouping on desktop, and bold focus frames on TV.
+class _ActionBar extends StatelessWidget {
+  const _ActionBar({
+    required this.favorite,
+    required this.hasLibrary,
     required this.onPlay,
-    required this.autofocusPlay,
-    required this.phone,
-    this.another,
+    required this.onToggleFavorite,
+    required this.onWritePostcard,
     this.anotherLabel,
+    this.primaryFocusNode,
+    this.onAnother,
   });
 
-  final AppController controller;
-  final VideoItem item;
+  final bool favorite;
+  final bool hasLibrary;
   final VoidCallback onPlay;
-  final VoidCallback? another;
+  final VoidCallback onToggleFavorite;
+  final VoidCallback onWritePostcard;
   final String? anotherLabel;
-  final bool autofocusPlay;
-  final bool phone;
+  final FocusNode? primaryFocusNode;
+  final VoidCallback? onAnother;
 
   @override
   Widget build(BuildContext context) {
     final tv = Device.tv;
-    final playButton = FilledButton.icon(
-      autofocus: autofocusPlay,
-      style: _primaryActionStyle(context),
-      icon: Icon(AppIcons.playCircle, size: tv ? 22 : 18),
-      label: Text(tr('Play')),
-      onPressed: onPlay,
-    );
-    final anotherButton = another == null
-        ? null
-        : OutlinedButton.icon(
-            style: _secondaryActionStyle(context),
-            icon: Icon(AppIcons.shuffle, size: tv ? 22 : 18),
-            label: Text(anotherLabel ?? tr('Meet another')),
-            onPressed: () {
-              Haptics.select();
-              another!();
-            },
-          );
-    final favoriteButton =
-        controller.library == null ? null : _FavoriteButton(controller: controller, item: item);
-    final postcardButton = OutlinedButton.icon(
-      style: _secondaryActionStyle(context),
-      icon: Icon(AppIcons.paperPlaneRight, size: tv ? 22 : 18),
-      label: Text(tr('Postcard')),
-      onPressed: () => unawaited(writePostcard(context, item, Duration.zero)),
+    final phone = Device.phone(context);
+    final growth = textGrowth(context);
+    final minHeight = tv ? 54.0 : (phone ? 48.0 : 42.0);
+    final iconSize = tv ? 22.0 : 18.0;
+
+    final playButton = _TvFocusButton(
+      focusNode: primaryFocusNode,
+      child: FilledButton.icon(
+        focusNode: primaryFocusNode,
+        style: FilledButton.styleFrom(
+          minimumSize: Size(0, minHeight),
+          padding: EdgeInsets.symmetric(horizontal: tv ? Space.xl : Space.l, vertical: Space.s),
+        ),
+        icon: Icon(AppIcons.playCircle, size: iconSize),
+        label: Text(tr('Play')),
+        onPressed: onPlay,
+      ),
     );
 
-    // On phones, anchor Play at full width so one-handed use hits it easily.
-    if (phone) {
+    final anotherButton = onAnother == null
+        ? null
+        : _TvFocusButton(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: Size(0, minHeight),
+                padding:
+                    EdgeInsets.symmetric(horizontal: tv ? Space.xl : Space.l, vertical: Space.s),
+              ),
+              icon: Icon(AppIcons.shuffle, size: iconSize),
+              label: Text(anotherLabel ?? tr('Meet another')),
+              onPressed: onAnother,
+            ),
+          );
+
+    final favoriteButton = !hasLibrary
+        ? null
+        : _TvFocusButton(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: Size(0, minHeight),
+                padding:
+                    EdgeInsets.symmetric(horizontal: tv ? Space.l : Space.m, vertical: Space.s),
+              ),
+              icon: Icon(
+                favorite ? AppIcons.heartFill : AppIcons.heart,
+                size: iconSize,
+                color: favorite ? context.colors.primary : null,
+              ),
+              label: Text(favorite ? tr('In favorites') : tr('Add to favorites')),
+              onPressed: onToggleFavorite,
+            ),
+          );
+
+    final postcardButton = _TvFocusButton(
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          minimumSize: Size(0, minHeight),
+          padding: EdgeInsets.symmetric(horizontal: tv ? Space.l : Space.m, vertical: Space.s),
+        ),
+        icon: Icon(AppIcons.paperPlaneRight, size: iconSize),
+        label: Text(tr('Postcard')),
+        onPressed: onWritePostcard,
+      ),
+    );
+
+    if (phone && growth <= 1.35) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          playButton,
+          Row(
+            children: [
+              Expanded(flex: 5, child: playButton),
+              if (anotherButton != null) ...[
+                const SizedBox(width: Space.s),
+                Expanded(flex: 5, child: anotherButton),
+              ],
+            ],
+          ),
           const SizedBox(height: Space.s),
           Wrap(
             spacing: Space.s,
             runSpacing: Space.s,
             children: [
-              if (anotherButton != null) anotherButton,
               if (favoriteButton != null) favoriteButton,
               postcardButton,
             ],
@@ -1274,6 +2064,7 @@ class _CardActions extends StatelessWidget {
         ],
       );
     }
+
     return Wrap(
       spacing: tv ? Space.m : Space.s,
       runSpacing: tv ? Space.m : Space.s,
@@ -1287,422 +2078,159 @@ class _CardActions extends StatelessWidget {
   }
 }
 
-class _FavoriteButton extends StatefulWidget {
-  const _FavoriteButton({required this.controller, required this.item});
-
-  final AppController controller;
-  final VideoItem item;
-
-  @override
-  State<_FavoriteButton> createState() => _FavoriteButtonState();
-}
-
-class _FavoriteButtonState extends State<_FavoriteButton> {
-  @override
-  Widget build(BuildContext context) {
-    final library = widget.controller.library;
-    if (library == null) return const SizedBox.shrink();
-    final favorite = library.isFavorite(widget.item.id);
-    final tv = Device.tv;
-    return OutlinedButton.icon(
-      style: _secondaryActionStyle(context),
-      icon: Icon(
-        favorite ? AppIcons.checkCircle : AppIcons.heart,
-        size: tv ? 22 : 18,
-      ),
-      label: Text(favorite ? tr('In favorites') : tr('Add to favorites')),
-      onPressed: () {
-        Haptics.select();
-        library.toggleFavorite(widget.item);
-        setState(() {});
-      },
-    );
-  }
-}
-
-/// Today's three picks: a poem, some music, and something worth knowing,
-/// the same for everyone today, and then a calm ending (W-F12).
-class _DailyStage extends StatelessWidget {
-  const _DailyStage({required this.controller, required this.wander});
+/// 每日一遇: a poem, a piece of music, and something worth knowing, the
+/// same for everyone today, and then the end (W-F12). Nothing counts days.
+class _Daily extends StatelessWidget {
+  const _Daily({
+    required this.controller,
+    required this.wander,
+    required this.primaryFocusNode,
+  });
 
   final AppController controller;
   final WanderController wander;
+  final FocusNode primaryFocusNode;
 
   @override
   Widget build(BuildContext context) {
     final picks = [
-      ('01', AppIcons.bookOpenText, tr('A poem'), wander.today('poem')),
-      ('02', AppIcons.musicNote, tr('Some music'), wander.today('music')),
-      ('03', AppIcons.sparkle, tr('Something worth knowing'), wander.today('curiosity')),
+      (tr('A poem'), AppIcons.bookOpen, wander.today('poem')),
+      (tr('Some music'), AppIcons.musicNote, wander.today('music')),
+      (tr('Something worth knowing'), AppIcons.lightbulb, wander.today('curiosity')),
     ];
-    if (wander.isChecking) return const _LoadingStage();
-    final colors = context.colors;
-    var focusedFirst = false;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (number, icon, heading, pick) in picks)
-          if (pick != null) ...[
-            _ChapterHeading(number: number, icon: icon, title: heading),
-            const SizedBox(height: Space.m),
-            _CandidateCard(
-              controller: controller,
-              candidate: pick,
-              autofocusPlay: Device.tv && !focusedFirst && (focusedFirst = true),
-            ),
-            const SizedBox(height: Space.xxl),
-          ],
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.m),
-          child: Row(
-            children: [
-              const Expanded(child: Divider()),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.l),
-                child: Text(
-                  tr('That is all for today. There will be more tomorrow.'),
-                  textAlign: TextAlign.center,
-                  style: (Device.tv ? context.text.titleMedium : context.text.bodyMedium)?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const Expanded(child: Divider()),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CinemaStage extends StatelessWidget {
-  const _CinemaStage({required this.controller, required this.wander});
-
-  final AppController controller;
-  final WanderController wander;
-
-  @override
-  Widget build(BuildContext context) {
-    final candidate = wander.today('cinema');
-    if (candidate == null && wander.isChecking) return const _LoadingStage();
-    if (candidate == null) {
-      return _NoteStage(
-        icon: AppIcons.filmSlate,
-        title: tr('No film this week: the cinema collection is empty or turned off.'),
-        body: '',
-      );
+    if (wander.isChecking) {
+      return _LoadingCard(way: wander.way);
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _ChapterHeading(
-          icon: AppIcons.filmSlate,
-          title: tr('This week’s film'),
-        ),
-        const SizedBox(height: Space.m),
+
+    var focusedFirst = false;
+    final cards = <Widget>[];
+    for (final (heading, icon, pick) in picks) {
+      if (pick == null) continue;
+      final node = !focusedFirst ? primaryFocusNode : null;
+      focusedFirst = true;
+      cards.add(
         _CandidateCard(
           controller: controller,
-          candidate: candidate,
-          autofocusPlay: Device.tv,
+          candidate: pick,
+          kicker: heading,
+          kickerIcon: icon,
+          primaryFocusNode: node,
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, card) in cards.indexed) ...[
+          if (index > 0) const SizedBox(height: Space.xl),
+          card,
+        ],
+        const SizedBox(height: Space.xxl),
+        Center(
+          child: Text(
+            tr('That is all for today. There will be more tomorrow.'),
+            textAlign: TextAlign.center,
+            style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
+          ),
         ),
       ],
     );
   }
 }
 
-class _ChapterHeading extends StatelessWidget {
-  const _ChapterHeading({required this.icon, required this.title, this.number});
-
-  final IconData icon;
-  final String title;
-  final String? number;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      header: true,
-      child: Row(
-        children: [
-          if (number != null) ...[
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: context.controlRadius,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: Space.xs),
-                child: Text(
-                  number!,
-                  style: context.text.labelMedium?.copyWith(
-                    color: colors.onPrimaryContainer,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: Space.s),
-          ],
-          Icon(icon, size: Device.tv ? 24 : 18, color: colors.primary),
-          const SizedBox(width: Space.s),
-          Expanded(
-            child: Text(
-              title,
-              style: (Device.tv ? context.text.headlineSmall : context.text.titleLarge)?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Quiet bottom shelf for collection management, pool statistics and postcards.
-class _FooterShelf extends StatelessWidget {
-  const _FooterShelf({required this.controller});
+/// Secondary tools below the stage on phone, portrait tablet, and TV.
+class _UtilityBar extends StatelessWidget {
+  const _UtilityBar({required this.controller});
 
   final AppController controller;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final items = [
-      (
-        AppIcons.stack,
-        tr('Manage my collections'),
-        tr('Subscribe, import or share collections'),
-        () => unawaited(openWanderCollections(context, controller)),
-      ),
-      (
-        AppIcons.chartBar,
-        tr('Pool and rules'),
-        tr('See what is in the pool and exact chances'),
-        () => unawaited(openWanderPool(context, controller)),
-      ),
-      (
-        AppIcons.paperPlaneRight,
-        tr('Open a postcard'),
-        tr('Read a link someone sent you'),
-        () => unawaited(openPostcardLink(context, controller)),
-      ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final tv = Device.tv;
+    final buttonStyle = tv
+        ? OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 50),
+            padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
+          )
+        : null;
+
+    Widget action(IconData icon, String label, VoidCallback onPressed) {
+      if (tv) {
+        return _TvFocusButton(
+          child: OutlinedButton.icon(
+            style: buttonStyle,
+            icon: Icon(icon, size: 20),
+            label: Text(label),
+            onPressed: onPressed,
+          ),
+        );
+      }
+      return TextButton.icon(
+        icon: Icon(icon, size: 18),
+        label: Text(label),
+        onPressed: onPressed,
+      );
+    }
+
+    return Wrap(
+      spacing: tv ? Space.m : Space.s,
+      runSpacing: tv ? Space.m : Space.xs,
       children: [
-        const Divider(),
-        const SizedBox(height: Space.l),
-        LayoutBuilder(
-          builder: (context, box) {
-            final threeAcross = !Device.phone(context) && box.maxWidth >= 720 * textGrowth(context);
-            final tiles = [
-              for (final (icon, title, subtitle, onTap) in items)
-                _UtilityTile(
-                  icon: icon,
-                  title: title,
-                  subtitle: subtitle,
-                  onTap: onTap,
-                ),
-            ];
-            if (threeAcross) {
-              return IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, tile) in tiles.indexed) ...[
-                      if (i > 0) const SizedBox(width: Space.m),
-                      Expanded(child: tile),
-                    ],
-                  ],
-                ),
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, tile) in tiles.indexed) ...[
-                  if (i > 0) const SizedBox(height: Space.s),
-                  tile,
-                ],
-              ],
-            );
-          },
+        action(
+          AppIcons.stack,
+          tr('Manage my collections'),
+          () => unawaited(openWanderCollections(context, controller)),
         ),
-        const SizedBox(height: Space.l),
-        Text(
-          tr('No trending · No rankings · No endless scrolling'),
-          textAlign: TextAlign.center,
-          style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+        action(
+          AppIcons.chartBar,
+          tr('Pool and rules'),
+          () => unawaited(openWanderPool(context, controller)),
+        ),
+        action(
+          AppIcons.paperPlaneRight,
+          tr('Open a postcard'),
+          () => unawaited(openPostcardLink(context, controller)),
         ),
       ],
     );
   }
 }
 
-class _UtilityTile extends StatelessWidget {
-  const _UtilityTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+/// Gives TV buttons an unmistakable focus scale and ring from 3 meters away,
+/// while staying invisible on touch and pointer devices.
+class _TvFocusButton extends StatefulWidget {
+  const _TvFocusButton({required this.child, this.focusNode});
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final tv = Device.tv;
-    return _FocusFrame(
-      borderRadius: context.cardRadius,
-      onTap: onTap,
-      semanticLabel: '$title. $subtitle',
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerLow,
-          borderRadius: context.cardRadius,
-          border: Border.all(color: colors.outlineVariant),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(tv ? Space.l : Space.m),
-          child: Row(
-            children: [
-              Container(
-                width: tv ? 44 : 36,
-                height: tv ? 44 : 36,
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHigh,
-                  borderRadius: context.controlRadius,
-                ),
-                child: Icon(icon, size: tv ? 22 : 18, color: colors.onSurface),
-              ),
-              const SizedBox(width: Space.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: (tv ? context.text.titleMedium : context.text.titleSmall)?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: Space.xxs),
-                    Text(
-                      subtitle,
-                      style: (tv ? context.text.bodyMedium : context.text.bodySmall)?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Space.s),
-              Icon(AppIcons.caretRight, size: tv ? 20 : 16, color: colors.onSurfaceVariant),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TonalBadge extends StatelessWidget {
-  const _TonalBadge({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.secondaryContainer,
-        borderRadius: context.controlRadius,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: Device.tv ? 18 : 14, color: colors.onSecondaryContainer),
-            const SizedBox(width: Space.xs),
-            Flexible(
-              child: Text(
-                label,
-                style: (Device.tv ? context.text.labelLarge : context.text.labelMedium)?.copyWith(
-                  color: colors.onSecondaryContainer,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Interactive wrapper that gives keyboard and TV remote focus an unmistakable
-/// ring and gentle scale cue without breaking mouse or touch taps.
-class _FocusFrame extends StatefulWidget {
-  const _FocusFrame({
-    required this.borderRadius,
-    required this.onTap,
-    required this.semanticLabel,
-    required this.child,
-    this.selected,
-  });
-
-  final BorderRadius borderRadius;
-  final VoidCallback onTap;
-  final String semanticLabel;
   final Widget child;
-  final bool? selected;
+  final FocusNode? focusNode;
 
   @override
-  State<_FocusFrame> createState() => _FocusFrameState();
+  State<_TvFocusButton> createState() => _TvFocusButtonState();
 }
 
-class _FocusFrameState extends State<_FocusFrame> {
+class _TvFocusButtonState extends State<_TvFocusButton> {
   bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
-    final tv = Device.tv;
-    final focusColor = focusRingColor(context.colors);
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      label: widget.semanticLabel,
-      onTap: widget.onTap,
+    if (!Device.tv) return widget.child;
+    final ring = focusRingColor(context.colors);
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (focused) => setState(() => _focused = focused),
       child: AnimatedScale(
-        scale: tv && _focused ? 1.03 : 1.0,
-        duration: _motionDuration(context, 160),
+        scale: _focused ? 1.04 : 1.0,
+        duration: _motionDuration(context, 200),
+        curve: Curves.easeOutCubic,
         child: DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
-            borderRadius: widget.borderRadius,
-            border: _focused ? Border.all(color: focusColor, width: tv ? 3 : 2) : null,
+            borderRadius: context.controlRadius,
+            border: _focused ? Border.all(color: ring, width: 3) : null,
           ),
-          child: ClipRRect(
-            borderRadius: widget.borderRadius,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                borderRadius: widget.borderRadius,
-                onTap: widget.onTap,
-                onFocusChange: (focused) => setState(() => _focused = focused),
-                child: ExcludeSemantics(child: widget.child),
-              ),
-            ),
-          ),
+          child: widget.child,
         ),
       ),
     );
@@ -1725,65 +2253,90 @@ class _ModePanelState extends State<_ModePanel> {
   late final List<WanderDimension> _balance = [...widget.wander.balance];
 
   @override
-  Widget build(BuildContext context) => PanelDialog(
-        title: Text(tr('How the next video is picked')),
-        scrollable: true,
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
-          FilledButton(
-            onPressed: () {
-              unawaited(widget.wander.setMode(_mode, dimensions: _balance));
-              Navigator.pop(context);
-            },
-            child: Text(tr('Use this rule')),
-          ),
-        ],
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            RadioGroup<WanderMode>(
-              groupValue: _mode,
-              onChanged: (v) => setState(() => _mode = v ?? _mode),
-              child: Column(
-                children: [
-                  for (final m in WanderMode.values)
-                    RadioListTile<WanderMode>(
-                      value: m,
-                      title: Text(m.label),
-                      subtitle: Text(m.rule),
-                    ),
-                ],
-              ),
-            ),
-            if (_mode == WanderMode.free) ...[
-              const SizedBox(height: Space.s),
-              Text(tr('Balance, in this order:'), style: context.text.titleSmall),
-              const SizedBox(height: Space.s),
-              Wrap(
-                spacing: Space.s,
-                runSpacing: Space.s,
-                children: [
-                  for (final d in WanderDimension.values)
-                    FilterChip(
-                      label: Text(
-                        _balance.contains(d) ? '${_balance.indexOf(d) + 1}. ${d.label}' : d.label,
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return PanelDialog(
+      title: Text(tr('How the next video is picked')),
+      scrollable: true,
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
+        FilledButton(
+          onPressed: () {
+            unawaited(widget.wander.setMode(_mode, dimensions: _balance));
+            Navigator.pop(context);
+          },
+          child: Text(tr('Use this rule')),
+        ),
+      ],
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RadioGroup<WanderMode>(
+            groupValue: _mode,
+            onChanged: (v) => setState(() => _mode = v ?? _mode),
+            child: Column(
+              children: [
+                for (final m in WanderMode.values)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Space.xs),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: m == _mode ? colors.surfaceContainer : Colors.transparent,
+                        borderRadius: context.controlRadius,
+                        border: Border.all(
+                          color: m == _mode ? colors.outline : colors.outlineVariant,
+                        ),
                       ),
-                      selected: _balance.contains(d),
-                      onSelected: (on) => setState(() => on ? _balance.add(d) : _balance.remove(d)),
+                      child: RadioListTile<WanderMode>(
+                        value: m,
+                        title: Text(m.label),
+                        subtitle: Text(m.rule),
+                      ),
                     ),
-                ],
-              ),
-            ],
+                  ),
+              ],
+            ),
+          ),
+          if (_mode == WanderMode.free) ...[
             const SizedBox(height: Space.m),
-            Text(
-              tr(
-                'Picks use your system’s secure random numbers, on this device. Nothing you watched, no view counts and no paid placement change the chances.',
-              ),
-              style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+            Text(tr('Balance, in this order:'), style: context.text.titleSmall),
+            const SizedBox(height: Space.s),
+            Wrap(
+              spacing: Space.s,
+              runSpacing: Space.s,
+              children: [
+                for (final d in WanderDimension.values)
+                  FilterChip(
+                    label: Text(
+                      _balance.contains(d) ? '${_balance.indexOf(d) + 1}. ${d.label}' : d.label,
+                    ),
+                    selected: _balance.contains(d),
+                    onSelected: (on) => setState(() => on ? _balance.add(d) : _balance.remove(d)),
+                  ),
+              ],
             ),
           ],
-        ),
-      );
+          const SizedBox(height: Space.l),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: context.controlRadius,
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(Space.m),
+              child: Text(
+                tr(
+                  'Picks use your system’s secure random numbers, on this device. Nothing you watched, no view counts and no paid placement change the chances.',
+                ),
+                style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 IconData _wayIcon(WanderWay way) => switch (way) {
@@ -1796,60 +2349,7 @@ IconData _wayIcon(WanderWay way) => switch (way) {
       WanderWay.bottles => AppIcons.scroll,
     };
 
-ButtonStyle _primaryActionStyle(BuildContext context) {
-  final tv = Device.tv;
-  final phone = Device.phone(context);
-  final minHeight = tv ? 56.0 : (phone ? 48.0 : 44.0);
-  return ButtonStyle(
-    minimumSize: WidgetStatePropertyAll(Size(0, minHeight)),
-    padding: WidgetStatePropertyAll(
-      EdgeInsets.symmetric(
-        horizontal: tv ? Space.xl : Space.l,
-        vertical: tv ? Space.m : Space.s,
-      ),
-    ),
-    side: tv
-        ? WidgetStateProperty.resolveWith<BorderSide?>(
-            (states) => states.contains(WidgetState.focused)
-                ? BorderSide(color: focusRingColor(context.colors), width: 3)
-                : null,
-          )
-        : null,
-  );
-}
-
-ButtonStyle _secondaryActionStyle(BuildContext context) {
-  final tv = Device.tv;
-  final phone = Device.phone(context);
-  final minHeight = tv ? 56.0 : (phone ? 48.0 : 44.0);
-  return ButtonStyle(
-    minimumSize: WidgetStatePropertyAll(Size(0, minHeight)),
-    padding: WidgetStatePropertyAll(
-      EdgeInsets.symmetric(
-        horizontal: tv ? Space.l : Space.m,
-        vertical: tv ? Space.m : Space.s,
-      ),
-    ),
-    side: tv
-        ? WidgetStateProperty.resolveWith<BorderSide>(
-            (states) => states.contains(WidgetState.focused)
-                ? BorderSide(color: focusRingColor(context.colors), width: 3)
-                : BorderSide(color: context.colors.outlineVariant),
-          )
-        : null,
-  );
-}
-
 Duration _motionDuration(BuildContext context, int milliseconds) =>
     MediaQuery.disableAnimationsOf(context) ? Duration.zero : Duration(milliseconds: milliseconds);
-
-/// A language's name in the interface language, never its bare code when
-/// Lumtub knows it.
-String _languageName(String code) {
-  if (code == 'und') return tr('Language not known');
-  final named = SubtitleOption.languageName(code);
-  if (named != code) return named;
-  return TranslationLanguage.ofTag(code)?.label ?? code;
-}
 
 bool found(WanderReference r) => r.source == 'found';

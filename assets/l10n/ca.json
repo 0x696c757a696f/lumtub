@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "El certificat d'aquest lloc prové d'una autoritat de certificació que heu restringit (Confiança restringida en CA)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "El certificat d'aquest lloc no està registrat públicament (Certificate Transparency); pot ser fals. Si la vostra xarxa inspecciona HTTPS a propòsit, definiu Autoritats de certificació com a Sistema",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "El certificat d'aquest lloc prové d'una autoritat de certificació en la qual Lumtub ha deixat de confiar",
-  "Subscribe, import or share collections": "Subscriu-te, importa o comparteix col·leccions",
-  "See what is in the pool and exact chances": "Mira què hi ha al conjunt i les probabilitats exactes",
-  "Read a link someone sent you": "Llegeix un enllaç que algú t’ha enviat"
+  "Ways to wander": "Maneres de passejar",
+  "Paste": "Enganxa"
 }

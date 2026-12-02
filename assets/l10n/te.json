@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "ఈ సైట్ సర్టిఫికెట్ మీరు పరిమితం చేసిన సర్టిఫికెట్ అథారిటీ నుండి వచ్చింది (పరిమిత CA నమ్మకం)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "ఈ సైట్ సర్టిఫికెట్ బహిరంగంగా నమోదు కాలేదు (Certificate Transparency); ఇది నకిలీ కావచ్చు. మీ నెట్‌వర్క్ ఉద్దేశపూర్వకంగా HTTPSను తనిఖీ చేస్తే, సర్టిఫికెట్ అథారిటీలను సిస్టమ్‌కు సెట్ చేయండి",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "ఈ సైట్ సర్టిఫికెట్ Lumtub నమ్మడం ఆపేసిన సర్టిఫికెట్ అథారిటీ నుండి వచ్చింది",
-  "Subscribe, import or share collections": "సేకరణలకు సబ్‌స్క్రైబ్ చేయండి, దిగుమతి చేయండి లేదా పంచుకోండి",
-  "See what is in the pool and exact chances": "పూల్‌లో ఏముందో, ఖచ్చితమైన అవకాశాలను చూడండి",
-  "Read a link someone sent you": "ఎవరో పంపిన లింక్‌ను చదవండి"
+  "Ways to wander": "విహరించే మార్గాలు",
+  "Paste": "అతికించు"
 }

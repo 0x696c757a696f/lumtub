@@ -4688,7 +4688,6 @@
   "This site's certificate comes from a certificate authority you restricted (Restricted CA trust)": "វិញ្ញាបនបត្ររបស់គេហទំព័រនេះមកពីអាជ្ញាធរវិញ្ញាបនបត្រដែលអ្នកបានដាក់កម្រិត (ការទុកចិត្ត CA មានកម្រិត)",
   "This site's certificate is not publicly logged (Certificate Transparency); it may be forged. If your network inspects HTTPS on purpose, set Certificate authorities to System": "វិញ្ញាបនបត្ររបស់គេហទំព័រនេះមិនត្រូវបានកត់ត្រាជាសាធារណៈទេ (Certificate Transparency) វាអាចក្លែងក្លាយ។ ប្រសិនបើបណ្តាញរបស់អ្នកពិនិត្យ HTTPS ដោយចេតនា សូមកំណត់អាជ្ញាធរវិញ្ញាបនបត្រទៅប្រព័ន្ធ",
   "This site's certificate comes from a certificate authority Lumtub has stopped trusting": "វិញ្ញាបនបត្ររបស់គេហទំព័រនេះមកពីអាជ្ញាធរវិញ្ញាបនបត្រដែល Lumtub លែងទុកចិត្តទៀតហើយ",
-  "Subscribe, import or share collections": "ជាវ នាំចូល ឬចែករំលែកបណ្តុំ",
-  "See what is in the pool and exact chances": "មើលអ្វីដែលមាននៅក្នុងបណ្តុំ និងឱកាសពិតប្រាកដ",
-  "Read a link someone sent you": "អានតំណដែលនរណាម្នាក់បានផ្ញើមកអ្នក"
+  "Ways to wander": "វិធីដើរលេង",
+  "Paste": "បិទភ្ជាប់"
 }

@@ -352,6 +352,15 @@ class DownloadManager extends ChangeNotifier {
   // Persistence.
 
   Future<void> load() async {
+    if (fixedDirectory) {
+      // The Files app lists an app's folder only once it holds something,
+      // so the folder is there before the first download.
+      try {
+        await Directory(_directory).create(recursive: true);
+      } on FileSystemException catch (e) {
+        logWarn('Could not create the downloads folder: $e');
+      }
+    }
     try {
       if (!await file.exists()) throw const _NoList();
       final data = await decodeJsonInBackground(await file.readAsString());

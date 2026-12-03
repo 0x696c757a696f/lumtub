@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
@@ -60,7 +61,9 @@ class _WindowChromeState extends State<WindowChrome> {
   @override
   Widget build(BuildContext context) {
     final chrome = _chrome();
-    if (!Platform.isMacOS) return chrome;
+    // Only in the Mac app itself: tests run on a Mac host as another platform,
+    // and the system's menu bar takes one owner at a time.
+    if (!Platform.isMacOS || defaultTargetPlatform != TargetPlatform.macOS) return chrome;
     return MacMenuBar(
         listenable: _changes,
         menus: () => WindowChrome.menus.value?.call(appMenu: true) ?? const <SkinMenu>[],

@@ -52,8 +52,8 @@ void main() {
       textDirection: TextDirection.ltr,
       child: Align(
           alignment: Alignment.topLeft,
-          child: StageRecorder(
-              onRect: (r) => seen = r, child: const SizedBox(width: 30, height: 20))),
+          child:
+              StageRecorder(onRect: (r) => seen = r, child: const SizedBox(width: 30, height: 20))),
     ));
     expect(seen, const Rect.fromLTWH(0, 0, 30, 20));
     await tester.pumpWidget(const SizedBox());

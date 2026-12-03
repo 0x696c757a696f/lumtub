@@ -132,8 +132,19 @@ fn failure(code: &'static str, message: impl Into<String>) -> Failure {
     }
 }
 
+/// Takes everything Lumtub keeps in the folder on [remote] away.
+async fn wipe(remote: &Remote) -> Result<(), RemoteError> {
+    for blob in remote.blobs().await? {
+        remote.delete(&format!("blobs/{blob}")).await?;
+    }
+    remote.delete("state.bin").await?;
+    remote.delete("key.json").await
+}
+
 /// The master key for the folder on [remote] with [password]: from its
-/// `key.json`, or a new folder when there is none.
+/// `key.json`, or a new folder when there is none. A folder of the first
+/// format is replaced by a new one once [password] proves to be its own;
+/// every device then sends its data again.
 pub async fn master_key(remote: &Remote, password: &str) -> Result<String, Failure> {
     if password.chars().count() < 8 {
         return Err(failure("short-password", "the password is too short"));
@@ -141,10 +152,25 @@ pub async fn master_key(remote: &Remote, password: &str) -> Result<String, Failu
     remote.prepare().await?;
     for _ in 0..TRIES {
         if let Some(got) = remote.get("key.json").await? {
-            let recipe = serde_json::from_slice::<Value>(&got.body)
-                .ok()
-                .as_ref()
-                .and_then(Recipe::from_json)
+            let value = serde_json::from_slice::<Value>(&got.body).unwrap_or_default();
+            if Recipe::is_older(&value) {
+                let password = password.to_string();
+                let matches = tokio::task::spawn_blocking(move || {
+                    sync_crypto::older_password_matches(&password, &value)
+                })
+                .await
+                .map_err(|e| failure("internal", e.to_string()))?
+                .map_err(|e| failure("internal", e))?;
+                if !matches {
+                    return Err(failure(
+                        "wrong-password",
+                        "the password does not open this folder",
+                    ));
+                }
+                wipe(remote).await?;
+                continue;
+            }
+            let recipe = Recipe::from_json(&value)
                 .ok_or_else(|| failure("not-lumtub", "key.json is not Lumtub's"))?;
             let password = password.to_string();
             let master = tokio::task::spawn_blocking(move || {
@@ -260,6 +286,13 @@ pub async fn run(run: Run<'_>) -> Result<Done, Failure> {
         let version = got.as_ref().and_then(|g| g.version.clone());
         let theirs = match &got {
             None => Value::Null,
+            // The first format's folder: set up sync again to replace it.
+            Some(got) if got.body.starts_with(sync_crypto::OLDER_MAGIC) => {
+                return Err(failure(
+                    "no-key",
+                    "the folder is of the first format; set up sync again",
+                ));
+            }
             Some(got) => {
                 let opened = keys
                     .open("state", &got.body)
@@ -624,13 +657,7 @@ fn sync(request: &Value) -> Result<Value, Failure> {
         Some("forget") => {
             // Takes the folder's data away, for a learner who stops syncing
             // everywhere; the blobs go with it.
-            runtime.block_on(async {
-                for blob in remote.blobs().await? {
-                    remote.delete(&format!("blobs/{blob}")).await?;
-                }
-                remote.delete("state.bin").await?;
-                remote.delete("key.json").await
-            })?;
+            runtime.block_on(wipe(&remote))?;
             Ok(json!({}))
         }
         _ => Err(failure("internal", "no such sync step")),

@@ -1655,6 +1655,7 @@ dependencies = [
  "whatlang",
  "windows",
  "windows-sys 0.61.2",
+ "xaes-256-gcm",
  "zeroize",
 ]
 
@@ -3825,6 +3826,19 @@ name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+
+[[package]]
+name = "xaes-256-gcm"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc0e35bc669c7ce781caf52f51a1e672237825014c7a8cbb1292e194800d97fe"
+dependencies = [
+ "aead",
+ "aes",
+ "aes-gcm",
+ "cipher",
+ "zeroize",
+]
 
 [[package]]
 name = "yoke"

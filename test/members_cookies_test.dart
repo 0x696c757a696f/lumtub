@@ -23,7 +23,7 @@ void main() {
     final sign = YoutubeWebSignIn(folder: dir.path)..load();
     final out = '${dir.path}/v.cookies.txt';
     expect(await sign.writeCookies(out), isFalse);
-    sign.importFile(source.path, presence: false);
+    sign.importFile(source.path);
     for (var i = 0; i < 100 && sign.waiting; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }

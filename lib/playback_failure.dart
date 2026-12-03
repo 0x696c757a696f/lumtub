@@ -110,7 +110,9 @@ class PlaybackFailure {
   /// [failure] when post-quantum encryption is required: a connection that
   /// failed is then put down to the setting, the cause worth showing.
   static PlaybackFailure underRequiredQuantum(PlaybackFailure failure) => switch (failure.kind) {
-        FailureKind.network || FailureKind.forbidden || FailureKind.unknown =>
+        FailureKind.network ||
+        FailureKind.forbidden ||
+        FailureKind.unknown =>
           PlaybackFailure(FailureKind.postQuantum, failure.detail, tried: failure.tried),
         _ => failure,
       };

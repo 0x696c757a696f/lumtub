@@ -244,18 +244,32 @@ class AccountController extends ChangeNotifier {
         notifyListeners();
       }
       likesPlaylist = likesId;
-      final remote = await api.playlists();
+      // A playlist page YouTube refuses leaves the subscriptions and Liked
+      // videos synced all the same.
+      List<RemotePlaylist>? remote;
+      try {
+        remote = await api.playlists();
+      } catch (e) {
+        logWarn('YouTube sync: could not read the playlists: $e');
+      }
       final mirrored = <String, ({String name, List<VideoItem> items})>{};
       if (likesId != null) {
         mirrored[likesId] = (name: tr('Liked videos'), items: await api.playlistItems(likesId));
       }
-      for (final playlist in remote) {
+      for (final playlist in remote ?? const <RemotePlaylist>[]) {
         mirrored[playlist.id] = (
           name: playlist.title,
           items: playlist.count == 0 ? const [] : await api.playlistItems(playlist.id)
         );
       }
-      library.mirrorRemotePlaylists(mirrored);
+      if (remote != null) {
+        library.mirrorRemotePlaylists(mirrored);
+      } else {
+        // The copies made at earlier syncs stay while the list is unread.
+        for (final MapEntry(key: id, value: (:name, :items)) in mirrored.entries) {
+          library.mirrorRemotePlaylist(id, name, items);
+        }
+      }
       lastSync = DateTime.now();
       if (!web) await _save();
       logInfo('YouTube sync done: ${channels.length} subscriptions, ${mirrored.length} playlists');

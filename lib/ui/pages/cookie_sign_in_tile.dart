@@ -26,8 +26,10 @@ class CookieSignInTile extends StatefulWidget {
 }
 
 class _CookieSignInTileState extends State<CookieSignInTile> {
-  /// Whether the cookies are kept behind the user's confirmation.
-  bool _presence = true;
+  /// Whether the cookies are kept behind the user's confirmation. Off at
+  /// first: the system key already keeps them on this device, and the
+  /// confirmation asks at every start.
+  bool _presence = false;
 
   /// What confirms it here, where the system has it.
   static String? get _presenceName => Platform.isWindows
@@ -155,6 +157,14 @@ class _CookieSignInTileState extends State<CookieSignInTile> {
                     label: Text(tr('Import a cookies.txt instead')))),
           ),
         ],
+        if (sign.signedIn && !sign.waiting && presence != null && YoutubeWebSignIn.canReseal)
+          SwitchListTile(
+            value: sign.guard == CookieGuard.presence,
+            onChanged: sign.resealing ? null : sign.setPresence,
+            title: Text(tr('Protect with {0}', [presence])),
+            subtitle: Text(tr(
+                'Confirm once the first time the sign-in is needed after Lumtub starts. Other programs on the computer cannot open the cookies unnoticed.')),
+          ),
         if (error != null)
           Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: ErrorBanner(error)),
         Padding(

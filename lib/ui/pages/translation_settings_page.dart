@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_controller.dart';
 import '../../l10n/l10n.dart';
 import '../../player_settings.dart' show interfaceTranslationLanguage;
+import '../../speech_subtitles.dart' show SpeechKind;
 import '../../title_translation.dart';
 import '../../translation.dart';
 import '../../translation_services.dart';
@@ -376,7 +377,11 @@ List<Widget> _items(BuildContext context, AppController controller) {
     textItem(
         tr('Model'),
         config.speechModel,
-        config.effectiveSpeechModel.isEmpty ? tr('Not set') : config.effectiveSpeechModel,
+        config.effectiveSpeechModel.isNotEmpty
+            ? config.effectiveSpeechModel
+            : config.speech.modelOptional
+                ? tr('Chosen by the service')
+                : tr('Not set'),
         AppIcons.cpuFill,
         config.speech.model,
         (v) => saveConfig((c) => c.copyWith(speechModel: v))),
@@ -402,7 +407,18 @@ List<Widget> _items(BuildContext context, AppController controller) {
     }),
     if (config.speech.id == 'groq')
       tip(tr(
-          'Get a free Groq key at console.groq.com; its free tier covers a few hours of audio a day.')),
+          'Get a free Groq key at console.groq.com; its free tier covers a few hours of audio a day.'))
+    else if (config.speech.keysAt.isNotEmpty)
+      tip(tr('Get a key at {0}.', [config.speech.keysAt])),
+    if (config.speech.kind == SpeechKind.assemblyai)
+      tip(tr(
+          'Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.')),
+    if (config.speech.kind == SpeechKind.gemini)
+      tip(tr(
+          'Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.')),
+    if (config.speech.kind == SpeechKind.soniox || config.speech.kind == SpeechKind.assemblyai)
+      tip(tr(
+          'The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.')),
     header(tr('Show')),
     PopupItem<String>(
       title: tr('Immersive translation'),

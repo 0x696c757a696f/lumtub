@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lumtub/models.dart';
+import 'package:lumtub/native_core.dart';
 import 'package:lumtub/speech_subtitles.dart';
 import 'package:lumtub/subtitle_files.dart';
 import 'package:lumtub/subtitle_translation.dart';
@@ -153,4 +154,246 @@ void main() {
     expect(speechReady(const TranslationConfig(), const {'speech@api.groq.com': 'gsk'}), isTrue);
     expect(config.cacheScope, const TranslationConfig().cacheScope);
   });
+
+  group('other speech recognition services', () {
+    late File audio;
+    setUp(() => audio = File('${dir.path}/part0.webm')..writeAsBytesSync([1, 2, 3]));
+
+    http.Response reply(Object body, [int status = 200, Map<String, String> headers = const {}]) =>
+        http.Response(jsonEncode(body), status,
+            headers: {'content-type': 'application/json', ...headers});
+
+    SpeechRecognizer recognizer(http.Client client, SpeechPreset preset, {String? model}) =>
+        SpeechRecognizer(client,
+            baseUrl: preset.baseUrl,
+            key: 'k',
+            model: model ?? preset.model,
+            kind: preset.kind,
+            pollEvery: Duration.zero);
+
+    SpeechPreset preset(String id) => SpeechPreset.byId(id);
+
+    test('Soniox: uploads, transcribes, reads the tokens and deletes both', () async {
+      final asked = <String>[];
+      Object? created;
+      var polls = 0;
+      final client = MockClient((request) async {
+        asked.add('${request.method} ${request.url.path}');
+        expect(request.headers['Authorization'], 'Bearer k');
+        return switch ('${request.method} ${request.url.path}') {
+          'POST /v1/files' => reply({'id': 'f1'}, 201),
+          'POST /v1/transcriptions' => () {
+              created = jsonDecode(request.body);
+              return reply({'id': 't1', 'status': 'queued'}, 201);
+            }(),
+          'GET /v1/transcriptions/t1' =>
+            reply({'status': ++polls < 2 ? 'processing' : 'completed'}),
+          'GET /v1/transcriptions/t1/transcript' => reply({
+              'tokens': [
+                {'text': 'Hi', 'start_ms': 0, 'end_ms': 300}
+              ]
+            }),
+          _ => http.Response('', 204),
+        };
+      });
+      final answer = await recognizer(client, preset('soniox')).transcribe(audio, language: 'en');
+      expect(answer['tokens'], hasLength(1));
+      expect(created, {
+        'model': 'stt-async-v6',
+        'file_id': 'f1',
+        'enable_language_identification': true,
+        'language_hints': ['en'],
+      });
+      expect(asked, containsAllInOrder(['DELETE /v1/transcriptions/t1', 'DELETE /v1/files/f1']));
+    });
+
+    test('Soniox: a failed job still deletes the uploaded file', () async {
+      final asked = <String>[];
+      final client = MockClient((request) async {
+        asked.add('${request.method} ${request.url.path}');
+        return switch ('${request.method} ${request.url.path}') {
+          'POST /v1/files' => reply({'id': 'f1'}, 201),
+          'POST /v1/transcriptions' => reply({'id': 't1'}, 201),
+          'GET /v1/transcriptions/t1' => reply({'status': 'error', 'error_message': 'bad audio'}),
+          _ => http.Response('', 204),
+        };
+      });
+      await expectLater(recognizer(client, preset('soniox')).transcribe(audio),
+          throwsA(isA<TranslationException>()));
+      expect(asked, contains('DELETE /v1/files/f1'));
+    });
+
+    test('Deepgram: sends the audio as the body and asks for detection without a hint', () async {
+      late http.Request seen;
+      final client = MockClient((request) async {
+        seen = request;
+        return reply({
+          'results': {'channels': <Object>[]}
+        });
+      });
+      await recognizer(client, preset('deepgram')).transcribe(audio);
+      expect(seen.url.path, '/v1/listen');
+      expect(seen.url.queryParameters,
+          allOf(containsPair('model', 'nova-3'), containsPair('detect_language', 'true')));
+      expect(seen.headers['Authorization'], 'Token k');
+      expect(seen.headers['Content-Type'], startsWith('audio/webm'));
+      expect(seen.bodyBytes, [1, 2, 3]);
+      await recognizer(client, preset('deepgram')).transcribe(audio, language: 'de');
+      expect(seen.url.queryParameters['language'], 'de');
+      expect(seen.url.queryParameters.containsKey('detect_language'), isFalse);
+    });
+
+    test('AssemblyAI: uploads, polls, reads sentences with the language and deletes', () async {
+      final asked = <String>[];
+      Map<String, dynamic>? created;
+      final client = MockClient((request) async {
+        asked.add('${request.method} ${request.url.path}');
+        expect(request.headers['Authorization'], 'k');
+        return switch ('${request.method} ${request.url.path}') {
+          'POST /v2/upload' => reply({'upload_url': 'https://cdn.assemblyai.com/upload/x'}),
+          'POST /v2/transcript' => () {
+              created = jsonDecode(request.body) as Map<String, dynamic>;
+              return reply({'id': 'a1', 'status': 'queued'});
+            }(),
+          'GET /v2/transcript/a1' => reply({'status': 'completed', 'language_code': 'fr'}),
+          'GET /v2/transcript/a1/sentences' => reply({
+              'sentences': [
+                {'text': 'Salut.', 'start': 0, 'end': 800}
+              ]
+            }),
+          _ => reply({}),
+        };
+      });
+      final answer = await recognizer(client, preset('assemblyai')).transcribe(audio);
+      expect(answer['language_code'], 'fr');
+      expect(answer['sentences'], hasLength(1));
+      expect(created,
+          {'audio_url': 'https://cdn.assemblyai.com/upload/x', 'language_detection': true});
+      expect(asked.last, 'DELETE /v2/transcript/a1');
+
+      await recognizer(client, preset('assemblyai'), model: 'universal-3-5-pro, universal-2')
+          .transcribe(audio, language: 'fr');
+      expect(created?['speech_models'], ['universal-3-5-pro', 'universal-2']);
+      expect(created?['language_code'], 'fr');
+    });
+
+    test('ElevenLabs: asks Scribe for word times', () async {
+      late http.BaseRequest seen;
+      String? body;
+      final client = MockClient.streaming((request, stream) async {
+        seen = request;
+        body = utf8.decode(await stream.toBytes(), allowMalformed: true);
+        return http.StreamedResponse(
+            Stream.value(utf8.encode(jsonEncode({'language_code': 'eng', 'words': <Object>[]}))),
+            200);
+      });
+      await recognizer(client, preset('elevenlabs')).transcribe(audio, language: 'en');
+      expect(seen.url.toString(), 'https://api.elevenlabs.io/v1/speech-to-text');
+      expect(seen.headers['xi-api-key'], 'k');
+      expect(
+          body,
+          allOf(
+              contains('scribe_v2'), contains('name="timestamps_granularity"'), contains('word')));
+    });
+
+    test('Mistral: asks for segments without OpenAI-only fields', () async {
+      String? body;
+      final client = MockClient.streaming((request, stream) async {
+        body = utf8.decode(await stream.toBytes(), allowMalformed: true);
+        return http.StreamedResponse(
+            Stream.value(utf8.encode(jsonEncode({'segments': <Object>[]}))), 200);
+      });
+      await recognizer(client, preset('mistral')).transcribe(audio);
+      expect(
+          body, allOf(contains('name="timestamp_granularities"'), contains('voxtral-mini-latest')));
+      expect(body, isNot(contains('verbose_json')));
+    });
+
+    test('Gemini: small audio goes inline with a JSON schema', () async {
+      late http.Request seen;
+      final client = MockClient((request) async {
+        seen = request;
+        return reply({'candidates': <Object>[]});
+      });
+      await recognizer(client, preset('gemini')).transcribe(audio, language: 'ja');
+      expect(seen.url.toString(),
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent');
+      expect(seen.headers['x-goog-api-key'], 'k');
+      final sent = jsonDecode(seen.body) as Map<String, dynamic>;
+      final parts = ((sent['contents'] as List).first as Map)['parts'] as List;
+      expect((parts[0] as Map)['inline_data'], {
+        'mime_type': 'audio/webm',
+        'data': base64Encode([1, 2, 3])
+      });
+      expect((parts[1] as Map)['text'], contains('"ja"'));
+      expect((sent['generation_config'] as Map)['response_mime_type'], 'application/json');
+    });
+
+    test('Gemini: large audio goes through the Files API and is deleted', () async {
+      final big = File('${dir.path}/part1.webm')
+        ..writeAsBytesSync(List.filled(SpeechRecognizer.geminiInlineBytes + 1, 0));
+      final asked = <String>[];
+      final client = MockClient((request) async {
+        asked.add('${request.method} ${request.url.path}');
+        return switch ('${request.method} ${request.url.path}') {
+          'POST /upload/v1beta/files' => request.headers['X-Goog-Upload-Command'] == 'start'
+              ? reply(
+                  {},
+                  200,
+                  {
+                    'x-goog-upload-url':
+                        'https://generativelanguage.googleapis.com/upload/v1beta/files?upload_id=u'
+                  })
+              : reply({
+                  'file': {'name': 'files/abc', 'uri': 'https://g/files/abc', 'state': 'ACTIVE'}
+                }),
+          'POST /v1beta/models/gemini-flash-latest:generateContent' => () {
+              final sent = jsonDecode(request.body) as Map;
+              final parts = ((sent['contents'] as List).first as Map)['parts'] as List;
+              expect((parts[0] as Map)['file_data'],
+                  {'mime_type': 'audio/webm', 'file_uri': 'https://g/files/abc'});
+              return reply({'candidates': <Object>[]});
+            }(),
+          _ => reply({}),
+        };
+      });
+      await recognizer(client, preset('gemini')).transcribe(big);
+      expect(asked.last, 'DELETE /v1beta/files/abc');
+    });
+
+    test('a refused key is reported as such', () async {
+      final client = MockClient((_) async => reply({}, 401));
+      for (final id in ['soniox', 'deepgram', 'assemblyai', 'elevenlabs', 'mistral', 'gemini']) {
+        await expectLater(
+            recognizer(client, preset(id)).transcribe(audio),
+            throwsA(isA<TranslationException>()
+                .having((e) => e.message, id, 'The speech recognition key is not valid')));
+      }
+    });
+
+    test('only AssemblyAI works without a model', () {
+      for (final p in SpeechPreset.all) {
+        final config = const TranslationConfig().copyWith(speechPreset: p.id, speechModel: ' ');
+        final keys = {speechKeyName(config): 'k'};
+        expect(speechReady(config, keys),
+            p.baseUrl.isNotEmpty && (p.model.isNotEmpty || p.modelOptional),
+            reason: p.id);
+      }
+    });
+  });
+
+  test('the core turns each service\'s answer into timed segments', () async {
+    final read = await speechSegments(SpeechKind.soniox, {
+      'tokens': [
+        {'text': 'Hi', 'start_ms': 100, 'end_ms': 400, 'language': 'en'},
+        {'text': ' there.', 'start_ms': 400, 'end_ms': 800, 'language': 'en'},
+      ]
+    });
+    expect(read['segments'], [
+      {'start': 0.1, 'end': 0.8, 'text': 'Hi there.'}
+    ]);
+    expect(read['language'], 'en');
+    final whisper = {'segments': <Object>[]};
+    expect(await speechSegments(SpeechKind.whisper, whisper), same(whisper));
+  }, skip: NativeCore.instance == null ? 'needs lumtub_core (LUMTUB_CORE_DLL)' : false);
 }

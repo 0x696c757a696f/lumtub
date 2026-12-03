@@ -16,44 +16,113 @@ import 'process_priority.dart';
 import 'process_runner.dart';
 import 'translation.dart' show TranslationException;
 
-/// 语音识别: subtitles for a video that has none, from its audio sent to an
-/// OpenAI-compatible `/audio/transcriptions`. Nothing is decoded here: yt-dlp
-/// fetches the smallest audio stream, lumtub_core cuts long ones by
-/// copying whole clusters, and the timed text comes back to lumtub_core to become WebVTT.
+/// How a speech recognition service is asked and how it answers.
+enum SpeechKind {
+  /// An OpenAI-compatible `/audio/transcriptions` answering `verbose_json`.
+  whisper,
+
+  /// Mistral's `/audio/transcriptions`: Whisper's segments, its own fields.
+  mistral,
+
+  /// Soniox: the file is uploaded, transcribed and read back as tokens.
+  soniox,
+
+  /// Deepgram `/listen`: the audio as the body, words come back.
+  deepgram,
+
+  /// AssemblyAI: the file is uploaded, transcribed and read back as sentences.
+  assemblyai,
+
+  /// ElevenLabs Scribe `/speech-to-text`: words come back.
+  elevenlabs,
+
+  /// Gemini `generateContent`, asked to write timed segments as JSON.
+  gemini;
+
+  /// Whether the answer is already Whisper's `segments`.
+  bool get whisperShaped => this == whisper;
+}
+
+/// 语音识别: subtitles for a video that has none, from its audio sent to a
+/// service ([kind]). Nothing is decoded here: yt-dlp fetches the smallest
+/// audio stream, lumtub_core cuts long ones by copying whole clusters, and
+/// the timed text comes back to lumtub_core to become WebVTT.
 class SpeechRecognizer {
-  SpeechRecognizer(this._client, {required String baseUrl, required this.key, required this.model})
+  SpeechRecognizer(this._client,
+      {required String baseUrl,
+      required this.key,
+      required this.model,
+      this.kind = SpeechKind.whisper,
+      this.pollEvery = const Duration(seconds: 3)})
       : baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), '');
   final http.Client _client;
   final String baseUrl;
   final String key;
   final String model;
+  final SpeechKind kind;
 
-  /// The timed segments of [audio], as `verbose_json` has them.
-  Future<Map<String, dynamic>> transcribe(File audio, {String? language}) async {
-    final uri = Uri.tryParse('$baseUrl/audio/transcriptions');
+  /// How often a service that works in the background is asked whether
+  /// it is done.
+  final Duration pollEvery;
+
+  /// The longest a service that works in the background is waited for.
+  static const longestWait = Duration(minutes: 30);
+
+  /// What [kind] answered for [audio]: Whisper's `verbose_json` for
+  /// [SpeechKind.whisper], the service's own answer otherwise, which
+  /// [speechSegments] reads.
+  Future<Map<String, dynamic>> transcribe(File audio,
+      {String? language, bool Function()? cancelled}) async {
+    final answer = await switch (kind) {
+      SpeechKind.whisper || SpeechKind.mistral => _openAi(audio, language),
+      SpeechKind.soniox => _soniox(audio, language, cancelled),
+      SpeechKind.deepgram => _deepgram(audio, language),
+      SpeechKind.assemblyai => _assemblyai(audio, language, cancelled),
+      SpeechKind.elevenlabs => _elevenlabs(audio, language),
+      SpeechKind.gemini => _gemini(audio, language),
+    };
+    if (kind.whisperShaped && answer['segments'] is! List) {
+      throw TranslationException(
+          tr('This speech recognition service returns no timing, so it cannot make subtitles'));
+    }
+    return answer;
+  }
+
+  Uri _uri(String path, [Map<String, String>? query]) {
+    final uri = Uri.tryParse('$baseUrl$path');
     if (uri == null || !(uri.scheme == 'http' || uri.scheme == 'https') || uri.host.isEmpty) {
       throw TranslationException(tr('The speech recognition address is not valid'));
     }
-    final request = http.MultipartRequest('POST', uri)
-      ..fields['model'] = model
-      ..fields['response_format'] = 'verbose_json'
-      ..fields['timestamp_granularities[]'] = 'segment'
-      ..files.add(await http.MultipartFile.fromPath('file', audio.path,
-          filename: audio.uri.pathSegments.last));
-    if (language != null && language.isNotEmpty) request.fields['language'] = language;
-    if (key.isNotEmpty) request.headers['Authorization'] = 'Bearer $key';
+    return query == null ? uri : uri.replace(queryParameters: {...uri.queryParameters, ...query});
+  }
+
+  /// The audio's media type, from its name.
+  static String mediaTypeOf(File audio) {
+    final name = audio.path.toLowerCase();
+    if (name.endsWith('.webm') || name.endsWith('.weba')) return 'audio/webm';
+    if (name.endsWith('.ogg') || name.endsWith('.opus')) return 'audio/ogg';
+    if (name.endsWith('.m4a') || name.endsWith('.mp4')) return 'audio/mp4';
+    if (name.endsWith('.mp3')) return 'audio/mpeg';
+    if (name.endsWith('.wav')) return 'audio/wav';
+    if (name.endsWith('.flac')) return 'audio/flac';
+    return 'application/octet-stream';
+  }
+
+  Map<String, String> get _bearer => {if (key.isNotEmpty) 'Authorization': 'Bearer $key'};
+
+  Future<http.Response> _send(http.BaseRequest request,
+      {Duration timeout = const Duration(minutes: 5)}) async {
     final http.Response response;
     try {
-      response = await http.Response.fromStream(await _client.send(request))
-          .timeout(const Duration(minutes: 5));
+      response = await http.Response.fromStream(await _client.send(request)).timeout(timeout);
     } on TranslationException {
       rethrow;
     } catch (e) {
       throw TranslationException(tr('Could not reach the speech recognition service: {0}', [e]));
     }
     switch (response.statusCode) {
-      case 200:
-        break;
+      case >= 200 && < 300:
+        return response;
       case 401 || 403:
         throw TranslationException(tr('The speech recognition key is not valid'));
       case 404:
@@ -64,21 +133,334 @@ class SpeechRecognizer {
         throw TranslationException(
             tr('Too many speech recognition requests or the quota is used up; try again later'));
       default:
+        logWarn('Speech recognition ${request.method} ${request.url.path} '
+            'answered ${response.statusCode}: ${_head(response)}');
         throw TranslationException(
             tr('The speech recognition service failed ({0})', [response.statusCode]));
     }
+  }
+
+  static String _head(http.Response response) {
+    final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+    return body.length > 300 ? '${body.substring(0, 300)}…' : body;
+  }
+
+  Future<Map<String, dynamic>> _json(http.Response response) async {
+    if (response.bodyBytes.isEmpty) return {};
     final json =
         await decodeJsonInBackground(utf8.decode(response.bodyBytes, allowMalformed: true));
     if (json is! Map<String, dynamic>) {
       throw TranslationException(
           tr('The speech recognition service answered with something unreadable'));
     }
-    if (json['segments'] is! List) {
-      throw TranslationException(
-          tr('This speech recognition service returns no timing, so it cannot make subtitles'));
-    }
     return json;
   }
+
+  Future<Map<String, dynamic>> _ask(String method, Uri uri,
+      {Map<String, String> headers = const {}, Object? json, List<int>? bytes}) async {
+    final request = http.Request(method, uri)..headers.addAll(headers);
+    if (json != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(json);
+    } else if (bytes != null) {
+      request.bodyBytes = bytes;
+    }
+    return _json(await _send(request));
+  }
+
+  /// Asks again every [pollEvery] until [done] says the answer is final.
+  Future<Map<String, dynamic>> _poll(Future<Map<String, dynamic>> Function() ask,
+      bool Function(Map<String, dynamic> answer) done, bool Function()? cancelled) async {
+    final until = DateTime.now().add(longestWait);
+    while (true) {
+      final answer = await ask();
+      if (done(answer)) return answer;
+      if (cancelled?.call() ?? false) {
+        throw TranslationException(tr('Speech recognition was cancelled'));
+      }
+      if (DateTime.now().isAfter(until)) {
+        throw TranslationException(tr('The speech recognition service failed ({0})', ['timeout']));
+      }
+      await Future<void>.delayed(pollEvery);
+    }
+  }
+
+  /// Removes what was left with the service; a failure only costs space
+  /// there, which the service clears itself later.
+  Future<void> _forget(Uri uri, Map<String, String> headers) async {
+    try {
+      await _send(http.Request('DELETE', uri)..headers.addAll(headers),
+          timeout: const Duration(seconds: 30));
+    } catch (e) {
+      logDebug(() => 'Could not remove ${uri.path} from the speech recognition service: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> _openAi(File audio, String? language) async {
+    final request = http.MultipartRequest('POST', _uri('/audio/transcriptions'))
+      ..fields['model'] = model
+      ..headers.addAll(_bearer)
+      ..files.add(await http.MultipartFile.fromPath('file', audio.path,
+          filename: audio.uri.pathSegments.last));
+    if (kind == SpeechKind.mistral) {
+      request.fields['timestamp_granularities'] = 'segment';
+    } else {
+      request.fields['response_format'] = 'verbose_json';
+      request.fields['timestamp_granularities[]'] = 'segment';
+    }
+    if (language != null && language.isNotEmpty) request.fields['language'] = language;
+    return _json(await _send(request));
+  }
+
+  Future<Map<String, dynamic>> _soniox(
+      File audio, String? language, bool Function()? cancelled) async {
+    final upload = http.MultipartRequest('POST', _uri('/files'))
+      ..headers.addAll(_bearer)
+      ..files.add(await http.MultipartFile.fromPath('file', audio.path,
+          filename: audio.uri.pathSegments.last));
+    final file = (await _json(await _send(upload)))['id'];
+    if (file is! String || file.isEmpty) {
+      throw TranslationException(
+          tr('The speech recognition service answered with something unreadable'));
+    }
+    String? job;
+    try {
+      final created = await _ask('POST', _uri('/transcriptions'), headers: _bearer, json: {
+        'model': model,
+        'file_id': file,
+        'enable_language_identification': true,
+        if (language != null && language.isNotEmpty) 'language_hints': [language],
+      });
+      job = created['id'] as String?;
+      if (job == null) {
+        throw TranslationException(
+            tr('The speech recognition service answered with something unreadable'));
+      }
+      final status = await _poll(() => _ask('GET', _uri('/transcriptions/$job'), headers: _bearer),
+          (a) => a['status'] == 'completed' || a['status'] == 'error', cancelled);
+      if (status['status'] == 'error') {
+        logWarn('Soniox could not transcribe: ${status['error_type']} ${status['error_message']}');
+        throw TranslationException(tr('The speech recognition service failed ({0})',
+            [status['error_message'] ?? status['error_type'] ?? 'error']));
+      }
+      return await _ask('GET', _uri('/transcriptions/$job/transcript'), headers: _bearer);
+    } finally {
+      if (job != null) await _forget(_uri('/transcriptions/$job'), _bearer);
+      await _forget(_uri('/files/$file'), _bearer);
+    }
+  }
+
+  Future<Map<String, dynamic>> _deepgram(File audio, String? language) async {
+    final query = {
+      'model': model,
+      'smart_format': 'true',
+      'punctuate': 'true',
+      if (language != null && language.isNotEmpty)
+        'language': language
+      else
+        'detect_language': 'true',
+    };
+    return _ask('POST', _uri('/listen', query),
+        headers: {
+          if (key.isNotEmpty) 'Authorization': 'Token $key',
+          'Content-Type': mediaTypeOf(audio),
+        },
+        bytes: await audio.readAsBytes());
+  }
+
+  Future<Map<String, dynamic>> _assemblyai(
+      File audio, String? language, bool Function()? cancelled) async {
+    final headers = {if (key.isNotEmpty) 'Authorization': key};
+    final uploaded = await _ask('POST', _uri('/upload'),
+        headers: {...headers, 'Content-Type': 'application/octet-stream'},
+        bytes: await audio.readAsBytes());
+    final url = uploaded['upload_url'];
+    if (url is! String || url.isEmpty) {
+      throw TranslationException(
+          tr('The speech recognition service answered with something unreadable'));
+    }
+    final models = [
+      for (final m in model.split(','))
+        if (m.trim().isNotEmpty) m.trim(),
+    ];
+    String? job;
+    try {
+      final created = await _ask('POST', _uri('/transcript'), headers: headers, json: {
+        'audio_url': url,
+        if (models.isNotEmpty) 'speech_models': models,
+        if (language != null && language.isNotEmpty)
+          'language_code': language
+        else
+          'language_detection': true,
+      });
+      job = created['id'] as String?;
+      if (job == null) {
+        throw TranslationException(
+            tr('The speech recognition service answered with something unreadable'));
+      }
+      final status = await _poll(() => _ask('GET', _uri('/transcript/$job'), headers: headers),
+          (a) => a['status'] == 'completed' || a['status'] == 'error', cancelled);
+      if (status['status'] == 'error') {
+        logWarn('AssemblyAI could not transcribe: ${status['error']}');
+        throw TranslationException(
+            tr('The speech recognition service failed ({0})', [status['error'] ?? 'error']));
+      }
+      final sentences = await _ask('GET', _uri('/transcript/$job/sentences'), headers: headers);
+      return {...sentences, 'language_code': status['language_code']};
+    } finally {
+      // Removes the text and the uploaded audio with it.
+      if (job != null) await _forget(_uri('/transcript/$job'), headers);
+    }
+  }
+
+  Future<Map<String, dynamic>> _elevenlabs(File audio, String? language) async {
+    final request = http.MultipartRequest('POST', _uri('/speech-to-text'))
+      ..fields['model_id'] = model
+      ..fields['timestamps_granularity'] = 'word'
+      ..fields['tag_audio_events'] = 'false'
+      ..files.add(await http.MultipartFile.fromPath('file', audio.path,
+          filename: audio.uri.pathSegments.last));
+    if (key.isNotEmpty) request.headers['xi-api-key'] = key;
+    if (language != null && language.isNotEmpty) request.fields['language_code'] = language;
+    return _json(await _send(request));
+  }
+
+  /// What Gemini takes inline: a request is 20 MB at most, base64 included.
+  static const geminiInlineBytes = 14 * 1024 * 1024;
+
+  /// What Gemini is asked for each part of the audio.
+  static String geminiPrompt(String? language) =>
+      'Transcribe all speech in this audio verbatim, in the language spoken '
+      '${language == null || language.isEmpty ? '' : '(most likely "$language") '}'
+      'without translating. Split it into subtitle segments of one sentence or '
+      'at most about 7 seconds each, in order, covering the whole audio. Give '
+      'each segment its start and end time in seconds from the beginning of '
+      'the audio, as precisely as you can. Leave out music, noises and '
+      'silence. Set "language" to the BCP-47 tag of the main language spoken.';
+
+  static const _geminiSchema = {
+    'type': 'OBJECT',
+    'properties': {
+      'language': {'type': 'STRING'},
+      'segments': {
+        'type': 'ARRAY',
+        'items': {
+          'type': 'OBJECT',
+          'properties': {
+            'start': {'type': 'NUMBER'},
+            'end': {'type': 'NUMBER'},
+            'text': {'type': 'STRING'},
+          },
+          'required': ['start', 'end', 'text'],
+        },
+      },
+    },
+    'required': ['segments'],
+  };
+
+  Future<Map<String, dynamic>> _gemini(File audio, String? language) async {
+    final headers = {if (key.isNotEmpty) 'x-goog-api-key': key};
+    final type = mediaTypeOf(audio);
+    final size = await audio.length();
+    String? uploaded;
+    try {
+      final Map<String, dynamic> media;
+      if (size <= geminiInlineBytes) {
+        media = {
+          'inline_data': {'mime_type': type, 'data': base64Encode(await audio.readAsBytes())}
+        };
+      } else {
+        final file = await _geminiUpload(audio, type, size, headers);
+        uploaded = file['name'] as String?;
+        media = {
+          'file_data': {'mime_type': type, 'file_uri': file['uri']}
+        };
+      }
+      final model = this.model.startsWith('models/') ? this.model : 'models/${this.model}';
+      final request = http.Request('POST', _uri('/$model:generateContent'))
+        ..headers.addAll({...headers, 'Content-Type': 'application/json'})
+        ..body = jsonEncode({
+          'contents': [
+            {
+              'role': 'user',
+              'parts': [
+                media,
+                {'text': geminiPrompt(language)},
+              ],
+            }
+          ],
+          'generation_config': {
+            'response_mime_type': 'application/json',
+            'response_schema': _geminiSchema,
+          },
+        });
+      return await _json(await _send(request, timeout: const Duration(minutes: 10)));
+    } finally {
+      if (uploaded != null) await _forget(_uri('/$uploaded'), headers);
+    }
+  }
+
+  /// [audio] through Gemini's resumable upload; answers its `file`.
+  Future<Map<String, dynamic>> _geminiUpload(
+      File audio, String type, int size, Map<String, String> headers) async {
+    final root = _uri('').replace(path: '/upload${_uri('').path}/files');
+    final start = http.Request('POST', root)
+      ..headers.addAll({
+        ...headers,
+        'X-Goog-Upload-Protocol': 'resumable',
+        'X-Goog-Upload-Command': 'start',
+        'X-Goog-Upload-Header-Content-Length': '$size',
+        'X-Goog-Upload-Header-Content-Type': type,
+        'Content-Type': 'application/json',
+      })
+      ..body = jsonEncode({
+        'file': {'display_name': audio.uri.pathSegments.last}
+      });
+    final started = await _send(start);
+    final at = Uri.tryParse(started.headers['x-goog-upload-url'] ?? '');
+    if (at == null || at.scheme != 'https' || at.host != root.host) {
+      throw TranslationException(
+          tr('The speech recognition service answered with something unreadable'));
+    }
+    final send = http.Request('POST', at)
+      ..headers.addAll({
+        ...headers,
+        'X-Goog-Upload-Offset': '0',
+        'X-Goog-Upload-Command': 'upload, finalize',
+      })
+      ..bodyBytes = await audio.readAsBytes();
+    final sent = (await _json(await _send(send)))['file'];
+    if (sent is! Map<String, dynamic> || sent['uri'] is! String || sent['name'] is! String) {
+      throw TranslationException(
+          tr('The speech recognition service answered with something unreadable'));
+    }
+    var file = sent;
+    // Audio is usually ready at once; a file still being processed is
+    // asked after for a minute at most.
+    for (var i = 0; i < 20 && file['state'] == 'PROCESSING'; i++) {
+      await Future<void>.delayed(pollEvery);
+      file = await _ask('GET', _uri('/${file['name']}'), headers: headers);
+    }
+    if (file['state'] == 'FAILED') {
+      throw TranslationException(tr('The speech recognition service failed ({0})', ['upload']));
+    }
+    return file;
+  }
+}
+
+/// Whisper-shaped `{segments, language}` from what a service of [kind]
+/// answered, by lumtub_core.
+Future<Map<String, dynamic>> speechSegments(SpeechKind kind, Map<String, dynamic> answer) async {
+  if (kind.whisperShaped) return answer;
+  if (NativeCore.instance == null) throw TranslationException(NativeCore.missingMessage);
+  final ask = jsonEncode({'kind': kind.name, 'answer': answer});
+  final read = await Isolate.run(() => callCoreJson('lumtub_speech_segments', ask));
+  if (read['segments'] is! List) {
+    logWarn('Speech recognition answer of ${kind.name} not read: ${read['error']}');
+    throw TranslationException(
+        tr('This speech recognition service returns no timing, so it cannot make subtitles'));
+  }
+  return read;
 }
 
 /// One stretch of audio to recognize and where in the video it starts.

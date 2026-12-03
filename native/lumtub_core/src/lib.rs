@@ -88,6 +88,7 @@ pub mod shared_sync;
 pub mod signing;
 pub mod socks;
 pub mod speech;
+pub mod speech_cloud;
 pub mod store;
 pub mod store_texts;
 pub mod stream_config;
@@ -118,5 +119,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    81
+    82
 }

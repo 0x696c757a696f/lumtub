@@ -223,7 +223,7 @@ void main() {
       expect(asked, contains('DELETE /v1/files/f1'));
     });
 
-    test('Deepgram: sends the audio as the body and asks for detection without a hint', () async {
+    test('Deepgram: sends the audio as the body in multilingual mode', () async {
       late http.Request seen;
       final client = MockClient((request) async {
         seen = request;
@@ -231,16 +231,14 @@ void main() {
           'results': {'channels': <Object>[]}
         });
       });
-      await recognizer(client, preset('deepgram')).transcribe(audio);
+      await recognizer(client, preset('deepgram')).transcribe(audio, language: 'de');
       expect(seen.url.path, '/v1/listen');
       expect(seen.url.queryParameters,
-          allOf(containsPair('model', 'nova-3'), containsPair('detect_language', 'true')));
+          allOf(containsPair('model', 'nova-3'), containsPair('language', 'multi')));
+      expect(seen.url.queryParameters.containsKey('detect_language'), isFalse);
       expect(seen.headers['Authorization'], 'Token k');
       expect(seen.headers['Content-Type'], startsWith('audio/webm'));
       expect(seen.bodyBytes, [1, 2, 3]);
-      await recognizer(client, preset('deepgram')).transcribe(audio, language: 'de');
-      expect(seen.url.queryParameters['language'], 'de');
-      expect(seen.url.queryParameters.containsKey('detect_language'), isFalse);
     });
 
     test('AssemblyAI: uploads, polls, reads sentences with the language and deletes', () async {
@@ -274,7 +272,8 @@ void main() {
       await recognizer(client, preset('assemblyai'), model: 'universal-3-5-pro, universal-2')
           .transcribe(audio, language: 'fr');
       expect(created?['speech_models'], ['universal-3-5-pro', 'universal-2']);
-      expect(created?['language_code'], 'fr');
+      expect(created?['language_detection'], isTrue);
+      expect(created?.containsKey('language_code'), isFalse);
     });
 
     test('ElevenLabs: asks Scribe for word times', () async {
@@ -359,6 +358,20 @@ void main() {
       });
       await recognizer(client, preset('gemini')).transcribe(big);
       expect(asked.last, 'DELETE /v1beta/files/abc');
+    });
+
+    test('an answer over the size limit is refused', () async {
+      final client = MockClient.streaming((request, body) async {
+        await body.drain<void>();
+        return http.StreamedResponse(
+            Stream.fromIterable([
+              List.filled(SpeechRecognizer.answerBytes ~/ 2, 32),
+              List.filled(SpeechRecognizer.answerBytes ~/ 2 + 1, 32),
+            ]),
+            200);
+      });
+      await expectLater(recognizer(client, preset('elevenlabs')).transcribe(audio),
+          throwsA(isA<TranslationException>()));
     });
 
     test('a refused key is reported as such', () async {

@@ -3,6 +3,7 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 import 'package:http/http.dart' as http;
@@ -114,7 +115,8 @@ class SpeechRecognizer {
       {Duration timeout = const Duration(minutes: 5)}) async {
     final http.Response response;
     try {
-      response = await http.Response.fromStream(await _client.send(request)).timeout(timeout);
+      response =
+          await Future(() async => _read(await _client.send(request), timeout)).timeout(timeout);
     } on TranslationException {
       rethrow;
     } catch (e) {
@@ -138,6 +140,34 @@ class SpeechRecognizer {
         throw TranslationException(
             tr('The speech recognition service failed ({0})', [response.statusCode]));
     }
+  }
+
+  /// The most a service's answer may hold: a word-timed transcript of a
+  /// ten-minute part is well under 2 MB.
+  static const answerBytes = 32 << 20;
+
+  /// [streamed] read whole, refusing more than [answerBytes]; [timeout]
+  /// bounds any silence in it (the caller bounds the whole).
+  static Future<http.Response> _read(http.StreamedResponse streamed, Duration timeout) async {
+    if ((streamed.contentLength ?? 0) > answerBytes) {
+      await streamed.stream.drain<void>().catchError((_) {});
+      throw TranslationException(
+          tr('The speech recognition service answered with something unreadable'));
+    }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in streamed.stream.timeout(timeout)) {
+      if (bytes.length + chunk.length > answerBytes) {
+        throw TranslationException(
+            tr('The speech recognition service answered with something unreadable'));
+      }
+      bytes.add(chunk);
+    }
+    return http.Response.bytes(bytes.takeBytes(), streamed.statusCode,
+        request: streamed.request,
+        headers: streamed.headers,
+        isRedirect: streamed.isRedirect,
+        persistentConnection: streamed.persistentConnection,
+        reasonPhrase: streamed.reasonPhrase);
   }
 
   static String _head(http.Response response) {
@@ -231,7 +261,7 @@ class SpeechRecognizer {
         'enable_language_identification': true,
         if (language != null && language.isNotEmpty) 'language_hints': [language],
       });
-      job = created['id'] as String?;
+      job = switch (created['id']) { final String id when id.isNotEmpty => id, _ => null };
       if (job == null) {
         throw TranslationException(
             tr('The speech recognition service answered with something unreadable'));
@@ -250,15 +280,15 @@ class SpeechRecognizer {
     }
   }
 
+  /// Nova-3's multilingual mode: it follows the speakers from language to
+  /// language, which a video mixing languages needs; the video's language
+  /// is not passed, as a hint outside its list is refused.
   Future<Map<String, dynamic>> _deepgram(File audio, String? language) async {
     final query = {
       'model': model,
       'smart_format': 'true',
       'punctuate': 'true',
-      if (language != null && language.isNotEmpty)
-        'language': language
-      else
-        'detect_language': 'true',
+      'language': 'multi',
     };
     return _ask('POST', _uri('/listen', query),
         headers: {
@@ -288,12 +318,11 @@ class SpeechRecognizer {
       final created = await _ask('POST', _uri('/transcript'), headers: headers, json: {
         'audio_url': url,
         if (models.isNotEmpty) 'speech_models': models,
-        if (language != null && language.isNotEmpty)
-          'language_code': language
-        else
-          'language_detection': true,
+        // Detected rather than set: the video's language is what its
+        // uploader chose, and a set language holds for the whole audio.
+        'language_detection': true,
       });
-      job = created['id'] as String?;
+      job = switch (created['id']) { final String id when id.isNotEmpty => id, _ => null };
       if (job == null) {
         throw TranslationException(
             tr('The speech recognition service answered with something unreadable'));
@@ -320,8 +349,9 @@ class SpeechRecognizer {
       ..fields['tag_audio_events'] = 'false'
       ..files.add(await http.MultipartFile.fromPath('file', audio.path,
           filename: audio.uri.pathSegments.last));
+    // Scribe detects the language and follows a switch to another one; a
+    // language_code would hold for the whole audio.
     if (key.isNotEmpty) request.headers['xi-api-key'] = key;
-    if (language != null && language.isNotEmpty) request.fields['language_code'] = language;
     return _json(await _send(request));
   }
 
@@ -332,7 +362,8 @@ class SpeechRecognizer {
   static String geminiPrompt(String? language) =>
       'Transcribe all speech in this audio verbatim, in the language spoken '
       '${language == null || language.isEmpty ? '' : '(most likely "$language") '}'
-      'without translating. Split it into subtitle segments of one sentence or '
+      'without translating; when speakers switch languages, write each part in '
+      'its own language. Split it into subtitle segments of one sentence or '
       'at most about 7 seconds each, in order, covering the whole audio. Give '
       'each segment its start and end time in seconds from the beginning of '
       'the audio, as precisely as you can. Leave out music, noises and '
@@ -371,7 +402,7 @@ class SpeechRecognizer {
         };
       } else {
         final file = await _geminiUpload(audio, type, size, headers);
-        uploaded = file['name'] as String?;
+        uploaded = switch (file['name']) { final String name => name, _ => null };
         media = {
           'file_data': {'mime_type': type, 'file_uri': file['uri']}
         };

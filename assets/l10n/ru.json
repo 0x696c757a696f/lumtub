@@ -4704,5 +4704,10 @@
   "Mark as known": "Отметить как известное",
   "No matching words": "Нет подходящих слов",
   "Decrease {0}": "Уменьшить {0}",
-  "Increase {0}": "Увеличить {0}"
+  "Increase {0}": "Увеличить {0}",
+  "Chosen by the service": "Выбирает сервис",
+  "Get a key at {0}.": "Получите ключ на {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Оставьте модель пустой, чтобы использовать модель сервиса по умолчанию, или укажите несколько моделей через запятую, например universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini сам проставляет время, поэтому субтитры могут сдвигаться на секунду-две; остальные сервисы отмечают время каждого слова.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудио загружается в сервис, расшифровывается там и удаляется из него, как только субтитры будут получены."
 }

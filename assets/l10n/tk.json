@@ -4696,5 +4696,10 @@
   "Mark as known": "Bilinýän diýip belle",
   "No matching words": "Gabat gelýän söz ýok",
   "Decrease {0}": "{0} azalt",
-  "Increase {0}": "{0} artdyr"
+  "Increase {0}": "{0} artdyr",
+  "Chosen by the service": "Hyzmat saýlaýar",
+  "Get a key at {0}.": "Açary {0} salgysyndan alyň.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Hyzmatyň adaty modelini ulanmak üçin modeli boş goýuň ýa-da modelleri otur bilen aýryp ýazyň, meselem universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini wagtlary özi ýazýar, şol sebäpli subtitrler bir-iki sekunt gyşarmagy mümkin; beýleki hyzmatlar her sözüň wagtyny bellär.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ses hyzmata ýüklenýär, şol ýerde transkripsiýa edilýär we subtitrler gaýdyp gelenden soň ondan pozulýar."
 }

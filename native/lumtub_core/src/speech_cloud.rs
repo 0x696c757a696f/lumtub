@@ -39,9 +39,16 @@ fn ms(value: Option<&Value>, scale: f64) -> Option<u64> {
     Some((v * scale).min(1e10) as u64)
 }
 
+/// The most answer read at once: Dart refuses answers over 32 MiB, and a
+/// ten-minute part has a few thousand words.
+const MOST_INPUT_BYTES: usize = 64 << 20;
+
+/// The most pieces read from one answer; more are left out.
+const MOST_PIECES: usize = 500_000;
+
 /// [pieces] joined into segments `{start, end, text}` in seconds: a
 /// segment ends at a sentence end, a pause, or past [LONGEST_MS] or a
-/// line's worth of characters at a word boundary.
+/// line's worth of characters at a word boundary. Linear in the text.
 fn segments(pieces: Vec<Piece>) -> Vec<Value> {
     let mut out = Vec::new();
     let mut text = String::new();
@@ -58,7 +65,7 @@ fn segments(pieces: Vec<Piece>) -> Vec<Value> {
         }
         text.clear();
     };
-    for piece in pieces {
+    for piece in pieces.into_iter().take(MOST_PIECES) {
         if piece.text.trim().is_empty() && !piece.text.is_empty() {
             if !text.is_empty() {
                 text.push(' ');
@@ -185,8 +192,13 @@ fn soniox(answer: &Value) -> (Vec<Piece>, Option<String>) {
 
 fn deepgram(answer: &Value) -> (Vec<Piece>, Option<String>) {
     let channel = answer.pointer("/results/channels/0");
+    // `detected_language` with `detect_language`; in multilingual mode
+    // (`language=multi`) the languages heard, most heard first.
     let language = channel
-        .and_then(|c| c.get("detected_language"))
+        .and_then(|c| {
+            c.get("detected_language")
+                .or_else(|| c.pointer("/alternatives/0/languages/0"))
+        })
         .and_then(Value::as_str)
         .and_then(language_tag);
     let mut pieces = Vec::new();
@@ -467,6 +479,10 @@ pub fn speech_segments(kind: &str, answer: &Value) -> Value {
 /// [json] must point to [length] bytes of UTF-8.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn lumtub_speech_segments(json: *const u8, length: usize) -> *mut c_char {
+    if length > MOST_INPUT_BYTES {
+        return give(json!({"error": "answer too large"}).to_string());
+    }
+    // serde_json stops at 128 levels of nesting.
     let input: Value =
         // SAFETY: `json` points to `length` readable bytes, per this function's `# Safety`.
         serde_json::from_str(unsafe { crate::taste::outside(json, length) }).unwrap_or(Value::Null);
@@ -507,7 +523,7 @@ mod tests {
 
     #[test]
     fn a_pause_ends_a_segment() {
-        let answer = json!({"results": {"channels": [{"detected_language": "de", "alternatives": [{"words": [
+        let answer = json!({"results": {"channels": [{"alternatives": [{"languages": ["de", "en"], "words": [
             {"word": "ja", "punctuated_word": "Ja", "start": 0.0, "end": 0.3},
             {"word": "gut", "punctuated_word": "gut", "start": 0.4, "end": 0.7},
             {"word": "dann", "punctuated_word": "Dann", "start": 2.0, "end": 2.3},

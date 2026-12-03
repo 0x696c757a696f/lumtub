@@ -4696,5 +4696,10 @@
   "Mark as known": "Oznacz jako znane",
   "No matching words": "Brak pasujących słów",
   "Decrease {0}": "Zmniejsz {0}",
-  "Increase {0}": "Zwiększ {0}"
+  "Increase {0}": "Zwiększ {0}",
+  "Chosen by the service": "Wybiera usługa",
+  "Get a key at {0}.": "Klucz zdobędziesz na {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Zostaw model pusty, aby użyć domyślnego modelu usługi, lub podaj kilka modeli oddzielonych przecinkami, na przykład universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini sam zapisuje czasy, więc napisy mogą być przesunięte o sekundę lub dwie; pozostałe usługi znakują czasem każde słowo.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Dźwięk jest przesyłany do usługi, tam transkrybowany i usuwany z niej po otrzymaniu napisów."
 }

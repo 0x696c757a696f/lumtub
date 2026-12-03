@@ -4696,5 +4696,10 @@
   "Mark as known": "ნაცნობად მონიშვნა",
   "No matching words": "შესაბამისი სიტყვები არ არის",
   "Decrease {0}": "{0}-ის შემცირება",
-  "Increase {0}": "{0}-ის გაზრდა"
+  "Increase {0}": "{0}-ის გაზრდა",
+  "Chosen by the service": "განსაზღვრავს სერვისი",
+  "Get a key at {0}.": "გასაღები აიღეთ აქ: {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "დატოვეთ მოდელი ცარიელი, რომ გამოიყენოს სერვისის ნაგულისხმევი, ან ჩაწერეთ მოდელები მძიმით გამოყოფილი, მაგალითად universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini დროებს თავად წერს, ამიტომ სუბტიტრები შეიძლება ერთი-ორი წამით გადაიწიოს; სხვა სერვისები ყოველ სიტყვას დროს უთითებენ.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "აუდიო იტვირთება სერვისზე, იქვე ტრანსკრიბირდება და სუბტიტრების დაბრუნებისთანავე იშლება მისგან."
 }

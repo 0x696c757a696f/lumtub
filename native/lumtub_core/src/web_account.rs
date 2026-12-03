@@ -659,6 +659,49 @@ pub extern "C" fn lumtub_web_sign_out() {
     }
 }
 
+/// Seals the kept sign-in again, behind Windows Hello (or Touch ID) when
+/// [json] `{"hello"}` says so, or with the system key alone, so the user
+/// can turn the confirmation on or off without signing in again. Opening
+/// it first may ask once more. Answers on [port] `[0, cookies, guard]`,
+/// `[-4]` when the prompt was closed, `[-1]` signed out, or `[-2, why]`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_web_reseal(port: i64, json: *const u8, length: usize) -> bool {
+    // SAFETY: `json` points to `length` readable bytes, per this function's `# Safety`.
+    let options: Value = serde_json::from_str(unsafe { text(json, length) }).unwrap_or_default();
+    let Some(hello) = options.get("hello").and_then(Value::as_bool) else {
+        return false;
+    };
+    runtime().spawn_blocking(move || {
+        match unlock(true) {
+            Ok(()) => {}
+            Err(Shut::SignedOut) => {
+                post(port, vec![Item::Int(-1)]);
+                return;
+            }
+            Err(Shut::Declined) => {
+                post(port, vec![Item::Int(-4)]);
+                return;
+            }
+            Err(Shut::Broken(why)) => return answer(port, Err(why)),
+        }
+        let jar = {
+            let session = session();
+            session.open.as_ref().and_then(|(secret, _)| {
+                secret.reveal(|header| read_cookies(std::str::from_utf8(header).unwrap_or("")))
+            })
+        };
+        let Some(jar) = jar else {
+            post(port, vec![Item::Int(-1)]);
+            return;
+        };
+        answer(port, keep(&jar, hello).map(|guard| (jar.len(), guard)));
+    });
+    true
+}
+
 /// [jar] as a Netscape cookies.txt for yt-dlp's `--cookies`.
 pub fn cookies_txt(jar: &Jar, expires: u64) -> Zeroizing<String> {
     let mut text = Zeroizing::new(String::from("# Netscape HTTP Cookie File\n"));
@@ -793,6 +836,80 @@ pub fn stats_url(
     url
 }
 
+/// The signature timestamp of YouTube's current web player, kept for six
+/// hours. The website's `player` answer is `UNPLAYABLE` ("The page needs
+/// to be reloaded") and has no tracking addresses without it.
+async fn signature_timestamp() -> Option<u64> {
+    static KNOWN: Mutex<Option<(std::time::Instant, u64)>> = Mutex::new(None);
+    const KEPT: Duration = Duration::from_secs(6 * 3600);
+    if let Some((at, sts)) = *KNOWN.lock().expect("lock poisoned by a panic")
+        && at.elapsed() < KEPT
+    {
+        return Some(sts);
+    }
+    let fetch = |url: String| async move {
+        let response = client()
+            .get(url)
+            .timeout(Duration::from_secs(20))
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        response.text().await.ok()
+    };
+    let api = fetch("https://www.youtube.com/iframe_api".into()).await?;
+    let player = player_id(&api)?;
+    let script = fetch(format!(
+        "https://www.youtube.com/s/player/{player}/player_ias.vflset/en_US/base.js"
+    ))
+    .await?;
+    let sts = find_sts(&script)?;
+    *KNOWN.lock().expect("lock poisoned by a panic") = Some((std::time::Instant::now(), sts));
+    Some(sts)
+}
+
+/// The player's id in the iframe API script: `player\/0123abcd\/`.
+pub fn player_id(script: &str) -> Option<String> {
+    let start = script
+        .find("player\\/")
+        .map(|i| i + 8)
+        .or_else(|| script.find("/s/player/").map(|i| i + 10))?;
+    let id: String = script[start..]
+        .chars()
+        .take_while(char::is_ascii_hexdigit)
+        .collect();
+    (id.len() == 8).then_some(id)
+}
+
+/// `signatureTimestamp:20425` (or `sts:20425`) in the player script.
+pub fn find_sts(script: &str) -> Option<u64> {
+    for key in ["signatureTimestamp", "sts"] {
+        let mut rest = script;
+        while let Some(i) = rest.find(key) {
+            let before = rest[..i].chars().next_back();
+            rest = &rest[i + key.len()..];
+            if before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$') {
+                continue;
+            }
+            let value = rest.trim_start();
+            let Some(value) = value.strip_prefix(':') else {
+                continue;
+            };
+            let digits: String = value
+                .trim_start()
+                .chars()
+                .take_while(char::is_ascii_digit)
+                .collect();
+            if digits.len() == 5 {
+                return digits.parse().ok();
+            }
+        }
+    }
+    None
+}
+
 async fn watched(port: i64, request: WatchedRequest) {
     let fail = |why: String| {
         post(port, vec![Item::Int(0), Item::Text(why)]);
@@ -810,11 +927,15 @@ async fn watched(port: i64, request: WatchedRequest) {
     };
     let watched = request.watched;
     let nonce = crate::tv_history::cpn();
+    let mut playback = json!({"html5Preference": "HTML5_PREF_WANTS"});
+    if let Some(sts) = signature_timestamp().await {
+        playback["signatureTimestamp"] = json!(sts);
+    }
     let body = web_body(
         &json!({
             "videoId": watched.video_id,
             "cpn": nonce,
-            "playbackContext": {"contentPlaybackContext": {"html5Preference": "HTML5_PREF_WANTS"}},
+            "playbackContext": {"contentPlaybackContext": playback},
             "racyCheckOk": true,
             "contentCheckOk": true,
         }),
@@ -930,6 +1051,27 @@ pub unsafe extern "C" fn lumtub_web_watched(port: i64, json: *const u8, length: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_the_player_and_its_signature_timestamp() {
+        let api = r#"var scriptUrl = 'https:\/\/www.youtube.com\/s\/player\/4fcd6e4a\/www-widgetapi.vflset\/www-widgetapi.js';"#;
+        assert_eq!(player_id(api).as_deref(), Some("4fcd6e4a"));
+        assert_eq!(
+            player_id("src=\"/s/player/0123abcd/player_ias.vflset/en_US/base.js\"").as_deref(),
+            Some("0123abcd")
+        );
+        assert_eq!(player_id("nothing here"), None);
+        assert_eq!(
+            find_sts("a.sts:123,b={signatureTimestamp:20425,c:1}"),
+            Some(20425)
+        );
+        assert_eq!(find_sts("var x={sts:20431};"), Some(20431));
+        assert_eq!(
+            find_sts("mysts:12345;signatureTimestamp: 20400"),
+            Some(20400)
+        );
+        assert_eq!(find_sts("signatureTimestamp:void 0"), None);
+    }
 
     #[test]
     fn cookies_go_only_to_youtube() {

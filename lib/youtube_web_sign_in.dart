@@ -119,7 +119,7 @@ class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCo
   /// Opens a browser window of its own at Google's sign-in and keeps the
   /// cookies once the user has signed in and closed it. [presence] asks for Windows
   /// Hello, Touch ID or the password to open them later.
-  void signInWithBrowser({bool presence = true}) {
+  void signInWithBrowser({bool presence = false}) {
     final native = _native;
     if (native == null || waiting) return;
     if (Platform.isAndroid || Platform.isIOS) {
@@ -132,11 +132,46 @@ class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCo
 
   /// Keeps the cookies of the cookies.txt at [path]; wipes and deletes the
   /// file after when [delete].
-  void importFile(String path, {bool presence = true, bool delete = false}) {
+  void importFile(String path, {bool presence = false, bool delete = false}) {
     final native = _native;
     if (native == null || waiting) return;
     _start((port) => _withText(jsonEncode({'path': path, 'hello': presence, 'delete': delete}),
         (p, n) => native.import(port.sendPort.nativePort, p, n)));
+  }
+
+  /// Whether the kept sign-in can be sealed again with or without the
+  /// system's confirmation.
+  static bool get canReseal => _native?.reseal != null;
+
+  /// While [setPresence] seals the sign-in again.
+  bool resealing = false;
+
+  /// Seals the kept sign-in again behind Windows Hello or Touch ID when
+  /// [presence], or with the system key alone, so the confirmation at
+  /// each start can be turned off or on without signing in again.
+  Future<void> setPresence(bool presence) async {
+    final reseal = _native?.reseal;
+    if (reseal == null || !signedIn || resealing || waiting) return;
+    resealing = true;
+    error = null;
+    _notify();
+    final port = ReceivePort('lumtub cookie reseal');
+    try {
+      final request = jsonEncode({'hello': presence});
+      if (!_withText(request, (p, n) => reseal(port.sendPort.nativePort, p, n))) return;
+      final message = await port.first as List;
+      switch (message[0]) {
+        case 0:
+          logInfo('Sign-in sealed again (kept by ${message[2]})');
+        case -2:
+          logWarn('Could not seal the sign-in again: ${message[1]}');
+          error = _why(message[1] as String);
+      }
+    } finally {
+      port.close();
+      resealing = false;
+      _refresh();
+    }
   }
 
   /// Android and iOS: no other app's cookies can be read, so Google's sign-in
@@ -158,7 +193,7 @@ class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCo
       _notify();
       return;
     }
-    importFile(path, presence: false, delete: true);
+    importFile(path, delete: true);
   }
 
   void _start(bool Function(ReceivePort port) begin) {
@@ -371,6 +406,10 @@ class _Bindings {
             ? library.lookupFunction<Bool Function(Int64, Pointer<Uint8>, Size),
                 bool Function(int, Pointer<Uint8>, int)>('lumtub_web_watched')
             : null,
+        reseal = library.providesSymbol('lumtub_web_reseal')
+            ? library.lookupFunction<Bool Function(Int64, Pointer<Uint8>, Size),
+                bool Function(int, Pointer<Uint8>, int)>('lumtub_web_reseal')
+            : null,
         wipeCookies = library.providesSymbol('lumtub_web_wipe_cookies')
             ? library.lookupFunction<Void Function(Pointer<Uint8>, Size),
                 void Function(Pointer<Uint8>, int)>('lumtub_web_wipe_cookies')
@@ -386,4 +425,5 @@ class _Bindings {
   final bool Function(int port, Pointer<Uint8>, int)? cookiesFile;
   final void Function(Pointer<Uint8>, int)? wipeCookies;
   final bool Function(int port, Pointer<Uint8>, int)? watched;
+  final bool Function(int port, Pointer<Uint8>, int)? reseal;
 }

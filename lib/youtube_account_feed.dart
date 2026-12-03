@@ -26,6 +26,10 @@ class YoutubeAccountFeed {
   static const watchLater = 'VLWL';
   static const liked = 'VLLL';
   static const playlists = 'FEplaylist_aggregation';
+
+  /// The "You" page, which lists the playlists too: read when YouTube
+  /// refuses [playlists] (it answers 401 to some accounts).
+  static const library = 'FElibrary';
   static const channels = 'FEchannels';
 
   /// The ids of Watch Later and Liked videos, for [PlaylistResult].
@@ -98,10 +102,20 @@ class YoutubeAccountFeed {
   /// The account's own playlists. Watch Later and Liked videos, whose ids
   /// are too short for [PlaylistResult.isValidId], are left out.
   Future<List<PlaylistResult>> accountPlaylists() async {
+    try {
+      return await _playlistsOf(playlists);
+    } on StateError catch (e) {
+      logInfo('$e; reading the playlists from the You page');
+      return _playlistsOf(library);
+    }
+  }
+
+  Future<List<PlaylistResult>> _playlistsOf(String browseId) async {
     final found = <PlaylistResult>[];
-    await for (final line in lines(playlists, pages: 5)) {
+    final seen = <String>{};
+    await for (final line in lines(browseId, pages: 5)) {
       if (parseListingEntry(line) case final PlaylistResult list
-          when PlaylistResult.isValidId(list.id)) {
+          when PlaylistResult.isValidId(list.id) && seen.add(list.id)) {
         found.add(list);
       }
     }

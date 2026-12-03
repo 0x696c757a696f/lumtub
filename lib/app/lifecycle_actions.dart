@@ -348,7 +348,8 @@ extension LifecycleActions on AppController {
         unawaited(_trimThumbnails());
         unawaited(_nameLinkedVideos());
       });
-      unawaited(downloads?.load());
+      // The folder is set once the list is read, so no write drops it.
+      unawaited(downloads?.load().then((_) => useSharedDownloadsFolder()));
       unawaited(account?.load());
       _translationCache = TranslationCache(
           file: File('${directories.cache.path}${Platform.pathSeparator}translations.json'));

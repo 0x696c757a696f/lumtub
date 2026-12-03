@@ -197,6 +197,7 @@ class DownloadManager extends ChangeNotifier {
     this.saveSubtitles,
     this.blockedSignIn,
     this.fixedDirectory = false,
+    this.relocateTasks = false,
   })  : _directory = defaultDirectory,
         _maxConcurrent = maxConcurrent.clamp(1, maxConcurrentLimit),
         _start = start ?? _backgroundStart;
@@ -208,11 +209,15 @@ class DownloadManager extends ChangeNotifier {
   /// Where the list and the folder setting are saved.
   final File file;
 
-  /// Downloads always go to the default folder, whatever an earlier run
-  /// saved: on iOS the app may only write inside its own container, whose
-  /// path changes when the app is reinstalled or updated, and there is no
-  /// folder picker.
+  /// Downloads go to the folder the app sets, whatever an earlier run saved,
+  /// and there is no folder picker: on iOS the app may only write inside its
+  /// own container; on Android a picked folder is a content address yt-dlp
+  /// cannot write to, so downloads go to the shared Download folder.
   final bool fixedDirectory;
+
+  /// Saved tasks move to the current folder on [load]: on iOS the container's
+  /// path changes when the app is reinstalled or updated.
+  final bool relocateTasks;
 
   /// A newer yt-dlp installed while the app runs takes over from the next
   /// download on.
@@ -335,7 +340,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// A saved task [raw] moved to [directory], with its finished file's path
-  /// following it; for [fixedDirectory], where the folder of an earlier run
+  /// following it; for [relocateTasks], where the folder of an earlier run
   /// may no longer exist.
   static Map<String, dynamic>? movedTo(Object? raw, String directory) {
     if (raw is! Map) return null;
@@ -371,7 +376,7 @@ class DownloadManager extends ChangeNotifier {
         if (concurrent is int) _maxConcurrent = concurrent.clamp(1, maxConcurrentLimit);
         _defaults = DownloadDefaults.fromJson(data['defaults']);
         for (final raw in data['tasks'] as List? ?? const []) {
-          final task = DownloadTask.fromJson(fixedDirectory ? movedTo(raw, _directory) : raw);
+          final task = DownloadTask.fromJson(relocateTasks ? movedTo(raw, _directory) : raw);
           if (task == null) continue;
           // What the last run left half done continues.
           if (task.status == DownloadStatus.downloading) task.status = DownloadStatus.queued;

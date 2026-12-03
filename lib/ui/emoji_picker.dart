@@ -4,6 +4,7 @@ import '../l10n/l10n.dart';
 import '../live_chat_composer.dart';
 import '../thumbnail_cache.dart';
 import 'app_icons.dart';
+import 'motion.dart';
 import 'theme.dart';
 
 /// The emoji offered, by group: the ones people use most in comments and
@@ -75,6 +76,7 @@ class EmojiButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MenuAnchor(
+        animated: !Motion.reduced,
         menuChildren: [_EmojiGrid(field: field, focus: focus, channel: channel)],
         builder: (context, menu, _) => IconButton(
           tooltip: tr('Emoji'),

@@ -6,6 +6,7 @@ import '../player_settings.dart';
 import '../video_codec.dart';
 import '../widgets/settings_tiles.dart';
 import 'app_icons.dart';
+import 'dialog_growth.dart';
 
 /// The text under the disabled codecs, in the settings and the player menu.
 String get disabledCodecsNote => tr('Once disabled, no playback strategy picks that codec.');
@@ -57,7 +58,7 @@ Future<void> pickDescribed<T>(BuildContext context,
     required T current,
     required List<(T, String, String)> values,
     required ValueChanged<T> onSelected}) async {
-  final result = await showDialog<T>(
+  final result = await showAppDialog<T>(
     context: context,
     builder: (context) => SimpleDialog(
       title: Text(title),
@@ -105,7 +106,7 @@ String av1Note(PlayerSettings settings) {
 Future<void> pickDisabledCodecs(
     BuildContext context, PlayerSettings settings, ValueChanged<PlayerSettings> onSelected) async {
   final current = settings.disabledCodecs;
-  final result = await showDialog<List<VideoCodec>>(
+  final result = await showAppDialog<List<VideoCodec>>(
     context: context,
     builder: (context) => OrderedMultiSelectDialog<VideoCodec>(
       title: tr('Disabled video codecs'),

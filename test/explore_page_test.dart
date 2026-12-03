@@ -608,6 +608,8 @@ void main() {
         findsOneWidget);
 
     await tester.tap(find.text('Type'));
+    // The menu unfolds from its chip over a few frames.
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Documentary').last);
     await tester.pump(const Duration(milliseconds: 300));
@@ -659,11 +661,15 @@ void main() {
     await tester.tap(find.text('Education'));
     await tester.pump();
     await tester.tap(find.text('Type'));
+    // The menu unfolds from its chip over a few frames.
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Tutorials').last);
     await tester.pump(const Duration(milliseconds: 300));
     expect(controller.exploreQuery, endsWith('tutorial 教程'));
     await tester.tap(find.text('Viewpoint'));
+    // The menu unfolds from its chip over a few frames.
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Beginner-friendly').last);
     await tester.pump(const Duration(milliseconds: 300));

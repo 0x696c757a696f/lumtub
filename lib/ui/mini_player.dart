@@ -16,6 +16,8 @@ import 'common.dart';
 import 'motion.dart';
 import 'pages/watch_page.dart' show subtitleViewFor;
 import 'video_box.dart';
+import 'video_card.dart' show thumbnailFor;
+import 'video_morph.dart';
 import 'warm_layer.dart';
 
 enum MiniCorner { topLeft, topRight, bottomLeft, bottomRight }
@@ -86,11 +88,53 @@ class _MiniPlayerState extends State<MiniPlayer> {
   final _barPositions = KeptPositions();
   final _subscriptions = <StreamSubscription<int?>>[];
 
+  /// Where the watch page's player was, in the window, as the card shrinks
+  /// out of it into its corner; null when the card simply comes in.
+  Rect? _morphFrom;
+
+  /// The watch page's player in this widget's coordinates, for the card's
+  /// first frame on screen.
+  Rect? _startRect;
+  bool _morphPending = false;
+  bool _morphing = false;
+
   AppController get _controller => widget.controller;
+
+  /// Back to the watch page, whose player grows out of this one.
+  void _expand() {
+    if (VideoStage.mini case final rect?) VideoStage.launchFrom(rect);
+    _controller.expandMini();
+  }
+
+  void _measureMorph() {
+    final from = _morphFrom;
+    final box = context.findRenderObject();
+    if (!mounted || from == null || box is! RenderBox || !box.hasSize) {
+      if (mounted) setState(() => _morphPending = false);
+      return;
+    }
+    setState(() {
+      _morphPending = false;
+      _startRect = from.shift(-box.localToGlobal(Offset.zero));
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {
+          _startRect = null;
+          _morphing = true;
+        });
+      }
+    });
+  }
 
   @override
   void initState() {
     super.initState();
+    _morphFrom = Motion.reduced ? null : VideoStage.watch;
+    if (_morphFrom != null) {
+      _morphPending = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measureMorph());
+    }
     // The watch page's video is still fading out; two views of one controller
     // must not overlap.
     _mount = Timer(const Duration(milliseconds: 250), () {
@@ -153,7 +197,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
   }
 
   Widget _picture(BuildContext context, Size size) {
-    if (!_videoReady) return const SizedBox.expand();
+    if (!_videoReady) return _still();
     final builder = widget.videoBuilder;
     if (builder != null) return builder(context);
     final video = _controller.videoController;
@@ -182,6 +226,17 @@ class _MiniPlayerState extends State<MiniPlayer> {
         ),
       ),
     );
+  }
+
+  /// The video's picture while the player is not yet shown here.
+  Widget _still() {
+    final playing = _controller.playing;
+    if (playing == null) return const SizedBox.expand();
+    return Image(
+        image: thumbnailFor(playing, _controller.thumbnailDirectory, width: 320, size: 'mqdefault'),
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => const SizedBox.expand());
   }
 
   Widget _progressLine(BuildContext context, Player player) {
@@ -252,7 +307,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                   tooltip: tr('Back to the watch page'),
                   iconSize: 18,
                   icon: Icon(AppIcons.arrowsOutSimple),
-                  onPressed: _controller.expandMini),
+                  onPressed: _expand),
               gap,
               IconButton(
                   style: style(),
@@ -302,18 +357,13 @@ class _MiniPlayerState extends State<MiniPlayer> {
   Widget _card(BuildContext context, Player player, Size area) {
     final size = miniSize(_controller.videoAspect, area);
     final position = _dragging ?? miniPosition(_corner, area, size);
-    return AnimatedPositioned(
-      left: position.dx,
-      top: position.dy,
-      width: size.width,
-      height: size.height,
-      duration: _dragging != null ? Duration.zero : Motion.of(Ease.fade),
-      curve: Ease.curve,
-      child: Entrance(
-        child: MouseRegion(
-          onEnter: (_) => _showControls(),
-          onHover: (_) => _showControls(),
-          onExit: (_) => _hideControls(),
+    final start = _startRect;
+    final card = MouseRegion(
+      onEnter: (_) => _showControls(),
+      onHover: (_) => _showControls(),
+      onExit: (_) => _hideControls(),
+      child: StageRecorder(
+          onRect: (rect) => VideoStage.mini = rect,
           child: Material(
             color: Colors.black,
             elevation: 8,
@@ -328,7 +378,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                   unawaited(player.playOrPause());
                   _showControls();
                 },
-                onDoubleTap: _controller.expandMini,
+                onDoubleTap: _expand,
                 onPanStart: (_) => setState(() => _dragging = miniPosition(_corner, area, size)),
                 onPanUpdate: (details) {
                   final at = (_dragging ?? position) + details.delta;
@@ -344,9 +394,26 @@ class _MiniPlayerState extends State<MiniPlayer> {
               ),
               if (_controlsBuilt) _controls(context, player),
             ]),
-          ),
-        ),
-      ),
+          )),
+    );
+    return AnimatedPositioned(
+      left: start?.left ?? position.dx,
+      top: start?.top ?? position.dy,
+      width: start?.width ?? size.width,
+      height: start?.height ?? size.height,
+      duration: _dragging != null || start != null
+          ? Duration.zero
+          : _morphing
+              ? VideoStage.duration
+              : Motion.of(Ease.fade),
+      curve: Ease.curve,
+      onEnd: () {
+        if (_morphing && mounted) setState(() => _morphing = false);
+      },
+      // Shrinking out of the watch page's player, or coming in in place.
+      child: _morphFrom != null
+          ? Opacity(opacity: _morphPending ? 0 : 1, child: card)
+          : Entrance(child: card),
     );
   }
 
@@ -360,10 +427,10 @@ class _MiniPlayerState extends State<MiniPlayer> {
       child: Entrance(
         scale: 0.96,
         child: GestureDetector(
-          onTap: _controller.expandMini,
+          onTap: _expand,
           onVerticalDragEnd: (details) {
             final v = details.primaryVelocity ?? 0;
-            if (v < -200) _controller.expandMini();
+            if (v < -200) _expand();
             if (v > 200) _controller.stopWatching();
           },
           child: Material(
@@ -375,16 +442,19 @@ class _MiniPlayerState extends State<MiniPlayer> {
                 _progressLine(context, player),
                 Expanded(
                   child: Row(children: [
-                    SizedBox(
-                        width: size.width,
-                        height: size.height,
-                        child: ColoredBox(color: Colors.black, child: _picture(context, size))),
+                    StageRecorder(
+                      onRect: (rect) => VideoStage.mini = rect,
+                      child: SizedBox(
+                          width: size.width,
+                          height: size.height,
+                          child: ColoredBox(color: Colors.black, child: _picture(context, size))),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Semantics(
                           button: true,
                           hint: tr('Back to the watch page'),
-                          onTap: _controller.expandMini,
+                          onTap: _expand,
                           child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,

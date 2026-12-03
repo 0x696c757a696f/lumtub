@@ -513,7 +513,7 @@ class _LevelPicksState extends State<_LevelPicks> {
     required ValueChanged<T> onSelected,
   }) async {
     if (LearningDevice.tv) {
-      final picked = await showDialog<_ModalChoice<T>>(
+      final picked = await showAppDialog<_ModalChoice<T>>(
         context: context,
         builder: (context) => _LearningTvOptionDialog<T>(
           title: title,
@@ -974,7 +974,7 @@ class _LevelStart extends StatelessWidget {
 
     Future<void> chooseTierModal() async {
       if (tv) {
-        final picked = await showDialog<_ModalChoice<int>>(
+        final picked = await showAppDialog<_ModalChoice<int>>(
           context: context,
           builder: (context) => _LearningTvOptionDialog<int>(
             title: tr('Choose my level'),
@@ -1497,7 +1497,7 @@ class _ToolsCard extends StatelessWidget {
 }
 
 /// Every language's dictionary, to download or delete.
-Future<void> _showDictionaries(BuildContext context, Learning learning) => showDialog<void>(
+Future<void> _showDictionaries(BuildContext context, Learning learning) => showAppDialog<void>(
       context: context,
       builder: (context) => Dialog(
         child: ConstrainedBox(

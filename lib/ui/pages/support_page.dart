@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../support_reminder.dart';
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../skin_paint.dart';
 import '../theme.dart';
 
@@ -59,7 +60,7 @@ Future<void> openSupport(BuildContext context) =>
 /// counts as asked; "Don't ask again" turns the reminder off.
 Future<void> askForSupport(BuildContext context, SupportReminder reminder) async {
   reminder.asked(DateTime.now());
-  final answer = await showDialog<bool>(
+  final answer = await showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       icon: const Icon(AppIcons.heartFill, color: Color(0xFFEA4AAA)),
@@ -85,7 +86,7 @@ Future<void> askForSupport(BuildContext context, SupportReminder reminder) async
 /// Asks once, after a week of use, for a star on GitHub.
 Future<void> askForStar(BuildContext context, SupportReminder reminder) async {
   reminder.starAsked(DateTime.now());
-  final star = await showDialog<bool>(
+  final star = await showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       icon: const Icon(AppIcons.starFill, color: Color(0xFFE3B341)),

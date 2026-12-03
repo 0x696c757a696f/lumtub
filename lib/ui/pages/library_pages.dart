@@ -17,6 +17,7 @@ import '../../widgets/settings_tiles.dart' show DialogTextFields;
 import '../../youtube_account_feed.dart';
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../haptics.dart';
 import '../key_scroll.dart';
 import '../motion.dart';
@@ -157,7 +158,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
           selected: selected,
           thumbnails: controller.thumbnailDirectory,
           onSelect: _select,
-          onShowAll: () => showDialog<void>(
+          onShowAll: () => showAppDialog<void>(
             context: context,
             builder: (_) => _AllChannels(
                 channels: inGroup,
@@ -379,7 +380,7 @@ class _ManageGroups extends StatelessWidget {
   final List<ChannelRef> channels;
 
   Future<String?> _askName(BuildContext context, {String initial = ''}) {
-    return showDialog<String>(
+    return showAppDialog<String>(
       context: context,
       builder: (context) => DialogTextFields(
         initial: [initial],
@@ -1395,7 +1396,7 @@ class PlaylistDetailPage extends StatelessWidget {
   Future<void> _upload(BuildContext context, String name, List<VideoItem> shown) async {
     final account = controller.account;
     if (account == null) return;
-    final go = await showDialog<bool>(
+    final go = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('Upload to YouTube')),
@@ -1412,7 +1413,7 @@ class PlaylistDetailPage extends StatelessWidget {
   }
 
   Future<void> _clearLater(BuildContext context, LibraryController library) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
               title: Text(tr('Clear Watch later?')),
@@ -1440,7 +1441,7 @@ class PlaylistDetailPage extends StatelessWidget {
 
   Future<void> _delete(
       BuildContext context, LibraryController library, LocalPlaylist playlist) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
               title: Text(tr('Delete "{0}"?', [playlist.name])),

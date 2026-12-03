@@ -15,6 +15,7 @@ import '../../learning/vocabulary.dart';
 import '../../models.dart';
 import '../app_icons.dart';
 import '../common.dart' show textGrowth;
+import '../dialog_growth.dart';
 import '../haptics.dart';
 import '../motion.dart';
 import '../skin_paint.dart';
@@ -71,7 +72,7 @@ Future<void> showSavedWord(
   final hasSound = sound != null && await sound.exists();
   if (hasSound) unawaited(controller.playSoundFile(sound));
   if (!context.mounted) return;
-  await showDialog<void>(
+  await showAppDialog<void>(
     context: context,
     builder: (dialog) => Dialog(
       backgroundColor: Colors.transparent,

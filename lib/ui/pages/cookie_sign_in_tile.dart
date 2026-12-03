@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../youtube_web_sign_in.dart';
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../sign_in_row.dart';
 import '../theme.dart';
 
@@ -58,7 +59,7 @@ class _CookieSignInTileState extends State<CookieSignInTile> {
     ]);
     if (file == null || !mounted) return;
     var delete = true;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(

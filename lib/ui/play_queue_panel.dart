@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../l10n/l10n.dart';
 import 'app_icons.dart';
+import 'reflow.dart';
 import 'theme.dart';
 import 'video_card.dart';
 
@@ -35,32 +36,38 @@ class PlayQueuePanel extends StatelessWidget {
           // A long queue scrolls inside its own box instead of lengthening the page.
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 320),
-            child: ReorderableListView.builder(
-              shrinkWrap: true,
-              buildDefaultDragHandles: false,
-              itemCount: items.length,
-              onReorderItem: controller.moveQueued,
-              itemBuilder: (context, i) {
-                final item = items[i];
-                return Row(key: ValueKey(item.id), children: [
-                  Expanded(
-                      child: CompactVideoTile(
-                          item: item,
-                          thumbnails: controller.thumbnailDirectory,
-                          onOpen: () => controller.playQueued(item))),
-                  IconButton(
-                      tooltip: tr('Remove from queue'),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => controller.removeQueued(item.id),
-                      icon: Icon(AppIcons.x, size: 18)),
-                  ReorderableDragStartListener(
-                      index: i,
-                      child: Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 4),
-                          child: Icon(AppIcons.equals, size: 20))),
-                ]);
-              },
-            ),
+            // A video taken out lets the ones after it slide up.
+            child: ReflowArea(
+                change: ReflowArea.of(items.map((item) => item.id), null),
+                child: ReorderableListView.builder(
+                  shrinkWrap: true,
+                  buildDefaultDragHandles: false,
+                  itemCount: items.length,
+                  onReorderItem: controller.moveQueued,
+                  itemBuilder: (context, i) {
+                    final item = items[i];
+                    return ReflowItem(
+                        key: ValueKey(item.id),
+                        id: item.id,
+                        child: Row(children: [
+                          Expanded(
+                              child: CompactVideoTile(
+                                  item: item,
+                                  thumbnails: controller.thumbnailDirectory,
+                                  onOpen: () => controller.playQueued(item))),
+                          IconButton(
+                              tooltip: tr('Remove from queue'),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => controller.removeQueued(item.id),
+                              icon: Icon(AppIcons.x, size: 18)),
+                          ReorderableDragStartListener(
+                              index: i,
+                              child: Padding(
+                                  padding: const EdgeInsetsDirectional.only(end: 4),
+                                  child: Icon(AppIcons.equals, size: 20))),
+                        ]));
+                  },
+                )),
           ),
         ]);
   }

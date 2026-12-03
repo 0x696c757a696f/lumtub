@@ -24,6 +24,7 @@ import '../../learning/word_context.dart';
 import '../../models.dart' show VideoItem;
 import '../app_icons.dart';
 import '../common.dart' show dialogWidth, textGrowth;
+import '../dialog_growth.dart';
 import '../haptics.dart';
 import '../motion.dart';
 import '../theme.dart';
@@ -173,7 +174,7 @@ Future<void> showWordCard(
       },
     );
   } else {
-    await showDialog<void>(context: context, builder: card);
+    await showAppDialog<void>(context: context, builder: card);
   }
   if (learning.closeTrialCard() && context.mounted) {
     // Told once, as it happens, rather than at the next lookup.
@@ -1713,7 +1714,7 @@ class _SpeakButtonState extends State<_SpeakButton> {
     // A snack bar would sit behind the word card, unseen.
     final message = said.problem ?? said.note;
     if (message != null) {
-      await showDialog<void>(
+      await showAppDialog<void>(
         context: context,
         builder: (dialog) => AlertDialog(
           content: Text(message),

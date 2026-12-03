@@ -4,6 +4,7 @@ import '../l10n/l10n.dart';
 import '../search_options.dart' show SearchDuration;
 import 'app_icons.dart';
 import 'common.dart';
+import 'dialog_growth.dart';
 import 'theme.dart';
 
 /// What a [SortMenu] entry does besides picking an order.
@@ -107,7 +108,7 @@ Future<List<T>?> showArrangeDialog<T extends Object>(
   required String Function(T item) labelOf,
   String Function(T item)? detailOf,
 }) =>
-    showDialog<List<T>>(
+    showAppDialog<List<T>>(
         context: context,
         builder: (_) =>
             _ArrangeDialog<T>(title: title, items: items, labelOf: labelOf, detailOf: detailOf));

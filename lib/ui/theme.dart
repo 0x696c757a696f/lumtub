@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../appearance_settings.dart';
 import '../skins/skin.dart';
 import 'flat_press.dart';
+import 'motion.dart';
 import 'palettes.dart';
 import 'skin_paint.dart';
 import 'warm_layer.dart';
@@ -183,6 +184,7 @@ ThemeData buildAppTheme(
   bool compact = false,
   String? fontFamily,
   PageTransition transition = PageTransition.fade,
+  bool quietPages = false,
   bool highContrast = false,
   Palette? palette,
   double warmth = 0,
@@ -247,7 +249,8 @@ ThemeData buildAppTheme(
     PageTransition.zoom => const ZoomPageTransitionsBuilder(),
     PageTransition.slide => const FadeUpwardsPageTransitionsBuilder(),
     PageTransition.cupertino => const CupertinoPageTransitionsBuilder(),
-    PageTransition.none => const _NoTransitionsBuilder(),
+    PageTransition.none =>
+      quietPages ? const _QuietTransitionsBuilder() : const _NoTransitionsBuilder(),
   };
   // Component styles below are used as they are, not merged with the
   // theme's text theme, so they carry the font themselves.
@@ -744,6 +747,22 @@ class _NoTransitionsBuilder extends PageTransitionsBuilder {
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
           Animation<double> secondaryAnimation, Widget child) =>
       child;
+}
+
+/// With animations reduced: a page only fades in, briefly, without moving.
+class _QuietTransitionsBuilder extends PageTransitionsBuilder {
+  const _QuietTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => Motion.quiet;
+
+  @override
+  Duration get reverseTransitionDuration => Motion.quiet;
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
+          Animation<double> secondaryAnimation, Widget child) =>
+      FadeTransition(opacity: animation, child: child);
 }
 
 extension ThemeShortcuts on BuildContext {

@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "Вземете ключ от {0}.",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Оставете модела празен, за да се ползва моделът по подразбиране на услугата, или въведете модели, разделени със запетаи, например universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini записва времената сам, затова субтитрите може да се разминават с секунда-две; другите услуги отбелязват времето на всяка дума.",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудиото се качва в услугата, разпознава се там и се изтрива от нея, щом субтитрите са готови."
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудиото се качва в услугата, разпознава се там и се изтрива от нея, щом субтитрите са готови.",
+  "Window": "Прозорец"
 }

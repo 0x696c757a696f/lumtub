@@ -26,9 +26,17 @@ extension DownloadActions on AppController {
         blockedSignIn: () => _repository?.streams.blockedSignIn,
         onFinished: (task) {
           if (!_disposed) _finishedDownloads.add(task);
+          // The gallery and file managers list a new file once it is scanned.
+          if (Platform.isAndroid && task.filePath != null) {
+            unawaited(const MethodChannel('lumtub/windows_shell')
+                .invokeMethod<void>('scanMedia', task.filePath)
+                .catchError((Object e) => logWarn('Could not scan ${task.filePath}: $e')));
+          }
         },
         defaultDirectory: DownloadManager.defaultDirectoryFor(
             Platform.environment, '${directories.data.path}${Platform.pathSeparator}downloads'),
+        fixedDirectory: Platform.isIOS || Platform.isAndroid,
+        relocateTasks: Platform.isIOS,
         environment: () => _repository!.processEnvironment,
         // lumtub_core joins the streams, so no ffmpeg is needed.
         join: NativeCore.canJoin
@@ -297,5 +305,23 @@ extension DownloadActions on AppController {
           preference: formats.preference);
     }
     return formats;
+  }
+
+  /// Android: downloads go to Download/Lumtub, where the gallery and file
+  /// managers see them, once the app may write there: from Android 11 at
+  /// once, before that after storage access is allowed, which only [ask]
+  /// asks for. Until then they stay in the app's own folder.
+  Future<void> useSharedDownloadsFolder({bool ask = false}) async {
+    if (!Platform.isAndroid) return;
+    try {
+      final path = await const MethodChannel('lumtub/windows_shell')
+          .invokeMethod<String>('downloadsFolder', {'ask': ask});
+      final manager = downloads;
+      if (path != null && manager != null && manager.directory != path) {
+        await manager.setDirectory(path);
+      }
+    } catch (e) {
+      logWarn('Could not use the shared Download folder: $e');
+    }
   }
 }

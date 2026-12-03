@@ -4702,5 +4702,9 @@
   "Get a key at {0}.": "喺 {0} 取得密鑰。",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "模型留空即使用服務嘅預設模型，亦可以填多個模型，用逗號分隔，例如 universal-3-5-pro,universal-2。",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini 嘅時間係模型自己寫出嚟，字幕可能差一兩秒；其他服務會為每個詞標出時間。",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "音訊會上傳到該服務轉寫，取得字幕後即從服務刪除。"
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "音訊會上傳到該服務轉寫，取得字幕後即從服務刪除。",
+  "In the Files app: On My iPad (or iPhone) › Lumtub › Videos › Lumtub": "喺「檔案」App 入面：我的 iPad（或 iPhone）› Lumtub › Videos › Lumtub",
+  "{0}\nNew downloads are saved here, where the gallery and file managers see them": "{0}\n新嘅下載會儲存到呢度，相簿同檔案管理器都睇得到",
+  "Inside Lumtub, where other apps cannot see them; tap to save to the Download folder": "儲存喺 Lumtub 入面，其他 App 睇唔到；撳一下改為儲存到「下載」資料夾",
+  "Window": "視窗"
 }

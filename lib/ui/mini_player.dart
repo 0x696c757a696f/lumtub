@@ -262,11 +262,15 @@ class _MiniPlayerState extends State<MiniPlayer> {
   }
 
   Widget _controls(BuildContext context, Player player) {
+    // A finger needs 44 points to hit a button, and a gap so it does not
+    // stop playing when it meant to open the video.
+    final touch = Platform.isIOS || Platform.isAndroid;
+    final gap = SizedBox(width: touch ? 8 : 4);
     ButtonStyle style() => IconButton.styleFrom(
           foregroundColor: Colors.white,
           backgroundColor: const Color(0xB3000000),
           padding: const EdgeInsets.all(4),
-          minimumSize: Size.zero,
+          minimumSize: touch ? const Size(44, 44) : Size.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         );
     return AnimatedOpacity(
@@ -304,14 +308,14 @@ class _MiniPlayerState extends State<MiniPlayer> {
                   iconSize: 18,
                   icon: Icon(AppIcons.arrowsOutSimple),
                   onPressed: _expand),
-              const SizedBox(width: 4),
+              gap,
               IconButton(
                   style: style(),
                   tooltip: tr('Close the mini player and stop playback'),
                   iconSize: 18,
                   icon: Icon(AppIcons.x),
                   onPressed: _controller.stopWatching),
-              const SizedBox(width: 4),
+              gap,
             ]),
           ]),
           Expanded(

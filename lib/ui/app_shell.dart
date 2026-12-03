@@ -814,10 +814,11 @@ class _AppShellState extends State<AppShell> {
                                       child: NavigationBar(
                                         backgroundColor: Colors.transparent,
                                         height: 64,
-                                        // Six labels do not fit a phone's width side by side.
-                                        labelBehavior: MediaQuery.sizeOf(context).width < 600
-                                            ? NavigationDestinationLabelBehavior.onlyShowSelected
-                                            : null,
+                                        // Every tab keeps its name, unless a language's
+                                        // names are too long for a phone's width.
+                                        labelBehavior: _bottomLabelsFit(context)
+                                            ? NavigationDestinationLabelBehavior.alwaysShow
+                                            : NavigationDestinationLabelBehavior.onlyShowSelected,
                                         selectedIndex: _bottomIndex,
                                         onDestinationSelected: _selectBottom,
                                         destinations: [
@@ -877,6 +878,29 @@ class _AppShellState extends State<AppShell> {
                   ))),
         ),
       );
+
+  /// Whether every bottom tab's name fits its share of the width on one line.
+  bool _bottomLabelsFit(BuildContext context) {
+    final tabs = _bottomDestinations;
+    final room = MediaQuery.sizeOf(context).width / tabs.length - 8;
+    final theme = Theme.of(context);
+    final style = theme.navigationBarTheme.labelTextStyle?.resolve({WidgetState.selected}) ??
+        theme.textTheme.labelMedium;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    for (final tab in tabs) {
+      final painter = TextPainter(
+          text: TextSpan(text: tab.$4, style: style),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1)
+        ..layout();
+      final width = painter.width;
+      painter.dispose();
+      if (width > room) return false;
+    }
+    return true;
+  }
 
   /// What the window's layout is built from; the parts inside it listen
   /// for the rest themselves.

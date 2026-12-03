@@ -2461,14 +2461,9 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
             tr('Download location'),
             (context) => NormalItem(
                   title: tr('Download location'),
-                  subtitle: controller.downloads == null
-                      ? tr('Preparing…')
-                      : tr('{0}\nNew downloads are saved here; click to change',
-                          [controller.downloads!.directory]),
+                  subtitle: _downloadLocationText(controller),
                   leading: _icon(AppIcons.arrowCircleDown),
-                  onTap: controller.downloads == null
-                      ? null
-                      : () => _changeDownloadLocation(context, controller),
+                  onTap: _downloadLocationTap(controller),
                 ),
             subtitle: tr('downloads save location folder')),
         SettingEntry(
@@ -2648,7 +2643,36 @@ Widget _concurrentDownloads(BuildContext context, AppController controller) {
   );
 }
 
-Future<void> _changeDownloadLocation(BuildContext context, AppController controller) async {
+String _downloadLocationText(AppController controller) {
+  final manager = controller.downloads;
+  if (manager == null) return tr('Preparing…');
+  if (Platform.isIOS) {
+    return tr('In the Files app: On My iPad (or iPhone) › Lumtub › Videos › Lumtub');
+  }
+  if (Platform.isAndroid) {
+    return _sharedOnAndroid(manager.directory)
+        ? tr('{0}\nNew downloads are saved here, where the gallery and file managers see them',
+            [manager.directory])
+        : tr('Inside Lumtub, where other apps cannot see them; tap to save to the Download folder');
+  }
+  return tr('{0}\nNew downloads are saved here; click to change', [manager.directory]);
+}
+
+bool _sharedOnAndroid(String directory) => directory.startsWith('/storage/');
+
+VoidCallback? _downloadLocationTap(AppController controller) {
+  final manager = controller.downloads;
+  if (manager == null) return null;
+  if (Platform.isAndroid) {
+    return _sharedOnAndroid(manager.directory)
+        ? null
+        : () => unawaited(controller.useSharedDownloadsFolder(ask: true));
+  }
+  if (manager.fixedDirectory) return null;
+  return () => _changeDownloadLocation(controller);
+}
+
+Future<void> _changeDownloadLocation(AppController controller) async {
   final manager = controller.downloads!;
   final selected = await getDirectoryPath(initialDirectory: manager.directory);
   if (selected != null) await manager.setDirectory(selected);

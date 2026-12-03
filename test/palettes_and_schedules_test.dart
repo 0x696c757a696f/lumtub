@@ -28,6 +28,8 @@ void main() {
         expect(_contrast(scheme.primary, scheme.surface), greaterThanOrEqualTo(4.5), reason: what);
         expect(_contrast(scheme.onPrimary, scheme.primary), greaterThanOrEqualTo(4.5),
             reason: what);
+        // Switch tracks and field borders.
+        expect(_contrast(scheme.outline, scheme.surface), greaterThanOrEqualTo(3), reason: what);
         expect(scheme.primary, palette.of(brightness).accent, reason: what);
       }
     }

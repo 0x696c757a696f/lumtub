@@ -80,7 +80,12 @@ Future<void> main() async {
   setLanguage(appearance.language);
   NativeCore.tellLanguage(youtubeHl);
   installLearningPack();
-  unawaited(Accessibility.readSystemSettings());
+  // iOS answers at once; Reduce Transparency has to be known for the first frame.
+  if (Platform.isIOS) {
+    await Accessibility.readSystemSettings();
+  } else {
+    unawaited(Accessibility.readSystemSettings());
+  }
   runApp(LumtubApp(controller: AppController(appearance: appearance, appearanceStore: store)));
   unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) =>
       logInfo('First frame shown ${FrameStats.sinceStart.elapsedMilliseconds} ms after start')));
@@ -158,8 +163,10 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
           plain: appearance.lowResource,
         ));
     _useFilledIcons(skin?.icons.filled ?? false);
-    _useGlass(
-        skin?.glass ?? false ? appearance.glassOpacity.clamp(SkinGlass.min, 1).toDouble() : 1);
+    // Reduce Transparency leaves the panels solid.
+    _useGlass((skin?.glass ?? false) && !Accessibility.reduceTransparency
+        ? appearance.glassOpacity.clamp(SkinGlass.min, 1).toDouble()
+        : 1);
     _light = build(Brightness.light);
     _dark = build(Brightness.dark);
     _lightContrast = build(Brightness.light, highContrast: true);

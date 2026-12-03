@@ -191,11 +191,13 @@ class DownloadsPage extends StatelessWidget {
           tr('Downloads'),
           subtitle: tr('{0} videos · up to {1} at a time', [tasks.length, manager.maxConcurrent]),
           trailing: Wrap(spacing: 8, children: [
-            OutlinedButton.icon(
-              onPressed: () => _changeDirectory(context, manager),
-              icon: Icon(AppIcons.folderOpen),
-              label: Text(tr('Change location')),
-            ),
+            // iOS has no folder picker; downloads stay in the app's folder.
+            if (!manager.fixedDirectory)
+              OutlinedButton.icon(
+                onPressed: () => _changeDirectory(context, manager),
+                icon: Icon(AppIcons.folderOpen),
+                label: Text(tr('Change location')),
+              ),
             // Android has no file manager to hand the folder to.
             if (!Platform.isAndroid && !Platform.isIOS)
               FilledButton.tonalIcon(

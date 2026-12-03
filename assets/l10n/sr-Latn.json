@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "Ključ nabavite na {0}.",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Ostavite model prazan da se koristi podrazumevani model usluge ili navedite modele razdvojene zarezima, na primer universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini sam upisuje vremena, pa titlovi mogu kasniti ili žuriti sekundu-dve; ostale usluge određuju vreme svake reči.",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvuk se šalje usluzi, tamo se transkribuje i briše sa nje čim titlovi stignu."
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvuk se šalje usluzi, tamo se transkribuje i briše sa nje čim titlovi stignu.",
+  "Window": "Prozor"
 }

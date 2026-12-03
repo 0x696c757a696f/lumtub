@@ -3201,6 +3201,8 @@
   "Post-quantum encryption": "抗量子加密",
   "Prefer (default)": "优先（默认）",
   "Require": "必须",
+  "Post-quantum encryption is set to Require, and YouTube's video servers don't offer it yet, so Lumtub refused to connect. Set Settings › Network › Post-quantum encryption to Prefer to play videos": "抗量子加密设成了“必须”，而 YouTube 的视频服务器暂不支持，所以 Lumtub 拒绝了连接。把 设置 › 网络 › 抗量子加密 改成“优先”即可播放",
+  "With Require, videos don't play and updates aren't found: YouTube's video servers and GitHub don't offer post-quantum encryption yet": "设成“必须”时视频无法播放，也查不到更新：YouTube 的视频服务器和 GitHub 暂不支持抗量子加密",
   "Now: {0}. Lumtub's HTTPS connections (YouTube's pages and data, yt-dlp, videos and live streams, encrypted DNS, updates) offer the X25519MLKEM768 key exchange first, which a future quantum computer can't break; servers without it use a classic exchange. Require refuses servers without it and TLS 1.2. Piped and Invidious servers are not covered": "当前：{0}。Lumtub 的 HTTPS 连接（YouTube 页面和数据、yt-dlp、视频和直播、加密 DNS、更新）会优先使用 X25519MLKEM768 密钥交换，将来的量子计算机也无法破解；不支持的服务器改用传统方式。选「必须」时，不支持它的服务器和 TLS 1.2 都会被拒绝。Piped 和 Invidious 服务器不在此列",
   "post-quantum quantum ML-KEM Kyber X25519MLKEM768 TLS 1.3 key exchange": "抗量子 量子 后量子 ML-KEM Kyber X25519MLKEM768 TLS 1.3 密钥交换",
   "Key exchange by site": "各网站的密钥交换",

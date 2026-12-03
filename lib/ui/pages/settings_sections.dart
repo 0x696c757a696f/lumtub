@@ -1375,11 +1375,16 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
             ('off', tr('Off')),
             ('require', tr('Require')),
           ];
+          final about = tr(
+              "Now: {0}. Lumtub's HTTPS connections (YouTube's pages and data, yt-dlp, videos and live streams, encrypted DNS, updates) offer the X25519MLKEM768 key exchange first, which a future quantum computer can't break; servers without it use a classic exchange. Require refuses servers without it and TLS 1.2. Piped and Invidious servers are not covered",
+              [labelOf(modes, settings.postQuantum)]);
+          final warning = settings.postQuantum == 'require'
+              ? tr(
+                  "With Require, videos don't play and updates aren't found: YouTube's video servers and GitHub don't offer post-quantum encryption yet")
+              : null;
           return NormalItem(
             title: tr('Post-quantum encryption'),
-            subtitle: tr(
-                "Now: {0}. Lumtub's HTTPS connections (YouTube's pages and data, yt-dlp, videos and live streams, encrypted DNS, updates) offer the X25519MLKEM768 key exchange first, which a future quantum computer can't break; servers without it use a classic exchange. Require refuses servers without it and TLS 1.2. Piped and Invidious servers are not covered",
-                [labelOf(modes, settings.postQuantum)]),
+            subtitle: warning == null ? about : '$about\n$warning',
             leading: _icon(AppIcons.lockSimple),
             onTap: () => pickFromDialog<String>(context,
                 title: tr('Post-quantum encryption'),

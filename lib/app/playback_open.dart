@@ -568,6 +568,9 @@ extension PlaybackOpening on AppController {
   void _fail(VideoItem item, PlaybackFailure failure) {
     _recoveryTimer?.cancel();
     _recovery.cancelPending();
+    if (settings.postQuantum == 'require') {
+      failure = PlaybackFailure.underRequiredQuantum(failure);
+    }
     logError('Playback failed ${item.id} (${failure.kind.name}): ${failure.detail}');
     if (failure.kind == FailureKind.noFormat) {
       failure = PlaybackFailure(failure.kind, failure.detail,

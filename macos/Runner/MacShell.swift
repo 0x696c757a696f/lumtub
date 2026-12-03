@@ -33,6 +33,9 @@ final class MacShell: NSObject, NSWindowDelegate {
   /// message arrives after the event is over.
   private let frameChannel: FlutterMethodChannel
   private var customFrame = false
+  /// The red, amber and green buttons stay over a custom frame, where the
+  /// skin's title bar leaves room for them.
+  private var systemButtons = false
   private var pressMonitor: Any?
   private var lastPress: NSEvent?
   private var reportedMaximized = false
@@ -76,6 +79,9 @@ final class MacShell: NSObject, NSWindowDelegate {
       if pipBefore == nil { applyFrame(to: window) }
       // The title bar just went or came back, so the content changed shape.
       if videoAspect > 0 { fitToVideo(window) }
+    case "systemButtons":
+      systemButtons = call.arguments as? Bool ?? false
+      if pipBefore == nil { applyFrame(to: window) }
     case "keepVideoShape":
       keepVideoShape(window, aspect: call.arguments as? Double ?? 0)
     case "minimize":
@@ -125,7 +131,7 @@ final class MacShell: NSObject, NSWindowDelegate {
       window.styleMask.remove(.fullSizeContentView)
     }
     for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-      window.standardWindowButton(kind)?.isHidden = customFrame
+      window.standardWindowButton(kind)?.isHidden = customFrame && !systemButtons
     }
   }
 

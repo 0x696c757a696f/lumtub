@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "{0}ত কী লওক।",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "সেৱাৰ ডিফল্ট মডেল ব্যৱহাৰ কৰিবলৈ মডেল খালী ৰাখক, বা কমাৰে পৃথক কৰি মডেলৰ নাম লিখক, যেনে universal-3-5-pro,universal-2।",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini-এ নিজেই সময় লিখে, সেয়ে ছাবটাইটেল এক-দুই ছেকেণ্ড আগবঢ়া বা পিছুৱা হ'ব পাৰে; আন সেৱাবোৰে প্ৰতিটো শব্দৰ সময় দিয়ে।",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "অডিঅ'টো সেৱালৈ আপল'ড কৰা হয়, তাতে ট্ৰান্সক্ৰাইব কৰা হয় আৰু ছাবটাইটেল ঘূৰি অহাৰ পিছত সেৱাৰ পৰা মচি পেলোৱা হয়।"
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "অডিঅ'টো সেৱালৈ আপল'ড কৰা হয়, তাতে ট্ৰান্সক্ৰাইব কৰা হয় আৰু ছাবটাইটেল ঘূৰি অহাৰ পিছত সেৱাৰ পৰা মচি পেলোৱা হয়।",
+  "Window": "খিৰিকী"
 }

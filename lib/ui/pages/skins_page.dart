@@ -524,7 +524,7 @@ class SkinCard extends StatelessWidget {
                         ? tr('Dark only')
                         : tr('Light only'),
                 style: TextStyle(
-                    fontSize: 10.5, fontWeight: FontWeight.w600, color: colors.onSurfaceVariant),
+                    fontSize: 11, fontWeight: FontWeight.w600, color: colors.onSurfaceVariant),
               ),
             if (note case final note? when note.isNotEmpty)
               Tooltip(

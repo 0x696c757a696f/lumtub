@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../skins/skin.dart';
 import '../window_frame.dart';
+import 'accessibility.dart';
 import 'glass_look.dart';
+import 'mac_menu_bar.dart';
 import 'skin_chrome.dart';
 import 'skin_paint.dart';
 import 'theater_mode.dart';
@@ -35,12 +38,17 @@ class WindowChrome extends StatefulWidget {
 
 class _WindowChromeState extends State<WindowChrome> {
   bool? _customFrame;
+  bool _systemButtons = false;
   late final _changes = Listenable.merge(
       [widget.controller, WindowChrome.menus, WindowChrome.fullscreen, fillingWindow]);
 
   /// Takes the system title bar away while a skin draws its own, and gives
   /// it back when not.
-  void _useCustomFrame(bool on) {
+  void _useCustomFrame(bool on, {bool systemButtons = false}) {
+    if (systemButtons != _systemButtons) {
+      _systemButtons = systemButtons;
+      unawaited(WindowFrame.showSystemButtons(systemButtons));
+    }
     if (_customFrame == on || (!on && _customFrame == null)) {
       _customFrame = on;
       return;
@@ -50,7 +58,16 @@ class _WindowChromeState extends State<WindowChrome> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) {
+    final chrome = _chrome();
+    if (!Platform.isMacOS) return chrome;
+    return MacMenuBar(
+        listenable: _changes,
+        menus: () => WindowChrome.menus.value?.call(appMenu: true) ?? const <SkinMenu>[],
+        child: chrome);
+  }
+
+  Widget _chrome() => ListenableBuilder(
         listenable: _changes,
         builder: (context, child) {
           final c = widget.controller;
@@ -67,9 +84,16 @@ class _WindowChromeState extends State<WindowChrome> {
           final filling = fillingWindow.value && WindowFrame.supported;
           final bare = WindowChrome.fullscreen.value || filling;
           final ownTitleBar = usesSkinTitleBar(skin, systemTitleBar: appearance.systemTitleBar);
-          _useCustomFrame(ownTitleBar || filling);
-          final menuBar =
-              !bare && WindowFrame.supported && !appearance.systemTitleBar ? skin?.menuBar : null;
+          final macButtons = ownTitleBar && systemButtonsIn(skin!.titleBar!);
+          _useCustomFrame(ownTitleBar || filling, systemButtons: macButtons && !bare);
+          // On macOS the menus are in the system's menu bar; only skins that
+          // copy a Windows desktop draw theirs in the window too.
+          final menuBar = !bare &&
+                  WindowFrame.supported &&
+                  !appearance.systemTitleBar &&
+                  (!Platform.isMacOS || (skin?.titleBar?.ownButtonsOnMac ?? false))
+              ? skin?.menuBar
+              : null;
           final menus = menuBar == null
               ? const <SkinMenu>[]
               : WindowChrome.menus.value?.call(appMenu: menuBar.appMenu) ?? const <SkinMenu>[];
@@ -104,8 +128,8 @@ class _WindowChromeState extends State<WindowChrome> {
           if (skin != null) {
             content = SkinBackdrop(
                 skin: skin,
-                plain: appearance.lowResource,
-                pictures: appearance.skinBackground,
+                plain: appearance.lowResource || Accessibility.reduceTransparency,
+                pictures: appearance.skinBackground && !Accessibility.reduceTransparency,
                 child: content);
           } else if (glass != null) {
             // The standard look has no backdrop of its own, only its page

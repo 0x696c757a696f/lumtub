@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "Hanki avain osoitteesta {0}.",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Jätä malli tyhjäksi käyttääksesi palvelun oletusta tai luettele mallit pilkuilla erotettuina, esim. universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini kirjoittaa ajat itse, joten tekstitykset voivat olla sekunnin tai pari pielessä; muut palvelut ajoittavat jokaisen sanan.",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ääni ladataan palveluun, litteroidaan siellä ja poistetaan sieltä, kun tekstitykset ovat valmiit."
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ääni ladataan palveluun, litteroidaan siellä ja poistetaan sieltä, kun tekstitykset ovat valmiit.",
+  "Window": "Ikkuna"
 }

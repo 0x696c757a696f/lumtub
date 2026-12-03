@@ -188,6 +188,24 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
         }
         // Seeing the desktop, the title glows as on Windows 7's glass.
         title = GlassPlate(surface: surface, child: title);
+        if (systemButtonsIn(bar)) {
+          // The system's buttons sit at the left, in the room left for them.
+          return _frame(
+              surface,
+              math.max(height, _macButtonsHeight),
+              Row(children: [
+                const SizedBox(width: _macButtonsWidth),
+                if (bar.icon)
+                  GlassPlate(
+                      surface: surface, child: Icon(AppIcons.playFill, size: 16, color: text)),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: bar.align == 'center'
+                        ? Center(child: title)
+                        : Align(alignment: AlignmentDirectional.centerStart, child: title)),
+                SizedBox(width: bar.align == 'center' ? _macButtonsWidth : 8),
+              ]));
+        }
         final minimize = _WindowButton(
             key: _minimize,
             bar: bar,
@@ -1223,6 +1241,15 @@ class ResizeEdges extends StatelessWidget {
 }
 
 /// Whether [skin]'s own title bar is in use.
+/// Whether macOS's own red, amber and green buttons stand in [bar] in place
+/// of the skin's: everywhere but in skins that copy a Windows desktop.
+bool systemButtonsIn(SkinTitleBar bar) => Platform.isMacOS && !bar.ownButtonsOnMac;
+
+/// The room the system's buttons take at the left of the title bar, and the
+/// height they need.
+const _macButtonsWidth = 72.0;
+const _macButtonsHeight = 28.0;
+
 bool usesSkinTitleBar(Skin? skin, {required bool systemTitleBar}) =>
     skin?.titleBar != null && !systemTitleBar && WindowFrame.supported;
 

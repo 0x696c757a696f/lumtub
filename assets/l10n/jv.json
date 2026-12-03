@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "Entuk kunci ing {0}.",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Kosongna model kanggo nggunakake bawaan layanan, utawa tulis sawetara model sing dipisah koma, umpamane universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini nulis wektune dhewe, dadi subtitel bisa kleru siji utawa rong detik; layanan liyane nyathet wektu saben tembung.",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio diunggah menyang layanan, ditranskripsi ing kono, lan dibusak saka layanan sawise subtitel bali."
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio diunggah menyang layanan, ditranskripsi ing kono, lan dibusak saka layanan sawise subtitel bali.",
+  "Window": "Jendhela"
 }

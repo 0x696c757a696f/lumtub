@@ -50,6 +50,11 @@ abstract final class WindowFrame {
     await _refresh();
   }
 
+  /// macOS: whether the system's red, amber and green buttons stay over the
+  /// custom frame, where a skin's title bar makes room for them.
+  static Future<void> showSystemButtons(bool on) =>
+      Platform.isMacOS ? _invoke('systemButtons', on) : Future.value();
+
   static Future<void> minimize() => _invoke('minimize');
 
   /// Hides the pointer at once while it rests inside [area] (logical

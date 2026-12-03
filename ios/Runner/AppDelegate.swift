@@ -92,6 +92,9 @@ final class LumtubShell: NSObject, FlutterPlugin, UIDocumentPickerDelegate, ASWe
     case "captionsRequested":
       // Settings › Accessibility › Subtitles & Captioning.
       result(UIAccessibility.isClosedCaptioningEnabled)
+    case "reduceTransparencyRequested":
+      // Settings › Accessibility › Display & Text Size › Reduce Transparency.
+      result(UIAccessibility.isReduceTransparencyEnabled)
     case "openUrl":
       guard let text = call.arguments as? String, let url = URL(string: text) else {
         result(FlutterError(code: "bad_url", message: "Not an address", details: nil))

@@ -1271,7 +1271,7 @@ class _KeyCap extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: TextStyle(fontSize: 10, height: 1.3, color: color, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 11, height: 1.3, color: color, fontWeight: FontWeight.w600),
           ),
         ),
       );

@@ -212,6 +212,7 @@
       "text": "#ffffff",
       "inactiveText": "#ffffff",
       "buttons": {
+        "onMac": "own",
         "size": [22, 18],
         "icon": "#000000",
         "surface": {

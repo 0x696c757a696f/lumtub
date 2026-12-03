@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "{0} ਤੋਂ ਕੁੰਜੀ ਲਓ।",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ਸੇਵਾ ਦਾ ਡਿਫੌਲਟ ਮਾਡਲ ਵਰਤਣ ਲਈ ਮਾਡਲ ਖਾਲੀ ਰੱਖੋ, ਜਾਂ ਕਾਮੇ ਨਾਲ ਵੱਖ ਕਰਕੇ ਮਾਡਲ ਲਿਖੋ, ਜਿਵੇਂ universal-3-5-pro,universal-2।",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ਸਮਾਂ ਆਪ ਲਿਖਦਾ ਹੈ, ਇਸ ਲਈ ਸਬਟਾਈਟਲ ਇੱਕ-ਦੋ ਸਕਿੰਟ ਅੱਗੇ-ਪਿੱਛੇ ਹੋ ਸਕਦੇ ਹਨ; ਹੋਰ ਸੇਵਾਵਾਂ ਹਰ ਸ਼ਬਦ ਦਾ ਸਮਾਂ ਦਿੰਦੀਆਂ ਹਨ।",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ਆਡੀਓ ਸੇਵਾ ਉੱਤੇ ਅੱਪਲੋਡ ਹੁੰਦੀ ਹੈ, ਉੱਥੇ ਹੀ ਟ੍ਰਾਂਸਕ੍ਰਾਈਬ ਹੁੰਦੀ ਹੈ ਅਤੇ ਸਬਟਾਈਟਲ ਵਾਪਸ ਆਉਣ ਮਗਰੋਂ ਉੱਥੋਂ ਮਿਟਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।"
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ਆਡੀਓ ਸੇਵਾ ਉੱਤੇ ਅੱਪਲੋਡ ਹੁੰਦੀ ਹੈ, ਉੱਥੇ ਹੀ ਟ੍ਰਾਂਸਕ੍ਰਾਈਬ ਹੁੰਦੀ ਹੈ ਅਤੇ ਸਬਟਾਈਟਲ ਵਾਪਸ ਆਉਣ ਮਗਰੋਂ ਉੱਥੋਂ ਮਿਟਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।",
+  "Window": "ਵਿੰਡੋ"
 }

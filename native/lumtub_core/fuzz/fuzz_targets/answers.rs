@@ -17,7 +17,14 @@ fuzz_target!(|data: &[u8]| {
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(data) else {
         return;
     };
-    for kind in ["soniox", "deepgram", "assemblyai", "elevenlabs", "mistral", "gemini"] {
+    for kind in [
+        "soniox",
+        "deepgram",
+        "assemblyai",
+        "elevenlabs",
+        "mistral",
+        "gemini",
+    ] {
         let _ = speech_cloud::speech_segments(kind, &value);
     }
     if let Some(json) = value.as_object() {

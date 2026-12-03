@@ -196,6 +196,8 @@ class DownloadManager extends ChangeNotifier {
     this.recorder,
     this.saveSubtitles,
     this.blockedSignIn,
+    this.fixedDirectory = false,
+    this.relocateTasks = false,
   })  : _directory = defaultDirectory,
         _maxConcurrent = maxConcurrent.clamp(1, maxConcurrentLimit),
         _start = start ?? _backgroundStart;
@@ -206,6 +208,16 @@ class DownloadManager extends ChangeNotifier {
 
   /// Where the list and the folder setting are saved.
   final File file;
+
+  /// Downloads go to the folder the app sets, whatever an earlier run saved,
+  /// and there is no folder picker: on iOS the app may only write inside its
+  /// own container; on Android a picked folder is a content address yt-dlp
+  /// cannot write to, so downloads go to the shared Download folder.
+  final bool fixedDirectory;
+
+  /// Saved tasks move to the current folder on [load]: on iOS the container's
+  /// path changes when the app is reinstalled or updated.
+  final bool relocateTasks;
 
   /// A newer yt-dlp installed while the app runs takes over from the next
   /// download on.
@@ -327,20 +339,44 @@ class DownloadManager extends ChangeNotifier {
     return videos == null ? fallback : '$videos${Platform.pathSeparator}Lumtub';
   }
 
+  /// A saved task [raw] moved to [directory], with its finished file's path
+  /// following it; for [relocateTasks], where the folder of an earlier run
+  /// may no longer exist.
+  static Map<String, dynamic>? movedTo(Object? raw, String directory) {
+    if (raw is! Map) return null;
+    final moved = Map<String, dynamic>.from(raw);
+    final was = raw['directory']?.toString();
+    final file = raw['file']?.toString();
+    moved['directory'] = directory;
+    if (was != null && file != null && file.startsWith('$was/')) {
+      moved['file'] = '$directory/${file.substring(was.length + 1)}';
+    }
+    return moved;
+  }
+
   // Persistence.
 
   Future<void> load() async {
+    if (fixedDirectory) {
+      // The Files app lists an app's folder only once it holds something,
+      // so the folder is there before the first download.
+      try {
+        await Directory(_directory).create(recursive: true);
+      } on FileSystemException catch (e) {
+        logWarn('Could not create the downloads folder: $e');
+      }
+    }
     try {
       if (!await file.exists()) throw const _NoList();
       final data = await decodeJsonInBackground(await file.readAsString());
       if (data is Map) {
         final dir = data['directory']?.toString();
-        if (dir != null && dir.isNotEmpty) _directory = dir;
+        if (!fixedDirectory && dir != null && dir.isNotEmpty) _directory = dir;
         final concurrent = data['concurrent'];
         if (concurrent is int) _maxConcurrent = concurrent.clamp(1, maxConcurrentLimit);
         _defaults = DownloadDefaults.fromJson(data['defaults']);
         for (final raw in data['tasks'] as List? ?? const []) {
-          final task = DownloadTask.fromJson(raw);
+          final task = DownloadTask.fromJson(relocateTasks ? movedTo(raw, _directory) : raw);
           if (task == null) continue;
           // What the last run left half done continues.
           if (task.status == DownloadStatus.downloading) task.status = DownloadStatus.queued;

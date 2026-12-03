@@ -71,6 +71,7 @@ import '../translatable.dart';
 import '../upcoming_card.dart';
 import '../video_box.dart';
 import '../video_card.dart';
+import '../video_morph.dart';
 import '../warm_layer.dart';
 import '../window_chrome.dart';
 import 'channel_page.dart';
@@ -1036,113 +1037,118 @@ class _Player extends StatelessWidget {
       : SizedBox(key: lightsOffHole, width: double.infinity, height: height, child: child);
 
   Widget _picture(BuildContext context) => _box(
-        child: ClipRRect(
-          borderRadius: height == null ? context.cardRadius : BorderRadius.zero,
-          child: ColoredBox(
-            color: Colors.black,
-            // The video and its controls repaint apart, so
-            // pointer movement over the controls does not redraw the video
-            // texture, which flashes black on some Windows GPUs.
-            child: Stack(fit: StackFit.expand, children: [
-              RepaintBoundary(
-                child: ValueListenableBuilder<int>(
-                  valueListenable: controller.learning.viewChanges,
-                  builder: (context, learningView, child) => Video(
-                    key: videoKey,
-                    controller: controller.videoController!,
-                    // Background playback is decided in main.dart (onHide), not by the view.
-                    pauseUponEnteringBackgroundMode: false,
-                    // The controls cover the video here and in full screen, so
-                    // they measure the size it is drawn at.
-                    controls: (state) => VideoBox(
-                      controller: controller,
-                      // PlayerControls' own box draws them, under its controls.
-                      danmakuOver: null,
-                      child: WarmLayer(
-                        behind: true,
-                        child: RepaintBoundary(
-                          child: PlayerControls(
-                              player: state.widget.controller.player,
-                              state: state,
-                              controller: controller),
+      // Grows out of the card or mini player it was opened from, and is
+      // where the mini player grows out of in turn.
+      child: StageRecorder(
+          onRect: (rect) => VideoStage.watch = rect,
+          child: GrowFrom(
+            child: ClipRRect(
+              borderRadius: height == null ? context.cardRadius : BorderRadius.zero,
+              child: ColoredBox(
+                color: Colors.black,
+                // The video and its controls repaint apart, so
+                // pointer movement over the controls does not redraw the video
+                // texture, which flashes black on some Windows GPUs.
+                child: Stack(fit: StackFit.expand, children: [
+                  RepaintBoundary(
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: controller.learning.viewChanges,
+                      builder: (context, learningView, child) => Video(
+                        key: videoKey,
+                        controller: controller.videoController!,
+                        // Background playback is decided in main.dart (onHide), not by the view.
+                        pauseUponEnteringBackgroundMode: false,
+                        // The controls cover the video here and in full screen, so
+                        // they measure the size it is drawn at.
+                        controls: (state) => VideoBox(
+                          controller: controller,
+                          // PlayerControls' own box draws them, under its controls.
+                          danmakuOver: null,
+                          child: WarmLayer(
+                            behind: true,
+                            child: RepaintBoundary(
+                              child: PlayerControls(
+                                  player: state.widget.controller.player,
+                                  state: state,
+                                  controller: controller),
+                            ),
+                          ),
                         ),
+                        subtitleViewConfiguration: controller.studyHidesSubtitles
+                            ? const SubtitleViewConfiguration(visible: false)
+                            : subtitleViewFor(
+                                controller.settings,
+                                secondary: controller.secondarySubtitle?.label,
+                                byHeight: Platform.isAndroid || Platform.isIOS,
+                                libass: controller.libassDraws,
+                                mainLanguage: controller.mainSubtitleLanguage,
+                                secondLanguage: controller.secondSubtitleLanguage,
+                                reveal: (
+                                  shown: controller.translationShown,
+                                  hover: controller.hoverTranslation,
+                                  tap: controller.toggleTranslation
+                                ),
+                                words: !controller.learningOn
+                                    ? null
+                                    : (
+                                        learning: controller.learning,
+                                        onWord: (token, line, anchor) => unawaited(showWordCard(
+                                            context, controller, token,
+                                            sentence: line, anchor: anchor)),
+                                        onHover: controller.hoverSubtitle,
+                                        // A finger swiped across the line; a mouse drags no lines.
+                                        onSwipe: Platform.isAndroid || Platform.isIOS
+                                            ? (step) => unawaited(controller.stepLine(step))
+                                            : null,
+                                      ),
+                              ),
+                        onEnterFullscreen: () {
+                          // 铺满窗口 keeps the window as it is.
+                          if (fillingWindow.value) return Future.value();
+                          WindowChrome.fullscreen.value = true;
+                          // Turned sideways: the bars hide, and the screen still
+                          // turns with the phone, so turning it back leaves.
+                          if (byRotation()) {
+                            return SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky,
+                                overlays: []);
+                          }
+                          // A video taller than wide fills an upright screen best,
+                          // so the phone is not turned for it.
+                          final width = controller.player?.state.width ?? 0,
+                              height = controller.player?.state.height ?? 0;
+                          if (touchFirst && width > 0 && height > width) {
+                            return Future.wait([
+                              SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky,
+                                  overlays: []),
+                              SystemChrome.setPreferredOrientations(
+                                  const [DeviceOrientation.portraitUp]),
+                            ]);
+                          }
+                          return defaultEnterNativeFullscreen();
+                        },
+                        onExitFullscreen: () {
+                          WindowChrome.fullscreen.value = false;
+                          onExit();
+                          if (fillingWindow.value) {
+                            fillingWindow.value = false;
+                            return Future.value();
+                          }
+                          return defaultExitNativeFullscreen();
+                        },
                       ),
                     ),
-                    subtitleViewConfiguration: controller.studyHidesSubtitles
-                        ? const SubtitleViewConfiguration(visible: false)
-                        : subtitleViewFor(
-                            controller.settings,
-                            secondary: controller.secondarySubtitle?.label,
-                            byHeight: Platform.isAndroid || Platform.isIOS,
-                            libass: controller.libassDraws,
-                            mainLanguage: controller.mainSubtitleLanguage,
-                            secondLanguage: controller.secondSubtitleLanguage,
-                            reveal: (
-                              shown: controller.translationShown,
-                              hover: controller.hoverTranslation,
-                              tap: controller.toggleTranslation
-                            ),
-                            words: !controller.learningOn
-                                ? null
-                                : (
-                                    learning: controller.learning,
-                                    onWord: (token, line, anchor) => unawaited(showWordCard(
-                                        context, controller, token,
-                                        sentence: line, anchor: anchor)),
-                                    onHover: controller.hoverSubtitle,
-                                    // A finger swiped across the line; a mouse drags no lines.
-                                    onSwipe: Platform.isAndroid || Platform.isIOS
-                                        ? (step) => unawaited(controller.stepLine(step))
-                                        : null,
-                                  ),
-                          ),
-                    onEnterFullscreen: () {
-                      // 铺满窗口 keeps the window as it is.
-                      if (fillingWindow.value) return Future.value();
-                      WindowChrome.fullscreen.value = true;
-                      // Turned sideways: the bars hide, and the screen still
-                      // turns with the phone, so turning it back leaves.
-                      if (byRotation()) {
-                        return SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky,
-                            overlays: []);
-                      }
-                      // A video taller than wide fills an upright screen best,
-                      // so the phone is not turned for it.
-                      final width = controller.player?.state.width ?? 0,
-                          height = controller.player?.state.height ?? 0;
-                      if (touchFirst && width > 0 && height > width) {
-                        return Future.wait([
-                          SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky,
-                              overlays: []),
-                          SystemChrome.setPreferredOrientations(
-                              const [DeviceOrientation.portraitUp]),
-                        ]);
-                      }
-                      return defaultEnterNativeFullscreen();
-                    },
-                    onExitFullscreen: () {
-                      WindowChrome.fullscreen.value = false;
-                      onExit();
-                      if (fillingWindow.value) {
-                        fillingWindow.value = false;
-                        return Future.value();
-                      }
-                      return defaultExitNativeFullscreen();
-                    },
                   ),
-                ),
+                  if (controller.waitingForStart && controller.playing != null)
+                    UpcomingCard(
+                      thumbnail: thumbnailFor(controller.playing!, controller.thumbnailDirectory,
+                          width: 320, size: 'mqdefault'),
+                      start: controller.scheduledStart,
+                      onRetry: controller.retryPlayback,
+                    ),
+                ]),
               ),
-              if (controller.waitingForStart && controller.playing != null)
-                UpcomingCard(
-                  thumbnail: thumbnailFor(controller.playing!, controller.thumbnailDirectory,
-                      width: 320, size: 'mqdefault'),
-                  start: controller.scheduledStart,
-                  onRetry: controller.retryPlayback,
-                ),
-            ]),
-          ),
-        ),
-      );
+            ),
+          )));
 }
 
 class _Details extends StatelessWidget {

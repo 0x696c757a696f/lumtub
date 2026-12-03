@@ -35,6 +35,7 @@ import 'reflow.dart';
 import 'skeleton.dart';
 import 'skin_paint.dart';
 import 'theme.dart';
+import 'video_morph.dart';
 
 /// Height of the text below a card's thumbnail: two title lines and one
 /// line with the reason, the channel and the menu. The views and age sit
@@ -576,7 +577,10 @@ class VideoRow extends StatelessWidget {
     return PressScale(
         child: InkWell(
       borderRadius: AppStyle.controlRadius,
-      onTap: onOpen,
+      onTap: () {
+        VideoStage.launchFromCard(context);
+        onOpen();
+      },
       onSecondaryTapUp: (details) => _menu(context, details.globalPosition),
       onLongPress: () {
         Haptics.menu();
@@ -1027,6 +1031,7 @@ class _VideoCardState extends State<VideoCard> with SpokenTitle {
 
   void _open() {
     ReturnFocus.video = widget.item.id;
+    VideoStage.launchFromCard(context);
     widget.onOpen();
   }
 
@@ -1647,7 +1652,10 @@ class _CompactVideoTileState extends State<CompactVideoTile> with SpokenTitle {
     return PressScale(
         child: InkWell(
       borderRadius: AppStyle.cardRadius,
-      onTap: onOpen,
+      onTap: () {
+        VideoStage.launchFromCard(context);
+        onOpen();
+      },
       onSecondaryTapUp: (details) =>
           showVideoMenu(context, item, details.globalPosition, onOpen: onOpen),
       onLongPress: () {

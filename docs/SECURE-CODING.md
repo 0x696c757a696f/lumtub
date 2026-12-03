@@ -102,8 +102,8 @@ four lines above, or `# zizmor: ignore[<audit>] <reason>` in a workflow.
 ## Secrets and updates
 
 23. **No keys in the repository**, not even for tests outside `testdata/`.
-24. **Updates** install only after both signatures (Ed25519 and ML-DSA-65)
-    hold, and the file is checked again through a handle that keeps it from
+24. **Updates** install only after all three signatures (Ed25519, ML-DSA-65
+    and SLH-DSA-SHAKE-256s) hold, and the file is checked again through a handle that keeps it from
     changing until it runs.
 25. **Logs** never hold cookies, tokens or stream addresses.
 

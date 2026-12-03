@@ -9,9 +9,12 @@ vulnerability** on GitHub, rather than in a public issue.
 
 Every package on the Releases page comes with two independent proofs.
 
-- **The update signature** (`<package>.sig`): Ed25519 and ML-DSA-65 (FIPS 204)
-  over the file's name and SHA-256. Lumtub installs an update only when both
-  hold, so breaking one of the two schemes is not enough to push a package.
+- **The update signature** (`<package>.sig2`): Ed25519, ML-DSA-65 (FIPS 204)
+  and SLH-DSA-SHAKE-256s (FIPS 205) over the file's name and SHA-256. Lumtub
+  installs an update only when all three hold. The three rest on unrelated
+  problems (an elliptic curve, a structured lattice and a hash function), so
+  a forged package needs all three broken. The `<package>.sig` beside it
+  holds the first two, for versions before 0.2.76.
 - **Build provenance**: a Sigstore-signed statement that the file was built by
   this repository's `Build` workflow from a given commit. Check it with the
   GitHub CLI:
@@ -66,8 +69,8 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   the system's store, whose private roots are never logged.
 - **The trust policy** (`lumtub-trust-policy.json` on the `trust-policy`
   release, built weekly by `.github/workflows/trust-policy.yml`) is signed
-  like an update package (Ed25519 and ML-DSA-65) and taken only when both
-  signatures hold and it is newer than the one in force, so an old policy
+  like an update package (Ed25519, ML-DSA-65 and SLH-DSA-SHAKE-256s) and
+  taken only when all three signatures hold and it is newer than the one in force, so an old policy
   served again changes nothing. It can add Google keys to the pins and keep
   them enforced past the built-in date (at most two years ahead, while the
   policy has not expired), distrust keys on every list, the system's store
@@ -108,7 +111,7 @@ working as before.
    release then waits for your approval before it can sign.
 4. Under **Environment secrets**, add these with the same values as the
    repository secrets of the same names:
-   `LUMTUB_UPDATE_KEY`, `LUMTUB_ANDROID_KEYSTORE`,
+   `LUMTUB_UPDATE_KEY`, `LUMTUB_UPDATE_SLH_KEY`, `LUMTUB_ANDROID_KEYSTORE`,
    `LUMTUB_ANDROID_KEYSTORE_PASSWORD`, `LUMTUB_ANDROID_HYBRID_CLASSICAL_KEY`,
    `LUMTUB_ANDROID_HYBRID_CLASSICAL_CERT`, `LUMTUB_ANDROID_HYBRID_PQC_KEY`,
    `LUMTUB_ANDROID_HYBRID_PQC_CERT`, and, if set, `APPLE_CERTIFICATE_P12`,

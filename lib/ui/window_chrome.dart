@@ -38,13 +38,13 @@ class WindowChrome extends StatefulWidget {
 
 class _WindowChromeState extends State<WindowChrome> {
   bool? _customFrame;
-  bool _systemButtons = false;
+  ({double height, double left, bool dark})? _systemButtons;
   late final _changes = Listenable.merge(
       [widget.controller, WindowChrome.menus, WindowChrome.fullscreen, fillingWindow]);
 
   /// Takes the system title bar away while a skin draws its own, and gives
   /// it back when not.
-  void _useCustomFrame(bool on, {bool systemButtons = false}) {
+  void _useCustomFrame(bool on, {({double height, double left, bool dark})? systemButtons}) {
     if (systemButtons != _systemButtons) {
       _systemButtons = systemButtons;
       unawaited(WindowFrame.showSystemButtons(systemButtons));
@@ -84,8 +84,12 @@ class _WindowChromeState extends State<WindowChrome> {
           final filling = fillingWindow.value && WindowFrame.supported;
           final bare = WindowChrome.fullscreen.value || filling;
           final ownTitleBar = usesSkinTitleBar(skin, systemTitleBar: appearance.systemTitleBar);
-          final macButtons = ownTitleBar && systemButtonsIn(skin!.titleBar!);
-          _useCustomFrame(ownTitleBar || filling, systemButtons: macButtons && !bare);
+          final mac = ownTitleBar && !bare && systemButtonsIn(skin!.titleBar!)
+              ? macButtonsIn(skin.titleBar!)
+              : null;
+          _useCustomFrame(ownTitleBar || filling,
+              systemButtons:
+                  mac == null ? null : (height: mac.height, left: mac.left, dark: mac.dark));
           // On macOS the menus are in the system's menu bar; only skins that
           // copy a Windows desktop draw theirs in the window too.
           final menuBar = !bare &&

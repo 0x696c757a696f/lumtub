@@ -50,10 +50,14 @@ abstract final class WindowFrame {
     await _refresh();
   }
 
-  /// macOS: whether the system's red, amber and green buttons stay over the
-  /// custom frame, where a skin's title bar makes room for them.
-  static Future<void> showSystemButtons(bool on) =>
-      Platform.isMacOS ? _invoke('systemButtons', on) : Future.value();
+  /// macOS: keeps the system's red, amber and green buttons over the custom
+  /// frame, centred in a title bar [height] points tall, [left] points from
+  /// its edge, in the dark or light look; null hides them.
+  static Future<void> showSystemButtons(({double height, double left, bool dark})? at) =>
+      Platform.isMacOS
+          ? _invoke('systemButtons',
+              at == null ? null : {'height': at.height, 'left': at.left, 'dark': at.dark})
+          : Future.value();
 
   static Future<void> minimize() => _invoke('minimize');
 

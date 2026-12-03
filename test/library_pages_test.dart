@@ -282,6 +282,8 @@ void main() {
     }
     controller.openPlaylistId = playlist.id;
     await pump(tester, PlaylistDetailPage(controller: controller));
+    // The videos slide to their new places.
+    await tester.pumpAndSettle();
     double y(String title) {
       final at = tester.getTopLeft(find.text(title));
       return at.dy * 10000 + at.dx;
@@ -294,6 +296,8 @@ void main() {
     await tester.tap(find.text('Length'));
     await tester.pumpAndSettle();
     await pump(tester, PlaylistDetailPage(controller: controller));
+    // The videos slide to their new places.
+    await tester.pumpAndSettle();
     expect(y('视频 1'), lessThan(y('视频 2')));
     expect(y('视频 2'), lessThan(y('视频 0')));
 
@@ -302,6 +306,8 @@ void main() {
     await tester.tap(find.text('Reverse order'));
     await tester.pumpAndSettle();
     await pump(tester, PlaylistDetailPage(controller: controller));
+    // The videos slide to their new places.
+    await tester.pumpAndSettle();
     expect(y('视频 0'), lessThan(y('视频 2')));
 
     await tester.tap(byTooltip('Video order'));

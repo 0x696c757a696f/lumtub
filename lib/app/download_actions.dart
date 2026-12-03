@@ -29,6 +29,7 @@ extension DownloadActions on AppController {
         },
         defaultDirectory: DownloadManager.defaultDirectoryFor(
             Platform.environment, '${directories.data.path}${Platform.pathSeparator}downloads'),
+        fixedDirectory: Platform.isIOS,
         environment: () => _repository!.processEnvironment,
         // lumtub_core joins the streams, so no ffmpeg is needed.
         join: NativeCore.canJoin

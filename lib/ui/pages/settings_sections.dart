@@ -2462,10 +2462,13 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                   title: tr('Download location'),
                   subtitle: controller.downloads == null
                       ? tr('Preparing…')
-                      : tr('{0}\nNew downloads are saved here; click to change',
-                          [controller.downloads!.directory]),
+                      : controller.downloads!.fixedDirectory
+                          ? tr(
+                              'In the Files app: On My iPad (or iPhone) › Lumtub › Videos › Lumtub')
+                          : tr('{0}\nNew downloads are saved here; click to change',
+                              [controller.downloads!.directory]),
                   leading: _icon(AppIcons.arrowCircleDown),
-                  onTap: controller.downloads == null
+                  onTap: controller.downloads == null || controller.downloads!.fixedDirectory
                       ? null
                       : () => _changeDownloadLocation(context, controller),
                 ),

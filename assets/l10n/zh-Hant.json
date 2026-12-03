@@ -4715,5 +4715,6 @@
   "Get a key at {0}.": "在 {0} 取得金鑰。",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "模型留空即使用服務的預設模型，也可以填多個模型，用逗號分隔，例如 universal-3-5-pro,universal-2。",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini 的時間是模型自己寫出來的，字幕可能差一兩秒；其他服務會給每個詞標出時間。",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "音訊會上傳到該服務轉寫，取得字幕後即從服務上刪除。"
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "音訊會上傳到該服務轉寫，取得字幕後即從服務上刪除。",
+  "In the Files app: On My iPad (or iPhone) › Lumtub › Videos › Lumtub": "在「檔案」App 裡：我的 iPad（或 iPhone）› Lumtub › Videos › Lumtub"
 }

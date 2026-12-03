@@ -8,6 +8,7 @@ import '../l10n/l10n.dart';
 import '../shortcut_bindings.dart';
 import 'app_icons.dart';
 import 'common.dart';
+import 'dialog_growth.dart';
 import 'player_shortcuts.dart';
 
 /// The list of player actions with their keys: a key can be added, taken
@@ -35,7 +36,7 @@ class _ShortcutSettingsState extends State<_ShortcutSettings> {
 
   Future<void> _add(PlayerAction action) async {
     final combo =
-        await showDialog<KeyCombo>(context: context, builder: (context) => const _KeyCapture());
+        await showAppDialog<KeyCombo>(context: context, builder: (context) => const _KeyCapture());
     if (combo == null || !mounted) return;
     final prefs = _controller.preferences;
     final now = shortcutKeys(prefs.shortcutKeys);

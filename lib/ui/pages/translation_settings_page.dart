@@ -12,6 +12,7 @@ import '../../translation_services.dart';
 import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
 import '../common.dart' show dialogWidth;
+import '../dialog_growth.dart';
 import '../skin_paint.dart';
 import '../translatable.dart' show TranslationView, standInNotice;
 
@@ -64,7 +65,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
       subtitle: saved.isEmpty ? tr('Not set') : tr('Set ({0})', [_masked(saved)]),
       leading: const Icon(AppIcons.keyFill),
       onTap: () async {
-        final typed = await showDialog<String>(
+        final typed = await showAppDialog<String>(
             context: context,
             builder: (context) =>
                 _KeyDialog(title: tr('API key for {0}', [of.label]), initial: saved));
@@ -81,7 +82,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
         subtitle: shown,
         leading: Icon(icon),
         onTap: () async {
-          final typed = await showDialog<String>(
+          final typed = await showAppDialog<String>(
             context: context,
             builder: (context) => TextEditDialog(
                 title: title,
@@ -191,7 +192,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
         leading: Icon(AppIcons.identificationBadge),
         onTap: () async {
           final saved = controller.translationKeys[service.name] ?? '';
-          final typed = await showDialog<String>(
+          final typed = await showAppDialog<String>(
             context: context,
             builder: (context) => TextEditDialog(
                 title: tr('Email (optional)'),
@@ -254,7 +255,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
       // can't be reached, or the one wanted is not in it.
       onTap: () async {
         Future<void> type() async {
-          final typed = await showDialog<String>(
+          final typed = await showAppDialog<String>(
             context: context,
             builder: (context) => TextEditDialog(
                 title: tr('Model'),
@@ -397,7 +398,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
                 : tr('Not set'),
         leading: const Icon(AppIcons.keyFill),
         onTap: () async {
-          final typed = await showDialog<String>(
+          final typed = await showAppDialog<String>(
               context: context,
               builder: (context) =>
                   _KeyDialog(title: tr('Speech recognition API key'), initial: own));
@@ -461,7 +462,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
           : prefs.neverTranslate.map((code) => TranslationLanguage.byCode(code).label).join(', '),
       leading: Icon(AppIcons.skipForward),
       onTap: () async {
-        final chosen = await showDialog<List<String>>(
+        final chosen = await showAppDialog<List<String>>(
             context: context,
             builder: (context) => _NeverTranslateDialog(initial: prefs.neverTranslate));
         if (chosen != null) {
@@ -717,7 +718,7 @@ Future<void> _pickModel(
         SnackBar(content: Text(tr('The endpoint listed no models; type one in instead'))));
     return;
   }
-  final chosen = await showDialog<String>(
+  final chosen = await showAppDialog<String>(
     context: context,
     builder: (context) => SelectDialog<String>(
       title: tr('Model'),

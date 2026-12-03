@@ -166,7 +166,7 @@ class _LevelVideosPageState extends State<_LevelVideosPage> {
 
   Future<void> _pickLanguageModal() async {
     if (LearningDevice.tv) {
-      final picked = await showDialog<_ModalChoice<String>>(
+      final picked = await showAppDialog<_ModalChoice<String>>(
         context: context,
         builder: (context) => _LearningTvOptionDialog<String>(
           title: tr('Learning language'),
@@ -201,7 +201,7 @@ class _LevelVideosPageState extends State<_LevelVideosPage> {
         if (l != ExploreLanguage.any) l,
     ];
     if (LearningDevice.tv) {
-      final picked = await showDialog<_ModalChoice<ExploreLanguage>>(
+      final picked = await showAppDialog<_ModalChoice<ExploreLanguage>>(
         context: context,
         builder: (context) => _LearningTvOptionDialog<ExploreLanguage>(
           title: tr('Explanation language'),

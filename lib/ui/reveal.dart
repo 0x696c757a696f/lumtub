@@ -96,13 +96,15 @@ class Swap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-        duration: Motion.of(Ease.fade),
+        duration: Motion.fade(Ease.fade),
         switchInCurve: Ease.out,
         switchOutCurve: Ease.out,
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,
-          child: ScaleTransition(
-              scale: Tween(begin: scale, end: 1.0).animate(animation), child: child),
+          child: Motion.reduced
+              ? child
+              : ScaleTransition(
+                  scale: Tween(begin: scale, end: 1.0).animate(animation), child: child),
         ),
         child: child,
       );

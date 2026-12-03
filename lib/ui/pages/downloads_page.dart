@@ -14,6 +14,7 @@ import '../../system_env.dart';
 import '../../thumbnail_cache.dart';
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../download_dialog.dart';
 import '../theme.dart';
 
@@ -77,7 +78,7 @@ Future<void> _chooseSubtitle(BuildContext context, AppController controller, Vid
     messenger?.showSnackBar(SnackBar(content: Text(tr('This video has no subtitles'))));
     return;
   }
-  final picked = await showDialog<(SubtitleOption, bool)>(
+  final picked = await showAppDialog<(SubtitleOption, bool)>(
       context: context, builder: (context) => _SubtitleSaveDialog(options: options));
   if (picked == null || !context.mounted) return;
   await _saveExtra(
@@ -410,7 +411,7 @@ class _DownloadTile extends StatelessWidget {
     if (task.status != DownloadStatus.done && task.downloaded <= 0) {
       return unawaited(manager.remove(task.id, deleteFiles: true));
     }
-    final choice = await showDialog<bool>(
+    final choice = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('Delete this download?')),

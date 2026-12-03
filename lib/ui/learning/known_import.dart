@@ -203,7 +203,7 @@ class _KnownImportDialogState extends State<_KnownImportDialog> {
   }) async {
     if (values.isEmpty) return;
     if (LearningDevice.tv) {
-      final picked = await showDialog<_ModalChoice<String>>(
+      final picked = await showAppDialog<_ModalChoice<String>>(
         context: context,
         builder: (context) => _LearningTvOptionDialog<String>(
           title: title,

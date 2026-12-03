@@ -46,15 +46,14 @@ class _ThemeCrossFadeState extends State<ThemeCrossFade> with SingleTickerProvid
     final before = _seen;
     _seen = theme;
     if (before == null || before == theme) return;
-    final duration = Motion.of(widget.duration);
+    final duration = Motion.fade(widget.duration);
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     final hidden = lifecycle == AppLifecycleState.hidden ||
         lifecycle == AppLifecycleState.paused ||
         lifecycle == AppLifecycleState.detached;
-    final snapshot =
-        Motion.reduced || hidden || duration == Duration.zero || (widget.instant?.call() ?? false)
-            ? null
-            : _capture();
+    final snapshot = hidden || duration == Duration.zero || (widget.instant?.call() ?? false)
+        ? null
+        : _capture();
     if (snapshot == null) return _drop();
     _drop();
     _old = snapshot;

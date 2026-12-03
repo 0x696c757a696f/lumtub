@@ -11,6 +11,7 @@ import '../shadowing.dart';
 import '../study_flow.dart';
 import 'app_icons.dart';
 import 'common.dart' show dialogWidth, pickFromSheet, textGrowth;
+import 'dialog_growth.dart';
 import 'haptics.dart';
 import 'learning/learning_style.dart';
 import 'theme.dart';
@@ -197,7 +198,7 @@ class _Study extends StatelessWidget {
     required ValueChanged<T> onPicked,
   }) async {
     if (Device.tv) {
-      final picked = await showDialog<_StudyChoice<T>>(
+      final picked = await showAppDialog<_StudyChoice<T>>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(title),

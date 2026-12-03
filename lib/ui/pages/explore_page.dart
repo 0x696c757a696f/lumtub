@@ -15,6 +15,7 @@ import '../../widgets/settings_tiles.dart' show confirmDialog;
 import '../app_icons.dart';
 import '../chip_strip.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../fitting_segments.dart';
 import '../haptics.dart';
 import '../learning/learning_page.dart' show openLevelVideos;
@@ -603,7 +604,7 @@ class _ExplorePageState extends State<ExplorePage> {
   }
 
   Future<void> _addTopic(BuildContext context, ExploreSection section) async {
-    final topic = await showDialog<CustomTopic>(
+    final topic = await showAppDialog<CustomTopic>(
         context: context, builder: (context) => _AddTopicDialog(section: section));
     if (topic != null) await controller.addExploreTopic(topic);
   }
@@ -619,7 +620,7 @@ class _ExplorePageState extends State<ExplorePage> {
 
   Future<void> _manageTopics(BuildContext context, ExploreSection section) async {
     final all = controller.allExploreTopics(section);
-    final result = await showDialog<(List<String>, Set<String>)>(
+    final result = await showAppDialog<(List<String>, Set<String>)>(
       context: context,
       builder: (context) => _ManageTopicsDialog(
         section: section,
@@ -888,7 +889,7 @@ class _TopicStripState extends State<TopicStrip> {
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
             builder: grid,
           )
-        : await showDialog<Object>(
+        : await showAppDialog<Object>(
             context: context,
             builder: (context) => Dialog(
                 child: ConstrainedBox(

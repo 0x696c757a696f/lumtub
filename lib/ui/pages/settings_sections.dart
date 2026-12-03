@@ -40,6 +40,7 @@ import '../../windows_video_info.dart';
 import '../app_icons.dart';
 import '../common.dart';
 import '../diagnostics_dialog.dart';
+import '../dialog_growth.dart';
 import '../format_policy_dialogs.dart';
 import '../learning/learning_page.dart';
 import '../motion.dart';
@@ -276,7 +277,7 @@ List<Widget> themeModeTiles(BuildContext context, AppController controller) {
 }
 
 Future<(int, int)?> _pickHours(BuildContext context, String title, int start, int end) =>
-    showDialog<(int, int)>(
+    showAppDialog<(int, int)>(
       context: context,
       builder: (context) {
         var from = start;
@@ -604,7 +605,7 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                   leading: _icon(AppIcons.circuitry),
                   enabled: hardware,
                   onTap: () async {
-                    final result = await showDialog<List<String>>(
+                    final result = await showAppDialog<List<String>>(
                       context: context,
                       builder: (context) => OrderedMultiSelectDialog<String>(
                         title: tr('Hardware decoding mode'),
@@ -1342,7 +1343,7 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
             onTap: () async {
               // Picking My own list again edits it, so the dialog is not
               // pickFromDialog, which ignores the current choice.
-              final value = await showDialog<String>(
+              final value = await showAppDialog<String>(
                   context: context,
                   builder: (_) => SelectDialog<String>(
                       value: settings.caRestrict,
@@ -1779,7 +1780,7 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                       : tr('{0} keywords', [prefs.blockedKeywords.length]),
                   leading: _icon(AppIcons.funnelSimple),
                   onTap: () async {
-                    final result = await showDialog<List<String>>(
+                    final result = await showAppDialog<List<String>>(
                       context: context,
                       builder: (context) => ListEditorDialog(
                           title: tr('Title keyword filter'),
@@ -2663,7 +2664,7 @@ Future<void> _changeCacheLocation(BuildContext context, AppController controller
   if (selected == null || !context.mounted) return;
   await controller.changeCacheLocation(
       selected,
-      (targetPath) => showDialog<bool>(
+      (targetPath) => showAppDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
                 title: Text(tr('Move existing cache?')),
@@ -2842,7 +2843,7 @@ Future<void> _pickAudioFilter(BuildContext context, AppController controller) as
   const custom = '\u0000custom';
   final current = controller.settings.audioFilter;
   final preset = audioFilterPresets.any((p) => p.$1 == current);
-  final chosen = await showDialog<String>(
+  final chosen = await showAppDialog<String>(
     context: context,
     builder: (context) => SelectDialog<String>(
       title: tr('Volume normalization'),
@@ -2858,7 +2859,7 @@ Future<void> _pickAudioFilter(BuildContext context, AppController controller) as
     await controller.saveSettings(controller.settings.copyWith(audioFilter: chosen));
     return;
   }
-  final text = await showDialog<String>(
+  final text = await showAppDialog<String>(
     context: context,
     builder: (context) => TextEditDialog(
         title: tr('Custom audio filter'),
@@ -2874,7 +2875,7 @@ Future<void> _pickAudioFilter(BuildContext context, AppController controller) as
 
 Future<void> editRelayServer(BuildContext context, AppController controller, RelayKind kind) async {
   final piped = kind == RelayKind.piped;
-  final text = await showDialog<String>(
+  final text = await showAppDialog<String>(
     context: context,
     builder: (context) => TextEditDialog(
       title: piped ? tr('Piped servers') : tr('Invidious instance'),
@@ -2903,7 +2904,7 @@ Future<void> editRelayServer(BuildContext context, AppController controller, Rel
 }
 
 Future<void> _clearLocalData(BuildContext context, AppController controller) async {
-  final chosen = await showDialog<Set<LocalData>>(
+  final chosen = await showAppDialog<Set<LocalData>>(
       context: context, builder: (context) => const _ClearDataDialog());
   if (chosen == null || chosen.isEmpty) return;
   await controller.clearLocalData(chosen);
@@ -2962,7 +2963,7 @@ class _ClearDataDialogState extends State<_ClearDataDialog> {
 }
 
 Future<String?> _editDnsUrl(BuildContext context, String current) async {
-  final text = await showDialog<String>(
+  final text = await showAppDialog<String>(
     context: context,
     builder: (context) => TextEditDialog(
       title: tr('Custom DoH address'),
@@ -2983,7 +2984,7 @@ Future<String?> _editDnsUrl(BuildContext context, String current) async {
 }
 
 /// Looks www.youtube.com up over [server] and says how it went.
-Future<void> _showTlsSeen(BuildContext context) => showDialog<void>(
+Future<void> _showTlsSeen(BuildContext context) => showAppDialog<void>(
       context: context,
       builder: (context) {
         final seen = NativeCore.tlsSeen();
@@ -3035,7 +3036,7 @@ Future<void> _testDns(BuildContext context, DnsServer server) async {
 }
 
 Future<void> _editProxy(BuildContext context, AppController controller) async {
-  final text = await showDialog<String>(
+  final text = await showAppDialog<String>(
     context: context,
     builder: (context) => TextEditDialog(
       title: tr('Proxy address'),
@@ -3066,7 +3067,7 @@ Future<void> _editProxy(BuildContext context, AppController controller) async {
 }
 
 Future<void> _editMpvConf(BuildContext context, AppController controller) async {
-  final text = await showDialog<String>(
+  final text = await showAppDialog<String>(
     context: context,
     builder: (context) => TextEditDialog(
       title: tr('Custom mpv options'),

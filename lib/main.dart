@@ -23,6 +23,7 @@ import 'ui/accessibility.dart';
 import 'ui/app_icons.dart';
 import 'ui/app_shell.dart';
 import 'ui/build_error_box.dart';
+import 'ui/dialog_growth.dart';
 import 'ui/frame_stats.dart';
 import 'ui/glass_look.dart';
 import 'ui/learning/learning_page.dart' show installLearningPack;
@@ -40,6 +41,7 @@ import 'youtube_player_probe.dart';
 Future<void> main() async {
   FrameStats.sinceStart.start();
   WidgetsFlutterBinding.ensureInitialized();
+  TapOrigin.watch();
   // Before any HTTP client exists, so all of them follow the proxy setting.
   HttpOverrides.global = appHttpOverrides;
   final reportFlutterError = FlutterError.onError;
@@ -109,7 +111,7 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
   DateTime _now = DateTime.now();
 
   void _updateThemes(AppearanceSettings appearance, Color accent) {
-    Motion.update(appearance.effectiveMotion);
+    Motion.update(appearance.motion, lowResource: appearance.lowResource);
     // The wheel's glide is how scrolling feels, not an ornament: 低占用模式
     // and the system's reduced animations keep it; only 减少动画 chosen in
     // Lumtub itself turns it off.
@@ -148,6 +150,7 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
           compact: appearance.compact,
           fontFamily: appearance.font,
           transition: Motion.reduced ? PageTransition.none : appearance.transition,
+          quietPages: Motion.reduced && !Motion.still,
           highContrast: highContrast,
           palette: paletteOf(appearance.palette),
           warmth: warmth,

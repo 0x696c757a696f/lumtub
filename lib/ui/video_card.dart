@@ -25,11 +25,13 @@ import '../youtube_account.dart' show RemotePlaylist;
 import 'accessibility.dart';
 import 'app_icons.dart';
 import 'common.dart';
+import 'dialog_growth.dart';
 import 'frame_pressure.dart';
 import 'haptics.dart';
 import 'motion.dart';
 import 'pages/downloads_page.dart';
 import 'press_scale.dart';
+import 'reflow.dart';
 import 'skeleton.dart';
 import 'skin_paint.dart';
 import 'theme.dart';
@@ -276,54 +278,61 @@ class SliverVideoGrid extends StatelessWidget {
         : null;
     // Room for the reason line only when some card has a reason.
     final reasoned = reasons != null && items.any((item) => (reasons![item.id] ?? '').isNotEmpty);
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: AppStyle.pagePadding),
-      sliver: shown != VideoLayout.grid
-          ? SliverFixedExtentList(
-              itemExtent: VideoRow.heightFor(shown, MediaQuery.textScalerOf(context)) +
-                  (watched == null ? 0 : _reasonHeight),
-              delegate: SliverChildBuilderDelegate(
-                (context, i) => VideoRow(
-                  key: ValueKey(items[i].id),
-                  item: items[i],
-                  layout: shown,
-                  thumbnails: thumbnails,
-                  onOpen: () => onOpen(items[i]),
-                  onRemove: onRemove == null ? null : () => onRemove!(items[i]),
-                  removeLabel: removeLabel,
-                  reason: reasons == null ? null : reasons![items[i].id] ?? '',
-                  watched: watched?[items[i].id],
-                  number: numberOf?.call(i),
+    return ReflowArea(
+        change: ReflowArea.of(items.map((item) => item.id), shown),
+        child: SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: AppStyle.pagePadding),
+          sliver: shown != VideoLayout.grid
+              ? SliverFixedExtentList(
+                  itemExtent: VideoRow.heightFor(shown, MediaQuery.textScalerOf(context)) +
+                      (watched == null ? 0 : _reasonHeight),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => ReflowItem(
+                        key: ValueKey(items[i].id),
+                        id: items[i].id,
+                        child: VideoRow(
+                          item: items[i],
+                          layout: shown,
+                          thumbnails: thumbnails,
+                          onOpen: () => onOpen(items[i]),
+                          onRemove: onRemove == null ? null : () => onRemove!(items[i]),
+                          removeLabel: removeLabel,
+                          reason: reasons == null ? null : reasons![items[i].id] ?? '',
+                          watched: watched?[items[i].id],
+                          number: numberOf?.call(i),
+                        )),
+                    childCount: items.length,
+                  ),
+                )
+              : SliverGrid(
+                  gridDelegate: VideoGridDelegate(
+                    padding: skinCardPadding(context),
+                    textScale: cardTextScale(context),
+                    compact: videoCardsCompact(context),
+                    extra: ((watched == null ? 0 : 1) + (reasoned ? 1 : 0)) *
+                        _reasonHeight *
+                        cardTextScale(context),
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => ReflowItem(
+                        // A card's hover and preview state never passes to another
+                        // video when the list changes under it.
+                        key: ValueKey(items[i].id),
+                        id: items[i].id,
+                        child: VideoCard(
+                          key: ValueKey(items[i].id),
+                          item: items[i],
+                          thumbnails: thumbnails,
+                          onOpen: () => onOpen(items[i]),
+                          onRemove: onRemove == null ? null : () => onRemove!(items[i]),
+                          removeLabel: removeLabel,
+                          reason: reasons == null ? null : reasons![items[i].id] ?? '',
+                          watched: watched?[items[i].id],
+                        )),
+                    childCount: items.length,
+                  ),
                 ),
-                childCount: items.length,
-              ),
-            )
-          : SliverGrid(
-              gridDelegate: VideoGridDelegate(
-                padding: skinCardPadding(context),
-                textScale: cardTextScale(context),
-                compact: videoCardsCompact(context),
-                extra: ((watched == null ? 0 : 1) + (reasoned ? 1 : 0)) *
-                    _reasonHeight *
-                    cardTextScale(context),
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (context, i) => VideoCard(
-                  // A card's hover and preview state never passes to another
-                  // video when the list changes under it.
-                  key: ValueKey(items[i].id),
-                  item: items[i],
-                  thumbnails: thumbnails,
-                  onOpen: () => onOpen(items[i]),
-                  onRemove: onRemove == null ? null : () => onRemove!(items[i]),
-                  removeLabel: removeLabel,
-                  reason: reasons == null ? null : reasons![items[i].id] ?? '',
-                  watched: watched?[items[i].id],
-                ),
-                childCount: items.length,
-              ),
-            ),
-    );
+        ));
   }
 }
 
@@ -1854,7 +1863,7 @@ Future<void> showSaveToYoutube(
   if (account == null) return;
   final playlists = account.remotePlaylists();
   const create = '\u0000new';
-  final choice = await showDialog<Object>(
+  final choice = await showAppDialog<Object>(
     context: context,
     builder: (context) => SimpleDialog(
       title: Text(tr('Save to YouTube playlist')),
@@ -1903,7 +1912,7 @@ Future<void> showAddToPlaylist(
   final library = controller.library;
   if (library == null) return;
   const create = '\u0000new';
-  final choice = await showDialog<String>(
+  final choice = await showAppDialog<String>(
     context: context,
     builder: (context) => SimpleDialog(
       title: Text(tr('Add to playlist')),
@@ -1944,7 +1953,7 @@ Future<LocalPlaylist?> _createPlaylist(BuildContext context, AppController contr
 Future<String?> promptText(BuildContext context,
     {required String title, required String hint, required String confirm, String initial = ''}) {
   final text = TextEditingController(text: initial);
-  return showDialog<String>(
+  return showAppDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),

@@ -42,6 +42,7 @@ import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
 import '../app_shell.dart' show openSettings;
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../fitting_segments.dart';
 import '../haptics.dart';
 import '../learning_drawer.dart'
@@ -1062,7 +1063,7 @@ Widget _voiceKeyItem(
             : saved),
     leading: const Icon(AppIcons.keyFill),
     onTap: () async {
-      final typed = await showDialog<String>(
+      final typed = await showAppDialog<String>(
         context: context,
         builder: (context) => TextEditDialog(title: title, initialText: saved),
       );

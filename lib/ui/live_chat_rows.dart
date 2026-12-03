@@ -9,6 +9,7 @@ import '../models.dart';
 import '../thumbnail_cache.dart';
 import 'app_icons.dart';
 import 'common.dart';
+import 'dialog_growth.dart';
 import 'emoji_text.dart';
 import 'live_chat_input.dart';
 import 'pages/channel_page.dart';
@@ -342,7 +343,7 @@ class _SuperChatStripState extends State<SuperChatStrip> {
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
-              onTap: () => showDialog<void>(
+              onTap: () => showAppDialog<void>(
                 context: context,
                 builder: (context) => Dialog(
                   child: ConstrainedBox(

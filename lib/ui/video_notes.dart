@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../local_db.dart' show VideoNote;
 import 'app_icons.dart';
 import 'common.dart';
+import 'dialog_growth.dart';
 
 /// A note on the playing video at [at], or a change to [note]: the
 /// subtitle words, which can be cut down to the part that matters, and
@@ -20,7 +21,7 @@ Future<bool> showNoteEditor(BuildContext context, AppController controller,
         VideoNote? note,
         List<String> before = const [],
         List<String> after = const []}) async =>
-    await showDialog<bool>(
+    await showAppDialog<bool>(
       context: context,
       builder: (context) => _NoteEditor(
           controller: controller,

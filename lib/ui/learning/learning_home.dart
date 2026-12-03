@@ -306,7 +306,7 @@ class _LanguageButton extends StatelessWidget {
 
     if (LearningDevice.tv) {
       final options = [...levelTestLanguages, _test];
-      final picked = await showDialog<_ModalChoice<String>>(
+      final picked = await showAppDialog<_ModalChoice<String>>(
         context: context,
         builder: (context) => _LearningTvOptionDialog<String>(
           title: tr('Learning language'),

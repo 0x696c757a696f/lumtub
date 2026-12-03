@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../player_settings.dart';
 import '../widgets/settings_tiles.dart';
+import 'dialog_growth.dart';
 import 'pages/watch_page.dart' show subtitleViewFor;
 
 /// Font families this system installs, offered before a typed name, each
@@ -103,7 +104,7 @@ Future<void> pickSubtitleFont(
   const custom = '\u0000custom';
   current = _drawnFont(current);
   final known = subtitleFonts.any((f) => f.$1 == current);
-  final chosen = await showDialog<String>(
+  final chosen = await showAppDialog<String>(
     context: context,
     builder: (context) => SelectDialog<String>(
       title: tr('Font'),
@@ -119,7 +120,7 @@ Future<void> pickSubtitleFont(
     if (chosen != current) onSelected(chosen);
     return;
   }
-  final typed = await showDialog<String>(
+  final typed = await showAppDialog<String>(
     context: context,
     builder: (context) => TextEditDialog(
       title: tr('Other font'),
@@ -139,8 +140,8 @@ Future<void> pickSubtitleFont(
 /// A swatch, or a typed #RRGGBB.
 Future<void> pickSubtitleColor(
     BuildContext context, int current, ValueChanged<int> onSelected) async {
-  final chosen =
-      await showDialog<int>(context: context, builder: (context) => _ColorDialog(current: current));
+  final chosen = await showAppDialog<int>(
+      context: context, builder: (context) => _ColorDialog(current: current));
   if (chosen != null && chosen != current) onSelected(chosen);
 }
 

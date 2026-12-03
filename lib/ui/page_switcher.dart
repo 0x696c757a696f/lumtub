@@ -5,8 +5,9 @@ import 'motion.dart';
 /// The page area's change from one page to the next. On a phone, between
 /// the bottom bar's pages, the new page slides in a little from the side of
 /// its tab while fading in, the old one leaving the other way; elsewhere
-/// the pages only cross-fade. With animations reduced the page changes at
-/// once. A page on its way out runs no animations and takes no focus.
+/// the pages only cross-fade. With animations reduced the pages only
+/// cross-fade, briefly. A page on its way out runs no animations and takes
+/// no focus.
 class PageSwitcher extends StatefulWidget {
   const PageSwitcher(
       {super.key, required this.pageKey, required this.child, this.index, this.slides = false});
@@ -48,7 +49,8 @@ class _PageSwitcherState extends State<PageSwitcher> {
     if (widget.pageKey == oldWidget.pageKey) return;
     final from = oldWidget.index;
     final to = widget.index;
-    final way = widget.slides && from != null && to != null ? (to - from).sign : 0;
+    final way =
+        widget.slides && !Motion.reduced && from != null && to != null ? (to - from).sign : 0;
     _entered = way;
     _left
       ..remove(oldWidget.pageKey)
@@ -87,9 +89,9 @@ class _PageSwitcherState extends State<PageSwitcher> {
 
   @override
   Widget build(BuildContext context) {
-    final slides = widget.slides;
+    final slides = widget.slides && !Motion.reduced;
     return AnimatedSwitcher(
-      duration: Motion.of(slides ? Ease.move : Ease.fade),
+      duration: Motion.fade(slides ? Ease.move : Ease.fade),
       switchInCurve: slides ? Ease.curve : Curves.linear,
       switchOutCurve: slides ? Ease.curve : Curves.linear,
       // A new closure each time, so the pages already there are wrapped

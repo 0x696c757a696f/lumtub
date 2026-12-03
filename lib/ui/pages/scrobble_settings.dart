@@ -7,6 +7,7 @@ import '../../scrobble.dart';
 import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 
 /// 听歌记录: the ListenBrainz row of Settings › Account.
 class ScrobbleSettings extends StatefulWidget {
@@ -46,7 +47,7 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
   Future<void> _open(BuildContext context) async {
     final scrobbler = _scrobbler;
     if (scrobbler.connected && !scrobbler.tokenRefused) {
-      final disconnect = await showDialog<bool>(
+      final disconnect = await showAppDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('ListenBrainz'),
@@ -66,7 +67,7 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
       }
       return;
     }
-    final connected = await showDialog<bool>(
+    final connected = await showAppDialog<bool>(
         context: context, builder: (context) => _TokenDialog(scrobbler: scrobbler));
     if (!mounted) return;
     setState(() {});

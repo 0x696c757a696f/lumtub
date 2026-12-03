@@ -102,9 +102,22 @@ void main() {
     expect(find.byKey(const ValueKey('page home')), findsNothing);
   });
 
-  testWidgets('with animations reduced the page changes at once', (tester) async {
+  testWidgets('with animations reduced the pages only cross-fade, briefly', (tester) async {
     Motion.reduced = true;
     addTearDown(() => Motion.reduced = false);
+    await tester.pumpWidget(area('home', 0));
+    await tester.pumpWidget(area('library', 3));
+    // No sliding: the new page is in its place from the first frame.
+    expect(x(tester, 'library'), left);
+    await tester.pump(Motion.quiet ~/ 2);
+    expect(x(tester, 'library'), left);
+    await tester.pump(Motion.quiet);
+    expect(find.byKey(const ValueKey('page home')), findsNothing);
+  });
+
+  testWidgets('in low resource mode the page changes at once', (tester) async {
+    Motion.reduced = Motion.still = true;
+    addTearDown(() => Motion.reduced = Motion.still = false);
     await tester.pumpWidget(area('home', 0));
     await tester.pumpWidget(area('library', 3));
     expect(find.byKey(const ValueKey('page home')), findsNothing);

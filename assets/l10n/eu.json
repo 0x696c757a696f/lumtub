@@ -4696,5 +4696,10 @@
   "Mark as known": "Markatu ezagun gisa",
   "No matching words": "Ez dago bat datorren hitzik",
   "Decrease {0}": "Txikitu {0}",
-  "Increase {0}": "Handitu {0}"
+  "Increase {0}": "Handitu {0}",
+  "Chosen by the service": "Zerbitzuak aukeratzen du",
+  "Get a key at {0}.": "Eskuratu gako bat hemen: {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Utzi eredua hutsik zerbitzuaren lehenetsia erabiltzeko, edo idatzi hainbat eredu komaz bereizita, adibidez universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini-k berak idazten ditu denborak, beraz azpitituluak segundo bat edo bi desfasatuta egon daitezke; beste zerbitzuek hitz bakoitzaren denbora zehazten dute.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audioa zerbitzura igotzen da, han transkribatzen da eta azpitituluak itzultzen direnean handik ezabatzen da."
 }

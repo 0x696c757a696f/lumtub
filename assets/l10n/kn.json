@@ -4696,5 +4696,10 @@
   "Mark as known": "ಗೊತ್ತಿರುವುದು ಎಂದು ಗುರುತಿಸಿ",
   "No matching words": "ಹೊಂದುವ ಪದಗಳಿಲ್ಲ",
   "Decrease {0}": "{0} ಕಡಿಮೆ ಮಾಡಿ",
-  "Increase {0}": "{0} ಹೆಚ್ಚಿಸಿ"
+  "Increase {0}": "{0} ಹೆಚ್ಚಿಸಿ",
+  "Chosen by the service": "ಸೇವೆಯೇ ನಿರ್ಧರಿಸುತ್ತದೆ",
+  "Get a key at {0}.": "{0} ನಲ್ಲಿ ಕೀ ಪಡೆಯಿರಿ.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ಸೇವೆಯ ಡೀಫಾಲ್ಟ್ ಮಾದರಿ ಬಳಸಲು ಮಾದರಿಯನ್ನು ಖಾಲಿ ಬಿಡಿ, ಅಥವಾ ಅಲ್ಪವಿರಾಮದಿಂದ ಬೇರ್ಪಡಿಸಿ ಮಾದರಿಗಳನ್ನು ಬರೆಯಿರಿ, ಉದಾ. universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ಸಮಯವನ್ನು ತಾನೇ ಬರೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ ಉಪಶೀರ್ಷಿಕೆಗಳು ಒಂದೆರಡು ಸೆಕೆಂಡ್ ಹಿಂದೆ-ಮುಂದೆ ಇರಬಹುದು; ಇತರ ಸೇವೆಗಳು ಪ್ರತಿ ಪದದ ಸಮಯ ಗುರುತಿಸುತ್ತವೆ.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ಆಡಿಯೊ ಸೇವೆಗೆ ಅಪ್‌ಲೋಡ್ ಆಗಿ, ಅಲ್ಲಿಯೇ ಲಿಪ್ಯಂತರವಾಗುತ್ತದೆ ಮತ್ತು ಉಪಶೀರ್ಷಿಕೆಗಳು ಹಿಂತಿರುಗಿದ ನಂತರ ಅಲ್ಲಿಂದ ಅಳಿಸಲಾಗುತ್ತದೆ."
 }

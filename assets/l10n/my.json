@@ -4696,5 +4696,10 @@
   "Mark as known": "သိပြီးဟု မှတ်ရန်",
   "No matching words": "ကိုက်ညီသော စကားလုံး မရှိပါ",
   "Decrease {0}": "{0} လျှော့ရန်",
-  "Increase {0}": "{0} တိုးရန်"
+  "Increase {0}": "{0} တိုးရန်",
+  "Chosen by the service": "ဝန်ဆောင်မှုက ရွေးသည်",
+  "Get a key at {0}.": "{0} တွင် ကီး ရယူပါ။",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ဝန်ဆောင်မှု၏ မူလမော်ဒယ်ကို သုံးရန် မော်ဒယ်ကို ဗလာထားပါ၊ သို့မဟုတ် ကော်မာခြား၍ မော်ဒယ်များ ထည့်ပါ၊ ဥပမာ universal-3-5-pro,universal-2။",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini သည် အချိန်များကို ကိုယ်တိုင်ရေးသောကြောင့် စာတန်းထိုးများ တစ်စက္ကန့်နှစ်စက္ကန့် လွဲနိုင်သည်၊ အခြားဝန်ဆောင်မှုများက စကားလုံးတိုင်း၏ အချိန်ကို ဖော်ပြသည်။",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "အသံကို ဝန်ဆောင်မှုသို့ အပ်လုဒ်လုပ်ပြီး ထိုနေရာတွင် စာသားပြောင်းကာ စာတန်းထိုးပြန်ရောက်သည်နှင့် ဝန်ဆောင်မှုမှ ဖျက်ပစ်သည်။"
 }

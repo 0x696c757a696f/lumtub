@@ -4696,5 +4696,10 @@
   "Mark as known": "தெரிந்ததாகக் குறி",
   "No matching words": "பொருந்தும் சொற்கள் இல்லை",
   "Decrease {0}": "{0} குறை",
-  "Increase {0}": "{0} கூட்டு"
+  "Increase {0}": "{0} கூட்டு",
+  "Chosen by the service": "சேவை தேர்வு செய்யும்",
+  "Get a key at {0}.": "{0} தளத்தில் விசையைப் பெறுங்கள்.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "சேவையின் இயல்புநிலை மாதிரியைப் பயன்படுத்த மாதிரியை காலியாக விடுங்கள், அல்லது கமாவால் பிரித்து மாதிரிகளை எழுதுங்கள், எ.கா. universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini நேரங்களைத் தானே எழுதுவதால் வசனங்கள் ஓரிரு வினாடிகள் முன்பின் இருக்கலாம்; மற்ற சேவைகள் ஒவ்வொரு சொல்லுக்கும் நேரம் குறிக்கின்றன.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ஆடியோ சேவைக்கு பதிவேற்றப்பட்டு, அங்கேயே எழுத்தாக்கம் செய்யப்பட்டு, வசனங்கள் திரும்பியதும் அங்கிருந்து நீக்கப்படும்."
 }

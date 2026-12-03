@@ -4696,5 +4696,10 @@
   "Mark as known": "Weka alama kuwa inajulikana",
   "No matching words": "Hakuna maneno yanayolingana",
   "Decrease {0}": "Punguza {0}",
-  "Increase {0}": "Ongeza {0}"
+  "Increase {0}": "Ongeza {0}",
+  "Chosen by the service": "Huchaguliwa na huduma",
+  "Get a key at {0}.": "Pata ufunguo kwenye {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Acha modeli wazi ili kutumia chaguo-msingi la huduma, au andika modeli kadhaa zikitenganishwa kwa koma, kama universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini huandika nyakati yenyewe, kwa hivyo manukuu yanaweza kuchelewa au kuwahi sekunde moja au mbili; huduma nyingine hupanga muda wa kila neno.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Sauti hupakiwa kwenye huduma, hunukuliwa huko na kufutwa kutoka huko baada ya manukuu kurudi."
 }

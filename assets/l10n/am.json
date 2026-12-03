@@ -4696,5 +4696,10 @@
   "Mark as known": "እንደሚታወቅ ምልክት አድርግ",
   "No matching words": "የሚዛመዱ ቃላት የሉም",
   "Decrease {0}": "{0} ቀንስ",
-  "Increase {0}": "{0} ጨምር"
+  "Increase {0}": "{0} ጨምር",
+  "Chosen by the service": "በአገልግሎቱ የሚወሰን",
+  "Get a key at {0}.": "ቁልፍ ከ{0} ያግኙ።",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "አገልግሎቱ የሚጠቀምበትን ነባሪ ሞዴል ለመጠቀም ሞዴሉን ባዶ ይተዉት፣ ወይም ሞዴሎችን በኮማ ለይተው ይጻፉ፣ ለምሳሌ universal-3-5-pro,universal-2።",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ጊዜዎቹን ራሱ ስለሚጽፍ የትርጉም ጽሑፎች በአንድ ወይም ሁለት ሰከንድ ሊዛቡ ይችላሉ፤ ሌሎቹ አገልግሎቶች እያንዳንዱን ቃል ጊዜ ይሰጡታል።",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ድምፁ ወደ አገልግሎቱ ተጭኖ እዚያ ይገለበጣል፤ የትርጉም ጽሑፎቹ ሲመለሱ ከአገልግሎቱ ይሰረዛል።"
 }

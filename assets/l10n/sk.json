@@ -4696,5 +4696,10 @@
   "Mark as known": "Označiť ako známe",
   "No matching words": "Žiadne zodpovedajúce slová",
   "Decrease {0}": "Znížiť {0}",
-  "Increase {0}": "Zvýšiť {0}"
+  "Increase {0}": "Zvýšiť {0}",
+  "Chosen by the service": "Určí služba",
+  "Get a key at {0}.": "Kľúč získate na {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Nechajte model prázdny, aby sa použil predvolený model služby, alebo zadajte viac modelov oddelených čiarkami, napríklad universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini zapisuje časy samo, takže titulky môžu byť posunuté o sekundu či dve; ostatné služby určujú čas každého slova.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvuk sa nahrá do služby, tam sa prepíše a po vrátení titulkov sa z nej odstráni."
 }

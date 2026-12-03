@@ -4696,5 +4696,10 @@
   "Mark as known": "Shëno si të njohur",
   "No matching words": "Nuk ka fjalë që përputhen",
   "Decrease {0}": "Ul {0}",
-  "Increase {0}": "Rrit {0}"
+  "Increase {0}": "Rrit {0}",
+  "Chosen by the service": "Zgjidhet nga shërbimi",
+  "Get a key at {0}.": "Merrni një çelës te {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lëreni modelin bosh për të përdorur modelin parazgjedhur të shërbimit, ose shkruani disa modele të ndara me presje, p.sh. universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini i shkruan vetë kohët, ndaj titrat mund të dalin një a dy sekonda jashtë sinkronit; shërbimet e tjera caktojnë kohën për çdo fjalë.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audioja ngarkohet te shërbimi, transkriptohet atje dhe fshihet prej tij sapo kthehen titrat."
 }

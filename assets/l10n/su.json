@@ -4696,5 +4696,10 @@
   "Mark as known": "Tandaan geus dipikanyaho",
   "No matching words": "Teu aya kecap nu cocog",
   "Decrease {0}": "Kurangan {0}",
-  "Increase {0}": "Tambahan {0}"
+  "Increase {0}": "Tambahan {0}",
+  "Chosen by the service": "Dipilih ku layanan",
+  "Get a key at {0}.": "Candak konci di {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Kosongkeun modél pikeun maké bawaan layanan, atawa tuliskeun sababaraha modél dipisah koma, upamana universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini nulis waktuna sorangan, jadi subtitel bisa nyimpang hiji atawa dua detik; layanan séjén nyirian waktu unggal kecap.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio diunggah ka layanan, ditranskripsi di dinya, tuluy dihapus tina layanan sanggeus subtitel balik."
 }

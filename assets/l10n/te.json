@@ -4696,5 +4696,10 @@
   "Mark as known": "తెలిసినదిగా గుర్తించు",
   "No matching words": "సరిపోలే పదాలు లేవు",
   "Decrease {0}": "{0} తగ్గించు",
-  "Increase {0}": "{0} పెంచు"
+  "Increase {0}": "{0} పెంచు",
+  "Chosen by the service": "సేవ నిర్ణయిస్తుంది",
+  "Get a key at {0}.": "{0} లో కీ పొందండి.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "సేవ డిఫాల్ట్ మోడల్‌ను వాడటానికి మోడల్‌ను ఖాళీగా ఉంచండి, లేదా కామాలతో వేరు చేసి మోడళ్లను రాయండి, ఉదా. universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini సమయాలను తానే రాస్తుంది, కాబట్టి సబ్‌టైటిళ్లు ఒకటి రెండు సెకన్లు అటూఇటూ ఉండవచ్చు; ఇతర సేవలు ప్రతి పదానికి సమయం ఇస్తాయి.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ఆడియో సేవకు అప్‌లోడ్ అయి, అక్కడే ట్రాన్స్‌క్రైబ్ అవుతుంది, సబ్‌టైటిళ్లు తిరిగి వచ్చాక అక్కడి నుండి తొలగించబడుతుంది."
 }

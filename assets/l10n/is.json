@@ -4696,5 +4696,10 @@
   "Mark as known": "Merkja sem þekkt",
   "No matching words": "Engin samsvarandi orð",
   "Decrease {0}": "Minnka {0}",
-  "Increase {0}": "Auka {0}"
+  "Increase {0}": "Auka {0}",
+  "Chosen by the service": "Þjónustan velur",
+  "Get a key at {0}.": "Fáðu lykil á {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Skildu líkanið eftir autt til að nota sjálfgefið líkan þjónustunnar, eða tilgreindu líkön aðskilin með kommum, til dæmis universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini skrifar tímasetningarnar sjálft, svo skjátextar geta skeikað um sekúndu eða tvær; hinar þjónusturnar tímasetja hvert orð.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Hljóðið er sent til þjónustunnar, umritað þar og eytt þaðan þegar skjátextarnir eru komnir."
 }

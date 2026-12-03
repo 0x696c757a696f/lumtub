@@ -4696,5 +4696,10 @@
   "Mark as known": "Märgi tuntuks",
   "No matching words": "Sobivaid sõnu pole",
   "Decrease {0}": "Vähenda {0}",
-  "Increase {0}": "Suurenda {0}"
+  "Increase {0}": "Suurenda {0}",
+  "Chosen by the service": "Valib teenus",
+  "Get a key at {0}.": "Võtme saate aadressilt {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Jätke mudel tühjaks, et kasutada teenuse vaikemudelit, või loetlege mudelid komadega eraldatult, nt universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini kirjutab ajad ise, mistõttu võivad subtiitrid olla sekundi või paar nihkes; teised teenused ajastavad iga sõna.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Heli laaditakse teenusesse üles, seal transkribeeritakse ja kustutatakse sealt, kui subtiitrid on tagasi."
 }

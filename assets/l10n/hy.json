@@ -4696,5 +4696,10 @@
   "Mark as known": "Նշել որպես ծանոթ",
   "No matching words": "Համապատասխան բառեր չկան",
   "Decrease {0}": "Նվազեցնել {0}",
-  "Increase {0}": "Ավելացնել {0}"
+  "Increase {0}": "Ավելացնել {0}",
+  "Chosen by the service": "Ընտրում է ծառայությունը",
+  "Get a key at {0}.": "Բանալի ստացեք՝ {0}։",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Թողեք մոդելը դատարկ՝ ծառայության լռելյայն մոդելն օգտագործելու համար, կամ գրեք մոդելներ ստորակետով բաժանված, օրինակ՝ universal-3-5-pro,universal-2։",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini-ն ժամանակները գրում է ինքը, ուստի ենթագրերը կարող են մեկ-երկու վայրկյանով շեղվել․ մյուս ծառայություններն ամեն բառի ժամանակը նշում են։",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ձայնը վերբեռնվում է ծառայություն, այնտեղ վերծանվում է և ենթագրերը վերադառնալուց հետո ջնջվում է դրանից։"
 }

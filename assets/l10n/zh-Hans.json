@@ -4736,5 +4736,10 @@
   "Mark as known": "标为熟词",
   "No matching words": "没有符合的词",
   "Decrease {0}": "减小{0}",
-  "Increase {0}": "增大{0}"
+  "Increase {0}": "增大{0}",
+  "Chosen by the service": "由服务决定",
+  "Get a key at {0}.": "在 {0} 获取密钥。",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "模型留空即使用服务的默认模型，也可以填多个模型，用逗号分隔，例如 universal-3-5-pro,universal-2。",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini 的时间是模型自己写出来的，字幕可能差一两秒；其他服务会给每个词标出时间。",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "音频会上传到该服务转写，拿到字幕后即从服务上删除。"
 }

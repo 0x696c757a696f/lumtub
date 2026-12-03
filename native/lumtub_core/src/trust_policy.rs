@@ -1,8 +1,8 @@
 //! The signed trust policy: changes to what the app trusts that arrive
 //! between releases. Lumtub's release workflow publishes
-//! `lumtub-trust-policy.json`, signed like an update package (Ed25519 and
-//! ML-DSA-65, crate::signing), and the app takes a policy only when both
-//! signatures hold and its version is newer than the one it has.
+//! `lumtub-trust-policy.json`, signed like an update package (Ed25519,
+//! ML-DSA-65 and SLH-DSA-SHAKE-256s, crate::signing), and the app takes a
+//! policy only when all three signatures hold and its version is newer than the one it has.
 //!
 //! A policy can:
 //! - add Google keys to the pins (Google moving to a key not yet in the

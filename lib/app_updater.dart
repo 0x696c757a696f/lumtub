@@ -48,7 +48,8 @@ class AppRelease {
   /// The installer or portable ZIP for this package, as GitHub lists it.
   final Map<String, dynamic>? asset;
 
-  /// The asset's `.sig`: Ed25519 and ML-DSA-65 signatures, both required.
+  /// The asset's `.sig2`: Ed25519, ML-DSA-65 and SLH-DSA-SHAKE-256s
+  /// signatures, all required. It is saved next to the package as `.sig`.
   final Map<String, dynamic>? signature;
 }
 
@@ -62,7 +63,7 @@ typedef UpdateVerifier = String? Function(
 
 /// Keeps Lumtub up to date without getting in the way: it checks GitHub,
 /// downloads the new installer (or the portable ZIP) in the background and
-/// verifies its SHA-256 and both of its signatures, then installs it once Lumtub closes, so the next start is
+/// verifies its SHA-256 and all three of its signatures, then installs it once Lumtub closes, so the next start is
 /// the new version. [restartNow] does the same at once.
 ///
 /// When a newer release comes out before a downloaded one is installed,
@@ -208,7 +209,7 @@ class AppUpdater extends ChangeNotifier {
 
   /// The latest release as the API would describe it, from github.com: its
   /// tag from where `releases/latest` points, its time from the releases
-  /// feed, and the package for this build with its `.sig` file by name.
+  /// feed, and the package for this build with its `.sig2` file by name.
   Future<Map<String, dynamic>> _releaseFromPages() async {
     final request = http.Request('GET', Uri.https('github.com', '/$_repository/releases/latest'))
       ..followRedirects = false
@@ -936,7 +937,7 @@ String? publishedInFeed(String atom, String tag) {
 }
 
 /// A release shaped like the API's for [tag], listing the package for
-/// [package] and its `.sig` file by the names releases give them.
+/// [package] and its `.sig2` file by the names releases give them.
 @visibleForTesting
 Map<String, dynamic> releaseOfTag(String tag,
     {required String package, required bool portable, String? published}) {
@@ -960,7 +961,10 @@ Map<String, dynamic> releaseOfTag(String tag,
     'assets': [
       if (package.isNotEmpty) ...[
         {'name': file, 'browser_download_url': '$base/${Uri.encodeComponent(file)}'},
-        {'name': '$file.sig', 'browser_download_url': '$base/${Uri.encodeComponent('$file.sig')}'},
+        {
+          'name': '$file.sig2',
+          'browser_download_url': '$base/${Uri.encodeComponent('$file.sig2')}'
+        },
       ],
     ],
   };
@@ -990,7 +994,7 @@ AppRelease? offerOf(Map<String, dynamic> release,
 }
 
 /// Why the package [file] (listed as [name]) fails its `.sig` file
-/// [signature], or null when both signatures hold. It reads the whole
+/// [signature], or null when all three signatures hold. It reads the whole
 /// package, so run it on another isolate.
 /// With [version] (the release offered) the package's name must carry that
 /// version, newer than [current], so a signed older package can't be passed

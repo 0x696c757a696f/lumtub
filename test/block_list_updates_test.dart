@@ -31,10 +31,10 @@ void main() {
     final updates =
         BlockListUpdates(client: client, data: data, cache: cache, keptSignature: (_) => [1, 2, 3]);
     await updates.check();
-    expect(asked, ['lists.json.sig']);
+    expect(asked, ['lists.json.sig2']);
     expect(updates.waiting, isNull);
     await updates.check();
-    expect(asked, ['lists.json.sig'], reason: 'checked less than a day ago');
+    expect(asked, ['lists.json.sig2'], reason: 'checked less than a day ago');
   });
 
   test('a kept file that is missing or does not verify is fetched again', () async {
@@ -48,7 +48,7 @@ void main() {
     final updates =
         BlockListUpdates(client: client, data: data, cache: cache, keptSignature: (_) => null);
     await updates.check();
-    expect(asked, ['lists.json.sig', 'lists.json']);
+    expect(asked, ['lists.json.sig2', 'lists.json']);
     expect(updates.waiting, isNull);
   });
 
@@ -69,8 +69,8 @@ void main() {
       markTestSkipped('needs lumtub_core');
       return;
     }
-    final client = MockClient((request) async => request.url.pathSegments.last == 'lists.json.sig'
-        ? http.Response.bytes(List.filled(3373, 0), 200)
+    final client = MockClient((request) async => request.url.pathSegments.last == 'lists.json.sig2'
+        ? http.Response.bytes(List.filled(33165, 0), 200)
         : http.Response('{"version": 99999999999, "built": "", "lists": []}', 200));
     final updates = BlockListUpdates(client: client, data: data, cache: cache);
     await updates.check();

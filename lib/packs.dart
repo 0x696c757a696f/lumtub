@@ -164,7 +164,7 @@ class PackManager extends ChangeNotifier {
 
   static final catalogUri =
       Uri.parse('https://github.com/0x696c757a696f/lumtub/releases/download/packs/packs.json');
-  static final signatureUri = Uri.parse('$catalogUri.sig');
+  static final signatureUri = Uri.parse('$catalogUri.sig2');
 
   static String get _sep => Platform.pathSeparator;
 

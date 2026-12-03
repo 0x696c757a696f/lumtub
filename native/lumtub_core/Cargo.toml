@@ -97,6 +97,8 @@ tungstenite = { version = "0.30", default-features = false, features = ["handsha
 sha2 = "0.11.1"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "time", "macros", "sync", "fs"] }
 ml-dsa = { version = "0.1.1", default-features = false }
+# The third signature on updates (signing.rs), resting on hashes alone.
+slh-dsa = { version = "=0.2.0-rc.5", default-features = false }
 ed25519-dalek = { version = "3.0.0", default-features = false }
 zeroize = "1.9.1"
 aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "zeroize"] }
@@ -116,3 +118,4 @@ whatlang = "0.18"
 lindera = { version = "7.0.0", default-features = false, features = ["mmap"] }
 # QuickJS inside the core, for yt-dlp's challenge solver (js.rs).
 rquickjs = { version = "0.14", default-features = false, features = ["std"] }
+xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }

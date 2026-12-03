@@ -342,7 +342,7 @@ pub fn make(
 mod tests {
     use super::*;
 
-    const SECRET: [u8; 64] = [9; 64];
+    const SECRET: crate::signing::Secret = [9; crate::signing::SECRET_LENGTH];
 
     fn signed(config: &Config) -> (Vec<u8>, Vec<u8>) {
         let json = serde_json::to_vec(config).unwrap();

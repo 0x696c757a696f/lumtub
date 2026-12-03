@@ -316,6 +316,15 @@ fn split(kept: &[u8]) -> Option<(&[u8], &[u8])> {
 fn kept_with(keys: &[u8], folder: &Path) -> Option<Catalog> {
     let kept = std::fs::read(folder.join(KEPT)).ok()?;
     let (json, signature) = split(&kept)?;
+    // A catalog kept by a version before the `.sig2` carries only the older
+    // signatures; it was checked when it was downloaded, and keeps the
+    // installed packs in use until the next refresh brings the `.sig2`.
+    if signature.len() == signing::SIGNATURE_V1_LENGTH {
+        if !signing::verify_v1(keys, NAME, &sha256(json), signature) {
+            return None;
+        }
+        return parse(json).ok();
+    }
     read_signed(keys, json, signature).ok()
 }
 
@@ -353,7 +362,12 @@ fn take_with(keys: &[u8], json: &[u8], signature: &[u8], folder: &Path) -> Resul
         packs: catalog.packs.len(),
         newer: catalog.version > kept,
     };
-    if !taken.newer {
+    // The same catalog still replaces one kept with only the older signatures.
+    let kept_older = std::fs::read(folder.join(KEPT))
+        .ok()
+        .and_then(|kept| split(&kept).map(|(_, s)| s.len() == signing::SIGNATURE_V1_LENGTH))
+        .unwrap_or(false);
+    if !taken.newer && !kept_older {
         return Ok(taken);
     }
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
@@ -448,7 +462,7 @@ pub unsafe extern "C" fn lumtub_pack_check(json: *const u8, length: usize) -> *m
 mod tests {
     use super::*;
 
-    const SECRET: [u8; 64] = [9; 64];
+    const SECRET: crate::signing::Secret = [9; crate::signing::SECRET_LENGTH];
 
     fn keys() -> Vec<u8> {
         signing::public_keys(&SECRET)
@@ -612,6 +626,31 @@ mod tests {
         assert!(kept_with(&keys(), &dir).unwrap().packs.is_empty());
         // The shipped keys do not accept the test signature.
         assert!(current(&dir).is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_catalog_kept_by_an_older_version_still_counts_until_refreshed() {
+        let dir = folder("older");
+        std::fs::create_dir_all(&dir).unwrap();
+        let json = catalog(10, vec![pack("a")]);
+        let older = signing::sign_v1(&SECRET, NAME, &sha256(&json));
+        std::fs::write(dir.join(KEPT), join(&json, &older)).unwrap();
+        assert_eq!(kept_with(&keys(), &dir).unwrap().version, 10);
+        // A download needs the `.sig2`, and then replaces it.
+        assert!(take_with(&keys(), &json, &older, &dir).is_err());
+        assert!(
+            !take_with(&keys(), &json, &signed(&json), &dir)
+                .unwrap()
+                .newer
+        );
+        let kept = std::fs::read(dir.join(KEPT)).unwrap();
+        assert_eq!(split(&kept).unwrap().1.len(), signing::SIGNATURE_LENGTH);
+        // A forged older signature does not count.
+        let mut forged = older;
+        forged[0] ^= 1;
+        std::fs::write(dir.join(KEPT), join(&json, &forged)).unwrap();
+        assert!(kept_with(&keys(), &dir).is_none());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

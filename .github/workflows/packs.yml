@@ -16,6 +16,8 @@ on:
     paths:
       - 'packs/**'
       - 'native/lumtub_core/src/packs.rs'
+      # Signed again when the update keys change.
+      - 'native/lumtub_core/keys/update.pub'
   workflow_dispatch:
 
 permissions:
@@ -81,13 +83,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LUMTUB_UPDATE_KEY: ${{ secrets.LUMTUB_UPDATE_KEY }}
+          LUMTUB_UPDATE_SLH_KEY: ${{ secrets.LUMTUB_UPDATE_SLH_KEY }}
         run: |
           if ! compgen -G 'packs/*.json' > /dev/null; then
             echo 'No packs yet; nothing to publish.' | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [[ -z "$LUMTUB_UPDATE_KEY" ]]; then
-            echo "::error::The LUMTUB_UPDATE_KEY secret is not set; the catalog cannot be signed."
+          if [[ -z "$LUMTUB_UPDATE_KEY" || -z "$LUMTUB_UPDATE_SLH_KEY" ]]; then
+            echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the catalog cannot be signed."
             exit 1
           fi
           # The version is when the packs last changed; the app refuses a
@@ -102,5 +105,5 @@ jobs:
             gh release create packs --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
               --title 'Data packs' --notes 'The signed catalog of optional data packs (models, language data, shaders). Lumtub reads it from Settings; it is not an app release.'
           fi
-          gh release upload packs "$RUNNER_TEMP/out/packs.json" "$RUNNER_TEMP/out/packs.json.sig" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload packs "$RUNNER_TEMP/out/packs.json" "$RUNNER_TEMP/out/packs.json.sig" "$RUNNER_TEMP/out/packs.json.sig2" --repo "$GITHUB_REPOSITORY" --clobber
           echo "Published the pack catalog version $version" | tee -a "$GITHUB_STEP_SUMMARY"

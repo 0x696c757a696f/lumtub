@@ -11,10 +11,12 @@ import android.graphics.drawable.ColorDrawable
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
+import android.media.MediaScannerConnection
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.util.Rational
 import android.view.Display
 import android.view.WindowManager
@@ -89,6 +91,14 @@ class MainActivity : FlutterActivity() {
                 // Settings › Accessibility › Caption preferences.
                 val captions = getSystemService(CAPTIONING_SERVICE) as? android.view.accessibility.CaptioningManager
                 return@setMethodCallHandler result.success(captions?.isEnabled == true)
+            }
+            if (call.method == "downloadsFolder") {
+                return@setMethodCallHandler downloadsFolder((call.arguments as? Map<*, *>)?.get("ask") == true, result)
+            }
+            if (call.method == "scanMedia") {
+                // The gallery and file managers list a new file once it is scanned.
+                MediaScannerConnection.scanFile(applicationContext, arrayOf(call.arguments as String), null, null)
+                return@setMethodCallHandler result.success(null)
             }
             if (call.method == "microphone") return@setMethodCallHandler askMicrophone((call.arguments as? Map<*, *>)?.get("on") == true, result)
             if (call.method == "relaunch") {
@@ -461,12 +471,41 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 3)
     }
 
+    private var storageAnswer: MethodChannel.Result? = null
+
+    /**
+     * Download/Lumtub, where downloads are seen by the gallery and file
+     * managers, or null while the app may not write there. From Android 11
+     * an app adds its own files to Download without any permission; before
+     * that it needs storage access, asked for only when [ask].
+     */
+    private fun downloadsFolder(ask: Boolean, result: MethodChannel.Result) {
+        @Suppress("DEPRECATION")
+        val needsAccess = Build.VERSION.SDK_INT < Build.VERSION_CODES.R &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        if (!needsAccess) return result.success(sharedDownloads())
+        if (!ask || storageAnswer != null) return result.success(null)
+        storageAnswer = result
+        @Suppress("DEPRECATION")
+        requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 4)
+    }
+
+    private fun sharedDownloads(): String? {
+        @Suppress("DEPRECATION")
+        val folder = java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Lumtub")
+        return if (folder.isDirectory || folder.mkdirs()) folder.absolutePath else null
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
         if (requestCode == 2) {
             localNetworkAnswer?.success(granted)
             localNetworkAnswer = null
+        }
+        if (requestCode == 4) {
+            storageAnswer?.success(if (granted) sharedDownloads() else null)
+            storageAnswer = null
         }
         if (requestCode == 3) {
             microphoneAnswer?.success(granted)

@@ -142,4 +142,15 @@ void main() {
         "[youtube] abc: Sign in to confirm you're not a bot. Use --cookies-from-browser");
     expect(PlaybackFailure.classify(['HTTP Error 429']).detail, 'HTTP Error 429');
   });
+
+  test('puts a failed connection down to required post-quantum encryption', () {
+    PlaybackFailure under(String message) =>
+        PlaybackFailure.underRequiredQuantum(PlaybackFailure.classify([message]));
+    expect(under('Failed to recognize file format.').kind, FailureKind.postQuantum);
+    expect(under('http: HTTP error 502 Upstream Error').kind, FailureKind.postQuantum);
+    expect(under('ERROR: [youtube] x: Private video').kind, FailureKind.unavailable);
+    final failure = under('Failed to recognize file format.');
+    expect(failure.retryable, isFalse);
+    expect(failure.message, contains('Prefer'));
+  });
 }

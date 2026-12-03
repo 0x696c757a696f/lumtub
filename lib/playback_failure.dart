@@ -37,6 +37,11 @@ enum FailureKind {
 
   /// Timeouts, resets, DNS: worth reconnecting.
   network,
+
+  /// Post-quantum encryption is set to Require and the stream's server
+  /// does not offer it (YouTube's video servers don't yet): only the
+  /// setting can help.
+  postQuantum,
   unknown,
 }
 
@@ -102,6 +107,14 @@ class PlaybackFailure {
     ),
   ];
 
+  /// [failure] when post-quantum encryption is required: a connection that
+  /// failed is then put down to the setting, the cause worth showing.
+  static PlaybackFailure underRequiredQuantum(PlaybackFailure failure) => switch (failure.kind) {
+        FailureKind.network || FailureKind.forbidden || FailureKind.unknown =>
+          PlaybackFailure(FailureKind.postQuantum, failure.detail, tried: failure.tried),
+        _ => failure,
+      };
+
   /// The first cause any of [messages] names, most specific first.
   static PlaybackFailure classify(Iterable<String> messages) {
     final given = messages.where((m) => m.trim().isNotEmpty && !isSubtitleError(m)).toList();
@@ -159,6 +172,8 @@ class PlaybackFailure {
               'No playable video stream matches the format rules (disabled: {0}). You can change this under Settings → Video settings.',
               [disabled]),
       FailureKind.network => tr("Couldn't connect. Check your network or proxy."),
+      FailureKind.postQuantum => tr(
+          "Post-quantum encryption is set to Require, and YouTube's video servers don't offer it yet, so Lumtub refused to connect. Set Settings › Network › Post-quantum encryption to Prefer to play videos"),
       FailureKind.unknown => isBareOpenFailure(detail)
           ? tr(
               "The player couldn't open the video stream, and gave no reason. Settings › Network › Network check shows which part is blocked.")

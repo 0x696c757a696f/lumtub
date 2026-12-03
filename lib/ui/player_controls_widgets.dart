@@ -171,7 +171,7 @@ class _CountButton extends StatelessWidget {
                 formatCount(count!),
                 style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     shadows: [Shadow(blurRadius: 3, color: Colors.black87)]),
               ),

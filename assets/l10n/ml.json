@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "{0}-ൽ നിന്ന് കീ നേടുക.",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "സേവനത്തിന്റെ ഡിഫോൾട്ട് മോഡൽ ഉപയോഗിക്കാൻ മോഡൽ ശൂന്യമാക്കുക, അല്ലെങ്കിൽ കോമ കൊണ്ട് വേർതിരിച്ച് മോഡലുകൾ നൽകുക, ഉദാ. universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini സമയം സ്വയം എഴുതുന്നതിനാൽ സബ്ടൈറ്റിലുകൾ ഒന്നോ രണ്ടോ സെക്കൻഡ് മാറിയേക്കാം; മറ്റ് സേവനങ്ങൾ ഓരോ വാക്കിനും സമയം നൽകുന്നു.",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ഓഡിയോ സേവനത്തിലേക്ക് അപ്‌ലോഡ് ചെയ്ത് അവിടെ ട്രാൻസ്ക്രൈബ് ചെയ്യുന്നു; സബ്ടൈറ്റിലുകൾ തിരികെ വന്നാൽ അവിടെ നിന്ന് ഇല്ലാതാക്കും."
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ഓഡിയോ സേവനത്തിലേക്ക് അപ്‌ലോഡ് ചെയ്ത് അവിടെ ട്രാൻസ്ക്രൈബ് ചെയ്യുന്നു; സബ്ടൈറ്റിലുകൾ തിരികെ വന്നാൽ അവിടെ നിന്ന് ഇല്ലാതാക്കും.",
+  "Window": "വിൻഡോ"
 }

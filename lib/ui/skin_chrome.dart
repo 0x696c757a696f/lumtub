@@ -188,6 +188,25 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
         }
         // Seeing the desktop, the title glows as on Windows 7's glass.
         title = GlassPlate(surface: surface, child: title);
+        if (systemButtonsIn(bar)) {
+          // The system's buttons sit at the left, in the room left for them.
+          final mac = macButtonsIn(bar);
+          return _frame(
+              surface,
+              mac.height,
+              Row(children: [
+                SizedBox(width: mac.room),
+                if (bar.icon)
+                  GlassPlate(
+                      surface: surface, child: Icon(AppIcons.playFill, size: 16, color: text)),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: bar.align == 'center'
+                        ? Center(child: title)
+                        : Align(alignment: AlignmentDirectional.centerStart, child: title)),
+                SizedBox(width: bar.align == 'center' ? mac.room : 8),
+              ]));
+        }
         final minimize = _WindowButton(
             key: _minimize,
             bar: bar,
@@ -1223,6 +1242,29 @@ class ResizeEdges extends StatelessWidget {
 }
 
 /// Whether [skin]'s own title bar is in use.
+/// Whether macOS's own red, amber and green buttons stand in [bar] in place
+/// of the skin's: everywhere but in skins that copy a Windows desktop.
+bool systemButtonsIn(SkinTitleBar bar) => Platform.isMacOS && !bar.ownButtonsOnMac;
+
+/// Where macOS's buttons sit in a skin's title bar: centred in its height,
+/// as far from the left edge as from the top and bottom (within the
+/// system's usual 7 to 14 points), on a dark or light ground. [room] is
+/// what the bar leaves free for them at its start.
+typedef MacButtons = ({double height, double left, double room, bool dark});
+
+MacButtons macButtonsIn(SkinTitleBar bar) {
+  // The system's buttons are 14 points across, 20 apart, and need a bar
+  // of at least 28 points.
+  final height = math.max(bar.height, 28.0);
+  final left = ((height - 14) / 2).clamp(7.0, 14.0);
+  return (
+    height: height,
+    left: left,
+    room: left + 54 + left,
+    dark: bar.text.computeLuminance() > 0.4,
+  );
+}
+
 bool usesSkinTitleBar(Skin? skin, {required bool systemTitleBar}) =>
     skin?.titleBar != null && !systemTitleBar && WindowFrame.supported;
 

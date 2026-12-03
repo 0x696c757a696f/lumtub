@@ -48,6 +48,10 @@ abstract final class Accessibility {
   /// preferences, iOS's Subtitles & Captioning).
   static bool systemCaptions = false;
 
+  /// Whether iOS's Reduce Transparency is on: skins then show their page
+  /// colour in place of pictures and see-through panels.
+  static bool reduceTransparency = false;
+
   /// [readSystemSettings] under way, for start-up to wait for.
   static Future<void>? reading;
 
@@ -67,6 +71,7 @@ abstract final class Accessibility {
 
     systemAudioDescription = await ask('audioDescriptionRequested');
     systemCaptions = await ask('captionsRequested');
+    if (Platform.isIOS) reduceTransparency = await ask('reduceTransparencyRequested');
   }
 
   static final _asked = Stopwatch();

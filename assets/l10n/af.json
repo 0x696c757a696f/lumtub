@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "Kry 'n sleutel by {0}.",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Los die model leeg om die diens se verstek te gebruik, of noem modelle geskei met kommas, soos universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini skryf die tye self, so onderskrifte kan 'n sekonde of twee afwyk; die ander dienste bepaal die tyd van elke woord.",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Die oudio word na die diens opgelaai, daar getranskribeer en daarvan uitgevee sodra die onderskrifte terug is."
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Die oudio word na die diens opgelaai, daar getranskribeer en daarvan uitgevee sodra die onderskrifte terug is.",
+  "Window": "Venster"
 }

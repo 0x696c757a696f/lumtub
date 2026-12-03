@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "Klíč získáte na {0}.",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Nechte model prázdný, aby se použil výchozí model služby, nebo zadejte více modelů oddělených čárkami, například universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini zapisuje časy samo, takže titulky mohou být o sekundu či dvě posunuté; ostatní služby určují čas každého slova.",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvuk se nahraje do služby, tam se přepíše a po návratu titulků se z ní smaže."
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvuk se nahraje do služby, tam se přepíše a po návratu titulků se z ní smaže.",
+  "Window": "Okno"
 }

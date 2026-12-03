@@ -242,6 +242,7 @@
       },
       "text": "#0d2a3d",
       "buttons": {
+        "onMac": "own",
         "size": [
           36,
           24
@@ -1000,6 +1001,7 @@
           },
           "text": "#e0eef6",
           "buttons": {
+            "onMac": "own",
             "size": [
               36,
               24

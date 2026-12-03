@@ -4701,5 +4701,6 @@
   "Get a key at {0}.": "Açarı {0} ünvanından əldə edin.",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Xidmətin standart modelindən istifadə üçün modeli boş buraxın və ya modelləri vergüllə ayıraraq yazın, məsələn: universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini vaxtları özü yazır, ona görə altyazılar bir-iki saniyə fərqlənə bilər; digər xidmətlər hər sözün vaxtını göstərir.",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Səs xidmətə yüklənir, orada mətnə çevrilir və altyazılar qayıtdıqdan sonra xidmətdən silinir."
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Səs xidmətə yüklənir, orada mətnə çevrilir və altyazılar qayıtdıqdan sonra xidmətdən silinir.",
+  "Window": "Pəncərə"
 }

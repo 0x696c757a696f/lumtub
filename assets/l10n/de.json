@@ -4709,5 +4709,6 @@
   "Get a key at {0}.": "Einen Schlüssel erhalten Sie unter {0}.",
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lassen Sie das Modell leer, um den Standard des Dienstes zu verwenden, oder geben Sie mehrere Modelle durch Kommas getrennt an, z. B. universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini schreibt die Zeiten selbst, daher können Untertitel eine oder zwei Sekunden danebenliegen; die anderen Dienste timen jedes Wort.",
-  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Das Audio wird zum Dienst hochgeladen, dort transkribiert und anschließend gelöscht, sobald die Untertitel zurück sind."
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Das Audio wird zum Dienst hochgeladen, dort transkribiert und anschließend gelöscht, sobald die Untertitel zurück sind.",
+  "Window": "Fenster"
 }

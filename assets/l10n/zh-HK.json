@@ -4705,5 +4705,6 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "音訊會上傳到該服務轉寫，取得字幕後即從服務刪除。",
   "In the Files app: On My iPad (or iPhone) › Lumtub › Videos › Lumtub": "喺「檔案」App 入面：我的 iPad（或 iPhone）› Lumtub › Videos › Lumtub",
   "{0}\nNew downloads are saved here, where the gallery and file managers see them": "{0}\n新嘅下載會儲存到呢度，相簿同檔案管理器都睇得到",
-  "Inside Lumtub, where other apps cannot see them; tap to save to the Download folder": "儲存喺 Lumtub 入面，其他 App 睇唔到；撳一下改為儲存到「下載」資料夾"
+  "Inside Lumtub, where other apps cannot see them; tap to save to the Download folder": "儲存喺 Lumtub 入面，其他 App 睇唔到；撳一下改為儲存到「下載」資料夾",
+  "Window": "視窗"
 }

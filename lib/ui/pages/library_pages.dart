@@ -798,7 +798,7 @@ class _StripItem extends StatelessWidget {
                     child: Text(tr('Live'),
                         style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 9,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             height: 1.2)),
                   )),

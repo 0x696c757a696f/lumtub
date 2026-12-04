@@ -445,8 +445,31 @@ extension SmokeCheck on AppController {
     await saveAppearance(start);
   }
 
+  /// Writes what the check found so far. On Android, where the build
+  /// machine cannot read the app's own folder, the app's log is copied
+  /// beside it too.
+  Future<void> _smokeProgress(File out, Map<String, Object?> results) async {
+    await out.writeAsString(jsonEncode(results));
+    await _smokeCopyLog();
+  }
+
+  Future<void> _smokeCopyLog() async {
+    final log = AppLog.current;
+    if (!_androidAsked || log == null) return;
+    try {
+      await log.flush();
+      await log.file.copy('$_androidFolder/lumtub.log');
+    } on FileSystemException catch (e) {
+      logDebug(() => 'Could not copy the log for the smoke check: $e');
+    }
+  }
+
   Future<void> runSmokeCheck() async {
     final out = File(_outFile!);
+    // A play that stalls still leaves the log for the build machine.
+    final logCopies = _androidAsked
+        ? Timer.periodic(const Duration(seconds: 15), (_) => unawaited(_smokeCopyLog()))
+        : null;
     final results = <String, Object?>{
       'version': appVersion,
       'system': Platform.operatingSystemVersion
@@ -461,6 +484,9 @@ extension SmokeCheck on AppController {
         await player.open(Media(local));
         results['local'] = await _smokeWatch(player, '${out.path}.local.png');
         passed = (results['local']! as Map)['played'] == true;
+        // Written as it goes, so a check that stalls later still leaves
+        // what it found.
+        await _smokeProgress(out, results);
         if (Platform.isAndroid) {
           // Above, MediaCodec may have drawn straight to the screen; a
           // picture setting keeps the picture in libmpv's renderer
@@ -470,6 +496,7 @@ extension SmokeCheck on AppController {
           await player.open(Media(local));
           final rendered = await _smokeWatch(player, '${out.path}.rendered.png');
           results['rendered'] = rendered;
+          await _smokeProgress(out, results);
           passed = passed && rendered['played'] == true;
           await saveSettings(before);
         }
@@ -511,9 +538,11 @@ extension SmokeCheck on AppController {
       results['error'] = '$e\n$stack';
     }
     results['passed'] = passed;
+    logCopies?.cancel();
     final text = const JsonEncoder.withIndent('  ').convert(results);
     logInfo('Smoke check: $text');
     await out.writeAsString(text);
+    await _smokeCopyLog();
     try {
       await shutdown(install: false).timeout(const Duration(seconds: 20));
     } catch (e) {
@@ -657,7 +686,10 @@ Escaping the box meant to hold them, and a technical talk
       }
     }
     try {
-      final shot = await player.screenshot(format: 'image/png');
+      // Bounded: with the picture straight from MediaCodec there may be no
+      // frame for libmpv to take.
+      final shot =
+          await player.screenshot(format: 'image/png').timeout(const Duration(seconds: 10));
       if (shot != null) await File(picture).writeAsBytes(shot);
       result['picture'] = shot?.length;
     } catch (e) {

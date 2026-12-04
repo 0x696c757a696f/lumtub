@@ -96,10 +96,14 @@ r = json.load(open(sys.argv[1]))
 ok = True
 for name in ("local", "rendered"):
     play = r.get(name) or {}
-    print(f"{name}: played={play.get('played')} vo={play.get('current-vo')} hwdec={play.get('hwdec-current')}")
+    print(f"{name}: played={play.get('played')} direct={play.get('direct')} vo={play.get('current-vo')} hwdec={play.get('hwdec-current')}")
     if play.get("played") is not True:
         print(f"::error::The {name} play of the generated video failed")
         ok = False
+local = r.get("local") or {}
+if ok and (local.get("direct") is not True or local.get("current-vo") != "mediacodec_embed"):
+    print(f"::error::MediaCodec did not draw straight to the screen (direct={local.get('direct')}, vo={local.get('current-vo')})")
+    ok = False
 rendered = (r.get("rendered") or {}).get("current-vo")
 if ok and rendered != "gpu-next":
     print(f"::error::libmpv's renderer is {rendered}, not gpu-next")

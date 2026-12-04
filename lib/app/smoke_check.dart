@@ -458,7 +458,9 @@ extension SmokeCheck on AppController {
     if (!_androidAsked || log == null) return;
     try {
       await log.flush();
-      await log.file.copy('$_androidFolder/lumtub.log');
+      // Written, not copied: a copy keeps the log's owner-only mode, which
+      // adb cannot read.
+      await File('$_androidFolder/lumtub.log').writeAsBytes(await log.file.readAsBytes());
     } on FileSystemException catch (e) {
       logDebug(() => 'Could not copy the log for the smoke check: $e');
     }
@@ -481,7 +483,7 @@ extension SmokeCheck on AppController {
       final local = _localVideo;
       if (local != null && local.isNotEmpty) {
         _ensureVideo(player);
-        await player.open(Media(local));
+        await _smokeOpen(player, local);
         results['local'] = await _smokeWatch(player, '${out.path}.local.png');
         passed = (results['local']! as Map)['played'] == true;
         // Written as it goes, so a check that stalls later still leaves
@@ -493,7 +495,7 @@ extension SmokeCheck on AppController {
           // (gpu-next), which is checked here too.
           final before = settings;
           await saveSettings(before.copyWith(picture: {...before.picture, 'brightness': 1}));
-          await player.open(Media(local));
+          await _smokeOpen(player, local);
           final rendered = await _smokeWatch(player, '${out.path}.rendered.png');
           results['rendered'] = rendered;
           await _smokeProgress(out, results);
@@ -658,12 +660,29 @@ Escaping the box meant to hold them, and a technical talk
     return result;
   }
 
-  /// Waits until [player] is three seconds into a video with a picture.
+  /// Opens [path] as the app opens a video: what the last video changed
+  /// goes back first; [_smokeWatch] then chooses the decoder and video
+  /// output once frames show, as playback does for a video in the queue.
+  Future<void> _smokeOpen(Player player, String path) async {
+    await _hdrDecodingBack(player);
+    await player.open(Media(path));
+  }
+
+  /// Waits until [player] is five seconds into a video with a picture.
   Future<Map<String, Object?>> _smokeWatch(Player player, String picture,
       {Duration wait = const Duration(seconds: 60)}) async {
     final clock = Stopwatch()..start();
+    // As for a video in the queue: the output is chosen half a second
+    // after frames show; on Android the picture may then move to the
+    // direct surface, which reopens the track.
     while (clock.elapsed < wait &&
-        !(player.state.position >= const Duration(seconds: 3) && (player.state.width ?? 0) > 0)) {
+        !(player.state.position > const Duration(milliseconds: 500) &&
+            (player.state.width ?? 0) > 0)) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    await inspectCurrentDecoder(delay: const Duration(milliseconds: 500));
+    while (clock.elapsed < wait &&
+        !(player.state.position >= const Duration(seconds: 5) && (player.state.width ?? 0) > 0)) {
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
     final played =
@@ -674,6 +693,7 @@ Escaping the box meant to hold them, and a technical talk
       'position': player.state.position.inMilliseconds / 1000,
       'size': '${player.state.width}x${player.state.height}',
       'error': playbackError,
+      if (Platform.isAndroid) 'direct': _directOutput,
     };
     final native = player.platform;
     if (native is NativePlayer) {

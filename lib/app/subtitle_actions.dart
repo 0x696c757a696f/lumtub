@@ -376,6 +376,9 @@ extension SubtitleActions on AppController {
 
   Future<List<SubtitleCue>> _cached(String key, Future<String?> Function() read) async {
     if (_cues[key] case final cues?) return cues;
+    // A file that grew while it was read (more of a translation) is read
+    // again next time: lines read before keep no older text in place.
+    final generation = _cueGeneration;
     String? text;
     try {
       text = await read();
@@ -387,6 +390,7 @@ extension SubtitleActions on AppController {
     // that could not be read three times, is not read again and again.
     final unreadable = cues.isEmpty && text != null && text.trim().isNotEmpty;
     final misses = cues.isNotEmpty || unreadable ? 0 : _cueMisses[key] = (_cueMisses[key] ?? 0) + 1;
+    if (generation != _cueGeneration) return cues;
     if (cues.isNotEmpty || unreadable || misses >= 3) {
       _cueMisses.remove(key);
       if (_cues.length >= 4) _cues.remove(_cues.keys.first);
@@ -864,14 +868,15 @@ extension SubtitleActions on AppController {
     // The main and the second subtitle are drawn apart, each in its font.
     // Lumtub's copy of the second one also holds the main one's lines,
     // invisible, after a blank line: only its own lines are its font's.
+    final secondCopy = _subtitleCopies[secondaryTrackId]?.second ?? false;
     final own = [
-      for (final (i, line) in lines.indexed)
-        i == 1 && (_subtitleCopies[secondaryTrackId]?.second ?? false)
-            ? secondCopyOwnText(line)
-            : line,
+      for (final (i, line) in lines.indexed) i == 1 && secondCopy ? secondCopyOwnText(line) : line,
     ];
-    final (:drawable, main: family) =
-        AndroidSubtitleFonts.forLines(own, language: player.state.track.subtitle.language ?? '');
+    // A second subtitle shown as it is takes the main one's style, font
+    // included: that font must draw its lines too.
+    final (:drawable, main: family) = AndroidSubtitleFonts.forLines(own,
+        language: player.state.track.subtitle.language ?? '',
+        together: !secondCopy && secondaryTrackId != 'no' && _secondReady);
     if (!drawable) {
       logInfo(
           'No one subtitle font draws "${text.length > 40 ? text.substring(0, 40) : text}"; Flutter draws this video\'s subtitles');

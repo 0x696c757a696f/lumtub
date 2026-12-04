@@ -7,6 +7,7 @@ extension PlaybackControls on AppController {
     if (platform is! NativePlayer) return;
     await platform.setProperty('vid', audioOnly ? 'auto' : 'no');
     _update(() => audioOnly = !audioOnly);
+    _pictureChanged();
     _notice(audioOnly ? tr('Audio only; the picture is not decoded') : tr('Picture back on'));
   }
 

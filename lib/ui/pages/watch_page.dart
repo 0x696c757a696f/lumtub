@@ -1056,6 +1056,7 @@ class _Player extends StatelessWidget {
                       builder: (context, learningView, child) => Video(
                         key: videoKey,
                         controller: controller.videoController!,
+                        still: NoPictureStill(controller: controller),
                         // Background playback is decided in main.dart (onHide), not by the view.
                         pauseUponEnteringBackgroundMode: false,
                         // The controls cover the video here and in full screen, so

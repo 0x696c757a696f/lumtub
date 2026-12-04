@@ -118,6 +118,10 @@ class Video extends StatefulWidget {
   /// FocusNode for keyboard input.
   final FocusNode? focusNode;
 
+  /// Lumtub: drawn over the picture and under the subtitles, such as a
+  /// still while there is no picture.
+  final Widget? still;
+
   /// {@macro video}
   const Video({
     super.key,
@@ -137,6 +141,7 @@ class Video extends StatefulWidget {
     this.onEnterFullscreen = defaultEnterNativeFullscreen,
     this.onExitFullscreen = defaultExitNativeFullscreen,
     this.focusNode,
+    this.still,
   });
 
   @override
@@ -494,6 +499,7 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
                   ),
                   ),
                 ),
+                if (widget.still != null) Positioned.fill(child: widget.still!),
                 // Lumtub: the configuration alone says whether this view
                 // draws, as libass can be switched while the player runs.
                 if (videoViewParameters.subtitleViewConfiguration.visible ||

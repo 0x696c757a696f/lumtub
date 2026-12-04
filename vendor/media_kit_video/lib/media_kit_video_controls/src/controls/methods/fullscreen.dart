@@ -77,6 +77,7 @@ Future<void> enterFullscreen(BuildContext context) {
                             videoViewParametersNotifierValue.value.focusNode,
                         onEnterFullscreen: stateValue.widget.onEnterFullscreen,
                         onExitFullscreen: stateValue.widget.onExitFullscreen,
+                        still: stateValue.widget.still,
                       ),
                     ),
                   ),

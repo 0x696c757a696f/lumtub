@@ -115,7 +115,9 @@ void main() {
 
   test('formats depend on quality and whether the core joins', () {
     expect(DownloadQuality.audio.format(), 'ba[ext=m4a]/ba');
-    expect(DownloadQuality.p1080.joinFormat(), startsWith('bv[height<=1080]/bv,'));
+    expect(DownloadQuality.p1080.joinFormat(),
+        startsWith('bv[height<=1080][dynamic_range=SDR]/bv[height<=1080]/bv,'));
+    expect(DownloadQuality.best.joinFormat(), startsWith('bv[dynamic_range=SDR]/bv,'));
     expect(DownloadQuality.p720.format(), contains('height<=720'));
     // yt-dlp never merges: nothing may ask for it.
     for (final q in DownloadQuality.values) {
@@ -436,7 +438,7 @@ void main() {
       final best = m.arguments(
           DownloadTask(item: video('aaaaaaaaaaa'), quality: DownloadQuality.p720, directory: 'D'));
       expect(best[best.indexOf('--format') + 1],
-          "bv[height<=720]/bv,ba[acodec~='^(opus|mp4a|ac-3|ec-3)']/ba[ext=m4a]");
+          "bv[height<=720][dynamic_range=SDR]/bv[height<=720]/bv,ba[acodec~='^(opus|mp4a|ac-3|ec-3)']/ba[ext=m4a]");
       expect(best, containsAllInOrder(['-o', '%(title).80B [%(id)s].f%(format_id)s.%(ext)s']));
       expect(
           best,
@@ -882,6 +884,20 @@ void main() {
     expect(DownloadManager.defaultDirectoryFor(env, 'F'),
         endsWith('${Platform.isMacOS ? 'Movies' : 'Videos'}${Platform.pathSeparator}Lumtub'));
     expect(DownloadManager.defaultDirectoryFor({}, 'F'), 'F');
+  });
+
+  test('a download of the sound only is told apart from one with a picture', () {
+    LocalVideo local(String name, Map<String, dynamic> info) =>
+        LocalVideo(File(name), info, const [], const []);
+    expect(local('a.m4a', {'vcodec': 'none'}).soundOnly, isTrue);
+    expect(local('a.webm', {'vcodec': 'none'}).soundOnly, isTrue);
+    expect(local('a.webm', {'vcodec': 'vp09.00.40.08'}).soundOnly, isFalse);
+    expect(local('a.mp4', {'vcodec': 'avc1.640028'}).soundOnly, isFalse);
+    // A sidecar without the codec: the file's kind tells.
+    expect(local('a.M4A', {}).soundOnly, isTrue);
+    expect(local('a.opus', {}).soundOnly, isTrue);
+    expect(local('a.mkv', {}).soundOnly, isFalse);
+    expect(local('a.mp4', {'was_live': true}).soundOnly, isFalse);
   });
 
   test('saved subtitles in one language each become options; a bilingual file does not', () async {

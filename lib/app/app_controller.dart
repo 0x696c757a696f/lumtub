@@ -383,6 +383,16 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// 听视频: mpv decodes no picture, which saves power and bandwidth.
   bool audioOnly = false;
 
+  /// The id of the playing video while it has no picture to draw (听视频,
+  /// or a download of the sound only), so the player shows its thumbnail
+  /// rather than black; null otherwise.
+  final noPictureOf = ValueNotifier<String?>(null);
+
+  /// Whether the file playing is a download of the sound only.
+  bool _soundOnlyFile = false;
+
+  void _pictureChanged() => noPictureOf.value = audioOnly || _soundOnlyFile ? playing?.id : null;
+
   void togglePinned() {
     if (!AppWindow.setTopmost(!pinned || pip)) {
       return _notice(tr('Could not keep the window on top'));
@@ -1795,6 +1805,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     _stopCurrentChat();
     _danmaku?.stop();
     chatMessages.dispose();
+    noPictureOf.dispose();
     speechJob.dispose();
     jobs.dispose();
     packs?.dispose();

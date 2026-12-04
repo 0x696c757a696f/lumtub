@@ -7,11 +7,17 @@ import 'dart:ui';
 /// 4K video in a small window renders 8 million pixels a frame to show one.
 /// Drawn at the size it is shown, libmpv scales once with its own scaler.
 class VideoOutputSize {
-  VideoOutputSize(this._apply, {this.delay = const Duration(milliseconds: 250), this.onError});
+  VideoOutputSize(this._apply,
+      {this.delay = const Duration(milliseconds: 250),
+      this.coveredAfter = const Duration(seconds: 5),
+      this.onError});
 
   /// Sets the output size; null and null is the video's own size.
   final Future<void> Function(int? width, int? height) _apply;
   final Duration delay;
+
+  /// How long a page covers the video before it is drawn small.
+  final Duration coveredAfter;
   final void Function(Object error)? onError;
 
   /// Sizes are set one after another: a size asked for while another is
@@ -52,6 +58,15 @@ class VideoOutputSize {
   void show(Object owner, Size box) {
     if (_boxes[owner] == box) return;
     _boxes[owner] = box;
+    _coverTimer?.cancel();
+    _coverTimer = null;
+    if (_covered) {
+      // Back to full size without the usual pause, as after the window.
+      _covered = false;
+      _timer?.cancel();
+      _update();
+      return;
+    }
     _schedule();
   }
 
@@ -69,6 +84,12 @@ class VideoOutputSize {
 
   bool _cover = false;
   bool _hidden = false;
+
+  /// A page has covered the video for [coveredAfter]: it is drawn small,
+  /// as while hidden. A quick look at another page keeps the size, as
+  /// drawing at another size and back costs two texture swaps.
+  bool _covered = false;
+  Timer? _coverTimer;
 
   /// While the window is minimised or in the tray, the picture is drawn
   /// small: it keeps playing, so it is there at once on return, at a
@@ -157,11 +178,20 @@ class VideoOutputSize {
   }
 
   void _update() {
-    // While a page covers the video, the size stays: drawing it again at
-    // another size for nobody to see costs a texture swap twice.
-    if (_boxes.isEmpty && !_hidden) return;
+    // While a page covers the video, the size stays for a while: drawing it
+    // again at another size for nobody to see costs a texture swap twice.
+    if (_boxes.isEmpty && !_hidden && !_covered) {
+      _coverTimer ??= Timer(coveredAfter, () {
+        _coverTimer = null;
+        if (_disposed || _boxes.isNotEmpty) return;
+        _covered = true;
+        _update();
+      });
+      return;
+    }
+    final small = _hidden || (_covered && _boxes.isEmpty);
     final next =
-        target(_video, _hidden ? const [hiddenBox] : _boxes.values, cover: _cover, canvas: _canvas);
+        target(_video, small ? const [hiddenBox] : _boxes.values, cover: _cover, canvas: _canvas);
     if (next == null) {
       if (_native) return;
       _native = true;
@@ -182,6 +212,7 @@ class VideoOutputSize {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    _coverTimer?.cancel();
     _waiting = null;
   }
 }

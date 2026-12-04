@@ -148,7 +148,7 @@ Each is fixed in its own change; remove the line when it is.
 
 代码里还没达到本规范的地方，按重要程度排列。逐条单独修，修完就删掉对应行。
 
-1. The player cache defaults (60 s / 100 MiB, 64 MiB on Android) and `demuxer-hysteresis` are untested against a 96 MiB budget; the Windows bridge still calls `glFinish` every frame. Both need measurements first.
-   播放器缓冲默认值（60 秒 / 100 MiB，Android 64 MiB）和 `demuxer-hysteresis` 还没按 96 MiB 的目标测过；Windows 渲染桥每帧仍调用 `glFinish`。两项都要先实测。
+1. The player cache defaults (60 s / 100 MiB, 64 MiB on Android) and `demuxer-hysteresis` are untested against a 96 MiB budget; the Windows bridge now waits for each frame on a `GL_NV_fence` with a sleeping timer instead of ANGLE's busy `glFinish` (`LUMTUB_GL_FINISH=1` brings `glFinish` back), and its CPU saving is not measured yet. Both need measurements first.
+   播放器缓冲默认值（60 秒 / 100 MiB，Android 64 MiB）和 `demuxer-hysteresis` 还没按 96 MiB 的目标测过；Windows 渲染桥已改为用 `GL_NV_fence` 加可休眠的定时器等待每帧，不再用 ANGLE 空转的 `glFinish`（设 `LUMTUB_GL_FINISH=1` 可退回），省下多少 CPU 还没测。两项都要先实测。
 2. On Windows the video's ring of four shared textures gives Flutter a new handle every frame, so Flutter's raster thread opens the shared texture again (`eglCreatePbufferFromClientBuffer`) 60 times a second at 60 fps; and every video frame redraws the whole window. Moving the picture under the window (DirectComposition) would end both; needs a spike and GPU measurements.
    Windows 上视频的四张共享纹理轮换，每帧交给 Flutter 的句柄都不同，Flutter 光栅线程每秒要重新打开共享纹理 60 次；而且每个视频帧都会重画整个窗口。把画面放到窗口下层（DirectComposition）能同时解决，需要先做原型并在真机 GPU 上测。

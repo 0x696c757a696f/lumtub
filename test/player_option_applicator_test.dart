@@ -81,7 +81,6 @@ void main() {
 
   test('mpv options and custom lines reach libmpv, custom lines win', () {
     const settings = PlayerSettings(
-      d3d11vaZeroCopy: true,
       autosync: 30,
       audioFilter: 'dynaudnorm=g=5:f=250:r=0.9:p=0.5',
       picture: {'contrast': 12},
@@ -89,7 +88,6 @@ void main() {
       mpvConf: 'vd-lavc-dr=yes\nhwdec-codecs=h264,av1',
     );
     final options = PlayerOptionApplicator.optionsFor(settings);
-    expect(options['d3d11va-zero-copy'], Platform.isWindows ? 'yes' : isNull);
     expect(options['autosync'], '30');
     expect(options['af'], 'dynaudnorm=g=5:f=250:r=0.9:p=0.5');
     expect(options['contrast'], '12');

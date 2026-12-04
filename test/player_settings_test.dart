@@ -247,7 +247,6 @@ vo=gpu-next
   test('mpv options survive a round trip', () {
     const original = PlayerSettings(
       hwdec: 'auto,auto-safe',
-      d3d11vaZeroCopy: true,
       directRendering: 'yes',
       autosync: 30,
       audioFilter: 'loudnorm=I=-16:LRA=11:TP=-1.5',

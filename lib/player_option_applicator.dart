@@ -62,7 +62,6 @@ class PlayerOptionApplicator {
       // With no PipeWire server mpv's PipeWire output can crash starting;
       // such a system plays through PulseAudio or ALSA.
       if (Platform.isLinux && !pipeWireRunning) 'ao': 'pulse,alsa,null',
-      if (Platform.isWindows) 'd3d11va-zero-copy': settings.d3d11vaZeroCopy ? 'yes' : 'no',
       'vd-lavc-dr': settings.directRendering,
       // Not 'no': mpv reads that as -1, which inverts the audio clock
       // smoothing and makes the picture run ahead of the sound.

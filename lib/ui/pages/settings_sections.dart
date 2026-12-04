@@ -621,19 +621,6 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                   },
                 ),
             subtitle: 'hwdec D3D11VA D3D12VA DXVA2 NVDEC Vulkan AMF QSV'),
-        if (Platform.isWindows)
-          SettingEntry(
-              tr('D3D11VA zero-copy'),
-              (context) => SwitchItem(
-                    title: tr('D3D11VA zero-copy'),
-                    subtitle: tr(
-                        "This is mpv's --d3d11va-zero-copy and only works with d3d11va. For other decoders, pick a mode without -copy for zero-copy"),
-                    leading: _icon(AppIcons.lightning),
-                    enabled: hardware,
-                    value: settings.d3d11vaZeroCopy,
-                    onChanged: (v) => save(settings.copyWith(d3d11vaZeroCopy: v)),
-                  ),
-              subtitle: 'd3d11va-zero-copy'),
         SettingEntry(
             tr('Decode directly to video memory'),
             (context) => PopupItem<String>(
@@ -949,7 +936,7 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
           return NormalItem(
             title: tr('Custom mpv options'),
             subtitle: options.isEmpty
-                ? tr('Use mpv.conf format, e.g. d3d11va-zero-copy=yes')
+                ? tr('Use mpv.conf format, e.g. demuxer-readahead-secs=20')
                 : tr('{0} options set{1}', [
                     options.length,
                     rejected.isEmpty ? '' : tr(", {0} lines couldn't be used", [rejected.length])
@@ -2877,9 +2864,6 @@ class _AdvancedOptions extends StatelessWidget {
             tr('Next segment')),
         option(
             'hwdec-codecs', defaultHwdecCodecs, tr('Hardware-decoded codecs'), tr('Next segment')),
-        if (Platform.isWindows)
-          option('d3d11va-zero-copy', settings.d3d11vaZeroCopy ? 'yes' : 'no',
-              tr('D3D11VA zero-copy'), tr('Next segment')),
         option('vd-lavc-dr', settings.directRendering, tr('Decode directly to video memory'),
             tr('Next segment')),
         option('video-sync', settings.videoSync.mpvValue, tr('Video sync'), tr('Immediately')),
@@ -3145,7 +3129,7 @@ Future<void> _editMpvConf(BuildContext context, AppController controller) async 
       title: tr('Custom mpv options'),
       initialText: controller.settings.mpvConf,
       hintText: tr(
-          '# One per line, same as mpv.conf\nd3d11va-zero-copy=yes\nhwdec-codecs = h264,vc1,hevc,vp8,vp9,av1,prores,ffv1\nvd-lavc-dr = auto'),
+          '# One per line, same as mpv.conf\ndemuxer-readahead-secs=20\nhwdec-codecs = h264,vc1,hevc,vp8,vp9,av1,prores,ffv1\nvd-lavc-dr = auto'),
       monospace: true,
       maxLines: 14,
       helper: (text) {

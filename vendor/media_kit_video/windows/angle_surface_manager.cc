@@ -7,7 +7,14 @@
 // LICENSE file.
 #include "angle_surface_manager.h"
 
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
 #include <iostream>
+
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
 
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "d3d11.lib")
@@ -126,7 +133,68 @@ void ANGLESurfaceManager::MakeCurrent(bool value) {
 }
 
 void ANGLESurfaceManager::SwapBuffers() {
-  glFinish();
+  if (!WaitForFrame()) {
+    glFinish();
+  }
+}
+
+namespace {
+
+PFNGLGENFENCESNVPROC gen_fences = nullptr;
+PFNGLSETFENCENVPROC set_fence = nullptr;
+PFNGLTESTFENCENVPROC test_fence = nullptr;
+
+}  // namespace
+
+bool ANGLESurfaceManager::WaitForFrame() {
+  if (!fence_checked_) {
+    fence_checked_ = true;
+    char* finish = nullptr;
+    size_t length = 0;
+    const auto forced =
+        _dupenv_s(&finish, &length, "LUMTUB_GL_FINISH") == 0 && finish;
+    free(finish);
+    const auto extensions =
+        reinterpret_cast<const char*>(glGetString(GL_EXTENSIONS));
+    if (forced || !extensions || !strstr(extensions, "GL_NV_fence")) {
+      return false;
+    }
+    gen_fences = reinterpret_cast<PFNGLGENFENCESNVPROC>(
+        eglGetProcAddress("glGenFencesNV"));
+    set_fence = reinterpret_cast<PFNGLSETFENCENVPROC>(
+        eglGetProcAddress("glSetFenceNV"));
+    test_fence = reinterpret_cast<PFNGLTESTFENCENVPROC>(
+        eglGetProcAddress("glTestFenceNV"));
+    if (!gen_fences || !set_fence || !test_fence) {
+      return false;
+    }
+    // Windows 10 1803 and later. Without it a sleep lasts up to 15.6 ms,
+    // a whole frame, so glFinish stays.
+    wait_timer_ = ::CreateWaitableTimerExW(
+        nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+        TIMER_ALL_ACCESS);
+    if (!wait_timer_) {
+      return false;
+    }
+    gen_fences(1, &fence_);
+  }
+  if (fence_ == 0 || !wait_timer_) {
+    return false;
+  }
+  set_fence(fence_, GL_ALL_COMPLETED_NV);
+  // A lost device never signals: after a second glFinish reports it.
+  const auto deadline =
+      std::chrono::steady_clock::now() + std::chrono::seconds(1);
+  LARGE_INTEGER due;
+  due.QuadPart = -5000;  // 0.5 ms, in 100 ns units.
+  while (test_fence(fence_) != GL_TRUE) {
+    if (std::chrono::steady_clock::now() > deadline ||
+        !::SetWaitableTimer(wait_timer_, &due, 0, nullptr, nullptr, FALSE) ||
+        ::WaitForSingleObject(wait_timer_, INFINITE) != WAIT_OBJECT_0) {
+      return false;
+    }
+  }
+  return true;
 }
 
 void ANGLESurfaceManager::Create() {
@@ -170,6 +238,13 @@ void ANGLESurfaceManager::CleanUp(bool release_context) {
     if (display_ != EGL_NO_DISPLAY && context_ != EGL_NO_CONTEXT) {
       eglDestroyContext(display_, context_);
       context_ = EGL_NO_CONTEXT;
+    }
+    // The fence went with the context; a new one is made in the next.
+    fence_ = 0;
+    fence_checked_ = false;
+    if (wait_timer_) {
+      ::CloseHandle(wait_timer_);
+      wait_timer_ = nullptr;
     }
     if (instance_count_ == 1 && display_ != EGL_NO_DISPLAY) {
       eglTerminate(display_);

@@ -115,6 +115,24 @@ void main() {
     ]) {
       expect(ChurchWording.isCatholicText(text), isTrue, reason: text);
     }
+    for (final text in [
+      'Heilige Mis vanuit de parochie',
+      'Mše svatá z katedrály',
+      'Svätá omša - nedeľa',
+      'Vasárnapi szentmise',
+      'Krunica uživo',
+      'Sekmadienio šv. Mišios',
+      'Thánh lễ Chúa Nhật',
+      'Santo Rosaryo ngayong gabi',
+      'Misa dari Paroki Santo Yosef',
+      'Воскресная месса',
+      'Papa Leone XIV - Ватикан',
+      'ロザリオの祈り',
+      '주일 미사 강론',
+      'Popiežius Leonas XIV',
+    ]) {
+      expect(ChurchWording.isCatholicText(text), isTrue, reason: text);
+    }
     // Adventists are not Advent, and a Protestant sermon stays one.
     expect(ChurchWording.isCatholicText('Chiesa avventista: culto del sabato'), isFalse);
     expect(ChurchWording.isCatholicText('Predica evangelica della domenica'), isFalse);
@@ -139,6 +157,16 @@ void main() {
       'don Fabio Rosini',
       'suor Angela',
       'Ks. Jan Kowalski',
+      'o. Adam Szustak',
+      'Pater Anselm',
+      'Père Pierre-Hervé Grosjean',
+      'Abbé Pierre',
+      'Otec Pavol',
+      'Romo Agus',
+      'Lm. Giuse Nguyễn',
+      'Pál atya',
+      '황창연 신부',
+      'don Ivan Grubišić',
     ]) {
       expect(ChurchWording.riteOfVideo(item('c$channel', serva, channel)), ChurchRite.latin,
           reason: channel);
@@ -151,6 +179,9 @@ void main() {
       'Padres e figli',
       'Pe.Ter Games',
       'Easy Italian',
+      'Pastor John',
+      'Otto Wolf',
+      'Patermann',
       '',
     ]) {
       expect(ChurchWording.riteOfName(channel), isNull, reason: channel);

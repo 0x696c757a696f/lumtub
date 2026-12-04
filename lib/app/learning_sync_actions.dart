@@ -19,6 +19,7 @@ const _deviceSettings = {
     'cardWidth',
     'systemTitleBar',
     'hideTitleBar',
+    'hideMenuBar',
     'glassOpacity',
     'skinBackground',
     'windowGlass',

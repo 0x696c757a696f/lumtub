@@ -3145,7 +3145,6 @@
   "Color schemes": "Колеравыя схемы",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Яны сочаць за светлым і цёмным рэжымам і захоўваюць уласныя формы Lumtub; змяняюцца колеры, а радок загалоўка і радок меню атрымліваюць тыя ж колеры.",
   "Hide the title bar": "Схаваць радок загалоўка",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Кнопкі акна пераходзяць у радок меню. Толькі для скінаў з радком меню",
   "Light and dark": "Светлая і цёмная",
   "Light only": "Толькі светлая",
   "Dark only": "Толькі цёмная",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Пакіньце мадэль пустой, каб выкарыстоўваць мадэль службы па змаўчанні, або ўвядзіце некалькі мадэляў праз коску, напрыклад universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini сам піша час, таму субтытры могуць разыходзіцца на секунду-дзве; іншыя службы адзначаюць час для кожнага слова.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аўдыё загружаецца ў службу, там расшыфроўваецца і выдаляецца з яе, як толькі субтытры гатовыя.",
-  "Window": "Акно"
+  "Window": "Акно",
+  "Hide the menu bar": "Схаваць радок меню",
+  "window frame title bar menu bar": "акно рамка радок загалоўка радок меню",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Кнопкі акна пераходзяць у радок меню. Выключае «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Больш месца для старонак і відэа. Alt або кнопка меню ў радку загалоўка ненадоўга паказвае яго; спалучэнні клавіш працуюць як раней. Выключае «{0}»",
+  "Show the menu bar": "Паказаць радок меню"
 }

@@ -3145,7 +3145,6 @@
   "Color schemes": "ቅዲታት ሕብሪ",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "እዚኦም ንፈዛዝን ጸሊምን ኩነታት ይስዕቡ፡ ናይ Lumtub ናይ ርእሱ ቅርጺ'ውን የቐምጡ፤ ሕብርታት ጥራይ ይቅየሩ፡ መስመር ኣርእስትን ሜኑ መስመርን እውን ሓደ ሕብርታት ይወስዳ።",
   "Hide the title bar": "መስመር ኣርእስቲ ሓብእ",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ኣዝራራት መስኮት ናብ ሜኑ መስመር ይሓልፋ። ሜኑ መስመር ንዘለዎም ቅዲታት ጥራይ",
   "Light and dark": "ፈዛዝን ጸሊምን",
   "Light only": "ፈዛዝ ጥራይ",
   "Dark only": "ጸሊም ጥራይ",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ነባሪ ሞዴል ኣገልግሎት ንምጥቃም ሞዴል ባዶ ግደፎ፣ ወይ ሞዴላት ብኮማ ኣለያዩ፣ ንኣብነት universal-3-5-pro,universal-2።",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ግዜታት ባዕሉ ይጽሕፍ፣ ስለዚ ጽሑፋት ትርጉም ሓደ ወይ ክልተ ሰከንድ ክፍለጥ ይኽእል፤ ካልኦት ኣገልግሎታት ነፍሲ ወከፍ ቃል ግዜ የሕልዉ።",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ድምጺ ናብ ኣገልግሎት ይጽዓን፣ ኣብኡ ይግለበጥ፣ ጽሑፋት ትርጉም ምስ ተመለሱ ድማ ካብኡ ይጽረግ።",
-  "Window": "መስኮት"
+  "Window": "መስኮት",
+  "Hide the menu bar": "ሜኑ መስመር ሓብእ",
+  "window frame title bar menu bar": "መስኮት ፍሬም መስመር ኣርእስቲ ሜኑ መስመር",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ኣዝራራት መስኮት ናብ ሜኑ መስመር ይሓልፋ። “{0}” የጥፍእ",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "ዝያዳ ቦታ ንገጻትን ቪድዮታትን። Alt ወይ ኣብ መስመር ኣርእስቲ ዘሎ መልጎም ሜኑ ንቕሩብ ግዜ የርእዮ፤ ቀሊል መጋበርያታት ገና ይሰርሑ። “{0}” የጥፍእ",
+  "Show the menu bar": "ሜኑ መስመር ኣርኢ"
 }

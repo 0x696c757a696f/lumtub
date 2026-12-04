@@ -3145,7 +3145,6 @@
   "Color schemes": "Skema warna",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Skema ini mengikut mod cerah dan gelap serta mengekalkan bentuk asal Lumtub; warna berubah, dan bar tajuk serta bar menu menggunakan warna yang sama.",
   "Hide the title bar": "Sembunyikan bar tajuk",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Butang tetingkap dialihkan ke bar menu. Hanya untuk skin yang mempunyai bar menu",
   "Light and dark": "Cerah dan gelap",
   "Light only": "Cerah sahaja",
   "Dark only": "Gelap sahaja",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Biarkan model kosong untuk menggunakan lalai perkhidmatan, atau namakan beberapa model yang dipisahkan koma, contohnya universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini menulis masa sendiri, jadi sarikata mungkin tersasar satu atau dua saat; perkhidmatan lain menetapkan masa bagi setiap perkataan.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio dimuat naik ke perkhidmatan, ditranskripsi di sana dan dipadam daripadanya setelah sarikata diterima semula.",
-  "Window": "Tetingkap"
+  "Window": "Tetingkap",
+  "Hide the menu bar": "Sembunyikan bar menu",
+  "window frame title bar menu bar": "tetingkap bingkai bar tajuk bar menu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Butang tetingkap dialihkan ke bar menu. Mematikan “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Lebih banyak ruang untuk halaman dan video. Alt atau butang menu dalam bar tajuk memaparkannya seketika; pintasan papan kekunci masih berfungsi. Mematikan “{0}”",
+  "Show the menu bar": "Tunjukkan bar menu"
 }

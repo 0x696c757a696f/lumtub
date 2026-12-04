@@ -3145,7 +3145,6 @@
   "Color schemes": "配色方案",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "这些配色跟随浅色/深色模式，保留 Lumtub 自己的形状；变的是颜色，标题栏和菜单栏也换成同样的颜色。",
   "Hide the title bar": "隐藏标题栏",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "窗口按钮移到菜单栏里，只对有菜单栏的皮肤有效",
   "Light and dark": "浅色 · 深色",
   "Light only": "仅浅色",
   "Dark only": "仅深色",
@@ -4745,5 +4744,10 @@
   "In the Files app: On My iPad (or iPhone) › Lumtub › Videos › Lumtub": "在“文件”App 里：我的 iPad（或 iPhone）› Lumtub › Videos › Lumtub",
   "{0}\nNew downloads are saved here, where the gallery and file managers see them": "{0}\n新的下载保存到这里，相册和文件管理器都能看到",
   "Inside Lumtub, where other apps cannot see them; tap to save to the Download folder": "保存在 Lumtub 内部，其他应用看不到；点击改为保存到“下载”文件夹",
-  "Window": "窗口"
+  "Window": "窗口",
+  "Hide the menu bar": "隐藏菜单栏",
+  "window frame title bar menu bar": "窗口 边框 标题栏 菜单栏",
+  "The window buttons move into the menu bar. Turns off “{0}”": "窗口按钮移到菜单栏里。打开后会关闭“{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "给页面和视频更多空间。按 Alt 或标题栏上的菜单按钮可暂时显示；快捷键照常可用。打开后会关闭“{0}”",
+  "Show the menu bar": "显示菜单栏"
 }

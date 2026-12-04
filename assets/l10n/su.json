@@ -3145,7 +3145,6 @@
   "Color schemes": "Skéma warna",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Ieu nuturkeun mode caang jeung poék tur nahan wangun asli Lumtub; warnana robah, bar judul jeung bar ménu ogé nyokot warna nu sarua.",
   "Hide the title bar": "Sumputkeun bar judul",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Tombol jandela pindah ka bar ménu. Ngan keur skin nu boga bar ménu",
   "Light and dark": "Caang jeung poék",
   "Light only": "Caang wungkul",
   "Dark only": "Poék wungkul",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Kosongkeun modél pikeun maké bawaan layanan, atawa tuliskeun sababaraha modél dipisah koma, upamana universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini nulis waktuna sorangan, jadi subtitel bisa nyimpang hiji atawa dua detik; layanan séjén nyirian waktu unggal kecap.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio diunggah ka layanan, ditranskripsi di dinya, tuluy dihapus tina layanan sanggeus subtitel balik.",
-  "Window": "Jandela"
+  "Window": "Jandela",
+  "Hide the menu bar": "Sumputkeun bar ménu",
+  "window frame title bar menu bar": "jandela pigura bar judul bar ménu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Tombol jandela pindah ka bar ménu. Mareuman “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Leuwih loba rohangan pikeun kaca jeung vidéo. Alt atawa tombol ménu dina bar judul némbongkeun sakedap; potong kompas kibor tetep jalan. Mareuman “{0}”",
+  "Show the menu bar": "Témbongkeun bar ménu"
 }

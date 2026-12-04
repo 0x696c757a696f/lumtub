@@ -3145,7 +3145,6 @@
   "Color schemes": "Reňk shemalary",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Bular açyk we garaňky režime eýerýär we Lumtub-yň öz görnüşlerini saklaýar; reňkler üýtgeýär, sözbaşy setiri bilen menýu setiri hem şol reňkleri alýar.",
   "Hide the title bar": "Sözbaşy setirini gizle",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Penjire düwmeleri menýu setirine geçýär. Diňe menýu setirli temalar üçin",
   "Light and dark": "Açyk we garaňky",
   "Light only": "Diňe açyk",
   "Dark only": "Diňe garaňky",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Hyzmatyň adaty modelini ulanmak üçin modeli boş goýuň ýa-da modelleri otur bilen aýryp ýazyň, meselem universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini wagtlary özi ýazýar, şol sebäpli subtitrler bir-iki sekunt gyşarmagy mümkin; beýleki hyzmatlar her sözüň wagtyny bellär.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ses hyzmata ýüklenýär, şol ýerde transkripsiýa edilýär we subtitrler gaýdyp gelenden soň ondan pozulýar.",
-  "Window": "Penjire"
+  "Window": "Penjire",
+  "Hide the menu bar": "Menýu setirini gizle",
+  "window frame title bar menu bar": "penjire çarçuwa sözbaşy setiri menýu setiri",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Penjire düwmeleri menýu setirine geçýär. “{0}” öçürýär",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Sahypalar we wideolar üçin has köp ýer. Alt ýa-da sözbaşy setirindäki menýu düwmesi ony bir salym görkezýär; klawiatura gysga ýollary işlemegini dowam edýär. “{0}” öçürýär",
+  "Show the menu bar": "Menýu setirini görkez"
 }

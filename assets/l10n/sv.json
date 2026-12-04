@@ -3145,7 +3145,6 @@
   "Color schemes": "Färgscheman",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Dessa följer ljust och mörkt läge och behåller Lumtubs egna former; färgerna ändras, och namnlisten och menyraden får samma färger.",
   "Hide the title bar": "Dölj namnlisten",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Fönsterknapparna flyttas till menyraden. Bara för skal med menyrad",
   "Light and dark": "Ljust och mörkt",
   "Light only": "Bara ljust",
   "Dark only": "Bara mörkt",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lämna modellen tom för att använda tjänstens standard, eller ange flera modeller åtskilda med kommatecken, till exempel universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini skriver tiderna själv, så undertexterna kan ligga en sekund eller två fel; de andra tjänsterna tidsätter varje ord.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ljudet laddas upp till tjänsten, transkriberas där och raderas därifrån när undertexterna är klara.",
-  "Window": "Fönster"
+  "Window": "Fönster",
+  "Hide the menu bar": "Dölj menyraden",
+  "window frame title bar menu bar": "fönster ram namnlist menyrad",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Fönsterknapparna flyttas till menyraden. Stänger av ”{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Mer plats för sidor och videor. Alt eller menyknappen i namnlisten visar den en stund; kortkommandon fungerar fortfarande. Stänger av ”{0}”",
+  "Show the menu bar": "Visa menyraden"
 }

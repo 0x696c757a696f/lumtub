@@ -3145,7 +3145,6 @@
   "Color schemes": "Ranglar sxemalari",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Bular och va qorong'i rejimga mos keladi va Lumtub'ning o'z shakllarini saqlaydi; faqat ranglar o'zgaradi, sarlavha va menyu paneli ham xuddi shu ranglarni oladi.",
   "Hide the title bar": "Sarlavha panelini yashirish",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Oyna tugmalari menyu paneliga o'tadi. Faqat menyu panelli mavzular uchun",
   "Light and dark": "Och va qorong'i",
   "Light only": "Faqat och",
   "Dark only": "Faqat qorong'i",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Xizmatning standart modelidan foydalanish uchun modelni bo'sh qoldiring yoki modellarni vergul bilan ajratib yozing, masalan universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini vaqtlarni o'zi yozadi, shuning uchun taglavhalar bir-ikki soniyaga siljishi mumkin; boshqa xizmatlar har bir so'zning vaqtini belgilaydi.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio xizmatga yuklanadi, o'sha yerda matnga o'giriladi va taglavhalar qaytgach, undan o'chiriladi.",
-  "Window": "Oyna"
+  "Window": "Oyna",
+  "Hide the menu bar": "Menyu panelini yashirish",
+  "window frame title bar menu bar": "oyna ramka sarlavha paneli menyu paneli",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Oyna tugmalari menyu paneliga o'tadi. “{0}” ni o'chiradi",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Sahifalar va videolar uchun ko'proq joy. Alt yoki sarlavha panelidagi menyu tugmasi uni bir zum ko'rsatadi; tezkor tugmalar ishlashda davom etadi. “{0}” ni o'chiradi",
+  "Show the menu bar": "Menyu panelini ko'rsatish"
 }

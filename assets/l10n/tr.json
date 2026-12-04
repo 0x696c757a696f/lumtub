@@ -3145,7 +3145,6 @@
   "Color schemes": "Renk düzenleri",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Bunlar açık ve koyu moda uyar, Lumtub'ın kendi biçimlerini korur; yalnızca renkler değişir, başlık çubuğu ve menü çubuğu da aynı renkleri alır.",
   "Hide the title bar": "Başlık çubuğunu gizle",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Pencere düğmeleri menü çubuğuna taşınır. Yalnızca menü çubuğu olan temalarda çalışır",
   "Light and dark": "Açık ve koyu",
   "Light only": "Yalnızca açık",
   "Dark only": "Yalnızca koyu",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Hizmetin varsayılan modelini kullanmak için modeli boş bırakın veya modelleri virgülle ayırarak yazın, örneğin universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini zamanları kendisi yazar, bu yüzden altyazılar bir iki saniye kayabilir; diğer hizmetler her kelimenin zamanını belirler.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ses hizmete yüklenir, orada yazıya dökülür ve altyazılar geri geldikten sonra hizmetten silinir.",
-  "Window": "Pencere"
+  "Window": "Pencere",
+  "Hide the menu bar": "Menü çubuğunu gizle",
+  "window frame title bar menu bar": "pencere çerçeve başlık çubuğu menü çubuğu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Pencere düğmeleri menü çubuğuna taşınır. “{0}” seçeneğini kapatır",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Sayfalar ve videolar için daha fazla yer. Alt tuşu veya başlık çubuğundaki menü düğmesi onu kısa bir süre gösterir; klavye kısayolları çalışmaya devam eder. “{0}” seçeneğini kapatır",
+  "Show the menu bar": "Menü çubuğunu göster"
 }

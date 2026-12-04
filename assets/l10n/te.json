@@ -3145,7 +3145,6 @@
   "Color schemes": "రంగుల పథకాలు",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ఇవి లేత/ముదురు మోడ్‌ను అనుసరిస్తాయి, Lumtub ఆకారాలను అలాగే ఉంచుతాయి; రంగులు మారతాయి, టైటిల్ బార్, మెనూ బార్ కూడా అవే రంగులను తీసుకుంటాయి.",
   "Hide the title bar": "టైటిల్ బార్‌ను దాచు",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "విండో బటన్లు మెనూ బార్‌లోకి వెళ్తాయి. మెనూ బార్ ఉన్న థీమ్‌లకు మాత్రమే",
   "Light and dark": "లేత మరియు ముదురు",
   "Light only": "లేత మాత్రమే",
   "Dark only": "ముదురు మాత్రమే",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "సేవ డిఫాల్ట్ మోడల్‌ను వాడటానికి మోడల్‌ను ఖాళీగా ఉంచండి, లేదా కామాలతో వేరు చేసి మోడళ్లను రాయండి, ఉదా. universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini సమయాలను తానే రాస్తుంది, కాబట్టి సబ్‌టైటిళ్లు ఒకటి రెండు సెకన్లు అటూఇటూ ఉండవచ్చు; ఇతర సేవలు ప్రతి పదానికి సమయం ఇస్తాయి.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ఆడియో సేవకు అప్‌లోడ్ అయి, అక్కడే ట్రాన్స్‌క్రైబ్ అవుతుంది, సబ్‌టైటిళ్లు తిరిగి వచ్చాక అక్కడి నుండి తొలగించబడుతుంది.",
-  "Window": "విండో"
+  "Window": "విండో",
+  "Hide the menu bar": "మెనూ బార్‌ను దాచు",
+  "window frame title bar menu bar": "విండో ఫ్రేమ్ టైటిల్ బార్ మెనూ బార్",
+  "The window buttons move into the menu bar. Turns off “{0}”": "విండో బటన్లు మెనూ బార్‌లోకి వెళ్తాయి. “{0}”ను ఆఫ్ చేస్తుంది",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "పేజీలు, వీడియోలకు ఎక్కువ చోటు. Alt లేదా టైటిల్ బార్‌లోని మెనూ బటన్ దాన్ని కాసేపు చూపిస్తుంది; కీబోర్డ్ షార్ట్‌కట్‌లు ఇంకా పని చేస్తాయి. “{0}”ను ఆఫ్ చేస్తుంది",
+  "Show the menu bar": "మెనూ బార్‌ను చూపు"
 }

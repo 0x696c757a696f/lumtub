@@ -3145,7 +3145,6 @@
   "Color schemes": "Kleurskemas",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Hierdie volg ligte en donker modus en behou Lumtub se eie vorms; die kleure verander, en die titelbalk en menubalk kry dieselfde kleure.",
   "Hide the title bar": "Versteek die titelbalk",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Die venster-knoppies skuif na die menubalk. Slegs vir skins met 'n menubalk",
   "Light and dark": "Lig en donker",
   "Light only": "Slegs lig",
   "Dark only": "Slegs donker",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Los die model leeg om die diens se verstek te gebruik, of noem modelle geskei met kommas, soos universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini skryf die tye self, so onderskrifte kan 'n sekonde of twee afwyk; die ander dienste bepaal die tyd van elke woord.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Die oudio word na die diens opgelaai, daar getranskribeer en daarvan uitgevee sodra die onderskrifte terug is.",
-  "Window": "Venster"
+  "Window": "Venster",
+  "Hide the menu bar": "Versteek die menubalk",
+  "window frame title bar menu bar": "venster raam titelbalk menubalk",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Die venster-knoppies skuif na die menubalk. Skakel “{0}” af",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Meer plek vir bladsye en video's. Alt of die kieslysknoppie in die titelbalk wys dit vir 'n oomblik; sleutelbordkortpaaie werk steeds. Skakel “{0}” af",
+  "Show the menu bar": "Wys die menubalk"
 }

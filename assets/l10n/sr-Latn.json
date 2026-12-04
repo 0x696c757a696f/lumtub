@@ -3145,7 +3145,6 @@
   "Color schemes": "Šeme boja",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "One prate svetli i tamni režim i zadržavaju Lumtub-ove forme; boje se menjaju, a naslovna traka i traka menija dobijaju iste boje.",
   "Hide the title bar": "Sakrij naslovnu traku",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Dugmad prozora prelaze u traku menija. Samo za oblike sa trakom menija",
   "Light and dark": "Svetlo i tamno",
   "Light only": "Samo svetlo",
   "Dark only": "Samo tamno",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Ostavite model prazan da se koristi podrazumevani model usluge ili navedite modele razdvojene zarezima, na primer universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini sam upisuje vremena, pa titlovi mogu kasniti ili žuriti sekundu-dve; ostale usluge određuju vreme svake reči.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvuk se šalje usluzi, tamo se transkribuje i briše sa nje čim titlovi stignu.",
-  "Window": "Prozor"
+  "Window": "Prozor",
+  "Hide the menu bar": "Sakrij traku menija",
+  "window frame title bar menu bar": "prozor okvir naslovna traka traka menija",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Dugmad prozora prelaze u traku menija. Isključuje „{0}“",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Više prostora za stranice i video-snimke. Alt ili dugme menija u naslovnoj traci nakratko je prikazuje; prečice na tastaturi i dalje rade. Isključuje „{0}“",
+  "Show the menu bar": "Prikaži traku menija"
 }

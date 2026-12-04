@@ -3145,7 +3145,6 @@
   "Color schemes": "Schemata colorum",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Haec modum lucidum et obscurum sequuntur et formas Lumtub proprias servant; colores tantum mutantur, et titulus tabulaque menu eosdem colores accipiunt.",
   "Hide the title bar": "Titulum celare",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Claves fenestrae in tabulam menu transeunt. Pellibus tantum cum tabula menu",
   "Light and dark": "Lucidum et obscurum",
   "Light only": "Lucidum tantum",
   "Dark only": "Obscurum tantum",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Exemplar vacuum relinque ut exemplar servitii praeposita adhibeatur, aut exempla commate separata scribe, ut universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ipse tempora scribit, itaque subtitula una alterave secunda errare possunt; cetera servitia singula verba metiuntur.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Sonus ad servitium imponitur, ibi in scriptum vertitur, et ex eo deletur cum subtitula rediere.",
-  "Window": "Fenestra"
+  "Window": "Fenestra",
+  "Hide the menu bar": "Tabulam menu celare",
+  "window frame title bar menu bar": "fenestra margo titulus tabula menu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Claves fenestrae in tabulam menu transeunt. «{0}» exstinguit",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Plus spatii paginis et videis. Alt vel puga menu in titulo eam paulisper ostendit; breviaria clavium adhuc valent. «{0}» exstinguit",
+  "Show the menu bar": "Tabulam menu ostendere"
 }

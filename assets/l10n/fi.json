@@ -3145,7 +3145,6 @@
   "Color schemes": "Värimaailmat",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Nämä noudattavat vaaleaa ja tummaa tilaa ja säilyttävät Lumtubin omat muodot; värit muuttuvat, ja otsikkopalkki ja valikkopalkki saavat samat värit.",
   "Hide the title bar": "Piilota otsikkopalkki",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Ikkunapainikkeet siirtyvät valikkopalkkiin. Vain teemoille, joissa on valikkopalkki",
   "Light and dark": "Vaalea ja tumma",
   "Light only": "Vain vaalea",
   "Dark only": "Vain tumma",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Jätä malli tyhjäksi käyttääksesi palvelun oletusta tai luettele mallit pilkuilla erotettuina, esim. universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini kirjoittaa ajat itse, joten tekstitykset voivat olla sekunnin tai pari pielessä; muut palvelut ajoittavat jokaisen sanan.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ääni ladataan palveluun, litteroidaan siellä ja poistetaan sieltä, kun tekstitykset ovat valmiit.",
-  "Window": "Ikkuna"
+  "Window": "Ikkuna",
+  "Hide the menu bar": "Piilota valikkopalkki",
+  "window frame title bar menu bar": "ikkuna kehys otsikkopalkki valikkopalkki",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Ikkunapainikkeet siirtyvät valikkopalkkiin. Poistaa käytöstä kohdan ”{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Enemmän tilaa sivuille ja videoille. Alt tai otsikkopalkin valikkopainike näyttää sen hetkeksi; pikanäppäimet toimivat edelleen. Poistaa käytöstä kohdan ”{0}”",
+  "Show the menu bar": "Näytä valikkopalkki"
 }

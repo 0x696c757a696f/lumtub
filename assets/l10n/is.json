@@ -3145,7 +3145,6 @@
   "Color schemes": "Litasamsetningar",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Þetta fylgir ljósri og dökkri stillingu og heldur eigin formum Lumtub; aðeins litirnir breytast og titilrönd og valmyndarstika fá sömu liti.",
   "Hide the title bar": "Fela titilrönd",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Gluggahnappar fara á valmyndarstikuna. Aðeins fyrir þemu með valmyndarstiku",
   "Light and dark": "Ljóst og dökkt",
   "Light only": "Aðeins ljóst",
   "Dark only": "Aðeins dökkt",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Skildu líkanið eftir autt til að nota sjálfgefið líkan þjónustunnar, eða tilgreindu líkön aðskilin með kommum, til dæmis universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini skrifar tímasetningarnar sjálft, svo skjátextar geta skeikað um sekúndu eða tvær; hinar þjónusturnar tímasetja hvert orð.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Hljóðið er sent til þjónustunnar, umritað þar og eytt þaðan þegar skjátextarnir eru komnir.",
-  "Window": "Gluggi"
+  "Window": "Gluggi",
+  "Hide the menu bar": "Fela valmyndarstiku",
+  "window frame title bar menu bar": "gluggi rammi titilrönd valmyndarstika",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Gluggahnappar fara á valmyndarstikuna. Slekkur á „{0}“",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Meira pláss fyrir síður og myndskeið. Alt eða valmyndarhnappurinn á titilröndinni sýnir hana augnablik; flýtilyklar virka áfram. Slekkur á „{0}“",
+  "Show the menu bar": "Sýna valmyndarstiku"
 }

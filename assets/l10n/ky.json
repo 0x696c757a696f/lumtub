@@ -3145,7 +3145,6 @@
   "Color schemes": "Түс схемалары",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Булар ачык жана караңгы режимди ээрчийт жана Lumtub'дун өз формаларын сактайт; түстөр өзгөрөт, аталыш тилкеси менен меню тилкеси ошол эле түстөрдү алат.",
   "Hide the title bar": "Аталыш тилкесин жашыруу",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Терезе баскычтары меню тилкесине өтөт. Меню тилкеси бар скиндер үчүн гана",
   "Light and dark": "Ачык жана караңгы",
   "Light only": "Ачык гана",
   "Dark only": "Караңгы гана",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Кызматтын демейки моделин колдонуу үчүн модельди бош калтырыңыз же моделдерди үтүр менен бөлүп жазыңыз, мисалы universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini убакытты өзү жазат, ошондуктан коштомолдор бир-эки секундага четтеши мүмкүн; башка кызматтар ар бир сөздүн убактысын белгилейт.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудио кызматка жүктөлөт, ал жерде транскрипцияланат жана коштомолдор кайтып келгенден кийин андан өчүрүлөт.",
-  "Window": "Терезе"
+  "Window": "Терезе",
+  "Hide the menu bar": "Меню тилкесин жашыруу",
+  "window frame title bar menu bar": "терезе алкак аталыш тилкеси меню тилкеси",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Терезе баскычтары меню тилкесине өтөт. «{0}» өчүрүлөт",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Барактар жана видеолор үчүн көбүрөөк орун. Alt же аталыш тилкесиндеги меню баскычы аны бир азга көрсөтөт; ыкчам баскычтар иштей берет. «{0}» өчүрүлөт",
+  "Show the menu bar": "Меню тилкесин көрсөтүү"
 }

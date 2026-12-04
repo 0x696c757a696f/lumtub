@@ -3145,7 +3145,6 @@
   "Color schemes": "Schematy kolorów",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Te schematy podążają za trybem jasnym i ciemnym i zachowują własne kształty Lumtub; zmieniają się kolory, a pasek tytułu i pasek menu przyjmują te same barwy.",
   "Hide the title bar": "Ukryj pasek tytułu",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Przyciski okna przenoszą się na pasek menu. Tylko dla skórek z paskiem menu",
   "Light and dark": "Jasny i ciemny",
   "Light only": "Tylko jasny",
   "Dark only": "Tylko ciemny",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Zostaw model pusty, aby użyć domyślnego modelu usługi, lub podaj kilka modeli oddzielonych przecinkami, na przykład universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini sam zapisuje czasy, więc napisy mogą być przesunięte o sekundę lub dwie; pozostałe usługi znakują czasem każde słowo.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Dźwięk jest przesyłany do usługi, tam transkrybowany i usuwany z niej po otrzymaniu napisów.",
-  "Window": "Okno"
+  "Window": "Okno",
+  "Hide the menu bar": "Ukryj pasek menu",
+  "window frame title bar menu bar": "okno ramka pasek tytułu pasek menu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Przyciski okna przenoszą się na pasek menu. Wyłącza „{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Więcej miejsca na strony i filmy. Alt lub przycisk menu na pasku tytułu pokazuje go na chwilę; skróty klawiszowe nadal działają. Wyłącza „{0}”",
+  "Show the menu bar": "Pokaż pasek menu"
 }

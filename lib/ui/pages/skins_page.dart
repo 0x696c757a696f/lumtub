@@ -11,7 +11,6 @@ import '../../l10n/l10n.dart';
 import '../../skins/skin.dart';
 import '../../skins/skin_library.dart';
 import '../../widgets/settings_tiles.dart';
-import '../../window_frame.dart';
 import '../../window_glass.dart';
 import '../app_icons.dart';
 import '../common.dart';
@@ -218,26 +217,6 @@ class _SkinsPage extends StatelessWidget {
               leading: Icon(AppIcons.question),
               onTap: () => unawaited(openExternal(_guide)),
             ),
-            if (WindowFrame.supported)
-              SwitchItem(
-                title: tr('Use the system title bar'),
-                subtitle: tr(
-                    'Keep the usual window frame instead of the title bar and menu bar a skin draws'),
-                leading: Icon(AppIcons.browsers),
-                value: appearance.systemTitleBar,
-                onChanged: (v) =>
-                    controller.saveAppearance(controller.appearance.copyWith(systemTitleBar: v)),
-              ),
-            if (WindowFrame.supported && !appearance.systemTitleBar)
-              SwitchItem(
-                title: tr('Hide the title bar'),
-                subtitle:
-                    tr('The window buttons move into the menu bar. Only for skins with a menu bar'),
-                leading: Icon(AppIcons.rows),
-                value: appearance.hideTitleBar,
-                onChanged: (v) =>
-                    controller.saveAppearance(controller.appearance.copyWith(hideTitleBar: v)),
-              ),
             if (problems.isNotEmpty) ...[
               _header(context, tr('Problems found')),
               for (final (name, text) in problems)

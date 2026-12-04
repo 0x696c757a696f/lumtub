@@ -3145,7 +3145,6 @@
   "Color schemes": "طرح‌های رنگ",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "این طرح‌ها از حالت روشن و تیره پیروی می‌کنند و شکل‌های خود Lumtub را حفظ می‌کنند؛ رنگ‌ها تغییر می‌کنند و نوار عنوان و نوار منو هم همان رنگ‌ها را می‌گیرند.",
   "Hide the title bar": "پنهان کردن نوار عنوان",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "دکمه‌های پنجره به نوار منو می‌روند. فقط برای پوسته‌های دارای نوار منو",
   "Light and dark": "روشن و تیره",
   "Light only": "فقط روشن",
   "Dark only": "فقط تیره",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "برای استفاده از مدل پیش‌فرض سرویس، مدل را خالی بگذارید یا چند مدل را با ویرگول جدا کنید، مثلاً universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini زمان‌ها را خودش می‌نویسد، پس ممکن است زیرنویس‌ها یکی دو ثانیه جابه‌جا باشند؛ سرویس‌های دیگر زمان هر کلمه را مشخص می‌کنند.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "صدا به سرویس بارگذاری و همان‌جا متن‌نویسی می‌شود و پس از بازگشت زیرنویس‌ها از آن حذف می‌شود.",
-  "Window": "پنجره"
+  "Window": "پنجره",
+  "Hide the menu bar": "پنهان کردن نوار منو",
+  "window frame title bar menu bar": "پنجره قاب نوار عنوان نوار منو",
+  "The window buttons move into the menu bar. Turns off “{0}”": "دکمه‌های پنجره به نوار منو می‌روند. «{0}» را خاموش می‌کند",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "فضای بیشتر برای صفحه‌ها و ویدیوها. Alt یا دکمهٔ منو در نوار عنوان آن را لحظه‌ای نشان می‌دهد؛ میان‌برهای صفحه‌کلید همچنان کار می‌کنند. «{0}» را خاموش می‌کند",
+  "Show the menu bar": "نمایش نوار منو"
 }

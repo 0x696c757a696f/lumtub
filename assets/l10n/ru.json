@@ -3145,7 +3145,6 @@
   "Color schemes": "Цветовые схемы",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Эти схемы следуют светлому и тёмному режиму и сохраняют собственные формы Lumtub; меняются цвета, а заголовок окна и строка меню получают те же цвета.",
   "Hide the title bar": "Скрыть заголовок окна",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Кнопки окна переносятся в строку меню. Только для скинов со строкой меню",
   "Light and dark": "Светлая и тёмная",
   "Light only": "Только светлая",
   "Dark only": "Только тёмная",
@@ -4710,5 +4709,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Оставьте модель пустой, чтобы использовать модель сервиса по умолчанию, или укажите несколько моделей через запятую, например universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini сам проставляет время, поэтому субтитры могут сдвигаться на секунду-две; остальные сервисы отмечают время каждого слова.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудио загружается в сервис, расшифровывается там и удаляется из него, как только субтитры будут получены.",
-  "Window": "Окно"
+  "Window": "Окно",
+  "Hide the menu bar": "Скрыть строку меню",
+  "window frame title bar menu bar": "окно рамка заголовок окна строка меню",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Кнопки окна переносятся в строку меню. Выключает «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Больше места для страниц и видео. Alt или кнопка меню в заголовке окна ненадолго показывает её; сочетания клавиш продолжают работать. Выключает «{0}»",
+  "Show the menu bar": "Показать строку меню"
 }

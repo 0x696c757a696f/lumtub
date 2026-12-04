@@ -3145,7 +3145,6 @@
   "Color schemes": "Колірні схеми",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Ці теми слідують світлому й темному режиму та зберігають власні форми Lumtub; змінюються кольори, а заголовок і рядок меню беруть ті самі кольори.",
   "Hide the title bar": "Сховати заголовок вікна",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Кнопки вікна переходять до рядка меню. Лише для тем із рядком меню",
   "Light and dark": "Світла й темна",
   "Light only": "Лише світла",
   "Dark only": "Лише темна",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Залиште модель порожньою, щоб використовувати модель сервісу за замовчуванням, або вкажіть кілька моделей через кому, наприклад universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini сам проставляє час, тому субтитри можуть зсуватися на секунду-дві; інші сервіси позначають час кожного слова.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудіо завантажується в сервіс, розшифровується там і видаляється з нього, щойно субтитри отримано.",
-  "Window": "Вікно"
+  "Window": "Вікно",
+  "Hide the menu bar": "Сховати рядок меню",
+  "window frame title bar menu bar": "вікно рамка заголовок вікна рядок меню",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Кнопки вікна переходять до рядка меню. Вимикає «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Більше місця для сторінок і відео. Alt або кнопка меню в заголовку вікна ненадовго показує його; гарячі клавіші й далі працюють. Вимикає «{0}»",
+  "Show the menu bar": "Показати рядок меню"
 }

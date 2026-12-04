@@ -3145,7 +3145,6 @@
   "Color schemes": "Esquemas de cores",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Estes seguen o modo claro e escuro e manteñen as formas propias de Lumtub; cambian as cores, e a barra de título e a barra de menú toman as mesmas cores.",
   "Hide the title bar": "Ocultar a barra de título",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Os botóns da xanela pasan á barra de menú. Só para temas con barra de menú",
   "Light and dark": "Claro e escuro",
   "Light only": "Só claro",
   "Dark only": "Só escuro",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Deixa o modelo baleiro para usar o predeterminado do servizo, ou indica varios modelos separados por comas, por exemplo universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini escribe os tempos el mesmo, polo que os subtítulos poden desfasarse un segundo ou dous; os outros servizos marcan o tempo de cada palabra.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "O audio sóbese ao servizo, transcríbese alí e bórrase del cando os subtítulos volven.",
-  "Window": "Xanela"
+  "Window": "Xanela",
+  "Hide the menu bar": "Ocultar a barra de menú",
+  "window frame title bar menu bar": "xanela marco barra de título barra de menú",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Os botóns da xanela pasan á barra de menú. Desactiva «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Máis espazo para páxinas e vídeos. Alt ou o botón de menú da barra de título amósaa un momento; os atallos de teclado seguen funcionando. Desactiva «{0}»",
+  "Show the menu bar": "Amosar a barra de menú"
 }

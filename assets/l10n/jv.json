@@ -3145,7 +3145,6 @@
   "Color schemes": "Skema werna",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Iki manut mode padhang lan peteng lan njaga wujud asli Lumtub; mung werna sing owah, bar judhul lan bar menu uga entuk werna sing padha.",
   "Hide the title bar": "Delikake bar judhul",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Tombol jendhela pindhah menyang bar menu. Mung kanggo skin sing duwe bar menu",
   "Light and dark": "Padhang lan peteng",
   "Light only": "Padhang waé",
   "Dark only": "Peteng waé",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Kosongna model kanggo nggunakake bawaan layanan, utawa tulis sawetara model sing dipisah koma, umpamane universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini nulis wektune dhewe, dadi subtitel bisa kleru siji utawa rong detik; layanan liyane nyathet wektu saben tembung.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio diunggah menyang layanan, ditranskripsi ing kono, lan dibusak saka layanan sawise subtitel bali.",
-  "Window": "Jendhela"
+  "Window": "Jendhela",
+  "Hide the menu bar": "Delikake bar menu",
+  "window frame title bar menu bar": "jendhela pigura bar judhul bar menu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Tombol jendhela pindhah menyang bar menu. Mateni “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Luwih akeh papan kanggo kaca lan video. Alt utawa tombol menu ing bar judhul nuduhake sedhela; trabasan keyboard tetep mlaku. Mateni “{0}”",
+  "Show the menu bar": "Tuduhake bar menu"
 }

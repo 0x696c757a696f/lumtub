@@ -3145,7 +3145,6 @@
   "Color schemes": "ក្បាច់ពណ៌",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ទាំងនេះតាមរបៀបស្រាល និងងងឹត ហើយរក្សារូបរាងរបស់ Lumtub៖ មានតែពណ៌ទេដែលប្តូរ រីឯរបារចំណងជើង និងរបារម៉ឺនុយក៏យកពណ៌ដូចគ្នា។",
   "Hide the title bar": "លាក់របារចំណងជើង",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ប៊ូតុងបង្អួចផ្លាស់ទៅរបារម៉ឺនុយ។ សម្រាប់តែស្គីនដែលមានរបារម៉ឺនុយ",
   "Light and dark": "ស្រាល និងងងឹត",
   "Light only": "ស្រាលតែប៉ុណ្ណោះ",
   "Dark only": "ងងឹតតែប៉ុណ្ណោះ",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ទុកម៉ូដែលទទេ ដើម្បីប្រើលំនាំដើមរបស់សេវា ឬសរសេរម៉ូដែលច្រើនដោយបំបែកដោយសញ្ញាក្បៀស ឧទាហរណ៍ universal-3-5-pro,universal-2។",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini សរសេរពេលវេលាដោយខ្លួនឯង ដូច្នេះចំណងជើងរងអាចលឿន ឬយឺតមួយពីរវិនាទី។ សេវាផ្សេងទៀតកំណត់ពេលគ្រប់ពាក្យ។",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "សំឡេងត្រូវបានផ្ទុកឡើងទៅសេវា ប្តូរជាអក្សរនៅទីនោះ ហើយលុបចេញពីសេវា នៅពេលចំណងជើងរងត្រឡប់មកវិញ។",
-  "Window": "វីនដូ"
+  "Window": "វីនដូ",
+  "Hide the menu bar": "លាក់របារម៉ឺនុយ",
+  "window frame title bar menu bar": "បង្អួច ស៊ុម របារចំណងជើង របារម៉ឺនុយ",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ប៊ូតុងបង្អួចផ្លាស់ទៅរបារម៉ឺនុយ។ បិទ “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "កន្លែងច្រើនជាងមុនសម្រាប់ទំព័រ និងវីដេអូ។ Alt ឬប៊ូតុងម៉ឺនុយនៅលើរបារចំណងជើងបង្ហាញវាមួយភ្លែត; ផ្លូវកាត់ក្តារចុចនៅតែដំណើរការ។ បិទ “{0}”",
+  "Show the menu bar": "បង្ហាញរបារម៉ឺនុយ"
 }

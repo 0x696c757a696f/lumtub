@@ -3145,7 +3145,6 @@
   "Color schemes": "Barevná schémata",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Tyto se řídí světlým a tmavým režimem a zachovávají vlastní tvary Lumtubu; mění se barvy a záhlaví i lišta nabídek dostanou stejné barvy.",
   "Hide the title bar": "Skrýt záhlaví",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Tlačítka okna se přesunou do lišty nabídek. Jen pro skiny s lištou nabídek",
   "Light and dark": "Světlý i tmavý",
   "Light only": "Jen světlý",
   "Dark only": "Jen tmavý",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Nechte model prázdný, aby se použil výchozí model služby, nebo zadejte více modelů oddělených čárkami, například universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini zapisuje časy samo, takže titulky mohou být o sekundu či dvě posunuté; ostatní služby určují čas každého slova.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvuk se nahraje do služby, tam se přepíše a po návratu titulků se z ní smaže.",
-  "Window": "Okno"
+  "Window": "Okno",
+  "Hide the menu bar": "Skrýt lištu nabídek",
+  "window frame title bar menu bar": "okno rám záhlaví lišta nabídek",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Tlačítka okna se přesunou do lišty nabídek. Vypne „{0}“",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Víc místa pro stránky a videa. Alt nebo tlačítko nabídky v záhlaví ji na chvíli zobrazí; klávesové zkratky dál fungují. Vypne „{0}“",
+  "Show the menu bar": "Zobrazit lištu nabídek"
 }

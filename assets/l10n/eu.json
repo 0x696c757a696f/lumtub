@@ -3145,7 +3145,6 @@
   "Color schemes": "Kolore-eskemak",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Hauek modu argia eta iluna jarraitzen dituzte eta Lumtuben forma propioak mantentzen dituzte; koloreak aldatzen dira, eta titulu-barrak eta menu-barrak kolore berdinak hartzen dituzte.",
   "Hide the title bar": "Ezkutatu titulu-barra",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Leihoaren botoiak menu-barrara pasatzen dira. Menu-barra duten azalentzat bakarrik",
   "Light and dark": "Argia eta iluna",
   "Light only": "Argia soilik",
   "Dark only": "Iluna soilik",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Utzi eredua hutsik zerbitzuaren lehenetsia erabiltzeko, edo idatzi hainbat eredu komaz bereizita, adibidez universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini-k berak idazten ditu denborak, beraz azpitituluak segundo bat edo bi desfasatuta egon daitezke; beste zerbitzuek hitz bakoitzaren denbora zehazten dute.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audioa zerbitzura igotzen da, han transkribatzen da eta azpitituluak itzultzen direnean handik ezabatzen da.",
-  "Window": "Leihoa"
+  "Window": "Leihoa",
+  "Hide the menu bar": "Ezkutatu menu-barra",
+  "window frame title bar menu bar": "leihoa markoa titulu-barra menu-barra",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Leihoaren botoiak menu-barrara pasatzen dira. «{0}» desaktibatzen du",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Leku gehiago orri eta bideoetarako. Alt-ek edo titulu-barrako menu-botoiak une batez erakusten du; lasterbideek funtzionatzen jarraitzen dute. «{0}» desaktibatzen du",
+  "Show the menu bar": "Erakutsi menu-barra"
 }

@@ -3145,7 +3145,6 @@
   "Color schemes": "ରଙ୍ଗ ଯୋଜନା",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ଏଗୁଡ଼ିକ ହାଲୁକା ଓ ଗାଢ଼ ମୋଡ ଅନୁସରଣ କରେ ଏବଂ Lumtub ର ନିଜସ୍ୱ ଆକୃତି ରଖେ; ରଙ୍ଗ ବଦଳେ, ଏବଂ ଟାଇଟଲ ବାର ଓ ମେନୁ ବାର ସମାନ ରଙ୍ଗ ନିଏ।",
   "Hide the title bar": "ଟାଇଟଲ ବାର ଲୁଚାନ୍ତୁ",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ୱିଣ୍ଡୋ ବଟନ ମେନୁ ବାରକୁ ଯାଏ। କେବଳ ମେନୁ ବାର ଥିବା ସ୍କିନ ପାଇଁ",
   "Light and dark": "ହାଲୁକା ଓ ଗାଢ଼",
   "Light only": "କେବଳ ହାଲୁକା",
   "Dark only": "କେବଳ ଗାଢ଼",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ସେବାର ଡିଫଲ୍ଟ ମଡେଲ ବ୍ୟବହାର ପାଇଁ ମଡେଲ ଖାଲି ରଖନ୍ତୁ, କିମ୍ବା କମା ଦ୍ୱାରା ଅଲଗା କରି ମଡେଲ ଲେଖନ୍ତୁ, ଯେପରି universal-3-5-pro,universal-2।",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ନିଜେ ସମୟ ଲେଖେ, ତେଣୁ ସବଟାଇଟଲ ଏକ-ଦୁଇ ସେକେଣ୍ଡ ଆଗପଛ ହୋଇପାରେ; ଅନ୍ୟ ସେବା ପ୍ରତ୍ୟେକ ଶବ୍ଦର ସମୟ ଦିଏ।",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ଅଡିଓ ସେବାକୁ ଅପଲୋଡ ହୁଏ, ସେଠାରେ ଟ୍ରାନ୍ସକ୍ରାଇବ ହୁଏ ଏବଂ ସବଟାଇଟଲ ଫେରିଲେ ସେଠାରୁ ବିଲୋପ ହୁଏ।",
-  "Window": "ୱିଣ୍ଡୋ"
+  "Window": "ୱିଣ୍ଡୋ",
+  "Hide the menu bar": "ମେନୁ ବାର ଲୁଚାନ୍ତୁ",
+  "window frame title bar menu bar": "ୱିଣ୍ଡୋ ଫ୍ରେମ ଟାଇଟଲ ବାର ମେନୁ ବାର",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ୱିଣ୍ଡୋ ବଟନ ମେନୁ ବାରକୁ ଯାଏ। “{0}” ବନ୍ଦ କରେ",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "ପୃଷ୍ଠା ଓ ଭିଡିଓ ପାଇଁ ଅଧିକ ସ୍ଥାନ। Alt କିମ୍ବା ଟାଇଟଲ ବାରର ମେନୁ ବଟନ ଏହାକୁ କିଛି ସମୟ ଦେଖାଏ; କିବୋର୍ଡ ସର୍ଟକଟ ତଥାପି କାମ କରେ। “{0}” ବନ୍ଦ କରେ",
+  "Show the menu bar": "ମେନୁ ବାର ଦେଖାନ୍ତୁ"
 }

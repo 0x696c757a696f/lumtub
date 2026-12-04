@@ -3145,7 +3145,6 @@
   "Color schemes": "ფერთა სქემები",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ეს ფერები მიჰყვება ღია და მუქ რეჟიმს და ინარჩუნებს Lumtub-ის საკუთარ ფორმებს; იცვლება მხოლოდ ფერები, სათაურის და მენიუს ზოლიც იგივე ფერებს იღებს.",
   "Hide the title bar": "სათაურის ზოლის დამალვა",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ფანჯრის ღილაკები მენიუს ზოლში გადადის. მხოლოდ მენიუს ზოლიანი სკინებისთვის",
   "Light and dark": "ღია და მუქი",
   "Light only": "მხოლოდ ღია",
   "Dark only": "მხოლოდ მუქი",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "დატოვეთ მოდელი ცარიელი, რომ გამოიყენოს სერვისის ნაგულისხმევი, ან ჩაწერეთ მოდელები მძიმით გამოყოფილი, მაგალითად universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini დროებს თავად წერს, ამიტომ სუბტიტრები შეიძლება ერთი-ორი წამით გადაიწიოს; სხვა სერვისები ყოველ სიტყვას დროს უთითებენ.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "აუდიო იტვირთება სერვისზე, იქვე ტრანსკრიბირდება და სუბტიტრების დაბრუნებისთანავე იშლება მისგან.",
-  "Window": "ფანჯარა"
+  "Window": "ფანჯარა",
+  "Hide the menu bar": "მენიუს ზოლის დამალვა",
+  "window frame title bar menu bar": "ფანჯარა ჩარჩო სათაურის ზოლი მენიუს ზოლი",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ფანჯრის ღილაკები მენიუს ზოლში გადადის. გამორთავს „{0}“-ს",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "მეტი ადგილი გვერდებისა და ვიდეოებისთვის. Alt ან სათაურის ზოლის მენიუს ღილაკი წამით აჩენს მას; კლავიატურის მალსახმობები კვლავ მუშაობს. გამორთავს „{0}“-ს",
+  "Show the menu bar": "მენიუს ზოლის ჩვენება"
 }

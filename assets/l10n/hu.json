@@ -3145,7 +3145,6 @@
   "Color schemes": "Színsémák",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Ezek követik a világos és sötét módot, és megtartják a Lumtub saját formáit; a színek változnak, a címsor és a menüsor is ugyanezeket a színeket kapja.",
   "Hide the title bar": "Címsor elrejtése",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Az ablak gombjai a menüsorba kerülnek. Csak menüsoros témákhoz",
   "Light and dark": "Világos és sötét",
   "Light only": "Csak világos",
   "Dark only": "Csak sötét",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Hagyja üresen a modellt a szolgáltatás alapértelmezésének használatához, vagy adjon meg több modellt vesszővel elválasztva, például universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "A Gemini maga írja az időzítést, ezért a feliratok egy-két másodpercet csúszhatnak; a többi szolgáltatás minden szót időzít.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "A hang feltöltődik a szolgáltatásba, ott leiratozásra kerül, majd a feliratok megérkezése után törlődik onnan.",
-  "Window": "Ablak"
+  "Window": "Ablak",
+  "Hide the menu bar": "Menüsor elrejtése",
+  "window frame title bar menu bar": "ablak keret címsor menüsor",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Az ablak gombjai a menüsorba kerülnek. Kikapcsolja ezt: „{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Több hely az oldalaknak és videóknak. Az Alt vagy a címsor menügombja egy pillanatra megjeleníti; a billentyűparancsok továbbra is működnek. Kikapcsolja ezt: „{0}”",
+  "Show the menu bar": "Menüsor megjelenítése"
 }

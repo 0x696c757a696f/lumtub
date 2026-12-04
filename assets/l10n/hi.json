@@ -3145,7 +3145,6 @@
   "Color schemes": "रंग योजनाएँ",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ये लाइट और डार्क मोड के साथ चलती हैं और Lumtub के अपने आकार बनाए रखती हैं; रंग बदलते हैं, और टाइटल बार व मेन्यू बार भी वही रंग लेते हैं।",
   "Hide the title bar": "टाइटल बार छिपाएँ",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "विंडो के बटन मेन्यू बार में चले जाते हैं। सिर्फ़ मेन्यू बार वाली स्किन के लिए",
   "Light and dark": "लाइट और डार्क",
   "Light only": "सिर्फ़ लाइट",
   "Dark only": "सिर्फ़ डार्क",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "सेवा का डिफ़ॉल्ट मॉडल इस्तेमाल करने के लिए मॉडल खाली छोड़ें, या मॉडल के नाम कॉमा से अलग करके लिखें, जैसे universal-3-5-pro,universal-2।",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini समय खुद लिखता है, इसलिए उपशीर्षक एक-दो सेकंड आगे-पीछे हो सकते हैं; अन्य सेवाएँ हर शब्द का समय देती हैं।",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ऑडियो सेवा पर अपलोड होता है, वहीं ट्रांसक्राइब होता है और उपशीर्षक वापस आने के बाद वहाँ से हटा दिया जाता है।",
-  "Window": "विंडो"
+  "Window": "विंडो",
+  "Hide the menu bar": "मेन्यू बार छिपाएँ",
+  "window frame title bar menu bar": "विंडो फ़्रेम टाइटल बार मेन्यू बार",
+  "The window buttons move into the menu bar. Turns off “{0}”": "विंडो के बटन मेन्यू बार में चले जाते हैं। “{0}” बंद कर देता है",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "पेज और वीडियो के लिए ज़्यादा जगह। Alt या टाइटल बार का मेन्यू बटन इसे थोड़ी देर दिखाता है; कीबोर्ड शॉर्टकट फिर भी काम करते हैं। “{0}” बंद कर देता है",
+  "Show the menu bar": "मेन्यू बार दिखाएँ"
 }

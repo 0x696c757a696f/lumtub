@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
@@ -41,7 +42,47 @@ class _WindowChromeState extends State<WindowChrome> {
   bool? _customFrame;
   ({double height, double left, bool dark})? _systemButtons;
   late final _changes = Listenable.merge(
-      [widget.controller, WindowChrome.menus, WindowChrome.fullscreen, fillingWindow]);
+      [widget.controller, WindowChrome.menus, WindowChrome.fullscreen, fillingWindow, _peek]);
+
+  /// With the menu bar hidden, Alt pressed and let go on its own shows it
+  /// until a menu is used, Esc, a click elsewhere or Alt again.
+  final _peek = ValueNotifier<bool>(false);
+  bool _altAlone = false;
+
+  static bool _isAlt(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.alt ||
+      key == LogicalKeyboardKey.altLeft ||
+      key == LogicalKeyboardKey.altRight;
+
+  bool _onKey(KeyEvent event) {
+    if (!widget.controller.appearance.hideMenuBar) {
+      _altAlone = false;
+      _peek.value = false;
+      return false;
+    }
+    if (event is KeyDownEvent) {
+      _altAlone =
+          _isAlt(event.logicalKey) && HardwareKeyboard.instance.logicalKeysPressed.every(_isAlt);
+      if (event.logicalKey == LogicalKeyboardKey.escape) _peek.value = false;
+    } else if (event is KeyUpEvent && _isAlt(event.logicalKey)) {
+      if (_altAlone) _peek.value = !_peek.value;
+      _altAlone = false;
+    }
+    return false;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    _peek.dispose();
+    super.dispose();
+  }
 
   /// Takes the system title bar away while a skin draws its own, and gives
   /// it back when not.
@@ -56,6 +97,27 @@ class _WindowChromeState extends State<WindowChrome> {
     }
     _customFrame = on;
     unawaited(WindowFrame.setCustom(on));
+  }
+
+  /// The menus shown for a moment by Alt go away again once one is used.
+  List<SkinMenu> _closingPeek(List<SkinMenu> menus) {
+    if (!_peek.value) return menus;
+    return [
+      for (final menu in menus)
+        SkinMenu(
+            menu.label,
+            [
+              for (final entry in menu.entries)
+                if (entry.isDivider || entry.onPressed == null)
+                  entry
+                else
+                  SkinMenuEntry(entry.label, () {
+                    _peek.value = false;
+                    entry.onPressed!();
+                  }, shortcut: entry.shortcut, checked: entry.checked),
+            ],
+            bold: menu.bold),
+    ];
   }
 
   @override
@@ -93,17 +155,15 @@ class _WindowChromeState extends State<WindowChrome> {
           _useCustomFrame(ownTitleBar || filling,
               systemButtons:
                   mac == null ? null : (height: mac.height, left: mac.left, dark: mac.dark));
-          // On macOS the menus are in the system's menu bar; only skins that
-          // copy a Windows desktop draw theirs in the window too.
-          final menuBar = !bare &&
-                  WindowFrame.supported &&
-                  !appearance.systemTitleBar &&
-                  (!Platform.isMacOS || (skin?.titleBar?.ownButtonsOnMac ?? false))
-              ? skin?.menuBar
-              : null;
+          final hidden = appearance.hideMenuBar && !_peek.value;
+          final menuBar =
+              !bare && !hidden && drawsMenuBar(skin, systemTitleBar: appearance.systemTitleBar)
+                  ? skin?.menuBar
+                  : null;
           final menus = menuBar == null
               ? const <SkinMenu>[]
-              : WindowChrome.menus.value?.call(appMenu: menuBar.appMenu) ?? const <SkinMenu>[];
+              : _closingPeek(
+                  WindowChrome.menus.value?.call(appMenu: menuBar.appMenu) ?? const <SkinMenu>[]);
           Widget menuView(SkinMenuBar bar) => CallbackShortcuts(
               bindings: menuShortcuts(menus),
               child: SkinMenuBarView(bar: bar, menus: menus, clock: bar.clock));
@@ -112,6 +172,7 @@ class _WindowChromeState extends State<WindowChrome> {
           final merged = ownTitleBar &&
               !bare &&
               appearance.hideTitleBar &&
+              !appearance.hideMenuBar &&
               menuBar != null &&
               menus.isNotEmpty;
           Widget content = Column(children: [
@@ -127,10 +188,20 @@ class _WindowChromeState extends State<WindowChrome> {
               )
             else ...[
               if (menuBar case final bar? when bar.top && menus.isNotEmpty) menuView(bar),
-              if (ownTitleBar && !bare) SkinTitleBarView(bar: skin!.titleBar!, title: widget.title),
+              if (ownTitleBar && !bare)
+                SkinTitleBarView(
+                    bar: skin!.titleBar!,
+                    title: widget.title,
+                    onShowMenus:
+                        hidden && drawsMenuBar(skin, systemTitleBar: appearance.systemTitleBar)
+                            ? () => _peek.value = true
+                            : null),
               if (menuBar case final bar? when !bar.top && menus.isNotEmpty) menuView(bar),
             ],
-            Expanded(child: child!),
+            Expanded(
+                child: _peek.value
+                    ? Listener(onPointerDown: (_) => _peek.value = false, child: child!)
+                    : child!),
           ]);
           if (skin != null) {
             content = SkinBackdrop(

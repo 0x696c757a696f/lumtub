@@ -3145,7 +3145,6 @@
   "Color schemes": "Rəng sxemləri",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Bunlar açıq və tünd rejimi izləyir və Lumtub-un öz formalarını saxlayır; rənglər dəyişir, başlıq paneli və menyu paneli də eyni rəngləri alır.",
   "Hide the title bar": "Başlıq panelini gizlət",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Pəncərə düymələri menyu panelinə köçür. Yalnız menyu paneli olan skinlər üçün",
   "Light and dark": "Açıq və tünd",
   "Light only": "Yalnız açıq",
   "Dark only": "Yalnız tünd",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Xidmətin standart modelindən istifadə üçün modeli boş buraxın və ya modelləri vergüllə ayıraraq yazın, məsələn: universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini vaxtları özü yazır, ona görə altyazılar bir-iki saniyə fərqlənə bilər; digər xidmətlər hər sözün vaxtını göstərir.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Səs xidmətə yüklənir, orada mətnə çevrilir və altyazılar qayıtdıqdan sonra xidmətdən silinir.",
-  "Window": "Pəncərə"
+  "Window": "Pəncərə",
+  "Hide the menu bar": "Menyu panelini gizlət",
+  "window frame title bar menu bar": "pəncərə çərçivə başlıq paneli menyu paneli",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Pəncərə düymələri menyu panelinə köçür. “{0}” seçimini söndürür",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Səhifələr və videolar üçün daha çox yer. Alt və ya başlıq panelindəki menyu düyməsi onu bir anlıq göstərir; klaviatura qısayolları işləməyə davam edir. “{0}” seçimini söndürür",
+  "Show the menu bar": "Menyu panelini göstər"
 }

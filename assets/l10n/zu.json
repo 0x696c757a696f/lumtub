@@ -3145,7 +3145,6 @@
   "Color schemes": "Izinhlelo zemibala",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Lokhu kulandela imodi ekhanyayo nemnyama futhi kugcina izimo zika-Lumtub; imibala iyashintsha, futhi ibha yesihloko nebha yemenyu kuthatha imibala efanayo.",
   "Hide the title bar": "Fihla ibha yesihloko",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Izinkinobho zewindi ziya ebha yemenyu. Kuphela ezikhumbeni ezinebha yemenyu",
   "Light and dark": "Okukhanyayo nokumnyama",
   "Light only": "Okukhanyayo kuphela",
   "Dark only": "Okumnyama kuphela",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Shiya imodeli ingenalutho ukuze kusetshenziswe okuzenzakalelayo kwesevisi, noma ubhale amamodeli ahlukaniswe ngamakhoma, njengo-universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "I-Gemini ibhala izikhathi yona, ngakho amazwibela angahluka ngesekhondi noma amabili; ezinye izevisi zibeka isikhathi kwigama ngalinye.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Umsindo uthunyelwa kusevisi, ubhalwe lapho bese ususwa kuyo uma amazwibela ebuyile.",
-  "Window": "Iwindi"
+  "Window": "Iwindi",
+  "Hide the menu bar": "Fihla ibha yemenyu",
+  "window frame title bar menu bar": "iwindi uhlaka ibha yesihloko ibha yemenyu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Izinkinobho zewindi ziya ebha yemenyu. Ivala “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Isikhala esengeziwe samakhasi namavidiyo. U-Alt noma inkinobho yemenyu ebheni yesihloko iyibonisa isikhashana; izinqamuleli zekhibhodi zisasebenza. Ivala “{0}”",
+  "Show the menu bar": "Bonisa ibha yemenyu"
 }

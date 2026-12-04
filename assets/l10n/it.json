@@ -3145,7 +3145,6 @@
   "Color schemes": "Combinazioni di colori",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Questi seguono la modalità chiara e scura e mantengono le forme di Lumtub; cambiano i colori, e la barra del titolo e la barra dei menu prendono gli stessi colori.",
   "Hide the title bar": "Nascondi la barra del titolo",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "I pulsanti della finestra passano nella barra dei menu. Solo per i temi con barra dei menu",
   "Light and dark": "Chiaro e scuro",
   "Light only": "Solo chiaro",
   "Dark only": "Solo scuro",
@@ -4710,5 +4709,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lascia il modello vuoto per usare quello predefinito del servizio, oppure indica più modelli separati da virgole, ad esempio universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini scrive da sé i tempi, quindi i sottotitoli possono sfasarsi di un secondo o due; gli altri servizi cronometrano ogni parola.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "L'audio viene caricato sul servizio, trascritto lì ed eliminato da esso non appena i sottotitoli sono pronti.",
-  "Window": "Finestra"
+  "Window": "Finestra",
+  "Hide the menu bar": "Nascondi la barra dei menu",
+  "window frame title bar menu bar": "finestra cornice barra del titolo barra dei menu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "I pulsanti della finestra passano nella barra dei menu. Disattiva «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Più spazio per pagine e video. Alt o il pulsante dei menu nella barra del titolo la mostra per un attimo; le scorciatoie da tastiera funzionano comunque. Disattiva «{0}»",
+  "Show the menu bar": "Mostra la barra dei menu"
 }

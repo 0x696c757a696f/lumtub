@@ -3145,7 +3145,6 @@
   "Color schemes": "Шеми на бои",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Овие следат светол и темен режим и ги задржуваат формите на Lumtub; се менуваат боите, а насловната и менито лента ги добиваат истите бои.",
   "Hide the title bar": "Сокриј ја насловната лента",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Копчињата на прозорецот се преместуваат во менито лента. Само за теми со менито лента",
   "Light and dark": "Светла и темна",
   "Light only": "Само светла",
   "Dark only": "Само темна",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Оставете го моделот празен за да се користи стандардниот на услугата, или впишете модели одвоени со запирки, на пример universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini сам ги пишува времињата, па титлите може да се разминуваат за секунда-две; другите услуги го одредуваат времето на секој збор.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудиото се испраќа до услугата, таму се транскрибира и се брише од неа штом ќе се вратат титлите.",
-  "Window": "Прозорец"
+  "Window": "Прозорец",
+  "Hide the menu bar": "Сокриј ја лентата со менија",
+  "window frame title bar menu bar": "прозорец рамка насловна лента лента со менија",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Копчињата на прозорецот се преместуваат во менито лента. Го исклучува „{0}“",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Повеќе простор за страници и видеа. Alt или копчето за мени во насловната лента ја прикажува накратко; кратенките на тастатурата и понатаму работат. Го исклучува „{0}“",
+  "Show the menu bar": "Прикажи ја лентата со менија"
 }

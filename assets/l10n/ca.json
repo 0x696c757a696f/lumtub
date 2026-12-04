@@ -3145,7 +3145,6 @@
   "Color schemes": "Esquemes de colors",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Aquests segueixen el mode clar i fosc i mantenen les formes pròpies de Lumtub; canvien els colors, i la barra de títol i la barra de menú prenen els mateixos colors.",
   "Hide the title bar": "Amaga la barra de títol",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Els botons de la finestra passen a la barra de menú. Només per a pells amb barra de menú",
   "Light and dark": "Clar i fosc",
   "Light only": "Només clar",
   "Dark only": "Només fosc",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Deixeu el model buit per fer servir el predeterminat del servei, o indiqueu diversos models separats per comes, per exemple universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini escriu els temps ell mateix, per això els subtítols poden anar un segon o dos desfasats; els altres serveis marquen el temps de cada paraula.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "L'àudio es puja al servei, hi és transcrit i se n'esborra quan els subtítols ja han tornat.",
-  "Window": "Finestra"
+  "Window": "Finestra",
+  "Hide the menu bar": "Amaga la barra de menú",
+  "window frame title bar menu bar": "finestra marc barra de títol barra de menú",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Els botons de la finestra passen a la barra de menú. Desactiva «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Més espai per a pàgines i vídeos. Alt o el botó de menú de la barra de títol la mostra un moment; les dreceres de teclat continuen funcionant. Desactiva «{0}»",
+  "Show the menu bar": "Mostra la barra de menú"
 }

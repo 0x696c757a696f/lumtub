@@ -3145,7 +3145,6 @@
   "Color schemes": "အရောင်စုံပုံစံများ",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ဤအရောင်များသည် အလင်းနှင့် အမှောင်မုဒ်ကို လိုက်ပြီး Lumtub ၏ ပုံသဏ္ဌာန်ကို ထိန်းထားသည်၊ အရောင်များသာ ပြောင်းလဲပြီး ခေါင်းစဉ်ဘားနှင့် မီနူးဘားလည်း အရောင်တူ ဖြစ်သွားသည်။",
   "Hide the title bar": "ခေါင်းစဉ်ဘားကို ဝှက်ရန်",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ဝင်းဒိုးခလုတ်များ မီနူးဘားထဲသို့ ရွှေ့သွားမည်။ မီနူးဘားပါသော စကင်များအတွက်သာ",
   "Light and dark": "အလင်းနှင့် အမှောင်",
   "Light only": "အလင်းသီးသန့်",
   "Dark only": "အမှောင်သီးသန့်",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ဝန်ဆောင်မှု၏ မူလမော်ဒယ်ကို သုံးရန် မော်ဒယ်ကို ဗလာထားပါ၊ သို့မဟုတ် ကော်မာခြား၍ မော်ဒယ်များ ထည့်ပါ၊ ဥပမာ universal-3-5-pro,universal-2။",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini သည် အချိန်များကို ကိုယ်တိုင်ရေးသောကြောင့် စာတန်းထိုးများ တစ်စက္ကန့်နှစ်စက္ကန့် လွဲနိုင်သည်၊ အခြားဝန်ဆောင်မှုများက စကားလုံးတိုင်း၏ အချိန်ကို ဖော်ပြသည်။",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "အသံကို ဝန်ဆောင်မှုသို့ အပ်လုဒ်လုပ်ပြီး ထိုနေရာတွင် စာသားပြောင်းကာ စာတန်းထိုးပြန်ရောက်သည်နှင့် ဝန်ဆောင်မှုမှ ဖျက်ပစ်သည်။",
-  "Window": "ဝင်းဒိုး"
+  "Window": "ဝင်းဒိုး",
+  "Hide the menu bar": "မီနူးဘားကို ဝှက်ရန်",
+  "window frame title bar menu bar": "ဝင်းဒိုး ဘောင် ခေါင်းစဉ်ဘား မီနူးဘား",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ဝင်းဒိုးခလုတ်များ မီနူးဘားထဲသို့ ရွှေ့သွားမည်။ “{0}” ကို ပိတ်သည်",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "စာမျက်နှာနှင့် ဗီဒီယိုများအတွက် နေရာပိုရမည်။ Alt သို့မဟုတ် ခေါင်းစဉ်ဘားရှိ မီနူးခလုတ်က ခဏပြပေးသည်; ကီးဘုတ်ဖြတ်လမ်းများ ဆက်အလုပ်လုပ်သည်။ “{0}” ကို ပိတ်သည်",
+  "Show the menu bar": "မီနူးဘားကို ပြရန်"
 }

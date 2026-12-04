@@ -3145,7 +3145,6 @@
   "Color schemes": "Kleurenschema's",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Deze volgen de lichte en donkere modus en behouden de eigen vormen van Lumtub; alleen de kleuren veranderen, en de titelbalk en menubalk krijgen dezelfde kleuren.",
   "Hide the title bar": "De titelbalk verbergen",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "De vensterknoppen verhuizen naar de menubalk. Alleen voor skins met een menubalk",
   "Light and dark": "Licht en donker",
   "Light only": "Alleen licht",
   "Dark only": "Alleen donker",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Laat het model leeg om de standaard van de dienst te gebruiken, of geef meerdere modellen op, gescheiden door komma's, zoals universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini schrijft de tijden zelf, dus ondertitels kunnen een seconde of twee afwijken; de andere diensten timen elk woord.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "De audio wordt naar de dienst geüpload, daar getranscribeerd en ervan verwijderd zodra de ondertitels terug zijn.",
-  "Window": "Venster"
+  "Window": "Venster",
+  "Hide the menu bar": "De menubalk verbergen",
+  "window frame title bar menu bar": "venster kader titelbalk menubalk",
+  "The window buttons move into the menu bar. Turns off “{0}”": "De vensterknoppen verhuizen naar de menubalk. Zet ‘{0}’ uit",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Meer ruimte voor pagina's en video's. Alt of de menuknop in de titelbalk toont hem even; sneltoetsen blijven werken. Zet ‘{0}’ uit",
+  "Show the menu bar": "De menubalk tonen"
 }

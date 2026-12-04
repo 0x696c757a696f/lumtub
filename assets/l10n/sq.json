@@ -3145,7 +3145,6 @@
   "Color schemes": "Skemat e ngjyrave",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Këto ndjekin modalitetin e çelët dhe të errët dhe ruajnë format e veta të Lumtub; ndryshojnë ngjyrat, ndërsa shiriti i titullit dhe shiriti i menusë marrin të njëjtat ngjyra.",
   "Hide the title bar": "Fshih shiritin e titullit",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Butonat e dritares zhvendosen te shiriti i menusë. Vetëm për skinat me shirit menuje",
   "Light and dark": "E çelët dhe e errët",
   "Light only": "Vetëm e çelët",
   "Dark only": "Vetëm e errët",
@@ -4702,5 +4701,10 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lëreni modelin bosh për të përdorur modelin parazgjedhur të shërbimit, ose shkruani disa modele të ndara me presje, p.sh. universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini i shkruan vetë kohët, ndaj titrat mund të dalin një a dy sekonda jashtë sinkronit; shërbimet e tjera caktojnë kohën për çdo fjalë.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audioja ngarkohet te shërbimi, transkriptohet atje dhe fshihet prej tij sapo kthehen titrat.",
-  "Window": "Dritarja"
+  "Window": "Dritarja",
+  "Hide the menu bar": "Fshih shiritin e menusë",
+  "window frame title bar menu bar": "dritare kornizë shiriti i titullit shiriti i menusë",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Butonat e dritares zhvendosen te shiriti i menusë. Çaktivizon “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Më shumë hapësirë për faqet dhe videot. Alt ose butoni i menusë në shiritin e titullit e shfaq për një çast; shkurtoret e tastierës vazhdojnë të funksionojnë. Çaktivizon “{0}”",
+  "Show the menu bar": "Shfaq shiritin e menusë"
 }

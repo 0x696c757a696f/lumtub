@@ -80,6 +80,7 @@ extension PictureHealth on AppController {
       // Once a video: a decoder named -copy moves every frame through
       // system memory, which costs power on every platform.
       logInfo('Decoding ${codec.isEmpty ? 'unknown' : codec} with ${hwdec.isEmpty ? 'no' : hwdec}');
+      if (Platform.isAndroid && hwdec == 'mediacodec') await _hdrThroughMpv(platform);
       _update(() {
         currentCodec = codec.isEmpty ? tr('Not verified yet') : codec;
         currentHwdec = decoder.label;
@@ -449,4 +450,32 @@ extension PictureHealth on AppController {
   /// decoder-status settings section is opened. libmpv itself does not use
   /// these extensions.
   void refreshWindowsVideoInfo() => unawaited(_readWindowsVideoInfo());
+
+  /// An HDR picture on Android is decoded with copy-back while it plays.
+  /// Zero-copy MediaCodec hands mpv RGB that the phone's driver converted
+  /// from YUV (mpv's aimagereader interop), on some phones already mapped
+  /// to standard range, which mpv then maps again as HDR: the picture
+  /// comes out dark and red. Copied back, mpv converts the frames itself.
+  /// Standard range videos keep zero-copy (see [_hdrDecodingBack]).
+  Future<void> _hdrThroughMpv(NativePlayer platform) async {
+    final gamma = (await platform.getProperty('video-params/gamma')).trim();
+    if (gamma != 'pq' && gamma != 'hlg') return;
+    logInfo('HDR ($gamma) on Android: decoding with mediacodec-copy so mpv converts the colours');
+    _hdrCopyBack = true;
+    await platform.setProperty('hwdec', 'mediacodec-copy');
+  }
+
+  /// The decoding [_hdrThroughMpv] changed goes back to the settings'
+  /// before the next video opens.
+  Future<void> _hdrDecodingBack(Player player) async {
+    if (!_hdrCopyBack) return;
+    _hdrCopyBack = false;
+    final platform = player.platform;
+    if (platform is! NativePlayer) return;
+    try {
+      await platform.setProperty('hwdec', PlayerOptionApplicator.optionsFor(settings)['hwdec']!);
+    } catch (e) {
+      logWarn('Could not set the decoding back after an HDR video: $e');
+    }
+  }
 }

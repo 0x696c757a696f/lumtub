@@ -76,12 +76,13 @@ class PlayerOptionApplicator {
       if (!Platform.isIOS) 'glsl-shaders': UpscaleShaders.option(settings.upscaling),
       // An HDR picture reaches the screen through an 8-bit standard range
       // texture, so mpv maps it down: BT.2390's curve keeps highlights
-      // apart without darkening the rest. Measuring each frame's brightest
-      // spot adds a compute pass per frame, left out on phones and with
-      // 低资源占用优先 (the stream's own metadata is used then).
+      // apart without darkening the rest. Each frame's brightest spot is
+      // measured everywhere: mapped from the file's mastering peak
+      // instead, faces come out dark. mpv measures only HDR pictures, so a
+      // standard range one costs nothing more.
       if (!Platform.isIOS) ...{
         'tone-mapping': 'bt.2390',
-        'hdr-compute-peak': light || Platform.isAndroid ? 'no' : 'auto',
+        'hdr-compute-peak': 'auto',
       },
       // 低资源占用优先 also scales the picture the cheapest way, as mpv's
       // fast profile does: a 4K frame shrunk to a window is most of the GPU

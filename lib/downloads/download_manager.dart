@@ -123,6 +123,15 @@ class LocalVideo {
   /// The video codec of the file, from its sidecar; null when unknown.
   VideoCodec? get videoCodec => VideoCodec.of(info['vcodec']);
 
+  /// Whether the file holds sound only: yt-dlp names no video codec, or,
+  /// with a sidecar that does not say, the file is of a sound kind.
+  bool get soundOnly {
+    final codec = info['vcodec'];
+    if (codec is String && codec.isNotEmpty) return codec == 'none';
+    return RegExp(r'\.(m4a|mp3|opus|ogg|oga|aac|flac|wav|weba)$', caseSensitive: false)
+        .hasMatch(file.path);
+  }
+
   /// The sidecar of [media]: the same name with `.info.json`.
   static File sidecarOf(String media) => File('${_base(media)}.info.json');
 

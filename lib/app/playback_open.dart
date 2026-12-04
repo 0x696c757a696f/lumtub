@@ -114,6 +114,7 @@ extension PlaybackOpening on AppController {
     final player = this.player!;
     _ensureVideo(player);
     try {
+      await _hdrDecodingBack(player);
       if (!_libmpvConfirmed) await _tools?.libmpv.markPlaying();
       if (settings.proxyMode == ProxyMode.system) await _refreshProxy(ifStale: true);
       final local = allowLocal && resolved && piped && !item.isLive
@@ -122,6 +123,8 @@ extension PlaybackOpening on AppController {
       // Closed, or another video asked for, meanwhile.
       if (serial != _playSerial) return false;
       _openedLocal = null;
+      _soundOnlyFile = false;
+      _pictureChanged();
       // A download in a codec the playback rules disable (AV1 decoded in
       // software, say) streams instead, in a codec the rules allow.
       final localCodec = local?.videoCodec;
@@ -448,6 +451,8 @@ extension PlaybackOpening on AppController {
     _lastPosition = start ?? Duration.zero;
     _resumePoint.start(_lastPosition);
     _openedLocal = item.id;
+    _soundOnlyFile = local.soundOnly;
+    _pictureChanged();
     await AppController._forgetCrop(player);
     if (serial != _playSerial) return false;
     _fileSerial = serial;

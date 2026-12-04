@@ -114,6 +114,9 @@ class Video extends StatefulWidget {
   /// FocusNode for keyboard input.
   final FocusNode? focusNode;
 
+  /// Lumtub: kept for the same constructor as on other platforms; not drawn.
+  final Widget? still;
+
   /// {@macro video}
   const Video({
     super.key,
@@ -133,6 +136,7 @@ class Video extends StatefulWidget {
     this.onEnterFullscreen = defaultEnterNativeFullscreen,
     this.onExitFullscreen = defaultExitNativeFullscreen,
     this.focusNode,
+    this.still,
   });
 
   @override

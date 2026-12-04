@@ -211,6 +211,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
       child: WarmLayer(
         child: Video(
           controller: video,
+          still: NoPictureStill(controller: _controller),
           controls:
               null, // No on-video controls; the vendored NoVideoControls constant is untyped (dynamic).
           pauseUponEnteringBackgroundMode: false,

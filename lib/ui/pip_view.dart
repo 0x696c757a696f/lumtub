@@ -92,6 +92,7 @@ class _PipViewState extends State<PipView> {
       child: WarmLayer(
         child: Video(
           controller: _controller.videoController!,
+          still: NoPictureStill(controller: _controller),
           controls:
               null, // No on-video controls; the vendored NoVideoControls constant is untyped (dynamic).
           pauseUponEnteringBackgroundMode: false,

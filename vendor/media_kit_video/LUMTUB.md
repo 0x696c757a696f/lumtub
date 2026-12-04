@@ -180,3 +180,6 @@ The changes, marked "Lumtub" in the code:
 - Material widgets come from `package:material_ui` (Flutter 3.50 deprecated
   `package:flutter/material.dart`), so the fullscreen route, subtitle view
   and controls read the app's own theme.
+- `lib/src/video/video_texture.dart`, `fullscreen.dart`: `Video.still`, a
+  widget drawn over the picture and under the subtitles (the thumbnail
+  while a video has no picture), kept in fullscreen.

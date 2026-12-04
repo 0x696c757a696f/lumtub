@@ -267,17 +267,23 @@ class _ChipStripState extends State<ChipStrip> {
   }
 
   /// Chips that leave their background and edge to the strip, at the same
-  /// size.
+  /// size. A chip sits on a canvas [Material], which fills itself with the
+  /// theme's canvas colour when given none: that canvas is made clear too,
+  /// or it covers the mark and leaves the chosen label, drawn for the mark,
+  /// on the page colour.
   Widget _clearChips(BuildContext context, Widget child) {
     final theme = ChipTheme.of(context);
     final side = WidgetStateProperty.resolveAs<BorderSide?>(theme.side, const {});
-    return ChipTheme(
-      data: theme.copyWith(
-        backgroundColor: Colors.transparent,
-        selectedColor: Colors.transparent,
-        side: BorderSide(color: Colors.transparent, width: side?.width ?? 1),
+    return Theme(
+      data: Theme.of(context).copyWith(canvasColor: Colors.transparent),
+      child: ChipTheme(
+        data: theme.copyWith(
+          backgroundColor: Colors.transparent,
+          selectedColor: Colors.transparent,
+          side: BorderSide(color: Colors.transparent, width: side?.width ?? 1),
+        ),
+        child: child,
       ),
-      child: child,
     );
   }
 

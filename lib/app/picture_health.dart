@@ -402,7 +402,8 @@ extension PictureHealth on AppController {
     _upscaleLoggedIn = _playSerial;
     // An HDR picture shown as HDR goes from the decoder to the screen.
     if (_directOutput) {
-      logInfo('Picture enhancement ${settings.upscaling.name}: not running (direct output: MediaCodec draws the picture)');
+      logInfo(
+          'Picture enhancement ${settings.upscaling.name}: not running (direct output: MediaCodec draws the picture)');
       return;
     }
     try {
@@ -601,9 +602,7 @@ extension PictureHealth on AppController {
     // it shows them as HDR is not read here.
     if (Platform.isIOS) {
       return DynamicRange(
-          transfer: transfer,
-          primaries: primaries,
-          path: DynamicRangePath.systemLayer);
+          transfer: transfer, primaries: primaries, path: DynamicRangePath.systemLayer);
     }
     return DynamicRange(
         transfer: transfer,

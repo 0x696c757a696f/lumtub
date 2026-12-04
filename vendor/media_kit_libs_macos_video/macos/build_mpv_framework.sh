@@ -4,6 +4,11 @@
 # media_kit loads, for arm64 and x86_64, and wraps it in Mpv.xcframework.
 #
 #   build_mpv_framework.sh <lock file> <cache folder> <output xcframework>
+#
+# With LUMTUB_MPV_DIR set to an unpacked libmpv-macos-universal release of
+# lumtub-media-builds (lib/libmpv.a, lib/libplacebo.a, include/mpv), its
+# libmpv and libplacebo are linked in place of MPVKit's: mpv master with the
+# gpu-next renderer in the render API, built against the same MPVKit release.
 
 set -euo pipefail
 
@@ -46,10 +51,22 @@ while read -r name sum url; do
   if [ "$name" = Libmpv ]; then
     mpv="$lib"
     headers="$framework/Headers"
+  elif [ "$name" = Libplacebo ] && [ -n "${LUMTUB_MPV_DIR:-}" ]; then
+    libs+=("$LUMTUB_MPV_DIR/lib/libplacebo.a")
   else
     libs+=("$lib")
   fi
 done < "$LOCK"
+
+if [ -n "${LUMTUB_MPV_DIR:-}" ]; then
+  for file in lib/libmpv.a lib/libplacebo.a include/mpv/client.h include/mpv/render.h; do
+    [ -f "$LUMTUB_MPV_DIR/$file" ] || { echo "$LUMTUB_MPV_DIR has no $file" >&2; exit 1; }
+  done
+  mpv="$LUMTUB_MPV_DIR/lib/libmpv.a"
+  headers="$LUMTUB_MPV_DIR/include"
+  echo "libmpv and libplacebo from $LUMTUB_MPV_DIR:"
+  cat "$LUMTUB_MPV_DIR/versions.txt" 2>/dev/null || true
+fi
 
 if [ -z "$mpv" ]; then
   echo "mpvkit.lock has no Libmpv" >&2

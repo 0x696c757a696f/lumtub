@@ -71,7 +71,10 @@ LGPL FFmpeg and the other libraries linked into it:
 - Android: the default build of
   https://github.com/Predidit/libmpv-android-video-build.
 - macOS and iOS: Mpv.framework linked from MPVKit's LGPL libraries
-  (https://github.com/mpvkit/MPVKit).
+  (https://github.com/mpvkit/MPVKit). On macOS, libmpv and libplacebo
+  themselves are built from mpv's and libplacebo's sources by
+  https://github.com/0x696c757a696f/lumtub-media-builds with MPVKit's build
+  scripts (mpv's gpl option off) when that build is pinned.
 
 The Android APK includes CPython (https://www.python.org), from the Android
 binary release python.org publishes for each Python version

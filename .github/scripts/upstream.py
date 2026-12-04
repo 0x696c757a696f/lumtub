@@ -87,6 +87,39 @@ def mpv_prebuilt(text, changes):
     return text
 
 
+def macos_mpv(text, changes):
+    """macOS libmpv and libplacebo from lumtub-media-builds, the newest release that has them."""
+    pinned = re.search(r"^MACOS_MPV_RELEASE=(\S+)$", text, re.M)
+    if not pinned or pinned[1] == "none":
+        return text
+    for release in get(f"https://api.github.com/repos/{MEDIA_BUILDS}/releases?per_page=20"):
+        tag = release["tag_name"]
+        if (
+            release["draft"]
+            or release["prerelease"]
+            or not re.fullmatch(r"libmpv-\d{8}-[0-9a-f]+", tag)
+        ):
+            continue
+        assets = {a["name"]: a for a in release["assets"]}
+        name = f"libmpv-macos-universal-{tag}.tar.gz"
+        if name in assets:
+            break
+    else:
+        print("lumtub-media-builds has no release with a macOS libmpv; skipped.")
+        return text
+    if tag == pinned[1]:
+        return text
+    text = text.replace(pinned[0], f"MACOS_MPV_RELEASE={tag}")
+    text = re.sub(
+        r"^(MACOS_MPV_SHA256=)[0-9a-f]{64}$",
+        rf"\g<1>{sha256(assets[name])}",
+        text,
+        flags=re.M,
+    )
+    changes.append(f"macOS libmpv {pinned[1]} -> {tag}")
+    return text
+
+
 def angle_prebuilt(text, changes):
     """ANGLE for Windows on Arm from lumtub-media-builds, the newest release."""
     pinned = re.search(r"^ANGLE_ARM64_RELEASE=(\S+)$", text, re.M)
@@ -484,7 +517,15 @@ def main():
     with open(BUILD, encoding="utf-8") as f:
         text = f.read()
     changes, notes = [], []
-    for check in (mpv_prebuilt, angle_prebuilt, windows_mpv, ffmpeg, ffmpeg_prebuilt, appimagetool):
+    for check in (
+        mpv_prebuilt,
+        macos_mpv,
+        angle_prebuilt,
+        windows_mpv,
+        ffmpeg,
+        ffmpeg_prebuilt,
+        appimagetool,
+    ):
         try:
             text = check(text, changes)
         except Exception as e:  # noqa: BLE001, one failed check must not stop the others.

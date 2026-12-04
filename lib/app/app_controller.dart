@@ -399,6 +399,14 @@ class AppController extends ChangeNotifier with _ExploreState {
   bool _directOutput = false;
   bool _hdrNative = false;
 
+  /// Whether this video already left the direct surface (or never got
+  /// there), so it does not go back to it within the video.
+  bool _directLeft = false;
+
+  /// The decoding before the direct surface switched it from copy-back
+  /// to zero-copy MediaCodec, which leaving the surface sets again.
+  String? _hwdecBeforeDirect;
+
   /// Whether [_androidHardwareAgain] already opened MediaCodec again for
   /// this video.
   bool _hardwareRetried = false;

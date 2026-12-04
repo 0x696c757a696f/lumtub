@@ -74,8 +74,12 @@ extension PictureHealth on AppController {
         }
         if (codec.isNotEmpty) break;
       }
-      final decoder = DecoderStatus.fromMpv(await platform.getProperty('hwdec-current'));
+      final hwdec = (await platform.getProperty('hwdec-current')).trim();
+      final decoder = DecoderStatus.fromMpv(hwdec);
       final normalized = DecoderStatus.codecKey(codec);
+      // Once a video: a decoder named -copy moves every frame through
+      // system memory, which costs power on every platform.
+      logInfo('Decoding ${codec.isEmpty ? 'unknown' : codec} with ${hwdec.isEmpty ? 'no' : hwdec}');
       _update(() {
         currentCodec = codec.isEmpty ? tr('Not verified yet') : codec;
         currentHwdec = decoder.label;

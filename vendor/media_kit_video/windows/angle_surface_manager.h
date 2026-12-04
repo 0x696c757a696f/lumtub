@@ -92,6 +92,13 @@ class ANGLESurfaceManager {
  private:
   void SwapBuffers();
 
+  // Lumtub: waits for the frame with a GL_NV_fence tested every half
+  // millisecond on a high resolution timer, so the thread sleeps while the
+  // GPU draws. ANGLE's glFinish polls the GPU in a loop that only yields,
+  // keeping a CPU core busy for the whole wait. False when the fence or
+  // the timer is missing; the caller then calls glFinish.
+  bool WaitForFrame();
+
   void Create();
 
   void CleanUp(bool release_context);
@@ -134,6 +141,11 @@ class ANGLESurfaceManager {
   EGLDisplay display_ = EGL_NO_DISPLAY;
   EGLContext context_ = nullptr;
   EGLConfig config_ = nullptr;
+  // Lumtub: |WaitForFrame|'s fence, made in |context_|, and its timer.
+  // |fence_checked_| is set once the extension was looked for.
+  bool fence_checked_ = false;
+  GLuint fence_ = 0;
+  HANDLE wait_timer_ = nullptr;
 
   static constexpr EGLint kEGLConfigurationAttributes[] = {
       EGL_RED_SIZE,   8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE,    8,

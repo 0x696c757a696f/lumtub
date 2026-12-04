@@ -3145,7 +3145,6 @@
   "Color schemes": "Barvne sheme",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Te sledijo svetlemu in temnemu načinu ter ohranijo Lumtubove oblike; spremenijo se barve, naslovna in menijska vrstica pa prevzameta iste barve.",
   "Hide the title bar": "Skrij naslovno vrstico",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Gumbi okna se premaknejo v menijsko vrstico. Samo za preobleke z menijsko vrstico",
   "Light and dark": "Svetlo in temno",
   "Light only": "Samo svetlo",
   "Dark only": "Samo temno",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvok se naloži v storitev, tam prepiše in iz nje izbriše, ko so podnapisi vrnjeni.",
   "Window": "Okno",
   "Hide the menu bar": "Skrij menijsko vrstico",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Več prostora za strani in videoposnetke; pritisnite Alt, da jo za trenutek prikažete. Bližnjice na tipkovnici še vedno delujejo",
-  "window frame title bar menu bar": "okno okvir naslovna vrstica menijska vrstica"
+  "window frame title bar menu bar": "okno okvir naslovna vrstica menijska vrstica",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Gumbi okna se premaknejo v menijsko vrstico. Izklopi »{0}«",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Več prostora za strani in videoposnetke. Alt ali gumb menija v naslovni vrstici jo za trenutek prikaže; bližnjice na tipkovnici še vedno delujejo. Izklopi »{0}«",
+  "Show the menu bar": "Pokaži menijsko vrstico"
 }

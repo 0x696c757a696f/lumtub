@@ -3145,7 +3145,6 @@
   "Color schemes": "Rəng sxemləri",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Bunlar açıq və tünd rejimi izləyir və Lumtub-un öz formalarını saxlayır; rənglər dəyişir, başlıq paneli və menyu paneli də eyni rəngləri alır.",
   "Hide the title bar": "Başlıq panelini gizlət",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Pəncərə düymələri menyu panelinə köçür. Yalnız menyu paneli olan skinlər üçün",
   "Light and dark": "Açıq və tünd",
   "Light only": "Yalnız açıq",
   "Dark only": "Yalnız tünd",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Səs xidmətə yüklənir, orada mətnə çevrilir və altyazılar qayıtdıqdan sonra xidmətdən silinir.",
   "Window": "Pəncərə",
   "Hide the menu bar": "Menyu panelini gizlət",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Səhifələr və videolar üçün daha çox yer; bir anlıq göstərmək üçün Alt düyməsini basın. Klaviatura qısayolları işləməyə davam edir",
-  "window frame title bar menu bar": "pəncərə çərçivə başlıq paneli menyu paneli"
+  "window frame title bar menu bar": "pəncərə çərçivə başlıq paneli menyu paneli",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Pəncərə düymələri menyu panelinə köçür. “{0}” seçimini söndürür",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Səhifələr və videolar üçün daha çox yer. Alt və ya başlıq panelindəki menyu düyməsi onu bir anlıq göstərir; klaviatura qısayolları işləməyə davam edir. “{0}” seçimini söndürür",
+  "Show the menu bar": "Menyu panelini göstər"
 }

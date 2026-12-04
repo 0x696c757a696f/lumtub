@@ -3145,7 +3145,6 @@
   "Color schemes": "રંગ યોજનાઓ",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "આ આછા અને ઘેરા મોડને અનુસરે છે અને Lumtubના પોતાના આકાર રાખે છે; રંગો બદલાય છે, અને ટાઇટલ બાર તથા મેનુ બાર પણ એ જ રંગ લે છે.",
   "Hide the title bar": "ટાઇટલ બાર છુપાવો",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "વિન્ડોનાં બટન મેનુ બારમાં જાય છે. ફક્ત મેનુ બારવાળી સ્કિન માટે",
   "Light and dark": "આછી અને ઘેરી",
   "Light only": "ફક્ત આછી",
   "Dark only": "ફક્ત ઘેરી",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ઑડિયો સેવા પર અપલોડ થાય છે, ત્યાં ટ્રાન્સક્રાઇબ થાય છે અને સબટાઇટલ પાછા આવ્યા પછી ત્યાંથી ડિલીટ થાય છે.",
   "Window": "વિન્ડો",
   "Hide the menu bar": "મેનુ બાર છુપાવો",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "પેજ અને વીડિયો માટે વધુ જગ્યા; થોડી વાર બતાવવા Alt દબાવો. કીબોર્ડ શૉર્ટકટ હજી પણ કામ કરે છે",
-  "window frame title bar menu bar": "વિન્ડો ફ્રેમ ટાઇટલ બાર મેનુ બાર"
+  "window frame title bar menu bar": "વિન્ડો ફ્રેમ ટાઇટલ બાર મેનુ બાર",
+  "The window buttons move into the menu bar. Turns off “{0}”": "વિન્ડોનાં બટન મેનુ બારમાં જાય છે. “{0}” બંધ કરે છે",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "પેજ અને વીડિયો માટે વધુ જગ્યા. Alt અથવા ટાઇટલ બારનું મેનુ બટન તેને થોડી વાર બતાવે છે; કીબોર્ડ શૉર્ટકટ હજી પણ કામ કરે છે. “{0}” બંધ કરે છે",
+  "Show the menu bar": "મેનુ બાર બતાવો"
 }

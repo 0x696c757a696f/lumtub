@@ -3145,7 +3145,6 @@
   "Color schemes": "रङ योजनाहरू",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "यी हल्का र गाढा मोड अनुसार चल्छन् र Lumtub का आफ्नै आकार कायम राख्छन्; रङ मात्र बदलिन्छ, र शीर्षक पट्टी तथा मेनु पट्टीले पनि उही रङ लिन्छ।",
   "Hide the title bar": "शीर्षक पट्टी लुकाउनुहोस्",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "विन्डो बटनहरू मेनु पट्टीमा सर्छन्। मेनु पट्टी भएका स्किनका लागि मात्र",
   "Light and dark": "हल्का र गाढा",
   "Light only": "हल्का मात्र",
   "Dark only": "गाढा मात्र",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "अडियो सेवामा अपलोड हुन्छ, त्यहीँ ट्रान्सक्राइब हुन्छ र उपशीर्षक फर्किएपछि त्यहाँबाट मेटिन्छ।",
   "Window": "विन्डो",
   "Hide the menu bar": "मेनु पट्टी लुकाउनुहोस्",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "पृष्ठ र भिडियोका लागि बढी ठाउँ; केही बेर देखाउन Alt थिच्नुहोस्। किबोर्ड सर्टकट अझै चल्छन्",
-  "window frame title bar menu bar": "विन्डो फ्रेम शीर्षक पट्टी मेनु पट्टी"
+  "window frame title bar menu bar": "विन्डो फ्रेम शीर्षक पट्टी मेनु पट्टी",
+  "The window buttons move into the menu bar. Turns off “{0}”": "विन्डो बटनहरू मेनु पट्टीमा सर्छन्। “{0}” बन्द गर्छ",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "पृष्ठ र भिडियोका लागि बढी ठाउँ। Alt वा शीर्षक पट्टीको मेनु बटनले यसलाई केही बेर देखाउँछ; किबोर्ड सर्टकट अझै चल्छन्। “{0}” बन्द गर्छ",
+  "Show the menu bar": "मेनु पट्टी देखाउनुहोस्"
 }

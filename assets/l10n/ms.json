@@ -3145,7 +3145,6 @@
   "Color schemes": "Skema warna",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Skema ini mengikut mod cerah dan gelap serta mengekalkan bentuk asal Lumtub; warna berubah, dan bar tajuk serta bar menu menggunakan warna yang sama.",
   "Hide the title bar": "Sembunyikan bar tajuk",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Butang tetingkap dialihkan ke bar menu. Hanya untuk skin yang mempunyai bar menu",
   "Light and dark": "Cerah dan gelap",
   "Light only": "Cerah sahaja",
   "Dark only": "Gelap sahaja",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio dimuat naik ke perkhidmatan, ditranskripsi di sana dan dipadam daripadanya setelah sarikata diterima semula.",
   "Window": "Tetingkap",
   "Hide the menu bar": "Sembunyikan bar menu",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Lebih banyak ruang untuk halaman dan video; tekan Alt untuk memaparkannya seketika. Pintasan papan kekunci masih berfungsi",
-  "window frame title bar menu bar": "tetingkap bingkai bar tajuk bar menu"
+  "window frame title bar menu bar": "tetingkap bingkai bar tajuk bar menu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Butang tetingkap dialihkan ke bar menu. Mematikan “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Lebih banyak ruang untuk halaman dan video. Alt atau butang menu dalam bar tajuk memaparkannya seketika; pintasan papan kekunci masih berfungsi. Mematikan “{0}”",
+  "Show the menu bar": "Tunjukkan bar menu"
 }

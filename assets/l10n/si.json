@@ -3145,7 +3145,6 @@
   "Color schemes": "වර්ණ ක්‍රම",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "මේවා ලා සහ අඳුරු ප්‍රකාරය අනුගමනය කරමින් Lumtub හි තමන්ගේම හැඩතල තබාගනී; වර්ණ වෙනස් වන අතර මාතෘකා තීරුවත් මෙනු තීරුවත් එම වර්ණම ගනී.",
   "Hide the title bar": "මාතෘකා තීරුව සඟවන්න",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "කවුළු බොත්තම් මෙනු තීරුවට ගමන් කරයි. මෙනු තීරුවක් ඇති ස්කින් සඳහා පමණි",
   "Light and dark": "ලා සහ අඳුරු",
   "Light only": "ලා පමණි",
   "Dark only": "අඳුරු පමණි",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ශ්‍රව්‍ය සේවාවට උඩුගත කර එහිදී පිටපත් කර, උපසිරැසි ආපසු ලැබුණු පසු එයින් මකා දමයි.",
   "Window": "කවුළුව",
   "Hide the menu bar": "මෙනු තීරුව සඟවන්න",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "පිටු සහ වීඩියෝ සඳහා වැඩි ඉඩක්; මොහොතකට පෙන්වීමට Alt ඔබන්න. යතුරුපුවරු කෙටිමං තවමත් ක්‍රියා කරයි",
-  "window frame title bar menu bar": "කවුළුව රාමුව මාතෘකා තීරුව මෙනු තීරුව"
+  "window frame title bar menu bar": "කවුළුව රාමුව මාතෘකා තීරුව මෙනු තීරුව",
+  "The window buttons move into the menu bar. Turns off “{0}”": "කවුළු බොත්තම් මෙනු තීරුවට ගමන් කරයි. “{0}” අක්‍රිය කරයි",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "පිටු සහ වීඩියෝ සඳහා වැඩි ඉඩක්. Alt හෝ මාතෘකා තීරුවේ මෙනු බොත්තම එය මොහොතකට පෙන්වයි; යතුරුපුවරු කෙටිමං තවමත් ක්‍රියා කරයි. “{0}” අක්‍රිය කරයි",
+  "Show the menu bar": "මෙනු තීරුව පෙන්වන්න"
 }

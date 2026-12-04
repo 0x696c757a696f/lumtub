@@ -3145,7 +3145,6 @@
   "Color schemes": "配色",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ライト/ダークに従い、Lumtub 本来の形のまま、色だけが変わります。タイトルバーとメニューバーも同じ色になります。",
   "Hide the title bar": "タイトルバーを隠す",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ウィンドウのボタンがメニューバーに移ります。メニューバーのあるスキンのみ",
   "Light and dark": "ライト・ダーク両対応",
   "Light only": "ライトのみ",
   "Dark only": "ダークのみ",
@@ -4712,6 +4711,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "音声はサービスにアップロードされて文字起こしされ、字幕が返ってきた後にサービスから削除されます。",
   "Window": "ウインドウ",
   "Hide the menu bar": "メニューバーを隠す",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "ページや動画を広く表示します。Alt キーで一時的に表示できます。キーボードショートカットはそのまま使えます",
-  "window frame title bar menu bar": "ウィンドウ 枠 タイトルバー メニューバー"
+  "window frame title bar menu bar": "ウィンドウ 枠 タイトルバー メニューバー",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ウィンドウのボタンがメニューバーに移ります。「{0}」はオフになります",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "ページや動画を広く表示します。Alt キーかタイトルバーのメニューボタンで一時的に表示できます。キーボードショートカットはそのまま使えます。「{0}」はオフになります",
+  "Show the menu bar": "メニューバーを表示"
 }

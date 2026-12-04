@@ -3145,7 +3145,6 @@
   "Color schemes": "Mga color scheme",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Sumusunod ang mga ito sa light at dark mode at pinapanatili ang sariling hugis ng Lumtub; ang mga kulay ang nagbabago, at ganoon din ang kulay ng title bar at menu bar.",
   "Hide the title bar": "Itago ang title bar",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Lilipat sa menu bar ang mga button ng window. Para lang sa mga skin na may menu bar",
   "Light and dark": "Light at dark",
   "Light only": "Light lang",
   "Dark only": "Dark lang",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ina-upload ang audio sa serbisyo, tina-transcribe doon, at buburahin mula rito kapag bumalik na ang mga subtitle.",
   "Window": "Window",
   "Hide the menu bar": "Itago ang menu bar",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Mas maraming espasyo para sa mga page at video; pindutin ang Alt para saglit itong ipakita. Gumagana pa rin ang mga keyboard shortcut",
-  "window frame title bar menu bar": "window frame title bar menu bar"
+  "window frame title bar menu bar": "window frame title bar menu bar",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Lilipat sa menu bar ang mga button ng window. Pinapatay ang “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Mas maraming espasyo para sa mga page at video. Saglit itong ipinapakita ng Alt o ng menu button sa title bar; gumagana pa rin ang mga keyboard shortcut. Pinapatay ang “{0}”",
+  "Show the menu bar": "Ipakita ang menu bar"
 }

@@ -3145,7 +3145,6 @@
   "Color schemes": "رنگوں کی اسکیمیں",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "یہ ہلکے اور گہرے موڈ کے مطابق چلتے ہیں اور Lumtub کی اپنی شکلیں برقرار رکھتے ہیں؛ صرف رنگ بدلتے ہیں، اور ٹائٹل بار اور مینو بار بھی وہی رنگ لیتے ہیں۔",
   "Hide the title bar": "ٹائٹل بار چھپائیں",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ونڈو کے بٹن مینو بار میں چلے جاتے ہیں۔ صرف مینو بار والی اسکنز کے لیے",
   "Light and dark": "ہلکا اور گہرا",
   "Light only": "صرف ہلکا",
   "Dark only": "صرف گہرا",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "آڈیو سروس پر اپ لوڈ ہوتی ہے، وہیں ٹرانسکرائب ہوتی ہے اور سب ٹائٹل واپس آنے کے بعد وہاں سے حذف ہو جاتی ہے۔",
   "Window": "ونڈو",
   "Hide the menu bar": "مینو بار چھپائیں",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "صفحات اور ویڈیوز کے لیے زیادہ جگہ؛ تھوڑی دیر دکھانے کے لیے Alt دبائیں۔ کی بورڈ شارٹ کٹس اب بھی کام کرتے ہیں",
-  "window frame title bar menu bar": "ونڈو فریم ٹائٹل بار مینو بار"
+  "window frame title bar menu bar": "ونڈو فریم ٹائٹل بار مینو بار",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ونڈو “{0}” بند کر دیتا ہے",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "صفحات اور ویڈیوز کے لیے زیادہ جگہ۔ Alt یا ٹائٹل بار کا مینو بٹن اسے تھوڑی دیر دکھاتا ہے؛ کی بورڈ شارٹ کٹس اب بھی کام کرتے ہیں “{0}” بند کر دیتا ہے",
+  "Show the menu bar": "مینو بار دکھائیں"
 }

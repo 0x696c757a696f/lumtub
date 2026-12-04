@@ -3145,7 +3145,6 @@
   "Color schemes": "Шеме боја",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Оне прате светли и тамни режим и задржавају Lumtub-ове форме; боје се мењају, а насловна трака и трака менија добијају исте боје.",
   "Hide the title bar": "Сакриј насловну траку",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Дугмад прозора прелазе у траку менија. Само за облике са траком менија",
   "Light and dark": "Светло и тамно",
   "Light only": "Само светло",
   "Dark only": "Само тамно",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Звук се шаље услузи, тамо се транскрибује и брише са ње чим титлови стигну.",
   "Window": "Прозор",
   "Hide the menu bar": "Сакриј траку менија",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Више простора за странице и видео-снимке; притисните Alt да је накратко прикажете. Пречице на тастатури и даље раде",
-  "window frame title bar menu bar": "прозор оквир насловна трака трака менија"
+  "window frame title bar menu bar": "прозор оквир насловна трака трака менија",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Дугмад прозора прелазе у траку менија. Искључује „{0}“",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Више простора за странице и видео-снимке. Alt или дугме менија у насловној траци накратко је приказује; пречице на тастатури и даље раде. Искључује „{0}“",
+  "Show the menu bar": "Прикажи траку менија"
 }

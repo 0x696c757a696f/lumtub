@@ -3145,7 +3145,6 @@
   "Color schemes": "வண்ணத் திட்டங்கள்",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "இவை வெளிர் மற்றும் இருண்ட பயன்முறையைப் பின்பற்றி Lumtub-இன் சொந்த வடிவங்களை வைத்திருக்கும்; நிறங்கள் மாறும், தலைப்புப் பட்டியும் மெனு பட்டியும் அதே நிறங்களைப் பெறும்.",
   "Hide the title bar": "தலைப்புப் பட்டியை மறை",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "சாளரப் பொத்தான்கள் மெனு பட்டிக்கு நகரும். மெனு பட்டி உள்ள தீம்களுக்கு மட்டும்",
   "Light and dark": "வெளிர் மற்றும் இருண்ட",
   "Light only": "வெளிர் மட்டும்",
   "Dark only": "இருண்ட மட்டும்",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ஆடியோ சேவைக்கு பதிவேற்றப்பட்டு, அங்கேயே எழுத்தாக்கம் செய்யப்பட்டு, வசனங்கள் திரும்பியதும் அங்கிருந்து நீக்கப்படும்.",
   "Window": "சாளரம்",
   "Hide the menu bar": "மெனு பட்டியை மறை",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "பக்கங்களுக்கும் வீடியோக்களுக்கும் அதிக இடம்; சிறிது நேரம் காட்ட Alt அழுத்தவும். விசைப்பலகை குறுக்குவழிகள் தொடர்ந்து வேலை செய்யும்",
-  "window frame title bar menu bar": "சாளரம் சட்டகம் தலைப்புப் பட்டி மெனு பட்டி"
+  "window frame title bar menu bar": "சாளரம் சட்டகம் தலைப்புப் பட்டி மெனு பட்டி",
+  "The window buttons move into the menu bar. Turns off “{0}”": "சாளரப் பொத்தான்கள் மெனு பட்டிக்கு நகரும். “{0}” ஐ அணைக்கும்",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "பக்கங்களுக்கும் வீடியோக்களுக்கும் அதிக இடம். Alt அல்லது தலைப்புப் பட்டியிலுள்ள மெனு பொத்தான் அதைச் சிறிது நேரம் காட்டும்; விசைப்பலகை குறுக்குவழிகள் தொடர்ந்து வேலை செய்யும். “{0}” ஐ அணைக்கும்",
+  "Show the menu bar": "மெனு பட்டியைக் காட்டு"
 }

@@ -3145,7 +3145,6 @@
   "Color schemes": "Fargevalg",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Disse følger lys og mørk modus og beholder Lumtubs egne former; det er fargene som endres, og tittellinjen og menylinjen får de samme fargene.",
   "Hide the title bar": "Skjul tittellinjen",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Vindusknappene flyttes til menylinjen. Bare for skin med menylinje",
   "Light and dark": "Lys og mørk",
   "Light only": "Bare lys",
   "Dark only": "Bare mørk",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Lyden lastes opp til tjenesten, transkriberes der og slettes derfra når undertekstene er ferdige.",
   "Window": "Vindu",
   "Hide the menu bar": "Skjul menylinjen",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Mer plass til sider og videoer; trykk Alt for å vise den et øyeblikk. Hurtigtaster virker fortsatt",
-  "window frame title bar menu bar": "vindu ramme tittellinje menylinje"
+  "window frame title bar menu bar": "vindu ramme tittellinje menylinje",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Vindusknappene flyttes til menylinjen. Slår av «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Mer plass til sider og videoer. Alt eller menyknappen i tittellinjen viser den et øyeblikk; hurtigtaster virker fortsatt. Slår av «{0}»",
+  "Show the menu bar": "Vis menylinjen"
 }

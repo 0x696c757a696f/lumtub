@@ -3145,7 +3145,6 @@
   "Color schemes": "Izinhlelo zemibala",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Lokhu kulandela imodi ekhanyayo nemnyama futhi kugcina izimo zika-Lumtub; imibala iyashintsha, futhi ibha yesihloko nebha yemenyu kuthatha imibala efanayo.",
   "Hide the title bar": "Fihla ibha yesihloko",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Izinkinobho zewindi ziya ebha yemenyu. Kuphela ezikhumbeni ezinebha yemenyu",
   "Light and dark": "Okukhanyayo nokumnyama",
   "Light only": "Okukhanyayo kuphela",
   "Dark only": "Okumnyama kuphela",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Umsindo uthunyelwa kusevisi, ubhalwe lapho bese ususwa kuyo uma amazwibela ebuyile.",
   "Window": "Iwindi",
   "Hide the menu bar": "Fihla ibha yemenyu",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Isikhala esengeziwe samakhasi namavidiyo; cindezela u-Alt ukuze uyibonise isikhashana. Izinqamuleli zekhibhodi zisasebenza",
-  "window frame title bar menu bar": "iwindi uhlaka ibha yesihloko ibha yemenyu"
+  "window frame title bar menu bar": "iwindi uhlaka ibha yesihloko ibha yemenyu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Izinkinobho zewindi ziya ebha yemenyu. Ivala “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Isikhala esengeziwe samakhasi namavidiyo. U-Alt noma inkinobho yemenyu ebheni yesihloko iyibonisa isikhashana; izinqamuleli zekhibhodi zisasebenza. Ivala “{0}”",
+  "Show the menu bar": "Bonisa ibha yemenyu"
 }

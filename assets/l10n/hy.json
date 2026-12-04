@@ -3145,7 +3145,6 @@
   "Color schemes": "Գունային սխեմաներ",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Սրանք հետևում են բաց և մուգ ռեժիմին և պահում են Lumtub-ի սեփական ձևերը․ փոխվում են միայն գույները, վերնագրի և մենյուի գոտիները ստանում են նույն գույները։",
   "Hide the title bar": "Թաքցնել վերնագրի գոտին",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Պատուհանի կոճակները տեղափոխվում են մենյուի գոտի։ Միայն մենյուի գոտի ունեցող սկինների համար",
   "Light and dark": "Բաց և մուգ",
   "Light only": "Միայն բաց",
   "Dark only": "Միայն մուգ",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ձայնը վերբեռնվում է ծառայություն, այնտեղ վերծանվում է և ենթագրերը վերադառնալուց հետո ջնջվում է դրանից։",
   "Window": "Պատուհան",
   "Hide the menu bar": "Թաքցնել մենյուի գոտին",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Ավելի շատ տեղ էջերի և տեսանյութերի համար. սեղմեք Alt՝ այն մի պահ ցույց տալու համար։ Դյուրանցումները շարունակում են աշխատել",
-  "window frame title bar menu bar": "պատուհան շրջանակ վերնագրի գոտի մենյուի գոտի"
+  "window frame title bar menu bar": "պատուհան շրջանակ վերնագրի գոտի մենյուի գոտի",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Պատուհանի կոճակները տեղափոխվում են մենյուի գոտի։ Անջատում է «{0}»-ը",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Ավելի շատ տեղ էջերի և տեսանյութերի համար։ Alt-ը կամ վերնագրի գոտու մենյուի կոճակը մի պահ ցույց է տալիս այն. դյուրանցումները շարունակում են աշխատել։ Անջատում է «{0}»-ը",
+  "Show the menu bar": "Ցույց տալ մենյուի գոտին"
 }

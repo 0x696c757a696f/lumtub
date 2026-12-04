@@ -3145,7 +3145,6 @@
   "Color schemes": "Mipangilio ya rangi",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Hizi hufuata hali ya nyepesi na nyeusi na kuhifadhi maumbo ya Lumtub yenyewe; rangi hubadilika, na upau wa kichwa na upau wa menyu huchukua rangi hizo hizo.",
   "Hide the title bar": "Ficha upau wa kichwa",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Vitufe vya dirisha huhamia kwenye upau wa menyu. Kwa mandhari zenye upau wa menyu tu",
   "Light and dark": "Nyepesi na nyeusi",
   "Light only": "Nyepesi tu",
   "Dark only": "Nyeusi tu",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Sauti hupakiwa kwenye huduma, hunukuliwa huko na kufutwa kutoka huko baada ya manukuu kurudi.",
   "Window": "Dirisha",
   "Hide the menu bar": "Ficha upau wa menyu",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Nafasi zaidi kwa kurasa na video; bonyeza Alt kuuonyesha kwa muda mfupi. Njia za mkato za kibodi bado zinafanya kazi",
-  "window frame title bar menu bar": "dirisha fremu upau wa kichwa upau wa menyu"
+  "window frame title bar menu bar": "dirisha fremu upau wa kichwa upau wa menyu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Vitufe vya dirisha huhamia kwenye upau wa menyu. Huzima “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Nafasi zaidi kwa kurasa na video. Alt au kitufe cha menyu kwenye upau wa kichwa huuonyesha kwa muda mfupi; njia za mkato za kibodi bado zinafanya kazi. Huzima “{0}”",
+  "Show the menu bar": "Onyesha upau wa menyu"
 }

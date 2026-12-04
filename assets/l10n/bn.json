@@ -3145,7 +3145,6 @@
   "Color schemes": "রঙের স্কিম",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "এগুলো লাইট ও ডার্ক মোড অনুসরণ করে এবং Lumtub-এর নিজস্ব আকার ধরে রাখে; রং বদলায়, আর টাইটেল বার ও মেনু বারও একই রং নেয়।",
   "Hide the title bar": "টাইটেল বার লুকান",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "উইন্ডোর বোতামগুলো মেনু বারে চলে যায়। শুধু মেনু বার আছে এমন স্কিনের জন্য",
   "Light and dark": "লাইট ও ডার্ক",
   "Light only": "শুধু লাইট",
   "Dark only": "শুধু ডার্ক",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "অডিও পরিষেবায় আপলোড হয়, সেখানে ট্রান্সক্রাইব হয় এবং সাবটাইটেল ফিরে আসার পর সেখান থেকে মুছে যায়।",
   "Window": "উইন্ডো",
   "Hide the menu bar": "মেনু বার লুকান",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "পেজ ও ভিডিওর জন্য বেশি জায়গা; কিছুক্ষণের জন্য দেখাতে Alt চাপুন। কীবোর্ড শর্টকাট তবুও কাজ করে",
-  "window frame title bar menu bar": "উইন্ডো ফ্রেম টাইটেল বার মেনু বার"
+  "window frame title bar menu bar": "উইন্ডো ফ্রেম টাইটেল বার মেনু বার",
+  "The window buttons move into the menu bar. Turns off “{0}”": "উইন্ডোর বোতামগুলো মেনু বারে চলে যায়। “{0}” বন্ধ করে",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "পেজ ও ভিডিওর জন্য বেশি জায়গা। Alt বা টাইটেল বারের মেনু বোতাম কিছুক্ষণের জন্য এটি দেখায়; কীবোর্ড শর্টকাট তবুও কাজ করে। “{0}” বন্ধ করে",
+  "Show the menu bar": "মেনু বার দেখান"
 }

@@ -3145,7 +3145,6 @@
   "Color schemes": "Esquemas de cores",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Estes seguem o modo claro e escuro e mantêm as formas próprias do Lumtub; as cores mudam, e a barra de título e a barra de menus adotam as mesmas cores.",
   "Hide the title bar": "Ocultar a barra de título",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Os botões da janela passam para a barra de menus. Só para skins com barra de menus",
   "Light and dark": "Claro e escuro",
   "Light only": "Só claro",
   "Dark only": "Só escuro",
@@ -4712,6 +4711,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "O áudio é enviado ao serviço, transcrito lá e excluído dele assim que as legendas voltam.",
   "Window": "Janela",
   "Hide the menu bar": "Ocultar a barra de menus",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Mais espaço para páginas e vídeos; prima Alt para a mostrar por um momento. Os atalhos do teclado continuam a funcionar",
-  "window frame title bar menu bar": "janela moldura barra de título barra de menus"
+  "window frame title bar menu bar": "janela moldura barra de título barra de menus",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Os botões da janela passam para a barra de menus. Desativa «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Mais espaço para páginas e vídeos. Alt ou o botão de menu na barra de título mostra-a por um momento; os atalhos do teclado continuam a funcionar. Desativa «{0}»",
+  "Show the menu bar": "Mostrar a barra de menus"
 }

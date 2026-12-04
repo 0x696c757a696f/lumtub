@@ -3145,7 +3145,6 @@
   "Color schemes": "रंगसंगती",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "हे फिकट आणि गडद मोडनुसार बदलतात आणि Lumtub चे स्वतःचे आकार कायम ठेवतात; रंग बदलतात, आणि टायटल बार व मेनू बारही तेच रंग घेतात.",
   "Hide the title bar": "टायटल बार लपवा",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "विंडो बटणे मेनू बारमध्ये जातात. फक्त मेनू बार असलेल्या स्किनसाठी",
   "Light and dark": "फिकट आणि गडद",
   "Light only": "फक्त फिकट",
   "Dark only": "फक्त गडद",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ऑडिओ सेवेवर अपलोड होतो, तिथेच ट्रान्सक्राइब होतो आणि सबटायटल परत आल्यावर तेथून हटवला जातो.",
   "Window": "विंडो",
   "Hide the menu bar": "मेनू बार लपवा",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "पेज आणि व्हिडिओंसाठी अधिक जागा; थोड्या वेळासाठी दाखवण्यासाठी Alt दाबा. कीबोर्ड शॉर्टकट तरीही चालतात",
-  "window frame title bar menu bar": "विंडो फ्रेम टायटल बार मेनू बार"
+  "window frame title bar menu bar": "विंडो फ्रेम टायटल बार मेनू बार",
+  "The window buttons move into the menu bar. Turns off “{0}”": "विंडो बटणे मेनू बारमध्ये जातात. “{0}” बंद करते",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "पेज आणि व्हिडिओंसाठी अधिक जागा. Alt किंवा टायटल बारमधील मेनू बटण तो थोड्या वेळासाठी दाखवते; कीबोर्ड शॉर्टकट तरीही चालतात. “{0}” बंद करते",
+  "Show the menu bar": "मेनू बार दाखवा"
 }

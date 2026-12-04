@@ -3145,7 +3145,6 @@
   "Color schemes": "ערכות צבעים",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "אלה עוקבות אחרי מצב בהיר וכהה ושומרות על הצורות של Lumtub עצמה; הצבעים משתנים, ושורת הכותרת ושורת התפריטים מקבלות את אותם צבעים.",
   "Hide the title bar": "הסתרת שורת הכותרת",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "כפתורי החלון עוברים לשורת התפריטים. רק לערכות נושא עם שורת תפריטים",
   "Light and dark": "בהיר וכהה",
   "Light only": "בהיר בלבד",
   "Dark only": "כהה בלבד",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "האודיו מועלה לשירות, מתומלל שם ונמחק ממנו לאחר שהכתוביות חזרו.",
   "Window": "חלון",
   "Hide the menu bar": "הסתרת שורת התפריטים",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "יותר מקום לדפים ולסרטונים; לחצו על Alt כדי להציג אותה לרגע. קיצורי המקלדת ממשיכים לעבוד",
-  "window frame title bar menu bar": "חלון מסגרת שורת כותרת שורת תפריטים"
+  "window frame title bar menu bar": "חלון מסגרת שורת כותרת שורת תפריטים",
+  "The window buttons move into the menu bar. Turns off “{0}”": "כפתורי החלון עוברים לשורת התפריטים. מכבה את „{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "יותר מקום לדפים ולסרטונים. Alt או כפתור התפריט בשורת הכותרת מציגים אותה לרגע; קיצורי המקלדת ממשיכים לעבוד. מכבה את „{0}”",
+  "Show the menu bar": "הצגת שורת התפריטים"
 }

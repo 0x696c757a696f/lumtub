@@ -3145,7 +3145,6 @@
   "Color schemes": "Συνδυασμοί χρωμάτων",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Αυτά ακολουθούν τη φωτεινή και σκούρα λειτουργία και κρατούν τα δικά τους σχήματα του Lumtub· αλλάζουν τα χρώματα, και η γραμμή τίτλου και η γραμμή μενού παίρνουν τα ίδια χρώματα.",
   "Hide the title bar": "Απόκρυψη γραμμής τίτλου",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Τα κουμπιά του παραθύρου μεταφέρονται στη γραμμή μενού. Μόνο για skins με γραμμή μενού",
   "Light and dark": "Ανοιχτό και σκούρο",
   "Light only": "Μόνο ανοιχτό",
   "Dark only": "Μόνο σκούρο",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ο ήχος ανεβαίνει στην υπηρεσία, μεταγράφεται εκεί και διαγράφεται από αυτήν μόλις επιστραφούν οι υπότιτλοι.",
   "Window": "Παράθυρο",
   "Hide the menu bar": "Απόκρυψη γραμμής μενού",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Περισσότερος χώρος για σελίδες και βίντεο· πατήστε Alt για να εμφανιστεί για λίγο. Οι συντομεύσεις πληκτρολογίου εξακολουθούν να λειτουργούν",
-  "window frame title bar menu bar": "παράθυρο πλαίσιο γραμμή τίτλου γραμμή μενού"
+  "window frame title bar menu bar": "παράθυρο πλαίσιο γραμμή τίτλου γραμμή μενού",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Τα κουμπιά του παραθύρου μεταφέρονται στη γραμμή μενού. Απενεργοποιεί το «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Περισσότερος χώρος για σελίδες και βίντεο. Το Alt ή το κουμπί μενού στη γραμμή τίτλου την εμφανίζει για λίγο· οι συντομεύσεις πληκτρολογίου εξακολουθούν να λειτουργούν. Απενεργοποιεί το «{0}»",
+  "Show the menu bar": "Εμφάνιση γραμμής μενού"
 }

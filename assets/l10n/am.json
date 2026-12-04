@@ -3145,7 +3145,6 @@
   "Color schemes": "የቀለም አሠራሮች",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "እነዚህ የብርሃንና የጨለማ ሁነታን ይከተላሉ፤ የLumtubን የራሱን ቅርጾች ይጠብቃሉ፤ ቀለሞች ይለወጣሉ፣ የርዕስ አሞሌና የምናሌ አሞሌም ተመሳሳይ ቀለሞችን ይወስዳሉ።",
   "Hide the title bar": "የርዕስ አሞሌን ደብቅ",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "የመስኮት አዝራሮች ወደ ምናሌ አሞሌ ይገባሉ። የምናሌ አሞሌ ላላቸው ስኪኖች ብቻ",
   "Light and dark": "ብርሃንና ጨለማ",
   "Light only": "ብርሃን ብቻ",
   "Dark only": "ጨለማ ብቻ",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ድምፁ ወደ አገልግሎቱ ተጭኖ እዚያ ይገለበጣል፤ የትርጉም ጽሑፎቹ ሲመለሱ ከአገልግሎቱ ይሰረዛል።",
   "Window": "መስኮት",
   "Hide the menu bar": "የምናሌ አሞሌን ደብቅ",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "ለገጾችና ለቪዲዮዎች ተጨማሪ ቦታ፤ ለአፍታ ለማሳየት Alt ይጫኑ። የቁልፍ ሰሌዳ አቋራጮች አሁንም ይሰራሉ",
-  "window frame title bar menu bar": "መስኮት ፍሬም የርዕስ አሞሌ የምናሌ አሞሌ"
+  "window frame title bar menu bar": "መስኮት ፍሬም የርዕስ አሞሌ የምናሌ አሞሌ",
+  "The window buttons move into the menu bar. Turns off “{0}”": "የመስኮት አዝራሮች ወደ ምናሌ አሞሌ ይገባሉ። “{0}”ን ያጠፋል",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "ለገጾችና ለቪዲዮዎች ተጨማሪ ቦታ። Alt ወይም በርዕስ አሞሌው ላይ ያለው የምናሌ አዝራር ለአፍታ ያሳየዋል፤ የቁልፍ ሰሌዳ አቋራጮች አሁንም ይሰራሉ። “{0}”ን ያጠፋል",
+  "Show the menu bar": "የምናሌ አሞሌን አሳይ"
 }

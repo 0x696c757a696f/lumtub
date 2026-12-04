@@ -3145,7 +3145,6 @@
   "Color schemes": "Bảng màu",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Các bảng màu này theo chế độ sáng/tối và giữ nguyên hình dạng riêng của Lumtub; chỉ màu đổi, thanh tiêu đề và thanh menu cũng dùng cùng màu.",
   "Hide the title bar": "Ẩn thanh tiêu đề",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Các nút cửa sổ chuyển vào thanh menu. Chỉ dùng cho giao diện có thanh menu",
   "Light and dark": "Sáng và tối",
   "Light only": "Chỉ sáng",
   "Dark only": "Chỉ tối",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Âm thanh được tải lên dịch vụ, chuyển thành văn bản tại đó và bị xóa khỏi dịch vụ ngay khi phụ đề trả về.",
   "Window": "Cửa sổ",
   "Hide the menu bar": "Ẩn thanh menu",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Thêm chỗ cho trang và video; nhấn Alt để hiện nó trong chốc lát. Phím tắt vẫn hoạt động",
-  "window frame title bar menu bar": "cửa sổ khung thanh tiêu đề thanh menu"
+  "window frame title bar menu bar": "cửa sổ khung thanh tiêu đề thanh menu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Các nút cửa sổ chuyển vào thanh menu. Tắt “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Thêm chỗ cho trang và video. Alt hoặc nút menu trên thanh tiêu đề sẽ hiện nó trong chốc lát; phím tắt vẫn hoạt động. Tắt “{0}”",
+  "Show the menu bar": "Hiện thanh menu"
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/app/app_controller.dart';
@@ -86,6 +87,23 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     expect(find.byType(SkinMenuBarView), findsNothing);
+  });
+
+  testWidgets('hidden, a button in the title bar shows it for the mouse too', (tester) async {
+    await pump(tester, const AppearanceSettings(skin: 'desktop', hideMenuBar: true));
+    final button = find.byTooltip('Show the menu bar');
+    expect(button, findsOneWidget);
+    await tester.tap(button);
+    // Off Windows the bar also waits to see whether a tap is a double tap.
+    await tester.pump(kDoubleTapTimeout);
+    expect(find.byType(SkinMenuBarView), findsOneWidget);
+    // Shown, the bar needs no button.
+    expect(button, findsNothing);
+  });
+
+  testWidgets('with the menu bar shown there is no button for it', (tester) async {
+    await pump(tester, const AppearanceSettings(skin: 'desktop'));
+    expect(find.byTooltip('Show the menu bar'), findsNothing);
   });
 
   testWidgets('with both bars hidden the title bar stays, so the window keeps its buttons',

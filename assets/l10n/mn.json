@@ -3145,7 +3145,6 @@
   "Color schemes": "Өнгөний схемүүд",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Эдгээр нь цайвар, харанхуй горимыг дагаж, Lumtub-ийн өөрийн хэлбэрийг хадгална; өнгө өөрчлөгдөж, гарчгийн мөр болон цэсний мөр ижил өнгөтэй болно.",
   "Hide the title bar": "Гарчгийн мөрийг нуух",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Цонхны товчнууд цэсний мөр рүү шилжинэ. Зөвхөн цэсний мөртэй загваруудад",
   "Light and dark": "Цайвар ба харанхуй",
   "Light only": "Зөвхөн цайвар",
   "Dark only": "Зөвхөн харанхуй",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудио үйлчилгээнд байршиж, тэнд бичвэр болгогдоод, хадмал буцаж ирмэгц үйлчилгээнээс устгагдана.",
   "Window": "Цонх",
   "Hide the menu bar": "Цэсний мөрийг нуух",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Хуудас, видеонд илүү зай; түр харуулахын тулд Alt дарна уу. Товчлолын товчнууд хэвээр ажиллана",
-  "window frame title bar menu bar": "цонх хүрээ гарчгийн мөр цэсний мөр"
+  "window frame title bar menu bar": "цонх хүрээ гарчгийн мөр цэсний мөр",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Цонхны товчнууд цэсний мөр рүү шилжинэ. “{0}”-г унтраана",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Хуудас, видеонд илүү зай. Alt эсвэл гарчгийн мөрөн дэх цэсний товч үүнийг түр харуулна; товчлолын товчнууд хэвээр ажиллана. “{0}”-г унтраана",
+  "Show the menu bar": "Цэсний мөрийг харуулах"
 }

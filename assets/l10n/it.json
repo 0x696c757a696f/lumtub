@@ -3145,7 +3145,6 @@
   "Color schemes": "Combinazioni di colori",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Questi seguono la modalità chiara e scura e mantengono le forme di Lumtub; cambiano i colori, e la barra del titolo e la barra dei menu prendono gli stessi colori.",
   "Hide the title bar": "Nascondi la barra del titolo",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "I pulsanti della finestra passano nella barra dei menu. Solo per i temi con barra dei menu",
   "Light and dark": "Chiaro e scuro",
   "Light only": "Solo chiaro",
   "Dark only": "Solo scuro",
@@ -4712,6 +4711,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "L'audio viene caricato sul servizio, trascritto lì ed eliminato da esso non appena i sottotitoli sono pronti.",
   "Window": "Finestra",
   "Hide the menu bar": "Nascondi la barra dei menu",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Più spazio per pagine e video; premi Alt per mostrarla per un attimo. Le scorciatoie da tastiera funzionano comunque",
-  "window frame title bar menu bar": "finestra cornice barra del titolo barra dei menu"
+  "window frame title bar menu bar": "finestra cornice barra del titolo barra dei menu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "I pulsanti della finestra passano nella barra dei menu. Disattiva «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Più spazio per pagine e video. Alt o il pulsante dei menu nella barra del titolo la mostra per un attimo; le scorciatoie da tastiera funzionano comunque. Disattiva «{0}»",
+  "Show the menu bar": "Mostra la barra dei menu"
 }

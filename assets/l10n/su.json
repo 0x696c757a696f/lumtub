@@ -3145,7 +3145,6 @@
   "Color schemes": "Skéma warna",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Ieu nuturkeun mode caang jeung poék tur nahan wangun asli Lumtub; warnana robah, bar judul jeung bar ménu ogé nyokot warna nu sarua.",
   "Hide the title bar": "Sumputkeun bar judul",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Tombol jandela pindah ka bar ménu. Ngan keur skin nu boga bar ménu",
   "Light and dark": "Caang jeung poék",
   "Light only": "Caang wungkul",
   "Dark only": "Poék wungkul",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio diunggah ka layanan, ditranskripsi di dinya, tuluy dihapus tina layanan sanggeus subtitel balik.",
   "Window": "Jandela",
   "Hide the menu bar": "Sumputkeun bar ménu",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Leuwih loba rohangan pikeun kaca jeung vidéo; pencét Alt pikeun némbongkeun sakedap. Potong kompas kibor tetep jalan",
-  "window frame title bar menu bar": "jandela pigura bar judul bar ménu"
+  "window frame title bar menu bar": "jandela pigura bar judul bar ménu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Tombol jandela pindah ka bar ménu. Mareuman “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Leuwih loba rohangan pikeun kaca jeung vidéo. Alt atawa tombol ménu dina bar judul némbongkeun sakedap; potong kompas kibor tetep jalan. Mareuman “{0}”",
+  "Show the menu bar": "Témbongkeun bar ménu"
 }

@@ -3145,7 +3145,6 @@
   "Color schemes": "أنظمة الألوان",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "تتبع هذه الأنظمة الوضع الفاتح والداكن وتحتفظ بأشكال Lumtub الخاصة؛ تتغير الألوان فقط، ويأخذ شريط العنوان وشريط القوائم الألوان نفسها.",
   "Hide the title bar": "إخفاء شريط العنوان",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "تنتقل أزرار النافذة إلى شريط القوائم. للمظاهر التي لها شريط قوائم فقط",
   "Light and dark": "فاتح وداكن",
   "Light only": "فاتح فقط",
   "Dark only": "داكن فقط",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "يُرفع الصوت إلى الخدمة ويُفرَّغ هناك ثم يُحذف منها بمجرد وصول الترجمات.",
   "Window": "نافذة",
   "Hide the menu bar": "إخفاء شريط القوائم",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "مساحة أكبر للصفحات والفيديوهات؛ اضغط Alt لإظهاره لحظة. تبقى اختصارات لوحة المفاتيح تعمل",
-  "window frame title bar menu bar": "نافذة إطار شريط العنوان شريط القوائم"
+  "window frame title bar menu bar": "نافذة إطار شريط العنوان شريط القوائم",
+  "The window buttons move into the menu bar. Turns off “{0}”": "تنتقل أزرار النافذة إلى شريط القوائم. يوقف «{0}»",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "مساحة أكبر للصفحات والفيديوهات. يظهره Alt أو زر القوائم في شريط العنوان لحظة؛ وتبقى اختصارات لوحة المفاتيح تعمل. يوقف «{0}»",
+  "Show the menu bar": "إظهار شريط القوائم"
 }

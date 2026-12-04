@@ -3145,7 +3145,6 @@
   "Color schemes": "Värviskeemid",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Need järgivad hele- ja tumedat režiimi ning säilitavad Lumtubi enda kujud; muutuvad värvid, ja tiitliriba ning menüüriba võtavad samad värvid.",
   "Hide the title bar": "Peida tiitliriba",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Akna nupud liiguvad menüüribale. Ainult menüüribaga skinidele",
   "Light and dark": "Hele ja tume",
   "Light only": "Ainult hele",
   "Dark only": "Ainult tume",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Heli laaditakse teenusesse üles, seal transkribeeritakse ja kustutatakse sealt, kui subtiitrid on tagasi.",
   "Window": "Aken",
   "Hide the menu bar": "Peida menüüriba",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Rohkem ruumi lehtedele ja videotele; vajutage Alt, et seda hetkeks näidata. Kiirklahvid töötavad edasi",
-  "window frame title bar menu bar": "aken raam tiitliriba menüüriba"
+  "window frame title bar menu bar": "aken raam tiitliriba menüüriba",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Akna nupud liiguvad menüüribale. Lülitab „{0}“ välja",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Rohkem ruumi lehtedele ja videotele. Alt või tiitliriba menüünupp näitab seda hetkeks; kiirklahvid töötavad edasi. Lülitab „{0}“ välja",
+  "Show the menu bar": "Näita menüüriba"
 }

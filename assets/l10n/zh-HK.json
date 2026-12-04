@@ -3145,7 +3145,6 @@
   "Color schemes": "配色方案",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "這些配色跟隨淺色/深色模式，保留 Lumtub 自己的形狀；變的是顏色，標題列和選單列也換成同樣的顏色。",
   "Hide the title bar": "隱藏標題列",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "視窗按鈕移到選單列裡，只對有選單列的皮膚有效",
   "Light and dark": "淺色 · 深色",
   "Light only": "僅淺色",
   "Dark only": "僅深色",
@@ -4708,6 +4707,8 @@
   "Inside Lumtub, where other apps cannot see them; tap to save to the Download folder": "儲存喺 Lumtub 入面，其他 App 睇唔到；撳一下改為儲存到「下載」資料夾",
   "Window": "視窗",
   "Hide the menu bar": "隱藏選單列",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "讓頁面和影片有更多空間；按 Alt 可暫時顯示。快捷鍵照常可用",
-  "window frame title bar menu bar": "視窗 邊框 標題列 選單列"
+  "window frame title bar menu bar": "視窗 邊框 標題列 選單列",
+  "The window buttons move into the menu bar. Turns off “{0}”": "視窗按鈕移到選單列裡。開啟後會關閉「{0}」",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "讓頁面和影片有更多空間。按 Alt 或標題列上的選單按鈕可暫時顯示；快捷鍵照常可用。開啟後會關閉「{0}」",
+  "Show the menu bar": "顯示選單列"
 }

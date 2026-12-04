@@ -3145,7 +3145,6 @@
   "Color schemes": "ਰੰਗ ਸਕੀਮਾਂ",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ਇਹ ਹਲਕੇ ਅਤੇ ਗੂੜ੍ਹੇ ਮੋਡ ਦੇ ਨਾਲ ਚੱਲਦੇ ਹਨ ਅਤੇ Lumtub ਦੇ ਆਪਣੇ ਆਕਾਰ ਰੱਖਦੇ ਹਨ; ਰੰਗ ਬਦਲਦੇ ਹਨ, ਅਤੇ ਸਿਰਲੇਖ ਪੱਟੀ ਤੇ ਮੇਨੂ ਪੱਟੀ ਵੀ ਉਹੀ ਰੰਗ ਲੈਂਦੀਆਂ ਹਨ।",
   "Hide the title bar": "ਸਿਰਲੇਖ ਪੱਟੀ ਲੁਕਾਓ",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ਵਿੰਡੋ ਬਟਨ ਮੇਨੂ ਪੱਟੀ ਵਿੱਚ ਚਲੇ ਜਾਂਦੇ ਹਨ। ਸਿਰਫ਼ ਮੇਨੂ ਪੱਟੀ ਵਾਲੀਆਂ ਸਕਿਨਾਂ ਲਈ",
   "Light and dark": "ਹਲਕਾ ਅਤੇ ਗੂੜ੍ਹਾ",
   "Light only": "ਸਿਰਫ਼ ਹਲਕਾ",
   "Dark only": "ਸਿਰਫ਼ ਗੂੜ੍ਹਾ",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ਆਡੀਓ ਸੇਵਾ ਉੱਤੇ ਅੱਪਲੋਡ ਹੁੰਦੀ ਹੈ, ਉੱਥੇ ਹੀ ਟ੍ਰਾਂਸਕ੍ਰਾਈਬ ਹੁੰਦੀ ਹੈ ਅਤੇ ਸਬਟਾਈਟਲ ਵਾਪਸ ਆਉਣ ਮਗਰੋਂ ਉੱਥੋਂ ਮਿਟਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।",
   "Window": "ਵਿੰਡੋ",
   "Hide the menu bar": "ਮੇਨੂ ਪੱਟੀ ਲੁਕਾਓ",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "ਪੰਨਿਆਂ ਅਤੇ ਵੀਡੀਓ ਲਈ ਵੱਧ ਥਾਂ; ਕੁਝ ਪਲ ਦਿਖਾਉਣ ਲਈ Alt ਦਬਾਓ। ਕੀਬੋਰਡ ਸ਼ਾਰਟਕੱਟ ਫਿਰ ਵੀ ਕੰਮ ਕਰਦੇ ਹਨ",
-  "window frame title bar menu bar": "ਵਿੰਡੋ ਫ੍ਰੇਮ ਸਿਰਲੇਖ ਪੱਟੀ ਮੇਨੂ ਪੱਟੀ"
+  "window frame title bar menu bar": "ਵਿੰਡੋ ਫ੍ਰੇਮ ਸਿਰਲੇਖ ਪੱਟੀ ਮੇਨੂ ਪੱਟੀ",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ਵਿੰਡੋ ਬਟਨ ਮੇਨੂ ਪੱਟੀ ਵਿੱਚ ਚਲੇ ਜਾਂਦੇ ਹਨ। “{0}” ਬੰਦ ਕਰਦਾ ਹੈ",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "ਪੰਨਿਆਂ ਅਤੇ ਵੀਡੀਓ ਲਈ ਵੱਧ ਥਾਂ। Alt ਜਾਂ ਸਿਰਲੇਖ ਪੱਟੀ ਦਾ ਮੇਨੂ ਬਟਨ ਇਸਨੂੰ ਕੁਝ ਪਲ ਦਿਖਾਉਂਦਾ ਹੈ; ਕੀਬੋਰਡ ਸ਼ਾਰਟਕੱਟ ਫਿਰ ਵੀ ਕੰਮ ਕਰਦੇ ਹਨ। “{0}” ਬੰਦ ਕਰਦਾ ਹੈ",
+  "Show the menu bar": "ਮੇਨੂ ਪੱਟੀ ਦਿਖਾਓ"
 }

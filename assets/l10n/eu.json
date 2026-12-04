@@ -3145,7 +3145,6 @@
   "Color schemes": "Kolore-eskemak",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Hauek modu argia eta iluna jarraitzen dituzte eta Lumtuben forma propioak mantentzen dituzte; koloreak aldatzen dira, eta titulu-barrak eta menu-barrak kolore berdinak hartzen dituzte.",
   "Hide the title bar": "Ezkutatu titulu-barra",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Leihoaren botoiak menu-barrara pasatzen dira. Menu-barra duten azalentzat bakarrik",
   "Light and dark": "Argia eta iluna",
   "Light only": "Argia soilik",
   "Dark only": "Iluna soilik",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audioa zerbitzura igotzen da, han transkribatzen da eta azpitituluak itzultzen direnean handik ezabatzen da.",
   "Window": "Leihoa",
   "Hide the menu bar": "Ezkutatu menu-barra",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Leku gehiago orri eta bideoetarako; sakatu Alt une batez erakusteko. Lasterbideek funtzionatzen jarraitzen dute",
-  "window frame title bar menu bar": "leihoa markoa titulu-barra menu-barra"
+  "window frame title bar menu bar": "leihoa markoa titulu-barra menu-barra",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Leihoaren botoiak menu-barrara pasatzen dira. «{0}» desaktibatzen du",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Leku gehiago orri eta bideoetarako. Alt-ek edo titulu-barrako menu-botoiak une batez erakusten du; lasterbideek funtzionatzen jarraitzen dute. «{0}» desaktibatzen du",
+  "Show the menu bar": "Erakutsi menu-barra"
 }

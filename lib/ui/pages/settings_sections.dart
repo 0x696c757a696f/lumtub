@@ -2123,8 +2123,8 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
               tr('Hide the title bar'),
               (context) => SwitchItem(
                     title: tr('Hide the title bar'),
-                    subtitle: tr(
-                        'The window buttons move into the menu bar. Only for skins with a menu bar'),
+                    subtitle: tr('The window buttons move into the menu bar. Turns off “{0}”',
+                        [tr('Hide the menu bar')]),
                     leading: _icon(AppIcons.rows),
                     value: appearance.hideTitleBar && !appearance.hideMenuBar,
                     onChanged: (v) => saveLooks(controller.appearance
@@ -2136,7 +2136,8 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
               (context) => SwitchItem(
                     title: tr('Hide the menu bar'),
                     subtitle: tr(
-                        'More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work'),
+                        'More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”',
+                        [tr('Hide the title bar')]),
                     leading: _icon(AppIcons.rows),
                     value: appearance.hideMenuBar,
                     onChanged: (v) => saveLooks(controller.appearance

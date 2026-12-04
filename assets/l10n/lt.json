@@ -3145,7 +3145,6 @@
   "Color schemes": "Spalvų schemos",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Šios schemos seka šviesią ir tamsią veikseną ir išlaiko Lumtub formas; keičiasi spalvos, o pavadinimo ir meniu juostos gauna tas pačias spalvas.",
   "Hide the title bar": "Slėpti pavadinimo juostą",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Lango mygtukai perkeliami į meniu juostą. Tik dizainams su meniu juosta",
   "Light and dark": "Šviesi ir tamsi",
   "Light only": "Tik šviesi",
   "Dark only": "Tik tamsi",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Garso įrašas įkeliamas į paslaugą, ten transkribuojamas ir ištrinamas iš jos, kai subtitrai grįžta.",
   "Window": "Langas",
   "Hide the menu bar": "Slėpti meniu juostą",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Daugiau vietos puslapiams ir vaizdo įrašams; paspauskite Alt, kad ji trumpam pasirodytų. Spartieji klavišai veikia toliau",
-  "window frame title bar menu bar": "langas rėmelis pavadinimo juosta meniu juosta"
+  "window frame title bar menu bar": "langas rėmelis pavadinimo juosta meniu juosta",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Lango mygtukai perkeliami į meniu juostą. Išjungia „{0}“",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Daugiau vietos puslapiams ir vaizdo įrašams. Alt arba meniu mygtukas pavadinimo juostoje trumpam ją parodo; spartieji klavišai veikia toliau. Išjungia „{0}“",
+  "Show the menu bar": "Rodyti meniu juostą"
 }

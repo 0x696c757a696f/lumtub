@@ -3145,7 +3145,6 @@
   "Color schemes": "ຊຸດສີ",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ສີເຫຼົ່ານີ້ຕາມໂໝດແຈ້ງ ແລະ ມືດ ແລະ ຮັກສາຮູບຮ່າງຂອງ Lumtub; ປ່ຽນສະເພາະສີ, ແຖບຫົວຂໍ້ ແລະ ແຖບເມນູກໍໃຊ້ສີດຽວກັນ.",
   "Hide the title bar": "ເຊື່ອງແຖບຫົວຂໍ້",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ປຸ່ມປ່ອງຢ້ຽມຍ້າຍໄປຢູ່ແຖບເມນູ. ສະເພາະສະກິນທີ່ມີແຖບເມນູ",
   "Light and dark": "ແຈ້ງ ແລະ ມືດ",
   "Light only": "ແຈ້ງເທົ່ານັ້ນ",
   "Dark only": "ມືດເທົ່ານັ້ນ",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ສຽງຖືກອັບໂຫຼດໄປຫາບໍລິການ, ຖອດຄວາມຢູ່ທີ່ນັ້ນ ແລະ ລຶບອອກຈາກບໍລິການເມື່ອຄຳບັນຍາຍກັບມາ.",
   "Window": "ໜ້າຕ່າງ",
   "Hide the menu bar": "ເຊື່ອງແຖບເມນູ",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "ມີພື້ນທີ່ຫຼາຍຂຶ້ນສຳລັບໜ້າ ແລະ ວິດີໂອ; ກົດ Alt ເພື່ອສະແດງມັນຊົ່ວຄາວ. ປຸ່ມລັດຍັງໃຊ້ໄດ້ຢູ່",
-  "window frame title bar menu bar": "ປ່ອງຢ້ຽມ ກອບ ແຖບຫົວຂໍ້ ແຖບເມນູ"
+  "window frame title bar menu bar": "ປ່ອງຢ້ຽມ ກອບ ແຖບຫົວຂໍ້ ແຖບເມນູ",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ປຸ່ມປ່ອງຢ້ຽມຍ້າຍໄປຢູ່ແຖບເມນູ. ປິດ “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "ມີພື້ນທີ່ຫຼາຍຂຶ້ນສຳລັບໜ້າ ແລະ ວິດີໂອ. Alt ຫຼື ປຸ່ມເມນູໃນແຖບຫົວຂໍ້ຈະສະແດງມັນຊົ່ວຄາວ; ປຸ່ມລັດຍັງໃຊ້ໄດ້ຢູ່. ປິດ “{0}”",
+  "Show the menu bar": "ສະແດງແຖບເມນູ"
 }

@@ -3145,7 +3145,6 @@
   "Color schemes": "വർണ്ണ സ്കീമുകൾ",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ഇവ ലൈറ്റ്, ഡാർക്ക് മോഡുകൾ പിന്തുടരുകയും Lumtub-ന്റെ സ്വന്തം രൂപങ്ങൾ നിലനിർത്തുകയും ചെയ്യുന്നു; നിറങ്ങൾ മാറുന്നു, ടൈറ്റിൽ ബാറും മെനു ബാറും അതേ നിറങ്ങൾ സ്വീകരിക്കുന്നു.",
   "Hide the title bar": "ടൈറ്റിൽ ബാർ മറയ്ക്കുക",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "വിൻഡോ ബട്ടണുകൾ മെനു ബാറിലേക്ക് മാറുന്നു. മെനു ബാർ ഉള്ള സ്കിനുകൾക്ക് മാത്രം",
   "Light and dark": "ലൈറ്റും ഡാർക്കും",
   "Light only": "ലൈറ്റ് മാത്രം",
   "Dark only": "ഡാർക്ക് മാത്രം",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ഓഡിയോ സേവനത്തിലേക്ക് അപ്‌ലോഡ് ചെയ്ത് അവിടെ ട്രാൻസ്ക്രൈബ് ചെയ്യുന്നു; സബ്ടൈറ്റിലുകൾ തിരികെ വന്നാൽ അവിടെ നിന്ന് ഇല്ലാതാക്കും.",
   "Window": "വിൻഡോ",
   "Hide the menu bar": "മെനു ബാർ മറയ്ക്കുക",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "പേജുകൾക്കും വീഡിയോകൾക്കും കൂടുതൽ ഇടം; അൽപനേരം കാണിക്കാൻ Alt അമർത്തുക. കീബോർഡ് കുറുക്കുവഴികൾ തുടർന്നും പ്രവർത്തിക്കും",
-  "window frame title bar menu bar": "വിൻഡോ ഫ്രെയിം ടൈറ്റിൽ ബാർ മെനു ബാർ"
+  "window frame title bar menu bar": "വിൻഡോ ഫ്രെയിം ടൈറ്റിൽ ബാർ മെനു ബാർ",
+  "The window buttons move into the menu bar. Turns off “{0}”": "വിൻഡോ ബട്ടണുകൾ മെനു ബാറിലേക്ക് മാറുന്നു. “{0}” ഓഫാക്കുന്നു",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "പേജുകൾക്കും വീഡിയോകൾക്കും കൂടുതൽ ഇടം. Alt അല്ലെങ്കിൽ ടൈറ്റിൽ ബാറിലെ മെനു ബട്ടൺ അത് അൽപനേരം കാണിക്കും; കീബോർഡ് കുറുക്കുവഴികൾ തുടർന്നും പ്രവർത്തിക്കും. “{0}” ഓഫാക്കുന്നു",
+  "Show the menu bar": "മെനു ബാർ കാണിക്കുക"
 }

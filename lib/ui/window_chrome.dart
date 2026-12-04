@@ -188,7 +188,14 @@ class _WindowChromeState extends State<WindowChrome> {
               )
             else ...[
               if (menuBar case final bar? when bar.top && menus.isNotEmpty) menuView(bar),
-              if (ownTitleBar && !bare) SkinTitleBarView(bar: skin!.titleBar!, title: widget.title),
+              if (ownTitleBar && !bare)
+                SkinTitleBarView(
+                    bar: skin!.titleBar!,
+                    title: widget.title,
+                    onShowMenus:
+                        hidden && drawsMenuBar(skin, systemTitleBar: appearance.systemTitleBar)
+                            ? () => _peek.value = true
+                            : null),
               if (menuBar case final bar? when !bar.top && menus.isNotEmpty) menuView(bar),
             ],
             Expanded(

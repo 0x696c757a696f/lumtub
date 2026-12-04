@@ -3145,7 +3145,6 @@
   "Color schemes": "Scheme de culori",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Acestea urmează modul luminos și întunecat și păstrează formele proprii Lumtub; se schimbă culorile, iar bara de titlu și bara de meniu preiau aceleași culori.",
   "Hide the title bar": "Ascunde bara de titlu",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Butoanele ferestrei se mută în bara de meniu. Doar pentru skinurile cu bară de meniu",
   "Light and dark": "Luminos și întunecat",
   "Light only": "Doar luminos",
   "Dark only": "Doar întunecat",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Sunetul este încărcat în serviciu, transcris acolo și șters din el după ce subtitrările au revenit.",
   "Window": "Fereastră",
   "Hide the menu bar": "Ascunde bara de meniu",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Mai mult loc pentru pagini și videoclipuri; apăsați Alt ca s-o afișați o clipă. Comenzile rapide de la tastatură funcționează în continuare",
-  "window frame title bar menu bar": "fereastră cadru bară de titlu bară de meniu"
+  "window frame title bar menu bar": "fereastră cadru bară de titlu bară de meniu",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Butoanele ferestrei se mută în bara de meniu. Dezactivează „{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Mai mult loc pentru pagini și videoclipuri. Alt sau butonul de meniu din bara de titlu o afișează o clipă; comenzile rapide de la tastatură funcționează în continuare. Dezactivează „{0}”",
+  "Show the menu bar": "Afișează bara de meniu"
 }

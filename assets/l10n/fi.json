@@ -3145,7 +3145,6 @@
   "Color schemes": "Värimaailmat",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Nämä noudattavat vaaleaa ja tummaa tilaa ja säilyttävät Lumtubin omat muodot; värit muuttuvat, ja otsikkopalkki ja valikkopalkki saavat samat värit.",
   "Hide the title bar": "Piilota otsikkopalkki",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Ikkunapainikkeet siirtyvät valikkopalkkiin. Vain teemoille, joissa on valikkopalkki",
   "Light and dark": "Vaalea ja tumma",
   "Light only": "Vain vaalea",
   "Dark only": "Vain tumma",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ääni ladataan palveluun, litteroidaan siellä ja poistetaan sieltä, kun tekstitykset ovat valmiit.",
   "Window": "Ikkuna",
   "Hide the menu bar": "Piilota valikkopalkki",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Enemmän tilaa sivuille ja videoille; Alt näyttää sen hetkeksi. Pikanäppäimet toimivat edelleen",
-  "window frame title bar menu bar": "ikkuna kehys otsikkopalkki valikkopalkki"
+  "window frame title bar menu bar": "ikkuna kehys otsikkopalkki valikkopalkki",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Ikkunapainikkeet siirtyvät valikkopalkkiin. Poistaa käytöstä kohdan ”{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Enemmän tilaa sivuille ja videoille. Alt tai otsikkopalkin valikkopainike näyttää sen hetkeksi; pikanäppäimet toimivat edelleen. Poistaa käytöstä kohdan ”{0}”",
+  "Show the menu bar": "Näytä valikkopalkki"
 }

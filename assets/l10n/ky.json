@@ -3145,7 +3145,6 @@
   "Color schemes": "Түс схемалары",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Булар ачык жана караңгы режимди ээрчийт жана Lumtub'дун өз формаларын сактайт; түстөр өзгөрөт, аталыш тилкеси менен меню тилкеси ошол эле түстөрдү алат.",
   "Hide the title bar": "Аталыш тилкесин жашыруу",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Терезе баскычтары меню тилкесине өтөт. Меню тилкеси бар скиндер үчүн гана",
   "Light and dark": "Ачык жана караңгы",
   "Light only": "Ачык гана",
   "Dark only": "Караңгы гана",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудио кызматка жүктөлөт, ал жерде транскрипцияланат жана коштомолдор кайтып келгенден кийин андан өчүрүлөт.",
   "Window": "Терезе",
   "Hide the menu bar": "Меню тилкесин жашыруу",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Барактар жана видеолор үчүн көбүрөөк орун; аны бир азга көрсөтүү үчүн Alt басыңыз. Ыкчам баскычтар иштей берет",
-  "window frame title bar menu bar": "терезе алкак аталыш тилкеси меню тилкеси"
+  "window frame title bar menu bar": "терезе алкак аталыш тилкеси меню тилкеси",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Терезе баскычтары меню тилкесине өтөт. «{0}» өчүрүлөт",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Барактар жана видеолор үчүн көбүрөөк орун. Alt же аталыш тилкесиндеги меню баскычы аны бир азга көрсөтөт; ыкчам баскычтар иштей берет. «{0}» өчүрүлөт",
+  "Show the menu bar": "Меню тилкесин көрсөтүү"
 }

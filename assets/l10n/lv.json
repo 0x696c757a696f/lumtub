@@ -3145,7 +3145,6 @@
   "Color schemes": "Krāsu shēmas",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Šīs shēmas seko gaišajam un tumšajam režīmam un saglabā Lumtub formas; mainās krāsas, un virsraksta josla ar izvēlņu joslu iegūst tās pašas krāsas.",
   "Hide the title bar": "Paslēpt virsraksta joslu",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Loga pogas pārceļas uz izvēlņu joslu. Tikai apvalkiem ar izvēlņu joslu",
   "Light and dark": "Gaišs un tumšs",
   "Light only": "Tikai gaišs",
   "Dark only": "Tikai tumšs",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio tiek augšupielādēts pakalpojumā, tur transkribēts un no tā dzēsts, tiklīdz subtitri ir atgriezušies.",
   "Window": "Logs",
   "Hide the menu bar": "Paslēpt izvēlņu joslu",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Vairāk vietas lapām un video; nospiediet Alt, lai to uz brīdi parādītu. Īsinājumtaustiņi joprojām darbojas",
-  "window frame title bar menu bar": "logs rāmis virsraksta josla izvēlņu josla"
+  "window frame title bar menu bar": "logs rāmis virsraksta josla izvēlņu josla",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Loga pogas pārceļas uz izvēlņu joslu. Izslēdz “{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Vairāk vietas lapām un video. Alt vai izvēlnes poga virsraksta joslā to uz brīdi parāda; īsinājumtaustiņi joprojām darbojas. Izslēdz “{0}”",
+  "Show the menu bar": "Rādīt izvēlņu joslu"
 }

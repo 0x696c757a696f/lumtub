@@ -442,6 +442,7 @@ abstract final class AppIcons {
   static IconData get link => filled
       ? const IconData(0xe2e2, fontFamily: 'Phosphor Fill')
       : const IconData(0xe2e2, fontFamily: 'Phosphor');
+  static const listFill = IconData(0xe2f0, fontFamily: 'Phosphor Fill');
   static IconData get listChecks => filled
       ? const IconData(0xeadc, fontFamily: 'Phosphor Fill')
       : const IconData(0xeadc, fontFamily: 'Phosphor');

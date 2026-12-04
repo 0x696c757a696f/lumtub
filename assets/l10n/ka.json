@@ -3145,7 +3145,6 @@
   "Color schemes": "ფერთა სქემები",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ეს ფერები მიჰყვება ღია და მუქ რეჟიმს და ინარჩუნებს Lumtub-ის საკუთარ ფორმებს; იცვლება მხოლოდ ფერები, სათაურის და მენიუს ზოლიც იგივე ფერებს იღებს.",
   "Hide the title bar": "სათაურის ზოლის დამალვა",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ფანჯრის ღილაკები მენიუს ზოლში გადადის. მხოლოდ მენიუს ზოლიანი სკინებისთვის",
   "Light and dark": "ღია და მუქი",
   "Light only": "მხოლოდ ღია",
   "Dark only": "მხოლოდ მუქი",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "აუდიო იტვირთება სერვისზე, იქვე ტრანსკრიბირდება და სუბტიტრების დაბრუნებისთანავე იშლება მისგან.",
   "Window": "ფანჯარა",
   "Hide the menu bar": "მენიუს ზოლის დამალვა",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "მეტი ადგილი გვერდებისა და ვიდეოებისთვის; დააჭირეთ Alt-ს, რომ წამით გამოჩნდეს. კლავიატურის მალსახმობები კვლავ მუშაობს",
-  "window frame title bar menu bar": "ფანჯარა ჩარჩო სათაურის ზოლი მენიუს ზოლი"
+  "window frame title bar menu bar": "ფანჯარა ჩარჩო სათაურის ზოლი მენიუს ზოლი",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ფანჯრის ღილაკები მენიუს ზოლში გადადის. გამორთავს „{0}“-ს",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "მეტი ადგილი გვერდებისა და ვიდეოებისთვის. Alt ან სათაურის ზოლის მენიუს ღილაკი წამით აჩენს მას; კლავიატურის მალსახმობები კვლავ მუშაობს. გამორთავს „{0}“-ს",
+  "Show the menu bar": "მენიუს ზოლის ჩვენება"
 }

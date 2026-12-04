@@ -3145,7 +3145,6 @@
   "Color schemes": "Sheme boja",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "One prate svijetli i tamni način i zadržavaju Lumtubove oblike; mijenjaju se boje, a naslovna traka i traka izbornika preuzimaju iste boje.",
   "Hide the title bar": "Sakrij naslovnu traku",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Gumbi prozora premještaju se u traku izbornika. Samo za skinove s trakom izbornika",
   "Light and dark": "Svijetlo i tamno",
   "Light only": "Samo svijetlo",
   "Dark only": "Samo tamno",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvuk se šalje usluzi, ondje se transkribira i briše s nje čim titlovi stignu.",
   "Window": "Prozor",
   "Hide the menu bar": "Sakrij traku izbornika",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Više prostora za stranice i videozapise; pritisnite Alt da je nakratko prikažete. Prečaci na tipkovnici i dalje rade",
-  "window frame title bar menu bar": "prozor okvir naslovna traka traka izbornika"
+  "window frame title bar menu bar": "prozor okvir naslovna traka traka izbornika",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Gumbi prozora premještaju se u traku izbornika. Isključuje „{0}”",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Više prostora za stranice i videozapise. Alt ili gumb izbornika u naslovnoj traci nakratko je prikazuje; prečaci na tipkovnici i dalje rade. Isključuje „{0}”",
+  "Show the menu bar": "Prikaži traku izbornika"
 }

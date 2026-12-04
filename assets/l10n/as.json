@@ -3145,7 +3145,6 @@
   "Color schemes": "ৰঙৰ আঁচনি",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "এইবোৰ পাতল আৰু গাঢ় মোড অনুসৰণ কৰে আৰু Lumtub ৰ নিজৰ আকৃতি ৰাখে; ৰং সলনি হয়, আৰু শিৰোনাম বাৰ আৰু মেনু বাৰে একে ৰং লয়।",
   "Hide the title bar": "শিৰোনাম বাৰ লুকুৱাওক",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "উইণ্ড' বুটামবোৰ মেনু বাৰলৈ যায়। কেৱল মেনু বাৰ থকা স্কিনৰ বাবে",
   "Light and dark": "পাতল · গাঢ়",
   "Light only": "কেৱল পাতল",
   "Dark only": "কেৱল গাঢ়",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "অডিঅ'টো সেৱালৈ আপল'ড কৰা হয়, তাতে ট্ৰান্সক্ৰাইব কৰা হয় আৰু ছাবটাইটেল ঘূৰি অহাৰ পিছত সেৱাৰ পৰা মচি পেলোৱা হয়।",
   "Window": "খিৰিকী",
   "Hide the menu bar": "মেনু বাৰ লুকুৱাওক",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "পৃষ্ঠা আৰু ভিডিঅ'ৰ বাবে অধিক ঠাই; ক্ষন্তেকৰ বাবে দেখুৱাবলৈ Alt টিপক। কীব'ৰ্ড চৰ্টকাট এতিয়াও চলে",
-  "window frame title bar menu bar": "উইণ্ড' ফ্ৰেম শিৰোনাম বাৰ মেনু বাৰ"
+  "window frame title bar menu bar": "উইণ্ড' ফ্ৰেম শিৰোনাম বাৰ মেনু বাৰ",
+  "The window buttons move into the menu bar. Turns off “{0}”": "উইণ্ড' বুটামবোৰ মেনু বাৰলৈ যায়। “{0}” বন্ধ কৰে",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "পৃষ্ঠা আৰু ভিডিঅ'ৰ বাবে অধিক ঠাই। Alt বা শিৰোনাম বাৰৰ মেনু বুটামে ইয়াক ক্ষন্তেকৰ বাবে দেখুৱায়; কীব'ৰ্ড চৰ্টকাট এতিয়াও চলে। “{0}” বন্ধ কৰে",
+  "Show the menu bar": "মেনু বাৰ দেখুৱাওক"
 }

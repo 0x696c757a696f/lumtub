@@ -98,9 +98,18 @@ abstract final class SkinSurfaceDefaults {
 /// which keeps snapping and Windows 11's snap layouts.
 class SkinTitleBarView extends StatefulWidget {
   const SkinTitleBarView(
-      {super.key, required this.bar, required this.title, this.menuBar, this.menus});
+      {super.key,
+      required this.bar,
+      required this.title,
+      this.menuBar,
+      this.menus,
+      this.onShowMenus});
   final SkinTitleBar bar;
   final String title;
+
+  /// With the menu bar hidden, a button beside the window buttons shows it,
+  /// so the menus stay one click away and not only behind Alt.
+  final VoidCallback? onShowMenus;
 
   /// With the title bar hidden, the menu bar takes its place: [menus] are
   /// drawn where the title was, in [menuBar]'s colours and height, and the
@@ -116,6 +125,7 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
   final _minimize = GlobalKey();
   final _maximize = GlobalKey();
   final _close = GlobalKey();
+  final _showMenus = GlobalKey();
 
   /// The title bar whose caption Windows has, so one going away takes the
   /// caption away only when no newer title bar has reported since.
@@ -157,8 +167,12 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
     WindowFrame.setCaption(
       height: bottom,
       maximizeButton: max,
-      interactive:
-          [_rectOf(_minimize), _rectOf(_close), SkinMenuBarView.menusAbove.value].nonNulls.toList(),
+      interactive: [
+        _rectOf(_minimize),
+        _rectOf(_close),
+        _rectOf(_showMenus),
+        SkinMenuBarView.menusAbove.value
+      ].nonNulls.toList(),
     );
   }
 
@@ -235,6 +249,16 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
             close: true,
             onPressed: WindowFrame.close);
         final gap = SizedBox(width: bar.buttonsLeft ? 7 : 2);
+        final showMenus = switch (widget.onShowMenus) {
+          final onPressed? => [
+              GlassPlate(
+                  surface: surface,
+                  child: _ShowMenusButton(
+                      key: _showMenus, bar: bar, color: text, onPressed: onPressed)),
+              const SizedBox(width: 6),
+            ],
+          null => const <Widget>[],
+        };
         // Pointing at any of them shows the signs on all three, as on the
         // desktops these buttons come from.
         final buttons = MouseRegion(
@@ -284,6 +308,7 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
                               ? Center(child: title)
                               : Align(alignment: AlignmentDirectional.centerStart, child: title)),
                       const SizedBox(width: 4),
+                      ...showMenus,
                       ...split,
                       const SizedBox(width: 8),
                     ]));
@@ -302,6 +327,8 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
                 ? Row(children: [
                     const SizedBox(width: 9),
                     buttons,
+                    const SizedBox(width: 6),
+                    ...showMenus,
                     if (bar.icon) ...appIcon,
                     const SizedBox(width: 8),
                     Expanded(
@@ -318,6 +345,7 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
                         child: bar.align == 'center'
                             ? Center(child: title)
                             : Align(alignment: AlignmentDirectional.centerStart, child: title)),
+                    ...showMenus,
                     buttons,
                     const SizedBox(width: 3),
                   ]);
@@ -338,6 +366,40 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
             height: height,
             child: SkinBox(surface: surface, child: RepaintBoundary(child: row))),
       );
+}
+
+/// Shows the hidden menu bar: drawn plainly in the title's colour, the
+/// size of a window button, with its name as tooltip and spoken label.
+class _ShowMenusButton extends StatelessWidget {
+  const _ShowMenusButton(
+      {super.key, required this.bar, required this.color, required this.onPressed});
+  final SkinTitleBar bar;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = tr('Show the menu bar');
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(4),
+          child: SizedBox(
+            // At least 24 px each way (WCAG 2.5.8).
+            width: math.max(bar.buttonSize.width, 24),
+            height: math.max(bar.buttonSize.height, 24),
+            // Filled: the bars stay as clear as the window buttons' glyphs.
+            child: Icon(AppIcons.listFill, size: 16, color: color),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Runs its callbacks at the end of every frame, once layout is done, so

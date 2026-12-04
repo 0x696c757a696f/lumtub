@@ -3145,7 +3145,6 @@
   "Color schemes": "Цветови схеми",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "Те следват светлия и тъмния режим и запазват собствените форми на Lumtub; променят се цветовете, а заглавната лента и лентата с менюта получават същите цветове.",
   "Hide the title bar": "Скриване на заглавната лента",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "Бутоните на прозореца се преместват в лентата с менюта. Само за скинове с лента с менюта",
   "Light and dark": "Светла и тъмна",
   "Light only": "Само светла",
   "Dark only": "Само тъмна",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудиото се качва в услугата, разпознава се там и се изтрива от нея, щом субтитрите са готови.",
   "Window": "Прозорец",
   "Hide the menu bar": "Скриване на лентата с менюта",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Повече място за страници и видеоклипове; натиснете Alt, за да я покажете за момент. Клавишните комбинации продължават да работят",
-  "window frame title bar menu bar": "прозорец рамка заглавна лента лента с менюта"
+  "window frame title bar menu bar": "прозорец рамка заглавна лента лента с менюта",
+  "The window buttons move into the menu bar. Turns off “{0}”": "Бутоните на прозореца се преместват в лентата с менюта. Изключва „{0}“",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "Повече място за страници и видеоклипове. Alt или бутонът за менюта в заглавната лента я показва за момент; клавишните комбинации продължават да работят. Изключва „{0}“",
+  "Show the menu bar": "Показване на лентата с менюта"
 }

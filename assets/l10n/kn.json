@@ -3145,7 +3145,6 @@
   "Color schemes": "ಬಣ್ಣ ಯೋಜನೆಗಳು",
   "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.": "ಇವು ಲೈಟ್ ಮತ್ತು ಡಾರ್ಕ್ ಮೋಡ್ ಅನ್ನು ಅನುಸರಿಸುತ್ತವೆ ಮತ್ತು Lumtub ನ ಸ್ವಂತ ಆಕಾರಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ; ಬಣ್ಣಗಳು ಮಾತ್ರ ಬದಲಾಗುತ್ತವೆ, ಶೀರ್ಷಿಕೆ ಪಟ್ಟಿ ಮತ್ತು ಮೆನು ಪಟ್ಟಿಯೂ ಅದೇ ಬಣ್ಣಗಳನ್ನು ಪಡೆಯುತ್ತವೆ.",
   "Hide the title bar": "ಶೀರ್ಷಿಕೆ ಪಟ್ಟಿಯನ್ನು ಮರೆಮಾಡಿ",
-  "The window buttons move into the menu bar. Only for skins with a menu bar": "ವಿಂಡೋ ಬಟನ್‌ಗಳು ಮೆನು ಪಟ್ಟಿಗೆ ಸರಿಯುತ್ತವೆ. ಮೆನು ಪಟ್ಟಿ ಇರುವ ಸ್ಕಿನ್‌ಗಳಿಗೆ ಮಾತ್ರ",
   "Light and dark": "ಲೈಟ್ ಮತ್ತು ಡಾರ್ಕ್",
   "Light only": "ಲೈಟ್ ಮಾತ್ರ",
   "Dark only": "ಡಾರ್ಕ್ ಮಾತ್ರ",
@@ -4704,6 +4703,8 @@
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ಆಡಿಯೊ ಸೇವೆಗೆ ಅಪ್‌ಲೋಡ್ ಆಗಿ, ಅಲ್ಲಿಯೇ ಲಿಪ್ಯಂತರವಾಗುತ್ತದೆ ಮತ್ತು ಉಪಶೀರ್ಷಿಕೆಗಳು ಹಿಂತಿರುಗಿದ ನಂತರ ಅಲ್ಲಿಂದ ಅಳಿಸಲಾಗುತ್ತದೆ.",
   "Window": "ವಿಂಡೋ",
   "Hide the menu bar": "ಮೆನು ಪಟ್ಟಿಯನ್ನು ಮರೆಮಾಡಿ",
-  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "ಪುಟಗಳು ಮತ್ತು ವೀಡಿಯೊಗಳಿಗೆ ಹೆಚ್ಚು ಜಾಗ; ಕ್ಷಣಕಾಲ ತೋರಿಸಲು Alt ಒತ್ತಿರಿ. ಕೀಬೋರ್ಡ್ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳು ಈಗಲೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ",
-  "window frame title bar menu bar": "ವಿಂಡೋ ಫ್ರೇಮ್ ಶೀರ್ಷಿಕೆ ಪಟ್ಟಿ ಮೆನು ಪಟ್ಟಿ"
+  "window frame title bar menu bar": "ವಿಂಡೋ ಫ್ರೇಮ್ ಶೀರ್ಷಿಕೆ ಪಟ್ಟಿ ಮೆನು ಪಟ್ಟಿ",
+  "The window buttons move into the menu bar. Turns off “{0}”": "ವಿಂಡೋ ಬಟನ್‌ಗಳು ಮೆನು ಪಟ್ಟಿಗೆ ಸರಿಯುತ್ತವೆ. “{0}” ಆಫ್ ಮಾಡುತ್ತದೆ",
+  "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "ಪುಟಗಳು ಮತ್ತು ವೀಡಿಯೊಗಳಿಗೆ ಹೆಚ್ಚು ಜಾಗ. Alt ಅಥವಾ ಶೀರ್ಷಿಕೆ ಪಟ್ಟಿಯ ಮೆನು ಬಟನ್ ಅದನ್ನು ಕ್ಷಣಕಾಲ ತೋರಿಸುತ್ತದೆ; ಕೀಬೋರ್ಡ್ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳು ಈಗಲೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ. “{0}” ಆಫ್ ಮಾಡುತ್ತದೆ",
+  "Show the menu bar": "ಮೆನು ಪಟ್ಟಿಯನ್ನು ತೋರಿಸಿ"
 }

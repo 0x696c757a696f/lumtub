@@ -205,7 +205,6 @@ extension PictureHealth on AppController {
         'audio-params/samplerate',
         'audio-out-params/samplerate',
         'current-ao',
-        'd3d11va-zero-copy',
         'vd-lavc-dr',
         'video-codec',
         'video-out-params/pixelformat'

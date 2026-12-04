@@ -81,6 +81,31 @@ void main() {
     expect(size.onScreen, isFalse);
   });
 
+  test('draws small once a page has covered the video a while, full size at once on return',
+      () async {
+    final applied = <(int?, int?)>[];
+    final size = VideoOutputSize((w, h) async => applied.add((w, h)),
+        delay: const Duration(milliseconds: 10),
+        coveredAfter: const Duration(milliseconds: 100));
+    Future<void> settle() => Future.delayed(const Duration(milliseconds: 50));
+    final page = Object();
+    size.video = const Size(1920, 1080);
+    size.show(page, const Size(1280, 720));
+    await settle();
+    // A quick look at another page keeps the size.
+    size.hide(page);
+    await settle();
+    size.show(page, const Size(1280, 720));
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(applied, [(1280, 720)]);
+    size.hide(page);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(applied.last, (320, 180));
+    size.show(page, const Size(1280, 720));
+    expect(applied.last, (1280, 720));
+    size.dispose();
+  });
+
   test('registers the texture again at the same size', () async {
     final applied = <(int?, int?)>[];
     final size = VideoOutputSize((w, h) async => applied.add((w, h)),

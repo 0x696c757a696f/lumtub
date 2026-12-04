@@ -184,7 +184,9 @@ class AppPreferences {
       miniPlayer: flag('miniPlayer', d.miniPlayer),
       exitFullscreenOnEnd: flag('exitFullscreenOnEnd', d.exitFullscreenOnEnd),
       pauseOnMinimize: flag('pauseOnMinimize', d.pauseOnMinimize),
-      audioOnlyInBackground: flag('audioOnlyInBackground', d.audioOnlyInBackground),
+      // Saved under a new name since it became on by default, so it is on
+      // once for everyone and off again by choice.
+      audioOnlyInBackground: flag('pictureOffMinimized', d.audioOnlyInBackground),
       pipOnLeave: flag('pipOnLeave', d.pipOnLeave),
       closeToTray: flag('closeToTray', d.closeToTray),
       minimizeToTray: flag('minimizeToTray', d.minimizeToTray),
@@ -313,7 +315,7 @@ class AppPreferences {
     this.miniPlayer = true,
     this.exitFullscreenOnEnd = false,
     this.pauseOnMinimize = false,
-    this.audioOnlyInBackground = false,
+    this.audioOnlyInBackground = true,
     this.pipOnLeave = false,
     this.closeToTray = false,
     this.minimizeToTray = false,
@@ -1127,7 +1129,7 @@ class AppPreferences {
         'miniPlayer': miniPlayer,
         'exitFullscreenOnEnd': exitFullscreenOnEnd,
         'pauseOnMinimize': pauseOnMinimize,
-        'audioOnlyInBackground': audioOnlyInBackground,
+        'pictureOffMinimized': audioOnlyInBackground,
         'pipOnLeave': pipOnLeave,
         'closeToTray': closeToTray,
         'minimizeToTray': minimizeToTray,

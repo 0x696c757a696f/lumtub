@@ -372,7 +372,6 @@ extension SettingsActions on AppController {
     final oldSettings = _applied ?? settings;
     final requiresNextVideo = next.hwdec != oldSettings.hwdec ||
         next.interpolation != oldSettings.interpolation ||
-        next.d3d11vaZeroCopy != oldSettings.d3d11vaZeroCopy ||
         next.directRendering != oldSettings.directRendering;
     if (next.upscaling != oldSettings.upscaling) {
       await UpscaleShaders.prepare(directories?.data, next.upscaling);

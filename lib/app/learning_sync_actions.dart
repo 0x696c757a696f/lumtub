@@ -7,7 +7,7 @@ const _deviceSettings = {
     'hwdec', 'scale', 'deband', 'interpolation', 'cacheMode', 'cacheSeconds', 'cacheMemoryMb', //
     'bufferDefaults', 'strategy', 'disabledCodecs', 'audioDevice', 'videoSync', 'upscaling',
     'hdr', 'maxHeight', 'decoderAdapter', 'cachePath', 'cacheLimitGb', 'mpvConf',
-    'd3d11vaZeroCopy', 'libassSubtitles', 'proxyMode', 'proxyAddress', 'dnsServer',
+    'libassSubtitles', 'proxyMode', 'proxyAddress', 'dnsServer',
     'dnsCustomUrl', 'certificateRoots', 'certificateRootsVersion', 'caRestrict',
     'caRestrictCustom', 'postQuantum', 'ipVersion', 'signInWhenBlocked',
     'playbackSourceV2', 'relayFallback', 'directRendering', 'autosync', 'picture',
@@ -44,6 +44,7 @@ const _deviceSettings = {
     'systemCaptionsSeen',
     'pauseOnMinimize',
     'audioOnlyInBackground',
+    'pictureOffMinimized',
     'pipOnLeave',
     'autoCheckUpdates',
     'autoUpdateApp',

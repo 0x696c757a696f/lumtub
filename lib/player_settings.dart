@@ -482,7 +482,6 @@ class PlayerSettings {
     this.cacheLimitGb,
     this.mpvConf = '',
     this.decoderResults = const {},
-    this.d3d11vaZeroCopy = false,
     this.libassSubtitles = false,
     this.proxyMode = ProxyMode.system,
     this.proxyAddress = '',
@@ -704,7 +703,6 @@ class PlayerSettings {
       cacheLimitGb: raw['cacheLimitGb'] == null ? null : number('cacheLimitGb', 1, 1, 100),
       mpvConf: conf,
       decoderResults: results,
-      d3d11vaZeroCopy: raw['d3d11vaZeroCopy'] == true,
       // Always on iOS: Flutter's subtitles over the video's platform view
       // leave ghosts of earlier lines there.
       libassSubtitles:
@@ -920,9 +918,6 @@ class PlayerSettings {
   final String mpvConf;
   final Map<String, DecoderStatus> decoderResults;
 
-  /// `--d3d11va-zero-copy`.
-  final bool d3d11vaZeroCopy;
-
   /// libmpv draws subtitles itself (libass), so the mpv subtitle options
   /// apply; off, Flutter draws them over the video. Switches at once.
   final bool libassSubtitles;
@@ -1069,7 +1064,6 @@ class PlayerSettings {
     bool clearCacheLimit = false,
     String? mpvConf,
     Map<String, DecoderStatus>? decoderResults,
-    bool? d3d11vaZeroCopy,
     bool? libassSubtitles,
     ProxyMode? proxyMode,
     String? proxyAddress,
@@ -1149,7 +1143,6 @@ class PlayerSettings {
         cacheLimitGb: clearCacheLimit ? null : cacheLimitGb ?? this.cacheLimitGb,
         mpvConf: mpvConf ?? this.mpvConf,
         decoderResults: decoderResults ?? this.decoderResults,
-        d3d11vaZeroCopy: d3d11vaZeroCopy ?? this.d3d11vaZeroCopy,
         libassSubtitles: libassSubtitles ?? this.libassSubtitles,
         proxyMode: proxyMode ?? this.proxyMode,
         proxyAddress: proxyAddress ?? this.proxyAddress,
@@ -1237,7 +1230,6 @@ class PlayerSettings {
         if (cachePath != null) 'cachePath': cachePath,
         if (cacheLimitGb != null) 'cacheLimitGb': cacheLimitGb,
         'mpvConf': mpvConf,
-        'd3d11vaZeroCopy': d3d11vaZeroCopy,
         'libassSubtitles': libassSubtitles,
         'proxyMode': proxyMode.name,
         'proxyAddress': proxyAddress,

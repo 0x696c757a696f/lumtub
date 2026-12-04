@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Оставете модела празен, за да се ползва моделът по подразбиране на услугата, или въведете модели, разделени със запетаи, например universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini записва времената сам, затова субтитрите може да се разминават с секунда-две; другите услуги отбелязват времето на всяка дума.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудиото се качва в услугата, разпознава се там и се изтрива от нея, щом субтитрите са готови.",
-  "Window": "Прозорец"
+  "Window": "Прозорец",
+  "Hide the menu bar": "Скриване на лентата с менюта",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Повече място за страници и видеоклипове; натиснете Alt, за да я покажете за момент. Клавишните комбинации продължават да работят",
+  "window frame title bar menu bar": "прозорец рамка заглавна лента лента с менюта"
 }

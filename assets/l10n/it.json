@@ -4710,5 +4710,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lascia il modello vuoto per usare quello predefinito del servizio, oppure indica più modelli separati da virgole, ad esempio universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini scrive da sé i tempi, quindi i sottotitoli possono sfasarsi di un secondo o due; gli altri servizi cronometrano ogni parola.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "L'audio viene caricato sul servizio, trascritto lì ed eliminato da esso non appena i sottotitoli sono pronti.",
-  "Window": "Finestra"
+  "Window": "Finestra",
+  "Hide the menu bar": "Nascondi la barra dei menu",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Più spazio per pagine e video; premi Alt per mostrarla per un attimo. Le scorciatoie da tastiera funzionano comunque",
+  "window frame title bar menu bar": "finestra cornice barra del titolo barra dei menu"
 }

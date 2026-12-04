@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "পরিষেবার ডিফল্ট মডেল ব্যবহার করতে মডেল ফাঁকা রাখুন, অথবা কমা দিয়ে আলাদা করে মডেলের নাম লিখুন, যেমন universal-3-5-pro,universal-2।",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini নিজেই সময় লেখে, তাই সাবটাইটেল এক-দুই সেকেন্ড আগে-পিছে হতে পারে; অন্য পরিষেবাগুলো প্রতিটি শব্দের সময় দেয়।",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "অডিও পরিষেবায় আপলোড হয়, সেখানে ট্রান্সক্রাইব হয় এবং সাবটাইটেল ফিরে আসার পর সেখান থেকে মুছে যায়।",
-  "Window": "উইন্ডো"
+  "Window": "উইন্ডো",
+  "Hide the menu bar": "মেনু বার লুকান",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "পেজ ও ভিডিওর জন্য বেশি জায়গা; কিছুক্ষণের জন্য দেখাতে Alt চাপুন। কীবোর্ড শর্টকাট তবুও কাজ করে",
+  "window frame title bar menu bar": "উইন্ডো ফ্রেম টাইটেল বার মেনু বার"
 }

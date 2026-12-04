@@ -35,6 +35,7 @@ import '../../upscale_shaders.dart';
 import '../../video_codec.dart';
 import '../../wheel_gesture.dart';
 import '../../widgets/settings_tiles.dart';
+import '../../window_frame.dart';
 import '../../window_glass.dart';
 import '../../windows_video_info.dart';
 import '../app_icons.dart';
@@ -46,6 +47,7 @@ import '../learning/learning_page.dart';
 import '../motion.dart';
 import '../player_shortcuts.dart';
 import '../shortcut_settings.dart';
+import '../skin_chrome.dart' show drawsMenuBar;
 import '../theme.dart';
 import '../video_card.dart' show promptText;
 import 'account_settings.dart';
@@ -2097,6 +2099,51 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                   ),
               subtitle: tr(
                   'transparent translucent glass aero acrylic mica blur frosted desktop wallpaper see-through')),
+        // The title bar and menu bar of every skin, whichever is chosen.
+        if (WindowFrame.supported)
+          SettingEntry(
+              tr('Use the system title bar'),
+              (context) => SwitchItem(
+                    title: tr('Use the system title bar'),
+                    subtitle: tr(
+                        'Keep the usual window frame instead of the title bar and menu bar a skin draws'),
+                    leading: _icon(AppIcons.browsers),
+                    value: appearance.systemTitleBar,
+                    onChanged: (v) => saveLooks(controller.appearance.copyWith(systemTitleBar: v)),
+                  ),
+              subtitle: tr('window frame title bar menu bar')),
+        // On macOS the menus live in the system's menu bar, so these only
+        // mean something under the skins that draw their own.
+        if (WindowFrame.supported &&
+            !appearance.systemTitleBar &&
+            (!Platform.isMacOS ||
+                drawsMenuBar(SkinLibrary.instance.byId(appearance.skin),
+                    systemTitleBar: false))) ...[
+          SettingEntry(
+              tr('Hide the title bar'),
+              (context) => SwitchItem(
+                    title: tr('Hide the title bar'),
+                    subtitle: tr(
+                        'The window buttons move into the menu bar. Only for skins with a menu bar'),
+                    leading: _icon(AppIcons.rows),
+                    value: appearance.hideTitleBar && !appearance.hideMenuBar,
+                    onChanged: (v) => saveLooks(controller.appearance
+                        .copyWith(hideTitleBar: v, hideMenuBar: v ? false : null)),
+                  ),
+              subtitle: tr('window frame title bar menu bar')),
+          SettingEntry(
+              tr('Hide the menu bar'),
+              (context) => SwitchItem(
+                    title: tr('Hide the menu bar'),
+                    subtitle: tr(
+                        'More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work'),
+                    leading: _icon(AppIcons.rows),
+                    value: appearance.hideMenuBar,
+                    onChanged: (v) => saveLooks(controller.appearance
+                        .copyWith(hideMenuBar: v, hideTitleBar: v ? false : null)),
+                  ),
+              subtitle: tr('window frame title bar menu bar')),
+        ],
         if (Platform.isWindows || Platform.isLinux || Platform.isMacOS || Platform.isAndroid)
           SettingEntry(
               tr('App icon'),

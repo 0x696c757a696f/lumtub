@@ -4710,5 +4710,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Deixe o modelo vazio para usar o padrão do serviço ou indique vários modelos separados por vírgulas, por exemplo universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "O Gemini escreve os tempos por conta própria, então as legendas podem ficar um ou dois segundos fora de sincronia; os outros serviços marcam o tempo de cada palavra.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "O áudio é enviado ao serviço, transcrito lá e excluído dele assim que as legendas voltam.",
-  "Window": "Janela"
+  "Window": "Janela",
+  "Hide the menu bar": "Ocultar a barra de menus",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Mais espaço para páginas e vídeos; prima Alt para a mostrar por um momento. Os atalhos do teclado continuam a funcionar",
+  "window frame title bar menu bar": "janela moldura barra de título barra de menus"
 }

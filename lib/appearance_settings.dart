@@ -337,6 +337,7 @@ class AppearanceSettings {
     this.skin = defaultSkin,
     this.systemTitleBar = false,
     this.hideTitleBar = false,
+    this.hideMenuBar = false,
     this.glassOpacity = 1,
     this.skinBackground = true,
     this.windowGlass = false,
@@ -406,6 +407,7 @@ class AppearanceSettings {
       },
       systemTitleBar: raw['systemTitleBar'] == true,
       hideTitleBar: raw['hideTitleBar'] == true,
+      hideMenuBar: raw['hideMenuBar'] == true,
       glassOpacity:
           raw['glassOpacity'] is num ? (raw['glassOpacity'] as num).toDouble().clamp(0.3, 1.0) : 1,
       skinBackground: raw['skinBackground'] != false,
@@ -475,6 +477,10 @@ class AppearanceSettings {
   /// Under a skin with a menu bar: no title bar; the window buttons sit in
   /// the menu bar.
   final bool hideTitleBar;
+
+  /// Under a skin with a menu bar: no menu bar, for more room; Alt shows it
+  /// for a moment.
+  final bool hideMenuBar;
 
   /// Under a glass skin: how solid its panes are, 0.3 to 1.
   final double glassOpacity;
@@ -599,6 +605,7 @@ class AppearanceSettings {
     String? skin,
     bool? systemTitleBar,
     bool? hideTitleBar,
+    bool? hideMenuBar,
     double? glassOpacity,
     bool? skinBackground,
     bool? windowGlass,
@@ -639,6 +646,7 @@ class AppearanceSettings {
         skin: skin ?? this.skin,
         systemTitleBar: systemTitleBar ?? this.systemTitleBar,
         hideTitleBar: hideTitleBar ?? this.hideTitleBar,
+        hideMenuBar: hideMenuBar ?? this.hideMenuBar,
         glassOpacity: glassOpacity ?? this.glassOpacity,
         skinBackground: skinBackground ?? this.skinBackground,
         windowGlass: windowGlass ?? this.windowGlass,
@@ -689,6 +697,7 @@ class AppearanceSettings {
         'skinDefault': defaultSkin,
         'systemTitleBar': systemTitleBar,
         'hideTitleBar': hideTitleBar,
+        'hideMenuBar': hideMenuBar,
         'glassOpacity': glassOpacity,
         'skinBackground': skinBackground,
         'windowGlass': windowGlass,

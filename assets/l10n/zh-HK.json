@@ -4706,5 +4706,8 @@
   "In the Files app: On My iPad (or iPhone) › Lumtub › Videos › Lumtub": "喺「檔案」App 入面：我的 iPad（或 iPhone）› Lumtub › Videos › Lumtub",
   "{0}\nNew downloads are saved here, where the gallery and file managers see them": "{0}\n新嘅下載會儲存到呢度，相簿同檔案管理器都睇得到",
   "Inside Lumtub, where other apps cannot see them; tap to save to the Download folder": "儲存喺 Lumtub 入面，其他 App 睇唔到；撳一下改為儲存到「下載」資料夾",
-  "Window": "視窗"
+  "Window": "視窗",
+  "Hide the menu bar": "隱藏選單列",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "讓頁面和影片有更多空間；按 Alt 可暫時顯示。快捷鍵照常可用",
+  "window frame title bar menu bar": "視窗 邊框 標題列 選單列"
 }

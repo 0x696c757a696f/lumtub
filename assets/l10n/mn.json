@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Үйлчилгээний үндсэн загварыг ашиглах бол загварыг хоосон үлдээнэ үү, эсвэл таслалаар тусгаарлан бичнэ үү, жишээ нь universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini цагийг өөрөө бичдэг тул хадмал нэг хоёр секундээр зөрж магадгүй; бусад үйлчилгээ үг бүрийн цагийг тэмдэглэнэ.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудио үйлчилгээнд байршиж, тэнд бичвэр болгогдоод, хадмал буцаж ирмэгц үйлчилгээнээс устгагдана.",
-  "Window": "Цонх"
+  "Window": "Цонх",
+  "Hide the menu bar": "Цэсний мөрийг нуух",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Хуудас, видеонд илүү зай; түр харуулахын тулд Alt дарна уу. Товчлолын товчнууд хэвээр ажиллана",
+  "window frame title bar menu bar": "цонх хүрээ гарчгийн мөр цэсний мөр"
 }

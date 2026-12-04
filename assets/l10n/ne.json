@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "सेवाको पूर्वनिर्धारित मोडेल प्रयोग गर्न मोडेल खाली राख्नुहोस्, वा अल्पविरामले छुट्याएर मोडेल लेख्नुहोस्, जस्तै universal-3-5-pro,universal-2।",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ले समय आफैँ लेख्छ, त्यसैले उपशीर्षक एक-दुई सेकेन्ड अगाडि-पछाडि हुन सक्छ; अन्य सेवाले हरेक शब्दको समय दिन्छन्।",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "अडियो सेवामा अपलोड हुन्छ, त्यहीँ ट्रान्सक्राइब हुन्छ र उपशीर्षक फर्किएपछि त्यहाँबाट मेटिन्छ।",
-  "Window": "विन्डो"
+  "Window": "विन्डो",
+  "Hide the menu bar": "मेनु पट्टी लुकाउनुहोस्",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "पृष्ठ र भिडियोका लागि बढी ठाउँ; केही बेर देखाउन Alt थिच्नुहोस्। किबोर्ड सर्टकट अझै चल्छन्",
+  "window frame title bar menu bar": "विन्डो फ्रेम शीर्षक पट्टी मेनु पट्टी"
 }

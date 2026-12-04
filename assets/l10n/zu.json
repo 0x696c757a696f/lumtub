@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Shiya imodeli ingenalutho ukuze kusetshenziswe okuzenzakalelayo kwesevisi, noma ubhale amamodeli ahlukaniswe ngamakhoma, njengo-universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "I-Gemini ibhala izikhathi yona, ngakho amazwibela angahluka ngesekhondi noma amabili; ezinye izevisi zibeka isikhathi kwigama ngalinye.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Umsindo uthunyelwa kusevisi, ubhalwe lapho bese ususwa kuyo uma amazwibela ebuyile.",
-  "Window": "Iwindi"
+  "Window": "Iwindi",
+  "Hide the menu bar": "Fihla ibha yemenyu",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Isikhala esengeziwe samakhasi namavidiyo; cindezela u-Alt ukuze uyibonise isikhashana. Izinqamuleli zekhibhodi zisasebenza",
+  "window frame title bar menu bar": "iwindi uhlaka ibha yesihloko ibha yemenyu"
 }

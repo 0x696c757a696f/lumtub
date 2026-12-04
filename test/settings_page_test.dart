@@ -116,6 +116,34 @@ void main() {
     }
   });
 
+  testWidgets('the title bar and menu bar switches sit in Appearance, one bar hidden at a time',
+      (tester) async {
+    await pump(tester);
+    await tester.tap(find.text(SettingsCategory.style.title));
+    await tester.pump();
+    Future<void> flip(String row) async {
+      // Back to the top: the rows above the last one tapped may be unbuilt.
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text(row), 200,
+          scrollable: find.byType(Scrollable).last);
+      await tester.tap(find.text(row));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Use the system title bar'), findsOneWidget);
+    await flip('Hide the menu bar');
+    expect((controller.appearance.hideMenuBar, controller.appearance.hideTitleBar), (true, false));
+    await flip('Hide the title bar');
+    expect((controller.appearance.hideMenuBar, controller.appearance.hideTitleBar), (false, true));
+    await flip('Use the system title bar');
+    expect(controller.appearance.systemTitleBar, isTrue);
+    // The system's frame has neither bar to hide.
+    expect(find.text('Hide the menu bar'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a theme preset sets the colour and palette style in one tap', (tester) async {
     await pump(tester);
     // The presets sit with the color schemes on the skins page.

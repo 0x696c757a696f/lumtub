@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Atstājiet modeli tukšu, lai izmantotu pakalpojuma noklusējuma modeli, vai norādiet vairākus modeļus, atdalot ar komatiem, piemēram, universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini laikus raksta pats, tāpēc subtitri var nobīdīties par sekundi vai divām; citi pakalpojumi laiko katru vārdu.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio tiek augšupielādēts pakalpojumā, tur transkribēts un no tā dzēsts, tiklīdz subtitri ir atgriezušies.",
-  "Window": "Logs"
+  "Window": "Logs",
+  "Hide the menu bar": "Paslēpt izvēlņu joslu",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Vairāk vietas lapām un video; nospiediet Alt, lai to uz brīdi parādītu. Īsinājumtaustiņi joprojām darbojas",
+  "window frame title bar menu bar": "logs rāmis virsraksta josla izvēlņu josla"
 }

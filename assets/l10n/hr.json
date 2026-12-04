@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Ostavite model praznim da se koristi zadani model usluge ili navedite modele odvojene zarezima, na primjer universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini sam upisuje vremena, pa titlovi mogu kasniti ili žuriti sekundu-dvije; ostale usluge određuju vrijeme svake riječi.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvuk se šalje usluzi, ondje se transkribira i briše s nje čim titlovi stignu.",
-  "Window": "Prozor"
+  "Window": "Prozor",
+  "Hide the menu bar": "Sakrij traku izbornika",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Više prostora za stranice i videozapise; pritisnite Alt da je nakratko prikažete. Prečaci na tipkovnici i dalje rade",
+  "window frame title bar menu bar": "prozor okvir naslovna traka traka izbornika"
 }

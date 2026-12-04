@@ -40,7 +40,9 @@ To install someone else's skin, put its folder into your skins folder
 | Linux | `~/.local/share/lumtub/skins` |
 
 Skins that draw their own title bar replace the system's window frame on
-computers. **Use the system title bar** on the same page turns that off.
+computers. **Use the system title bar** in Settings › Appearance turns that
+off for every skin; **Hide the title bar** and **Hide the menu bar** there
+keep only one of the two bars (Alt shows a hidden menu bar for a moment).
 Minimize, maximize and close are always there, on the right; on Windows 11
 pointing at maximize still shows the snap layouts.
 

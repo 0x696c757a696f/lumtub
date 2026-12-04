@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Αφήστε το μοντέλο κενό για το προεπιλεγμένο της υπηρεσίας ή γράψτε μοντέλα χωρισμένα με κόμμα, π.χ. universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Το Gemini γράφει μόνο του τους χρόνους, οπότε οι υπότιτλοι μπορεί να διαφέρουν κατά ένα-δύο δευτερόλεπτα· οι άλλες υπηρεσίες χρονομετρούν κάθε λέξη.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ο ήχος ανεβαίνει στην υπηρεσία, μεταγράφεται εκεί και διαγράφεται από αυτήν μόλις επιστραφούν οι υπότιτλοι.",
-  "Window": "Παράθυρο"
+  "Window": "Παράθυρο",
+  "Hide the menu bar": "Απόκρυψη γραμμής μενού",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Περισσότερος χώρος για σελίδες και βίντεο· πατήστε Alt για να εμφανιστεί για λίγο. Οι συντομεύσεις πληκτρολογίου εξακολουθούν να λειτουργούν",
+  "window frame title bar menu bar": "παράθυρο πλαίσιο γραμμή τίτλου γραμμή μενού"
 }

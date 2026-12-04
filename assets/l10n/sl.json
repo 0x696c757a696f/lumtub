@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Pustite model prazen, če želite uporabiti privzeti model storitve, ali navedite več modelov, ločenih z vejicami, na primer universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini čase zapiše sam, zato so lahko podnapisi zamaknjeni za sekundo ali dve; druge storitve časovno označijo vsako besedo.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Zvok se naloži v storitev, tam prepiše in iz nje izbriše, ko so podnapisi vrnjeni.",
-  "Window": "Okno"
+  "Window": "Okno",
+  "Hide the menu bar": "Skrij menijsko vrstico",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Več prostora za strani in videoposnetke; pritisnite Alt, da jo za trenutek prikažete. Bližnjice na tipkovnici še vedno delujejo",
+  "window frame title bar menu bar": "okno okvir naslovna vrstica menijska vrstica"
 }

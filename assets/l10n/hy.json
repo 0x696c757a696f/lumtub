@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Թողեք մոդելը դատարկ՝ ծառայության լռելյայն մոդելն օգտագործելու համար, կամ գրեք մոդելներ ստորակետով բաժանված, օրինակ՝ universal-3-5-pro,universal-2։",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini-ն ժամանակները գրում է ինքը, ուստի ենթագրերը կարող են մեկ-երկու վայրկյանով շեղվել․ մյուս ծառայություններն ամեն բառի ժամանակը նշում են։",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ձայնը վերբեռնվում է ծառայություն, այնտեղ վերծանվում է և ենթագրերը վերադառնալուց հետո ջնջվում է դրանից։",
-  "Window": "Պատուհան"
+  "Window": "Պատուհան",
+  "Hide the menu bar": "Թաքցնել մենյուի գոտին",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Ավելի շատ տեղ էջերի և տեսանյութերի համար. սեղմեք Alt՝ այն մի պահ ցույց տալու համար։ Դյուրանցումները շարունակում են աշխատել",
+  "window frame title bar menu bar": "պատուհան շրջանակ վերնագրի գոտի մենյուի գոտի"
 }

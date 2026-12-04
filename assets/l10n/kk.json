@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Қызметтің әдепкі үлгісін қолдану үшін үлгіні бос қалдырыңыз немесе үлгілерді үтірмен бөліп жазыңыз, мысалы universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini уақытты өзі жазады, сондықтан субтитрлер бір-екі секундқа ауытқуы мүмкін; басқа қызметтер әр сөздің уақытын белгілейді.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Аудио қызметке жүктеледі, сонда транскрипцияланады және субтитрлер қайтқаннан кейін одан жойылады.",
-  "Window": "Терезе"
+  "Window": "Терезе",
+  "Hide the menu bar": "Мәзір жолағын жасыру",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Беттер мен бейнелерге көбірек орын; оны сәтке көрсету үшін Alt басыңыз. Перне тіркесімдері бұрынғыдай жұмыс істейді",
+  "window frame title bar menu bar": "терезе жақтау тақырып жолағы мәзір жолағы"
 }

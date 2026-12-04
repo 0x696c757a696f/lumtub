@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "השאירו את המודל ריק כדי להשתמש בברירת המחדל של השירות, או כתבו כמה מודלים מופרדים בפסיקים, למשל universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini כותב את התזמונים בעצמו, ולכן הכתוביות עשויות לסטות בשנייה או שתיים; שאר השירותים מתזמנים כל מילה.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "האודיו מועלה לשירות, מתומלל שם ונמחק ממנו לאחר שהכתוביות חזרו.",
-  "Window": "חלון"
+  "Window": "חלון",
+  "Hide the menu bar": "הסתרת שורת התפריטים",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "יותר מקום לדפים ולסרטונים; לחצו על Alt כדי להציג אותה לרגע. קיצורי המקלדת ממשיכים לעבוד",
+  "window frame title bar menu bar": "חלון מסגרת שורת כותרת שורת תפריטים"
 }

@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "დატოვეთ მოდელი ცარიელი, რომ გამოიყენოს სერვისის ნაგულისხმევი, ან ჩაწერეთ მოდელები მძიმით გამოყოფილი, მაგალითად universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini დროებს თავად წერს, ამიტომ სუბტიტრები შეიძლება ერთი-ორი წამით გადაიწიოს; სხვა სერვისები ყოველ სიტყვას დროს უთითებენ.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "აუდიო იტვირთება სერვისზე, იქვე ტრანსკრიბირდება და სუბტიტრების დაბრუნებისთანავე იშლება მისგან.",
-  "Window": "ფანჯარა"
+  "Window": "ფანჯარა",
+  "Hide the menu bar": "მენიუს ზოლის დამალვა",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "მეტი ადგილი გვერდებისა და ვიდეოებისთვის; დააჭირეთ Alt-ს, რომ წამით გამოჩნდეს. კლავიატურის მალსახმობები კვლავ მუშაობს",
+  "window frame title bar menu bar": "ფანჯარა ჩარჩო სათაურის ზოლი მენიუს ზოლი"
 }

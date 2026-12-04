@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Biarkan model kosong untuk menggunakan lalai perkhidmatan, atau namakan beberapa model yang dipisahkan koma, contohnya universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini menulis masa sendiri, jadi sarikata mungkin tersasar satu atau dua saat; perkhidmatan lain menetapkan masa bagi setiap perkataan.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio dimuat naik ke perkhidmatan, ditranskripsi di sana dan dipadam daripadanya setelah sarikata diterima semula.",
-  "Window": "Tetingkap"
+  "Window": "Tetingkap",
+  "Hide the menu bar": "Sembunyikan bar menu",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Lebih banyak ruang untuk halaman dan video; tekan Alt untuk memaparkannya seketika. Pintasan papan kekunci masih berfungsi",
+  "window frame title bar menu bar": "tetingkap bingkai bar tajuk bar menu"
 }

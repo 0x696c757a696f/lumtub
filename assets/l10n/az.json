@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Xidmətin standart modelindən istifadə üçün modeli boş buraxın və ya modelləri vergüllə ayıraraq yazın, məsələn: universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini vaxtları özü yazır, ona görə altyazılar bir-iki saniyə fərqlənə bilər; digər xidmətlər hər sözün vaxtını göstərir.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Səs xidmətə yüklənir, orada mətnə çevrilir və altyazılar qayıtdıqdan sonra xidmətdən silinir.",
-  "Window": "Pəncərə"
+  "Window": "Pəncərə",
+  "Hide the menu bar": "Menyu panelini gizlət",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Səhifələr və videolar üçün daha çox yer; bir anlıq göstərmək üçün Alt düyməsini basın. Klaviatura qısayolları işləməyə davam edir",
+  "window frame title bar menu bar": "pəncərə çərçivə başlıq paneli menyu paneli"
 }

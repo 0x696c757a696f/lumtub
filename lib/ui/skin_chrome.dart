@@ -1268,6 +1268,15 @@ MacButtons macButtonsIn(SkinTitleBar bar) {
 bool usesSkinTitleBar(Skin? skin, {required bool systemTitleBar}) =>
     skin?.titleBar != null && !systemTitleBar && WindowFrame.supported;
 
+/// Whether [skin] draws its menu bar in the window. On macOS the menus are
+/// in the system's menu bar; only skins that copy a Windows desktop draw
+/// theirs in the window too.
+bool drawsMenuBar(Skin? skin, {required bool systemTitleBar}) =>
+    skin?.menuBar != null &&
+    WindowFrame.supported &&
+    !systemTitleBar &&
+    (!Platform.isMacOS || (skin?.titleBar?.ownButtonsOnMac ?? false));
+
 /// Keyboard shortcuts of the menus also work while the menus are closed.
 Map<ShortcutActivator, VoidCallback> menuShortcuts(List<SkinMenu> menus) => {
       for (final menu in menus)

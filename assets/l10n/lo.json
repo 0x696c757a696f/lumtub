@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ປ່ອຍໂມເດວຫວ່າງເພື່ອໃຊ້ຄ່າເລີ່ມຕົ້ນຂອງບໍລິການ ຫຼື ໃສ່ຫຼາຍໂມເດວໂດຍແຍກດ້ວຍຈຸດ, ເຊັ່ນ universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ຂຽນເວລາເອງ ສະນັ້ນຄຳບັນຍາຍອາດຄາດເຄື່ອນໜຶ່ງສອງວິນາທີ; ບໍລິການອື່ນຈັບເວລາທຸກຄຳ.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ສຽງຖືກອັບໂຫຼດໄປຫາບໍລິການ, ຖອດຄວາມຢູ່ທີ່ນັ້ນ ແລະ ລຶບອອກຈາກບໍລິການເມື່ອຄຳບັນຍາຍກັບມາ.",
-  "Window": "ໜ້າຕ່າງ"
+  "Window": "ໜ້າຕ່າງ",
+  "Hide the menu bar": "ເຊື່ອງແຖບເມນູ",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "ມີພື້ນທີ່ຫຼາຍຂຶ້ນສຳລັບໜ້າ ແລະ ວິດີໂອ; ກົດ Alt ເພື່ອສະແດງມັນຊົ່ວຄາວ. ປຸ່ມລັດຍັງໃຊ້ໄດ້ຢູ່",
+  "window frame title bar menu bar": "ປ່ອງຢ້ຽມ ກອບ ແຖບຫົວຂໍ້ ແຖບເມນູ"
 }

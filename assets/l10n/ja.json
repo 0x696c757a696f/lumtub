@@ -4710,5 +4710,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "モデルを空にするとサービスの既定のモデルを使います。複数指定する場合はカンマで区切ります（例：universal-3-5-pro,universal-2）。",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini は時刻を自分で書き出すため、字幕が1～2秒ずれることがあります。ほかのサービスは単語ごとに時刻を付けます。",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "音声はサービスにアップロードされて文字起こしされ、字幕が返ってきた後にサービスから削除されます。",
-  "Window": "ウインドウ"
+  "Window": "ウインドウ",
+  "Hide the menu bar": "メニューバーを隠す",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "ページや動画を広く表示します。Alt キーで一時的に表示できます。キーボードショートカットはそのまま使えます",
+  "window frame title bar menu bar": "ウィンドウ 枠 タイトルバー メニューバー"
 }

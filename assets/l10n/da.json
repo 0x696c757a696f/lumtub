@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lad modellen stå tom for at bruge tjenestens standard, eller angiv modeller adskilt af kommaer, f.eks. universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini skriver selv tiderne, så undertekster kan være et sekund eller to forskudt; de andre tjenester tidsfæster hvert ord.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Lyden uploades til tjenesten, transskriberes dér og slettes derfra, når underteksterne er klar.",
-  "Window": "Vindue"
+  "Window": "Vindue",
+  "Hide the menu bar": "Skjul menulinjen",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Mere plads til sider og videoer; tryk på Alt for at vise den et øjeblik. Tastaturgenveje virker stadig",
+  "window frame title bar menu bar": "vindue ramme titellinje menulinje"
 }

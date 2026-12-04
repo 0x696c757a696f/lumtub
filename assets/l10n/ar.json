@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "اترك النموذج فارغًا لاستخدام النموذج الافتراضي للخدمة، أو اكتب عدة نماذج مفصولة بفواصل، مثل universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "يكتب Gemini التوقيتات بنفسه، لذا قد تتأخر الترجمات أو تتقدم بثانية أو ثانيتين؛ أما الخدمات الأخرى فتضبط توقيت كل كلمة.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "يُرفع الصوت إلى الخدمة ويُفرَّغ هناك ثم يُحذف منها بمجرد وصول الترجمات.",
-  "Window": "نافذة"
+  "Window": "نافذة",
+  "Hide the menu bar": "إخفاء شريط القوائم",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "مساحة أكبر للصفحات والفيديوهات؛ اضغط Alt لإظهاره لحظة. تبقى اختصارات لوحة المفاتيح تعمل",
+  "window frame title bar menu bar": "نافذة إطار شريط العنوان شريط القوائم"
 }

@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lăsați modelul gol pentru a folosi implicitul serviciului sau scrieți mai multe modele separate prin virgulă, de exemplu universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini scrie singur timpii, așa că subtitrările pot fi decalate cu o secundă-două; celelalte servicii cronometrează fiecare cuvânt.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Sunetul este încărcat în serviciu, transcris acolo și șters din el după ce subtitrările au revenit.",
-  "Window": "Fereastră"
+  "Window": "Fereastră",
+  "Hide the menu bar": "Ascunde bara de meniu",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Mai mult loc pentru pagini și videoclipuri; apăsați Alt ca s-o afișați o clipă. Comenzile rapide de la tastatură funcționează în continuare",
+  "window frame title bar menu bar": "fereastră cadru bară de titlu bară de meniu"
 }

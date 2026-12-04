@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Palikite modelį tuščią, kad būtų naudojamas numatytasis paslaugos modelis, arba nurodykite kelis modelius, atskirtus kableliais, pvz., universal-3-5-pro,universal-2.",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini laikus užrašo pats, todėl subtitrai gali nukrypti sekunde ar dviem; kitos paslaugos nustato kiekvieno žodžio laiką.",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Garso įrašas įkeliamas į paslaugą, ten transkribuojamas ir ištrinamas iš jos, kai subtitrai grįžta.",
-  "Window": "Langas"
+  "Window": "Langas",
+  "Hide the menu bar": "Slėpti meniu juostą",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "Daugiau vietos puslapiams ir vaizdo įrašams; paspauskite Alt, kad ji trumpam pasirodytų. Spartieji klavišai veikia toliau",
+  "window frame title bar menu bar": "langas rėmelis pavadinimo juosta meniu juosta"
 }

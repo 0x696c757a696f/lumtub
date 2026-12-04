@@ -4702,5 +4702,8 @@
   "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "አገልግሎቱ የሚጠቀምበትን ነባሪ ሞዴል ለመጠቀም ሞዴሉን ባዶ ይተዉት፣ ወይም ሞዴሎችን በኮማ ለይተው ይጻፉ፣ ለምሳሌ universal-3-5-pro,universal-2።",
   "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ጊዜዎቹን ራሱ ስለሚጽፍ የትርጉም ጽሑፎች በአንድ ወይም ሁለት ሰከንድ ሊዛቡ ይችላሉ፤ ሌሎቹ አገልግሎቶች እያንዳንዱን ቃል ጊዜ ይሰጡታል።",
   "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ድምፁ ወደ አገልግሎቱ ተጭኖ እዚያ ይገለበጣል፤ የትርጉም ጽሑፎቹ ሲመለሱ ከአገልግሎቱ ይሰረዛል።",
-  "Window": "መስኮት"
+  "Window": "መስኮት",
+  "Hide the menu bar": "የምናሌ አሞሌን ደብቅ",
+  "More room for pages and videos; press Alt to show it for a moment. Keyboard shortcuts still work": "ለገጾችና ለቪዲዮዎች ተጨማሪ ቦታ፤ ለአፍታ ለማሳየት Alt ይጫኑ። የቁልፍ ሰሌዳ አቋራጮች አሁንም ይሰራሉ",
+  "window frame title bar menu bar": "መስኮት ፍሬም የርዕስ አሞሌ የምናሌ አሞሌ"
 }

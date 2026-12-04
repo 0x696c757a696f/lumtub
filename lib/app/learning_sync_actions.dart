@@ -44,7 +44,6 @@ const _deviceSettings = {
     'systemCaptionsSeen',
     'pauseOnMinimize',
     'audioOnlyInBackground',
-    'pictureOffMinimized',
     'pipOnLeave',
     'autoCheckUpdates',
     'autoUpdateApp',

@@ -116,20 +116,14 @@ void main() {
     expect(controller.previousInQueue, isNull);
   });
 
-  test('the window settings have their defaults and round trip', () {
+  test('the new window settings are off by default and round trip', () {
     const defaults = AppPreferences();
     expect((defaults.closeToTray, defaults.minimizeToTray, defaults.audioOnlyInBackground),
-        (false, false, true));
+        (false, false, false));
     final copy = AppPreferences.fromJson(defaults
-        .copyWith(closeToTray: true, minimizeToTray: true, audioOnlyInBackground: false)
+        .copyWith(closeToTray: true, minimizeToTray: true, audioOnlyInBackground: true)
         .toJson());
-    expect(
-        (copy.closeToTray, copy.minimizeToTray, copy.audioOnlyInBackground), (true, true, false));
-  });
-
-  test('no picture while minimized is on once for those who saved it off', () {
-    expect(AppPreferences.fromJson({'audioOnlyInBackground': false}).audioOnlyInBackground, isTrue);
-    expect(AppPreferences.fromJson({'pictureOffMinimized': false}).audioOnlyInBackground, isFalse);
+    expect((copy.closeToTray, copy.minimizeToTray, copy.audioOnlyInBackground), (true, true, true));
   });
 
   test('the graphics card follows Windows by default and keeps only known values', () {

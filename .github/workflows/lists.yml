@@ -127,5 +127,5 @@ jobs:
             gh release create lists --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
               --title 'Block lists' --notes 'The block lists of lists/, compiled and signed. Lumtub checks this release once a day; it is not an app release.'
           fi
-          gh release upload lists "$RUNNER_TEMP/out/lists.json" "$RUNNER_TEMP/out/lists.json.sig" "$RUNNER_TEMP/out/lists.json.sig2" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload lists "$RUNNER_TEMP/out/lists.json" "$RUNNER_TEMP/out/lists.json.sig" "$RUNNER_TEMP/out/lists.json.sig2" "$RUNNER_TEMP/out/lists.json.sig3" --repo "$GITHUB_REPOSITORY" --clobber
           echo "Published block lists version $version ($(date -u -d "@$version" +%Y-%m-%dT%H:%MZ))" | tee -a "$GITHUB_STEP_SUMMARY"

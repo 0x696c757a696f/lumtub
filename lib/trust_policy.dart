@@ -32,19 +32,20 @@ class TrustPolicyUpdates {
   static const _maxSignature = 1 << 16;
 
   File get _policy => File('${_data.path}${Platform.pathSeparator}$name');
-  File get _signature => File('${_policy.path}.sig2');
+  File get _signature => File('${_policy.path}.sig3');
   File get _checked => File('${_data.path}${Platform.pathSeparator}trust-policy-checked');
 
   /// Takes the policy kept from before, if any: at start, before the first
   /// connection.
   void load() {
     try {
-      // A policy kept by a version before the `.sig2` has only the older
+      // A policy kept by a version before the `.sig3` has only older
       // signatures: fetch the policy again at the first check.
-      final older = File('${_policy.path}.sig');
-      if (older.existsSync()) {
-        older.deleteSync();
-        if (_checked.existsSync()) _checked.deleteSync();
+      for (final older in [File('${_policy.path}.sig'), File('${_policy.path}.sig2')]) {
+        if (older.existsSync()) {
+          older.deleteSync();
+          if (_checked.existsSync()) _checked.deleteSync();
+        }
       }
       if (!_policy.existsSync() || !_signature.existsSync()) return;
       final answer =
@@ -85,7 +86,7 @@ class TrustPolicyUpdates {
         return;
       }
       final headers = {'User-Agent': 'Lumtub/$appVersion'};
-      final (signatureStatus, signature) = await getBounded(_client, Uri.parse('$_base/$name.sig2'),
+      final (signatureStatus, signature) = await getBounded(_client, Uri.parse('$_base/$name.sig3'),
               limit: _maxSignature, headers: headers)
           .timeout(const Duration(seconds: 30));
       if (signatureStatus == 404) {
@@ -93,7 +94,7 @@ class TrustPolicyUpdates {
         await _stamp();
         return;
       }
-      if (signatureStatus != 200) throw HttpException('HTTP $signatureStatus for $name.sig2');
+      if (signatureStatus != 200) throw HttpException('HTTP $signatureStatus for $name.sig3');
       if (await _signature.exists() && _same(await _signature.readAsBytes(), signature)) {
         logDebug(() => 'Trust policy is up to date');
         await _stamp();

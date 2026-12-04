@@ -102,10 +102,17 @@ four lines above, or `# zizmor: ignore[<audit>] <reason>` in a workflow.
 ## Secrets and updates
 
 23. **No keys in the repository**, not even for tests outside `testdata/`.
-24. **Updates** install only after all three signatures (Ed25519, ML-DSA-65
+24. **Updates** install only after all three signatures (Ed448, ML-DSA-65
     and SLH-DSA-SHAKE-256s) hold, and the file is checked again through a handle that keeps it from
     changing until it runs.
 25. **Logs** never hold cookies, tokens or stream addresses.
+26. **No 256-bit curve alone** in what Lumtub chooses itself: signatures and
+    key exchanges of its own pair a curve of at least 384 bits (P-384, P-521,
+    Ed448, X448) or a post-quantum scheme with it, and TLS offers X25519 and
+    P-256 only after those. Protocols fixed by others (AirPlay pairing,
+    Certificate Transparency log keys, sites' certificates) are exempt.
+    Learning licences, activation receipts and the dictionary sums are still
+    Ed25519 alone and are to move next (the license server signs them).
 
 ## Before merging
 

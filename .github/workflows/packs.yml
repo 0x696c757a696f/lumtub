@@ -105,5 +105,5 @@ jobs:
             gh release create packs --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
               --title 'Data packs' --notes 'The signed catalog of optional data packs (models, language data, shaders). Lumtub reads it from Settings; it is not an app release.'
           fi
-          gh release upload packs "$RUNNER_TEMP/out/packs.json" "$RUNNER_TEMP/out/packs.json.sig" "$RUNNER_TEMP/out/packs.json.sig2" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload packs "$RUNNER_TEMP/out/packs.json" "$RUNNER_TEMP/out/packs.json.sig" "$RUNNER_TEMP/out/packs.json.sig2" "$RUNNER_TEMP/out/packs.json.sig3" --repo "$GITHUB_REPOSITORY" --clobber
           echo "Published the pack catalog version $version" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -507,6 +507,7 @@ extension PictureHealth on AppController {
               : 'Android: MediaCodec decodes into the screen\'s surface; no GPU pass per frame');
           final player = this.player;
           if (player != null) _flutterDrawsSubtitles(player, platform);
+          unawaited(_checkDirectOutput(platform));
           return;
         }
         logInfo('Android: no surface for MediaCodec came; mpv draws the picture');
@@ -549,6 +550,7 @@ extension PictureHealth on AppController {
         _hdrNative = hdr;
         final player = this.player;
         if (player != null) _flutterDrawsSubtitles(player, platform);
+        unawaited(_checkDirectOutput(platform));
       } else {
         await platform.setProperty('hwdec', 'mediacodec-copy');
       }
@@ -556,6 +558,40 @@ extension PictureHealth on AppController {
       await platform.setProperty('hwdec', 'mediacodec-copy');
     }
     // Read again once the decoder has opened, for the status and the log.
+    unawaited(inspectCurrentDecoder(delay: const Duration(seconds: 2)));
+  }
+
+  /// A moment after the picture went to the direct surface, MediaCodec
+  /// must be decoding into it: where it is not (the decoder would not open
+  /// on that surface), the picture goes back to mpv's renderer with
+  /// copy-back decoding instead of staying black.
+  Future<void> _checkDirectOutput(NativePlayer platform) async {
+    final serial = _playSerial;
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (serial != _playSerial || !_directOutput) return;
+    String hwdec;
+    try {
+      hwdec = (await platform.getProperty('hwdec-current')).trim();
+    } catch (_) {
+      return;
+    }
+    // The video track off (in the background) reads as no decoder.
+    final vid = (await platform.getProperty('vid')).trim();
+    if (hwdec == 'mediacodec' || vid == 'no') return;
+    logWarn(
+        'Android: MediaCodec is not decoding into the direct surface (${hwdec.isEmpty ? 'no decoder' : hwdec}); '
+        'mpv draws the picture with copy-back decoding');
+    _directOutput = false;
+    _hdrNative = false;
+    try {
+      await videoController?.showDirectSurface(false);
+      _hdrCopyBack = true;
+      await platform.setProperty('hwdec', 'mediacodec-copy');
+    } catch (e) {
+      logWarn('Could not move the picture back to mpv\'s renderer: $e');
+    }
+    final player = this.player;
+    if (player != null) _libassDrawsAgain(player);
     unawaited(inspectCurrentDecoder(delay: const Duration(seconds: 2)));
   }
 

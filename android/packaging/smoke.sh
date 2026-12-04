@@ -84,7 +84,11 @@ adb pull "$dir/result.json" "$out/playback.json" > /dev/null 2>&1
 adb pull "$dir/result.json.local.png" "$out/playback-local.png" > /dev/null 2>&1
 adb pull "$dir/result.json.rendered.png" "$out/playback-rendered.png" > /dev/null 2>&1
 adb shell ls -ln "$dir" || true
-adb pull "$dir/lumtub.log" "$out/lumtub.log" > /dev/null 2>&1 && tail -300 "$out/lumtub.log"
+if adb pull "$dir/lumtub.log" "$out/lumtub.log" > /dev/null 2>&1; then
+  grep -v ' DEBUG ' "$out/lumtub.log" | tail -80
+  echo "--- libmpv's last notes"
+  grep ' DEBUG ' "$out/lumtub.log" | tail -150
+fi
 grep -E ' flutter ?:' "$out/logcat-playback.txt" | tail -60
 [ -s "$out/playback.json" ] || { echo "::error::The playback check wrote no result"; exit 1; }
 cat "$out/playback.json"

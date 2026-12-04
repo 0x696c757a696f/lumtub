@@ -664,35 +664,48 @@ Escaping the box meant to hold them, and a technical talk
     return result;
   }
 
-  /// Opens [path] as the app opens a video: what the last video changed
-  /// goes back first; [_smokeWatch] then chooses the decoder and video
-  /// output once frames show, as playback does for a video in the queue.
+  /// Opens [path] as the app opens a video. On Android it is played as a
+  /// downloaded video is: on the watch page, whose picture view gives
+  /// MediaCodec its surface, and with the decoder and video output chosen
+  /// once frames show. Elsewhere the file opens in the player alone and
+  /// [_smokeWatch] chooses the output.
   Future<void> _smokeOpen(Player player, String path) async {
+    if (!Platform.isAndroid) {
+      await _hdrDecodingBack(player);
+      await player.open(Media(path));
+      return;
+    }
+    final item = VideoItem(id: 'smoke-check', title: 'Smoke check', channel: '', url: path);
+    final serial = ++_playSerial;
+    _update(() {
+      playing = item;
+      mini = false;
+    });
     await _hdrDecodingBack(player);
-    await player.open(Media(path));
+    await _openLocal(item, serial, LocalVideo(File(path), const {}, const [], const []));
   }
 
   /// Waits until [player] is five seconds into a video with a picture.
   Future<Map<String, Object?>> _smokeWatch(Player player, String picture,
       {Duration wait = const Duration(seconds: 60)}) async {
     final clock = Stopwatch()..start();
-    // As for a video in the queue: the output is chosen half a second
-    // after frames show; on Android the picture may then move to the
-    // direct surface, which reopens the track.
+    // The output is chosen half a second after frames show; on Android the
+    // picture may then move to the direct surface, which reopens the track.
     while (clock.elapsed < wait &&
         !(player.state.position > const Duration(milliseconds: 500) &&
             (player.state.width ?? 0) > 0)) {
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
     logInfo('Smoke check: frames at ${player.state.position.inMilliseconds} ms, '
-        '${player.state.width}x${player.state.height}; choosing the output');
-    try {
-      await inspectCurrentDecoder(delay: const Duration(milliseconds: 500))
-          .timeout(const Duration(seconds: 20));
-    } on TimeoutException {
-      logWarn('Smoke check: choosing the output took over 20 s');
+        '${player.state.width}x${player.state.height}');
+    if (!Platform.isAndroid) {
+      try {
+        await inspectCurrentDecoder(delay: const Duration(milliseconds: 500))
+            .timeout(const Duration(seconds: 20));
+      } on TimeoutException {
+        logWarn('Smoke check: choosing the output took over 20 s');
+      }
     }
-    logInfo('Smoke check: output chosen at ${player.state.position.inMilliseconds} ms');
     while (clock.elapsed < wait &&
         !(player.state.position >= const Duration(seconds: 5) && (player.state.width ?? 0) > 0)) {
       await Future<void>.delayed(const Duration(milliseconds: 250));

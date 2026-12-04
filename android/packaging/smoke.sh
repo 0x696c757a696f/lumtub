@@ -64,7 +64,10 @@ dir=/storage/emulated/0/Android/data/$pkg/files/smoke
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 \
   -t 15 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$out/test.mp4" || exit 1
 adb shell am force-stop "$pkg"
-adb shell mkdir -p "$dir"
+adb shell am start -W -n "$pkg/.MainActivity" --ez lumtub_smoke_folder true > /dev/null
+sleep 5
+adb shell am force-stop "$pkg"
+adb shell ls -ln "$(dirname "$dir")" || true
 adb push "$out/test.mp4" "$dir/test.mp4" > /dev/null || exit 1
 adb shell rm -f "$dir/result.json"
 adb shell touch "$dir/run"
@@ -78,7 +81,8 @@ adb logcat -d > "$out/logcat-playback.txt"
 adb pull "$dir/result.json" "$out/playback.json" > /dev/null 2>&1
 adb pull "$dir/result.json.local.png" "$out/playback-local.png" > /dev/null 2>&1
 adb pull "$dir/result.json.rendered.png" "$out/playback-rendered.png" > /dev/null 2>&1
-grep -E 'Lumtub|flutter' "$out/logcat-playback.txt" | grep -iE 'decoding|smoke|mpv|error' | tail -30
+adb shell ls -ln "$dir" || true
+grep -E ' flutter ?:' "$out/logcat-playback.txt" | tail -60
 [ -s "$out/playback.json" ] || { echo "::error::The playback check wrote no result"; exit 1; }
 cat "$out/playback.json"
 # Two plays: as Lumtub picks (MediaCodec straight to the screen where it

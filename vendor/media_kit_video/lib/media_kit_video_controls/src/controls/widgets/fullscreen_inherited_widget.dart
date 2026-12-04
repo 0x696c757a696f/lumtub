@@ -64,7 +64,17 @@ class _FullscreenInheritedWidgetPopScopeState
     return PopScope(
       onPopInvokedWithResult: (_, __) {
         // Make sure to exit native fullscreen when this route is popped from the navigator.
-        onExitFullscreen(context)?.call();
+        // Lumtub: this runs in the middle of the navigator's pop. An error
+        // thrown here would leave the navigator half way and the window
+        // blank, so it is reported and the pop goes on.
+        try {
+          final done = onExitFullscreen(context)?.call();
+          done?.catchError((Object error, StackTrace stack) => FlutterError.reportError(
+              FlutterErrorDetails(exception: error, stack: stack, library: 'media_kit_video')));
+        } catch (error, stack) {
+          FlutterError.reportError(
+              FlutterErrorDetails(exception: error, stack: stack, library: 'media_kit_video'));
+        }
       },
       child: widget.child,
     );

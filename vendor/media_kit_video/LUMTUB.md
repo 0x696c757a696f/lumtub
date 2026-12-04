@@ -194,3 +194,12 @@ The changes, marked "Lumtub" in the code:
 - `lib/src/video/video_texture.dart`, `fullscreen.dart`: `Video.still`, a
   widget drawn over the picture and under the subtitles (the thumbnail
   while a video has no picture), kept in fullscreen.
+- `lib/media_kit_video_controls/src/controls/methods/fullscreen.dart`,
+  `widgets/fullscreen_inherited_widget.dart`, `video_texture.dart`,
+  `video_web.dart`: `VideoState.dropFullscreen()` takes the fullscreen view
+  away without the exit callbacks, for when the page holding the `Video`
+  goes (picture in picture shows the video alone); a view left open called
+  back into the page that was gone. An error thrown by the exit callback is
+  reported instead of stopping the navigator half way through the pop,
+  which left the window blank. Two `enterFullscreen` calls in a row open
+  one view, not two.

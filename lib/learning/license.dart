@@ -69,7 +69,9 @@ class LearningLicense {
       final holds = newer
           ? _ed448(key448, [...utf8.encode(_context2), ...payload], signature)
           : ed25519Verify(
-              publicKey: key, message: [...utf8.encode(_context), ...payload], signature: signature);
+              publicKey: key,
+              message: [...utf8.encode(_context), ...payload],
+              signature: signature);
       if (!holds) return null;
       final fields = jsonDecode(utf8.decode(payload));
       if (fields is! Map || fields['p'] != 'learn') return null;
@@ -153,7 +155,9 @@ class ActivationReceipt {
       final holds = newer
           ? _ed448(key448, [...utf8.encode(_context2), ...payload], signature)
           : ed25519Verify(
-              publicKey: key, message: [...utf8.encode(_context), ...payload], signature: signature);
+              publicKey: key,
+              message: [...utf8.encode(_context), ...payload],
+              signature: signature);
       if (!holds) return null;
       final fields = jsonDecode(utf8.decode(payload));
       if (fields is! Map || fields['c'] != codeId || fields['v'] != device) return null;

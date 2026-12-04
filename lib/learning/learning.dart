@@ -897,9 +897,8 @@ class Learning extends ChangeNotifier {
       final license = _license!;
       final device = await _device();
       final receipt = _receipt;
-      _receiptDay = await Isolate.run(
-          () => ActivationReceipt.verify(receipt, codeId: license.id, device: device, kept: true)
-              ?.day);
+      _receiptDay = await Isolate.run(() =>
+          ActivationReceipt.verify(receipt, codeId: license.id, device: device, kept: true)?.day);
       // A code kept before devices were counted gets the same grace as
       // one entered offline.
       if (_receiptDay == null && _entered == null) {

@@ -126,13 +126,10 @@ void main() {
     expect(
         ActivationReceipt.verify(receipt, codeId: code, device: device, key: key, kept: true)?.day,
         DateTime(2026, 11, 21));
-    expect(
-        ActivationReceipt.verify(receipt,
-            codeId: code, device: '0' * 32, key: key, kept: true),
+    expect(ActivationReceipt.verify(receipt, codeId: code, device: '0' * 32, key: key, kept: true),
         isNull);
     expect(
-        ActivationReceipt.verify(receipt,
-            codeId: '1' * 32, device: device, key: key, kept: true),
+        ActivationReceipt.verify(receipt, codeId: '1' * 32, device: device, key: key, kept: true),
         isNull);
     expect(ActivationReceipt.verify(receipt, codeId: code, device: device, kept: true), isNull);
     expect(
@@ -161,8 +158,8 @@ void main() {
     const device = 'fedcba9876543210fedcba9876543210';
 
     test('an LT2 code signed by the Ed448 key is read', () {
-      final license = LearningLicense.parse(' ${code.substring(0, 50)}\n${code.substring(50)}',
-          key448: key448);
+      final license =
+          LearningLicense.parse(' ${code.substring(0, 50)}\n${code.substring(50)}', key448: key448);
       expect(license?.name, 'Jay Example');
       expect(license?.issued, '2026-12-05');
       expect(LearningLicense.parse(code), isNull, reason: 'another key');
@@ -174,11 +171,10 @@ void main() {
     });
 
     test('an LA2 receipt counts only for its code and device', () {
-      expect(
-          ActivationReceipt.verify(receipt, codeId: id, device: device, key448: key448)?.day,
+      expect(ActivationReceipt.verify(receipt, codeId: id, device: device, key448: key448)?.day,
           DateTime(2026, 12, 5));
-      expect(ActivationReceipt.verify(receipt, codeId: id, device: '0' * 32, key448: key448),
-          isNull);
+      expect(
+          ActivationReceipt.verify(receipt, codeId: id, device: '0' * 32, key448: key448), isNull);
       expect(ActivationReceipt.verify(receipt, codeId: id, device: device), isNull);
       expect(ActivationReceipt.verify(crossed, codeId: id, device: device, key448: key448), isNull);
     });

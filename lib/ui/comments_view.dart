@@ -250,7 +250,7 @@ class _CommentsSectionState extends State<CommentsSection> {
   /// translated comments use the Church's wording.
   ChurchRite? get _rite {
     final c = widget.controller;
-    final creator = ChurchWording.riteOf(widget.creator?.name ?? '');
+    final creator = ChurchWording.riteOfName(widget.creator?.name ?? '');
     if (widget.videoId != null) {
       return (widget.videoId == c.playing?.id ? c.playingRite : null) ?? creator;
     }

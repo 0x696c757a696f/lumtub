@@ -467,8 +467,17 @@ class _TitleTextState extends State<TitleText> {
 
   ChurchRite? _rite() {
     final video = widget.video;
-    return ChurchWording.riteOf('${widget.text}\n${widget.about}') ??
-        (video == null ? null : ChurchWording.riteOfVideo(video));
+    if (video != null) {
+      return ChurchWording.riteOf('${widget.text}\n${widget.about}') ??
+          ChurchWording.riteOfVideo(video);
+    }
+    // Without a video, [TitleText.about] starts with the channel's name
+    // when it has one (a playlist's owner).
+    final about = widget.about;
+    final cut = about.indexOf('\n');
+    return ChurchWording.riteOfAbout(
+        cut < 0 ? widget.text : '${widget.text}\n${about.substring(cut + 1)}',
+        channel: cut < 0 ? about : about.substring(0, cut));
   }
 
   @override

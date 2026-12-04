@@ -1098,6 +1098,33 @@
         "宗教团体"
       ],
       "c": "修会"
+    },
+    {
+      "src": [
+        "serva del signore",
+        "handmaid of the lord",
+        "esclava del señor",
+        "esclava del senor",
+        "serva do senhor",
+        "servante du seigneur",
+        "magd des herrn",
+        "służebnica pańska",
+        "sluzebnica panska"
+      ],
+      "zh": [
+        "耶和华的仆人",
+        "耶和华的使女",
+        "耶和华的婢女",
+        "上帝的仆人",
+        "上帝的使女",
+        "上主的仆人",
+        "主的仆人",
+        "主的使女",
+        "主的婢女",
+        "主的女仆",
+        "上主的使女"
+      ],
+      "c": "上主的婢女"
     }
   ]
 }

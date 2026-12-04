@@ -537,7 +537,7 @@ class PostCard extends StatelessWidget {
               const SizedBox(height: 8),
               Translatable(
                   controller: controller,
-                  rite: ChurchWording.riteOf(channel.name) ??
+                  rite: ChurchWording.riteOfName(channel.name) ??
                       (controller.channel?.id == channel.id ? controller.channelRite : null),
                   text: post.text,
                   builder: (context, text) =>

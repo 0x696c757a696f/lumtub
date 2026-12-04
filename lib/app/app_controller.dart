@@ -551,7 +551,7 @@ class AppController extends ChangeNotifier with _ExploreState {
   ChurchRite? get channelRite {
     final open = channel;
     if (open == null) return null;
-    if (ChurchWording.riteOf(open.name) case final rite?) {
+    if (ChurchWording.riteOfName(open.name) case final rite?) {
       ChurchWording.noteChannel(open.id, rite);
       return rite;
     }

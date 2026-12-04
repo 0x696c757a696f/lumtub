@@ -300,7 +300,9 @@ void main() {
     }, skip: !Platform.isWindows);
 
     test('paused, nothing is counted, sent or written, and the choice is kept', () async {
-      final (scrobbler, sent, advance) = await make((_) async => http.Response('busy', 503));
+      var online = false;
+      final (scrobbler, sent, advance) =
+          await make((_) async => online ? http.Response('{}', 200) : http.Response('busy', 503));
       await scrobbler.setPaused(true);
       expect(scrobbler.active, isFalse);
       scrobbler.begin('abcdefghijk');
@@ -316,10 +318,15 @@ void main() {
       expect(again.connected, isTrue);
       expect(again.paused, isTrue);
 
+      // Online now, so the listen is sent rather than written to the queue
+      // file, which a write still running would keep open past the test.
+      online = true;
       await scrobbler.setPaused(false);
       scrobbler.begin('abcdefghijk');
       await listen(scrobbler, advance, 40);
-      expect(sent, isNotEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(sent.map((s) => s['listen_type']), ['playing_now', 'single']);
+      expect(File('${folder.path}/queue.json').existsSync(), isFalse);
     });
 
     test('listens waiting while paused stay until it is turned back on', () async {

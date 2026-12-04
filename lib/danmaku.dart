@@ -188,6 +188,7 @@ class DanmakuOverlay extends ChangeNotifier {
   static const _ahead = 30000.0;
   var _timing = LiveDanmakuTiming();
   Timer? _timer;
+  StreamSubscription<bool>? _playing;
 
   /// Bumped whenever the layout takes messages: [visibleAt] asks again.
   int _revision = 0;
@@ -219,8 +220,27 @@ class DanmakuOverlay extends ChangeNotifier {
       ..reset()
       ..start();
     _replayClock.reset();
-    _timer = Timer.periodic(_tickEvery, (_) => _tick());
+    // The bookkeeping runs only while playing: paused, nothing moves, and
+    // the layer asks for what a seek shows itself ([visibleAt]).
+    _playing = player.stream.playing.listen((playing) {
+      now();
+      _tickWhile(playing);
+    });
+    _tickWhile(player.state.playing);
     _changed();
+  }
+
+  /// Whether the bookkeeping timer runs.
+  @visibleForTesting
+  bool get ticking => _timer != null;
+
+  void _tickWhile(bool playing) {
+    if (!playing || !running) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _timer ??= Timer.periodic(_tickEvery, (_) => _tick());
+    }
   }
 
   void _changed() {
@@ -410,6 +430,8 @@ class DanmakuOverlay extends ChangeNotifier {
   void stop() {
     _timer?.cancel();
     _timer = null;
+    unawaited(_playing?.cancel());
+    _playing = null;
     final layout = _layout;
     if (layout != null) _core?.danmakuFree(layout);
     _layout = null;

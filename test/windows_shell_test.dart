@@ -123,7 +123,8 @@ void main() {
     final copy = AppPreferences.fromJson(defaults
         .copyWith(closeToTray: true, minimizeToTray: true, audioOnlyInBackground: false)
         .toJson());
-    expect((copy.closeToTray, copy.minimizeToTray, copy.audioOnlyInBackground), (true, true, false));
+    expect(
+        (copy.closeToTray, copy.minimizeToTray, copy.audioOnlyInBackground), (true, true, false));
   });
 
   test('no picture while minimized is on once for those who saved it off', () {

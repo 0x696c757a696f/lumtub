@@ -85,8 +85,7 @@ void main() {
       () async {
     final applied = <(int?, int?)>[];
     final size = VideoOutputSize((w, h) async => applied.add((w, h)),
-        delay: const Duration(milliseconds: 10),
-        coveredAfter: const Duration(milliseconds: 100));
+        delay: const Duration(milliseconds: 10), coveredAfter: const Duration(milliseconds: 100));
     Future<void> settle() => Future.delayed(const Duration(milliseconds: 50));
     final page = Object();
     size.video = const Size(1920, 1080);

@@ -320,8 +320,17 @@ void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
     UnregisterTexture(texture_id_);
     // Lumtub: under the lock, so Flutter's texture callback sees 0 and
     // returns no frame instead of reading the textures freed below.
-    std::lock_guard<std::mutex> lock(textures_mutex_);
+    std::unique_lock<std::mutex> lock(textures_mutex_);
     texture_id_ = 0;
+    // Lumtub: Flutter's raster thread may still be drawing the last frame
+    // from the old textures until the unregistration reaches it; freeing
+    // them sooner crashed the graphics driver (Intel igd10iumd64.dll) on
+    // a video change. Bounded, so a stuck raster thread never stops video.
+    if (surface_manager_ != nullptr) {
+      textures_unregistered_.wait_for(
+          lock, std::chrono::milliseconds(500),
+          [this]() { return pending_texture_unregistrations_ == 0; });
+    }
   }
   // H/W
   if (surface_manager_ != nullptr) {

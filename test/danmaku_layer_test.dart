@@ -33,6 +33,25 @@ void main() {
         reason: 'it has just left on the left');
   }, skip: core == null ? 'needs lumtub_core' : null);
 
+  test('no timer wakes while paused, it runs again on play', () async {
+    final player = FakePlayer()..state = FakePlayer().state.copyWith(playing: false);
+    addTearDown(player.close);
+    final overlay = DanmakuOverlay(player)
+      ..start(const DanmakuSettings(enabled: true, seconds: 16), live: true);
+    addTearDown(overlay.stop);
+    expect(overlay.ticking, isFalse);
+    await player.playOrPause();
+    await Future<void>.delayed(Duration.zero);
+    expect(overlay.ticking, isTrue);
+    await player.pause();
+    await Future<void>.delayed(Duration.zero);
+    expect(overlay.ticking, isFalse);
+    overlay.stop();
+    await player.playOrPause();
+    await Future<void>.delayed(Duration.zero);
+    expect(overlay.ticking, isFalse);
+  }, skip: core == null ? 'needs lumtub_core' : null);
+
   testWidgets('the layer draws a message at its place over the picture', (tester) async {
     final player = FakePlayer()
       ..state =

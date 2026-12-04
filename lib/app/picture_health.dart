@@ -400,6 +400,11 @@ extension PictureHealth on AppController {
   Future<void> _logUpscaling(NativePlayer platform) async {
     if (settings.upscaling == Upscaling.off || _upscaleLoggedIn == _playSerial) return;
     _upscaleLoggedIn = _playSerial;
+    // An HDR picture shown as HDR goes from the decoder to the screen.
+    if (_directOutput) {
+      logInfo('Picture enhancement ${settings.upscaling.name}: not running (direct output: MediaCodec draws the picture)');
+      return;
+    }
     try {
       final shaders = await platform.getProperty('glsl-shaders');
       final passes = RegExp(r'user shader: ([^"]+)')

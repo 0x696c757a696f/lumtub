@@ -461,6 +461,18 @@ extension SmokeCheck on AppController {
         await player.open(Media(local));
         results['local'] = await _smokeWatch(player, '${out.path}.local.png');
         passed = (results['local']! as Map)['played'] == true;
+        if (Platform.isAndroid) {
+          // Above, MediaCodec may have drawn straight to the screen; a
+          // picture setting keeps the picture in libmpv's renderer
+          // (gpu-next), which is checked here too.
+          final before = settings;
+          await saveSettings(before.copyWith(picture: {...before.picture, 'brightness': 1}));
+          await player.open(Media(local));
+          final rendered = await _smokeWatch(player, '${out.path}.rendered.png');
+          results['rendered'] = rendered;
+          passed = passed && rendered['played'] == true;
+          await saveSettings(before);
+        }
         final bilingual = await _smokeBilingual(player, local, out.path);
         results['bilingual'] = bilingual;
         passed = passed && bilingual['apart'] == true;

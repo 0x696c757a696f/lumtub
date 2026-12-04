@@ -53,6 +53,7 @@ extension LibassLookActions on AppController {
   /// Options were set from the settings alone: the look for the player's
   /// size goes back at once, and the copies are checked against them.
   void _optionsApplied(Player player) {
+    _directOutputFits();
     _syncSubtitleCanvas();
     _libassSent = {};
     unawaited(_applyLibassLook());
@@ -335,6 +336,9 @@ extension LibassLookActions on AppController {
     if (showSecond && current()) {
       await platform.setProperty(
           'secondary-sub-visibility', libassDraws && !subtitlesOff ? 'yes' : 'no');
+      // Shown as it is, the second subtitle is in the main one's font, which
+      // must then draw it too; in its copy, in its own again.
+      if (Platform.isAndroid || Platform.isIOS) _fitSubtitleFont(player, player.state.subtitle);
     }
     // The second subtitle went on with the lines around now only: the
     // whole track follows (the restyle sees the quick copy's key).

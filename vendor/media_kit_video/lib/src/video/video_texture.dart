@@ -118,6 +118,10 @@ class Video extends StatefulWidget {
   /// FocusNode for keyboard input.
   final FocusNode? focusNode;
 
+  /// Lumtub: drawn over the picture and under the subtitles, such as a
+  /// still while there is no picture.
+  final Widget? still;
+
   /// {@macro video}
   const Video({
     super.key,
@@ -137,6 +141,7 @@ class Video extends StatefulWidget {
     this.onEnterFullscreen = defaultEnterNativeFullscreen,
     this.onExitFullscreen = defaultExitNativeFullscreen,
     this.focusNode,
+    this.still,
   });
 
   @override
@@ -411,7 +416,20 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
                             visible: _visible,
                             fill: videoViewParameters.fill,
                           )
-                        : fitted!,
+                        // Lumtub: on Android the picture can go to a
+                        // SurfaceView instead of the texture.
+                        : notifier != null && notifier.directHandle != null
+                            ? ValueListenableBuilder<bool>(
+                                valueListenable: notifier.directSurface,
+                                builder: (context, direct, _) => direct
+                                    ? _DirectSurface(
+                                        notifier: notifier,
+                                        parameters: videoViewParameters,
+                                        visible: _visible,
+                                      )
+                                    : fitted!,
+                              )
+                            : fitted!,
                     child: FittedBox(
                     fit: videoViewParameters.fit,
                     alignment: videoViewParameters.alignment,
@@ -494,6 +512,7 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
                   ),
                   ),
                 ),
+                if (widget.still != null) Positioned.fill(child: widget.still!),
                 // Lumtub: the configuration alone says whether this view
                 // draws, as libass can be switched while the player runs.
                 if (videoViewParameters.subtitleViewConfiguration.visible ||
@@ -636,5 +655,67 @@ class _FillingLayer extends StatelessWidget {
             );
           },
         ),
+      );
+}
+
+/// Lumtub: the Android SurfaceView MediaCodec decodes the picture into
+/// (AndroidVideoController.showDirectSurface), laid out as the texture
+/// would be. A hybrid composition view: Android composites the surface
+/// itself, as HDR on an HDR screen, with Flutter's drawing above it.
+class _DirectSurface extends StatelessWidget {
+  const _DirectSurface({required this.notifier, required this.parameters, required this.visible});
+
+  static const viewType = 'com.alexmercerind/media_kit_video/direct_surface';
+
+  final PlatformVideoController notifier;
+  final VideoViewParameters parameters;
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Rect?>(
+        valueListenable: notifier.rect,
+        builder: (context, rect, _) {
+          if (rect == null || !visible) return const SizedBox.shrink();
+          if (rect.width <= 1.0 && rect.height <= 1.0) return ColoredBox(color: parameters.fill);
+          final aspect = parameters.aspectRatio ?? 0;
+          final picture = Size(aspect <= 0 ? rect.width : rect.height * aspect, rect.height);
+          return LayoutBuilder(builder: (context, constraints) {
+            final box = constraints.biggest;
+            if (!box.isFinite || box.isEmpty) return const SizedBox.shrink();
+            final sizes = applyBoxFit(parameters.fit, picture, box);
+            if (sizes.source.isEmpty) return const SizedBox.shrink();
+            final size = Size(
+              picture.width * sizes.destination.width / sizes.source.width,
+              picture.height * sizes.destination.height / sizes.source.height,
+            );
+            return OverflowBox(
+              alignment: parameters.alignment,
+              minWidth: size.width,
+              maxWidth: size.width,
+              minHeight: size.height,
+              maxHeight: size.height,
+              child: PlatformViewLink(
+                key: ValueKey(notifier.directHandle),
+                viewType: viewType,
+                surfaceFactory: (context, controller) => AndroidViewSurface(
+                  controller: controller as AndroidViewController,
+                  gestureRecognizers: const {},
+                  hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+                ),
+                onCreatePlatformView: (params) {
+                  final controller = PlatformViewsService.initExpensiveAndroidView(
+                    id: params.id,
+                    viewType: viewType,
+                    layoutDirection: TextDirection.ltr,
+                    creationParams: {'handle': notifier.directHandle},
+                    creationParamsCodec: const StandardMessageCodec(),
+                  )..addOnPlatformViewCreatedListener(params.onPlatformViewCreated);
+                  unawaited(controller.create());
+                  return controller;
+                },
+              ),
+            );
+          });
+        },
       );
 }

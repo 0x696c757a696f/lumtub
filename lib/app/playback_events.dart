@@ -591,7 +591,11 @@ extension PlaybackEvents on AppController {
       // until the video arrived. A live stream can't be read back, so its
       // picture would wait for the next keyframe: there an exact seek
       // decodes up to now at once.
-      if (await platform.getProperty('seekable').catchError((_) => 'no') == 'yes') {
+      // Nothing loaded (the app came back without a video): no picture to
+      // bring back, and mpv has no seekable to read nor a seek to run.
+      if (await platform.getProperty('idle-active').catchError((_) => 'no') == 'yes') return;
+      // Unknown while the file still opens: its first frames are coming.
+      if (await platform.getProperty('seekable').catchError((_) => '') != 'no') {
         logDebug(() => 'Picture back without a seek');
         return;
       }

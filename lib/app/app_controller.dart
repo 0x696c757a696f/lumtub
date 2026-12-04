@@ -53,6 +53,7 @@ import '../downloads/download_manager.dart';
 import '../downloads/download_models.dart';
 import '../downloads/download_selection.dart';
 import '../downloads/download_subtitles.dart';
+import '../dynamic_range.dart';
 import '../emoji_pictures.dart';
 import '../encrypted_dns.dart';
 import '../explore_filters.dart';
@@ -99,6 +100,7 @@ import '../native_core.dart';
 import '../native_http.dart';
 import '../network_proxy.dart';
 import '../packs.dart';
+import '../picture_transform.dart';
 import '../piped_streams.dart';
 import '../play_queue.dart';
 import '../playback_failure.dart';
@@ -246,6 +248,7 @@ class AppController extends ChangeNotifier with _ExploreState {
   Map<String, DecoderStatus> decodeStates = const {};
   String currentCodec = tr('No video played yet');
   String currentHwdec = tr('Not verified yet');
+  DynamicRange dynamicRange = const DynamicRange();
   WindowsVideoInfo windowsVideoInfo = const WindowsVideoInfo();
   PlayerSettings settings = const PlayerSettings();
   VideoItem? playing;
@@ -382,6 +385,36 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// 听视频: mpv decodes no picture, which saves power and bandwidth.
   bool audioOnly = false;
+
+  /// The id of the playing video while it has no picture to draw (听视频,
+  /// or a download of the sound only), so the player shows its thumbnail
+  /// rather than black; null otherwise.
+  final noPictureOf = ValueNotifier<String?>(null);
+
+  /// Whether [_hdrThroughMpv] switched to copy-back for an HDR picture.
+  bool _hdrCopyBack = false;
+
+  /// Whether [_chooseAndroidOutput] sent the picture to the direct
+  /// surface, and whether it is an HDR picture shown as HDR there.
+  bool _directOutput = false;
+  bool _hdrNative = false;
+
+  /// Whether this video already left the direct surface (or never got
+  /// there), so it does not go back to it within the video.
+  bool _directLeft = false;
+
+  /// The decoding before the direct surface switched it from copy-back
+  /// to zero-copy MediaCodec, which leaving the surface sets again.
+  String? _hwdecBeforeDirect;
+
+  /// Whether [_androidHardwareAgain] already opened MediaCodec again for
+  /// this video.
+  bool _hardwareRetried = false;
+
+  /// Whether the file playing is a download of the sound only.
+  bool _soundOnlyFile = false;
+
+  void _pictureChanged() => noPictureOf.value = audioOnly || _soundOnlyFile ? playing?.id : null;
 
   void togglePinned() {
     if (!AppWindow.setTopmost(!pinned || pip)) {
@@ -1795,6 +1828,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     _stopCurrentChat();
     _danmaku?.stop();
     chatMessages.dispose();
+    noPictureOf.dispose();
     speechJob.dispose();
     jobs.dispose();
     packs?.dispose();

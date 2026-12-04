@@ -80,7 +80,8 @@ pub enum Audio {
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Hdr {
-    /// Standard range, except with the quality strategy.
+    /// Standard range, except with the quality strategy, or where the
+    /// screen shows HDR as HDR ([Settings::native_hdr]).
     #[default]
     Auto,
     Sdr,
@@ -107,6 +108,10 @@ pub struct Settings {
     pub audio_language: String,
     /// The tallest display in physical pixels; 0 when unknown.
     pub display: u32,
+    /// Whether an HDR picture reaches this screen as HDR (an Android HDR
+    /// screen, where MediaCodec decodes into an HDR surface), not mapped
+    /// down to an 8-bit standard range texture.
+    pub native_hdr: bool,
 }
 
 #[derive(Serialize, PartialEq, Debug)]
@@ -342,10 +347,18 @@ impl Settings {
 
     /// Whether HDR pictures rank above standard range ones of the same size
     /// and frame rate: when asked for, or automatically with the quality
-    /// strategy.
+    /// strategy. Automatically too where the screen shows HDR as HDR and a
+    /// codec HDR comes in (VP9 profile 2, AV1) decodes in hardware: the
+    /// frames go to the screen without a GPU pass then. Not with the low
+    /// resource strategy, as a 10-bit stream is the larger download.
     pub(crate) fn prefers_hdr(&self) -> bool {
         match self.hdr {
-            Hdr::Auto => self.strategy == Strategy::Quality,
+            Hdr::Auto => {
+                self.strategy == Strategy::Quality
+                    || (self.native_hdr
+                        && self.strategy != Strategy::LowResource
+                        && (self.hardware(Codec::Vp9) || self.hardware(Codec::Av1)))
+            }
             Hdr::Sdr => false,
             Hdr::Hdr => true,
         }
@@ -514,6 +527,26 @@ mod tests {
         assert_eq!(
             settings(r#"{"audioLanguage":"desc"}"#).expression(),
             "bestvideo+bestaudio[language*=desc]/bestvideo+bestaudio[format_note*=original]/bestvideo+bestaudio/best/best"
+        );
+    }
+
+    #[test]
+    fn auto_prefers_hdr_on_an_hdr_screen() {
+        assert!(settings(r#"{"nativeHdr":true,"hardware":["vp9"]}"#).prefers_hdr());
+        assert!(settings(r#"{"nativeHdr":true,"hardware":["av1"]}"#).prefers_hdr());
+        // No hardware decoder for an HDR codec: a 10-bit decode on the CPU.
+        assert!(!settings(r#"{"nativeHdr":true,"hardware":["h264"]}"#).prefers_hdr());
+        assert!(
+            !settings(r#"{"nativeHdr":true,"strategy":"lowResource","hardware":["vp9"]}"#)
+                .prefers_hdr()
+        );
+        assert!(!settings(r#"{"nativeHdr":true,"hdr":"sdr","hardware":["vp9"]}"#).prefers_hdr());
+        assert!(!settings(r#"{"hardware":["vp9"]}"#).prefers_hdr());
+        assert_eq!(
+            settings(r#"{"nativeHdr":true,"hardware":["vp9"]}"#)
+                .format_sort()
+                .unwrap(),
+            "res,fps,hdr:12,vcodec:vp9"
         );
     }
 

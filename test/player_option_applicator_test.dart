@@ -172,7 +172,7 @@ void main() {
     expect(
         PlayerOptionApplicator.optionsFor(
             const PlayerSettings(strategy: PlaybackStrategy.lowResource))['hdr-compute-peak'],
-        'no');
+        'auto');
   });
 
   test('picture enhancement and HDR choices are saved', () {

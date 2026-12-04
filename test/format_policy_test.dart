@@ -161,6 +161,19 @@ void main() {
     });
   });
 
+  group('HDR screen', () {
+    tearDown(() => FormatPolicy.nativeHdr = false);
+
+    test('is in the settings json', () {
+      const settings = PlayerSettings(disabledCodecs: {});
+      Object? nativeHdr() =>
+          (jsonDecode(FormatPolicy.settingsJson(settings)) as Map<String, Object?>)['nativeHdr'];
+      expect(nativeHdr(), false);
+      FormatPolicy.nativeHdr = true;
+      expect(nativeHdr(), true);
+    });
+  });
+
   group('dubbed audio', () {
     test('is the original by default and in the settings json', () {
       const settings = PlayerSettings(disabledCodecs: {});

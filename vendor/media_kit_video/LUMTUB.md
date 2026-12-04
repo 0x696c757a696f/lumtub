@@ -1,8 +1,19 @@
 # media_kit_video 2.0.1, patched for Lumtub
 
-`android/` is 2.0.1 with one change: `VideoOutput.java` releases the
+`android/` is 2.0.1 with these changes: `VideoOutput.java` releases the
 surface reference a size change replaces (it was kept for good before);
 `pubspec.yaml` registers it again for the Android build.
+`DirectSurfaceView.java`, `MediaKitVideoPlugin.java`,
+`android_video_controller/real.dart`, `video_texture.dart`: the picture
+can go to a SurfaceView that MediaCodec decodes into (mpv's
+`mediacodec_embed` output with that surface as `wid`) instead of the
+texture. `VideoController.showDirectSurface` turns it on and off; each
+`Video` showing the controller then lays out a hybrid composition view
+where the texture went, and the newest surface still alive gets the
+picture. Android composites the surface itself, as HDR on an HDR screen
+(`VideoController.displayHdrTypes`, `displayHdrSdrRatio`). A lost surface
+(the app in the background) turns the video track off until a new one
+comes; the decoder opens again on each change of surface.
 
 Copied from pub.dev (MIT, see LICENSE) with the Windows, Linux and macOS
 plugins kept.
@@ -180,3 +191,6 @@ The changes, marked "Lumtub" in the code:
 - Material widgets come from `package:material_ui` (Flutter 3.50 deprecated
   `package:flutter/material.dart`), so the fullscreen route, subtitle view
   and controls read the app's own theme.
+- `lib/src/video/video_texture.dart`, `fullscreen.dart`: `Video.still`, a
+  widget drawn over the picture and under the subtitles (the thumbnail
+  while a video has no picture), kept in fullscreen.

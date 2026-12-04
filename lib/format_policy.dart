@@ -106,7 +106,14 @@ class FormatPolicy {
         'hdr': settings.hdr.name,
         'audioLanguage': audioLanguage,
         'display': max(0, displayHeight),
+        'nativeHdr': nativeHdr,
       });
+
+  /// Whether an HDR picture reaches this screen as HDR: an Android screen
+  /// that shows HDR, where MediaCodec decodes into an HDR surface. Then
+  /// 自动 plays the HDR version too. Refreshed before each video opens
+  /// (AppController), as the screen or its HDR mode can change.
+  static bool nativeHdr = false;
 
   /// The audio language to ask for: [pick], the language chosen for this
   /// video ('' for its original sound), else what the settings say.

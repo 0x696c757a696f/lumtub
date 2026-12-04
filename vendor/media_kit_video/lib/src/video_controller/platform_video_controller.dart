@@ -39,6 +39,14 @@ abstract class PlatformVideoController {
   /// handle the view asks for (see [IosVideoLayer]). Null with a texture.
   int? layerHandle;
 
+  /// Lumtub: on Android, whether the picture goes to a direct surface
+  /// (a SurfaceView MediaCodec decodes into) instead of the texture.
+  final ValueNotifier<bool> directSurface = ValueNotifier<bool>(false);
+
+  /// Lumtub: on Android, the player's handle a direct surface view reports
+  /// to; null where there is no such view.
+  int? directHandle;
+
   /// {@macro platform_video_controller}
   PlatformVideoController(
     this.player,

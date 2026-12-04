@@ -27,10 +27,17 @@ enum DownloadQuality {
   }
 
   /// The best picture alone and sound the core joins (Opus, AAC, Dolby),
-  /// as separate files, picture first.
+  /// as separate files, picture first. The standard range version first:
+  /// yt-dlp on its own ranks HDR higher, which plays dark and red where
+  /// it is not tone mapped, as playback never picks it unasked.
   String joinFormat() {
     final h = maxHeight == null ? '' : '[height<=$maxHeight]';
-    return "bv$h/bv,ba[acodec~='^(opus|mp4a|ac-3|ec-3)']/ba[ext=m4a]";
+    final video = [
+      'bv$h[dynamic_range=SDR]',
+      'bv$h',
+      if (h.isNotEmpty) 'bv',
+    ].join('/');
+    return "$video,ba[acodec~='^(opus|mp4a|ac-3|ec-3)']/ba[ext=m4a]";
   }
 }
 

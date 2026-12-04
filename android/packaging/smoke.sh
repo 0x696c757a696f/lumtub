@@ -70,18 +70,33 @@ adb shell rm -f "$dir/result.json"
 adb shell touch "$dir/run"
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity"
-for _ in $(seq 60); do
+for _ in $(seq 100); do
   adb shell "[ -s $dir/result.json ]" && break
   sleep 3
 done
 adb logcat -d > "$out/logcat-playback.txt"
 adb pull "$dir/result.json" "$out/playback.json" > /dev/null 2>&1
-adb pull "$dir/result.json.local.png" "$out/playback.png" > /dev/null 2>&1
+adb pull "$dir/result.json.local.png" "$out/playback-local.png" > /dev/null 2>&1
+adb pull "$dir/result.json.rendered.png" "$out/playback-rendered.png" > /dev/null 2>&1
 grep -E 'Lumtub|flutter' "$out/logcat-playback.txt" | grep -iE 'decoding|smoke|mpv|error' | tail -30
 [ -s "$out/playback.json" ] || { echo "::error::The playback check wrote no result"; exit 1; }
 cat "$out/playback.json"
-grep -q '"played": true' "$out/playback.json" || { echo "::error::The generated video did not play"; exit 1; }
-vo=$(sed -n 's/.*"current-vo": "\([^"]*\)".*/\1/p' "$out/playback.json" | head -1)
-echo "Video output: ${vo:-unknown}"
-[ "$vo" = gpu-next ] || echo "::warning::Drawn by ${vo:-an unknown output}, not gpu-next"
+# Two plays: as Lumtub picks (MediaCodec straight to the screen where it
+# can), then with a picture setting, so libmpv's renderer draws.
+python3 - "$out/playback.json" <<'PY' || exit 1
+import json, sys
+r = json.load(open(sys.argv[1]))
+ok = True
+for name in ("local", "rendered"):
+    play = r.get(name) or {}
+    print(f"{name}: played={play.get('played')} vo={play.get('current-vo')} hwdec={play.get('hwdec-current')}")
+    if play.get("played") is not True:
+        print(f"::error::The {name} play of the generated video failed")
+        ok = False
+rendered = (r.get("rendered") or {}).get("current-vo")
+if ok and rendered != "gpu-next":
+    print(f"::error::libmpv's renderer is {rendered}, not gpu-next")
+    ok = False
+sys.exit(0 if ok else 1)
+PY
 ls -l "$out"

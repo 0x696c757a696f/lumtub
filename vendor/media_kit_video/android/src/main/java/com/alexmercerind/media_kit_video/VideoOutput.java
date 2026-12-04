@@ -116,13 +116,17 @@ public class VideoOutput implements TextureRegistry.SurfaceProducer.Callback {
     // take the next one.
     private void releaseLater() {
         if (wid != 0) {
-            final long widReference = wid;
+            releaseLater(wid);
             wid = 0;
-            handler.postDelayed(() -> deleteGlobalObjectRef(widReference), 5000);
         }
     }
 
-    private static long newGlobalObjectRef(Object object) {
+    // Lumtub: also used by HdrSurfaceView.
+    static void releaseLater(long ref) {
+        handler.postDelayed(() -> deleteGlobalObjectRef(ref), 5000);
+    }
+
+    static long newGlobalObjectRef(Object object) {
         Log.i(TAG, String.format(Locale.ENGLISH, "newGlobalRef: object = %s", object));
         try {
             return (long) Objects.requireNonNull(newGlobalObjectRef.invoke(null, object));

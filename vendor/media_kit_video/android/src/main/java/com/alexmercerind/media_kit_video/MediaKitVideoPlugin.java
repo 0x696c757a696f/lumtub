@@ -7,6 +7,8 @@
  */
 package com.alexmercerind.media_kit_video;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 
 import java.util.HashMap;
@@ -23,6 +25,7 @@ import io.flutter.plugin.common.MethodChannel.Result;
 public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
     private MethodChannel channel;
     private VideoOutputManager videoOutputManager;
+    private Context context;
 
     @Override
     public void onAttachedToEngine(@NonNull FlutterPluginBinding flutterPluginBinding) {
@@ -30,6 +33,10 @@ public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
         channel.setMethodCallHandler(this);
 
         videoOutputManager = new VideoOutputManager(flutterPluginBinding.getTextureRegistry());
+        // Lumtub: the surface MediaCodec decodes the picture into directly.
+        context = flutterPluginBinding.getApplicationContext();
+        flutterPluginBinding.getPlatformViewRegistry()
+                .registerViewFactory(DirectSurfaceView.VIEW_TYPE, new DirectSurfaceView.Factory(channel));
 
     }
 
@@ -64,6 +71,18 @@ public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
                 final long handle = Long.parseLong(call.argument("handle"));
                 videoOutputManager.dispose(handle);
                 result.success(null);
+                break;
+            }
+            case "Utils.DisplayHdrTypes": {
+                result.success(DirectSurfaceView.displayHdrTypes(context));
+                break;
+            }
+            case "Utils.SdkInt": {
+                result.success(android.os.Build.VERSION.SDK_INT);
+                break;
+            }
+            case "Utils.DisplayHdrSdrRatio": {
+                result.success(DirectSurfaceView.displayHdrSdrRatio(context));
                 break;
             }
             case "Utils.IsEmulator": {

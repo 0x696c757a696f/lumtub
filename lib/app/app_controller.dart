@@ -53,6 +53,7 @@ import '../downloads/download_manager.dart';
 import '../downloads/download_models.dart';
 import '../downloads/download_selection.dart';
 import '../downloads/download_subtitles.dart';
+import '../dynamic_range.dart';
 import '../emoji_pictures.dart';
 import '../encrypted_dns.dart';
 import '../explore_filters.dart';
@@ -246,6 +247,7 @@ class AppController extends ChangeNotifier with _ExploreState {
   Map<String, DecoderStatus> decodeStates = const {};
   String currentCodec = tr('No video played yet');
   String currentHwdec = tr('Not verified yet');
+  DynamicRange dynamicRange = const DynamicRange();
   WindowsVideoInfo windowsVideoInfo = const WindowsVideoInfo();
   PlayerSettings settings = const PlayerSettings();
   VideoItem? playing;
@@ -390,6 +392,9 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// Whether [_hdrThroughMpv] switched to copy-back for an HDR picture.
   bool _hdrCopyBack = false;
+
+  /// Whether [_hdrThroughMpv] sent an HDR picture to the HDR surface.
+  bool _hdrNative = false;
 
   /// Whether the file playing is a download of the sound only.
   bool _soundOnlyFile = false;

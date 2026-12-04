@@ -4748,5 +4748,16 @@
   "window frame title bar menu bar": "窗口 边框 标题栏 菜单栏",
   "The window buttons move into the menu bar. Turns off “{0}”": "窗口按钮移到菜单栏里。打开后会关闭“{0}”",
   "More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”": "给页面和视频更多空间。按 Alt 或标题栏上的菜单按钮可暂时显示；快捷键照常可用。打开后会关闭“{0}”",
-  "Show the menu bar": "显示菜单栏"
+  "Show the menu bar": "显示菜单栏",
+  "Dynamic range": "动态范围",
+  "Video: {0}\nScreen: {1}\nPath: {2}\nShown as: {3}": "视频：{0}\n屏幕：{1}\n路径：{2}\n实际显示：{3}",
+  "Standard range": "标准动态范围（SDR）",
+  "Not reported by the system": "系统未报告",
+  "Standard range picture": "标准动态范围画面",
+  "mpv maps HDR to standard range": "mpv 将 HDR 色调映射为 SDR",
+  "MediaCodec into an HDR surface": "MediaCodec 直接解码到 HDR 画面层",
+  "System video layer": "系统视频层",
+  "HDR mapped to standard range": "HDR 色调映射为 SDR",
+  "Not confirmed": "未确认",
+  "Standard range version; HDR with Quality first or on a phone HDR screen": "播放标准动态范围（SDR）版本；「画质优先」时或在手机 HDR 屏幕上播放 HDR 版本"
 }

@@ -25,4 +25,10 @@ class AndroidVideoController extends PlatformVideoController {
 
   @override
   Future<void> setSize({int? width, int? height}) => throw UnimplementedError();
+
+  Future<bool> showHdrSurface(bool on) async => !on;
+
+  static Future<List<String>> displayHdrTypes() async => const [];
+
+  static Future<double?> displayHdrSdrRatio() async => null;
 }

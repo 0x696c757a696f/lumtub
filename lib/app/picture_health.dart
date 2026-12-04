@@ -81,7 +81,9 @@ extension PictureHealth on AppController {
       // system memory, which costs power on every platform.
       logInfo('Decoding ${codec.isEmpty ? 'unknown' : codec} with ${hwdec.isEmpty ? 'no' : hwdec}');
       if (Platform.isAndroid && hwdec == 'mediacodec') await _hdrThroughMpv(platform);
+      final range = await _readDynamicRange(platform);
       _update(() {
+        dynamicRange = range;
         currentCodec = codec.isEmpty ? tr('Not verified yet') : codec;
         currentHwdec = decoder.label;
         if (normalized != null) decodeStates = {...decodeStates, normalized: decoder};
@@ -451,23 +453,103 @@ extension PictureHealth on AppController {
   /// these extensions.
   void refreshWindowsVideoInfo() => unawaited(_readWindowsVideoInfo());
 
-  /// An HDR picture on Android is decoded with copy-back while it plays.
-  /// Zero-copy MediaCodec hands mpv RGB that the phone's driver converted
-  /// from YUV (mpv's aimagereader interop), on some phones already mapped
-  /// to standard range, which mpv then maps again as HDR: the picture
-  /// comes out dark and red. Copied back, mpv converts the frames itself.
-  /// Standard range videos keep zero-copy (see [_hdrDecodingBack]).
+  /// An HDR picture on Android goes, where the screen shows that kind of
+  /// HDR, to a SurfaceView that MediaCodec decodes into: Android shows it
+  /// as HDR, and no GPU pass touches the frames. libmpv's renderer is left
+  /// out then, so Flutter's view draws the subtitles, and picture settings
+  /// (brightness, enhancement shaders, deband) do not apply.
+  ///
+  /// Otherwise it is decoded with copy-back while it plays. Zero-copy
+  /// MediaCodec hands mpv RGB that the phone's driver converted from YUV
+  /// (mpv's aimagereader interop), on some phones already mapped to
+  /// standard range, which mpv then maps again as HDR: the picture comes
+  /// out dark and red. Copied back, mpv converts the frames itself and maps
+  /// them to the 8-bit texture. Standard range videos keep zero-copy (see
+  /// [_hdrDecodingBack]).
   Future<void> _hdrThroughMpv(NativePlayer platform) async {
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
-    if (gamma != 'pq' && gamma != 'hlg') return;
+    if (!DynamicRange.isHdrTransfer(gamma) || _hdrNative) return;
+    final video = videoController;
+    final screen = await VideoController.displayHdrTypes();
+    if (video != null && screen.contains(gamma)) {
+      if (await video.showHdrSurface(true)) {
+        _hdrNative = true;
+        logInfo('HDR ($gamma) on Android: MediaCodec decodes into an HDR surface (screen shows ${screen.join(', ')})');
+        final player = this.player;
+        if (player != null) _flutterDrawsSubtitles(player, platform);
+        return;
+      }
+      logInfo('HDR ($gamma) on Android: no HDR surface came; mpv maps it to standard range');
+    }
     logInfo('HDR ($gamma) on Android: decoding with mediacodec-copy so mpv converts the colours');
     _hdrCopyBack = true;
     await platform.setProperty('hwdec', 'mediacodec-copy');
   }
 
-  /// The decoding [_hdrThroughMpv] changed goes back to the settings'
-  /// before the next video opens.
+  /// The picture's range as it reaches the screen, for the decoding
+  /// status. Shown as HDR only where Android 14 or later says the screen
+  /// is brighter than standard white now.
+  Future<DynamicRange> _readDynamicRange(NativePlayer platform) async {
+    Future<String> read(String name) async {
+      try {
+        return (await platform.getProperty(name)).trim();
+      } catch (_) {
+        return '';
+      }
+    }
+
+    final transfer = await read('video-params/gamma');
+    final primaries = await read('video-params/primaries');
+    final screen = Platform.isAndroid ? await VideoController.displayHdrTypes() : null;
+    if (transfer.isEmpty) return const DynamicRange();
+    if (!DynamicRange.isHdrTransfer(transfer)) {
+      return DynamicRange(
+          transfer: transfer,
+          primaries: primaries,
+          screen: screen,
+          path: DynamicRangePath.standard,
+          output: DynamicRangeOutput.sdr);
+    }
+    if (_hdrNative) {
+      final ratio = await VideoController.displayHdrSdrRatio();
+      return DynamicRange(
+          transfer: transfer,
+          primaries: primaries,
+          screen: screen,
+          path: DynamicRangePath.hdrSurface,
+          output: ratio == null
+              ? DynamicRangeOutput.unknown
+              : ratio > 1.01
+                  ? DynamicRangeOutput.nativeHdr
+                  : DynamicRangeOutput.sdr);
+    }
+    // iOS: the frames go to the system's video layer as they are; whether
+    // it shows them as HDR is not read here.
+    if (Platform.isIOS) {
+      return DynamicRange(
+          transfer: transfer,
+          primaries: primaries,
+          path: DynamicRangePath.systemLayer);
+    }
+    return DynamicRange(
+        transfer: transfer,
+        primaries: primaries,
+        screen: screen,
+        path: DynamicRangePath.toneMapped,
+        output: DynamicRangeOutput.hdrToSdr);
+  }
+
+  /// What [_hdrThroughMpv] changed goes back to the settings' before the
+  /// next video opens: the texture, libmpv's subtitles, the decoding.
   Future<void> _hdrDecodingBack(Player player) async {
+    if (_hdrNative) {
+      _hdrNative = false;
+      try {
+        await videoController?.showHdrSurface(false);
+      } catch (e) {
+        logWarn('Could not move the picture back from the HDR surface: $e');
+      }
+    }
     if (!_hdrCopyBack) return;
     _hdrCopyBack = false;
     final platform = player.platform;

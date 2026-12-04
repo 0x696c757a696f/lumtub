@@ -46,15 +46,39 @@ class AndroidVideoController extends PlatformVideoController {
   }
 
   /// Listener for updating the --wid property.
+  ///
+  /// Lumtub: while [_hdrOutput] is on, the output is the newest HDR
+  /// surface still alive, drawn by MediaCodec itself (mediacodec_embed).
   Future<void> widListener() {
     return lock.synchronized(() async {
-      final width = rect.value?.width.toInt() ?? 1;
-      final height = rect.value?.height.toInt() ?? 1;
+      final hdr = _hdrOutput;
+      final surface = hdr ? _hdrSurface : null;
+      final width = hdr ? surface?.width ?? 1 : rect.value?.width.toInt() ?? 1;
+      final height = hdr ? surface?.height ?? 1 : rect.value?.height.toInt() ?? 1;
       final androidSurfaceSizeValue = [width, height].join('x');
-      final widValue = wid.value?.toString() ?? '0';
+      final reference = hdr ? surface?.wid : wid.value;
+      final widValue = reference?.toString() ?? '0';
+      final vo = hdr ? 'mediacodec_embed' : configuration.vo!;
       // When --wid is 0, vo=null is required to avoid SIGSEGV.
-      final voValue = widValue == '0' ? 'null' : configuration.vo!;
-      final vidValue = widValue == '0' ? 'no' : 'auto';
+      final voValue = widValue == '0' ? 'null' : vo;
+      // MediaCodec is set up with its output surface, so the decoder opens
+      // again for a new one, and when the picture leaves or comes back to
+      // mpv's renderer. A track turned off (听视频) stays off.
+      final reopen = vo == 'mediacodec_embed' || _embedded;
+      _embedded = vo == 'mediacodec_embed' && widValue != '0';
+      String? vidValue;
+      if (reopen) {
+        if (widValue == '0') {
+          final current = await _vid();
+          if (current != 'no') _parkedVid = current;
+          vidValue = 'no';
+        } else {
+          final current = await _vid();
+          vidValue = current == 'no' ? _parkedVid ?? 'no' : current;
+          _parkedVid = null;
+          await setProperty('vid', 'no');
+        }
+      }
       // It is important to re-initialize --vo after --android-surface-size.
       await setProperty('vo', 'null');
       await setProperties(
@@ -65,7 +89,7 @@ class AndroidVideoController extends PlatformVideoController {
           'vo': voValue,
           // It is important to re-initialize --vid in-case of --vo=mediacodec_embed.
           // Not doing so causes error "Could not open codec." & video never gets rendered.
-          if (configuration.vo == 'mediacodec_embed') 'vid': vidValue,
+          if (vidValue != null) 'vid': vidValue,
         },
       );
       // Instead of seeking to the start (Duration.zero), seek to the current playback position
@@ -73,6 +97,96 @@ class AndroidVideoController extends PlatformVideoController {
       final currentPosition = player.state.position;
       await player.seek(currentPosition);
     });
+  }
+
+  Future<String> _vid() async {
+    try {
+      return (await platform.getProperty('vid', waitForInitialization: false)).trim();
+    } catch (_) {
+      return 'auto';
+    }
+  }
+
+  /// Lumtub: whether MediaCodec draws into an HDR surface now.
+  bool _embedded = false;
+
+  /// Lumtub: whether the output goes to the HDR surfaces. [hdrSurface]
+  /// shows them; it turns on before this (a surface must exist first) and
+  /// off after (mpv lets go of a surface before its view goes).
+  bool _hdrOutput = false;
+
+  /// Lumtub: the video track turned off while no HDR surface was there.
+  String? _parkedVid;
+
+  /// Lumtub: the HDR surfaces alive, by view, oldest first; the newest one
+  /// shows the picture (a fullscreen view over the page's, say).
+  final _hdrSurfaces = <int, _HdrSurface>{};
+  _HdrSurface? get _hdrSurface =>
+      _hdrSurfaces.isEmpty ? null : _hdrSurfaces.values.last;
+  Completer<void>? _hdrSurfaceArrived;
+
+  void _hdrSurfaceChanged(int view, int wid, int width, int height) {
+    _hdrSurfaces.remove(view);
+    if (wid != 0) _hdrSurfaces[view] = _HdrSurface(wid, width, height);
+    if (wid != 0 && !(_hdrSurfaceArrived?.isCompleted ?? true)) {
+      _hdrSurfaceArrived!.complete();
+    }
+    if (_hdrOutput) unawaited(widListener());
+  }
+
+  /// Lumtub: sends the picture to an HDR surface ([on]) or back to the
+  /// texture. The surface comes from a [Video] showing this controller;
+  /// when none arrives within [wait], the texture stays and this answers
+  /// false.
+  Future<bool> showHdrSurface(bool on, {Duration wait = const Duration(seconds: 3)}) async {
+    if (!on) {
+      if (_hdrOutput) {
+        _hdrOutput = false;
+        await widListener();
+      }
+      hdrSurface.value = false;
+      return true;
+    }
+    if (_hdrOutput) return true;
+    hdrSurface.value = true;
+    if (_hdrSurface == null) {
+      final arrived = _hdrSurfaceArrived = Completer<void>();
+      try {
+        await arrived.future.timeout(wait);
+      } on TimeoutException {
+        hdrSurface.value = false;
+        return false;
+      } finally {
+        _hdrSurfaceArrived = null;
+      }
+      // Turned off meanwhile.
+      if (!hdrSurface.value) return false;
+    }
+    _hdrOutput = true;
+    await widListener();
+    return true;
+  }
+
+  /// Lumtub: the HDR kinds the screen shows as HDR now: 'pq', 'hlg'.
+  static Future<List<String>> displayHdrTypes() async {
+    try {
+      final types = await _channel.invokeMethod<List<Object?>>('Utils.DisplayHdrTypes');
+      return [for (final type in types ?? const <Object?>[]) if (type is String) type];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Lumtub: how much brighter than standard white the screen shows now
+  /// (Android 14 and later); above 1 while HDR is on screen, null where
+  /// the system does not say.
+  static Future<double?> displayHdrSdrRatio() async {
+    try {
+      final ratio = await _channel.invokeMethod<double>('Utils.DisplayHdrSdrRatio');
+      return ratio == null || ratio <= 0 ? null : ratio;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// [StreamSubscription] for listening to video [Rect].
@@ -178,6 +292,8 @@ class AndroidVideoController extends PlatformVideoController {
       configuration,
     );
 
+    controller.hdrHandle = handle;
+
     // Register [_dispose] for execution upon [Player.dispose].
     player.platform?.release.add(controller._dispose);
 
@@ -230,8 +346,9 @@ class AndroidVideoController extends PlatformVideoController {
   /// Disposes the instance. Releases allocated resources back to the system.
   Future<void> _dispose() async {
     super.dispose();
-    wid.dispose();
     wid.removeListener(widListener);
+    wid.dispose();
+    hdrSurface.dispose();
     await videoParamsSubscription?.cancel();
     final handle = await player.handle;
     _controllers.remove(handle);
@@ -272,6 +389,18 @@ class AndroidVideoController extends PlatformVideoController {
                     _controllers[handle]?.wid.value = wid;
                     break;
                   }
+                case 'VideoOutput.HdrSurface':
+                  {
+                    final arguments = call.arguments as Map<Object?, Object?>;
+                    final handle = arguments['handle']! as int;
+                    _controllers[handle]?._hdrSurfaceChanged(
+                      arguments['view']! as int,
+                      arguments['wid']! as int,
+                      arguments['width'] as int? ?? 1,
+                      arguments['height'] as int? ?? 1,
+                    );
+                    break;
+                  }
                 case 'VideoOutput.WaitUntilFirstFrameRenderedNotify':
                   {
                     // Notify about updated texture ID & [Rect].
@@ -296,4 +425,12 @@ class AndroidVideoController extends PlatformVideoController {
             }
           },
         );
+}
+
+/// Lumtub: an HDR surface's reference and size, in physical pixels.
+class _HdrSurface {
+  const _HdrSurface(this.wid, this.width, this.height);
+  final int wid;
+  final int width;
+  final int height;
 }

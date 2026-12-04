@@ -416,7 +416,20 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
                             visible: _visible,
                             fill: videoViewParameters.fill,
                           )
-                        : fitted!,
+                        // Lumtub: on Android an HDR picture can go to a
+                        // SurfaceView instead of the texture.
+                        : notifier != null && notifier.hdrHandle != null
+                            ? ValueListenableBuilder<bool>(
+                                valueListenable: notifier.hdrSurface,
+                                builder: (context, hdr, _) => hdr
+                                    ? _HdrSurface(
+                                        notifier: notifier,
+                                        parameters: videoViewParameters,
+                                        visible: _visible,
+                                      )
+                                    : fitted!,
+                              )
+                            : fitted!,
                     child: FittedBox(
                     fit: videoViewParameters.fit,
                     alignment: videoViewParameters.alignment,
@@ -642,5 +655,67 @@ class _FillingLayer extends StatelessWidget {
             );
           },
         ),
+      );
+}
+
+/// Lumtub: the Android SurfaceView MediaCodec decodes an HDR picture into
+/// (AndroidVideoController.showHdrSurface), laid out as the texture would
+/// be. A hybrid composition view: Android composites the surface itself,
+/// as HDR on an HDR screen, with Flutter's drawing above it.
+class _HdrSurface extends StatelessWidget {
+  const _HdrSurface({required this.notifier, required this.parameters, required this.visible});
+
+  static const viewType = 'com.alexmercerind/media_kit_video/hdr_surface';
+
+  final PlatformVideoController notifier;
+  final VideoViewParameters parameters;
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Rect?>(
+        valueListenable: notifier.rect,
+        builder: (context, rect, _) {
+          if (rect == null || !visible) return const SizedBox.shrink();
+          if (rect.width <= 1.0 && rect.height <= 1.0) return ColoredBox(color: parameters.fill);
+          final aspect = parameters.aspectRatio ?? 0;
+          final picture = Size(aspect <= 0 ? rect.width : rect.height * aspect, rect.height);
+          return LayoutBuilder(builder: (context, constraints) {
+            final box = constraints.biggest;
+            if (!box.isFinite || box.isEmpty) return const SizedBox.shrink();
+            final sizes = applyBoxFit(parameters.fit, picture, box);
+            if (sizes.source.isEmpty) return const SizedBox.shrink();
+            final size = Size(
+              picture.width * sizes.destination.width / sizes.source.width,
+              picture.height * sizes.destination.height / sizes.source.height,
+            );
+            return OverflowBox(
+              alignment: parameters.alignment,
+              minWidth: size.width,
+              maxWidth: size.width,
+              minHeight: size.height,
+              maxHeight: size.height,
+              child: PlatformViewLink(
+                key: ValueKey(notifier.hdrHandle),
+                viewType: viewType,
+                surfaceFactory: (context, controller) => AndroidViewSurface(
+                  controller: controller as AndroidViewController,
+                  gestureRecognizers: const {},
+                  hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+                ),
+                onCreatePlatformView: (params) {
+                  final controller = PlatformViewsService.initExpensiveAndroidView(
+                    id: params.id,
+                    viewType: viewType,
+                    layoutDirection: TextDirection.ltr,
+                    creationParams: {'handle': notifier.hdrHandle},
+                    creationParamsCodec: const StandardMessageCodec(),
+                  )..addOnPlatformViewCreatedListener(params.onPlatformViewCreated);
+                  unawaited(controller.create());
+                  return controller;
+                },
+              ),
+            );
+          });
+        },
       );
 }

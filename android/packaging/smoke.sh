@@ -56,4 +56,32 @@ sleep 4
 wait "$rec" 2> /dev/null
 adb pull /sdcard/tv.mp4 "$out/tv.mp4" > /dev/null 2>&1
 adb shell wm size reset; adb shell wm density reset
+
+# Playback: Lumtub plays a generated video through libmpv once (see
+# lib/app/smoke_check.dart), reports which video output drew it and quits.
+pkg=io.github.lumtub.lumtub
+dir=/storage/emulated/0/Android/data/$pkg/files/smoke
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 \
+  -t 15 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$out/test.mp4" || exit 1
+adb shell am force-stop "$pkg"
+adb shell mkdir -p "$dir"
+adb push "$out/test.mp4" "$dir/test.mp4" > /dev/null || exit 1
+adb shell rm -f "$dir/result.json"
+adb shell touch "$dir/run"
+adb logcat -c
+adb shell am start -W -n "$pkg/.MainActivity"
+for _ in $(seq 60); do
+  adb shell "[ -s $dir/result.json ]" && break
+  sleep 3
+done
+adb logcat -d > "$out/logcat-playback.txt"
+adb pull "$dir/result.json" "$out/playback.json" > /dev/null 2>&1
+adb pull "$dir/result.json.local.png" "$out/playback.png" > /dev/null 2>&1
+grep -E 'Lumtub|flutter' "$out/logcat-playback.txt" | grep -iE 'decoding|smoke|mpv|error' | tail -30
+[ -s "$out/playback.json" ] || { echo "::error::The playback check wrote no result"; exit 1; }
+cat "$out/playback.json"
+grep -q '"played": true' "$out/playback.json" || { echo "::error::The generated video did not play"; exit 1; }
+vo=$(sed -n 's/.*"current-vo": "\([^"]*\)".*/\1/p' "$out/playback.json" | head -1)
+echo "Video output: ${vo:-unknown}"
+[ "$vo" = gpu-next ] || echo "::warning::Drawn by ${vo:-an unknown output}, not gpu-next"
 ls -l "$out"

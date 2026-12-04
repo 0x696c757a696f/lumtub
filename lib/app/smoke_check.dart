@@ -5,8 +5,36 @@ part of 'app_controller.dart';
 /// LUMTUB_SMOKE_VIDEO, then, if given, the YouTube video LUMTUB_SMOKE_YOUTUBE,
 /// saves a picture of each and quits, with exit code 0 only when the local
 /// video played.
+///
+/// An Android app gets no environment, so there the build machine asks for
+/// the check with a file `run` in the app's own folder on shared storage,
+/// which adb can write and, from Android 11, other apps cannot. The video
+/// and the results stay in that folder, and `run` is removed once read, so
+/// the check runs once.
 extension SmokeCheck on AppController {
-  static String? get _outFile => Platform.environment['LUMTUB_SMOKE'];
+  static const _androidFolder =
+      '/storage/emulated/0/Android/data/io.github.lumtub.lumtub/files/smoke';
+
+  static final bool _androidAsked = () {
+    if (!Platform.isAndroid) return false;
+    final run = File('$_androidFolder/run');
+    try {
+      if (!run.existsSync()) return false;
+      run.deleteSync();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }();
+
+  static String? get _outFile =>
+      _androidAsked ? '$_androidFolder/result.json' : Platform.environment['LUMTUB_SMOKE'];
+
+  static String? get _localVideo =>
+      _androidAsked ? '$_androidFolder/test.mp4' : Platform.environment['LUMTUB_SMOKE_VIDEO'];
+
+  static String? get _youtubeVideo =>
+      _androidAsked ? null : Platform.environment['LUMTUB_SMOKE_YOUTUBE'];
 
   static bool get requested => (_outFile?.isNotEmpty ?? false) || (_showcase?.isNotEmpty ?? false);
 
@@ -427,7 +455,7 @@ extension SmokeCheck on AppController {
     try {
       final player = this.player;
       if (player == null) throw StateError('No player: ${error ?? status}');
-      final local = Platform.environment['LUMTUB_SMOKE_VIDEO'];
+      final local = _localVideo;
       if (local != null && local.isNotEmpty) {
         _ensureVideo(player);
         await player.open(Media(local));
@@ -437,7 +465,7 @@ extension SmokeCheck on AppController {
         results['bilingual'] = bilingual;
         passed = passed && bilingual['apart'] == true;
       }
-      final youtube = Platform.environment['LUMTUB_SMOKE_YOUTUBE'];
+      final youtube = _youtubeVideo;
       if (youtube != null && youtube.isNotEmpty) {
         try {
           unawaited(play(VideoItem(

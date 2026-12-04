@@ -517,7 +517,7 @@ extension PictureHealth on AppController {
 
   /// Android fell to decoding on the CPU although the phone decodes this
   /// codec in hardware (MediaCodecList, [PlayerSettings.decoderResults]).
-  /// Seen on a Huawei Mate 40 Pro: zero-copy MediaCodec needs an output
+  /// Seen on an Honor 200: zero-copy MediaCodec needs an output
   /// surface, which mpv's renderer takes from its AImageReader interop;
   /// where that interop does not load, FFmpeg stops with "Both surface and
   /// native_window are NULL" and mpv decodes in software, every video.

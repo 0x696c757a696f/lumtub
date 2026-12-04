@@ -92,8 +92,14 @@ extension PlaybackOpening on AppController {
   void _ensureVideo(Player player) {
     if (videoController != null) return;
     final made = Stopwatch()..start();
-    final controller = videoController =
-        VideoController(player, configuration: VideoControllerConfiguration(hwdec: settings.hwdec));
+    // Android draws through mpv's own video output, where gpu-next (the
+    // libplacebo renderer) is picked by name; mpv falls back to the older
+    // gpu one where gpu-next cannot start. Elsewhere the picture goes
+    // through libmpv's render API, which already prefers gpu-next and
+    // falls back by itself, or through AVFoundation on iOS.
+    final controller = videoController = VideoController(player,
+        configuration: VideoControllerConfiguration(
+            hwdec: settings.hwdec, vo: Platform.isAndroid ? androidVideoOutput : null));
     _watchIosPip(player);
     // It is made after the next frame, and an idle window draws none.
     WidgetsBinding.instance.scheduleFrame();

@@ -10,6 +10,11 @@ import 'libass_layout.dart';
 import 'player_settings.dart';
 import 'upscale_shaders.dart';
 
+/// mpv's video outputs on Android, in the order tried: gpu-next, the
+/// libplacebo renderer mpv develops now, and the older gpu one where
+/// gpu-next cannot start on the phone's GPU.
+const androidVideoOutput = 'gpu-next,gpu';
+
 class PlayerOptionApplicator {
   /// Whether a PipeWire server is running for this user. mpv 0.41's
   /// PipeWire output crashes when PipeWire cannot start in the client

@@ -79,7 +79,18 @@ extension PictureHealth on AppController {
       final normalized = DecoderStatus.codecKey(codec);
       // Once a video: a decoder named -copy moves every frame through
       // system memory, which costs power on every platform.
-      logInfo('Decoding ${codec.isEmpty ? 'unknown' : codec} with ${hwdec.isEmpty ? 'no' : hwdec}');
+      // On Android also which of mpv's outputs draws (gpu-next, or gpu
+      // after a fallback); elsewhere it is libmpv's render API.
+      var output = '';
+      if (Platform.isAndroid) {
+        try {
+          output = ', drawn by ${(await platform.getProperty('current-vo')).trim()}';
+        } catch (_) {
+          // Only for the log.
+        }
+      }
+      logInfo(
+          'Decoding ${codec.isEmpty ? 'unknown' : codec} with ${hwdec.isEmpty ? 'no' : hwdec}$output');
       _update(() {
         currentCodec = codec.isEmpty ? tr('Not verified yet') : codec;
         currentHwdec = decoder.label;
@@ -399,10 +410,8 @@ extension PictureHealth on AppController {
     _upscaleLoggedIn = _playSerial;
     try {
       final shaders = await platform.getProperty('glsl-shaders');
-      final passes = RegExp(r'user shader: ([^"]+)')
-          .allMatches(await platform.getProperty('vo-passes'))
-          .map((m) => m[1]!.trim())
-          .toSet();
+      final passes =
+          shaderPasses(await platform.getProperty('vo-passes'), UpscaleShaders.descriptions);
       final size =
           '${await platform.getProperty('video-params/h')}p in a player ${await platform.getProperty('osd-height')} px tall';
       logInfo(passes.isNotEmpty

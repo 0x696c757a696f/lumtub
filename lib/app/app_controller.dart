@@ -388,6 +388,9 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// rather than black; null otherwise.
   final noPictureOf = ValueNotifier<String?>(null);
 
+  /// Whether [_hdrThroughMpv] switched to copy-back for an HDR picture.
+  bool _hdrCopyBack = false;
+
   /// Whether the file playing is a download of the sound only.
   bool _soundOnlyFile = false;
 

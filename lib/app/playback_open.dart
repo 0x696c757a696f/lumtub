@@ -114,6 +114,7 @@ extension PlaybackOpening on AppController {
     final player = this.player!;
     _ensureVideo(player);
     try {
+      await _hdrDecodingBack(player);
       if (!_libmpvConfirmed) await _tools?.libmpv.markPlaying();
       if (settings.proxyMode == ProxyMode.system) await _refreshProxy(ifStale: true);
       final local = allowLocal && resolved && piped && !item.isLive

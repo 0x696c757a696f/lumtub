@@ -8,7 +8,7 @@ import 'package:lumtub/ui/video_card.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  tearDown(() => Motion.reduced = false);
+  tearDown(() => Motion.reduced = Motion.still = false);
 
   Future<void> pump(WidgetTester tester, Widget body) => tester.pumpWidget(
       MaterialApp(theme: buildAppTheme(Colors.red, Brightness.light), home: Scaffold(body: body)));
@@ -40,10 +40,19 @@ void main() {
     expect(find.text('Loaded'), findsOneWidget);
   });
 
-  testWidgets('with motion reduced the skeleton still waits, then shows at once', (tester) async {
+  testWidgets('with motion reduced the skeleton still waits, then only fades in briefly',
+      (tester) async {
     Motion.reduced = true;
     await pump(tester, const DelayedReveal(child: Skeleton(child: SkeletonBox())));
     expect(find.byType(Skeleton), findsNothing);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(Motion.quiet);
+    expect(fadeAbove(tester, find.byType(Skeleton)).opacity.value, 1);
+  });
+
+  testWidgets('in low resource mode the skeleton shows at once', (tester) async {
+    Motion.reduced = Motion.still = true;
+    await pump(tester, const DelayedReveal(child: Skeleton(child: SkeletonBox())));
     await tester.pump(const Duration(milliseconds: 400));
     expect(fadeAbove(tester, find.byType(Skeleton)).opacity.value, 1);
   });
@@ -67,8 +76,18 @@ void main() {
         1);
   });
 
-  testWidgets('with motion reduced an empty state is simply there', (tester) async {
+  testWidgets('with motion reduced an empty state fades in without growing', (tester) async {
     Motion.reduced = true;
+    await pump(tester, StatusView(icon: AppIcons.x, title: 'Nothing here'));
+    final scale = tester.widget<ScaleTransition>(
+        find.ancestor(of: find.text('Nothing here'), matching: find.byType(ScaleTransition)).first);
+    expect(scale.scale.value, 1);
+    await tester.pump(Motion.quiet);
+    expect(fadeAbove(tester, find.text('Nothing here')).opacity.value, 1);
+  });
+
+  testWidgets('in low resource mode an empty state is simply there', (tester) async {
+    Motion.reduced = Motion.still = true;
     await pump(tester, StatusView(icon: AppIcons.x, title: 'Nothing here'));
     expect(fadeAbove(tester, find.text('Nothing here')).opacity.value, 1);
   });

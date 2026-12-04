@@ -1808,16 +1808,22 @@ jobs:
       - name: Sign all packages
         env:
           LUMTUB_UPDATE_KEY: ${{ secrets.LUMTUB_UPDATE_KEY }}
+          LUMTUB_UPDATE_SLH_KEY: ${{ secrets.LUMTUB_UPDATE_SLH_KEY }}
+          # Optimized, or each SLH-DSA signature takes minutes; no LTO, which the
+          # signer does not need.
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
-          # Each installer, ZIP, AppImage and DMG gets a .sig (Ed25519 + ML-DSA-65); Lumtub
-          # installs an update only when both signatures hold.
-          if [[ -z "$LUMTUB_UPDATE_KEY" ]]; then
-            echo "::error::The LUMTUB_UPDATE_KEY secret is not set; the release would not update itself."
+          # Each installer, ZIP, AppImage and DMG gets a .sig2 (Ed25519, ML-DSA-65 and
+          # SLH-DSA-SHAKE-256s); Lumtub installs an update only when all three hold. The
+          # .sig beside it (the first two) is for versions before 0.2.76.
+          if [[ -z "$LUMTUB_UPDATE_KEY" || -z "$LUMTUB_UPDATE_SLH_KEY" ]]; then
+            echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the release would not update itself."
             exit 1
           fi
           rustup update stable
           shopt -s nullglob
-          cargo run --quiet --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/*-setup.exe dist/*.zip dist/*.AppImage dist/*.dmg dist/*.apk dist/*.ipa dist/*.tipa
+          cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/*-setup.exe dist/*.zip dist/*.AppImage dist/*.dmg dist/*.apk dist/*.ipa dist/*.tipa
       - name: Software bill of materials
         env:
           TAG: ${{ github.ref_name }}

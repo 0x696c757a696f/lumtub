@@ -4696,5 +4696,11 @@
   "Mark as known": "Marca com a coneguda",
   "No matching words": "No hi ha paraules coincidents",
   "Decrease {0}": "Redueix {0}",
-  "Increase {0}": "Augmenta {0}"
+  "Increase {0}": "Augmenta {0}",
+  "Chosen by the service": "Triat pel servei",
+  "Get a key at {0}.": "Aconseguiu una clau a {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Deixeu el model buit per fer servir el predeterminat del servei, o indiqueu diversos models separats per comes, per exemple universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini escriu els temps ell mateix, per això els subtítols poden anar un segon o dos desfasats; els altres serveis marquen el temps de cada paraula.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "L'àudio es puja al servei, hi és transcrit i se n'esborra quan els subtítols ja han tornat.",
+  "Window": "Finestra"
 }

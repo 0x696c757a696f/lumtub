@@ -13,6 +13,7 @@ import '../../wander/wander_controller.dart';
 import '../../wander/wander_models.dart';
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../haptics.dart';
 import '../pages/channel_page.dart' show ChannelAvatar;
 import '../theme.dart';
@@ -840,7 +841,7 @@ Future<void> _openPicker(
   required ValueChanged<String?> onSelected,
 }) async {
   if (Device.tv) {
-    final picked = await showDialog<_PickOption<String?>>(
+    final picked = await showAppDialog<_PickOption<String?>>(
       context: context,
       builder: (context) => _TvOptionDialog(
         title: title,

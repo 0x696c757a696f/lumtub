@@ -62,12 +62,49 @@ abstract final class ChurchWording {
   /// Whether [about] speaks of the Catholic Church ([riteOf]).
   static bool isCatholicText(String about) => riteOf(about) != null;
 
+  /// A channel name that starts with a Catholic cleric's or religious'
+  /// title: fra, frate, fray, frei (friars), Padre, Pe., Fr., Pater, Père,
+  /// Abbé, Otec, Romo, Linh mục / Lm., Kun., suor, sor, sœur, Mons., Mgr.,
+  /// Ks., or ends with one (Hungarian "Pál atya", Korean "… 신부"). Italian
+  /// and Croatian priests write a lower-case don ("don Fabio Rosini") and
+  /// Polish friars a lower-case o. ("o. Adam Szustak"); a capital Don is
+  /// an English first name (Don Moen) and does not count. Only the channel
+  /// name is looked at, so "fra" (Italian for "between") in a title does
+  /// not count either.
+  static final _clergyTitle =
+      RegExp(r'^\s*(?:(?:[Ff]ra|[Ff]rate|[Ff]ray|[Ff]rei|[Pp]adre|[Pp]ater|[Pp]ère|[Aa]bbé|[Oo]tec|'
+          r'[Rr]omo|[Ll]inh [Mm]ục|[Ss]uor|[Ss]uora|[Ss]or|[Ss]œur|[Ss]oeur|'
+          r'[Mm]onsignor|[Mm]onseñor|[Mm]onsenhor|don)\s+\S|'
+          r'(?:[Ff]r|[Pp]e|[Mm]ons|[Mm]gr|[Kk]s|[Kk]un|[Ll]m|o)\.\s+\S)|'
+          r'\S\s+(?:atya|신부님?)\s*$');
+
+  /// The rite of what [text] (a title, a description) and its channel
+  /// named [channel] say: [riteOf] both, else the Latin rite when the
+  /// channel's name starts with a Catholic cleric's title
+  /// ([_clergyTitle]) and nothing names another tradition. A priest who
+  /// titles his homilies with a Gospel line alone is still Catholic.
+  static ChurchRite? riteOfAbout(String text, {String channel = ''}) {
+    final about = channel.isEmpty || text.isEmpty ? '$text$channel' : '$text\n$channel';
+    final named = riteOf(about);
+    if (named != null || channel.length > 200 || !_clergyTitle.hasMatch(channel)) return named;
+    // Nothing Catholic was found; a word of another tradition keeps the
+    // cleric's title from counting (a Fr. of an Orthodox parish).
+    return FaithTradition.catholic.admitsText(normalizeFaithText(about), strict: false)
+        ? ChurchRite.latin
+        : null;
+  }
+
+  /// The rite of a channel, comment author or playlist owner by [name]
+  /// alone ([riteOfAbout]).
+  static ChurchRite? riteOfName(String name) => riteOfAbout('', channel: name);
+
   /// The rite of [item], a video (or playlist, or episode), from its title,
   /// channel and [description] (else the one it carries), else from its
   /// channel when that is known to be Catholic ([riteOfChannel]); null when
   /// it is not Catholic. What its own words say counts towards its channel.
   static ChurchRite? riteOfVideo(VideoItem item, {String? description, bool byChannel = true}) {
-    final own = riteOf('${item.title}\n${item.channel}\n${description ?? item.description ?? ''}');
+    final own = riteOfAbout('${item.title}\n${description ?? item.description ?? ''}',
+        channel: item.channel);
     _count(item.channelId, item.id, own);
     return own ?? (byChannel ? riteOfChannel(item.channelId) : null);
   }

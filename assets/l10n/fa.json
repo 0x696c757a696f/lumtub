@@ -4696,5 +4696,11 @@
   "Mark as known": "علامت‌گذاری به‌عنوان آشنا",
   "No matching words": "واژهٔ منطبقی نیست",
   "Decrease {0}": "کاهش {0}",
-  "Increase {0}": "افزایش {0}"
+  "Increase {0}": "افزایش {0}",
+  "Chosen by the service": "توسط سرویس تعیین می‌شود",
+  "Get a key at {0}.": "کلید را از {0} بگیرید.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "برای استفاده از مدل پیش‌فرض سرویس، مدل را خالی بگذارید یا چند مدل را با ویرگول جدا کنید، مثلاً universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini زمان‌ها را خودش می‌نویسد، پس ممکن است زیرنویس‌ها یکی دو ثانیه جابه‌جا باشند؛ سرویس‌های دیگر زمان هر کلمه را مشخص می‌کنند.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "صدا به سرویس بارگذاری و همان‌جا متن‌نویسی می‌شود و پس از بازگشت زیرنویس‌ها از آن حذف می‌شود.",
+  "Window": "پنجره"
 }

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Lumtub 只在你要求时录下你跟读的字幕句子，方便你和视频对比。录音只保存在这台设备上。";
+"NSLocalNetworkUsageDescription" = "Lumtub 会在你的网络中查找电视和音箱，以便把视频投放过去。";

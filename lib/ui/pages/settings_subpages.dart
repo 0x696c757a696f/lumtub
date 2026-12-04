@@ -23,6 +23,7 @@ import '../../widgets/settings_tiles.dart';
 import '../../windows_shell.dart';
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../motion.dart';
 import '../skin_paint.dart';
 import '../subtitle_style.dart';
@@ -208,7 +209,7 @@ Future<void> openBlockedChannels(BuildContext context, AppController controller)
           icon: Icon(AppIcons.plus),
           label: Text(tr('Add')),
           onPressed: () async {
-            final typed = await showDialog<String>(
+            final typed = await showAppDialog<String>(
               context: context,
               builder: (_) => _PromptDialog(
                 title: tr('Blocked channels'),
@@ -443,7 +444,7 @@ Future<void> openPlaySpeed(BuildContext context, AppController controller) => _o
     );
 
 Future<void> _addSpeed(BuildContext context, AppController controller) async {
-  final text = await showDialog<String>(
+  final text = await showAppDialog<String>(
     context: context,
     builder: (_) => _PromptDialog(
       title: tr('Add speed'),
@@ -529,7 +530,7 @@ Future<void> openSubtitleSettings(BuildContext context, AppController controller
                 .map((code) => TranslationLanguage.maybeByCode(code)?.label ?? code)
                 .join(', '),
             onTap: () async {
-              final picked = await showDialog<List<String>>(
+              final picked = await showAppDialog<List<String>>(
                   context: context,
                   builder: (_) => _KnownLanguagesDialog(initial: settings.understood));
               if (picked != null) await change((s) => s.copyWith(knownLanguages: picked));
@@ -931,7 +932,7 @@ Future<void> openColorSelect(BuildContext context, AppController controller) =>
                       Wrap(spacing: 22, runSpacing: 18, alignment: WrapAlignment.center, children: [
                     swatch(tr('Custom'), Color(appearance.customAccent), appearance.accentIndex < 0,
                         () async {
-                      final picked = await showDialog<Color>(
+                      final picked = await showAppDialog<Color>(
                         context: context,
                         builder: (_) => AlertDialog(
                           clipBehavior: Clip.hardEdge,
@@ -1366,7 +1367,7 @@ class PacksSection extends StatelessWidget {
     if (ok) await packs.remove(installed.pack.id);
   }
 
-  void _details(BuildContext context, Pack pack) => showDialog<void>(
+  void _details(BuildContext context, Pack pack) => showAppDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(pack.title),

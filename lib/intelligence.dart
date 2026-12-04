@@ -148,8 +148,8 @@ class Intelligence {
   Future<List<Float32List>> embed(List<String> texts) async => _for(Capability.embed).embed(texts);
 }
 
-/// The services set up under 翻译与 AI: 语音识别 through an
-/// OpenAI-compatible `/audio/transcriptions`, AI 总结 and AI translation
+/// The services set up under 翻译与 AI: 语音识别 through the service chosen
+/// (an OpenAI-compatible `/audio/transcriptions` or another), AI 总结 and AI translation
 /// through Chat Completions. They behave as they did before the providers.
 class CloudIntelligence extends IntelligenceProvider {
   const CloudIntelligence({this.speech, this.ai});
@@ -256,10 +256,10 @@ class CloudIntelligence extends IntelligenceProvider {
           throw TranslationException(tr('Speech recognition was cancelled'));
         }
         final i = next++;
-        answers[i] = (
-          offset: parts[i].offset,
-          answer: await recognizer.transcribe(parts[i].file, language: language)
-        );
+        final answer =
+            await recognizer.transcribe(parts[i].file, language: language, cancelled: cancelled);
+        answers[i] =
+            (offset: parts[i].offset, answer: await speechSegments(recognizer.kind, answer));
         onProgress?.call(++done, parts.length);
       }
     }

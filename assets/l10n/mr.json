@@ -4696,5 +4696,11 @@
   "Mark as known": "माहीत म्हणून चिन्हांकित करा",
   "No matching words": "जुळणारे शब्द नाहीत",
   "Decrease {0}": "{0} कमी करा",
-  "Increase {0}": "{0} वाढवा"
+  "Increase {0}": "{0} वाढवा",
+  "Chosen by the service": "सेवा ठरवते",
+  "Get a key at {0}.": "{0} वरून की मिळवा.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "सेवेचे डीफॉल्ट मॉडेल वापरण्यासाठी मॉडेल रिकामे ठेवा, किंवा स्वल्पविरामाने वेगळी करून मॉडेल लिहा, उदा. universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini वेळा स्वतः लिहितो, त्यामुळे सबटायटल एक-दोन सेकंद मागेपुढे असू शकतात; इतर सेवा प्रत्येक शब्दाची वेळ देतात.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ऑडिओ सेवेवर अपलोड होतो, तिथेच ट्रान्सक्राइब होतो आणि सबटायटल परत आल्यावर तेथून हटवला जातो.",
+  "Window": "विंडो"
 }

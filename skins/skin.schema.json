@@ -280,6 +280,13 @@
                     "classic"
                   ],
                   "description": "hover: the signs show only under the pointer. hover：鼠标移上去才显示符号。"
+                },
+                "onMac": {
+                  "enum": [
+                    "system",
+                    "own"
+                  ],
+                  "description": "Default system: on macOS the red, amber and green buttons take their place. own: keep these, for skins that copy a Windows desktop. 默认 system：macOS 上换成红黄绿三个按钮；own：保留皮肤自己的按钮，用于致敬 Windows 的皮肤。"
                 }
               },
               "additionalProperties": false
@@ -913,6 +920,13 @@
                             "classic"
                           ],
                           "description": "hover: the signs show only under the pointer. hover：鼠标移上去才显示符号。"
+                        },
+                        "onMac": {
+                          "enum": [
+                            "system",
+                            "own"
+                          ],
+                          "description": "Default system: on macOS the red, amber and green buttons take their place. own: keep these, for skins that copy a Windows desktop. 默认 system：macOS 上换成红黄绿三个按钮；own：保留皮肤自己的按钮，用于致敬 Windows 的皮肤。"
                         }
                       },
                       "additionalProperties": false
@@ -1538,6 +1552,13 @@
                             "classic"
                           ],
                           "description": "hover: the signs show only under the pointer. hover：鼠标移上去才显示符号。"
+                        },
+                        "onMac": {
+                          "enum": [
+                            "system",
+                            "own"
+                          ],
+                          "description": "Default system: on macOS the red, amber and green buttons take their place. own: keep these, for skins that copy a Windows desktop. 默认 system：macOS 上换成红黄绿三个按钮；own：保留皮肤自己的按钮，用于致敬 Windows 的皮肤。"
                         }
                       },
                       "additionalProperties": false
@@ -2163,6 +2184,13 @@
                             "classic"
                           ],
                           "description": "hover: the signs show only under the pointer. hover：鼠标移上去才显示符号。"
+                        },
+                        "onMac": {
+                          "enum": [
+                            "system",
+                            "own"
+                          ],
+                          "description": "Default system: on macOS the red, amber and green buttons take their place. own: keep these, for skins that copy a Windows desktop. 默认 system：macOS 上换成红黄绿三个按钮；own：保留皮肤自己的按钮，用于致敬 Windows 的皮肤。"
                         }
                       },
                       "additionalProperties": false
@@ -2788,6 +2816,13 @@
                             "classic"
                           ],
                           "description": "hover: the signs show only under the pointer. hover：鼠标移上去才显示符号。"
+                        },
+                        "onMac": {
+                          "enum": [
+                            "system",
+                            "own"
+                          ],
+                          "description": "Default system: on macOS the red, amber and green buttons take their place. own: keep these, for skins that copy a Windows desktop. 默认 system：macOS 上换成红黄绿三个按钮；own：保留皮肤自己的按钮，用于致敬 Windows 的皮肤。"
                         }
                       },
                       "additionalProperties": false
@@ -3413,6 +3448,13 @@
                             "classic"
                           ],
                           "description": "hover: the signs show only under the pointer. hover：鼠标移上去才显示符号。"
+                        },
+                        "onMac": {
+                          "enum": [
+                            "system",
+                            "own"
+                          ],
+                          "description": "Default system: on macOS the red, amber and green buttons take their place. own: keep these, for skins that copy a Windows desktop. 默认 system：macOS 上换成红黄绿三个按钮；own：保留皮肤自己的按钮，用于致敬 Windows 的皮肤。"
                         }
                       },
                       "additionalProperties": false
@@ -4038,6 +4080,13 @@
                             "classic"
                           ],
                           "description": "hover: the signs show only under the pointer. hover：鼠标移上去才显示符号。"
+                        },
+                        "onMac": {
+                          "enum": [
+                            "system",
+                            "own"
+                          ],
+                          "description": "Default system: on macOS the red, amber and green buttons take their place. own: keep these, for skins that copy a Windows desktop. 默认 system：macOS 上换成红黄绿三个按钮；own：保留皮肤自己的按钮，用于致敬 Windows 的皮肤。"
                         }
                       },
                       "additionalProperties": false

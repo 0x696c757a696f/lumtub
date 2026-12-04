@@ -11,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../system_env.dart';
 import '../widgets/position_ticks.dart';
 import 'app_icons.dart';
+import 'dialog_growth.dart';
 import 'motion.dart';
 import 'reveal.dart';
 import 'side_sheet.dart';
@@ -587,6 +588,7 @@ class OptionChip<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MenuAnchor(
+        animated: !Motion.reduced,
         menuChildren: [
           for (final v in values)
             MenuItemButton(
@@ -701,7 +703,7 @@ Future<T?> showPanel<T>(BuildContext context, WidgetBuilder builder) {
 /// opens as a side sheet in a wide one. Lay its inside out with [PanelDialog].
 Future<T?> showSheet<T>(BuildContext context, WidgetBuilder builder) => opensSideSheet(context)
     ? showSideSheet<T>(context, builder)
-    : showDialog<T>(context: context, builder: builder);
+    : showAppDialog<T>(context: context, builder: builder);
 
 /// The inside of a [showPanel] or [showSheet]: an [AlertDialog] in a
 /// dialog; in a sheet the same title, content and buttons laid out down it.

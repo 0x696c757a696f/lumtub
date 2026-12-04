@@ -1,9 +1,10 @@
 //! Answers from servers the core reads: Piped and Invidious stream lists,
 //! search suggestions, the storyboard and heatmap of yt-dlp's answer, the
-//! attestation API's answers for PO tokens and the stream settings file.
+//! attestation API's answers for PO tokens, the stream settings file and
+//! speech recognition services' timed text.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
-use lumtub_core::{pot, relay_video, resolved, stream_config, suggestions};
+use lumtub_core::{pot, relay_video, resolved, speech_cloud, stream_config, suggestions};
 
 fuzz_target!(|data: &[u8]| {
     let _ = suggestions::suggestions(data);
@@ -16,6 +17,16 @@ fuzz_target!(|data: &[u8]| {
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(data) else {
         return;
     };
+    for kind in [
+        "soniox",
+        "deepgram",
+        "assemblyai",
+        "elevenlabs",
+        "mistral",
+        "gemini",
+    ] {
+        let _ = speech_cloud::speech_segments(kind, &value);
+    }
     if let Some(json) = value.as_object() {
         let _ = relay_video::piped(json);
         let _ = relay_video::invidious(json);

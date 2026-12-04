@@ -21,7 +21,8 @@ abstract final class Ease {
 }
 
 /// Brings [child] in once, when it first appears: it fades in while growing
-/// from [scale] to its full size. With animations reduced it is simply there.
+/// from [scale] to its full size. With animations reduced it only fades in,
+/// briefly.
 class Entrance extends StatefulWidget {
   const Entrance(
       {required this.child,
@@ -40,14 +41,15 @@ class Entrance extends StatefulWidget {
 
 class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin {
   late final AnimationController _controller =
-      AnimationController(vsync: this, duration: Motion.of(widget.duration));
+      AnimationController(vsync: this, duration: Motion.fade(widget.duration));
   late final Animation<double> _opacity = CurvedAnimation(parent: _controller, curve: widget.curve);
-  late final Animation<double> _scale = Tween(begin: widget.scale, end: 1.0).animate(_opacity);
+  late final Animation<double> _scale =
+      Tween(begin: Motion.reduced ? 1.0 : widget.scale, end: 1.0).animate(_opacity);
 
   @override
   void initState() {
     super.initState();
-    if (Motion.reduced) {
+    if (_controller.duration == Duration.zero) {
       _controller.value = 1;
     } else {
       _controller.forward();
@@ -71,19 +73,38 @@ class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin
 abstract final class Motion {
   static bool reduced = false;
 
+  /// 低占用模式: nothing moves or fades at all, not even [quiet] fades.
+  static bool still = false;
+
+  /// How long a change takes with animations reduced: no movement or
+  /// growing, only a short fade from the old state to the new.
+  static const quiet = Duration(milliseconds: 150);
+
   /// Applies [preference]; for [MotionPreference.system], Windows' “Show
   /// animations in Windows” setting, or the platform's reduce-motion one.
-  static void update(MotionPreference preference) {
-    reduced = switch (preference) {
-      MotionPreference.reduced => true,
-      MotionPreference.full => false,
-      MotionPreference.system => systemPrefersReduced(),
-    };
+  /// [lowResource] (低占用模式) leaves out even the short fades.
+  static void update(MotionPreference preference, {bool lowResource = false}) {
+    still = lowResource;
+    reduced = lowResource ||
+        switch (preference) {
+          MotionPreference.reduced => true,
+          MotionPreference.full => false,
+          MotionPreference.system => systemPrefersReduced(),
+        };
   }
 
   /// [duration], or none when animations are reduced, or for now while
   /// frames keep running late ([FramePressure]).
   static Duration of(Duration duration) => reduced || FramePressure.on ? Duration.zero : duration;
+
+  /// For a change of what is shown that only fades: [duration], or [quiet]
+  /// when animations are reduced, so the change is still seen as one; none
+  /// in 低占用模式 or while frames run late.
+  static Duration fade(Duration duration) => still || FramePressure.on
+      ? Duration.zero
+      : reduced
+          ? quiet
+          : duration;
 
   /// Scrolls [controller] to [offset], with a short animation unless
   /// animations are reduced.

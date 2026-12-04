@@ -4696,5 +4696,11 @@
   "Mark as known": "Markér som kendt",
   "No matching words": "Ingen matchende ord",
   "Decrease {0}": "Formindsk {0}",
-  "Increase {0}": "Forøg {0}"
+  "Increase {0}": "Forøg {0}",
+  "Chosen by the service": "Vælges af tjenesten",
+  "Get a key at {0}.": "Hent en nøgle på {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lad modellen stå tom for at bruge tjenestens standard, eller angiv modeller adskilt af kommaer, f.eks. universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini skriver selv tiderne, så undertekster kan være et sekund eller to forskudt; de andre tjenester tidsfæster hvert ord.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Lyden uploades til tjenesten, transskriberes dér og slettes derfra, når underteksterne er klar.",
+  "Window": "Vindue"
 }

@@ -309,11 +309,20 @@ extension VideoDetailsActions on AppController {
     }
   }
 
-  /// Subtitles for a downloaded video. Online, YouTube's, translations
-  /// too, picked as when it streams; the download keeps only the ones
-  /// saved with it, which are what plays offline.
+  /// Subtitles for a downloaded video. The subtitles saved with it in one
+  /// language each, translations included, are what it shows, online or
+  /// not, each in its own style: nothing is fetched or translated again.
+  /// A download with none, or only a bilingual file, takes YouTube's
+  /// online, picked as when it streams, and offline shows that file.
   Future<void> _downloadedSubtitles(
       VideoItem item, LocalVideo local, VideoDetails saved, int serial) async {
+    final own = local.subtitleOptions;
+    if (own.isNotEmpty) {
+      final offline = saved.withSubtitles(own);
+      _update(() => details = offline);
+      await _autoSubtitles(item, offline, serial);
+      return;
+    }
     VideoDetails? online;
     try {
       final resolved = await _repository!.streams
@@ -326,22 +335,10 @@ extension VideoDetailsActions on AppController {
     }
     if (serial != _playSerial) return;
     if (online == null || online.subtitles.isEmpty) {
-      // Offline: the subtitles saved in one language each are picked as
-      // first and second subtitle, each in its own style, as online. A
-      // download with only a bilingual file shows that file.
-      final own = local.subtitleOptions;
-      if (own.isEmpty) {
-        final player = this.player;
-        if (player != null &&
-            await _fileLoaded(player, item.id, serial) &&
-            _openedLocal == item.id) {
-          await _addLocalSubtitles(local, serial);
-        }
-        return;
+      final player = this.player;
+      if (player != null && await _fileLoaded(player, item.id, serial) && _openedLocal == item.id) {
+        await _addLocalSubtitles(local, serial);
       }
-      final offline = saved.withSubtitles(own);
-      _update(() => details = offline);
-      await _autoSubtitles(item, offline, serial);
       return;
     }
     final merged = saved.withSubtitlesOf(online);

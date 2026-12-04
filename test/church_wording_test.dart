@@ -88,7 +88,7 @@ void main() {
   test('a video counts its channel and description', () {
     VideoItem item(String channel) => VideoItem(
         id: 'x',
-        title: 'Sunday homily',
+        title: 'Sunday reflection',
         channel: channel,
         url: 'https://www.youtube.com/watch?v=x');
     expect(ChurchWording.isCatholicVideo(item('Vatican News')), isTrue);
@@ -97,6 +97,101 @@ void main() {
         ChurchWording.isCatholicVideo(item('Daily Talks'),
             description: 'From the Archdiocese of Milan'),
         isTrue);
+  });
+
+  test('Catholic preachers in Italian and other languages are Catholic', () {
+    for (final text in [
+      'I Domenica di Avvento - omelia 2026',
+      'Omelia della Festa di san Bartolomeo Apostolo - 2026',
+      'Omelia  della Solennità di Maria Assunta in cielo - 2026',
+      'Solennità di Cristo Re dell\'Universo',
+      'Homilía del domingo',
+      'Homilia do Padre Fábio',
+      'Homélie du dimanche',
+      'Homilia na uroczystość Wszystkich Świętych',
+      'Hochfest der Gottesmutter',
+      'Via Crucis al Colosseo',
+      'Introduzione alla teologia morale',
+    ]) {
+      expect(ChurchWording.isCatholicText(text), isTrue, reason: text);
+    }
+    for (final text in [
+      'Heilige Mis vanuit de parochie',
+      'Mše svatá z katedrály',
+      'Svätá omša - nedeľa',
+      'Vasárnapi szentmise',
+      'Krunica uživo',
+      'Sekmadienio šv. Mišios',
+      'Thánh lễ Chúa Nhật',
+      'Santo Rosaryo ngayong gabi',
+      'Misa dari Paroki Santo Yosef',
+      'Воскресная месса',
+      'Papa Leone XIV - Ватикан',
+      'ロザリオの祈り',
+      '주일 미사 강론',
+      'Popiežius Leonas XIV',
+    ]) {
+      expect(ChurchWording.isCatholicText(text), isTrue, reason: text);
+    }
+    // Adventists are not Advent, and a Protestant sermon stays one.
+    expect(ChurchWording.isCatholicText('Chiesa avventista: culto del sabato'), isFalse);
+    expect(ChurchWording.isCatholicText('Predica evangelica della domenica'), isFalse);
+  });
+
+  test("a cleric's channel is Catholic though its titles say nothing", () {
+    VideoItem item(String id, String title, String channel) => VideoItem(
+        id: id,
+        title: title,
+        channel: channel,
+        channelId: 'UC$channel',
+        url: 'https://www.youtube.com/watch?v=$id');
+    const serva = '"Ecco la serva del Signore: avvenga per me secondo la tua parola"';
+    for (final channel in [
+      'fra Alberto Grandi',
+      'Frate Indovino',
+      'Fray Nelson Medina',
+      'Frei Gilson',
+      'Padre Paulo Ricardo',
+      'Pe. Fábio de Melo',
+      'Fr. Mike Schmitz',
+      'don Fabio Rosini',
+      'suor Angela',
+      'Ks. Jan Kowalski',
+      'o. Adam Szustak',
+      'Pater Anselm',
+      'Père Pierre-Hervé Grosjean',
+      'Abbé Pierre',
+      'Otec Pavol',
+      'Romo Agus',
+      'Lm. Giuse Nguyễn',
+      'Pál atya',
+      '황창연 신부',
+      'don Ivan Grubišić',
+    ]) {
+      expect(ChurchWording.riteOfVideo(item('c$channel', serva, channel)), ChurchRite.latin,
+          reason: channel);
+      expect(ChurchWording.riteOfName(channel), ChurchRite.latin, reason: channel);
+    }
+    for (final channel in [
+      'Don Moen',
+      'Frank Sinatra',
+      'Francesco Rossi',
+      'Padres e figli',
+      'Pe.Ter Games',
+      'Easy Italian',
+      'Pastor John',
+      'Otto Wolf',
+      'Patermann',
+      '',
+    ]) {
+      expect(ChurchWording.riteOfName(channel), isNull, reason: channel);
+    }
+    // "fra" inside a title is Italian for "between", not a friar.
+    expect(ChurchWording.riteOfVideo(item('t', 'fra due giorni', 'Easy Italian')), isNull);
+    // A title naming another church keeps a priest's title from counting.
+    expect(ChurchWording.riteOfVideo(item('o', 'Orthodox Vespers', 'Fr. Seraphim')), isNull);
+    // A playlist's owner counts too: TitleText passes the channel first.
+    expect(ChurchWording.riteOfAbout(serva, channel: 'fra Alberto Grandi'), ChurchRite.latin);
   });
 
   test('only Chinese translations of Catholic text change', () {
@@ -111,6 +206,13 @@ void main() {
     expect(ChurchWording.apply('西门彼得对约翰说：上帝的弥赛亚来了', 'zh-CN', rite: latin), '西满伯多禄对若望说：天主的默西亚来了');
     expect(ChurchWording.apply('他行了神迹，神父来了', 'zh-CN', rite: latin), '他行了神迹，神父来了');
     expect(ChurchWording.apply('上帝的弥赛亚', 'ja', rite: latin), '上帝的弥赛亚');
+    expect(
+        ChurchWording.apply('“看哪，耶和华的仆人，要照你的话来到我身上。”', 'zh-CN',
+            rite: latin,
+            original: '"Ecco la serva del Signore: avvenga per me secondo la tua parola"'),
+        '“看哪，上主的婢女，要照你的话来到我身上。”');
+    // 耶和华 for a plain "Lord" becomes 上主 whatever the original says.
+    expect(ChurchWording.apply('耶和华啊，求你垂听', 'zh-CN', rite: latin), '上主啊，求你垂听');
     expect(
         ChurchWording.apply('圣父抵达罗马', 'zh-CN',
             rite: latin, original: 'Il Santo Padre arriva a Roma'),

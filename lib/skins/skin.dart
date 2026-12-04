@@ -1101,7 +1101,8 @@ class SkinTitleBar {
       this.glyphsOnHover,
       this.buttonsSplit,
       this.classicGlyphs,
-      this.titlePlate);
+      this.titlePlate,
+      this.ownButtonsOnMac);
   final double height;
   final SkinSurface surface;
   final SkinSurface? inactive;
@@ -1140,6 +1141,10 @@ class SkinTitleBar {
 
   /// A plain patch under the title, so it stands clear of stripes.
   final Color? titlePlate;
+
+  /// Keeps these buttons on macOS, for skins that copy a Windows desktop;
+  /// otherwise the system's red, amber and green ones take their place.
+  final bool ownButtonsOnMac;
 
   static SkinTitleBar? parse(Object? value, Skin skin) {
     if (value is! Map<String, Object?> || value['enabled'] == false) return null;
@@ -1181,6 +1186,7 @@ class SkinTitleBar {
       _str(buttons['placement']) == 'split',
       _str(buttons['glyphs']) == 'classic',
       skin.colorOf(value['titlePlate'], 'titleBar.titlePlate'),
+      _str(buttons['onMac']) == 'own',
     );
   }
 }

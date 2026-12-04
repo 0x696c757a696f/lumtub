@@ -4696,5 +4696,11 @@
   "Mark as known": "ከም ዝፍለጥ ምልክት ግበር",
   "No matching words": "ዝሰማማዕ ቃላት የለን",
   "Decrease {0}": "{0} ኣንኪ",
-  "Increase {0}": "{0} ወስኽ"
+  "Increase {0}": "{0} ወስኽ",
+  "Chosen by the service": "ናይ ኣገልግሎት ምርጫ",
+  "Get a key at {0}.": "ቁልፊ ካብ {0} ርከብ።",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ነባሪ ሞዴል ኣገልግሎት ንምጥቃም ሞዴል ባዶ ግደፎ፣ ወይ ሞዴላት ብኮማ ኣለያዩ፣ ንኣብነት universal-3-5-pro,universal-2።",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini ግዜታት ባዕሉ ይጽሕፍ፣ ስለዚ ጽሑፋት ትርጉም ሓደ ወይ ክልተ ሰከንድ ክፍለጥ ይኽእል፤ ካልኦት ኣገልግሎታት ነፍሲ ወከፍ ቃል ግዜ የሕልዉ።",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ድምጺ ናብ ኣገልግሎት ይጽዓን፣ ኣብኡ ይግለበጥ፣ ጽሑፋት ትርጉም ምስ ተመለሱ ድማ ካብኡ ይጽረግ።",
+  "Window": "መስኮት"
 }

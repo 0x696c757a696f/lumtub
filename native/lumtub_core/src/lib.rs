@@ -88,6 +88,7 @@ pub mod shared_sync;
 pub mod signing;
 pub mod socks;
 pub mod speech;
+pub mod speech_cloud;
 pub mod store;
 pub mod store_texts;
 pub mod stream_config;

@@ -4696,5 +4696,11 @@
   "Mark as known": "סימון כמוכרת",
   "No matching words": "אין מילים תואמות",
   "Decrease {0}": "הקטנת {0}",
-  "Increase {0}": "הגדלת {0}"
+  "Increase {0}": "הגדלת {0}",
+  "Chosen by the service": "נקבע על ידי השירות",
+  "Get a key at {0}.": "מפתח אפשר לקבל ב-{0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "השאירו את המודל ריק כדי להשתמש בברירת המחדל של השירות, או כתבו כמה מודלים מופרדים בפסיקים, למשל universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini כותב את התזמונים בעצמו, ולכן הכתוביות עשויות לסטות בשנייה או שתיים; שאר השירותים מתזמנים כל מילה.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "האודיו מועלה לשירות, מתומלל שם ונמחק ממנו לאחר שהכתוביות חזרו.",
+  "Window": "חלון"
 }

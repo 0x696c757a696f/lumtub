@@ -256,7 +256,7 @@ pub unsafe extern "C" fn lumtub_lists_take(json: *const u8, length: usize) -> *m
 mod tests {
     use super::*;
 
-    const SECRET: [u8; 64] = [7; 64];
+    const SECRET: crate::signing::Secret = [7; crate::signing::SECRET_LENGTH];
 
     fn bundle(version: u64) -> Vec<u8> {
         serde_json::to_vec(&lists::Bundle {

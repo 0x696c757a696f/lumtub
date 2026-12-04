@@ -9,6 +9,7 @@ import '../app_log.dart';
 import '../l10n/l10n.dart';
 import 'app_icons.dart';
 import 'common.dart';
+import 'dialog_growth.dart';
 import 'theme.dart';
 
 /// 网络诊断 and the playback test: how each kind of request reaches
@@ -61,7 +62,7 @@ class _DiagnosticsDialogState extends State<_DiagnosticsDialog> {
   }
 
   Future<void> _test() async {
-    final sure = await showDialog<bool>(
+    final sure = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('Playback test')),

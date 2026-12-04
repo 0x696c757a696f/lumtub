@@ -33,6 +33,12 @@ final class MacShell: NSObject, NSWindowDelegate {
   /// message arrives after the event is over.
   private let frameChannel: FlutterMethodChannel
   private var customFrame = false
+  /// The red, amber and green buttons stay over a custom frame, where the
+  /// skin's title bar leaves room for them: centred in its height, `left`
+  /// points from the edge, dark or light like the bar.
+  private var systemButtons: (height: CGFloat, left: CGFloat, dark: Bool)?
+  /// Where the system put the buttons, to give them back.
+  private var systemButtonsHome: (container: CGFloat, origins: [NSPoint])?
   private var pressMonitor: Any?
   private var lastPress: NSEvent?
   private var reportedMaximized = false
@@ -76,6 +82,15 @@ final class MacShell: NSObject, NSWindowDelegate {
       if pipBefore == nil { applyFrame(to: window) }
       // The title bar just went or came back, so the content changed shape.
       if videoAspect > 0 { fitToVideo(window) }
+    case "systemButtons":
+      if let at = call.arguments as? [String: Any],
+        let height = at["height"] as? Double, let left = at["left"] as? Double
+      {
+        systemButtons = (height: CGFloat(height), left: CGFloat(left), dark: at["dark"] as? Bool ?? false)
+      } else {
+        systemButtons = nil
+      }
+      if pipBefore == nil { applyFrame(to: window) }
     case "keepVideoShape":
       keepVideoShape(window, aspect: call.arguments as? Double ?? 0)
     case "minimize":
@@ -125,7 +140,42 @@ final class MacShell: NSObject, NSWindowDelegate {
       window.styleMask.remove(.fullSizeContentView)
     }
     for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-      window.standardWindowButton(kind)?.isHidden = customFrame
+      window.standardWindowButton(kind)?.isHidden = customFrame && systemButtons == nil
+    }
+    placeButtons(in: window)
+  }
+
+  /// Centres the red, amber and green buttons in a skin's title bar, as far
+  /// from the left edge as the bar's height allows, in the bar's own dark
+  /// or light look; puts them back where the system had them otherwise.
+  private func placeButtons(in window: NSWindow) {
+    let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton]
+      .compactMap { window.standardWindowButton($0) }
+    guard buttons.count == 3, let container = buttons[0].superview?.superview else { return }
+    if systemButtonsHome == nil {
+      systemButtonsHome = (container: container.frame.height, origins: buttons.map { $0.frame.origin })
+    }
+    guard let home = systemButtonsHome else { return }
+    var frame = container.frame
+    guard customFrame, let at = systemButtons, !window.styleMask.contains(.fullScreen) else {
+      // Back to the system's place and look.
+      container.appearance = nil
+      if frame.height != home.container {
+        frame.size.height = home.container
+        frame.origin.y = window.frame.height - home.container
+        container.frame = frame
+        for (button, origin) in zip(buttons, home.origins) { button.setFrameOrigin(origin) }
+      }
+      return
+    }
+    container.appearance = NSAppearance(named: at.dark ? .darkAqua : .aqua)
+    frame.size.height = at.height
+    frame.origin.y = window.frame.height - at.height
+    container.frame = frame
+    let pitch = home.origins[1].x - home.origins[0].x
+    for (index, button) in buttons.enumerated() {
+      let y = ((at.height - button.frame.height) / 2).rounded()
+      button.setFrameOrigin(NSPoint(x: at.left + CGFloat(index) * pitch, y: y))
     }
   }
 
@@ -459,9 +509,15 @@ final class MacShell: NSObject, NSWindowDelegate {
   // MARK: NSWindowDelegate
 
   func windowDidResize(_ notification: Notification) {
+    // AppKit lays the title bar out again on every size change.
+    if let window { placeButtons(in: window) }
     guard let window, window.isZoomed != reportedMaximized else { return }
     reportedMaximized = window.isZoomed
     frameChannel.invokeMethod("maximized", arguments: reportedMaximized)
+  }
+
+  func windowDidExitFullScreen(_ notification: Notification) {
+    if let window { placeButtons(in: window) }
   }
 
   func windowDidBecomeKey(_ notification: Notification) {

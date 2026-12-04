@@ -18,6 +18,7 @@ void main() {
         'assets': [
           {'name': 'Lumtub_${tag.substring(1)}_windows-x64-setup.exe', 'digest': 'sha256:00'},
           {'name': 'Lumtub_${tag.substring(1)}_windows-x64-setup.exe.sig'},
+          {'name': 'Lumtub_${tag.substring(1)}_windows-x64-setup.exe.sig2'},
           {'name': 'Lumtub_${tag.substring(1)}_windows-x64.zip'},
           {'name': 'Lumtub_${tag.substring(1)}_windows-x64-v3-setup.exe'},
         ],
@@ -30,7 +31,7 @@ void main() {
     expect(offer.page, endsWith('/v0.2.2-1234567'));
     expect(offer.asset!['name'], 'Lumtub_0.2.2-1234567_windows-x64-setup.exe');
     expect(offer.asset!['digest'], 'sha256:00');
-    expect(offer.signature!['name'], 'Lumtub_0.2.2-1234567_windows-x64-setup.exe.sig');
+    expect(offer.signature!['name'], 'Lumtub_0.2.2-1234567_windows-x64-setup.exe.sig2');
     expect(
         offerOf(release('v0.2.2-1234567', built),
                 current: '0.2.1-72ec49d', built: built, package: 'windows-x64', portable: true)!
@@ -146,7 +147,7 @@ void main() {
         package: 'linux-x64', portable: false, published: '2026-11-19T09:00:00Z');
     expect(release['published_at'], '2026-11-19T09:00:00Z');
     expect(((release['assets'] as List)[1] as Map)['browser_download_url'],
-        'https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.53-588804e/Lumtub_0.2.53-588804e_linux-x64.AppImage.sig');
+        'https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.53-588804e/Lumtub_0.2.53-588804e_linux-x64.AppImage.sig2');
     expect(releaseOfTag('v1.0.0-1234567', package: '', portable: false)['assets'], isEmpty);
   });
 
@@ -179,7 +180,7 @@ void main() {
     addTearDown(() => folder.deleteSync(recursive: true));
     final file = File('${folder.path}/Lumtub_0.2.4-abcdef0_windows-x64-setup.exe')
       ..writeAsStringSync('package');
-    final sig = File('${file.path}.sig')..writeAsBytesSync(List.filled(3373, 1));
+    final sig = File('${file.path}.sig')..writeAsBytesSync(List.filled(33165, 1));
     expect(
         verifyUpdate(
             file: file.path,
@@ -225,9 +226,9 @@ void main() {
           'assets': [
             {'name': 'Lumtub_${version}_linux-x64.AppImage', 'digest': 'sha256:00'},
             {
-              'name': 'Lumtub_${version}_linux-x64.AppImage.sig',
+              'name': 'Lumtub_${version}_linux-x64.AppImage.sig2',
               'browser_download_url':
-                  'https://github.com/x/Lumtub_${version}_linux-x64.AppImage.sig'
+                  'https://github.com/x/Lumtub_${version}_linux-x64.AppImage.sig2'
             },
           ],
         };
@@ -367,7 +368,7 @@ void main() {
           'published_at': built.toIso8601String(),
           'assets': [
             {'name': 'Lumtub_0.2.2-1111111_linux-x64.AppImage', 'digest': 'sha256:00'},
-            {'name': 'Lumtub_0.2.2-1111111_linux-x64.AppImage.sig'},
+            {'name': 'Lumtub_0.2.2-1111111_linux-x64.AppImage.sig2'},
           ],
         }),
         200));

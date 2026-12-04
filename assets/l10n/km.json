@@ -4696,5 +4696,11 @@
   "Mark as known": "សម្គាល់ថាស្គាល់",
   "No matching words": "គ្មានពាក្យដែលត្រូវគ្នា",
   "Decrease {0}": "បន្ថយ {0}",
-  "Increase {0}": "បង្កើន {0}"
+  "Increase {0}": "បង្កើន {0}",
+  "Chosen by the service": "សេវាជាអ្នកជ្រើស",
+  "Get a key at {0}.": "យកសោនៅ {0}។",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "ទុកម៉ូដែលទទេ ដើម្បីប្រើលំនាំដើមរបស់សេវា ឬសរសេរម៉ូដែលច្រើនដោយបំបែកដោយសញ្ញាក្បៀស ឧទាហរណ៍ universal-3-5-pro,universal-2។",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini សរសេរពេលវេលាដោយខ្លួនឯង ដូច្នេះចំណងជើងរងអាចលឿន ឬយឺតមួយពីរវិនាទី។ សេវាផ្សេងទៀតកំណត់ពេលគ្រប់ពាក្យ។",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "សំឡេងត្រូវបានផ្ទុកឡើងទៅសេវា ប្តូរជាអក្សរនៅទីនោះ ហើយលុបចេញពីសេវា នៅពេលចំណងជើងរងត្រឡប់មកវិញ។",
+  "Window": "វីនដូ"
 }

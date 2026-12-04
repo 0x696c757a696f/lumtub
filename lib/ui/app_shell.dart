@@ -23,6 +23,7 @@ import 'animated_visibility.dart';
 import 'app_icons.dart';
 import 'cast_ui.dart';
 import 'common.dart';
+import 'dialog_growth.dart';
 import 'edge_swipe_back.dart';
 import 'fill_icon.dart';
 import 'frame_stats.dart';
@@ -51,6 +52,7 @@ import 'player_shortcuts.dart';
 import 'pull_to_refresh.dart';
 import 'screenshot_action.dart';
 import 'select_builder.dart';
+import 'selection_glide.dart';
 import 'skin_chrome.dart';
 import 'skin_paint.dart';
 import 'theater_mode.dart';
@@ -275,7 +277,7 @@ class _AppShellState extends State<AppShell> {
   /// The search field over the page, as a TV app opens it from its rail.
   void _tvSearch() {
     _searchText.selection = TextSelection(baseOffset: 0, extentOffset: _searchText.text.length);
-    unawaited(showDialog<void>(
+    unawaited(showAppDialog<void>(
       context: context,
       builder: (context) => Dialog(
         alignment: Alignment.topCenter,
@@ -805,23 +807,30 @@ class _AppShellState extends State<AppShell> {
                               ? tabBar(bottomTabs)
                               : _region(
                                   () => (_bottomIndex, currentLanguage),
-                                  (context) => NavigationBar(
-                                    height: 64,
-                                    // Six labels do not fit a phone's width side by side.
-                                    labelBehavior: MediaQuery.sizeOf(context).width < 600
-                                        ? NavigationDestinationLabelBehavior.onlyShowSelected
-                                        : null,
-                                    selectedIndex: _bottomIndex,
-                                    onDestinationSelected: _selectBottom,
-                                    destinations: [
-                                      for (final (i, d) in _bottomDestinations.indexed)
-                                        NavigationDestination(
-                                            icon: FillIcon(d.$2, d.$3, selected: i == _bottomIndex),
-                                            selectedIcon:
-                                                FillIcon(d.$2, d.$3, selected: i == _bottomIndex),
-                                            label: d.$4),
-                                    ],
-                                  ),
+                                  (context) => GlidingNavigation(
+                                      selectedIndex: _bottomIndex,
+                                      background: NavigationBarTheme.of(context).backgroundColor ??
+                                          context.colors.surface,
+                                      child: NavigationBar(
+                                        backgroundColor: Colors.transparent,
+                                        height: 64,
+                                        // Every tab keeps its name, unless a language's
+                                        // names are too long for a phone's width.
+                                        labelBehavior: _bottomLabelsFit(context)
+                                            ? NavigationDestinationLabelBehavior.alwaysShow
+                                            : NavigationDestinationLabelBehavior.onlyShowSelected,
+                                        selectedIndex: _bottomIndex,
+                                        onDestinationSelected: _selectBottom,
+                                        destinations: [
+                                          for (final (i, d) in _bottomDestinations.indexed)
+                                            NavigationDestination(
+                                                icon: FillIcon(d.$2, d.$3,
+                                                    selected: i == _bottomIndex),
+                                                selectedIcon: FillIcon(d.$2, d.$3,
+                                                    selected: i == _bottomIndex),
+                                                label: d.$4),
+                                        ],
+                                      )),
                                 ),
                         ),
                       );
@@ -870,6 +879,29 @@ class _AppShellState extends State<AppShell> {
         ),
       );
 
+  /// Whether every bottom tab's name fits its share of the width on one line.
+  bool _bottomLabelsFit(BuildContext context) {
+    final tabs = _bottomDestinations;
+    final room = MediaQuery.sizeOf(context).width / tabs.length - 8;
+    final theme = Theme.of(context);
+    final style = theme.navigationBarTheme.labelTextStyle?.resolve({WidgetState.selected}) ??
+        theme.textTheme.labelMedium;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    for (final tab in tabs) {
+      final painter = TextPainter(
+          text: TextSpan(text: tab.$4, style: style),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1)
+        ..layout();
+      final width = painter.width;
+      painter.dispose();
+      if (width > room) return false;
+    }
+    return true;
+  }
+
   /// What the window's layout is built from; the parts inside it listen
   /// for the rest themselves.
   static Object _layoutOf(AppController c) => (
@@ -891,8 +923,11 @@ class _AppShellState extends State<AppShell> {
   Widget _region(Object? Function() select, WidgetBuilder builder) => SelectBuilder(
       listenable: _controller, select: select, builder: (context, _, __) => builder(context));
 
-  Widget _navigationRail(BuildContext context) => NavigationRail(
-        backgroundColor: context.tones.chrome,
+  Widget _navigationRail(BuildContext context) => GlidingNavigation(
+      selectedIndex: _selectedIndex,
+      background: context.tones.chrome,
+      child: NavigationRail(
+        backgroundColor: Colors.transparent,
         selectedIndex: _selectedIndex,
         // A TV's few hundred pixels of height hold the
         // pages, search and settings with only the chosen
@@ -923,7 +958,7 @@ class _AppShellState extends State<AppShell> {
               label: GlassPlate(child: Text(d.$4)),
             ),
         ],
-      );
+      ));
 
   /// The shown page's place in the bottom bar, for the way a phone's page
   /// change slides; null for a page that is not one of its tabs.

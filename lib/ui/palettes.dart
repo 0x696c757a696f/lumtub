@@ -183,7 +183,8 @@ ColorScheme paletteScheme(ColorScheme tonal, Palette palette, Brightness brightn
     surfaceContainer: raised(dark ? 0.06 : 0.04),
     surfaceContainerHigh: raised(dark ? 0.08 : 0.05),
     surfaceContainerHighest: raised(dark ? 0.12 : 0.09),
-    outline: over(strong ? 0.75 : 0.45),
+    // Switch tracks and field borders are drawn in it: 3:1 on the page.
+    outline: over(strong ? 0.75 : (dark ? 0.45 : 0.52)),
     outlineVariant: strong ? over(0.45) : Color.lerp(over(dark ? 0.13 : 0.12), accent, 0.08),
     inverseSurface: t.text,
     onInverseSurface: page,

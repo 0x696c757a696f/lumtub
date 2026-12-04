@@ -861,6 +861,22 @@ void main() {
     });
   });
 
+  test('a fixed folder takes over saved tasks, finished files following it', () {
+    const old = '/var/mobile/Containers/Data/Application/A/Documents/Videos/Lumtub';
+    const now = '/var/mobile/Containers/Data/Application/B/Documents/Videos/Lumtub';
+    final done = DownloadManager.movedTo(
+        {'directory': old, 'file': '$old/a [aaaaaaaaaaa].mp4', 'status': 'done'}, now)!;
+    expect(done['directory'], now);
+    expect(done['file'], '$now/a [aaaaaaaaaaa].mp4');
+    expect(done['status'], 'done');
+    final failed = DownloadManager.movedTo(
+        {'directory': '/var/mobile/Containers/Data/Application/A/Videos/Lumtub'}, now)!;
+    expect(failed['directory'], now);
+    expect(failed.containsKey('file'), isFalse);
+    final elsewhere = DownloadManager.movedTo({'directory': old, 'file': '/tmp/x.mp4'}, now)!;
+    expect(elsewhere['file'], '/tmp/x.mp4');
+  });
+
   test('the default folder is Videos/Lumtub, else a fallback', () {
     final env = Platform.isWindows ? {'USERPROFILE': 'C:/Users/me'} : {'HOME': '/nonexistent/me'};
     expect(DownloadManager.defaultDirectoryFor(env, 'F'),

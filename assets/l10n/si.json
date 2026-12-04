@@ -4696,5 +4696,11 @@
   "Mark as known": "දන්නා ලෙස සලකුණු කරන්න",
   "No matching words": "ගැළපෙන වචන නැත",
   "Decrease {0}": "{0} අඩු කරන්න",
-  "Increase {0}": "{0} වැඩි කරන්න"
+  "Increase {0}": "{0} වැඩි කරන්න",
+  "Chosen by the service": "සේවාව තීරණය කරයි",
+  "Get a key at {0}.": "{0} වෙතින් යතුරක් ලබාගන්න.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "සේවාවේ පෙරනිමි ආකෘතිය භාවිතා කිරීමට ආකෘතිය හිස්ව තබන්න, නැතහොත් කොමාවෙන් වෙන් කර ආකෘති ලියන්න, උදා: universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini කාල තමන්ම ලියන නිසා උපසිරැසි තත්පරයක් දෙකක් වෙනස් විය හැක; අනෙක් සේවා සෑම වචනයකටම කාලය දෙයි.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "ශ්‍රව්‍ය සේවාවට උඩුගත කර එහිදී පිටපත් කර, උපසිරැසි ආපසු ලැබුණු පසු එයින් මකා දමයි.",
+  "Window": "කවුළුව"
 }

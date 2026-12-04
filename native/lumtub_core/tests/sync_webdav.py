@@ -1,8 +1,8 @@
 """Two devices syncing through a real WebDAV server, through the core's C
 exports as the app calls them (sync_folder.rs, learning_backup.rs).
 
-Needs a built core and WsgiDAV:
-    pip install wsgidav cheroot
+Needs a built core, WsgiDAV and argon2-cffi:
+    pip install wsgidav cheroot argon2-cffi
     cargo build --manifest-path native/lumtub_core/Cargo.toml
     python3 native/lumtub_core/tests/sync_webdav.py \
         native/lumtub_core/target/debug/liblumtub_core.so
@@ -10,6 +10,7 @@ Needs a built core and WsgiDAV:
 
 import ctypes
 import hashlib
+import hmac
 import json
 import os
 import subprocess
@@ -36,6 +37,25 @@ class Core:
         text = ctypes.string_at(answer).decode()
         self.lib.lumtub_string_free(answer)
         return json.loads(text)
+
+
+def first_format_key(password, salt):
+    """A key.json as the first format (AES-256-GCM, v1) wrote it."""
+    from argon2.low_level import Type, hash_secret_raw
+
+    master = hash_secret_raw(password.encode(), salt, 1, 8 * 1024, 1, 32, Type.ID)
+    prk = hmac.new(bytes(32), master, hashlib.sha256).digest()
+    name = hmac.new(prk, b"lumtub sync v1 name\x01", hashlib.sha256).digest()
+    check = hmac.new(name, b"lumtub sync check", hashlib.sha256).digest()[:16]
+    return {
+        "v": 1,
+        "kdf": "argon2id",
+        "m": 8 * 1024,
+        "t": 1,
+        "p": 1,
+        "salt": salt.hex(),
+        "check": check.hex(),
+    }
 
 
 def stem(key):
@@ -184,6 +204,30 @@ def main():
         )
         assert answer["settings"] == {"app": "Lumtub"}, answer
         assert words({"vocabulary": answer["stores"]["vocabulary"]["doc"]}) == words(pc)
+        assert core.call("lumtub_learning_sync", {"op": "forget", "remote": remote}) == {}
+
+        # A folder of the first format is never read: syncing asks to set
+        # up again, a wrong password leaves it, the right one replaces it.
+        os.makedirs(f"{root}/dav/Lumtub/blobs", exist_ok=True)
+        with open(f"{root}/dav/Lumtub/key.json", "w") as f:
+            json.dump(first_format_key("correct horse battery", b"s" * 16), f)
+        with open(f"{root}/dav/Lumtub/state.bin", "wb") as f:
+            f.write(b"LTS1" + bytes(64))
+        with open(f"{root}/dav/Lumtub/blobs/00", "wb") as f:
+            f.write(b"LTS1" + bytes(64))
+        answer = core.call(
+            "lumtub_learning_sync",
+            {"op": "sync", "remote": remote, "master": master, "stores": {}, "folders": {}},
+        )
+        assert answer["code"] == "no-key", answer
+        assert key("wrong horse battery")["code"] == "wrong-password"
+        assert os.path.exists(f"{root}/dav/Lumtub/state.bin")
+        renewed = key("correct horse battery")
+        assert "master" in renewed and renewed["master"] != master, renewed
+        with open(f"{root}/dav/Lumtub/key.json") as f:
+            assert json.load(f)["v"] == 2
+        assert not os.path.exists(f"{root}/dav/Lumtub/state.bin")
+        assert not os.listdir(f"{root}/dav/Lumtub/blobs")
         assert core.call("lumtub_learning_sync", {"op": "forget", "remote": remote}) == {}
         print("sync through WebDAV: all checks passed")
     finally:

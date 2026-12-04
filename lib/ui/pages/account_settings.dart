@@ -9,6 +9,7 @@ import '../../youtube_account.dart';
 import '../../youtube_web_sign_in.dart';
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../sign_in_row.dart';
 import '../theme.dart';
 import 'channel_page.dart' show ChannelAvatar;
@@ -181,7 +182,7 @@ class AccountSettings extends StatelessWidget {
 Future<bool?> confirmSignOut(BuildContext context,
     {required String title, required String content}) {
   var forget = false;
-  return showDialog<bool>(
+  return showAppDialog<bool>(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(

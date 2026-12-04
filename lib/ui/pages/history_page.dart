@@ -8,6 +8,7 @@ import '../../models.dart';
 import '../../video_repository.dart' show historyLimit;
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../haptics.dart';
 import '../motion.dart';
 import '../theme.dart';
@@ -330,7 +331,7 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Future<void> _confirmClear(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
               title: Text(tr('Clear watch history?')),

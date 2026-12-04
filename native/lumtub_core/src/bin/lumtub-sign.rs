@@ -1,25 +1,34 @@
-//! Signs Lumtub's update packages for the release workflow.
+//! Signs Lumtub's update packages for the release workflows.
 //!
-//! `lumtub-sign FILE...` writes FILE.sig next to each file, with the key in
-//! LUMTUB_UPDATE_KEY (128 hex digits: the Ed25519 seed, then the ML-DSA-65
-//! seed). `lumtub-sign --public OUT` writes that key's public keys to OUT.
+//! `lumtub-sign FILE...` writes FILE.sig2 (Ed25519, ML-DSA-65 and
+//! SLH-DSA-SHAKE-256s) and FILE.sig (the first two, for older versions) next
+//! to each file. The keys are in LUMTUB_UPDATE_KEY (128 hex digits: the
+//! Ed25519 seed, then the ML-DSA-65 seed) and LUMTUB_UPDATE_SLH_KEY (192 hex
+//! digits: the SLH-DSA seeds SK.seed, SK.prf and PK.seed).
+//! `lumtub-sign --public OUT` writes those keys' public keys to OUT.
 
 use lumtub_core::hashes::file_sha256;
-use lumtub_core::signing;
+use lumtub_core::signing::{self, SECRET_LENGTH, Secret};
 use std::path::Path;
 use std::process::ExitCode;
 
-fn secret() -> Result<[u8; 64], String> {
-    let hex = std::env::var("LUMTUB_UPDATE_KEY")
-        .map_err(|_| "LUMTUB_UPDATE_KEY is not set".to_string())?;
+fn hex_bytes(variable: &str, out: &mut [u8]) -> Result<(), String> {
+    let hex = std::env::var(variable).map_err(|_| format!("{variable} is not set"))?;
     let hex = hex.trim();
-    if hex.len() != 128 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err("LUMTUB_UPDATE_KEY must be 128 hex digits".into());
+    if hex.len() != out.len() * 2 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(format!("{variable} must be {} hex digits", out.len() * 2));
     }
-    let mut secret = [0; 64];
-    for (i, byte) in secret.iter_mut().enumerate() {
+    for (i, byte) in out.iter_mut().enumerate() {
         *byte = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap();
     }
+    Ok(())
+}
+
+fn secret() -> Result<Secret, String> {
+    let mut secret = [0; SECRET_LENGTH];
+    let (classic, slh) = secret.split_at_mut(64);
+    hex_bytes("LUMTUB_UPDATE_KEY", classic)?;
+    hex_bytes("LUMTUB_UPDATE_SLH_KEY", slh)?;
     Ok(secret)
 }
 
@@ -37,7 +46,10 @@ fn run() -> Result<(), String> {
     }
     let keys = signing::public_keys(&secret);
     if keys != signing::PUBLIC_KEYS {
-        return Err("LUMTUB_UPDATE_KEY does not match the public keys in keys/update.pub".into());
+        return Err(
+            "LUMTUB_UPDATE_KEY and LUMTUB_UPDATE_SLH_KEY do not match the public keys in keys/update.pub"
+                .into(),
+        );
     }
     for file in &args {
         let name = Path::new(file)
@@ -49,7 +61,13 @@ fn run() -> Result<(), String> {
         if !signing::verify_with(signing::PUBLIC_KEYS, name, &sha256, &signature) {
             return Err(format!("{file}: the new signature does not verify"));
         }
-        std::fs::write(format!("{file}.sig"), signature).map_err(|e| format!("{file}.sig: {e}"))?;
+        let older = signing::sign_v1(&secret, name, &sha256);
+        if !signing::verify_v1(signing::PUBLIC_KEYS, name, &sha256, &older) {
+            return Err(format!("{file}: the new .sig does not verify"));
+        }
+        std::fs::write(format!("{file}.sig2"), signature)
+            .map_err(|e| format!("{file}.sig2: {e}"))?;
+        std::fs::write(format!("{file}.sig"), older).map_err(|e| format!("{file}.sig: {e}"))?;
         println!("Signed {name}");
     }
     Ok(())

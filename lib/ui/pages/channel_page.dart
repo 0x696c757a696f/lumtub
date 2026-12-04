@@ -21,6 +21,7 @@ import '../../video_repository.dart';
 import '../app_icons.dart';
 import '../comments_view.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../haptics.dart';
 import '../key_scroll.dart';
 import '../live_chat_input.dart';
@@ -536,7 +537,7 @@ class PostCard extends StatelessWidget {
               const SizedBox(height: 8),
               Translatable(
                   controller: controller,
-                  rite: ChurchWording.riteOf(channel.name) ??
+                  rite: ChurchWording.riteOfName(channel.name) ??
                       (controller.channel?.id == channel.id ? controller.channelRite : null),
                   text: post.text,
                   builder: (context, text) =>
@@ -1047,7 +1048,7 @@ class FollowButton extends StatelessWidget {
 /// Ticks for the subscription groups [channel] is in, and a new group.
 Future<void> showChannelGroups(BuildContext context, AppController controller,
         LibraryController library, ChannelRef channel) =>
-    showDialog<void>(
+    showAppDialog<void>(
       context: context,
       builder: (context) => ListenableBuilder(
         listenable: library,

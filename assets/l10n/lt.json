@@ -4696,5 +4696,11 @@
   "Mark as known": "Pažymėti kaip žinomą",
   "No matching words": "Atitinkančių žodžių nėra",
   "Decrease {0}": "Sumažinti {0}",
-  "Increase {0}": "Padidinti {0}"
+  "Increase {0}": "Padidinti {0}",
+  "Chosen by the service": "Pasirenka paslauga",
+  "Get a key at {0}.": "Raktą gausite adresu {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Palikite modelį tuščią, kad būtų naudojamas numatytasis paslaugos modelis, arba nurodykite kelis modelius, atskirtus kableliais, pvz., universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini laikus užrašo pats, todėl subtitrai gali nukrypti sekunde ar dviem; kitos paslaugos nustato kiekvieno žodžio laiką.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Garso įrašas įkeliamas į paslaugą, ten transkribuojamas ir ištrinamas iš jos, kai subtitrai grįžta.",
+  "Window": "Langas"
 }

@@ -4696,5 +4696,11 @@
   "Mark as known": "Bilinen olarak işaretle",
   "No matching words": "Eşleşen kelime yok",
   "Decrease {0}": "{0} azalt",
-  "Increase {0}": "{0} artır"
+  "Increase {0}": "{0} artır",
+  "Chosen by the service": "Hizmet belirler",
+  "Get a key at {0}.": "Anahtarı {0} adresinden alın.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Hizmetin varsayılan modelini kullanmak için modeli boş bırakın veya modelleri virgülle ayırarak yazın, örneğin universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini zamanları kendisi yazar, bu yüzden altyazılar bir iki saniye kayabilir; diğer hizmetler her kelimenin zamanını belirler.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ses hizmete yüklenir, orada yazıya dökülür ve altyazılar geri geldikten sonra hizmetten silinir.",
+  "Window": "Pencere"
 }

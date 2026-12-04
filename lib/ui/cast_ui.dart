@@ -10,6 +10,7 @@ import '../cast/cast_discovery.dart';
 import '../l10n/l10n.dart';
 import 'app_icons.dart';
 import 'common.dart';
+import 'dialog_growth.dart';
 import 'theme.dart';
 
 /// Lists the TVs and Chromecasts on the network and casts the playing video
@@ -71,7 +72,7 @@ Future<bool> _pairAirPlay(
   }
   while (true) {
     if (!navigator.mounted) return false;
-    final pin = await showDialog<String>(
+    final pin = await showAppDialog<String>(
         context: navigator.context, builder: (_) => _PinDialog(name: device.name));
     if (pin == null) return false;
     try {

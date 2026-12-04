@@ -4696,5 +4696,11 @@
   "Mark as known": "Markera som känt",
   "No matching words": "Inga matchande ord",
   "Decrease {0}": "Minska {0}",
-  "Increase {0}": "Öka {0}"
+  "Increase {0}": "Öka {0}",
+  "Chosen by the service": "Väljs av tjänsten",
+  "Get a key at {0}.": "Skaffa en nyckel på {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Lämna modellen tom för att använda tjänstens standard, eller ange flera modeller åtskilda med kommatecken, till exempel universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini skriver tiderna själv, så undertexterna kan ligga en sekund eller två fel; de andra tjänsterna tidsätter varje ord.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Ljudet laddas upp till tjänsten, transkriberas där och raderas därifrån när undertexterna är klara.",
+  "Window": "Fönster"
 }

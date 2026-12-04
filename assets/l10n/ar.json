@@ -4696,5 +4696,11 @@
   "Mark as known": "وضع علامة كمعروفة",
   "No matching words": "لا توجد كلمات مطابقة",
   "Decrease {0}": "تقليل {0}",
-  "Increase {0}": "زيادة {0}"
+  "Increase {0}": "زيادة {0}",
+  "Chosen by the service": "تحدده الخدمة",
+  "Get a key at {0}.": "احصل على مفتاح من {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "اترك النموذج فارغًا لاستخدام النموذج الافتراضي للخدمة، أو اكتب عدة نماذج مفصولة بفواصل، مثل universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "يكتب Gemini التوقيتات بنفسه، لذا قد تتأخر الترجمات أو تتقدم بثانية أو ثانيتين؛ أما الخدمات الأخرى فتضبط توقيت كل كلمة.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "يُرفع الصوت إلى الخدمة ويُفرَّغ هناك ثم يُحذف منها بمجرد وصول الترجمات.",
+  "Window": "نافذة"
 }

@@ -4,7 +4,7 @@ use std::sync::Mutex;
 /// The policy in force is one for the whole process: these tests take turns.
 static TURN: Mutex<()> = Mutex::new(());
 
-const SECRET: [u8; 64] = [9; 64];
+const SECRET: crate::signing::Secret = [9; crate::signing::SECRET_LENGTH];
 /// Long before any real time, so the tests' policies have expired for every
 /// other test (only their distrust, of keys nothing holds, stays).
 const NOW: u64 = 1_000;

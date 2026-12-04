@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../ui/app_icons.dart';
 import '../ui/common.dart';
+import '../ui/dialog_growth.dart';
 
 TextStyle? _titleStyle(BuildContext context) => Theme.of(context).textTheme.titleMedium;
 
@@ -247,7 +248,7 @@ Future<void> pickFromDialog<T>(
   required List<(T, String)> values,
   required ValueChanged<T> onSelected,
 }) async {
-  final choice = await showDialog<T>(
+  final choice = await showAppDialog<T>(
       context: context,
       builder: (_) => SelectDialog<T>(value: value, values: values, title: title));
   if (choice != null && choice != value) onSelected(choice);
@@ -264,7 +265,7 @@ Future<void> pickWithSlider(
   String suffix = '',
   int precise = 0,
 }) async {
-  final result = await showDialog<double>(
+  final result = await showAppDialog<double>(
     context: context,
     builder: (_) => SliderDialog(
         value: value,
@@ -586,7 +587,7 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
 
 Future<bool> confirmDialog(BuildContext context,
     {required String title, required String content, String confirm = 'OK'}) async {
-  final ok = await showDialog<bool>(
+  final ok = await showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),

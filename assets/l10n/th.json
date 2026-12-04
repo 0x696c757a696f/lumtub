@@ -4696,5 +4696,11 @@
   "Mark as known": "ทำเครื่องหมายว่ารู้แล้ว",
   "No matching words": "ไม่มีคำที่ตรงกัน",
   "Decrease {0}": "ลด {0}",
-  "Increase {0}": "เพิ่ม {0}"
+  "Increase {0}": "เพิ่ม {0}",
+  "Chosen by the service": "บริการเป็นผู้เลือก",
+  "Get a key at {0}.": "รับคีย์ได้ที่ {0}",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "เว้นโมเดลว่างไว้เพื่อใช้ค่าเริ่มต้นของบริการ หรือระบุหลายโมเดลโดยคั่นด้วยจุลภาค เช่น universal-3-5-pro,universal-2",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini เขียนเวลาเอง คำบรรยายจึงอาจคลาดเคลื่อนไปหนึ่งหรือสองวินาที ส่วนบริการอื่นจะกำกับเวลาให้ทุกคำ",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "เสียงจะถูกอัปโหลดไปยังบริการ ถอดเสียงที่นั่น และลบออกจากบริการเมื่อได้คำบรรยายกลับมาแล้ว",
+  "Window": "หน้าต่าง"
 }

@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../learning/learning_sync.dart';
 import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
+import '../dialog_growth.dart';
 
 /// A service the sync folder can live on, as the set-up page lists it.
 class SyncService {
@@ -121,7 +122,7 @@ class LearningSyncSettings extends StatelessWidget {
   }
 
   Future<void> _setUp(BuildContext context) async {
-    final done = await showDialog<bool>(
+    final done = await showAppDialog<bool>(
         context: context, builder: (context) => SyncSetUpDialog(controller: controller));
     if ((done ?? false) && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Sync is on'))));
@@ -129,7 +130,7 @@ class LearningSyncSettings extends StatelessWidget {
   }
 
   Future<void> _manage(BuildContext context, LearningSync sync) async {
-    final choice = await showDialog<String>(
+    final choice = await showAppDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('Sync across devices')),
@@ -153,7 +154,7 @@ class LearningSyncSettings extends StatelessWidget {
         await sync.disconnect();
       case 'everywhere':
         if (!context.mounted) return;
-        final sure = await showDialog<bool>(
+        final sure = await showAppDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: Text(tr('Delete the synced copy?')),

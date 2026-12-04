@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'app_log.dart';
 import 'l10n/l10n.dart';
 import 'network_proxy.dart' show isLocalHost;
+import 'speech_subtitles.dart' show SpeechKind;
 import 'translation.dart';
 import 'translation_cache.dart';
 
@@ -1663,23 +1664,45 @@ AiTranslator? aiServiceFor(TranslationConfig config, Map<String, String> keys, h
       baseUrl: baseUrl, key: key, model: config.effectiveAiModel, prompt: config.effectivePrompt);
 }
 
-/// A 语音识别 service with an OpenAI-compatible `/audio/transcriptions`
-/// that answers `verbose_json` with timed segments, which subtitles need.
+/// A 语音识别 service: how it is asked ([kind]), where and with what model.
+/// Each answers with times, which subtitles need.
 class SpeechPreset {
-  const SpeechPreset(this.id, this.label, this.baseUrl, this.model, {this.sameKeyAs});
+  const SpeechPreset(this.id, this.label, this.baseUrl, this.model,
+      {this.kind = SpeechKind.whisper, this.sameKeyAs, this.keysAt = ''});
   final String id;
   final String label;
   final String baseUrl;
   final String model;
+  final SpeechKind kind;
 
   /// The AI 接口 preset whose key works here too.
   final String? sameKeyAs;
 
+  /// Where a key is made.
+  final String keysAt;
+
+  /// Whether the service picks a model itself when none is named.
+  bool get modelOptional => kind == SpeechKind.assemblyai;
+
   static const all = [
     SpeechPreset('groq', 'Groq (Whisper, free tier)', 'https://api.groq.com/openai/v1',
-        'whisper-large-v3-turbo'),
+        'whisper-large-v3-turbo',
+        keysAt: 'console.groq.com'),
     SpeechPreset('openai', 'OpenAI (Whisper)', 'https://api.openai.com/v1', 'whisper-1',
-        sameKeyAs: 'openai'),
+        sameKeyAs: 'openai', keysAt: 'platform.openai.com'),
+    SpeechPreset('soniox', 'Soniox', 'https://api.soniox.com/v1', 'stt-async-v6',
+        kind: SpeechKind.soniox, keysAt: 'console.soniox.com'),
+    SpeechPreset('deepgram', 'Deepgram (Nova-3)', 'https://api.deepgram.com/v1', 'nova-3',
+        kind: SpeechKind.deepgram, keysAt: 'console.deepgram.com'),
+    SpeechPreset('assemblyai', 'AssemblyAI', 'https://api.assemblyai.com/v2', '',
+        kind: SpeechKind.assemblyai, keysAt: 'assemblyai.com/dashboard'),
+    SpeechPreset('elevenlabs', 'ElevenLabs (Scribe)', 'https://api.elevenlabs.io/v1', 'scribe_v2',
+        kind: SpeechKind.elevenlabs, keysAt: 'elevenlabs.io/app/settings/api-keys'),
+    SpeechPreset('mistral', 'Mistral (Voxtral)', 'https://api.mistral.ai/v1', 'voxtral-mini-latest',
+        kind: SpeechKind.mistral, keysAt: 'console.mistral.ai'),
+    SpeechPreset('gemini', 'Google Gemini', 'https://generativelanguage.googleapis.com/v1beta',
+        'gemini-flash-latest',
+        kind: SpeechKind.gemini, sameKeyAs: 'gemini', keysAt: 'aistudio.google.com/apikey'),
     SpeechPreset('custom', 'Custom (OpenAI-compatible)', '', 'whisper-1'),
   ];
 
@@ -1742,7 +1765,7 @@ String speechKeyFor(TranslationConfig config, Map<String, String> keys) {
 bool speechReady(TranslationConfig config, Map<String, String> keys) {
   final url = config.effectiveSpeechBaseUrl;
   return url.isNotEmpty &&
-      config.effectiveSpeechModel.isNotEmpty &&
+      (config.effectiveSpeechModel.isNotEmpty || config.speech.modelOptional) &&
       (speechKeyFor(config, keys).isNotEmpty || _isLocalUrl(url));
 }
 

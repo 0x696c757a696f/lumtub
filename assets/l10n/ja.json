@@ -4704,5 +4704,11 @@
   "Mark as known": "知っている単語にする",
   "No matching words": "一致する単語はありません",
   "Decrease {0}": "{0}を下げる",
-  "Increase {0}": "{0}を上げる"
+  "Increase {0}": "{0}を上げる",
+  "Chosen by the service": "サービスが決定",
+  "Get a key at {0}.": "キーは {0} で取得できます。",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "モデルを空にするとサービスの既定のモデルを使います。複数指定する場合はカンマで区切ります（例：universal-3-5-pro,universal-2）。",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini は時刻を自分で書き出すため、字幕が1～2秒ずれることがあります。ほかのサービスは単語ごとに時刻を付けます。",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "音声はサービスにアップロードされて文字起こしされ、字幕が返ってきた後にサービスから削除されます。",
+  "Window": "ウインドウ"
 }

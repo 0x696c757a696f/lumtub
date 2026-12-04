@@ -23,6 +23,7 @@ import 'ui/accessibility.dart';
 import 'ui/app_icons.dart';
 import 'ui/app_shell.dart';
 import 'ui/build_error_box.dart';
+import 'ui/dialog_growth.dart';
 import 'ui/frame_stats.dart';
 import 'ui/glass_look.dart';
 import 'ui/learning/learning_page.dart' show installLearningPack;
@@ -40,6 +41,7 @@ import 'youtube_player_probe.dart';
 Future<void> main() async {
   FrameStats.sinceStart.start();
   WidgetsFlutterBinding.ensureInitialized();
+  TapOrigin.watch();
   // Before any HTTP client exists, so all of them follow the proxy setting.
   HttpOverrides.global = appHttpOverrides;
   final reportFlutterError = FlutterError.onError;
@@ -78,7 +80,12 @@ Future<void> main() async {
   setLanguage(appearance.language);
   NativeCore.tellLanguage(youtubeHl);
   installLearningPack();
-  unawaited(Accessibility.readSystemSettings());
+  // iOS answers at once; Reduce Transparency has to be known for the first frame.
+  if (Platform.isIOS) {
+    await Accessibility.readSystemSettings();
+  } else {
+    unawaited(Accessibility.readSystemSettings());
+  }
   runApp(LumtubApp(controller: AppController(appearance: appearance, appearanceStore: store)));
   unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) =>
       logInfo('First frame shown ${FrameStats.sinceStart.elapsedMilliseconds} ms after start')));
@@ -109,7 +116,7 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
   DateTime _now = DateTime.now();
 
   void _updateThemes(AppearanceSettings appearance, Color accent) {
-    Motion.update(appearance.effectiveMotion);
+    Motion.update(appearance.motion, lowResource: appearance.lowResource);
     // The wheel's glide is how scrolling feels, not an ornament: 低占用模式
     // and the system's reduced animations keep it; only 减少动画 chosen in
     // Lumtub itself turns it off.
@@ -148,6 +155,7 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
           compact: appearance.compact,
           fontFamily: appearance.font,
           transition: Motion.reduced ? PageTransition.none : appearance.transition,
+          quietPages: Motion.reduced && !Motion.still,
           highContrast: highContrast,
           palette: paletteOf(appearance.palette),
           warmth: warmth,
@@ -155,8 +163,10 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
           plain: appearance.lowResource,
         ));
     _useFilledIcons(skin?.icons.filled ?? false);
-    _useGlass(
-        skin?.glass ?? false ? appearance.glassOpacity.clamp(SkinGlass.min, 1).toDouble() : 1);
+    // Reduce Transparency leaves the panels solid.
+    _useGlass((skin?.glass ?? false) && !Accessibility.reduceTransparency
+        ? appearance.glassOpacity.clamp(SkinGlass.min, 1).toDouble()
+        : 1);
     _light = build(Brightness.light);
     _dark = build(Brightness.dark);
     _lightContrast = build(Brightness.light, highContrast: true);

@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_controller.dart';
 import '../../l10n/l10n.dart';
 import '../../player_settings.dart' show interfaceTranslationLanguage;
+import '../../speech_subtitles.dart' show SpeechKind;
 import '../../title_translation.dart';
 import '../../translation.dart';
 import '../../translation_services.dart';
 import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
 import '../common.dart' show dialogWidth;
+import '../dialog_growth.dart';
 import '../skin_paint.dart';
 import '../translatable.dart' show TranslationView, standInNotice;
 
@@ -63,7 +65,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
       subtitle: saved.isEmpty ? tr('Not set') : tr('Set ({0})', [_masked(saved)]),
       leading: const Icon(AppIcons.keyFill),
       onTap: () async {
-        final typed = await showDialog<String>(
+        final typed = await showAppDialog<String>(
             context: context,
             builder: (context) =>
                 _KeyDialog(title: tr('API key for {0}', [of.label]), initial: saved));
@@ -80,7 +82,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
         subtitle: shown,
         leading: Icon(icon),
         onTap: () async {
-          final typed = await showDialog<String>(
+          final typed = await showAppDialog<String>(
             context: context,
             builder: (context) => TextEditDialog(
                 title: title,
@@ -190,7 +192,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
         leading: Icon(AppIcons.identificationBadge),
         onTap: () async {
           final saved = controller.translationKeys[service.name] ?? '';
-          final typed = await showDialog<String>(
+          final typed = await showAppDialog<String>(
             context: context,
             builder: (context) => TextEditDialog(
                 title: tr('Email (optional)'),
@@ -253,7 +255,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
       // can't be reached, or the one wanted is not in it.
       onTap: () async {
         Future<void> type() async {
-          final typed = await showDialog<String>(
+          final typed = await showAppDialog<String>(
             context: context,
             builder: (context) => TextEditDialog(
                 title: tr('Model'),
@@ -376,7 +378,11 @@ List<Widget> _items(BuildContext context, AppController controller) {
     textItem(
         tr('Model'),
         config.speechModel,
-        config.effectiveSpeechModel.isEmpty ? tr('Not set') : config.effectiveSpeechModel,
+        config.effectiveSpeechModel.isNotEmpty
+            ? config.effectiveSpeechModel
+            : config.speech.modelOptional
+                ? tr('Chosen by the service')
+                : tr('Not set'),
         AppIcons.cpuFill,
         config.speech.model,
         (v) => saveConfig((c) => c.copyWith(speechModel: v))),
@@ -392,7 +398,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
                 : tr('Not set'),
         leading: const Icon(AppIcons.keyFill),
         onTap: () async {
-          final typed = await showDialog<String>(
+          final typed = await showAppDialog<String>(
               context: context,
               builder: (context) =>
                   _KeyDialog(title: tr('Speech recognition API key'), initial: own));
@@ -402,7 +408,18 @@ List<Widget> _items(BuildContext context, AppController controller) {
     }),
     if (config.speech.id == 'groq')
       tip(tr(
-          'Get a free Groq key at console.groq.com; its free tier covers a few hours of audio a day.')),
+          'Get a free Groq key at console.groq.com; its free tier covers a few hours of audio a day.'))
+    else if (config.speech.keysAt.isNotEmpty)
+      tip(tr('Get a key at {0}.', [config.speech.keysAt])),
+    if (config.speech.kind == SpeechKind.assemblyai)
+      tip(tr(
+          'Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.')),
+    if (config.speech.kind == SpeechKind.gemini)
+      tip(tr(
+          'Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.')),
+    if (config.speech.kind == SpeechKind.soniox || config.speech.kind == SpeechKind.assemblyai)
+      tip(tr(
+          'The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.')),
     header(tr('Show')),
     PopupItem<String>(
       title: tr('Immersive translation'),
@@ -445,7 +462,7 @@ List<Widget> _items(BuildContext context, AppController controller) {
           : prefs.neverTranslate.map((code) => TranslationLanguage.byCode(code).label).join(', '),
       leading: Icon(AppIcons.skipForward),
       onTap: () async {
-        final chosen = await showDialog<List<String>>(
+        final chosen = await showAppDialog<List<String>>(
             context: context,
             builder: (context) => _NeverTranslateDialog(initial: prefs.neverTranslate));
         if (chosen != null) {
@@ -701,7 +718,7 @@ Future<void> _pickModel(
         SnackBar(content: Text(tr('The endpoint listed no models; type one in instead'))));
     return;
   }
-  final chosen = await showDialog<String>(
+  final chosen = await showAppDialog<String>(
     context: context,
     builder: (context) => SelectDialog<String>(
       title: tr('Model'),

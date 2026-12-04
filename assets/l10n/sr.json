@@ -4696,5 +4696,11 @@
   "Mark as known": "Означи као познато",
   "No matching words": "Нема одговарајућих речи",
   "Decrease {0}": "Смањи {0}",
-  "Increase {0}": "Повећај {0}"
+  "Increase {0}": "Повећај {0}",
+  "Chosen by the service": "Бира услуга",
+  "Get a key at {0}.": "Кључ набавите на {0}.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Оставите модел празан да се користи подразумевани модел услуге или наведите моделе раздвојене запетама, на пример universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini сам уписује времена, па титлови могу каснити или журити секунду-две; остале услуге одређују време сваке речи.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Звук се шаље услузи, тамо се транскрибује и брише са ње чим титлови стигну.",
+  "Window": "Прозор"
 }

@@ -11,6 +11,8 @@ on:
     branches: [main]
     paths:
       - 'native/lumtub_core/roots/trust-policy.json'
+      # Signed again when the update keys change.
+      - 'native/lumtub_core/keys/update.pub'
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
@@ -57,9 +59,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LUMTUB_UPDATE_KEY: ${{ secrets.LUMTUB_UPDATE_KEY }}
+          LUMTUB_UPDATE_SLH_KEY: ${{ secrets.LUMTUB_UPDATE_SLH_KEY }}
         run: |
-          if [[ -z "$LUMTUB_UPDATE_KEY" ]]; then
-            echo "::error::The LUMTUB_UPDATE_KEY secret is not set; the policy cannot be signed."
+          if [[ -z "$LUMTUB_UPDATE_KEY" || -z "$LUMTUB_UPDATE_SLH_KEY" ]]; then
+            echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the policy cannot be signed."
             exit 1
           fi
           cargo build --manifest-path native/lumtub_core/Cargo.toml --release --bin lumtub-trust-policy --bin lumtub-sign
@@ -73,5 +76,5 @@ jobs:
             gh release create trust-policy --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
               --title 'Trust policy' --notes 'What Lumtub trusts between releases (extra Google keys, distrusted keys, the Certificate Transparency log list), signed. Lumtub checks this release once a day; it is not an app release.'
           fi
-          gh release upload trust-policy "$out" "$out.sig" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload trust-policy "$out" "$out.sig" "$out.sig2" --repo "$GITHUB_REPOSITORY" --clobber
           echo "Published the trust policy ($(date -u +%Y-%m-%dT%H:%MZ))" | tee -a "$GITHUB_STEP_SUMMARY"

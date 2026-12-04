@@ -4,7 +4,7 @@ import 'package:lumtub/ui/theme_cross_fade.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  tearDown(() => Motion.reduced = false);
+  tearDown(() => Motion.reduced = Motion.still = false);
 
   Future<void Function()> pumpApp(WidgetTester tester,
       {bool Function()? instant, VoidCallback? onTap}) async {
@@ -56,8 +56,19 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('reduced motion switches at once', (tester) async {
+  testWidgets('reduced motion fades briefly', (tester) async {
     Motion.reduced = true;
+    final toggle = await pumpApp(tester);
+    toggle();
+    await tester.pump();
+    expect(fading(tester), isTrue);
+    await tester.pump(Motion.quiet ~/ 2);
+    await tester.pump(Motion.quiet);
+    expect(fading(tester), isFalse);
+  });
+
+  testWidgets('low resource mode switches at once', (tester) async {
+    Motion.reduced = Motion.still = true;
     final toggle = await pumpApp(tester);
     toggle();
     await tester.pump();
@@ -78,12 +89,12 @@ void main() {
     expect(fading(tester), isFalse);
   });
 
-  testWidgets('a change with motion reduced ends a fade still running', (tester) async {
+  testWidgets('a change in low resource mode ends a fade still running', (tester) async {
     final toggle = await pumpApp(tester);
     toggle();
     await tester.pump();
     expect(fading(tester), isTrue);
-    Motion.reduced = true;
+    Motion.reduced = Motion.still = true;
     toggle();
     await tester.pump();
     expect(fading(tester), isFalse);

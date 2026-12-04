@@ -17,6 +17,7 @@ import '../../wander/wander_controller.dart';
 import '../../wander/wander_models.dart';
 import '../app_icons.dart';
 import '../common.dart';
+import '../dialog_growth.dart';
 import '../skin_paint.dart';
 import '../theme.dart';
 
@@ -180,7 +181,7 @@ class _CollectionsPageState extends State<_CollectionsPage> {
   }
 
   Future<void> _subscribe(BuildContext context, WanderController wander) async {
-    final url = await showDialog<String>(
+    final url = await showAppDialog<String>(
       context: context,
       builder: (_) => const _AddressDialog(),
     );
@@ -216,7 +217,7 @@ class _CollectionsPageState extends State<_CollectionsPage> {
       );
       return;
     }
-    final details = await showDialog<(String, String, String)>(
+    final details = await showAppDialog<(String, String, String)>(
       context: context,
       builder: (_) => const _ExportDialog(),
     );
@@ -433,7 +434,7 @@ Future<void> _confirm(
   String? error,
 ) async {
   if (preview == null) {
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('This collection cannot be added')),
@@ -444,7 +445,7 @@ Future<void> _confirm(
     return;
   }
   final c = preview.collection;
-  final add = await showDialog<bool>(
+  final add = await showAppDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       scrollable: true,

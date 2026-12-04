@@ -14,8 +14,10 @@ String? userFolder(UserFolder kind, {Map<String, String>? environment, bool? win
     return '/storage/emulated/0/${kind == UserFolder.videos ? 'Movies' : 'Pictures'}';
   }
   // iOS: the app's own Documents folder, which the Files app shows.
-  if (environment == null && windows == null && mac == null && Platform.isIOS) {
-    final home = Platform.environment['HOME'];
+  // Asked with an environment too, as for the downloads folder: elsewhere in
+  // the container (such as ~/Videos) the app may not write.
+  if (windows == null && mac == null && Platform.isIOS) {
+    final home = (environment ?? Platform.environment)['HOME'];
     if (home == null || home.isEmpty) return null;
     return '$home/Documents/${kind == UserFolder.videos ? 'Videos' : 'Pictures'}';
   }

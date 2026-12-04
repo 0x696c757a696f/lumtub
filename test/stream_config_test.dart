@@ -22,7 +22,7 @@ void main() {
     config.load();
     expect(await config.check(), isFalse);
     expect(StreamConfig.ytDlpClients, 'visionos');
-    expect(asked, unorderedEquals(['streams.json', 'streams.json.sig']));
+    expect(asked, unorderedEquals(['streams.json', 'streams.json.sig2']));
   });
 
   test('refuses a file whose signature does not hold, and asks again only after an hour', () async {
@@ -31,7 +31,7 @@ void main() {
     final config = StreamConfig(
         client: MockClient((request) async {
           asks++;
-          return request.url.path.endsWith('.sig')
+          return request.url.path.endsWith('.sig2')
               ? http.Response.bytes(List.filled(64, 1), 200)
               : http.Response(
                   '{"version":99999999999,"quick":{"id":5,"context":{"clientName":"X",'

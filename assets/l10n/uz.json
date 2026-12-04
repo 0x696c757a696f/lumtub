@@ -4696,5 +4696,11 @@
   "Mark as known": "Maʼlum deb belgilash",
   "No matching words": "Mos so‘zlar yo‘q",
   "Decrease {0}": "{0} kamaytirish",
-  "Increase {0}": "{0} oshirish"
+  "Increase {0}": "{0} oshirish",
+  "Chosen by the service": "Xizmat tanlaydi",
+  "Get a key at {0}.": "Kalitni {0} manzilidan oling.",
+  "Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.": "Xizmatning standart modelidan foydalanish uchun modelni bo'sh qoldiring yoki modellarni vergul bilan ajratib yozing, masalan universal-3-5-pro,universal-2.",
+  "Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.": "Gemini vaqtlarni o'zi yozadi, shuning uchun taglavhalar bir-ikki soniyaga siljishi mumkin; boshqa xizmatlar har bir so'zning vaqtini belgilaydi.",
+  "The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.": "Audio xizmatga yuklanadi, o'sha yerda matnga o'giriladi va taglavhalar qaytgach, undan o'chiriladi.",
+  "Window": "Oyna"
 }

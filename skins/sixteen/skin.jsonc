@@ -214,6 +214,7 @@
       // A plain navy plate under the title so the dither never touches the letters.
       "titlePlate": "#000080",
       "buttons": {
+        "onMac": "own",
         "size": [26, 24],
         "icon": "#000000",
         "surface": {

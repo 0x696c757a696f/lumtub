@@ -27,6 +27,10 @@ extension SmokeCheck on AppController {
     }
   }();
 
+  /// On Android the check also keeps libmpv's detailed notes in the log:
+  /// the build machine has nothing else to read when a play stalls.
+  static bool get detailedLog => _androidAsked;
+
   static String? get _outFile =>
       _androidAsked ? '$_androidFolder/result.json' : Platform.environment['LUMTUB_SMOKE'];
 
@@ -724,7 +728,11 @@ Escaping the box meant to hold them, and a technical talk
     } catch (e) {
       result['picture'] = '$e';
     }
-    await player.stop();
+    try {
+      await player.stop().timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      result['stop'] = 'libmpv did not stop within 10 s';
+    }
     return result;
   }
 }

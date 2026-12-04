@@ -2788,6 +2788,21 @@ class _DecoderStatusState extends State<_DecoderStatus> {
               onPressed: controller.playing == null ? null : controller.inspectCurrentDecoder,
               child: Text(tr('Detect'))),
         ),
+        // What the video is, what the screen shows, the way the picture
+        // takes and what is seen: HDR only where the system confirms it.
+        Builder(builder: (context) {
+          final range = controller.dynamicRange;
+          return ListTile(
+            dense: true,
+            title: Text(tr('Dynamic range')),
+            subtitle: Text(tr('Video: {0}\nScreen: {1}\nPath: {2}\nShown as: {3}', [
+              range.videoLabel,
+              range.screenLabel,
+              range.pathLabel,
+              range.outputLabel,
+            ])),
+          );
+        }),
         for (final (key, label) in const [('h264', 'H.264'), ('vp9', 'VP9'), ('av1', 'AV1')])
           ListTile(
             dense: true,

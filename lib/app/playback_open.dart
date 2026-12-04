@@ -95,6 +95,8 @@ extension PlaybackOpening on AppController {
     final controller = videoController =
         VideoController(player, configuration: VideoControllerConfiguration(hwdec: settings.hwdec));
     _watchIosPip(player);
+    PictureTransform.needsRenderer =
+        () => _rendererFor('mirroring, turning or zooming', hdrToo: true);
     // It is made after the next frame, and an idle window draws none.
     WidgetsBinding.instance.scheduleFrame();
     unawaited(controller.platform.future.then(
@@ -115,6 +117,9 @@ extension PlaybackOpening on AppController {
     _ensureVideo(player);
     try {
       await _hdrDecodingBack(player);
+      if (Platform.isAndroid) {
+        FormatPolicy.nativeHdr = (await VideoController.displayHdrTypes()).isNotEmpty;
+      }
       if (!_libmpvConfirmed) await _tools?.libmpv.markPlaying();
       if (settings.proxyMode == ProxyMode.system) await _refreshProxy(ifStale: true);
       final local = allowLocal && resolved && piped && !item.isLive

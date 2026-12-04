@@ -163,6 +163,38 @@ class VideoController {
     if (instance is NativeVideoController) await instance.release();
   }
 
+  /// Lumtub: on Android, sends the picture to a direct surface (MediaCodec
+  /// decoding straight into a SurfaceView, which Android composites itself,
+  /// as HDR on an HDR screen) or back to the texture. False when no
+  /// surface came, as when no [Video] shows this controller; the texture
+  /// stays then.
+  Future<bool> showDirectSurface(bool on) async {
+    final instance = await platform.future;
+    if (instance is AndroidVideoController) return instance.showDirectSurface(on);
+    return !on;
+  }
+
+  /// Lumtub: Android's API level; 0 elsewhere.
+  static Future<int> androidSdk() async {
+    if (!AndroidVideoController.supported) return 0;
+    return AndroidVideoController.sdkInt();
+  }
+
+  /// Lumtub: the HDR kinds ('pq', 'hlg') the screen shows as HDR now;
+  /// empty on a standard range screen and off Android.
+  static Future<List<String>> displayHdrTypes() async {
+    if (!AndroidVideoController.supported) return const <String>[];
+    return AndroidVideoController.displayHdrTypes();
+  }
+
+  /// Lumtub: how much brighter than standard white the screen shows now
+  /// (Android 14 and later): above 1 while HDR is on screen; null where
+  /// the system does not say.
+  static Future<double?> displayHdrSdrRatio() async {
+    if (!AndroidVideoController.supported) return null;
+    return AndroidVideoController.displayHdrSdrRatio();
+  }
+
   /// A [Future] that completes when the first video frame has been rendered.
   Future<void> get waitUntilFirstFrameRendered async {
     final instance = await platform.future;

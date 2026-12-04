@@ -52,6 +52,17 @@ class PlayerOptionApplicator {
     };
   }
 
+  /// Whether [settings] change the picture in libmpv's renderer, so it
+  /// cannot go to the screen straight from the decoder (Android's direct
+  /// surface): picture adjustments, 画质增强, deband, interpolation, or
+  /// options of the person's own.
+  static bool needsRenderer(PlayerSettings settings) =>
+      pictureProperties.any((p) => (settings.picture[p.$1] ?? 0) != 0) ||
+      settings.upscaling != Upscaling.off ||
+      settings.deband ||
+      settings.interpolation ||
+      settings.customOptions.isNotEmpty;
+
   static Map<String, String> optionsFor(PlayerSettings settings) {
     final light = settings.strategy == PlaybackStrategy.lowResource;
     final subtitles = settings.subtitleMode != SubtitleMode.off;

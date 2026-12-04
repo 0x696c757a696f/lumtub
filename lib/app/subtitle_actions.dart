@@ -880,15 +880,7 @@ extension SubtitleActions on AppController {
     if (!drawable) {
       logInfo(
           'No one subtitle font draws "${text.length > 40 ? text.substring(0, 40) : text}"; Flutter draws this video\'s subtitles');
-      _update(() => libassCantDraw = true);
-      for (final name in ['sub-visibility', 'secondary-sub-visibility']) {
-        unawaited(platform
-            .setProperty(name, 'no')
-            .catchError((Object e) => logDebug(() => 'Could not hide $name: $e')));
-      }
-      // The Flutter view shows the tracks themselves, not Lumtub's copies:
-      // the second one's would show the main lines a second time.
-      _restyleSubtitles(player);
+      _flutterDrawsSubtitles(player, platform);
       return;
     }
     if (family == null || family == _subtitleFamily) return;
@@ -899,6 +891,32 @@ extension SubtitleActions on AppController {
         .catchError((Object e) => logDebug(() => 'Could not set the subtitle font: $e')));
     // Its size follows.
     _queueLibassLook();
+  }
+
+  /// Flutter's view draws this video's subtitles instead of libmpv: no
+  /// font draws them, or the picture bypasses libmpv's renderer (an HDR
+  /// surface on Android). [_resetSubtitleFont] undoes it for the next one.
+  void _flutterDrawsSubtitles(Player player, NativePlayer platform) {
+    if (libassCantDraw) return;
+    _update(() => libassCantDraw = true);
+    for (final name in ['sub-visibility', 'secondary-sub-visibility']) {
+      unawaited(platform
+          .setProperty(name, 'no')
+          .catchError((Object e) => logDebug(() => 'Could not hide $name: $e')));
+    }
+    // The Flutter view shows the tracks themselves, not Lumtub's copies:
+    // the second one's would show the main lines a second time.
+    _restyleSubtitles(player);
+  }
+
+  /// libmpv draws this video's subtitles again after [_flutterDrawsSubtitles],
+  /// if it is meant to.
+  void _libassDrawsAgain(Player player) {
+    if (!libassCantDraw) return;
+    _update(() => libassCantDraw = false);
+    if (player.platform is! NativePlayer || !settings.libassSubtitles || subtitlesOff) return;
+    _showLibassSubtitles();
+    _restyleSubtitles(player);
   }
 
   /// A new video: libmpv draws its subtitles again, if it is meant to.

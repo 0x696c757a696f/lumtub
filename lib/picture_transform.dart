@@ -24,6 +24,14 @@ class PictureTransform extends ChangeNotifier {
 
   bool get isDefault => !mirrored && rotation == 0 && zoom == 1;
 
+  /// Called before a mirror, turn or zoom: libmpv's renderer does them, so
+  /// the picture leaves Android's direct surface first (AppController).
+  static Future<void> Function()? needsRenderer;
+
+  Future<void> _renderer(bool needed) async {
+    if (needed) await needsRenderer?.call();
+  }
+
   /// mpv's `video-zoom` is a power of two: 0 is the picture's own size.
   static double zoomProperty(double factor) => factor <= 1 ? 0 : log(factor) / ln2;
 
@@ -33,6 +41,7 @@ class PictureTransform extends ChangeNotifier {
   }
 
   Future<void> setMirrored(bool value) async {
+    await _renderer(value);
     mirrored = value;
     notifyListeners();
     // On iOS the video output mirrors the frames itself: mpv's hflip filter
@@ -45,12 +54,14 @@ class PictureTransform extends ChangeNotifier {
   }
 
   Future<void> setRotation(int degrees) async {
+    await _renderer(degrees % 360 != 0);
     rotation = degrees % 360;
     notifyListeners();
     await _set('video-rotate', '$rotation');
   }
 
   Future<void> setZoom(double factor) async {
+    await _renderer(factor != 1);
     zoom = factor;
     notifyListeners();
     await _set('video-zoom', zoomProperty(factor).toString());

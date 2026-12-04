@@ -80,8 +80,18 @@ extension PictureHealth on AppController {
       // Once a video: a decoder named -copy moves every frame through
       // system memory, which costs power on every platform.
       logInfo('Decoding ${codec.isEmpty ? 'unknown' : codec} with ${hwdec.isEmpty ? 'no' : hwdec}');
-      if (Platform.isAndroid && hwdec == 'mediacodec') await _hdrThroughMpv(platform);
+      // mpv's auto-safe takes only mediacodec-copy on Android (zero-copy
+      // is not on its whitelist), so both are where the output is chosen.
+      // FFmpeg's "Both surface and native_window are NULL" with copy-back
+      // is expected there: that decoder gets no surface on purpose.
+      if (Platform.isAndroid && (hwdec == 'mediacodec' || hwdec == 'mediacodec-copy')) {
+        await _chooseAndroidOutput(platform);
+      } else if (Platform.isAndroid && (hwdec.isEmpty || hwdec == 'no')) {
+        await _androidHardwareAgain(platform, normalized);
+      }
+      final range = await _readDynamicRange(platform);
       _update(() {
+        dynamicRange = range;
         currentCodec = codec.isEmpty ? tr('Not verified yet') : codec;
         currentHwdec = decoder.label;
         if (normalized != null) decodeStates = {...decodeStates, normalized: decoder};
@@ -398,6 +408,12 @@ extension PictureHealth on AppController {
   Future<void> _logUpscaling(NativePlayer platform) async {
     if (settings.upscaling == Upscaling.off || _upscaleLoggedIn == _playSerial) return;
     _upscaleLoggedIn = _playSerial;
+    // An HDR picture shown as HDR goes from the decoder to the screen.
+    if (_directOutput) {
+      logInfo(
+          'Picture enhancement ${settings.upscaling.name}: not running (direct output: MediaCodec draws the picture)');
+      return;
+    }
     try {
       final shaders = await platform.getProperty('glsl-shaders');
       final passes = RegExp(r'user shader: ([^"]+)')
@@ -451,23 +467,283 @@ extension PictureHealth on AppController {
   /// these extensions.
   void refreshWindowsVideoInfo() => unawaited(_readWindowsVideoInfo());
 
-  /// An HDR picture on Android is decoded with copy-back while it plays.
-  /// Zero-copy MediaCodec hands mpv RGB that the phone's driver converted
-  /// from YUV (mpv's aimagereader interop), on some phones already mapped
-  /// to standard range, which mpv then maps again as HDR: the picture
-  /// comes out dark and red. Copied back, mpv converts the frames itself.
-  /// Standard range videos keep zero-copy (see [_hdrDecodingBack]).
-  Future<void> _hdrThroughMpv(NativePlayer platform) async {
+  /// On Android, where nothing needs libmpv's renderer, the picture goes
+  /// to a SurfaceView that MediaCodec decodes into: Android composites it
+  /// itself (usually a hardware overlay, no GPU pass per frame), and shows
+  /// an HDR picture as HDR. Flutter's view draws the subtitles then.
+  ///
+  /// - An HDR picture goes there where the screen shows that kind of HDR,
+  ///   whatever the picture settings: they do not apply to it then.
+  /// - A standard range one goes there when no picture setting, 画质增强,
+  ///   deband, interpolation or own mpv option needs the renderer
+  ///   ([PlayerOptionApplicator.needsRenderer]), on Android 10 and later:
+  ///   before that, Flutter copies each of its frames through main memory
+  ///   while such a view shows.
+  ///
+  /// Otherwise mpv draws it, and an HDR picture is decoded with copy-back
+  /// while it plays. Zero-copy MediaCodec hands mpv RGB that the phone's
+  /// driver converted from YUV (mpv's aimagereader interop), on some phones
+  /// already mapped to standard range, which mpv then maps again as HDR:
+  /// the picture comes out dark and red. Copied back, mpv converts the
+  /// frames itself and maps them to the 8-bit texture. Standard range
+  /// videos keep the settings' decoding (copy-back with auto-safe).
+  /// The direct surface needs zero-copy MediaCodec, which this switches
+  /// to while it shows. [_hdrDecodingBack] undoes all of it.
+  Future<void> _chooseAndroidOutput(NativePlayer platform) async {
+    if (_directOutput) return;
+    final current = (await platform.getProperty('hwdec-current')).trim();
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
-    if (gamma != 'pq' && gamma != 'hlg') return;
+    final hdr = DynamicRange.isHdrTransfer(gamma);
+    final video = videoController;
+    // 护眼暖色 multiplies Flutter's drawing under it, which a direct surface
+    // is not part of: the picture would be covered in the warm colour.
+    final warm = appearance.warmthAt(DateTime.now()) > 0.001;
+    if (video != null && !warm && !_directLeft) {
+      final screen = hdr ? await VideoController.displayHdrTypes() : const <String>[];
+      final hdrDirect = hdr && screen.contains(gamma);
+      final direct = hdrDirect ||
+          (!hdr &&
+              !PlayerOptionApplicator.needsRenderer(settings) &&
+              await VideoController.androidSdk() >= 29);
+      if (direct) {
+        // MediaCodec decodes into the surface only without copy-back; set
+        // first, so the decoder the surface reopens is the zero-copy one.
+        final switched = current != 'mediacodec';
+        if (switched) {
+          _hdrCopyBack = true; // The settings' decoding comes back at the next video.
+          await platform.setProperty('hwdec', 'mediacodec');
+        }
+        if (await video.showDirectSurface(true)) {
+          if (switched) _hwdecBeforeDirect = current;
+          _directOutput = true;
+          _hdrNative = hdrDirect;
+          logInfo(hdrDirect
+              ? 'HDR ($gamma) on Android: MediaCodec decodes into the screen\'s surface, shown as HDR (screen shows ${screen.join(', ')})'
+              : 'Android: MediaCodec decodes into the screen\'s surface; no GPU pass per frame');
+          final player = this.player;
+          if (player != null) _flutterDrawsSubtitles(player, platform);
+          unawaited(_checkDirectOutput(platform));
+          return;
+        }
+        logInfo('Android: no surface for MediaCodec came; mpv draws the picture');
+        _directLeft = true;
+        if (switched) await platform.setProperty('hwdec', current);
+      }
+    }
+    if (hdr && current == 'mediacodec') await _hdrThroughMpv(platform, gamma);
+  }
+
+  /// Android fell to decoding on the CPU although the phone decodes this
+  /// codec in hardware (MediaCodecList, [PlayerSettings.decoderResults]).
+  /// mpv gives up on hardware decoding for the rest of a video after
+  /// MediaCodec errors, such as a codec the system released while Lumtub
+  /// was in the background ("Invalid to call at Released state").
+  /// Once a video, the decoder opens again: on the direct surface where it
+  /// fits ([_chooseAndroidOutput]'s rules), else with copy-back.
+  Future<void> _androidHardwareAgain(NativePlayer platform, String? codec) async {
+    if (_hardwareRetried || codec == null || settings.hwdec == 'no') return;
+    if (!(settings.decoderResults[codec]?.isHardware ?? false)) return;
+    _hardwareRetried = true;
+    final video = videoController;
+    final warm = appearance.warmthAt(DateTime.now()) > 0.001;
+    final gamma = (await platform.getProperty('video-params/gamma')).trim();
+    final hdr = DynamicRange.isHdrTransfer(gamma);
+    final screen = hdr ? await VideoController.displayHdrTypes() : const <String>[];
+    final direct = video != null &&
+        !warm &&
+        !_directLeft &&
+        (hdr
+            ? screen.contains(gamma)
+            : !PlayerOptionApplicator.needsRenderer(settings) &&
+                await VideoController.androidSdk() >= 29);
+    logInfo('Android: $codec fell to software decoding; opening MediaCodec again '
+        '${direct ? 'with the direct surface' : 'with copy-back'}');
+    _hdrCopyBack = true; // The settings' decoding comes back at the next video.
+    if (direct) {
+      await platform.setProperty('hwdec', 'mediacodec');
+      if (await video.showDirectSurface(true)) {
+        _hwdecBeforeDirect = 'mediacodec-copy';
+        _directOutput = true;
+        _hdrNative = hdr;
+        final player = this.player;
+        if (player != null) _flutterDrawsSubtitles(player, platform);
+        unawaited(_checkDirectOutput(platform));
+      } else {
+        _directLeft = true;
+        await platform.setProperty('hwdec', 'mediacodec-copy');
+      }
+    } else {
+      await platform.setProperty('hwdec', 'mediacodec-copy');
+    }
+    // Read again once the decoder has opened, for the status and the log.
+    unawaited(inspectCurrentDecoder(delay: const Duration(seconds: 2)));
+  }
+
+  /// A moment after the picture went to the direct surface, MediaCodec
+  /// must be decoding into it: where it is not (the decoder would not open
+  /// on that surface), the picture goes back to mpv's renderer with
+  /// copy-back decoding instead of staying black.
+  Future<void> _checkDirectOutput(NativePlayer platform) async {
+    final serial = _playSerial;
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (serial != _playSerial || !_directOutput) return;
+    String hwdec;
+    try {
+      hwdec = (await platform.getProperty('hwdec-current')).trim();
+    } catch (_) {
+      return;
+    }
+    // The video track off (in the background) reads as no decoder.
+    final vid = (await platform.getProperty('vid')).trim();
+    if (hwdec == 'mediacodec' || vid == 'no') return;
+    logWarn(
+        'Android: MediaCodec is not decoding into the direct surface (${hwdec.isEmpty ? 'no decoder' : hwdec}); '
+        'mpv draws the picture with copy-back decoding');
+    _directOutput = false;
+    _hdrNative = false;
+    _directLeft = true;
+    _hwdecBeforeDirect = null;
+    try {
+      await videoController?.showDirectSurface(false);
+      _hdrCopyBack = true;
+      await platform.setProperty('hwdec', 'mediacodec-copy');
+    } catch (e) {
+      logWarn('Could not move the picture back to mpv\'s renderer: $e');
+    }
+    final player = this.player;
+    if (player != null) _libassDrawsAgain(player);
+    unawaited(inspectCurrentDecoder(delay: const Duration(seconds: 2)));
+  }
+
+  Future<void> _hdrThroughMpv(NativePlayer platform, String gamma) async {
+    if (_hdrCopyBack) return;
     logInfo('HDR ($gamma) on Android: decoding with mediacodec-copy so mpv converts the colours');
     _hdrCopyBack = true;
     await platform.setProperty('hwdec', 'mediacodec-copy');
   }
 
-  /// The decoding [_hdrThroughMpv] changed goes back to the settings'
-  /// before the next video opens.
+  /// The picture goes back to libmpv's renderer within a video, as a
+  /// picture setting or a picture transform (mirror, turn, zoom) needs it
+  /// ([needed]: why, for the log). An HDR picture shown as HDR stays, unless
+  /// [hdrToo]; picture settings do not apply to it.
+  Future<void> _rendererFor(String needed, {bool hdrToo = false}) async {
+    if (!_directOutput || (_hdrNative && !hdrToo)) return;
+    final player = this.player;
+    final platform = player?.platform;
+    if (player == null || platform is! NativePlayer) return;
+    logInfo('Android: $needed needs mpv\'s renderer; the picture leaves the direct surface');
+    final hdr = _hdrNative;
+    final before = _hwdecBeforeDirect;
+    _directOutput = false;
+    _hdrNative = false;
+    _directLeft = true;
+    _hwdecBeforeDirect = null;
+    try {
+      await videoController?.showDirectSurface(false);
+      if (hdr) {
+        // Copy-back, so mpv converts the colours itself ([_hdrThroughMpv]).
+        final gamma = (await platform.getProperty('video-params/gamma')).trim();
+        logInfo(
+            'HDR ($gamma) on Android: decoding with mediacodec-copy so mpv converts the colours');
+        _hdrCopyBack = true;
+        await platform.setProperty('hwdec', 'mediacodec-copy');
+      } else if (before != null) {
+        // Back to the decoding mpv's renderer had before: auto-safe's
+        // copy-back, not zero-copy, which mpv does not trust on Android.
+        await platform.setProperty('hwdec', before);
+      }
+    } catch (e) {
+      logWarn('Could not move the picture back to mpv\'s renderer: $e');
+    }
+    _libassDrawsAgain(player);
+    final range = await _readDynamicRange(platform);
+    _update(() => dynamicRange = range);
+  }
+
+  /// Whether the picture goes to Android's direct surface now.
+  bool get directOutput => _directOutput;
+
+  /// The picture goes back to libmpv's renderer for [why] (护眼暖色 coming
+  /// on, which multiplies Flutter's drawing a direct surface is not in).
+  void leaveDirectOutput(String why) {
+    if (_directOutput) unawaited(_rendererFor(why, hdrToo: true));
+  }
+
+  /// A change to the picture settings that needs the renderer ends direct
+  /// output for this video.
+  void _directOutputFits() {
+    if (_directOutput && PlayerOptionApplicator.needsRenderer(settings)) {
+      unawaited(_rendererFor('a picture setting'));
+    }
+  }
+
+  /// The picture's range as it reaches the screen, for the decoding
+  /// status. Shown as HDR only where Android 14 or later says the screen
+  /// is brighter than standard white now.
+  Future<DynamicRange> _readDynamicRange(NativePlayer platform) async {
+    Future<String> read(String name) async {
+      try {
+        return (await platform.getProperty(name)).trim();
+      } catch (_) {
+        return '';
+      }
+    }
+
+    final transfer = await read('video-params/gamma');
+    final primaries = await read('video-params/primaries');
+    final screen = Platform.isAndroid ? await VideoController.displayHdrTypes() : null;
+    if (transfer.isEmpty) return const DynamicRange();
+    if (!DynamicRange.isHdrTransfer(transfer)) {
+      return DynamicRange(
+          transfer: transfer,
+          primaries: primaries,
+          screen: screen,
+          path: _directOutput ? DynamicRangePath.direct : DynamicRangePath.standard,
+          output: DynamicRangeOutput.sdr);
+    }
+    if (_hdrNative) {
+      final ratio = await VideoController.displayHdrSdrRatio();
+      return DynamicRange(
+          transfer: transfer,
+          primaries: primaries,
+          screen: screen,
+          path: DynamicRangePath.direct,
+          output: ratio == null
+              ? DynamicRangeOutput.unknown
+              : ratio > 1.01
+                  ? DynamicRangeOutput.nativeHdr
+                  : DynamicRangeOutput.sdr);
+    }
+    // iOS: the frames go to the system's video layer as they are; whether
+    // it shows them as HDR is not read here.
+    if (Platform.isIOS) {
+      return DynamicRange(
+          transfer: transfer, primaries: primaries, path: DynamicRangePath.systemLayer);
+    }
+    return DynamicRange(
+        transfer: transfer,
+        primaries: primaries,
+        screen: screen,
+        path: DynamicRangePath.toneMapped,
+        output: DynamicRangeOutput.hdrToSdr);
+  }
+
+  /// What [_chooseAndroidOutput] changed goes back to the settings' before
+  /// the next video opens: the texture and the decoding (libmpv's
+  /// subtitles come back with the next video, [_resetSubtitleFont]).
   Future<void> _hdrDecodingBack(Player player) async {
+    _hardwareRetried = false;
+    _directLeft = false;
+    _hwdecBeforeDirect = null;
+    if (_directOutput) {
+      _directOutput = false;
+      _hdrNative = false;
+      try {
+        await videoController?.showDirectSurface(false);
+      } catch (e) {
+        logWarn('Could not move the picture back from the direct surface: $e');
+      }
+    }
     if (!_hdrCopyBack) return;
     _hdrCopyBack = false;
     final platform = player.platform;

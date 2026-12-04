@@ -122,6 +122,13 @@ class _ChannelPageState extends State<ChannelPage> {
       return StatusView(icon: AppIcons.userCircle, title: tr('No channel open'));
     }
     final tab = controller.channelTab;
+    // Only the tabs the channel has, once YouTube has said which; the open
+    // one stays until the switch away from it lands.
+    final known = controller.channelTabs;
+    final tabs = [
+      for (final value in ChannelTab.values)
+        if (known == null || known.contains(value) || value == tab) value
+    ];
     final searching = controller.channelQuery != null;
     final sortable = !searching &&
         posts == null &&
@@ -147,7 +154,7 @@ class _ChannelPageState extends State<ChannelPage> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: AppStyle.pagePadding, vertical: 8),
                 children: [
-                  for (final value in ChannelTab.values)
+                  for (final value in tabs)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ChoiceChip(
@@ -183,7 +190,7 @@ class _ChannelPageState extends State<ChannelPage> {
                                       ?.copyWith(fontWeight: FontWeight.w600)),
                               // 全部 is YouTube's channel search; the others filter
                               // one tab by title.
-                              for (final value in <ChannelTab?>[null, ...ChannelTab.values])
+                              for (final value in <ChannelTab?>[null, ...tabs])
                                 ChoiceChip(
                                   label: Text(value?.label ?? tr('All')),
                                   selected: controller.channelSearchTab == value,
@@ -195,7 +202,7 @@ class _ChannelPageState extends State<ChannelPage> {
                                 ),
                             ])
                       : FilterFlow(children: [
-                          for (final value in ChannelTab.values)
+                          for (final value in tabs)
                             ChoiceChip(
                                 label: Text(value.label),
                                 selected: tab == value,

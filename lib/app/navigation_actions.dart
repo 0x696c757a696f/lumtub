@@ -212,11 +212,41 @@ extension NavigationActions on AppController {
     channelPosts = null;
     channel = ref;
     channelQuery = null;
-    channelTab = ChannelTab.videos;
-    channelSort = _sortFor(ref, ChannelTab.videos);
+    final tabs = channelTabs = _tabsByChannel[ref.id];
+    // A channel known to have no uploads opens on the first tab it has.
+    final first = tabs == null || tabs.contains(ChannelTab.videos)
+        ? ChannelTab.videos
+        : ChannelTab.values.firstWhere(tabs.contains);
+    channelTab = first;
+    channelSort = _sortFor(ref, first);
     channelLength = SearchDuration.any;
-    channelVideos = _channelLoader(repository, ref, ChannelTab.videos, channelSort);
+    if (first == ChannelTab.posts) {
+      channelVideos = null;
+      channelPosts = PostsLoader(_posts, ref)..addListener(_passOn('channel'));
+      unawaited(channelPosts!.loadMore());
+    } else {
+      channelVideos = _channelLoader(repository, ref, first, channelSort);
+    }
     _go(PageMode.channel);
+  }
+
+  /// The tabs of channel [ref] are [tabs]: only those are offered, and a
+  /// tab it lacks gives way to the first it has. O(1) but for the switch.
+  void _foundChannelTabs(ChannelRef ref, Set<ChannelTab> tabs) {
+    _tabsByChannel
+      ..remove(ref.id)
+      ..[ref.id] = tabs;
+    while (_tabsByChannel.length > 200) {
+      _tabsByChannel.remove(_tabsByChannel.keys.first);
+    }
+    if (channel?.id != ref.id) return;
+    if (!setEquals(channelTabs, tabs)) _update(() => channelTabs = tabs);
+    if (tabs.contains(channelTab)) return;
+    // Heard while the tab's own listing reads, which the switch replaces.
+    scheduleMicrotask(() {
+      if (channel?.id != ref.id || tabs.contains(channelTab)) return;
+      setChannelTab(ChannelTab.values.firstWhere(tabs.contains));
+    });
   }
 
   /// Shows another tab of the open channel.
@@ -294,11 +324,12 @@ extension NavigationActions on AppController {
   VideoListLoader _channelLoader(
       VideoRepository repository, ChannelRef ref, ChannelTab tab, ChannelSort sort) {
     channelLengths = null;
-    var open = () => repository.channelTab(ref, tab, sort: sort);
+    void onTabs(Set<ChannelTab> tabs) => _foundChannelTabs(ref, tabs);
+    var open = () => repository.channelTab(ref, tab, sort: sort, onTabs: onTabs);
     if (sort.rank != null && sort.fits(tab)) {
       final root = cacheRoot;
       final lengths = channelLengths = ChannelLengths(
-        newest: () => repository.channelTab(ref, tab),
+        newest: () => repository.channelTab(ref, tab, onTabs: onTabs),
         channel: ref,
         tab: tab,
         sort: sort,

@@ -40,9 +40,12 @@ class YoutubeListing {
       hl: hl);
 
   /// The uploads, Shorts, live streams or playlists of channel
-  /// [channelId].
+  /// [channelId]. [onTabs] hears which tabs the channel has, from the
+  /// first answer; a tab it lacks ends in [MissingChannelTab], as YouTube
+  /// then answers with another tab (the Videos tab came up under
+  /// Playlists, 2026-12-04).
   Stream<String> channelTab(String channelId, ChannelTab tab,
-          {ChannelSort sort = ChannelSort.latest}) =>
+          {ChannelSort sort = ChannelSort.latest, void Function(Set<ChannelTab>)? onTabs}) =>
       _pages(
           'browse',
           {
@@ -54,7 +57,22 @@ class YoutubeListing {
               _ => 'EgZ2aWRlb3PyBgQKAjoA',
             },
           },
-          sort: sort == ChannelSort.latest ? null : sort.chip);
+          sort: sort == ChannelSort.latest ? null : sort.chip,
+          tab: tab,
+          onTabs: onTabs);
+
+  /// The tabs named in a first answer read by the core, or null when it
+  /// names none Lumtub knows.
+  static Set<ChannelTab>? tabsOf(Map<String, dynamic> read) {
+    final names = read['tabs'];
+    if (names is! List) return null;
+    final tabs = {
+      for (final name in names)
+        for (final tab in ChannelTab.values)
+          if (tab.name == name) tab,
+    };
+    return tabs.isEmpty ? null : tabs;
+  }
 
   /// The videos of playlist [id].
   Stream<String> playlist(String id) => _pages('browse', {'browseId': 'VL$id'});
@@ -78,7 +96,12 @@ class YoutubeListing {
       });
 
   Stream<String> _pages(String endpoint, Map<String, Object> first,
-      {String? region, Set<String>? followed, String? sort, String? hl}) async* {
+      {String? region,
+      Set<String>? followed,
+      String? sort,
+      String? hl,
+      ChannelTab? tab,
+      void Function(Set<ChannelTab>)? onTabs}) async* {
     final seen = <String>{};
     // Rows (a channel's playlist sections) show their first few items;
     // each whole row is read after the page that showed it.
@@ -123,6 +146,16 @@ class YoutubeListing {
       if (traced != null) {
         logInfo(
             'YouTube $traced page ${page + 1}: ${(read['entries'] as List).length} entries, ${response.bodyBytes.length} bytes in ${asked.elapsedMilliseconds} ms${read['continuation'] is String ? ', more to read' : ''}');
+      }
+      if (tab != null && page == 0) {
+        final tabs = tabsOf(read);
+        if (tabs != null) {
+          onTabs?.call(tabs);
+          final shown = read['selectedTab'];
+          if (!tabs.contains(tab) || (shown is String && shown != tab.name)) {
+            throw MissingChannelTab(tab);
+          }
+        }
       }
       if (sort != null && page == 0) {
         // The sorted list is the chip's own; the default page is shown only
@@ -208,6 +241,9 @@ class YoutubeListing {
         any = any || !videos || line.contains('"ie_key":"Youtube"');
         yield line;
       }
+    } on MissingChannelTab {
+      // yt-dlp would find no such tab either.
+      return;
     } catch (e) {
       if (any) rethrow;
       logWarn('YouTube listing failed, using yt-dlp: $e');
@@ -217,4 +253,13 @@ class YoutubeListing {
       yield* fallback();
     }
   }
+}
+
+/// A channel tab asked for that the channel does not have.
+class MissingChannelTab implements Exception {
+  const MissingChannelTab(this.tab);
+  final ChannelTab tab;
+
+  @override
+  String toString() => 'The channel has no ${tab.name} tab';
 }

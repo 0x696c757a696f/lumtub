@@ -277,6 +277,75 @@ void main() {
     expect([for (final b in asked) b['params']], ['EglwbGF5bGlzdHPyBgQKAkIA', 'ROW']);
   }, skip: skip);
 
+  test('a tab the channel lacks lists nothing and says which tabs it has', () async {
+    Map<String, Object> tab(String path, String title, {bool selected = false}) => {
+          'tabRenderer': {
+            'title': title,
+            'selected': selected,
+            'endpoint': {
+              'commandMetadata': {
+                'webCommandMetadata': {'url': '/@chan/$path'}
+              },
+            },
+            if (selected)
+              'content': {
+                'richGridRenderer': {
+                  'contents': [
+                    {
+                      'richItemRenderer': {'content': _video('eeeeeeeeeee')}
+                    },
+                  ]
+                }
+              },
+          },
+        };
+    // Asked for playlists, a channel without any answers with its videos.
+    final client = MockClient((request) async => http.Response(
+        jsonEncode({
+          'contents': {
+            'twoColumnBrowseResultsRenderer': {
+              'tabs': [
+                tab('featured', 'Home'),
+                tab('videos', 'Videos', selected: true),
+                tab('shorts', 'Shorts'),
+                tab('posts', 'Posts'),
+              ]
+            }
+          },
+        }),
+        200));
+    const channel = ChannelRef('UCxxxxxxxxxxxxxxxxxxxxxx', 'Chan');
+    final repository = VideoRepository('/no/yt-dlp', client: client);
+    final heard = <Set<ChannelTab>>[];
+    final missing = await repository
+        .channelTab(channel, ChannelTab.playlists, onTabs: heard.add)
+        .next(5)
+        .toList();
+    expect(missing, isEmpty);
+    expect(heard, [
+      {ChannelTab.videos, ChannelTab.shorts, ChannelTab.posts}
+    ]);
+    final videos =
+        await repository.channelTab(channel, ChannelTab.videos, onTabs: heard.add).next(5).toList();
+    expect(videos.cast<VideoItem>().single.id, 'eeeeeeeeeee');
+    expect(heard, hasLength(2));
+  }, skip: skip);
+
+  test('a missing tab does not ask yt-dlp', () async {
+    var asked = false;
+    Stream<String> fallback() {
+      asked = true;
+      return Stream.value('fallback');
+    }
+
+    expect(
+        await YoutubeListing.orElse(
+                () => Stream.error(const MissingChannelTab(ChannelTab.podcasts)), fallback)
+            .toList(),
+        isEmpty);
+    expect(asked, isFalse);
+  });
+
   test('falls back when the web API fails or finds nothing, not after it listed something',
       () async {
     Stream<String> fallback() => Stream.fromIterable(['fallback']);

@@ -9,3 +9,12 @@ static libraries (mpv 0.41, FFmpeg 9, libplacebo, LGPL variant):
 framework that exports only `mpv_*`, for arm64 and x86_64, macOS 12 and
 later. The weekly upstream check moves `mpvkit.lock` to MPVKit's newest
 release.
+
+When `.github/pins.env` pins `MACOS_MPV_RELEASE`, build.yml downloads
+`libmpv-macos-universal-<release>.tar.gz` from lumtub-media-builds and
+sets `LUMTUB_MPV_DIR`: its libmpv and libplacebo (mpv master, the same
+commit as Linux; libplacebo 7.387 or newer, OpenGL only) are linked in place
+of MPVKit's, against the other libraries of the same MPVKit release. That
+libmpv's render API draws with gpu-next and falls back to gpu by itself;
+`TextureHW.swift` passes no renderer, so nothing else changes. A release
+built against another MPVKit release than `mpvkit.lock` names is not used.

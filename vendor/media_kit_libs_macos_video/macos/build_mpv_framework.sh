@@ -4,6 +4,11 @@
 # media_kit loads, for arm64 and x86_64, and wraps it in Mpv.xcframework.
 #
 #   build_mpv_framework.sh <lock file> <cache folder> <output xcframework>
+#
+# With LUMTUB_MPV_DIR set to an unpacked libmpv-macos-universal release of
+# lumtub-media-builds (lib/libmpv.a, lib/libplacebo.a, include/mpv), its
+# libmpv and libplacebo are linked in place of MPVKit's: mpv master with the
+# gpu-next renderer in the render API, built against the same MPVKit release.
 
 set -euo pipefail
 
@@ -17,6 +22,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 libs=()
+extra=()
 mpv=
 while read -r name sum url; do
   case "$name" in ''|'#'*) continue ;; esac
@@ -46,10 +52,46 @@ while read -r name sum url; do
   if [ "$name" = Libmpv ]; then
     mpv="$lib"
     headers="$framework/Headers"
+  elif [ "$name" = Libplacebo ] && [ -n "${LUMTUB_MPV_DIR:-}" ]; then
+    libs+=("$LUMTUB_MPV_DIR/lib/libplacebo.a")
   else
     libs+=("$lib")
   fi
 done < "$LOCK"
+
+if [ -n "${LUMTUB_MPV_DIR:-}" ]; then
+  for file in lib/libmpv.a lib/libplacebo.a include/mpv/client.h include/mpv/render.h; do
+    [ -f "$LUMTUB_MPV_DIR/$file" ] || { echo "$LUMTUB_MPV_DIR has no $file" >&2; exit 1; }
+  done
+  mpv="$LUMTUB_MPV_DIR/lib/libmpv.a"
+  headers="$LUMTUB_MPV_DIR/include"
+  echo "libmpv and libplacebo from $LUMTUB_MPV_DIR:"
+  cat "$LUMTUB_MPV_DIR/versions.txt" 2>/dev/null || true
+  # mpv master streams http(s) with libcurl when it is there; macOS has it.
+  extra+=(-lcurl)
+  # MPVKit's FFmpeg (its libplacebo filter) was built against MPVKit's
+  # libplacebo and asks for pl_log_create_<that API version>; this libplacebo
+  # has only its own. pl_log_create and struct pl_log_params are the same
+  # in both, so the old name forwards to the new one. The filter itself
+  # needs Vulkan, which this libplacebo leaves out, so it never starts.
+  want=$(nm -u "${libs[@]}" 2>/dev/null | sed -n 's/^ *_\(pl_log_create_[0-9]*\)$/\1/p' | sort -u || true)
+  have=$(nm -gU "$LUMTUB_MPV_DIR/lib/libplacebo.a" 2>/dev/null | sed -n 's/^.* T _\(pl_log_create_[0-9]*\)$/\1/p' | sort -u | awk 'NR == 1' || true)
+  [ -n "$have" ] || { echo "libplacebo.a has no pl_log_create" >&2; exit 1; }
+  shim="$WORK/placebo_compat.c"
+  {
+    echo 'struct pl_log_params;'
+    echo "const void *$have(int api_ver, const struct pl_log_params *params);"
+    for name in $want; do
+      [ "$name" = "$have" ] && continue
+      echo "const void *$name(int api_ver, const struct pl_log_params *params) { return $have(api_ver, params); }"
+    done
+  } > "$shim"
+  if grep -q '{' "$shim"; then
+    echo "Forwarded to $have:" $want
+    xcrun clang -c -O2 -arch arm64 -arch x86_64 -mmacosx-version-min="$MIN_MACOS" -o "$WORK/placebo_compat.o" "$shim"
+    extra+=("$WORK/placebo_compat.o")
+  fi
+fi
 
 if [ -z "$mpv" ]; then
   echo "mpvkit.lock has no Libmpv" >&2
@@ -75,6 +117,7 @@ xcrun clang -dynamiclib \
   -o "$fw/Versions/A/Mpv" \
   -Wl,-force_load,"$mpv" \
   "${libs[@]}" \
+  ${extra[@]+"${extra[@]}"} \
   -Wl,-exported_symbol,'_mpv_*' \
   -Wl,-dead_strip \
   -framework AVFoundation -framework AppKit -framework AudioToolbox \

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/app/app_controller.dart';
 import 'package:lumtub/models.dart';
@@ -132,6 +134,12 @@ void main() {
     }
 
     expect(find.text('Use the system title bar'), findsOneWidget);
+    if (Platform.isMacOS) {
+      // The default skin keeps the system's menu bar on macOS, so it has no
+      // bar of its own to hide; hide_menu_bar_test covers the switches.
+      expect(find.text('Hide the menu bar'), findsNothing);
+      return;
+    }
     await flip('Hide the menu bar');
     expect((controller.appearance.hideMenuBar, controller.appearance.hideTitleBar), (true, false));
     await flip('Hide the title bar');

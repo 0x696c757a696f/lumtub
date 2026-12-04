@@ -37,9 +37,12 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   installer is checked once more through a handle that keeps the file from
   changing until it has started.
 - **Connections** use rustls with the X25519MLKEM768 post-quantum hybrid key
-  exchange first, then P-384, with X25519 and P-256 only last for servers
-  that offer nothing else (256-bit curves alone are a last resort since the
-  December 2026 NSA/CISA advisory); yt-dlp's OpenSSL uses the same order.
+  exchange first, then P-384, with X25519 and P-256 offered last (256-bit
+  curves alone are a last resort since the December 2026 NSA/CISA
+  advisory); yt-dlp's OpenSSL uses the same order. A TLS 1.3 server still
+  picks by its own preference: YouTube, googlevideo and Cloudflare agree on
+  the hybrid, while a server without it (api.github.com) or with it turned
+  off usually picks X25519 over P-384.
   TLS 1.2 and 1.3 only. Certificates are checked against
   Mozilla's root list by default (Google's, or the system's store, can be
   chosen in Settings), so a root certificate added to the system, as an

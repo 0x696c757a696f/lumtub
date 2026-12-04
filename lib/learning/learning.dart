@@ -1825,6 +1825,11 @@ class Learning extends ChangeNotifier {
 
   final _fetchingSegmenters = <DictionaryPack>{};
 
+  /// Segmenters fetched again this run because the kept one would not
+  /// open, such as one written by an older Lindera; once each, so a
+  /// published one that does not open either is not fetched in a loop.
+  final _refetchedSegmenters = <DictionaryPack>{};
+
   /// Opens [pack]'s segmenter, fetching it first when it is not there,
   /// such as for a dictionary downloaded before segmenters were. Lines
   /// are cut the old way until it is open.
@@ -1849,6 +1854,7 @@ class Learning extends ChangeNotifier {
         viewChanges.value++;
       } catch (e) {
         logWarn('Could not open the ${pack.name} segmenter: $e');
+        if (_refetchedSegmenters.add(pack)) unawaited(_downloadSegmenter(pack));
       }
       return;
     }

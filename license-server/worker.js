@@ -30,9 +30,11 @@
 //              referral code is real, for a referred friend's longer trial.
 //
 // POST /activate {code, device, label} records a device for a code (at
-//              most the code's device limit) and returns {receipt, devices}: a signed
-//              receipt that the code is active on that device, which the
-//              app keeps and asks again for every 30 days. {error:
+//              most the code's device limit) and returns {receipt, receipt2,
+//              devices}: a signed receipt that the code is active on that
+//              device, which the app keeps and asks again for every 30 days
+//              (receipt2 is Ed448, LA2; receipt is Ed25519, LA1, for
+//              versions before December 2026). {error:
 //              "revoked"} for a code in revoked.txt, {error: "devices",
 //              devices} when the code is on as many devices as allowed.
 // POST /deactivate {code, device} removes a device from a code's list;
@@ -46,8 +48,10 @@
 //
 // Each code's devices live in its own Durable Object (Slots), which
 // handles one request at a time, so two activations at once can never
-// both take the last slot. Codes are the same Ed25519-signed codes the signing
-// page makes; the app checks them offline.
+// both take the last slot. New codes are Ed448-signed (LT2), with a key
+// derived from LICENSE_KEY by HKDF-SHA-512, since 256-bit curves are no
+// longer trusted alone; the Ed25519 codes made before (LT1, and those of
+// the signing page) are still taken. The app checks them offline.
 //
 // Secrets (wrangler secret put): LICENSE_KEY (the PKCS#8 private key in
 // base64), KOFI_TOKEN (Ko-fi › Webhooks › verification token),
@@ -68,6 +72,7 @@
 // cache; new words are capped per device and in all per day, so the cost
 // stays within Azure's free monthly allowance.
 
+import { ed448 } from '@noble/curves/ed448.js';
 import revokedList from './revoked.txt';
 
 export default {
@@ -590,20 +595,38 @@ const isRevoked = (name, id) => REVOKED.has(clean(name).toLowerCase()) || (id !=
 
 const fromB64url = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - text.length % 4) % 4)), (c) => c.charCodeAt(0));
 
-// The code's fields when [text] is a code signed with LICENSE_KEY.
+// The public half of the Ed448 key derived from LICENSE_KEY (ed448Key), as
+// in the app.
+const PUBLIC_KEY_448 = new Uint8Array([
+  123, 185, 71, 88, 26, 230, 27, 94, 139, 36, 25, 242, 13, 10, 64, 1, 245, 47, 92,
+  142, 107, 43, 150, 111, 246, 58, 249, 59, 102, 90, 94, 188, 251, 165, 72, 241, 128, 56,
+  121, 64, 66, 6, 4, 5, 73, 72, 233, 77, 8, 110, 217, 74, 175, 26, 191, 72, 128,
+]);
+
+const withContext = (contextText, payload) => {
+  const context = new TextEncoder().encode(contextText);
+  const message = new Uint8Array(context.length + payload.length);
+  message.set(context);
+  message.set(payload, context.length);
+  return message;
+};
+
+// The code's fields when [text] is a code signed with LICENSE_KEY: an LT2
+// code (Ed448) or an older LT1 code (Ed25519).
 async function checkCode(text) {
   const code = clean(text).replace(/\s/g, '');
-  const parts = code.startsWith('LT1.') ? code.slice(4).split('.') : [];
+  const newer = code.startsWith('LT2.');
+  const parts = newer || code.startsWith('LT1.') ? code.slice(4).split('.') : [];
   if (parts.length !== 2 || code.length > 2000) return null;
   try {
     const payload = fromB64url(parts[0]);
     const signature = fromB64url(parts[1]);
-    const context = new TextEncoder().encode('lumtub-license-v1\n');
-    const message = new Uint8Array(context.length + payload.length);
-    message.set(context);
-    message.set(payload, context.length);
-    const key = await crypto.subtle.importKey('raw', PUBLIC_KEY, { name: 'Ed25519' }, false, ['verify']);
-    if (!await crypto.subtle.verify({ name: 'Ed25519' }, key, signature, message)) return null;
+    if (newer) {
+      if (!ed448.verify(signature, withContext('lumtub-license-v2\n', payload), PUBLIC_KEY_448)) return null;
+    } else {
+      const key = await crypto.subtle.importKey('raw', PUBLIC_KEY, { name: 'Ed25519' }, false, ['verify']);
+      if (!await crypto.subtle.verify({ name: 'Ed25519' }, key, signature, withContext('lumtub-license-v1\n', payload))) return null;
+    }
     const fields = JSON.parse(new TextDecoder().decode(payload));
     if (fields?.p !== 'learn') return null;
     return { code, id: (await sha256(code)).slice(0, 32), name: clean(fields.n), max: Math.max(Number.isInteger(fields.m) && fields.m > 0 ? fields.m : OLD_MAX_DEVICES, DEVICES_PER_CODE) };
@@ -637,8 +660,10 @@ async function activate(request, env) {
   const today = new Date().toISOString().slice(0, 10);
   const answer = await slots(env, code.id, { op: 'add', device, label, today, max: code.max });
   if (!answer.ok) return reply({ error: 'devices', devices: shown(answer.devices), max: code.max }, 409);
-  const receipt = await signWith(env, { c: code.id, v: device, t: today }, 'lumtub-activation-v1\n', 'LA1.');
-  return reply({ receipt, devices: shown(answer.devices), max: code.max });
+  const fields = { c: code.id, v: device, t: today };
+  const receipt = await signWith(env, fields, 'lumtub-activation-v1\n', 'LA1.');
+  const receipt2 = await signWith448(env, fields, 'lumtub-activation-v2\n', 'LA2.');
+  return reply({ receipt, receipt2, devices: shown(answer.devices), max: code.max });
 }
 
 async function deactivate(request, env) {
@@ -756,19 +781,32 @@ async function afdianOrder(order, env) {
 }
 
 async function sign(env, fields) {
-  return signWith(env, fields, 'lumtub-license-v1\n', 'LT1.');
+  return signWith448(env, fields, 'lumtub-license-v2\n', 'LT2.');
 }
 
+const licenseDer = (env) => Uint8Array.from(atob(env.LICENSE_KEY.replace(/\s/g, '')), (c) => c.charCodeAt(0));
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+// Ed25519, for receipts older versions read.
 async function signWith(env, fields, contextText, prefix) {
-  const der = Uint8Array.from(atob(env.LICENSE_KEY.replace(/\s/g, '')), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'Ed25519' }, false, ['sign']);
+  const key = await crypto.subtle.importKey('pkcs8', licenseDer(env), { name: 'Ed25519' }, false, ['sign']);
   const payload = new TextEncoder().encode(JSON.stringify(fields));
-  const context = new TextEncoder().encode(contextText);
-  const message = new Uint8Array(context.length + payload.length);
-  message.set(context);
-  message.set(payload, context.length);
-  const signature = await crypto.subtle.sign({ name: 'Ed25519' }, key, message);
-  const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const signature = await crypto.subtle.sign({ name: 'Ed25519' }, key, withContext(contextText, payload));
+  return `${prefix}${b64url(payload)}.${b64url(signature)}`;
+}
+
+// The Ed448 secret key: HKDF-SHA-512 of the Ed25519 seed (the last 32
+// bytes of LICENSE_KEY's DER). The learning packs workflow derives the same
+// one with openssl to sign the dictionary sums.
+async function ed448Key(env) {
+  const seed = await crypto.subtle.importKey('raw', licenseDer(env).slice(-32), 'HKDF', false, ['deriveBits']);
+  const info = new TextEncoder().encode('lumtub license ed448 v1');
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-512', salt: new Uint8Array(0), info }, seed, 57 * 8));
+}
+
+async function signWith448(env, fields, contextText, prefix) {
+  const payload = new TextEncoder().encode(JSON.stringify(fields));
+  const signature = ed448.sign(withContext(contextText, payload), await ed448Key(env));
   return `${prefix}${b64url(payload)}.${b64url(signature)}`;
 }
 

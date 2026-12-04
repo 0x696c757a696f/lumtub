@@ -177,6 +177,12 @@ fn ed25519_holds(key: &[u8], message: &[u8], signature: &[u8]) -> bool {
 }
 
 fn ed448_holds(key: &[u8], message: &[u8], signature: &[u8]) -> bool {
+    ed448_holds_in(key, CONTEXT, message, signature)
+}
+
+/// Whether the Ed448 [signature] (RFC 8032, under the context string
+/// [context]) holds for [message] under the public [key].
+fn ed448_holds_in(key: &[u8], context: &[u8], message: &[u8], signature: &[u8]) -> bool {
     let (Ok(key), Ok(signature)) = (
         <&[u8; ED448_KEY_LENGTH]>::try_from(key),
         <&[u8; ED448_LENGTH]>::try_from(signature),
@@ -189,7 +195,39 @@ fn ed448_holds(key: &[u8], message: &[u8], signature: &[u8]) -> bool {
     ) else {
         return false;
     };
-    key.verify_ctx(&signature, CONTEXT, message).is_ok()
+    key.verify_ctx(&signature, context, message).is_ok()
+}
+
+/// Whether the Ed448 [signature] (114 bytes, no context string) holds for
+/// [message] under the public [key] (57 bytes): for the learning pack's
+/// licenses, activation receipts and dictionary sums, whose messages start
+/// with their own context line. Answers 1 when it holds, else 0.
+///
+/// # Safety
+/// Each pointer points to its length of readable bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_ed448_verify(
+    key: *const u8,
+    key_len: usize,
+    message: *const u8,
+    message_len: usize,
+    signature: *const u8,
+    signature_len: usize,
+) -> i32 {
+    // A dictionary list is the longest message: a few kilobytes.
+    if key.is_null() || message.is_null() || signature.is_null() || message_len > 1 << 20 {
+        return 0;
+    }
+    // SAFETY: Each pointer points to its length of readable bytes, per this
+    // function's `# Safety`, and was checked not to be null.
+    let (key, message, signature) = unsafe {
+        (
+            std::slice::from_raw_parts(key, key_len),
+            std::slice::from_raw_parts(message, message_len),
+            std::slice::from_raw_parts(signature, signature_len),
+        )
+    };
+    i32::from(ed448_holds_in(key, &[], message, signature))
 }
 
 fn ml_dsa_holds(key: &[u8], message: &[u8], signature: &[u8]) -> bool {
@@ -525,6 +563,37 @@ mod tests {
         assert!(ed448_holds(&public, &hex("03"), &ours));
         assert!(!ed448_holds(&public, &hex("04"), &ours));
         assert!(!ed448_holds(&public, &hex("03"), &expected));
+    }
+
+    #[test]
+    fn the_ed448_check_for_the_learning_pack_uses_no_context() {
+        // RFC 8032 section 7.4, "1 octet".
+        let public = hex(
+            "43ba28f430cdff456ae531545f7ecd0ac834a55d9358c0372bfa0c6c6798c086
+             6aea01eb00742802b8438ea4cb82169c235160627b4c3a9480",
+        );
+        let signature = hex(
+            "26b8f91727bd62897af15e41eb43c377efb9c610d48f2335cb0bd0087810f435
+             2541b143c4b981b7e18f62de8ccdf633fc1bf037ab7cd779805e0dbcc0aae1cb
+             cee1afb2e027df36bc04dcecbf154336c19f0af7e0a6472905e799f1953d2a0f
+             f3348ab21aa4adafd1d234441cf807c03a00",
+        );
+        let check = |message: &[u8], signature: &[u8]| {
+            // SAFETY: Each slice is passed with its own length.
+            unsafe {
+                lumtub_ed448_verify(
+                    public.as_ptr(),
+                    public.len(),
+                    message.as_ptr(),
+                    message.len(),
+                    signature.as_ptr(),
+                    signature.len(),
+                )
+            }
+        };
+        assert_eq!(check(&[3], &signature), 1);
+        assert_eq!(check(&[4], &signature), 0);
+        assert_eq!(check(&[3], &signature[..113]), 0);
     }
 
     #[test]

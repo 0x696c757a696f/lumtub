@@ -33,6 +33,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Install the worker's packages
+        working-directory: license-server
+        run: npm ci --no-audit --no-fund
       - name: Worker tests
         run: node --test license-server/test/worker.test.mjs
 

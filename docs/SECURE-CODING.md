@@ -111,8 +111,10 @@ four lines above, or `# zizmor: ignore[<audit>] <reason>` in a workflow.
     Ed448, X448) or a post-quantum scheme with it, and TLS offers X25519 and
     P-256 only after those. Protocols fixed by others (AirPlay pairing,
     Certificate Transparency log keys, sites' certificates) are exempt.
-    Learning licences, activation receipts and the dictionary sums are still
-    Ed25519 alone and are to move next (the license server signs them).
+    Learning pack codes (LT2), activation receipts (LA2) and dictionary sums
+    (`SHA256SUMS.ed448.sig`) are Ed448; Ed25519 codes sold before (LT1) are
+    still taken, and the Ed25519 receipt and sums signature are still made
+    for older versions.
 
 ## Before merging
 

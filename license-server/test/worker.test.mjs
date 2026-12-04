@@ -7,11 +7,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+const ed448Url = new URL('../node_modules/@noble/curves/ed448.js', import.meta.url);
+const { ed448 } = await import(ed448Url);
+
 const keys = crypto.generateKeyPairSync('ed25519');
 const raw = keys.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32);
+const licenseKey = keys.privateKey.export({ format: 'der', type: 'pkcs8' });
+// The Ed448 key as the worker and the learning packs workflow derive it.
+const secret448 = new Uint8Array(crypto.hkdfSync('sha512', licenseKey.subarray(-32), Buffer.alloc(0), 'lumtub license ed448 v1', 57));
+const raw448 = ed448.getPublicKey(secret448);
 const source = fs.readFileSync(new URL('../worker.js', import.meta.url), 'utf8')
   .replace("import revokedList from './revoked.txt';", "const revokedList = '';")
-  .replace(/const PUBLIC_KEY = new Uint8Array\(\[[^\]]*\]\);/, `const PUBLIC_KEY = new Uint8Array([${[...raw].join(',')}]);`);
+  .replace("from '@noble/curves/ed448.js';", `from '${ed448Url.href}';`)
+  .replace(/const PUBLIC_KEY = new Uint8Array\(\[[^\]]*\]\);/, `const PUBLIC_KEY = new Uint8Array([${[...raw].join(',')}]);`)
+  .replace(/const PUBLIC_KEY_448 = new Uint8Array\(\[[^\]]*\]\);/, `const PUBLIC_KEY_448 = new Uint8Array([${[...raw448].join(',')}]);`);
 const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'worker-')), 'worker.mjs');
 fs.writeFileSync(file, source);
 const worker = await import(file);
@@ -20,7 +29,7 @@ function makeEnv() {
   const kv = new Map();
   const objects = new Map();
   const env = {
-    LICENSE_KEY: keys.privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64'),
+    LICENSE_KEY: licenseKey.toString('base64'),
     KOFI_TOKEN: 'token',
     LICENSES: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } },
     SLOTS: {
@@ -164,4 +173,52 @@ test('a two-person pack gives two codes, stopped together', async () => {
   other.set('data', JSON.stringify({ verification_token: 'token', type: 'Shop Order', kofi_transaction_id: 'x1', email: 'x@example.com', shop_items: [{ direct_link_code: 'zzz' }] }));
   assert.equal((await call(env, '/kofi', other))[1].ignored, true);
   void kv;
+});
+
+const fromB64url = (text) => Buffer.from(text, 'base64url');
+const signedPart = (text, context) => {
+  const [payload, signature] = text.slice(4).split('.').map(fromB64url);
+  return { message: Buffer.concat([Buffer.from(context), payload]), signature, payload };
+};
+
+test('new codes and receipts are Ed448; older Ed25519 codes still work', async () => {
+  const { env } = makeEnv();
+  await buy(env, 'a1', 'anna@example.com');
+  const [, anna] = await claim(env, 'a1', 'anna@example.com');
+  assert.match(anna.code, /^LT2\./);
+  const code = signedPart(anna.code, 'lumtub-license-v2\n');
+  assert.equal(code.signature.length, 114);
+  assert.equal(ed448.verify(code.signature, code.message, raw448), true);
+
+  const device = 'ab'.repeat(16);
+  const [status, answer] = await call(env, '/activate', { code: anna.code, device, label: 'PC' });
+  assert.equal(status, 200);
+  const receipt2 = signedPart(answer.receipt2, 'lumtub-activation-v2\n');
+  assert.match(answer.receipt2, /^LA2\./);
+  assert.equal(ed448.verify(receipt2.signature, receipt2.message, raw448), true);
+  assert.equal(JSON.parse(receipt2.payload).v, device);
+  // The Ed25519 receipt is still there for older versions.
+  const receipt = signedPart(answer.receipt, 'lumtub-activation-v1\n');
+  assert.match(answer.receipt, /^LA1\./);
+  assert.equal(crypto.verify(null, receipt.message, keys.publicKey, receipt.signature), true);
+
+  // An LT1 code made by the signing page before.
+  const payload = Buffer.from(JSON.stringify({ n: 'Old Buyer', p: 'learn', d: '2026-11-21' }));
+  const older = `LT1.${payload.toString('base64url')}.${crypto.sign(null, Buffer.concat([Buffer.from('lumtub-license-v1\n'), payload]), keys.privateKey).toString('base64url')}`;
+  assert.equal((await call(env, '/activate', { code: older, device, label: 'PC' }))[0], 200);
+  // Changed, or with the wrong algorithm's prefix: refused.
+  assert.equal((await call(env, '/activate', { code: older.replace('LT1.', 'LT2.'), device, label: 'PC' }))[0], 400);
+  assert.equal((await call(env, '/activate', { code: anna.code.replace('LT2.', 'LT1.'), device, label: 'PC' }))[0], 400);
+  const forged = anna.code.slice(0, -3) + (anna.code.endsWith('AAA') ? 'BAA' : 'AAA');
+  assert.equal((await call(env, '/activate', { code: forged, device, label: 'PC' }))[0], 400);
+});
+
+test('the worker and the app hold the same Ed448 public key', () => {
+  const numbers = (text, pattern) => text.match(pattern)[1].split(',').map((n) => n.trim()).filter(Boolean).map(Number);
+  const worker = fs.readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../../lib/learning/license.dart', import.meta.url), 'utf8');
+  const inWorker = numbers(worker.replace(/\/\/.*$/gm, ''), /const PUBLIC_KEY_448 = new Uint8Array\(\[([^\]]*)\]\);/);
+  const inApp = numbers(app.replace(/\/\/.*$/gm, ''), /static const publicKey448 = \[([^\]]*)\];/);
+  assert.equal(inWorker.length, 57);
+  assert.deepEqual(inApp, inWorker);
 });

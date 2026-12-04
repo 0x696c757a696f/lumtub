@@ -338,4 +338,17 @@ jobs:
           openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/key.pem" -in "$RUNNER_TEMP/sums.msg" -out "$RUNNER_TEMP/sums.raw"
           rm -f "$RUNNER_TEMP/key.pem"
           base64 -w0 "$RUNNER_TEMP/sums.raw" > "$RUNNER_TEMP/out/SHA256SUMS.sig"
-          gh release upload learning "$RUNNER_TEMP/out/SHA256SUMS" "$RUNNER_TEMP/out/SHA256SUMS.sig" --repo "$GITHUB_REPOSITORY" --clobber
+          # SHA256SUMS.ed448.sig, which versions since December 2026 read
+          # (the Ed25519 .sig above is for older ones): Ed448 with a key
+          # derived by HKDF-SHA-512 from the Ed25519 seed (the last 32 bytes
+          # of the key's DER), as the license server derives it (worker.js).
+          seed=$(printf '%s' "$LICENSE_KEY" | tr -d ' \n\r' | base64 -d | tail -c 32 | od -An -tx1 | tr -d ' \n')
+          openssl kdf -keylen 57 -kdfopt digest:SHA512 -kdfopt "hexkey:$seed" -kdfopt info:'lumtub license ed448 v1' -binary HKDF > "$RUNNER_TEMP/ed448.raw"
+          unset seed
+          { printf '\x30\x47\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x71\x04\x3b\x04\x39'; cat "$RUNNER_TEMP/ed448.raw"; } > "$RUNNER_TEMP/ed448.der"
+          rm -f "$RUNNER_TEMP/ed448.raw"
+          { printf 'lumtub-learning-sums-v2\n'; cat "$RUNNER_TEMP/out/SHA256SUMS"; } > "$RUNNER_TEMP/sums2.msg"
+          openssl pkeyutl -sign -rawin -keyform DER -inkey "$RUNNER_TEMP/ed448.der" -in "$RUNNER_TEMP/sums2.msg" -out "$RUNNER_TEMP/sums2.raw"
+          rm -f "$RUNNER_TEMP/ed448.der"
+          base64 -w0 "$RUNNER_TEMP/sums2.raw" > "$RUNNER_TEMP/out/SHA256SUMS.ed448.sig"
+          gh release upload learning "$RUNNER_TEMP/out/SHA256SUMS" "$RUNNER_TEMP/out/SHA256SUMS.sig" "$RUNNER_TEMP/out/SHA256SUMS.ed448.sig" --repo "$GITHUB_REPOSITORY" --clobber

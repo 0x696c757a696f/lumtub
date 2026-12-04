@@ -982,7 +982,7 @@ Future<bool> enterLicenseCode(BuildContext context, Learning learning) async {
               autofocus: true,
               minLines: 3,
               maxLines: 5,
-              decoration: InputDecoration(hintText: 'LT1.…', errorText: error, errorMaxLines: 3),
+              decoration: InputDecoration(hintText: 'LT…', errorText: error, errorMaxLines: 3),
             ),
           ),
           actions: [

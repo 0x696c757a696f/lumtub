@@ -706,6 +706,66 @@ pub struct Page {
     /// Browse requests (`browseId`, `params`) for the whole of each row a
     /// channel tab shows only the start of.
     pub shelves: Vec<Value>,
+    /// The tabs a channel's `/browse` answer offers, as Lumtub names them
+    /// (`videos`, `shorts`, `live`, `playlists`, `podcasts`, `posts`);
+    /// tabs Lumtub has no page for are left out. None when the answer
+    /// names no tab Lumtub knows, so nothing can be told from it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tabs: Option<Vec<ChannelTab>>,
+    /// The tab the answer shows, named as in [Page::tabs], or `other` for
+    /// one Lumtub has no page for (such as Home). A channel without the
+    /// tab asked for answers with another one selected.
+    #[serde(rename = "selectedTab", skip_serializing_if = "Option::is_none")]
+    pub selected_tab: Option<ChannelTab>,
+}
+
+/// A channel tab, named as Lumtub's pages are.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ChannelTab {
+    Videos,
+    Shorts,
+    Live,
+    Playlists,
+    Podcasts,
+    Posts,
+    /// A tab Lumtub has no page for, such as Home or Releases.
+    Other,
+}
+
+impl ChannelTab {
+    /// The tab whose URL ends in [path], or whose English title is [path].
+    fn named(path: &str) -> Self {
+        match path.to_lowercase().as_str() {
+            "videos" => Self::Videos,
+            "shorts" => Self::Shorts,
+            "streams" | "live" => Self::Live,
+            "playlists" => Self::Playlists,
+            "podcasts" => Self::Podcasts,
+            "posts" | "community" => Self::Posts,
+            _ => Self::Other,
+        }
+    }
+}
+
+/// Which tab channel tab [renderer] is, from the last part of its URL
+/// (`/@name/streams`), else from its English title.
+fn tab_kind(renderer: &Value) -> ChannelTab {
+    let url = renderer
+        .get("endpoint")
+        .and_then(|e| {
+            at(e, &["commandMetadata", "webCommandMetadata", "url"])
+                .or_else(|| at(e, &["browseEndpoint", "canonicalBaseUrl"]))
+        })
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let path = url.split(['?', '#']).next().unwrap_or_default();
+    if let Some(last) = path.rsplit('/').next().filter(|l| !l.is_empty()) {
+        return ChannelTab::named(last);
+    }
+    let title = renderer.get("title");
+    let title = get_text(title).or_else(|| title.and_then(Value::as_str).map(str::to_owned));
+    ChannelTab::named(&title.unwrap_or_default())
 }
 
 fn json_shelf(endpoint: &Value) -> Option<Value> {
@@ -872,17 +932,28 @@ pub fn page(response: &Value) -> Page {
     .into_iter()
     .flatten()
     {
-        let Some(renderer) = tab
-            .get("tabRenderer")
-            .filter(|t| t.get("selected") == Some(&Value::Bool(true)))
-        else {
+        // The search box is an `expandableTabRenderer`, not a tab.
+        let Some(renderer) = tab.get("tabRenderer") else {
             continue;
         };
+        let kind = tab_kind(renderer);
+        let selected = renderer.get("selected") == Some(&Value::Bool(true));
+        let known = page.tabs.get_or_insert_with(Vec::new);
+        if kind != ChannelTab::Other && !known.contains(&kind) {
+            known.push(kind);
+        }
+        if !selected {
+            continue;
+        }
+        page.selected_tab = Some(kind);
         lists.extend(at(renderer, &["content", "richGridRenderer", "contents"]));
         lists.extend(at(
             renderer,
             &["content", "sectionListRenderer", "contents"],
         ));
+    }
+    if page.tabs.as_ref().is_some_and(Vec::is_empty) {
+        page.tabs = None;
     }
     for key in ["onResponseReceivedCommands", "onResponseReceivedActions"] {
         for command in response
@@ -1125,6 +1196,66 @@ mod tests {
         let next = page(&more);
         assert_eq!(next.entries.len(), 1);
         assert_eq!(next.continuation, None);
+    }
+
+    #[test]
+    fn names_the_channel_tabs_and_the_one_shown() {
+        let tab = |url: &str, title: &str, selected: bool| {
+            json!({"tabRenderer": {"title": title, "selected": selected, "endpoint": {
+                "browseEndpoint": {"browseId": "UCxxxxxxxxxxxxxxxxxxxxxx", "canonicalBaseUrl": "/@name"},
+                "commandMetadata": {"webCommandMetadata": {"url": url}}}}})
+        };
+        // Asked for playlists, a channel without any answers with Home.
+        let response = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+            tab("/@name/featured", "Home", true),
+            tab("/@name/videos", "Videos", false),
+            tab("/@name/shorts", "Shorts", false),
+            tab("/@name/streams", "Live", false),
+            tab("/@name/releases", "Releases", false),
+            tab("/@name/posts", "Posts", false),
+            {"expandableTabRenderer": {"title": "Search"}}
+        ]}}});
+        let read = page(&response);
+        assert_eq!(
+            read.tabs,
+            Some(vec![
+                ChannelTab::Videos,
+                ChannelTab::Shorts,
+                ChannelTab::Live,
+                ChannelTab::Posts
+            ])
+        );
+        assert_eq!(read.selected_tab, Some(ChannelTab::Other));
+        let json = serde_json::to_value(&read).unwrap();
+        assert_eq!(json["selectedTab"], "other");
+
+        // Without URLs the English titles tell them apart.
+        let titled = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+            {"tabRenderer": {"title": "Home"}},
+            {"tabRenderer": {"title": "Videos"}},
+            {"tabRenderer": {"title": "Playlists", "selected": true}},
+            {"tabRenderer": {"title": "Podcasts"}},
+            {"tabRenderer": {"title": "Community"}}
+        ]}}});
+        let read = page(&titled);
+        assert_eq!(
+            read.tabs,
+            Some(vec![
+                ChannelTab::Videos,
+                ChannelTab::Playlists,
+                ChannelTab::Podcasts,
+                ChannelTab::Posts
+            ])
+        );
+        assert_eq!(read.selected_tab, Some(ChannelTab::Playlists));
+        assert_eq!(serde_json::to_value(&read).unwrap()["tabs"][0], "videos");
+
+        // A continuation names no tabs at all.
+        let more = json!({"onResponseReceivedActions": [{"appendContinuationItemsAction": {"continuationItems": []}}]});
+        let read = page(&more);
+        assert_eq!((read.tabs, read.selected_tab), (None, None));
+        let json = serde_json::to_value(page(&more)).unwrap();
+        assert!(json.get("tabs").is_none() && json.get("selectedTab").is_none());
     }
 
     #[test]

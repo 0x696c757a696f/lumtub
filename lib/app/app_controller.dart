@@ -334,6 +334,14 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// The channel page's tab, and its posts when that tab is open.
   ChannelTab channelTab = ChannelTab.videos;
+
+  /// The tabs the open channel has, as YouTube's answer named them; null
+  /// until one did, when every tab is offered.
+  Set<ChannelTab>? channelTabs;
+
+  /// [channelTabs] of channels opened lately, by channel id, so a channel
+  /// opened again shows only its tabs at once.
+  final _tabsByChannel = <String, Set<ChannelTab>>{};
   ChannelSort channelSort = ChannelSort.latest;
 
   /// The length of video the open channel tab shows.
@@ -1139,6 +1147,9 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   @visibleForTesting
   set debugQuery(String? value) => _query = value;
+
+  @visibleForTesting
+  set debugRepository(VideoRepository? value) => _repository = value;
 
   Directory? get cacheRoot => _cacheManager?.rootFor(settings);
 

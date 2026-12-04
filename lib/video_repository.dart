@@ -424,13 +424,16 @@ class VideoRepository {
   }
 
   /// One tab of [channel]: uploads, Shorts, live streams, playlists or
-  /// podcasts.
-  Listing channelTab(ChannelRef channel, ChannelTab tab, {ChannelSort sort = ChannelSort.latest}) {
+  /// podcasts. [onTabs] hears which tabs the channel has, when YouTube's
+  /// answer says.
+  Listing channelTab(ChannelRef channel, ChannelTab tab,
+      {ChannelSort sort = ChannelSort.latest, void Function(Set<ChannelTab>)? onTabs}) {
     final url = '${channel.url}${tab.path ?? '/videos'}';
     final web = this.web;
     if (web != null && YoutubeListing.available && YoutubeListing.hasTab(tab)) {
       return Listing(
-          () => YoutubeListing.orElse(() => web.channelTab(channel.id, tab, sort: sort),
+          () => YoutubeListing.orElse(
+              () => web.channelTab(channel.id, tab, sort: sort, onTabs: onTabs),
               () => _lines(listingArguments(url))),
           channel: channel);
     }

@@ -453,18 +453,15 @@ extension PictureHealth on AppController {
 
   /// An HDR picture on Android is decoded with copy-back while it plays.
   /// Zero-copy MediaCodec hands mpv RGB that the phone's driver converted
-  /// from YUV, on some phones already mapped to standard range, which mpv
-  /// then maps again as HDR: the picture comes out dark and red. Copied
-  /// back, mpv converts the frames itself, and measures each frame's
-  /// brightest spot rather than trusting the file's mastering peak, which
-  /// darkens faces. Standard range videos keep zero-copy (see
-  /// [_hdrDecodingBack]).
+  /// from YUV (mpv's aimagereader interop), on some phones already mapped
+  /// to standard range, which mpv then maps again as HDR: the picture
+  /// comes out dark and red. Copied back, mpv converts the frames itself.
+  /// Standard range videos keep zero-copy (see [_hdrDecodingBack]).
   Future<void> _hdrThroughMpv(NativePlayer platform) async {
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
     if (gamma != 'pq' && gamma != 'hlg') return;
     logInfo('HDR ($gamma) on Android: decoding with mediacodec-copy so mpv converts the colours');
     _hdrCopyBack = true;
-    await platform.setProperty('hdr-compute-peak', 'auto');
     await platform.setProperty('hwdec', 'mediacodec-copy');
   }
 
@@ -475,10 +472,8 @@ extension PictureHealth on AppController {
     _hdrCopyBack = false;
     final platform = player.platform;
     if (platform is! NativePlayer) return;
-    final options = PlayerOptionApplicator.optionsFor(settings);
     try {
-      await platform.setProperty('hwdec', options['hwdec']!);
-      await platform.setProperty('hdr-compute-peak', options['hdr-compute-peak']!);
+      await platform.setProperty('hwdec', PlayerOptionApplicator.optionsFor(settings)['hwdec']!);
     } catch (e) {
       logWarn('Could not set the decoding back after an HDR video: $e');
     }

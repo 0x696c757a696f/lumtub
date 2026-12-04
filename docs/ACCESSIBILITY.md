@@ -18,7 +18,7 @@ Android (TalkBack, Switch Access, Voice Access) and ATK/AT-SPI on Linux
 | Audio description | Described sound tracks (yt-dlp `language` `xx-desc`) are listed in the audio track menu as “(audio description)”. The Audio description setting, or Android 13's system setting, plays them first when a video has one, in the same yt-dlp call. |
 | Keyboard and remote | Every control is reachable; Tab walks the top bar, the rail and the page each as a group. Shortcuts can be rebound. Opening a video from a card and coming back gives the card the focus again. The focus ring keeps 3:1 against the page in every palette and skin. |
 | Text size | 80–200 % in Appearance, on top of the system's size where Flutter passes it (Windows, Linux/GNOME, Android, iOS; macOS passes none, so the app's own setting is the way there). Layouts that switch at a width switch sooner with larger text (`textGrowth`). |
-| Contrast | `skin_theme_contrast_test` checks every built-in skin, light and dark: text 4.5:1, icons and focus 3:1. High Contrast palette, and the system's high contrast mode picks the high contrast theme. |
+| Contrast | `skin_theme_contrast_test` checks every built-in skin, light and dark: text 4.5:1, icons and focus 3:1. Theme colours alone miss a fill that something else covers, so `chip_strip_chosen_pixels_test` also renders chip strips in every skin and checks the chosen label against the pixels painted under it. High Contrast palette, and the system's high contrast mode picks the high contrast theme. |
 | Motion | Windows' “Show animations”, the platform's reduce-motion setting, or Appearance › Motion turn animations off everywhere (`Motion.of`). |
 | Colour | Live, members-only, chosen items and errors say so in words or shape too, never by colour alone. |
 

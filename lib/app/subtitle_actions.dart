@@ -904,6 +904,16 @@ extension SubtitleActions on AppController {
     _restyleSubtitles(player);
   }
 
+  /// libmpv draws this video's subtitles again after [_flutterDrawsSubtitles],
+  /// if it is meant to.
+  void _libassDrawsAgain(Player player) {
+    if (!libassCantDraw) return;
+    _update(() => libassCantDraw = false);
+    if (player.platform is! NativePlayer || !settings.libassSubtitles || subtitlesOff) return;
+    _showLibassSubtitles();
+    _restyleSubtitles(player);
+  }
+
   /// A new video: libmpv draws its subtitles again, if it is meant to.
   void _resetSubtitleFont() {
     _forgetSubtitleCopies();

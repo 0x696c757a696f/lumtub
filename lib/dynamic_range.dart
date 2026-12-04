@@ -54,7 +54,7 @@ class DynamicRange {
         DynamicRangePath.none => tr('Not verified yet'),
         DynamicRangePath.standard => tr('Standard range picture'),
         DynamicRangePath.toneMapped => tr('mpv maps HDR to standard range'),
-        DynamicRangePath.hdrSurface => tr('MediaCodec into an HDR surface'),
+        DynamicRangePath.direct => tr('MediaCodec straight to the screen'),
         DynamicRangePath.systemLayer => tr('System video layer'),
       };
 
@@ -81,6 +81,6 @@ class DynamicRange {
       );
 }
 
-enum DynamicRangePath { none, standard, toneMapped, hdrSurface, systemLayer }
+enum DynamicRangePath { none, standard, toneMapped, direct, systemLayer }
 
 enum DynamicRangeOutput { sdr, nativeHdr, hdrToSdr, unknown }

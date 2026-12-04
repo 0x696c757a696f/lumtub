@@ -33,10 +33,10 @@ public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
         channel.setMethodCallHandler(this);
 
         videoOutputManager = new VideoOutputManager(flutterPluginBinding.getTextureRegistry());
-        // Lumtub: the surface an HDR picture is decoded into.
+        // Lumtub: the surface MediaCodec decodes the picture into directly.
         context = flutterPluginBinding.getApplicationContext();
         flutterPluginBinding.getPlatformViewRegistry()
-                .registerViewFactory(HdrSurfaceView.VIEW_TYPE, new HdrSurfaceView.Factory(channel));
+                .registerViewFactory(DirectSurfaceView.VIEW_TYPE, new DirectSurfaceView.Factory(channel));
 
     }
 
@@ -74,11 +74,15 @@ public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
                 break;
             }
             case "Utils.DisplayHdrTypes": {
-                result.success(HdrSurfaceView.displayHdrTypes(context));
+                result.success(DirectSurfaceView.displayHdrTypes(context));
+                break;
+            }
+            case "Utils.SdkInt": {
+                result.success(android.os.Build.VERSION.SDK_INT);
                 break;
             }
             case "Utils.DisplayHdrSdrRatio": {
-                result.success(HdrSurfaceView.displayHdrSdrRatio(context));
+                result.success(DirectSurfaceView.displayHdrSdrRatio(context));
                 break;
             }
             case "Utils.IsEmulator": {

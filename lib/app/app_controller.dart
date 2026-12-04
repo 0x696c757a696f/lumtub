@@ -100,6 +100,7 @@ import '../native_core.dart';
 import '../native_http.dart';
 import '../network_proxy.dart';
 import '../packs.dart';
+import '../picture_transform.dart';
 import '../piped_streams.dart';
 import '../play_queue.dart';
 import '../playback_failure.dart';
@@ -393,7 +394,9 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// Whether [_hdrThroughMpv] switched to copy-back for an HDR picture.
   bool _hdrCopyBack = false;
 
-  /// Whether [_hdrThroughMpv] sent an HDR picture to the HDR surface.
+  /// Whether [_chooseAndroidOutput] sent the picture to the direct
+  /// surface, and whether it is an HDR picture shown as HDR there.
+  bool _directOutput = false;
   bool _hdrNative = false;
 
   /// Whether the file playing is a download of the sound only.

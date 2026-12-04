@@ -80,7 +80,7 @@ extension PictureHealth on AppController {
       // Once a video: a decoder named -copy moves every frame through
       // system memory, which costs power on every platform.
       logInfo('Decoding ${codec.isEmpty ? 'unknown' : codec} with ${hwdec.isEmpty ? 'no' : hwdec}');
-      if (Platform.isAndroid && hwdec == 'mediacodec') await _hdrThroughMpv(platform);
+      if (Platform.isAndroid && hwdec == 'mediacodec') await _chooseAndroidOutput(platform);
       final range = await _readDynamicRange(platform);
       _update(() {
         dynamicRange = range;
@@ -453,37 +453,106 @@ extension PictureHealth on AppController {
   /// these extensions.
   void refreshWindowsVideoInfo() => unawaited(_readWindowsVideoInfo());
 
-  /// An HDR picture on Android goes, where the screen shows that kind of
-  /// HDR, to a SurfaceView that MediaCodec decodes into: Android shows it
-  /// as HDR, and no GPU pass touches the frames. libmpv's renderer is left
-  /// out then, so Flutter's view draws the subtitles, and picture settings
-  /// (brightness, enhancement shaders, deband) do not apply.
+  /// On Android, where nothing needs libmpv's renderer, the picture goes
+  /// to a SurfaceView that MediaCodec decodes into: Android composites it
+  /// itself (usually a hardware overlay, no GPU pass per frame), and shows
+  /// an HDR picture as HDR. Flutter's view draws the subtitles then.
   ///
-  /// Otherwise it is decoded with copy-back while it plays. Zero-copy
-  /// MediaCodec hands mpv RGB that the phone's driver converted from YUV
-  /// (mpv's aimagereader interop), on some phones already mapped to
-  /// standard range, which mpv then maps again as HDR: the picture comes
-  /// out dark and red. Copied back, mpv converts the frames itself and maps
-  /// them to the 8-bit texture. Standard range videos keep zero-copy (see
-  /// [_hdrDecodingBack]).
-  Future<void> _hdrThroughMpv(NativePlayer platform) async {
+  /// - An HDR picture goes there where the screen shows that kind of HDR,
+  ///   whatever the picture settings: they do not apply to it then.
+  /// - A standard range one goes there when no picture setting, 画质增强,
+  ///   deband, interpolation or own mpv option needs the renderer
+  ///   ([PlayerOptionApplicator.needsRenderer]), on Android 10 and later:
+  ///   before that, Flutter copies each of its frames through main memory
+  ///   while such a view shows.
+  ///
+  /// Otherwise mpv draws it, and an HDR picture is decoded with copy-back
+  /// while it plays. Zero-copy MediaCodec hands mpv RGB that the phone's
+  /// driver converted from YUV (mpv's aimagereader interop), on some phones
+  /// already mapped to standard range, which mpv then maps again as HDR:
+  /// the picture comes out dark and red. Copied back, mpv converts the
+  /// frames itself and maps them to the 8-bit texture. Standard range
+  /// videos keep zero-copy. [_hdrDecodingBack] undoes all of it.
+  Future<void> _chooseAndroidOutput(NativePlayer platform) async {
+    if (_directOutput) return;
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
-    if (!DynamicRange.isHdrTransfer(gamma) || _hdrNative) return;
+    final hdr = DynamicRange.isHdrTransfer(gamma);
     final video = videoController;
-    final screen = await VideoController.displayHdrTypes();
-    if (video != null && screen.contains(gamma)) {
-      if (await video.showHdrSurface(true)) {
-        _hdrNative = true;
-        logInfo('HDR ($gamma) on Android: MediaCodec decodes into an HDR surface (screen shows ${screen.join(', ')})');
-        final player = this.player;
-        if (player != null) _flutterDrawsSubtitles(player, platform);
-        return;
+    // 护眼暖色 multiplies Flutter's drawing under it, which a direct surface
+    // is not part of: the picture would be covered in the warm colour.
+    final warm = appearance.warmthAt(DateTime.now()) > 0.001;
+    if (video != null && !warm) {
+      final screen = hdr ? await VideoController.displayHdrTypes() : const <String>[];
+      final hdrDirect = hdr && screen.contains(gamma);
+      final direct = hdrDirect ||
+          (!hdr &&
+              !PlayerOptionApplicator.needsRenderer(settings) &&
+              await VideoController.androidSdk() >= 29);
+      if (direct) {
+        if (await video.showDirectSurface(true)) {
+          _directOutput = true;
+          _hdrNative = hdrDirect;
+          logInfo(hdrDirect
+              ? 'HDR ($gamma) on Android: MediaCodec decodes into the screen\'s surface, shown as HDR (screen shows ${screen.join(', ')})'
+              : 'Android: MediaCodec decodes into the screen\'s surface; no GPU pass per frame');
+          final player = this.player;
+          if (player != null) _flutterDrawsSubtitles(player, platform);
+          return;
+        }
+        logInfo('Android: no surface for MediaCodec came; mpv draws the picture');
       }
-      logInfo('HDR ($gamma) on Android: no HDR surface came; mpv maps it to standard range');
     }
+    if (hdr) await _hdrThroughMpv(platform, gamma);
+  }
+
+  Future<void> _hdrThroughMpv(NativePlayer platform, String gamma) async {
+    if (_hdrCopyBack) return;
     logInfo('HDR ($gamma) on Android: decoding with mediacodec-copy so mpv converts the colours');
     _hdrCopyBack = true;
     await platform.setProperty('hwdec', 'mediacodec-copy');
+  }
+
+  /// The picture goes back to libmpv's renderer within a video, as a
+  /// picture setting or a picture transform (mirror, turn, zoom) needs it
+  /// ([needed]: why, for the log). An HDR picture shown as HDR stays, unless
+  /// [hdrToo]; picture settings do not apply to it.
+  Future<void> _rendererFor(String needed, {bool hdrToo = false}) async {
+    if (!_directOutput || (_hdrNative && !hdrToo)) return;
+    final player = this.player;
+    final platform = player?.platform;
+    if (player == null || platform is! NativePlayer) return;
+    logInfo('Android: $needed needs mpv\'s renderer; the picture leaves the direct surface');
+    final hdr = _hdrNative;
+    _directOutput = false;
+    _hdrNative = false;
+    try {
+      await videoController?.showDirectSurface(false);
+      if (hdr) {
+        await _hdrThroughMpv(platform, (await platform.getProperty('video-params/gamma')).trim());
+      }
+    } catch (e) {
+      logWarn('Could not move the picture back to mpv\'s renderer: $e');
+    }
+    _libassDrawsAgain(player);
+    final range = await _readDynamicRange(platform);
+    _update(() => dynamicRange = range);
+  }
+
+  /// Whether the picture goes to Android's direct surface now.
+  bool get directOutput => _directOutput;
+
+  /// The picture goes back to libmpv's renderer for [why] (护眼暖色 coming
+  /// on, which multiplies Flutter's drawing a direct surface is not in).
+  void leaveDirectOutput(String why) {
+    if (_directOutput) unawaited(_rendererFor(why, hdrToo: true));
+  }
+
+  /// A change to the picture settings that needs the renderer ends direct
+  /// output for this video.
+  void _directOutputFits() {
+    if (_directOutput && PlayerOptionApplicator.needsRenderer(settings)) {
+      unawaited(_rendererFor('a picture setting'));
+    }
   }
 
   /// The picture's range as it reaches the screen, for the decoding
@@ -507,7 +576,7 @@ extension PictureHealth on AppController {
           transfer: transfer,
           primaries: primaries,
           screen: screen,
-          path: DynamicRangePath.standard,
+          path: _directOutput ? DynamicRangePath.direct : DynamicRangePath.standard,
           output: DynamicRangeOutput.sdr);
     }
     if (_hdrNative) {
@@ -516,7 +585,7 @@ extension PictureHealth on AppController {
           transfer: transfer,
           primaries: primaries,
           screen: screen,
-          path: DynamicRangePath.hdrSurface,
+          path: DynamicRangePath.direct,
           output: ratio == null
               ? DynamicRangeOutput.unknown
               : ratio > 1.01
@@ -539,15 +608,17 @@ extension PictureHealth on AppController {
         output: DynamicRangeOutput.hdrToSdr);
   }
 
-  /// What [_hdrThroughMpv] changed goes back to the settings' before the
-  /// next video opens: the texture, libmpv's subtitles, the decoding.
+  /// What [_chooseAndroidOutput] changed goes back to the settings' before
+  /// the next video opens: the texture and the decoding (libmpv's
+  /// subtitles come back with the next video, [_resetSubtitleFont]).
   Future<void> _hdrDecodingBack(Player player) async {
-    if (_hdrNative) {
+    if (_directOutput) {
+      _directOutput = false;
       _hdrNative = false;
       try {
-        await videoController?.showHdrSurface(false);
+        await videoController?.showDirectSurface(false);
       } catch (e) {
-        logWarn('Could not move the picture back from the HDR surface: $e');
+        logWarn('Could not move the picture back from the direct surface: $e');
       }
     }
     if (!_hdrCopyBack) return;

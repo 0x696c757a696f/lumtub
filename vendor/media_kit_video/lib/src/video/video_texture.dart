@@ -416,13 +416,13 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
                             visible: _visible,
                             fill: videoViewParameters.fill,
                           )
-                        // Lumtub: on Android an HDR picture can go to a
+                        // Lumtub: on Android the picture can go to a
                         // SurfaceView instead of the texture.
-                        : notifier != null && notifier.hdrHandle != null
+                        : notifier != null && notifier.directHandle != null
                             ? ValueListenableBuilder<bool>(
-                                valueListenable: notifier.hdrSurface,
-                                builder: (context, hdr, _) => hdr
-                                    ? _HdrSurface(
+                                valueListenable: notifier.directSurface,
+                                builder: (context, direct, _) => direct
+                                    ? _DirectSurface(
                                         notifier: notifier,
                                         parameters: videoViewParameters,
                                         visible: _visible,
@@ -658,14 +658,14 @@ class _FillingLayer extends StatelessWidget {
       );
 }
 
-/// Lumtub: the Android SurfaceView MediaCodec decodes an HDR picture into
-/// (AndroidVideoController.showHdrSurface), laid out as the texture would
-/// be. A hybrid composition view: Android composites the surface itself,
-/// as HDR on an HDR screen, with Flutter's drawing above it.
-class _HdrSurface extends StatelessWidget {
-  const _HdrSurface({required this.notifier, required this.parameters, required this.visible});
+/// Lumtub: the Android SurfaceView MediaCodec decodes the picture into
+/// (AndroidVideoController.showDirectSurface), laid out as the texture
+/// would be. A hybrid composition view: Android composites the surface
+/// itself, as HDR on an HDR screen, with Flutter's drawing above it.
+class _DirectSurface extends StatelessWidget {
+  const _DirectSurface({required this.notifier, required this.parameters, required this.visible});
 
-  static const viewType = 'com.alexmercerind/media_kit_video/hdr_surface';
+  static const viewType = 'com.alexmercerind/media_kit_video/direct_surface';
 
   final PlatformVideoController notifier;
   final VideoViewParameters parameters;
@@ -695,7 +695,7 @@ class _HdrSurface extends StatelessWidget {
               minHeight: size.height,
               maxHeight: size.height,
               child: PlatformViewLink(
-                key: ValueKey(notifier.hdrHandle),
+                key: ValueKey(notifier.directHandle),
                 viewType: viewType,
                 surfaceFactory: (context, controller) => AndroidViewSurface(
                   controller: controller as AndroidViewController,
@@ -707,7 +707,7 @@ class _HdrSurface extends StatelessWidget {
                     id: params.id,
                     viewType: viewType,
                     layoutDirection: TextDirection.ltr,
-                    creationParams: {'handle': notifier.hdrHandle},
+                    creationParams: {'handle': notifier.directHandle},
                     creationParamsCodec: const StandardMessageCodec(),
                   )..addOnPlatformViewCreatedListener(params.onPlatformViewCreated);
                   unawaited(controller.create());

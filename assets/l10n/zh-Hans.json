@@ -4755,7 +4755,7 @@
   "Not reported by the system": "系统未报告",
   "Standard range picture": "标准动态范围画面",
   "mpv maps HDR to standard range": "mpv 将 HDR 色调映射为 SDR",
-  "MediaCodec into an HDR surface": "MediaCodec 直接解码到 HDR 画面层",
+  "MediaCodec straight to the screen": "MediaCodec 直接输出到屏幕",
   "System video layer": "系统视频层",
   "HDR mapped to standard range": "HDR 色调映射为 SDR",
   "Not confirmed": "未确认",

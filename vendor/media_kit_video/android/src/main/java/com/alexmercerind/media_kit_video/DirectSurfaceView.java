@@ -24,16 +24,17 @@ import io.flutter.plugin.platform.PlatformView;
 import io.flutter.plugin.platform.PlatformViewFactory;
 
 /**
- * Lumtub: a SurfaceView that MediaCodec decodes an HDR picture straight
- * into (mpv's mediacodec_embed output). Android composites such a surface
- * as HDR on an HDR screen; a Flutter texture is always standard range.
- * Each surface made or lost is reported as `VideoOutput.HdrSurface` with
+ * Lumtub: a SurfaceView that MediaCodec decodes the picture straight into
+ * (mpv's mediacodec_embed output). Android composites the surface itself,
+ * usually as a hardware overlay with no GPU pass, and as HDR on an HDR
+ * screen; a Flutter texture is always standard range.
+ * Each surface made or lost is reported as `VideoOutput.DirectSurface` with
  * the player's handle, the view's id and the surface's reference (0 when
  * it is gone).
  */
-public class HdrSurfaceView implements PlatformView, SurfaceHolder.Callback {
-    public static final String VIEW_TYPE = "com.alexmercerind/media_kit_video/hdr_surface";
-    private static final String TAG = "HdrSurfaceView";
+public class DirectSurfaceView implements PlatformView, SurfaceHolder.Callback {
+    public static final String VIEW_TYPE = "com.alexmercerind/media_kit_video/direct_surface";
+    private static final String TAG = "DirectSurfaceView";
 
     private final SurfaceView view;
     private final MethodChannel channel;
@@ -41,7 +42,7 @@ public class HdrSurfaceView implements PlatformView, SurfaceHolder.Callback {
     private final int viewId;
     private long wid = 0;
 
-    HdrSurfaceView(Context context, MethodChannel channel, long handle, int viewId) {
+    DirectSurfaceView(Context context, MethodChannel channel, long handle, int viewId) {
         this.channel = channel;
         this.handle = handle;
         this.viewId = viewId;
@@ -94,7 +95,7 @@ public class HdrSurfaceView implements PlatformView, SurfaceHolder.Callback {
         arguments.put("wid", reference);
         arguments.put("width", width);
         arguments.put("height", height);
-        channel.invokeMethod("VideoOutput.HdrSurface", arguments);
+        channel.invokeMethod("VideoOutput.DirectSurface", arguments);
     }
 
     /**
@@ -172,7 +173,7 @@ public class HdrSurfaceView implements PlatformView, SurfaceHolder.Callback {
                 final Object value = ((Map<?, ?>) args).get("handle");
                 if (value instanceof Number) handle = ((Number) value).longValue();
             }
-            return new HdrSurfaceView(context, channel, handle, viewId);
+            return new DirectSurfaceView(context, channel, handle, viewId);
         }
     }
 }

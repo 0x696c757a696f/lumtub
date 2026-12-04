@@ -95,6 +95,8 @@ extension PlaybackOpening on AppController {
     final controller = videoController =
         VideoController(player, configuration: VideoControllerConfiguration(hwdec: settings.hwdec));
     _watchIosPip(player);
+    PictureTransform.needsRenderer =
+        () => _rendererFor('mirroring, turning or zooming', hdrToo: true);
     // It is made after the next frame, and an idle window draws none.
     WidgetsBinding.instance.scheduleFrame();
     unawaited(controller.platform.future.then(

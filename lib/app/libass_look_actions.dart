@@ -53,6 +53,7 @@ extension LibassLookActions on AppController {
   /// Options were set from the settings alone: the look for the player's
   /// size goes back at once, and the copies are checked against them.
   void _optionsApplied(Player player) {
+    _directOutputFits();
     _syncSubtitleCanvas();
     _libassSent = {};
     unawaited(_applyLibassLook());

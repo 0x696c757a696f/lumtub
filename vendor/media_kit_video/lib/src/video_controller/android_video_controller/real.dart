@@ -47,18 +47,18 @@ class AndroidVideoController extends PlatformVideoController {
 
   /// Listener for updating the --wid property.
   ///
-  /// Lumtub: while [_hdrOutput] is on, the output is the newest HDR
+  /// Lumtub: while [_directOutput] is on, the output is the newest direct
   /// surface still alive, drawn by MediaCodec itself (mediacodec_embed).
   Future<void> widListener() {
     return lock.synchronized(() async {
-      final hdr = _hdrOutput;
-      final surface = hdr ? _hdrSurface : null;
-      final width = hdr ? surface?.width ?? 1 : rect.value?.width.toInt() ?? 1;
-      final height = hdr ? surface?.height ?? 1 : rect.value?.height.toInt() ?? 1;
+      final direct = _directOutput;
+      final surface = direct ? _directSurface : null;
+      final width = direct ? surface?.width ?? 1 : rect.value?.width.toInt() ?? 1;
+      final height = direct ? surface?.height ?? 1 : rect.value?.height.toInt() ?? 1;
       final androidSurfaceSizeValue = [width, height].join('x');
-      final reference = hdr ? surface?.wid : wid.value;
+      final reference = direct ? surface?.wid : wid.value;
       final widValue = reference?.toString() ?? '0';
-      final vo = hdr ? 'mediacodec_embed' : configuration.vo!;
+      final vo = direct ? 'mediacodec_embed' : configuration.vo!;
       // When --wid is 0, vo=null is required to avoid SIGSEGV.
       final voValue = widValue == '0' ? 'null' : vo;
       // MediaCodec is set up with its output surface, so the decoder opens
@@ -107,64 +107,73 @@ class AndroidVideoController extends PlatformVideoController {
     }
   }
 
-  /// Lumtub: whether MediaCodec draws into an HDR surface now.
+  /// Lumtub: whether MediaCodec draws into a direct surface now.
   bool _embedded = false;
 
-  /// Lumtub: whether the output goes to the HDR surfaces. [hdrSurface]
+  /// Lumtub: whether the output goes to the direct surfaces. [directSurface]
   /// shows them; it turns on before this (a surface must exist first) and
   /// off after (mpv lets go of a surface before its view goes).
-  bool _hdrOutput = false;
+  bool _directOutput = false;
 
-  /// Lumtub: the video track turned off while no HDR surface was there.
+  /// Lumtub: the video track turned off while no direct surface was there.
   String? _parkedVid;
 
-  /// Lumtub: the HDR surfaces alive, by view, oldest first; the newest one
+  /// Lumtub: the direct surfaces alive, by view, oldest first; the newest one
   /// shows the picture (a fullscreen view over the page's, say).
-  final _hdrSurfaces = <int, _HdrSurface>{};
-  _HdrSurface? get _hdrSurface =>
-      _hdrSurfaces.isEmpty ? null : _hdrSurfaces.values.last;
-  Completer<void>? _hdrSurfaceArrived;
+  final _directSurfaces = <int, _DirectSurface>{};
+  _DirectSurface? get _directSurface =>
+      _directSurfaces.isEmpty ? null : _directSurfaces.values.last;
+  Completer<void>? _directSurfaceArrived;
 
-  void _hdrSurfaceChanged(int view, int wid, int width, int height) {
-    _hdrSurfaces.remove(view);
-    if (wid != 0) _hdrSurfaces[view] = _HdrSurface(wid, width, height);
-    if (wid != 0 && !(_hdrSurfaceArrived?.isCompleted ?? true)) {
-      _hdrSurfaceArrived!.complete();
+  void _directSurfaceChanged(int view, int wid, int width, int height) {
+    _directSurfaces.remove(view);
+    if (wid != 0) _directSurfaces[view] = _DirectSurface(wid, width, height);
+    if (wid != 0 && !(_directSurfaceArrived?.isCompleted ?? true)) {
+      _directSurfaceArrived!.complete();
     }
-    if (_hdrOutput) unawaited(widListener());
+    if (_directOutput) unawaited(widListener());
   }
 
-  /// Lumtub: sends the picture to an HDR surface ([on]) or back to the
+  /// Lumtub: sends the picture to a direct surface ([on]) or back to the
   /// texture. The surface comes from a [Video] showing this controller;
   /// when none arrives within [wait], the texture stays and this answers
   /// false.
-  Future<bool> showHdrSurface(bool on, {Duration wait = const Duration(seconds: 3)}) async {
+  Future<bool> showDirectSurface(bool on, {Duration wait = const Duration(seconds: 3)}) async {
     if (!on) {
-      if (_hdrOutput) {
-        _hdrOutput = false;
+      if (_directOutput) {
+        _directOutput = false;
         await widListener();
       }
-      hdrSurface.value = false;
+      directSurface.value = false;
       return true;
     }
-    if (_hdrOutput) return true;
-    hdrSurface.value = true;
-    if (_hdrSurface == null) {
-      final arrived = _hdrSurfaceArrived = Completer<void>();
+    if (_directOutput) return true;
+    directSurface.value = true;
+    if (_directSurface == null) {
+      final arrived = _directSurfaceArrived = Completer<void>();
       try {
         await arrived.future.timeout(wait);
       } on TimeoutException {
-        hdrSurface.value = false;
+        directSurface.value = false;
         return false;
       } finally {
-        _hdrSurfaceArrived = null;
+        _directSurfaceArrived = null;
       }
       // Turned off meanwhile.
-      if (!hdrSurface.value) return false;
+      if (!directSurface.value) return false;
     }
-    _hdrOutput = true;
+    _directOutput = true;
     await widListener();
     return true;
+  }
+
+  /// Lumtub: Android's API level, 0 when unknown.
+  static Future<int> sdkInt() async {
+    try {
+      return await _channel.invokeMethod<int>('Utils.SdkInt') ?? 0;
+    } catch (_) {
+      return 0;
+    }
   }
 
   /// Lumtub: the HDR kinds the screen shows as HDR now: 'pq', 'hlg'.
@@ -292,7 +301,7 @@ class AndroidVideoController extends PlatformVideoController {
       configuration,
     );
 
-    controller.hdrHandle = handle;
+    controller.directHandle = handle;
 
     // Register [_dispose] for execution upon [Player.dispose].
     player.platform?.release.add(controller._dispose);
@@ -348,7 +357,7 @@ class AndroidVideoController extends PlatformVideoController {
     super.dispose();
     wid.removeListener(widListener);
     wid.dispose();
-    hdrSurface.dispose();
+    directSurface.dispose();
     await videoParamsSubscription?.cancel();
     final handle = await player.handle;
     _controllers.remove(handle);
@@ -389,11 +398,11 @@ class AndroidVideoController extends PlatformVideoController {
                     _controllers[handle]?.wid.value = wid;
                     break;
                   }
-                case 'VideoOutput.HdrSurface':
+                case 'VideoOutput.DirectSurface':
                   {
                     final arguments = call.arguments as Map<Object?, Object?>;
                     final handle = arguments['handle']! as int;
-                    _controllers[handle]?._hdrSurfaceChanged(
+                    _controllers[handle]?._directSurfaceChanged(
                       arguments['view']! as int,
                       arguments['wid']! as int,
                       arguments['width'] as int? ?? 1,
@@ -427,9 +436,9 @@ class AndroidVideoController extends PlatformVideoController {
         );
 }
 
-/// Lumtub: an HDR surface's reference and size, in physical pixels.
-class _HdrSurface {
-  const _HdrSurface(this.wid, this.width, this.height);
+/// Lumtub: a direct surface's reference and size, in physical pixels.
+class _DirectSurface {
+  const _DirectSurface(this.wid, this.width, this.height);
   final int wid;
   final int width;
   final int height;

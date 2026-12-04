@@ -536,8 +536,10 @@ mod tests {
         assert!(settings(r#"{"nativeHdr":true,"hardware":["av1"]}"#).prefers_hdr());
         // No hardware decoder for an HDR codec: a 10-bit decode on the CPU.
         assert!(!settings(r#"{"nativeHdr":true,"hardware":["h264"]}"#).prefers_hdr());
-        assert!(!settings(r#"{"nativeHdr":true,"strategy":"lowResource","hardware":["vp9"]}"#)
-            .prefers_hdr());
+        assert!(
+            !settings(r#"{"nativeHdr":true,"strategy":"lowResource","hardware":["vp9"]}"#)
+                .prefers_hdr()
+        );
         assert!(!settings(r#"{"nativeHdr":true,"hdr":"sdr","hardware":["vp9"]}"#).prefers_hdr());
         assert!(!settings(r#"{"hardware":["vp9"]}"#).prefers_hdr());
         assert_eq!(

@@ -175,6 +175,11 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
     return media_kit_video_controls.toggleFullscreen(_contextNotifier.value!);
   }
 
+  /// Lumtub: takes the fullscreen view away without leaving native
+  /// fullscreen or calling the exit callbacks, before this [Video] goes away
+  /// under it. Returns whether a view was open.
+  bool dropFullscreen() => media_kit_video_controls.dropFullscreen(this);
+
   void setSubtitleViewPadding(
     EdgeInsets padding, {
     Duration duration = const Duration(milliseconds: 100),

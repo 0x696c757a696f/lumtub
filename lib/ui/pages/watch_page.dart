@@ -88,6 +88,12 @@ class WatchPage extends StatefulWidget {
   State<WatchPage> createState() => _WatchPageState();
 }
 
+/// The video that was full screen when picture in picture began, and
+/// whether turning the phone had made it so. Picture in picture shows the
+/// video alone, so the page and its full screen view go away with it; the
+/// next page for the same video shows it full screen again.
+({String id, bool byRotation})? _fullscreenAfterPip;
+
 class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
   static const _sidePanelWidth = 400.0;
   final _video = GlobalKey<VideoState>();
@@ -98,6 +104,7 @@ class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.controller.addListener(_pipChanged);
     final player = widget.controller.player;
     _playing = player?.stream.playing.listen(_autoLights);
     // The shell above is building now, so its 关灯 layer changes after.
@@ -109,6 +116,7 @@ class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(_pipChanged);
     unawaited(_playing?.cancel());
     subtitleListBeside = false;
     super.dispose();
@@ -150,6 +158,7 @@ class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
   /// was busy, the phone was turned back at once) must not leave the
   /// fullscreen button holding an upright screen with the sideways layout.
   bool _enteredByRotation() {
+    if (!mounted) return false;
     final view = View.maybeOf(context);
     if (view == null || view.physicalSize.width <= view.physicalSize.height) _byRotation = false;
     return _byRotation;
@@ -157,24 +166,47 @@ class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
 
   void _leftFullscreen() {
     _byRotation = false;
+    if (!mounted) return;
     final view = View.maybeOf(context);
     _waitUpright = view != null && view.physicalSize.width > view.physicalSize.height;
   }
 
-  /// Enters fullscreen once per video when 自动全屏 is on, and always on a TV.
+  /// Picture in picture is starting: the shell is about to show the video
+  /// alone and this page goes away. Its full screen view goes first, while
+  /// the page is still here, so nothing is left on top calling back into a
+  /// page that is gone; the next page shows the video full screen again.
+  void _pipChanged() {
+    final controller = widget.controller;
+    final id = controller.playing?.id;
+    final state = _video.currentState;
+    if (!controller.pip || id == null || state == null || !state.mounted) return;
+    if (!state.isFullscreen()) return;
+    _fullscreenAfterPip = (id: id, byRotation: _byRotation);
+    state.dropFullscreen();
+  }
+
+  /// Enters fullscreen once per video when 自动全屏 is on, and always on a TV,
+  /// and again after picture in picture took a full screen video away.
   void _autoFullscreen(AppController controller) {
     final id = controller.playing?.id;
+    final after = _fullscreenAfterPip;
+    final again = id != null && !controller.pip && after?.id == id;
+    if (again) {
+      _fullscreenAfterPip = null;
+      _byRotation = after!.byRotation;
+    }
     // A TV plays full screen, as TV video apps do; back shows the page.
     if (id == null ||
-        id == _fullscreenFor ||
-        !(controller.preferences.autoFullscreen || Device.tv)) {
+        (!again &&
+            (id == _fullscreenFor || !(controller.preferences.autoFullscreen || Device.tv)))) {
       return;
     }
     _fullscreenFor = id;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = _video.currentState;
       if (mounted && state != null && !state.isFullscreen()) {
-        fillingWindow.value = false;
+        // Back from picture in picture, 铺满窗口 stays as it was.
+        if (!again) fillingWindow.value = false;
         unawaited(state.enterFullscreen());
       }
     });

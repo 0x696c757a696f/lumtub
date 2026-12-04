@@ -316,26 +316,35 @@ def rewrite(path, update):
 
 
 def android_libmpv(changes):
-    """Android libmpv jars from Predidit/libmpv-android-video-build, pinned by tag and SHA-256."""
+    """Android libmpv jars from lumtub-media-builds, pinned by release and SHA-256."""
 
     def update(text):
-        pinned = re.search(r'def libmpvRelease = "(v[\d.]+)"', text)
-        release = get(
-            "https://api.github.com/repos/Predidit/libmpv-android-video-build/releases/latest"
-        )
-        tag = release["tag_name"]
-        if not re.fullmatch(r"v\d+(\.\d+)*", tag) or version(tag) <= version(pinned[1]):
+        pinned = re.search(r'def libmpvRelease = "(libmpv-\d{8}-[0-9a-f]+)"', text)
+        if not pinned:
             return text
         abis = re.findall(r'^ *"([\w-]+)": "[0-9a-f]{64}",$', text, re.M)
-        assets = {a["name"]: a for a in release["assets"]}
-        if any(f"default-{abi}.jar" not in assets for abi in abis):
-            print(f"libmpv-android-video-build {tag} lacks a jar for {abis}; skipped.")
+        releases = get(f"https://api.github.com/repos/{MEDIA_BUILDS}/releases?per_page=20")
+        for release in releases:
+            tag = release["tag_name"]
+            if (
+                release["draft"]
+                or release["prerelease"]
+                or not re.fullmatch(r"libmpv-\d{8}-[0-9a-f]+", tag)
+            ):
+                continue
+            assets = {a["name"]: a for a in release["assets"]}
+            names = {abi: f"libmpv-android-{abi}-{tag}.jar" for abi in abis}
+            if all(name in assets for name in names.values()):
+                break
+        else:
+            print("lumtub-media-builds has no release with every Android libmpv; skipped.")
             return text
-        for abi in abis:
-            digest = sha256(assets[f"default-{abi}.jar"])
+        if tag == pinned[1]:
+            return text
+        for abi, name in names.items():
             text = re.sub(
                 rf'^( *"{re.escape(abi)}": ")[0-9a-f]{{64}}(",)$',
-                rf"\g<1>{digest}\g<2>",
+                rf"\g<1>{sha256(assets[name])}\g<2>",
                 text,
                 flags=re.M,
             )

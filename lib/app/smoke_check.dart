@@ -680,7 +680,15 @@ Escaping the box meant to hold them, and a technical talk
             (player.state.width ?? 0) > 0)) {
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
-    await inspectCurrentDecoder(delay: const Duration(milliseconds: 500));
+    logInfo('Smoke check: frames at ${player.state.position.inMilliseconds} ms, '
+        '${player.state.width}x${player.state.height}; choosing the output');
+    try {
+      await inspectCurrentDecoder(delay: const Duration(milliseconds: 500))
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      logWarn('Smoke check: choosing the output took over 20 s');
+    }
+    logInfo('Smoke check: output chosen at ${player.state.position.inMilliseconds} ms');
     while (clock.elapsed < wait &&
         !(player.state.position >= const Duration(seconds: 5) && (player.state.width ?? 0) > 0)) {
       await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -699,7 +707,8 @@ Escaping the box meant to hold them, and a technical talk
     if (native is NativePlayer) {
       for (final name in ['hwdec-current', 'video-codec', 'current-vo', 'current-ao', 'path']) {
         try {
-          result[name] = await native.getProperty(name);
+          // Bounded: libmpv answers only once its core is free.
+          result[name] = await native.getProperty(name).timeout(const Duration(seconds: 10));
         } catch (e) {
           logDebug(() => 'Could not read an mpv property for the smoke check ($name): $e');
         }

@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Hlustunarferill, scrobbling, tónlist",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Slökkt. Lög sem þú hlustar á má bæta við hlustunarferilinn þinn á ListenBrainz; önnur myndbönd eru aldrei send",
   "Open ListenBrainz settings": "Opna stillingar ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Í bið. {0} er áfram tengdur, en ekkert er talið eða sent fyrr en þú kveikir aftur á þessu",
   "Scrobble songs to ListenBrainz": "Scrobbla lög á ListenBrainz",
   "User token": "Notandalykill",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Texta- eða CSV-skrá með einu orði í hverri línu, eða orði í fyrsta dálki, eins og „Notes in Plain Text“ útflutningur Anki.",

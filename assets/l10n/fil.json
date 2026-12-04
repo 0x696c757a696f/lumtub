@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Kasaysayan ng pakikinig, scrobbling, musika",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Naka-off. Maaaring idagdag ang mga kantang pinakikinggan mo sa iyong kasaysayan ng pakikinig sa ListenBrainz; hindi kailanman ipinapadala ang ibang video",
   "Open ListenBrainz settings": "Buksan ang mga setting ng ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Naka-pause. Mananatiling nakakonekta ang {0}, pero walang bibilangin o ipapadala hanggang buksan mo ito ulit",
   "Scrobble songs to ListenBrainz": "I-scrobble ang mga kanta sa ListenBrainz",
   "User token": "User token",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Text o CSV file na may isang salita bawat linya, o salita ang unang column, gaya ng “Notes in Plain Text” export ng Anki.",

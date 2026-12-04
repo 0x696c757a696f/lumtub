@@ -4268,6 +4268,7 @@
   "Listening history, scrobbling, music": "감상 기록, 스크로블, 음악",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "꺼짐. 들은 노래를 ListenBrainz 감상 기록에 추가할 수 있으며, 다른 동영상은 전송되지 않습니다",
   "Open ListenBrainz settings": "ListenBrainz 설정 열기",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "일시 중지됨. {0} 연결은 유지되지만 다시 켤 때까지 아무것도 집계하거나 전송하지 않습니다",
   "Scrobble songs to ListenBrainz": "노래를 ListenBrainz에 스크로블",
   "User token": "사용자 토큰",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "한 줄에 단어 하나가 있거나 첫 번째 열이 단어인 텍스트 또는 CSV 파일입니다. 예: Anki의 “일반 텍스트 노트” 내보내기.",

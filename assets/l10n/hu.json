@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Hallgatási előzmények, scrobble, zene",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Ki. A hallgatott dalok hozzáadhatók a ListenBrainz hallgatási előzményeidhez; más videók soha nem kerülnek elküldésre",
   "Open ListenBrainz settings": "ListenBrainz beállítások megnyitása",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Szüneteltetve. {0} csatlakoztatva marad, de semmi sem számít bele és semmi sem lesz elküldve, amíg vissza nem kapcsolod",
   "Scrobble songs to ListenBrainz": "Dalok scrobble-ölése a ListenBrainzre",
   "User token": "Felhasználói token",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Egy szöveges vagy CSV-fájl soronként egy szóval, vagy az első oszlopban a szóval, például az Anki „Notes in Plain Text” exportja.",

@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Угуу таржымалы, скробблинг, музыка",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Өчүк. Уккан ырларыңыз ListenBrainz угуу таржымалына кошулушу мүмкүн; башка видеолор эч качан жөнөтүлбөйт",
   "Open ListenBrainz settings": "ListenBrainz жөндөөлөрүн ачуу",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Тындырылды. {0} туташкан бойдон калат, бирок кайра күйгүзмөйүнчө эч нерсе эсептелбейт жана жөнөтүлбөйт",
   "Scrobble songs to ListenBrainz": "Ырларды ListenBrainz'ге scrobble кылуу",
   "User token": "Колдонуучу токени",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Ар бир сапта бирден сөзү бар же сөзү биринчи мамычада турган текст же CSV файлы, мисалы, Anki’нин “Notes in Plain Text” экспорту.",

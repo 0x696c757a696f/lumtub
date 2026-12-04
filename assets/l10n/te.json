@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "వినడం చరిత్ర, scrobbling, సంగీతం",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ఆఫ్. మీరు వినే పాటలు మీ ListenBrainz వినడం చరిత్రకు జోడించబడవచ్చు; ఇతర వీడియోలు ఎప్పుడూ పంపబడవు",
   "Open ListenBrainz settings": "ListenBrainz సెట్టింగ్‌లను తెరవండి",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "పాజ్ చేయబడింది. {0} కనెక్ట్ అయి ఉంటుంది, కానీ మీరు మళ్లీ ఆన్ చేసే వరకు ఏదీ లెక్కించబడదు లేదా పంపబడదు",
   "Scrobble songs to ListenBrainz": "పాటలను ListenBrainz కు scrobble చేయండి",
   "User token": "యూజర్ టోకెన్",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "ప్రతి లైన్‌కు ఒక పదం ఉన్న, లేదా మొదటి నిలువు వరుసలో పదం ఉన్న టెక్స్ట్ లేదా CSV ఫైల్, ఉదా. Anki యొక్క “Notes in Plain Text” ఎగుమతి.",

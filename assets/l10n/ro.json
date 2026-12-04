@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Istoric de ascultare, scrobbling, muzică",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Dezactivat. Melodiile pe care le asculți pot fi adăugate în istoricul tău de ascultare ListenBrainz; alte videoclipuri nu sunt niciodată trimise",
   "Open ListenBrainz settings": "Deschide setările ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Întrerupt. {0} rămâne conectat, dar nimic nu este numărat sau trimis până nu îl reactivezi",
   "Scrobble songs to ListenBrainz": "Scrobble melodii în ListenBrainz",
   "User token": "Token de utilizator",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Un fișier text sau CSV cu un cuvânt pe rând sau cu cuvântul în prima coloană, cum este exportul „Notes in Plain Text” din Anki.",

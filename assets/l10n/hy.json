@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Լսումների պատմություն, scrobbling, երաժշտություն",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Անջատված է։ Ձեր լսած երգերը կարող են ավելացվել ListenBrainz-ի լսումների պատմությանը, այլ տեսանյութեր երբեք չեն ուղարկվում",
   "Open ListenBrainz settings": "Բացել ListenBrainz-ի կարգավորումները",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Դադարեցված է։ {0}-ը մնում է միացված, բայց ոչինչ չի հաշվվում և չի ուղարկվում, մինչև այն նորից միացնեք",
   "Scrobble songs to ListenBrainz": "Scrobble անել երգերը ListenBrainz-ում",
   "User token": "Օգտատիրոջ թոքեն",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Տեքստային կամ CSV ֆայլ՝ մեկ բառ յուրաքանչյուր տողում, կամ բառը առաջին սյունակում, օրինակ՝ Anki-ի «Notes in Plain Text» արտահանումը։",

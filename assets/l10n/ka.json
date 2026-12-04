@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "მოსმენის ისტორია, scrobbling, მუსიკა",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "გამორთულია. თქვენ მიერ მოსმენილი სიმღერები შეიძლება დაემატოს ListenBrainz-ის მოსმენის ისტორიას; სხვა ვიდეოები არასდროს იგზავნება",
   "Open ListenBrainz settings": "ListenBrainz-ის პარამეტრების გახსნა",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "შეჩერებულია. {0} დაკავშირებული რჩება, მაგრამ არაფერი ითვლება და არაფერი იგზავნება, სანამ ხელახლა არ ჩართავთ",
   "Scrobble songs to ListenBrainz": "სიმღერების scrobble ListenBrainz-ზე",
   "User token": "მომხმარებლის ტოკენი",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "ტექსტური ან CSV ფაილი, თითო სიტყვა თითო სტრიქონში ან სიტყვა პირველ სვეტში, მაგალითად Anki-ის „Notes in Plain Text“ ექსპორტი.",

@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "سابقهٔ شنیدن، scrobbling، موسیقی",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "خاموش. آهنگ‌هایی که گوش می‌دهید می‌توانند به سابقهٔ شنیدن شما در ListenBrainz اضافه شوند؛ ویدیوهای دیگر هرگز ارسال نمی‌شوند",
   "Open ListenBrainz settings": "باز کردن تنظیمات ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "متوقف شده. {0} متصل می‌ماند، اما تا زمانی که دوباره روشنش نکنید چیزی شمرده یا ارسال نمی‌شود",
   "Scrobble songs to ListenBrainz": "ثبت آهنگ‌ها در ListenBrainz (scrobble)",
   "User token": "توکن کاربری",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "فایل متنی یا CSV که در هر خط یک واژه دارد، یا واژه در ستون اول است، مانند خروجی «Notes in Plain Text» در Anki.",

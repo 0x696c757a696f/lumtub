@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "सुनने का इतिहास, scrobbling, संगीत",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "बंद। आपके सुने हुए गाने आपके ListenBrainz सुनने के इतिहास में जोड़े जा सकते हैं; अन्य वीडियो कभी नहीं भेजे जाते",
   "Open ListenBrainz settings": "ListenBrainz सेटिंग खोलें",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "रोका गया। {0} जुड़ा रहता है, लेकिन जब तक आप इसे फिर से चालू नहीं करते, कुछ भी गिना या भेजा नहीं जाता",
   "Scrobble songs to ListenBrainz": "गानों को ListenBrainz पर scrobble करें",
   "User token": "यूज़र टोकन",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "टेक्स्ट या CSV फ़ाइल, जिसमें हर पंक्ति में एक शब्द हो, या पहले कॉलम में शब्द हो, जैसे Anki का “Notes in Plain Text” एक्सपोर्ट।",

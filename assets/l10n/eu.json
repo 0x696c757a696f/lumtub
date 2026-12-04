@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Entzute-historia, scrobbling, musika",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Desaktibatuta. Entzuten dituzun abestiak zure ListenBrainz entzute-historiara gehi daitezke; beste bideoak ez dira inoiz bidaltzen",
   "Open ListenBrainz settings": "Ireki ListenBrainz-en ezarpenak",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Pausatuta. {0} konektatuta geratzen da, baina ez da ezer zenbatzen ez bidaltzen berriro aktibatu arte",
   "Scrobble songs to ListenBrainz": "Scrobbleatu abestiak ListenBrainz-en",
   "User token": "Erabiltzaile-tokena",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Testu- edo CSV fitxategia, lerro bakoitzean hitz bat, edo lehen zutabean hitza duena, adibidez Anki-ren “Notes in Plain Text” esportazioa.",

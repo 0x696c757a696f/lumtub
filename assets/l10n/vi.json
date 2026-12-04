@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Lịch sử nghe, scrobble, nhạc",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Tắt. Các bài hát bạn nghe có thể được thêm vào lịch sử nghe ListenBrainz; các video khác không bao giờ được gửi",
   "Open ListenBrainz settings": "Mở cài đặt ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Đã tạm dừng. {0} vẫn được kết nối, nhưng không có gì được tính hay gửi đi cho đến khi bạn bật lại",
   "Scrobble songs to ListenBrainz": "Scrobble bài hát lên ListenBrainz",
   "User token": "Mã thông báo người dùng",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Tệp văn bản hoặc CSV có mỗi dòng một từ, hoặc từ nằm ở cột đầu tiên, chẳng hạn bản xuất “Notes in Plain Text” của Anki.",

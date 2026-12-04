@@ -648,7 +648,7 @@ extension PlaybackEvents on AppController {
   /// Tells 听歌记录 how far the song playing has got. Nothing in 无痕模式.
   void _observeScrobble(Player player, Duration position) {
     final item = _tracking;
-    if (item == null || incognito || !scrobbler.connected) return;
+    if (item == null || incognito || !scrobbler.active) return;
     final known = playing?.id == item.id ? details : null;
     final length = player.state.duration;
     var cached = _scrobbleFor;

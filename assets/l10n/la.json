@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Historia auditionum, scrobbling, musica",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Inactivum. Carmina quae audis ad historiam auditionum tuam in ListenBrainz addi possunt; alia video numquam mittuntur",
   "Open ListenBrainz settings": "Ordines ListenBrainz aperire",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Intermissum. {0} conexus manet, sed nihil numeratur aut mittitur donec iterum incendas",
   "Scrobble songs to ListenBrainz": "Carmina ad ListenBrainz scrobblare",
   "User token": "Signum usoris",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Plica textus vel CSV cum uno verbo in singulis versibus, vel cum verbo in prima columna, velut exportatio Anki “Notes in Plain Text”.",

@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "နားထောင်မှုမှတ်တမ်း၊ scrobbling၊ ဂီတ",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ပိတ်ထားသည်။ သင်နားထောင်သော သီချင်းများကို သင့် ListenBrainz နားထောင်မှုမှတ်တမ်းသို့ ထည့်နိုင်သည်၊ အခြားဗီဒီယိုများကို ဘယ်သောအခါမျှ မပို့ပါ",
   "Open ListenBrainz settings": "ListenBrainz ဆက်တင်များ ဖွင့်ရန်",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "ခေတ္တရပ်ထားသည်။ {0} ချိတ်ဆက်ထားဆဲဖြစ်သော်လည်း ပြန်ဖွင့်သည်အထိ ဘာမျှ မရေတွက်၊ မပို့ပါ",
   "Scrobble songs to ListenBrainz": "သီချင်းများကို ListenBrainz သို့ scrobble လုပ်ရန်",
   "User token": "အသုံးပြုသူတိုကင်",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "စာကြောင်းတစ်ကြောင်းလျှင် စကားလုံးတစ်လုံးပါသော စာသား သို့မဟုတ် CSV ဖိုင်၊ ဒါမှမဟုတ် ပထမကော်လံတွင် စကားလုံးပါသော ဖိုင် (ဥပမာ Anki ၏ “Notes in Plain Text” ထုတ်ယူမှု)။",

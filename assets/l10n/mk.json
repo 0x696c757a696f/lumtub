@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Историја на слушање, скроблирање, музика",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Исклучено. Песните што ги слушате може да се додадат во вашата историја на слушање на ListenBrainz; другите видеа никогаш не се испраќаат",
   "Open ListenBrainz settings": "Отвори ги поставките на ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Паузирано. {0} останува поврзан, но ништо не се брои ниту се испраќа додека повторно не го вклучите",
   "Scrobble songs to ListenBrainz": "Скроблирај песни на ListenBrainz",
   "User token": "Кориснички токен",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Текстуална или CSV датотека со еден збор во ред или со зборот во првата колона, како извозот „Notes in Plain Text“ од Anki.",

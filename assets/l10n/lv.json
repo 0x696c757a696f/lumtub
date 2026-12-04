@@ -4265,6 +4265,7 @@
   "Listening history, scrobbling, music": "Klausīšanās vēsture, skroblēšana, mūzika",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Izslēgts. Dziesmas, ko klausāties, var pievienot jūsu ListenBrainz klausīšanās vēsturei; citi video netiek sūtīti nekad",
   "Open ListenBrainz settings": "Atvērt ListenBrainz iestatījumus",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Pauzēts. {0} paliek pievienots, bet nekas netiek skaitīts vai sūtīts, kamēr to atkal neieslēgsiet",
   "Scrobble songs to ListenBrainz": "Skroblēt dziesmas uz ListenBrainz",
   "User token": "Lietotāja pilnvara",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Teksta vai CSV fails ar vienu vārdu rindā vai ar vārdu pirmajā kolonnā, piemēram, Anki eksports “Notes in Plain Text”.",

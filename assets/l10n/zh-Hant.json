@@ -4273,6 +4273,7 @@
   "Listening history, scrobbling, music": "聽歌記錄、scrobble、音樂",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "未開啟。可將聽過的歌曲加入你的 ListenBrainz 聽歌記錄；其他影片永遠不會傳送",
   "Open ListenBrainz settings": "開啟 ListenBrainz 設定",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "已暫停。{0} 仍保持連線，但在你重新開啟之前，不會記錄或傳送任何內容",
   "Scrobble songs to ListenBrainz": "同步聽歌記錄到 ListenBrainz",
   "User token": "使用者權杖",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "文字或 CSV 檔：每行一個詞，或第一欄是詞，例如 Anki 匯出的「純文字筆記」。",

@@ -87,6 +87,26 @@ void main() {
         (drawable: true, main: 'Roboto'));
   });
 
+  test('a second subtitle shown as it is needs the main font to draw it too', () {
+    // mpv draws it in the main subtitle's style: Roboto has no Chinese.
+    expect(
+        AndroidSubtitleFonts.forLines(['But my name is Father Mike.', '但我的名字是迈克神父。'],
+            together: true),
+        (drawable: true, main: 'Noto Sans CJK SC'));
+    expect(AndroidSubtitleFonts.forLines(['Hello there.', 'Bonjour.'], together: true),
+        (drawable: true, main: 'Roboto'));
+    expect(AndroidSubtitleFonts.forLines(['', '你好'], together: true),
+        (drawable: true, main: 'Noto Sans CJK SC'));
+    expect(AndroidSubtitleFonts.forLines(['Hello', ''], together: true),
+        (drawable: true, main: 'Roboto'));
+    expect(AndroidSubtitleFonts.forLines(['w takim świecie żyli', '你好'], together: true),
+        (drawable: false, main: null),
+        reason: 'no one font has Polish and Chinese');
+    expect(AndroidSubtitleFonts.forLines(['圣人的短篇故事 historia świętego', '你好'], together: true),
+        (drawable: true, main: 'Noto Sans CJK SC'),
+        reason: 'the main line is in stretches in its copy');
+  });
+
   test('a line mixing scripts is drawn in stretches, each in its font', () {
     AndroidSubtitleFonts.families['Devanagari'] = 'Noto Sans Devanagari';
     AndroidSubtitleFonts.families['Adlam'] = 'Noto Sans Adlam';

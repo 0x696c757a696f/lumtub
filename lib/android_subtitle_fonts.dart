@@ -303,7 +303,26 @@ class AndroidSubtitleFonts {
   /// A line mixing scripts is drawable when each stretch of it has a font
   /// ([runs]): Lumtub's copies mark the stretches. Its main family is then
   /// null, and libmpv keeps the font it has.
-  static ({bool drawable, String? main}) forLines(List<String> lines, {String language = ''}) {
+  ///
+  /// [together] is for a second subtitle shown as it is, not as Lumtub's
+  /// copy: mpv draws it in the main one's style, so the main family must
+  /// draw every line. English under Chinese then takes the Chinese face, as
+  /// the Latin one has no Chinese and libass here no fallback (boxes).
+  static ({bool drawable, String? main}) forLines(List<String> lines,
+      {String language = '', bool together = false}) {
+    if (together) {
+      final main = lines.isEmpty ? '' : lines.first.trim();
+      final second = lines.skip(1).map((l) => l.trim()).where((l) => l.isNotEmpty).join('\n');
+      if (second.isEmpty) return forLines([main], language: language);
+      final both = familyFor(main.isEmpty ? second : '$main\n$second', language: language);
+      if (both != null) return (drawable: true, main: both);
+      // A main line mixing scripts is in stretches in Lumtub's copy, each
+      // naming its font: the style's font is the second one's.
+      final own = familyFor(second, language: language);
+      final mainApart = familyFor(main, language: language) == null &&
+          (runs(main, language: language)?.length ?? 0) > 1;
+      return own != null && mainApart ? (drawable: true, main: own) : (drawable: false, main: null);
+    }
     final main = lines.isEmpty ? '' : lines.first.trim();
     final rest = lines.skip(1).map((l) => l.trim()).where((l) => l.isNotEmpty);
     final family = main.isEmpty ? null : familyFor(main, language: language);

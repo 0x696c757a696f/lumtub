@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "سجل الاستماع، scrobbling، الموسيقى",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "متوقف. يمكن إضافة الأغاني التي تستمع إليها إلى سجل الاستماع في ListenBrainz، ولا تُرسَل أي مقاطع فيديو أخرى أبدًا",
   "Open ListenBrainz settings": "فتح إعدادات ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "متوقف مؤقتًا. يبقى {0} متصلًا، لكن لا يُحتسب أو يُرسل شيء حتى تعيد تشغيله",
   "Scrobble songs to ListenBrainz": "تسجيل الأغاني في ListenBrainz (scrobble)",
   "User token": "رمز المستخدم",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "ملف نصي أو CSV فيه كلمة في كل سطر، أو الكلمة في العمود الأول، مثل تصدير «Notes in Plain Text» من Anki.",

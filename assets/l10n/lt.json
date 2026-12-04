@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Klausymosi istorija, scrobblinimas, muzika",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Išjungta. Jūsų klausomos dainos gali būti pridedamos prie klausymosi istorijos ListenBrainz; kiti vaizdo įrašai niekada nesiunčiami",
   "Open ListenBrainz settings": "Atidaryti ListenBrainz nustatymus",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Pristabdyta. {0} lieka prijungtas, bet niekas neskaičiuojama ir nesiunčiama, kol vėl neįjungsite",
   "Scrobble songs to ListenBrainz": "Scrobblinti dainas į ListenBrainz",
   "User token": "Vartotojo prieigos raktas",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Tekstinis arba CSV failas su vienu žodžiu eilutėje arba su žodžiu pirmame stulpelyje, pavyzdžiui, Anki eksportas „Notes in Plain Text“.",

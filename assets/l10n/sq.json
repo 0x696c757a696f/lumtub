@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Historiku i dëgjimit, scrobbling, muzikë",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Joaktiv. Këngët që dëgjoni mund të shtohen në historikun tuaj të dëgjimit në ListenBrainz; videot e tjera nuk dërgohen kurrë",
   "Open ListenBrainz settings": "Hap cilësimet e ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Në pauzë. {0} mbetet i lidhur, por asgjë nuk numërohet apo dërgohet derisa ta aktivizoni përsëri",
   "Scrobble songs to ListenBrainz": "Bëj scrobble këngët në ListenBrainz",
   "User token": "Tokeni i përdoruesit",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Skedar teksti ose CSV me një fjalë për rresht, ose me fjalën në kolonën e parë, si eksporti “Notes in Plain Text” i Anki-t.",

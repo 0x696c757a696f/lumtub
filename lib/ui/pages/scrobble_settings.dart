@@ -31,18 +31,45 @@ class _ScrobbleSettingsState extends State<ScrobbleSettings> {
       return tr('ListenBrainz no longer accepts the token. Tap to enter a new one');
     }
     final user = scrobbler.user ?? '';
+    if (scrobbler.paused) {
+      return tr(
+          'Paused. {0} stays connected, but nothing is counted or sent until you turn it back on',
+          [user]);
+    }
     return scrobbler.waiting > 0
         ? tr('Connected as {0} · {1} listens waiting to be sent', [user, scrobbler.waiting])
         : tr('Connected as {0}', [user]);
   }
 
   @override
-  Widget build(BuildContext context) => NormalItem(
+  Widget build(BuildContext context) {
+    final scrobbler = _scrobbler;
+    if (!scrobbler.connected || scrobbler.tokenRefused) {
+      return NormalItem(
         title: tr('Scrobble songs to ListenBrainz'),
         subtitle: _status,
         leading: Icon(AppIcons.musicNotes),
         onTap: () => unawaited(_open(context)),
       );
+    }
+    // The switch turns it off and on without forgetting the token; the
+    // row opens the details with Disconnect.
+    return SwitchItem(
+      title: tr('Scrobble songs to ListenBrainz'),
+      subtitle: _status,
+      leading: Icon(AppIcons.musicNotes),
+      value: !scrobbler.paused,
+      onChanged: (on) => unawaited(_setOn(on)),
+      onTap: () => unawaited(_open(context)),
+    );
+  }
+
+  Future<void> _setOn(bool on) async {
+    final saving = _scrobbler.setPaused(!on);
+    setState(() {});
+    await saving;
+    if (mounted) setState(() {});
+  }
 
   Future<void> _open(BuildContext context) async {
     final scrobbler = _scrobbler;

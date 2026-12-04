@@ -4276,6 +4276,7 @@
   "Listening history, scrobbling, music": "听歌记录、scrobble、音乐",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "未开启。可将听过的歌曲添加到你的 ListenBrainz 听歌记录；其他视频永远不会发送",
   "Open ListenBrainz settings": "打开 ListenBrainz 设置",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "已暂停。{0} 仍保持连接，但在你重新打开之前，不会记录或发送任何内容",
   "Scrobble songs to ListenBrainz": "同步听歌记录到 ListenBrainz",
   "User token": "用户令牌",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "文本或 CSV 文件：每行一个词，或第一列是词，比如 Anki 导出的“纯文本笔记”。",

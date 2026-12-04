@@ -4269,6 +4269,7 @@
   "Listening history, scrobbling, music": "История прослушивания, скробблинг, музыка",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Выключено. Песни, которые вы слушаете, можно добавлять в историю прослушивания ListenBrainz; другие видео никогда не отправляются",
   "Open ListenBrainz settings": "Открыть настройки ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Приостановлено. {0} остаётся подключённым, но ничего не учитывается и не отправляется, пока вы снова это не включите",
   "Scrobble songs to ListenBrainz": "Скробблить песни в ListenBrainz",
   "User token": "Пользовательский токен",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Текстовый файл или CSV с одним словом в строке или со словом в первом столбце, например экспорт Anki «Заметки в виде обычного текста».",

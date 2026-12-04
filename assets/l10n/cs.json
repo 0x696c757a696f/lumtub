@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Historie poslechu, scrobblování, hudba",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Vypnuto. Skladby, které posloucháte, lze přidávat do historie poslechu ListenBrainz; jiná videa se nikdy neodesílají",
   "Open ListenBrainz settings": "Otevřít nastavení ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Pozastaveno. {0} zůstává připojen, ale nic se nepočítá ani neodesílá, dokud to znovu nezapnete",
   "Scrobble songs to ListenBrainz": "Scrobblovat skladby do ListenBrainz",
   "User token": "Uživatelský token",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Textový soubor nebo CSV s jedním slovem na řádek či slovem v prvním sloupci, například export Anki „Notes in Plain Text“.",

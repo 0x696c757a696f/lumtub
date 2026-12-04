@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Lyttehistorik, scrobbling, musik",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Fra. Numre, du lytter til, kan føjes til din lyttehistorik på ListenBrainz; andre videoer sendes aldrig",
   "Open ListenBrainz settings": "Åbn ListenBrainz-indstillinger",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Sat på pause. {0} forbliver forbundet, men intet tælles eller sendes, før du slår det til igen",
   "Scrobble songs to ListenBrainz": "Scrobble numre til ListenBrainz",
   "User token": "Brugertoken",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "En tekst- eller CSV-fil med ét ord pr. linje, eller ordet i første kolonne, for eksempel Ankis eksport “Notes in Plain Text”.",

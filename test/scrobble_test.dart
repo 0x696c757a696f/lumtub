@@ -1,13 +1,23 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lumtub/models.dart';
 import 'package:lumtub/scrobble.dart';
+import 'package:lumtub/secure_store.dart';
 import 'package:lumtub/ui/pages/scrobble_settings.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _Plain implements SecretProtector {
+  @override
+  Uint8List protect(Uint8List data) => data;
+  @override
+  Uint8List unprotect(Uint8List data) => data;
+}
 
 VideoItem _video(
         {String id = 'abcdefghijk',
@@ -139,7 +149,8 @@ void main() {
         artist: 'Artist', title: 'Song', videoId: 'abcdefghijk', length: Duration(seconds: 60));
 
     Future<(Scrobbler, List<Map<String, dynamic>>, void Function(Duration))> make(
-        Future<http.Response> Function(http.Request) answer) async {
+        Future<http.Response> Function(http.Request) answer,
+        {Future<void> Function(File)? deleteFile}) async {
       final sent = <Map<String, dynamic>>[];
       var now = DateTime(2026, 11, 27, 12);
       final client = MockClient((request) async {
@@ -150,8 +161,13 @@ void main() {
         sent.add(jsonDecode(request.body) as Map<String, dynamic>);
         return answer(request);
       });
-      final scrobbler = Scrobbler(client, version: '1.0', clock: () => now)
-        ..queueFile = File('${folder.path}/queue.json');
+      final scrobbler = Scrobbler(client,
+          version: '1.0',
+          clock: () => now,
+          deleteFile: deleteFile,
+          saveRetryDelays: const [Duration(milliseconds: 1), Duration(milliseconds: 1)])
+        ..queueFile = File('${folder.path}/queue.json')
+        ..accountFile = SecureJsonFile(File('${folder.path}/account.bin'), _Plain());
       await scrobbler.connect('secret');
       return (scrobbler, sent, (Duration step) => now = now.add(step));
     }
@@ -221,6 +237,110 @@ void main() {
       expect(File('${folder.path}/queue.json').existsSync(), isFalse);
     });
 
+    /// Sends one listen while offline, so it waits in the queue file, then
+    /// comes back online and sends it.
+    Future<Scrobbler> sendAfterWaiting(Future<void> Function(File) deleteFile) async {
+      var online = false;
+      final (scrobbler, sent, advance) = await make(
+          (_) async => online ? http.Response('{}', 200) : http.Response('busy', 503),
+          deleteFile: deleteFile);
+      scrobbler.begin('abcdefghijk');
+      await listen(scrobbler, advance, 40);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(File('${folder.path}/queue.json').existsSync(), isTrue);
+      online = true;
+      await scrobbler.retryWaiting();
+      expect(sent.last['listen_type'], 'import');
+      expect(scrobbler.waiting, 0);
+      return scrobbler;
+    }
+
+    /// The listens a fresh start would send again.
+    Future<int> waitingAtNextStart() async {
+      final again = Scrobbler(MockClient((_) async => http.Response('{}', 200)))
+        ..queueFile = File('${folder.path}/queue.json');
+      await again.load();
+      return again.waiting;
+    }
+
+    test('a queue file held open for a moment is still deleted once sent', () async {
+      var refusals = 2;
+      await sendAfterWaiting((file) async {
+        if (refusals-- > 0) {
+          throw FileSystemException('The process cannot access the file', file.path,
+              const OSError('used by another process', 32));
+        }
+        await file.delete();
+      });
+      expect(File('${folder.path}/queue.json').existsSync(), isFalse);
+      expect(await waitingAtNextStart(), 0);
+    });
+
+    test('a queue file that cannot be deleted is emptied, so nothing goes twice', () async {
+      await sendAfterWaiting((file) async => throw FileSystemException(
+          'The process cannot access the file', file.path, const OSError('in use', 32)));
+      expect(File('${folder.path}/queue.json').readAsStringSync(), '[]');
+      expect(await waitingAtNextStart(), 0);
+    });
+
+    test('a queue file opened by another program on Windows is still deleted', () async {
+      final file = File('${folder.path}/queue.json');
+      var first = true;
+      await sendAfterWaiting((file) async {
+        // The first try meets the file open, as a virus scanner leaves it
+        // right after the write; it is closed again during the waits.
+        if (first) {
+          first = false;
+          final held = await file.open();
+          unawaited(Future<void>.delayed(Duration.zero, held.close));
+        }
+        if (await file.exists()) await file.delete();
+      });
+      expect(file.existsSync(), isFalse);
+    }, skip: !Platform.isWindows);
+
+    test('paused, nothing is counted, sent or written, and the choice is kept', () async {
+      final (scrobbler, sent, advance) = await make((_) async => http.Response('busy', 503));
+      await scrobbler.setPaused(true);
+      expect(scrobbler.active, isFalse);
+      scrobbler.begin('abcdefghijk');
+      await listen(scrobbler, advance, 60);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(sent, isEmpty);
+      expect(scrobbler.waiting, 0);
+      expect(File('${folder.path}/queue.json').existsSync(), isFalse);
+
+      final again = Scrobbler(MockClient((_) async => http.Response('{}', 200)))
+        ..accountFile = SecureJsonFile(File('${folder.path}/account.bin'), _Plain());
+      await again.load();
+      expect(again.connected, isTrue);
+      expect(again.paused, isTrue);
+
+      await scrobbler.setPaused(false);
+      scrobbler.begin('abcdefghijk');
+      await listen(scrobbler, advance, 40);
+      expect(sent, isNotEmpty);
+    });
+
+    test('listens waiting while paused stay until it is turned back on', () async {
+      var online = false;
+      final (scrobbler, sent, advance) =
+          await make((_) async => online ? http.Response('{}', 200) : http.Response('busy', 503));
+      scrobbler.begin('abcdefghijk');
+      await listen(scrobbler, advance, 40);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(scrobbler.waiting, 1);
+      await scrobbler.setPaused(true);
+      online = true;
+      final count = sent.length;
+      await scrobbler.retryWaiting();
+      expect(sent.length, count);
+      expect(scrobbler.waiting, 1);
+      await scrobbler.setPaused(false);
+      expect(sent.last['listen_type'], 'import');
+      expect(scrobbler.waiting, 0);
+    });
+
     test('a refused token stops sending', () async {
       final (scrobbler, sent, advance) =
           await make((_) async => http.Response('{"error":"Invalid token"}', 401));
@@ -258,7 +378,15 @@ void main() {
     expect(scrobbler.connected, isTrue);
     expect(find.text('Connected as listener'), findsWidgets);
 
-    await tester.tap(find.byType(ScrobbleSettings));
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(scrobbler.paused, isTrue);
+    expect(find.textContaining('Paused.'), findsOneWidget);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(scrobbler.paused, isFalse);
+
+    await tester.tap(find.text('Scrobble songs to ListenBrainz'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Disconnect'));
     await tester.pumpAndSettle();

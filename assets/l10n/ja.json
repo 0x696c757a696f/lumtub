@@ -4269,6 +4269,7 @@
   "Listening history, scrobbling, music": "再生履歴、スクロブル、音楽",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "オフ。聴いた曲を ListenBrainz の再生履歴に追加できます。ほかの動画が送信されることはありません",
   "Open ListenBrainz settings": "ListenBrainz の設定を開く",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "一時停止中です。{0} との接続は保たれますが、再びオンにするまで何も記録・送信されません",
   "Scrobble songs to ListenBrainz": "曲を ListenBrainz にスクロブル",
   "User token": "ユーザートークン",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "1 行に 1 語のテキストまたは CSV ファイル、または 1 列目が単語のもの。Anki の「プレーンテキストのノート」書き出しなど。",

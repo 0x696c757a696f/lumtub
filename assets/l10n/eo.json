@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Aŭskulthistorio, scrobbling, muziko",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Malŝaltita. Kantoj, kiujn vi aŭskultas, povas esti aldonitaj al via aŭskulthistorio en ListenBrainz; aliaj filmetoj neniam sendiĝas",
   "Open ListenBrainz settings": "Malfermi agordojn de ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Paŭzigita. {0} restas konektita, sed nenio estas kalkulata aŭ sendata ĝis vi denove ŝaltos ĝin",
   "Scrobble songs to ListenBrainz": "Scrobbli kantojn al ListenBrainz",
   "User token": "Uzanta ĵetono",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Teksta aŭ CSV-dosiero kun unu vorto po linio, aŭ kun la vorto en la unua kolumno, ekzemple la eksporto “Notes in Plain Text” de Anki.",

@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "ປະຫວັດການຟັງ, scrobbling, ດົນຕີ",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ປິດ. ເພງທີ່ທ່ານຟັງສາມາດຖືກເພີ່ມໃສ່ປະຫວັດການຟັງ ListenBrainz ຂອງທ່ານ; ວິດີໂອອື່ນຈະບໍ່ຖືກສົ່ງເລີຍ",
   "Open ListenBrainz settings": "ເປີດການຕັ້ງຄ່າ ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "ຢຸດຊົ່ວຄາວ. {0} ຍັງເຊື່ອມຕໍ່ຢູ່ ແຕ່ຈະບໍ່ມີຫຍັງຖືກນັບ ຫຼື ສົ່ງ ຈົນກວ່າທ່ານຈະເປີດມັນຄືນ",
   "Scrobble songs to ListenBrainz": "Scrobble ເພງໄປຫາ ListenBrainz",
   "User token": "ໂທເຄັນຜູ້ໃຊ້",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "ໄຟລ໌ຂໍ້ຄວາມ ຫຼື CSV ທີ່ມີໜຶ່ງຄຳຕໍ່ແຖວ ຫຼືຄຳຢູ່ຖັນທຳອິດ ເຊັ່ນໄຟລ໌ສົ່ງອອກ “Notes in Plain Text” ຂອງ Anki",

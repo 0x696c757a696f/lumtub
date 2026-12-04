@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Kuunteluhistoria, scrobblaus, musiikki",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Pois. Kuuntelemasi kappaleet voidaan lisätä ListenBrainzin kuunteluhistoriaan; muita videoita ei koskaan lähetetä",
   "Open ListenBrainz settings": "Avaa ListenBrainzin asetukset",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Keskeytetty. {0} pysyy yhdistettynä, mutta mitään ei lasketa eikä lähetetä ennen kuin otat sen taas käyttöön",
   "Scrobble songs to ListenBrainz": "Scrobblaa kappaleet ListenBrainziin",
   "User token": "Käyttäjätunnus (token)",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Tekstitiedosto tai CSV, jossa on yksi sana riviä kohden tai sana ensimmäisessä sarakkeessa, esimerkiksi Ankin “Notes in Plain Text” -vienti.",

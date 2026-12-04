@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "கேட்ட வரலாறு, scrobbling, இசை",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "முடக்கப்பட்டுள்ளது. நீங்கள் கேட்கும் பாடல்கள் உங்கள் ListenBrainz கேட்ட வரலாற்றில் சேர்க்கப்படலாம்; மற்ற வீடியோக்கள் ஒருபோதும் அனுப்பப்படாது",
   "Open ListenBrainz settings": "ListenBrainz அமைப்புகளைத் திற",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "இடைநிறுத்தப்பட்டது. {0} இணைப்பில் இருக்கும், ஆனால் மீண்டும் இயக்கும் வரை எதுவும் கணக்கிடப்படாது அல்லது அனுப்பப்படாது",
   "Scrobble songs to ListenBrainz": "பாடல்களை ListenBrainz க்கு scrobble செய்",
   "User token": "பயனர் டோக்கன்",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "ஒரு வரிக்கு ஒரு சொல் உள்ள, அல்லது முதல் நெடுவரிசையில் சொல் உள்ள உரை அல்லது CSV கோப்பு, எ.கா. Anki-யின் “Notes in Plain Text” ஏற்றுமதி.",

@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Kuulamisajalugu, scrobblimine, muusika",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Väljas. Sinu kuulatud lugusid saab lisada ListenBrainzi kuulamisajalukku; muid videoid ei saadeta kunagi",
   "Open ListenBrainz settings": "Ava ListenBrainzi seaded",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Peatatud. {0} jääb ühendatuks, kuid midagi ei loendata ega saadeta enne, kui selle uuesti sisse lülitad",
   "Scrobble songs to ListenBrainz": "Scrobbli lugusid ListenBrainzi",
   "User token": "Kasutajatõend",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Tekstifail või CSV, kus on üks sõna real või sõna esimeses veerus, näiteks Anki eksport „Notes in Plain Text“.",

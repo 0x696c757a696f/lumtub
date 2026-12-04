@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Ιστορικό ακροάσεων, scrobbling, μουσική",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Ανενεργό. Τα τραγούδια που ακούτε μπορούν να προστεθούν στο ιστορικό ακροάσεων του ListenBrainz· άλλα βίντεο δεν στέλνονται ποτέ",
   "Open ListenBrainz settings": "Άνοιγμα ρυθμίσεων ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Σε παύση. Ο λογαριασμός {0} παραμένει συνδεδεμένος, αλλά τίποτα δεν μετριέται ούτε αποστέλλεται μέχρι να το ενεργοποιήσετε ξανά",
   "Scrobble songs to ListenBrainz": "Scrobble τραγουδιών στο ListenBrainz",
   "User token": "Διακριτικό χρήστη",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Αρχείο κειμένου ή CSV με μία λέξη ανά γραμμή, ή με τη λέξη στην πρώτη στήλη, όπως η εξαγωγή «Notes in Plain Text» του Anki.",

@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "ประวัติการฟัง, scrobbling, เพลง",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ปิด เพลงที่คุณฟังสามารถเพิ่มลงในประวัติการฟัง ListenBrainz ของคุณได้ ส่วนวิดีโออื่นจะไม่ถูกส่งเลย",
   "Open ListenBrainz settings": "เปิดการตั้งค่า ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "หยุดชั่วคราว {0} ยังเชื่อมต่ออยู่ แต่จะไม่มีการนับหรือส่งอะไรจนกว่าคุณจะเปิดอีกครั้ง",
   "Scrobble songs to ListenBrainz": "Scrobble เพลงไปยัง ListenBrainz",
   "User token": "โทเคนผู้ใช้",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "ไฟล์ข้อความหรือ CSV ที่มีหนึ่งคำต่อบรรทัด หรือคำอยู่ในคอลัมน์แรก เช่นไฟล์ส่งออก “Notes in Plain Text” ของ Anki",

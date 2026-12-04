@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "የማዳመጥ ታሪክ፣ scrobbling፣ ሙዚቃ",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "ጠፍቷል። የሚያዳምጧቸው ዘፈኖች ወደ ListenBrainz የማዳመጥ ታሪክዎ ሊታከሉ ይችላሉ፤ ሌሎች ቪዲዮዎች በጭራሽ አይላኩም",
   "Open ListenBrainz settings": "የListenBrainz ቅንብሮችን ክፈት",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "ቆሟል። {0} እንደተገናኘ ይቆያል፣ ነገር ግን መልሰው እስኪያበሩት ድረስ ምንም አይቆጠርም ወይም አይላክም",
   "Scrobble songs to ListenBrainz": "ዘፈኖችን ወደ ListenBrainz scrobble አድርግ",
   "User token": "የተጠቃሚ ቶከን",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "በእያንዳንዱ መስመር አንድ ቃል ያለው፣ ወይም ቃሉ በመጀመሪያው አምድ ያለው የጽሑፍ ወይም CSV ፋይል፣ ለምሳሌ የAnki “Notes in Plain Text” ወደ ውጭ መላክ።",

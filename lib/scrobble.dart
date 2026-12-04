@@ -238,21 +238,46 @@ class ListenBrainzApi {
 
 /// 听歌记录: tells the user's ListenBrainz account which songs were
 /// listened to. Off until a token is given; the token is kept sealed like
-/// the sign-ins. Listens that could not be sent wait in a file and go with
-/// the next one that can.
+/// the sign-ins. It can be paused without forgetting the token. Listens
+/// that could not be sent wait in a file and go with the next one that can.
 class Scrobbler {
-  Scrobbler(http.Client client, {this.version = '', DateTime Function()? clock})
+  Scrobbler(http.Client client,
+      {this.version = '',
+      DateTime Function()? clock,
+      Future<void> Function(File)? deleteFile,
+      this.saveRetryDelays = _saveRetryDelays})
       : _api = ListenBrainzApi(client, version: version),
-        _clock = clock ?? DateTime.now;
+        _clock = clock ?? DateTime.now,
+        _deleteFile = deleteFile ?? _delete;
   final ListenBrainzApi _api;
   final String version;
   final DateTime Function() _clock;
+  final Future<void> Function(File) _deleteFile;
+
+  /// The waits between tries when the queue file cannot be replaced or
+  /// deleted. On Windows a virus scanner or the search indexer often opens
+  /// a file just written for a moment, and a delete in that moment fails.
+  final List<Duration> saveRetryDelays;
+  static const _saveRetryDelays = [
+    Duration(milliseconds: 50),
+    Duration(milliseconds: 150),
+    Duration(milliseconds: 400),
+    Duration(seconds: 1),
+  ];
+
+  static Future<void> _delete(File file) async {
+    if (await file.exists()) await file.delete();
+  }
 
   SecureJsonFile? accountFile;
   File? queueFile;
 
   String? _token;
   String? user;
+
+  /// Turned off by the user while the token is kept: nothing is counted,
+  /// sent or written until it is turned back on.
+  bool paused = false;
 
   /// Set when ListenBrainz refused the token after it was saved.
   bool tokenRefused = false;
@@ -261,6 +286,9 @@ class Scrobbler {
   bool _sending = false;
 
   bool get connected => _token != null;
+
+  /// Whether songs played now are counted and sent.
+  bool get active => connected && !paused && !tokenRefused;
   int get waiting => _queue.length;
 
   Future<void> load() async {
@@ -269,6 +297,7 @@ class Scrobbler {
     if (saved?['listenBrainzToken'] case final String token when token.isNotEmpty) {
       _token = token;
       user = saved?['listenBrainzUser'] as String?;
+      paused = saved?['listenBrainzPaused'] == true;
     }
     final file = queueFile;
     if (file == null || !await file.exists()) return;
@@ -286,15 +315,33 @@ class Scrobbler {
     _token = token.trim();
     user = name;
     tokenRefused = false;
-    await accountFile?.write({'listenBrainzToken': _token, 'listenBrainzUser': name});
+    paused = false;
+    await _saveAccount();
     unawaited(_sendWaiting());
     return name;
   }
+
+  /// Pauses or resumes scrobbling and keeps the choice. Listens already
+  /// waiting stay in their file and go once it is on again.
+  Future<void> setPaused(bool value) async {
+    if (!connected || paused == value) return;
+    paused = value;
+    if (value) _restart();
+    await _saveAccount();
+    if (!value) await _sendWaiting();
+  }
+
+  Future<void> _saveAccount() async => accountFile?.write({
+        'listenBrainzToken': _token,
+        'listenBrainzUser': user,
+        if (paused) 'listenBrainzPaused': true,
+      });
 
   Future<void> disconnect() async {
     _token = null;
     user = null;
     tokenRefused = false;
+    paused = false;
     _queue.clear();
     await accountFile?.delete();
     await _saveQueue();
@@ -329,7 +376,7 @@ class Scrobbler {
   /// Follows playback of [item]: called as its position moves. [track] is
   /// what [scrobbleTrackOf] made of it, null when it is not a song.
   void observe(ScrobbleTrack? track, {required Duration position, required bool playing}) {
-    if (!connected || tokenRefused) return;
+    if (!active) return;
     if (track == null || track.videoId != _videoId) {
       _tick = null;
       return;
@@ -376,7 +423,8 @@ class Scrobbler {
 
   /// Sends the listens that could not be sent before, oldest first.
   Future<void> _sendWaiting() async {
-    if (_queue.isEmpty || _sending) return;
+    if (_unsaved) await _saveQueue();
+    if (_queue.isEmpty || _sending || !active) return;
     _sending = true;
     try {
       while (_queue.isNotEmpty) {
@@ -386,6 +434,8 @@ class Scrobbler {
         // Refused for what is in it, not for the network: sending it again
         // would be refused again, and hold back the rest.
         if (sent == _Sent.no) logWarn('Dropped ${batch.length} listens ListenBrainz refused');
+        // Disconnecting while the batch was out empties the queue.
+        if (_queue.length < batch.length) return;
         _queue.removeRange(0, batch.length);
         await _saveQueue();
       }
@@ -401,7 +451,7 @@ class Scrobbler {
   /// and keeps what waits, for when the token is replaced.
   Future<_Sent> _send(String type, List<Map<String, dynamic>> listens) async {
     final token = _token;
-    if (token == null || tokenRefused) return _Sent.later;
+    if (token == null || tokenRefused || paused) return _Sent.later;
     try {
       await _api.submit(token, type, listens);
       return _Sent.yes;
@@ -412,18 +462,66 @@ class Scrobbler {
     }
   }
 
-  Future<void> _saveQueue() async {
+  Future<void>? _saving;
+  bool _saveAgain = false;
+
+  /// The queue file is behind the queue: its last save failed.
+  bool _unsaved = false;
+
+  /// Writes the queue to its file, one save at a time; a save asked for
+  /// while one runs is done after it, with the queue as it is then.
+  Future<void> _saveQueue() {
+    if (_saving case final running?) {
+      _saveAgain = true;
+      return running;
+    }
+    return _saving = () async {
+      try {
+        do {
+          _saveAgain = false;
+          await _writeQueue();
+        } while (_saveAgain);
+      } finally {
+        _saving = null;
+      }
+    }();
+  }
+
+  /// A file left with listens already sent would send them again at the
+  /// next start, so a failed save is tried again, then the file is emptied
+  /// in place, and if all of that fails the next save tries once more.
+  Future<void> _writeQueue() async {
     final file = queueFile;
     if (file == null) return;
-    try {
-      if (_queue.isEmpty) {
-        if (await file.exists()) await file.delete();
+    final text = _queue.isEmpty ? null : jsonEncode(_queue);
+    Object? error;
+    for (var attempt = 0; attempt <= saveRetryDelays.length; attempt++) {
+      if (attempt > 0) await Future<void>.delayed(saveRetryDelays[attempt - 1]);
+      try {
+        if (text == null) {
+          await _deleteFile(file);
+        } else {
+          await writeFileAtomic(file, text);
+        }
+        _unsaved = false;
         return;
+      } on FileSystemException catch (e) {
+        error = e;
       }
-      await file.writeAsString(jsonEncode(_queue), flush: true);
-    } catch (e) {
-      logWarn('Could not save the listens waiting for ListenBrainz: $e');
     }
+    if (text == null) {
+      // Writing into the file needs less than deleting or replacing it:
+      // a program that opened it to read usually still allows it.
+      try {
+        await file.writeAsString('[]', flush: true);
+        _unsaved = false;
+        return;
+      } on FileSystemException catch (e) {
+        error = e;
+      }
+    }
+    _unsaved = true;
+    logWarn('Could not save the listens waiting for ListenBrainz: $error');
   }
 }
 

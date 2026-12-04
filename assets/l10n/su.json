@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Sajarah ngadangukeun, scrobbling, musik",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Pareum. Lagu anu anjeun dangukeun bisa ditambahkeun kana sajarah ngadangukeun ListenBrainz anjeun; vidéo séjén teu pernah dikirim",
   "Open ListenBrainz settings": "Buka setélan ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Direureuhkeun. {0} tetep nyambung, tapi teu aya nu diitung atawa dikirim nepi ka anjeun ngahurungkeun deui",
   "Scrobble songs to ListenBrainz": "Scrobble lagu ka ListenBrainz",
   "User token": "Token pamaké",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "File téks atawa CSV nu eusina hiji kecap per baris, atawa kecap di kolom kahiji, upamana ékspor “Notes in Plain Text” ti Anki.",

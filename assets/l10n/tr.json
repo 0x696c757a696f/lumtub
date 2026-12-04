@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Dinleme geçmişi, scrobble, müzik",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Kapalı. Dinlediğiniz şarkılar ListenBrainz dinleme geçmişinize eklenebilir; diğer videolar asla gönderilmez",
   "Open ListenBrainz settings": "ListenBrainz ayarlarını aç",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Duraklatıldı. {0} bağlı kalır, ancak tekrar açana kadar hiçbir şey sayılmaz veya gönderilmez",
   "Scrobble songs to ListenBrainz": "Şarkıları ListenBrainz'e scrobble et",
   "User token": "Kullanıcı jetonu",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Satır başına bir sözcük içeren veya ilk sütunu sözcük olan bir metin ya da CSV dosyası, örneğin Anki’nin “Düz Metin Notlar” dışa aktarımı.",

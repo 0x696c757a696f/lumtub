@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Historial de escoita, scrobbling, música",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Desactivado. As cancións que escoitas poden engadirse ao teu historial de escoita de ListenBrainz; os outros vídeos nunca se envían",
   "Open ListenBrainz settings": "Abrir axustes de ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "En pausa. {0} segue conectado, pero non se conta nin se envía nada ata que o volvas activar",
   "Scrobble songs to ListenBrainz": "Facer scrobble de cancións en ListenBrainz",
   "User token": "Token de usuario",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Un ficheiro de texto ou CSV cunha palabra por liña, ou coa palabra na primeira columna, como a exportación «Notes in Plain Text» de Anki.",

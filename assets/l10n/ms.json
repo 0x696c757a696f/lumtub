@@ -4266,6 +4266,7 @@
   "Listening history, scrobbling, music": "Sejarah mendengar, scrobbling, muzik",
   "Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent": "Mati. Lagu yang anda dengar boleh ditambahkan ke sejarah mendengar ListenBrainz anda; video lain tidak pernah dihantar",
   "Open ListenBrainz settings": "Buka tetapan ListenBrainz",
+  "Paused. {0} stays connected, but nothing is counted or sent until you turn it back on": "Dijeda. {0} kekal bersambung, tetapi tiada apa-apa dikira atau dihantar sehingga anda menghidupkannya semula",
   "Scrobble songs to ListenBrainz": "Scrobble lagu ke ListenBrainz",
   "User token": "Token pengguna",
   "A text or CSV file with one word a line, or the first column a word, such as Anki’s “Notes in Plain Text” export.": "Fail teks atau CSV dengan satu perkataan setiap baris, atau perkataan dalam lajur pertama, seperti eksport “Notes in Plain Text” Anki.",

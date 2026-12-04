@@ -399,6 +399,10 @@ class AppController extends ChangeNotifier with _ExploreState {
   bool _directOutput = false;
   bool _hdrNative = false;
 
+  /// Whether [_androidHardwareAgain] already opened MediaCodec again for
+  /// this video.
+  bool _hardwareRetried = false;
+
   /// Whether the file playing is a download of the sound only.
   bool _soundOnlyFile = false;
 

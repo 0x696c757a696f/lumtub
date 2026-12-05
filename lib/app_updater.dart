@@ -961,10 +961,7 @@ Map<String, dynamic> releaseOfTag(String tag,
     'assets': [
       if (package.isNotEmpty) ...[
         {'name': file, 'browser_download_url': '$base/${Uri.encodeComponent(file)}'},
-        {
-          'name': '$file.sig',
-          'browser_download_url': '$base/${Uri.encodeComponent('$file.sig')}'
-        },
+        {'name': '$file.sig', 'browser_download_url': '$base/${Uri.encodeComponent('$file.sig')}'},
       ],
     ],
   };

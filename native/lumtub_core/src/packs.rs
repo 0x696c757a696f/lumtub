@@ -316,16 +316,19 @@ fn split(kept: &[u8]) -> Option<(&[u8], &[u8])> {
 fn kept_with(keys: &[u8], folder: &Path) -> Option<Catalog> {
     let kept = std::fs::read(folder.join(KEPT)).ok()?;
     let (json, signature) = split(&kept)?;
-    // A catalog kept by a version before the `.sig2` carries only the older
-    // signatures; it was checked when it was downloaded, and keeps the
-    // installed packs in use until the next refresh brings the `.sig2`.
-    if signature.len() == signing::SIGNATURE_V1_LENGTH {
-        if !signing::verify_v1(keys, NAME, &sha256(json), signature) {
-            return None;
-        }
-        return parse(json).ok();
+    // A catalog kept by a version before the `.sig3` carries only older
+    // signatures (`.sig2`, or `.sig` before that); it was checked when it
+    // was downloaded, and keeps the installed packs in use until the next
+    // refresh brings the `.sig3`.
+    let holds = if signature.len() == signing::SIGNATURE_V1_LENGTH {
+        signing::verify_v1(keys, NAME, &sha256(json), signature)
+    } else {
+        signing::verify_kept(keys, NAME, &sha256(json), signature)
+    };
+    if !holds {
+        return None;
     }
-    read_signed(keys, json, signature).ok()
+    parse(json).ok()
 }
 
 /// The catalog kept in [folder], when it still verifies.
@@ -362,12 +365,8 @@ fn take_with(keys: &[u8], json: &[u8], signature: &[u8], folder: &Path) -> Resul
         packs: catalog.packs.len(),
         newer: catalog.version > kept,
     };
-    // The same catalog still replaces one kept with only the older signatures.
-    let kept_older = std::fs::read(folder.join(KEPT))
-        .ok()
-        .and_then(|kept| split(&kept).map(|(_, s)| s.len() == signing::SIGNATURE_V1_LENGTH))
-        .unwrap_or(false);
-    if !taken.newer && !kept_older {
+    // The same catalog still replaces one kept with older signatures.
+    if !taken.newer && !crate::lists_update::kept_older(&folder.join(KEPT)) {
         return Ok(taken);
     }
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
@@ -635,9 +634,13 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let json = catalog(10, vec![pack("a")]);
         let older = signing::sign_v1(&SECRET, NAME, &sha256(&json));
+        // A `.sig2` counts too.
+        let v2 = signing::sign_v2(&SECRET, NAME, &sha256(&json));
+        std::fs::write(dir.join(KEPT), join(&json, &v2)).unwrap();
+        assert_eq!(kept_with(&keys(), &dir).unwrap().version, 10);
         std::fs::write(dir.join(KEPT), join(&json, &older)).unwrap();
         assert_eq!(kept_with(&keys(), &dir).unwrap().version, 10);
-        // A download needs the `.sig2`, and then replaces it.
+        // A download needs the `.sig3`, and then replaces it.
         assert!(take_with(&keys(), &json, &older, &dir).is_err());
         assert!(
             !take_with(&keys(), &json, &signed(&json), &dir)

@@ -180,7 +180,7 @@ jobs:
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
-          # A .sig2 (Ed25519 + ML-DSA-65 + SLH-DSA-SHAKE-256s) and the older .sig next to each
+          # A .sig3 (Ed448 + ML-DSA-65 + SLH-DSA-SHAKE-256s) and the older .sig2 and .sig next to each
           # bundle, like every other package of the release.
           if [[ -z "$LUMTUB_UPDATE_KEY" || -z "$LUMTUB_UPDATE_SLH_KEY" ]]; then
             echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the bundles would go out unsigned."
@@ -192,7 +192,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.manifests.outputs.tag }}
-        run: gh release upload "$TAG" dist/*.flatpak dist/*.flatpak.sig dist/*.flatpak.sig2 --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" dist/*.flatpak dist/*.flatpak.sig dist/*.flatpak.sig2 dist/*.flatpak.sig3 --clobber --repo "$GITHUB_REPOSITORY"
 
   publish:
     name: Send to ${{ matrix.target }}

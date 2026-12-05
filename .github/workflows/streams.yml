@@ -182,5 +182,5 @@ jobs:
             gh release create streams --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
               --title 'Stream settings' --notes 'What Lumtub asks YouTube as, copied from yt-dlp and checked to play, then signed. Lumtub checks this release twice a day; it is not an app release.'
           fi
-          gh release upload streams "$RUNNER_TEMP/out/streams.json" "$RUNNER_TEMP/out/streams.json.sig" "$RUNNER_TEMP/out/streams.json.sig2" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload streams "$RUNNER_TEMP/out/streams.json" "$RUNNER_TEMP/out/streams.json.sig" "$RUNNER_TEMP/out/streams.json.sig2" "$RUNNER_TEMP/out/streams.json.sig3" --repo "$GITHUB_REPOSITORY" --clobber
           echo "Published stream settings version $(jq .version "$RUNNER_TEMP/out/streams.json")" | tee -a "$GITHUB_STEP_SUMMARY"

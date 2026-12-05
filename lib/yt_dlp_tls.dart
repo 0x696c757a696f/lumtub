@@ -10,9 +10,11 @@ import 'native_core.dart';
 /// loads the chosen certificate authorities, and an OpenSSL configuration
 /// sets the key exchange groups and TLS versions.
 ///
-/// yt-dlp's builds carry OpenSSL 3.5, which offers X25519MLKEM768 first
-/// on its own, so 优先 needs no configuration; 关闭 leaves the hybrid out,
-/// 必须 offers nothing else and no TLS 1.2.
+/// yt-dlp's builds carry OpenSSL 3.5. 优先 offers X25519MLKEM768 first
+/// with a P-384 key share beside it, so a server without the hybrid takes
+/// P-384 at once; X25519 and P-256 come last (the December 2026 NSA/CISA
+/// advisory against 256-bit curves). 关闭 leaves the hybrid out, 必须
+/// offers nothing else and no TLS 1.2.
 abstract final class YtDlpTls {
   static const asset = 'python/lumtub_tls.py';
 
@@ -79,12 +81,9 @@ abstract final class YtDlpTls {
         env['LUMTUB_PINS'] = file.path;
       }
       if (restrict.isNotEmpty) env['LUMTUB_RESTRICT'] = restrict.join(',');
-      final config = opensslConfig(quantum);
-      if (config != null) {
-        final file = File('${tls.path}${sep}openssl-$quantum.cnf');
-        _writeIfChanged(file, config);
-        env['OPENSSL_CONF'] = file.path;
-      }
+      final file = File('${tls.path}${sep}openssl-$quantum.cnf');
+      _writeIfChanged(file, opensslConfig(quantum));
+      env['OPENSSL_CONF'] = file.path;
       env['LUMTUB_PQ'] = quantum;
     } catch (e) {
       logWarn('Could not write yt-dlp TLS settings: $e');
@@ -104,15 +103,22 @@ abstract final class YtDlpTls {
     return root;
   }
 
-  /// The OpenSSL configuration for 抗量子加密 [quantum]; none for 优先,
-  /// OpenSSL's own default.
-  static String? opensslConfig(String quantum) {
-    final lines = switch (quantum) {
-      'off' => ['Groups = X25519:secp256r1:X448:secp384r1:secp521r1:ffdhe2048:ffdhe3072'],
-      'require' => ['Groups = X25519MLKEM768:SecP256r1MLKEM768', 'MinProtocol = TLSv1.3'],
-      _ => null,
-    };
-    if (lines == null) return null;
+  /// The key exchange groups of 抗量子加密 [quantum], most wanted first,
+  /// as OpenSSL reads them. A `*` marks a group that gets a key share in
+  /// the first hello (OpenSSL 3.5; an older one ignores the whole line and
+  /// keeps its defaults). The same lists are in python/lumtub_tls.py.
+  static String groups(String quantum) => switch (quantum) {
+        'off' => 'secp384r1:secp521r1:X448:X25519:secp256r1:ffdhe3072',
+        'require' => 'X25519MLKEM768:SecP256r1MLKEM768',
+        _ => '*X25519MLKEM768:*secp384r1:secp521r1:X448:X25519:secp256r1:ffdhe3072',
+      };
+
+  /// The OpenSSL configuration for 抗量子加密 [quantum].
+  static String opensslConfig(String quantum) {
+    final lines = [
+      'Groups = ${groups(quantum)}',
+      if (quantum == 'require') 'MinProtocol = TLSv1.3',
+    ];
     return [
       'openssl_conf = lumtub_init',
       '',

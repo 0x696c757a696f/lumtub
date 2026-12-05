@@ -173,7 +173,13 @@ pub fn parse(json: &[u8]) -> Result<Config, String> {
 fn stored(keys: &[u8], folder: &Path) -> Option<Config> {
     let kept = std::fs::read(folder.join(KEPT)).ok()?;
     let (json, signature) = lists_update::split(&kept)?;
-    read_signed(keys, json, signature).ok()
+    // A file kept by a version before the `.sig3` may carry a `.sig2`.
+    if json.len() > MAX_FILE
+        || !signing::verify_kept(keys, NAME, &lists_update::sha256(json), signature)
+    {
+        return None;
+    }
+    parse(json).ok()
 }
 
 /// The download kept in [folder] when it is newer than [in_use].
@@ -204,7 +210,9 @@ fn take_with(
         version: config.version,
         newer: config.version > in_use,
     };
-    if !taken.newer {
+    // The same file still replaces one kept with an older signature.
+    let same = config.version == in_use && lists_update::kept_older(&folder.join(KEPT));
+    if !taken.newer && !same {
         return Ok((taken, None));
     }
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
@@ -407,6 +415,37 @@ mod tests {
         let kept = load_with(&keys, folder, BUILT_VERSION).unwrap();
         assert_eq!(kept.quick.version(), "1.03");
         assert!(load_with(&keys, folder, version).is_none());
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_file_kept_with_the_older_signature_counts_until_replaced() {
+        let keys = signing::public_keys(&SECRET);
+        let folder =
+            std::env::temp_dir().join(format!("lumtub-streams-old-{}", std::process::id()));
+        let folder = folder.as_path();
+        std::fs::create_dir_all(folder).unwrap();
+        let version = BUILT_VERSION + 10;
+        let json = serde_json::to_vec(&newer(version, "1.03")).unwrap();
+        let v2 = signing::sign_v2(&SECRET, NAME, &lists_update::sha256(&json));
+        std::fs::write(folder.join(KEPT), lists_update::join(&json, &v2)).unwrap();
+        assert_eq!(
+            load_with(&keys, folder, BUILT_VERSION).unwrap().version,
+            version
+        );
+        // A download needs the `.sig3`.
+        assert!(take_with(&keys, &json, &v2, folder, version).is_err());
+        // An older file does not replace it; the same one does.
+        let (old, old_signature) = signed(&newer(BUILT_VERSION + 5, "1.01"));
+        take_with(&keys, &old, &old_signature, folder, version).unwrap();
+        assert!(lists_update::kept_older(&folder.join(KEPT)));
+        let (_, signature) = signed(&newer(version, "1.03"));
+        take_with(&keys, &json, &signature, folder, version).unwrap();
+        assert!(!lists_update::kept_older(&folder.join(KEPT)));
+        assert_eq!(
+            load_with(&keys, folder, BUILT_VERSION).unwrap().version,
+            version
+        );
         std::fs::remove_dir_all(folder).unwrap();
     }
 

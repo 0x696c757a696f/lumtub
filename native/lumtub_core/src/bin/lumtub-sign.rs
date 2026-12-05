@@ -1,10 +1,12 @@
 //! Signs Lumtub's update packages for the release workflows.
 //!
-//! `lumtub-sign FILE...` writes FILE.sig2 (Ed25519, ML-DSA-65 and
-//! SLH-DSA-SHAKE-256s) and FILE.sig (the first two, for older versions) next
-//! to each file. The keys are in LUMTUB_UPDATE_KEY (128 hex digits: the
+//! `lumtub-sign FILE...` writes FILE.sig3 (Ed448, ML-DSA-65 and
+//! SLH-DSA-SHAKE-256s) next to each file, and for older versions FILE.sig2
+//! (Ed25519, ML-DSA-65 and SLH-DSA-SHAKE-256s) and FILE.sig (Ed25519 and
+//! ML-DSA-65). The keys are in LUMTUB_UPDATE_KEY (128 hex digits: the
 //! Ed25519 seed, then the ML-DSA-65 seed) and LUMTUB_UPDATE_SLH_KEY (192 hex
-//! digits: the SLH-DSA seeds SK.seed, SK.prf and PK.seed).
+//! digits: the SLH-DSA seeds SK.seed, SK.prf and PK.seed); the Ed448 key is
+//! derived from the SLH-DSA seeds.
 //! `lumtub-sign --public OUT` writes those keys' public keys to OUT.
 
 use lumtub_core::hashes::file_sha256;
@@ -61,13 +63,18 @@ fn run() -> Result<(), String> {
         if !signing::verify_with(signing::PUBLIC_KEYS, name, &sha256, &signature) {
             return Err(format!("{file}: the new signature does not verify"));
         }
-        let older = signing::sign_v1(&secret, name, &sha256);
-        if !signing::verify_v1(signing::PUBLIC_KEYS, name, &sha256, &older) {
+        let v2 = signing::sign_v2(&secret, name, &sha256);
+        if !signing::verify_v2(signing::PUBLIC_KEYS, name, &sha256, &v2) {
+            return Err(format!("{file}: the new .sig2 does not verify"));
+        }
+        let v1 = signing::sign_v1(&secret, name, &sha256);
+        if !signing::verify_v1(signing::PUBLIC_KEYS, name, &sha256, &v1) {
             return Err(format!("{file}: the new .sig does not verify"));
         }
-        std::fs::write(format!("{file}.sig2"), signature)
-            .map_err(|e| format!("{file}.sig2: {e}"))?;
-        std::fs::write(format!("{file}.sig"), older).map_err(|e| format!("{file}.sig: {e}"))?;
+        std::fs::write(format!("{file}.sig3"), signature)
+            .map_err(|e| format!("{file}.sig3: {e}"))?;
+        std::fs::write(format!("{file}.sig2"), v2).map_err(|e| format!("{file}.sig2: {e}"))?;
+        std::fs::write(format!("{file}.sig"), v1).map_err(|e| format!("{file}.sig: {e}"))?;
         println!("Signed {name}");
     }
     Ok(())

@@ -64,10 +64,10 @@ class BlockListUpdates {
       }
       final headers = {'User-Agent': 'Lumtub/$appVersion'};
       final signature = await _client
-          .get(Uri.parse('$_base/lists.json.sig2'), headers: headers)
+          .get(Uri.parse('$_base/lists.json.sig3'), headers: headers)
           .timeout(const Duration(seconds: 30));
       if (signature.statusCode != 200) {
-        throw HttpException('HTTP ${signature.statusCode} for lists.json.sig2');
+        throw HttpException('HTTP ${signature.statusCode} for lists.json.sig3');
       }
       // The same signature as the kept file, which verifies, is the same
       // file: nothing more to fetch. A kept file that is missing or

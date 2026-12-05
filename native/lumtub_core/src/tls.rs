@@ -1,8 +1,10 @@
 //! The TLS of every HTTPS connection the core makes: rustls with aws-lc-rs,
 //! TLS 1.2 and 1.3 only. With TLS 1.3 the key exchange offered first is
 //! X25519MLKEM768, which stays secure even against a future quantum
-//! computer as long as either half holds; servers that do not know it pick
-//! X25519 or an elliptic curve instead. TLS 1.2 has no such exchange.
+//! computer as long as either half holds; servers that do not know it get
+//! P-384 next, and X25519 and P-256 only last: since the December 2026
+//! NSA/CISA advisory, 256-bit curves alone are a last resort. TLS 1.2 has
+//! no hybrid exchange.
 //!
 //! The post-quantum encryption setting chooses: prefer the hybrid (the default), never
 //! offer it, or require it, which leaves out TLS 1.2 and classic groups so
@@ -26,7 +28,10 @@ use rustls::client::{
     ClientSessionMemoryCache, ClientSessionStore, Resumption, Tls12ClientSessionValue,
     Tls13ClientSessionValue, WebPkiServerVerifier,
 };
-use rustls::crypto::{CryptoProvider, SupportedKxGroup, WebPkiSupportedAlgorithms, aws_lc_rs};
+use rustls::crypto::{
+    ActiveKeyExchange, CryptoProvider, SharedSecret, SupportedKxGroup, WebPkiSupportedAlgorithms,
+    aws_lc_rs,
+};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{
     CertificateError, ClientConfig, DigitallySignedStruct, NamedGroup, OtherError, SignatureScheme,
@@ -80,20 +85,83 @@ fn hybrid(group: NamedGroup) -> bool {
     )
 }
 
-/// The key exchange groups [quantum] offers, most wanted first.
+/// The classic groups, most wanted first: P-384 before the 256-bit
+/// curves, which stay only for servers that offer nothing else (aws-lc-rs
+/// in rustls has neither P-521 nor X448).
+static CLASSIC: &[&dyn SupportedKxGroup] = &[
+    aws_lc_rs::kx_group::SECP384R1,
+    aws_lc_rs::kx_group::X25519,
+    aws_lc_rs::kx_group::SECP256R1,
+];
+
+/// X25519MLKEM768 without the X25519 key share rustls would send beside
+/// it. That spare share lets a server without the hybrid take X25519 at
+/// once, ahead of P-384; without it the server asks for the group it
+/// picks from the list, in the list's order where it honours the client's.
+#[derive(Debug)]
+struct HybridAlone;
+
+impl SupportedKxGroup for HybridAlone {
+    fn start(&self) -> Result<Box<dyn ActiveKeyExchange>, rustls::Error> {
+        Ok(Box::new(Alone(
+            aws_lc_rs::kx_group::X25519MLKEM768.start()?,
+        )))
+    }
+
+    fn name(&self) -> NamedGroup {
+        NamedGroup::X25519MLKEM768
+    }
+
+    fn fips(&self) -> bool {
+        aws_lc_rs::kx_group::X25519MLKEM768.fips()
+    }
+
+    fn usable_for_version(&self, version: rustls::ProtocolVersion) -> bool {
+        aws_lc_rs::kx_group::X25519MLKEM768.usable_for_version(version)
+    }
+}
+
+/// A key exchange with no spare component share (see [HybridAlone]).
+struct Alone(Box<dyn ActiveKeyExchange>);
+
+impl ActiveKeyExchange for Alone {
+    fn complete(self: Box<Self>, peer_pub_key: &[u8]) -> Result<SharedSecret, rustls::Error> {
+        self.0.complete(peer_pub_key)
+    }
+
+    fn complete_for_tls_version(
+        self: Box<Self>,
+        peer_pub_key: &[u8],
+        tls_version: &SupportedProtocolVersion,
+    ) -> Result<SharedSecret, rustls::Error> {
+        self.0.complete_for_tls_version(peer_pub_key, tls_version)
+    }
+
+    fn pub_key(&self) -> &[u8] {
+        self.0.pub_key()
+    }
+
+    fn group(&self) -> NamedGroup {
+        self.0.group()
+    }
+}
+
+/// The key exchange groups [quantum] offers, most wanted first. Only the
+/// first gets a key share; a server that picks another group asks once
+/// for it (one round trip), and each host's group is remembered so later
+/// connections to it send that share at once.
 fn groups(quantum: Quantum) -> Vec<&'static dyn SupportedKxGroup> {
     match quantum {
-        Quantum::Prefer => aws_lc_rs::DEFAULT_KX_GROUPS.to_vec(),
-        Quantum::Off => aws_lc_rs::DEFAULT_KX_GROUPS
+        Quantum::Prefer => [&HybridAlone as &'static dyn SupportedKxGroup]
             .iter()
-            .filter(|g| !hybrid(g.name()))
+            .chain(CLASSIC)
             .copied()
             .collect(),
-        Quantum::Require => aws_lc_rs::ALL_KX_GROUPS
-            .iter()
-            .filter(|g| hybrid(g.name()))
-            .copied()
-            .collect(),
+        Quantum::Off => CLASSIC.to_vec(),
+        Quantum::Require => vec![
+            aws_lc_rs::kx_group::X25519MLKEM768,
+            aws_lc_rs::kx_group::SECP256R1MLKEM768,
+        ],
     }
 }
 

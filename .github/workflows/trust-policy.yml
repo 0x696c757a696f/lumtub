@@ -76,5 +76,5 @@ jobs:
             gh release create trust-policy --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
               --title 'Trust policy' --notes 'What Lumtub trusts between releases (extra Google keys, distrusted keys, the Certificate Transparency log list), signed. Lumtub checks this release once a day; it is not an app release.'
           fi
-          gh release upload trust-policy "$out" "$out.sig" "$out.sig2" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload trust-policy "$out" "$out.sig" "$out.sig2" "$out.sig3" --repo "$GITHUB_REPOSITORY" --clobber
           echo "Published the trust policy ($(date -u +%Y-%m-%dT%H:%MZ))" | tee -a "$GITHUB_STEP_SUMMARY"

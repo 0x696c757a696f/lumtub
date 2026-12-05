@@ -233,10 +233,13 @@ piped.yt | https://api.piped.yt | 🇩🇪 | No | ![](https://api.piped.yt/regis
     // A day-old one is downloaded again.
     await file.writeAsString(jsonEncode(
         {...saved, 'updated': DateTime.now().subtract(const Duration(days: 2)).toIso8601String()}));
-    await make().servers();
+    final last = make();
+    await last.servers();
     // Known servers answered, so the list is downloaded in the background.
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(listRequests, 4);
+    // Its write still open would keep Windows from deleting the folder.
+    await last.saved;
   });
 
   test('streams off the allowed hosts are skipped', () {

@@ -874,6 +874,22 @@ class NativeCore {
     return decoded is Map<String, dynamic> ? decoded : null;
   }
 
+  /// Whether the Ed448 [signature] (RFC 8032, no context string) holds
+  /// for [message] under the public [key]; null without the core.
+  static bool? ed448Verify(List<int> key, List<int> message, List<int> signature) {
+    final core = instance;
+    if (core == null || !core.library.providesSymbol('lumtub_ed448_verify')) return null;
+    final verify = core.library.lookupFunction<
+        Int32 Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size, Pointer<Uint8>, Size),
+        int Function(Pointer<Uint8>, int, Pointer<Uint8>, int, Pointer<Uint8>, int)>(
+      'lumtub_ed448_verify',
+    );
+    return core.withBytes(
+        key,
+        (k, kl) => core.withBytes(message,
+            (m, ml) => core.withBytes(signature, (s, sl) => verify(k, kl, m, ml, s, sl) == 1)));
+  }
+
   static bool get canJoin => instance?.library.providesSymbol('lumtub_join') ?? false;
 
   Pointer<Utf8> Function(Pointer<Uint8>, int)? _join;

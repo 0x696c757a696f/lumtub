@@ -13,18 +13,30 @@ fn offered(quantum: Quantum) -> Vec<NamedGroup> {
 #[test]
 fn prefer_offers_the_hybrid_first_then_classic_groups() {
     let groups = offered(Quantum::Prefer);
-    assert_eq!(groups[0], NamedGroup::X25519MLKEM768);
-    assert!(groups.contains(&NamedGroup::X25519));
-    assert!(groups.contains(&NamedGroup::secp256r1));
+    assert_eq!(
+        groups,
+        [
+            NamedGroup::X25519MLKEM768,
+            NamedGroup::secp384r1,
+            NamedGroup::X25519,
+            NamedGroup::secp256r1,
+        ]
+    );
     assert_eq!(versions(Quantum::Prefer).len(), 2);
 }
 
 #[test]
-fn off_offers_no_hybrid() {
+fn off_offers_no_hybrid_and_256_bit_curves_last() {
     let groups = offered(Quantum::Off);
-    assert!(!groups.is_empty());
+    assert_eq!(
+        groups,
+        [
+            NamedGroup::secp384r1,
+            NamedGroup::X25519,
+            NamedGroup::secp256r1
+        ]
+    );
     assert!(groups.iter().all(|g| !hybrid(*g)));
-    assert_eq!(groups[0], NamedGroup::X25519);
 }
 
 #[test]
@@ -194,7 +206,30 @@ fn a_server_with_the_hybrid_agrees_on_it() {
     let (group, _) = handshake(local(Quantum::Require), "localhost", address).unwrap();
     assert_eq!(group, "X25519MLKEM768");
     let (group, _) = handshake(local(Quantum::Off), "localhost", address).unwrap();
-    assert_eq!(group, "X25519");
+    assert_eq!(group, "P-384");
+}
+
+#[test]
+fn the_hybrid_goes_without_a_spare_x25519_share() {
+    let share = groups(Quantum::Prefer)[0].start().unwrap();
+    assert_eq!(share.group(), NamedGroup::X25519MLKEM768);
+    assert!(share.hybrid_component().is_none());
+    let plain = aws_lc_rs::kx_group::X25519MLKEM768.start().unwrap();
+    assert_eq!(share.pub_key().len(), plain.pub_key().len());
+}
+
+#[test]
+fn a_server_without_the_hybrid_gets_p_384_before_256_bit_curves() {
+    // No share it can take comes first: it asks for P-384, and gets it.
+    let both = server(
+        vec![aws_lc_rs::kx_group::SECP384R1, aws_lc_rs::kx_group::X25519],
+        TLS13_AND_12,
+    );
+    let (group, version) = handshake(local(Quantum::Prefer), "localhost", both).unwrap();
+    assert_eq!(group, "P-384");
+    assert_eq!(version, rustls::ProtocolVersion::TLSv1_3);
+    let (group, _) = handshake(local(Quantum::Off), "localhost", both).unwrap();
+    assert_eq!(group, "P-384");
 }
 
 #[test]
@@ -369,8 +404,14 @@ fn live_cloudflare_agrees_on_the_hybrid() {
         restrict: Restrict::OFF,
     })
     .unwrap();
+    // P-384 is offered first, but a TLS 1.3 server picks by its own order;
+    // Cloudflare asks for X25519.
     let (group, _) = handshake(config, "cloudflare.com", "cloudflare.com:443").unwrap();
-    assert_eq!(group, "X25519");
+    println!("cloudflare.com System Off: {group}");
+    assert!(
+        ["P-384", "X25519", "P-256"].contains(&group.as_str()),
+        "{group}"
+    );
 }
 
 #[test]
@@ -408,6 +449,7 @@ fn live_requests_note_what_each_host_agreed_on() {
         "https://youtubei.googleapis.com/generate_204",
         "https://redirector.googlevideo.com/generate_204",
         "https://i.ytimg.com/generate_204",
+        "https://api.github.com/zen",
     ] {
         let answer = runtime.block_on(fetch(client.clone(), url));
         println!(
@@ -423,6 +465,16 @@ fn live_requests_note_what_each_host_agreed_on() {
         "youtubei.googleapis.com",
         "redirector.googlevideo.com",
     ] {
+        let off = config(Tls {
+            roots: Roots::System,
+            quantum: Quantum::Off,
+            restrict: Restrict::OFF,
+        })
+        .unwrap();
+        println!(
+            "{host} with no hybrid: {:?}",
+            handshake(off, host, (host, 443))
+        );
         let required = config(Tls {
             roots: Roots::System,
             quantum: Quantum::Require,

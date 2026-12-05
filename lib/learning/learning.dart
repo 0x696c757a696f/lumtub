@@ -897,8 +897,8 @@ class Learning extends ChangeNotifier {
       final license = _license!;
       final device = await _device();
       final receipt = _receipt;
-      _receiptDay = await Isolate.run(
-          () => ActivationReceipt.verify(receipt, codeId: license.id, device: device)?.day);
+      _receiptDay = await Isolate.run(() =>
+          ActivationReceipt.verify(receipt, codeId: license.id, device: device, kept: true)?.day);
       // A code kept before devices were counted gets the same grace as
       // one entered offline.
       if (_receiptDay == null && _entered == null) {
@@ -1003,14 +1003,14 @@ class Learning extends ChangeNotifier {
     if (sums.statusCode != 200) throw HttpException('SHA256SUMS HTTP ${sums.statusCode}');
     _serverDay = _dayOf(sums.headers['date']);
     final signature = await client
-        .get(Uri.parse('$learningPackRelease/SHA256SUMS.sig'))
+        .get(Uri.parse('$learningPackRelease/${SignedSums.signatureName}'))
         .timeout(const Duration(seconds: 30));
     if (signature.statusCode != 200) {
-      throw HttpException('SHA256SUMS.sig HTTP ${signature.statusCode}');
+      throw HttpException('${SignedSums.signatureName} HTTP ${signature.statusCode}');
     }
     final bytes = sums.bodyBytes;
     final text = signature.body;
-    // Ed25519 in Dart's BigInt takes long enough to drop frames.
+    // Off the UI thread, as each check of a license or receipt.
     final signed = await Isolate.run(() => SignedSums.verify(bytes, text));
     if (signed == null) throw const FormatException('The dictionary list is not signed by Lumtub');
     return signed;
@@ -1099,7 +1099,8 @@ class Learning extends ChangeNotifier {
         return (_Activation.revoked, null);
       }
       if (response.statusCode == 409) return (_Activation.devices, null);
-      final receipt = answer is Map ? answer['receipt'] : null;
+      // receipt2 is Ed448; `receipt` (Ed25519) is for older versions.
+      final receipt = answer is Map ? answer['receipt2'] : null;
       if (response.statusCode != 200 || receipt is! String) return (_Activation.offline, null);
       final device = await _device();
       final id = license.id;
@@ -1824,6 +1825,11 @@ class Learning extends ChangeNotifier {
 
   final _fetchingSegmenters = <DictionaryPack>{};
 
+  /// Segmenters fetched again this run because the kept one would not
+  /// open, such as one written by an older Lindera; once each, so a
+  /// published one that does not open either is not fetched in a loop.
+  final _refetchedSegmenters = <DictionaryPack>{};
+
   /// Opens [pack]'s segmenter, fetching it first when it is not there,
   /// such as for a dictionary downloaded before segmenters were. Lines
   /// are cut the old way until it is open.
@@ -1848,6 +1854,7 @@ class Learning extends ChangeNotifier {
         viewChanges.value++;
       } catch (e) {
         logWarn('Could not open the ${pack.name} segmenter: $e');
+        if (_refetchedSegmenters.add(pack)) unawaited(_downloadSegmenter(pack));
       }
       return;
     }

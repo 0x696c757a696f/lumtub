@@ -7,8 +7,10 @@ otherwise they are trusted besides yt-dlp's own (the system's store).
 
 LUMTUB_PQ is prefer, off or require. Python 3.15 sets the key exchange
 groups of each connection itself; before it, they come from the OpenSSL
-configuration Lumtub points OPENSSL_CONF at. OpenSSL 3.5 and later offer
-X25519MLKEM768 first by default; an older one cannot offer it at all, so
+configuration Lumtub points OPENSSL_CONF at. With prefer X25519MLKEM768
+goes first with a P-384 key share beside it, and X25519 and P-256 come
+last (256-bit curves alone are a last resort since the December 2026
+NSA/CISA advisory). OpenSSL before 3.5 cannot offer the hybrid at all, so
 with require every HTTPS connection is refused there instead of going out
 without it.
 
@@ -37,8 +39,11 @@ import sys
 
 from yt_dlp.networking import _helper
 
+# The same lists as YtDlpTls.groups in lib/yt_dlp_tls.dart. A '*' marks a
+# group that gets a key share in the first hello (OpenSSL 3.5 syntax).
 _GROUPS = {
-    'off': 'X25519:secp256r1:X448:secp384r1:secp521r1:ffdhe2048:ffdhe3072',
+    'prefer': '*X25519MLKEM768:*secp384r1:secp521r1:X448:X25519:secp256r1:ffdhe3072',
+    'off': 'secp384r1:secp521r1:X448:X25519:secp256r1:ffdhe3072',
     'require': 'X25519MLKEM768:SecP256r1MLKEM768',
 }
 _own = getattr(_helper, 'ssl_load_certs', None)
@@ -60,6 +65,9 @@ def _quantum(context):
             f'{ssl.OPENSSL_VERSION} cannot offer X25519MLKEM768, which Lumtub is set to require'
         )
     groups = _GROUPS.get(mode)
+    if '*' in (groups or '') and ssl.OPENSSL_VERSION_INFO < (3, 5):
+        # An older OpenSSL reads no '*': its own defaults stay.
+        groups = None
     if groups and hasattr(context, 'set_groups'):
         context.set_groups(groups)
     if mode == 'require':

@@ -9,12 +9,15 @@ vulnerability** on GitHub, rather than in a public issue.
 
 Every package on the Releases page comes with two independent proofs.
 
-- **The update signature** (`<package>.sig2`): Ed25519, ML-DSA-65 (FIPS 204)
-  and SLH-DSA-SHAKE-256s (FIPS 205) over the file's name and SHA-256. Lumtub
-  installs an update only when all three hold. The three rest on unrelated
-  problems (an elliptic curve, a structured lattice and a hash function), so
-  a forged package needs all three broken. The `<package>.sig` beside it
-  holds the first two, for versions before 0.2.76.
+- **The update signature** (`<package>.sig3`): Ed448 (RFC 8032), ML-DSA-65
+  (FIPS 204) and SLH-DSA-SHAKE-256s (FIPS 205) over the file's name and
+  SHA-256. Lumtub installs an update only when all three hold. The three
+  rest on unrelated problems (an elliptic curve, a structured lattice and a
+  hash function), so a forged package needs all three broken. Ed448 replaced
+  Ed25519 after the December 2026 NSA/CISA advisory against 256-bit curves.
+  The `<package>.sig2` beside it (Ed25519 in place of Ed448) is for 0.2.76,
+  and the `<package>.sig` (Ed25519 and ML-DSA-65) for versions before it;
+  both stop once few people are left on those versions.
 - **Build provenance**: a Sigstore-signed statement that the file was built by
   this repository's `Build` workflow from a given commit. Check it with the
   GitHub CLI:
@@ -29,12 +32,18 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
 
 ## What the app does to stay safe
 
-- **Updates** install only when both signatures hold, only for a newer version,
+- **Updates** install only when all three signatures hold, only for a newer version,
   and only for the package of the running architecture. On Windows the
   installer is checked once more through a handle that keeps the file from
   changing until it has started.
 - **Connections** use rustls with the X25519MLKEM768 post-quantum hybrid key
-  exchange first, TLS 1.2 and 1.3 only. Certificates are checked against
+  exchange first, then P-384, with X25519 and P-256 offered last (256-bit
+  curves alone are a last resort since the December 2026 NSA/CISA
+  advisory); yt-dlp's OpenSSL uses the same order. A TLS 1.3 server still
+  picks by its own preference: YouTube, googlevideo and Cloudflare agree on
+  the hybrid, while a server without it (api.github.com) or with it turned
+  off usually picks X25519 over P-384.
+  TLS 1.2 and 1.3 only. Certificates are checked against
   Mozilla's root list by default (Google's, or the system's store, can be
   chosen in Settings), so a root certificate added to the system, as an
   interception tool or a state-mandated root would be, is not trusted. A
@@ -69,7 +78,7 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   the system's store, whose private roots are never logged.
 - **The trust policy** (`lumtub-trust-policy.json` on the `trust-policy`
   release, built weekly by `.github/workflows/trust-policy.yml`) is signed
-  like an update package (Ed25519, ML-DSA-65 and SLH-DSA-SHAKE-256s) and
+  like an update package (Ed448, ML-DSA-65 and SLH-DSA-SHAKE-256s) and
   taken only when all three signatures hold and it is newer than the one in force, so an old policy
   served again changes nothing. It can add Google keys to the pins and keep
   them enforced past the built-in date (at most two years ahead, while the

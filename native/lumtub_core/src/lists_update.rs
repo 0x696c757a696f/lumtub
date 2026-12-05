@@ -46,6 +46,12 @@ fn read_signed(keys: &[u8], json: &[u8], signature: &[u8]) -> Result<Owned, Stri
     if !signing::verify_with(keys, NAME, &sha256(json), signature) {
         return Err("the signature does not match".into());
     }
+    read(json)
+}
+
+/// Reads [json] and checks that its lists hang together; the signature is
+/// the caller's to check.
+fn read(json: &[u8]) -> Result<Owned, String> {
     let owned: Owned =
         serde_json::from_slice(json).map_err(|e| format!("it does not read: {e}"))?;
     if owned.lists.is_empty() {
@@ -88,11 +94,24 @@ pub(crate) fn split(kept: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((&kept[4 + length..], signature))
 }
 
+/// Whether the signed file [kept] carries a signature older than the
+/// `.sig3`.
+pub(crate) fn kept_older(kept: &Path) -> bool {
+    std::fs::read(kept)
+        .ok()
+        .and_then(|kept| split(&kept).map(|(_, s)| s.len() != signing::SIGNATURE_LENGTH))
+        .unwrap_or(false)
+}
+
 /// The download kept in [folder] and its signature, when the pair verifies.
 fn stored(keys: &[u8], folder: &Path) -> Option<(Owned, Vec<u8>)> {
     let kept = std::fs::read(folder.join(KEPT)).ok()?;
     let (json, signature) = split(&kept)?;
-    Some((read_signed(keys, json, signature).ok()?, signature.to_vec()))
+    // A file kept by a version before the `.sig3` may carry a `.sig2`.
+    if !signing::verify_kept(keys, NAME, &sha256(json), signature) {
+        return None;
+    }
+    Some((read(json).ok()?, signature.to_vec()))
 }
 
 /// What is in use from [folder].
@@ -152,14 +171,17 @@ pub fn take(json: &[u8], signature: &[u8], folder: &Path) -> Result<Taken, Strin
 
 fn take_with(keys: &[u8], json: &[u8], signature: &[u8], folder: &Path) -> Result<Taken, String> {
     let owned = read_signed(keys, json, signature)?;
+    let used = in_use(keys, folder).version;
     let records = owned.lists.iter().map(|l| l.records.len()).sum();
     let taken = Taken {
         version: owned.version,
         lists: owned.lists.len(),
         records,
-        newer: owned.version > in_use(keys, folder).version,
+        newer: owned.version > used,
     };
-    if !taken.newer {
+    // The same file still replaces one kept with an older signature.
+    let same = owned.version == used && kept_older(&folder.join(KEPT));
+    if !taken.newer && !same {
         return Ok(taken);
     }
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
@@ -283,6 +305,33 @@ mod tests {
         let owned: Owned = serde_json::from_slice(&bundle(5)).unwrap();
         assert_eq!(owned.version, 5);
         assert_eq!(owned.lists, lists::built_in());
+    }
+
+    #[test]
+    fn a_file_kept_with_the_older_signature_counts_until_replaced() {
+        let dir = folder("older");
+        std::fs::create_dir_all(&dir).unwrap();
+        let version = built_version() + 1;
+        let json = bundle(version);
+        let older = signing::sign_v2(&SECRET, NAME, &sha256(&json));
+        std::fs::write(dir.join(KEPT), join(&json, &older)).unwrap();
+        assert_eq!(in_use(&keys(), &dir).version, version);
+        assert!(kept_older(&dir.join(KEPT)));
+        // A download needs the `.sig3`; the same file then replaces it.
+        assert!(take_with(&keys(), &json, &older, &dir).is_err());
+        assert!(
+            !take_with(&keys(), &json, &signed(&json), &dir)
+                .unwrap()
+                .newer
+        );
+        assert!(!kept_older(&dir.join(KEPT)));
+        assert_eq!(in_use(&keys(), &dir).signature, Some(signed(&json)));
+        // A forged older signature does not count.
+        let mut forged = older;
+        forged[0] ^= 1;
+        std::fs::write(dir.join(KEPT), join(&json, &forged)).unwrap();
+        assert!(!in_use(&keys(), &dir).downloaded);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     fn keys() -> Vec<u8> {

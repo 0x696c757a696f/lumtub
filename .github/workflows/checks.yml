@@ -108,6 +108,22 @@ jobs:
       - name: JavaScript (ESLint)
         run: .github/lint/node_modules/.bin/eslint -c .github/lint/eslint.config.mjs license-server docs/cards assets/botguard
 
+      # The learning packs' word segmenters are built by their own Lindera;
+      # a dictionary written by another format version doesn't open in the
+      # core, so a Lindera bump in one has to come with the other.
+      - name: Lindera in step with the learning packs
+        run: |
+          set -euo pipefail
+          locked() { awk '/^name = "lindera-dictionary"$/ { getline; gsub(/version = |"/, ""); print }' "$1"; }
+          core=$(locked native/lumtub_core/Cargo.lock)
+          builder=$(locked .github/learning/lindera_dict/Cargo.lock)
+          crates=$(sed -n 's/^ *version=\([0-9.]*\)$/\1/p' .github/workflows/learning-packs.yml)
+          echo "core $core, builder $builder, dictionary crates $crates"
+          if [[ "$builder" != "$core" || "$crates" != "$core" ]]; then
+            echo "::error::lindera-dictionary differs: core $core, .github/learning/lindera_dict $builder, learning-packs.yml $crates"
+            exit 1
+          fi
+
   analyze:
     name: Analyze
     runs-on: ubuntu-24.04

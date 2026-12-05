@@ -85,7 +85,7 @@ extension LifecycleActions on AppController {
         supportReminder.load()
       ).wait;
       this.supportReminder = supportReminder..used(DateTime.now());
-      AppLog.level = preferences.logLevel;
+      AppLog.level = SmokeCheck.detailedLog ? LogLevel.debug : preferences.logLevel;
       unawaited(writeLogsOff(preferences.logLevel == LogLevel.off));
       this.channelPlayback = channelPlayback;
       this.watchTime = watchTime;
@@ -142,7 +142,11 @@ extension LifecycleActions on AppController {
         // build that turned it on for everyone also brought dropped frames.
         libass: settings.libassSubtitles,
         // libmpv's own notes only with the debug level; it says a lot.
-        logLevel: preferences.logLevel == LogLevel.debug ? MPVLogLevel.info : MPVLogLevel.warn,
+        logLevel: SmokeCheck.detailedLog
+            ? MPVLogLevel.v
+            : preferences.logLevel == LogLevel.debug
+                ? MPVLogLevel.info
+                : MPVLogLevel.warn,
       ));
       await UpscaleShaders.prepare(directories.data, settings.upscaling);
       final ignoredOptions = await PlayerOptionApplicator.apply(player, settings);

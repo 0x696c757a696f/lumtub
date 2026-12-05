@@ -56,4 +56,74 @@ sleep 4
 wait "$rec" 2> /dev/null
 adb pull /sdcard/tv.mp4 "$out/tv.mp4" > /dev/null 2>&1
 adb shell wm size reset; adb shell wm density reset
+
+# Playback: Lumtub plays a generated video through libmpv once (see
+# lib/app/smoke_check.dart), reports which video output drew it and quits.
+pkg=io.github.lumtub.lumtub
+dir=/storage/emulated/0/Android/data/$pkg/files/smoke
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 \
+  -t 15 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$out/test.mp4" || exit 1
+adb shell am force-stop "$pkg"
+adb shell am start -W -n "$pkg/.MainActivity" --ez lumtub_smoke_folder true > /dev/null
+sleep 5
+adb shell am force-stop "$pkg"
+adb shell ls -ln "$(dirname "$dir")" || true
+adb push "$out/test.mp4" "$dir/test.mp4" > /dev/null || exit 1
+adb shell rm -f "$dir/result.json"
+adb shell touch "$dir/run"
+adb logcat -c
+adb shell am start -W -n "$pkg/.MainActivity"
+# The result is written after each play and again, with "passed", at the
+# end; wait for the end, up to 6 minutes.
+# A first play that has no result after 75 s has stalled: every thread's
+# stack is kept then, to show what libmpv waits on.
+for i in $(seq 120); do
+  adb shell "grep -q passed $dir/result.json" 2> /dev/null && break
+  if [ "$i" = 25 ] && ! adb shell "grep -q local $dir/result.json" 2> /dev/null; then
+    pid=$(adb shell pidof "$pkg" | tr -d '\r')
+    adb root > /dev/null 2>&1 && adb wait-for-device
+    adb shell debuggerd -b "$pid" > "$out/stacks.txt" 2>&1
+    echo "--- stalled play: threads of $pid"
+    awk '/^"/{name=$0} /#0[0-9] pc/{if (name!="") {print name; name=""} print}' "$out/stacks.txt" |
+      grep -E '^"|mpv|placebo|avcodec|mediacodec|EGL|GLES|libc.so \((__futex|pthread_cond|poll|epoll|read|ioctl)' | head -300
+  fi
+  sleep 3
+done
+adb logcat -d > "$out/logcat-playback.txt"
+adb pull "$dir/result.json" "$out/playback.json" > /dev/null 2>&1
+adb pull "$dir/result.json.local.png" "$out/playback-local.png" > /dev/null 2>&1
+adb pull "$dir/result.json.rendered.png" "$out/playback-rendered.png" > /dev/null 2>&1
+adb shell ls -ln "$dir" || true
+if adb pull "$dir/lumtub.log" "$out/lumtub.log" > /dev/null 2>&1; then
+  grep -v ' DEBUG ' "$out/lumtub.log" | tail -80
+  echo "--- video output and track changes"
+  grep -E 'Set property: (wid|vid|vo|hwdec|android-surface-size)=|Track switched|VideoOutput|direct surface|Android:' "$out/lumtub.log" | tail -80
+  echo "--- libmpv's last notes"
+  grep ' DEBUG ' "$out/lumtub.log" | tail -150
+fi
+grep -E ' flutter ?:' "$out/logcat-playback.txt" | tail -60
+[ -s "$out/playback.json" ] || { echo "::error::The playback check wrote no result"; exit 1; }
+cat "$out/playback.json"
+# Two plays: as Lumtub picks (MediaCodec straight to the screen where it
+# can), then with a picture setting, so libmpv's renderer draws.
+python3 - "$out/playback.json" <<'PY' || exit 1
+import json, sys
+r = json.load(open(sys.argv[1]))
+ok = True
+for name in ("local", "rendered"):
+    play = r.get(name) or {}
+    print(f"{name}: played={play.get('played')} direct={play.get('direct')} vo={play.get('current-vo')} hwdec={play.get('hwdec-current')}")
+    if play.get("played") is not True:
+        print(f"::error::The {name} play of the generated video failed")
+        ok = False
+local = r.get("local") or {}
+if ok and (local.get("direct") is not True or local.get("current-vo") != "mediacodec_embed"):
+    print(f"::error::MediaCodec did not draw straight to the screen (direct={local.get('direct')}, vo={local.get('current-vo')})")
+    ok = False
+rendered = (r.get("rendered") or {}).get("current-vo")
+if ok and rendered != "gpu-next":
+    print(f"::error::libmpv's renderer is {rendered}, not gpu-next")
+    ok = False
+sys.exit(0 if ok else 1)
+PY
 ls -l "$out"

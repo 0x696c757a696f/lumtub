@@ -161,6 +161,10 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         PlaybackService.createChannel(this)
+        // The emulator test (android/packaging/smoke.sh) has the app make
+        // its own folder on shared storage, so what adb puts in it is
+        // readable by the app; a folder adb makes there is not.
+        if (intent?.getBooleanExtra("lumtub_smoke_folder", false) == true) getExternalFilesDir("smoke")
         // The wallpaper is there from the first frame, before Dart asks.
         if (glassAtStart) showWallpaper(true, blur = getSharedPreferences("window", MODE_PRIVATE).getBoolean("glassBlur", true))
     }

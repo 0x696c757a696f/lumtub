@@ -56,17 +56,19 @@ task downloadDependencies(type: Exec) {
         }
         outputDir.mkdirs()
 
-        // libmpv for each ABI, from Predidit/libmpv-android-video-build.
-        // .github/scripts/upstream.py moves these lines to a newer release.
-        def libmpvRelease = "v1.3.1"
+        // libmpv for each ABI, built by lumtub-media-builds from mpv master
+        // (the same mpv commit as Linux). .github/scripts/upstream.py moves
+        // these lines to a newer release.
+        def libmpvRelease = "libmpv-20261204-35efcf53d"
         def libmpvSha256 = [
-            "arm64-v8a": "3bbceecd7616d5730e19865342a020834f00bdf77c25900e97c91a6e3e8141f8",
-            "armeabi-v7a": "96c37141ef20d1c73da01887f8ad6244aa7fccb44e805457d3eb15d2d71fde20",
-            "x86_64": "f01e9f1890091f4dd856cd37247e442d151b7815a86306581a1e9317ec566136",
-            "x86": "29919fb6d0e4cd3855ef4c951f1d1e7784889e8715bad3007e718f18b425d4bd",
+            "arm64-v8a": "d70d7bde65855017ff2e77bd30ffcfdc1b5d7f094c796976b71c463305a376ff",
+            "armeabi-v7a": "6cd6d2255f54abb0cc89fe37e5e8494898a25fec5d73a2c18926eac949282b35",
+            "x86_64": "8c1e918ea433b152b1d4411b1a53d37949905b139118a941c9d04987aec99bca",
+            "x86": "15e84739a85177dc6a1098490c75d65822c0ca1fd1c47ddfb60b79d40fc51ab4",
         ]
         def filesToDownload = libmpvSha256.collect { abi, sha256 ->
-            ["url": "https://github.com/Predidit/libmpv-android-video-build/releases/download/${libmpvRelease}/default-${abi}.jar", "sha256": sha256, "destination": file("$buildDir/${libmpvRelease}/default-${abi}.jar")]
+            def name = "libmpv-android-${abi}-${libmpvRelease}.jar"
+            ["url": "https://github.com/0x696c757a696f/lumtub-media-builds/releases/download/${libmpvRelease}/${name}", "sha256": sha256, "destination": file("$buildDir/${libmpvRelease}/${name}")]
         }
 
         filesToDownload.each { fileInfo ->

@@ -5,8 +5,40 @@ part of 'app_controller.dart';
 /// LUMTUB_SMOKE_VIDEO, then, if given, the YouTube video LUMTUB_SMOKE_YOUTUBE,
 /// saves a picture of each and quits, with exit code 0 only when the local
 /// video played.
+///
+/// An Android app gets no environment, so there the build machine asks for
+/// the check with a file `run` in the app's own folder on shared storage,
+/// which adb can write and, from Android 11, other apps cannot. The video
+/// and the results stay in that folder, and `run` is removed once read, so
+/// the check runs once.
 extension SmokeCheck on AppController {
-  static String? get _outFile => Platform.environment['LUMTUB_SMOKE'];
+  static const _androidFolder =
+      '/storage/emulated/0/Android/data/io.github.lumtub.lumtub/files/smoke';
+
+  static final bool _androidAsked = () {
+    if (!Platform.isAndroid) return false;
+    final run = File('$_androidFolder/run');
+    try {
+      if (!run.existsSync()) return false;
+      run.deleteSync();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }();
+
+  /// On Android the check also keeps libmpv's detailed notes in the log:
+  /// the build machine has nothing else to read when a play stalls.
+  static bool get detailedLog => _androidAsked;
+
+  static String? get _outFile =>
+      _androidAsked ? '$_androidFolder/result.json' : Platform.environment['LUMTUB_SMOKE'];
+
+  static String? get _localVideo =>
+      _androidAsked ? '$_androidFolder/test.mp4' : Platform.environment['LUMTUB_SMOKE_VIDEO'];
+
+  static String? get _youtubeVideo =>
+      _androidAsked ? null : Platform.environment['LUMTUB_SMOKE_YOUTUBE'];
 
   static bool get requested => (_outFile?.isNotEmpty ?? false) || (_showcase?.isNotEmpty ?? false);
 
@@ -417,8 +449,33 @@ extension SmokeCheck on AppController {
     await saveAppearance(start);
   }
 
+  /// Writes what the check found so far. On Android, where the build
+  /// machine cannot read the app's own folder, the app's log is copied
+  /// beside it too.
+  Future<void> _smokeProgress(File out, Map<String, Object?> results) async {
+    await out.writeAsString(jsonEncode(results));
+    await _smokeCopyLog();
+  }
+
+  Future<void> _smokeCopyLog() async {
+    final log = AppLog.current;
+    if (!_androidAsked || log == null) return;
+    try {
+      await log.flush();
+      // Written, not copied: a copy keeps the log's owner-only mode, which
+      // adb cannot read.
+      await File('$_androidFolder/lumtub.log').writeAsBytes(await log.file.readAsBytes());
+    } on FileSystemException catch (e) {
+      logDebug(() => 'Could not copy the log for the smoke check: $e');
+    }
+  }
+
   Future<void> runSmokeCheck() async {
     final out = File(_outFile!);
+    // A play that stalls still leaves the log for the build machine.
+    final logCopies = _androidAsked
+        ? Timer.periodic(const Duration(seconds: 15), (_) => unawaited(_smokeCopyLog()))
+        : null;
     final results = <String, Object?>{
       'version': appVersion,
       'system': Platform.operatingSystemVersion
@@ -427,17 +484,33 @@ extension SmokeCheck on AppController {
     try {
       final player = this.player;
       if (player == null) throw StateError('No player: ${error ?? status}');
-      final local = Platform.environment['LUMTUB_SMOKE_VIDEO'];
+      final local = _localVideo;
       if (local != null && local.isNotEmpty) {
         _ensureVideo(player);
-        await player.open(Media(local));
+        await _smokeOpen(player, local);
         results['local'] = await _smokeWatch(player, '${out.path}.local.png');
         passed = (results['local']! as Map)['played'] == true;
+        // Written as it goes, so a check that stalls later still leaves
+        // what it found.
+        await _smokeProgress(out, results);
+        if (Platform.isAndroid) {
+          // Above, MediaCodec may have drawn straight to the screen; a
+          // picture setting keeps the picture in libmpv's renderer
+          // (gpu-next), which is checked here too.
+          final before = settings;
+          await saveSettings(before.copyWith(picture: {...before.picture, 'brightness': 1}));
+          await _smokeOpen(player, local);
+          final rendered = await _smokeWatch(player, '${out.path}.rendered.png');
+          results['rendered'] = rendered;
+          await _smokeProgress(out, results);
+          passed = passed && rendered['played'] == true;
+          await saveSettings(before);
+        }
         final bilingual = await _smokeBilingual(player, local, out.path);
         results['bilingual'] = bilingual;
         passed = passed && bilingual['apart'] == true;
       }
-      final youtube = Platform.environment['LUMTUB_SMOKE_YOUTUBE'];
+      final youtube = _youtubeVideo;
       if (youtube != null && youtube.isNotEmpty) {
         try {
           unawaited(play(VideoItem(
@@ -471,9 +544,11 @@ extension SmokeCheck on AppController {
       results['error'] = '$e\n$stack';
     }
     results['passed'] = passed;
+    logCopies?.cancel();
     final text = const JsonEncoder.withIndent('  ').convert(results);
     logInfo('Smoke check: $text');
     await out.writeAsString(text);
+    await _smokeCopyLog();
     try {
       await shutdown(install: false).timeout(const Duration(seconds: 20));
     } catch (e) {
@@ -589,12 +664,50 @@ Escaping the box meant to hold them, and a technical talk
     return result;
   }
 
-  /// Waits until [player] is three seconds into a video with a picture.
+  /// Opens [path] as the app opens a video. On Android it is played as a
+  /// downloaded video is: on the watch page, whose picture view gives
+  /// MediaCodec its surface, and with the decoder and video output chosen
+  /// once frames show. Elsewhere the file opens in the player alone and
+  /// [_smokeWatch] chooses the output.
+  Future<void> _smokeOpen(Player player, String path) async {
+    if (!Platform.isAndroid) {
+      await _hdrDecodingBack(player);
+      await player.open(Media(path));
+      return;
+    }
+    final item = VideoItem(id: 'smoke-check', title: 'Smoke check', channel: '', url: path);
+    final serial = ++_playSerial;
+    _update(() {
+      playing = item;
+      mini = false;
+    });
+    await _hdrDecodingBack(player);
+    await _openLocal(item, serial, LocalVideo(File(path), const {}, const [], const []));
+  }
+
+  /// Waits until [player] is five seconds into a video with a picture.
   Future<Map<String, Object?>> _smokeWatch(Player player, String picture,
       {Duration wait = const Duration(seconds: 60)}) async {
     final clock = Stopwatch()..start();
+    // The output is chosen half a second after frames show; on Android the
+    // picture may then move to the direct surface, which reopens the track.
     while (clock.elapsed < wait &&
-        !(player.state.position >= const Duration(seconds: 3) && (player.state.width ?? 0) > 0)) {
+        !(player.state.position > const Duration(milliseconds: 500) &&
+            (player.state.width ?? 0) > 0)) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    logInfo('Smoke check: frames at ${player.state.position.inMilliseconds} ms, '
+        '${player.state.width}x${player.state.height}');
+    if (!Platform.isAndroid) {
+      try {
+        await inspectCurrentDecoder(delay: const Duration(milliseconds: 500))
+            .timeout(const Duration(seconds: 20));
+      } on TimeoutException {
+        logWarn('Smoke check: choosing the output took over 20 s');
+      }
+    }
+    while (clock.elapsed < wait &&
+        !(player.state.position >= const Duration(seconds: 5) && (player.state.width ?? 0) > 0)) {
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
     final played =
@@ -605,25 +718,34 @@ Escaping the box meant to hold them, and a technical talk
       'position': player.state.position.inMilliseconds / 1000,
       'size': '${player.state.width}x${player.state.height}',
       'error': playbackError,
+      if (Platform.isAndroid) 'direct': _directOutput,
     };
     final native = player.platform;
     if (native is NativePlayer) {
       for (final name in ['hwdec-current', 'video-codec', 'current-vo', 'current-ao', 'path']) {
         try {
-          result[name] = await native.getProperty(name);
+          // Bounded: libmpv answers only once its core is free.
+          result[name] = await native.getProperty(name).timeout(const Duration(seconds: 10));
         } catch (e) {
           logDebug(() => 'Could not read an mpv property for the smoke check ($name): $e');
         }
       }
     }
     try {
-      final shot = await player.screenshot(format: 'image/png');
+      // Bounded: with the picture straight from MediaCodec there may be no
+      // frame for libmpv to take.
+      final shot =
+          await player.screenshot(format: 'image/png').timeout(const Duration(seconds: 10));
       if (shot != null) await File(picture).writeAsBytes(shot);
       result['picture'] = shot?.length;
     } catch (e) {
       result['picture'] = '$e';
     }
-    await player.stop();
+    try {
+      await player.stop().timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      result['stop'] = 'libmpv did not stop within 10 s';
+    }
     return result;
   }
 }

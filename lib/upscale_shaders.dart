@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -17,6 +18,12 @@ import 'player_settings.dart';
 abstract final class UpscaleShaders {
   static Directory? _folder;
   static final _ready = <Upscaling>{};
+  static final _descriptions = <String>{};
+
+  /// The passes the prepared shaders name in their `//!DESC` lines. mpv's
+  /// gpu renderer reports a pass as `user shader: <name>`, gpu-next by the
+  /// bare name, so the names tell its passes from the renderer's own.
+  static Set<String> get descriptions => _descriptions;
 
   /// The asset files of [tier], in the order mpv runs them.
   static List<String> files(Upscaling tier) => switch (tier) {
@@ -49,6 +56,9 @@ abstract final class UpscaleShaders {
       await folder.create(recursive: true);
       for (final name in files(tier)) {
         final bytes = (await rootBundle.load('assets/shaders/$name')).buffer.asUint8List();
+        for (final line in const LineSplitter().convert(latin1.decode(bytes))) {
+          if (line.startsWith('//!DESC ')) _descriptions.add(line.substring(8).trim());
+        }
         final file = File('${folder.path}${Platform.pathSeparator}$name');
         if (await file.exists() && await file.length() == bytes.length) continue;
         final part = File('${file.path}.part');
@@ -70,4 +80,30 @@ abstract final class UpscaleShaders {
     return [for (final name in files(tier)) '${folder.path}${Platform.pathSeparator}$name']
         .join(Platform.isWindows ? ';' : ':');
   }
+}
+
+/// The 画质增强 shaders among the passes in mpv's `vo-passes` [json], by
+/// the [names] in their `//!DESC` lines. The gpu renderer describes such a
+/// pass as `user shader: <name> (<plane>)`, gpu-next as the name alone or
+/// joined with other steps of the same pass.
+Set<String> shaderPasses(String json, Set<String> names) {
+  final found = <String>{};
+  final Object? data;
+  try {
+    data = jsonDecode(json);
+  } on FormatException {
+    return found;
+  }
+  if (data is! Map) return found;
+  for (final list in data.values) {
+    if (list is! List) continue;
+    for (final pass in list) {
+      final desc = pass is Map ? pass['desc'] : null;
+      if (desc is! String) continue;
+      for (final name in names) {
+        if (desc.contains(name)) found.add(name);
+      }
+    }
+  }
+  return found;
 }

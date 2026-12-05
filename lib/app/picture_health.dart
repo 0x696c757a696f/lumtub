@@ -416,10 +416,8 @@ extension PictureHealth on AppController {
     }
     try {
       final shaders = await platform.getProperty('glsl-shaders');
-      final passes = RegExp(r'user shader: ([^"]+)')
-          .allMatches(await platform.getProperty('vo-passes'))
-          .map((m) => m[1]!.trim())
-          .toSet();
+      final passes =
+          shaderPasses(await platform.getProperty('vo-passes'), UpscaleShaders.descriptions);
       final size =
           '${await platform.getProperty('video-params/h')}p in a player ${await platform.getProperty('osd-height')} px tall';
       logInfo(passes.isNotEmpty

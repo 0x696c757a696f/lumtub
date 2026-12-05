@@ -68,8 +68,10 @@ LGPL FFmpeg and the other libraries linked into it:
 - Linux: built by https://github.com/0x696c757a696f/lumtub-media-builds with
   mpv's gpl option off (release and sources in
   usr/share/doc/libmpv/manifest.txt; licences in usr/share/doc/libmpv/licenses).
-- Android: the default build of
-  https://github.com/Predidit/libmpv-android-video-build.
+- Android: built by https://github.com/0x696c757a696f/lumtub-media-builds
+  with the build scripts of
+  https://github.com/Predidit/libmpv-android-video-build (FFmpeg without
+  GPL parts, mpv's gpl option off; sources in the release's versions.txt).
 - macOS and iOS: Mpv.framework linked from MPVKit's LGPL libraries
   (https://github.com/mpvkit/MPVKit). On macOS, libmpv and libplacebo
   themselves are built from mpv's and libplacebo's sources by

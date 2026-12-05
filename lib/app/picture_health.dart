@@ -88,6 +88,8 @@ extension PictureHealth on AppController {
         await _chooseAndroidOutput(platform);
       } else if (Platform.isAndroid && (hwdec.isEmpty || hwdec == 'no')) {
         await _androidHardwareAgain(platform, normalized);
+      } else if (Platform.isMacOS) {
+        await _chooseMacOutput(platform);
       }
       final range = await _readDynamicRange(platform);
       _update(() {
@@ -487,20 +489,27 @@ extension PictureHealth on AppController {
   /// videos keep the settings' decoding (copy-back with auto-safe).
   /// The direct surface needs zero-copy MediaCodec, which this switches
   /// to while it shows. [_hdrDecodingBack] undoes all of it.
+  /// Android shows HDR as HDR from Android 10 (Android TV from 9), where
+  /// the HDR metadata reaches the screen without tunnelled decoding and
+  /// SurfaceControl exists. Older systems tone-map in the renderer.
+  Future<bool> _androidHdrSystem() async =>
+      await VideoController.androidSdk() >= (Device.tv ? 28 : 29);
+
   Future<void> _chooseAndroidOutput(NativePlayer platform) async {
     if (_directOutput) return;
     final current = (await platform.getProperty('hwdec-current')).trim();
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
     final hdr = DynamicRange.isHdrTransfer(gamma);
     final video = videoController;
-    // 护眼暖色 multiplies Flutter's drawing under it, which a direct surface
-    // is not part of: the picture would be covered in the warm colour.
-    final warm = appearance.warmthAt(DateTime.now()) > 0.001;
-    if (video != null && !warm && !_directLeft) {
-      final screen = hdr ? await VideoController.displayHdrTypes() : const <String>[];
+    final warm = await _warmKeepsRenderer();
+    if (video != null && !_directLeft) {
+      final screen = hdr && await _androidHdrSystem()
+          ? await VideoController.displayHdrTypes()
+          : const <String>[];
       final hdrDirect = hdr && screen.contains(gamma);
       final direct = hdrDirect ||
           (!hdr &&
+              !warm &&
               !PlayerOptionApplicator.needsRenderer(settings) &&
               await VideoController.androidSdk() >= 29);
       if (direct) {
@@ -531,6 +540,38 @@ extension PictureHealth on AppController {
     if (hdr && current == 'mediacodec') await _hdrThroughMpv(platform, gamma);
   }
 
+  /// On macOS an HDR picture goes to an AVSampleBufferDisplayLayer of its
+  /// own (libmpv's avfoundation output) where a screen shows EDR, which
+  /// macOS shows as HDR; picture settings do not apply to it then, as on
+  /// Android. Mirroring, turning and zooming move it back to mpv's
+  /// renderer ([_rendererFor]). Elsewhere mpv maps it to standard range.
+  Future<void> _chooseMacOutput(NativePlayer platform) async {
+    if (_directOutput || _directLeft) return;
+    final video = videoController;
+    if (video == null) return;
+    final gamma = (await platform.getProperty('video-params/gamma')).trim();
+    if (!DynamicRange.isHdrTransfer(gamma)) return;
+    if (!PictureTransform.isDefaultNow) {
+      _directLeft = true;
+      return;
+    }
+    final headroom = await VideoController.edrHeadroom();
+    if (headroom <= 1.01) {
+      logInfo('HDR ($gamma) on macOS: no screen shows EDR; mpv maps it to standard range');
+      _directLeft = true;
+      return;
+    }
+    if (await video.showDirectSurface(true)) {
+      _directOutput = true;
+      _hdrNative = true;
+      logInfo('HDR ($gamma) on macOS: shown in a system video layer as HDR '
+          '(EDR headroom ${headroom.toStringAsFixed(1)})');
+    } else {
+      _directLeft = true;
+      logInfo('HDR ($gamma) on macOS: the system video layer could not be made');
+    }
+  }
+
   /// Android fell to decoding on the CPU although the phone decodes this
   /// codec in hardware (MediaCodecList, [PlayerSettings.decoderResults]).
   /// mpv gives up on hardware decoding for the rest of a video after
@@ -543,16 +584,18 @@ extension PictureHealth on AppController {
     if (!(settings.decoderResults[codec]?.isHardware ?? false)) return;
     _hardwareRetried = true;
     final video = videoController;
-    final warm = appearance.warmthAt(DateTime.now()) > 0.001;
+    final warm = await _warmKeepsRenderer();
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
     final hdr = DynamicRange.isHdrTransfer(gamma);
-    final screen = hdr ? await VideoController.displayHdrTypes() : const <String>[];
+    final screen = hdr && await _androidHdrSystem()
+        ? await VideoController.displayHdrTypes()
+        : const <String>[];
     final direct = video != null &&
-        !warm &&
         !_directLeft &&
         (hdr
             ? screen.contains(gamma)
-            : !PlayerOptionApplicator.needsRenderer(settings) &&
+            : !warm &&
+                !PlayerOptionApplicator.needsRenderer(settings) &&
                 await VideoController.androidSdk() >= 29);
     logInfo('Android: $codec fell to software decoding; opening MediaCodec again '
         '${direct ? 'with the direct surface' : 'with copy-back'}');
@@ -576,6 +619,20 @@ extension PictureHealth on AppController {
     // Read again once the decoder has opened, for the status and the log.
     unawaited(inspectCurrentDecoder(delay: const Duration(seconds: 2)));
   }
+
+  /// Whether 护眼暖色 keeps a standard range picture in mpv's renderer:
+  /// Flutter multiplies its own drawing, which a direct surface is not
+  /// part of, unless the display hardware warms that surface (Android 16
+  /// and later, [VideoController.directWarmthSupported]). An HDR picture
+  /// on an HDR screen goes there all the same, without the warm light
+  /// where the hardware can't add it: HDR first.
+  Future<bool> _warmKeepsRenderer() async =>
+      appearance.warmthAt(DateTime.now()) > 0.001 && !await VideoController.directWarmthSupported();
+
+  /// Whether the warm light coming on moves the picture back to mpv's
+  /// renderer: a standard range one on a direct surface that can't carry it.
+  Future<bool> warmLeavesDirectOutput() async =>
+      _directOutput && !_hdrNative && !await VideoController.directWarmthSupported();
 
   /// A moment after the picture went to the direct surface, MediaCodec
   /// must be decoding into it: where it is not (the decoder would not open
@@ -629,6 +686,20 @@ extension PictureHealth on AppController {
     final player = this.player;
     final platform = player?.platform;
     if (player == null || platform is! NativePlayer) return;
+    if (Platform.isMacOS) {
+      logInfo('macOS: $needed needs mpv\'s renderer; the HDR picture is mapped to standard range');
+      _directOutput = false;
+      _hdrNative = false;
+      _directLeft = true;
+      try {
+        await videoController?.showDirectSurface(false);
+      } catch (e) {
+        logWarn('Could not move the picture back to mpv\'s renderer: $e');
+      }
+      final range = await _readDynamicRange(platform);
+      _update(() => dynamicRange = range);
+      return;
+    }
     logInfo('Android: $needed needs mpv\'s renderer; the picture leaves the direct surface');
     final hdr = _hdrNative;
     final before = _hwdecBeforeDirect;
@@ -705,7 +776,7 @@ extension PictureHealth on AppController {
           transfer: transfer,
           primaries: primaries,
           screen: screen,
-          path: DynamicRangePath.direct,
+          path: Platform.isMacOS ? DynamicRangePath.systemLayer : DynamicRangePath.direct,
           output: ratio == null
               ? DynamicRangeOutput.unknown
               : ratio > 1.01

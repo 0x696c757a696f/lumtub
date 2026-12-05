@@ -573,20 +573,19 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                   subtitle: Text(av1Note(settings), style: _note(context)),
                 ),
             subtitle: tr('AV1 hardware decoding')),
-        if (!Platform.isIOS)
-          SettingEntry(
-              tr('HDR videos'),
-              (context) => NormalItem(
-                    title: tr('HDR videos'),
-                    subtitle: tr('{0}: {1}', [settings.hdr.label, settings.hdr.description]),
-                    leading: _icon(AppIcons.sun),
-                    onTap: () => pickDescribed<HdrPreference>(context,
-                        title: tr('HDR videos'),
-                        current: settings.hdr,
-                        values: [for (final h in HdrPreference.values) (h, h.label, h.description)],
-                        onSelected: (v) => save(settings.copyWith(hdr: v))),
-                  ),
-              subtitle: tr('HDR tone mapping standard range SDR')),
+        SettingEntry(
+            tr('HDR videos'),
+            (context) => NormalItem(
+                  title: tr('HDR videos'),
+                  subtitle: tr('{0}: {1}', [settings.hdr.label, settings.hdr.description]),
+                  leading: _icon(AppIcons.sun),
+                  onTap: () => pickDescribed<HdrPreference>(context,
+                      title: tr('HDR videos'),
+                      current: settings.hdr,
+                      values: [for (final h in HdrPreference.values) (h, h.label, h.description)],
+                      onSelected: (v) => save(settings.copyWith(hdr: v))),
+                ),
+            subtitle: tr('HDR tone mapping standard range SDR')),
         SettingEntry(
             tr('Enable hardware decoding'),
             (context) => SwitchItem(

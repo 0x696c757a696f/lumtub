@@ -194,6 +194,10 @@ class NativeVideoController extends PlatformVideoController {
       return controller;
     }
 
+    // Lumtub: on macOS an HDR picture can move to a layer of its own
+    // ([showLayer]); its view reports to this handle.
+    if (Platform.isMacOS) controller.directHandle = handle;
+
     // Lumtub: on Windows only the Direct3D 11 interop is loaded unless
     // zero-copy DXVA2 is asked for. Loading every interop made a Direct3D 9
     // device too, which held up drawing the window.
@@ -282,6 +286,100 @@ class NativeVideoController extends PlatformVideoController {
     }
   }
 
+  /// Lumtub: on macOS, the address of the player's HDR layer's sink, which
+  /// libmpv's avfoundation video output takes as --wid; null until the
+  /// layer is first shown.
+  int? _layerAddress;
+  bool _layerShown = false;
+
+  /// Lumtub: on macOS, sends the picture to the player's HDR layer ([on]:
+  /// libmpv's avfoundation output into an AVSampleBufferDisplayLayer,
+  /// which macOS shows as HDR on a screen that can) or back to the OpenGL
+  /// texture. The video track opens again, as the decoder hands its frames
+  /// to the output it was opened for. False where there is no such layer.
+  Future<bool> showLayer(bool on) => lock.synchronized(() async {
+        if (!Platform.isMacOS) return !on;
+        if (on == _layerShown) return true;
+        final handle = await player.handle;
+        if (on) {
+          try {
+            _layerAddress ??= await _channel.invokeMethod<int>(
+              'Layer.Create',
+              {'handle': handle.toString()},
+            );
+          } catch (_) {
+            _layerAddress = null;
+          }
+          final address = _layerAddress;
+          if (address == null || address == 0) return false;
+          directHandle = handle;
+        }
+        String vid;
+        try {
+          vid = (await platform.getProperty('vid', waitForInitialization: false)).trim();
+        } catch (_) {
+          vid = 'auto';
+        }
+        final reopen = vid != 'no';
+        if (reopen) await setProperty('vid', 'no');
+        if (on) {
+          await setProperty('wid', _layerAddress.toString());
+          await setProperty('vo', 'avfoundation');
+        } else {
+          await setProperty('vo', configuration.vo!);
+        }
+        if (reopen) {
+          await setProperty('vid', vid);
+          await player.seek(player.state.position);
+        }
+        _layerShown = on;
+        directSurface.value = on;
+        PlatformVideoController.anyDirectSurface.value = on;
+        return true;
+      });
+
+  /// Lumtub: how much brighter than standard white the Mac's screens or
+  /// the iPhone's or iPad's screen can show (EDR headroom): above 1 where
+  /// HDR can be shown; 1 elsewhere.
+  static Future<double> edrHeadroom() async {
+    if (!Platform.isMacOS && !Platform.isIOS) return 1;
+    try {
+      return (await _channel.invokeMethod<num>('Layer.EdrHeadroom'))?.toDouble() ?? 1;
+    } catch (_) {
+      return 1;
+    }
+  }
+
+  /// Lumtub: how much brighter than standard white the Mac's screen shows
+  /// now: above 1 while it shows HDR (EDR) content.
+  static Future<double> edrNow() async {
+    if (!Platform.isMacOS) return 1;
+    try {
+      return (await _channel.invokeMethod<num>('Layer.EdrNow'))?.toDouble() ?? 1;
+    } catch (_) {
+      return 1;
+    }
+  }
+
+  /// Lumtub: the warm light's colour (0xAARRGGBB, white for none) for every
+  /// HDR layer; Core Animation multiplies it over the picture.
+  static Future<bool> setLayerWarmth(int argb) async {
+    if (!Platform.isMacOS) return false;
+    try {
+      return await _channel.invokeMethod<bool>('Layer.WarmthAll', {'argb': argb}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Lumtub: mirrors the picture in the HDR layer (mpv's hflip filter
+  /// can't take VideoToolbox frames).
+  Future<void> setLayerMirror(bool on) async {
+    if (!Platform.isMacOS || _layerAddress == null) return;
+    final handle = await player.handle;
+    await _channel.invokeMethod('Layer.Mirror', {'handle': handle.toString(), 'on': on});
+  }
+
   /// Lumtub: releases the video output while the [Player] lives on, so a
   /// new [VideoController] can make one on a new graphics device.
   Future<void> release() => _dispose();
@@ -296,6 +394,7 @@ class NativeVideoController extends PlatformVideoController {
     await videoParamsSubscription?.cancel();
     final handle = await player.handle;
     _controllers.remove(handle);
+    if (_layerShown) PlatformVideoController.anyDirectSurface.value = false;
     // Lumtub: the layer stays, as mpv holds its address.
     if (layerHandle != null) return;
     await _channel.invokeMethod(

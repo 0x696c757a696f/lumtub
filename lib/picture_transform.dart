@@ -24,8 +24,19 @@ class PictureTransform extends ChangeNotifier {
 
   bool get isDefault => !mirrored && rotation == 0 && zoom == 1;
 
+  /// Whether the picture shown now is neither mirrored, turned nor zoomed
+  /// (the last transform changed), for choosing its output (AppController).
+  static bool isDefaultNow = true;
+
+  @override
+  void notifyListeners() {
+    isDefaultNow = isDefault;
+    super.notifyListeners();
+  }
+
   /// Called before a mirror, turn or zoom: libmpv's renderer does them, so
-  /// the picture leaves Android's direct surface first (AppController).
+  /// the picture leaves Android's direct surface or the Mac's HDR layer
+  /// first (AppController).
   static Future<void> Function()? needsRenderer;
 
   Future<void> _renderer(bool needed) async {

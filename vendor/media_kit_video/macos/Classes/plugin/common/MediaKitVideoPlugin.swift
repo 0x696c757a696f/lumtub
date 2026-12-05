@@ -28,7 +28,20 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
       utils: utils
     )
     registrar.addMethodCallDelegate(instance, channel: channel)
+    #if canImport(FlutterMacOS)
+      // Lumtub: the HDR layer's view, an AppKitView in Dart.
+      registrar.register(
+        PlayerLayerViewFactory(layers: { [weak instance] handle in instance?.layers[handle] }),
+        withId: "com.alexmercerind/media_kit_video/layer"
+      )
+    #endif
   }
+
+  #if canImport(FlutterMacOS)
+    /// Lumtub: each player's HDR layer, kept while the app runs: mpv may
+    /// hold its sink's address.
+    private var layers = [Int64: PlayerLayer]()
+  #endif
 
   private let channel: FlutterMethodChannel
   private let videoOutputManager: VideoOutputManager
@@ -57,6 +70,10 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
       handleSetSizeMethodCall(call.arguments, result)
     case "VideoOutputManager.Dispose":
       handleDisposeMethodCall(call.arguments, result)
+    #if canImport(FlutterMacOS)
+    case let method where method.hasPrefix("Layer."):
+      handleLayerMethodCall(method, call.arguments, result)
+    #endif
     case "Utils.EnterNativeFullscreen":
       handleEnterNativeFullscreenMethodCall(call.arguments, result)
     case "Utils.ExitNativeFullscreen":
@@ -65,6 +82,47 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
       result(FlutterMethodNotImplemented)
     }
   }
+
+  #if canImport(FlutterMacOS)
+    private func handleLayerMethodCall(
+      _ method: String,
+      _ arguments: Any?,
+      _ result: FlutterResult
+    ) {
+      let args = arguments as? [String: Any] ?? [:]
+      switch method {
+      case "Layer.EdrHeadroom":
+        return result(PlayerLayer.edrHeadroom)
+      case "Layer.EdrNow":
+        // Above 1 while the screen shows EDR (HDR) content now.
+        let window = NSApp.windows.first { $0.isMainWindow } ?? NSApp.windows.first
+        return result(Double((window?.screen ?? NSScreen.main)?.maximumExtendedDynamicRangeColorComponentValue ?? 1))
+      case "Layer.WarmthAll":
+        let argb = UInt32(truncatingIfNeeded: (args["argb"] as? NSNumber)?.int64Value ?? 0xFFFF_FFFF)
+        PlayerLayer.warmth = argb
+        for layer in layers.values { layer.setWarmth(argb: argb) }
+        return result(true)
+      default:
+        break
+      }
+      guard let handleStr = args["handle"] as? String, let handle = Int64(handleStr) else {
+        return result(FlutterError(code: "handle", message: "handle must be an Int64", details: nil))
+      }
+      if method == "Layer.Create" {
+        let layer = layers[handle] ?? PlayerLayer()
+        layers[handle] = layer
+        return result(layer.address)
+      }
+      guard let layer = layers[handle] else { return result(nil) }
+      switch method {
+      case "Layer.Mirror":
+        layer.setMirror(args["on"] as? Bool ?? false)
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  #endif
 
   private func handleCreateMethodCall(
     _ arguments: Any?,

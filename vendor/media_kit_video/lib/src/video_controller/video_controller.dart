@@ -4,6 +4,7 @@
 /// All rights reserved.
 /// Use of this source code is governed by MIT license that can be found in the LICENSE file.
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 
@@ -171,7 +172,18 @@ class VideoController {
   Future<bool> showDirectSurface(bool on) async {
     final instance = await platform.future;
     if (instance is AndroidVideoController) return instance.showDirectSurface(on);
+    if (instance is NativeVideoController) return instance.showLayer(on);
     return !on;
+  }
+
+  /// Lumtub: how much brighter than standard white the screens of a Mac,
+  /// iPhone or iPad can show (EDR headroom); 1 elsewhere.
+  static Future<double> edrHeadroom() => NativeVideoController.edrHeadroom();
+
+  /// Lumtub: mirrors the picture on the Mac's HDR layer.
+  Future<void> setLayerMirror(bool on) async {
+    final instance = await platform.future;
+    if (instance is NativeVideoController) await instance.setLayerMirror(on);
   }
 
   /// Lumtub: Android's API level; 0 elsewhere.
@@ -191,8 +203,26 @@ class VideoController {
   /// (Android 14 and later): above 1 while HDR is on screen; null where
   /// the system does not say.
   static Future<double?> displayHdrSdrRatio() async {
+    if (Platform.isMacOS) return NativeVideoController.edrNow();
     if (!AndroidVideoController.supported) return null;
     return AndroidVideoController.displayHdrSdrRatio();
+  }
+
+  /// Lumtub: hands the warm light's colour (0xAARRGGBB, white for none)
+  /// to Android's direct surfaces; true where they carry it.
+  static Future<bool> setDirectWarmth(int argb) async {
+    if (Platform.isMacOS) return NativeVideoController.setLayerWarmth(argb);
+    if (!AndroidVideoController.supported) return false;
+    return AndroidVideoController.setDirectWarmth(argb);
+  }
+
+  /// Lumtub: whether Android's direct surfaces can carry the warm light
+  /// (Android 16 and later, where the display hardware applies 3D lookup
+  /// tables).
+  static Future<bool> directWarmthSupported() async {
+    if (Platform.isMacOS) return true;
+    if (!AndroidVideoController.supported) return false;
+    return AndroidVideoController.directWarmthSupported();
   }
 
   /// A [Future] that completes when the first video frame has been rendered.

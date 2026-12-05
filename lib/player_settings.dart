@@ -197,10 +197,10 @@ enum Upscaling {
 
 /// Which version of a video with high dynamic range plays. Mostly the
 /// picture reaches the screen through an 8-bit standard range texture, so
-/// an HDR one is tone mapped down to standard range; on an Android HDR
-/// screen it is shown as HDR (FormatPolicy.nativeHdr).
+/// an HDR one is tone mapped down to standard range; on an HDR screen of
+/// Android, iOS or macOS it is shown as HDR (FormatPolicy.nativeHdr).
 enum HdrPreference {
-  auto('Automatic', 'Standard range version; HDR with Quality first or on a phone HDR screen'),
+  auto('Automatic', 'Standard range version; HDR with Quality first or on a screen that shows HDR'),
   sdr('Standard range version',
       'Plays the version YouTube made for normal screens; less decoding work'),
   hdr('HDR version', 'Tone mapped to this screen; 10-bit decoding uses more power');

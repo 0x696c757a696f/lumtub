@@ -108,9 +108,9 @@ pub struct Settings {
     pub audio_language: String,
     /// The tallest display in physical pixels; 0 when unknown.
     pub display: u32,
-    /// Whether an HDR picture reaches this screen as HDR (an Android HDR
-    /// screen, where MediaCodec decodes into an HDR surface), not mapped
-    /// down to an 8-bit standard range texture.
+    /// Whether an HDR picture reaches this screen as HDR (an HDR screen
+    /// where the system's own video surface or layer shows it: Android,
+    /// iOS, macOS), not mapped down to an 8-bit standard range texture.
     pub native_hdr: bool,
 }
 

@@ -45,7 +45,9 @@ if [ ! -S "$XDG_RUNTIME_DIR/wayland-hdr" ]; then
   exit 1
 fi
 
-export WAYLAND_DISPLAY=wayland-hdr GDK_BACKEND=wayland
+# A headless Weston names no GPU, so Mesa's hardware path finds none:
+# llvmpipe on shared memory buffers gives the app OpenGL, as a GPU would.
+export WAYLAND_DISPLAY=wayland-hdr GDK_BACKEND=wayland LIBGL_ALWAYS_SOFTWARE=1
 HOME="$out/home" LANG=en_US.UTF-8 APPIMAGE_EXTRACT_AND_RUN=1 LUMTUB_SMOKE="$out/result.json" \
   LUMTUB_SMOKE_VIDEO="$out/hdr.mp4" LUMTUB_SMOKE_HDR_SCREEN=1 timeout 300 "$appimage" > "$out/stdout.txt" 2>&1 &
 app=$!
@@ -80,6 +82,8 @@ for picture in "$out"/screen-*.png; do
   [ -e "$picture" ] || continue
   spread=$(convert "$picture" -gravity center -crop 40%x30%+0+0 +repage -colorspace gray -format '%[fx:standard_deviation]' info: 2> /dev/null)
   echo "$(basename "$picture"): spread ${spread:-?}"
+  # A coarse map of the screen, for reading the layout from the log.
+  convert "$picture" -resize '8x5!' -depth 8 txt:- 2> /dev/null | grep -o '#[0-9A-F]\{6\}' | paste -sd ' ' -
   if awk -v s="${spread:-0}" 'BEGIN { exit !(s > 0.08) }'; then seen=1; fi
 done
 

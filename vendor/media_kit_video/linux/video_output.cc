@@ -271,6 +271,8 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
             context_config = EGL_NO_CONFIG_KHR;
             self->configless = TRUE;
           }
+        } else if (view != NULL && direct_video_possible()) {
+          g_message("media_kit: DirectVideo: EGL has no EGL_KHR_no_config_context; HDR stays mapped");
         }
         self->egl_context = eglCreateContext(self->egl_display, context_config, 
                                              EGL_NO_CONTEXT, context_attribs);
@@ -652,6 +654,8 @@ gboolean video_output_set_direct(VideoOutput* self, gboolean on) {
     return TRUE;
   }
   if (!self->configless || self->texture_gl == NULL || self->render_context == NULL || self->destroyed) {
+    g_message("media_kit: DirectVideo: not made (configless %d, OpenGL %d)", self->configless,
+              self->texture_gl != NULL && self->render_context != NULL);
     return FALSE;
   }
   DirectVideo* direct = direct_video_new(GTK_WIDGET(self->view), self->egl_display, self->egl_context,

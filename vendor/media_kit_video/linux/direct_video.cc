@@ -485,7 +485,10 @@ DirectVideo* direct_video_new(GtkWidget* view,
   if (view == nullptr || context == EGL_NO_CONTEXT || render_context == nullptr || texture == nullptr) {
     return nullptr;
   }
-  if (!GlobalsReady() || !LoadWaylandEgl()) return nullptr;
+  if (!GlobalsReady() || !LoadWaylandEgl()) {
+    g_message("media_kit: DirectVideo: no colour management or libwayland-egl");
+    return nullptr;
+  }
   EGLConfig config = TenBitConfig(display);
   if (config == nullptr) {
     g_message("media_kit: DirectVideo: no 10-bit EGL config");
@@ -501,6 +504,7 @@ DirectVideo* direct_video_new(GtkWidget* view,
   self->texture = texture;
   self->scale = std::max(1, gtk_widget_get_scale_factor(view));
   if (!Attach(self)) {
+    g_message("media_kit: DirectVideo: the subsurface could not be attached");
     delete self;
     return nullptr;
   }

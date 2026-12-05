@@ -1074,6 +1074,63 @@ jobs:
             Lumtub_*_linux-${{ matrix.package_arch }}.AppImage.zsync
           if-no-files-found: error
 
+  linux-hdr:
+    name: Linux HDR on Wayland
+    # The x64 AppImage on a headless Weston with colour management: an HDR
+    # video goes to the 10-bit subsurface under the window and shows through
+    # the box Flutter leaves clear (linux/packaging/hdr-check.sh).
+    needs: linux
+    if: ${{ !cancelled() && needs.linux.result == 'success' && !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Read the pins
+        run: grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Lumtub-linux-x64-appimage
+          path: ${{ runner.temp }}/appimage
+      - name: Build Weston
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends meson ninja-build pkg-config libwayland-dev wayland-protocols \
+            libpixman-1-dev libxkbcommon-dev libinput-dev libevdev-dev libdrm-dev libgbm-dev libegl-dev libgles-dev \
+            libegl1-mesa-dev libgl1-mesa-dri libcairo2-dev libpango1.0-dev libpng-dev liblcms2-dev libdisplay-info-dev \
+            libudev-dev libseat-dev hwdata ffmpeg imagemagick
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/weston.tar.xz" \
+            "https://gitlab.freedesktop.org/wayland/weston/-/releases/$WESTON_VERSION/downloads/weston-$WESTON_VERSION.tar.xz"
+          sha256sum "$RUNNER_TEMP/weston.tar.xz"
+          echo "$WESTON_SHA256  $RUNNER_TEMP/weston.tar.xz" | sha256sum -c
+          tar -xf "$RUNNER_TEMP/weston.tar.xz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/weston-$WESTON_VERSION"
+          meson setup build --prefix="$RUNNER_TEMP/weston" -Dbackend-drm=false -Dbackend-rdp=false -Dbackend-vnc=false \
+            -Dbackend-pipewire=false -Dbackend-x11=false -Dbackend-wayland=false -Dbackend-default=headless \
+            -Dxwayland=false -Dremoting=false -Dpipewire=false -Dsystemd=false -Dimage-jpeg=false -Dimage-webp=false \
+            -Ddemo-clients=false -Dsimple-clients= -Dshell-ivi=false -Dshell-kiosk=false -Dtests=false \
+            || { meson configure build 2> /dev/null | head -n 120; exit 1; }
+          ninja -C build install
+          echo "$RUNNER_TEMP/weston/bin" >> "$GITHUB_PATH"
+          ls "$RUNNER_TEMP/weston/bin"
+      - name: HDR check
+        run: |
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/weston/lib/x86_64-linux-gnu:$RUNNER_TEMP/weston/lib"
+          chmod +x "$RUNNER_TEMP"/appimage/Lumtub_*_linux-x64.AppImage
+          linux/packaging/hdr-check.sh "$RUNNER_TEMP"/appimage/Lumtub_*_linux-x64.AppImage "$RUNNER_TEMP/hdr"
+      - name: Upload the HDR check
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: hdr-linux
+          path: |
+            ${{ runner.temp }}/hdr
+            !${{ runner.temp }}/hdr/hdr.mp4
+          if-no-files-found: ignore
+
   showcase:
     name: README pictures
     # Runs only for a commit whose message contains [showcase]: pushes the

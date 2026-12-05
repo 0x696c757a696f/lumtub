@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# The Wayland HDR check: starts the AppImage on a headless Weston with
+# colour management, plays a generated PQ BT.2020 video (the smoke check in
+# lib/app/smoke_check.dart, its virtual screen counted as HDR) and keeps a
+# picture of the screen, what the app reports and its log in <output>. It
+# passes when the picture went to the 10-bit Wayland subsurface and the
+# video's box on the screen shows the video, not a hole or black.
+#
+#   hdr-check.sh <AppImage> <output folder>   (weston and weston-screenshooter on PATH)
+set -uo pipefail
+
+appimage=$(realpath "$1")
+out=$2
+mkdir -p "$out/home" "$out/runtime"
+out=$(cd "$out" && pwd)
+chmod 700 "$out/runtime"
+
+# Bright colour bars, encoded as PQ BT.2020 10-bit HEVC with HDR10 metadata.
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 \
+  -t 15 -vf format=yuv420p10le -c:v libx265 -preset ultrafast \
+  -x265-params "colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:master-display=G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1):max-cll=1000,400:log-level=error" \
+  -color_primaries bt2020 -color_trc smpte2084 -colorspace bt2020nc -c:a aac -shortest "$out/hdr.mp4"
+
+cat > "$out/weston.ini" <<'INI'
+[core]
+color-management=true
+idle-time=0
+
+[shell]
+panel-position=none
+background-color=0xff602080
+INI
+
+export XDG_RUNTIME_DIR="$out/runtime"
+weston --backend=headless --renderer=gl --width=1600 --height=1000 --socket=wayland-hdr \
+  --config="$out/weston.ini" --debug --log="$out/weston.txt" &
+compositor=$!
+for _ in $(seq 1 50); do
+  [ -S "$XDG_RUNTIME_DIR/wayland-hdr" ] && break
+  sleep 0.2
+done
+if [ ! -S "$XDG_RUNTIME_DIR/wayland-hdr" ]; then
+  echo "Weston did not start:"
+  cat "$out/weston.txt"
+  exit 1
+fi
+
+export WAYLAND_DISPLAY=wayland-hdr GDK_BACKEND=wayland
+HOME="$out/home" LANG=en_US.UTF-8 APPIMAGE_EXTRACT_AND_RUN=1 LUMTUB_SMOKE="$out/result.json" \
+  LUMTUB_SMOKE_VIDEO="$out/hdr.mp4" LUMTUB_SMOKE_HDR_SCREEN=1 timeout 300 "$appimage" > "$out/stdout.txt" 2>&1 &
+app=$!
+# Pictures while the video plays: the app quits once it has checked it.
+shot=0
+while kill -0 "$app" 2> /dev/null; do
+  sleep 4
+  shot=$((shot + 1))
+  (cd "$out" && weston-screenshooter > /dev/null 2>&1 && for f in wayland-screenshot-*.png; do
+    [ -e "$f" ] && mv "$f" "screen-$(printf %02d "$shot").png"
+  done)
+done
+wait "$app"
+code=$?
+kill "$compositor" 2> /dev/null
+wait "$compositor" 2> /dev/null
+cp -r "$out/home/.local/share/lumtub/logs" "$out/logs" 2> /dev/null || true
+rm -rf "${out:?}/home" "${out:?}/runtime"
+
+echo "--- result"
+cat "$out/result.json" 2> /dev/null || echo "No result written."
+echo "--- the HDR path in the log"
+grep -h "DirectVideo\|HDR (\|Smoke check" "$out/stdout.txt" "$out"/logs/*.log 2> /dev/null | head -n 40
+direct=0
+grep -q '"direct": *true' "$out/result.json" 2> /dev/null && direct=1
+grep -q "first frame on the HDR subsurface.*(shown)" "$out/stdout.txt" || direct=0
+
+# The screen while the video played: the brightest variation in the middle
+# of the window, where the video's box is, from the colour bars.
+seen=0
+for picture in "$out"/screen-*.png; do
+  [ -e "$picture" ] || continue
+  spread=$(convert "$picture" -gravity center -crop 40%x30%+0+0 +repage -colorspace gray -format '%[fx:standard_deviation]' info: 2> /dev/null)
+  echo "$(basename "$picture"): spread ${spread:-?}"
+  if awk -v s="${spread:-0}" 'BEGIN { exit !(s > 0.08) }'; then seen=1; fi
+done
+
+if [[ $code -ne 0 || $direct -ne 1 || $seen -ne 1 ]]; then
+  echo "HDR check failed: exit $code, subsurface $direct, video seen $seen"
+  echo "--- end of the app's output"
+  tail -n 60 "$out/stdout.txt" 2> /dev/null
+  echo "--- end of Weston's log"
+  tail -n 40 "$out/weston.txt" 2> /dev/null
+  exit 1
+fi
+echo "HDR check passed"

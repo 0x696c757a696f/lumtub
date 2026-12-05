@@ -25,12 +25,14 @@ Future<void> enterFullscreen(BuildContext context) {
     if (!isFullscreen(context)) {
       if (context.mounted) {
         final stateValue = state(context);
+        // Lumtub: two asks in a row (turning the phone, 自动全屏) both read
+        // the page's context before the first view opened.
+        if (_routes[stateValue]?.isActive ?? false) return;
         final contextNotifierValue = contextNotifier(context);
         final videoViewParametersNotifierValue =
             videoViewParametersNotifier(context);
         final controllerValue = controller(context);
-        Navigator.of(context, rootNavigator: true).push(
-          PageRouteBuilder(
+        final route = PageRouteBuilder<void>(
             pageBuilder: (_, __, ___) => Material(
               child: VideoControlsThemeDataInjector(
                 // NOTE: Make various *VideoControlsThemeData from the parent context available in the fullscreen context.
@@ -101,8 +103,9 @@ Future<void> enterFullscreen(BuildContext context) {
                 ),
               );
             },
-          ),
-        );
+          );
+        _routes[stateValue] = route;
+        Navigator.of(context, rootNavigator: true).push(route);
         await onEnterFullscreen(context)?.call();
       }
     }
@@ -117,13 +120,32 @@ Future<void> exitFullscreen(BuildContext context) {
         await Navigator.of(context).maybePop();
         // It is known that this [context] will have a [FullscreenInheritedWidget] above it.
         if (context.mounted) {
-          FullscreenInheritedWidget.of(context).parent.refreshView();
+          final parent = FullscreenInheritedWidget.of(context).parent;
+          // Lumtub: the page that opened the view may be gone by now.
+          if (parent.mounted) parent.refreshView();
         }
       }
       // [exitNativeFullscreen] is moved to [WillPopScope] in [FullscreenInheritedWidget].
       // This is because [exitNativeFullscreen] needs to be called when the user presses the back button.
     }
   });
+}
+
+/// Lumtub: the fullscreen route each [VideoState] opened.
+final _routes = Expando<Route<void>>();
+
+/// Lumtub: takes the fullscreen view of [state] away without leaving native
+/// fullscreen and without its exit callbacks, for when the page holding
+/// [state] goes away while the view is open (picture in picture shows the
+/// video alone). A view left open would outlive its [Video] and call back
+/// into a page that is gone. Returns whether a view was open.
+bool dropFullscreen(VideoState state) {
+  final route = _routes[state];
+  _routes[state] = null;
+  final navigator = route?.navigator;
+  if (route == null || navigator == null || !route.isActive) return false;
+  navigator.removeRoute(route);
+  return true;
 }
 
 /// Toggles fullscreen for the [Video] present in the current [BuildContext].

@@ -1110,10 +1110,10 @@ jobs:
           cd "$RUNNER_TEMP/weston-$WESTON_VERSION"
           # Options change between Weston releases: pass only the ones this
           # release knows.
-          known=$(cat meson.options meson_options.txt 2> /dev/null | grep -oE "^option\('[a-z0-9-]+'" | cut -d"'" -f2)
+          known=$(cat meson.options meson_options.txt 2> /dev/null | tr -d ' \t\n' | grep -oE "option\('[a-z0-9-]+'" | cut -d"'" -f2)
           args=()
           for o in backend-drm=false backend-rdp=false backend-vnc=false backend-pipewire=false backend-x11=false \
-            backend-wayland=false backend-default=headless xwayland=false remoting=false pipewire=false systemd=false \
+            backend-wayland=false backend-default=headless renderer-vulkan=false xwayland=false remoting=false pipewire=false systemd=false \
             image-jpeg=false image-webp=false simple-clients= shell-ivi=false shell-kiosk=false shell-lua=false \
             tests=false; do
             if grep -qx "${o%%=*}" <<< "$known"; then args+=("-D$o"); else echo "Weston has no option ${o%%=*}"; fi

@@ -33,4 +33,6 @@ class AndroidVideoController extends PlatformVideoController {
   static Future<List<String>> displayHdrTypes() async => const [];
 
   static Future<double?> displayHdrSdrRatio() async => null;
+  static Future<bool> setDirectWarmth(int argb) async => false;
+  static Future<bool> directWarmthSupported() async => false;
 }

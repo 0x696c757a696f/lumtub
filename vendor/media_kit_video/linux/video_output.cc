@@ -226,8 +226,27 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
     EGLContext flutter_context = eglGetCurrentContext();
     EGLSurface flutter_draw_surface = eglGetCurrentSurface(EGL_DRAW);
     EGLSurface flutter_read_surface = eglGetCurrentSurface(EGL_READ);
+    // Lumtub: Flutter 3.50 keeps no context current on the platform thread
+    // (fl_view.cc clears it before the engine starts). Its display is the
+    // one fl_opengl_manager.cc opens for GDK's display; EGL hands back the
+    // same display for the same native display, so EGLImages still reach
+    // Flutter's textures.
+    if (flutter_context == EGL_NO_CONTEXT) {
+      flutter_display = EGL_NO_DISPLAY;
+      GdkDisplay* gdk_display = gdk_display_get_default();
+      if (GDK_IS_WAYLAND_DISPLAY(gdk_display)) {
+        flutter_display = eglGetPlatformDisplayEXT(
+            EGL_PLATFORM_WAYLAND_EXT, gdk_wayland_display_get_wl_display(gdk_display), NULL);
+      } else if (GDK_IS_X11_DISPLAY(gdk_display)) {
+        flutter_display = eglGetPlatformDisplayEXT(
+            EGL_PLATFORM_X11_EXT, gdk_x11_display_get_xdisplay(gdk_display), NULL);
+      }
+      if (flutter_display != EGL_NO_DISPLAY && !eglInitialize(flutter_display, NULL, NULL)) {
+        flutter_display = EGL_NO_DISPLAY;
+      }
+    }
     
-    if (flutter_display != EGL_NO_DISPLAY && flutter_context != EGL_NO_CONTEXT) {
+    if (flutter_display != EGL_NO_DISPLAY) {
       self->egl_display = flutter_display;
       
       // Bind OpenGL ES API (Flutter uses OpenGL ES on Linux)
@@ -237,7 +256,17 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
       EGLConfig config = NULL;
       EGLint config_id = 0;
       
-      if (eglQueryContext(self->egl_display, flutter_context, EGL_CONFIG_ID, &config_id)) {
+      if (flutter_context == EGL_NO_CONTEXT) {
+        // The attributes fl_opengl_manager.cc chooses Flutter's config by.
+        const EGLint flutter_attribs[] = {EGL_RED_SIZE,   8, EGL_GREEN_SIZE,   8,
+                                          EGL_BLUE_SIZE,  8, EGL_ALPHA_SIZE,   8,
+                                          EGL_DEPTH_SIZE, 8, EGL_STENCIL_SIZE, 8,
+                                          EGL_NONE};
+        EGLint num_configs = 0;
+        if (!eglChooseConfig(self->egl_display, flutter_attribs, &config, 1, &num_configs) || num_configs < 1) {
+          config = NULL;
+        }
+      } else if (eglQueryContext(self->egl_display, flutter_context, EGL_CONFIG_ID, &config_id)) {
         g_print("media_kit: VideoOutput: Flutter's EGL config ID: %d\n", config_id);
         
         // Get Flutter's exact config

@@ -86,6 +86,14 @@ while (-not $app.HasExited -and $clock.Elapsed.TotalSeconds -lt 300) {
   $m = Measure-Middle $bitmap
   Write-Output ('screen-{0:D2}: magenta {1:N2}, spread {2:N3}' -f $shot, $m.magenta, $m.spread)
   if ($m.magenta -lt 0.05 -and $m.spread -gt 0.08) { $seen = $true }
+  # A coarse map of the window, for reading the layout from the log.
+  $cells = for ($r = 0; $r -lt 5; $r++) {
+    for ($c = 0; $c -lt 8; $c++) {
+      $p = $bitmap.GetPixel([int]($bitmap.Width * ($c + 0.5) / 8), [int]($bitmap.Height * ($r + 0.5) / 5))
+      '{0:X2}{1:X2}{2:X2}' -f $p.R, $p.G, $p.B
+    }
+  }
+  Write-Output ($cells -join ' ')
   $graphics.Dispose()
   $bitmap.Dispose()
 }

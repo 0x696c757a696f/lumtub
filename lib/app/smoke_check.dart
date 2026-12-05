@@ -671,8 +671,7 @@ Escaping the box meant to hold them, and a technical talk
   /// once frames show. Elsewhere the file opens in the player alone and
   /// [_smokeWatch] chooses the output.
   Future<void> _smokeOpen(Player player, String path) async {
-    final watchPage =
-        Platform.isAndroid || Platform.environment['LUMTUB_SMOKE_HDR_SCREEN'] == '1';
+    final watchPage = Platform.isAndroid || Platform.environment['LUMTUB_SMOKE_HDR_SCREEN'] == '1';
     if (!watchPage) {
       await _hdrDecodingBack(player);
       await player.open(Media(path));

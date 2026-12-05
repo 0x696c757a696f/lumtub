@@ -151,7 +151,14 @@ VideoOutput::~VideoOutput() {
     assert(texture_variants_.empty());
   }
 
-  thread_pool_ref_->Post([this]() { surface_manager_.reset(); }).get();
+  thread_pool_ref_->Post([this]() {
+    if (direct_ != nullptr && surface_manager_ != nullptr) {
+      surface_manager_->MakeCurrent(true);
+      direct_.reset();
+      surface_manager_->MakeCurrent(false);
+    }
+    surface_manager_.reset();
+  }).get();
 }
 
 void VideoOutput::NotifyRender() {
@@ -174,6 +181,14 @@ void VideoOutput::NotifyRender() {
 
 void VideoOutput::Render() {
   const auto start = std::chrono::steady_clock::now();
+  // Lumtub: the picture goes under the window instead of to Flutter.
+  if (direct_ != nullptr && surface_manager_ != nullptr) {
+    surface_manager_->MakeCurrent(true);
+    direct_->Draw(render_context_);
+    surface_manager_->MakeCurrent(false);
+    render_timing_.Add(std::chrono::steady_clock::now() - start);
+    return;
+  }
   if (texture_id_) {
     // H/W
     if (surface_manager_ != nullptr) {
@@ -551,4 +566,46 @@ int64_t VideoOutput::GetVideoHeight() {
   }
 
   return height;
+}
+
+bool VideoOutput::SetDirect(bool on, HWND root, HWND view) {
+  return thread_pool_ref_
+      ->Post([this, on, root, view]() {
+        if (destroyed_ || surface_manager_ == nullptr) return !on;
+        if (on == (direct_ != nullptr)) return true;
+        surface_manager_->MakeCurrent(true);
+        if (on) {
+          char force[4] = {};
+          const bool check =
+              ::GetEnvironmentVariableA("LUMTUB_SMOKE_HDR_SCREEN", force,
+                                        sizeof(force)) > 0 &&
+              force[0] == '1';
+          direct_ = DirectOutput::Create(
+              surface_manager_->device(), surface_manager_->display(),
+              surface_manager_->context(), root, view, check);
+        } else {
+          direct_.reset();
+        }
+        surface_manager_->MakeCurrent(false);
+        if (!on || direct_ != nullptr) {
+          // The new output gets a picture at once, a paused one too.
+          CheckAndResize();
+          Render();
+        }
+        return !on || direct_ != nullptr;
+      })
+      .get();
+}
+
+void VideoOutput::SetDirectRect(double x, double y, double width,
+                                double height) {
+  thread_pool_ref_->Post([this, x, y, width, height]() {
+    if (destroyed_ || direct_ == nullptr || surface_manager_ == nullptr) {
+      return;
+    }
+    direct_->SetRect(x, y, width, height);
+    surface_manager_->MakeCurrent(true);
+    direct_->Draw(render_context_);
+    surface_manager_->MakeCurrent(false);
+  });
 }

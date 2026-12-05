@@ -81,3 +81,25 @@ void video_output_manager_dispose(VideoOutputManager* self, gint64 handle) {
     g_hash_table_remove(self->video_outputs, GINT_TO_POINTER(handle));
   }
 }
+
+gboolean video_output_manager_set_direct(VideoOutputManager* self, gint64 handle, gboolean on) {
+  VideoOutput* video_output =
+      (VideoOutput*)g_hash_table_lookup(self->video_outputs, GINT_TO_POINTER(handle));
+  if (video_output == NULL) {
+    return !on;
+  }
+  return video_output_set_direct(video_output, on);
+}
+
+void video_output_manager_set_direct_rect(VideoOutputManager* self,
+                                          gint64 handle,
+                                          double x,
+                                          double y,
+                                          double width,
+                                          double height) {
+  VideoOutput* video_output =
+      (VideoOutput*)g_hash_table_lookup(self->video_outputs, GINT_TO_POINTER(handle));
+  if (video_output != NULL) {
+    video_output_set_direct_rect(video_output, x, y, width, height);
+  }
+}

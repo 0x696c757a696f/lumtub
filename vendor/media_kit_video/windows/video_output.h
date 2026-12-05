@@ -25,6 +25,7 @@
 #include <flutter/standard_method_codec.h>
 
 #include "angle_surface_manager.h"
+#include "direct_output.h"
 #include "thread_pool.h"
 
 typedef struct _VideoOutputConfiguration {
@@ -87,6 +88,14 @@ class VideoOutput {
   // Lumtub: frame timings since the last call, for the log.
   std::string TakeStats();
 
+  // Lumtub: shows the picture in a 10-bit HDR visual under |root| instead
+  // of the texture, or stops; false when it cannot (direct_output.h).
+  bool SetDirect(bool on, HWND root, HWND view);
+
+  // Lumtub: the picture's box in the view while it shows under the window,
+  // in logical pixels.
+  void SetDirectRect(double x, double y, double width, double height);
+
   // Lumtub: stops libmpv's callbacks and rendering, keeping every texture
   // alive; the engine is closing and its raster thread may still read them,
   // so the object is then left allocated instead of destroyed.
@@ -140,6 +149,7 @@ class VideoOutput {
   // H/W rendering.
 
   std::unique_ptr<ANGLESurfaceManager> surface_manager_ = nullptr;
+  std::unique_ptr<DirectOutput> direct_ = nullptr;
   std::unordered_map<int64_t,
                      std::unique_ptr<FlutterDesktopGpuSurfaceDescriptor>>
       textures_ = {};

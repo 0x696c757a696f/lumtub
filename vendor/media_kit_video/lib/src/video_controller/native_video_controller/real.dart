@@ -6,6 +6,8 @@
 import 'dart:io';
 import 'dart:async';
 import 'dart:collection';
+import 'dart:typed_data';
+import 'dart:ui' show Rect;
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:synchronized/synchronized.dart';
@@ -196,7 +198,10 @@ class NativeVideoController extends PlatformVideoController {
 
     // Lumtub: on macOS an HDR picture can move to a layer of its own
     // ([showLayer]); its view reports to this handle.
-    if (Platform.isMacOS) controller.directHandle = handle;
+    // On Linux and Windows it can move to a surface under the window.
+    if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+      controller.directHandle = handle;
+    }
 
     // Lumtub: on Windows only the Direct3D 11 interop is loaded unless
     // zero-copy DXVA2 is asked for. Loading every interop made a Direct3D 9
@@ -298,6 +303,7 @@ class NativeVideoController extends PlatformVideoController {
   /// texture. The video track opens again, as the decoder hands its frames
   /// to the output it was opened for. False where there is no such layer.
   Future<bool> showLayer(bool on) => lock.synchronized(() async {
+        if (Platform.isLinux || Platform.isWindows) return _showSubsurface(on);
         if (!Platform.isMacOS) return !on;
         if (on == _layerShown) return true;
         final handle = await player.handle;
@@ -338,10 +344,80 @@ class NativeVideoController extends PlatformVideoController {
         return true;
       });
 
+  /// Lumtub: on a Wayland desktop that takes HDR surfaces, mpv draws into
+  /// a 10-bit subsurface under the window described as PQ BT.2020; on
+  /// Windows with HDR on, into a 10-bit HDR10 swap chain in a
+  /// DirectComposition visual under the window. The view leaves the
+  /// picture's box clear ([setSubsurfaceRect]); [on] false goes back to
+  /// the texture. False where the system cannot.
+  Future<bool> _showSubsurface(bool on) async {
+    if (on == _layerShown) return true;
+    final handle = await player.handle;
+    if (on) {
+      // The picture is tone mapped for the screen's own peak.
+      final peak = _subsurfacePeak;
+      await setProperty('target-trc', 'pq');
+      await setProperty('target-prim', 'bt.2020');
+      if (peak >= 100) await setProperty('target-peak', peak.round().toString());
+    }
+    bool shown;
+    try {
+      shown = await _channel.invokeMethod<bool>(
+              'VideoOutputManager.Direct', {'handle': handle.toString(), 'on': on}) ??
+          false;
+    } catch (_) {
+      shown = false;
+    }
+    if (on && !shown) {
+      await setProperty('target-trc', 'auto');
+      await setProperty('target-prim', 'auto');
+      await setProperty('target-peak', 'auto');
+      return false;
+    }
+    if (!on) {
+      await setProperty('target-trc', 'auto');
+      await setProperty('target-prim', 'auto');
+      await setProperty('target-peak', 'auto');
+    }
+    try {
+      await const MethodChannel('lumtub/window_frame').invokeMethod('setVideoHole', on);
+    } catch (_) {}
+    _layerShown = on;
+    directSurface.value = on;
+    PlatformVideoController.anyDirectSurface.value = on;
+    return true;
+  }
+
+  static double _subsurfacePeak = 0;
+
+  /// Lumtub: where the picture's box is in the view, in logical pixels,
+  /// while it shows on the subsurface.
+  Future<void> setSubsurfaceRect(Rect rect) async {
+    if (!(Platform.isLinux || Platform.isWindows) || !_layerShown) {
+      debugPrint('media_kit: subsurface box $rect not sent (shown $_layerShown)');
+      return;
+    }
+    final handle = await player.handle;
+    await _channel.invokeMethod('VideoOutputManager.DirectRect', {
+      'handle': handle.toString(),
+      'rect': Float64List.fromList([rect.left, rect.top, rect.width, rect.height]),
+    });
+  }
+
   /// Lumtub: how much brighter than standard white the Mac's screens or
   /// the iPhone's or iPad's screen can show (EDR headroom): above 1 where
   /// HDR can be shown; 1 elsewhere.
   static Future<double> edrHeadroom() async {
+    if (Platform.isLinux || Platform.isWindows) {
+      try {
+        final answer =
+            await _channel.invokeMapMethod<String, Object?>('VideoOutputManager.DirectHeadroom');
+        _subsurfacePeak = (answer?['peak'] as num?)?.toDouble() ?? 0;
+        return (answer?['headroom'] as num?)?.toDouble() ?? 1;
+      } catch (_) {
+        return 1;
+      }
+    }
     if (!Platform.isMacOS && !Platform.isIOS) return 1;
     try {
       return (await _channel.invokeMethod<num>('Layer.EdrHeadroom'))?.toDouble() ?? 1;

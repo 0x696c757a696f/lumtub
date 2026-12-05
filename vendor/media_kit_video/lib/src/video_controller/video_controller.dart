@@ -204,6 +204,7 @@ class VideoController {
   /// the system does not say.
   static Future<double?> displayHdrSdrRatio() async {
     if (Platform.isMacOS) return NativeVideoController.edrNow();
+    if (Platform.isLinux || Platform.isWindows) return NativeVideoController.edrHeadroom();
     if (!AndroidVideoController.supported) return null;
     return AndroidVideoController.displayHdrSdrRatio();
   }

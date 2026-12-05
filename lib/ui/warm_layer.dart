@@ -94,8 +94,10 @@ class WarmLayer extends StatelessWidget {
     // for a standard range one): it is shown without the warm light rather
     // than mapped to standard range.
     // On macOS an HDR picture in its own layer is warmed by Core Animation
-    // there, as on iOS.
-    final native = Platform.isAndroid || Platform.isMacOS;
+    // there, as on iOS. On Linux and Windows an HDR picture under the
+    // window shows through a clear box, which a multiply would fill with
+    // the warm colour: it is shown without the warm light.
+    final native = Platform.isAndroid || Platform.isMacOS || Platform.isLinux || Platform.isWindows;
     final light = Positioned.fill(
       child: IgnorePointer(
         child: TweenAnimationBuilder<double>(

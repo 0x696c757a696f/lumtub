@@ -686,10 +686,10 @@ class _DirectSurface extends StatelessWidget {
           if (rect.width <= 1.0 && rect.height <= 1.0) return ColoredBox(color: parameters.fill);
           // macOS: the player's HDR layer fills the view and fits the
           // picture in itself (resizeAspect), as on iOS.
-          // Linux: mpv draws into a subsurface under the window; the view
-          // leaves the box clear and tells where it is.
+          // Linux and Windows: mpv draws into a surface under the window;
+          // the view leaves the box clear and tells where it is.
           final native = notifier;
-          if (Platform.isLinux && native is NativeVideoController) {
+          if ((Platform.isLinux || Platform.isWindows) && native is NativeVideoController) {
             return _SubsurfaceHole(controller: native);
           }
           if (Platform.isMacOS) {
@@ -744,7 +744,8 @@ class _DirectSurface extends StatelessWidget {
       );
 }
 
-/// Lumtub: the box an HDR picture on a Wayland subsurface shows through:
+/// Lumtub: the box an HDR picture under the window (a Wayland subsurface,
+/// a DirectComposition visual on Windows) shows through:
 /// painted clear, so neither Flutter's drawing nor the window's background
 /// covers the subsurface under them, and sent to the plugin whenever it
 /// moves (checked every frame, as a moved ancestor does not repaint it).

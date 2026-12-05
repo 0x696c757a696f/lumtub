@@ -86,6 +86,9 @@ class WindowFrame {
   bool custom_ = false;
   bool glass_ = false;
   bool glass_blur_ = false;
+  // An HDR video shows in a visual under the window (media_kit_video's
+  // direct_output.h): the window lets the box Flutter leaves clear through.
+  bool video_hole_ = false;
   // 0xAARRGGBB laid over the blur before Windows 11 (SetAccent).
   DWORD glass_frost_ = 0;
   double caption_height_ = 0;

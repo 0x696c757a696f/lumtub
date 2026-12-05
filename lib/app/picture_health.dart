@@ -88,7 +88,7 @@ extension PictureHealth on AppController {
         await _chooseAndroidOutput(platform);
       } else if (Platform.isAndroid && (hwdec.isEmpty || hwdec == 'no')) {
         await _androidHardwareAgain(platform, normalized);
-      } else if (Platform.isMacOS || Platform.isLinux) {
+      } else if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
         await _chooseLayerOutput(platform);
       }
       final range = await _readDynamicRange(platform);
@@ -546,8 +546,12 @@ extension PictureHealth on AppController {
   /// Android. Mirroring, turning and zooming move it back to mpv's
   /// renderer ([_rendererFor]). Elsewhere mpv maps it to standard range.
   Future<void> _chooseLayerOutput(NativePlayer platform) async {
-    final system = Platform.isMacOS ? 'macOS' : 'Linux';
-    final layer = Platform.isMacOS ? 'a system video layer' : 'a 10-bit Wayland subsurface';
+    final system = Platform.operatingSystem;
+    final layer = Platform.isMacOS
+        ? 'a system video layer'
+        : Platform.isLinux
+            ? 'a 10-bit Wayland subsurface'
+            : 'an HDR10 swap chain under the window';
     if (_directOutput || _directLeft) return;
     final video = videoController;
     if (video == null) return;
@@ -697,8 +701,8 @@ extension PictureHealth on AppController {
     final player = this.player;
     final platform = player?.platform;
     if (player == null || platform is! NativePlayer) return;
-    if (Platform.isMacOS || Platform.isLinux) {
-      logInfo('${Platform.isMacOS ? 'macOS' : 'Linux'}: $needed needs mpv\'s texture; '
+    if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+      logInfo('${Platform.operatingSystem}: $needed needs mpv\'s texture; '
           'the HDR picture is mapped to standard range');
       _directOutput = false;
       _hdrNative = false;
@@ -792,7 +796,9 @@ extension PictureHealth on AppController {
               ? DynamicRangePath.systemLayer
               : Platform.isLinux
                   ? DynamicRangePath.subsurface
-                  : DynamicRangePath.direct,
+                  : Platform.isWindows
+                      ? DynamicRangePath.underWindow
+                      : DynamicRangePath.direct,
           output: ratio == null
               ? DynamicRangeOutput.unknown
               : ratio > 1.01

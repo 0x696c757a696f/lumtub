@@ -126,8 +126,9 @@ extension PlaybackOpening on AppController {
       if (Platform.isAndroid) {
         FormatPolicy.nativeHdr =
             await _androidHdrSystem() && (await VideoController.displayHdrTypes()).isNotEmpty;
-      } else if (Platform.isIOS || Platform.isMacOS || Platform.isLinux) {
-        // The system's video layer (on Linux a Wayland subsurface) shows
+      } else if (Platform.isIOS || Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+        // The system's video layer (on Linux a Wayland subsurface, on
+        // Windows a DirectComposition visual) shows
         // HDR as it is on an HDR screen (iOS 14.1 and later play HDR
         // video; Lumtub needs iOS 15).
         FormatPolicy.nativeHdr = await VideoController.edrHeadroom() > 1.01;

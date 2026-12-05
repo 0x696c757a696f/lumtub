@@ -718,7 +718,7 @@ Escaping the box meant to hold them, and a technical talk
       'position': player.state.position.inMilliseconds / 1000,
       'size': '${player.state.width}x${player.state.height}',
       'error': playbackError,
-      if (Platform.isAndroid || Platform.isLinux || Platform.isMacOS) 'direct': _directOutput,
+      if (!Platform.isIOS) 'direct': _directOutput,
     };
     final native = player.platform;
     if (native is NativePlayer) {

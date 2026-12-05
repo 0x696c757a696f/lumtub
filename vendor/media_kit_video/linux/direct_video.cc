@@ -233,6 +233,7 @@ struct _DirectVideo {
   EGLSurface egl_surface = EGL_NO_SURFACE;
   bool interval_set = false;
   bool drawn = false;
+  bool not_drawn_said = false;
   int drawn_width = 0;
   int drawn_height = 0;
   int drawn_scale = 0;
@@ -401,14 +402,27 @@ static bool Attach(DirectVideo* self) {
 }
 
 // Draws mpv's picture into the subsurface. Render thread, |objects| held.
+// Says once why nothing was drawn, while nothing has been. Render thread.
+static void NotDrawn(DirectVideo* self, const char* why) {
+  if (self->drawn || self->not_drawn_said) return;
+  self->not_drawn_said = true;
+  g_message("media_kit: DirectVideo: no frame yet: %s", why);
+}
+
 static void Draw(DirectVideo* self, int width, int height, int scale) {
-  if (self->egl_surface == EGL_NO_SURFACE || width <= 0 || height <= 0) return;
+  if (self->egl_surface == EGL_NO_SURFACE) return NotDrawn(self, "no surface");
+  if (width <= 0 || height <= 0) return NotDrawn(self, "no box from the view yet");
   if (!texture_gl_lock(self->texture)) {
     texture_gl_unlock(self->texture);
-    return;
+    return NotDrawn(self, "the video output is gone");
   }
   if (!eglMakeCurrent(self->display, self->egl_surface, self->egl_surface, self->context)) {
+    const EGLint error = eglGetError();
     texture_gl_unlock(self->texture);
+    if (!self->drawn && !self->not_drawn_said) {
+      self->not_drawn_said = true;
+      g_message("media_kit: DirectVideo: no frame yet: eglMakeCurrent failed (0x%x)", error);
+    }
     return;
   }
   if (!self->interval_set) {

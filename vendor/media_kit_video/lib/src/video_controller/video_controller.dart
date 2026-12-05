@@ -176,9 +176,9 @@ class VideoController {
     return !on;
   }
 
-  /// Lumtub: how much brighter than standard white the Mac's screens can
-  /// show (EDR headroom); 1 elsewhere.
-  static Future<double> macEdrHeadroom() => NativeVideoController.edrHeadroom();
+  /// Lumtub: how much brighter than standard white the screens of a Mac,
+  /// iPhone or iPad can show (EDR headroom); 1 elsewhere.
+  static Future<double> edrHeadroom() => NativeVideoController.edrHeadroom();
 
   /// Lumtub: mirrors the picture on the Mac's HDR layer.
   Future<void> setLayerMirror(bool on) async {

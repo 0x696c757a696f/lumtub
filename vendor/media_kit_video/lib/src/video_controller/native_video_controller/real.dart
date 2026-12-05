@@ -338,10 +338,11 @@ class NativeVideoController extends PlatformVideoController {
         return true;
       });
 
-  /// Lumtub: how much brighter than standard white the Mac's screens can
-  /// show (EDR headroom): above 1 where HDR can be shown; 1 elsewhere.
+  /// Lumtub: how much brighter than standard white the Mac's screens or
+  /// the iPhone's or iPad's screen can show (EDR headroom): above 1 where
+  /// HDR can be shown; 1 elsewhere.
   static Future<double> edrHeadroom() async {
-    if (!Platform.isMacOS) return 1;
+    if (!Platform.isMacOS && !Platform.isIOS) return 1;
     try {
       return (await _channel.invokeMethod<num>('Layer.EdrHeadroom'))?.toDouble() ?? 1;
     } catch (_) {

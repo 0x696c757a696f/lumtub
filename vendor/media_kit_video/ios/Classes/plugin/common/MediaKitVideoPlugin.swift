@@ -1,3 +1,5 @@
+import AVFoundation
+
 #if canImport(Flutter)
   import Flutter
 #elseif canImport(FlutterMacOS)
@@ -90,6 +92,14 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
       _ result: FlutterResult
     ) {
       let args = arguments as? [String: Any] ?? [:]
+      // Lumtub: how much brighter than standard white the screen can show
+      // (EDR headroom): above 1 on an HDR screen whose system plays HDR
+      // video. Before iOS 16 only the yes or no is known: 2 stands for yes.
+      if method == "Layer.EdrHeadroom" {
+        guard AVPlayer.eligibleForHDRPlayback else { return result(1.0) }
+        if #available(iOS 16.0, *) { return result(Double(UIScreen.main.potentialEDRHeadroom)) }
+        return result(2.0)
+      }
       guard let handleStr = args["handle"] as? String, let handle = Int64(handleStr) else {
         return result(FlutterError(code: "handle", message: "handle must be an Int64", details: nil))
       }

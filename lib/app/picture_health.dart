@@ -489,6 +489,12 @@ extension PictureHealth on AppController {
   /// videos keep the settings' decoding (copy-back with auto-safe).
   /// The direct surface needs zero-copy MediaCodec, which this switches
   /// to while it shows. [_hdrDecodingBack] undoes all of it.
+  /// Android shows HDR as HDR from Android 10 (Android TV from 9), where
+  /// the HDR metadata reaches the screen without tunnelled decoding and
+  /// SurfaceControl exists. Older systems tone-map in the renderer.
+  Future<bool> _androidHdrSystem() async =>
+      await VideoController.androidSdk() >= (Device.tv ? 28 : 29);
+
   Future<void> _chooseAndroidOutput(NativePlayer platform) async {
     if (_directOutput) return;
     final current = (await platform.getProperty('hwdec-current')).trim();
@@ -497,7 +503,9 @@ extension PictureHealth on AppController {
     final video = videoController;
     final warm = await _warmKeepsRenderer();
     if (video != null && !_directLeft) {
-      final screen = hdr ? await VideoController.displayHdrTypes() : const <String>[];
+      final screen = hdr && await _androidHdrSystem()
+          ? await VideoController.displayHdrTypes()
+          : const <String>[];
       final hdrDirect = hdr && screen.contains(gamma);
       final direct = hdrDirect ||
           (!hdr &&
@@ -547,7 +555,7 @@ extension PictureHealth on AppController {
       _directLeft = true;
       return;
     }
-    final headroom = await VideoController.macEdrHeadroom();
+    final headroom = await VideoController.edrHeadroom();
     if (headroom <= 1.01) {
       logInfo('HDR ($gamma) on macOS: no screen shows EDR; mpv maps it to standard range');
       _directLeft = true;
@@ -579,7 +587,9 @@ extension PictureHealth on AppController {
     final warm = await _warmKeepsRenderer();
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
     final hdr = DynamicRange.isHdrTransfer(gamma);
-    final screen = hdr ? await VideoController.displayHdrTypes() : const <String>[];
+    final screen = hdr && await _androidHdrSystem()
+        ? await VideoController.displayHdrTypes()
+        : const <String>[];
     final direct = video != null &&
         !_directLeft &&
         (hdr

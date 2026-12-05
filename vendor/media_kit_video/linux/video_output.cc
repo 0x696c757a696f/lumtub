@@ -7,6 +7,7 @@
 // LICENSE file.
 
 #include "include/media_kit_video/video_output.h"
+#include "include/media_kit_video/direct_video.h"
 #include "include/media_kit_video/texture_gl.h"
 #include "include/media_kit_video/texture_sw.h"
 
@@ -46,6 +47,19 @@ struct _VideoOutput {
   /* Lumtub: the GPU's render node, handed to mpv for VA-API (see below). */
   int drm_render_fd;
   mpv_opengl_drm_params_v2 drm_params;
+  /* Lumtub: the view, and HDR video on a subsurface under it while one
+     shows (direct_video.h); |direct_mutex| keeps it alive in mpv's update
+     callback. */
+  FlView* view;
+  gboolean configless;
+  DirectVideo* direct;
+  GMutex direct_mutex;
+  /* Lumtub: the picture's size as last told to Flutter while it shows on
+   * the subsurface (the texture, which tells it otherwise, is not drawn),
+   * and whether a check of it waits on the GTK thread. */
+  gint64 direct_width;
+  gint64 direct_height;
+  gint direct_size_pending;
 };
 
 G_DEFINE_TYPE(VideoOutput, video_output, G_TYPE_OBJECT)
@@ -83,6 +97,7 @@ static int open_render_node(EGLDisplay display) {
 static void video_output_dispose(GObject* object) {
   VideoOutput* self = VIDEO_OUTPUT(object);
   self->destroyed = TRUE;
+  video_output_set_direct(self, FALSE);
   
   // Make sure that no more callbacks are invoked from mpv.
   if (self->render_context) {
@@ -154,6 +169,7 @@ static void video_output_finalize(GObject* object) {
         self->texture_update_callback_context);
   }
   g_mutex_clear(&self->mutex);
+  g_mutex_clear(&self->direct_mutex);
   G_OBJECT_CLASS(video_output_parent_class)->finalize(object);
 }
 
@@ -180,7 +196,39 @@ static void video_output_init(VideoOutput* self) {
   self->texture_registrar = NULL;
   self->destroyed = FALSE;
   self->drm_render_fd = -1;
+  self->view = NULL;
+  self->configless = FALSE;
+  self->direct = NULL;
   g_mutex_init(&self->mutex);
+  g_mutex_init(&self->direct_mutex);
+  self->direct_width = 0;
+  self->direct_height = 0;
+  self->direct_size_pending = 0;
+}
+
+// Lumtub: tells Flutter the picture's size while it shows on the
+// subsurface, where no texture frame does. GTK thread.
+static gboolean video_output_direct_size(gpointer data) {
+  VideoOutput* self = VIDEO_OUTPUT(data);
+  g_atomic_int_set(&self->direct_size_pending, 0);
+  if (!self->destroyed && self->direct != NULL) {
+    const gint64 width = video_output_get_width(self);
+    const gint64 height = video_output_get_height(self);
+    if (width > 0 && height > 0 && (width != self->direct_width || height != self->direct_height)) {
+      self->direct_width = width;
+      self->direct_height = height;
+      video_output_notify_texture_update(self);
+    }
+  }
+  g_object_unref(self);
+  return G_SOURCE_REMOVE;
+}
+
+// Any thread, mpv's update callback included (which must not call mpv).
+static void video_output_check_direct_size(VideoOutput* self) {
+  if (g_atomic_int_compare_and_exchange(&self->direct_size_pending, 0, 1)) {
+    g_idle_add(video_output_direct_size, g_object_ref(self));
+  }
 }
 
 VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
@@ -190,6 +238,7 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
   VideoOutput* self = VIDEO_OUTPUT(g_object_new(video_output_get_type(), NULL));
   self->texture_registrar = texture_registrar;
   self->handle = (mpv_handle*)handle;
+  self->view = view;
   self->width = configuration.width;
   self->height = configuration.height;
   self->configuration = configuration;
@@ -211,8 +260,27 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
     EGLContext flutter_context = eglGetCurrentContext();
     EGLSurface flutter_draw_surface = eglGetCurrentSurface(EGL_DRAW);
     EGLSurface flutter_read_surface = eglGetCurrentSurface(EGL_READ);
+    // Lumtub: Flutter 3.50 keeps no context current on the platform thread
+    // (fl_view.cc clears it before the engine starts). Its display is the
+    // one fl_opengl_manager.cc opens for GDK's display; EGL hands back the
+    // same display for the same native display, so EGLImages still reach
+    // Flutter's textures.
+    if (flutter_context == EGL_NO_CONTEXT) {
+      flutter_display = EGL_NO_DISPLAY;
+      GdkDisplay* gdk_display = gdk_display_get_default();
+      if (GDK_IS_WAYLAND_DISPLAY(gdk_display)) {
+        flutter_display = eglGetPlatformDisplayEXT(
+            EGL_PLATFORM_WAYLAND_EXT, gdk_wayland_display_get_wl_display(gdk_display), NULL);
+      } else if (GDK_IS_X11_DISPLAY(gdk_display)) {
+        flutter_display = eglGetPlatformDisplayEXT(
+            EGL_PLATFORM_X11_EXT, gdk_x11_display_get_xdisplay(gdk_display), NULL);
+      }
+      if (flutter_display != EGL_NO_DISPLAY && !eglInitialize(flutter_display, NULL, NULL)) {
+        flutter_display = EGL_NO_DISPLAY;
+      }
+    }
     
-    if (flutter_display != EGL_NO_DISPLAY && flutter_context != EGL_NO_CONTEXT) {
+    if (flutter_display != EGL_NO_DISPLAY) {
       self->egl_display = flutter_display;
       
       // Bind OpenGL ES API (Flutter uses OpenGL ES on Linux)
@@ -222,7 +290,17 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
       EGLConfig config = NULL;
       EGLint config_id = 0;
       
-      if (eglQueryContext(self->egl_display, flutter_context, EGL_CONFIG_ID, &config_id)) {
+      if (flutter_context == EGL_NO_CONTEXT) {
+        // The attributes fl_opengl_manager.cc chooses Flutter's config by.
+        const EGLint flutter_attribs[] = {EGL_RED_SIZE,   8, EGL_GREEN_SIZE,   8,
+                                          EGL_BLUE_SIZE,  8, EGL_ALPHA_SIZE,   8,
+                                          EGL_DEPTH_SIZE, 8, EGL_STENCIL_SIZE, 8,
+                                          EGL_NONE};
+        EGLint num_configs = 0;
+        if (!eglChooseConfig(self->egl_display, flutter_attribs, &config, 1, &num_configs) || num_configs < 1) {
+          config = NULL;
+        }
+      } else if (eglQueryContext(self->egl_display, flutter_context, EGL_CONFIG_ID, &config_id)) {
         g_print("media_kit: VideoOutput: Flutter's EGL config ID: %d\n", config_id);
         
         // Get Flutter's exact config
@@ -247,8 +325,25 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
             EGL_NONE,
         };
         
-        self->egl_context = eglCreateContext(self->egl_display, config, 
+        // Lumtub: where the compositor takes HDR surfaces, the context is
+        // made without a config, so it can also draw to a 10-bit one
+        // (direct_video.h). It draws surfaceless either way.
+        EGLConfig context_config = config;
+        if (view != NULL && epoxy_has_egl_extension(self->egl_display, "EGL_KHR_no_config_context")) {
+          if (direct_video_possible()) {
+            context_config = EGL_NO_CONFIG_KHR;
+            self->configless = TRUE;
+          }
+        } else if (view != NULL && direct_video_possible()) {
+          g_message("media_kit: DirectVideo: EGL has no EGL_KHR_no_config_context; HDR stays mapped");
+        }
+        self->egl_context = eglCreateContext(self->egl_display, context_config, 
                                              EGL_NO_CONTEXT, context_attribs);
+        if (self->egl_context == EGL_NO_CONTEXT && self->configless) {
+          self->configless = FALSE;
+          self->egl_context = eglCreateContext(self->egl_display, config,
+                                               EGL_NO_CONTEXT, context_attribs);
+        }
         
         if (self->egl_context != EGL_NO_CONTEXT) {
           // Make our isolated context current for initialization (surfaceless)
@@ -299,6 +394,16 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
                     [](void* data) {
                       VideoOutput* self = (VideoOutput*)data;
                       if (self->destroyed) {
+                        return;
+                      }
+                      g_mutex_lock(&self->direct_mutex);
+                      DirectVideo* direct = self->direct;
+                      if (direct != NULL) {
+                        direct_video_frame(direct);
+                      }
+                      g_mutex_unlock(&self->direct_mutex);
+                      if (direct != NULL) {
+                        video_output_check_direct_size(self);
                         return;
                       }
                       fl_texture_registrar_mark_texture_frame_available(
@@ -590,5 +695,52 @@ void video_output_notify_texture_update(VideoOutput* self) {
   gpointer context = self->texture_update_callback_context;
   if (self->texture_update_callback != NULL) {
     self->texture_update_callback(id, width, height, context);
+  }
+}
+
+gboolean video_output_set_direct(VideoOutput* self, gboolean on) {
+  if (!on) {
+    g_mutex_lock(&self->direct_mutex);
+    DirectVideo* direct = self->direct;
+    self->direct = NULL;
+    g_mutex_unlock(&self->direct_mutex);
+    if (direct != NULL) {
+      direct_video_free(direct);
+      // Flutter's texture takes the picture again.
+      if (self->texture_gl != NULL && !self->destroyed) {
+        fl_texture_registrar_mark_texture_frame_available(self->texture_registrar,
+                                                          FL_TEXTURE(self->texture_gl));
+      }
+    }
+    return TRUE;
+  }
+  if (self->direct != NULL) {
+    return TRUE;
+  }
+  if (!self->configless || self->texture_gl == NULL || self->render_context == NULL || self->destroyed) {
+    g_message("media_kit: DirectVideo: not made (configless %d, OpenGL %d)", self->configless,
+              self->texture_gl != NULL && self->render_context != NULL);
+    return FALSE;
+  }
+  DirectVideo* direct = direct_video_new(GTK_WIDGET(self->view), self->egl_display, self->egl_context,
+                                         self->render_context, self->texture_gl);
+  if (direct == NULL) {
+    return FALSE;
+  }
+  g_mutex_lock(&self->direct_mutex);
+  self->direct = direct;
+  g_mutex_unlock(&self->direct_mutex);
+  // The view leaves the picture's box clear once it knows its size, which
+  // it may not yet if no texture frame came before this.
+  self->direct_width = 0;
+  self->direct_height = 0;
+  video_output_check_direct_size(self);
+  direct_video_frame(direct);
+  return TRUE;
+}
+
+void video_output_set_direct_rect(VideoOutput* self, double x, double y, double width, double height) {
+  if (self->direct != NULL) {
+    direct_video_set_rect(self->direct, x, y, width, height);
   }
 }

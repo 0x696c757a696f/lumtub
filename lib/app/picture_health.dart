@@ -88,8 +88,8 @@ extension PictureHealth on AppController {
         await _chooseAndroidOutput(platform);
       } else if (Platform.isAndroid && (hwdec.isEmpty || hwdec == 'no')) {
         await _androidHardwareAgain(platform, normalized);
-      } else if (Platform.isMacOS) {
-        await _chooseMacOutput(platform);
+      } else if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+        await _chooseLayerOutput(platform);
       }
       final range = await _readDynamicRange(platform);
       _update(() {
@@ -545,7 +545,13 @@ extension PictureHealth on AppController {
   /// macOS shows as HDR; picture settings do not apply to it then, as on
   /// Android. Mirroring, turning and zooming move it back to mpv's
   /// renderer ([_rendererFor]). Elsewhere mpv maps it to standard range.
-  Future<void> _chooseMacOutput(NativePlayer platform) async {
+  Future<void> _chooseLayerOutput(NativePlayer platform) async {
+    final system = Platform.operatingSystem;
+    final layer = Platform.isMacOS
+        ? 'a system video layer'
+        : Platform.isLinux
+            ? 'a 10-bit Wayland subsurface'
+            : 'an HDR10 swap chain under the window';
     if (_directOutput || _directLeft) return;
     final video = videoController;
     if (video == null) return;
@@ -555,20 +561,29 @@ extension PictureHealth on AppController {
       _directLeft = true;
       return;
     }
-    final headroom = await VideoController.edrHeadroom();
+    var headroom = await VideoController.edrHeadroom();
+    // The HDR check on a build machine: its virtual screen is standard
+    // range, but the path to it is what is checked.
+    if (headroom <= 1.01 &&
+        SmokeCheck.requested &&
+        Platform.environment['LUMTUB_SMOKE_HDR_SCREEN'] == '1') {
+      logInfo(
+          'Smoke check: the screen counts as HDR (headroom ${headroom.toStringAsFixed(2)} reported)');
+      headroom = 4;
+    }
     if (headroom <= 1.01) {
-      logInfo('HDR ($gamma) on macOS: no screen shows EDR; mpv maps it to standard range');
+      logInfo('HDR ($gamma) on $system: no screen shows HDR; mpv maps it to standard range');
       _directLeft = true;
       return;
     }
     if (await video.showDirectSurface(true)) {
       _directOutput = true;
       _hdrNative = true;
-      logInfo('HDR ($gamma) on macOS: shown in a system video layer as HDR '
-          '(EDR headroom ${headroom.toStringAsFixed(1)})');
+      logInfo('HDR ($gamma) on $system: shown in $layer as HDR '
+          '(headroom ${headroom.toStringAsFixed(1)})');
     } else {
       _directLeft = true;
-      logInfo('HDR ($gamma) on macOS: the system video layer could not be made');
+      logInfo('HDR ($gamma) on $system: $layer could not be made; mpv maps it to standard range');
     }
   }
 
@@ -686,8 +701,9 @@ extension PictureHealth on AppController {
     final player = this.player;
     final platform = player?.platform;
     if (player == null || platform is! NativePlayer) return;
-    if (Platform.isMacOS) {
-      logInfo('macOS: $needed needs mpv\'s renderer; the HDR picture is mapped to standard range');
+    if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+      logInfo('${Platform.operatingSystem}: $needed needs mpv\'s texture; '
+          'the HDR picture is mapped to standard range');
       _directOutput = false;
       _hdrNative = false;
       _directLeft = true;
@@ -776,7 +792,13 @@ extension PictureHealth on AppController {
           transfer: transfer,
           primaries: primaries,
           screen: screen,
-          path: Platform.isMacOS ? DynamicRangePath.systemLayer : DynamicRangePath.direct,
+          path: Platform.isMacOS
+              ? DynamicRangePath.systemLayer
+              : Platform.isLinux
+                  ? DynamicRangePath.subsurface
+                  : Platform.isWindows
+                      ? DynamicRangePath.underWindow
+                      : DynamicRangePath.direct,
           output: ratio == null
               ? DynamicRangeOutput.unknown
               : ratio > 1.01

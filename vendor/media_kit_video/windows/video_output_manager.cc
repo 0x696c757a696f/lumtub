@@ -52,6 +52,27 @@ void VideoOutputManager::Dispose(int64_t handle,
   });
 }
 
+void VideoOutputManager::SetDirect(int64_t handle, bool on, HWND root,
+                                   HWND view,
+                                   std::function<void(bool)> callback) {
+  lifecycle_thread_pool_->Post([=]() {
+    auto it = video_outputs_.find(handle);
+    callback(it == video_outputs_.end()
+                 ? !on
+                 : it->second->SetDirect(on, root, view));
+  });
+}
+
+void VideoOutputManager::SetDirectRect(int64_t handle, double x, double y,
+                                       double width, double height) {
+  lifecycle_thread_pool_->Post([=]() {
+    auto it = video_outputs_.find(handle);
+    if (it != video_outputs_.end()) {
+      it->second->SetDirectRect(x, y, width, height);
+    }
+  });
+}
+
 VideoOutputManager::~VideoOutputManager() {
   lifecycle_thread_pool_->Post([this]() {
     if (VideoOutput::engine_closing_) {

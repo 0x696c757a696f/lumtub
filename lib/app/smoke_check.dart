@@ -664,13 +664,15 @@ Escaping the box meant to hold them, and a technical talk
     return result;
   }
 
-  /// Opens [path] as the app opens a video. On Android it is played as a
-  /// downloaded video is: on the watch page, whose picture view gives
-  /// MediaCodec its surface, and with the decoder and video output chosen
+  /// Opens [path] as the app opens a video. On Android, and in the desktop
+  /// HDR checks, it is played as a downloaded video is: on the watch page,
+  /// whose picture view gives MediaCodec its surface or leaves the HDR
+  /// surface's box clear, and with the decoder and video output chosen
   /// once frames show. Elsewhere the file opens in the player alone and
   /// [_smokeWatch] chooses the output.
   Future<void> _smokeOpen(Player player, String path) async {
-    if (!Platform.isAndroid) {
+    final watchPage = Platform.isAndroid || Platform.environment['LUMTUB_SMOKE_HDR_SCREEN'] == '1';
+    if (!watchPage) {
       await _hdrDecodingBack(player);
       await player.open(Media(path));
       return;
@@ -718,7 +720,7 @@ Escaping the box meant to hold them, and a technical talk
       'position': player.state.position.inMilliseconds / 1000,
       'size': '${player.state.width}x${player.state.height}',
       'error': playbackError,
-      if (Platform.isAndroid) 'direct': _directOutput,
+      if (!Platform.isIOS) 'direct': _directOutput,
     };
     final native = player.platform;
     if (native is NativePlayer) {

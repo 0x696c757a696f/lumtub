@@ -117,6 +117,10 @@ struct Shell {
   bool glass_set = false;
   bool glass_on = false;
   bool glass_blur = false;
+  // An HDR video shows on a subsurface under the window
+  // (media_kit_video's direct_video.h): the background stays clear so the
+  // box Flutter leaves clear shows it.
+  bool video_hole = false;
 };
 
 Shell shell;
@@ -1263,7 +1267,7 @@ FlValue* SetDesktopGlass(bool on, bool blur) {
       shell.view != nullptr && gdk_screen_is_composited(screen) &&
       gtk_widget_get_visual(window) == gdk_screen_get_rgba_visual(screen);
   const bool clear = on && possible;
-  GdkRGBA background{0, 0, 0, clear ? 0.0 : 1.0};
+  GdkRGBA background{0, 0, 0, clear || shell.video_hole ? 0.0 : 1.0};
   if (shell.view != nullptr)
     fl_view_set_background_color(shell.view, &background);
   bool blurred = false;
@@ -1316,6 +1320,12 @@ void HandleFrameCall(FlMethodChannel*, FlMethodCall* call, gpointer) {
     g_autoptr(FlValue) answer =
         SetDesktopGlass(BoolArg(args, "on"), BoolArg(args, "blur"));
     fl_method_call_respond_success(call, answer, nullptr);
+    return;
+  }
+  if (method == "setVideoHole") {
+    shell.video_hole = BoolValue(args);
+    fl_value_unref(SetDesktopGlass(shell.glass_on, shell.glass_blur));
+    fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
   if (method == "setCustom") {

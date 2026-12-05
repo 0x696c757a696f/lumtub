@@ -3,6 +3,8 @@
 /// Copyright © 2021 & onwards, Hitesh Kumar Saini <saini123hitesh@gmail.com>.
 /// All rights reserved.
 /// Use of this source code is governed by MIT license that can be found in the LICENSE file.
+import 'dart:ui' show Rect;
+
 import 'package:media_kit/media_kit.dart';
 
 import 'package:media_kit_video/src/video_controller/platform_video_controller.dart';
@@ -30,6 +32,7 @@ class NativeVideoController extends PlatformVideoController {
 
   Future<bool> showLayer(bool on) async => !on;
   Future<void> setLayerMirror(bool on) async {}
+  Future<void> setSubsurfaceRect(Rect rect) async {}
   static Future<double> edrHeadroom() async => 1;
   static Future<double> edrNow() async => 1;
   static Future<bool> setLayerWarmth(int argb) async => false;

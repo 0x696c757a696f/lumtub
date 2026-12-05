@@ -179,6 +179,15 @@ void texture_gl_detach(TextureGL* self) {
   g_mutex_unlock(&self->mutex);
 }
 
+gboolean texture_gl_lock(TextureGL* self) {
+  g_mutex_lock(&self->mutex);
+  return self->video_output != NULL;
+}
+
+void texture_gl_unlock(TextureGL* self) {
+  g_mutex_unlock(&self->mutex);
+}
+
 static void texture_gl_finalize(GObject* object) {
   g_mutex_clear(&TEXTURE_GL(object)->mutex);
   G_OBJECT_CLASS(texture_gl_parent_class)->finalize(object);

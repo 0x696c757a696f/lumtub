@@ -8,7 +8,7 @@ cmake_minimum_required(VERSION 3.10)
 
 set(PROJECT_NAME "media_kit_video")
 set(CMAKE_CXX_STANDARD 17)
-project(${PROJECT_NAME} LANGUAGES CXX)
+project(${PROJECT_NAME} LANGUAGES C CXX)
 
 set(PLUGIN_NAME "media_kit_video_plugin")
 
@@ -21,6 +21,9 @@ if(MEDIA_KIT_LIBS_AVAILABLE)
     "video_output_manager.cc"
     "video_output.cc"
     "utils.cc"
+    "direct_video.cc"
+    "protocols/color-management-v1-protocol.c"
+    "protocols/viewporter-protocol.c"
   )
 
   apply_standard_settings(${PLUGIN_NAME})
@@ -29,6 +32,7 @@ if(MEDIA_KIT_LIBS_AVAILABLE)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(mpv IMPORTED_TARGET mpv)
   pkg_check_modules(epoxy IMPORTED_TARGET epoxy)
+  pkg_check_modules(wayland IMPORTED_TARGET wayland-client)
 
   set_target_properties(
     ${PLUGIN_NAME} PROPERTIES
@@ -56,6 +60,8 @@ if(MEDIA_KIT_LIBS_AVAILABLE)
     PkgConfig::GTK
     PkgConfig::mpv
     PkgConfig::epoxy
+    PkgConfig::wayland
+    ${CMAKE_DL_LIBS}
   )
 else()
   message(NOTICE "media_kit: WARNING: package:media_kit_libs_*** not found.")

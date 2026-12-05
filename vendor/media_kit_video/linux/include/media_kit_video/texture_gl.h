@@ -29,6 +29,15 @@ TextureGL* texture_gl_new(VideoOutput* video_output);
 void texture_gl_detach(TextureGL* texture);
 
 /**
+ * @brief Lumtub: takes the lock frames are drawn under, so another thread
+ * can draw with mpv's context (the direct video surface); FALSE once
+ * detached. texture_gl_unlock gives it back either way.
+ */
+gboolean texture_gl_lock(TextureGL* texture);
+
+void texture_gl_unlock(TextureGL* texture);
+
+/**
  * @brief Populates texture with video frame.
  */
 gboolean texture_gl_populate_texture(FlTextureGL* texture,

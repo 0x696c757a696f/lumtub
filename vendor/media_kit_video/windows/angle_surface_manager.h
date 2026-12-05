@@ -66,6 +66,12 @@ class ANGLESurfaceManager {
   // texture is never shared between two adapters.
   static void SetAdapter(LUID luid) { adapter_luid_ = luid; }
 
+  // Lumtub: what the HDR output under the window draws with
+  // (direct_output.h).
+  ID3D11Device* device() const { return d3d_11_device_; }
+  EGLDisplay display() const { return display_; }
+  EGLContext context() const { return context_; }
+
   ANGLESurfaceManager(int32_t width, int32_t height);
 
   ~ANGLESurfaceManager();

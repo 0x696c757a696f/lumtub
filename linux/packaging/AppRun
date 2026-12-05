@@ -35,6 +35,20 @@ for dir in "$here"/usr/bin/lib/fallback/*/; do
   fi
   extra="$extra${extra:+:}${dir%/}"
 done
+# libva's parts call into each other: one of ours next to the system's
+# libva (a system without libva-wayland, say) crashes in vaInitialize. When
+# any part is missing, all of ours are used together.
+case ":$extra:" in
+  *"/fallback/libva"*)
+    for dir in "$here"/usr/bin/lib/fallback/libva*/; do
+      [ -d "$dir" ] || continue
+      case ":$extra:" in
+        *":${dir%/}:"*) ;;
+        *) extra="$extra${extra:+:}${dir%/}" ;;
+      esac
+    done
+    ;;
+esac
 # libmpv needs libwayland-client 1.23 or newer (Ubuntu 22.04 has 1.20,
 # Debian 12 1.21): ours replaces an older system copy for the whole process,
 # GTK's use included, which libwayland's stable interface allows.

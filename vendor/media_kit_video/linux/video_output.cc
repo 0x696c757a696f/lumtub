@@ -54,6 +54,12 @@ struct _VideoOutput {
   gboolean configless;
   DirectVideo* direct;
   GMutex direct_mutex;
+  /* Lumtub: the picture's size as last told to Flutter while it shows on
+   * the subsurface (the texture, which tells it otherwise, is not drawn),
+   * and whether a check of it waits on the GTK thread. */
+  gint64 direct_width;
+  gint64 direct_height;
+  gint direct_size_pending;
 };
 
 G_DEFINE_TYPE(VideoOutput, video_output, G_TYPE_OBJECT)
@@ -195,6 +201,34 @@ static void video_output_init(VideoOutput* self) {
   self->direct = NULL;
   g_mutex_init(&self->mutex);
   g_mutex_init(&self->direct_mutex);
+  self->direct_width = 0;
+  self->direct_height = 0;
+  self->direct_size_pending = 0;
+}
+
+// Lumtub: tells Flutter the picture's size while it shows on the
+// subsurface, where no texture frame does. GTK thread.
+static gboolean video_output_direct_size(gpointer data) {
+  VideoOutput* self = VIDEO_OUTPUT(data);
+  g_atomic_int_set(&self->direct_size_pending, 0);
+  if (!self->destroyed && self->direct != NULL) {
+    const gint64 width = video_output_get_width(self);
+    const gint64 height = video_output_get_height(self);
+    if (width > 0 && height > 0 && (width != self->direct_width || height != self->direct_height)) {
+      self->direct_width = width;
+      self->direct_height = height;
+      video_output_notify_texture_update(self);
+    }
+  }
+  g_object_unref(self);
+  return G_SOURCE_REMOVE;
+}
+
+// Any thread, mpv's update callback included (which must not call mpv).
+static void video_output_check_direct_size(VideoOutput* self) {
+  if (g_atomic_int_compare_and_exchange(&self->direct_size_pending, 0, 1)) {
+    g_idle_add(video_output_direct_size, g_object_ref(self));
+  }
 }
 
 VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
@@ -369,6 +403,7 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
                       }
                       g_mutex_unlock(&self->direct_mutex);
                       if (direct != NULL) {
+                        video_output_check_direct_size(self);
                         return;
                       }
                       fl_texture_registrar_mark_texture_frame_available(
@@ -695,6 +730,11 @@ gboolean video_output_set_direct(VideoOutput* self, gboolean on) {
   g_mutex_lock(&self->direct_mutex);
   self->direct = direct;
   g_mutex_unlock(&self->direct_mutex);
+  // The view leaves the picture's box clear once it knows its size, which
+  // it may not yet if no texture frame came before this.
+  self->direct_width = 0;
+  self->direct_height = 0;
+  video_output_check_direct_size(self);
   direct_video_frame(direct);
   return TRUE;
 }

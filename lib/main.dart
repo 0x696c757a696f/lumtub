@@ -131,8 +131,10 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
       ..maximumSizeBytes = (small ? 24 : (phone ? 32 : 48)) << 20;
     final warmth = appearance.warmthAt(DateTime.now());
     if (warmth > 0.001 && widget.controller.directOutput) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => widget.controller.leaveDirectOutput('the warm light'));
+      final controller = widget.controller;
+      unawaited(controller.warmLeavesDirectOutput().then((leave) {
+        if (leave) controller.leaveDirectOutput('the warm light');
+      }));
     }
     final skin = SkinLibrary.instance.byId(appearance.skin);
     final glass = appearance.windowGlass && WindowGlass.state.value.shown;

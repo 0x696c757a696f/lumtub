@@ -149,17 +149,17 @@ class AndroidVideoController extends PlatformVideoController {
         _directOutput = false;
         await widListener();
       }
-      directSurface.value = false;
+      _setDirectSurface(false);
       return true;
     }
     if (_directOutput) return true;
-    directSurface.value = true;
+    _setDirectSurface(true);
     if (_directSurface == null) {
       final arrived = _directSurfaceArrived = Completer<void>();
       try {
         await arrived.future.timeout(wait);
       } on TimeoutException {
-        directSurface.value = false;
+        _setDirectSurface(false);
         return false;
       } finally {
         _directSurfaceArrived = null;
@@ -170,6 +170,38 @@ class AndroidVideoController extends PlatformVideoController {
     _directOutput = true;
     await widListener();
     return true;
+  }
+
+  void _setDirectSurface(bool on) {
+    directSurface.value = on;
+    PlatformVideoController.anyDirectSurface.value = on;
+  }
+
+  /// Lumtub: hands the warm light's colour (0xAARRGGBB, white for none) to
+  /// the direct surfaces; true where they carry it (Android 16 and later
+  /// with the display hardware's 3D lookup tables).
+  static Future<bool> setDirectWarmth(int argb) async {
+    try {
+      return await _channel.invokeMethod<bool>('Utils.DirectWarmth', {'argb': argb}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool? _directWarmthSupported;
+
+  /// Lumtub: whether the direct surfaces can carry the warm light.
+  static Future<bool> directWarmthSupported() async {
+    final known = _directWarmthSupported;
+    if (known != null) return known;
+    try {
+      final supported =
+          await _channel.invokeMethod<bool>('Utils.DirectWarmthSupported') ?? false;
+      _directWarmthSupported = supported;
+      return supported;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Lumtub: Android's API level, 0 when unknown.
@@ -364,6 +396,7 @@ class AndroidVideoController extends PlatformVideoController {
     super.dispose();
     wid.removeListener(widListener);
     wid.dispose();
+    if (directSurface.value) PlatformVideoController.anyDirectSurface.value = false;
     directSurface.dispose();
     await videoParamsSubscription?.cancel();
     final handle = await player.handle;

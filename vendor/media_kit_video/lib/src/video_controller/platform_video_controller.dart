@@ -43,6 +43,11 @@ abstract class PlatformVideoController {
   /// (a SurfaceView MediaCodec decodes into) instead of the texture.
   final ValueNotifier<bool> directSurface = ValueNotifier<bool>(false);
 
+  /// Lumtub: whether any player's picture goes to a direct surface now: a
+  /// colour Flutter multiplies over the video (the warm light) does not
+  /// reach it.
+  static final ValueNotifier<bool> anyDirectSurface = ValueNotifier<bool>(false);
+
   /// Lumtub: on Android, the player's handle a direct surface view reports
   /// to; null where there is no such view.
   int? directHandle;

@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit_video/media_kit_video.dart' show IosVideoLayer;
+import 'package:media_kit_video/media_kit_video.dart'
+    show IosVideoLayer, PlatformVideoController, VideoController;
 
 import '../appearance_settings.dart';
 import 'motion.dart';
@@ -85,14 +87,36 @@ class WarmLayer extends StatelessWidget {
         },
       );
     }
+    // On Android a picture on a direct surface (MediaCodec straight to the
+    // screen) is not Flutter's drawing either: on Android 16 and later the
+    // display hardware warms it (a lookup table on its layer), and where it
+    // can't, only an HDR picture stays there (the app leaves the surface
+    // for a standard range one): it is shown without the warm light rather
+    // than mapped to standard range.
+    final android = Platform.isAndroid;
     final light = Positioned.fill(
       child: IgnorePointer(
         child: TweenAnimationBuilder<double>(
           tween: Tween(end: warmth),
           duration: Motion.of(const Duration(milliseconds: 1200)),
           curve: Curves.easeInOut,
-          builder: (context, value, _) =>
-              value <= 0.001 ? const SizedBox.shrink() : CustomPaint(painter: _Warm(tint(value))),
+          builder: (context, value, _) {
+            if (android) {
+              final argb = (value <= 0.001 ? const Color(0xFFFFFFFF) : tint(value)).toARGB32();
+              if (_sentWarmth[context] != argb) {
+                _sentWarmth[context] = argb;
+                unawaited(VideoController.setDirectWarmth(argb).catchError((_) => false));
+              }
+            }
+            if (value <= 0.001) return const SizedBox.shrink();
+            final paint = CustomPaint(painter: _Warm(tint(value)));
+            if (!android) return paint;
+            return ValueListenableBuilder<bool>(
+              valueListenable: PlatformVideoController.anyDirectSurface,
+              child: paint,
+              builder: (context, direct, paint) => direct ? const SizedBox.shrink() : paint!,
+            );
+          },
         ),
       ),
     );

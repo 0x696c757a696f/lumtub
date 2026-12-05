@@ -81,6 +81,16 @@ public class MediaKitVideoPlugin implements FlutterPlugin, MethodCallHandler {
                 result.success(android.os.Build.VERSION.SDK_INT);
                 break;
             }
+            case "Utils.DirectWarmth": {
+                final Object argb = call.argument("argb");
+                result.success(argb instanceof Number
+                        && DirectSurfaceView.setWarmth(context, ((Number) argb).intValue()));
+                break;
+            }
+            case "Utils.DirectWarmthSupported": {
+                result.success(DirectSurfaceView.warmthSupported(context));
+                break;
+            }
             case "Utils.DisplayHdrSdrRatio": {
                 result.success(DirectSurfaceView.displayHdrSdrRatio(context));
                 break;

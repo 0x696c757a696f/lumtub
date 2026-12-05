@@ -493,14 +493,13 @@ extension PictureHealth on AppController {
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
     final hdr = DynamicRange.isHdrTransfer(gamma);
     final video = videoController;
-    // 护眼暖色 multiplies Flutter's drawing under it, which a direct surface
-    // is not part of: the picture would be covered in the warm colour.
-    final warm = appearance.warmthAt(DateTime.now()) > 0.001;
-    if (video != null && !warm && !_directLeft) {
+    final warm = await _warmKeepsRenderer();
+    if (video != null && !_directLeft) {
       final screen = hdr ? await VideoController.displayHdrTypes() : const <String>[];
       final hdrDirect = hdr && screen.contains(gamma);
       final direct = hdrDirect ||
           (!hdr &&
+              !warm &&
               !PlayerOptionApplicator.needsRenderer(settings) &&
               await VideoController.androidSdk() >= 29);
       if (direct) {
@@ -543,16 +542,16 @@ extension PictureHealth on AppController {
     if (!(settings.decoderResults[codec]?.isHardware ?? false)) return;
     _hardwareRetried = true;
     final video = videoController;
-    final warm = appearance.warmthAt(DateTime.now()) > 0.001;
+    final warm = await _warmKeepsRenderer();
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
     final hdr = DynamicRange.isHdrTransfer(gamma);
     final screen = hdr ? await VideoController.displayHdrTypes() : const <String>[];
     final direct = video != null &&
-        !warm &&
         !_directLeft &&
         (hdr
             ? screen.contains(gamma)
-            : !PlayerOptionApplicator.needsRenderer(settings) &&
+            : !warm &&
+                !PlayerOptionApplicator.needsRenderer(settings) &&
                 await VideoController.androidSdk() >= 29);
     logInfo('Android: $codec fell to software decoding; opening MediaCodec again '
         '${direct ? 'with the direct surface' : 'with copy-back'}');
@@ -576,6 +575,20 @@ extension PictureHealth on AppController {
     // Read again once the decoder has opened, for the status and the log.
     unawaited(inspectCurrentDecoder(delay: const Duration(seconds: 2)));
   }
+
+  /// Whether 护眼暖色 keeps a standard range picture in mpv's renderer:
+  /// Flutter multiplies its own drawing, which a direct surface is not
+  /// part of, unless the display hardware warms that surface (Android 16
+  /// and later, [VideoController.directWarmthSupported]). An HDR picture
+  /// on an HDR screen goes there all the same, without the warm light
+  /// where the hardware can't add it: HDR first.
+  Future<bool> _warmKeepsRenderer() async =>
+      appearance.warmthAt(DateTime.now()) > 0.001 && !await VideoController.directWarmthSupported();
+
+  /// Whether the warm light coming on moves the picture back to mpv's
+  /// renderer: a standard range one on a direct surface that can't carry it.
+  Future<bool> warmLeavesDirectOutput() async =>
+      _directOutput && !_hdrNative && !await VideoController.directWarmthSupported();
 
   /// A moment after the picture went to the direct surface, MediaCodec
   /// must be decoding into it: where it is not (the decoder would not open

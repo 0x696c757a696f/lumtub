@@ -195,6 +195,21 @@ class VideoController {
     return AndroidVideoController.displayHdrSdrRatio();
   }
 
+  /// Lumtub: hands the warm light's colour (0xAARRGGBB, white for none)
+  /// to Android's direct surfaces; true where they carry it.
+  static Future<bool> setDirectWarmth(int argb) async {
+    if (!AndroidVideoController.supported) return false;
+    return AndroidVideoController.setDirectWarmth(argb);
+  }
+
+  /// Lumtub: whether Android's direct surfaces can carry the warm light
+  /// (Android 16 and later, where the display hardware applies 3D lookup
+  /// tables).
+  static Future<bool> directWarmthSupported() async {
+    if (!AndroidVideoController.supported) return false;
+    return AndroidVideoController.directWarmthSupported();
+  }
+
   /// A [Future] that completes when the first video frame has been rendered.
   Future<void> get waitUntilFirstFrameRendered async {
     final instance = await platform.future;

@@ -7,6 +7,7 @@
 // LICENSE file.
 
 #include "include/media_kit_video/video_output.h"
+#include "include/media_kit_video/direct_video.h"
 #include "include/media_kit_video/texture_gl.h"
 #include "include/media_kit_video/texture_sw.h"
 
@@ -46,6 +47,13 @@ struct _VideoOutput {
   /* Lumtub: the GPU's render node, handed to mpv for VA-API (see below). */
   int drm_render_fd;
   mpv_opengl_drm_params_v2 drm_params;
+  /* Lumtub: the view, and HDR video on a subsurface under it while one
+     shows (direct_video.h); |direct_mutex| keeps it alive in mpv's update
+     callback. */
+  FlView* view;
+  gboolean configless;
+  DirectVideo* direct;
+  GMutex direct_mutex;
 };
 
 G_DEFINE_TYPE(VideoOutput, video_output, G_TYPE_OBJECT)
@@ -83,6 +91,7 @@ static int open_render_node(EGLDisplay display) {
 static void video_output_dispose(GObject* object) {
   VideoOutput* self = VIDEO_OUTPUT(object);
   self->destroyed = TRUE;
+  video_output_set_direct(self, FALSE);
   
   // Make sure that no more callbacks are invoked from mpv.
   if (self->render_context) {
@@ -154,6 +163,7 @@ static void video_output_finalize(GObject* object) {
         self->texture_update_callback_context);
   }
   g_mutex_clear(&self->mutex);
+  g_mutex_clear(&self->direct_mutex);
   G_OBJECT_CLASS(video_output_parent_class)->finalize(object);
 }
 
@@ -180,7 +190,11 @@ static void video_output_init(VideoOutput* self) {
   self->texture_registrar = NULL;
   self->destroyed = FALSE;
   self->drm_render_fd = -1;
+  self->view = NULL;
+  self->configless = FALSE;
+  self->direct = NULL;
   g_mutex_init(&self->mutex);
+  g_mutex_init(&self->direct_mutex);
 }
 
 VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
@@ -190,6 +204,7 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
   VideoOutput* self = VIDEO_OUTPUT(g_object_new(video_output_get_type(), NULL));
   self->texture_registrar = texture_registrar;
   self->handle = (mpv_handle*)handle;
+  self->view = view;
   self->width = configuration.width;
   self->height = configuration.height;
   self->configuration = configuration;
@@ -247,8 +262,23 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
             EGL_NONE,
         };
         
-        self->egl_context = eglCreateContext(self->egl_display, config, 
+        // Lumtub: where the compositor takes HDR surfaces, the context is
+        // made without a config, so it can also draw to a 10-bit one
+        // (direct_video.h). It draws surfaceless either way.
+        EGLConfig context_config = config;
+        if (view != NULL && epoxy_has_egl_extension(self->egl_display, "EGL_KHR_no_config_context")) {
+          if (direct_video_possible()) {
+            context_config = EGL_NO_CONFIG_KHR;
+            self->configless = TRUE;
+          }
+        }
+        self->egl_context = eglCreateContext(self->egl_display, context_config, 
                                              EGL_NO_CONTEXT, context_attribs);
+        if (self->egl_context == EGL_NO_CONTEXT && self->configless) {
+          self->configless = FALSE;
+          self->egl_context = eglCreateContext(self->egl_display, config,
+                                               EGL_NO_CONTEXT, context_attribs);
+        }
         
         if (self->egl_context != EGL_NO_CONTEXT) {
           // Make our isolated context current for initialization (surfaceless)
@@ -299,6 +329,15 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
                     [](void* data) {
                       VideoOutput* self = (VideoOutput*)data;
                       if (self->destroyed) {
+                        return;
+                      }
+                      g_mutex_lock(&self->direct_mutex);
+                      DirectVideo* direct = self->direct;
+                      if (direct != NULL) {
+                        direct_video_frame(direct);
+                      }
+                      g_mutex_unlock(&self->direct_mutex);
+                      if (direct != NULL) {
                         return;
                       }
                       fl_texture_registrar_mark_texture_frame_available(
@@ -590,5 +629,45 @@ void video_output_notify_texture_update(VideoOutput* self) {
   gpointer context = self->texture_update_callback_context;
   if (self->texture_update_callback != NULL) {
     self->texture_update_callback(id, width, height, context);
+  }
+}
+
+gboolean video_output_set_direct(VideoOutput* self, gboolean on) {
+  if (!on) {
+    g_mutex_lock(&self->direct_mutex);
+    DirectVideo* direct = self->direct;
+    self->direct = NULL;
+    g_mutex_unlock(&self->direct_mutex);
+    if (direct != NULL) {
+      direct_video_free(direct);
+      // Flutter's texture takes the picture again.
+      if (self->texture_gl != NULL && !self->destroyed) {
+        fl_texture_registrar_mark_texture_frame_available(self->texture_registrar,
+                                                          FL_TEXTURE(self->texture_gl));
+      }
+    }
+    return TRUE;
+  }
+  if (self->direct != NULL) {
+    return TRUE;
+  }
+  if (!self->configless || self->texture_gl == NULL || self->render_context == NULL || self->destroyed) {
+    return FALSE;
+  }
+  DirectVideo* direct = direct_video_new(GTK_WIDGET(self->view), self->egl_display, self->egl_context,
+                                         self->render_context, self->texture_gl);
+  if (direct == NULL) {
+    return FALSE;
+  }
+  g_mutex_lock(&self->direct_mutex);
+  self->direct = direct;
+  g_mutex_unlock(&self->direct_mutex);
+  direct_video_frame(direct);
+  return TRUE;
+}
+
+void video_output_set_direct_rect(VideoOutput* self, double x, double y, double width, double height) {
+  if (self->direct != NULL) {
+    direct_video_set_rect(self->direct, x, y, width, height);
   }
 }

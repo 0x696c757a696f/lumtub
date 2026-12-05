@@ -20,6 +20,8 @@ import 'package:media_kit_video/src/utils/wakelock.dart';
 import 'package:media_kit_video/src/video_view_parameters.dart';
 import 'package:media_kit_video/src/video_controller/video_controller.dart';
 import 'package:media_kit_video/src/video_controller/platform_video_controller.dart';
+import 'package:media_kit_video/src/video_controller/native_video_controller/native_video_controller.dart';
+import 'package:flutter/scheduler.dart';
 
 /// {@template video}
 ///
@@ -684,6 +686,12 @@ class _DirectSurface extends StatelessWidget {
           if (rect.width <= 1.0 && rect.height <= 1.0) return ColoredBox(color: parameters.fill);
           // macOS: the player's HDR layer fills the view and fits the
           // picture in itself (resizeAspect), as on iOS.
+          // Linux: mpv draws into a subsurface under the window; the view
+          // leaves the box clear and tells where it is.
+          final native = notifier;
+          if (Platform.isLinux && native is NativeVideoController) {
+            return _SubsurfaceHole(controller: native);
+          }
           if (Platform.isMacOS) {
             return AppKitView(
               key: ValueKey(notifier.directHandle),
@@ -734,4 +742,76 @@ class _DirectSurface extends StatelessWidget {
           });
         },
       );
+}
+
+/// Lumtub: the box an HDR picture on a Wayland subsurface shows through:
+/// painted clear, so neither Flutter's drawing nor the window's background
+/// covers the subsurface under them, and sent to the plugin whenever it
+/// moves (checked every frame, as a moved ancestor does not repaint it).
+class _SubsurfaceHole extends LeafRenderObjectWidget {
+  const _SubsurfaceHole({required this.controller});
+
+  final NativeVideoController controller;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSubsurfaceHole(controller);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSubsurfaceHole renderObject) {
+    renderObject.controller = controller;
+  }
+}
+
+class _RenderSubsurfaceHole extends RenderBox {
+  _RenderSubsurfaceHole(this.controller);
+
+  NativeVideoController controller;
+  Rect? _sent;
+
+  static final _shown = <_RenderSubsurfaceHole>{};
+  static bool _watching = false;
+
+  static void _afterFrame(Duration _) {
+    for (final hole in _shown.toList()) {
+      hole._report();
+    }
+  }
+
+  void _report() {
+    if (!attached || !hasSize) return;
+    final rect = MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size);
+    if (rect == _sent) return;
+    _sent = rect;
+    unawaited(controller.setSubsurfaceRect(rect));
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _shown.add(this);
+    if (!_watching) {
+      _watching = true;
+      SchedulerBinding.instance.addPersistentFrameCallback((_) {
+        if (_shown.isNotEmpty) SchedulerBinding.instance.addPostFrameCallback(_afterFrame);
+      });
+    }
+  }
+
+  @override
+  void detach() {
+    _shown.remove(this);
+    _sent = null;
+    super.detach();
+  }
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    context.canvas.drawRect(offset & size, Paint()..blendMode = BlendMode.clear);
+  }
 }

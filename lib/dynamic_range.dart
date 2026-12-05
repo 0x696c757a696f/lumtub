@@ -56,6 +56,7 @@ class DynamicRange {
         DynamicRangePath.toneMapped => tr('mpv maps HDR to standard range'),
         DynamicRangePath.direct => tr('MediaCodec straight to the screen'),
         DynamicRangePath.systemLayer => tr('System video layer'),
+        DynamicRangePath.subsurface => tr('10-bit Wayland surface'),
       };
 
   String get outputLabel => switch (output) {
@@ -81,6 +82,6 @@ class DynamicRange {
       );
 }
 
-enum DynamicRangePath { none, standard, toneMapped, direct, systemLayer }
+enum DynamicRangePath { none, standard, toneMapped, direct, systemLayer, subsurface }
 
 enum DynamicRangeOutput { sdr, nativeHdr, hdrToSdr, unknown }

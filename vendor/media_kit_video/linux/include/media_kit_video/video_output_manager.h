@@ -75,4 +75,14 @@ void video_output_manager_set_size(VideoOutputManager* self,
  */
 void video_output_manager_dispose(VideoOutputManager* self, gint64 handle);
 
+// Lumtub: HDR video on a subsurface (video_output_set_direct).
+gboolean video_output_manager_set_direct(VideoOutputManager* self, gint64 handle, gboolean on);
+
+void video_output_manager_set_direct_rect(VideoOutputManager* self,
+                                          gint64 handle,
+                                          double x,
+                                          double y,
+                                          double width,
+                                          double height);
+
 #endif

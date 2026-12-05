@@ -14,6 +14,9 @@
 
 #include "include/media_kit_video/utils.h"
 #include "include/media_kit_video/video_output_manager.h"
+#include "include/media_kit_video/direct_video.h"
+
+#include <cmath>
 
 #define MEDIA_KIT_VIDEO_PLUGIN(obj)                                     \
   (G_TYPE_CHECK_INSTANCE_CAST((obj), media_kit_video_plugin_get_type(), \
@@ -134,6 +137,49 @@ static void media_kit_video_plugin_handle_method_call(
     FlValue* result = fl_value_new_null();
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
 
+  } else if (g_strcmp0(method, "VideoOutputManager.DirectHeadroom") == 0) {
+    // Lumtub: how much brighter than reference white the window's screen
+    // shows, where HDR video can go to a subsurface (direct_video.h).
+    double peak = 0;
+    double headroom = 1;
+    if (direct_video_possible()) {
+      headroom = direct_video_headroom(GTK_WIDGET(self->view), &peak);
+    }
+    g_autoptr(FlValue) result = fl_value_new_map();
+    fl_value_set_string_take(result, "headroom", fl_value_new_float(headroom));
+    fl_value_set_string_take(result, "peak", fl_value_new_float(peak));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
+  } else if (g_strcmp0(method, "VideoOutputManager.Direct") == 0) {
+    FlValue* arguments = fl_method_call_get_args(method_call);
+    FlValue* handle = fl_value_lookup_string(arguments, "handle");
+    FlValue* on = fl_value_lookup_string(arguments, "on");
+    gboolean shown = FALSE;
+    if (handle != NULL && fl_value_get_type(handle) == FL_VALUE_TYPE_STRING && on != NULL &&
+        fl_value_get_type(on) == FL_VALUE_TYPE_BOOL) {
+      gint64 handle_value = g_ascii_strtoll(fl_value_get_string(handle), NULL, 10);
+      shown = video_output_manager_set_direct(self->video_output_manager, handle_value,
+                                              fl_value_get_bool(on));
+    }
+    g_autoptr(FlValue) result = fl_value_new_bool(shown);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
+  } else if (g_strcmp0(method, "VideoOutputManager.DirectRect") == 0) {
+    FlValue* arguments = fl_method_call_get_args(method_call);
+    FlValue* handle = fl_value_lookup_string(arguments, "handle");
+    FlValue* rect = fl_value_lookup_string(arguments, "rect");
+    if (handle != NULL && fl_value_get_type(handle) == FL_VALUE_TYPE_STRING && rect != NULL &&
+        fl_value_get_type(rect) == FL_VALUE_TYPE_FLOAT_LIST && fl_value_get_length(rect) == 4) {
+      const double* box = fl_value_get_float_list(rect);
+      gboolean finite = TRUE;
+      for (int i = 0; i < 4; i++) {
+        finite = finite && std::isfinite(box[i]) && std::fabs(box[i]) < 1e6;
+      }
+      if (finite && box[2] >= 0 && box[3] >= 0) {
+        gint64 handle_value = g_ascii_strtoll(fl_value_get_string(handle), NULL, 10);
+        video_output_manager_set_direct_rect(self->video_output_manager, handle_value, box[0], box[1],
+                                             box[2], box[3]);
+      }
+    }
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(fl_value_new_null()));
   } else if (g_strcmp0(method, "Utils.EnterNativeFullscreen") == 0) {
     utils_enter_native_fullscreen(
         gtk_widget_get_toplevel(GTK_WIDGET(self->view)));

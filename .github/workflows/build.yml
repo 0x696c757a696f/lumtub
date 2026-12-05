@@ -1108,6 +1108,11 @@ jobs:
           echo "$WESTON_SHA256  $RUNNER_TEMP/weston.tar.xz" | sha256sum -c
           tar -xf "$RUNNER_TEMP/weston.tar.xz" -C "$RUNNER_TEMP"
           cd "$RUNNER_TEMP/weston-$WESTON_VERSION"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/wayland-protocols.tar.xz" \
+            "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_$WAYLAND_PROTOCOLS_VERSION.orig.tar.xz"
+          echo "$WAYLAND_PROTOCOLS_SHA256  $RUNNER_TEMP/wayland-protocols.tar.xz" | sha256sum -c
+          mkdir -p subprojects/wayland-protocols
+          tar -xf "$RUNNER_TEMP/wayland-protocols.tar.xz" -C subprojects/wayland-protocols --strip-components=1
           # Options change between Weston releases: pass only the ones this
           # release knows.
           known=$(cat meson.options meson_options.txt 2> /dev/null | tr -d ' \t\n' | grep -oE "option\('[a-z0-9-]+'" | cut -d"'" -f2)
@@ -1118,7 +1123,7 @@ jobs:
             tests=false; do
             if grep -qx "${o%%=*}" <<< "$known"; then args+=("-D$o"); else echo "Weston has no option ${o%%=*}"; fi
           done
-          meson setup build --prefix="$RUNNER_TEMP/weston" "${args[@]}" \
+          meson setup build --prefix="$RUNNER_TEMP/weston" "${args[@]}" -Dwayland-protocols:tests=false \
             || { meson configure build 2> /dev/null | head -n 120; exit 1; }
           ninja -C build install
           echo "$RUNNER_TEMP/weston/bin" >> "$GITHUB_PATH"

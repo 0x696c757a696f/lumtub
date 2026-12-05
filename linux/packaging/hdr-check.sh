@@ -70,7 +70,7 @@ if [[ $code -ne 0 ]]; then
   grep -E 'exit_group\(|kill\(|\+\+\+|---' "$out/strace.txt" 2> /dev/null | tail -n 25
   grep -E 'execve\(' "$out/strace.txt" 2> /dev/null | tail -n 8
 fi
-core=$(ls "$out"/core.* 2> /dev/null | head -n 1)
+core=$(find "$out" -maxdepth 1 -name "core.*" -print -quit)
 if [[ -n $core ]] && command -v gdb > /dev/null; then
   echo "--- where it crashed"
   (

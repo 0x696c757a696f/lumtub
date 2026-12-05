@@ -186,6 +186,11 @@ void WindowFrame::HandleCall(
     result->Success(SetDesktopGlass(flag("on"), flag("dark"), flag("blur"),
                                     static_cast<DWORD>(colour)));
     return;
+  } else if (method == "setVideoHole") {
+    const auto* on = args ? std::get_if<bool>(args) : nullptr;
+    video_hole_ = on && *on;
+    ApplyBlur(false);
+    ::InvalidateRect(window_, nullptr, TRUE);
   } else if (method == "minimize") {
     // The shell sees the resulting WM_SIZE, so minimize-to-tray still applies.
     ::ShowWindow(window_, SW_MINIMIZE);
@@ -444,11 +449,13 @@ void WindowFrame::ApplyBlur(bool moving) {
                                        : 1 /* DWMSBT_NONE */;
     ::DwmSetWindowAttribute(window_, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */,
                             &backdrop, sizeof(backdrop));
-    SetAccent(window_, glass_ && !glass_blur_ ? kAccentClear : kAccentNone);
+    SetAccent(window_, (glass_ && !glass_blur_) || (!glass_ && video_hole_)
+                           ? kAccentClear
+                           : kAccentNone);
     return;
   }
   if (!glass_blur_) {
-    SetAccent(window_, glass_ ? kAccentClear : kAccentNone);
+    SetAccent(window_, glass_ || video_hole_ ? kAccentClear : kAccentNone);
   } else {
     SetAccent(
         window_,

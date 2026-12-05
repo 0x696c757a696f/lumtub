@@ -1138,6 +1138,66 @@ jobs:
             !${{ runner.temp }}/hdr/hdr.mp4
           if-no-files-found: ignore
 
+  hdr-sample:
+    name: HDR sample
+    # A short clip tagged PQ BT.2020 (ProRes 10-bit: what mpv reads is the
+    # tags) for the Windows HDR check, made with Ubuntu's own ffmpeg.
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.build == 'true' && needs.reuse.outputs.run == '' && contains(fromJSON(needs.reuse.outputs.platforms), 'windows') && !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Make the clip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 \
+            -t 15 -c:v prores_ks -profile:v 3 -pix_fmt yuv422p10le -color_primaries bt2020 -color_trc smpte2084 \
+            -colorspace bt2020nc -c:a aac -shortest "$RUNNER_TEMP/hdr.mov"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: hdr-sample
+          path: ${{ runner.temp }}/hdr.mov
+          if-no-files-found: error
+
+  windows-hdr:
+    name: Windows HDR under the window
+    # The x64 portable build plays a PQ video with its display counted as
+    # HDR: the picture goes to the DirectComposition visual under the
+    # window and shows through the box Flutter leaves clear, over a magenta
+    # window behind the app (windows/packaging/hdr-check.ps1).
+    needs: [windows, hdr-sample]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.hdr-sample.result == 'success' && !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Lumtub-windows-x64-portable
+          path: ${{ runner.temp }}/portable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: hdr-sample
+          path: ${{ runner.temp }}
+      - name: HDR check
+        shell: pwsh
+        run: |
+          Expand-Archive -Path (Get-ChildItem "$env:RUNNER_TEMP/portable/*.zip").FullName -DestinationPath "$env:RUNNER_TEMP/app"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP/app" -Recurse -Filter lumtub.exe | Select-Object -First 1).FullName
+          windows/packaging/hdr-check.ps1 $exe "$env:RUNNER_TEMP/hdr.mov" "$env:RUNNER_TEMP/hdr"
+      - name: Upload the HDR check
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: hdr-windows
+          path: ${{ runner.temp }}/hdr
+          if-no-files-found: ignore
+
   showcase:
     name: README pictures
     # Runs only for a commit whose message contains [showcase]: pushes the

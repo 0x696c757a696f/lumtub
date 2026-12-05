@@ -7,10 +7,13 @@
 // LICENSE file.
 #include "media_kit_video_plugin.h"
 #include "utils.h"
+#include "direct_output.h"
 
 #include <Windows.h>
 
+#include <cmath>
 #include <exception>
+#include <vector>
 
 namespace media_kit_video {
 
@@ -207,6 +210,51 @@ void MediaKitVideoPlugin::HandleMethodCall(
         shared_result->Success(flutter::EncodableValue(std::monostate{}));
       });
     });
+  } else if (method_call.method_name().compare(
+                 "VideoOutputManager.DirectHeadroom") == 0) {
+    // Lumtub: how much brighter than SDR white the window's display shows
+    // with HDR on (direct_output.h).
+    double peak = 0;
+    const double headroom = DirectOutput::Headroom(flutter_window_, &peak);
+    result->Success(flutter::EncodableValue(flutter::EncodableMap{
+        {flutter::EncodableValue("headroom"), flutter::EncodableValue(headroom)},
+        {flutter::EncodableValue("peak"), flutter::EncodableValue(peak)},
+    }));
+  } else if (method_call.method_name().compare("VideoOutputManager.Direct") ==
+             0) {
+    auto arguments = std::get<flutter::EncodableMap>(*method_call.arguments());
+    auto handle =
+        std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
+    const bool on = std::get<bool>(arguments[flutter::EncodableValue("on")]);
+    auto handle_value = static_cast<int64_t>(std::stoll(handle.c_str()));
+    auto shared_result =
+        std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>>(
+            std::move(result));
+    video_output_manager_->SetDirect(
+        handle_value, on, flutter_window_,
+        registrar_->GetView()->GetNativeWindow(),
+        [this, shared_result](bool shown) {
+          RunOnMainThread([shared_result, shown]() {
+            shared_result->Success(flutter::EncodableValue(shown));
+          });
+        });
+  } else if (method_call.method_name().compare(
+                 "VideoOutputManager.DirectRect") == 0) {
+    auto arguments = std::get<flutter::EncodableMap>(*method_call.arguments());
+    auto handle =
+        std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
+    const auto& box = std::get<std::vector<double>>(
+        arguments[flutter::EncodableValue("rect")]);
+    auto handle_value = static_cast<int64_t>(std::stoll(handle.c_str()));
+    bool valid = box.size() == 4 && box[2] >= 0 && box[3] >= 0;
+    for (const double value : box) {
+      valid = valid && std::isfinite(value) && std::fabs(value) < 1e6;
+    }
+    if (valid) {
+      video_output_manager_->SetDirectRect(handle_value, box[0], box[1],
+                                           box[2], box[3]);
+    }
+    result->Success(flutter::EncodableValue(std::monostate{}));
   } else if (method_call.method_name().compare("VideoOutputManager.Stats") ==
              0) {
     // Lumtub: frame timings for the log.

@@ -46,6 +46,13 @@ class VideoOutputManager {
   // Destroys the |VideoOutput| with given handle.
   void Dispose(int64_t handle, std::function<void()> callback);
 
+  // Lumtub: HDR video under the window (VideoOutput::SetDirect).
+  void SetDirect(int64_t handle, bool on, HWND root, HWND view,
+                 std::function<void(bool)> callback);
+
+  void SetDirectRect(int64_t handle, double x, double y, double width,
+                     double height);
+
   ~VideoOutputManager();
 
  private:

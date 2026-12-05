@@ -92,12 +92,15 @@ while (-not $app.HasExited -and $clock.Elapsed.TotalSeconds -lt 300) {
 if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force }
 Stop-Process -Id $behind.Id -Force -ErrorAction SilentlyContinue
 Remove-Item -Force $backdrop -ErrorAction SilentlyContinue
-Copy-Item (Join-Path $env:LOCALAPPDATA 'Lumtub\logs\lumtub.log') $Out -ErrorAction SilentlyContinue
+# The portable package keeps its log in userdata next to lumtub.exe.
+foreach ($log in (Join-Path (Split-Path $Exe) 'userdata\logs\lumtub.log'), (Join-Path $env:LOCALAPPDATA 'Lumtub\logs\lumtub.log')) {
+  if (Test-Path $log) { Copy-Item $log $Out; break }
+}
 
 Write-Output '--- result'
 Get-Content (Join-Path $Out 'result.json') -ErrorAction SilentlyContinue
 Write-Output '--- the HDR path'
-Select-String -Path (Join-Path $Out 'stdout.txt'), (Join-Path $Out 'lumtub.log') -Pattern 'DirectOutput|HDR \(|Smoke check' -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { $_.Line }
+Select-String -Path ((Join-Path $Out 'stdout.txt'), (Join-Path $Out 'lumtub.log') | Where-Object { Test-Path $_ }) -Pattern 'DirectOutput|HDR \(|Smoke check' -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { $_.Line }
 $result = Get-Content (Join-Path $Out 'result.json') -Raw -ErrorAction SilentlyContinue
 $direct = $result -match '"direct":\s*true'
 if (-not ($direct -and $seen)) {

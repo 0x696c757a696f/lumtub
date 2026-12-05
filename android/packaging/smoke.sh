@@ -75,8 +75,18 @@ adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity"
 # The result is written after each play and again, with "passed", at the
 # end; wait for the end, up to 6 minutes.
-for _ in $(seq 120); do
+# A first play that has no result after 75 s has stalled: every thread's
+# stack is kept then, to show what libmpv waits on.
+for i in $(seq 120); do
   adb shell "grep -q passed $dir/result.json" 2> /dev/null && break
+  if [ "$i" = 25 ] && ! adb shell "grep -q local $dir/result.json" 2> /dev/null; then
+    pid=$(adb shell pidof "$pkg" | tr -d '\r')
+    adb root > /dev/null 2>&1 && adb wait-for-device
+    adb shell debuggerd -b "$pid" > "$out/stacks.txt" 2>&1
+    echo "--- stalled play: threads of $pid"
+    awk '/^"/{name=$0} /#0[0-9] pc/{if (name!="") {print name; name=""} print}' "$out/stacks.txt" |
+      grep -E '^"|mpv|placebo|avcodec|mediacodec|EGL|GLES|libc.so \((__futex|pthread_cond|poll|epoll|read|ioctl)' | head -300
+  fi
   sleep 3
 done
 adb logcat -d > "$out/logcat-playback.txt"

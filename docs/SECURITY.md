@@ -15,9 +15,11 @@ Every package on the Releases page comes with two independent proofs.
   rest on unrelated problems (an elliptic curve, a structured lattice and a
   hash function), so a forged package needs all three broken. Ed448 replaced
   Ed25519 after the December 2026 NSA/CISA advisory against 256-bit curves.
-  The `<package>.sig2` beside it (Ed25519 in place of Ed448) is for 0.2.76,
-  and the `<package>.sig` (Ed25519 and ML-DSA-65) for versions before it;
-  both stop once few people are left on those versions.
+  Packages from 0.2.80 on carry only the `.sig3`; 0.2.79 and earlier
+  releases also have a `<package>.sig2` (Ed25519 in place of Ed448) for
+  0.2.76 and a `<package>.sig` (Ed25519 and ML-DSA-65) for older versions,
+  which therefore install 0.2.80 and later by hand once. Block lists, packs,
+  stream settings and the trust policy still carry all three files.
 - **Build provenance**: a Sigstore-signed statement that the file was built by
   this repository's `Build` workflow from a given commit. Check it with the
   GitHub CLI:

@@ -17,6 +17,6 @@
 | iPhone and iPad (preview, sideloaded) | `ios.ipa` |
 <!-- package managers -->
 
-Each file has a `.sig` next to it, which Lumtub checks before it installs an update. The AppImage, the Windows packages, the DMG and the APK update themselves from inside Lumtub; a Flatpak bundle does not, so install the next one by hand. More help: [Get it](https://github.com/0x696c757a696f/lumtub#get-it).
+Each file has a `.sig3` next to it, which Lumtub checks before it installs an update. Lumtub 0.2.76 and older can't check it: download this version by hand once. The AppImage, the Windows packages, the DMG and the APK update themselves from inside Lumtub; a Flatpak bundle does not, so install the next one by hand. More help: [Get it](https://github.com/0x696c757a696f/lumtub#get-it).
 
 Like Lumtub? A ⭐ on [GitHub](https://github.com/0x696c757a696f/lumtub) costs nothing and helps more people find it.

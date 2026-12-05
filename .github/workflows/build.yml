@@ -1843,16 +1843,15 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
           # Each installer, ZIP, AppImage and DMG gets a .sig3 (Ed448, ML-DSA-65 and
-          # SLH-DSA-SHAKE-256s); Lumtub installs an update only when all three hold. The
-          # .sig2 beside it (Ed25519 in place of Ed448) is for 0.2.76 and the .sig
-          # (Ed25519 and ML-DSA-65) for versions before it.
+          # SLH-DSA-SHAKE-256s); Lumtub installs an update only when all three hold. No
+          # .sig2 or .sig any more: versions before 0.2.79 update by hand once.
           if [[ -z "$LUMTUB_UPDATE_KEY" || -z "$LUMTUB_UPDATE_SLH_KEY" ]]; then
             echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the release would not update itself."
             exit 1
           fi
           rustup update stable
           shopt -s nullglob
-          cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/*-setup.exe dist/*.zip dist/*.AppImage dist/*.dmg dist/*.apk dist/*.ipa dist/*.tipa
+          cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- --sig3-only dist/*-setup.exe dist/*.zip dist/*.AppImage dist/*.dmg dist/*.apk dist/*.ipa dist/*.tipa
       - name: Software bill of materials
         env:
           TAG: ${{ github.ref_name }}

@@ -419,8 +419,10 @@ class SkinCard extends StatelessWidget {
     ]);
   }
 
+  // Each card is its own layer, and so is its preview: a card lifting under
+  // the pointer repaints its frame alone, not every skin on the page.
   @override
-  Widget build(BuildContext context) => _Lift(builder: _card);
+  Widget build(BuildContext context) => RepaintBoundary(child: _Lift(builder: _card));
 
   Widget _card(BuildContext context, {required bool hovered, required bool focused}) {
     final colors = context.colors;
@@ -451,7 +453,11 @@ class SkinCard extends StatelessWidget {
                 duration: Motion.of(const Duration(milliseconds: 140)),
                 curve: Ease.out,
                 height: 104,
-                decoration: BoxDecoration(
+                // The border is drawn over the preview, not round it: a
+                // border growing under the pointer would otherwise make the
+                // preview smaller on every frame of the lift, each size of
+                // it drawn anew.
+                foregroundDecoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: selected || focused
@@ -467,6 +473,9 @@ class SkinCard extends StatelessWidget {
                                 ? 1.5
                                 : 1,
                   ),
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
                   boxShadow: lit
                       ? [
                           BoxShadow(
@@ -477,7 +486,7 @@ class SkinCard extends StatelessWidget {
                       : null,
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: _preview(context),
+                child: RepaintBoundary(child: _preview(context)),
               ),
             ),
             const SizedBox(height: 4),

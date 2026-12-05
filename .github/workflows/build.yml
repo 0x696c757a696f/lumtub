@@ -1405,6 +1405,15 @@ jobs:
           xcodebuild -version
           swift --version
 
+      - name: iOS - check frames made for picture in picture
+        # Subtitles drawn into the frames must leave the picture's values,
+        # format and colour attachments as the decoder gave them, or the
+        # window turns lighter and darker as lines come and go.
+        run: |
+          swiftc -O vendor/media_kit_video/ios/Classes/plugin/FrameComposer.swift \
+            ios/packaging/frame-check/main.swift -o "$RUNNER_TEMP/frame-check"
+          "$RUNNER_TEMP/frame-check"
+
       - name: iOS - read the Flutter version
         shell: bash
         run: |

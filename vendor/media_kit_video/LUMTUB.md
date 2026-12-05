@@ -133,7 +133,10 @@ The changes, marked "Lumtub" in the code:
   mirrors and zooms the picture, enqueues it in the player's
   AVSampleBufferDisplayLayer (kept while the app runs), shows the
   subtitles in a layer above it, and draws them into the frames while
-  picture in picture is open. The layer is shown in a
+  picture in picture is open (`FrameComposer.swift`: a frame is made in the
+  decoder's own YCbCr format and colour attachments without colour
+  management, so it shows exactly as the frames shown as they are;
+  `ios/packaging/frame-check` checks that on the iOS build's Mac). The layer is shown in a
   platform view (`UiKitView` with view type
   `com.alexmercerind/media_kit_video/layer`) that Flutter lays out where the
   texture went. `IosVideoLayer` opens iOS picture in

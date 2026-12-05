@@ -10,7 +10,6 @@
 
 import AVFoundation
 import CoreImage
-import Metal
 import UIKit
 
 /// `struct lumtub_vo_host` in the patch: seven 8-byte slots.
@@ -79,11 +78,7 @@ final class VideoSink: @unchecked Sendable {
   /// compositing in place of libmpv's (which draws none then).
   private var appOverlay: CIImage?
   private var appCanvas = CGSize.zero
-  private var context: CIContext?
-  private var pool: CVPixelBufferPool?
-  private var poolWidth = 0
-  private var poolHeight = 0
-  private var poolFormat: OSType = 0
+  private let composer = FrameComposer()
   private var frames = 0
   /// The subtitle layer's shape, on the main thread.
   private var viewAspect = 0.0
@@ -160,7 +155,7 @@ final class VideoSink: @unchecked Sendable {
       if frames >= 60 {
         // Buffers the pool no longer needs go now and then, not every frame.
         frames = 0
-        if let pool { CVPixelBufferPoolFlush(pool, .excessBuffers) }
+        composer.flush()
       }
       return show()
     }
@@ -184,7 +179,7 @@ final class VideoSink: @unchecked Sendable {
       overlay = nil
       if remove {
         displayLayer.flushAndRemoveImage()
-        if let pool { CVPixelBufferPoolFlush(pool, .excessBuffers) }
+        composer.flush()
       } else {
         // A seek or a new file: what waits goes, the picture shown stays
         // until the next one comes.
@@ -227,7 +222,7 @@ final class VideoSink: @unchecked Sendable {
     queue.async { [self] in
       guard compositing != on else { return }
       compositing = on
-      if !on, let pool { CVPixelBufferPoolFlush(pool, .excessBuffers) }
+      if !on { composer.flush() }
       show()
     }
     CATransaction.begin()
@@ -277,54 +272,9 @@ final class VideoSink: @unchecked Sendable {
       width = max(2, (videoWidth * limit / videoHeight) & ~1)
       height = limit
     }
-    let sideways = rotate == 90 || rotate == 270
-    let frameWidth = sideways ? height : width
-    let frameHeight = sideways ? width : height
-    let bounds = CGRect(x: 0, y: 0, width: frameWidth, height: frameHeight)
-
-    // Half floats only for HDR: 8 and 10-bit SDR fit BGRA at half the
-    // memory.
-    let format = isHDR(picture) ? kCVPixelFormatType_64RGBAHalf : kCVPixelFormatType_32BGRA
-    guard let output = makeBuffer(width: frameWidth, height: frameHeight, format: format) else {
-      return nil
-    }
-    copyColorAttachments(from: picture, to: output)
-
-    // Core Image reads the picture's colours from its attachments; the
-    // frame made keeps them (copied above).
-    let space = colorSpace(of: picture)
-    var image = CIImage(cvPixelBuffer: picture)
-    if width != videoWidth || height != videoHeight {
-      image = image.transformed(by: CGAffineTransform(
-        scaleX: CGFloat(width) / CGFloat(videoWidth),
-        y: CGFloat(height) / CGFloat(videoHeight)))
-    }
-    // video-rotate turns clockwise.
-    if rotate != 0 {
-      let turn: CGImagePropertyOrientation = rotate == 90 ? .right : rotate == 180 ? .down : .left
-      image = image.oriented(turn)
-      image = image.transformed(by: CGAffineTransform(
-        translationX: -image.extent.origin.x, y: -image.extent.origin.y))
-    }
-    if mirror {
-      image = image.transformed(by: CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: CGFloat(frameWidth), ty: 0))
-    }
-    if zoomed {
-      let x = CGFloat(frameWidth) / 2
-      let y = CGFloat(frameHeight) / 2
-      image = image.transformed(by: CGAffineTransform(translationX: x, y: y)
-        .scaledBy(x: CGFloat(zoom), y: CGFloat(zoom))
-        .translatedBy(x: -x, y: -y))
-    }
-    // Black where a zoomed-out picture leaves room.
-    image = image.cropped(to: bounds).composited(over: CIImage(color: .black).cropped(to: bounds))
-    if let subs {
-      image = subs.transformed(by: CGAffineTransform(
-        scaleX: CGFloat(frameWidth) / subsCanvas.width,
-        y: CGFloat(frameHeight) / subsCanvas.height)).composited(over: image)
-    }
-    imageContext().render(image, to: output, bounds: bounds, colorSpace: space)
-    return output
+    return composer.compose(FrameRequest(
+      picture: picture, width: width, height: height, rotate: rotate, mirror: mirror,
+      zoom: zoom, subtitles: subs, canvas: subsCanvas))
   }
 
   private func enqueue(_ buffer: CVPixelBuffer) -> Bool {
@@ -359,102 +309,6 @@ final class VideoSink: @unchecked Sendable {
     if displayLayer.status == .failed || displayLayer.requiresFlushToResumeDecoding {
       displayLayer.flush()
     }
-  }
-
-  private func isHDR(_ picture: CVPixelBuffer) -> Bool {
-    guard let transfer = CVBufferCopyAttachment(picture, kCVImageBufferTransferFunctionKey, nil) as? String
-    else { return false }
-    return transfer == kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ as String
-      || transfer == kCVImageBufferTransferFunction_ITU_R_2100_HLG as String
-  }
-
-  /// The colour space the frame made is drawn in, by the picture's
-  /// transfer function and primaries (BT.709 when it has none).
-  private func colorSpace(of picture: CVPixelBuffer) -> CGColorSpace? {
-    let transfer = CVBufferCopyAttachment(picture, kCVImageBufferTransferFunctionKey, nil) as? String
-    let primaries = CVBufferCopyAttachment(picture, kCVImageBufferColorPrimariesKey, nil) as? String
-    let name: CFString
-    if transfer == kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ as String {
-      name = CGColorSpace.itur_2100_PQ
-    } else if transfer == kCVImageBufferTransferFunction_ITU_R_2100_HLG as String {
-      name = CGColorSpace.itur_2100_HLG
-    } else if primaries == kCVImageBufferColorPrimaries_ITU_R_2020 as String {
-      name = CGColorSpace.itur_2020
-    } else if primaries == kCVImageBufferColorPrimaries_P3_D65 as String {
-      name = CGColorSpace.displayP3
-    } else {
-      name = CGColorSpace.itur_709
-    }
-    return CGColorSpace(name: name)
-  }
-
-  private func copyColorAttachments(from picture: CVPixelBuffer, to output: CVPixelBuffer) {
-    let keys = [
-      kCVImageBufferTransferFunctionKey,
-      kCVImageBufferColorPrimariesKey,
-      kCVImageBufferYCbCrMatrixKey,
-      kCVImageBufferMasteringDisplayColorVolumeKey,
-      kCVImageBufferContentLightLevelInfoKey,
-    ]
-    for key in keys {
-      if let value = CVBufferCopyAttachment(picture, key, nil) {
-        CVBufferSetAttachment(output, key, value, .shouldPropagate)
-      }
-    }
-  }
-
-  private func makeBuffer(width: Int, height: Int, format: OSType) -> CVPixelBuffer? {
-    if pool == nil || poolWidth != width || poolHeight != height || poolFormat != format {
-      if let pool { CVPixelBufferPoolFlush(pool, .excessBuffers) }
-      pool = nil
-      let poolAttributes: [String: Any] = [
-        kCVPixelBufferPoolMinimumBufferCountKey as String: 3,
-        kCVPixelBufferPoolMaximumBufferAgeKey as String: 1.0,
-      ]
-      let bufferAttributes: [String: Any] = [
-        kCVPixelBufferPixelFormatTypeKey as String: format,
-        kCVPixelBufferWidthKey as String: width,
-        kCVPixelBufferHeightKey as String: height,
-        kCVPixelBufferMetalCompatibilityKey as String: true,
-        kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
-      ]
-      var made: CVPixelBufferPool?
-      guard CVPixelBufferPoolCreate(
-        kCFAllocatorDefault, poolAttributes as CFDictionary, bufferAttributes as CFDictionary, &made)
-        == kCVReturnSuccess,
-        let made
-      else { return nil }
-      pool = made
-      poolWidth = width
-      poolHeight = height
-      poolFormat = format
-    }
-    guard let pool else { return nil }
-    var buffer: CVPixelBuffer?
-    guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess
-    else { return nil }
-    return buffer
-  }
-
-  /// Core Image on Metal, made the first time a frame is made anew; its
-  /// working space holds HDR's values above 1.
-  private func imageContext() -> CIContext {
-    if let context { return context }
-    var options: [CIContextOption: Any] = [
-      .highQualityDownsample: false,
-      .useSoftwareRenderer: false,
-    ]
-    // Gamma-encoded, not linear: subtitles are blended as libass, the
-    // subtitle layer and Flutter blend them. In linear light a partly
-    // opaque outline (the second subtitle's 95%) over a light picture came
-    // out grey and see-through. Extended range keeps HDR frames whole.
-    if let space = CGColorSpace(name: CGColorSpace.extendedDisplayP3) {
-      options[.workingColorSpace] = space
-    }
-    let made = MTLCreateSystemDefaultDevice().map { CIContext(mtlDevice: $0, options: options) }
-      ?? CIContext(options: options)
-    context = made
-    return made
   }
 }
 

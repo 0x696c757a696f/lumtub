@@ -180,19 +180,19 @@ jobs:
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
-          # A .sig3 (Ed448 + ML-DSA-65 + SLH-DSA-SHAKE-256s) next to each bundle, like every other
-          # package of the release.
+          # A .sig (Ed448 + ML-DSA-65 + SLH-DSA-SHAKE-256s) next to each bundle, like every other
+          # package of the release, and the same file as .sig3 for 0.2.79.
           if [[ -z "$LUMTUB_UPDATE_KEY" || -z "$LUMTUB_UPDATE_SLH_KEY" ]]; then
             echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the bundles would go out unsigned."
             exit 1
           fi
           rustup update stable
-          cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- --sig3-only dist/*.flatpak
+          cargo run --quiet --release --manifest-path native/lumtub_core/Cargo.toml --bin lumtub-sign -- dist/*.flatpak
           ls -l dist
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.manifests.outputs.tag }}
-        run: gh release upload "$TAG" dist/*.flatpak dist/*.flatpak.sig3 --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" dist/*.flatpak dist/*.flatpak.sig dist/*.flatpak.sig3 --clobber --repo "$GITHUB_REPOSITORY"
 
   publish:
     name: Send to ${{ matrix.target }}

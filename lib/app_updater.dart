@@ -48,8 +48,8 @@ class AppRelease {
   /// The installer or portable ZIP for this package, as GitHub lists it.
   final Map<String, dynamic>? asset;
 
-  /// The asset's `.sig3`: Ed448, ML-DSA-65 and SLH-DSA-SHAKE-256s
-  /// signatures, all required. It is saved next to the package as `.sig`.
+  /// The asset's `.sig`: Ed448, ML-DSA-65 and SLH-DSA-SHAKE-256s
+  /// signatures, all required.
   final Map<String, dynamic>? signature;
 }
 
@@ -209,7 +209,7 @@ class AppUpdater extends ChangeNotifier {
 
   /// The latest release as the API would describe it, from github.com: its
   /// tag from where `releases/latest` points, its time from the releases
-  /// feed, and the package for this build with its `.sig3` file by name.
+  /// feed, and the package for this build with its `.sig` file by name.
   Future<Map<String, dynamic>> _releaseFromPages() async {
     final request = http.Request('GET', Uri.https('github.com', '/$_repository/releases/latest'))
       ..followRedirects = false
@@ -937,7 +937,7 @@ String? publishedInFeed(String atom, String tag) {
 }
 
 /// A release shaped like the API's for [tag], listing the package for
-/// [package] and its `.sig3` file by the names releases give them.
+/// [package] and its `.sig` file by the names releases give them.
 @visibleForTesting
 Map<String, dynamic> releaseOfTag(String tag,
     {required String package, required bool portable, String? published}) {
@@ -962,8 +962,8 @@ Map<String, dynamic> releaseOfTag(String tag,
       if (package.isNotEmpty) ...[
         {'name': file, 'browser_download_url': '$base/${Uri.encodeComponent(file)}'},
         {
-          'name': '$file.sig3',
-          'browser_download_url': '$base/${Uri.encodeComponent('$file.sig3')}'
+          'name': '$file.sig',
+          'browser_download_url': '$base/${Uri.encodeComponent('$file.sig')}'
         },
       ],
     ],

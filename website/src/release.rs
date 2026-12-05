@@ -41,7 +41,11 @@ impl Release {
         let assets = api
             .assets
             .into_iter()
-            .filter(|a| !a.name.ends_with(".sig"))
+            .filter(|a| {
+                ![".sig", ".sig2", ".sig3"]
+                    .iter()
+                    .any(|s| a.name.ends_with(s))
+            })
             .map(|a| (a.name, a.browser_download_url))
             .collect();
         Some(Release { version, assets })

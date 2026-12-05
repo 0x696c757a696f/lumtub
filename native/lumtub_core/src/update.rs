@@ -140,11 +140,10 @@ pub fn check_package(name: &str, offered: &str, current: &str) -> Result<(), Str
     Ok(())
 }
 
-/// The signature file published next to [asset]: its `.sig3`, with all
-/// three signatures (the `.sig2` and `.sig` beside it are for older
-/// versions).
+/// The signature file published next to [asset]: its `.sig`, with all
+/// three signatures (a `.sig3` beside it is the same file, for 0.2.79).
 pub fn signature_of<'a>(release: &'a Value, asset: &Value) -> Option<&'a Value> {
-    let name = format!("{}.sig3", asset.get("name")?.as_str()?);
+    let name = format!("{}.sig", asset.get("name")?.as_str()?);
     release
         .get("assets")?
         .as_array()?
@@ -158,7 +157,7 @@ pub struct Offer<'a> {
     pub version: &'a str,
     pub page: &'a str,
     pub asset: Option<&'a Value>,
-    /// The asset's signature file, `<asset name>.sig3`.
+    /// The asset's signature file, `<asset name>.sig`.
     pub signature: Option<&'a Value>,
 }
 
@@ -407,7 +406,7 @@ pub unsafe extern "C" fn lumtub_update_launch(json: *const u8, length: usize) ->
         folder: String,
         process_id: u32,
         relaunch: bool,
-        /// The package's name as the release lists it and its `.sig3` file:
+        /// The package's name as the release lists it and its `.sig` file:
         /// checked again here, through a handle that keeps the file from
         /// changing until the installer has started.
         name: Option<String>,
@@ -552,12 +551,10 @@ mod tests {
                 {"name": "Lumtub_0.2.2-1234567_windows-x64-v3-setup.exe"},
                 {"name": "Lumtub_0.2.2-1234567_windows-x64-v3.zip"},
                 {"name": "Lumtub_0.2.2-1234567_windows-x64-setup.exe.sig"},
-                {"name": "Lumtub_0.2.2-1234567_windows-x64-setup.exe.sig2"},
                 {"name": "Lumtub_0.2.2-1234567_windows-x64-setup.exe.sig3"},
                 {"name": "Lumtub_0.2.2-1234567_windows-x64-setup.exe"},
                 {"name": "Lumtub_0.2.2-1234567_windows-x64.zip"},
                 {"name": "Lumtub_0.2.2-1234567_linux-x64.AppImage.sig"},
-                {"name": "Lumtub_0.2.2-1234567_linux-x64.AppImage.sig2"},
                 {"name": "Lumtub_0.2.2-1234567_linux-x64.AppImage.sig3"},
                 {"name": "Lumtub_0.2.2-1234567_linux-x64.AppImage"},
                 {"name": "Lumtub_0.2.2-1234567_macos-arm64.dmg"},
@@ -625,7 +622,7 @@ mod tests {
         );
         assert_eq!(
             offered.signature.unwrap()["name"],
-            "Lumtub_0.2.2-1234567_windows-x64-setup.exe.sig3"
+            "Lumtub_0.2.2-1234567_windows-x64-setup.exe.sig"
         );
         assert_eq!(
             offer(&release, "0.2.1-72ec49d", Some(BUILT), "windows-x64", true)

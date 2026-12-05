@@ -49,7 +49,7 @@ fi
 # llvmpipe on shared memory buffers gives the app OpenGL, as a GPU would.
 export WAYLAND_DISPLAY=wayland-hdr GDK_BACKEND=wayland LIBGL_ALWAYS_SOFTWARE=1
 HOME="$out/home" LANG=en_US.UTF-8 APPIMAGE_EXTRACT_AND_RUN=1 LUMTUB_SMOKE="$out/result.json" \
-  LUMTUB_SMOKE_VIDEO="$out/hdr.mp4" LUMTUB_SMOKE_HDR_SCREEN=1 timeout 300 stdbuf -oL -eL "$appimage" > "$out/stdout.txt" 2>&1 &
+  LUMTUB_SMOKE_VIDEO="$out/hdr.mp4" LUMTUB_SMOKE_HDR_SCREEN=1 timeout 300 strace -f -qq -o "$out/strace.txt" -e trace=execve,exit_group,kill,tgkill stdbuf -oL -eL "$appimage" > "$out/stdout.txt" 2>&1 &
 app=$!
 # Pictures while the video plays: the app quits once it has checked it.
 shot=0
@@ -62,6 +62,11 @@ while kill -0 "$app" 2> /dev/null; do
 done
 wait "$app"
 code=$?
+if [[ $code -ne 0 ]]; then
+  echo "--- how the app ended (exit $code)"
+  grep -E 'exit_group\(|kill\(|\+\+\+|---' "$out/strace.txt" 2> /dev/null | tail -n 25
+  grep -E 'execve\(' "$out/strace.txt" 2> /dev/null | tail -n 8
+fi
 if [[ $code -ne 0 ]] && command -v gdb > /dev/null; then
   # Once more under gdb, for where it stopped.
   echo "--- once more under gdb (exit $code)"
@@ -74,6 +79,7 @@ if [[ $code -ne 0 ]] && command -v gdb > /dev/null; then
       LUMTUB_SMOKE="$out/result-gdb.json" LUMTUB_SMOKE_VIDEO="$out/hdr.mp4" LUMTUB_SMOKE_HDR_SCREEN=1 \
       timeout 300 gdb -q -batch -ex 'handle SIGPIPE nostop noprint' -ex run -ex bt -ex 'thread apply all bt 25' \
       --args "$out/squashfs-root/usr/bin/lumtub" > "$out/gdb.txt" 2>&1
+    echo "gdb run result:"; cat "$out/result-gdb.json" 2> /dev/null; echo
     grep -v '^\[New Thread\|^\[Thread .* exited\|^\[Detaching' "$out/gdb.txt" | grep -B5 -A80 -m1 'received signal\|exited with code' || tail -n 80 "$out/gdb.txt"
     rm -rf "${out:?}/squashfs-root" "${out:?}/home"
   )

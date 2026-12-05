@@ -1101,7 +1101,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends meson ninja-build pkg-config libwayland-dev wayland-protocols \
             libpixman-1-dev libxkbcommon-dev libinput-dev libevdev-dev libdrm-dev libgbm-dev libegl-dev libgles-dev \
             libegl1-mesa-dev libgl1-mesa-dri libcairo2-dev libpango1.0-dev libpng-dev liblcms2-dev libdisplay-info-dev \
-            libudev-dev libseat-dev hwdata ffmpeg imagemagick gdb
+            libudev-dev libseat-dev hwdata ffmpeg imagemagick gdb strace
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/weston.tar.xz" \
             "https://gitlab.freedesktop.org/wayland/weston/-/releases/$WESTON_VERSION/downloads/weston-$WESTON_VERSION.tar.xz"
           sha256sum "$RUNNER_TEMP/weston.tar.xz"

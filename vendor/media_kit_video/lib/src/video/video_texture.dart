@@ -682,6 +682,17 @@ class _DirectSurface extends StatelessWidget {
         builder: (context, rect, _) {
           if (rect == null || !visible) return const SizedBox.shrink();
           if (rect.width <= 1.0 && rect.height <= 1.0) return ColoredBox(color: parameters.fill);
+          // macOS: the player's HDR layer fills the view and fits the
+          // picture in itself (resizeAspect), as on iOS.
+          if (Platform.isMacOS) {
+            return AppKitView(
+              key: ValueKey(notifier.directHandle),
+              viewType: 'com.alexmercerind/media_kit_video/layer',
+              creationParams: {'handle': notifier.directHandle},
+              creationParamsCodec: const StandardMessageCodec(),
+              hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+            );
+          }
           final aspect = parameters.aspectRatio ?? 0;
           final picture = Size(aspect <= 0 ? rect.width : rect.height * aspect, rect.height);
           return LayoutBuilder(builder: (context, constraints) {

@@ -93,7 +93,9 @@ class WarmLayer extends StatelessWidget {
     // can't, only an HDR picture stays there (the app leaves the surface
     // for a standard range one): it is shown without the warm light rather
     // than mapped to standard range.
-    final android = Platform.isAndroid;
+    // On macOS an HDR picture in its own layer is warmed by Core Animation
+    // there, as on iOS.
+    final native = Platform.isAndroid || Platform.isMacOS;
     final light = Positioned.fill(
       child: IgnorePointer(
         child: TweenAnimationBuilder<double>(
@@ -101,7 +103,7 @@ class WarmLayer extends StatelessWidget {
           duration: Motion.of(const Duration(milliseconds: 1200)),
           curve: Curves.easeInOut,
           builder: (context, value, _) {
-            if (android) {
+            if (native) {
               final argb = (value <= 0.001 ? const Color(0xFFFFFFFF) : tint(value)).toARGB32();
               if (_sentWarmth[context] != argb) {
                 _sentWarmth[context] = argb;
@@ -110,7 +112,7 @@ class WarmLayer extends StatelessWidget {
             }
             if (value <= 0.001) return const SizedBox.shrink();
             final paint = CustomPaint(painter: _Warm(tint(value)));
-            if (!android) return paint;
+            if (!native) return paint;
             return ValueListenableBuilder<bool>(
               valueListenable: PlatformVideoController.anyDirectSurface,
               child: paint,

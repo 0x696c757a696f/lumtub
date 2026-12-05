@@ -47,6 +47,9 @@ fi
 
 # A headless Weston names no GPU, so Mesa's hardware path finds none:
 # llvmpipe on shared memory buffers gives the app OpenGL, as a GPU would.
+# A crash leaves a core file in <output> for gdb below.
+ulimit -c unlimited
+sudo -n sysctl -q -w kernel.core_pattern="$out/core.%p" 2> /dev/null || true
 export WAYLAND_DISPLAY=wayland-hdr GDK_BACKEND=wayland LIBGL_ALWAYS_SOFTWARE=1
 HOME="$out/home" LANG=en_US.UTF-8 APPIMAGE_EXTRACT_AND_RUN=1 LUMTUB_SMOKE="$out/result.json" \
   LUMTUB_SMOKE_VIDEO="$out/hdr.mp4" LUMTUB_SMOKE_HDR_SCREEN=1 timeout 300 strace -f -qq -o "$out/strace.txt" -e trace=execve,exit_group,kill,tgkill stdbuf -oL -eL "$appimage" > "$out/stdout.txt" 2>&1 &
@@ -67,7 +70,18 @@ if [[ $code -ne 0 ]]; then
   grep -E 'exit_group\(|kill\(|\+\+\+|---' "$out/strace.txt" 2> /dev/null | tail -n 25
   grep -E 'execve\(' "$out/strace.txt" 2> /dev/null | tail -n 8
 fi
-if [[ $code -ne 0 ]] && command -v gdb > /dev/null; then
+core=$(ls "$out"/core.* 2> /dev/null | head -n 1)
+if [[ -n $core ]] && command -v gdb > /dev/null; then
+  echo "--- where it crashed"
+  (
+    cd "$out" && "$appimage" --appimage-extract > /dev/null
+    libs=$(find "$out/squashfs-root/usr" -name '*.so*' -printf '%h\n' | sort -u | paste -sd: -)
+    gdb -q -batch -ex "set solib-search-path $libs" -ex bt -ex 'info threads' -ex 'thread apply all bt 30' \
+      "$out/squashfs-root/usr/bin/lumtub" "$core" 2>&1 | grep -v '^\[New LWP' | head -n 400
+    rm -rf "${out:?}/squashfs-root"
+  )
+  rm -f "$out"/core.*
+elif [[ $code -ne 0 ]] && command -v gdb > /dev/null; then
   # Once more under gdb, for where it stopped.
   echo "--- once more under gdb (exit $code)"
   (

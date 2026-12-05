@@ -23,6 +23,7 @@
 #include <mutex>
 
 #include <render.h>
+#include <render_gl.h>
 
 class DirectOutput {
  public:

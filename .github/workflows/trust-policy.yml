@@ -13,6 +13,7 @@ on:
       - 'native/lumtub_core/roots/trust-policy.json'
       # Signed again when the update keys change.
       - 'native/lumtub_core/keys/update.pub'
+      - 'native/lumtub_core/src/bin/lumtub-sign.rs'
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
@@ -76,5 +77,7 @@ jobs:
             gh release create trust-policy --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
               --title 'Trust policy' --notes 'What Lumtub trusts between releases (extra Google keys, distrusted keys, the Certificate Transparency log list), signed. Lumtub checks this release once a day; it is not an app release.'
           fi
-          gh release upload trust-policy "$out" "$out.sig" "$out.sig2" "$out.sig3" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload trust-policy "$out" "$out.sig" "$out.sig3" --repo "$GITHUB_REPOSITORY" --clobber
+          # The .sig2 was for 0.2.76, which no longer updates by itself.
+          gh release delete-asset trust-policy "$(basename "$out").sig2" --yes --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
           echo "Published the trust policy ($(date -u +%Y-%m-%dT%H:%MZ))" | tee -a "$GITHUB_STEP_SUMMARY"

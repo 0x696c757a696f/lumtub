@@ -1980,10 +1980,9 @@ jobs:
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
-          # Each installer, ZIP, AppImage and DMG gets a .sig3 (Ed448, ML-DSA-65 and
+          # Each installer, ZIP, AppImage and DMG gets a .sig (Ed448, ML-DSA-65 and
           # SLH-DSA-SHAKE-256s); Lumtub installs an update only when all three hold. The
-          # .sig2 beside it (Ed25519 in place of Ed448) is for 0.2.76 and the .sig
-          # (Ed25519 and ML-DSA-65) for versions before it.
+          # .sig3 beside it is the same file for 0.2.79; versions before update by hand once.
           if [[ -z "$LUMTUB_UPDATE_KEY" || -z "$LUMTUB_UPDATE_SLH_KEY" ]]; then
             echo "::error::The LUMTUB_UPDATE_KEY or LUMTUB_UPDATE_SLH_KEY secret is not set; the release would not update itself."
             exit 1

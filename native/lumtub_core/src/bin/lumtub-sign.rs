@@ -1,10 +1,10 @@
 //! Signs Lumtub's update packages for the release workflows.
 //!
-//! `lumtub-sign FILE...` writes FILE.sig3 (Ed448, ML-DSA-65 and
-//! SLH-DSA-SHAKE-256s) next to each file, and for older versions FILE.sig2
-//! (Ed25519, ML-DSA-65 and SLH-DSA-SHAKE-256s) and FILE.sig (Ed25519 and
-//! ML-DSA-65). The keys are in LUMTUB_UPDATE_KEY (128 hex digits: the
-//! Ed25519 seed, then the ML-DSA-65 seed) and LUMTUB_UPDATE_SLH_KEY (192 hex
+//! `lumtub-sign FILE...` writes FILE.sig (Ed448, ML-DSA-65 and
+//! SLH-DSA-SHAKE-256s) next to each file, and the same bytes as FILE.sig3
+//! for 0.2.79, which reads only that name. The keys are in
+//! LUMTUB_UPDATE_KEY (128 hex digits: the Ed25519 seed, then the ML-DSA-65
+//! seed) and LUMTUB_UPDATE_SLH_KEY (192 hex
 //! digits: the SLH-DSA seeds SK.seed, SK.prf and PK.seed); the Ed448 key is
 //! derived from the SLH-DSA seeds.
 //! `lumtub-sign --public OUT` writes those keys' public keys to OUT.
@@ -63,18 +63,10 @@ fn run() -> Result<(), String> {
         if !signing::verify_with(signing::PUBLIC_KEYS, name, &sha256, &signature) {
             return Err(format!("{file}: the new signature does not verify"));
         }
-        let v2 = signing::sign_v2(&secret, name, &sha256);
-        if !signing::verify_v2(signing::PUBLIC_KEYS, name, &sha256, &v2) {
-            return Err(format!("{file}: the new .sig2 does not verify"));
+        for ending in ["sig", "sig3"] {
+            std::fs::write(format!("{file}.{ending}"), &signature)
+                .map_err(|e| format!("{file}.{ending}: {e}"))?;
         }
-        let v1 = signing::sign_v1(&secret, name, &sha256);
-        if !signing::verify_v1(signing::PUBLIC_KEYS, name, &sha256, &v1) {
-            return Err(format!("{file}: the new .sig does not verify"));
-        }
-        std::fs::write(format!("{file}.sig3"), signature)
-            .map_err(|e| format!("{file}.sig3: {e}"))?;
-        std::fs::write(format!("{file}.sig2"), v2).map_err(|e| format!("{file}.sig2: {e}"))?;
-        std::fs::write(format!("{file}.sig"), v1).map_err(|e| format!("{file}.sig: {e}"))?;
         println!("Signed {name}");
     }
     Ok(())

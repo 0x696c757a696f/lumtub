@@ -86,7 +86,7 @@ class TrustPolicyUpdates {
         return;
       }
       final headers = {'User-Agent': 'Lumtub/$appVersion'};
-      final (signatureStatus, signature) = await getBounded(_client, Uri.parse('$_base/$name.sig3'),
+      final (signatureStatus, signature) = await getBounded(_client, Uri.parse('$_base/$name.sig'),
               limit: _maxSignature, headers: headers)
           .timeout(const Duration(seconds: 30));
       if (signatureStatus == 404) {
@@ -94,7 +94,7 @@ class TrustPolicyUpdates {
         await _stamp();
         return;
       }
-      if (signatureStatus != 200) throw HttpException('HTTP $signatureStatus for $name.sig3');
+      if (signatureStatus != 200) throw HttpException('HTTP $signatureStatus for $name.sig');
       if (await _signature.exists() && _same(await _signature.readAsBytes(), signature)) {
         logDebug(() => 'Trust policy is up to date');
         await _stamp();

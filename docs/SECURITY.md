@@ -9,15 +9,18 @@ vulnerability** on GitHub, rather than in a public issue.
 
 Every package on the Releases page comes with two independent proofs.
 
-- **The update signature** (`<package>.sig3`): Ed448 (RFC 8032), ML-DSA-65
+- **The update signature** (`<package>.sig`): Ed448 (RFC 8032), ML-DSA-65
   (FIPS 204) and SLH-DSA-SHAKE-256s (FIPS 205) over the file's name and
   SHA-256. Lumtub installs an update only when all three hold. The three
   rest on unrelated problems (an elliptic curve, a structured lattice and a
   hash function), so a forged package needs all three broken. Ed448 replaced
   Ed25519 after the December 2026 NSA/CISA advisory against 256-bit curves.
-  The `<package>.sig2` beside it (Ed25519 in place of Ed448) is for 0.2.76,
-  and the `<package>.sig` (Ed25519 and ML-DSA-65) for versions before it;
-  both stop once few people are left on those versions.
+  From 0.2.80 on this is the only signature, published as `.sig`; a
+  `<package>.sig3` beside it is the same file, for 0.2.79, which reads only
+  that name. Up to 0.2.79 the `.sig` held Ed25519 and ML-DSA-65 and a
+  `.sig2` added SLH-DSA; versions that read those (0.2.76 and older) install
+  0.2.80 by hand once. Block lists, packs, stream settings and the trust
+  policy are signed the same way.
 - **Build provenance**: a Sigstore-signed statement that the file was built by
   this repository's `Build` workflow from a given commit. Check it with the
   GitHub CLI:

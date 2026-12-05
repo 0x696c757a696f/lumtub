@@ -82,13 +82,13 @@ class StreamConfig {
     try {
       final (json, sig) = await (
         _client.get(Uri.parse('$_base/streams.json'), headers: headers),
-        _client.get(Uri.parse('$_base/streams.json.sig3'), headers: headers),
+        _client.get(Uri.parse('$_base/streams.json.sig'), headers: headers),
       ).wait.timeout(const Duration(seconds: 30));
       // Not published yet: the values built in stay.
       if (json.statusCode == 404) return false;
       for (final (name, answer, most) in [
         ('streams.json', json, 16 << 10),
-        ('streams.json.sig3', sig, 64 << 10),
+        ('streams.json.sig', sig, 64 << 10),
       ]) {
         if (answer.statusCode != 200) throw HttpException('HTTP ${answer.statusCode} for $name');
         if (answer.bodyBytes.length > most) throw HttpException('$name is too large');

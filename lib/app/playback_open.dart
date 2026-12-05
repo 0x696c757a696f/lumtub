@@ -124,7 +124,12 @@ extension PlaybackOpening on AppController {
     try {
       await _hdrDecodingBack(player);
       if (Platform.isAndroid) {
-        FormatPolicy.nativeHdr = (await VideoController.displayHdrTypes()).isNotEmpty;
+        FormatPolicy.nativeHdr =
+            await _androidHdrSystem() && (await VideoController.displayHdrTypes()).isNotEmpty;
+      } else if (Platform.isIOS || Platform.isMacOS) {
+        // The system's video layer shows HDR as it is on an HDR screen
+        // (iOS 14.1 and later play HDR video; Lumtub needs iOS 15).
+        FormatPolicy.nativeHdr = await VideoController.edrHeadroom() > 1.01;
       }
       if (!_libmpvConfirmed) await _tools?.libmpv.markPlaying();
       if (settings.proxyMode == ProxyMode.system) await _refreshProxy(ifStale: true);

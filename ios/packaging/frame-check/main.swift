@@ -32,7 +32,9 @@ func is10Bit(_ format: OSType) -> Bool {
 }
 
 /// A picture as the decoder hands it: a ramp across in luma, chroma
-/// changing down, BT.709 attachments.
+/// changing down, BT.709 attachments. Every colour is inside RGB's range,
+/// as a real picture's are: one outside it is clipped on the way through
+/// RGB and would move.
 func makePicture(width: Int, height: Int, format: OSType) -> CVPixelBuffer {
   var made: CVPixelBuffer?
   let attributes: [String: Any] = [kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()]
@@ -57,11 +59,15 @@ func makePicture(width: Int, height: Int, format: OSType) -> CVPixelBuffer {
       for x in 0..<columns {
         var values: [Int]
         if plane == 0 {
-          values = [low + (high - low) * x / max(1, columns - 1)]
+          // From a quarter to three quarters of the range.
+          values = [low + (high - low) * (columns + 2 * x) / max(1, 4 * columns - 4)]
         } else {
+          // Within a tenth of the range around grey.
           let t = y * 4 / max(1, rows)
-          let cb = chromaLow + (chromaHigh - chromaLow) * [2, 5, 3, 6][t] / 8
-          let cr = chromaLow + (chromaHigh - chromaLow) * [6, 3, 4, 2][t] / 8
+          let middle = (chromaLow + chromaHigh) / 2
+          let span = chromaHigh - chromaLow
+          let cb = middle + span * [-1, 1, -1, 1][t] / 10
+          let cr = middle + span * [1, -1, -1, 1][t] / 10
           values = [cb, cr]
         }
         for (i, value) in values.enumerated() {

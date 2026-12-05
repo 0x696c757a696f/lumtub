@@ -233,7 +233,7 @@ struct _DirectVideo {
   EGLSurface egl_surface = EGL_NO_SURFACE;
   bool interval_set = false;
   bool drawn = false;
-  bool not_drawn_said = false;
+  const char* not_drawn_said = nullptr;
   int drawn_width = 0;
   int drawn_height = 0;
   int drawn_scale = 0;
@@ -404,8 +404,8 @@ static bool Attach(DirectVideo* self) {
 // Draws mpv's picture into the subsurface. Render thread, |objects| held.
 // Says once why nothing was drawn, while nothing has been. Render thread.
 static void NotDrawn(DirectVideo* self, const char* why) {
-  if (self->drawn || self->not_drawn_said) return;
-  self->not_drawn_said = true;
+  if (self->drawn || self->not_drawn_said == why) return;
+  self->not_drawn_said = why;
   g_message("media_kit: DirectVideo: no frame yet: %s", why);
 }
 
@@ -419,9 +419,10 @@ static void Draw(DirectVideo* self, int width, int height, int scale) {
   if (!eglMakeCurrent(self->display, self->egl_surface, self->egl_surface, self->context)) {
     const EGLint error = eglGetError();
     texture_gl_unlock(self->texture);
-    if (!self->drawn && !self->not_drawn_said) {
-      self->not_drawn_said = true;
-      g_message("media_kit: DirectVideo: no frame yet: eglMakeCurrent failed (0x%x)", error);
+    static const char kMakeCurrent[] = "eglMakeCurrent failed";
+    if (!self->drawn && self->not_drawn_said != kMakeCurrent) {
+      self->not_drawn_said = kMakeCurrent;
+      g_message("media_kit: DirectVideo: no frame yet: %s (0x%x)", kMakeCurrent, error);
     }
     return;
   }
@@ -539,6 +540,9 @@ void direct_video_set_rect(DirectVideo* self, double x, double y, double width, 
   bool moved;
   {
     std::lock_guard<std::mutex> lock(self->state);
+    if (self->width <= 0 && box_width > 0) {
+      g_message("media_kit: DirectVideo: box %dx%d at %d,%d", box_width, box_height, box_x, box_y);
+    }
     moved = box_x != self->x || box_y != self->y;
     self->x = box_x;
     self->y = box_y;

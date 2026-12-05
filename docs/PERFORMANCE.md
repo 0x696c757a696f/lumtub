@@ -43,6 +43,7 @@ already measured. Numbers in **bold** are the current limits in the code.
 | Pending video renders per output 每个画面待渲染帧 | **1**: the newest frame wins 只画最新帧 |
 | Retries after a playback failure 播放失败重试 | **3 per 2 min**, recovery counts only after decoded progress 解码前进才算恢复 |
 | Skin pictures 皮肤图片 | decoded at window size; none in Low resource mode 按窗口尺寸解码；低占用模式不画 |
+| Skin pattern and grain tiles, recorded surfaces 皮肤图案和颗粒贴图、录好的皮肤表面 (`lib/ui/skin_paint.dart`) | patterns **32 MiB**, grain **96** tiles (256 KiB each), surfaces **16 MiB**; least recently used out first. Room for every skin on the Skins page, so a repaint never draws them again; a box whose size animates must not hold a skin surface or pattern (each size is drawn anew) 按最近使用淘汰；皮肤页所有皮肤都放得下，重绘不再重画；尺寸在动画的盒子里不要放皮肤表面或图案（每个尺寸都要重画） |
 | AI jobs on this device AI 端侧任务 (`lib/jobs.dart`) | **1** heavy (recognition, generation 识别、生成) + **1** light (embeddings 嵌入); services 云端服务 **2**. Background jobs wait on battery, power saving and Low resource 后台任务在用电池、省电、低占用时暂停 |
 | PO tokens PO 令牌 (`lib/po_token.dart`) | made only after YouTube refused every client, **1** at a time, **3** failed tries per run; the WebView is closed as soon as the token is minted, and the token is kept on disk for at most **6 h** 只在所有客户端都被拒后才做，同时一个，每次启动最多失败 3 次；令牌铸完立刻关 WebView，令牌在磁盘上最多留 6 小时 |
 | Stream settings and yt-dlp checks 取流配置和 yt-dlp 检查 (`lib/stream_config.dart`, `lib/tool_manager.dart`) | every **12 h** and **24 h**; after a failure at most once an **hour** each 分别每 12 小时、24 小时；失败后各自最多每小时一次 |

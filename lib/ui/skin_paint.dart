@@ -149,8 +149,30 @@ void _paintPattern(Canvas canvas, Rect rect, PatternPaint p, {Shader? fade}) {
   canvas.restore();
 }
 
-/// Pattern tiles drawn so far, by what they look like.
+/// Pattern tiles drawn so far, by what they look like, the latest used
+/// last. The Skins page shows every built-in skin at once, about a hundred
+/// different tiles: with room for fewer, each repaint of the page (a card
+/// lifting under the pointer) drew every tile again as a new GPU picture,
+/// faster than they were freed, until the graphics memory ran out and the
+/// app was ended. So the cache holds what is in use, by size, and only
+/// the least recently used tile leaves it.
 final _patternTiles = <(String, Color, double, double), ({ui.Image image, double extent})>{};
+int _patternTileBytes = 0;
+
+/// How many pattern and grain tiles have been drawn, for tests.
+@visibleForTesting
+int skinTilesDrawn = 0;
+
+/// At most this much of tiles kept ([_patternTiles]); a tile is at most
+/// 512 × 512 pixels, most are under 128 × 128.
+const _patternTileBudget = 32 << 20;
+
+/// [cache]'s entry for [key], moved to the end as the latest used.
+V? _used<K, V>(Map<K, V> cache, K key) {
+  final value = cache.remove(key);
+  if (value != null) cache[key] = value;
+  return value;
+}
 
 /// How many device pixels a tile has for each logical one, so marks stay
 /// crisp on high-density screens.
@@ -167,7 +189,7 @@ const _tileScale = 2.0;
   };
   if (period == null) return null;
   final key = (p.type, p.color, step, p.size);
-  final cached = _patternTiles[key];
+  final cached = _used(_patternTiles, key);
   if (cached != null) return cached;
   // At least 32 pixels across, so the tile is not repeated too often,
   // and at most 256; a spacing wider than that has few marks to draw.
@@ -218,13 +240,22 @@ const _tileScale = 2.0;
       canvas.drawPath(path, paint);
   }
   final picture = recorder.endRecording();
+  skinTilesDrawn++;
   final image = picture.toImageSync(pixels, pixels);
   picture.dispose();
-  if (_patternTiles.length >= 24) _patternTiles.remove(_patternTiles.keys.first);
+  final bytes = pixels * pixels * 4;
+  while (_patternTiles.isNotEmpty && _patternTileBytes + bytes > _patternTileBudget) {
+    final oldest = _patternTiles.remove(_patternTiles.keys.first)!;
+    _patternTileBytes -= oldest.image.width * oldest.image.height * 4;
+  }
+  _patternTileBytes += bytes;
   return _patternTiles[key] = (image: image, extent: extent);
 }
 
+/// Grain tiles drawn so far, the latest used last; like [_patternTiles],
+/// room for every skin on the Skins page (256 KiB each).
 final _noiseTiles = <(Color, double, double), ImageShader>{};
+const _noiseTileCount = 96;
 
 /// A repeating tile of grains of [color], about [spacing] apart and [size]
 /// across, each a little lighter or stronger than the next. Drawn at twice
@@ -232,7 +263,7 @@ final _noiseTiles = <(Color, double, double), ImageShader>{};
 ImageShader noiseShader(Color color, {required double spacing, required double size}) {
   if (!spacing.isFinite || spacing < 1) spacing = 1;
   final key = (color, spacing, size);
-  final cached = _noiseTiles[key];
+  final cached = _used(_noiseTiles, key);
   if (cached != null) return cached;
   const tile = 128.0;
   const scale = 2.0;
@@ -255,12 +286,13 @@ ImageShader noiseShader(Color color, {required double spacing, required double s
           ..strokeCap = StrokeCap.round);
   }
   final picture = recorder.endRecording();
+  skinTilesDrawn++;
   final image = picture.toImageSync((tile * scale).round(), (tile * scale).round());
   picture.dispose();
   final shader = ImageShader(image, TileMode.repeated, TileMode.repeated,
       (Matrix4.identity()..scaleByDouble(1 / scale, 1 / scale, 1, 1)).storage,
       filterQuality: FilterQuality.medium);
-  if (_noiseTiles.length > 12) _noiseTiles.remove(_noiseTiles.keys.first);
+  if (_noiseTiles.length >= _noiseTileCount) _noiseTiles.remove(_noiseTiles.keys.first);
   return _noiseTiles[key] = shader;
 }
 
@@ -321,7 +353,7 @@ class SurfaceDecoration extends Decoration {
   bool hitTest(Size size, Offset position, {TextDirection? textDirection}) => true;
 
   @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) => _SurfacePainter(this);
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) => SurfacePainter(this);
 
   @override
   bool operator ==(Object other) =>
@@ -336,17 +368,26 @@ class SurfaceDecoration extends Decoration {
   int get hashCode => Object.hash(identityHashCode(surface), radius, warmth, clarity, plain);
 }
 
-class _SurfacePainter extends BoxPainter {
-  _SurfacePainter(this.decoration);
+/// Paints a [SurfaceDecoration], from a recording kept for its look and size.
+class SurfacePainter extends BoxPainter {
+  SurfacePainter(this.decoration);
   final SurfaceDecoration decoration;
 
   /// Surfaces drawn so far, by look and size, most recent last. A page
   /// shows many boxes alike (a grid of cards, a row of buttons): each is
   /// recorded once and then placed as a whole, instead of its shadows,
   /// gradients and edges being recorded again for every card on every
-  /// paint, which cost a card half a millisecond.
+  /// paint, which cost a card half a millisecond. The Skins page alone
+  /// shows about six hundred (every skin's bars, card and buttons, light
+  /// and dark), so they are kept by size, with room for them all: kept by
+  /// number, 48 of them, every repaint of the page recorded each again.
   static final _drawn = <(SurfaceDecoration, Size), ui.Picture>{};
-  static const _kept = 48;
+  static int _drawnBytes = 0;
+  static const _keptBytes = 16 << 20;
+
+  /// How many surfaces have been recorded, for tests.
+  @visibleForTesting
+  static int recordings = 0;
 
   @override
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
@@ -355,10 +396,15 @@ class _SurfacePainter extends BoxPainter {
     final key = (decoration, size);
     var picture = _drawn.remove(key);
     if (picture == null) {
+      recordings++;
       final recorder = ui.PictureRecorder();
       _paint(Canvas(recorder), Offset.zero & size);
       picture = recorder.endRecording();
-      if (_drawn.length >= _kept) _drawn.remove(_drawn.keys.first);
+      final bytes = picture.approximateBytesUsed;
+      while (_drawn.isNotEmpty && _drawnBytes + bytes > _keptBytes) {
+        _drawnBytes -= _drawn.remove(_drawn.keys.first)!.approximateBytesUsed;
+      }
+      _drawnBytes += bytes;
     }
     _drawn[key] = picture;
     canvas.save();

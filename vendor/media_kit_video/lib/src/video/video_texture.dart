@@ -682,7 +682,10 @@ class _DirectSurface extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<Rect?>(
         valueListenable: notifier.rect,
         builder: (context, rect, _) {
-          if (rect == null || !visible) return const SizedBox.shrink();
+          if (rect == null || !visible) {
+            debugPrint('media_kit: direct view empty (rect $rect, visible $visible)');
+            return const SizedBox.shrink();
+          }
           if (rect.width <= 1.0 && rect.height <= 1.0) return ColoredBox(color: parameters.fill);
           // macOS: the player's HDR layer fills the view and fits the
           // picture in itself (resizeAspect), as on iOS.
@@ -690,6 +693,7 @@ class _DirectSurface extends StatelessWidget {
           // the view leaves the box clear and tells where it is.
           final native = notifier;
           if ((Platform.isLinux || Platform.isWindows) && native is NativeVideoController) {
+            debugPrint('media_kit: subsurface hole for $rect');
             return _SubsurfaceHole(controller: native);
           }
           if (Platform.isMacOS) {
@@ -782,6 +786,7 @@ class _RenderSubsurfaceHole extends RenderBox {
     if (!attached || !hasSize) return;
     final rect = MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size);
     if (rect == _sent) return;
+    if (_sent == null) debugPrint('media_kit: subsurface box $rect');
     _sent = rect;
     unawaited(controller.setSubsurfaceRect(rect));
   }

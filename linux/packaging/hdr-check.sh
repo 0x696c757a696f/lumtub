@@ -106,7 +106,7 @@ rm -rf "${out:?}/home" "${out:?}/runtime"
 echo "--- result"
 cat "$out/result.json" 2> /dev/null || echo "No result written."
 echo "--- the HDR path in the log"
-grep -h "DirectVideo\|HDR (\|Smoke check" "$out/stdout.txt" "$out"/logs/*.log 2> /dev/null | head -n 40
+grep -h "DirectVideo\|HDR (\|Smoke check\|media_kit: subsurface\|media_kit: direct view" "$out/stdout.txt" "$out"/logs/*.log 2> /dev/null | head -n 40
 direct=0
 grep -q '"direct": *true' "$out/result.json" 2> /dev/null && direct=1
 grep -q "first frame on the HDR subsurface.*(shown)" "$out/stdout.txt" || direct=0

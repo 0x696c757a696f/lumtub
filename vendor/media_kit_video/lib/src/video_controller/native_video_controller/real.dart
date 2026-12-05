@@ -393,7 +393,10 @@ class NativeVideoController extends PlatformVideoController {
   /// Lumtub: where the picture's box is in the view, in logical pixels,
   /// while it shows on the subsurface.
   Future<void> setSubsurfaceRect(Rect rect) async {
-    if (!(Platform.isLinux || Platform.isWindows) || !_layerShown) return;
+    if (!(Platform.isLinux || Platform.isWindows) || !_layerShown) {
+      debugPrint('media_kit: subsurface box $rect not sent (shown $_layerShown)');
+      return;
+    }
     final handle = await player.handle;
     await _channel.invokeMethod('VideoOutputManager.DirectRect', {
       'handle': handle.toString(),

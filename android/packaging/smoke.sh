@@ -96,6 +96,8 @@ adb pull "$dir/result.json.rendered.png" "$out/playback-rendered.png" > /dev/nul
 adb shell ls -ln "$dir" || true
 if adb pull "$dir/lumtub.log" "$out/lumtub.log" > /dev/null 2>&1; then
   grep -v ' DEBUG ' "$out/lumtub.log" | tail -80
+  echo "--- video output and track changes"
+  grep -E 'Set property: (wid|vid|vo|hwdec|android-surface-size)=|Track switched|VideoOutput|direct surface|Android:' "$out/lumtub.log" | tail -80
   echo "--- libmpv's last notes"
   grep ' DEBUG ' "$out/lumtub.log" | tail -150
 fi

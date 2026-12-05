@@ -63,12 +63,17 @@ class AndroidVideoController extends PlatformVideoController {
       final voValue = widValue == '0' ? 'null' : vo;
       // MediaCodec is set up with its output surface, so the decoder opens
       // again for a new one, and when the picture leaves or comes back to
-      // mpv's renderer. A track turned off (听视频) stays off.
-      final reopen = vo == 'mediacodec_embed' || _embedded;
+      // mpv's renderer. A track turned off (听视频) stays off. A track
+      // parked while no surface was there comes back with the next one,
+      // also when the picture left the direct surface meanwhile.
+      final reopen = vo == 'mediacodec_embed' || _embedded || _parkedVid != null;
       _embedded = vo == 'mediacodec_embed' && widValue != '0';
       String? vidValue;
       if (reopen) {
-        if (widValue == '0') {
+        // Parked only while MediaCodec waits for a direct surface. Back in
+        // mpv's renderer the track stays on with no texture yet: its
+        // picture's size is what makes the texture (and a --wid) at all.
+        if (widValue == '0' && direct) {
           final current = await _vid();
           if (current != 'no') _parkedVid = current;
           vidValue = 'no';
@@ -180,7 +185,10 @@ class AndroidVideoController extends PlatformVideoController {
   static Future<List<String>> displayHdrTypes() async {
     try {
       final types = await _channel.invokeMethod<List<Object?>>('Utils.DisplayHdrTypes');
-      return [for (final type in types ?? const <Object?>[]) if (type is String) type];
+      return [
+        for (final type in types ?? const <Object?>[])
+          if (type is String) type
+      ];
     } catch (_) {
       return const [];
     }
@@ -221,8 +229,7 @@ class AndroidVideoController extends PlatformVideoController {
         }
 
         final isZero = width == 0 || height == 0;
-        final isSame = width == rect.value?.width.toInt() &&
-            height == rect.value?.height.toInt();
+        final isSame = width == rect.value?.width.toInt() && height == rect.value?.height.toInt();
         if (isZero || isSame) {
           return;
         }
@@ -373,67 +380,65 @@ class AndroidVideoController extends PlatformVideoController {
   static final _controllers = HashMap<int, AndroidVideoController>();
 
   /// [MethodChannel] for invoking platform specific native implementation.
-  static final _channel =
-      const MethodChannel('com.alexmercerind/media_kit_video')
-        ..setMethodCallHandler(
-          (MethodCall call) async {
-            try {
-              debugPrint(call.method.toString());
-              debugPrint(call.arguments.toString());
-              switch (call.method) {
-                case 'VideoOutput.Resize':
-                  {
-                    // Notify about updated texture ID & [Rect].
-                    final int handle = call.arguments['handle'];
-                    final Rect rect = Rect.fromLTWH(
-                      call.arguments['rect']['left'] * 1.0,
-                      call.arguments['rect']['top'] * 1.0,
-                      call.arguments['rect']['width'] * 1.0,
-                      call.arguments['rect']['height'] * 1.0,
-                    );
-                    final int id = call.arguments['id'];
-                    final int wid = call.arguments['wid'];
-                    _controllers[handle]?.rect.value = rect;
-                    _controllers[handle]?.id.value = id;
-                    _controllers[handle]?.wid.value = wid;
-                    break;
-                  }
-                case 'VideoOutput.DirectSurface':
-                  {
-                    final arguments = call.arguments as Map<Object?, Object?>;
-                    final handle = arguments['handle']! as int;
-                    _controllers[handle]?._directSurfaceChanged(
-                      arguments['view']! as int,
-                      arguments['wid']! as int,
-                      arguments['width'] as int? ?? 1,
-                      arguments['height'] as int? ?? 1,
-                    );
-                    break;
-                  }
-                case 'VideoOutput.WaitUntilFirstFrameRenderedNotify':
-                  {
-                    // Notify about updated texture ID & [Rect].
-                    final int handle = call.arguments['handle'];
-                    debugPrint(handle.toString());
-                    // Notify about the first frame being rendered.
-                    final completer = _controllers[handle]
-                        ?.waitUntilFirstFrameRenderedCompleter;
-                    if (!(completer?.isCompleted ?? true)) {
-                      completer?.complete();
-                    }
-                    break;
-                  }
-                default:
-                  {
-                    break;
-                  }
+  static final _channel = const MethodChannel('com.alexmercerind/media_kit_video')
+    ..setMethodCallHandler(
+      (MethodCall call) async {
+        try {
+          debugPrint(call.method.toString());
+          debugPrint(call.arguments.toString());
+          switch (call.method) {
+            case 'VideoOutput.Resize':
+              {
+                // Notify about updated texture ID & [Rect].
+                final int handle = call.arguments['handle'];
+                final Rect rect = Rect.fromLTWH(
+                  call.arguments['rect']['left'] * 1.0,
+                  call.arguments['rect']['top'] * 1.0,
+                  call.arguments['rect']['width'] * 1.0,
+                  call.arguments['rect']['height'] * 1.0,
+                );
+                final int id = call.arguments['id'];
+                final int wid = call.arguments['wid'];
+                _controllers[handle]?.rect.value = rect;
+                _controllers[handle]?.id.value = id;
+                _controllers[handle]?.wid.value = wid;
+                break;
               }
-            } catch (exception, stacktrace) {
-              debugPrint(exception.toString());
-              debugPrint(stacktrace.toString());
-            }
-          },
-        );
+            case 'VideoOutput.DirectSurface':
+              {
+                final arguments = call.arguments as Map<Object?, Object?>;
+                final handle = arguments['handle']! as int;
+                _controllers[handle]?._directSurfaceChanged(
+                  arguments['view']! as int,
+                  arguments['wid']! as int,
+                  arguments['width'] as int? ?? 1,
+                  arguments['height'] as int? ?? 1,
+                );
+                break;
+              }
+            case 'VideoOutput.WaitUntilFirstFrameRenderedNotify':
+              {
+                // Notify about updated texture ID & [Rect].
+                final int handle = call.arguments['handle'];
+                debugPrint(handle.toString());
+                // Notify about the first frame being rendered.
+                final completer = _controllers[handle]?.waitUntilFirstFrameRenderedCompleter;
+                if (!(completer?.isCompleted ?? true)) {
+                  completer?.complete();
+                }
+                break;
+              }
+            default:
+              {
+                break;
+              }
+          }
+        } catch (exception, stacktrace) {
+          debugPrint(exception.toString());
+          debugPrint(stacktrace.toString());
+        }
+      },
+    );
 }
 
 /// Lumtub: a direct surface's reference and size, in physical pixels.

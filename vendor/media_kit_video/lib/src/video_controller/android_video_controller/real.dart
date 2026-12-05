@@ -192,10 +192,13 @@ class AndroidVideoController extends PlatformVideoController {
 
   /// Lumtub: whether the direct surfaces can carry the warm light.
   static Future<bool> directWarmthSupported() async {
-    if (_directWarmthSupported case final known?) return known;
+    final known = _directWarmthSupported;
+    if (known != null) return known;
     try {
-      return _directWarmthSupported =
+      final supported =
           await _channel.invokeMethod<bool>('Utils.DirectWarmthSupported') ?? false;
+      _directWarmthSupported = supported;
+      return supported;
     } catch (_) {
       return false;
     }

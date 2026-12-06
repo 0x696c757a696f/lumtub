@@ -140,8 +140,8 @@ void main() {
       setLanguage(const AppLanguage('de'));
       expect(tr('String 3'), 'de String 3');
       await checkTranslations();
-      expect(
-          jsonDecode(kept.readAsStringSync())['complete'], {'de': true, 'fr': true, 'xx': false});
+      final saved = jsonDecode(kept.readAsStringSync()) as Map<String, dynamic>;
+      expect(saved['complete'], {'de': true, 'fr': true, 'xx': false});
       // The next start takes the answers without reading the files.
       await loadTranslations(bundle: bundle, keepAll: false, completeFile: kept);
       expect(translations.keys, ['zh-Hans']);

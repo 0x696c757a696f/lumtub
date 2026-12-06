@@ -35,7 +35,8 @@ std::atomic<unsigned> temp_counter{0};
 
 constexpr char kMagic[8] = {'L', 'T', 'S', 'H', 'D', 'R', '0', '1'};
 constexpr size_t kDigest = 32;
-constexpr size_t kHeader = sizeof(kMagic) + sizeof(unsigned long long) + kDigest;
+constexpr size_t kHeader =
+    sizeof(kMagic) + sizeof(unsigned long long) + kDigest;
 // Larger answers are compiled every time rather than kept.
 constexpr size_t kLargest = 8u << 20;
 // More files than any run of Lumtub makes: past it the folder is emptied.
@@ -50,9 +51,8 @@ F Real(const char* name) {
 class Hasher {
  public:
   Hasher() {
-    if (sha256 != nullptr &&
-        BCRYPT_SUCCESS(::BCryptCreateHash(sha256, &hash_, nullptr, 0, nullptr,
-                                          0, 0))) {
+    if (sha256 != nullptr && BCRYPT_SUCCESS(::BCryptCreateHash(
+                                 sha256, &hash_, nullptr, 0, nullptr, 0, 0))) {
       ok_ = true;
     }
   }
@@ -82,9 +82,10 @@ class Hasher {
   void Feed(const void* data, size_t size) {
     const auto* bytes = static_cast<const unsigned char*>(data);
     while (ok_ && size > 0) {
-      const ULONG part = static_cast<ULONG>(size > 0x40000000 ? 0x40000000 : size);
-      ok_ = BCRYPT_SUCCESS(::BCryptHashData(
-          hash_, const_cast<PUCHAR>(bytes), part, 0));
+      const ULONG part =
+          static_cast<ULONG>(size > 0x40000000 ? 0x40000000 : size);
+      ok_ = BCRYPT_SUCCESS(
+          ::BCryptHashData(hash_, const_cast<PUCHAR>(bytes), part, 0));
       bytes += part;
       size -= part;
     }
@@ -119,13 +120,15 @@ bool ReadKept(const std::wstring& path, ID3DBlob** code) {
   LARGE_INTEGER size{};
   const bool sized = ::GetFileSizeEx(file, &size) != FALSE;
   const unsigned long long file_size =
-      sized && size.QuadPart > 0 ? static_cast<unsigned long long>(size.QuadPart) : 0;
+      sized && size.QuadPart > 0
+          ? static_cast<unsigned long long>(size.QuadPart)
+          : 0;
   bool read = file_size > kHeader && file_size <= kHeader + kLargest;
   if (read) {
     bytes.resize(static_cast<size_t>(file_size));
     DWORD got = 0;
-    read = ::ReadFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &got,
-                      nullptr) &&
+    read = ::ReadFile(file, bytes.data(), static_cast<DWORD>(bytes.size()),
+                      &got, nullptr) &&
            got == bytes.size();
   }
   ::CloseHandle(file);
@@ -144,8 +147,8 @@ bool ReadKept(const std::wstring& path, ID3DBlob** code) {
   }
   const auto create = Real<decltype(&D3DCreateBlob)>("D3DCreateBlob");
   ID3DBlob* blob = nullptr;
-  if (create == nullptr ||
-      FAILED(create(static_cast<SIZE_T>(length), &blob)) || blob == nullptr) {
+  if (create == nullptr || FAILED(create(static_cast<SIZE_T>(length), &blob)) ||
+      blob == nullptr) {
     return false;
   }
   std::memcpy(blob->GetBufferPointer(), body, static_cast<size_t>(length));
@@ -170,15 +173,18 @@ void Keep(const std::wstring& path, ID3DBlob* code) {
   const std::wstring temp = path + L"." +
                             std::to_wstring(::GetCurrentProcessId()) + L"-" +
                             std::to_wstring(temp_counter++) + L".tmp";
-  const HANDLE file = ::CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr,
-                                    CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+  const HANDLE file =
+      ::CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                    FILE_ATTRIBUTE_NORMAL, nullptr);
   if (file == INVALID_HANDLE_VALUE) return;
   DWORD written = 0;
-  const bool ok = ::WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()),
-                              &written, nullptr) &&
-                  written == bytes.size();
+  const bool ok =
+      ::WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()),
+                  &written, nullptr) &&
+      written == bytes.size();
   ::CloseHandle(file);
-  if (!ok || !::MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+  if (!ok ||
+      !::MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
     ::DeleteFileW(temp.c_str());
   }
 }
@@ -201,7 +207,8 @@ void Tidy() {
     }
   } while (::FindNextFileW(search, &found));
   ::FindClose(search);
-  for (const auto& name : partial) ::DeleteFileW((folder + L"\\" + name).c_str());
+  for (const auto& name : partial)
+    ::DeleteFileW((folder + L"\\" + name).c_str());
   if (kept.size() <= kMostFiles) return;
   for (const auto& name : kept) ::DeleteFileW((folder + L"\\" + name).c_str());
 }
@@ -225,7 +232,8 @@ extern "C" BOOL WINAPI LumtubShaderCacheOpen(const wchar_t* cache_folder) {
   HMODULE self = nullptr;
   ::GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                            GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                       reinterpret_cast<LPCWSTR>(&LumtubShaderCacheOpen), &self);
+                       reinterpret_cast<LPCWSTR>(&LumtubShaderCacheOpen),
+                       &self);
   if (compiler == nullptr || compiler == self ||
       ::GetProcAddress(compiler, "D3DCompile") == nullptr ||
       ::GetProcAddress(compiler, "D3DCreateBlob") == nullptr) {
@@ -294,18 +302,20 @@ HRESULT WINAPI D3DCompile(LPCVOID src, SIZE_T src_size, LPCSTR source_name,
     if (errors != nullptr) *errors = nullptr;
     return S_OK;
   }
-  const HRESULT result = compile(src, src_size, source_name, defines, include,
-                                 entrypoint, target, flags1, flags2, code, errors);
+  const HRESULT result =
+      compile(src, src_size, source_name, defines, include, entrypoint, target,
+              flags1, flags2, code, errors);
   if (SUCCEEDED(result) && *code != nullptr) Keep(path, *code);
   return result;
 }
 
 HRESULT WINAPI D3DCompile2(LPCVOID src, SIZE_T src_size, LPCSTR source_name,
-                           const D3D_SHADER_MACRO* defines, ID3DInclude* include,
-                           LPCSTR entrypoint, LPCSTR target, UINT flags1,
-                           UINT flags2, UINT secondary_flags,
-                           LPCVOID secondary, SIZE_T secondary_size,
-                           ID3DBlob** code, ID3DBlob** errors) {
+                           const D3D_SHADER_MACRO* defines,
+                           ID3DInclude* include, LPCSTR entrypoint,
+                           LPCSTR target, UINT flags1, UINT flags2,
+                           UINT secondary_flags, LPCVOID secondary,
+                           SIZE_T secondary_size, ID3DBlob** code,
+                           ID3DBlob** errors) {
   const auto real = Real<decltype(&D3DCompile2)>("D3DCompile2");
   return real == nullptr
              ? E_FAIL
@@ -319,9 +329,9 @@ HRESULT WINAPI D3DPreprocess(LPCVOID src, SIZE_T src_size, LPCSTR source_name,
                              ID3DInclude* include, ID3DBlob** text,
                              ID3DBlob** errors) {
   const auto real = Real<decltype(&D3DPreprocess)>("D3DPreprocess");
-  return real == nullptr ? E_FAIL
-                         : real(src, src_size, source_name, defines, include,
-                                text, errors);
+  return real == nullptr
+             ? E_FAIL
+             : real(src, src_size, source_name, defines, include, text, errors);
 }
 
 HRESULT WINAPI D3DDisassemble(LPCVOID src, SIZE_T src_size, UINT flags,
@@ -351,8 +361,9 @@ HRESULT WINAPI D3DSetBlobPart(LPCVOID src, SIZE_T src_size, D3D_BLOB_PART part,
                               UINT flags, LPCVOID data, SIZE_T data_size,
                               ID3DBlob** out) {
   const auto real = Real<decltype(&D3DSetBlobPart)>("D3DSetBlobPart");
-  return real == nullptr ? E_FAIL
-                         : real(src, src_size, part, flags, data, data_size, out);
+  return real == nullptr
+             ? E_FAIL
+             : real(src, src_size, part, flags, data, data_size, out);
 }
 
 HRESULT WINAPI D3DStripShader(LPCVOID code, SIZE_T code_size, UINT flags,

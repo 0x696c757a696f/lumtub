@@ -86,6 +86,7 @@ extension SmokeCheck on AppController {
       final start = appearance;
       for (final language in ['', 'zh-Hans']) {
         if (language.isNotEmpty) {
+          await readLanguage(AppLanguage(language));
           setLanguage(AppLanguage(language));
           _update(() {});
         }
@@ -434,6 +435,7 @@ extension SmokeCheck on AppController {
         'la',
         'en'
       ]) {
+        await readLanguage(AppLanguage(tag));
         setLanguage(AppLanguage(tag));
         _update(() {});
         await wait(0.8);

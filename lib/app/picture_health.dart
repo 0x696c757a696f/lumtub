@@ -430,11 +430,18 @@ extension PictureHealth on AppController {
     }
   }
 
-  /// Logs the app's memory and what libmpv's cache holds every two minutes
-  /// while a video plays, so the log shows where memory goes.
+  /// Logs the app's memory and what libmpv's cache holds every five minutes
+  /// while a video plays, and at once when the process grew by 256 MB
+  /// since the last line (a 4K video, say), so the log shows where memory
+  /// goes.
   Future<void> _logMemory(NativePlayer platform) async {
-    if (DateTime.now().difference(_lastMemoryLog) < const Duration(minutes: 2)) return;
+    final now = ProcessInfo.currentRss;
+    if (DateTime.now().difference(_lastMemoryLog) < const Duration(minutes: 5) &&
+        now < _lastMemoryLogged + (256 << 20)) {
+      return;
+    }
     _lastMemoryLog = DateTime.now();
+    _lastMemoryLogged = now;
     try {
       String mb(Object? bytes) => bytes is num ? '${(bytes / (1 << 20)).round()} MB' : '?';
       final cache = jsonDecode(await platform.getProperty('demuxer-cache-state'));
@@ -450,7 +457,7 @@ extension PictureHealth on AppController {
       ]) {
         values.add('$name=${await platform.getProperty(name)}');
       }
-      logDebug(() =>
+      logInfo(
           'Memory: process ${mb(ProcessInfo.currentRss)} (peak ${mb(ProcessInfo.maxRss)}) · playback cache ${mb(total)} (ahead ${mb(ahead)}) · image cache ${mb(PaintingBinding.instance.imageCache.currentSizeBytes)} · ${values.join(' ')}');
     } catch (_) {
       // Statistics are best effort.

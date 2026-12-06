@@ -24,3 +24,8 @@ The change, marked "Lumtub" in the code:
   callbacks, on-load hooks) stay synchronous, as events are handled one at a
   time and a reply would never be read there. Pending calls are answered
   when the player is disposed.
+- `lib/src/player/native/player/real.dart`: an asynchronous `getProperty`
+  whose property has no value (`MPV_ERROR_PROPERTY_UNAVAILABLE`) is not
+  logged as an error; the caller gets an empty value as before. The
+  statistics overlay asks every second, which wrote two such lines a
+  second to the log.

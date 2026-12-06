@@ -59,7 +59,7 @@ Future<void> main() async {
   // The translations come first: the saved language is only recognised once
   // they say which languages can be chosen.
   try {
-    await loadTranslations();
+    await loadTranslations(keepAll: false);
   } catch (e) {
     logError('Could not read the translations', e);
   }
@@ -76,6 +76,11 @@ Future<void> main() async {
   } catch (e) {
     // Directories are created again, with errors reported, during startup.
     logWarn('Startup could not load the settings or skins: $e');
+  }
+  try {
+    await readLanguage(appearance.language);
+  } catch (e) {
+    logError('Could not read the translation', e);
   }
   setLanguage(appearance.language);
   NativeCore.tellLanguage(youtubeHl);

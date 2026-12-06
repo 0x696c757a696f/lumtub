@@ -74,6 +74,25 @@ void main() {
     }
   });
 
+  test('the app keeps only simplified Chinese and the language shown in memory', () async {
+    final offered = AppLanguage.selectable.map((l) => l.tag).toList();
+    final german = translations['de']!;
+    try {
+      await loadTranslations(keepAll: false);
+      expect(translations.keys, ['zh-Hans']);
+      expect(AppLanguage.selectable.map((l) => l.tag), offered,
+          reason: 'the same languages are offered without keeping their strings');
+      await readLanguage(const AppLanguage('de'));
+      await readLanguage(const AppLanguage('zh-Hant'));
+      expect(translations.keys.toSet(), {'zh-Hans', 'de', 'zh-Hant'});
+      expect(translations['de'], german);
+      setLanguage(const AppLanguage('de'));
+      expect(tr('Settings'), german['Settings']);
+    } finally {
+      await loadTranslations();
+    }
+  });
+
   test('a saved language other than Chinese or English is kept', () {
     for (final language in AppLanguage.selectable) {
       final saved = AppearanceSettings.fromJson(

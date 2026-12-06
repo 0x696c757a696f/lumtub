@@ -1418,6 +1418,10 @@ class _SearchFieldState extends State<_SearchField> {
       for (final q in await _recent())
         if (q.toLowerCase().startsWith(lower) && q != text) q
     ].take(3).toList();
+    // Nothing typed leaves the device unless YouTube's suggestions are on.
+    if (!widget.app.preferences.searchSuggestions) {
+      return [for (final q in recent) _SearchOption(q, recent: true)];
+    }
     // Wait for typing to pause before asking YouTube.
     await Future<void>.delayed(const Duration(milliseconds: 200));
     if (widget.controller.text.trim() != text) return const [];

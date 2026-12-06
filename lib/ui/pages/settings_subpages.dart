@@ -1957,14 +1957,15 @@ Future<void> openPrivacyConnections(BuildContext context, AppController controll
           tr('Search, lists, playback and thumbnails. YouTube sees your IP and what you watch, as in a browser'),
           state: tr('Required'),
         ),
+        _header(context, tr('Can be turned off')),
         row(
           AppIcons.listMagnifyingGlass,
           tr('YouTube search suggestions'),
           'suggestqueries-clients6.youtube.com',
           tr('While you type in the search box, the text so far is sent to YouTube for suggestions'),
-          state: tr('While typing'),
+          on: prefs.searchSuggestions,
+          toggle: (v) => controller.savePreferences(prefs.copyWith(searchSuggestions: v)),
         ),
-        _header(context, tr('Can be turned off')),
         row(
           AppIcons.arrowLineDown,
           tr('Update checks'),

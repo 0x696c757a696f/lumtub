@@ -651,7 +651,10 @@ mod tests {
             "try { structuredClone({f: function () {}}); console.log('cloned'); } catch (e) { console.log(e.name); }",
         ));
         assert_eq!(output.error, None);
-        assert_eq!(output.out, "2 9 true 5 gi x+ 3 true true 7 0 10\nTypeError\n");
+        assert_eq!(
+            output.out,
+            "2 9 true 5 gi x+ 3 true true 7 0 10\nTypeError\n"
+        );
     }
 
     const PLAYER: &str = "var twice = function (s) { return s + s; };\n_result.n = function (n) { return n.split('').reverse().join(''); };\n_result.sig = function (s) { if (s === 'bad') throw new Error('no sig'); return twice(s); };";

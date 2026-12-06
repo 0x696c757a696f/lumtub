@@ -1,0 +1,37 @@
+name: HDR probe
+
+# Temporary: which of yt-dlp's YouTube clients list HDR formats.
+on:
+  push:
+    branches: ['claude/project-thread-5pesjv']
+    paths: ['.github/workflows/hdr-probe.yml']
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: List formats per client
+        run: |
+          set -uo pipefail
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          curl -fsSL --retry 5 --retry-all-errors -o "$tools/yt-dlp" https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp_linux
+          chmod +x "$tools/yt-dlp"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/deno.zip" https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip
+          unzip -q -o "$RUNNER_TEMP/deno.zip" -d "$tools"
+          export PATH="$tools:$PATH"
+          yt-dlp --version
+          for video in LXb3EKWsInQ aqz-KE-bpKQ; do
+            for client in visionos default tv tv_samsung ios android_vr web_safari mweb web_embedded; do
+              echo "===== $video $client"
+              yt-dlp --extractor-args "youtube:player_client=$client" -F "https://www.youtube.com/watch?v=$video" > out.txt 2> err.txt || true
+              grep -c -E '^[0-9]' out.txt || true
+              grep -E 'HDR|vp09\.02|vp9\.2|av01\.0\.[0-9]+M\.10' out.txt || echo "no HDR lines"
+              grep -E '^[0-9]' out.txt | awk '{print $1, $2, $3, $4}' | tr '\n' ';' | cut -c1-1500
+              echo
+              grep -E 'ERROR|WARNING' err.txt | cut -c1-300 | head -6
+            done
+          done

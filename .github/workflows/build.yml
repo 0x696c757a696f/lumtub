@@ -740,6 +740,15 @@ jobs:
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
 
+      # Shaders compiled on one start are read back on the next
+      # (windows/shader_cache).
+      - name: Windows - shader cache check
+        if: matrix.package_arch == 'x64' && !startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $package = "Lumtub_$env:LUMTUB_VERSION`_windows-$env:PACKAGE_ARCH"
+          windows/packaging/shader-cache-check.ps1 (Resolve-Path "$package/lumtub.exe").Path "$env:RUNNER_TEMP/shader-cache"
+
       # The desktop shows through the window when 窗口透明 is on
       # (docs/specs/window-glass.md), measured on the screen itself.
       - name: Windows - window glass check

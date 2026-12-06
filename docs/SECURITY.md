@@ -97,6 +97,9 @@ package by version and checksum, the Flutter SDK and the Linux libmpv build.
   configuration file or plugin left on the computer changes what it does.
 - **Windows**: Control Flow Guard in the app and the core; DLLs load only from
   Lumtub's folder and System32, never from the current folder or `PATH`.
+  The shader cache's stand-in compiler (`shader-cache\d3dcompiler_47.dll`)
+  is loaded by its full path and loads the system's compiler from System32
+  by its full path; a kept shader is used only when its SHA-256 matches.
 - **Linux**: stack protection, fortified libc calls and read-only relocations.
 - **Dependencies**: GitHub Actions are pinned by commit; new versions of
   dependencies wait a week before they are taken; `cargo deny` checks the

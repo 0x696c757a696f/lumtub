@@ -42,6 +42,22 @@ extension LifecycleActions on AppController {
     return _initializing ??= _initializeOnce().whenComplete(() => _initializing = null);
   }
 
+  /// What the home page had to show three seconds after the app was ready,
+  /// with the window's size and state: a home that looks empty after an
+  /// update can then be told apart from one still loading.
+  void _logHomeLater() {
+    Timer(const Duration(seconds: 3), () {
+      final feed = homeFeed;
+      final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
+      final size = view == null ? null : view.physicalSize / view.devicePixelRatio;
+      logInfo('Home 3 s after ready: ${mode.name}, '
+          '${feed == null ? 'no feed' : '${feed.items.length} recommended${feed.loading ? ', loading' : ''}${feed.gathered ? '' : ' (kept from last time)'}'}, '
+          '${history.length} watched, '
+          'window ${size == null ? 'none' : '${size.width.round()}x${size.height.round()}'}, '
+          '${WidgetsBinding.instance.lifecycleState?.name ?? 'no app state'}');
+    });
+  }
+
   Future<void> _initializeOnce() async {
     // Made by this attempt and not yet handed over; released if it fails.
     Player? madePlayer;
@@ -318,6 +334,7 @@ extension LifecycleActions on AppController {
       });
       if (mode == PageMode.explore) _loadExplore();
       if (mode == PageMode.home) unawaited(refreshHomeFeed());
+      _logHomeLater();
       unawaited(checkHistoryLive());
       unawaited(_followSystemCaptions());
       if (mode == PageMode.subscriptions && preferences.feedAutoRefresh) {

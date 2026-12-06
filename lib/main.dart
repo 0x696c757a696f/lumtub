@@ -55,35 +55,60 @@ Future<void> main() async {
     return false;
   };
   // Load the theme before the first frame so the window never flashes the
-  // wrong colours.
+  // wrong colours. How long each step before the window takes goes into
+  // the log with the first frame.
+  final step = Stopwatch()..start();
+  final steps = <String>[];
+  void stepDone(String name) {
+    steps.add('$name ${step.elapsedMilliseconds} ms');
+    step.reset();
+  }
+
+  AppDirectories? directories;
+  try {
+    directories = await AppDirectories.create();
+  } catch (e) {
+    // Directories are created again, with errors reported, during startup.
+    logWarn('Startup could not make the folders: $e');
+  }
   // The translations come first: the saved language is only recognised once
   // they say which languages can be chosen.
   try {
-    await loadTranslations(keepAll: false);
+    await loadTranslations(
+        keepAll: false,
+        completeFile: directories == null
+            ? null
+            : File('${directories.cache.path}${Platform.pathSeparator}translations_complete.json'));
   } catch (e) {
     logError('Could not read the translations', e);
   }
+  stepDone('translations');
   // Before the skins: a skin's overrides depend on the kind of device.
   await Device.load();
   AppearanceSettingsStore? store;
   var appearance = const AppearanceSettings();
-  try {
-    final directories = await AppDirectories.create();
-    BlockLists.folder = directories.data.path;
-    store = AppearanceSettingsStore(directories);
-    appearance = await store.load();
-    await SkinLibrary.instance.load(folder: directories.skins);
-  } catch (e) {
-    // Directories are created again, with errors reported, during startup.
-    logWarn('Startup could not load the settings or skins: $e');
+  if (directories != null) {
+    try {
+      BlockLists.folder = directories.data.path;
+      store = AppearanceSettingsStore(directories);
+      appearance = await store.load();
+      stepDone('appearance');
+      await SkinLibrary.instance.load(folder: directories.skins);
+      stepDone('skins');
+    } catch (e) {
+      // Directories are created again, with errors reported, during startup.
+      logWarn('Startup could not load the settings or skins: $e');
+    }
   }
+  var language = appearance.language;
   try {
-    await readLanguage(appearance.language);
+    language = await readLanguage(language);
   } catch (e) {
     logError('Could not read the translation', e);
   }
-  setLanguage(appearance.language);
+  setLanguage(language);
   NativeCore.tellLanguage(youtubeHl);
+  stepDone('language');
   installLearningPack();
   // iOS answers at once; Reduce Transparency has to be known for the first frame.
   if (Platform.isIOS) {
@@ -91,9 +116,33 @@ Future<void> main() async {
   } else {
     unawaited(Accessibility.readSystemSettings());
   }
+  stepDone('system settings');
   runApp(LumtubApp(controller: AppController(appearance: appearance, appearanceStore: store)));
-  unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) =>
-      logInfo('First frame shown ${FrameStats.sinceStart.elapsedMilliseconds} ms after start')));
+  unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) async {
+    final drawn = FrameStats.sinceStart.elapsedMilliseconds;
+    final built = step.elapsedMilliseconds;
+    final shaders = Platform.isWindows ? '; ${await _shadersKept()}' : '';
+    logInfo('First frame shown $drawn ms after start '
+        '(${steps.join(', ')}, then $built ms to build and draw it)$shaders');
+    // Which translations settings offers, worked out once per build while
+    // nothing else happens.
+    unawaited(Future<void>.delayed(const Duration(seconds: 20), checkTranslations)
+        .catchError((Object e) => logWarn('Could not check the translations: $e')));
+  }));
+}
+
+/// How many compiled shaders the Windows runner's shader cache holds
+/// once the first frame is shown (windows/shader_cache), for its log line.
+Future<String> _shadersKept() async {
+  final folder = Platform.environment['LUMTUB_SHADER_CACHE'];
+  if (folder == null) return 'no shader cache';
+  try {
+    final kept =
+        await Directory(folder).list().where((entry) => entry.path.endsWith('.bin')).length;
+    return '$kept shaders in the shader cache';
+  } on FileSystemException {
+    return 'shader cache not readable';
+  }
 }
 
 class LumtubApp extends StatefulWidget {

@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/app/app_controller.dart';
 import 'package:lumtub/appearance_settings.dart';
@@ -28,6 +30,27 @@ Set<String> _sourceKeys() {
         .where((f) => f.path.endsWith('.dart')))
       for (final m in call.allMatches(file.readAsStringSync())) decode(m[1] ?? m[2]!),
   };
+}
+
+/// assets/l10n with [files] in it, by tag.
+class _Translations extends CachingAssetBundle {
+  _Translations(this.files);
+  final Map<String, Map<String, String>> files;
+
+  @override
+  Future<ByteData> load(String key) async {
+    if (key == 'AssetManifest.bin') {
+      return const StandardMessageCodec().encodeMessage({
+        for (final tag in files.keys)
+          'assets/l10n/$tag.json': [
+            {'asset': 'assets/l10n/$tag.json'}
+          ],
+      })!;
+    }
+    final tag = key.substring('assets/l10n/'.length, key.length - '.json'.length);
+    final bytes = utf8.encode(jsonEncode(files[tag]));
+    return ByteData.sublistView(Uint8List.fromList(bytes));
+  }
 }
 
 final _cjk = RegExp(r'[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]');
@@ -88,6 +111,45 @@ void main() {
       expect(translations['de'], german);
       setLanguage(const AppLanguage('de'));
       expect(tr('Settings'), german['Settings']);
+    } finally {
+      await loadTranslations();
+    }
+  });
+
+  test('the app opens with one translation read and checks the rest once per build', () async {
+    final keys = [for (var i = 0; i < 10; i++) 'String $i'];
+    final bundle = _Translations({
+      'zh-Hans': {for (final k in keys) k: '中 $k'},
+      'de': {for (final k in keys) k: 'de $k'},
+      'fr': {for (final k in keys.take(9)) k: 'fr $k'},
+      'xx': {for (final k in keys.take(2)) k: 'xx $k'},
+    });
+    final folder = Directory.systemTemp.createTempSync('l10n');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final kept = File('${folder.path}/complete.json');
+    try {
+      await loadTranslations(bundle: bundle, keepAll: false, completeFile: kept);
+      expect(translations.keys, ['zh-Hans'], reason: 'nothing else is read before the window');
+      expect(AppLanguage.selectable.map((l) => l.tag), containsAll(['de', 'fr', 'xx']),
+          reason: 'not checked yet: offered');
+      // A saved language that turns out to cover too little gives way.
+      expect(await readLanguage(const AppLanguage('xx')), AppLanguage.system);
+      expect(translations.keys, isNot(contains('xx')));
+      expect(AppLanguage.selectable.map((l) => l.tag), isNot(contains('xx')));
+      expect(await readLanguage(const AppLanguage('de')), const AppLanguage('de'));
+      setLanguage(const AppLanguage('de'));
+      expect(tr('String 3'), 'de String 3');
+      await checkTranslations();
+      final saved = jsonDecode(kept.readAsStringSync()) as Map<String, dynamic>;
+      expect(saved['complete'], {'de': true, 'fr': true, 'xx': false});
+      // The next start takes the answers without reading the files.
+      await loadTranslations(bundle: bundle, keepAll: false, completeFile: kept);
+      expect(translations.keys, ['zh-Hans']);
+      expect(AppLanguage.selectable.map((l) => l.tag).skip(3), ['de', 'fr']);
+      // Other translations (a new build) are checked again.
+      final other = _Translations({...bundle.files, 'it': bundle.files['de']!});
+      await loadTranslations(bundle: other, keepAll: false, completeFile: kept);
+      expect(AppLanguage.selectable.map((l) => l.tag).skip(3), ['de', 'fr', 'it', 'xx']);
     } finally {
       await loadTranslations();
     }

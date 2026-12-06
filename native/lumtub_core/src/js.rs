@@ -23,6 +23,76 @@ use sha2::{Digest, Sha256};
 
 use crate::taste::{give_json, text};
 
+/// What browsers and Deno have and QuickJS lacks, that yt-dlp-ejs uses:
+/// `structuredClone` (its preprocessing clones syntax trees since yt-dlp
+/// 2026.12). Plain data, arrays, Map, Set, Date, RegExp, typed arrays and
+/// cycles are copied; a function anywhere in the value throws, as in a
+/// browser.
+const PRELUDE: &str = r#"
+if (typeof globalThis.structuredClone !== 'function') {
+  globalThis.structuredClone = function structuredClone(value) {
+    var seen = new Map();
+    function clone(v) {
+      if (typeof v === 'function' || typeof v === 'symbol') {
+        throw new TypeError('structuredClone: ' + String(v) + ' could not be cloned');
+      }
+      if (v === null || typeof v !== 'object') return v;
+      if (seen.has(v)) return seen.get(v);
+      var out, i, keys;
+      if (Array.isArray(v)) {
+        out = new Array(v.length);
+        seen.set(v, out);
+        for (i = 0; i < v.length; i++) if (i in v) out[i] = clone(v[i]);
+        return out;
+      }
+      if (v instanceof Map) {
+        out = new Map();
+        seen.set(v, out);
+        v.forEach(function (x, k) { out.set(clone(k), clone(x)); });
+        return out;
+      }
+      if (v instanceof Set) {
+        out = new Set();
+        seen.set(v, out);
+        v.forEach(function (x) { out.add(clone(x)); });
+        return out;
+      }
+      if (v instanceof Date) out = new Date(v.getTime());
+      else if (v instanceof RegExp) out = new RegExp(v.source, v.flags);
+      else if (v instanceof ArrayBuffer) out = v.slice(0);
+      else if (v instanceof DataView) {
+        out = new DataView(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+      } else if (ArrayBuffer.isView(v)) out = v.slice();
+      else if (v instanceof Boolean || v instanceof Number || v instanceof String) {
+        out = Object(v.valueOf());
+      } else if (v instanceof Error) {
+        out = new Error(v.message);
+        out.name = v.name;
+        seen.set(v, out);
+        if ('cause' in v) out.cause = clone(v.cause);
+        return out;
+      } else {
+        out = {};
+        seen.set(v, out);
+        keys = Object.keys(v);
+        for (i = 0; i < keys.length; i++) out[keys[i]] = clone(v[keys[i]]);
+        return out;
+      }
+      seen.set(v, out);
+      return out;
+    }
+    return clone(value);
+  };
+}
+"#;
+
+/// Adds [PRELUDE] to [ctx]'s globals.
+fn prelude(ctx: &rquickjs::Ctx) -> Result<(), String> {
+    ctx.eval::<(), _>(PRELUDE)
+        .catch(ctx)
+        .map_err(|e| format!("QuickJS did not start: {e}"))
+}
+
 /// How long one script may run before it is stopped.
 const TIME_LIMIT: Duration = Duration::from_secs(180);
 /// The heap one script may use; the solver needs well under 200 MB.
@@ -107,6 +177,7 @@ fn run_here(source: &str) -> (String, Option<String>) {
         ctx.globals()
             .set("console", console)
             .map_err(|e| e.to_string())?;
+        prelude(&ctx)?;
         ctx.eval::<(), _>(source.as_bytes())
             .catch(&ctx)
             .map_err(|e| e.to_string())
@@ -308,6 +379,7 @@ fn new_runtime() -> Result<(Runtime, Context), String> {
     runtime.set_max_stack_size(JS_STACK);
     set_deadline(&runtime, SOLVE_LIMIT, None);
     let context = Context::full(&runtime).map_err(|e| format!("QuickJS did not start: {e}"))?;
+    context.with(|ctx| prelude(&ctx))?;
     Ok((runtime, context))
 }
 
@@ -564,6 +636,22 @@ mod tests {
         );
         assert_eq!(output.error, None);
         assert_eq!(output.out, "3 100 3 y\n");
+    }
+
+    #[test]
+    fn structured_clone_copies_data_and_cycles() {
+        let output = run(concat!(
+            "const a = {n: 1, list: [1, {b: 2}], when: new Date(5), re: /x+/gi, map: new Map([[1, {c: 3}]]),",
+            " set: new Set([4]), bytes: new Uint8Array([7, 8]), big: 10n};",
+            "a.self = a;",
+            "const b = structuredClone(a);",
+            "b.list[1].b = 9; b.bytes[0] = 0;",
+            "console.log(a.list[1].b, b.list[1].b, b.self === b, b.when.getTime(), b.re.flags, b.re.source,",
+            " b.map.get(1).c, b.map.get(1) !== a.map.get(1), b.set.has(4), a.bytes[0], b.bytes[0], b.big);",
+            "try { structuredClone({f: function () {}}); console.log('cloned'); } catch (e) { console.log(e.name); }",
+        ));
+        assert_eq!(output.error, None);
+        assert_eq!(output.out, "2 9 true 5 gi x+ 3 true true 7 0 10\nTypeError\n");
     }
 
     const PLAYER: &str = "var twice = function (s) { return s + s; };\n_result.n = function (n) { return n.split('').reverse().join(''); };\n_result.sig = function (s) { if (s === 'bad') throw new Error('no sig'); return twice(s); };";

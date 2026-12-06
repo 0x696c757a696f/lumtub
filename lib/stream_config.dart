@@ -26,6 +26,11 @@ class StreamConfig {
   /// yt-dlp's `player_client` value asked first while nothing failed.
   static String ytDlpClients = 'visionos';
 
+  /// The newest yt-dlp nightly CI found the latest release's own challenge
+  /// solver to answer right with; phones and tablets update yt-dlp only up
+  /// to it (ToolManager). Null: no limit.
+  static String? ytDlpPhone;
+
   static const _base = 'https://github.com/0x696c757a696f/lumtub/releases/download/streams';
 
   /// How often the file is looked for in the background.
@@ -46,6 +51,10 @@ class StreamConfig {
     if (answer['ytDlpClients'] case final String clients when clients.isNotEmpty) {
       ytDlpClients = clients;
     }
+    ytDlpPhone = switch (answer['ytDlpPhone']) {
+      final String tag when tag.isNotEmpty => tag,
+      _ => null,
+    };
   }
 
   /// Looks now, then every [every].

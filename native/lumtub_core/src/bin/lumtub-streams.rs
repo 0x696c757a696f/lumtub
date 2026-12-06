@@ -10,6 +10,14 @@
 //!
 //! `lumtub-streams same A B` exits with 0 when the two files ask the same
 //! (their versions aside), 1 when they differ or one does not read.
+//! `lumtub-streams same-clients A B` is the same with the phone yt-dlp
+//! aside too.
+//!
+//! `lumtub-streams phone FILE TAG` sets the newest yt-dlp phones may use
+//! in FILE; an empty TAG leaves it unset.
+//!
+//! `lumtub-streams phone-of FILE` prints the phone yt-dlp FILE sets, or
+//! nothing.
 
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -65,12 +73,28 @@ fn make(source: &str, table: &str, out: &str) -> Result<(), String> {
 }
 
 fn same(a: &str, b: &str) -> Result<bool, String> {
-    let read_config = |path: &str| -> Result<Config, String> {
-        serde_json::from_value(read(path)?).map_err(|e| format!("{path}: {e}"))
-    };
     let (mut a, b) = (read_config(a)?, read_config(b)?);
     a.version = b.version;
     Ok(a == b)
+}
+
+fn read_config(path: &str) -> Result<Config, String> {
+    serde_json::from_value(read(path)?).map_err(|e| format!("{path}: {e}"))
+}
+
+fn same_clients(a: &str, b: &str) -> Result<bool, String> {
+    let (mut a, b) = (read_config(a)?, read_config(b)?);
+    a.version = b.version;
+    a.yt_dlp_phone.clone_from(&b.yt_dlp_phone);
+    Ok(a == b)
+}
+
+fn phone(file: &str, tag: &str) -> Result<(), String> {
+    let mut config = read_config(file)?;
+    config.yt_dlp_phone = (!tag.is_empty()).then(|| tag.to_owned());
+    let json = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
+    stream_config::parse(json.as_bytes())?;
+    std::fs::write(file, json).map_err(|e| format!("{file}: {e}"))
 }
 
 fn main() -> ExitCode {
@@ -83,7 +107,17 @@ fn main() -> ExitCode {
             .and_then(|json| std::fs::write(out, json).map_err(|e| format!("{out}: {e}")))
             .map(|()| true),
         ["same", a, b] => same(a, b),
-        _ => Err("usage: lumtub-streams make SOURCE TABLE OUT | built-in OUT | same A B".into()),
+        ["same-clients", a, b] => same_clients(a, b),
+        ["phone", file, tag] => phone(file, tag).map(|()| true),
+        ["phone-of", file] => read_config(file).map(|config| {
+            println!("{}", config.yt_dlp_phone.unwrap_or_default());
+            true
+        }),
+        _ => Err(
+            "usage: lumtub-streams make SOURCE TABLE OUT | built-in OUT | same A B | \
+                  same-clients A B | phone FILE TAG | phone-of FILE"
+                .into(),
+        ),
     };
     match result {
         Ok(true) => ExitCode::SUCCESS,

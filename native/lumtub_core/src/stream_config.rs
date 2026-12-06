@@ -70,6 +70,22 @@ pub struct Config {
     pub quick: Client,
     /// yt-dlp's `player_client` value asked first, such as `visionos`.
     pub yt_dlp_clients: String,
+    /// The newest yt-dlp nightly (its tag, such as `2026.12.06.003813`)
+    /// whose challenges the latest app release's own solver answered like
+    /// Deno. Phones and tablets, which solve with that solver, update
+    /// yt-dlp only up to it; absent, to the newest. Apps before it ignore
+    /// the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yt_dlp_phone: Option<String>,
+}
+
+/// Whether [tag] reads as a yt-dlp release tag: dot-separated numbers.
+fn is_tag(tag: &str) -> bool {
+    tag.len() <= 32
+        && tag.split('.').count() >= 3
+        && tag
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
 }
 
 impl Config {
@@ -109,6 +125,11 @@ impl Config {
                 "the yt-dlp clients {clients:?} are not a client list"
             ));
         }
+        if let Some(tag) = &self.yt_dlp_phone
+            && !is_tag(tag)
+        {
+            return Err(format!("the phone yt-dlp {tag:?} is not a release tag"));
+        }
         Ok(())
     }
 }
@@ -132,6 +153,7 @@ pub fn built_in() -> Config {
         version: BUILT_VERSION,
         quick: Client { id: 101, context },
         yt_dlp_clients: "visionos".into(),
+        yt_dlp_phone: None,
     }
 }
 
@@ -229,6 +251,8 @@ struct InUse<'a> {
     version: u64,
     yt_dlp_clients: &'a str,
     client: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    yt_dlp_phone: Option<&'a str>,
 }
 
 fn in_use() -> *mut c_char {
@@ -237,13 +261,14 @@ fn in_use() -> *mut c_char {
         version: config.version,
         yt_dlp_clients: &config.yt_dlp_clients,
         client: config.quick.name(),
+        yt_dlp_phone: config.yt_dlp_phone.as_deref(),
     })
 }
 
 /// Uses the download kept in a folder when newer, [json] being
 /// `{"folder": "..."}` (an empty folder only reads). Answers `{version,
 /// ytDlpClients, client}` of what is in use. Free it with
-/// `lumtub_string_free`.
+/// `lumtub_string_free`. `ytDlpPhone` is there too when the file sets it.
 ///
 /// # Safety
 /// [json] must point to [length] bytes of UTF-8.
@@ -341,6 +366,7 @@ pub fn make(
         version,
         quick: Client { id, context },
         yt_dlp_clients: yt_dlp_clients.into(),
+        yt_dlp_phone: None,
     };
     config.check()?;
     Ok(config)
@@ -366,6 +392,25 @@ mod tests {
             .context
             .insert("clientVersion".into(), client_version.into());
         config
+    }
+
+    #[test]
+    fn the_phone_yt_dlp_is_a_tag_and_optional() {
+        let mut config = built_in();
+        let plain = serde_json::to_string(&config).unwrap();
+        assert!(!plain.contains("ytDlpPhone"));
+        config.yt_dlp_phone = Some("2026.12.06.003813".into());
+        let json = serde_json::to_vec(&config).unwrap();
+        assert_eq!(
+            parse(&json).unwrap().yt_dlp_phone.as_deref(),
+            Some("2026.12.06.003813")
+        );
+        for bad in ["latest", "2026.12", "2026.12.06; rm", "2026..06.1", ""] {
+            config.yt_dlp_phone = Some(bad.into());
+            assert!(config.check().is_err(), "{bad}");
+        }
+        // A file from before the field reads as before.
+        assert_eq!(parse(plain.as_bytes()).unwrap().yt_dlp_phone, None);
     }
 
     #[test]

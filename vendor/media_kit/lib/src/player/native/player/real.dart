@@ -1537,10 +1537,19 @@ class NativePlayer extends PlatformPlayer {
       return;
     }
 
-    _logError(
-      event.ref.error,
-      'event:${event.ref.event_id} ${event.ref.data.cast<Uint8>()}',
-    );
+    // Lumtub: a property asked for that has no value yet (the statistics
+    // overlay asks every second, before the first frame or for what the
+    // stream lacks) answers the caller with an empty value; logging it
+    // filled the log with a line a second.
+    if (!(event.ref.event_id ==
+            generated.mpv_event_id.MPV_EVENT_GET_PROPERTY_REPLY &&
+        event.ref.error ==
+            generated.mpv_error.MPV_ERROR_PROPERTY_UNAVAILABLE)) {
+      _logError(
+        event.ref.error,
+        'event:${event.ref.event_id} ${event.ref.data.cast<Uint8>()}',
+      );
+    }
 
     if (event.ref.event_id == generated.mpv_event_id.MPV_EVENT_START_FILE) {
       if (isPlayingStateChangeAllowed) {

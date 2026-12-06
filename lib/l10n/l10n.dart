@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:isolate';
+import 'dart:typed_data';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/services.dart' show AssetBundle, AssetManifest, rootBundle;
@@ -78,38 +80,100 @@ AppLanguage _current = AppLanguage.en; // source language, until main() calls se
 Map<String, String> _strings = const {};
 final _translations = <String, Map<String, String>>{};
 var _complete = <String>[];
+final _files = <String, String>{};
+AssetBundle? _bundle;
 
 /// Reads the translations in assets/l10n. Call before [setLanguage].
-Future<void> loadTranslations([AssetBundle? bundle]) async {
+///
+/// With [keepAll] false (the app) only simplified Chinese, whose keys stand
+/// for the strings in the code, stays in memory; [readLanguage] reads the
+/// one the interface is shown in. All 82 files held about 120 MiB of Dart
+/// heap: 64 MiB of maps, and their text, which the asset bundle keeps
+/// unless asked not to. Every file is still read once, on another isolate,
+/// to know which translations are complete enough to offer.
+Future<void> loadTranslations({AssetBundle? bundle, bool keepAll = true}) async {
   bundle ??= rootBundle;
+  _bundle = bundle;
   final manifest = await AssetManifest.loadFromAssetBundle(bundle);
   _translations.clear();
+  _files.clear();
   for (final path
       in manifest.listAssets().where((p) => p.startsWith('assets/l10n/') && p.endsWith('.json'))) {
     // Weblate may name a file zh_Hant as well as zh-Hant.
     final tag =
         path.substring('assets/l10n/'.length, path.length - '.json'.length).replaceAll('_', '-');
-    final map = (jsonDecode(await bundle.loadString(path)) as Map<String, dynamic>)
-        .map((k, v) => MapEntry(k, v as String));
-    _translations[tag] = {
-      for (final e in map.entries)
-        if (e.value.isNotEmpty) e.key: e.value
-    };
+    _files[tag] = path;
   }
-  // Simplified Chinese translates every string, so its keys stand for the
-  // strings in the code.
-  final source = _translations[AppLanguage.zhHans.tag] ?? const {};
+  final source = _files.containsKey(AppLanguage.zhHans.tag)
+      ? _translations[AppLanguage.zhHans.tag] = await _read(AppLanguage.zhHans.tag)
+      : const <String, String>{};
+  final Map<String, int> covered;
+  if (keepAll) {
+    for (final tag in _files.keys) {
+      _translations[tag] ??= await _read(tag);
+    }
+    covered = {
+      for (final MapEntry(:key, :value) in _translations.entries)
+        key: value.keys.where(source.containsKey).length,
+    };
+  } else {
+    final others = [
+      for (final MapEntry(key: tag, value: path) in _files.entries)
+        if (tag != AppLanguage.zhHans.tag && tag != AppLanguage.en.tag)
+          (tag, Uint8List.sublistView(await bundle.load(path)))
+    ];
+    covered = await _coverageOf(others, source.keys.toSet());
+  }
   _complete = [
-    for (final MapEntry(:key, :value) in _translations.entries)
-      if (key != AppLanguage.zhHans.tag &&
-          key != AppLanguage.en.tag &&
+    for (final MapEntry(key: tag, value: count) in covered.entries)
+      if (tag != AppLanguage.zhHans.tag &&
+          tag != AppLanguage.en.tag &&
           source.isNotEmpty &&
-          value.keys.where(source.containsKey).length >= source.length * completeEnough)
-        key,
+          count >= source.length * completeEnough)
+        tag,
   ]..sort();
 }
 
-/// The translations read by [loadTranslations], by language tag.
+/// For each file, how many of [keys] it translates, read on another
+/// isolate so that neither the decoding nor its garbage lands on this one.
+Future<Map<String, int>> _coverageOf(List<(String, Uint8List)> files, Set<String> keys) =>
+    Isolate.run(() => {for (final (tag, bytes) in files) tag: _coverage(bytes, keys)});
+
+/// How many of [keys] the translation file [bytes] translates.
+int _coverage(Uint8List bytes, Set<String> keys) {
+  final map = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+  return map.entries
+      .where((e) => e.value is String && e.value != '' && keys.contains(e.key))
+      .length;
+}
+
+Future<Map<String, String>> _read(String tag) async {
+  final path = _files[tag];
+  final bundle = _bundle;
+  if (path == null || bundle == null) return const {};
+  // Not kept by the bundle: the map below is all that is needed.
+  final map = jsonDecode(await bundle.loadString(path, cache: false)) as Map<String, dynamic>;
+  return {
+    for (final e in map.entries)
+      if (e.value case final String value when value.isNotEmpty) e.key: value
+  };
+}
+
+/// Reads the strings [language] is shown with, when [loadTranslations] left
+/// them out; call before [setLanguage] with it.
+Future<void> readLanguage(AppLanguage language) async {
+  final tag = language.resolved.tag;
+  if (tag == AppLanguage.en.tag || _translations.containsKey(tag)) return;
+  try {
+    _translations[tag] = await _read(tag);
+  } catch (e) {
+    _translations.remove(tag);
+    rethrow;
+  }
+}
+
+/// The translations read by [loadTranslations] and [readLanguage], by
+/// language tag.
 Map<String, Map<String, String>> get translations => _translations;
 
 /// The language the interface is shown in, chosen when Lumtub starts.

@@ -23,6 +23,17 @@ class ChineseDictionary {
   /// Reads CC-CEDICT's text: `傳統 传统 [chuan2 tong3] /tradition/...`.
   static ChineseDictionary parse(String text) => fromBytes(utf8.encode(text));
 
+  /// The index as one block of bytes, for [view] (see [PackedLines.save]).
+  Uint8List save({int stamp = 0}) => _lines.save(extra: longest, stamp: stamp);
+
+  /// The dictionary [save] wrote, read in place from [data]; null when it
+  /// is not one or comes from another source than [stamp].
+  static ChineseDictionary? view(Uint8List data, {int stamp = 0}) {
+    final saved = PackedLines.view(data, stamp: stamp);
+    if (saved == null || saved.$2 < 1) return null;
+    return ChineseDictionary._(saved.$1, saved.$2.clamp(1, 8));
+  }
+
   /// [parse] for the pack's UTF-8 bytes.
   static ChineseDictionary fromBytes(Uint8List bytes) {
     var longest = 1;

@@ -296,6 +296,17 @@ ImageShader noiseShader(Color color, {required double spacing, required double s
   return _noiseTiles[key] = shader;
 }
 
+/// Lets go of every kept pattern and grain tile and recorded surface, after
+/// the Skins page (which keeps those of every skin) has closed. Nothing is
+/// disposed here: a picture still on screen holds what it uses until it is
+/// drawn again.
+void trimSkinPaintCaches() {
+  _patternTiles.clear();
+  _patternTileBytes = 0;
+  _noiseTiles.clear();
+  SurfacePainter._trim();
+}
+
 /// A box drawn as a [SkinSurface]: shadow, glow, fill, shine, bevel and
 /// border, inside [radius] unless the surface sets its own.
 /// How clear the glass of a glass skin is drawn, 0.3 to 1: its own look at 1.
@@ -384,6 +395,11 @@ class SurfacePainter extends BoxPainter {
   static final _drawn = <(SurfaceDecoration, Size), ui.Picture>{};
   static int _drawnBytes = 0;
   static const _keptBytes = 16 << 20;
+
+  static void _trim() {
+    _drawn.clear();
+    _drawnBytes = 0;
+  }
 
   /// How many surfaces have been recorded, for tests.
   @visibleForTesting

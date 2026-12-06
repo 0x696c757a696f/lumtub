@@ -21,6 +21,16 @@ class JapaneseDictionary {
 
   static JapaneseDictionary parse(String text) => fromBytes(utf8.encode(text));
 
+  /// The index as one block of bytes, for [view] (see [PackedLines.save]).
+  Uint8List save({int stamp = 0}) => _lines.save(stamp: stamp);
+
+  /// The dictionary [save] wrote, read in place from [data]; null when it
+  /// is not one or comes from another source than [stamp].
+  static JapaneseDictionary? view(Uint8List data, {int stamp = 0}) {
+    final saved = PackedLines.view(data, stamp: stamp);
+    return saved == null ? null : JapaneseDictionary._(saved.$1);
+  }
+
   /// Reads the pack's UTF-8 text: each line found by its kanji and kana
   /// forms, the first two fields.
   static JapaneseDictionary fromBytes(Uint8List bytes) =>

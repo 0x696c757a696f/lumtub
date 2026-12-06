@@ -11,6 +11,7 @@ import '../app_directories.dart';
 import '../app_log.dart';
 import '../app_updater.dart' show AppUpdater;
 import '../l10n/l10n.dart' show currentLanguage;
+import '../mapped_file.dart';
 import '../zip_archive.dart' show extractZip;
 import 'chinese_dictionary.dart';
 import 'device_id.dart';
@@ -1538,15 +1539,7 @@ class Learning extends ChangeNotifier {
               _ => WiktionaryDictionary(
                   pack.language, await CoreLexicon.openInBackground(pack.language, path)),
             }
-          : await Isolate.run<Object>(() {
-              final unpacked = gzip.decode(File(path).readAsBytesSync());
-              final bytes = unpacked is Uint8List ? unpacked : Uint8List.fromList(unpacked);
-              return switch (pack) {
-                DictionaryPack.chinese => ChineseDictionary.fromBytes(bytes),
-                DictionaryPack.japanese => JapaneseDictionary.fromBytes(bytes),
-                _ => throw StateError('${pack.name} is a SQLite dictionary'),
-              };
-            });
+          : await _readText(pack, file);
       logInfo('${pack.name} dictionary opened in ${watch.elapsedMilliseconds} ms');
       state.state = PackState.ready;
       unawaited(_openSegmenter(pack));
@@ -1570,6 +1563,89 @@ class Learning extends ChangeNotifier {
       state.state = PackState.failed;
     }
     notifyListeners();
+  }
+
+  /// The folder of the saved ja and zh indexes, kept apart so that no
+  /// other cleanup trips over a file that is mapped.
+  Directory? get _indexFolder => _directories == null
+      ? null
+      : Directory('${_directories!.cache.path}${Platform.pathSeparator}learn-index');
+
+  /// Reads a text dictionary (ja, zh). Its index is built once, saved to
+  /// the cache folder and from then on read in place through the core's
+  /// file maps: the system pages it in as words are looked up instead of
+  /// the app holding 15 to 30 MB of it (docs/PERFORMANCE.md). Without the
+  /// core's maps, or when the index cannot be saved, it is built in
+  /// memory as before.
+  Future<Object> _readText(DictionaryPack pack, File file) async {
+    final path = file.path;
+    final folder = _indexFolder;
+    if (!MappedFile.available || folder == null) return Isolate.run(() => _buildText(pack, path));
+    final stat = await file.stat();
+    final stamp =
+        ((stat.size & 0xffffff) << 40) | (stat.modified.millisecondsSinceEpoch & 0xffffffffff);
+    final index = File('${folder.path}${Platform.pathSeparator}${pack.language}-$stamp.index');
+    if (!await index.exists()) {
+      final built = await Isolate.run(() {
+        final dictionary = _buildText(pack, path);
+        try {
+          Directory(folder.path).createSync(recursive: true);
+          final part = File('${index.path}.part');
+          part.writeAsBytesSync(
+              switch (dictionary) {
+                ChineseDictionary d => d.save(stamp: stamp),
+                JapaneseDictionary d => d.save(stamp: stamp),
+                _ => throw StateError('${pack.name} is a SQLite dictionary'),
+              },
+              flush: true);
+          part.renameSync(index.path);
+          return (null, null);
+        } catch (e) {
+          return (dictionary, '$e');
+        }
+      });
+      if (built.$1 case final dictionary?) {
+        logWarn('Could not save the ${pack.name} index: ${built.$2}');
+        return dictionary;
+      }
+      unawaited(_dropIndexes(pack, keep: index.path));
+    }
+    final data = MappedFile.open(index.path);
+    final dictionary = data == null
+        ? null
+        : switch (pack) {
+            DictionaryPack.chinese => ChineseDictionary.view(data, stamp: stamp),
+            DictionaryPack.japanese => JapaneseDictionary.view(data, stamp: stamp),
+            _ => null,
+          };
+    if (dictionary != null) return dictionary;
+    logWarn('The saved ${pack.name} index did not open; reading the dictionary into memory');
+    unawaited(_dropIndexes(pack));
+    return Isolate.run(() => _buildText(pack, path));
+  }
+
+  static Object _buildText(DictionaryPack pack, String path) {
+    final unpacked = gzip.decode(File(path).readAsBytesSync());
+    final bytes = unpacked is Uint8List ? unpacked : Uint8List.fromList(unpacked);
+    return switch (pack) {
+      DictionaryPack.chinese => ChineseDictionary.fromBytes(bytes),
+      DictionaryPack.japanese => JapaneseDictionary.fromBytes(bytes),
+      _ => throw StateError('${pack.name} is a SQLite dictionary'),
+    };
+  }
+
+  /// Deletes [pack]'s saved indexes but [keep]. One still mapped cannot
+  /// be deleted on Windows; it goes the next time.
+  Future<void> _dropIndexes(DictionaryPack pack, {String? keep}) async {
+    final folder = _indexFolder;
+    if (folder == null || !await folder.exists()) return;
+    final prefix = '${folder.path}${Platform.pathSeparator}${pack.language}-';
+    await for (final entry in folder.list()) {
+      if (entry is! File || !entry.path.startsWith(prefix) || entry.path == keep) continue;
+      try {
+        await entry.delete();
+      } on FileSystemException catch (_) {}
+    }
   }
 
   /// Keeps the version [file] replaces, one only, to go back to when the
@@ -1924,6 +2000,7 @@ class Learning extends ChangeNotifier {
     } catch (e) {
       logWarn('Could not delete the ${pack.name} dictionary: $e');
     }
+    await _dropIndexes(pack);
   }
 }
 

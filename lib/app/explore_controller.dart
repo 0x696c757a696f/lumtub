@@ -598,7 +598,8 @@ extension ExploreActions on AppController {
       file: directories == null
           ? null
           : File('${directories!.cache.path}${Platform.pathSeparator}search_phrases.json'),
-      bundled: () => rootBundle.loadString('assets/search_phrases.json'),
+      // Not kept by the bundle: SearchPhrases keeps the languages it needs.
+      bundled: () => rootBundle.loadString('assets/search_phrases.json', cache: false),
     );
     Object? refused;
     void failed(Object e) => refused ??= e;

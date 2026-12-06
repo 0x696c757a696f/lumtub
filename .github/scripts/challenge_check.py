@@ -55,7 +55,11 @@ request = urllib.request.Request(
 )
 with urllib.request.urlopen(request, timeout=30) as reply:
     player_id = re.search(r"player\\?/([0-9a-fA-F]{8})\\?/", reply.read().decode())[1]
-variant = YoutubeIE._DEFAULT_PLAYER_JS_VARIANT
+# yt-dlp split its default variant by STS length in late 2026; the TV
+# player is in every version's map.
+variant = getattr(YoutubeIE, "_DEFAULT_PLAYER_JS_VARIANT", None) or getattr(
+    YoutubeIE, "_DEFAULT_PLAYER_JS_VARIANT_STS_V5", "tv"
+)
 path = YoutubeIE._PLAYER_JS_VARIANT_MAP[variant]
 player = f"https://www.youtube.com/s/player/{player_id}/{path}"
 print(f"Player {player_id} ({variant})")

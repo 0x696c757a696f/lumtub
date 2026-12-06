@@ -34,16 +34,21 @@ already measured. Numbers in **bold** are the current limits in the code.
 
 | What 项目 | Limit 上限 |
 | --- | --- |
-| Flutter image cache 图片缓存 | **300 images / 64 MiB**; Low resource **120 / 24 MiB**; cleared when the window hides 窗口隐藏时清空 |
+| Flutter image cache 图片缓存 | **300 images / 48 MiB**; phones **200 / 32 MiB**; Low resource and low-memory devices **120 / 24 MiB**; cleared when the window hides 窗口隐藏时清空 |
+| Interface translations 界面翻译 (`lib/l10n/l10n.dart`) | only simplified Chinese and the language shown stay in memory (all 82 held about **120 MiB** of Dart heap); the others are read once on another isolate to know which are complete 只常驻简体中文和当前界面语言（82 种全留约占 120 MiB Dart 堆），其余只在后台 isolate 读一次判断是否完整 |
+| Bundled assets read as text 按文本读取的内置资源 | read with `loadString(…, cache: false)` unless small and needed again: the root bundle otherwise keeps every string for good 除非又小又要反复用，否则用 `cache: false` 读，不然 rootBundle 会永久留着整段文本 |
+| Explore search phrases 探索搜索词 (`lib/search_phrases.dart`) | only the languages asked for are kept, read on another isolate 只留用到的语言，在后台 isolate 解析 |
 | One remote image 单张网络图片 | **4 MiB**, decoded at the size it is drawn 按显示尺寸解码 |
 | Thumbnail downloads at once 同时下载的缩略图 | **6** |
 | Home feed sources at once 首页推荐同时请求的来源 | **3** |
 | Downloads at once 同时下载 | **2** |
 | Player demuxer cache 播放器缓冲 | **60 s**; default **100 MiB** on computers, **64 MiB** on phones and small-memory devices, **32 MiB** on low-memory ones (`PlayerSettings.defaultBufferMb`; the user may set 16–1024), `cache-on-disk=no`; with the playback strategy 低资源占用优先 **30 s / 64 MiB** |
+| Player parked 播放器停放 (`lib/app/playback_events.dart`) | paused **10 min** with the window hidden: the file is opened again at the same spot with the background cache (**30 s / 24 MiB**) and freed memory goes back to the system; the full cache returns when the window shows 窗口隐藏且暂停 10 分钟后，用后台缓冲在原位置重新打开并把空出的内存还给系统；窗口出现时恢复完整缓冲 |
 | Pending video renders per output 每个画面待渲染帧 | **1**: the newest frame wins 只画最新帧 |
 | Retries after a playback failure 播放失败重试 | **3 per 2 min**, recovery counts only after decoded progress 解码前进才算恢复 |
 | Skin pictures 皮肤图片 | decoded at window size; none in Low resource mode 按窗口尺寸解码；低占用模式不画 |
 | Skin pattern and grain tiles, recorded surfaces 皮肤图案和颗粒贴图、录好的皮肤表面 (`lib/ui/skin_paint.dart`) | patterns **32 MiB**, grain **96** tiles (256 KiB each), surfaces **16 MiB**; least recently used out first. Room for every skin on the Skins page, so a repaint never draws them again; a box whose size animates must not hold a skin surface or pattern (each size is drawn anew) 按最近使用淘汰；皮肤页所有皮肤都放得下，重绘不再重画；尺寸在动画的盒子里不要放皮肤表面或图案（每个尺寸都要重画） |
+| Skin caches after the Skins page 离开皮肤页后的皮肤缓存 | emptied **2 s** after the page closes; the skin in use draws its own again 关闭皮肤页 2 秒后清空，正在用的皮肤自己再画 |
 | AI jobs on this device AI 端侧任务 (`lib/jobs.dart`) | **1** heavy (recognition, generation 识别、生成) + **1** light (embeddings 嵌入); services 云端服务 **2**. Background jobs wait on battery, power saving and Low resource 后台任务在用电池、省电、低占用时暂停 |
 | PO tokens PO 令牌 (`lib/po_token.dart`) | made only after YouTube refused every client, **1** at a time, **3** failed tries per run; the WebView is closed as soon as the token is minted, and the token is kept on disk for at most **6 h** 只在所有客户端都被拒后才做，同时一个，每次启动最多失败 3 次；令牌铸完立刻关 WebView，令牌在磁盘上最多留 6 小时 |
 | Stream settings and yt-dlp checks 取流配置和 yt-dlp 检查 (`lib/stream_config.dart`, `lib/tool_manager.dart`) | every **12 h** and **24 h**; after a failure at most once an **hour** each 分别每 12 小时、24 小时；失败后各自最多每小时一次 |
@@ -51,6 +56,7 @@ already measured. Numbers in **bold** are the current limits in the code.
 | Known words and exam lists brought in 导入的已会词和考级词表 (`word_import.rs`) | file ≤ **32 MiB**, ≤ **200,000** words; Anki notes ≤ **50,000**, read **200** per request 每次读 200 条 |
 | AI 讲这句 answers kept 讲解缓存 (`lib/learning/sentence_explainer.dart`) | **2,000** files, oldest out first; a reply read up to **64 KiB**, each part cut to a bound in the core 回复最多读 64 KiB，各部分在 core 里截断 |
 | Word forms looked up 词形查询缓存 (`Learning.basesOf`) | **8,192** words, emptied when the dictionaries change 词典变化时清空 |
+| Japanese and Chinese dictionaries 日语、中文词典 (`lib/learning/learning.dart`, `lumtub_core/src/mapped.rs`) | the index (ja **31 MiB**, zh **16 MiB**) is built once into `cache/learn-index` and read in place through the core's file maps, not the Dart heap; built in memory only when the core cannot map files 索引只建一次存到 cache/learn-index，经 core 的文件映射原地读取，不进 Dart 堆；core 不能映射时才在内存里建 |
 
 A new feature that makes requests or starts processes joins an existing
 limit or adds its own, written here. Nothing starts an unbounded number

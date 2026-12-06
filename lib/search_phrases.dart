@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'app_log.dart';
 import 'translation.dart';
@@ -21,29 +22,39 @@ class SearchPhrases {
   final Translator _translator;
   final File? _file;
   final Future<String> Function()? _bundledText;
-  Future<Map<String, Map<String, String>>>? _bundled;
+  final _bundled = <String, Future<Map<String, String>>>{};
 
-  Future<Map<String, Map<String, String>>> _readBundled() async {
+  /// The bundled phrases in [target]. Only the languages asked for stay in
+  /// memory: all 68 held about 5 MiB, and the file is read again, on
+  /// another isolate, for a language not asked before.
+  Future<Map<String, String>> _readBundled(String target) async {
     final read = _bundledText;
     if (read == null) return const {};
     try {
-      // The phrase list once, then each language's translations in its
-      // order ('' for none).
-      final data = jsonDecode(await read());
-      if (data is! Map || data['phrases'] is! List) return _mapsOf(data);
-      final phrases = (data['phrases'] as List).whereType<String>().toList();
-      return {
-        for (final MapEntry(:key, :value) in data.entries)
-          if (key is String && key != 'phrases' && value is List && value.length == phrases.length)
-            key: {
-              for (final (i, t) in value.indexed)
-                if (t is String && t.isNotEmpty) phrases[i]: t
-            },
-      };
+      final text = await read();
+      return await _bundledInBackground(text, target);
     } catch (e) {
       logWarn('Could not read the bundled explore search phrases: $e');
       return const {};
     }
+  }
+
+  // Static, so the isolate is sent only the text and the language.
+  static Future<Map<String, String>> _bundledInBackground(String text, String target) =>
+      Isolate.run(() => bundledIn(text, target));
+
+  /// The phrases in [target] in the bundled file [text]: the phrase list
+  /// once, then each language's translations in its order ('' for none).
+  static Map<String, String> bundledIn(String text, String target) {
+    final data = jsonDecode(text);
+    if (data is! Map || data['phrases'] is! List) return _mapsOf(data)[target] ?? const {};
+    final phrases = (data['phrases'] as List).whereType<String>().toList();
+    final value = data[target];
+    if (target == 'phrases' || value is! List || value.length != phrases.length) return const {};
+    return {
+      for (final (i, t) in value.indexed)
+        if (t is String && t.isNotEmpty) phrases[i]: t
+    };
   }
 
   static Map<String, Map<String, String>> _mapsOf(Object? data) => {
@@ -87,7 +98,7 @@ class SearchPhrases {
   /// out of the answer; [failure] is told why, once.
   Future<Map<String, String>> translate(Iterable<String> phrases, String target,
       {void Function(Object error)? failure}) async {
-    final bundled = (await (_bundled ??= _readBundled()))[target] ?? const <String, String>{};
+    final bundled = await (_bundled[target] ??= _readBundled(target));
     final known = _load().putIfAbsent(target, () => {});
     final missing = {
       for (final p in phrases)

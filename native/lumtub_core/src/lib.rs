@@ -56,6 +56,7 @@ pub mod lists;
 pub mod lists_update;
 pub mod live_chat;
 pub mod loopback;
+pub mod mapped;
 pub mod mic;
 pub mod netwatch;
 pub mod pac;

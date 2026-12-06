@@ -19,6 +19,24 @@ struct FrameRequest {
   /// The subtitles in their canvas's coordinates, from the bottom left.
   var subtitles: CIImage?
   var canvas = CGSize.zero
+  /// The eye-care warm light: what white becomes (each 0 to 1), multiplied
+  /// into the picture and the subtitles; nil for none.
+  var warm: Warmth?
+}
+
+/// The warm light's colour: what white becomes.
+struct Warmth: Equatable {
+  var red: Double
+  var green: Double
+  var blue: Double
+
+  /// Nil for white (no warm light).
+  init?(argb: UInt32) {
+    if argb & 0x00FF_FFFF == 0x00FF_FFFF { return nil }
+    red = Double((argb >> 16) & 0xFF) / 255
+    green = Double((argb >> 8) & 0xFF) / 255
+    blue = Double(argb & 0xFF) / 255
+  }
 }
 
 /// Not thread-safe: VideoSink calls it on its queue only.
@@ -41,6 +59,9 @@ final class FrameComposer {
   private var poolWidth = 0
   private var poolHeight = 0
   private var poolFormat: OSType = 0
+  private var cube: Data?
+  private var cubeWarmth: Warmth?
+  private var cubeTransfer = Transfer.standard
 
   /// Lets go of the buffers the pool no longer needs.
   func flush() {
@@ -63,10 +84,11 @@ final class FrameComposer {
 
     let source = CVPixelBufferGetPixelFormatType(picture)
     let plain = Self.sameFormats.contains(source)
+    let transfer = Self.transfer(of: picture)
     // Other formats (none from mpv's output today): RGB, half floats for
     // HDR, colour managed into the picture's colour space.
     let format = plain
-      ? source : isHDR(picture) ? kCVPixelFormatType_64RGBAHalf : kCVPixelFormatType_32BGRA
+      ? source : transfer != .standard ? kCVPixelFormatType_64RGBAHalf : kCVPixelFormatType_32BGRA
     guard let output = makeBuffer(width: frameWidth, height: frameHeight, format: format) else {
       return nil
     }
@@ -108,6 +130,9 @@ final class FrameComposer {
         scaleX: CGFloat(frameWidth) / request.canvas.width,
         y: CGFloat(frameHeight) / request.canvas.height)).composited(over: image)
     }
+    if let warm = request.warm {
+      image = warmed(image, by: warm, transfer: transfer, plain: plain)
+    }
     if plain {
       plainImageContext().render(image, to: output, bounds: bounds, colorSpace: nil)
     } else {
@@ -118,12 +143,113 @@ final class FrameComposer {
 
   // MARK: Helpers
 
-  private func isHDR(_ picture: CVPixelBuffer) -> Bool {
+  enum Transfer {
+    case standard
+    case pq
+    case hlg
+  }
+
+  static func transfer(of picture: CVPixelBuffer) -> Transfer {
     guard let transfer = CVBufferCopyAttachment(picture, kCVImageBufferTransferFunctionKey, nil)
       as? String
-    else { return false }
-    return transfer == kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ as String
-      || transfer == kCVImageBufferTransferFunction_ITU_R_2100_HLG as String
+    else { return .standard }
+    if transfer == kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ as String { return .pq }
+    if transfer == kCVImageBufferTransferFunction_ITU_R_2100_HLG as String { return .hlg }
+    return .standard
+  }
+
+  /// The warm light multiplied into the picture, as Core Animation
+  /// multiplies it over the layer in the app: on the gamma-encoded values
+  /// of a standard range picture as they are. An HDR picture's values are
+  /// PQ or HLG encoded, where a multiply would darken far more, so each is
+  /// looked up in a table instead (only where the values are the
+  /// picture's own; other formats stay as they are).
+  private func warmed(_ image: CIImage, by warm: Warmth, transfer: Transfer, plain: Bool) -> CIImage {
+    if transfer == .standard {
+      return image.applyingFilter("CIColorMatrix", parameters: [
+        "inputRVector": CIVector(x: CGFloat(warm.red), y: 0, z: 0, w: 0),
+        "inputGVector": CIVector(x: 0, y: CGFloat(warm.green), z: 0, w: 0),
+        "inputBVector": CIVector(x: 0, y: 0, z: CGFloat(warm.blue), w: 0),
+      ])
+    }
+    guard plain else { return image }
+    if cube == nil || cubeWarmth != warm || cubeTransfer != transfer {
+      cube = Self.warmCube(warm, transfer: transfer)
+      cubeWarmth = warm
+      cubeTransfer = transfer
+    }
+    guard let cube else { return image }
+    return image.applyingFilter("CIColorCube", parameters: [
+      "inputCubeDimension": Self.cubeSize,
+      "inputCubeData": cube,
+    ])
+  }
+
+  /// 32 steps: within half a 10-bit step of the curve itself.
+  private static let cubeSize = 32
+
+  /// The table for an HDR picture: each encoded value becomes the value of
+  /// the same light multiplied as a 2.2 gamma screen would show the
+  /// multiplied standard range value (HLG's light on the screen is its
+  /// scene light to the power 1.2).
+  private static func warmCube(_ warm: Warmth, transfer: Transfer) -> Data {
+    let size = cubeSize
+    func curve(_ tint: Double) -> [Float] {
+      let light = pow(tint, 2.2)
+      return (0..<size).map { step in
+        let value = Double(step) / Double(size - 1)
+        let made = transfer == .pq
+          ? pqEncoded(light * pqLight(value))
+          : hlgEncoded(pow(light, 1 / 1.2) * hlgLight(value))
+        return Float(min(1, max(0, made)))
+      }
+    }
+    let red = curve(warm.red)
+    let green = curve(warm.green)
+    let blue = curve(warm.blue)
+    var values = [Float](repeating: 1, count: size * size * size * 4)
+    var index = 0
+    for b in 0..<size {
+      for g in 0..<size {
+        for r in 0..<size {
+          values[index] = red[r]
+          values[index + 1] = green[g]
+          values[index + 2] = blue[b]
+          index += 4
+        }
+      }
+    }
+    return values.withUnsafeBufferPointer { Data(buffer: $0) }
+  }
+
+  // SMPTE ST 2084.
+  private static let pqM1 = 0.1593017578125
+  private static let pqM2 = 78.84375
+  private static let pqC1 = 0.8359375
+  private static let pqC2 = 18.8515625
+  private static let pqC3 = 18.6875
+
+  private static func pqLight(_ value: Double) -> Double {
+    let p = pow(max(0, value), 1 / pqM2)
+    return pow(max(p - pqC1, 0) / (pqC2 - pqC3 * p), 1 / pqM1)
+  }
+
+  private static func pqEncoded(_ light: Double) -> Double {
+    let y = pow(max(0, light), pqM1)
+    return pow((pqC1 + pqC2 * y) / (1 + pqC3 * y), pqM2)
+  }
+
+  // ITU-R BT.2100 HLG.
+  private static let hlgA = 0.17883277
+  private static let hlgB = 0.28466892
+  private static let hlgC = 0.55991073
+
+  private static func hlgLight(_ value: Double) -> Double {
+    value <= 0.5 ? value * value / 3 : (exp((value - hlgC) / hlgA) + hlgB) / 12
+  }
+
+  private static func hlgEncoded(_ light: Double) -> Double {
+    light <= 1.0 / 12 ? (3 * max(0, light)).squareRoot() : hlgA * log(12 * light - hlgB) + hlgC
   }
 
   /// The colour space a managed frame is drawn in, by the picture's

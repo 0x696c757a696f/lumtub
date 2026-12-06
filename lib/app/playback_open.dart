@@ -336,6 +336,7 @@ extension PlaybackOpening on AppController {
               ? "libmpv's own connection"
               : "libmpv and yt-dlp's own connections";
       logInfo('Streams of ${item.id} go through $path');
+      if (video != null) logInfo(rangeChoice(item.id, video.info, settings));
       final platform = player.platform;
       if (platform is NativePlayer) {
         // A live stream plays from one HLS stream with picture and sound

@@ -213,6 +213,7 @@ class AppPreferences {
       showRelated: flag('showRelated', d.showRelated),
       expandDescription: flag('expandDescription', d.expandDescription),
       autoCheckUpdates: flag('autoCheckUpdates', d.autoCheckUpdates),
+      searchSuggestions: flag('searchSuggestions', d.searchSuggestions),
       autoUpdateApp: flag('autoUpdateApp', d.autoUpdateApp),
       // Simplified Chinese was the default before Windows' language was
       // followed, so a value saved then follows Windows too.
@@ -340,6 +341,7 @@ class AppPreferences {
     this.showRelated = true,
     this.expandDescription = false,
     this.autoCheckUpdates = true,
+    this.searchSuggestions = false,
     this.autoUpdateApp = true,
     this.translateLanguage = '',
     this.translation = const TranslationConfig(),
@@ -605,6 +607,11 @@ class AppPreferences {
   final bool showRelated;
   final bool expandDescription;
   final bool autoCheckUpdates;
+
+  /// Whether what is typed in the search box goes to YouTube for
+  /// suggestions. Off unless turned on: searches typed before are
+  /// suggested either way.
+  final bool searchSuggestions;
 
   /// Download new Lumtub versions in the background and install them when
   /// Lumtub closes.
@@ -935,6 +942,7 @@ class AppPreferences {
     bool? showRelated,
     bool? expandDescription,
     bool? autoCheckUpdates,
+    bool? searchSuggestions,
     bool? autoUpdateApp,
     String? translateLanguage,
     TranslationConfig? translation,
@@ -1041,6 +1049,7 @@ class AppPreferences {
         showRelated: showRelated ?? this.showRelated,
         expandDescription: expandDescription ?? this.expandDescription,
         autoCheckUpdates: autoCheckUpdates ?? this.autoCheckUpdates,
+        searchSuggestions: searchSuggestions ?? this.searchSuggestions,
         autoUpdateApp: autoUpdateApp ?? this.autoUpdateApp,
         translateLanguage: translateLanguage ?? this.translateLanguage,
         translation: translation ?? this.translation,
@@ -1154,6 +1163,7 @@ class AppPreferences {
         'showRelated': showRelated,
         'expandDescription': expandDescription,
         'autoCheckUpdates': autoCheckUpdates,
+        'searchSuggestions': searchSuggestions,
         'autoUpdateApp': autoUpdateApp,
         'translateLanguageV2': translateLanguage,
         'translation': translation.toJson(),

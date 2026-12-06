@@ -1537,7 +1537,8 @@ jobs:
       - name: iOS - check frames made for picture in picture
         # Subtitles drawn into the frames must leave the picture's values,
         # format and colour attachments as the decoder gave them, or the
-        # window turns lighter and darker as lines come and go.
+        # window turns lighter and darker as lines come and go; the warm
+        # light drawn into them must give the picture's values in that light.
         run: |
           swiftc -O vendor/media_kit_video/ios/Classes/plugin/FrameComposer.swift \
             ios/packaging/frame-check/main.swift -o "$RUNNER_TEMP/frame-check"

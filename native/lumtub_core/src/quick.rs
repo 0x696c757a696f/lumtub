@@ -198,6 +198,17 @@ fn as_ytdlp(f: &Format, user_agent: &str) -> Value {
             out.insert("width".into(), json!(width));
         }
         out.insert("fps".into(), json!(f.fps));
+        let hlg = f
+            .raw
+            .get("colorInfo")
+            .and_then(|c| c.get("transferCharacteristics")?.as_str())
+            .is_some_and(|t| t.contains("B67"));
+        let range = match (f.hdr, hlg) {
+            (false, _) => "SDR",
+            (true, true) => "HLG",
+            (true, false) => "HDR10",
+        };
+        out.insert("dynamic_range".into(), json!(range));
     } else {
         out.insert("vcodec".into(), json!("none"));
         out.insert("acodec".into(), json!(f.codec));
@@ -247,16 +258,18 @@ pub fn info(player: &Value, settings: &Settings) -> Option<Value> {
     let order = settings.codec_order();
     let rank = |f: &Format| Codec::of(&f.codec).and_then(|c| order.iter().position(|o| *o == c));
     let cap = settings.max_height;
-    // The same picture in standard range before HDR (see
-    // Settings::format_sort), except for the quality strategy.
-    let sdr = |f: &Format| !settings.prefers_hdr() && !f.hdr;
+    // The same picture in the range the settings prefer (see
+    // Settings::format_sort): standard range before HDR, or HDR first on
+    // a screen that shows it, before the codec and the bitrate.
+    let hdr_first = settings.prefers_hdr();
+    let range = |f: &Format| f.hdr == hdr_first;
     let video = formats
         .iter()
         .filter(|f| f.video && f.height > 0 && (cap == 0 || f.height <= cap) && rank(f).is_some())
         .max_by(|a, b| {
             (a.height, a.fps)
                 .cmp(&(b.height, b.fps))
-                .then(sdr(a).cmp(&sdr(b)))
+                .then(range(a).cmp(&range(b)))
                 .then(rank(b).cmp(&rank(a)))
                 .then(a.bitrate.cmp(&b.bitrate))
         })?;
@@ -458,6 +471,32 @@ mod tests {
         )
         .unwrap();
         assert_eq!(picked(&quality)[0], "337");
+    }
+
+    #[test]
+    fn hdr_first_on_a_screen_that_shows_it() {
+        let mut p = player();
+        // Smaller than the standard range one: the range decides, not the
+        // bitrate.
+        let mut hdr = stream(
+            337,
+            "video/webm; codecs=\"vp09.02.51.10.01.09.16.09.00\"",
+            2160,
+            1_000_000,
+        );
+        hdr["colorInfo"] =
+            json!({"transferCharacteristics": "COLOR_TRANSFER_CHARACTERISTICS_SMPTEST2084"});
+        p["streamingData"]["adaptiveFormats"]
+            .as_array_mut()
+            .unwrap()
+            .push(hdr);
+        let shown = info(&p, &settings(r#"{"nativeHdr":true,"hardware":["vp9"]}"#)).unwrap();
+        assert_eq!(picked(&shown)[0], "337");
+        let video = &shown["requested_formats"][0];
+        assert_eq!(video["dynamic_range"], "HDR10");
+        let standard = info(&p, &settings(r#"{"hardware":["vp9"]}"#)).unwrap();
+        assert_eq!(picked(&standard)[0], "313");
+        assert_eq!(standard["requested_formats"][0]["dynamic_range"], "SDR");
     }
 
     #[test]

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/app_log.dart';
+import 'package:lumtub/dynamic_range.dart';
 import 'package:lumtub/native_core.dart';
 import 'package:lumtub/playback_recovery.dart';
 import 'package:lumtub/ui/player_stats.dart';
@@ -183,6 +184,23 @@ void main() {
       'cache-speed': '3145728',
     }).map((row) => MapEntry(row.$1, row.$2)));
     expect(rows['Resolution'], '1920x1080');
+    expect(rows['Dynamic range'], '—');
+    String? range(Map<String, String> values, {DynamicRange? found}) => Map.fromEntries(
+        statsRows(values, range: found).map((r) => MapEntry(r.$1, r.$2)))['Dynamic range'];
+    expect(range({'video-params/gamma': 'bt.1886', 'video-params/primaries': 'bt.709'}),
+        'Standard range · BT.709');
+    const hdr = {'video-params/gamma': 'pq', 'video-params/primaries': 'bt.2020'};
+    expect(range(hdr), 'HDR10 (PQ) · BT.2020 → Not confirmed');
+    expect(
+        range(hdr, found: const DynamicRange(transfer: 'pq', output: DynamicRangeOutput.nativeHdr)),
+        'HDR10 (PQ) · BT.2020 → HDR');
+    expect(
+        range(hdr, found: const DynamicRange(transfer: 'pq', output: DynamicRangeOutput.hdrToSdr)),
+        'HDR10 (PQ) · BT.2020 → HDR mapped to standard range');
+    // What was found for the video before says nothing of this one.
+    expect(
+        range(hdr, found: const DynamicRange(transfer: 'bt.1886', output: DynamicRangeOutput.sdr)),
+        'HDR10 (PQ) · BT.2020 → Not confirmed');
     expect(rows['Decoding'], 'Hardware d3d11va');
     expect(rows['Frame rate'], '59.94 / source 59.940');
     expect(rows['Dropped frames'], 'Output 0 · Decode 2 · Delay 5');

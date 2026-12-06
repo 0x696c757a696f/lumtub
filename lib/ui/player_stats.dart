@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
+import '../dynamic_range.dart';
 import '../l10n/l10n.dart';
 
 /// mpv properties shown in the statistics overlay; the same names appear in
@@ -14,6 +15,8 @@ const _properties = [
   'hwdec-current',
   'video-params/w',
   'video-params/h',
+  'video-params/gamma',
+  'video-params/primaries',
   'container-fps',
   'estimated-vf-fps',
   'frame-drop-count',
@@ -30,8 +33,12 @@ const _properties = [
 
 /// Live decoder and network figures over the video, refreshed every second.
 class PlayerStats extends StatefulWidget {
-  const PlayerStats({super.key, required this.player});
+  const PlayerStats({super.key, required this.player, this.range});
   final Player player;
+
+  /// How the picture's range reaches the screen, as last found out; read
+  /// at each refresh.
+  final DynamicRange Function()? range;
 
   @override
   State<PlayerStats> createState() => _PlayerStatsState();
@@ -83,7 +90,7 @@ class _PlayerStatsState extends State<PlayerStats> {
       ..._values,
       // The Android video output does not know the screen's refresh rate.
       if (double.tryParse(_values['display-fps'] ?? '') case null || 0) 'display-fps': '$screen',
-    });
+    }, range: widget.range?.call());
     return IgnorePointer(
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
@@ -114,7 +121,9 @@ class _PlayerStatsState extends State<PlayerStats> {
 }
 
 /// Turns raw mpv values into labelled rows; missing values show as "—".
-List<(String, String)> statsRows(Map<String, String> v) {
+/// [range] is how the picture was last found to reach the screen: an HDR
+/// video's row says what is seen only while it is about this picture.
+List<(String, String)> statsRows(Map<String, String> v, {DynamicRange? range}) {
   String value(String name) => (v[name] ?? '').trim();
   String or(String text) => text.isEmpty ? '—' : text;
   String number(String name, {int digits = 2}) {
@@ -138,6 +147,9 @@ List<(String, String)> statsRows(Map<String, String> v) {
   final width = value('video-params/w');
   final height = value('video-params/h');
   final hwdec = value('hwdec-current');
+  final picture = DynamicRange(
+      transfer: value('video-params/gamma'), primaries: value('video-params/primaries'));
+  final shown = range != null && range.transfer == picture.transfer ? range : const DynamicRange();
   return [
     (
       tr('Videos'),
@@ -145,6 +157,14 @@ List<(String, String)> statsRows(Map<String, String> v) {
           .firstWhere((name) => name.isNotEmpty, orElse: () => ''))
     ),
     (tr('Resolution'), width.isEmpty || height.isEmpty ? '—' : '${width}x$height'),
+    (
+      tr('Dynamic range'),
+      picture.transfer.isEmpty
+          ? '—'
+          : picture.hdr
+              ? '${picture.videoLabel} → ${shown.outputLabel}'
+              : picture.videoLabel
+    ),
     (
       tr('Decoding'),
       hwdec.isEmpty || hwdec == 'no' ? tr('Software decoding') : tr('Hardware {0}', [hwdec])

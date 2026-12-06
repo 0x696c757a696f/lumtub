@@ -1,4 +1,7 @@
+import 'format_policy.dart';
 import 'l10n/l10n.dart';
+import 'player_settings.dart';
+import 'video_codec.dart';
 
 /// How the playing picture's range reaches the screen, as the decoding
 /// status shows it: what the video is, what the screen can show, the way
@@ -86,3 +89,31 @@ class DynamicRange {
 enum DynamicRangePath { none, standard, toneMapped, direct, systemLayer, subsurface, underWindow }
 
 enum DynamicRangeOutput { sdr, nativeHdr, hdrToSdr, unknown }
+
+/// One line for the log on which range of [id] plays and why: the picture
+/// yt-dlp's answer [info] picked, the HDR versions YouTube offered, and
+/// whether the settings and the screen asked for HDR. English, as the log.
+String rangeChoice(String id, Map<String, dynamic> info, PlayerSettings settings) {
+  bool hdr(Object? f) => f is Map && f['dynamic_range'] is String && f['dynamic_range'] != 'SDR';
+  bool picture(Object? f) => f is Map && f['vcodec'] is String && f['vcodec'] != 'none';
+  String named(Map<Object?, Object?> f) =>
+      '${f['format_id']} ${f['height'] ?? '?'}p ${f['vcodec']} ${f['dynamic_range'] ?? 'range unknown'}';
+  final picked = [
+    ...(info['requested_formats'] as List? ?? [info]).where(picture).cast<Map<Object?, Object?>>(),
+  ];
+  final offered = [
+    ...(info['formats'] as List? ?? const [])
+        .where((f) => picture(f) && hdr(f))
+        .cast<Map<Object?, Object?>>(),
+  ];
+  final hardware = [
+    for (final codec in [VideoCodec.vp9, VideoCodec.av1])
+      if (FormatPolicy.hardware(settings, codec)) codec.name,
+  ];
+  return 'Range of $id: picked ${picked.isEmpty ? 'no picture' : named(picked.first)}; '
+      '${offered.isEmpty ? 'no HDR version offered' : '${offered.length} HDR versions offered '
+          '(${offered.take(4).map(named).join(', ')})'}; '
+      'setting ${settings.hdr.name}, strategy ${settings.strategy.name}, '
+      'screen ${FormatPolicy.nativeHdr ? 'shows HDR' : 'standard range'}, '
+      'hardware ${hardware.isEmpty ? 'none' : hardware.join('+')}';
+}

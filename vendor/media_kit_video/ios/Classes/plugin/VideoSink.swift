@@ -70,6 +70,8 @@ final class VideoSink: @unchecked Sendable {
   private var zoom = 1.0
   private var mirror = false
   private var compositing = false
+  /// The warm light, drawn into the frames while compositing.
+  private var warm: Warmth?
   /// The subtitles in the canvas's coordinates (Core Image's, from the
   /// bottom left), made once per change so Core Image keeps its texture.
   private var overlay: CIImage?
@@ -217,7 +219,20 @@ final class VideoSink: @unchecked Sendable {
     }
   }
 
-  /// While picture in picture is open the frames carry the subtitles.
+  /// The eye-care warm light (opaque white: none). In the app a layer
+  /// over the picture multiplies it; picture in picture shows the frames
+  /// alone, so there it goes into them.
+  func setWarmth(argb: UInt32) {
+    let warmth = Warmth(argb: argb)
+    queue.async { [self] in
+      guard warm != warmth else { return }
+      warm = warmth
+      if compositing { show() }
+    }
+  }
+
+  /// While picture in picture is open the frames carry the subtitles and
+  /// the warm light.
   func setCompositing(_ on: Bool) {
     queue.async { [self] in
       guard compositing != on else { return }
@@ -246,14 +261,15 @@ final class VideoSink: @unchecked Sendable {
     return enqueue(compose(picture) ?? picture)
   }
 
-  /// The picture turned, mirrored, zoomed and with the subtitles, made
-  /// anew; nil when it is shown as it is.
+  /// The picture turned, mirrored, zoomed and with the subtitles and the
+  /// warm light, made anew; nil when it is shown as it is.
   private func compose(_ picture: CVPixelBuffer) -> CVPixelBuffer? {
     let useApp = compositing && appOverlay != nil && appCanvas.width > 0 && appCanvas.height > 0
     let subsCanvas = useApp ? appCanvas : canvas
     let subs = useApp ? appOverlay : compositing && canvas.width > 0 && canvas.height > 0 ? overlay : nil
     let zoomed = abs(zoom - 1) > 1e-3
-    guard subs != nil || rotate != 0 || mirror || zoomed else { return nil }
+    let light = compositing ? warm : nil
+    guard subs != nil || light != nil || rotate != 0 || mirror || zoomed else { return nil }
 
     let videoWidth = CVPixelBufferGetWidth(picture)
     let videoHeight = CVPixelBufferGetHeight(picture)
@@ -274,7 +290,7 @@ final class VideoSink: @unchecked Sendable {
     }
     return composer.compose(FrameRequest(
       picture: picture, width: width, height: height, rotate: rotate, mirror: mirror,
-      zoom: zoom, subtitles: subs, canvas: subsCanvas))
+      zoom: zoom, subtitles: subs, canvas: subsCanvas, warm: light))
   }
 
   private func enqueue(_ buffer: CVPixelBuffer) -> Bool {

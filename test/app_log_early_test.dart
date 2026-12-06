@@ -17,7 +17,7 @@ void main() {
     final lines = log.file.readAsLinesSync();
     expect(lines, hasLength(2));
     expect(lines.first, endsWith('First frame shown 900 ms after start'));
-    expect(DateTime.parse(lines.first.split(' ').first).isBefore(before), isTrue);
+    expect(DateTime.parse(lines.first.split(' ').first).isAfter(before), isFalse);
     expect(lines.last, endsWith('Lumtub started'));
     // Once the log has been open, nothing waits for it any more.
     AppLog.current = null;

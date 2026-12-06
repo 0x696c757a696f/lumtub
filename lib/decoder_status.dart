@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'l10n/l10n.dart';
 
 /// The decoding mode libmpv actually used for one codec.
@@ -71,6 +73,11 @@ class DecoderStatus {
   /// rows off each padded edge keeps it out on every platform; empty is no
   /// crop.
   ///
+  /// The crop keeps the picture's shape: libmpv shows a crop by its own
+  /// shape, so 1920x1076 of a 16:9 picture would sit between thin black
+  /// bars at the top and bottom of a 16:9 player. The other side loses its
+  /// share as well, evenly from both edges where it has no padding.
+  ///
   /// With the fast scaling ([fast]) the picture is sampled straight from
   /// the padded frame, measured against its padded size, so the crop
   /// shrinks by the padding's share as well: 1080 rows become 1072.
@@ -84,9 +91,21 @@ class DecoderStatus {
       return size * size ~/ padded - (padded == size ? margin : 0);
     }
 
-    final w = side(width);
-    final h = side(height);
-    return w == width && h == height ? '' : '${w}x$h+0+0';
+    final cutW = side(width);
+    final cutH = side(height);
+    if (cutW == width && cutH == height) return '';
+    var w = cutW, h = cutH;
+    // Whichever side lost the larger share sets how much both lose.
+    if (cutW * height > cutH * width) {
+      w = min(cutW, (cutH * width / height).round());
+    } else {
+      h = min(cutH, (cutW * height / width).round());
+    }
+    // A side without padding is cut evenly, so the picture stays centred;
+    // a padded one keeps its left or top edge, where the picture starts.
+    final x = cutW == width ? (width - w) ~/ 2 : 0;
+    final y = cutH == height ? (height - h) ~/ 2 : 0;
+    return '${w}x$h+$x+$y';
   }
 
   /// Normalises libmpv's `video-codec` description to a tracked codec key.

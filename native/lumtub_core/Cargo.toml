@@ -118,6 +118,9 @@ whatlang = "0.18"
 # Japanese, Korean and Chinese cut into words (words.rs), with the
 # dictionary a learning pack downloads; none is built in.
 lindera = { version = "7.0.0", default-features = false, features = ["mmap"] }
+# Read-only maps of the learning dictionaries' indexes (mapped.rs); the
+# version Lindera already uses.
+memmap2 = "0.9"
 # QuickJS inside the core, for yt-dlp's challenge solver (js.rs).
 rquickjs = { version = "0.14", default-features = false, features = ["std"] }
 xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }

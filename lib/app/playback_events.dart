@@ -536,6 +536,71 @@ extension PlaybackEvents on AppController {
     if (on == _efficient) return;
     _efficient = on;
     NativeCore.efficiencyMode(on);
+    _parkTimer?.cancel();
+    _parkTimer = null;
+    if (on) {
+      _parkTimer = Timer(parkAfter, () => unawaited(_parkIfIdle()));
+    } else {
+      unawaited(_unpark());
+    }
+  }
+
+  /// How long a video waits paused in a hidden window before [_parkIfIdle].
+  static const parkAfter = Duration(minutes: 10);
+
+  /// A video left paused in a hidden window (minimised, in the tray, the
+  /// app in the background) still holds what libmpv read ahead, up to the
+  /// cache setting (100 + 25 MB by default). After [parkAfter] it is opened
+  /// again, paused where it was, with the background's small cache (24 +
+  /// 4 MB): lowering the limits alone frees nothing mpv already holds. The
+  /// cache setting is back as soon as the window shows or the video plays.
+  /// The stream addresses are renewed on the way, as after a long pause.
+  Future<void> _parkIfIdle() async {
+    _parkTimer = null;
+    final item = playing, player = this.player, platform = player?.platform;
+    if (!_windowHidden ||
+        _parked ||
+        item == null ||
+        item.isLive ||
+        player == null ||
+        platform is! NativePlayer ||
+        player.state.playing ||
+        cast.active ||
+        _recovering ||
+        _fileSerial != _playSerial ||
+        _tracking?.id != item.id) {
+      return;
+    }
+    final position = player.state.position;
+    final before = ProcessInfo.currentRss;
+    for (final MapEntry(:key, :value)
+        in PlayerOptionApplicator.cacheOptions(settings, background: true).entries) {
+      await platform
+          .setProperty(key, value)
+          .catchError((Object e) => logDebug(() => 'Could not set $key: $e'));
+    }
+    _parked = true;
+    logInfo('Paused in the background for ${parkAfter.inMinutes} minutes: '
+        '${item.id} opened again at ${AppController._clock(position)} with a small cache');
+    _repository?.streams.forget(item.id);
+    if (!await _open(item, _playSerial, start: position, play: false)) return;
+    releaseMemory();
+    logInfo('Memory while parked: ${before >> 20} MB → ${ProcessInfo.currentRss >> 20} MB');
+  }
+
+  /// Gives the parked video its cache setting back.
+  Future<void> _unpark() async {
+    if (!_parked) return;
+    _parked = false;
+    // A phone or tablet in the background keeps its own small cache.
+    if (_smallCache) return;
+    final platform = player?.platform;
+    if (platform is! NativePlayer) return;
+    for (final MapEntry(:key, :value) in PlayerOptionApplicator.cacheOptions(settings).entries) {
+      await platform
+          .setProperty(key, value)
+          .catchError((Object e) => logDebug(() => 'Could not set $key: $e'));
+    }
   }
 
   /// While the window is minimised or in the tray with the setting on, mpv

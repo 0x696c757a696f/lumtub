@@ -27,6 +27,80 @@ class PackedLines {
 
   int get size => _lineStart.length;
 
+  // The saved form: [_header] ints, then the text padded to 4 bytes, then
+  // the lists in field order, all in this machine's byte order. A file
+  // is only read on the machine that wrote it (the cache folder).
+  static const _magic = 0x4c504c31;
+  static const _header = 10;
+
+  /// This index as one block of bytes for [view]: [extra] is the
+  /// reader's own number (a dictionary's longest word) and [stamp] tells
+  /// the source it was built from, to know when it is out of date.
+  Uint8List save({int extra = 0, int stamp = 0}) {
+    final text = (_bytes.length + 3) & ~3;
+    final lists = [_lineStart, _lineEnd, _keyStart, _keyEnd, _keyLine, _next, _table];
+    var length = _header * 4 + text;
+    for (final list in lists) {
+      length += list.lengthInBytes;
+    }
+    final out = Uint8List(length);
+    out.buffer.asInt32List(0, _header).setAll(0, [
+      _magic,
+      extra,
+      _bytes.length,
+      _lineStart.length,
+      _keyStart.length,
+      _table.length,
+      stamp & 0xffffffff,
+      (stamp >> 32) & 0xffffffff,
+      0,
+      0,
+    ]);
+    out.setRange(_header * 4, _header * 4 + _bytes.length, _bytes);
+    var at = _header * 4 + text;
+    for (final list in lists) {
+      out.buffer.asInt32List(at, list.length).setAll(0, list);
+      at += list.lengthInBytes;
+    }
+    return out;
+  }
+
+  /// The index [save] wrote, read in place from [data] without copying,
+  /// with its extra number; null when [data] is not one or was built
+  /// from another source than [stamp]. [data] must start at a multiple
+  /// of 4 bytes, as a mapped file does.
+  static (PackedLines, int)? view(Uint8List data, {int stamp = 0}) {
+    if (data.lengthInBytes < _header * 4 || data.offsetInBytes % 4 != 0) return null;
+    final buffer = data.buffer;
+    final base = data.offsetInBytes;
+    final head = buffer.asInt32List(base, _header);
+    if (head[0] != _magic ||
+        head[6] != (stamp & 0xffffffff).toSigned(32) ||
+        head[7] != ((stamp >> 32) & 0xffffffff).toSigned(32)) {
+      return null;
+    }
+    final textLength = head[2], lines = head[3], pairs = head[4], table = head[5];
+    if (textLength < 0 || lines < 0 || pairs < 0 || table < 0) return null;
+    final text = (textLength + 3) & ~3;
+    final needed = _header * 4 + text + (lines * 2 + pairs * 4 + table) * 4;
+    if (needed != data.lengthInBytes || (table != 0 && table & (table - 1) != 0)) return null;
+    var at = base + _header * 4 + text;
+    Int32List next(int count) {
+      final list = buffer.asInt32List(at, count);
+      at += count * 4;
+      return list;
+    }
+
+    final bytes = buffer.asUint8List(base + _header * 4, textLength);
+    final lineStart = next(lines), lineEnd = next(lines);
+    final keyStart = next(pairs), keyEnd = next(pairs), keyLine = next(pairs);
+    final chain = next(pairs), slots = next(table);
+    return (
+      PackedLines._(bytes, lineStart, lineEnd, keyStart, keyEnd, keyLine, chain, slots),
+      head[1]
+    );
+  }
+
   /// Line [i] as text.
   String line(int i) =>
       utf8.decode(Uint8List.sublistView(_bytes, _lineStart[i], _lineEnd[i]), allowMalformed: true);

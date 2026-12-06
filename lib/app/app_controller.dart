@@ -1553,6 +1553,13 @@ class AppController extends ChangeNotifier with _ExploreState {
   bool _windowHidden = false;
   bool? _efficient;
 
+  /// Closes a video left paused in a hidden window (see [_parkIfIdle]).
+  Timer? _parkTimer;
+
+  /// Whether the video was opened again with the background's small cache
+  /// while paused in a hidden window.
+  bool _parked = false;
+
   /// Whether nothing will play once the current video ends.
   bool get stopsAfterEnd =>
       sleepAfterCurrent ||
@@ -1848,6 +1855,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     _stopIosPip();
     _sleepTimer?.cancel();
     _dropTimer?.cancel();
+    _parkTimer?.cancel();
     _outputSize?.dispose();
     unawaited(_flushAppearance());
     _thumbnailTrimTimer?.cancel();

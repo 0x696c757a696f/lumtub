@@ -1732,6 +1732,7 @@ dependencies = [
  "jni",
  "libc",
  "lindera",
+ "memmap2",
  "ml-dsa",
  "num-bigint 0.5.1",
  "oo7",

@@ -27,8 +27,16 @@ const _guide = 'https://github.com/0x696c757a696f/lumtub/blob/main/skins/README.
 
 /// Settings › Appearance › Skins: the built-in skins, the user's own, and
 /// the tools for making one.
-Future<void> openSkins(BuildContext context, AppController controller) => Navigator.of(context)
-    .push(MaterialPageRoute<void>(builder: (_) => _SkinsPage(controller: controller)));
+///
+/// The page keeps the tiles and surfaces of every skin it shows (up to
+/// about 64 MB); once it has closed, and its closing animation is over,
+/// they go, and the skin in use draws again the few it needs.
+Future<void> openSkins(BuildContext context, AppController controller) async {
+  await Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => _SkinsPage(controller: controller)));
+  await Future<void>.delayed(const Duration(seconds: 2));
+  trimSkinPaintCaches();
+}
 
 class _SkinsPage extends StatelessWidget {
   const _SkinsPage({required this.controller});

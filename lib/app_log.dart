@@ -80,6 +80,11 @@ class AppLog {
         await file.rename(previous.path);
       }
       final log = current = AppLog(file, size: await file.exists() ? await file.length() : 0);
+      _opened = true;
+      for (final (at, level, message) in _early) {
+        log.write(level, message, at: at);
+      }
+      _early.clear();
       // A start that never got as far as reading the saved level still
       // leaves its lines.
       Timer(const Duration(seconds: 10), () {
@@ -93,6 +98,19 @@ class AppLog {
 
   static const flushDelay = Duration(milliseconds: 200);
 
+  /// Lines logged before [open], such as how long the first frame took or
+  /// an error while the first page was built: written once the log is
+  /// open, with the time they were logged.
+  static final _early = <(DateTime, LogLevel, String)>[];
+  static const _earlyKept = 100;
+  static bool _opened = false;
+
+  static void _log(LogLevel level, String message) {
+    final log = current;
+    if (log != null) return log.write(level, message);
+    if (!_opened && _early.length < _earlyKept) _early.add((DateTime.now(), level, message));
+  }
+
   final _pending = StringBuffer();
   Timer? _timer;
 
@@ -101,12 +119,12 @@ class AppLog {
 
   /// Queues a line; lines are written together shortly after, or at once
   /// for errors, without blocking the caller.
-  void write(LogLevel level, String message) {
+  void write(LogLevel level, String message, {DateTime? at}) {
     if (level == LogLevel.off || level.index > AppLog.level.index || AppLog.level == LogLevel.off) {
       return;
     }
-    _pending
-        .write('${DateTime.now().toIso8601String()} ${level.tag} ${redact(inEnglish(message))}\n');
+    _pending.write(
+        '${(at ?? DateTime.now()).toIso8601String()} ${level.tag} ${redact(inEnglish(message))}\n');
     if (!_levelKnown) return;
     if (level == LogLevel.error) {
       unawaited(flush());
@@ -167,17 +185,17 @@ class AppLog {
   }
 }
 
-void logInfo(String message) => AppLog.current?.write(LogLevel.info, message);
+void logInfo(String message) => AppLog._log(LogLevel.info, message);
 
-void logWarn(String message) => AppLog.current?.write(LogLevel.warn, message);
+void logWarn(String message) => AppLog._log(LogLevel.warn, message);
 
 /// Detail only written with the debug level on; the message is not built
 /// otherwise.
 void logDebug(String Function() message) {
-  if (AppLog.level == LogLevel.debug) AppLog.current?.write(LogLevel.debug, message());
+  if (AppLog.level == LogLevel.debug) AppLog._log(LogLevel.debug, message());
 }
 
-void logError(String message, [Object? error, StackTrace? stack]) => AppLog.current?.write(
+void logError(String message, [Object? error, StackTrace? stack]) => AppLog._log(
       LogLevel.error,
       [message, if (error != null) '$error', if (stack != null) '$stack'].join('\n'),
     );

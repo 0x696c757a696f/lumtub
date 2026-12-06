@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show File, FileSystemException;
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' show Locale, PlatformDispatcher;
@@ -54,8 +55,13 @@ class AppLanguage {
   /// What can be chosen in settings: simplified Chinese, the source
   /// language English, and every other translation that covers at least
   /// [completeEnough] of the strings.
-  static List<AppLanguage> get selectable =>
-      [system, zhHans, en, for (final tag in _complete) AppLanguage(tag)];
+  static List<AppLanguage> get selectable => [
+        system,
+        zhHans,
+        en,
+        for (final tag in _files.keys.toList()..sort())
+          if (tag != zhHans.tag && tag != en.tag && (_complete[tag] ?? true)) AppLanguage(tag)
+      ];
 
   static AppLanguage parse(Object? raw) {
     final tag = switch (raw) { 'zhHans' => 'zh-Hans', final String s => s, _ => null };
@@ -79,24 +85,36 @@ const completeEnough = 0.9;
 AppLanguage _current = AppLanguage.en; // source language, until main() calls setLanguage
 Map<String, String> _strings = const {};
 final _translations = <String, Map<String, String>>{};
-var _complete = <String>[];
+
+/// Whether each translation checked so far covers [completeEnough] of the
+/// strings, by tag. One not checked yet is offered until it is: every
+/// translation is complete in practice, and the one shown is checked as it
+/// is read.
+final _complete = <String, bool>{};
 final _files = <String, String>{};
 AssetBundle? _bundle;
+
+/// Where the answers of [checkTranslations] are kept for the next start.
+File? _completeFile;
 
 /// Reads the translations in assets/l10n. Call before [setLanguage].
 ///
 /// With [keepAll] false (the app) only simplified Chinese, whose keys stand
-/// for the strings in the code, stays in memory; [readLanguage] reads the
-/// one the interface is shown in. All 82 files held about 120 MiB of Dart
-/// heap: 64 MiB of maps, and their text, which the asset bundle keeps
-/// unless asked not to. Every file is still read once, on another isolate,
-/// to know which translations are complete enough to offer.
-Future<void> loadTranslations({AssetBundle? bundle, bool keepAll = true}) async {
+/// for the strings in the code, is read; [readLanguage] reads the one the
+/// interface is shown in. All 82 files are 36 MB of JSON: decoded, they
+/// held about 120 MiB of Dart heap, and reading them all held the first
+/// frame for seconds on every start. Which translations are complete enough
+/// to offer comes from [completeFile], kept by [checkTranslations] once
+/// per build after the window is up.
+Future<void> loadTranslations(
+    {AssetBundle? bundle, bool keepAll = true, File? completeFile}) async {
   bundle ??= rootBundle;
   _bundle = bundle;
+  _completeFile = completeFile;
   final manifest = await AssetManifest.loadFromAssetBundle(bundle);
   _translations.clear();
   _files.clear();
+  _complete.clear();
   for (final path
       in manifest.listAssets().where((p) => p.startsWith('assets/l10n/') && p.endsWith('.json'))) {
     // Weblate may name a file zh_Hant as well as zh-Hant.
@@ -104,34 +122,84 @@ Future<void> loadTranslations({AssetBundle? bundle, bool keepAll = true}) async 
         path.substring('assets/l10n/'.length, path.length - '.json'.length).replaceAll('_', '-');
     _files[tag] = path;
   }
-  final source = _files.containsKey(AppLanguage.zhHans.tag)
-      ? _translations[AppLanguage.zhHans.tag] = await _read(AppLanguage.zhHans.tag)
-      : const <String, String>{};
-  final Map<String, int> covered;
+  if (_files.containsKey(AppLanguage.zhHans.tag)) {
+    _translations[AppLanguage.zhHans.tag] = await _read(AppLanguage.zhHans.tag);
+  }
   if (keepAll) {
     for (final tag in _files.keys) {
       _translations[tag] ??= await _read(tag);
     }
-    covered = {
-      for (final MapEntry(:key, :value) in _translations.entries)
-        key: value.keys.where(source.containsKey).length,
-    };
-  } else {
-    final others = [
-      for (final MapEntry(key: tag, value: path) in _files.entries)
-        if (tag != AppLanguage.zhHans.tag && tag != AppLanguage.en.tag)
-          (tag, Uint8List.sublistView(await bundle.load(path)))
-    ];
-    covered = await _coverageOf(others, source.keys.toSet());
+    for (final MapEntry(key: tag, value: strings) in _translations.entries) {
+      _complete[tag] = _coversEnough(strings.keys);
+    }
+    return;
   }
-  _complete = [
-    for (final MapEntry(key: tag, value: count) in covered.entries)
-      if (tag != AppLanguage.zhHans.tag &&
-          tag != AppLanguage.en.tag &&
-          source.isNotEmpty &&
-          count >= source.length * completeEnough)
-        tag,
-  ]..sort();
+  try {
+    final kept = jsonDecode(await completeFile?.readAsString() ?? 'null');
+    if (kept is Map<String, dynamic> && kept['for'] == _checkedFor) {
+      for (final MapEntry(:key, :value) in (kept['complete'] as Map<String, dynamic>).entries) {
+        if (_files.containsKey(key) && value is bool) _complete[key] = value;
+      }
+    }
+  } on FileSystemException {
+    // Not checked yet in this build.
+  } on FormatException {
+    // Damaged: checked again.
+  }
+}
+
+/// What the kept answers of [checkTranslations] hold for: this build, its
+/// translation files and the number of strings.
+String get _checkedFor => [
+      const String.fromEnvironment('LUMTUB_VERSION'),
+      (_files.keys.toList()..sort()).join(','),
+      _translations[AppLanguage.zhHans.tag]?.length ?? 0,
+    ].join(' ');
+
+/// Whether a translation of [keys] covers [completeEnough] of simplified
+/// Chinese's strings.
+bool _coversEnough(Iterable<String> keys) {
+  final source = _translations[AppLanguage.zhHans.tag] ?? const {};
+  return source.isNotEmpty &&
+      keys.where(source.containsKey).length >= source.length * completeEnough;
+}
+
+/// Works out once per build which translations are complete enough to
+/// offer in settings, on another isolate, and keeps the answer for the next
+/// start; the app calls it after the first frame, so it never holds the
+/// window up.
+Future<void> checkTranslations() async {
+  final bundle = _bundle;
+  final file = _completeFile;
+  if (bundle == null || file == null) return;
+  final source = _translations[AppLanguage.zhHans.tag]?.keys.toSet() ?? const <String>{};
+  if (source.isEmpty) return;
+  final unchecked = [
+    for (final tag in _files.keys)
+      if (tag != AppLanguage.zhHans.tag && tag != AppLanguage.en.tag && !_complete.containsKey(tag))
+        tag
+  ];
+  if (unchecked.isNotEmpty) {
+    final files = [
+      for (final tag in unchecked) (tag, Uint8List.sublistView(await bundle.load(_files[tag]!)))
+    ];
+    final covered = await _coverageOf(files, source);
+    for (final MapEntry(key: tag, value: count) in covered.entries) {
+      _complete[tag] = count >= source.length * completeEnough;
+    }
+  }
+  try {
+    await file.parent.create(recursive: true);
+    await file.writeAsString(jsonEncode({
+      'for': _checkedFor,
+      'complete': {
+        for (final tag in _files.keys)
+          if (_complete[tag] case final complete?) tag: complete
+      },
+    }));
+  } on FileSystemException {
+    // Checked again at the next start.
+  }
 }
 
 /// For each file, how many of [keys] it translates, read on another
@@ -160,16 +228,26 @@ Future<Map<String, String>> _read(String tag) async {
 }
 
 /// Reads the strings [language] is shown with, when [loadTranslations] left
-/// them out; call before [setLanguage] with it.
-Future<void> readLanguage(AppLanguage language) async {
-  final tag = language.resolved.tag;
-  if (tag == AppLanguage.en.tag || _translations.containsKey(tag)) return;
-  try {
-    _translations[tag] = await _read(tag);
-  } catch (e) {
+/// them out, and answers the language to show: [language], or when it turns
+/// out to translate too little, the one [AppLanguage.system] picks. Call
+/// before [setLanguage] with the answer.
+Future<AppLanguage> readLanguage(AppLanguage language) async {
+  for (var tries = 0; tries < 3; tries++) {
+    final tag = language.resolved.tag;
+    if (tag == AppLanguage.en.tag || tag == AppLanguage.zhHans.tag) return language;
+    if (!_translations.containsKey(tag)) {
+      try {
+        _translations[tag] = await _read(tag);
+      } catch (e) {
+        _translations.remove(tag);
+        rethrow;
+      }
+    }
+    if (_complete[tag] ??= _coversEnough(_translations[tag]!.keys)) return language;
     _translations.remove(tag);
-    rethrow;
+    language = AppLanguage.system;
   }
+  return AppLanguage.en;
 }
 
 /// The translations read by [loadTranslations] and [readLanguage], by

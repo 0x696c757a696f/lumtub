@@ -137,7 +137,8 @@ Future<String> _shadersKept() async {
   final folder = Platform.environment['LUMTUB_SHADER_CACHE'];
   if (folder == null) return 'no shader cache';
   try {
-    final kept = await Directory(folder).list().where((entry) => entry.path.endsWith('.bin')).length;
+    final kept =
+        await Directory(folder).list().where((entry) => entry.path.endsWith('.bin')).length;
     return '$kept shaders in the shader cache';
   } on FileSystemException {
     return 'shader cache not readable';

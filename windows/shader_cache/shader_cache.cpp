@@ -253,6 +253,11 @@ extern "C" BOOL WINAPI LumtubShaderCacheOpen(const wchar_t* cache_folder) {
   while (!folder.empty() && (folder.back() == L'\\' || folder.back() == L'/')) {
     folder.pop_back();
   }
+  // On the first start the data folder's cache folder may not exist yet.
+  for (size_t at = folder.find(L'\\', 3); at != std::wstring::npos;
+       at = folder.find(L'\\', at + 1)) {
+    ::CreateDirectoryW(folder.substr(0, at).c_str(), nullptr);
+  }
   ::CreateDirectoryW(folder.c_str(), nullptr);
   const DWORD attributes = ::GetFileAttributesW(folder.c_str());
   if (attributes == INVALID_FILE_ATTRIBUTES ||

@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: List formats per client
         run: |
-          set -uo pipefail
+          set +e
           tools="$RUNNER_TEMP/tools"
           mkdir -p "$tools"
           curl -fsSL --retry 5 --retry-all-errors -o "$tools/yt-dlp" https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp_linux

@@ -8,6 +8,15 @@ name: Stream settings
 # played is signed and put on the `streams` release, which Lumtub checks
 # twice a day and right after a video fails.
 #
+# The same run checks the newest nightly against the latest app release's
+# own challenge solver (the core's QuickJS, used on Android and iOS), the
+# way the Challenges workflow checks main's. When it answers like Deno,
+# that nightly becomes `ytDlpPhone` in the file: phones and tablets update
+# yt-dlp only up to it, so a yt-dlp change that breaks the solver never
+# reaches them; they stay on the last good one until a release fixes it.
+# A file whose only change is that limit is published without the
+# playback check.
+#
 # A client yt-dlp dropped, or one that now needs YouTube's JavaScript, or a
 # file that does not play fails the run, so Retry and report opens an
 # issue. Being turned away by the bot check on every video only warns and
@@ -94,8 +103,40 @@ jobs:
           ' "$RUNNER_TEMP/yt-dlp" "$client" > "$RUNNER_TEMP/table.json"
           echo "yt-dlp $(python3 -I "$RUNNER_TEMP/yt-dlp" --version)"
 
+      - name: Check this yt-dlp with the released app's challenge solver
+        id: phone
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(python3 -I "$RUNNER_TEMP/yt-dlp" --version)
+          release="$RUNNER_TEMP/release"
+          mkdir -p "$release" "$RUNNER_TEMP/bin"
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*_linux-x64.AppImage' --dir "$release"
+          appimage=$(ls "$release"/*_linux-x64.AppImage)
+          chmod +x "$appimage"
+          (cd "$release" && "$appimage" --appimage-extract > /dev/null)
+          app="$release/squashfs-root/usr/bin"
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/deno.zip" https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip
+          unzip -q "$RUNNER_TEMP/deno.zip" -d "$RUNNER_TEMP/bin"
+          # The zip app goes first on the path, so its yt-dlp and the solver
+          # scripts bundled with it are the ones checked.
+          status=0
+          PATH="$RUNNER_TEMP/bin:$PATH" PYTHONPATH="$RUNNER_TEMP/yt-dlp" \
+            LUMTUB_CORE="$app/lib/liblumtub_core.so" \
+            python3 .github/scripts/challenge_check.py "$RUNNER_TEMP/check" \
+            "$app/data/flutter_assets/python/lumtub_jsc.py" || status=$?
+          if [ "$status" = 0 ]; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "yt-dlp $tag works with $(basename "$appimage")'s solver." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::yt-dlp $tag does not work with $(basename "$appimage")'s challenge solver (exit $status); phones keep the yt-dlp allowed before."
+          fi
+
       - name: Make streams.json and check it plays
         id: check
+        env:
+          PHONE: ${{ steps.phone.outputs.tag }}
         run: |
           set -euo pipefail
           tools=native/lumtub_core/target/release
@@ -106,9 +147,17 @@ jobs:
           if ! curl -fsSL --retry 3 -o "$RUNNER_TEMP/published.json" "https://github.com/$GITHUB_REPOSITORY/releases/download/streams/streams.json"; then
             "$tools/lumtub-streams" built-in "$RUNNER_TEMP/published.json"
           fi
+          # A nightly that failed the check keeps the limit published before.
+          phone="${PHONE:-$("$tools/lumtub-streams" phone-of "$RUNNER_TEMP/published.json")}"
+          "$tools/lumtub-streams" phone "$out/streams.json" "$phone"
           if "$tools/lumtub-streams" same "$out/streams.json" "$RUNNER_TEMP/published.json"; then
             echo "The stream settings in use match yt-dlp's; nothing to publish." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if "$tools/lumtub-streams" same-clients "$out/streams.json" "$RUNNER_TEMP/published.json"; then
+            echo "Only the phones' yt-dlp moves, to $phone." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           { echo '### New stream settings'; echo '```json'; cat "$out/streams.json"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

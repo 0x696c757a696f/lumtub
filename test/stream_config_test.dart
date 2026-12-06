@@ -22,6 +22,7 @@ void main() {
     config.load();
     expect(await config.check(), isFalse);
     expect(StreamConfig.ytDlpClients, 'visionos');
+    expect(StreamConfig.ytDlpPhone, isNull, reason: 'no limit on yt-dlp without a file');
     expect(asked, unorderedEquals(['streams.json', 'streams.json.sig']));
   });
 

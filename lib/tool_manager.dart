@@ -19,6 +19,7 @@ import 'libmpv_updates.dart';
 import 'native_core.dart';
 import 'native_http.dart';
 import 'process_runner.dart';
+import 'stream_config.dart';
 import 'system_env.dart';
 import 'version_order.dart';
 import 'zip_archive.dart';
@@ -673,9 +674,20 @@ class ToolManager {
   }
 
   Future<void> _installYtDlp() async {
-    final release = await _release(_ytDlpRepository);
-    final tag = _safeTag(release['tag_name']);
+    var release = await _release(_ytDlpRepository);
     final group = Directory('${root.path}${_separator}yt-dlp');
+    // Phones and tablets answer YouTube's challenges with the app's own
+    // solver, which a new yt-dlp can break (2026-12-06: its solver script
+    // needed structuredClone). They take only a yt-dlp CI has checked with
+    // the latest release's solver (streams.json, streams.yml).
+    final limit = _zipApp ? StreamConfig.ytDlpPhone : null;
+    if (limit != null && compareVersionFolders('${release['tag_name']}', limit) < 0) {
+      final newest = _versions(group).firstOrNull;
+      if (newest != null && compareVersionFolders(newest.path, limit) <= 0) return;
+      logInfo('yt-dlp ${release['tag_name']} is not checked with this solver yet; $limit instead');
+      release = await _release(_ytDlpRepository, tag: _safeTag(limit));
+    }
+    final tag = _safeTag(release['tag_name']);
     if (!_zipApp) await _removeSingleFileYtDlp(group);
     var dest = Directory('${group.path}$_separator$tag');
     // A version rolled back by the user is not installed again.

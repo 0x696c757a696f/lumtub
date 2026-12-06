@@ -118,14 +118,30 @@ Future<void> main() async {
   }
   stepDone('system settings');
   runApp(LumtubApp(controller: AppController(appearance: appearance, appearanceStore: store)));
-  unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
-    logInfo('First frame shown ${FrameStats.sinceStart.elapsedMilliseconds} ms after start '
-        '(${steps.join(', ')}, then ${step.elapsedMilliseconds} ms to build and draw it)');
+  unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) async {
+    final drawn = FrameStats.sinceStart.elapsedMilliseconds;
+    final built = step.elapsedMilliseconds;
+    final shaders = Platform.isWindows ? '; ${await _shadersKept()}' : '';
+    logInfo('First frame shown $drawn ms after start '
+        '(${steps.join(', ')}, then $built ms to build and draw it)$shaders');
     // Which translations settings offers, worked out once per build while
     // nothing else happens.
     unawaited(Future<void>.delayed(const Duration(seconds: 20), checkTranslations)
         .catchError((Object e) => logWarn('Could not check the translations: $e')));
   }));
+}
+
+/// How many compiled shaders the Windows runner's shader cache holds
+/// once the first frame is shown (windows/shader_cache), for its log line.
+Future<String> _shadersKept() async {
+  final folder = Platform.environment['LUMTUB_SHADER_CACHE'];
+  if (folder == null) return 'no shader cache';
+  try {
+    final kept = await Directory(folder).list().where((entry) => entry.path.endsWith('.bin')).length;
+    return '$kept shaders in the shader cache';
+  } on FileSystemException {
+    return 'shader cache not readable';
+  }
 }
 
 class LumtubApp extends StatefulWidget {

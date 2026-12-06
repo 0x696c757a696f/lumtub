@@ -108,6 +108,37 @@ std::string ReadGpuPreference() {
   return value;
 }
 
+// Skia draws through ANGLE, which compiles every shader with the system's
+// Direct3D compiler, and the Windows engine keeps no shader cache: each
+// start compiled them all again, so the first seconds stuttered. The
+// stand-in compiler in shader-cache\ keeps what it compiles under the data
+// folder; ANGLE takes it because a compiler of that name is loaded already.
+// Without it, or when it cannot be used, ANGLE loads the system's own.
+void UseShaderCache() {
+  if (DataRoot().empty()) return;
+  wchar_t exe[MAX_PATH]{};
+  const DWORD length = ::GetModuleFileNameW(nullptr, exe, MAX_PATH);
+  if (length == 0 || length >= MAX_PATH) return;
+  std::wstring folder(exe, length);
+  folder.resize(folder.find_last_of(L'\\') + 1);
+  const std::wstring library = folder + L"shader-cache\\d3dcompiler_47.dll";
+  if (::GetFileAttributesW(library.c_str()) == INVALID_FILE_ATTRIBUTES) return;
+  const HMODULE cache = ::LoadLibraryExW(
+      library.c_str(), nullptr,
+      LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+  if (cache == nullptr) return;
+  using Open = BOOL(WINAPI*)(const wchar_t*);
+  const auto open =
+      reinterpret_cast<Open>(::GetProcAddress(cache, "LumtubShaderCacheOpen"));
+  const std::wstring kept = DataRoot() + L"\\cache\\shaders";
+  if (open == nullptr || !open(kept.c_str())) {
+    ::FreeLibrary(cache);
+    return;
+  }
+  // lib/main.dart says in the log whether it is in use.
+  ::SetEnvironmentVariableW(L"LUMTUB_SHADER_CACHE", kept.c_str());
+}
+
 }  // namespace
 
 // DLLs load only from Lumtub's own folder, System32 and folders added
@@ -174,6 +205,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+
+  // Before anything loads the system's shader compiler.
+  UseShaderCache();
 
   // Before the engine starts and plugins load.
   LoadPreferredLibmpv();

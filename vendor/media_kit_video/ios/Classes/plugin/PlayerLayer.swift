@@ -111,9 +111,11 @@ final class PlayerLayer: NSObject {
   }
 
   /// The eye-care warm light, multiplied over the picture (opaque white:
-  /// none); see `PlayerSurface.warm`.
+  /// none); see `PlayerSurface.warm`. Picture in picture's frames carry it
+  /// themselves.
   func setWarmth(argb: UInt32) {
     surface.setWarmth(argb: argb)
+    sink.setWarmth(argb: argb)
   }
 
   /// Mirrors the picture (mpv's hflip filter can't take VideoToolbox
@@ -124,9 +126,10 @@ final class PlayerLayer: NSObject {
 
   /// Subtitles are drawn by libmpv and shown in a layer of their own above
   /// the picture; picture in picture shows only the picture, so while it is
-  /// open they go into the frames instead.
+  /// open they go into the frames instead, and so does the warm light.
   private func compositeSubtitles(_ on: Bool) {
     sink.setCompositing(on)
+    surface.setWarmInFrames(on)
   }
 
   /// One subtitle line the app shows where libmpv draws none, for picture
@@ -445,9 +448,11 @@ final class PlayerSurface: UIView {
 
   /// The eye-care warm light: a colour multiplied into the picture by Core
   /// Animation, so black stays black and white takes the colour. Above the
-  /// display layer, not in it: picture in picture shows the picture as it
-  /// is.
+  /// display layer, not in it: picture in picture shows the frames alone,
+  /// so while it is open they carry the light and this layer is hidden.
   private let warm = CALayer()
+  private var warmWhite = true
+  private var warmInFrames = false
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -463,13 +468,22 @@ final class PlayerSurface: UIView {
     let white = argb & 0x00FF_FFFF == 0x00FF_FFFF
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    warm.isHidden = white
+    warmWhite = white
+    warm.isHidden = white || warmInFrames
     warm.backgroundColor = UIColor(
       red: CGFloat((argb >> 16) & 0xFF) / 255,
       green: CGFloat((argb >> 8) & 0xFF) / 255,
       blue: CGFloat(argb & 0xFF) / 255,
       alpha: 1
     ).cgColor
+    CATransaction.commit()
+  }
+
+  func setWarmInFrames(_ on: Bool) {
+    warmInFrames = on
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    warm.isHidden = warmWhite || on
     CATransaction.commit()
   }
 

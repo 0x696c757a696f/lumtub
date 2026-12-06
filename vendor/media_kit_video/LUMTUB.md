@@ -136,7 +136,11 @@ The changes, marked "Lumtub" in the code:
   picture in picture is open (`FrameComposer.swift`: a frame is made in the
   decoder's own YCbCr format and colour attachments without colour
   management, so it shows exactly as the frames shown as they are;
-  `ios/packaging/frame-check` checks that on the iOS build's Mac). The layer is shown in a
+  `ios/packaging/frame-check` checks that on the iOS build's Mac). The
+  eye-care warm light is a layer multiplied over the picture in the app;
+  picture in picture shows the frames alone, so while it is open the light
+  is drawn into them too (a multiply for standard range, a lookup table of
+  the dimmed light for PQ and HLG) and the layer is hidden. The layer is shown in a
   platform view (`UiKitView` with view type
   `com.alexmercerind/media_kit_video/layer`) that Flutter lays out where the
   texture went. `IosVideoLayer` opens iOS picture in

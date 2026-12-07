@@ -101,6 +101,31 @@ pub fn avoid(failed: &str, instead: &str, why: &str) {
     ));
 }
 
+/// Reads from the server of [url] again: its backup stopped serving.
+pub fn restore(url: &str, why: &str) {
+    let Some((_, host)) = host_of(url) else {
+        return;
+    };
+    let mut state = state();
+    let before = state.avoided.len();
+    state.avoided.retain(|(failed, _, _)| failed != host);
+    if state.avoided.len() == before {
+        return;
+    }
+    if state.log.len() >= LOG_KEEP {
+        state.log.pop_front();
+    }
+    state.log.push_back(format!(
+        "YouTube server {host} serves again (its backup answered {why}); reading from it"
+    ));
+}
+
+/// Whether an answer served the request: only then is the server that
+/// gave it read from in place of another.
+pub fn served(status: Option<u16>) -> bool {
+    status.is_some_and(|s| (200..=299).contains(&s))
+}
+
 /// Whether an answer is worth trying the backup server for.
 pub fn worth_backup(status: Option<u16>) -> bool {
     status.is_none_or(|s| (500..=599).contains(&s))
@@ -109,6 +134,10 @@ pub fn worth_backup(status: Option<u16>) -> bool {
 pub fn take_log() -> Vec<String> {
     state().log.drain(..).collect()
 }
+
+/// Held by tests that change which servers are passed over.
+#[cfg(test)]
+pub static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 #[cfg(test)]
 pub fn forget() {
@@ -139,6 +168,7 @@ mod tests {
 
     #[test]
     fn a_failed_server_is_passed_over_by_every_address_naming_it() {
+        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         forget();
         let other = "https://rr2---sn-8vq54voxpu-925e.googlevideo.com/videoplayback?itag=140&sq=5";
         assert_eq!(steer(other), other);
@@ -161,5 +191,15 @@ mod tests {
         assert!(worth_backup(Some(503)));
         assert!(!worth_backup(Some(403)));
         assert!(!worth_backup(Some(200)));
+    }
+
+    #[test]
+    fn only_success_counts_as_served() {
+        assert!(served(Some(200)));
+        assert!(served(Some(204)));
+        assert!(served(Some(206)));
+        assert!(!served(Some(400)));
+        assert!(!served(Some(503)));
+        assert!(!served(None));
     }
 }

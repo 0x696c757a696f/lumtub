@@ -478,6 +478,20 @@ extension PlaybackEvents on AppController {
           logWarn(
               'Prefetched address did not play ($message; $_openedOrigin); resolving ${item.id} again');
           unawaited(_open(item, _playSerial, start: start, quickAgain: true));
+        } else if (_liveSplit == item.id && _liveSplitOff != item.id) {
+          // A live's picture and sound apart refused twice: its HLS stream,
+          // up to 1080p, comes from other addresses.
+          _liveSplitOff = item.id;
+          logWarn(
+              'Live address resolved again did not play ($message; $_openedOrigin); playing ${item.id} from HLS, up to 1080p');
+          unawaited(_open(item, _playSerial, start: start));
+        } else if (Platform.isAndroid || Platform.isIOS) {
+          // libmpv cannot start yt-dlp on a phone: resolving the video
+          // itself would only fail with a less telling error.
+          logWarn('Address resolved again did not play ($message; $_openedOrigin)');
+          _mayFallBack(failure.kind)
+              ? unawaited(_fallBack(item, _playSerial, failure, start: start))
+              : _fail(item, failure);
         } else {
           logWarn(
               'Address resolved again did not play ($message; $_openedOrigin); libmpv resolves ${item.id} itself');

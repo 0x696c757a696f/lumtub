@@ -52,11 +52,15 @@ class Device {
     return size.shortestSide >= 600;
   }
 
+  /// Tests set this to lay pages out as on Android or iOS.
+  @visibleForTesting
+  static bool? debugMobile;
+
   /// A phone held in the hand: touch, and a screen too narrow for
   /// dialogs in the middle, so panels come up from the bottom edge where
   /// the thumb is.
   static bool phone(BuildContext context) =>
-      (Platform.isAndroid || Platform.isIOS) &&
+      (debugMobile ?? (Platform.isAndroid || Platform.isIOS)) &&
       !tv &&
       MediaQuery.sizeOf(context).shortestSide < 600;
 

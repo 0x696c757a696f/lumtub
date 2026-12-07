@@ -14,7 +14,6 @@ import '../translation.dart' show TranslationException;
 import 'app_icons.dart';
 import 'common.dart' show ErrorBanner, LeavesByKeys, textGrowth;
 import 'haptics.dart';
-import 'learning/learning_page.dart';
 import 'learning/learning_style.dart';
 import 'pages/translation_settings_page.dart' show openTranslationSettings;
 import 'player_panel.dart';
@@ -76,8 +75,16 @@ typedef _Choice = ({
   SubtitleTrack? track,
 });
 
+/// Below this height the search field and tabs scroll with the list.
+const _shortPanel = 340.0;
+
 class _SubtitlePanelState extends State<_SubtitlePanel> {
   String _query = '';
+
+  /// Keeps the search field, its text and the keyboard when the keyboard
+  /// coming up moves it into the list.
+  final _searchKey = GlobalKey();
+  final _search = TextEditingController();
   bool _allLanguages = false;
 
   /// Active tab when narrow screens or large text scales stack the two columns.
@@ -113,6 +120,7 @@ class _SubtitlePanelState extends State<_SubtitlePanel> {
       unawaited(s.cancel());
     }
     widget.controller.removeListener(_changed);
+    _search.dispose();
     super.dispose();
   }
 
@@ -219,7 +227,11 @@ class _SubtitlePanelState extends State<_SubtitlePanel> {
         if (o.kind == SubtitleKind.translated) _ofOption(o),
     ];
 
-    Widget buildColumn({required bool primary, required bool showHeading}) {
+    Widget buildColumn({
+      required bool primary,
+      required bool showHeading,
+      List<Widget> lead = const [],
+    }) {
       final busy =
           primary ? _busyMain : _busySecondary ?? (loading == null ? null : 'o:${loading.label}');
       final selected = busy ?? (primary ? mainKey : secondaryKey);
@@ -359,6 +371,7 @@ class _SubtitlePanelState extends State<_SubtitlePanel> {
               child: ListView(
                 padding: const EdgeInsets.only(bottom: Space.m),
                 children: [
+                  ...lead,
                   row(
                     (key: 'off', label: tr('Close'), detail: null, option: null, track: null),
                     icon: AppIcons.prohibitFill,
@@ -448,78 +461,88 @@ class _SubtitlePanelState extends State<_SubtitlePanel> {
     }
 
     final pad = tv ? Space.l : Space.m;
-    return FocusTraversalGroup(
-      policy: ReadingOrderTraversalPolicy(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (offered.length > 6)
-            Padding(
-              padding: EdgeInsets.fromLTRB(pad, 0, pad, Space.s),
-              child: LeavesByKeys(
-                child: TextField(
-                  decoration: InputDecoration(
-                    isDense: !tv,
-                    prefixIcon: Icon(AppIcons.magnifyingGlass, size: 20),
-                    hintText: tr('Search language, e.g. Chinese, ja'),
-                  ),
-                  onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+    final search = offered.length > 6
+        ? Padding(
+            key: _searchKey,
+            padding: EdgeInsets.fromLTRB(pad, 0, pad, Space.s),
+            child: LeavesByKeys(
+              child: TextField(
+                controller: _search,
+                decoration: InputDecoration(
+                  isDense: !tv,
+                  prefixIcon: Icon(AppIcons.magnifyingGlass, size: 20),
+                  hintText: tr('Search language, e.g. Chinese, ja'),
                 ),
+                onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
               ),
             ),
-          if (offered.isEmpty && others.isEmpty)
-            Expanded(
-              child: Center(
+          )
+        : null;
+    final tabs = Padding(
+      padding: EdgeInsets.fromLTRB(pad, 0, pad, Space.s),
+      child: _PanelSideTabs(
+        secondary: _editingSecondary,
+        onChanged: (value) {
+          Haptics.select();
+          setState(() => _editingSecondary = value);
+        },
+      ),
+    );
+
+    return FocusTraversalGroup(
+      policy: ReadingOrderTraversalPolicy(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // A phone held sideways, or with the keyboard up, is too short
+          // for the search field and tabs to stay put above the list: they
+          // scroll away with it, so the list never shrinks to nothing.
+          final short = constraints.maxHeight < _shortPanel * math.min(textGrowth(context), 1.5);
+          if (offered.isEmpty && others.isEmpty) {
+            return Center(
+              child: SingleChildScrollView(
                 child: controller.loadingDetails
-                    ? Text(
-                        tr('Reading the subtitle list…'),
-                        style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                    ? Padding(
+                        padding: const EdgeInsets.all(Space.l),
+                        child: Text(
+                          tr('Reading the subtitle list…'),
+                          textAlign: TextAlign.center,
+                          style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                        ),
                       )
                     : SpeechOffer(controller: controller, onDone: () => setState(() {})),
               ),
-            )
-          else
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final singleColumn =
-                      phone || constraints.maxWidth < 460 * math.min(textGrowth(context), 1.35);
-                  if (singleColumn) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(pad, 0, pad, Space.s),
-                          child: _PanelSideTabs(
-                            secondary: _editingSecondary,
-                            onChanged: (value) {
-                              Haptics.select();
-                              setState(() => _editingSecondary = value);
-                            },
-                          ),
-                        ),
-                        Expanded(
-                          child: buildColumn(primary: !_editingSecondary, showHeading: false),
-                        ),
-                      ],
-                    );
-                  }
-                  return Row(
+            );
+          }
+          final singleColumn =
+              phone || short || constraints.maxWidth < 460 * math.min(textGrowth(context), 1.35);
+          if (short) {
+            return buildColumn(
+              primary: !_editingSecondary,
+              showHeading: false,
+              lead: [if (search != null) search, tabs],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (search != null) search,
+              if (singleColumn) ...[
+                tabs,
+                Expanded(child: buildColumn(primary: !_editingSecondary, showHeading: false)),
+              ] else
+                Expanded(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(child: buildColumn(primary: true, showHeading: true)),
                       VerticalDivider(width: 1, color: colors.outlineVariant),
                       Expanded(child: buildColumn(primary: false, showHeading: true)),
                     ],
-                  );
-                },
-              ),
-            ),
-          if (offered.isNotEmpty || others.isNotEmpty) ...[
-            Divider(height: 1, color: colors.outlineVariant),
-            LearningSwitches(controller: controller),
-          ],
-        ],
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -756,161 +779,6 @@ class _SpeechOfferState extends State<SpeechOffer> {
           );
         },
       ),
-    );
-  }
-}
-
-/// 学外语 in the subtitle panel: 每句说完暂停, 模糊翻译, and active dictionary
-/// toggles, adapting between two columns and one column on phones or large text.
-class LearningSwitches extends StatelessWidget {
-  const LearningSwitches({super.key, required this.controller});
-
-  final AppController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = controller.settings;
-    final colors = context.colors;
-    final tv = Device.tv;
-    final phone = Device.phone(context);
-
-    Widget toggle(String title, String detail, bool value, ValueChanged<bool> onChanged) =>
-        LearningFocusFrame(
-          child: SwitchListTile(
-            dense: !tv,
-            contentPadding: const EdgeInsets.symmetric(horizontal: Space.m),
-            title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-              detail,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-            ),
-            value: value,
-            onChanged: (on) {
-              Haptics.select();
-              onChanged(on);
-            },
-          ),
-        );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final twoColumns =
-            !phone && constraints.maxWidth >= 460 * math.min(textGrowth(context), 1.3);
-
-        Widget pair(Widget a, Widget b) => twoColumns
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: a),
-                  Expanded(child: b),
-                ],
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [a, b],
-              );
-
-        return Padding(
-          padding: const EdgeInsets.only(bottom: Space.xs),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xs),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    tr('Language learning'),
-                    style: context.text.labelMedium?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ),
-              ),
-              pair(
-                toggle(
-                  tr('Pause after each line'),
-                  tr('Playback pauses as each subtitle line ends.'),
-                  settings.pauseEachLine,
-                  (on) => unawaited(
-                    controller.saveSettings(controller.settings.copyWith(pauseEachLine: on)),
-                  ),
-                ),
-                toggle(
-                  tr('Blur the translation'),
-                  tr('Hover over the second subtitle or tap it to see it.'),
-                  settings.blurSecondary,
-                  (on) => unawaited(controller.setBlurSecondary(on)),
-                ),
-              ),
-              if (controller.learningOn)
-                ListenableBuilder(
-                  listenable: controller.learning,
-                  builder: (context, _) {
-                    final learning = controller.learning;
-                    if (learning.anyDictionary) {
-                      final hardOnly = toggle(
-                        tr('Hard words only'),
-                        tr(
-                          'Only the words you may miss by ear are shown; the others wait as gaps you can tap.',
-                        ),
-                        learning.hardWordsOnly,
-                        (on) => unawaited(learning.setHardWordsOnly(on)),
-                      );
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (learning.unlocked) hardOnly,
-                          pair(
-                            toggle(
-                              tr('Pinyin and kana'),
-                              tr('Above each Chinese or Japanese word. Tap any word to look it up.'),
-                              learning.showPinyin,
-                              (on) => unawaited(learning.setShowPinyin(on)),
-                            ),
-                            LearningFocusFrame(
-                              child: ListTile(
-                                dense: !tv,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: Space.m),
-                                leading: Icon(AppIcons.bookOpenText, size: tv ? 22 : 20),
-                                title: Text(tr('Vocabulary book')),
-                                subtitle: Text(
-                                  tr('{0} words', [learning.book?.wordCount ?? 0]),
-                                  style: context.text.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                                onTap: () => unawaited(openVocabularyBook(context, controller)),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-                    return LearningFocusFrame(
-                      child: ListTile(
-                        dense: !tv,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: Space.m),
-                        leading: Icon(AppIcons.bookOpenText, size: tv ? 22 : 20),
-                        title: Text(tr('Download a dictionary')),
-                        subtitle: Text(
-                          learning.licensed
-                              ? tr('Nine languages, a few MB each, then everything works offline.')
-                              : learningTrialOffer(),
-                          style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                        onTap: () => unawaited(openLearningPage(context, controller)),
-                      ),
-                    );
-                  },
-                ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

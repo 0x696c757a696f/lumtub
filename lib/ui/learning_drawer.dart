@@ -961,6 +961,34 @@ class _LineOptions extends StatelessWidget {
           settings.blurSecondary,
           (on) => unawaited(controller.setBlurSecondary(on)),
         ),
+        // Once a dictionary is in, the word aids are switched here too.
+        ListenableBuilder(
+          listenable: controller.learning,
+          builder: (context, _) {
+            final learning = controller.learning;
+            if (!controller.learningOn || !learning.anyDictionary) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                toggle(
+                  tr('Pinyin and kana'),
+                  tr('Above each Chinese or Japanese word. Tap any word to look it up.'),
+                  learning.showPinyin,
+                  (on) => unawaited(learning.setShowPinyin(on)),
+                ),
+                if (learning.unlocked)
+                  toggle(
+                    tr('Hard words only'),
+                    tr(
+                      'Only the words you may miss by ear are shown; the others wait as gaps you can tap.',
+                    ),
+                    learning.hardWordsOnly,
+                    (on) => unawaited(learning.setHardWordsOnly(on)),
+                  ),
+              ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -1060,7 +1088,18 @@ class _LineWaveState extends State<_LineWave> {
         ),
         child: LayoutBuilder(
           builder: (context, box) {
-            final stack = box.maxWidth < 340 * textGrowth(context);
+            // Stacked once the button would leave the title less than about
+            // ten characters: long translations of 录音跟读 need it too.
+            final label = TextPainter(
+              text: TextSpan(
+                  text: tr('Record yourself'), style: Theme.of(context).textTheme.labelLarge),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              maxLines: 1,
+            )..layout();
+            final button = label.width + (tv ? 20 : 16) + 48;
+            label.dispose();
+            final stack = box.maxWidth - button - 16 - Space.s * 2 < 150 * textGrowth(context);
             final header = Row(
               children: [
                 Icon(AppIcons.waveform, size: 16, color: colors.onSurfaceVariant),

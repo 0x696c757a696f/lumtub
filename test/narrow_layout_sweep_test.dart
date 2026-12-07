@@ -52,6 +52,28 @@ List<String> squeezedTexts(WidgetTester tester) {
   return found;
 }
 
+/// Scrolling lists squeezed to a sliver by what sits above and below them,
+/// as the subtitle panel's list was on a phone held sideways (2026-12-07).
+List<String> collapsedLists(WidgetTester tester) {
+  final found = <String>[];
+  void visit(RenderObject object) {
+    if (object is RenderViewport && object.hasSize && object.attached) {
+      final position = object.offset;
+      if (object.axis == Axis.vertical &&
+          position is ScrollPosition &&
+          position.hasContentDimensions &&
+          object.size.height < 56 &&
+          position.maxScrollExtent > 1) {
+        found.add('list squeezed to ${object.size.height.toStringAsFixed(0)} px');
+      }
+    }
+    object.visitChildren(visit);
+  }
+
+  visit(tester.binding.rootElement!.renderObject!);
+  return found;
+}
+
 void main() {
   setUpAll(loadTranslations);
   tearDown(() => setLanguage(AppLanguage.en));
@@ -136,6 +158,7 @@ void main() {
           final error = tester.takeException();
           if (error != null) problems.add('$name: $error');
           problems.addAll([for (final text in squeezedTexts(tester)) '$name: $text']);
+          problems.addAll([for (final list in collapsedLists(tester)) '$name: $list']);
           await tester.pumpWidget(const SizedBox());
           await tester.runAsync(() async {
             await library.flush();
@@ -152,6 +175,7 @@ void main() {
   // desktop windows from small to full HD.
   final screens = <(String, Size, {bool touch, bool tv})>[
     ('phone', const Size(360, 780), touch: true, tv: false),
+    ('phone sideways', const Size(800, 360), touch: true, tv: false),
     ('tablet', const Size(800, 1280), touch: true, tv: false),
     ('tablet sideways', const Size(1280, 800), touch: true, tv: false),
     ('TV', const Size(960, 540), touch: false, tv: true),
@@ -163,9 +187,11 @@ void main() {
       testWidgets('pages fit a $kind at text ×2.0 in $language', (tester) async {
         setLanguage(AppLanguage(language));
         debugTouchFirst = touch;
+        Device.debugMobile = touch;
         Device.tv = tv;
         addTearDown(() {
           debugTouchFirst = null;
+          Device.debugMobile = null;
           Device.tv = false;
         });
         tester.view.physicalSize = size;
@@ -187,6 +213,7 @@ void main() {
           final error = tester.takeException();
           if (error != null) problems.add('$name: $error');
           problems.addAll([for (final text in squeezedTexts(tester)) '$name: $text']);
+          problems.addAll([for (final list in collapsedLists(tester)) '$name: $list']);
           await tester.pumpWidget(const SizedBox());
           await tester.runAsync(() async {
             await library.flush();

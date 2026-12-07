@@ -1489,6 +1489,9 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// are raised while the player's controls cover the bottom.
   int _subtitleLift = 0;
 
+  @visibleForTesting
+  int get subtitleLift => _subtitleLift;
+
   /// The main subtitle mpv shows now, for placing the second one.
   List<String> _mainSubtitle = const [];
 

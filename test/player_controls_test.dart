@@ -189,6 +189,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final size in [const Size(932, 430), const Size(800, 360), const Size(1280, 720)]) {
+    testWidgets('subtitles rise above the whole bottom bar at $size', (tester) async {
+      debugTouchFirst = size.width < 1000;
+      addTearDown(() => debugTouchFirst = null);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(Colors.red, Brightness.light),
+        home: Scaffold(
+            body: ColoredBox(
+                color: Colors.black,
+                child: PlayerControls(player: player, state: null, controller: controller))),
+      ));
+      await tester.pumpAndSettle();
+      final bar = tester.getRect(find.byType(VideoProgressBar));
+      expect(controller.subtitleLift, greaterThan(0));
+      // mpv's subtitle bottom, raised by the lift, is above the seek bar.
+      final subtitleBottom = size.height * (1 - controller.subtitleLift / 100);
+      expect(subtitleBottom, lessThanOrEqualTo(bar.top + 1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('the handle on the edge opens the learning drawer', (tester) async {
     await pump(tester);
     await tester.tap(find.byType(LearningDrawerHandle));
@@ -299,6 +323,56 @@ void main() {
     await tester.tap(byTooltip('关闭'));
     await tester.pumpAndSettle();
     expect(find.text('第一字幕'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a phone held sideways shows the subtitle list, without the learning switches, '
+      'and the search survives the keyboard', (tester) async {
+    debugTouchFirst = true;
+    Device.debugMobile = true;
+    addTearDown(() {
+      debugTouchFirst = null;
+      Device.debugMobile = null;
+    });
+    controller.details = VideoDetails(title: 'A', channel: 'B', language: 'it', subtitles: [
+      const SubtitleOption(
+          language: 'it',
+          name: '',
+          url: 'https://yt.example/api/timedtext?v=1&lang=it',
+          kind: SubtitleKind.automatic),
+      for (final l in ['en', 'fr', 'de', 'ja', 'ko', 'es', 'pt', 'ru'])
+        SubtitleOption(
+            language: l,
+            name: '',
+            url: 'https://yt.example/api/timedtext?v=1&lang=it&tlang=$l',
+            kind: SubtitleKind.translated),
+    ]);
+    tester.view.physicalSize = const Size(932, 430);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(Colors.red, Brightness.light),
+      home: Scaffold(
+          body: ColoredBox(
+              color: Colors.black,
+              child: PlayerControls(player: player, state: null, controller: controller))),
+    ));
+    await tester.pump();
+    await tester.tap(byTooltip('Subtitles'));
+    await tester.pumpAndSettle();
+    expect(find.text('Close').hitTestable(), findsOneWidget, reason: 'the list has room');
+    expect(tester.getSize(find.byType(ListView).last).height, greaterThan(200));
+    for (final learning in ['Language learning', 'Pause after each line', 'Blur the translation']) {
+      expect(find.text(learning), findsNothing, reason: learning);
+    }
+    await tester.enterText(find.byType(TextField), 'fr');
+    await tester.pump();
+    // The keyboard takes half the height away.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 215);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'fr'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

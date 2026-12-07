@@ -1124,6 +1124,23 @@ List<(String, String, WidgetBuilder)> learningSettingRows(AppController controll
           ),
     ),
     (
+      tr('Hard words only'),
+      '难词 只显示难词 挖空 hard words gaps',
+      (context) => live(
+            (context) => SwitchItem(
+              title: tr('Hard words only'),
+              subtitle: tr(
+                'Only the words you may miss by ear are shown; the others wait as gaps you can tap.',
+              ),
+              leading: Icon(AppIcons.ear),
+              value: learning.hardWordsOnly,
+              onChanged: learning.unlocked
+                  ? (on) => unawaited(learning.setHardWordsOnly(on))
+                  : (_) => unawaited(showLearningLocked(context, learning)),
+            ),
+          ),
+    ),
+    (
       tr('Show new and learning words'),
       '生词 在学 已会 着色 颜色 new learning known words colours',
       (context) => live(

@@ -215,6 +215,7 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
     _videoId = _c.playing?.id;
     _c.addListener(_onController);
     _c.pictureShapedByPlayer.addListener(_applyFit);
+    videoObstruction.addListener(_updateLift);
     videoFit.addListener(_applyFit);
     _picture.addListener(_rebuild);
     _bars.addStatusListener(_onBarsStatus);
@@ -259,6 +260,7 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
     }
     _c.removeListener(_onController);
     _c.pictureShapedByPlayer.removeListener(_applyFit);
+    videoObstruction.removeListener(_updateLift);
     videoFit.removeListener(_applyFit);
     _picture.removeListener(_rebuild);
     _picture.dispose();
@@ -451,11 +453,27 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
     if (shown && bar > 0 && box.height > 0) {
       final state = _player.state;
       final ratio = videoAspectFor(null, state.width, state.height);
-      final picture = math.min(box.height, box.width / ratio);
-      amount = picture > 360 ? math.min(bar, picture * 0.15) : bar;
-      percent = (amount / picture * 100).ceil();
+      // A box-shaped canvas puts mpv's subtitles in the whole player;
+      // otherwise they are in the picture. Either way the whole bar has to
+      // be cleared, or the lines sit on the buttons on short players such
+      // as a phone held sideways.
+      final canvas = _c.pictureShapedByPlayer.value;
+      // A side panel open over the player narrows the picture beside it.
+      final self = context.findRenderObject();
+      final beside = self is RenderBox && self.hasSize && self.attached
+          ? VideoObstructionAvoider.insetsFor(
+                  self.localToGlobal(Offset.zero) & self.size, videoObstruction.value)
+              .horizontal
+          : 0.0;
+      final width = math.max(1.0, box.width - beside);
+      final picture = canvas ? box.height : math.min(box.height, width / ratio);
+      amount = bar;
+      // A picture-shaped one only by what the bar covers of the picture,
+      // not of the bars below it.
+      final covered = canvas ? bar : bar - (box.height - picture) / 2;
+      percent = covered <= 0 ? 0 : math.min(100, (covered / picture * 100).ceil());
     }
-    _lifted = percent > 0;
+    _lifted = percent > 0 || amount > 0;
     _c.liftSubtitles(percent);
     widget.state?.setSubtitleViewPadding(EdgeInsets.only(bottom: amount));
   }

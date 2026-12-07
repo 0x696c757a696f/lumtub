@@ -172,6 +172,22 @@ class LibraryController extends ChangeNotifier {
     return following;
   }
 
+  /// Stops following each channel in [ids]; returns how many were followed.
+  /// Linear in the followed channels and the feed.
+  int unfollowAll(Set<String> ids) {
+    if (ids.isEmpty) return 0;
+    final before = store.channels.length;
+    store.channels.removeWhere((c) => ids.contains(c.id));
+    final removed = before - store.channels.length;
+    if (removed == 0) return 0;
+    feed = feed.where((item) => !ids.contains(item.channelId)).toList();
+    for (final group in store.channelGroups) {
+      group.channels.removeAll(ids);
+    }
+    _changed();
+    return removed;
+  }
+
   List<ChannelGroup> get channelGroups => store.channelGroups;
 
   /// A new 订阅分组 named [name], with [channels] in it.

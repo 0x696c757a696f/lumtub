@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Lớp HDR10 dưới cửa sổ",
   "HDR mapped to standard range": "HDR được ánh xạ sang dải chuẩn",
   "Not confirmed": "Chưa xác nhận",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Bản dải chuẩn; HDR khi chọn Ưu tiên chất lượng hoặc trên màn hình hiển thị được HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Bản dải chuẩn; HDR khi chọn Ưu tiên chất lượng hoặc trên màn hình hiển thị được HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub dùng kênh này cho kênh đăng ký, danh sách phát, lượt thích và nhật ký xem",
+  "Switch channel": "Chuyển kênh",
+  "Could not read the channels": "Không đọc được danh sách kênh",
+  "This Google account has only one channel": "Tài khoản Google này chỉ có một kênh",
+  "Remove the current channel's subscriptions from the library": "Xóa các kênh đăng ký của kênh hiện tại khỏi thư viện"
 }

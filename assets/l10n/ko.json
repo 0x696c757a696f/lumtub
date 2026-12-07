@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "창 아래의 HDR10 레이어",
   "HDR mapped to standard range": "HDR을 표준 범위로 매핑",
   "Not confirmed": "확인되지 않음",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "표준 범위 버전, 화질 우선이거나 HDR을 표시하는 화면에서는 HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "표준 범위 버전, 화질 우선이거나 HDR을 표시하는 화면에서는 HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub은 이 채널로 구독, 재생목록, 좋아요, 기록을 사용합니다",
+  "Switch channel": "채널 전환",
+  "Could not read the channels": "채널을 읽을 수 없습니다",
+  "This Google account has only one channel": "이 Google 계정에는 채널이 하나뿐입니다",
+  "Remove the current channel's subscriptions from the library": "현재 채널의 구독을 보관함에서 삭제"
 }

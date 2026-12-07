@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Цонхны доорх HDR10 давхарга",
   "HDR mapped to standard range": "HDR стандарт хүрээ рүү хөрвүүлэгдсэн",
   "Not confirmed": "Батлагдаагүй",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Стандарт хүрээний хувилбар; Чанар түрүүлж горимд эсвэл HDR харуулдаг дэлгэц дээр HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Стандарт хүрээний хувилбар; Чанар түрүүлж горимд эсвэл HDR харуулдаг дэлгэц дээр HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub энэ сувгийг захиалга, тоглуулах жагсаалт, таалагдсан болон түүхэнд ашиглана",
+  "Switch channel": "Суваг солих",
+  "Could not read the channels": "Сувгуудыг уншиж чадсангүй",
+  "This Google account has only one channel": "Энэ Google бүртгэлд ганцхан суваг бий",
+  "Remove the current channel's subscriptions from the library": "Одоогийн сувгийн захиалгыг номын сангаас хасах"
 }

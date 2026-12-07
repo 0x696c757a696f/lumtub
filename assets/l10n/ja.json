@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "ウィンドウの下のHDR10レイヤー",
   "HDR mapped to standard range": "HDRを標準レンジにマッピング",
   "Not confirmed": "未確認",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "標準レンジ版を再生。「画質優先」の場合や、HDR対応の画面ではHDR版を再生"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "標準レンジ版を再生。「画質優先」の場合や、HDR対応の画面ではHDR版を再生",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub はこのチャンネルで登録チャンネル、再生リスト、高評価、履歴を使います",
+  "Switch channel": "チャンネルを切り替え",
+  "Could not read the channels": "チャンネルを読み込めませんでした",
+  "This Google account has only one channel": "この Google アカウントのチャンネルは 1 つだけです",
+  "Remove the current channel's subscriptions from the library": "現在のチャンネルの登録チャンネルをライブラリから削除"
 }

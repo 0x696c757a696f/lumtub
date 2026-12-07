@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Capa HDR10 baixo a xanela",
   "HDR mapped to standard range": "HDR convertido a rango estándar",
   "Not confirmed": "Sen confirmar",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versión en rango estándar; HDR con Calidade primeiro ou nunha pantalla que mostre HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versión en rango estándar; HDR con Calidade primeiro ou nunha pantalla que mostre HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub usa esta canle para subscricións, listas, «Gústame» e historial",
+  "Switch channel": "Cambiar de canle",
+  "Could not read the channels": "Non se puideron ler as canles",
+  "This Google account has only one channel": "Esta conta de Google só ten unha canle",
+  "Remove the current channel's subscriptions from the library": "Quitar da biblioteca as subscricións da canle actual"
 }

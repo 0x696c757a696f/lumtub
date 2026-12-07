@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Lapisan HDR10 ing ngisor jendela",
   "HDR mapped to standard range": "HDR dipetakake menyang rentang standar",
   "Not confirmed": "Durung dikonfirmasi",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versi rentang standar; HDR nganggo Kualitas dhisik utawa ing layar sing nampilake HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versi rentang standar; HDR nganggo Kualitas dhisik utawa ing layar sing nampilake HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub nganggo channel iki kanggo langganan, playlist, seneng, lan riwayat",
+  "Switch channel": "Ganti channel",
+  "Could not read the channels": "Ora bisa maca channel",
+  "This Google account has only one channel": "Akun Google iki mung duwe siji channel",
+  "Remove the current channel's subscriptions from the library": "Busak langganan channel saiki saka perpustakaan"
 }

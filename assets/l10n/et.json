@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10 kiht akna all",
   "HDR mapped to standard range": "HDR teisendatud standardulatusse",
   "Not confirmed": "Kinnitamata",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standardulatuse versioon; HDR režiimiga Kvaliteet enne või ekraanil, mis HDR-i kuvab"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standardulatuse versioon; HDR režiimiga Kvaliteet enne või ekraanil, mis HDR-i kuvab",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub kasutab seda kanalit tellimuste, esitusloendite, meeldimiste ja ajaloo jaoks",
+  "Switch channel": "Vaheta kanalit",
+  "Could not read the channels": "Kanaleid ei õnnestunud lugeda",
+  "This Google account has only one channel": "Sellel Google’i kontol on ainult üks kanal",
+  "Remove the current channel's subscriptions from the library": "Eemalda praeguse kanali tellimused meediakogust"
 }

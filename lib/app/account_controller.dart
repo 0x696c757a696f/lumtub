@@ -124,6 +124,37 @@ class AccountController extends ChangeNotifier {
     }());
   }
 
+  /// Makes the browser sign-in act as another channel of the account, by
+  /// [change], then reads its name and picture and copies it into the
+  /// library. With [dropPrevious], the subscriptions of the channel acted
+  /// as until now leave the library, except those the new one has too; on
+  /// YouTube nothing changes.
+  Future<void> switchChannel(void Function() change, {bool dropPrevious = false}) async {
+    if (!viaWeb || syncing) return;
+    List<ChannelRef>? previous;
+    if (dropPrevious) {
+      try {
+        previous = await _actor.subscriptions();
+      } catch (e) {
+        logWarn("Could not read the previous channel's subscriptions: $e");
+      }
+    }
+    change();
+    if (!viaWeb) return;
+    _webRead = true;
+    _ratings.clear();
+    _loadedRatings.clear();
+    try {
+      final me = await WebAccountApi(web!).me();
+      webName = me.name;
+      webAvatar = me.avatar;
+      notifyListeners();
+      await sync(likes: me.likes, replacing: previous);
+    } catch (e) {
+      logWarn("Could not read the browser sign-in's channel: $e");
+    }
+  }
+
   /// Signed in with the permission to like, comment, save and subscribe.
   bool get canWrite => signedIn && canWriteWith(scope);
 
@@ -222,7 +253,9 @@ class AccountController extends ChangeNotifier {
 
   /// Follows every subscribed channel and mirrors the account's playlists,
   /// including liked videos, into the local library.
-  Future<void> sync({String? likes}) async {
+  /// With [replacing], the subscriptions of another channel copied before,
+  /// those of them the account no longer has leave the library.
+  Future<void> sync({String? likes, List<ChannelRef>? replacing}) async {
     if (!active || syncing) return;
     syncing = true;
     error = null;
@@ -232,6 +265,11 @@ class AccountController extends ChangeNotifier {
       final api = _actor;
       final channels = await api.subscriptions();
       final added = library.followAll(channels);
+      if (replacing != null) {
+        final kept = {for (final c in channels) c.id};
+        final removed = library.unfollowAll({for (final c in replacing) c.id}.difference(kept));
+        logInfo('YouTube sync: $removed subscriptions of the previous channel removed');
+      }
       var likesId = likes;
       // Sign-ins from before the picture was kept learn it at their next sync.
       if (web) {

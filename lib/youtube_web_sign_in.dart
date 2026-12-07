@@ -31,6 +31,11 @@ abstract interface class WebInnerTube {
 /// YouTube's answer to a signed-in request: its status and body.
 typedef SignedAnswer = ({int status, Uint8List body});
 
+/// A channel the signed-in Google account can act as: its own ([pageId]
+/// null) or a brand channel it manages, as YouTube's channel switcher
+/// lists them.
+typedef YoutubeChannel = ({String name, String? handle, String? photo, String? pageId});
+
 /// What keeps the saved cookies shut, as the Rust core reports it.
 enum CookieGuard { presence, hardware, keyring, account, file }
 
@@ -54,6 +59,12 @@ class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCo
 
   /// Opened since the app started: the system no longer asks.
   bool unlocked = false;
+
+  /// The brand channel requests act as; null for the Google account's own.
+  String? pageId;
+
+  /// Counts the channel switches made in this run.
+  int channelSwitches = 0;
 
   /// While the browser window is open: its name.
   String? browser;
@@ -91,6 +102,12 @@ class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCo
   @override
   bool get signedIn => _signedIn;
 
+  @visibleForTesting
+  set signedIn(bool value) {
+    _signedIn = value;
+    _notify();
+  }
+
   /// What the system's prompt says when it asks to open the cookies.
   static String get reason => tr('Lumtub wants to use your saved YouTube sign-in');
 
@@ -107,6 +124,7 @@ class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCo
     if (data is! Map) return;
     _signedIn = data['signedIn'] == true;
     unlocked = data['unlocked'] == true;
+    pageId = data['pageId'] is String ? data['pageId'] as String : null;
     guard = CookieGuard.values.where((g) => g.name == data['guard']).firstOrNull;
     _notify();
   }
@@ -296,6 +314,59 @@ class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCo
     return (status: status, body: message[1] as Uint8List);
   }
 
+  /// Whether this core can switch between the account's channels.
+  static bool get canSwitchChannel => _native?.channels != null && _native?.setChannel != null;
+
+  /// The channels of the signed-in Google account, as YouTube's channel
+  /// switcher lists them; null when they could not be read. It may bring
+  /// up the system's prompt to open the cookies.
+  Future<List<YoutubeChannel>?> channels() async {
+    final read = _native?.channels;
+    if (read == null) return null;
+    final answer = await post(
+        'account/accounts_list',
+        const {
+          'requestType': 'ACCOUNTS_LIST_REQUEST_TYPE_CHANNEL_SWITCHER',
+          'callCircumstance': 'SWITCHING_USERS_FULL',
+        },
+        ask: true);
+    if (answer == null || answer.status != 200) return null;
+    final body = answer.body;
+    final buffer = malloc<Uint8>(body.isEmpty ? 1 : body.length);
+    final Object? list;
+    try {
+      buffer.asTypedList(body.length).setAll(0, body);
+      list = jsonDecode(_take(read(buffer, body.length)) ?? 'null');
+    } finally {
+      malloc.free(buffer);
+    }
+    if (list is! List) return null;
+    return [
+      for (final item in list)
+        if (item case {'name': final String name})
+          (
+            name: name,
+            handle: item['handle'] is String ? item['handle'] as String : null,
+            photo: item['photo'] is String ? item['photo'] as String : null,
+            pageId: item['pageId'] is String ? item['pageId'] as String : null,
+          ),
+    ];
+  }
+
+  /// Acts as the channel [pageId] from now on, or as the Google account's
+  /// own channel when null; the choice is kept until the next sign-in.
+  void setChannel(String? pageId) {
+    final set = _native?.setChannel;
+    if (set == null || !signedIn) return;
+    _read(_take(_withText(jsonEncode({'pageId': pageId}), set)));
+    if (this.pageId != pageId) return;
+    channelSwitches++;
+    logInfo(pageId == null
+        ? "Browser sign-in now acts as the account's own channel"
+        : 'Browser sign-in now acts as a brand channel');
+    _notify();
+  }
+
   /// Adds [videoId], watched from [from] to [to] seconds of [length], to
   /// the account's YouTube history; the reason it could not, or null. It
   /// never brings up the system's prompt to open the cookies.
@@ -413,6 +484,14 @@ class _Bindings {
         wipeCookies = library.providesSymbol('lumtub_web_wipe_cookies')
             ? library.lookupFunction<Void Function(Pointer<Uint8>, Size),
                 void Function(Pointer<Uint8>, int)>('lumtub_web_wipe_cookies')
+            : null,
+        channels = library.providesSymbol('lumtub_web_channels')
+            ? library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+                Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_web_channels')
+            : null,
+        setChannel = library.providesSymbol('lumtub_web_set_channel')
+            ? library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+                Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_web_set_channel')
             : null;
 
   final Pointer<Utf8> Function(Pointer<Uint8>, int) open;
@@ -426,4 +505,6 @@ class _Bindings {
   final void Function(Pointer<Uint8>, int)? wipeCookies;
   final bool Function(int port, Pointer<Uint8>, int)? watched;
   final bool Function(int port, Pointer<Uint8>, int)? reseal;
+  final Pointer<Utf8> Function(Pointer<Uint8>, int)? channels;
+  final Pointer<Utf8> Function(Pointer<Uint8>, int)? setChannel;
 }

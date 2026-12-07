@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "విండో కింద HDR10 లేయర్",
   "HDR mapped to standard range": "HDR ప్రామాణిక రేంజ్‌కు మ్యాప్ చేయబడింది",
   "Not confirmed": "నిర్ధారించబడలేదు",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "ప్రామాణిక రేంజ్ వెర్షన్; నాణ్యతకు ప్రాధాన్యంతో లేదా HDR చూపే స్క్రీన్‌పై HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "ప్రామాణిక రేంజ్ వెర్షన్; నాణ్యతకు ప్రాధాన్యంతో లేదా HDR చూపే స్క్రీన్‌పై HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "సబ్‌స్క్రిప్షన్‌లు, ప్లేలిస్ట్‌లు, లైక్‌లు, హిస్టరీ కోసం Lumtub ఈ ఛానెల్‌ను ఉపయోగిస్తుంది",
+  "Switch channel": "ఛానెల్ మార్చు",
+  "Could not read the channels": "ఛానెల్‌లను చదవలేకపోయాము",
+  "This Google account has only one channel": "ఈ Google ఖాతాకు ఒకే ఒక ఛానెల్ ఉంది",
+  "Remove the current channel's subscriptions from the library": "ప్రస్తుత ఛానెల్ సబ్‌స్క్రిప్షన్‌లను లైబ్రరీ నుండి తీసివేయి"
 }

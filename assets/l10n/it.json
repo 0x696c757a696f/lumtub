@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Livello HDR10 sotto la finestra",
   "HDR mapped to standard range": "HDR convertito in gamma standard",
   "Not confirmed": "Non confermato",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versione in gamma standard; HDR con Qualità prima di tutto o su uno schermo che mostra l'HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versione in gamma standard; HDR con Qualità prima di tutto o su uno schermo che mostra l'HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub usa questo canale per iscrizioni, playlist, Mi piace e cronologia",
+  "Switch channel": "Cambia canale",
+  "Could not read the channels": "Impossibile leggere i canali",
+  "This Google account has only one channel": "Questo account Google ha un solo canale",
+  "Remove the current channel's subscriptions from the library": "Rimuovi dalla libreria le iscrizioni del canale attuale"
 }

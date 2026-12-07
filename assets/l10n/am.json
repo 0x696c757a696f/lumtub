@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "ከመስኮቱ በታች HDR10 ንብርብር",
   "HDR mapped to standard range": "HDR ወደ መደበኛ ክልል ተቀይሯል",
   "Not confirmed": "አልተረጋገጠም",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "የመደበኛ ክልል ስሪት፤ HDR በጥራት ቅድሚያ ወይም HDR በሚያሳይ ማያ ገጽ ላይ"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "የመደበኛ ክልል ስሪት፤ HDR በጥራት ቅድሚያ ወይም HDR በሚያሳይ ማያ ገጽ ላይ",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub ይህን ቻናል ለምዝገባዎች፣ ለአጫዋች ዝርዝሮች፣ ለመውደዶች እና ለታሪክ ይጠቀማል",
+  "Switch channel": "ቻናል ቀይር",
+  "Could not read the channels": "ቻናሎቹን ማንበብ አልተቻለም",
+  "This Google account has only one channel": "ይህ የGoogle መለያ አንድ ቻናል ብቻ አለው",
+  "Remove the current channel's subscriptions from the library": "የአሁኑን ቻናል ምዝገባዎች ከቤተ-መጽሐፍቱ አስወግድ"
 }

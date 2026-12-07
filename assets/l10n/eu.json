@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10 geruza leihoaren azpian",
   "HDR mapped to standard range": "HDR barruti estandarrera egokitua",
   "Not confirmed": "Berretsi gabe",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Barruti estandarreko bertsioa; HDR Kalitatea lehenik moduan edo HDR erakusten duen pantailan"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Barruti estandarreko bertsioa; HDR Kalitatea lehenik moduan edo HDR erakusten duen pantailan",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub-ek kanal hau erabiltzen du harpidetzetarako, erreprodukzio-zerrendetarako, gustukoetarako eta historiarako",
+  "Switch channel": "Aldatu kanala",
+  "Could not read the channels": "Ezin izan dira kanalak irakurri",
+  "This Google account has only one channel": "Google kontu honek kanal bakarra du",
+  "Remove the current channel's subscriptions from the library": "Kendu uneko kanalaren harpidetzak liburutegitik"
 }

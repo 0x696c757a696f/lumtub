@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
-use reqwest::header::HeaderValue;
-use serde::Deserialize;
+use reqwest::header::{HeaderMap, HeaderValue};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -165,6 +165,9 @@ struct Session {
     /// The user closed the Windows Hello prompt; asked again only for
     /// something they do.
     declined: bool,
+    /// The page id of the brand channel requests act as, chosen in
+    /// Settings; none acts as the Google account's own channel.
+    page_id: Option<String>,
 }
 
 static SESSION: LazyLock<Mutex<Session>> = LazyLock::new(|| {
@@ -176,6 +179,7 @@ static SESSION: LazyLock<Mutex<Session>> = LazyLock::new(|| {
         guard: None,
         open: None,
         declined: false,
+        page_id: None,
     })
 });
 
@@ -366,8 +370,8 @@ fn sensitive(text: &str) -> Option<HeaderValue> {
 }
 
 /// The `Cookie` and `Authorization` headers of an open sign-in, made now,
-/// and the address requests go to.
-fn signed_headers() -> Option<(HeaderValue, HeaderValue, String)> {
+/// the address requests go to, and the brand channel they act as.
+fn signed_headers() -> Option<(HeaderValue, HeaderValue, String, Option<String>)> {
     let seconds = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -383,7 +387,12 @@ fn signed_headers() -> Option<(HeaderValue, HeaderValue, String)> {
         })
     });
     let (cookie, authorization) = headers.flatten()?;
-    Some((cookie, authorization, session.base.clone()))
+    Some((
+        cookie,
+        authorization,
+        session.base.clone(),
+        session.page_id.clone(),
+    ))
 }
 
 /// Answers on [port]: `[status, body_bytes]`, `[-1]` signed out, `[-4]`
@@ -415,10 +424,11 @@ async fn innertube(port: i64, request: Request) {
         Ok(Err(Shut::Broken(why))) => return fail(-3, Some(why)),
         Err(e) => return fail(-3, Some(e.to_string())),
     }
-    let Some((cookie, authorization, base)) = signed_headers() else {
+    let Some((cookie, authorization, base, page_id)) = signed_headers() else {
         return fail(-1, None);
     };
-    let body = web_body(&request.body, &request.hl, &request.client_version);
+    let mut body = web_body(&request.body, &request.hl, &request.client_version);
+    act_as(&mut body, page_id.as_deref());
     let sent = client()
         .post(format!(
             "{base}/youtubei/v1/{}?prettyPrint=false",
@@ -429,6 +439,7 @@ async fn innertube(port: i64, request: Request) {
         .header("X-Origin", "https://www.youtube.com")
         .header("Origin", "https://www.youtube.com")
         .header("X-Goog-AuthUser", "0")
+        .headers(channel_headers(page_id.as_deref()))
         .header("X-Youtube-Client-Name", "1")
         .header("X-Youtube-Client-Version", request.client_version.as_str())
         .header(
@@ -464,6 +475,7 @@ fn status() -> Value {
         "signedIn": session.open.is_some() || session.sealed.is_some(),
         "guard": session.guard.map(Guard::name),
         "unlocked": session.open.is_some(),
+        "pageId": session.page_id,
     })
 }
 
@@ -499,6 +511,9 @@ pub unsafe extern "C" fn lumtub_web_open(
         session.declined = false;
         session.sealed = sealed.filter(|_| guard.is_some());
         session.guard = guard;
+        session.page_id = std::fs::read_to_string(channel_file(&file))
+            .ok()
+            .and_then(|text| valid_page_id(text.trim()).map(str::to_owned));
         session.file = Some(file);
     }
     give_json(&status())
@@ -566,6 +581,7 @@ pub unsafe extern "C" fn lumtub_web_import(port: i64, json: *const u8, length: u
                 return Err("no youtube.com cookies".to_owned());
             }
             let guard = keep(&jar, hello)?;
+            forget_channel();
             Ok((jar.len(), guard))
         })();
         // A file meant to go never stays, signed in or not.
@@ -630,7 +646,11 @@ pub unsafe extern "C" fn lumtub_web_browser_sign_in(
         );
         match outcome {
             browser_sign_in::Outcome::SignedIn(jar) => {
-                answer(port, keep(&jar, hello).map(|guard| (jar.len(), guard)))
+                let kept = keep(&jar, hello);
+                if kept.is_ok() {
+                    forget_channel();
+                }
+                answer(port, kept.map(|guard| (jar.len(), guard)))
             }
             browser_sign_in::Outcome::Closed => {
                 post(port, vec![Item::Int(-4)]);
@@ -654,8 +674,10 @@ pub extern "C" fn lumtub_web_sign_out() {
     session.open = None;
     session.sealed = None;
     session.guard = None;
+    session.page_id = None;
     if let Some(file) = &session.file {
         shred(file);
+        let _ = std::fs::remove_file(channel_file(file));
     }
 }
 
@@ -922,7 +944,7 @@ async fn watched(port: i64, request: WatchedRequest) {
         Ok(Err(Shut::Broken(why))) => return fail(why),
         Err(e) => return fail(e.to_string()),
     }
-    let Some((cookie, authorization, base)) = signed_headers() else {
+    let Some((cookie, authorization, base, page_id)) = signed_headers() else {
         return fail("signed out".into());
     };
     let watched = request.watched;
@@ -931,7 +953,7 @@ async fn watched(port: i64, request: WatchedRequest) {
     if let Some(sts) = signature_timestamp().await {
         playback["signatureTimestamp"] = json!(sts);
     }
-    let body = web_body(
+    let mut body = web_body(
         &json!({
             "videoId": watched.video_id,
             "cpn": nonce,
@@ -942,6 +964,7 @@ async fn watched(port: i64, request: WatchedRequest) {
         &watched.hl,
         &request.client_version,
     );
+    act_as(&mut body, page_id.as_deref());
     let sent = client()
         .post(format!("{base}/youtubei/v1/player?prettyPrint=false"))
         .header("Cookie", cookie.clone())
@@ -949,6 +972,7 @@ async fn watched(port: i64, request: WatchedRequest) {
         .header("X-Origin", "https://www.youtube.com")
         .header("Origin", "https://www.youtube.com")
         .header("X-Goog-AuthUser", "0")
+        .headers(channel_headers(page_id.as_deref()))
         .header("X-Youtube-Client-Name", "1")
         .header("X-Youtube-Client-Version", request.client_version.as_str())
         .header("Content-Type", "application/json")
@@ -1048,9 +1072,347 @@ pub unsafe extern "C" fn lumtub_web_watched(port: i64, json: *const u8, length: 
     true
 }
 
+/// A YouTube channel the signed-in Google account can act as: its own, or
+/// a brand channel it manages, as the website's channel switcher lists them.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Channel {
+    pub name: String,
+    /// The `@handle`, where the channel has one.
+    pub handle: Option<String>,
+    /// The channel's picture, an https address.
+    pub photo: Option<String>,
+    /// The brand channel's page id; none for the Google account's own.
+    pub page_id: Option<String>,
+    /// Whether requests act as this channel now.
+    pub chosen: bool,
+}
+
+/// Most channels read from one answer; YouTube lets one Google account
+/// manage up to 100 brand channels.
+const MAX_CHANNELS: usize = 200;
+
+/// Most JSON nodes visited, and how deep, while looking for the channels
+/// in one answer, so a hostile answer cannot make the walk unbounded.
+const MAX_NODES: usize = 200_000;
+const MAX_DEPTH: usize = 64;
+
+/// [text] when it can be a page id: 1 to 64 ASCII letters, digits, `_` or
+/// `-`. It goes into a header and a file name never sees it.
+pub fn valid_page_id(text: &str) -> Option<&str> {
+    (!text.is_empty()
+        && text.len() <= 64
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
+    .then_some(text)
+}
+
+/// Where the chosen channel is kept, next to the sealed cookies [cookies].
+/// It is a page id, not a secret, so it is kept in plain text.
+fn channel_file(cookies: &Path) -> PathBuf {
+    cookies.with_file_name("youtube-channel.txt")
+}
+
+/// A new sign-in may be another Google account: it starts as that
+/// account's own channel.
+fn forget_channel() {
+    let mut session = session();
+    session.page_id = None;
+    if let Some(file) = &session.file {
+        let _ = std::fs::remove_file(channel_file(file));
+    }
+}
+
+/// Puts [page_id] in an InnerTube body's context, as the website does
+/// when it acts as a brand channel.
+fn act_as(body: &mut Value, page_id: Option<&str>) {
+    let Some(page_id) = page_id else {
+        return;
+    };
+    if let Some(context) = body.get_mut("context").and_then(Value::as_object_mut) {
+        context.insert("user".into(), json!({"onBehalfOfUser": page_id}));
+    }
+}
+
+/// The header that makes a request act as brand channel [page_id], as the
+/// website and yt-dlp send it; none for the account's own channel.
+fn channel_headers(page_id: Option<&str>) -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    if let Some(value) = page_id.and_then(|id| HeaderValue::from_str(id).ok()) {
+        headers.insert("X-Goog-PageId", value);
+    }
+    headers
+}
+
+/// The brand channel's page id in an `accountItem`: its `pageIdToken`, or
+/// the first half of a `datasyncIdToken` "page||user" (the account's own
+/// channel has "user||"). Bounded by [MAX_NODES] and [MAX_DEPTH].
+fn page_id_of(item: &Value) -> Option<String> {
+    let mut stack = vec![(item, 0usize)];
+    let mut visited = 0usize;
+    let mut from_sync = None;
+    while let Some((node, depth)) = stack.pop() {
+        visited += 1;
+        if visited > MAX_NODES || depth > MAX_DEPTH {
+            break;
+        }
+        match node {
+            Value::Object(map) => {
+                if let Some(id) = map
+                    .get("pageIdToken")
+                    .and_then(|token| token.get("pageId"))
+                    .and_then(Value::as_str)
+                    .and_then(valid_page_id)
+                {
+                    return Some(id.to_owned());
+                }
+                if let Some(Value::String(sync)) = map
+                    .get("datasyncIdToken")
+                    .and_then(|token| token.get("datasyncIdToken"))
+                    && let Some((page, user)) = sync.split_once("||")
+                    && !user.is_empty()
+                {
+                    from_sync = from_sync.or(valid_page_id(page).map(str::to_owned));
+                }
+                for value in map.values() {
+                    stack.push((value, depth + 1));
+                }
+            }
+            Value::Array(list) => {
+                for value in list {
+                    stack.push((value, depth + 1));
+                }
+            }
+            _ => {}
+        }
+    }
+    from_sync
+}
+
+/// The channels in an `account/accounts_list` answer of the website's
+/// channel switcher, in its order, each once; [chosen] is the page id
+/// requests act as now. Linear in the answer, within [MAX_NODES],
+/// [MAX_DEPTH] and [MAX_CHANNELS].
+pub fn channels(answer: &Value, chosen: Option<&str>) -> Vec<Channel> {
+    let mut items = Vec::new();
+    let mut stack = vec![(answer, 0usize)];
+    let mut visited = 0usize;
+    while let Some((node, depth)) = stack.pop() {
+        visited += 1;
+        if visited > MAX_NODES || depth > MAX_DEPTH || items.len() >= MAX_CHANNELS {
+            break;
+        }
+        match node {
+            Value::Object(map) => {
+                if let Some(item @ Value::Object(_)) = map.get("accountItem") {
+                    items.push(item);
+                }
+                // Pushed in reverse so the walk keeps the answer's order.
+                for value in map.values().rev() {
+                    stack.push((value, depth + 1));
+                }
+            }
+            Value::Array(list) => {
+                for value in list.iter().rev() {
+                    stack.push((value, depth + 1));
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out: Vec<Channel> = Vec::new();
+    for item in items {
+        if item.get("isDisabled").and_then(Value::as_bool) == Some(true) {
+            continue;
+        }
+        let name = crate::innertube::text_of(item.get("accountName"));
+        let name = name.trim();
+        if name.is_empty() {
+            continue;
+        }
+        let page_id = page_id_of(item);
+        if out.iter().any(|c| c.page_id == page_id) {
+            continue;
+        }
+        let handle = crate::innertube::text_of(item.get("channelHandle"));
+        let photo = item
+            .get("accountPhoto")
+            .and_then(|photo| photo.get("thumbnails"))
+            .and_then(Value::as_array)
+            .and_then(|list| list.last())
+            .and_then(|picture| picture.get("url"))
+            .and_then(Value::as_str)
+            .filter(|url| url.starts_with("https://") && url.len() <= 2048)
+            .map(str::to_owned);
+        out.push(Channel {
+            name: name.chars().take(200).collect(),
+            handle: Some(handle.trim().chars().take(200).collect::<String>())
+                .filter(|h| !h.is_empty()),
+            photo,
+            chosen: page_id.as_deref() == chosen,
+            page_id,
+        });
+    }
+    out
+}
+
+/// The channels in the `account/accounts_list` answer [body] (the
+/// website's channel switcher), as JSON `[{"name", "handle", "photo",
+/// "pageId", "chosen"}]`; `[]` when it lists none.
+///
+/// # Safety
+/// [body] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_web_channels(
+    body: *const u8,
+    length: usize,
+) -> *mut std::os::raw::c_char {
+    // SAFETY: `body` points to `length` readable bytes, per this function's `# Safety`.
+    let answer: Value =
+        serde_json::from_str(unsafe { crate::taste::outside(body, length) }).unwrap_or_default();
+    let chosen = session().page_id.clone();
+    give_json(&channels(&answer, chosen.as_deref()))
+}
+
+/// Makes requests act as the channel [json] `{"pageId"}` names, a brand
+/// channel of the signed-in account, or as the account's own channel when
+/// it is null, and keeps the choice; answers `{"signedIn", "guard",
+/// "unlocked", "pageId"}`, unchanged when the id is not one.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_web_set_channel(
+    json: *const u8,
+    length: usize,
+) -> *mut std::os::raw::c_char {
+    // SAFETY: `json` points to `length` readable bytes, per this function's `# Safety`.
+    let options: Value = serde_json::from_str(unsafe { text(json, length) }).unwrap_or_default();
+    let page_id = match options.get("pageId") {
+        Some(Value::String(id)) => match valid_page_id(id) {
+            Some(id) => Some(id.to_owned()),
+            None => return give_json(&status()),
+        },
+        Some(Value::Null) | None => None,
+        Some(_) => return give_json(&status()),
+    };
+    {
+        let mut session = session();
+        if session.open.is_none() && session.sealed.is_none() {
+            drop(session);
+            return give_json(&status());
+        }
+        if let Some(file) = &session.file {
+            let kept = channel_file(file);
+            let _ = match &page_id {
+                Some(id) => vault::write_private(&kept, id.as_bytes()).map_err(|e| e.to_string()),
+                None => std::fs::remove_file(&kept).map_err(|e| e.to_string()),
+            };
+        }
+        session.page_id = page_id;
+    }
+    give_json(&status())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The shape of the website's channel switcher answer, cut down.
+    fn switcher() -> Value {
+        let item = |name: &str, handle: &str, tokens: Value, selected: bool| {
+            json!({"accountItem": {
+                "accountName": {"simpleText": name},
+                "accountPhoto": {"thumbnails": [
+                    {"url": "https://yt3.ggpht.com/small", "width": 48},
+                    {"url": "https://yt3.ggpht.com/big", "width": 88}
+                ]},
+                "isSelected": selected,
+                "isDisabled": false,
+                "hasChannel": true,
+                "channelHandle": {"simpleText": handle},
+                "serviceEndpoint": {"selectActiveIdentityEndpoint": {"supportedTokens": tokens}}
+            }})
+        };
+        json!({"actions": [{"getMultiPageMenuAction": {"menu": {"multiPageMenuRenderer": {
+            "sections": [{"accountSectionListRenderer": {"contents": [{
+                "accountItemSectionRenderer": {"contents": [
+                    item("Kid", "@kid", json!([
+                        {"accountStateToken": {"hasChannel": true, "obfuscatedGaiaId": "111"}},
+                        {"datasyncIdToken": {"datasyncIdToken": "111||"}}
+                    ]), true),
+                    item("Me", "@me", json!([
+                        {"pageIdToken": {"pageId": "222"}},
+                        {"datasyncIdToken": {"datasyncIdToken": "222||111"}}
+                    ]), false),
+                    item("Old", "", json!([
+                        {"datasyncIdToken": {"datasyncIdToken": "333||111"}}
+                    ]), false),
+                    item("Me again", "@me", json!([{"pageIdToken": {"pageId": "222"}}]), false),
+                    item("Bad", "", json!([{"pageIdToken": {"pageId": "2 2"}}]), false),
+                    {"compactLinkRenderer": {"title": {"simpleText": "Add account"}}}
+                ]}
+            }]}}]
+        }}}}]})
+    }
+
+    #[test]
+    fn lists_the_channels_of_the_switcher() {
+        let list = channels(&switcher(), None);
+        let names: Vec<_> = list.iter().map(|c| c.name.as_str()).collect();
+        // "Me again" repeats a page id and "Bad" has none that is valid, so
+        // it reads as the account's own channel, which is listed already.
+        assert_eq!(names, ["Kid", "Me", "Old"]);
+        assert_eq!(list[0].page_id, None);
+        assert!(list[0].chosen);
+        assert_eq!(list[1].page_id.as_deref(), Some("222"));
+        assert_eq!(list[1].handle.as_deref(), Some("@me"));
+        assert_eq!(list[1].photo.as_deref(), Some("https://yt3.ggpht.com/big"));
+        assert_eq!(list[2].page_id.as_deref(), Some("333"));
+        assert_eq!(list[2].handle, None);
+        let list = channels(&switcher(), Some("222"));
+        let chosen: Vec<_> = list.iter().map(|c| c.chosen).collect();
+        assert_eq!(chosen, [false, true, false]);
+    }
+
+    #[test]
+    fn lists_nothing_from_other_answers() {
+        assert!(channels(&json!({"responseContext": {}}), None).is_empty());
+        assert!(channels(&json!([1, "x", null]), None).is_empty());
+        let deep = (0..500).fold(
+            json!({"accountItem": {"accountName": "x"}}),
+            |inner, _| json!({"a": [inner]}),
+        );
+        assert!(channels(&deep, None).is_empty());
+    }
+
+    #[test]
+    fn page_ids_are_plain() {
+        assert_eq!(valid_page_id("1234567890"), Some("1234567890"));
+        for bad in ["", "1 2", "12\r\nX-Evil: 1", "../x", &"9".repeat(65)] {
+            assert_eq!(valid_page_id(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn acts_as_the_chosen_channel() {
+        let mut body = web_body(&json!({"browseId": "FEchannels"}), "en", "2.0");
+        act_as(&mut body, None);
+        assert!(body["context"].get("user").is_none());
+        act_as(&mut body, Some("222"));
+        assert_eq!(body["context"]["user"]["onBehalfOfUser"], "222");
+        assert_eq!(body["context"]["client"]["clientName"], "WEB");
+        assert_eq!(body["browseId"], "FEchannels");
+    }
+
+    #[test]
+    fn sends_the_page_id_only_for_a_brand_channel() {
+        assert!(channel_headers(None).is_empty());
+        let headers = channel_headers(Some("222"));
+        assert_eq!(headers.len(), 1);
+        assert_eq!(headers["X-Goog-PageId"], "222");
+    }
 
     #[test]
     fn finds_the_player_and_its_signature_timestamp() {
@@ -1190,8 +1552,35 @@ mod tests {
         };
         assert_eq!(
             status(),
-            json!({"signedIn": true, "guard": guard.name(), "unlocked": false})
+            json!({"signedIn": true, "guard": guard.name(), "unlocked": false, "pageId": null})
         );
+        // The chosen channel is kept across starts, and a bad id changes nothing.
+        let set = |json: &str| {
+            // SAFETY: `json` is a live `&str` and the pointer and length are its own; the returned
+            // string comes from `give` and is freed once.
+            unsafe {
+                crate::taste::lumtub_string_free(lumtub_web_set_channel(json.as_ptr(), json.len()))
+            };
+        };
+        set(r#"{"pageId": "1234567890"}"#);
+        set(r#"{"pageId": "12 34"}"#);
+        // SAFETY: as above.
+        unsafe {
+            crate::taste::lumtub_string_free(lumtub_web_open(options.as_ptr(), options.len()))
+        };
+        assert_eq!(status()["pageId"], "1234567890");
+        assert_eq!(
+            std::fs::read_to_string(folder.join("youtube-channel.txt")).unwrap(),
+            "1234567890"
+        );
+        set(r#"{"pageId": null}"#);
+        assert_eq!(status()["pageId"], Value::Null);
+        assert!(!folder.join("youtube-channel.txt").exists());
+        set(r#"{"pageId": "42"}"#);
+        forget_channel();
+        assert_eq!(status()["pageId"], Value::Null);
+        assert!(!folder.join("youtube-channel.txt").exists());
+        set(r#"{"pageId": "42"}"#);
         assert!(unlock(false).is_ok());
         let header = session()
             .open
@@ -1202,6 +1591,8 @@ mod tests {
         assert_eq!(header.as_deref(), Some("SAPISID=abc; LOGIN_INFO=x"));
         lumtub_web_sign_out();
         assert!(!folder.join("youtube-cookies.bin").exists());
+        assert!(!folder.join("youtube-channel.txt").exists());
+        assert_eq!(status()["pageId"], Value::Null);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

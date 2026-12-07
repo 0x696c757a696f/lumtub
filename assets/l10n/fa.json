@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "لایهٔ HDR10 زیر پنجره",
   "HDR mapped to standard range": "HDR به برد استاندارد نگاشت شد",
   "Not confirmed": "تأیید نشده",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "نسخهٔ برد استاندارد؛ HDR با «اولویت کیفیت» یا روی صفحه‌ای که HDR نشان می‌دهد"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "نسخهٔ برد استاندارد؛ HDR با «اولویت کیفیت» یا روی صفحه‌ای که HDR نشان می‌دهد",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub از این کانال برای اشتراک‌ها، فهرست‌های پخش، پسندها و سابقه استفاده می‌کند",
+  "Switch channel": "تغییر کانال",
+  "Could not read the channels": "خواندن کانال‌ها ممکن نشد",
+  "This Google account has only one channel": "این حساب Google فقط یک کانال دارد",
+  "Remove the current channel's subscriptions from the library": "حذف اشتراک‌های کانال فعلی از کتابخانه"
 }

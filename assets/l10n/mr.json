@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "विंडोखाली HDR10 लेयर",
   "HDR mapped to standard range": "HDR स्टँडर्ड रेंजमध्ये मॅप केले",
   "Not confirmed": "निश्चित नाही",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "स्टँडर्ड रेंज आवृत्ती; गुणवत्ता प्रथम असताना किंवा HDR दाखवणाऱ्या स्क्रीनवर HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "स्टँडर्ड रेंज आवृत्ती; गुणवत्ता प्रथम असताना किंवा HDR दाखवणाऱ्या स्क्रीनवर HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub सदस्यता, प्लेलिस्ट, लाइक आणि इतिहासासाठी हे चॅनल वापरते",
+  "Switch channel": "चॅनल बदला",
+  "Could not read the channels": "चॅनल वाचता आले नाहीत",
+  "This Google account has only one channel": "या Google खात्यात फक्त एक चॅनल आहे",
+  "Remove the current channel's subscriptions from the library": "सध्याच्या चॅनलच्या सदस्यता लायब्ररीतून काढा"
 }

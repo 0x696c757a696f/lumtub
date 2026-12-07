@@ -309,6 +309,7 @@ extension LifecycleActions on AppController {
         accountFeed = YoutubeAccountFeed(web);
         _webWasSignedIn = web.signedIn;
         _webSignIns = web.signIns;
+        _webChannelSwitches = web.channelSwitches;
         _forgetTvSignIn(directories.data.path);
         this.player = player;
         madePlayer = null;

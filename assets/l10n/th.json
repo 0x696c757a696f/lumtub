@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "เลเยอร์ HDR10 ใต้หน้าต่าง",
   "HDR mapped to standard range": "HDR ที่แมปเป็นช่วงมาตรฐาน",
   "Not confirmed": "ยังไม่ยืนยัน",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "เวอร์ชันช่วงมาตรฐาน; HDR เมื่อเลือกคุณภาพก่อน หรือบนหน้าจอที่แสดง HDR ได้"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "เวอร์ชันช่วงมาตรฐาน; HDR เมื่อเลือกคุณภาพก่อน หรือบนหน้าจอที่แสดง HDR ได้",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub ใช้ช่องนี้สำหรับการติดตาม เพลย์ลิสต์ การกดชอบ และประวัติ",
+  "Switch channel": "สลับช่อง",
+  "Could not read the channels": "อ่านรายการช่องไม่ได้",
+  "This Google account has only one channel": "บัญชี Google นี้มีช่องเดียว",
+  "Remove the current channel's subscriptions from the library": "นำการติดตามของช่องปัจจุบันออกจากคลัง"
 }

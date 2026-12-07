@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "ವಿಂಡೋದ ಕೆಳಗಿನ HDR10 ಲೇಯರ್",
   "HDR mapped to standard range": "HDR ಅನ್ನು ಸ್ಟ್ಯಾಂಡರ್ಡ್ ರೇಂಜ್‌ಗೆ ಮ್ಯಾಪ್ ಮಾಡಲಾಗಿದೆ",
   "Not confirmed": "ದೃಢೀಕರಿಸಿಲ್ಲ",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "ಸ್ಟ್ಯಾಂಡರ್ಡ್ ರೇಂಜ್ ಆವೃತ್ತಿ; “ಗುಣಮಟ್ಟ ಮೊದಲು” ಆಯ್ಕೆಯಲ್ಲಿ ಅಥವಾ HDR ತೋರಿಸುವ ಪರದೆಯಲ್ಲಿ HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "ಸ್ಟ್ಯಾಂಡರ್ಡ್ ರೇಂಜ್ ಆವೃತ್ತಿ; “ಗುಣಮಟ್ಟ ಮೊದಲು” ಆಯ್ಕೆಯಲ್ಲಿ ಅಥವಾ HDR ತೋರಿಸುವ ಪರದೆಯಲ್ಲಿ HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "ಚಂದಾದಾರಿಕೆಗಳು, ಪ್ಲೇಪಟ್ಟಿಗಳು, ಇಷ್ಟಗಳು ಮತ್ತು ಇತಿಹಾಸಕ್ಕಾಗಿ Lumtub ಈ ಚಾನಲ್ ಬಳಸುತ್ತದೆ",
+  "Switch channel": "ಚಾನಲ್ ಬದಲಿಸಿ",
+  "Could not read the channels": "ಚಾನಲ್‌ಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ",
+  "This Google account has only one channel": "ಈ Google ಖಾತೆಯಲ್ಲಿ ಒಂದೇ ಚಾನಲ್ ಇದೆ",
+  "Remove the current channel's subscriptions from the library": "ಪ್ರಸ್ತುತ ಚಾನಲ್‌ನ ಚಂದಾದಾರಿಕೆಗಳನ್ನು ಲೈಬ್ರರಿಯಿಂದ ತೆಗೆದುಹಾಕಿ"
 }

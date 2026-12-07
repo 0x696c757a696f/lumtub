@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Слой HDR10 пад акном",
   "HDR mapped to standard range": "HDR пераўтвораны ў стандартны дыяпазон",
   "Not confirmed": "Не пацверджана",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Версія са стандартным дыяпазонам; HDR пры рэжыме «Якасць у прыярытэце» або на экране, які паказвае HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Версія са стандартным дыяпазонам; HDR пры рэжыме «Якасць у прыярытэце» або на экране, які паказвае HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub выкарыстоўвае гэты канал для падпісак, плэйлістоў, упадабанняў і гісторыі",
+  "Switch channel": "Змяніць канал",
+  "Could not read the channels": "Не ўдалося прачытаць каналы",
+  "This Google account has only one channel": "У гэтага акаўнта Google толькі адзін канал",
+  "Remove the current channel's subscriptions from the library": "Выдаліць з бібліятэкі падпіскі бягучага канала"
 }

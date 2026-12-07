@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Терезе астындағы HDR10 қабаты",
   "HDR mapped to standard range": "HDR стандартты диапазонға түрлендірілді",
   "Not confirmed": "Расталмаған",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Стандартты диапазон нұсқасы; «Алдымен сапа» режимінде немесе HDR көрсететін экранда HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Стандартты диапазон нұсқасы; «Алдымен сапа» режимінде немесе HDR көрсететін экранда HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub жазылымдар, ойнату тізімдері, ұнатулар және тарих үшін осы арнаны пайдаланады",
+  "Switch channel": "Арнаны ауыстыру",
+  "Could not read the channels": "Арналарды оқу мүмкін болмады",
+  "This Google account has only one channel": "Бұл Google аккаунтында бір ғана арна бар",
+  "Remove the current channel's subscriptions from the library": "Ағымдағы арнаның жазылымдарын кітапханадан жою"
 }

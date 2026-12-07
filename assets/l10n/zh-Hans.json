@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "窗口下层的 HDR10 画面",
   "HDR mapped to standard range": "HDR 色调映射为 SDR",
   "Not confirmed": "未确认",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "播放标准动态范围（SDR）版本；「画质优先」时或在能显示 HDR 的屏幕上播放 HDR 版本"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "播放标准动态范围（SDR）版本；「画质优先」时或在能显示 HDR 的屏幕上播放 HDR 版本",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub 用这个频道同步订阅、播放列表、点赞和观看记录",
+  "Switch channel": "切换频道",
+  "Could not read the channels": "无法读取频道列表",
+  "This Google account has only one channel": "这个 Google 账号只有一个频道",
+  "Remove the current channel's subscriptions from the library": "从媒体库移除当前频道的订阅"
 }

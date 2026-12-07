@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Vrstva HDR10 pod oknom",
   "HDR mapped to standard range": "HDR namapované na štandardný rozsah",
   "Not confirmed": "Nepotvrdené",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Verzia so štandardným rozsahom; HDR pri nastavení Najprv kvalita alebo na obrazovke, ktorá HDR zobrazuje"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Verzia so štandardným rozsahom; HDR pri nastavení Najprv kvalita alebo na obrazovke, ktorá HDR zobrazuje",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub používa tento kanál na odbery, playlisty, hodnotenia Páči sa mi to a históriu",
+  "Switch channel": "Prepnúť kanál",
+  "Could not read the channels": "Kanály sa nepodarilo načítať",
+  "This Google account has only one channel": "Tento účet Google má iba jeden kanál",
+  "Remove the current channel's subscriptions from the library": "Odstrániť z knižnice odbery aktuálneho kanála"
 }

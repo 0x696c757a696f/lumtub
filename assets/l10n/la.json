@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Stratum HDR10 sub fenestra",
   "HDR mapped to standard range": "HDR in ambitum vulgarem conversum",
   "Not confirmed": "Non confirmatum",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versio ambitus vulgaris; HDR cum Qualitate primum vel in tabula quae HDR monstrat"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versio ambitus vulgaris; HDR cum Qualitate primum vel in tabula quae HDR monstrat",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub hoc canali utitur ad subscriptiones, indices, gratias et historiam",
+  "Switch channel": "Canalem mutare",
+  "Could not read the channels": "Canales legi non potuerunt",
+  "This Google account has only one channel": "Haec ratio Google unum tantum canalem habet",
+  "Remove the current channel's subscriptions from the library": "Subscriptiones canalis praesentis e bibliotheca removere"
 }

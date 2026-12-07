@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "ຊັ້ນ HDR10 ຢູ່ລຸ່ມໜ້າຕ່າງ",
   "HDR mapped to standard range": "HDR ຖືກແປງເປັນຊ່ວງມາດຕະຖານ",
   "Not confirmed": "ຍັງບໍ່ຢືນຢັນ",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "ເວີຊັນຊ່ວງມາດຕະຖານ; HDR ເມື່ອເລືອກ “ຄຸນນະພາບກ່ອນ” ຫຼື ໃນໜ້າຈໍທີ່ສະແດງ HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "ເວີຊັນຊ່ວງມາດຕະຖານ; HDR ເມື່ອເລືອກ “ຄຸນນະພາບກ່ອນ” ຫຼື ໃນໜ້າຈໍທີ່ສະແດງ HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub ໃຊ້ຊ່ອງນີ້ສຳລັບການຕິດຕາມ, ລາຍການຫຼິ້ນ, ການກົດມັກ ແລະ ປະຫວັດ",
+  "Switch channel": "ສະຫຼັບຊ່ອງ",
+  "Could not read the channels": "ອ່ານຊ່ອງບໍ່ໄດ້",
+  "This Google account has only one channel": "ບັນຊີ Google ນີ້ມີພຽງຊ່ອງດຽວ",
+  "Remove the current channel's subscriptions from the library": "ລຶບການຕິດຕາມຂອງຊ່ອງປັດຈຸບັນອອກຈາກຫ້ອງສະໝຸດ"
 }

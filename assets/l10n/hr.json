@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10 sloj ispod prozora",
   "HDR mapped to standard range": "HDR preslikan u standardni raspon",
   "Not confirmed": "Nije potvrđeno",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Verzija u standardnom rasponu; HDR uz Kvaliteta prvo ili na zaslonu koji prikazuje HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Verzija u standardnom rasponu; HDR uz Kvaliteta prvo ili na zaslonu koji prikazuje HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub koristi ovaj kanal za pretplate, popise za reprodukciju, sviđanja i povijest",
+  "Switch channel": "Promijeni kanal",
+  "Could not read the channels": "Kanali se ne mogu pročitati",
+  "This Google account has only one channel": "Ovaj Google račun ima samo jedan kanal",
+  "Remove the current channel's subscriptions from the library": "Ukloni iz biblioteke pretplate trenutačnog kanala"
 }

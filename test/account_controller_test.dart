@@ -184,6 +184,17 @@ void main() {
     expect(library.playlists.map((p) => (p.id, p.name)), [('yt:PL2', 'b2')]);
   });
 
+  test('switching channels can take the old channel\'s subscriptions out of the library', () {
+    library.followAll(const [ChannelRef('UCkid', 'Kid'), ChannelRef('UCboth', 'Both')]);
+    library.toggleFollow(const ChannelRef('UCmine', 'Mine'));
+    final group = library.addGroup('g', {'UCkid', 'UCmine'});
+    expect(library.unfollowAll({'UCkid', 'UCnever'}), 1);
+    expect(library.channels.map((c) => c.id), ['UCboth', 'UCmine']);
+    expect(library.isFollowing('UCkid'), isFalse);
+    expect(group.channels, {'UCmine'});
+    expect(library.unfollowAll(const {}), 0);
+  });
+
   test('a damaged credentials file means signed out', () async {
     await File('${dir.path}/google-account.bin').writeAsBytes([1, 2, 3]);
     final account = controller([]);

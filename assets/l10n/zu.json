@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Isendlalelo se-HDR10 ngaphansi kwefasitela",
   "HDR mapped to standard range": "I-HDR iguqulelwe ebubanzini bejwayelekile",
   "Not confirmed": "Akuqinisekisiwe",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Inguqulo yobubanzi bejwayelekile; i-HDR nge-Ikhwalithi kuqala noma esikrinini esibonisa i-HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Inguqulo yobubanzi bejwayelekile; i-HDR nge-Ikhwalithi kuqala noma esikrinini esibonisa i-HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "I-Lumtub isebenzisa lesi siteshi kokubhalisile, uhlu lokudlala, okuthandiwe nomlando",
+  "Switch channel": "Shintsha isiteshi",
+  "Could not read the channels": "Ayikwazanga ukufunda iziteshi",
+  "This Google account has only one channel": "Le akhawunti ye-Google inesiteshi esisodwa kuphela",
+  "Remove the current channel's subscriptions from the library": "Susa okubhalisile kwesiteshi samanje kumtapo"
 }

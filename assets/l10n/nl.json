@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10-laag onder het venster",
   "HDR mapped to standard range": "HDR omgezet naar standaardbereik",
   "Not confirmed": "Niet bevestigd",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versie in standaardbereik; HDR bij Kwaliteit eerst of op een scherm dat HDR toont"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versie in standaardbereik; HDR bij Kwaliteit eerst of op een scherm dat HDR toont",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub gebruikt dit kanaal voor abonnementen, playlists, likes en geschiedenis",
+  "Switch channel": "Van kanaal wisselen",
+  "Could not read the channels": "De kanalen konden niet worden gelezen",
+  "This Google account has only one channel": "Dit Google-account heeft maar één kanaal",
+  "Remove the current channel's subscriptions from the library": "Abonnementen van het huidige kanaal uit de bibliotheek verwijderen"
 }

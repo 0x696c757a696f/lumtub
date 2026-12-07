@@ -167,23 +167,46 @@ impl Fetch for Web {
     /// Read from the backup of a server that failed, and from the backup
     /// at once when this one answers 5xx or not at all (see [crate::backup]).
     fn get_live(&self, target: &Target, url: &str) -> LiveReply {
-        let url = crate::backup::steer(url);
-        let answer = self.ask(target, &url);
-        let status = answer.as_ref().ok().map(|(status, _, _)| *status);
-        if crate::backup::worth_backup(status)
-            && let Some(other) = crate::backup::backup(&url)
-            && let Ok(reply) = self.ask(target, &other)
-            && !crate::backup::worth_backup(Some(reply.0))
+        with_backup(url, |url| self.ask(target, url))
+    }
+}
+
+/// Asks [url] through `ask`, on the backup of its server while that server
+/// is passed over. A server is passed over only once its backup served the
+/// request; a backup that stops serving (a live stream's backup can answer
+/// 400 to its addresses) is left again when the server itself serves.
+pub(crate) fn with_backup(url: &str, ask: impl Fn(&str) -> LiveReply) -> LiveReply {
+    let steered = crate::backup::steer(url);
+    let answer = ask(&steered);
+    let status = answer.as_ref().ok().map(|(status, _, _)| *status);
+    if steered != url {
+        if crate::backup::served(status) {
+            return answer;
+        }
+        // The backup does not serve this address; the server it stands in
+        // for may again (its failure may have been the device's network,
+        // cut while the app was suspended).
+        if let Ok(reply) = ask(url)
+            && crate::backup::served(Some(reply.0))
         {
-            let why = match &answer {
-                Ok((status, _, _)) => format!("HTTP {status}"),
-                Err(e) => e.clone(),
-            };
-            crate::backup::avoid(&url, &other, &why);
+            crate::backup::restore(url, &format!("{status:?}"));
             return Ok(reply);
         }
-        answer
+        return answer;
     }
+    if crate::backup::worth_backup(status)
+        && let Some(other) = crate::backup::backup(url)
+        && let Ok(reply) = ask(&other)
+        && crate::backup::served(Some(reply.0))
+    {
+        let why = match &answer {
+            Ok((status, _, _)) => format!("HTTP {status}"),
+            Err(e) => e.clone(),
+        };
+        crate::backup::avoid(url, &other, &why);
+        return Ok(reply);
+    }
+    answer
 }
 
 impl Web {
@@ -1218,6 +1241,54 @@ mod tests {
         assert_eq!(misfit(playlist, Some("text/plain"), Some(900)), None);
     }
     use std::io::Cursor;
+
+    /// The user's log, 0.2.82 on iOS: a live stream's server could not be
+    /// reached as the app came back from the background, its backup took
+    /// over, and answered 400 to every address resolved afterwards, so the
+    /// live never opened again. The server serves once more and is read
+    /// from; a backup that answers 4xx is never taken.
+    #[test]
+    fn a_backup_that_stops_serving_is_left_for_its_server() {
+        let _lock = crate::backup::TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::backup::forget();
+        let url = "https://rr1---sn-8vq54voxpu-925e.googlevideo.com/videoplayback?itag=308&mn=sn-8vq54voxpu-925e%2Csn-2ohpa5-5a&live=1";
+        let asked = Mutex::new(Vec::<String>::new());
+        let server_up = std::sync::atomic::AtomicBool::new(false);
+        let backup_status = std::sync::atomic::AtomicU16::new(200);
+        let ask = |u: &str| -> LiveReply {
+            asked.lock().unwrap().push(u.to_string());
+            let status = if u.contains("sn-2ohpa5-5a.") {
+                backup_status.load(Ordering::SeqCst)
+            } else if server_up.load(Ordering::SeqCst) {
+                200
+            } else {
+                return Err("error sending request".into());
+            };
+            Ok((status, Some(6919), Box::new(Cursor::new(Vec::new()))))
+        };
+        // The device's network is cut: the backup serves and is kept.
+        assert_eq!(with_backup(url, ask).unwrap().0, 200);
+        assert!(crate::backup::steer(url).contains("sn-2ohpa5-5a."));
+        // The backup now refuses the new addresses; the server serves.
+        backup_status.store(400, Ordering::SeqCst);
+        server_up.store(true, Ordering::SeqCst);
+        asked.lock().unwrap().clear();
+        assert_eq!(with_backup(url, ask).unwrap().0, 200);
+        assert_eq!(asked.lock().unwrap().len(), 2);
+        assert_eq!(crate::backup::steer(url), url);
+        // Read from the server alone from then on.
+        asked.lock().unwrap().clear();
+        assert_eq!(with_backup(url, ask).unwrap().0, 200);
+        assert_eq!(*asked.lock().unwrap(), vec![url.to_string()]);
+        // A server that fails while its backup answers 400 is not passed
+        // over: the server's own answer stands.
+        server_up.store(false, Ordering::SeqCst);
+        assert!(with_backup(url, ask).is_err());
+        assert_eq!(crate::backup::steer(url), url);
+        crate::backup::forget();
+    }
 
     /// Fetches over real HTTPS through LUMTUB_TEST_PROXY, which may inspect
     /// TLS with a root from the system store. Run with --ignored.

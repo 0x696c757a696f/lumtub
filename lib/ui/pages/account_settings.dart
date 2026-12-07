@@ -348,8 +348,9 @@ class _ChannelDialogState extends State<_ChannelDialog> {
   late final Future<List<YoutubeChannel>?> _channels = _read();
   late String? _pageId = widget.web.pageId;
 
-  /// Off by default: channels followed by hand may be among them too.
-  bool _dropPrevious = false;
+  /// On by default: switching replaces the old channel's library with the
+  /// new one's. Turned off, channels followed by hand stay too.
+  bool _dropPrevious = true;
 
   Future<List<YoutubeChannel>?> _read() async {
     try {
@@ -400,8 +401,7 @@ class _ChannelDialogState extends State<_ChannelDialog> {
                               ),
                               CheckboxListTile(
                                 value: _dropPrevious,
-                                onChanged: (value) =>
-                                    setState(() => _dropPrevious = value ?? false),
+                                onChanged: (value) => setState(() => _dropPrevious = value ?? true),
                                 contentPadding: EdgeInsets.zero,
                                 controlAffinity: ListTileControlAffinity.leading,
                                 title: Text(tr(

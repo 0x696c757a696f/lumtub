@@ -129,7 +129,7 @@ class AccountController extends ChangeNotifier {
   /// library. With [dropPrevious], the subscriptions of the channel acted
   /// as until now leave the library, except those the new one has too; on
   /// YouTube nothing changes.
-  Future<void> switchChannel(void Function() change, {bool dropPrevious = false}) async {
+  Future<void> switchChannel(void Function() change, {bool dropPrevious = true}) async {
     if (!viaWeb || syncing) return;
     List<ChannelRef>? previous;
     if (dropPrevious) {

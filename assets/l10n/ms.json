@@ -4766,5 +4766,18 @@
   "Switch channel": "Tukar saluran",
   "Could not read the channels": "Tidak dapat membaca saluran",
   "This Google account has only one channel": "Akaun Google ini hanya mempunyai satu saluran",
-  "Remove the current channel's subscriptions from the library": "Alih keluar langganan saluran semasa daripada pustaka"
+  "Remove the current channel's subscriptions from the library": "Alih keluar langganan saluran semasa daripada pustaka",
+  "Double tap the video": "Ketik dua kali pada video",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Sekarang: {0}. Pada telefon, apabila video tidak skrin penuh; dalam skrin penuh ia sentiasa menukar kecerahan dan kelantangan",
+  "Pinch with two fingers": "Cubit dengan dua jari",
+  "Seek; across the whole picture is up to 3 minutes": "Maju atau undur; seluruh lebar gambar bersamaan hingga 3 minit",
+  "Show or hide the controls": "Tunjukkan atau sembunyikan kawalan",
+  "Spread: fill the screen; pinch: show the whole picture": "Regangkan: penuhkan skrin; cubit: tunjukkan seluruh gambar",
+  "Swipe up or down in fullscreen": "Leret ke atas atau bawah dalam skrin penuh",
+  "Swipe up or down outside fullscreen": "Leret ke atas atau bawah di luar skrin penuh",
+  "Tap the video": "Ketik pada video",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Butang kunci dalam skrin penuh mematikan semua gerak isyarat sehingga anda membukanya",
+  "Touch gestures on the video": "Gerak isyarat sentuh pada video",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Apa yang dilakukan ketik, leret dan cubit, dalam dan di luar skrin penuh",
+  "Up for fullscreen, down to leave the video": "Atas: skrin penuh; bawah: tinggalkan video"
 }

@@ -4766,5 +4766,18 @@
   "Switch channel": "Ganti channel",
   "Could not read the channels": "Ora bisa maca channel",
   "This Google account has only one channel": "Akun Google iki mung duwe siji channel",
-  "Remove the current channel's subscriptions from the library": "Busak langganan channel saiki saka perpustakaan"
+  "Remove the current channel's subscriptions from the library": "Busak langganan channel saiki saka perpustakaan",
+  "Double tap the video": "Tutul kaping pindho ing video",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Saiki: {0}. Ing ponsel, nalika video ora layar wutuh; ing layar wutuh tansah ngganti padhang lan volume",
+  "Pinch with two fingers": "Jiwit nganggo rong driji",
+  "Seek; across the whole picture is up to 3 minutes": "Maju utawa mundur; jembar gambar sakabehe nganti 3 menit",
+  "Show or hide the controls": "Tampilake utawa umpetake kontrol",
+  "Spread: fill the screen; pinch: show the whole picture": "Ngembangake: kebak layar; jiwit: tampilake gambar wutuh",
+  "Swipe up or down in fullscreen": "Geser munggah utawa mudhun ing layar wutuh",
+  "Swipe up or down outside fullscreen": "Geser munggah utawa mudhun ing njaba layar wutuh",
+  "Tap the video": "Tutul video",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Tombol kunci ing layar wutuh mateni kabeh gestur nganti sampeyan mbukak",
+  "Touch gestures on the video": "Gestur tutul ing video",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Apa sing ditindakake tutul, geser lan jiwit, ing layar wutuh lan ing njaba",
+  "Up for fullscreen, down to leave the video": "Munggah: layar wutuh; mudhun: metu saka video"
 }

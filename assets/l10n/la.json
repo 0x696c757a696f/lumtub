@@ -4766,5 +4766,18 @@
   "Switch channel": "Canalem mutare",
   "Could not read the channels": "Canales legi non potuerunt",
   "This Google account has only one channel": "Haec ratio Google unum tantum canalem habet",
-  "Remove the current channel's subscriptions from the library": "Subscriptiones canalis praesentis e bibliotheca removere"
+  "Remove the current channel's subscriptions from the library": "Subscriptiones canalis praesentis e bibliotheca removere",
+  "Double tap the video": "Bis tange pelliculam",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Nunc: {0}. In telephonis, cum pellicula non totum velum implet; toto velo semper claritatem et sonum mutat",
+  "Pinch with two fingers": "Duobus digitis contrahe",
+  "Seek; across the whole picture is up to 3 minutes": "Progredi vel regredi; tota latitudo imaginis usque ad 3 minuta valet",
+  "Show or hide the controls": "Moderamina ostende vel cela",
+  "Spread: fill the screen; pinch: show the whole picture": "Diduc: velum imple; contrahe: totam imaginem ostende",
+  "Swipe up or down in fullscreen": "Sursum vel deorsum trahe toto velo",
+  "Swipe up or down outside fullscreen": "Sursum vel deorsum trahe extra totum velum",
+  "Tap the video": "Tange pelliculam",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Globulus seræ toto velo omnes gestus exstinguit donec reseres",
+  "Touch gestures on the video": "Gestus tactiles in pellicula",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Quid tactus, tractus et contractio faciant, toto velo et extra",
+  "Up for fullscreen, down to leave the video": "Sursum: totum velum; deorsum: pelliculam relinque"
 }

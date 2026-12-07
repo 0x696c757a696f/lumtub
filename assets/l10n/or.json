@@ -4766,5 +4766,18 @@
   "Switch channel": "ଚ୍ୟାନେଲ ବଦଳାନ୍ତୁ",
   "Could not read the channels": "ଚ୍ୟାନେଲଗୁଡ଼ିକ ପଢ଼ିହେଲା ନାହିଁ",
   "This Google account has only one channel": "ଏହି Google ଆକାଉଣ୍ଟରେ କେବଳ ଗୋଟିଏ ଚ୍ୟାନେଲ ଅଛି",
-  "Remove the current channel's subscriptions from the library": "ବର୍ତ୍ତମାନ ଚ୍ୟାନେଲର ସବସ୍କ୍ରିପସନ ଲାଇବ୍ରେରୀରୁ ହଟାନ୍ତୁ"
+  "Remove the current channel's subscriptions from the library": "ବର୍ତ୍ତମାନ ଚ୍ୟାନେଲର ସବସ୍କ୍ରିପସନ ଲାଇବ୍ରେରୀରୁ ହଟାନ୍ତୁ",
+  "Double tap the video": "ଭିଡିଓରେ ଦୁଇଥର ଟାପ୍ କରନ୍ତୁ",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "ବର୍ତ୍ତମାନ: {0}। ଫୋନରେ, ଭିଡିଓ ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନରେ ନଥିଲେ; ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନରେ ଏହା ସବୁବେଳେ ଉଜ୍ଜ୍ୱଳତା ଓ ଭଲ୍ୟୁମ ବଦଳାଏ",
+  "Pinch with two fingers": "ଦୁଇ ଆଙ୍ଗୁଠିରେ ପିଞ୍ଚ୍ କରନ୍ତୁ",
+  "Seek; across the whole picture is up to 3 minutes": "ଆଗ-ପଛ କରନ୍ତୁ; ପୂରା ଛବିର ଓସାର 3 ମିନିଟ ପର୍ଯ୍ୟନ୍ତ",
+  "Show or hide the controls": "ନିୟନ୍ତ୍ରଣ ଦେଖାନ୍ତୁ କିମ୍ବା ଲୁଚାନ୍ତୁ",
+  "Spread: fill the screen; pinch: show the whole picture": "ବିସ୍ତାର: ସ୍କ୍ରିନ ଭରନ୍ତୁ; ପିଞ୍ଚ୍: ପୂରା ଛବି ଦେଖାନ୍ତୁ",
+  "Swipe up or down in fullscreen": "ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନରେ ଉପର କିମ୍ବା ତଳକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ",
+  "Swipe up or down outside fullscreen": "ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନ ବାହାରେ ଉପର କିମ୍ବା ତଳକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ",
+  "Tap the video": "ଭିଡିଓରେ ଟାପ୍ କରନ୍ତୁ",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନର ଲକ୍ ବଟନ ଅନଲକ୍ ନକରିବା ପର୍ଯ୍ୟନ୍ତ ସମସ୍ତ ଇଙ୍ଗିତ ବନ୍ଦ କରେ",
+  "Touch gestures on the video": "ଭିଡିଓରେ ସ୍ପର୍ଶ ଇଙ୍ଗିତ",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "ଟାପ୍, ସ୍ୱାଇପ୍ ଓ ପିଞ୍ଚ୍ କଣ କରେ, ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନରେ ଓ ବାହାରେ",
+  "Up for fullscreen, down to leave the video": "ଉପରକୁ: ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନ; ତଳକୁ: ଭିଡିଓ ଛାଡନ୍ତୁ"
 }

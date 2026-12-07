@@ -4766,5 +4766,18 @@
   "Switch channel": "চেনেল সলনি কৰক",
   "Could not read the channels": "চেনেলসমূহ পঢ়িব পৰা নগ’ল",
   "This Google account has only one channel": "এই Google একাউণ্টত মাত্ৰ এটা চেনেল আছে",
-  "Remove the current channel's subscriptions from the library": "বৰ্তমানৰ চেনেলৰ ছাবস্ক্ৰিপশ্বন লাইব্ৰেৰীৰ পৰা আঁতৰাওক"
+  "Remove the current channel's subscriptions from the library": "বৰ্তমানৰ চেনেলৰ ছাবস্ক্ৰিপশ্বন লাইব্ৰেৰীৰ পৰা আঁতৰাওক",
+  "Double tap the video": "ভিডিঅ’ত দুবাৰ টেপ কৰক",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "এতিয়া: {0}। ফোনত, ভিডিঅ’ সম্পূৰ্ণ স্ক্ৰীণত নাথাকিলে; সম্পূৰ্ণ স্ক্ৰীণত ই সদায় উজ্জ্বলতা আৰু ভলিউম সলনি কৰে",
+  "Pinch with two fingers": "দুটা আঙুলিৰে পিঞ্চ কৰক",
+  "Seek; across the whole picture is up to 3 minutes": "আগ-পিছ কৰক; গোটেই ছবিখনৰ বহল 3 মিনিটলৈকে",
+  "Show or hide the controls": "নিয়ন্ত্ৰণ দেখুৱাওক বা লুকুৱাওক",
+  "Spread: fill the screen; pinch: show the whole picture": "মেলক: স্ক্ৰীণ ভৰাওক; পিঞ্চ: গোটেই ছবি দেখুৱাওক",
+  "Swipe up or down in fullscreen": "সম্পূৰ্ণ স্ক্ৰীণত ওপৰলৈ বা তললৈ ছোৱাইপ কৰক",
+  "Swipe up or down outside fullscreen": "সম্পূৰ্ণ স্ক্ৰীণৰ বাহিৰত ওপৰলৈ বা তললৈ ছোৱাইপ কৰক",
+  "Tap the video": "ভিডিঅ’ত টেপ কৰক",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "সম্পূৰ্ণ স্ক্ৰীণৰ লক বুটামে আনলক নকৰালৈকে সকলো ইংগিত বন্ধ ৰাখে",
+  "Touch gestures on the video": "ভিডিঅ’ত স্পৰ্শ ইংগিত",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "টেপ, ছোৱাইপ আৰু পিঞ্চে কি কৰে, সম্পূৰ্ণ স্ক্ৰীণত আৰু বাহিৰত",
+  "Up for fullscreen, down to leave the video": "ওপৰলৈ: সম্পূৰ্ণ স্ক্ৰীণ; তললৈ: ভিডিঅ’ এৰক"
 }

@@ -462,16 +462,40 @@ double? nextSpeed(List<double> speeds, double rate, int direction) {
 String _trim(double speed) =>
     speed == speed.roundToDouble() ? speed.toStringAsFixed(1) : speed.toString();
 
-Future<void> showShortcutHelp(BuildContext context, AppPreferences prefs) => showSheet<void>(
+Future<void> showShortcutHelp(BuildContext context, AppPreferences prefs) =>
+    _showHelpSheet(context, tr('Keyboard shortcuts'), playerShortcutHelp(prefs));
+
+/// What each touch on the video does, in display order, with the swipe
+/// on a phone's small player as [prefs] sets it.
+List<(String, String)> playerGestureHelp(AppPreferences prefs) => [
+      (tr('Tap the video'), tr('Show or hide the controls')),
+      (tr('Double tap the video'), tr('Play or pause')),
+      (tr('Hold on the video'), tr('Hold for 2x speed')),
+      (tr('Swipe left or right'), tr('Seek; across the whole picture is up to 3 minutes')),
+      (tr('Swipe up or down in fullscreen'), tr('Left half brightness, right half volume')),
+      (tr('Swipe up or down outside fullscreen'), prefs.smallPlayerSwipe.label),
+      (tr('Pinch with two fingers'), tr('Spread: fill the screen; pinch: show the whole picture')),
+    ];
+
+Future<void> showGestureHelp(BuildContext context, AppPreferences prefs) => _showHelpSheet(
+      context,
+      tr('Touch gestures on the video'),
+      playerGestureHelp(prefs),
+      footer: tr('The lock button in fullscreen turns off every gesture until you unlock it'),
+    );
+
+Future<void> _showHelpSheet(BuildContext context, String title, List<(String, String)> rows,
+        {String? footer}) =>
+    showSheet<void>(
       context,
       (context) => PanelDialog(
         // The list is taller than a small window; it scrolls above the button.
         scrollable: true,
-        title: Text(tr('Keyboard shortcuts')),
+        title: Text(title),
         content: SizedBox(
           width: 420,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final (keys, action) in playerShortcutHelp(prefs))
+            for (final (keys, action) in rows)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(children: [
@@ -488,6 +512,11 @@ Future<void> showShortcutHelp(BuildContext context, AppPreferences prefs) => sho
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                   )),
                 ]),
+              ),
+            if (footer != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(footer, style: Theme.of(context).textTheme.bodySmall),
               ),
           ]),
         ),

@@ -4766,5 +4766,18 @@
   "Switch channel": "Змяніць канал",
   "Could not read the channels": "Не ўдалося прачытаць каналы",
   "This Google account has only one channel": "У гэтага акаўнта Google толькі адзін канал",
-  "Remove the current channel's subscriptions from the library": "Выдаліць з бібліятэкі падпіскі бягучага канала"
+  "Remove the current channel's subscriptions from the library": "Выдаліць з бібліятэкі падпіскі бягучага канала",
+  "Double tap the video": "Падвойны дотык да відэа",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Зараз: {0}. На тэлефонах, калі відэа не на ўвесь экран; на ўвесь экран заўсёды мяняе яркасць і гучнасць",
+  "Pinch with two fingers": "Звядзенне двума пальцамі",
+  "Seek; across the whole picture is up to 3 minutes": "Перамотка; уся шырыня карцінкі — да 3 хвілін",
+  "Show or hide the controls": "Паказаць або схаваць кіраванне",
+  "Spread: fill the screen; pinch: show the whole picture": "Развесці: запоўніць экран; звесці: паказаць карцінку цалкам",
+  "Swipe up or down in fullscreen": "Правесці ўверх або ўніз на ўвесь экран",
+  "Swipe up or down outside fullscreen": "Правесці ўверх або ўніз не на ўвесь экран",
+  "Tap the video": "Дотык да відэа",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Кнопка блакіроўкі на ўвесь экран выключае ўсе жэсты, пакуль вы яе не знімеце",
+  "Touch gestures on the video": "Жэсты на відэа",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Што робяць дотык, правядзенне і звядзенне пальцаў — на ўвесь экран і без яго",
+  "Up for fullscreen, down to leave the video": "Уверх — на ўвесь экран, уніз — выйсці з відэа"
 }

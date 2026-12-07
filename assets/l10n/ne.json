@@ -4766,5 +4766,18 @@
   "Switch channel": "च्यानल बदल्नुहोस्",
   "Could not read the channels": "च्यानलहरू पढ्न सकिएन",
   "This Google account has only one channel": "यो Google खातामा एउटा मात्र च्यानल छ",
-  "Remove the current channel's subscriptions from the library": "हालको च्यानलका सदस्यताहरू पुस्तकालयबाट हटाउनुहोस्"
+  "Remove the current channel's subscriptions from the library": "हालको च्यानलका सदस्यताहरू पुस्तकालयबाट हटाउनुहोस्",
+  "Double tap the video": "भिडियोमा दुई पटक ट्याप गर्नुहोस्",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "अहिले: {0}। फोनमा, भिडियो पूर्ण स्क्रिनमा नहुँदा; पूर्ण स्क्रिनमा यसले सधैं चमक र आवाज बदल्छ",
+  "Pinch with two fingers": "दुई औंलाले पिन्च गर्नुहोस्",
+  "Seek; across the whole picture is up to 3 minutes": "अगाडि-पछाडि सार्नुहोस्; पूरा चित्रको चौडाइ 3 मिनेटसम्म हो",
+  "Show or hide the controls": "नियन्त्रणहरू देखाउनुहोस् वा लुकाउनुहोस्",
+  "Spread: fill the screen; pinch: show the whole picture": "फैलाउनुहोस्: स्क्रिन भर्नुहोस्; पिन्च: पूरा चित्र देखाउनुहोस्",
+  "Swipe up or down in fullscreen": "पूर्ण स्क्रिनमा माथि वा तल स्वाइप गर्नुहोस्",
+  "Swipe up or down outside fullscreen": "पूर्ण स्क्रिनबाहिर माथि वा तल स्वाइप गर्नुहोस्",
+  "Tap the video": "भिडियोमा ट्याप गर्नुहोस्",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "पूर्ण स्क्रिनको लक बटनले अनलक नगरेसम्म सबै इशारा बन्द गर्छ",
+  "Touch gestures on the video": "भिडियोमा टच इशाराहरू",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "ट्याप, स्वाइप र पिन्चले के गर्छन्, पूर्ण स्क्रिनमा र बाहिर",
+  "Up for fullscreen, down to leave the video": "माथि: पूर्ण स्क्रिन; तल: भिडियो छोड्नुहोस्"
 }

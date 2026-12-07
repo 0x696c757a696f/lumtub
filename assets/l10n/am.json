@@ -4766,5 +4766,18 @@
   "Switch channel": "ቻናል ቀይር",
   "Could not read the channels": "ቻናሎቹን ማንበብ አልተቻለም",
   "This Google account has only one channel": "ይህ የGoogle መለያ አንድ ቻናል ብቻ አለው",
-  "Remove the current channel's subscriptions from the library": "የአሁኑን ቻናል ምዝገባዎች ከቤተ-መጽሐፍቱ አስወግድ"
+  "Remove the current channel's subscriptions from the library": "የአሁኑን ቻናል ምዝገባዎች ከቤተ-መጽሐፍቱ አስወግድ",
+  "Double tap the video": "ቪዲዮውን ሁለት ጊዜ መታ ያድርጉ",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "አሁን፦ {0}። በስልኮች ላይ ቪዲዮው ሙሉ ማያ ገጽ ካልሆነ፤ በሙሉ ማያ ገጽ ሁልጊዜ ብሩህነትን እና ድምፅን ይቀይራል",
+  "Pinch with two fingers": "በሁለት ጣቶች ይቆንጥጡ",
+  "Seek; across the whole picture is up to 3 minutes": "ወደፊት ወይም ወደኋላ፤ የምስሉ ሙሉ ስፋት እስከ 3 ደቂቃ ነው",
+  "Show or hide the controls": "መቆጣጠሪያዎችን አሳይ ወይም ደብቅ",
+  "Spread: fill the screen; pinch: show the whole picture": "ዘርጋ፦ ማያ ገጹን ሙላ፤ ቆንጥጥ፦ ሙሉ ምስሉን አሳይ",
+  "Swipe up or down in fullscreen": "በሙሉ ማያ ገጽ ወደ ላይ ወይም ወደ ታች ያንሸራቱ",
+  "Swipe up or down outside fullscreen": "ከሙሉ ማያ ገጽ ውጭ ወደ ላይ ወይም ወደ ታች ያንሸራቱ",
+  "Tap the video": "ቪዲዮውን መታ ያድርጉ",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "በሙሉ ማያ ገጽ ያለው የመቆለፊያ አዝራር እስኪከፍቱት ድረስ ሁሉንም ምልክቶች ያጠፋል",
+  "Touch gestures on the video": "በቪዲዮው ላይ የንክኪ ምልክቶች",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "መታ ማድረግ፣ ማንሸራተት እና መቆንጠጥ ምን እንደሚያደርጉ፣ በሙሉ ማያ ገጽ እና ውጭ",
+  "Up for fullscreen, down to leave the video": "ወደ ላይ፦ ሙሉ ማያ ገጽ፤ ወደ ታች፦ ከቪዲዮው ውጣ"
 }

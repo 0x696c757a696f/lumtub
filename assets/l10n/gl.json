@@ -4766,5 +4766,18 @@
   "Switch channel": "Cambiar de canle",
   "Could not read the channels": "Non se puideron ler as canles",
   "This Google account has only one channel": "Esta conta de Google só ten unha canle",
-  "Remove the current channel's subscriptions from the library": "Quitar da biblioteca as subscricións da canle actual"
+  "Remove the current channel's subscriptions from the library": "Quitar da biblioteca as subscricións da canle actual",
+  "Double tap the video": "Toca dúas veces o vídeo",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Agora: {0}. Nos teléfonos, cando o vídeo non está a pantalla completa; a pantalla completa sempre cambia o brillo e o volume",
+  "Pinch with two fingers": "Belisca con dous dedos",
+  "Seek; across the whole picture is up to 3 minutes": "Avanzar ou retroceder; todo o ancho da imaxe equivale a ata 3 minutos",
+  "Show or hide the controls": "Mostrar ou agochar os controis",
+  "Spread: fill the screen; pinch: show the whole picture": "Separar: encher a pantalla; beliscar: amosar toda a imaxe",
+  "Swipe up or down in fullscreen": "Pasar o dedo arriba ou abaixo a pantalla completa",
+  "Swipe up or down outside fullscreen": "Pasar o dedo arriba ou abaixo fóra da pantalla completa",
+  "Tap the video": "Toca o vídeo",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "O botón de bloqueo a pantalla completa desactiva todos os xestos ata que o desbloquees",
+  "Touch gestures on the video": "Xestos táctiles no vídeo",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Que fan tocar, pasar o dedo e beliscar, a pantalla completa e fóra dela",
+  "Up for fullscreen, down to leave the video": "Arriba: pantalla completa; abaixo: saír do vídeo"
 }

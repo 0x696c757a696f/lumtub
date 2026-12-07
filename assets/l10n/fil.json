@@ -4766,5 +4766,18 @@
   "Switch channel": "Lumipat ng channel",
   "Could not read the channels": "Hindi mabasa ang mga channel",
   "This Google account has only one channel": "Iisa lang ang channel ng Google account na ito",
-  "Remove the current channel's subscriptions from the library": "Alisin sa library ang mga subscription ng kasalukuyang channel"
+  "Remove the current channel's subscriptions from the library": "Alisin sa library ang mga subscription ng kasalukuyang channel",
+  "Double tap the video": "I-double tap ang video",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Ngayon: {0}. Sa mga telepono, kapag hindi full screen ang video; sa full screen lagi nitong binabago ang liwanag at volume",
+  "Pinch with two fingers": "I-pinch gamit ang dalawang daliri",
+  "Seek; across the whole picture is up to 3 minutes": "Mag-seek; ang buong lapad ng larawan ay hanggang 3 minuto",
+  "Show or hide the controls": "Ipakita o itago ang mga kontrol",
+  "Spread: fill the screen; pinch: show the whole picture": "Ibuka: punuin ang screen; i-pinch: ipakita ang buong larawan",
+  "Swipe up or down in fullscreen": "Mag-swipe pataas o pababa sa full screen",
+  "Swipe up or down outside fullscreen": "Mag-swipe pataas o pababa sa labas ng full screen",
+  "Tap the video": "I-tap ang video",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Pinapatay ng lock button sa full screen ang lahat ng galaw hanggang i-unlock mo ito",
+  "Touch gestures on the video": "Mga touch gesture sa video",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Ano ang ginagawa ng tap, swipe at pinch, sa loob at labas ng full screen",
+  "Up for fullscreen, down to leave the video": "Pataas: full screen; pababa: umalis sa video"
 }

@@ -4766,5 +4766,18 @@
   "Switch channel": "Промени канал",
   "Could not read the channels": "Каналите не може да се прочитаат",
   "This Google account has only one channel": "Оваа сметка на Google има само еден канал",
-  "Remove the current channel's subscriptions from the library": "Отстрани ги од библиотеката претплатите на тековниот канал"
+  "Remove the current channel's subscriptions from the library": "Отстрани ги од библиотеката претплатите на тековниот канал",
+  "Double tap the video": "Двоен допир на видеото",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Сега: {0}. На телефони, кога видеото не е на цел екран; на цел екран секогаш ги менува осветленоста и јачината",
+  "Pinch with two fingers": "Штипнување со два прста",
+  "Seek; across the whole picture is up to 3 minutes": "Премотување; целата ширина на сликата е до 3 минути",
+  "Show or hide the controls": "Прикажи или скриј ги контролите",
+  "Spread: fill the screen; pinch: show the whole picture": "Раширување: го пополнува екранот; штипнување: ја прикажува целата слика",
+  "Swipe up or down in fullscreen": "Повлечи нагоре или надолу на цел екран",
+  "Swipe up or down outside fullscreen": "Повлечи нагоре или надолу надвор од цел екран",
+  "Tap the video": "Допри го видеото",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Копчето за заклучување на цел екран ги исклучува сите движења додека не отклучите",
+  "Touch gestures on the video": "Допирни движења на видеото",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Што прават допирот, повлекувањето и штипнувањето на цел екран и надвор од него",
+  "Up for fullscreen, down to leave the video": "Нагоре: цел екран; надолу: излези од видеото"
 }

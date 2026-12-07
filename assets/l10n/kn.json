@@ -4766,5 +4766,18 @@
   "Switch channel": "ಚಾನಲ್ ಬದಲಿಸಿ",
   "Could not read the channels": "ಚಾನಲ್‌ಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ",
   "This Google account has only one channel": "ಈ Google ಖಾತೆಯಲ್ಲಿ ಒಂದೇ ಚಾನಲ್ ಇದೆ",
-  "Remove the current channel's subscriptions from the library": "ಪ್ರಸ್ತುತ ಚಾನಲ್‌ನ ಚಂದಾದಾರಿಕೆಗಳನ್ನು ಲೈಬ್ರರಿಯಿಂದ ತೆಗೆದುಹಾಕಿ"
+  "Remove the current channel's subscriptions from the library": "ಪ್ರಸ್ತುತ ಚಾನಲ್‌ನ ಚಂದಾದಾರಿಕೆಗಳನ್ನು ಲೈಬ್ರರಿಯಿಂದ ತೆಗೆದುಹಾಕಿ",
+  "Double tap the video": "ವೀಡಿಯೊ ಮೇಲೆ ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿ",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "ಈಗ: {0}. ಫೋನ್‌ಗಳಲ್ಲಿ, ವೀಡಿಯೊ ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ಇಲ್ಲದಿದ್ದಾಗ; ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ಇದು ಯಾವಾಗಲೂ ಹೊಳಪು ಮತ್ತು ಧ್ವನಿಯನ್ನು ಬದಲಿಸುತ್ತದೆ",
+  "Pinch with two fingers": "ಎರಡು ಬೆರಳುಗಳಿಂದ ಪಿಂಚ್ ಮಾಡಿ",
+  "Seek; across the whole picture is up to 3 minutes": "ಮುಂದೆ-ಹಿಂದೆ; ಚಿತ್ರದ ಪೂರ್ಣ ಅಗಲ 3 ನಿಮಿಷಗಳವರೆಗೆ",
+  "Show or hide the controls": "ನಿಯಂತ್ರಣಗಳನ್ನು ತೋರಿಸಿ ಅಥವಾ ಮರೆಮಾಡಿ",
+  "Spread: fill the screen; pinch: show the whole picture": "ಹರಡಿ: ಪರದೆ ತುಂಬಿ; ಪಿಂಚ್: ಪೂರ್ಣ ಚಿತ್ರ ತೋರಿಸಿ",
+  "Swipe up or down in fullscreen": "ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಸ್ವೈಪ್ ಮಾಡಿ",
+  "Swipe up or down outside fullscreen": "ಪೂರ್ಣ ಪರದೆಯ ಹೊರಗೆ ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಸ್ವೈಪ್ ಮಾಡಿ",
+  "Tap the video": "ವೀಡಿಯೊ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "ಪೂರ್ಣ ಪರದೆಯ ಲಾಕ್ ಬಟನ್ ಅನ್‌ಲಾಕ್ ಮಾಡುವವರೆಗೆ ಎಲ್ಲ ಸನ್ನೆಗಳನ್ನು ಆಫ್ ಮಾಡುತ್ತದೆ",
+  "Touch gestures on the video": "ವೀಡಿಯೊ ಮೇಲಿನ ಸ್ಪರ್ಶ ಸನ್ನೆಗಳು",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "ಟ್ಯಾಪ್, ಸ್ವೈಪ್ ಮತ್ತು ಪಿಂಚ್ ಏನು ಮಾಡುತ್ತವೆ, ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ಮತ್ತು ಹೊರಗೆ",
+  "Up for fullscreen, down to leave the video": "ಮೇಲೆ: ಪೂರ್ಣ ಪರದೆ; ಕೆಳಗೆ: ವೀಡಿಯೊದಿಂದ ಹೊರಬನ್ನಿ"
 }

@@ -4766,5 +4766,18 @@
   "Switch channel": "Aldatu kanala",
   "Could not read the channels": "Ezin izan dira kanalak irakurri",
   "This Google account has only one channel": "Google kontu honek kanal bakarra du",
-  "Remove the current channel's subscriptions from the library": "Kendu uneko kanalaren harpidetzak liburutegitik"
+  "Remove the current channel's subscriptions from the library": "Kendu uneko kanalaren harpidetzak liburutegitik",
+  "Double tap the video": "Ukitu bi aldiz bideoa",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Orain: {0}. Telefonoetan, bideoa pantaila osoan ez dagoenean; pantaila osoan beti aldatzen ditu distira eta bolumena",
+  "Pinch with two fingers": "Atximurtu bi hatzekin",
+  "Seek; across the whole picture is up to 3 minutes": "Aurrera edo atzera; irudiaren zabalera osoa 3 minutu artekoa da",
+  "Show or hide the controls": "Erakutsi edo ezkutatu kontrolak",
+  "Spread: fill the screen; pinch: show the whole picture": "Zabaldu: bete pantaila; atximurtu: erakutsi irudi osoa",
+  "Swipe up or down in fullscreen": "Pasatu hatza gora edo behera pantaila osoan",
+  "Swipe up or down outside fullscreen": "Pasatu hatza gora edo behera pantaila osotik kanpo",
+  "Tap the video": "Ukitu bideoa",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Pantaila osoko blokeo-botoiak keinu guztiak desaktibatzen ditu desblokeatu arte",
+  "Touch gestures on the video": "Ukipen-keinuak bideoan",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Zer egiten duten ukitzeak, hatza pasatzeak eta atximurtzeak, pantaila osoan eta kanpoan",
+  "Up for fullscreen, down to leave the video": "Gora: pantaila osoa; behera: irten bideotik"
 }

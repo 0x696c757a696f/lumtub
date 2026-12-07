@@ -4766,5 +4766,18 @@
   "Switch channel": "切换频道",
   "Could not read the channels": "无法读取频道列表",
   "This Google account has only one channel": "这个 Google 账号只有一个频道",
-  "Remove the current channel's subscriptions from the library": "从媒体库移除当前频道的订阅"
+  "Remove the current channel's subscriptions from the library": "从媒体库移除当前频道的订阅",
+  "Double tap the video": "双击画面",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "当前：{0}。在手机上、视频不全屏时生效；全屏时上下滑动始终调亮度和音量",
+  "Pinch with two fingers": "双指缩放",
+  "Seek; across the whole picture is up to 3 minutes": "快进快退；划过整个画面最多 3 分钟",
+  "Show or hide the controls": "显示或隐藏控制栏",
+  "Spread: fill the screen; pinch: show the whole picture": "张开：铺满屏幕；捏合：显示完整画面",
+  "Swipe up or down in fullscreen": "全屏时上下滑动",
+  "Swipe up or down outside fullscreen": "非全屏时上下滑动",
+  "Tap the video": "单击画面",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "全屏时的锁定按钮会关闭所有手势，解锁后恢复",
+  "Touch gestures on the video": "视频上的触摸手势",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "单击、滑动、双指缩放各有什么作用，全屏和非全屏时分别怎样",
+  "Up for fullscreen, down to leave the video": "上滑全屏，下滑离开视频"
 }

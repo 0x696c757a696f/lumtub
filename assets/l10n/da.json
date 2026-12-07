@@ -4766,5 +4766,18 @@
   "Switch channel": "Skift kanal",
   "Could not read the channels": "Kanalerne kunne ikke læses",
   "This Google account has only one channel": "Denne Google-konto har kun én kanal",
-  "Remove the current channel's subscriptions from the library": "Fjern den aktuelle kanals abonnementer fra biblioteket"
+  "Remove the current channel's subscriptions from the library": "Fjern den aktuelle kanals abonnementer fra biblioteket",
+  "Double tap the video": "Tryk to gange på videoen",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Nu: {0}. På telefoner, når videoen ikke er i fuld skærm; i fuld skærm ændrer det altid lysstyrke og lydstyrke",
+  "Pinch with two fingers": "Knib med to fingre",
+  "Seek; across the whole picture is up to 3 minutes": "Spol; hele billedets bredde er op til 3 minutter",
+  "Show or hide the controls": "Vis eller skjul knapperne",
+  "Spread: fill the screen; pinch: show the whole picture": "Spred: fyld skærmen; knib: vis hele billedet",
+  "Swipe up or down in fullscreen": "Stryg op eller ned i fuld skærm",
+  "Swipe up or down outside fullscreen": "Stryg op eller ned uden for fuld skærm",
+  "Tap the video": "Tryk på videoen",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Låseknappen i fuld skærm slår alle bevægelser fra, indtil du låser op",
+  "Touch gestures on the video": "Berøringsbevægelser på videoen",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Hvad tryk, strøg og knib gør, i og uden for fuld skærm",
+  "Up for fullscreen, down to leave the video": "Op: fuld skærm; ned: forlad videoen"
 }

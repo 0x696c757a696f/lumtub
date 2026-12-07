@@ -4766,5 +4766,18 @@
   "Switch channel": "Ndrysho kanalin",
   "Could not read the channels": "Kanalet nuk mund të lexoheshin",
   "This Google account has only one channel": "Kjo llogari Google ka vetëm një kanal",
-  "Remove the current channel's subscriptions from the library": "Hiq nga libraria abonimet e kanalit aktual"
+  "Remove the current channel's subscriptions from the library": "Hiq nga libraria abonimet e kanalit aktual",
+  "Double tap the video": "Prek dy herë videon",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Tani: {0}. Në telefona, kur videoja nuk është në ekran të plotë; në ekran të plotë ndryshon gjithmonë ndriçimin dhe volumin",
+  "Pinch with two fingers": "Shtrëngo me dy gishta",
+  "Seek; across the whole picture is up to 3 minutes": "Kërkim; e gjithë gjerësia e figurës është deri në 3 minuta",
+  "Show or hide the controls": "Shfaq ose fshih kontrollet",
+  "Spread: fill the screen; pinch: show the whole picture": "Hap: mbush ekranin; shtrëngo: shfaq gjithë figurën",
+  "Swipe up or down in fullscreen": "Rrëshqit lart ose poshtë në ekran të plotë",
+  "Swipe up or down outside fullscreen": "Rrëshqit lart ose poshtë jashtë ekranit të plotë",
+  "Tap the video": "Prek videon",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Butoni i kyçjes në ekran të plotë çaktivizon të gjitha gjestet derisa ta zhbllokosh",
+  "Touch gestures on the video": "Gjestet me prekje mbi video",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Çfarë bëjnë prekja, rrëshqitja dhe shtrëngimi, në ekran të plotë dhe jashtë tij",
+  "Up for fullscreen, down to leave the video": "Lart: ekran i plotë; poshtë: dil nga videoja"
 }

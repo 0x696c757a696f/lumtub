@@ -4766,5 +4766,18 @@
   "Switch channel": "Promijeni kanal",
   "Could not read the channels": "Nije moguće pročitati kanale",
   "This Google account has only one channel": "Ovaj Google račun ima samo jedan kanal",
-  "Remove the current channel's subscriptions from the library": "Ukloni iz biblioteke pretplate trenutnog kanala"
+  "Remove the current channel's subscriptions from the library": "Ukloni iz biblioteke pretplate trenutnog kanala",
+  "Double tap the video": "Dvaput dodirni video",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Sada: {0}. Na telefonima, kada video nije preko cijelog ekrana; preko cijelog ekrana uvijek mijenja osvjetljenje i jačinu zvuka",
+  "Pinch with two fingers": "Štipni s dva prsta",
+  "Seek; across the whole picture is up to 3 minutes": "Premotavanje; cijela širina slike je do 3 minute",
+  "Show or hide the controls": "Prikaži ili sakrij kontrole",
+  "Spread: fill the screen; pinch: show the whole picture": "Raširi: popuni ekran; štipni: prikaži cijelu sliku",
+  "Swipe up or down in fullscreen": "Prevuci gore ili dolje preko cijelog ekrana",
+  "Swipe up or down outside fullscreen": "Prevuci gore ili dolje izvan cijelog ekrana",
+  "Tap the video": "Dodirni video",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Dugme za zaključavanje preko cijelog ekrana isključuje sve pokrete dok ga ne otključaš",
+  "Touch gestures on the video": "Pokreti dodirom na videu",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Šta rade dodir, prevlačenje i štipanje, preko cijelog ekrana i izvan njega",
+  "Up for fullscreen, down to leave the video": "Gore: cijeli ekran; dolje: napusti video"
 }

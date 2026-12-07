@@ -4766,5 +4766,18 @@
   "Switch channel": "Badilisha kituo",
   "Could not read the channels": "Imeshindwa kusoma vituo",
   "This Google account has only one channel": "Akaunti hii ya Google ina kituo kimoja tu",
-  "Remove the current channel's subscriptions from the library": "Ondoa usajili wa kituo cha sasa kwenye maktaba"
+  "Remove the current channel's subscriptions from the library": "Ondoa usajili wa kituo cha sasa kwenye maktaba",
+  "Double tap the video": "Gusa video mara mbili",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Sasa: {0}. Kwenye simu, video isipokuwa skrini nzima; kwenye skrini nzima hubadilisha mwangaza na sauti kila mara",
+  "Pinch with two fingers": "Bana kwa vidole viwili",
+  "Seek; across the whole picture is up to 3 minutes": "Sogeza mbele au nyuma; upana wote wa picha ni hadi dakika 3",
+  "Show or hide the controls": "Onyesha au ficha vidhibiti",
+  "Spread: fill the screen; pinch: show the whole picture": "Panua: jaza skrini; bana: onyesha picha nzima",
+  "Swipe up or down in fullscreen": "Telezesha juu au chini kwenye skrini nzima",
+  "Swipe up or down outside fullscreen": "Telezesha juu au chini nje ya skrini nzima",
+  "Tap the video": "Gusa video",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Kitufe cha kufunga kwenye skrini nzima huzima ishara zote hadi utakapofungua",
+  "Touch gestures on the video": "Ishara za kugusa kwenye video",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Kugusa, kutelezesha na kubana hufanya nini, ndani na nje ya skrini nzima",
+  "Up for fullscreen, down to leave the video": "Juu: skrini nzima; chini: ondoka kwenye video"
 }

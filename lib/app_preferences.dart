@@ -19,6 +19,7 @@ import 'player_settings.dart' show interfaceTranslationLanguage;
 import 'progress_line.dart';
 import 'right_click.dart';
 import 'search_options.dart' show SearchDuration;
+import 'small_player_swipe.dart';
 import 'title_translation.dart';
 import 'translation.dart';
 import 'translation_services.dart';
@@ -207,6 +208,7 @@ class AppPreferences {
       rightClick: RightClick.parse(raw['rightClick'], raw['rightClickBack']),
       middleClick: MiddleClick.parse(raw['middleClick']),
       wheelGesture: WheelGesture.parse(raw['wheelGesture'], d.wheelGesture),
+      smallPlayerSwipe: SmallPlayerSwipe.parse(raw['smallPlayerSwipe'], d.smallPlayerSwipe),
       controlsHideSeconds: number('controlsHideSeconds', 3, 0, 30),
       showHeatmap: flag('showHeatmap', d.showHeatmap),
       progressLine: ProgressLine.parse(raw['progressLine'], d.progressLine),
@@ -335,6 +337,7 @@ class AppPreferences {
     this.rightClick = RightClick.fillWindow,
     this.middleClick = MiddleClick.off,
     this.wheelGesture = WheelGesture.off,
+    this.smallPlayerSwipe = SmallPlayerSwipe.adjust,
     this.controlsHideSeconds = 3,
     this.showHeatmap = true,
     this.progressLine = ProgressLine.always,
@@ -594,6 +597,9 @@ class AppPreferences {
 
   /// What the mouse wheel does over the video; off lets the page scroll.
   final WheelGesture wheelGesture;
+
+  /// What an up or down swipe does on a phone's small player.
+  final SmallPlayerSwipe smallPlayerSwipe;
 
   /// 0 keeps them shown while playing, for screen readers and switch
   /// access that cannot hover the player.
@@ -936,6 +942,7 @@ class AppPreferences {
     RightClick? rightClick,
     MiddleClick? middleClick,
     WheelGesture? wheelGesture,
+    SmallPlayerSwipe? smallPlayerSwipe,
     int? controlsHideSeconds,
     bool? showHeatmap,
     ProgressLine? progressLine,
@@ -1043,6 +1050,7 @@ class AppPreferences {
         rightClick: rightClick ?? this.rightClick,
         middleClick: middleClick ?? this.middleClick,
         wheelGesture: wheelGesture ?? this.wheelGesture,
+        smallPlayerSwipe: smallPlayerSwipe ?? this.smallPlayerSwipe,
         controlsHideSeconds: controlsHideSeconds ?? this.controlsHideSeconds,
         showHeatmap: showHeatmap ?? this.showHeatmap,
         progressLine: progressLine ?? this.progressLine,
@@ -1157,6 +1165,7 @@ class AppPreferences {
         'rightClick': rightClick.name,
         'middleClick': middleClick.name,
         'wheelGesture': wheelGesture.name,
+        'smallPlayerSwipe': smallPlayerSwipe.name,
         'controlsHideSeconds': controlsHideSeconds,
         'showHeatmap': showHeatmap,
         'progressLine': progressLine.name,

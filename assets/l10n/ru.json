@@ -4766,5 +4766,18 @@
   "Switch channel": "Сменить канал",
   "Could not read the channels": "Не удалось прочитать список каналов",
   "This Google account has only one channel": "У этого аккаунта Google только один канал",
-  "Remove the current channel's subscriptions from the library": "Удалить из библиотеки подписки текущего канала"
+  "Remove the current channel's subscriptions from the library": "Удалить из библиотеки подписки текущего канала",
+  "Double tap the video": "Двойное касание видео",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Сейчас: {0}. На телефонах, когда видео не во весь экран; во весь экран всегда меняет яркость и громкость",
+  "Pinch with two fingers": "Сведение двумя пальцами",
+  "Seek; across the whole picture is up to 3 minutes": "Перемотка; вся ширина картинки — до 3 минут",
+  "Show or hide the controls": "Показать или скрыть элементы управления",
+  "Spread: fill the screen; pinch: show the whole picture": "Развести: заполнить экран; свести: показать картинку целиком",
+  "Swipe up or down in fullscreen": "Провести вверх или вниз во весь экран",
+  "Swipe up or down outside fullscreen": "Провести вверх или вниз не во весь экран",
+  "Tap the video": "Касание видео",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Кнопка блокировки во весь экран отключает все жесты, пока вы её не снимете",
+  "Touch gestures on the video": "Жесты на видео",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Что делают касание, проведение и сведение пальцев — во весь экран и без него",
+  "Up for fullscreen, down to leave the video": "Вверх — во весь экран, вниз — выйти из видео"
 }

@@ -4766,5 +4766,18 @@
   "Switch channel": "چینل تبدیل کریں",
   "Could not read the channels": "چینلز پڑھے نہیں جا سکے",
   "This Google account has only one channel": "اس Google اکاؤنٹ کا صرف ایک چینل ہے",
-  "Remove the current channel's subscriptions from the library": "موجودہ چینل کی سبسکرپشنز لائبریری سے ہٹائیں"
+  "Remove the current channel's subscriptions from the library": "موجودہ چینل کی سبسکرپشنز لائبریری سے ہٹائیں",
+  "Double tap the video": "ویڈیو پر دو بار تھپتھپائیں",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "ابھی: {0}۔ فونز پر، جب ویڈیو فل اسکرین نہ ہو؛ فل اسکرین میں یہ ہمیشہ چمک اور آواز بدلتا ہے",
+  "Pinch with two fingers": "دو انگلیوں سے چٹکی",
+  "Seek; across the whole picture is up to 3 minutes": "آگے پیچھے کریں؛ پوری تصویر کی چوڑائی 3 منٹ تک ہے",
+  "Show or hide the controls": "کنٹرولز دکھائیں یا چھپائیں",
+  "Spread: fill the screen; pinch: show the whole picture": "پھیلائیں: اسکرین بھریں؛ چٹکی: پوری تصویر دکھائیں",
+  "Swipe up or down in fullscreen": "فل اسکرین میں اوپر یا نیچے سوائپ کریں",
+  "Swipe up or down outside fullscreen": "فل اسکرین سے باہر اوپر یا نیچے سوائپ کریں",
+  "Tap the video": "ویڈیو پر تھپتھپائیں",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "فل اسکرین میں لاک بٹن ان لاک کرنے تک تمام اشارے بند کر دیتا ہے",
+  "Touch gestures on the video": "ویڈیو پر ٹچ اشارے",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "تھپتھپانا، سوائپ اور چٹکی کیا کرتے ہیں، فل اسکرین میں اور اس سے باہر",
+  "Up for fullscreen, down to leave the video": "اوپر: فل اسکرین؛ نیچے: ویڈیو چھوڑیں"
 }

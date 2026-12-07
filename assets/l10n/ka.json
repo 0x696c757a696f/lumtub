@@ -4766,5 +4766,18 @@
   "Switch channel": "არხის შეცვლა",
   "Could not read the channels": "არხების წაკითხვა ვერ მოხერხდა",
   "This Google account has only one channel": "ამ Google ანგარიშს მხოლოდ ერთი არხი აქვს",
-  "Remove the current channel's subscriptions from the library": "მიმდინარე არხის გამოწერების წაშლა ბიბლიოთეკიდან"
+  "Remove the current channel's subscriptions from the library": "მიმდინარე არხის გამოწერების წაშლა ბიბლიოთეკიდან",
+  "Double tap the video": "ორჯერ შეეხეთ ვიდეოს",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "ახლა: {0}. ტელეფონებზე, როცა ვიდეო სრულ ეკრანზე არ არის; სრულ ეკრანზე ყოველთვის ცვლის სიკაშკაშეს და ხმას",
+  "Pinch with two fingers": "მოკუმეთ ორი თითით",
+  "Seek; across the whole picture is up to 3 minutes": "გადახვევა; სურათის მთელი სიგანე 3 წუთამდეა",
+  "Show or hide the controls": "მართვის ღილაკების ჩვენება ან დამალვა",
+  "Spread: fill the screen; pinch: show the whole picture": "გაშლა: ეკრანის შევსება; მოკუმვა: მთელი სურათის ჩვენება",
+  "Swipe up or down in fullscreen": "გადაფურცლეთ ზემოთ ან ქვემოთ სრულ ეკრანზე",
+  "Swipe up or down outside fullscreen": "გადაფურცლეთ ზემოთ ან ქვემოთ სრული ეკრანის გარეთ",
+  "Tap the video": "შეეხეთ ვიდეოს",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "სრული ეკრანის დაბლოკვის ღილაკი თიშავს ყველა ჟესტს, სანამ არ განბლოკავთ",
+  "Touch gestures on the video": "შეხების ჟესტები ვიდეოზე",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "რას აკეთებს შეხება, გადაფურცვლა და მოკუმვა, სრულ ეკრანზე და მის გარეთ",
+  "Up for fullscreen, down to leave the video": "ზემოთ: სრული ეკრანი; ქვემოთ: ვიდეოდან გასვლა"
 }

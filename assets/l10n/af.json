@@ -4766,5 +4766,18 @@
   "Switch channel": "Wissel kanaal",
   "Could not read the channels": "Kon nie die kanale lees nie",
   "This Google account has only one channel": "Hierdie Google-rekening het net een kanaal",
-  "Remove the current channel's subscriptions from the library": "Verwyder die huidige kanaal se intekeninge uit die biblioteek"
+  "Remove the current channel's subscriptions from the library": "Verwyder die huidige kanaal se intekeninge uit die biblioteek",
+  "Double tap the video": "Dubbeltik op die video",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Nou: {0}. Op fone, wanneer die video nie volskerm is nie; in volskerm verander dit altyd helderheid en volume",
+  "Pinch with two fingers": "Knyp met twee vingers",
+  "Seek; across the whole picture is up to 3 minutes": "Spoel; die hele breedte van die prent is tot 3 minute",
+  "Show or hide the controls": "Wys of versteek die kontroles",
+  "Spread: fill the screen; pinch: show the whole picture": "Sprei: vul die skerm; knyp: wys die hele prent",
+  "Swipe up or down in fullscreen": "Swiep op of af in volskerm",
+  "Swipe up or down outside fullscreen": "Swiep op of af buite volskerm",
+  "Tap the video": "Tik op die video",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Die sluitknoppie in volskerm skakel alle gebare af totdat jy dit ontsluit",
+  "Touch gestures on the video": "Raakgebare op die video",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Wat tik, swiep en knyp doen, in en buite volskerm",
+  "Up for fullscreen, down to leave the video": "Op: volskerm; af: verlaat die video"
 }

@@ -4766,5 +4766,18 @@
   "Switch channel": "Vaihda kanavaa",
   "Could not read the channels": "Kanavia ei voitu lukea",
   "This Google account has only one channel": "Tällä Google-tilillä on vain yksi kanava",
-  "Remove the current channel's subscriptions from the library": "Poista nykyisen kanavan tilaukset kirjastosta"
+  "Remove the current channel's subscriptions from the library": "Poista nykyisen kanavan tilaukset kirjastosta",
+  "Double tap the video": "Kaksoisnapauta videota",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Nyt: {0}. Puhelimissa, kun video ei ole koko näytöllä; koko näytöllä se säätää aina kirkkautta ja äänenvoimakkuutta",
+  "Pinch with two fingers": "Nipistä kahdella sormella",
+  "Seek; across the whole picture is up to 3 minutes": "Siirry; kuvan koko leveys on enintään 3 minuuttia",
+  "Show or hide the controls": "Näytä tai piilota säätimet",
+  "Spread: fill the screen; pinch: show the whole picture": "Levitä: täytä näyttö; nipistä: näytä koko kuva",
+  "Swipe up or down in fullscreen": "Pyyhkäise ylös tai alas koko näytöllä",
+  "Swipe up or down outside fullscreen": "Pyyhkäise ylös tai alas muulloin kuin koko näytöllä",
+  "Tap the video": "Napauta videota",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Koko näytön lukituspainike poistaa kaikki eleet käytöstä, kunnes avaat lukituksen",
+  "Touch gestures on the video": "Kosketuseleet videolla",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Mitä napautus, pyyhkäisy ja nipistys tekevät koko näytöllä ja muulloin",
+  "Up for fullscreen, down to leave the video": "Ylös: koko näyttö; alas: poistu videosta"
 }

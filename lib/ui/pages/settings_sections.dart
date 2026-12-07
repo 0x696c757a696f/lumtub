@@ -30,6 +30,7 @@ import '../../right_click.dart';
 import '../../save_file.dart';
 import '../../shortcut_bindings.dart';
 import '../../skins/skin_library.dart';
+import '../../small_player_swipe.dart';
 import '../../sun_times.dart';
 import '../../upscale_shaders.dart';
 import '../../video_codec.dart';
@@ -1182,6 +1183,32 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                       onSelected: (v) => savePrefs(prefs.copyWith(wheelGesture: v))),
                 ),
             subtitle: tr('mouse wheel volume brightness')),
+        if (touchFirst && !Device.tv) ...[
+          SettingEntry(
+              tr('Touch gestures on the video'),
+              (context) => NormalItem(
+                    title: tr('Touch gestures on the video'),
+                    subtitle: tr('What each tap, swipe and pinch does, in and outside fullscreen'),
+                    leading: _icon(AppIcons.handTap),
+                    onTap: () => unawaited(showGestureHelp(context, prefs)),
+                  ),
+              subtitle: '手势 gesture swipe pinch hold double tap'),
+          SettingEntry(
+              tr('Swipe up or down outside fullscreen'),
+              (context) => NormalItem(
+                    title: tr('Swipe up or down outside fullscreen'),
+                    subtitle: tr(
+                        'Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume',
+                        [prefs.smallPlayerSwipe.label]),
+                    leading: _icon(AppIcons.arrowsDownUp),
+                    onTap: () => pickFromDialog<SmallPlayerSwipe>(context,
+                        title: tr('Swipe up or down outside fullscreen'),
+                        value: prefs.smallPlayerSwipe,
+                        values: [for (final v in SmallPlayerSwipe.values) (v, v.label)],
+                        onSelected: (v) => savePrefs(prefs.copyWith(smallPlayerSwipe: v))),
+                  ),
+              subtitle: '手势 竖滑 gesture swipe brightness volume fullscreen'),
+        ],
         SettingEntry(
             tr('Customize shortcuts'),
             (context) => NormalItem(

@@ -4766,5 +4766,18 @@
   "Switch channel": "החלפת ערוץ",
   "Could not read the channels": "לא ניתן היה לקרוא את הערוצים",
   "This Google account has only one channel": "לחשבון Google הזה יש ערוץ אחד בלבד",
-  "Remove the current channel's subscriptions from the library": "הסרת המינויים של הערוץ הנוכחי מהספרייה"
+  "Remove the current channel's subscriptions from the library": "הסרת המינויים של הערוץ הנוכחי מהספרייה",
+  "Double tap the video": "הקשה כפולה על הסרטון",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "כעת: {0}. בטלפונים, כשהסרטון לא במסך מלא; במסך מלא זה תמיד משנה בהירות ועוצמת קול",
+  "Pinch with two fingers": "צביטה בשתי אצבעות",
+  "Seek; across the whole picture is up to 3 minutes": "דילוג; כל רוחב התמונה הוא עד 3 דקות",
+  "Show or hide the controls": "הצגה או הסתרה של הפקדים",
+  "Spread: fill the screen; pinch: show the whole picture": "פיסוק: מילוי המסך; צביטה: הצגת התמונה כולה",
+  "Swipe up or down in fullscreen": "החלקה למעלה או למטה במסך מלא",
+  "Swipe up or down outside fullscreen": "החלקה למעלה או למטה מחוץ למסך מלא",
+  "Tap the video": "הקשה על הסרטון",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "כפתור הנעילה במסך מלא מכבה את כל המחוות עד שתבטלו את הנעילה",
+  "Touch gestures on the video": "מחוות מגע על הסרטון",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "מה עושות הקשה, החלקה וצביטה, במסך מלא ומחוצה לו",
+  "Up for fullscreen, down to leave the video": "למעלה: מסך מלא; למטה: יציאה מהסרטון"
 }

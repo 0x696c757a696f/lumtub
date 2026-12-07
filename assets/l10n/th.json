@@ -4766,5 +4766,18 @@
   "Switch channel": "สลับช่อง",
   "Could not read the channels": "อ่านรายการช่องไม่ได้",
   "This Google account has only one channel": "บัญชี Google นี้มีช่องเดียว",
-  "Remove the current channel's subscriptions from the library": "นำการติดตามของช่องปัจจุบันออกจากคลัง"
+  "Remove the current channel's subscriptions from the library": "นำการติดตามของช่องปัจจุบันออกจากคลัง",
+  "Double tap the video": "แตะสองครั้งที่วิดีโอ",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "ตอนนี้: {0} บนโทรศัพท์ เมื่อวิดีโอไม่ได้เต็มจอ ส่วนในโหมดเต็มจอจะปรับความสว่างและระดับเสียงเสมอ",
+  "Pinch with two fingers": "บีบด้วยสองนิ้ว",
+  "Seek; across the whole picture is up to 3 minutes": "กรอ ความกว้างทั้งภาพเท่ากับสูงสุด 3 นาที",
+  "Show or hide the controls": "แสดงหรือซ่อนตัวควบคุม",
+  "Spread: fill the screen; pinch: show the whole picture": "กางออก: เต็มหน้าจอ บีบ: แสดงภาพทั้งหมด",
+  "Swipe up or down in fullscreen": "ปัดขึ้นหรือลงในโหมดเต็มจอ",
+  "Swipe up or down outside fullscreen": "ปัดขึ้นหรือลงนอกโหมดเต็มจอ",
+  "Tap the video": "แตะที่วิดีโอ",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "ปุ่มล็อกในโหมดเต็มจอจะปิดท่าทางทั้งหมดจนกว่าคุณจะปลดล็อก",
+  "Touch gestures on the video": "ท่าทางสัมผัสบนวิดีโอ",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "การแตะ ปัด และบีบทำอะไรบ้าง ทั้งในและนอกโหมดเต็มจอ",
+  "Up for fullscreen, down to leave the video": "ขึ้น: เต็มจอ ลง: ออกจากวิดีโอ"
 }

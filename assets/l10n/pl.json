@@ -4766,5 +4766,18 @@
   "Switch channel": "Przełącz kanał",
   "Could not read the channels": "Nie udało się odczytać kanałów",
   "This Google account has only one channel": "To konto Google ma tylko jeden kanał",
-  "Remove the current channel's subscriptions from the library": "Usuń z biblioteki subskrypcje bieżącego kanału"
+  "Remove the current channel's subscriptions from the library": "Usuń z biblioteki subskrypcje bieżącego kanału",
+  "Double tap the video": "Dotknij wideo dwukrotnie",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Teraz: {0}. Na telefonach, gdy wideo nie jest na pełnym ekranie; na pełnym ekranie zawsze zmienia jasność i głośność",
+  "Pinch with two fingers": "Uszczypnij dwoma palcami",
+  "Seek; across the whole picture is up to 3 minutes": "Przewijanie; cała szerokość obrazu to do 3 minut",
+  "Show or hide the controls": "Pokaż lub ukryj elementy sterujące",
+  "Spread: fill the screen; pinch: show the whole picture": "Rozsuń: wypełnij ekran; ściśnij: pokaż cały obraz",
+  "Swipe up or down in fullscreen": "Przesuń w górę lub w dół na pełnym ekranie",
+  "Swipe up or down outside fullscreen": "Przesuń w górę lub w dół poza pełnym ekranem",
+  "Tap the video": "Dotknij wideo",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Przycisk blokady na pełnym ekranie wyłącza wszystkie gesty, dopóki go nie odblokujesz",
+  "Touch gestures on the video": "Gesty dotykowe na wideo",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Co robią dotknięcie, przesunięcie i uszczypnięcie, na pełnym ekranie i poza nim",
+  "Up for fullscreen, down to leave the video": "W górę: pełny ekran; w dół: wyjdź z wideo"
 }

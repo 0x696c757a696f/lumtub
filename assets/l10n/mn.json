@@ -4766,5 +4766,18 @@
   "Switch channel": "Суваг солих",
   "Could not read the channels": "Сувгуудыг уншиж чадсангүй",
   "This Google account has only one channel": "Энэ Google бүртгэлд ганцхан суваг бий",
-  "Remove the current channel's subscriptions from the library": "Одоогийн сувгийн захиалгыг номын сангаас хасах"
+  "Remove the current channel's subscriptions from the library": "Одоогийн сувгийн захиалгыг номын сангаас хасах",
+  "Double tap the video": "Видеог хоёр товшино уу",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Одоо: {0}. Утсан дээр, видео бүтэн дэлгэцэнд биш үед; бүтэн дэлгэцэнд үргэлж гэрэлтүүлэг болон дууг өөрчилнө",
+  "Pinch with two fingers": "Хоёр хуруугаар чимхэнэ үү",
+  "Seek; across the whole picture is up to 3 minutes": "Урагш эсвэл хойш; зургийн бүх өргөн 3 минут хүртэл",
+  "Show or hide the controls": "Удирдлагыг харуулах эсвэл нуух",
+  "Spread: fill the screen; pinch: show the whole picture": "Дэлгэх: дэлгэцийг дүүргэх; чимхэх: бүх зургийг харуулах",
+  "Swipe up or down in fullscreen": "Бүтэн дэлгэцэнд дээш эсвэл доош шударна уу",
+  "Swipe up or down outside fullscreen": "Бүтэн дэлгэцээс гадна дээш эсвэл доош шударна уу",
+  "Tap the video": "Видеог товшино уу",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Бүтэн дэлгэцийн түгжих товч түгжээг тайлах хүртэл бүх зангааг унтраана",
+  "Touch gestures on the video": "Видео дээрх хүрэлтийн зангаа",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Товших, шударах, чимхэх юу хийдэг вэ, бүтэн дэлгэцэнд болон гадна",
+  "Up for fullscreen, down to leave the video": "Дээш: бүтэн дэлгэц; доош: видеоноос гарах"
 }

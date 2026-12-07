@@ -4766,5 +4766,18 @@
   "Switch channel": "Αλλαγή καναλιού",
   "Could not read the channels": "Δεν ήταν δυνατή η ανάγνωση των καναλιών",
   "This Google account has only one channel": "Αυτός ο λογαριασμός Google έχει μόνο ένα κανάλι",
-  "Remove the current channel's subscriptions from the library": "Αφαίρεση των εγγραφών του τρέχοντος καναλιού από τη βιβλιοθήκη"
+  "Remove the current channel's subscriptions from the library": "Αφαίρεση των εγγραφών του τρέχοντος καναλιού από τη βιβλιοθήκη",
+  "Double tap the video": "Διπλό πάτημα στο βίντεο",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Τώρα: {0}. Σε τηλέφωνα, όταν το βίντεο δεν είναι σε πλήρη οθόνη· σε πλήρη οθόνη αλλάζει πάντα φωτεινότητα και ένταση",
+  "Pinch with two fingers": "Τσίμπημα με δύο δάχτυλα",
+  "Seek; across the whole picture is up to 3 minutes": "Μετακίνηση· όλο το πλάτος της εικόνας είναι έως 3 λεπτά",
+  "Show or hide the controls": "Εμφάνιση ή απόκρυψη χειριστηρίων",
+  "Spread: fill the screen; pinch: show the whole picture": "Άνοιγμα: γέμισμα οθόνης· τσίμπημα: ολόκληρη η εικόνα",
+  "Swipe up or down in fullscreen": "Σύρσιμο πάνω ή κάτω σε πλήρη οθόνη",
+  "Swipe up or down outside fullscreen": "Σύρσιμο πάνω ή κάτω εκτός πλήρους οθόνης",
+  "Tap the video": "Πάτημα στο βίντεο",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Το κουμπί κλειδώματος σε πλήρη οθόνη απενεργοποιεί όλες τις κινήσεις μέχρι να ξεκλειδώσετε",
+  "Touch gestures on the video": "Κινήσεις αφής στο βίντεο",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Τι κάνουν το πάτημα, το σύρσιμο και το τσίμπημα, σε πλήρη οθόνη και εκτός",
+  "Up for fullscreen, down to leave the video": "Πάνω: πλήρης οθόνη· κάτω: έξοδος από το βίντεο"
 }

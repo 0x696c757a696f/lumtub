@@ -4766,5 +4766,18 @@
   "Switch channel": "Csatornaváltás",
   "Could not read the channels": "Nem sikerült beolvasni a csatornákat",
   "This Google account has only one channel": "Ennek a Google-fióknak csak egy csatornája van",
-  "Remove the current channel's subscriptions from the library": "A jelenlegi csatorna feliratkozásainak eltávolítása a könyvtárból"
+  "Remove the current channel's subscriptions from the library": "A jelenlegi csatorna feliratkozásainak eltávolítása a könyvtárból",
+  "Double tap the video": "Koppints duplán a videóra",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Most: {0}. Telefonon, amikor a videó nincs teljes képernyőn; teljes képernyőn mindig a fényerőt és a hangerőt állítja",
+  "Pinch with two fingers": "Csippentés két ujjal",
+  "Seek; across the whole picture is up to 3 minutes": "Tekerés; a kép teljes szélessége legfeljebb 3 perc",
+  "Show or hide the controls": "Vezérlők megjelenítése vagy elrejtése",
+  "Spread: fill the screen; pinch: show the whole picture": "Széthúzás: kitölti a képernyőt; csippentés: a teljes kép látszik",
+  "Swipe up or down in fullscreen": "Felfelé vagy lefelé húzás teljes képernyőn",
+  "Swipe up or down outside fullscreen": "Felfelé vagy lefelé húzás teljes képernyőn kívül",
+  "Tap the video": "Koppints a videóra",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "A teljes képernyős zár gomb minden mozdulatot kikapcsol, amíg fel nem oldod",
+  "Touch gestures on the video": "Érintéses mozdulatok a videón",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Mit csinál a koppintás, a húzás és a csippentés teljes képernyőn és azon kívül",
+  "Up for fullscreen, down to leave the video": "Fel: teljes képernyő; le: kilépés a videóból"
 }

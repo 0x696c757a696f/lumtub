@@ -4766,5 +4766,18 @@
   "Switch channel": "Kanalı dəyiş",
   "Could not read the channels": "Kanallar oxunmadı",
   "This Google account has only one channel": "Bu Google hesabının yalnız bir kanalı var",
-  "Remove the current channel's subscriptions from the library": "Cari kanalın abunəliklərini kitabxanadan sil"
+  "Remove the current channel's subscriptions from the library": "Cari kanalın abunəliklərini kitabxanadan sil",
+  "Double tap the video": "Videoya iki dəfə toxunun",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "İndi: {0}. Telefonlarda, video tam ekranda olmayanda; tam ekranda həmişə parlaqlığı və səsi dəyişir",
+  "Pinch with two fingers": "İki barmaqla sıxın",
+  "Seek; across the whole picture is up to 3 minutes": "İrəli-geri çəkmə; şəklin bütün eni 3 dəqiqəyə qədərdir",
+  "Show or hide the controls": "İdarəetməni göstər və ya gizlət",
+  "Spread: fill the screen; pinch: show the whole picture": "Açın: ekranı doldurun; sıxın: bütün şəkli göstərin",
+  "Swipe up or down in fullscreen": "Tam ekranda yuxarı və ya aşağı sürüşdürün",
+  "Swipe up or down outside fullscreen": "Tam ekrandan kənarda yuxarı və ya aşağı sürüşdürün",
+  "Tap the video": "Videoya toxunun",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Tam ekrandakı kilid düyməsi kilidi açana qədər bütün jestləri söndürür",
+  "Touch gestures on the video": "Video üzərində toxunma jestləri",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Toxunma, sürüşdürmə və sıxmanın tam ekranda və ondan kənarda nə etdiyi",
+  "Up for fullscreen, down to leave the video": "Yuxarı: tam ekran; aşağı: videodan çıx"
 }

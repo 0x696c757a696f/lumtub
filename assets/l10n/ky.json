@@ -4766,5 +4766,18 @@
   "Switch channel": "Каналды алмаштыруу",
   "Could not read the channels": "Каналдарды окуу мүмкүн болбоду",
   "This Google account has only one channel": "Бул Google аккаунтунда бир гана канал бар",
-  "Remove the current channel's subscriptions from the library": "Учурдагы каналдын жазылууларын китепканадан өчүрүү"
+  "Remove the current channel's subscriptions from the library": "Учурдагы каналдын жазылууларын китепканадан өчүрүү",
+  "Double tap the video": "Видеону эки жолу таптаңыз",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Азыр: {0}. Телефондордо, видео толук экранда болбогондо; толук экранда ар дайым жарыкты жана үндү өзгөртөт",
+  "Pinch with two fingers": "Эки манжа менен чымчыңыз",
+  "Seek; across the whole picture is up to 3 minutes": "Алдыга же артка; сүрөттүн бүт туурасы 3 мүнөткө чейин",
+  "Show or hide the controls": "Башкаруу элементтерин көрсөтүү же жашыруу",
+  "Spread: fill the screen; pinch: show the whole picture": "Жаюу: экранды толтуруу; чымчуу: бүт сүрөттү көрсөтүү",
+  "Swipe up or down in fullscreen": "Толук экранда өйдө же ылдый сүрүңүз",
+  "Swipe up or down outside fullscreen": "Толук экрандан тышкары өйдө же ылдый сүрүңүз",
+  "Tap the video": "Видеону таптаңыз",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Толук экрандагы кулпу баскычы кулпуну ачканча бардык жаңсоолорду өчүрөт",
+  "Touch gestures on the video": "Видеодогу тийүү жаңсоолору",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Таптоо, сүрүү жана чымчуу эмне кылат, толук экранда жана андан тышкары",
+  "Up for fullscreen, down to leave the video": "Өйдө: толук экран; ылдый: видеодон чыгуу"
 }

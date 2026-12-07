@@ -24,6 +24,7 @@ import '../player_settings.dart';
 import '../right_click.dart';
 import '../shadowing.dart';
 import '../skins/skin.dart';
+import '../small_player_swipe.dart';
 import '../stream_resolver.dart';
 import '../system_env.dart';
 import '../translation.dart';
@@ -604,7 +605,7 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
   void _finishPinch() {
     final ratio = _pinchStart > 0 ? _pinchLast / _pinchStart : 1.0;
     _pinchStart = 0;
-    if (_locked || !isFullscreen(context)) return;
+    if (_locked) return;
     if (ratio > 1.2 && videoFit.value != VideoFit.cover) {
       videoFit.value = VideoFit.cover;
       _showFeedback(AppIcons.cornersOut, VideoFit.cover.label);
@@ -613,6 +614,12 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
       _showFeedback(AppIcons.cornersIn, VideoFit.contain.label);
     }
   }
+
+  /// What an up or down swipe does here: the setting on a phone's small
+  /// player, brightness and volume everywhere else.
+  SmallPlayerSwipe get _verticalSwipe => isPhone(context) && !isFullscreen(context)
+      ? _c.preferences.smallPlayerSwipe
+      : SmallPlayerSwipe.adjust;
 
   void _onVerticalStart(DragStartDetails details) {
     _dragLive = !_locked && !_pinching;
@@ -625,7 +632,7 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
     if (!_dragLive || _pinching) return;
     final dy = details.primaryDelta ?? 0;
     _verticalTotal += dy;
-    if (isPhone(context) && !isFullscreen(context)) return;
+    if (_verticalSwipe != SmallPlayerSwipe.adjust) return;
     final height = _lastBox.height;
     if (height <= 0) return;
     final range = _verticalLeft ? 2 * pictureLimit('brightness') : 100;
@@ -643,7 +650,7 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
   void _onVerticalEnd(DragEndDetails details) {
     if (!_dragLive) return;
     _dragLive = false;
-    if (!(isPhone(context) && !isFullscreen(context))) return;
+    if (_verticalSwipe != SmallPlayerSwipe.screen) return;
     final velocity = details.primaryVelocity ?? 0;
     if (_verticalTotal < -48 || velocity < -400) {
       unawaited(widget.state?.enterFullscreen());
@@ -1010,7 +1017,7 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
                 if (_movesWindow) AppWindow.startDrag();
               },
             ),
-          if (!_locked) ...{
+          if (!_locked && _verticalSwipe != SmallPlayerSwipe.off)
             VerticalDragGestureRecognizer:
                 GestureRecognizerFactoryWithHandlers<VerticalDragGestureRecognizer>(
               () => VerticalDragGestureRecognizer(supportedDevices: const {
@@ -1023,6 +1030,7 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
                 ..onUpdate = _onVerticalUpdate
                 ..onEnd = _onVerticalEnd,
             ),
+          if (!_locked)
             HorizontalDragGestureRecognizer:
                 GestureRecognizerFactoryWithHandlers<HorizontalDragGestureRecognizer>(
               () => HorizontalDragGestureRecognizer(supportedDevices: const {
@@ -1036,7 +1044,6 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
                 ..onEnd = _onHorizontalEnd
                 ..onCancel = _onHorizontalCancel,
             ),
-          },
         },
         child: const SizedBox.expand(),
       );

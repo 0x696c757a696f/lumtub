@@ -4766,5 +4766,18 @@
   "Switch channel": "Perjungti kanalą",
   "Could not read the channels": "Nepavyko nuskaityti kanalų",
   "This Google account has only one channel": "Ši „Google“ paskyra turi tik vieną kanalą",
-  "Remove the current channel's subscriptions from the library": "Pašalinti iš bibliotekos dabartinio kanalo prenumeratas"
+  "Remove the current channel's subscriptions from the library": "Pašalinti iš bibliotekos dabartinio kanalo prenumeratas",
+  "Double tap the video": "Dukart bakstelėkite vaizdo įrašą",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Dabar: {0}. Telefonuose, kai vaizdo įrašas nerodomas visame ekrane; visame ekrane visada keičia ryškumą ir garsumą",
+  "Pinch with two fingers": "Suimkite dviem pirštais",
+  "Seek; across the whole picture is up to 3 minutes": "Prasukimas; visas vaizdo plotis atitinka iki 3 minučių",
+  "Show or hide the controls": "Rodyti arba slėpti valdiklius",
+  "Spread: fill the screen; pinch: show the whole picture": "Išskėsti: užpildyti ekraną; suimti: rodyti visą vaizdą",
+  "Swipe up or down in fullscreen": "Braukti aukštyn ar žemyn visame ekrane",
+  "Swipe up or down outside fullscreen": "Braukti aukštyn ar žemyn ne visame ekrane",
+  "Tap the video": "Bakstelėkite vaizdo įrašą",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Užrakto mygtukas visame ekrane išjungia visus gestus, kol atrakinsite",
+  "Touch gestures on the video": "Lietimo gestai vaizdo įraše",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Ką daro bakstelėjimas, braukimas ir suėmimas visame ekrane ir ne",
+  "Up for fullscreen, down to leave the video": "Aukštyn: visas ekranas; žemyn: išeiti iš vaizdo įrašo"
 }

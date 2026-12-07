@@ -4766,5 +4766,18 @@
   "Switch channel": "チャンネルを切り替え",
   "Could not read the channels": "チャンネルを読み込めませんでした",
   "This Google account has only one channel": "この Google アカウントのチャンネルは 1 つだけです",
-  "Remove the current channel's subscriptions from the library": "現在のチャンネルの登録チャンネルをライブラリから削除"
+  "Remove the current channel's subscriptions from the library": "現在のチャンネルの登録チャンネルをライブラリから削除",
+  "Double tap the video": "画面をダブルタップ",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "現在：{0}。スマートフォンで全画面でないときに有効。全画面では上下スワイプは常に明るさと音量",
+  "Pinch with two fingers": "2 本指でピンチ",
+  "Seek; across the whole picture is up to 3 minutes": "シーク。画面の端から端までで最大 3 分",
+  "Show or hide the controls": "コントロールの表示/非表示",
+  "Spread: fill the screen; pinch: show the whole picture": "広げる：画面いっぱいに表示、つまむ：映像全体を表示",
+  "Swipe up or down in fullscreen": "全画面で上下にスワイプ",
+  "Swipe up or down outside fullscreen": "全画面以外で上下にスワイプ",
+  "Tap the video": "画面をタップ",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "全画面のロックボタンで、解除するまですべてのジェスチャーが無効になります",
+  "Touch gestures on the video": "動画上のタッチジェスチャー",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "タップ、スワイプ、ピンチの動作（全画面時と全画面以外）",
+  "Up for fullscreen, down to leave the video": "上で全画面、下で動画を閉じる"
 }

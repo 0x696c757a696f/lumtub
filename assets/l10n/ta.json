@@ -4766,5 +4766,18 @@
   "Switch channel": "சேனலை மாற்று",
   "Could not read the channels": "சேனல்களைப் படிக்க முடியவில்லை",
   "This Google account has only one channel": "இந்த Google கணக்கில் ஒரே ஒரு சேனல் மட்டுமே உள்ளது",
-  "Remove the current channel's subscriptions from the library": "தற்போதைய சேனலின் சந்தாக்களை நூலகத்திலிருந்து அகற்று"
+  "Remove the current channel's subscriptions from the library": "தற்போதைய சேனலின் சந்தாக்களை நூலகத்திலிருந்து அகற்று",
+  "Double tap the video": "வீடியோவில் இருமுறை தட்டவும்",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "இப்போது: {0}. ஃபோன்களில், வீடியோ முழுத்திரையில் இல்லாதபோது; முழுத்திரையில் இது எப்போதும் ஒளிர்வையும் ஒலியையும் மாற்றும்",
+  "Pinch with two fingers": "இரு விரல்களால் கிள்ளவும்",
+  "Seek; across the whole picture is up to 3 minutes": "முன்னும் பின்னும் நகர்த்தல்; படத்தின் முழு அகலம் 3 நிமிடங்கள் வரை",
+  "Show or hide the controls": "கட்டுப்பாடுகளைக் காட்டு அல்லது மறை",
+  "Spread: fill the screen; pinch: show the whole picture": "விரி: திரையை நிரப்பு; கிள்ளு: முழுப் படத்தைக் காட்டு",
+  "Swipe up or down in fullscreen": "முழுத்திரையில் மேலே அல்லது கீழே ஸ்வைப் செய்யவும்",
+  "Swipe up or down outside fullscreen": "முழுத்திரைக்கு வெளியே மேலே அல்லது கீழே ஸ்வைப் செய்யவும்",
+  "Tap the video": "வீடியோவில் தட்டவும்",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "முழுத்திரையின் பூட்டு பொத்தான் திறக்கும் வரை எல்லா சைகைகளையும் அணைக்கும்",
+  "Touch gestures on the video": "வீடியோவில் தொடு சைகைகள்",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "தட்டல், ஸ்வைப், கிள்ளல் என்ன செய்யும், முழுத்திரையிலும் வெளியிலும்",
+  "Up for fullscreen, down to leave the video": "மேலே: முழுத்திரை; கீழே: வீடியோவை விட்டு வெளியேறு"
 }

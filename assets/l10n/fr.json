@@ -4766,5 +4766,18 @@
   "Switch channel": "Changer de chaîne",
   "Could not read the channels": "Impossible de lire les chaînes",
   "This Google account has only one channel": "Ce compte Google n’a qu’une seule chaîne",
-  "Remove the current channel's subscriptions from the library": "Retirer de la bibliothèque les abonnements de la chaîne actuelle"
+  "Remove the current channel's subscriptions from the library": "Retirer de la bibliothèque les abonnements de la chaîne actuelle",
+  "Double tap the video": "Toucher deux fois la vidéo",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Actuel : {0}. Sur téléphone, quand la vidéo n'est pas en plein écran ; en plein écran, cela règle toujours la luminosité et le volume",
+  "Pinch with two fingers": "Pincer avec deux doigts",
+  "Seek; across the whole picture is up to 3 minutes": "Avancer ou reculer ; toute la largeur de l'image vaut jusqu'à 3 minutes",
+  "Show or hide the controls": "Afficher ou masquer les commandes",
+  "Spread: fill the screen; pinch: show the whole picture": "Écarter : remplir l'écran ; pincer : afficher toute l'image",
+  "Swipe up or down in fullscreen": "Balayer vers le haut ou le bas en plein écran",
+  "Swipe up or down outside fullscreen": "Balayer vers le haut ou le bas hors plein écran",
+  "Tap the video": "Toucher la vidéo",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Le bouton de verrouillage en plein écran désactive tous les gestes jusqu'au déverrouillage",
+  "Touch gestures on the video": "Gestes tactiles sur la vidéo",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Ce que font le toucher, le balayage et le pincement, en plein écran et hors plein écran",
+  "Up for fullscreen, down to leave the video": "Vers le haut : plein écran ; vers le bas : quitter la vidéo"
 }

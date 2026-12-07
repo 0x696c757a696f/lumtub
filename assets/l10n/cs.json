@@ -4766,5 +4766,18 @@
   "Switch channel": "Přepnout kanál",
   "Could not read the channels": "Kanály se nepodařilo načíst",
   "This Google account has only one channel": "Tento účet Google má jen jeden kanál",
-  "Remove the current channel's subscriptions from the library": "Odebrat z knihovny odběry aktuálního kanálu"
+  "Remove the current channel's subscriptions from the library": "Odebrat z knihovny odběry aktuálního kanálu",
+  "Double tap the video": "Dvakrát klepnout na video",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Nyní: {0}. Na telefonech, když video není na celou obrazovku; na celé obrazovce vždy mění jas a hlasitost",
+  "Pinch with two fingers": "Sevřít dvěma prsty",
+  "Seek; across the whole picture is up to 3 minutes": "Posun; celá šířka obrazu odpovídá až 3 minutám",
+  "Show or hide the controls": "Zobrazit nebo skrýt ovládání",
+  "Spread: fill the screen; pinch: show the whole picture": "Roztáhnout: vyplnit obrazovku; sevřít: zobrazit celý obraz",
+  "Swipe up or down in fullscreen": "Přejet nahoru nebo dolů na celé obrazovce",
+  "Swipe up or down outside fullscreen": "Přejet nahoru nebo dolů mimo celou obrazovku",
+  "Tap the video": "Klepnout na video",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Tlačítko zámku na celé obrazovce vypne všechna gesta, dokud ho neodemknete",
+  "Touch gestures on the video": "Dotyková gesta na videu",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Co dělá klepnutí, přejetí a sevření, na celé obrazovce i mimo ni",
+  "Up for fullscreen, down to leave the video": "Nahoru: celá obrazovka; dolů: opustit video"
 }

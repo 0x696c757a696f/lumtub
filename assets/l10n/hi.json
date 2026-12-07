@@ -4766,5 +4766,18 @@
   "Switch channel": "चैनल बदलें",
   "Could not read the channels": "चैनल नहीं पढ़े जा सके",
   "This Google account has only one channel": "इस Google खाते में केवल एक चैनल है",
-  "Remove the current channel's subscriptions from the library": "मौजूदा चैनल की सदस्यताएँ लाइब्रेरी से हटाएँ"
+  "Remove the current channel's subscriptions from the library": "मौजूदा चैनल की सदस्यताएँ लाइब्रेरी से हटाएँ",
+  "Double tap the video": "वीडियो पर दो बार टैप करें",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "अभी: {0}। फ़ोन पर, जब वीडियो फ़ुल स्क्रीन में न हो; फ़ुल स्क्रीन में यह हमेशा चमक और आवाज़ बदलता है",
+  "Pinch with two fingers": "दो उंगलियों से पिंच करें",
+  "Seek; across the whole picture is up to 3 minutes": "आगे-पीछे करें; पूरी तस्वीर की चौड़ाई 3 मिनट तक है",
+  "Show or hide the controls": "कंट्रोल दिखाएं या छिपाएं",
+  "Spread: fill the screen; pinch: show the whole picture": "फैलाएं: स्क्रीन भरें; पिंच: पूरी तस्वीर दिखाएं",
+  "Swipe up or down in fullscreen": "फ़ुल स्क्रीन में ऊपर या नीचे स्वाइप करें",
+  "Swipe up or down outside fullscreen": "फ़ुल स्क्रीन के बाहर ऊपर या नीचे स्वाइप करें",
+  "Tap the video": "वीडियो पर टैप करें",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "फ़ुल स्क्रीन का लॉक बटन अनलॉक करने तक सभी जेस्चर बंद कर देता है",
+  "Touch gestures on the video": "वीडियो पर टच जेस्चर",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "टैप, स्वाइप और पिंच क्या करते हैं, फ़ुल स्क्रीन में और उसके बाहर",
+  "Up for fullscreen, down to leave the video": "ऊपर: फ़ुल स्क्रीन; नीचे: वीडियो छोड़ें"
 }

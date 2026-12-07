@@ -4766,5 +4766,18 @@
   "Switch channel": "Zamenjaj kanal",
   "Could not read the channels": "Kanalov ni bilo mogoče prebrati",
   "This Google account has only one channel": "Ta Google Račun ima samo en kanal",
-  "Remove the current channel's subscriptions from the library": "Odstrani iz knjižnice naročnine trenutnega kanala"
+  "Remove the current channel's subscriptions from the library": "Odstrani iz knjižnice naročnine trenutnega kanala",
+  "Double tap the video": "Dvakrat se dotakni videoposnetka",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "Zdaj: {0}. Na telefonih, ko videoposnetek ni v celozaslonskem načinu; v celozaslonskem načinu vedno spreminja svetlost in glasnost",
+  "Pinch with two fingers": "Uščipni z dvema prstoma",
+  "Seek; across the whole picture is up to 3 minutes": "Previjanje; vsa širina slike je do 3 minute",
+  "Show or hide the controls": "Pokaži ali skrij kontrolnike",
+  "Spread: fill the screen; pinch: show the whole picture": "Razpri: zapolni zaslon; uščipni: pokaži celo sliko",
+  "Swipe up or down in fullscreen": "Povleci gor ali dol v celozaslonskem načinu",
+  "Swipe up or down outside fullscreen": "Povleci gor ali dol zunaj celozaslonskega načina",
+  "Tap the video": "Dotakni se videoposnetka",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "Gumb za zaklep v celozaslonskem načinu izklopi vse kretnje, dokler ga ne odkleneš",
+  "Touch gestures on the video": "Kretnje dotika na videoposnetku",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "Kaj naredijo dotik, poteg in uščip, v celozaslonskem načinu in zunaj njega",
+  "Up for fullscreen, down to leave the video": "Gor: celozaslonski način; dol: zapusti videoposnetek"
 }

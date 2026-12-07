@@ -4766,5 +4766,18 @@
   "Switch channel": "تبديل القناة",
   "Could not read the channels": "تعذّرت قراءة القنوات",
   "This Google account has only one channel": "لا يملك حساب Google هذا سوى قناة واحدة",
-  "Remove the current channel's subscriptions from the library": "إزالة اشتراكات القناة الحالية من المكتبة"
+  "Remove the current channel's subscriptions from the library": "إزالة اشتراكات القناة الحالية من المكتبة",
+  "Double tap the video": "انقر مرتين على الفيديو",
+  "Now: {0}. On phones, when the video is not fullscreen; in fullscreen it always changes brightness and volume": "الآن: {0}. على الهواتف، عندما لا يكون الفيديو بملء الشاشة؛ في ملء الشاشة يغيّر دائمًا السطوع ومستوى الصوت",
+  "Pinch with two fingers": "قرص بإصبعين",
+  "Seek; across the whole picture is up to 3 minutes": "تقديم أو ترجيع؛ عرض الصورة كلها يساوي حتى 3 دقائق",
+  "Show or hide the controls": "إظهار عناصر التحكم أو إخفاؤها",
+  "Spread: fill the screen; pinch: show the whole picture": "باعد: املأ الشاشة؛ اقرص: اعرض الصورة كاملة",
+  "Swipe up or down in fullscreen": "اسحب لأعلى أو لأسفل في ملء الشاشة",
+  "Swipe up or down outside fullscreen": "اسحب لأعلى أو لأسفل خارج ملء الشاشة",
+  "Tap the video": "انقر على الفيديو",
+  "The lock button in fullscreen turns off every gesture until you unlock it": "زر القفل في ملء الشاشة يوقف كل الإيماءات حتى تفتحه",
+  "Touch gestures on the video": "إيماءات اللمس على الفيديو",
+  "What each tap, swipe and pinch does, in and outside fullscreen": "ما يفعله النقر والسحب والقرص، في ملء الشاشة وخارجه",
+  "Up for fullscreen, down to leave the video": "لأعلى: ملء الشاشة؛ لأسفل: مغادرة الفيديو"
 }

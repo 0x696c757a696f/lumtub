@@ -8,12 +8,14 @@ import 'package:lumtub/device.dart';
 import 'package:lumtub/l10n/l10n.dart';
 import 'package:lumtub/models.dart';
 import 'package:lumtub/player_settings.dart';
+import 'package:lumtub/small_player_swipe.dart';
 import 'package:lumtub/ui/app_icons.dart';
 import 'package:lumtub/ui/common.dart';
 import 'package:lumtub/ui/learning_drawer.dart';
 import 'package:lumtub/ui/lights_off.dart';
 import 'package:lumtub/ui/pip_view.dart';
 import 'package:lumtub/ui/player_controls.dart';
+import 'package:lumtub/ui/player_shortcuts.dart';
 import 'package:lumtub/ui/theme.dart';
 import 'package:lumtub/wheel_gesture.dart';
 import 'package:lumtub/widgets/video_progress_bar.dart';
@@ -752,5 +754,124 @@ void main() {
     expect(player.seeks.last, const Duration(seconds: 10));
     await controller.markLoop();
     expect((controller.loopA, controller.loopB), (null, null));
+  });
+
+  Future<void> pumpPhone(WidgetTester tester) async {
+    debugTouchFirst = true;
+    addTearDown(() => debugTouchFirst = null);
+    tester.view.physicalSize = const Size(412, 232);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(Colors.red, Brightness.light),
+      home: Scaffold(
+          body: ColoredBox(
+              color: Colors.black,
+              child: PlayerControls(player: player, state: null, controller: controller))),
+    ));
+    await tester.pump();
+  }
+
+  testWidgets(
+      "a phone's small player changes brightness and volume with a swipe, as fullscreen does",
+      (tester) async {
+    expect(controller.preferences.smallPlayerSwipe, SmallPlayerSwipe.adjust);
+    await pumpPhone(tester);
+    player.state = player.state.copyWith(volume: 50);
+    final controls = tester.getRect(find.byType(PlayerControls));
+    await tester.dragFrom(controls.centerRight - const Offset(120, 0), const Offset(0, -80));
+    await tester.pump();
+    expect(player.state.volume, greaterThan(50), reason: 'right half: volume');
+    await tester.dragFrom(controls.centerLeft + const Offset(120, 0), const Offset(0, -80));
+    await tester.pump();
+    expect(controller.brightness, greaterThan(0), reason: 'left half: brightness');
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final mode in [SmallPlayerSwipe.screen, SmallPlayerSwipe.off]) {
+    testWidgets(
+        "set to ${mode.name}, a swipe on a phone's small player leaves volume and brightness",
+        (tester) async {
+      await controller.savePreferences(controller.preferences.copyWith(smallPlayerSwipe: mode));
+      await pumpPhone(tester);
+      player.state = player.state.copyWith(volume: 50);
+      final controls = tester.getRect(find.byType(PlayerControls));
+      await tester.dragFrom(controls.centerRight - const Offset(120, 0), const Offset(0, -80));
+      await tester.dragFrom(controls.centerLeft + const Offset(120, 0), const Offset(0, -80));
+      await tester.pump();
+      expect(player.state.volume, 50);
+      expect(controller.brightness, 0);
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets("spreading two fingers on a phone's small player fills it", (tester) async {
+    await pumpPhone(tester);
+    videoFit.value = VideoFit.contain;
+    addTearDown(() => videoFit.value = VideoFit.contain);
+    final center = tester.getCenter(find.byType(PlayerControls));
+    final a = await tester.startGesture(center - const Offset(20, 0), pointer: 1);
+    final b = await tester.startGesture(center + const Offset(20, 0), pointer: 2);
+    await tester.pump();
+    for (var i = 1; i <= 5; i++) {
+      await a.moveTo(center - Offset(20.0 + 16 * i, 0));
+      await b.moveTo(center + Offset(20.0 + 16 * i, 0));
+      await tester.pump();
+    }
+    await a.up();
+    await b.up();
+    await tester.pump(const Duration(seconds: 2));
+    expect(videoFit.value, VideoFit.cover);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the touch gesture help names each gesture and the small player setting',
+      (tester) async {
+    await controller.savePreferences(
+        controller.preferences.copyWith(smallPlayerSwipe: SmallPlayerSwipe.screen));
+    tester.view.physicalSize = const Size(412, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(Colors.red, Brightness.light),
+      home: Builder(
+          builder: (context) => TextButton(
+              onPressed: () => showGestureHelp(context, controller.preferences),
+              child: const Text('open'))),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Touch gestures on the video'), findsOneWidget);
+    expect(find.text('Swipe up or down outside fullscreen'), findsOneWidget);
+    expect(find.text('Up for fullscreen, down to leave the video'), findsOneWidget);
+    expect(find.text('Left half brightness, right half volume'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the mouse and touch help shows the wheel and click settings and touch screen swipes',
+      (tester) async {
+    await controller
+        .savePreferences(controller.preferences.copyWith(wheelGesture: WheelGesture.split));
+    tester.view.physicalSize = const Size(900, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(Colors.red, Brightness.light),
+      home: Builder(
+          builder: (context) => TextButton(
+              onPressed: () => showMouseHelp(context, controller.preferences),
+              child: const Text('open'))),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mouse and touch on the video'), findsOneWidget);
+    expect(find.text('Double-click the video'), findsOneWidget);
+    expect(find.text('On a touch screen'), findsOneWidget);
+    expect(find.text('Swipe up or down'), findsOneWidget);
+    expect(find.text('Left half brightness, right half volume'), findsNWidgets(2),
+        reason: 'the wheel setting and the touch screen swipe');
+    expect(tester.takeException(), isNull);
   });
 }

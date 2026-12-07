@@ -462,34 +462,106 @@ double? nextSpeed(List<double> speeds, double rate, int direction) {
 String _trim(double speed) =>
     speed == speed.roundToDouble() ? speed.toStringAsFixed(1) : speed.toString();
 
-Future<void> showShortcutHelp(BuildContext context, AppPreferences prefs) => showSheet<void>(
+Future<void> showShortcutHelp(BuildContext context, AppPreferences prefs) =>
+    _showHelpSheet(context, tr('Keyboard shortcuts'), [(null, playerShortcutHelp(prefs))]);
+
+/// What each touch on the video does, in display order, with the swipe
+/// on a phone's small player as [prefs] sets it.
+List<(String, String)> playerGestureHelp(AppPreferences prefs) => [
+      (tr('Tap the video'), tr('Show or hide the controls')),
+      (tr('Double tap the video'), tr('Play or pause')),
+      (tr('Hold on the video'), tr('Hold for 2x speed')),
+      (tr('Swipe left or right'), tr('Seek; across the whole picture is up to 3 minutes')),
+      (tr('Swipe up or down in fullscreen'), tr('Left half brightness, right half volume')),
+      (tr('Swipe up or down outside fullscreen'), prefs.smallPlayerSwipe.label),
+      (tr('Pinch with two fingers'), tr('Spread: fill the screen; pinch: show the whole picture')),
+    ];
+
+/// What the mouse does over the video on a computer, in display order,
+/// with the wheel and the right and middle buttons as [prefs] sets them.
+List<(String, String)> playerMouseHelp(AppPreferences prefs) => [
+      (tr('Click the video'), tr('Play or pause')),
+      (tr('Double-click the video'), tr('Enter or leave fullscreen')),
+      (tr('Hold on the video'), tr('Hold for 2x speed')),
+      (tr('Scroll wheel over the video'), prefs.wheelGesture.label),
+      (keyNames(tr('Ctrl + wheel')), tr('Slow down or speed up playback')),
+      (tr('Right click on the video'), prefs.rightClick.label),
+      (tr('Middle click on the video'), prefs.middleClick.label),
+      (tr('Drag the video while it fills the window'), tr('Move the window')),
+    ];
+
+/// What a finger does on a computer's touch screen: as on a phone, but
+/// an up or down swipe always changes brightness and volume.
+List<(String, String)> playerTouchScreenHelp() => [
+      (tr('Tap the video'), tr('Show or hide the controls')),
+      (tr('Double tap the video'), tr('Play or pause')),
+      (tr('Hold on the video'), tr('Hold for 2x speed')),
+      (tr('Swipe left or right'), tr('Seek; across the whole picture is up to 3 minutes')),
+      (tr('Swipe up or down'), tr('Left half brightness, right half volume')),
+      (tr('Pinch with two fingers'), tr('Spread: fill the screen; pinch: show the whole picture')),
+    ];
+
+Future<void> showGestureHelp(BuildContext context, AppPreferences prefs) => _showHelpSheet(
+      context,
+      tr('Touch gestures on the video'),
+      [(null, playerGestureHelp(prefs))],
+      footer: tr('The lock button in fullscreen turns off every gesture until you unlock it'),
+    );
+
+Future<void> showMouseHelp(BuildContext context, AppPreferences prefs) => _showHelpSheet(
+      context,
+      tr('Mouse and touch on the video'),
+      [(null, playerMouseHelp(prefs)), (tr('On a touch screen'), playerTouchScreenHelp())],
+    );
+
+/// A sheet of (keys or gesture, what it does) rows, in [sections] each
+/// under its own heading when it has one.
+Future<void> _showHelpSheet(
+        BuildContext context, String title, List<(String?, List<(String, String)>)> sections,
+        {String? footer}) =>
+    showSheet<void>(
       context,
       (context) => PanelDialog(
         // The list is taller than a small window; it scrolls above the button.
         scrollable: true,
-        title: Text(tr('Keyboard shortcuts')),
+        title: Text(title),
         content: SizedBox(
           width: 420,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final (keys, action) in playerShortcutHelp(prefs))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(children: [
-                  Expanded(child: Text(action)),
-                  const SizedBox(width: 12),
-                  Flexible(
-                      child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(6)),
-                    child: Text(keys,
-                        textAlign: TextAlign.end,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                  )),
-                ]),
-              ),
-          ]),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (heading, rows) in sections) ...[
+                  if (heading != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16, bottom: 4),
+                      child: Text(heading, style: Theme.of(context).textTheme.titleSmall),
+                    ),
+                  for (final (keys, action) in rows)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(children: [
+                        Expanded(child: Text(action)),
+                        const SizedBox(width: 12),
+                        Flexible(
+                            child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(6)),
+                          child: Text(keys,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        )),
+                      ]),
+                    ),
+                ],
+                if (footer != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(footer, style: Theme.of(context).textTheme.bodySmall),
+                  ),
+              ]),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Got it')))],
       ),

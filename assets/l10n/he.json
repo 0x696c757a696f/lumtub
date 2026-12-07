@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "כפתור הנעילה במסך מלא מכבה את כל המחוות עד שתבטלו את הנעילה",
   "Touch gestures on the video": "מחוות מגע על הסרטון",
   "What each tap, swipe and pinch does, in and outside fullscreen": "מה עושות הקשה, החלקה וצביטה, במסך מלא ומחוצה לו",
-  "Up for fullscreen, down to leave the video": "למעלה: מסך מלא; למטה: יציאה מהסרטון"
+  "Up for fullscreen, down to leave the video": "למעלה: מסך מלא; למטה: יציאה מהסרטון",
+  "Mouse and touch on the video": "עכבר ומגע על הסרטון",
+  "What clicks, the scroll wheel and a touch screen do on the video": "מה עושים לחיצות, גלגלת העכבר ומסך מגע על הסרטון",
+  "Click the video": "לחיצה על הסרטון",
+  "Double-click the video": "לחיצה כפולה על הסרטון",
+  "Enter or leave fullscreen": "כניסה למסך מלא או יציאה ממנו",
+  "Drag the video while it fills the window": "גרירת הסרטון כשהוא ממלא את החלון",
+  "Move the window": "הזזת החלון",
+  "On a touch screen": "במסך מגע",
+  "Swipe up or down": "החלקה למעלה או למטה"
 }

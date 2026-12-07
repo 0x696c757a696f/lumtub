@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "زر القفل في ملء الشاشة يوقف كل الإيماءات حتى تفتحه",
   "Touch gestures on the video": "إيماءات اللمس على الفيديو",
   "What each tap, swipe and pinch does, in and outside fullscreen": "ما يفعله النقر والسحب والقرص، في ملء الشاشة وخارجه",
-  "Up for fullscreen, down to leave the video": "لأعلى: ملء الشاشة؛ لأسفل: مغادرة الفيديو"
+  "Up for fullscreen, down to leave the video": "لأعلى: ملء الشاشة؛ لأسفل: مغادرة الفيديو",
+  "Mouse and touch on the video": "الفأرة واللمس على الفيديو",
+  "What clicks, the scroll wheel and a touch screen do on the video": "ما تفعله النقرات وعجلة الفأرة وشاشة اللمس على الفيديو",
+  "Click the video": "انقر على الفيديو",
+  "Double-click the video": "انقر نقرًا مزدوجًا على الفيديو",
+  "Enter or leave fullscreen": "الدخول إلى ملء الشاشة أو الخروج منه",
+  "Drag the video while it fills the window": "اسحب الفيديو وهو يملأ النافذة",
+  "Move the window": "نقل النافذة",
+  "On a touch screen": "على شاشة لمس",
+  "Swipe up or down": "اسحب لأعلى أو لأسفل"
 }

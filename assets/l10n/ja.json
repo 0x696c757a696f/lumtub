@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "全画面のロックボタンで、解除するまですべてのジェスチャーが無効になります",
   "Touch gestures on the video": "動画上のタッチジェスチャー",
   "What each tap, swipe and pinch does, in and outside fullscreen": "タップ、スワイプ、ピンチの動作（全画面時と全画面以外）",
-  "Up for fullscreen, down to leave the video": "上で全画面、下で動画を閉じる"
+  "Up for fullscreen, down to leave the video": "上で全画面、下で動画を閉じる",
+  "Mouse and touch on the video": "動画上のマウスとタッチ",
+  "What clicks, the scroll wheel and a touch screen do on the video": "クリック、マウスホイール、タッチスクリーンで動画上でできること",
+  "Click the video": "動画をクリック",
+  "Double-click the video": "動画をダブルクリック",
+  "Enter or leave fullscreen": "全画面の開始/終了",
+  "Drag the video while it fills the window": "ウィンドウいっぱいのときに動画をドラッグ",
+  "Move the window": "ウィンドウを移動",
+  "On a touch screen": "タッチスクリーンでは",
+  "Swipe up or down": "上下にスワイプ"
 }

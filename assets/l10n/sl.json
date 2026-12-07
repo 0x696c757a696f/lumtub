@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Gumb za zaklep v celozaslonskem načinu izklopi vse kretnje, dokler ga ne odkleneš",
   "Touch gestures on the video": "Kretnje dotika na videoposnetku",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Kaj naredijo dotik, poteg in uščip, v celozaslonskem načinu in zunaj njega",
-  "Up for fullscreen, down to leave the video": "Gor: celozaslonski način; dol: zapusti videoposnetek"
+  "Up for fullscreen, down to leave the video": "Gor: celozaslonski način; dol: zapusti videoposnetek",
+  "Mouse and touch on the video": "Miška in dotik na videoposnetku",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Kaj naredijo kliki, kolesce miške in zaslon na dotik na videoposnetku",
+  "Click the video": "Klikni videoposnetek",
+  "Double-click the video": "Dvakrat klikni videoposnetek",
+  "Enter or leave fullscreen": "Odpri ali zapri celozaslonski način",
+  "Drag the video while it fills the window": "Povleci videoposnetek, ko zapolnjuje okno",
+  "Move the window": "Premakni okno",
+  "On a touch screen": "Na zaslonu na dotik",
+  "Swipe up or down": "Povleci gor ali dol"
 }

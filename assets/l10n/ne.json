@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "पूर्ण स्क्रिनको लक बटनले अनलक नगरेसम्म सबै इशारा बन्द गर्छ",
   "Touch gestures on the video": "भिडियोमा टच इशाराहरू",
   "What each tap, swipe and pinch does, in and outside fullscreen": "ट्याप, स्वाइप र पिन्चले के गर्छन्, पूर्ण स्क्रिनमा र बाहिर",
-  "Up for fullscreen, down to leave the video": "माथि: पूर्ण स्क्रिन; तल: भिडियो छोड्नुहोस्"
+  "Up for fullscreen, down to leave the video": "माथि: पूर्ण स्क्रिन; तल: भिडियो छोड्नुहोस्",
+  "Mouse and touch on the video": "भिडियोमा माउस र टच",
+  "What clicks, the scroll wheel and a touch screen do on the video": "क्लिक, माउस ह्विल र टच स्क्रिनले भिडियोमा के गर्छन्",
+  "Click the video": "भिडियोमा क्लिक गर्नुहोस्",
+  "Double-click the video": "भिडियोमा डबल-क्लिक गर्नुहोस्",
+  "Enter or leave fullscreen": "पूर्ण स्क्रिनमा जानुहोस् वा बाहिर निस्कनुहोस्",
+  "Drag the video while it fills the window": "विन्डो भरिएको बेला भिडियो तान्नुहोस्",
+  "Move the window": "विन्डो सार्नुहोस्",
+  "On a touch screen": "टच स्क्रिनमा",
+  "Swipe up or down": "माथि वा तल स्वाइप गर्नुहोस्"
 }

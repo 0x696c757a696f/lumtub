@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Butonul de blocare pe tot ecranul dezactivează toate gesturile până îl deblochezi",
   "Touch gestures on the video": "Gesturi tactile pe videoclip",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Ce fac atingerea, glisarea și ciupirea, pe tot ecranul și în afara lui",
-  "Up for fullscreen, down to leave the video": "Sus: ecran complet; jos: ieși din videoclip"
+  "Up for fullscreen, down to leave the video": "Sus: ecran complet; jos: ieși din videoclip",
+  "Mouse and touch on the video": "Mouse și atingere pe videoclip",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Ce fac clicurile, rotița și un ecran tactil pe videoclip",
+  "Click the video": "Dă clic pe videoclip",
+  "Double-click the video": "Dă dublu clic pe videoclip",
+  "Enter or leave fullscreen": "Intră sau ieși din ecran complet",
+  "Drag the video while it fills the window": "Trage videoclipul când umple fereastra",
+  "Move the window": "Mută fereastra",
+  "On a touch screen": "Pe un ecran tactil",
+  "Swipe up or down": "Glisează în sus sau în jos"
 }

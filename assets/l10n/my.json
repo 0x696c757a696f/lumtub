@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "မျက်နှာပြင်အပြည့်ရှိ လော့ခ်ခလုတ်သည် ဖွင့်သည်အထိ လက်ဟန်အားလုံးကို ပိတ်ထားသည်",
   "Touch gestures on the video": "ဗီဒီယိုပေါ်ရှိ ထိတွေ့ လက်ဟန်များ",
   "What each tap, swipe and pinch does, in and outside fullscreen": "တို့ခြင်း၊ ပွတ်ဆွဲခြင်းနှင့် ချုံ့ခြင်း ဘာလုပ်သည်၊ မျက်နှာပြင်အပြည့်နှင့် အပြင်တွင်",
-  "Up for fullscreen, down to leave the video": "အပေါ်- မျက်နှာပြင်အပြည့်; အောက်- ဗီဒီယိုမှ ထွက်ရန်"
+  "Up for fullscreen, down to leave the video": "အပေါ်- မျက်နှာပြင်အပြည့်; အောက်- ဗီဒီယိုမှ ထွက်ရန်",
+  "Mouse and touch on the video": "ဗီဒီယိုပေါ်ရှိ မောက်စ်နှင့် ထိတွေ့မှု",
+  "What clicks, the scroll wheel and a touch screen do on the video": "ကလစ်၊ မောက်စ်ဘီးနှင့် ထိတွေ့မျက်နှာပြင် ဗီဒီယိုပေါ်တွင် ဘာလုပ်သည်",
+  "Click the video": "ဗီဒီယိုကို ကလစ်နှိပ်ပါ",
+  "Double-click the video": "ဗီဒီယိုကို နှစ်ချက်ကလစ်နှိပ်ပါ",
+  "Enter or leave fullscreen": "မျက်နှာပြင်အပြည့်သို့ ဝင်ရန် သို့မဟုတ် ထွက်ရန်",
+  "Drag the video while it fills the window": "ဝင်းဒိုးပြည့်နေစဉ် ဗီဒီယိုကို ဆွဲပါ",
+  "Move the window": "ဝင်းဒိုး ရွှေ့ရန်",
+  "On a touch screen": "ထိတွေ့မျက်နှာပြင်ပေါ်တွင်",
+  "Swipe up or down": "အပေါ် သို့မဟုတ် အောက် ပွတ်ဆွဲပါ"
 }

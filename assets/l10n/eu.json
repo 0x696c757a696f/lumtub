@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Pantaila osoko blokeo-botoiak keinu guztiak desaktibatzen ditu desblokeatu arte",
   "Touch gestures on the video": "Ukipen-keinuak bideoan",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Zer egiten duten ukitzeak, hatza pasatzeak eta atximurtzeak, pantaila osoan eta kanpoan",
-  "Up for fullscreen, down to leave the video": "Gora: pantaila osoa; behera: irten bideotik"
+  "Up for fullscreen, down to leave the video": "Gora: pantaila osoa; behera: irten bideotik",
+  "Mouse and touch on the video": "Sagua eta ukipena bideoan",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Zer egiten duten klikek, saguaren gurpilak eta ukipen-pantailak bideoan",
+  "Click the video": "Egin klik bideoan",
+  "Double-click the video": "Egin klik bikoitza bideoan",
+  "Enter or leave fullscreen": "Sartu pantaila osoan edo irten",
+  "Drag the video while it fills the window": "Arrastatu bideoa leihoa betetzen duen bitartean",
+  "Move the window": "Mugitu leihoa",
+  "On a touch screen": "Ukipen-pantailan",
+  "Swipe up or down": "Pasatu hatza gora edo behera"
 }

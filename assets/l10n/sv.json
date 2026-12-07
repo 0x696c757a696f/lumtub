@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Låsknappen i helskärm stänger av alla gester tills du låser upp",
   "Touch gestures on the video": "Pekgester på videon",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Vad tryck, svep och nyp gör, i och utanför helskärm",
-  "Up for fullscreen, down to leave the video": "Upp: helskärm; ned: lämna videon"
+  "Up for fullscreen, down to leave the video": "Upp: helskärm; ned: lämna videon",
+  "Mouse and touch on the video": "Mus och pekskärm på videon",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Vad klick, scrollhjulet och en pekskärm gör på videon",
+  "Click the video": "Klicka på videon",
+  "Double-click the video": "Dubbelklicka på videon",
+  "Enter or leave fullscreen": "Gå till eller från helskärm",
+  "Drag the video while it fills the window": "Dra videon medan den fyller fönstret",
+  "Move the window": "Flytta fönstret",
+  "On a touch screen": "På en pekskärm",
+  "Swipe up or down": "Svep uppåt eller nedåt"
 }

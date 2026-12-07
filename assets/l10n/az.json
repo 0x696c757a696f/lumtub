@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Tam ekrandakı kilid düyməsi kilidi açana qədər bütün jestləri söndürür",
   "Touch gestures on the video": "Video üzərində toxunma jestləri",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Toxunma, sürüşdürmə və sıxmanın tam ekranda və ondan kənarda nə etdiyi",
-  "Up for fullscreen, down to leave the video": "Yuxarı: tam ekran; aşağı: videodan çıx"
+  "Up for fullscreen, down to leave the video": "Yuxarı: tam ekran; aşağı: videodan çıx",
+  "Mouse and touch on the video": "Videoda siçan və toxunma",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Kliklər, siçan təkəri və toxunma ekranı videoda nə edir",
+  "Click the video": "Videoya klikləyin",
+  "Double-click the video": "Videoya iki dəfə klikləyin",
+  "Enter or leave fullscreen": "Tam ekrana keç və ya çıx",
+  "Drag the video while it fills the window": "Pəncərəni dolduranda videonu sürüşdürün",
+  "Move the window": "Pəncərəni köçür",
+  "On a touch screen": "Toxunma ekranında",
+  "Swipe up or down": "Yuxarı və ya aşağı sürüşdürün"
 }

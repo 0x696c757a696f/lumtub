@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "A teljes képernyős zár gomb minden mozdulatot kikapcsol, amíg fel nem oldod",
   "Touch gestures on the video": "Érintéses mozdulatok a videón",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Mit csinál a koppintás, a húzás és a csippentés teljes képernyőn és azon kívül",
-  "Up for fullscreen, down to leave the video": "Fel: teljes képernyő; le: kilépés a videóból"
+  "Up for fullscreen, down to leave the video": "Fel: teljes képernyő; le: kilépés a videóból",
+  "Mouse and touch on the video": "Egér és érintés a videón",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Mit csinálnak a kattintások, a görgő és az érintőképernyő a videón",
+  "Click the video": "Kattints a videóra",
+  "Double-click the video": "Kattints duplán a videóra",
+  "Enter or leave fullscreen": "Teljes képernyő be vagy ki",
+  "Drag the video while it fills the window": "Húzd a videót, amikor kitölti az ablakot",
+  "Move the window": "Ablak mozgatása",
+  "On a touch screen": "Érintőképernyőn",
+  "Swipe up or down": "Húzás felfelé vagy lefelé"
 }

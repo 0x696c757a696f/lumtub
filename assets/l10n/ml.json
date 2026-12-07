@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "പൂർണ്ണ സ്‌ക്രീനിലെ ലോക്ക് ബട്ടൺ അൺലോക്ക് ചെയ്യുന്നതുവരെ എല്ലാ ആംഗ്യങ്ങളും ഓഫാക്കുന്നു",
   "Touch gestures on the video": "വീഡിയോയിലെ ടച്ച് ആംഗ്യങ്ങൾ",
   "What each tap, swipe and pinch does, in and outside fullscreen": "ടാപ്പ്, സ്വൈപ്പ്, പിഞ്ച് എന്നിവ എന്ത് ചെയ്യുന്നു, പൂർണ്ണ സ്‌ക്രീനിലും പുറത്തും",
-  "Up for fullscreen, down to leave the video": "മുകളിലേക്ക്: പൂർണ്ണ സ്‌ക്രീൻ; താഴേക്ക്: വീഡിയോ വിടുക"
+  "Up for fullscreen, down to leave the video": "മുകളിലേക്ക്: പൂർണ്ണ സ്‌ക്രീൻ; താഴേക്ക്: വീഡിയോ വിടുക",
+  "Mouse and touch on the video": "വീഡിയോയിലെ മൗസും സ്പർശവും",
+  "What clicks, the scroll wheel and a touch screen do on the video": "ക്ലിക്കുകൾ, മൗസ് വീൽ, ടച്ച് സ്‌ക്രീൻ എന്നിവ വീഡിയോയിൽ എന്ത് ചെയ്യുന്നു",
+  "Click the video": "വീഡിയോയിൽ ക്ലിക്ക് ചെയ്യുക",
+  "Double-click the video": "വീഡിയോയിൽ ഡബിൾ-ക്ലിക്ക് ചെയ്യുക",
+  "Enter or leave fullscreen": "പൂർണ്ണ സ്‌ക്രീനിലേക്ക് പോകുക അല്ലെങ്കിൽ പുറത്തുവരിക",
+  "Drag the video while it fills the window": "വിൻഡോ നിറഞ്ഞിരിക്കുമ്പോൾ വീഡിയോ വലിക്കുക",
+  "Move the window": "വിൻഡോ നീക്കുക",
+  "On a touch screen": "ടച്ച് സ്‌ക്രീനിൽ",
+  "Swipe up or down": "മുകളിലേക്കോ താഴേക്കോ സ്വൈപ്പ് ചെയ്യുക"
 }

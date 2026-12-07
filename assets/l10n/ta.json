@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "முழுத்திரையின் பூட்டு பொத்தான் திறக்கும் வரை எல்லா சைகைகளையும் அணைக்கும்",
   "Touch gestures on the video": "வீடியோவில் தொடு சைகைகள்",
   "What each tap, swipe and pinch does, in and outside fullscreen": "தட்டல், ஸ்வைப், கிள்ளல் என்ன செய்யும், முழுத்திரையிலும் வெளியிலும்",
-  "Up for fullscreen, down to leave the video": "மேலே: முழுத்திரை; கீழே: வீடியோவை விட்டு வெளியேறு"
+  "Up for fullscreen, down to leave the video": "மேலே: முழுத்திரை; கீழே: வீடியோவை விட்டு வெளியேறு",
+  "Mouse and touch on the video": "வீடியோவில் சுட்டி மற்றும் தொடுதல்",
+  "What clicks, the scroll wheel and a touch screen do on the video": "கிளிக்குகள், சுட்டிச் சக்கரம், தொடுதிரை வீடியோவில் என்ன செய்யும்",
+  "Click the video": "வீடியோவைக் கிளிக் செய்யவும்",
+  "Double-click the video": "வீடியோவை இருமுறை கிளிக் செய்யவும்",
+  "Enter or leave fullscreen": "முழுத்திரைக்குச் செல் அல்லது வெளியேறு",
+  "Drag the video while it fills the window": "சாளரத்தை நிரப்பும்போது வீடியோவை இழுக்கவும்",
+  "Move the window": "சாளரத்தை நகர்த்து",
+  "On a touch screen": "தொடுதிரையில்",
+  "Swipe up or down": "மேலே அல்லது கீழே ஸ்வைப் செய்யவும்"
 }

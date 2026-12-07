@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Užrakto mygtukas visame ekrane išjungia visus gestus, kol atrakinsite",
   "Touch gestures on the video": "Lietimo gestai vaizdo įraše",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Ką daro bakstelėjimas, braukimas ir suėmimas visame ekrane ir ne",
-  "Up for fullscreen, down to leave the video": "Aukštyn: visas ekranas; žemyn: išeiti iš vaizdo įrašo"
+  "Up for fullscreen, down to leave the video": "Aukštyn: visas ekranas; žemyn: išeiti iš vaizdo įrašo",
+  "Mouse and touch on the video": "Pelė ir lietimas vaizdo įraše",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Ką vaizdo įraše daro spustelėjimai, pelės ratukas ir jutiklinis ekranas",
+  "Click the video": "Spustelėkite vaizdo įrašą",
+  "Double-click the video": "Dukart spustelėkite vaizdo įrašą",
+  "Enter or leave fullscreen": "Įjungti arba išjungti visą ekraną",
+  "Drag the video while it fills the window": "Vilkti vaizdo įrašą, kai jis užpildo langą",
+  "Move the window": "Perkelti langą",
+  "On a touch screen": "Jutikliniame ekrane",
+  "Swipe up or down": "Braukti aukštyn ar žemyn"
 }

@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "ಪೂರ್ಣ ಪರದೆಯ ಲಾಕ್ ಬಟನ್ ಅನ್‌ಲಾಕ್ ಮಾಡುವವರೆಗೆ ಎಲ್ಲ ಸನ್ನೆಗಳನ್ನು ಆಫ್ ಮಾಡುತ್ತದೆ",
   "Touch gestures on the video": "ವೀಡಿಯೊ ಮೇಲಿನ ಸ್ಪರ್ಶ ಸನ್ನೆಗಳು",
   "What each tap, swipe and pinch does, in and outside fullscreen": "ಟ್ಯಾಪ್, ಸ್ವೈಪ್ ಮತ್ತು ಪಿಂಚ್ ಏನು ಮಾಡುತ್ತವೆ, ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ಮತ್ತು ಹೊರಗೆ",
-  "Up for fullscreen, down to leave the video": "ಮೇಲೆ: ಪೂರ್ಣ ಪರದೆ; ಕೆಳಗೆ: ವೀಡಿಯೊದಿಂದ ಹೊರಬನ್ನಿ"
+  "Up for fullscreen, down to leave the video": "ಮೇಲೆ: ಪೂರ್ಣ ಪರದೆ; ಕೆಳಗೆ: ವೀಡಿಯೊದಿಂದ ಹೊರಬನ್ನಿ",
+  "Mouse and touch on the video": "ವೀಡಿಯೊ ಮೇಲೆ ಮೌಸ್ ಮತ್ತು ಸ್ಪರ್ಶ",
+  "What clicks, the scroll wheel and a touch screen do on the video": "ಕ್ಲಿಕ್‌ಗಳು, ಮೌಸ್ ವೀಲ್ ಮತ್ತು ಟಚ್ ಸ್ಕ್ರೀನ್ ವೀಡಿಯೊ ಮೇಲೆ ಏನು ಮಾಡುತ್ತವೆ",
+  "Click the video": "ವೀಡಿಯೊ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ",
+  "Double-click the video": "ವೀಡಿಯೊ ಮೇಲೆ ಡಬಲ್-ಕ್ಲಿಕ್ ಮಾಡಿ",
+  "Enter or leave fullscreen": "ಪೂರ್ಣ ಪರದೆಗೆ ಹೋಗಿ ಅಥವಾ ಹೊರಬನ್ನಿ",
+  "Drag the video while it fills the window": "ವಿಂಡೋ ತುಂಬಿರುವಾಗ ವೀಡಿಯೊ ಎಳೆಯಿರಿ",
+  "Move the window": "ವಿಂಡೋ ಸರಿಸಿ",
+  "On a touch screen": "ಟಚ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ",
+  "Swipe up or down": "ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಸ್ವೈಪ್ ಮಾಡಿ"
 }

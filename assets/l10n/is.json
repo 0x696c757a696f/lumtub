@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Lásahnappurinn á öllum skjánum slekkur á öllum bendingum þar til þú tekur lásinn af",
   "Touch gestures on the video": "Snertibendingar á myndbandinu",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Hvað ýting, stroka og klíp gera, á öllum skjánum og utan hans",
-  "Up for fullscreen, down to leave the video": "Upp: allur skjárinn; niður: fara úr myndbandinu"
+  "Up for fullscreen, down to leave the video": "Upp: allur skjárinn; niður: fara úr myndbandinu",
+  "Mouse and touch on the video": "Mús og snerting á myndbandinu",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Hvað smellir, skrunhjólið og snertiskjár gera á myndbandinu",
+  "Click the video": "Smelltu á myndbandið",
+  "Double-click the video": "Tvísmelltu á myndbandið",
+  "Enter or leave fullscreen": "Fara á eða af öllum skjánum",
+  "Drag the video while it fills the window": "Draga myndbandið meðan það fyllir gluggann",
+  "Move the window": "Færa gluggann",
+  "On a touch screen": "Á snertiskjá",
+  "Swipe up or down": "Strjúka upp eða niður"
 }

@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Koko näytön lukituspainike poistaa kaikki eleet käytöstä, kunnes avaat lukituksen",
   "Touch gestures on the video": "Kosketuseleet videolla",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Mitä napautus, pyyhkäisy ja nipistys tekevät koko näytöllä ja muulloin",
-  "Up for fullscreen, down to leave the video": "Ylös: koko näyttö; alas: poistu videosta"
+  "Up for fullscreen, down to leave the video": "Ylös: koko näyttö; alas: poistu videosta",
+  "Mouse and touch on the video": "Hiiri ja kosketus videolla",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Mitä napsautukset, vierityskiekko ja kosketusnäyttö tekevät videolla",
+  "Click the video": "Napsauta videota",
+  "Double-click the video": "Kaksoisnapsauta videota",
+  "Enter or leave fullscreen": "Siirry koko näyttöön tai poistu",
+  "Drag the video while it fills the window": "Vedä videota, kun se täyttää ikkunan",
+  "Move the window": "Siirrä ikkunaa",
+  "On a touch screen": "Kosketusnäytöllä",
+  "Swipe up or down": "Pyyhkäise ylös tai alas"
 }

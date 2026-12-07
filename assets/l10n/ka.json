@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "სრული ეკრანის დაბლოკვის ღილაკი თიშავს ყველა ჟესტს, სანამ არ განბლოკავთ",
   "Touch gestures on the video": "შეხების ჟესტები ვიდეოზე",
   "What each tap, swipe and pinch does, in and outside fullscreen": "რას აკეთებს შეხება, გადაფურცვლა და მოკუმვა, სრულ ეკრანზე და მის გარეთ",
-  "Up for fullscreen, down to leave the video": "ზემოთ: სრული ეკრანი; ქვემოთ: ვიდეოდან გასვლა"
+  "Up for fullscreen, down to leave the video": "ზემოთ: სრული ეკრანი; ქვემოთ: ვიდეოდან გასვლა",
+  "Mouse and touch on the video": "მაუსი და შეხება ვიდეოზე",
+  "What clicks, the scroll wheel and a touch screen do on the video": "რას აკეთებს დაწკაპუნება, მაუსის ბორბალი და სენსორული ეკრანი ვიდეოზე",
+  "Click the video": "დააწკაპუნეთ ვიდეოს",
+  "Double-click the video": "ორჯერ დააწკაპუნეთ ვიდეოს",
+  "Enter or leave fullscreen": "სრულ ეკრანზე გადასვლა ან გამოსვლა",
+  "Drag the video while it fills the window": "ვიდეოს გადათრევა, როცა ფანჯარას ავსებს",
+  "Move the window": "ფანჯრის გადატანა",
+  "On a touch screen": "სენსორულ ეკრანზე",
+  "Swipe up or down": "გადაფურცლეთ ზემოთ ან ქვემოთ"
 }

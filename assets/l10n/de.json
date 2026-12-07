@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Die Sperrtaste im Vollbild schaltet alle Gesten aus, bis du sie wieder entsperrst",
   "Touch gestures on the video": "Touch-Gesten auf dem Video",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Was Tippen, Wischen und Zoomen bewirken, im Vollbild und außerhalb",
-  "Up for fullscreen, down to leave the video": "Nach oben: Vollbild, nach unten: Video verlassen"
+  "Up for fullscreen, down to leave the video": "Nach oben: Vollbild, nach unten: Video verlassen",
+  "Mouse and touch on the video": "Maus und Touch auf dem Video",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Was Klicks, das Mausrad und ein Touchscreen auf dem Video bewirken",
+  "Click the video": "Auf das Video klicken",
+  "Double-click the video": "Doppelt auf das Video klicken",
+  "Enter or leave fullscreen": "Vollbild öffnen oder verlassen",
+  "Drag the video while it fills the window": "Video ziehen, während es das Fenster ausfüllt",
+  "Move the window": "Fenster verschieben",
+  "On a touch screen": "Auf einem Touchscreen",
+  "Swipe up or down": "Nach oben oder unten wischen"
 }

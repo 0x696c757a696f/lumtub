@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "పూర్తి స్క్రీన్‌లోని లాక్ బటన్ అన్‌లాక్ చేసే వరకు అన్ని సంజ్ఞలను ఆపుతుంది",
   "Touch gestures on the video": "వీడియోపై టచ్ సంజ్ఞలు",
   "What each tap, swipe and pinch does, in and outside fullscreen": "నొక్కడం, స్వైప్, పించ్ ఏమి చేస్తాయి, పూర్తి స్క్రీన్‌లో మరియు బయట",
-  "Up for fullscreen, down to leave the video": "పైకి: పూర్తి స్క్రీన్; కిందికి: వీడియో వదిలివేయి"
+  "Up for fullscreen, down to leave the video": "పైకి: పూర్తి స్క్రీన్; కిందికి: వీడియో వదిలివేయి",
+  "Mouse and touch on the video": "వీడియోపై మౌస్ మరియు టచ్",
+  "What clicks, the scroll wheel and a touch screen do on the video": "క్లిక్‌లు, మౌస్ వీల్, టచ్ స్క్రీన్ వీడియోపై ఏమి చేస్తాయి",
+  "Click the video": "వీడియోపై క్లిక్ చేయండి",
+  "Double-click the video": "వీడియోపై డబుల్-క్లిక్ చేయండి",
+  "Enter or leave fullscreen": "పూర్తి స్క్రీన్‌లోకి వెళ్లు లేదా బయటకు రా",
+  "Drag the video while it fills the window": "విండో నిండినప్పుడు వీడియోను లాగండి",
+  "Move the window": "విండోను జరపండి",
+  "On a touch screen": "టచ్ స్క్రీన్‌లో",
+  "Swipe up or down": "పైకి లేదా కిందికి స్వైప్ చేయండి"
 }

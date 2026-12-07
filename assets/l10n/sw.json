@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Kitufe cha kufunga kwenye skrini nzima huzima ishara zote hadi utakapofungua",
   "Touch gestures on the video": "Ishara za kugusa kwenye video",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Kugusa, kutelezesha na kubana hufanya nini, ndani na nje ya skrini nzima",
-  "Up for fullscreen, down to leave the video": "Juu: skrini nzima; chini: ondoka kwenye video"
+  "Up for fullscreen, down to leave the video": "Juu: skrini nzima; chini: ondoka kwenye video",
+  "Mouse and touch on the video": "Kipanya na mguso kwenye video",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Mibofyo, gurudumu la kipanya na skrini ya kugusa hufanya nini kwenye video",
+  "Click the video": "Bofya video",
+  "Double-click the video": "Bofya video mara mbili",
+  "Enter or leave fullscreen": "Ingia au toka kwenye skrini nzima",
+  "Drag the video while it fills the window": "Buruta video inapojaza dirisha",
+  "Move the window": "Sogeza dirisha",
+  "On a touch screen": "Kwenye skrini ya kugusa",
+  "Swipe up or down": "Telezesha juu au chini"
 }

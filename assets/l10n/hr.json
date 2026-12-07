@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Gumb za zaključavanje na cijelom zaslonu isključuje sve pokrete dok ga ne otključaš",
   "Touch gestures on the video": "Dodirni pokreti na videozapisu",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Što rade dodir, povlačenje i štipanje, na cijelom zaslonu i izvan njega",
-  "Up for fullscreen, down to leave the video": "Gore: cijeli zaslon; dolje: napusti videozapis"
+  "Up for fullscreen, down to leave the video": "Gore: cijeli zaslon; dolje: napusti videozapis",
+  "Mouse and touch on the video": "Miš i dodir na videozapisu",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Što rade klikovi, kotačić miša i zaslon osjetljiv na dodir na videozapisu",
+  "Click the video": "Klikni videozapis",
+  "Double-click the video": "Dvaput klikni videozapis",
+  "Enter or leave fullscreen": "Uđi u cijeli zaslon ili izađi",
+  "Drag the video while it fills the window": "Povuci videozapis dok ispunjava prozor",
+  "Move the window": "Pomakni prozor",
+  "On a touch screen": "Na zaslonu osjetljivom na dodir",
+  "Swipe up or down": "Povuci gore ili dolje"
 }

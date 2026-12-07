@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "ປຸ່ມລັອກໃນເຕັມຈໍຈະປິດທ່າທາງທັງໝົດຈົນກວ່າທ່ານຈະປົດລັອກ",
   "Touch gestures on the video": "ທ່າທາງສຳຜັດເທິງວິດີໂອ",
   "What each tap, swipe and pinch does, in and outside fullscreen": "ການແຕະ, ປັດ ແລະ ບີບເຮັດຫຍັງ ທັງໃນ ແລະ ນອກເຕັມຈໍ",
-  "Up for fullscreen, down to leave the video": "ຂຶ້ນ: ເຕັມຈໍ; ລົງ: ອອກຈາກວິດີໂອ"
+  "Up for fullscreen, down to leave the video": "ຂຶ້ນ: ເຕັມຈໍ; ລົງ: ອອກຈາກວິດີໂອ",
+  "Mouse and touch on the video": "ເມົ້າ ແລະ ການສຳຜັດເທິງວິດີໂອ",
+  "What clicks, the scroll wheel and a touch screen do on the video": "ການຄລິກ, ລໍ້ເມົ້າ ແລະ ໜ້າຈໍສຳຜັດເຮັດຫຍັງເທິງວິດີໂອ",
+  "Click the video": "ຄລິກໃສ່ວິດີໂອ",
+  "Double-click the video": "ຄລິກສອງເທື່ອໃສ່ວິດີໂອ",
+  "Enter or leave fullscreen": "ເຂົ້າ ຫຼື ອອກຈາກເຕັມຈໍ",
+  "Drag the video while it fills the window": "ລາກວິດີໂອຂະນະທີ່ເຕັມໜ້າຕ່າງ",
+  "Move the window": "ຍ້າຍໜ້າຕ່າງ",
+  "On a touch screen": "ໃນໜ້າຈໍສຳຜັດ",
+  "Swipe up or down": "ປັດຂຶ້ນ ຫຼື ລົງ"
 }

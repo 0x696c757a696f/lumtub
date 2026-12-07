@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Butoni i kyçjes në ekran të plotë çaktivizon të gjitha gjestet derisa ta zhbllokosh",
   "Touch gestures on the video": "Gjestet me prekje mbi video",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Çfarë bëjnë prekja, rrëshqitja dhe shtrëngimi, në ekran të plotë dhe jashtë tij",
-  "Up for fullscreen, down to leave the video": "Lart: ekran i plotë; poshtë: dil nga videoja"
+  "Up for fullscreen, down to leave the video": "Lart: ekran i plotë; poshtë: dil nga videoja",
+  "Mouse and touch on the video": "Miu dhe prekja mbi video",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Çfarë bëjnë klikimet, rrota e miut dhe ekrani me prekje mbi video",
+  "Click the video": "Kliko videon",
+  "Double-click the video": "Kliko dy herë videon",
+  "Enter or leave fullscreen": "Hyr ose dil nga ekrani i plotë",
+  "Drag the video while it fills the window": "Tërhiq videon kur mbush dritaren",
+  "Move the window": "Lëviz dritaren",
+  "On a touch screen": "Në ekran me prekje",
+  "Swipe up or down": "Rrëshqit lart ose poshtë"
 }

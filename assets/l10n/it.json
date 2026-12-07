@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Il pulsante di blocco a schermo intero disattiva tutti i gesti finché non lo sblocchi",
   "Touch gestures on the video": "Gesti touch sul video",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Cosa fanno tocco, scorrimento e pizzico, a schermo intero e non",
-  "Up for fullscreen, down to leave the video": "Su: schermo intero; giù: esci dal video"
+  "Up for fullscreen, down to leave the video": "Su: schermo intero; giù: esci dal video",
+  "Mouse and touch on the video": "Mouse e tocco sul video",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Cosa fanno i clic, la rotella e uno schermo touch sul video",
+  "Click the video": "Clicca sul video",
+  "Double-click the video": "Doppio clic sul video",
+  "Enter or leave fullscreen": "Entra o esci dallo schermo intero",
+  "Drag the video while it fills the window": "Trascina il video quando riempie la finestra",
+  "Move the window": "Sposta la finestra",
+  "On a touch screen": "Su uno schermo touch",
+  "Swipe up or down": "Scorri su o giù"
 }

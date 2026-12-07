@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Täisekraani lukunupp lülitab kõik žestid välja, kuni sa luku avad",
   "Touch gestures on the video": "Puutežestid videol",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Mida teevad puudutus, pühkimine ja näpistus täisekraanil ja väljaspool",
-  "Up for fullscreen, down to leave the video": "Üles: täisekraan; alla: lahku videost"
+  "Up for fullscreen, down to leave the video": "Üles: täisekraan; alla: lahku videost",
+  "Mouse and touch on the video": "Hiir ja puude videol",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Mida teevad klõpsud, hiireratas ja puuteekraan videol",
+  "Click the video": "Klõpsa videot",
+  "Double-click the video": "Topeltklõpsa videot",
+  "Enter or leave fullscreen": "Ava või sulge täisekraan",
+  "Drag the video while it fills the window": "Lohista videot, kui see täidab akna",
+  "Move the window": "Liiguta akent",
+  "On a touch screen": "Puuteekraanil",
+  "Swipe up or down": "Pühi üles või alla"
 }

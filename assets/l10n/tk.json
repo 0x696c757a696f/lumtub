@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Doly ekrandaky gulp düwmesi gulpy açýançaňyz ähli yşaratlary öçürýär",
   "Touch gestures on the video": "Wideodaky degiş yşaratlary",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Basmak, süýşürmek we gysmak näme edýär, doly ekranda we daşarda",
-  "Up for fullscreen, down to leave the video": "Ýokary: doly ekran; aşak: wideodan çyk"
+  "Up for fullscreen, down to leave the video": "Ýokary: doly ekran; aşak: wideodan çyk",
+  "Mouse and touch on the video": "Wideodaky syçan we degiş",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Basmalar, syçan tigirjigi we sensor ekran wideoda näme edýär",
+  "Click the video": "Wideo basyň",
+  "Double-click the video": "Wideo iki gezek basyň",
+  "Enter or leave fullscreen": "Doly ekrana gir ýa-da çyk",
+  "Drag the video while it fills the window": "Penjiräni dolduranda wideony süýräň",
+  "Move the window": "Penjiräni süýşür",
+  "On a touch screen": "Sensor ekranda",
+  "Swipe up or down": "Ýokary ýa-da aşak süýşüriň"
 }

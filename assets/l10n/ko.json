@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "전체 화면의 잠금 버튼을 누르면 잠금을 해제할 때까지 모든 제스처가 꺼집니다",
   "Touch gestures on the video": "동영상 위 터치 제스처",
   "What each tap, swipe and pinch does, in and outside fullscreen": "탭, 스와이프, 핀치가 하는 일 (전체 화면 안팎)",
-  "Up for fullscreen, down to leave the video": "위로 전체 화면, 아래로 동영상 나가기"
+  "Up for fullscreen, down to leave the video": "위로 전체 화면, 아래로 동영상 나가기",
+  "Mouse and touch on the video": "동영상 위 마우스와 터치",
+  "What clicks, the scroll wheel and a touch screen do on the video": "클릭, 마우스 휠, 터치스크린이 동영상에서 하는 일",
+  "Click the video": "동영상 클릭",
+  "Double-click the video": "동영상 더블클릭",
+  "Enter or leave fullscreen": "전체 화면 들어가기 또는 나가기",
+  "Drag the video while it fills the window": "창을 가득 채웠을 때 동영상 드래그",
+  "Move the window": "창 이동",
+  "On a touch screen": "터치스크린에서",
+  "Swipe up or down": "위아래로 스와이프"
 }

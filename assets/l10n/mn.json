@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Бүтэн дэлгэцийн түгжих товч түгжээг тайлах хүртэл бүх зангааг унтраана",
   "Touch gestures on the video": "Видео дээрх хүрэлтийн зангаа",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Товших, шударах, чимхэх юу хийдэг вэ, бүтэн дэлгэцэнд болон гадна",
-  "Up for fullscreen, down to leave the video": "Дээш: бүтэн дэлгэц; доош: видеоноос гарах"
+  "Up for fullscreen, down to leave the video": "Дээш: бүтэн дэлгэц; доош: видеоноос гарах",
+  "Mouse and touch on the video": "Видео дээрх хулгана ба хүрэлт",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Товшилт, хулганы дугуй, мэдрэгч дэлгэц видео дээр юу хийдэг вэ",
+  "Click the video": "Видеог товшино уу",
+  "Double-click the video": "Видеог давхар товшино уу",
+  "Enter or leave fullscreen": "Бүтэн дэлгэцэнд орох эсвэл гарах",
+  "Drag the video while it fills the window": "Цонхыг дүүргэж байх үед видеог чирнэ үү",
+  "Move the window": "Цонхыг зөөх",
+  "On a touch screen": "Мэдрэгч дэлгэц дээр",
+  "Swipe up or down": "Дээш эсвэл доош шударна уу"
 }

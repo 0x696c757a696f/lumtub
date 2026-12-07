@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "ปุ่มล็อกในโหมดเต็มจอจะปิดท่าทางทั้งหมดจนกว่าคุณจะปลดล็อก",
   "Touch gestures on the video": "ท่าทางสัมผัสบนวิดีโอ",
   "What each tap, swipe and pinch does, in and outside fullscreen": "การแตะ ปัด และบีบทำอะไรบ้าง ทั้งในและนอกโหมดเต็มจอ",
-  "Up for fullscreen, down to leave the video": "ขึ้น: เต็มจอ ลง: ออกจากวิดีโอ"
+  "Up for fullscreen, down to leave the video": "ขึ้น: เต็มจอ ลง: ออกจากวิดีโอ",
+  "Mouse and touch on the video": "เมาส์และการสัมผัสบนวิดีโอ",
+  "What clicks, the scroll wheel and a touch screen do on the video": "การคลิก ล้อเมาส์ และหน้าจอสัมผัสทำอะไรบนวิดีโอ",
+  "Click the video": "คลิกที่วิดีโอ",
+  "Double-click the video": "ดับเบิลคลิกที่วิดีโอ",
+  "Enter or leave fullscreen": "เข้าหรือออกจากโหมดเต็มจอ",
+  "Drag the video while it fills the window": "ลากวิดีโอขณะที่เต็มหน้าต่าง",
+  "Move the window": "ย้ายหน้าต่าง",
+  "On a touch screen": "บนหน้าจอสัมผัส",
+  "Swipe up or down": "ปัดขึ้นหรือลง"
 }

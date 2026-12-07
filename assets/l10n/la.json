@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Globulus seræ toto velo omnes gestus exstinguit donec reseres",
   "Touch gestures on the video": "Gestus tactiles in pellicula",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Quid tactus, tractus et contractio faciant, toto velo et extra",
-  "Up for fullscreen, down to leave the video": "Sursum: totum velum; deorsum: pelliculam relinque"
+  "Up for fullscreen, down to leave the video": "Sursum: totum velum; deorsum: pelliculam relinque",
+  "Mouse and touch on the video": "Mus et tactus in pellicula",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Quid pulsus, rota muris et velum tactile in pellicula faciant",
+  "Click the video": "Preme pelliculam",
+  "Double-click the video": "Bis preme pelliculam",
+  "Enter or leave fullscreen": "Totum velum ingredere vel relinque",
+  "Drag the video while it fills the window": "Trahe pelliculam dum fenestram implet",
+  "Move the window": "Fenestram move",
+  "On a touch screen": "In velo tactili",
+  "Swipe up or down": "Sursum vel deorsum trahe"
 }

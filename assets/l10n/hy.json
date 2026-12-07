@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Լիաէկրանի կողպման կոճակն անջատում է բոլոր ժեստերը, մինչև ապակողպեք",
   "Touch gestures on the video": "Հպման ժեստեր տեսանյութի վրա",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Ինչ են անում հպումը, սահեցումը և սեղմումը՝ լիաէկրանում և դրսում",
-  "Up for fullscreen, down to leave the video": "Վեր՝ լիաէկրան. վար՝ դուրս գալ տեսանյութից"
+  "Up for fullscreen, down to leave the video": "Վեր՝ լիաէկրան. վար՝ դուրս գալ տեսանյութից",
+  "Mouse and touch on the video": "Մկնիկ և հպում տեսանյութի վրա",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Ինչ են անում սեղմումները, մկնիկի անիվը և սենսորային էկրանը տեսանյութի վրա",
+  "Click the video": "Սեղմեք տեսանյութին",
+  "Double-click the video": "Կրկնակի սեղմեք տեսանյութին",
+  "Enter or leave fullscreen": "Մտնել լիաէկրան կամ դուրս գալ",
+  "Drag the video while it fills the window": "Քաշել տեսանյութը, երբ այն լցնում է պատուհանը",
+  "Move the window": "Տեղափոխել պատուհանը",
+  "On a touch screen": "Սենսորային էկրանին",
+  "Swipe up or down": "Սահեցրեք վեր կամ վար"
 }

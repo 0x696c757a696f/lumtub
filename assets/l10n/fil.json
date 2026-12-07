@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Pinapatay ng lock button sa full screen ang lahat ng galaw hanggang i-unlock mo ito",
   "Touch gestures on the video": "Mga touch gesture sa video",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Ano ang ginagawa ng tap, swipe at pinch, sa loob at labas ng full screen",
-  "Up for fullscreen, down to leave the video": "Pataas: full screen; pababa: umalis sa video"
+  "Up for fullscreen, down to leave the video": "Pataas: full screen; pababa: umalis sa video",
+  "Mouse and touch on the video": "Mouse at pagpindot sa video",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Ano ang ginagawa ng mga click, mouse wheel at touch screen sa video",
+  "Click the video": "I-click ang video",
+  "Double-click the video": "I-double click ang video",
+  "Enter or leave fullscreen": "Pumasok o lumabas sa full screen",
+  "Drag the video while it fills the window": "I-drag ang video habang puno ang window",
+  "Move the window": "Ilipat ang window",
+  "On a touch screen": "Sa touch screen",
+  "Swipe up or down": "Mag-swipe pataas o pababa"
 }

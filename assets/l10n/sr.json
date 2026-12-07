@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Дугме за закључавање преко целог екрана искључује све покрете док не откључаш",
   "Touch gestures on the video": "Покрети додиром на видеу",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Шта раде додир, превлачење и штипање, преко целог екрана и ван њега",
-  "Up for fullscreen, down to leave the video": "Нагоре: цео екран; надоле: напусти видео"
+  "Up for fullscreen, down to leave the video": "Нагоре: цео екран; надоле: напусти видео",
+  "Mouse and touch on the video": "Миш и додир на видеу",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Шта раде кликови, точкић миша и екран осетљив на додир на видеу",
+  "Click the video": "Кликни на видео",
+  "Double-click the video": "Двапут кликни на видео",
+  "Enter or leave fullscreen": "Уђи у цео екран или изађи",
+  "Drag the video while it fills the window": "Превуци видео док попуњава прозор",
+  "Move the window": "Помери прозор",
+  "On a touch screen": "На екрану осетљивом на додир",
+  "Swipe up or down": "Превуци нагоре или надоле"
 }

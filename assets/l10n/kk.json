@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Толық экрандағы құлып түймесі құлыпты ашқанша барлық қимылды өшіреді",
   "Touch gestures on the video": "Бейнедегі түрту қимылдары",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Түрту, сырғыту және қысу не істейді, толық экранда және одан тыс",
-  "Up for fullscreen, down to leave the video": "Жоғары: толық экран; төмен: бейнеден шығу"
+  "Up for fullscreen, down to leave the video": "Жоғары: толық экран; төмен: бейнеден шығу",
+  "Mouse and touch on the video": "Бейнедегі тінтуір мен түрту",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Шертулер, тінтуір дөңгелегі және сенсорлы экран бейнеде не істейді",
+  "Click the video": "Бейнені шертіңіз",
+  "Double-click the video": "Бейнені екі рет шертіңіз",
+  "Enter or leave fullscreen": "Толық экранға кіру не шығу",
+  "Drag the video while it fills the window": "Терезені толтырып тұрғанда бейнені сүйреңіз",
+  "Move the window": "Терезені жылжыту",
+  "On a touch screen": "Сенсорлы экранда",
+  "Swipe up or down": "Жоғары не төмен сырғытыңыз"
 }

@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Tam ekrandaki kilit düğmesi, kilidi açana kadar tüm hareketleri kapatır",
   "Touch gestures on the video": "Video üzerindeki dokunma hareketleri",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Dokunma, kaydırma ve sıkıştırmanın tam ekranda ve dışında ne yaptığı",
-  "Up for fullscreen, down to leave the video": "Yukarı: tam ekran; aşağı: videodan çık"
+  "Up for fullscreen, down to leave the video": "Yukarı: tam ekran; aşağı: videodan çık",
+  "Mouse and touch on the video": "Videoda fare ve dokunma",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Tıklamaların, fare tekerleğinin ve dokunmatik ekranın videoda ne yaptığı",
+  "Click the video": "Videoya tıklayın",
+  "Double-click the video": "Videoya çift tıklayın",
+  "Enter or leave fullscreen": "Tam ekrana gir veya çık",
+  "Drag the video while it fills the window": "Pencereyi doldururken videoyu sürükleyin",
+  "Move the window": "Pencereyi taşı",
+  "On a touch screen": "Dokunmatik ekranda",
+  "Swipe up or down": "Yukarı veya aşağı kaydırın"
 }

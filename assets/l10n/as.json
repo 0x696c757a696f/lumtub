@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "সম্পূৰ্ণ স্ক্ৰীণৰ লক বুটামে আনলক নকৰালৈকে সকলো ইংগিত বন্ধ ৰাখে",
   "Touch gestures on the video": "ভিডিঅ’ত স্পৰ্শ ইংগিত",
   "What each tap, swipe and pinch does, in and outside fullscreen": "টেপ, ছোৱাইপ আৰু পিঞ্চে কি কৰে, সম্পূৰ্ণ স্ক্ৰীণত আৰু বাহিৰত",
-  "Up for fullscreen, down to leave the video": "ওপৰলৈ: সম্পূৰ্ণ স্ক্ৰীণ; তললৈ: ভিডিঅ’ এৰক"
+  "Up for fullscreen, down to leave the video": "ওপৰলৈ: সম্পূৰ্ণ স্ক্ৰীণ; তললৈ: ভিডিঅ’ এৰক",
+  "Mouse and touch on the video": "ভিডিঅ’ত মাউছ আৰু স্পৰ্শ",
+  "What clicks, the scroll wheel and a touch screen do on the video": "ক্লিক, মাউছ হুইল আৰু টাচ স্ক্ৰীণে ভিডিঅ’ত কি কৰে",
+  "Click the video": "ভিডিঅ’ত ক্লিক কৰক",
+  "Double-click the video": "ভিডিঅ’ত ডাবল-ক্লিক কৰক",
+  "Enter or leave fullscreen": "সম্পূৰ্ণ স্ক্ৰীণলৈ যাওক বা ওলাই আহক",
+  "Drag the video while it fills the window": "ৱিণ্ড’ ভৰাই থকাৰ সময়ত ভিডিঅ’ টানক",
+  "Move the window": "ৱিণ্ড’ স্থানান্তৰ কৰক",
+  "On a touch screen": "টাচ স্ক্ৰীণত",
+  "Swipe up or down": "ওপৰলৈ বা তললৈ ছোৱাইপ কৰক"
 }

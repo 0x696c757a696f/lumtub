@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Tombol kunci ing layar wutuh mateni kabeh gestur nganti sampeyan mbukak",
   "Touch gestures on the video": "Gestur tutul ing video",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Apa sing ditindakake tutul, geser lan jiwit, ing layar wutuh lan ing njaba",
-  "Up for fullscreen, down to leave the video": "Munggah: layar wutuh; mudhun: metu saka video"
+  "Up for fullscreen, down to leave the video": "Munggah: layar wutuh; mudhun: metu saka video",
+  "Mouse and touch on the video": "Mouse lan tutul ing video",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Apa sing ditindakake klik, roda mouse lan layar tutul ing video",
+  "Click the video": "Klik video",
+  "Double-click the video": "Klik kaping pindho video",
+  "Enter or leave fullscreen": "Mlebu utawa metu saka layar wutuh",
+  "Drag the video while it fills the window": "Seret video nalika kebak jendhela",
+  "Move the window": "Pindhah jendhela",
+  "On a touch screen": "Ing layar tutul",
+  "Swipe up or down": "Geser munggah utawa mudhun"
 }

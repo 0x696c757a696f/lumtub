@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Кнопка блакіроўкі на ўвесь экран выключае ўсе жэсты, пакуль вы яе не знімеце",
   "Touch gestures on the video": "Жэсты на відэа",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Што робяць дотык, правядзенне і звядзенне пальцаў — на ўвесь экран і без яго",
-  "Up for fullscreen, down to leave the video": "Уверх — на ўвесь экран, уніз — выйсці з відэа"
+  "Up for fullscreen, down to leave the video": "Уверх — на ўвесь экран, уніз — выйсці з відэа",
+  "Mouse and touch on the video": "Мыш і дотыкі на відэа",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Што робяць пстрычкі, колца мышы і сэнсарны экран на відэа",
+  "Click the video": "Пстрыкнуць па відэа",
+  "Double-click the video": "Двойчы пстрыкнуць па відэа",
+  "Enter or leave fullscreen": "Увайсці ў поўнаэкранны рэжым або выйсці",
+  "Drag the video while it fills the window": "Перацягнуць відэа, калі яно на ўсё акно",
+  "Move the window": "Перамясціць акно",
+  "On a touch screen": "На сэнсарным экране",
+  "Swipe up or down": "Правесці ўверх або ўніз"
 }

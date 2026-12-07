@@ -849,4 +849,29 @@ void main() {
     expect(find.text('Left half brightness, right half volume'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the mouse and touch help shows the wheel and click settings and touch screen swipes',
+      (tester) async {
+    await controller
+        .savePreferences(controller.preferences.copyWith(wheelGesture: WheelGesture.split));
+    tester.view.physicalSize = const Size(900, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(Colors.red, Brightness.light),
+      home: Builder(
+          builder: (context) => TextButton(
+              onPressed: () => showMouseHelp(context, controller.preferences),
+              child: const Text('open'))),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mouse and touch on the video'), findsOneWidget);
+    expect(find.text('Double-click the video'), findsOneWidget);
+    expect(find.text('On a touch screen'), findsOneWidget);
+    expect(find.text('Swipe up or down'), findsOneWidget);
+    expect(find.text('Left half brightness, right half volume'), findsNWidgets(2),
+        reason: 'the wheel setting and the touch screen swipe');
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Nút khóa ở toàn màn hình tắt mọi cử chỉ cho đến khi bạn mở khóa",
   "Touch gestures on the video": "Cử chỉ chạm trên video",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Nhấn, vuốt và chụm làm gì, khi toàn màn hình và khi không",
-  "Up for fullscreen, down to leave the video": "Lên: toàn màn hình; xuống: rời video"
+  "Up for fullscreen, down to leave the video": "Lên: toàn màn hình; xuống: rời video",
+  "Mouse and touch on the video": "Chuột và cảm ứng trên video",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Nhấp chuột, con lăn và màn hình cảm ứng làm gì trên video",
+  "Click the video": "Nhấp vào video",
+  "Double-click the video": "Nhấp đúp vào video",
+  "Enter or leave fullscreen": "Vào hoặc thoát toàn màn hình",
+  "Drag the video while it fills the window": "Kéo video khi nó lấp đầy cửa sổ",
+  "Move the window": "Di chuyển cửa sổ",
+  "On a touch screen": "Trên màn hình cảm ứng",
+  "Swipe up or down": "Vuốt lên hoặc xuống"
 }

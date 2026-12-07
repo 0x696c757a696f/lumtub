@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Pilnekrāna bloķēšanas poga izslēdz visus žestus, līdz jūs to atbloķējat",
   "Touch gestures on the video": "Skārienžesti uz video",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Ko dara pieskāriens, vilkšana un savilkšana pilnekrānā un ārpus tā",
-  "Up for fullscreen, down to leave the video": "Augšup: pilnekrāns; lejup: iziet no video"
+  "Up for fullscreen, down to leave the video": "Augšup: pilnekrāns; lejup: iziet no video",
+  "Mouse and touch on the video": "Pele un skāriens uz video",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Ko uz video dara klikšķi, peles ritenītis un skārienekrāns",
+  "Click the video": "Noklikšķiniet uz video",
+  "Double-click the video": "Veiciet dubultklikšķi uz video",
+  "Enter or leave fullscreen": "Atvērt vai aizvērt pilnekrānu",
+  "Drag the video while it fills the window": "Vilkt video, kad tas aizpilda logu",
+  "Move the window": "Pārvietot logu",
+  "On a touch screen": "Skārienekrānā",
+  "Swipe up or down": "Vilkt augšup vai lejup"
 }

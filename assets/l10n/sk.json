@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "Tlačidlo zámku na celej obrazovke vypne všetky gestá, kým ho neodomknete",
   "Touch gestures on the video": "Dotykové gestá na videu",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Čo robí ťuknutie, potiahnutie a stiahnutie, na celej obrazovke aj mimo nej",
-  "Up for fullscreen, down to leave the video": "Nahor: celá obrazovka; nadol: opustiť video"
+  "Up for fullscreen, down to leave the video": "Nahor: celá obrazovka; nadol: opustiť video",
+  "Mouse and touch on the video": "Myš a dotyk na videu",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Čo robia kliknutia, koliesko myši a dotyková obrazovka na videu",
+  "Click the video": "Kliknúť na video",
+  "Double-click the video": "Dvakrát kliknúť na video",
+  "Enter or leave fullscreen": "Prejsť na celú obrazovku alebo ju opustiť",
+  "Drag the video while it fills the window": "Ťahať video, keď vypĺňa okno",
+  "Move the window": "Presunúť okno",
+  "On a touch screen": "Na dotykovej obrazovke",
+  "Swipe up or down": "Potiahnuť nahor alebo nadol"
 }

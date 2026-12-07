@@ -1183,6 +1183,17 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                       onSelected: (v) => savePrefs(prefs.copyWith(wheelGesture: v))),
                 ),
             subtitle: tr('mouse wheel volume brightness')),
+        if (!touchFirst && !Device.tv)
+          SettingEntry(
+              tr('Mouse and touch on the video'),
+              (context) => NormalItem(
+                    title: tr('Mouse and touch on the video'),
+                    subtitle:
+                        tr('What clicks, the scroll wheel and a touch screen do on the video'),
+                    leading: _icon(AppIcons.handTap),
+                    onTap: () => unawaited(showMouseHelp(context, prefs)),
+                  ),
+              subtitle: '手势 鼠标 mouse click double click wheel touch gesture'),
         if (touchFirst && !Device.tv) ...[
           SettingEntry(
               tr('Touch gestures on the video'),

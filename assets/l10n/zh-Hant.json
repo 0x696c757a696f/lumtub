@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "全螢幕時的鎖定按鈕會關閉所有手勢，解鎖後恢復",
   "Touch gestures on the video": "影片上的觸控手勢",
   "What each tap, swipe and pinch does, in and outside fullscreen": "輕點、滑動、雙指縮放各有什麼作用，全螢幕和非全螢幕時分別如何",
-  "Up for fullscreen, down to leave the video": "上滑全螢幕，下滑離開影片"
+  "Up for fullscreen, down to leave the video": "上滑全螢幕，下滑離開影片",
+  "Mouse and touch on the video": "影片上的滑鼠和觸控",
+  "What clicks, the scroll wheel and a touch screen do on the video": "滑鼠點按、滾輪和觸控螢幕在影片上各有什麼作用",
+  "Click the video": "按一下畫面",
+  "Double-click the video": "按兩下畫面",
+  "Enter or leave fullscreen": "進入或退出全螢幕",
+  "Drag the video while it fills the window": "填滿視窗時拖曳畫面",
+  "Move the window": "移動視窗",
+  "On a touch screen": "在觸控螢幕上",
+  "Swipe up or down": "上下滑動"
 }

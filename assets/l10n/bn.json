@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "ফুল স্ক্রিনের লক বোতাম আনলক না করা পর্যন্ত সব জেসচার বন্ধ রাখে",
   "Touch gestures on the video": "ভিডিওতে টাচ জেসচার",
   "What each tap, swipe and pinch does, in and outside fullscreen": "ট্যাপ, সোয়াইপ ও পিঞ্চ কী করে, ফুল স্ক্রিনে এবং বাইরে",
-  "Up for fullscreen, down to leave the video": "উপরে: ফুল স্ক্রিন; নিচে: ভিডিও ছাড়ুন"
+  "Up for fullscreen, down to leave the video": "উপরে: ফুল স্ক্রিন; নিচে: ভিডিও ছাড়ুন",
+  "Mouse and touch on the video": "ভিডিওতে মাউস ও টাচ",
+  "What clicks, the scroll wheel and a touch screen do on the video": "ক্লিক, মাউস হুইল ও টাচ স্ক্রিন ভিডিওতে কী করে",
+  "Click the video": "ভিডিওতে ক্লিক করুন",
+  "Double-click the video": "ভিডিওতে ডাবল-ক্লিক করুন",
+  "Enter or leave fullscreen": "ফুল স্ক্রিনে যান বা বেরিয়ে আসুন",
+  "Drag the video while it fills the window": "উইন্ডো ভরে থাকলে ভিডিও টেনে আনুন",
+  "Move the window": "উইন্ডো সরান",
+  "On a touch screen": "টাচ স্ক্রিনে",
+  "Swipe up or down": "উপরে বা নিচে সোয়াইপ করুন"
 }

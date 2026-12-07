@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "በሙሉ ማያ ገጽ ያለው የመቆለፊያ አዝራር እስኪከፍቱት ድረስ ሁሉንም ምልክቶች ያጠፋል",
   "Touch gestures on the video": "በቪዲዮው ላይ የንክኪ ምልክቶች",
   "What each tap, swipe and pinch does, in and outside fullscreen": "መታ ማድረግ፣ ማንሸራተት እና መቆንጠጥ ምን እንደሚያደርጉ፣ በሙሉ ማያ ገጽ እና ውጭ",
-  "Up for fullscreen, down to leave the video": "ወደ ላይ፦ ሙሉ ማያ ገጽ፤ ወደ ታች፦ ከቪዲዮው ውጣ"
+  "Up for fullscreen, down to leave the video": "ወደ ላይ፦ ሙሉ ማያ ገጽ፤ ወደ ታች፦ ከቪዲዮው ውጣ",
+  "Mouse and touch on the video": "በቪዲዮው ላይ አይጥ እና ንክኪ",
+  "What clicks, the scroll wheel and a touch screen do on the video": "ጠቅታዎች፣ የአይጥ መሽከርከሪያ እና የንክኪ ማያ ገጽ በቪዲዮው ላይ ምን እንደሚያደርጉ",
+  "Click the video": "ቪዲዮውን ጠቅ ያድርጉ",
+  "Double-click the video": "ቪዲዮውን ሁለት ጊዜ ጠቅ ያድርጉ",
+  "Enter or leave fullscreen": "ወደ ሙሉ ማያ ገጽ ይግቡ ወይም ይውጡ",
+  "Drag the video while it fills the window": "መስኮቱን ሲሞላ ቪዲዮውን ይጎትቱ",
+  "Move the window": "መስኮቱን ያንቀሳቅሱ",
+  "On a touch screen": "በንክኪ ማያ ገጽ ላይ",
+  "Swipe up or down": "ወደ ላይ ወይም ወደ ታች ያንሸራቱ"
 }

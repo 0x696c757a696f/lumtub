@@ -4779,5 +4779,14 @@
   "The lock button in fullscreen turns off every gesture until you unlock it": "To'liq ekrandagi qulf tugmasi qulfni ochguningizcha barcha imo-ishoralarni o'chiradi",
   "Touch gestures on the video": "Videodagi teginish imo-ishoralari",
   "What each tap, swipe and pinch does, in and outside fullscreen": "Bosish, surish va chimdish nima qiladi, to'liq ekranda va undan tashqarida",
-  "Up for fullscreen, down to leave the video": "Yuqoriga: to'liq ekran; pastga: videodan chiqish"
+  "Up for fullscreen, down to leave the video": "Yuqoriga: to'liq ekran; pastga: videodan chiqish",
+  "Mouse and touch on the video": "Videodagi sichqoncha va teginish",
+  "What clicks, the scroll wheel and a touch screen do on the video": "Bosishlar, sichqoncha g'ildiragi va sensorli ekran videoda nima qiladi",
+  "Click the video": "Videoni bosing",
+  "Double-click the video": "Videoni ikki marta bosing",
+  "Enter or leave fullscreen": "To'liq ekranga kirish yoki chiqish",
+  "Drag the video while it fills the window": "Oynani to'ldirganda videoni torting",
+  "Move the window": "Oynani ko'chirish",
+  "On a touch screen": "Sensorli ekranda",
+  "Swipe up or down": "Yuqoriga yoki pastga suring"
 }

@@ -128,6 +128,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Optional address on the project's own domain (a Workers custom
+          # domain, e.g. https://license.example.org). workers.dev does not
+          # resolve in mainland China, so when this is set it is the one
+          # published; workers.dev stays up as a fallback for webhooks.
+          CUSTOM_URL: ${{ vars.LICENSE_SERVER_URL }}
         run: |
           set -euo pipefail
           sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r '.result.subdomain // empty')
@@ -142,6 +147,17 @@ jobs:
             [ "$i" = 20 ] && { echo "::error::$url does not answer"; exit 1; }
             sleep 6
           done
+          if [ -n "$CUSTOM_URL" ]; then
+            if ! printf '%s' "$CUSTOM_URL" | grep -Eq '^https://[a-z0-9.-]+$'; then
+              echo "::error::LICENSE_SERVER_URL must be https://<host> with no path"
+              exit 1
+            fi
+            if ! curl -fsS --max-time 20 "$CUSTOM_URL/" | grep -q '"ok":true'; then
+              echo "::error::$CUSTOM_URL does not answer like the worker; fix the custom domain or clear LICENSE_SERVER_URL"
+              exit 1
+            fi
+            url="$CUSTOM_URL"
+          fi
           printf '%s\n' "$url" > "$RUNNER_TEMP/license-server.txt"
           gh release upload learning "$RUNNER_TEMP/license-server.txt" --repo "$GITHUB_REPOSITORY" --clobber
           # Where the app's Buy button goes for buyers outside China.

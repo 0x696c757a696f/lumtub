@@ -101,8 +101,14 @@ void main() {
     const anchor = Rect.fromLTWH(600, 700, 80, 36);
     await tester.runAsync(() async {
       unawaited(showWordCard(context, controller, token, sentence: _line, anchor: anchor));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
     });
+    // The lookup reads the learning store from disk first, which can take
+    // well over a fixed wait on a busy machine: wait for the card itself.
+    final meaning = find.textContaining('n. 引擎');
+    for (var i = 0; i < 200 && meaning.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
     final card = tester.getRect(find.textContaining('n. 引擎').last);
     expect(card.bottom, lessThan(anchor.top));

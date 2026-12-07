@@ -30,9 +30,14 @@ void main() {
     for (final w in [320.0, 360.0, 375.0, 412.0])
       for (final s in [1.0, 1.3]) (w, s)
   ]) {
-    for (final (google, waiting) in [(false, false), (false, true), (true, false)]) {
+    for (final (google, waiting, browser) in [
+      (false, false, false),
+      (false, true, false),
+      (true, false, false),
+      (false, false, true),
+    ]) {
       testWidgets(
-          'sign-ins (Google $google, browser waiting $waiting) fit $width wide at text ×$scale',
+          'sign-ins (Google $google, browser waiting $waiting, signed in $browser) fit $width wide at text ×$scale',
           (tester) async {
         tester.view.physicalSize = Size(width, 900);
         tester.view.devicePixelRatio = 1;
@@ -48,7 +53,9 @@ void main() {
           ..name = 'A long account name for a phone';
         final web = YoutubeWebSignIn(folder: dir.path)
           ..waiting = waiting
-          ..browser = 'Chrome';
+          ..browser = 'Chrome'
+          ..signedIn = browser;
+        account.webName = 'A long channel name for a phone';
         await tester.pumpWidget(MaterialApp(
             builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
@@ -66,6 +73,19 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
         expect(tester.takeException(), isNull);
+        // With the core, the channel switch shows and its dialog opens; the
+        // core holds no sign-in here, so it says the channels can't be read.
+        if (browser && YoutubeWebSignIn.canSwitchChannel) {
+          await tester.ensureVisible(find.text('Switch channel'));
+          await tester.tap(find.text('Switch channel'));
+          for (var i = 0; i < 10; i++) {
+            // The core answers on a port, outside the test's fake time.
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(find.text('Could not read the channels'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
       });
     }
   }

@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Pəncərənin altında HDR10 qatı",
   "HDR mapped to standard range": "HDR standart diapazona çevrildi",
   "Not confirmed": "Təsdiqlənməyib",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standart diapazonlu versiya; Keyfiyyət əvvəl rejimində və ya HDR göstərən ekranda HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standart diapazonlu versiya; Keyfiyyət əvvəl rejimində və ya HDR göstərən ekranda HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub abunəliklər, pleylistlər, bəyənmələr və tarixçə üçün bu kanaldan istifadə edir",
+  "Switch channel": "Kanalı dəyiş",
+  "Could not read the channels": "Kanallar oxunmadı",
+  "This Google account has only one channel": "Bu Google hesabının yalnız bir kanalı var",
+  "Remove the current channel's subscriptions from the library": "Cari kanalın abunəliklərini kitabxanadan sil"
 }

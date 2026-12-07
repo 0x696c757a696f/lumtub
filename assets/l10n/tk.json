@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Penjiräniň aşagynda HDR10 gatlagy",
   "HDR mapped to standard range": "HDR adaty diapazona geçirildi",
   "Not confirmed": "Tassyklanmady",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Adaty diapazon wersiýasy; Hil birinji bilen ýa-da HDR görkezýän ekranda HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Adaty diapazon wersiýasy; Hil birinji bilen ýa-da HDR görkezýän ekranda HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub bu kanaly ýazylmalar, aýdym sanawlary, halanlar we taryh üçin ulanýar",
+  "Switch channel": "Kanaly çalyş",
+  "Could not read the channels": "Kanallary okap bolmady",
+  "This Google account has only one channel": "Bu Google hasabynyň diňe bir kanaly bar",
+  "Remove the current channel's subscriptions from the library": "Häzirki kanalyň ýazylmalaryny kitaphanadan aýyr"
 }

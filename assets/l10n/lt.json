@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10 sluoksnis po langu",
   "HDR mapped to standard range": "HDR konvertuotas į standartinį diapazoną",
   "Not confirmed": "Nepatvirtinta",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standartinio diapazono versija; HDR su režimu „Pirmiausia kokybė“ arba ekrane, rodančiame HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standartinio diapazono versija; HDR su režimu „Pirmiausia kokybė“ arba ekrane, rodančiame HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub naudoja šį kanalą prenumeratoms, grojaraščiams, patiktukams ir istorijai",
+  "Switch channel": "Perjungti kanalą",
+  "Could not read the channels": "Nepavyko nuskaityti kanalų",
+  "This Google account has only one channel": "Ši „Google“ paskyra turi tik vieną kanalą",
+  "Remove the current channel's subscriptions from the library": "Pašalinti iš bibliotekos dabartinio kanalo prenumeratas"
 }

@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10 slānis zem loga",
   "HDR mapped to standard range": "HDR pārveidots uz standarta diapazonu",
   "Not confirmed": "Nav apstiprināts",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standarta diapazona versija; HDR ar režīmu „Kvalitāte pirmajā vietā” vai ekrānā, kas rāda HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standarta diapazona versija; HDR ar režīmu „Kvalitāte pirmajā vietā” vai ekrānā, kas rāda HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub izmanto šo kanālu abonementiem, atskaņošanas sarakstiem, atzīmēm “Patīk” un vēsturei",
+  "Switch channel": "Mainīt kanālu",
+  "Could not read the channels": "Neizdevās nolasīt kanālus",
+  "This Google account has only one channel": "Šim Google kontam ir tikai viens kanāls",
+  "Remove the current channel's subscriptions from the library": "Noņemt no bibliotēkas pašreizējā kanāla abonementus"
 }

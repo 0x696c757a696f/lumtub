@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Lapisan HDR10 di bawah tetingkap",
   "HDR mapped to standard range": "HDR dipetakan kepada julat standard",
   "Not confirmed": "Tidak disahkan",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versi julat standard; HDR dengan Kualiti dahulu atau pada skrin yang memaparkan HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Versi julat standard; HDR dengan Kualiti dahulu atau pada skrin yang memaparkan HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub menggunakan saluran ini untuk langganan, senarai main, suka dan sejarah",
+  "Switch channel": "Tukar saluran",
+  "Could not read the channels": "Tidak dapat membaca saluran",
+  "This Google account has only one channel": "Akaun Google ini hanya mempunyai satu saluran",
+  "Remove the current channel's subscriptions from the library": "Alih keluar langganan saluran semasa daripada pustaka"
 }

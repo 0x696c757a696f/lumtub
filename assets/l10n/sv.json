@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10-lager under fönstret",
   "HDR mapped to standard range": "HDR mappat till standardomfång",
   "Not confirmed": "Inte bekräftat",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Version i standardomfång; HDR med Kvalitet först eller på en skärm som visar HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Version i standardomfång; HDR med Kvalitet först eller på en skärm som visar HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub använder den här kanalen för prenumerationer, spellistor, gilla-markeringar och historik",
+  "Switch channel": "Byt kanal",
+  "Could not read the channels": "Det gick inte att läsa kanalerna",
+  "This Google account has only one channel": "Det här Google-kontot har bara en kanal",
+  "Remove the current channel's subscriptions from the library": "Ta bort den aktuella kanalens prenumerationer från biblioteket"
 }

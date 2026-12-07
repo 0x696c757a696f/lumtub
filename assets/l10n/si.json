@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "කවුළුව යට HDR10 ස්තරය",
   "HDR mapped to standard range": "HDR සම්මත පරාසයට සිතියම්ගත කළා",
   "Not confirmed": "තහවුරු කර නැත",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "සම්මත පරාස අනුවාදය; ගුණාත්මකභාවය මුලින් සමඟ හෝ HDR පෙන්වන තිරයක HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "සම්මත පරාස අනුවාදය; ගුණාත්මකභාවය මුලින් සමඟ හෝ HDR පෙන්වන තිරයක HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub දායකත්ව, ධාවන ලැයිස්තු, කැමැත්ත සහ ඉතිහාසය සඳහා මෙම නාලිකාව භාවිත කරයි",
+  "Switch channel": "නාලිකාව මාරු කරන්න",
+  "Could not read the channels": "නාලිකා කියවිය නොහැකි විය",
+  "This Google account has only one channel": "මෙම Google ගිණුමට ඇත්තේ එක් නාලිකාවක් පමණි",
+  "Remove the current channel's subscriptions from the library": "වත්මන් නාලිකාවේ දායකත්ව පුස්තකාලයෙන් ඉවත් කරන්න"
 }

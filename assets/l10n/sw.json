@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Safu ya HDR10 chini ya dirisha",
   "HDR mapped to standard range": "HDR imebadilishwa kuwa masafa ya kawaida",
   "Not confirmed": "Haijathibitishwa",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Toleo la masafa ya kawaida; HDR kwa Ubora kwanza au kwenye skrini inayoonyesha HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Toleo la masafa ya kawaida; HDR kwa Ubora kwanza au kwenye skrini inayoonyesha HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub hutumia kituo hiki kwa usajili, orodha za kucheza, vipendwa na historia",
+  "Switch channel": "Badilisha kituo",
+  "Could not read the channels": "Imeshindwa kusoma vituo",
+  "This Google account has only one channel": "Akaunti hii ya Google ina kituo kimoja tu",
+  "Remove the current channel's subscriptions from the library": "Ondoa usajili wa kituo cha sasa kwenye maktaba"
 }

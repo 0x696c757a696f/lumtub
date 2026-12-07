@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "উইন্ডোর নিচে HDR10 লেয়ার",
   "HDR mapped to standard range": "HDR স্ট্যান্ডার্ড রেঞ্জে ম্যাপ করা হয়েছে",
   "Not confirmed": "নিশ্চিত নয়",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "স্ট্যান্ডার্ড রেঞ্জ সংস্করণ; মান আগে অথবা HDR দেখাতে পারে এমন স্ক্রিনে HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "স্ট্যান্ডার্ড রেঞ্জ সংস্করণ; মান আগে অথবা HDR দেখাতে পারে এমন স্ক্রিনে HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub সাবস্ক্রিপশন, প্লেলিস্ট, লাইক ও ইতিহাসের জন্য এই চ্যানেল ব্যবহার করে",
+  "Switch channel": "চ্যানেল বদলান",
+  "Could not read the channels": "চ্যানেলগুলি পড়া যায়নি",
+  "This Google account has only one channel": "এই Google অ্যাকাউন্টে শুধু একটি চ্যানেল আছে",
+  "Remove the current channel's subscriptions from the library": "বর্তমান চ্যানেলের সাবস্ক্রিপশন লাইব্রেরি থেকে সরান"
 }

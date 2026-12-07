@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "Слой HDR10 под окном",
   "HDR mapped to standard range": "HDR преобразован в стандартный диапазон",
   "Not confirmed": "Не подтверждено",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Версия в стандартном диапазоне; HDR при режиме «Сначала качество» или на экране, который показывает HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Версия в стандартном диапазоне; HDR при режиме «Сначала качество» или на экране, который показывает HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub использует этот канал для подписок, плейлистов, отметок «Нравится» и истории",
+  "Switch channel": "Сменить канал",
+  "Could not read the channels": "Не удалось прочитать список каналов",
+  "This Google account has only one channel": "У этого аккаунта Google только один канал",
+  "Remove the current channel's subscriptions from the library": "Удалить из библиотеки подписки текущего канала"
 }

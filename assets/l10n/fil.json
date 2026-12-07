@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10 layer sa ilalim ng window",
   "HDR mapped to standard range": "Namapa ang HDR sa standard range",
   "Not confirmed": "Hindi nakumpirma",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standard range na bersyon; HDR kapag Quality first o sa screen na nagpapakita ng HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Standard range na bersyon; HDR kapag Quality first o sa screen na nagpapakita ng HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Ginagamit ng Lumtub ang channel na ito para sa mga subscription, playlist, like at history",
+  "Switch channel": "Lumipat ng channel",
+  "Could not read the channels": "Hindi mabasa ang mga channel",
+  "This Google account has only one channel": "Iisa lang ang channel ng Google account na ito",
+  "Remove the current channel's subscriptions from the library": "Alisin sa library ang mga subscription ng kasalukuyang channel"
 }

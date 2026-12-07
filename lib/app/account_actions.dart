@@ -64,8 +64,15 @@ extension AccountActions on AppController {
       _webSignIns = web.signIns;
       comments.webRefused = false;
     }
+    // Another channel of the account: its history, playlists and
+    // suggestions replace the old one's, as after a new sign-in.
+    final switched = web != null && web.channelSwitches != _webChannelSwitches;
+    if (switched) {
+      _webChannelSwitches = web.channelSwitches;
+      comments.webRefused = false;
+    }
     final signedIn = web?.signedIn ?? false;
-    if (signedIn != _webWasSignedIn) {
+    if (signedIn != _webWasSignedIn || switched) {
       _webWasSignedIn = signedIn;
       youtubeHistory?.dispose();
       youtubeHistory = null;

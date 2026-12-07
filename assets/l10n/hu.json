@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10 réteg az ablak alatt",
   "HDR mapped to standard range": "HDR normál tartományra leképezve",
   "Not confirmed": "Nem megerősített",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Normál tartományú változat; HDR a Minőség az első módban vagy HDR-t megjelenítő képernyőn"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Normál tartományú változat; HDR a Minőség az első módban vagy HDR-t megjelenítő képernyőn",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "A Lumtub ezt a csatornát használja a feliratkozásokhoz, lejátszási listákhoz, kedvelésekhez és előzményekhez",
+  "Switch channel": "Csatornaváltás",
+  "Could not read the channels": "Nem sikerült beolvasni a csatornákat",
+  "This Google account has only one channel": "Ennek a Google-fióknak csak egy csatornája van",
+  "Remove the current channel's subscriptions from the library": "A jelenlegi csatorna feliratkozásainak eltávolítása a könyvtárból"
 }

@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "ស្រទាប់ HDR10 ក្រោមបង្អួច",
   "HDR mapped to standard range": "HDR ត្រូវបានផ្គូផ្គងទៅជួរស្តង់ដារ",
   "Not confirmed": "មិនទាន់បានបញ្ជាក់",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "កំណែជួរស្តង់ដារ៖ HDR ជាមួយ «គុណភាពមុន» ឬនៅលើអេក្រង់ដែលបង្ហាញ HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "កំណែជួរស្តង់ដារ៖ HDR ជាមួយ «គុណភាពមុន» ឬនៅលើអេក្រង់ដែលបង្ហាញ HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub ប្រើប៉ុស្តិ៍នេះសម្រាប់ការជាវ បញ្ជីចាក់ ការចូលចិត្ត និងប្រវត្តិ",
+  "Switch channel": "ប្ដូរប៉ុស្តិ៍",
+  "Could not read the channels": "មិនអាចអានប៉ុស្តិ៍បានទេ",
+  "This Google account has only one channel": "គណនី Google នេះមានប៉ុស្តិ៍តែមួយ",
+  "Remove the current channel's subscriptions from the library": "ដកការជាវរបស់ប៉ុស្តិ៍បច្ចុប្បន្នចេញពីបណ្ណាល័យ"
 }

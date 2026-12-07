@@ -1240,6 +1240,8 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   int _webSignIns = 0;
 
+  int _webChannelSwitches = 0;
+
   bool _youtubePlaylistsRead = false;
 
   void _notice(String message) {

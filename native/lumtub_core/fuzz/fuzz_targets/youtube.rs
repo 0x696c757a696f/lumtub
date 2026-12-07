@@ -5,7 +5,7 @@
 use libfuzzer_sys::fuzz_target;
 use lumtub_core::{
     ass, comment_action, comments, counts, downloads, filter, hashes, innertube, insights, listing,
-    lists, live_chat, posts, quick, resolved, taste, tv_browse,
+    lists, live_chat, posts, quick, resolved, taste, tv_browse, web_account,
 };
 use serde_json::Value;
 
@@ -60,5 +60,8 @@ fuzz_target!(|data: &[u8]| {
     let _ = hashes::segments(&value, "dQw4w9WgXcQ", &["sponsor".into()]);
     let _ = hashes::branding(&value, "dQw4w9WgXcQ");
     let _ = insights::speech_vtt(&value);
+    let channels = web_account::channels(&value, Some("1"));
+    assert!(channels.len() <= 200);
+    assert!(channels.iter().filter(|c| c.page_id.is_none()).count() <= 1);
     let _ = insights::overview_check("WEBVTT\n\n00:00.000 --> 00:05.000\nhello\n", &value);
 });

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/account_controller.dart';
+import '../../app_log.dart';
 import '../../google_auth.dart';
 import '../../l10n/l10n.dart';
 import '../../youtube_account.dart';
@@ -53,6 +54,7 @@ class AccountSettings extends StatelessWidget {
                   web.signOut();
                   if (forget) account.forgetSynced();
                 }),
+                if (web.signedIn && YoutubeWebSignIn.canSwitchChannel) _WebChannel(account, web),
                 if (web.signedIn) _WebSync(account),
               ],
             ),
@@ -296,6 +298,133 @@ class _Section extends StatelessWidget {
 }
 
 /// The browser sign-in's account and its sync into the library.
+/// The channel the browser sign-in acts as, and the way to another one
+/// of the same Google account, as YouTube's own "Switch account" does.
+class _WebChannel extends StatelessWidget {
+  const _WebChannel(this.account, this.web);
+  final AccountController account;
+  final YoutubeWebSignIn web;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = account.webName;
+    return SignInRow(
+      leading: ChannelAvatar(name: name ?? '', image: account.webAvatar, radius: 20),
+      title: Text(name ?? tr('YouTube account')),
+      subtitle:
+          Text(tr('Lumtub uses this channel for subscriptions, playlists, likes and history')),
+      actions: [
+        OutlinedButton.icon(
+          onPressed: account.syncing ? null : () => unawaited(_switch(context)),
+          icon: Icon(AppIcons.arrowsLeftRight, size: 18),
+          label: Text(tr('Switch channel')),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _switch(BuildContext context) async {
+    final picked = await showAppDialog<({String? pageId, bool dropPrevious})>(
+      context: context,
+      builder: (context) => _ChannelDialog(web),
+    );
+    if (picked == null || picked.pageId == web.pageId) return;
+    await account.switchChannel(() => web.setChannel(picked.pageId),
+        dropPrevious: picked.dropPrevious);
+  }
+}
+
+/// Lists the channels of the signed-in Google account to pick one; pops
+/// the pick, or null.
+class _ChannelDialog extends StatefulWidget {
+  const _ChannelDialog(this.web);
+  final YoutubeWebSignIn web;
+
+  @override
+  State<_ChannelDialog> createState() => _ChannelDialogState();
+}
+
+class _ChannelDialogState extends State<_ChannelDialog> {
+  late final Future<List<YoutubeChannel>?> _channels = _read();
+  late String? _pageId = widget.web.pageId;
+
+  /// On by default: switching replaces the old channel's library with the
+  /// new one's. Turned off, channels followed by hand stay too.
+  bool _dropPrevious = true;
+
+  Future<List<YoutubeChannel>?> _read() async {
+    try {
+      return await widget.web.channels();
+    } catch (e) {
+      logWarn('Could not read the channels: $e');
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _channels,
+        builder: (context, snapshot) {
+          final channels = snapshot.data;
+          final many = channels != null && channels.length >= 2;
+          return AlertDialog(
+            title: Text(tr('Switch channel')),
+            content: SizedBox(
+              width: 420,
+              child: snapshot.connectionState != ConnectionState.done
+                  ? const Center(
+                      heightFactor: 2,
+                      child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2.5)))
+                  : channels == null
+                      ? Text(tr('Could not read the channels'))
+                      : !many
+                          ? Text(tr('This Google account has only one channel'))
+                          : Column(mainAxisSize: MainAxisSize.min, children: [
+                              Flexible(
+                                child: ListView(shrinkWrap: true, children: [
+                                  for (final channel in channels)
+                                    ListTile(
+                                      selected: channel.pageId == _pageId,
+                                      leading:
+                                          ChannelAvatar(name: channel.name, image: channel.photo),
+                                      title: Text(channel.name),
+                                      subtitle:
+                                          channel.handle == null ? null : Text(channel.handle!),
+                                      trailing:
+                                          channel.pageId == _pageId ? Icon(AppIcons.check) : null,
+                                      onTap: () => setState(() => _pageId = channel.pageId),
+                                    ),
+                                ]),
+                              ),
+                              CheckboxListTile(
+                                value: _dropPrevious,
+                                onChanged: (value) => setState(() => _dropPrevious = value ?? true),
+                                contentPadding: EdgeInsets.zero,
+                                controlAffinity: ListTileControlAffinity.leading,
+                                title: Text(tr(
+                                    "Remove the current channel's subscriptions from the library")),
+                              ),
+                            ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
+              if (many)
+                FilledButton(
+                  onPressed: _pageId == widget.web.pageId
+                      ? null
+                      : () =>
+                          Navigator.pop(context, (pageId: _pageId, dropPrevious: _dropPrevious)),
+                  child: Text(tr('Switch channel')),
+                ),
+            ],
+          );
+        },
+      );
+}
+
 class _WebSync extends StatelessWidget {
   const _WebSync(this.account);
   final AccountController account;

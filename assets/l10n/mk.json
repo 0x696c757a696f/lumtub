@@ -4761,5 +4761,10 @@
   "HDR10 layer under the window": "HDR10 слој под прозорецот",
   "HDR mapped to standard range": "HDR мапиран во стандарден опсег",
   "Not confirmed": "Непотврдено",
-  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Верзија во стандарден опсег; HDR со „Квалитетот прво“ или на екран што прикажува HDR"
+  "Standard range version; HDR with Quality first or on a screen that shows HDR": "Верзија во стандарден опсег; HDR со „Квалитетот прво“ или на екран што прикажува HDR",
+  "Lumtub uses this channel for subscriptions, playlists, likes and history": "Lumtub го користи овој канал за претплати, плејлисти, допаѓања и историја",
+  "Switch channel": "Промени канал",
+  "Could not read the channels": "Каналите не може да се прочитаат",
+  "This Google account has only one channel": "Оваа сметка на Google има само еден канал",
+  "Remove the current channel's subscriptions from the library": "Отстрани ги од библиотеката претплатите на тековниот канал"
 }

@@ -209,4 +209,7 @@ The changes, marked "Lumtub" in the code:
   back into the page that was gone. An error thrown by the exit callback is
   reported instead of stopping the navigator half way through the pop,
   which left the window blank. Two `enterFullscreen` calls in a row open
-  one view, not two.
+  one view, not two. `exitFullscreen` pops only the view its context is in
+  (closing anything opened over it first), and nothing once that view is
+  already leaving: a second call (turning a phone upright reports its size
+  and then its safe area) used to pop the page under the view.

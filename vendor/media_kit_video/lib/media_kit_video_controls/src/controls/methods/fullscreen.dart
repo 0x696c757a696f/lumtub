@@ -117,7 +117,16 @@ Future<void> exitFullscreen(BuildContext context) {
   return lock.synchronized(() async {
     if (isFullscreen(context)) {
       if (context.mounted) {
-        await Navigator.of(context).maybePop();
+        // Lumtub: only the view this context is in, and only while it is
+        // still there. Turning a phone upright reports its new size and then
+        // its new safe area, so the page asks twice before the first exit
+        // has run; the second ask used to pop whatever was on top by then,
+        // the page under the view, which went back a page.
+        final route = ModalRoute.of(context);
+        final navigator = route?.navigator;
+        if (route == null || navigator == null || !route.isActive) return;
+        if (!route.isCurrent) navigator.popUntil((other) => other == route);
+        await navigator.maybePop();
         // It is known that this [context] will have a [FullscreenInheritedWidget] above it.
         if (context.mounted) {
           final parent = FullscreenInheritedWidget.of(context).parent;

@@ -64,7 +64,8 @@ function Measure-Middle([Drawing.Bitmap]$bitmap) {
 }
 
 # One run; the result.json the smoke check wrote, and whether the video
-# was seen in the window.
+# was seen in the window. What it prints goes to the host, so the function
+# returns the table alone.
 function Invoke-Run([string]$Name, [string]$UnderWindow) {
   $dir = Join-Path $Out $Name
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
@@ -94,7 +95,7 @@ function Invoke-Run([string]$Name, [string]$UnderWindow) {
     $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
     $bitmap.Save((Join-Path $dir ('screen-{0:D2}.png' -f $shot)), [Drawing.Imaging.ImageFormat]::Png)
     $m = Measure-Middle $bitmap
-    Write-Output ('{0} screen-{1:D2}: magenta {2:N2}, spread {3:N3}' -f $Name, $shot, $m.magenta, $m.spread)
+    Write-Host ('{0} screen-{1:D2}: magenta {2:N2}, spread {3:N3}' -f $Name, $shot, $m.magenta, $m.spread)
     if ($m.magenta -lt 0.05 -and $m.spread -gt 0.08) { $seen = $true }
     $graphics.Dispose()
     $bitmap.Dispose()
@@ -103,8 +104,8 @@ function Invoke-Run([string]$Name, [string]$UnderWindow) {
   foreach ($log in (Join-Path (Split-Path $Exe) 'userdata\logs\lumtub.log'), (Join-Path $env:LOCALAPPDATA 'Lumtub\logs\lumtub.log')) {
     if (Test-Path $log) { Copy-Item $log $dir; break }
   }
-  Write-Output "--- $Name"
-  Select-String -Path ((Join-Path $dir 'stdout.txt'), (Join-Path $dir 'lumtub.log') | Where-Object { Test-Path $_ }) -Pattern 'DirectOutput|Windows: |Smoke check: frames' -ErrorAction SilentlyContinue | Select-Object -Last 20 | ForEach-Object { $_.Line }
+  Write-Host "--- $Name"
+  Select-String -Path ((Join-Path $dir 'stdout.txt'), (Join-Path $dir 'lumtub.log') | Where-Object { Test-Path $_ }) -Pattern 'DirectOutput|Windows: |Smoke check: frames' -ErrorAction SilentlyContinue | Select-Object -Last 20 | ForEach-Object { Write-Host $_.Line }
   $text = Get-Content (Join-Path $dir 'result.json') -Raw -ErrorAction SilentlyContinue
   $result = if ($text) { $text | ConvertFrom-Json } else { $null }
   return @{ result = $result; seen = $seen }

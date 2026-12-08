@@ -64,10 +64,9 @@ function Measure-Middle([Drawing.Bitmap]$bitmap) {
   return @{ magenta = $magenta / 1200.0; spread = $spread }
 }
 
-# One run; the result.json the smoke check wrote, and whether the video
-# the least magenta in its frames with a moving picture. What it prints goes
-# to the host, so the function
-# returns the table alone.
+# One run; the result.json the smoke check wrote, and the least magenta in
+# its frames with a moving picture. What it prints goes to the host, so the
+# function returns the table alone.
 function Invoke-Run([string]$Name, [string]$UnderWindow) {
   $dir = Join-Path $Out $Name
   New-Item -ItemType Directory -Force -Path $dir | Out-Null

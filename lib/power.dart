@@ -20,6 +20,12 @@ abstract final class Power {
 
   static (DateTime, bool)? _last;
 
+  /// Under `flutter test` pmset is never started: a process left running
+  /// is a pending timer in widget tests, and the host's own battery must
+  /// not change what a test lays out. macOS then answers as a computer
+  /// without a battery, like the Windows and Linux test machines.
+  static final _underTest = Platform.environment['FLUTTER_TEST'] == 'true';
+
   /// Read at most every 30 seconds; false where it cannot be asked.
   static bool get saving {
     final last = _last;
@@ -52,7 +58,7 @@ abstract final class Power {
 
   /// Whether the device has a battery of its own: a laptop, tablet or
   /// phone, not a desktop PC or a TV. Read once; true where it cannot be
-  /// told (macOS until pmset answers).
+  /// told (macOS until pmset answers; false under `flutter test`).
   static bool get hasBattery => _hasBattery ??= _readHasBattery();
 
   static bool _readHasBattery() {
@@ -67,6 +73,7 @@ abstract final class Power {
       }
     }
     if (Platform.isMacOS) {
+      if (_underTest) return false;
       unawaited(Process.run('pmset', ['-g', 'batt']).then((result) {
         if (result.exitCode == 0) {
           _hasBattery = result.stdout.toString().contains('InternalBattery');
@@ -139,6 +146,7 @@ abstract final class Power {
   /// background, not waited for on the UI thread; until it answers, the
   /// answer before stands.
   static bool _readMac() {
+    if (_underTest) return false;
     if (!_askingMac) {
       _askingMac = true;
       unawaited(Process.run('pmset', ['-g', 'batt']).then((result) {

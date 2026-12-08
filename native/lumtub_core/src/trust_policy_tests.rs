@@ -1,7 +1,8 @@
 use super::*;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 /// The policy in force is one for the whole process: these tests take turns.
+/// Each signs its policies before its turn (see [presign]).
 static TURN: Mutex<()> = Mutex::new(());
 
 const SECRET: crate::signing::Secret = [9; crate::signing::SECRET_LENGTH];
@@ -22,14 +23,27 @@ fn signed(json: &str) -> (Vec<u8>, Vec<u8>) {
     )
 }
 
+/// The tests' public keys, made once: making the SLH-DSA key takes a while.
+fn public_keys() -> &'static [u8] {
+    static KEYS: OnceLock<Vec<u8>> = OnceLock::new();
+    KEYS.get_or_init(|| crate::signing::public_keys(&SECRET))
+}
+
+/// Signs [jsons] side by side, before the test's turn: a signature takes
+/// seconds, and the tests keep the ones made (signing::sign_v2), so the
+/// signing in [take_signed] during the turn is quick.
+fn presign(jsons: &[&str]) {
+    std::thread::scope(|scope| {
+        scope.spawn(public_keys);
+        for json in jsons {
+            scope.spawn(|| signed(json));
+        }
+    });
+}
+
 fn take_signed(json: &str, now: u64) -> Outcome {
     let (json, signature) = signed(json);
-    take_with(
-        &crate::signing::public_keys(&SECRET),
-        &json,
-        &signature,
-        now,
-    )
+    take_with(public_keys(), &json, &signature, now)
 }
 
 fn turn() -> std::sync::MutexGuard<'static, ()> {
@@ -40,14 +54,13 @@ fn turn() -> std::sync::MutexGuard<'static, ()> {
 
 #[test]
 fn a_signed_policy_is_taken_and_its_additions_count_until_it_expires() {
-    let _turn = turn();
-    let outcome = take_signed(
-        &format!(
-            r#"{{"version": 10, "expires": 2000, "google_keys": ["{KEY_A}"],
-                "pins_until": 5000, "distrust": ["{KEY_B}"]}}"#
-        ),
-        NOW,
+    let json = format!(
+        r#"{{"version": 10, "expires": 2000, "google_keys": ["{KEY_A}"],
+            "pins_until": 5000, "distrust": ["{KEY_B}"]}}"#
     );
+    presign(&[&json]);
+    let _turn = turn();
+    let outcome = take_signed(&json, NOW);
     assert_eq!(
         outcome,
         Outcome {
@@ -71,18 +84,17 @@ fn a_signed_policy_is_taken_and_its_additions_count_until_it_expires() {
 
 #[test]
 fn the_policy_adds_to_googles_pins_only() {
-    let _turn = turn();
     let google = &*crate::pins::GOOGLE;
     let at = google.until - 10;
-    take_signed(
-        &format!(
-            r#"{{"version": 10, "expires": {}, "google_keys": ["{KEY_A}"],
-                "pins_until": {}}}"#,
-            at + 5,
-            google.until + 100
-        ),
-        at,
+    let json = format!(
+        r#"{{"version": 10, "expires": {}, "google_keys": ["{KEY_A}"],
+            "pins_until": {}}}"#,
+        at + 5,
+        google.until + 100
     );
+    presign(&[&json]);
+    let _turn = turn();
+    take_signed(&json, at);
     let pins = crate::pins::google(at);
     assert!(pins.keys.contains(&key(KEY_A).unwrap()));
     assert_eq!(pins.until, google.until + 100);
@@ -101,33 +113,33 @@ fn the_policy_adds_to_googles_pins_only() {
 
 #[test]
 fn pins_are_kept_at_most_two_years_ahead() {
+    let json = r#"{"version": 10, "expires": 2000, "pins_until": 18446744073709551615}"#;
+    presign(&[json]);
     let _turn = turn();
-    take_signed(
-        r#"{"version": 10, "expires": 2000, "pins_until": 18446744073709551615}"#,
-        NOW,
-    );
+    take_signed(json, NOW);
     assert_eq!(pins_until(NOW), Some(NOW + PINS_AHEAD));
     forget();
 }
 
 #[test]
 fn a_bad_signature_or_another_files_signature_is_refused() {
-    let _turn = turn();
     let json = r#"{"version": 10, "expires": 2000}"#;
-    let (bytes, mut signature) = signed(json);
-    let keys = crate::signing::public_keys(&SECRET);
-    signature[3] ^= 1;
-    assert!(!take_with(&keys, &bytes, &signature, NOW).ok);
     let sha: String = Sha256::digest(json.as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect();
     let other = crate::signing::sign(&SECRET, "Lumtub_0.2.73_linux-x64.AppImage", &sha);
-    assert!(!take_with(&keys, &bytes, &other, NOW).ok);
+    presign(&[json]);
+    let _turn = turn();
+    let (bytes, mut signature) = signed(json);
+    let keys = public_keys();
+    signature[3] ^= 1;
+    assert!(!take_with(keys, &bytes, &signature, NOW).ok);
+    assert!(!take_with(keys, &bytes, &other, NOW).ok);
     let (_, signature) = signed(json);
     assert!(
         !take_with(
-            &keys,
+            keys,
             br#"{"version": 11, "expires": 2000}"#,
             &signature,
             NOW
@@ -141,54 +153,66 @@ fn a_bad_signature_or_another_files_signature_is_refused() {
 
 #[test]
 fn an_older_policy_is_refused_and_the_same_one_is_kept() {
+    let v10 = r#"{"version": 10, "expires": 2000}"#;
+    let v9 = r#"{"version": 9, "expires": 3000}"#;
+    let v11 = r#"{"version": 11, "expires": 2000}"#;
+    presign(&[v10, v9, v11]);
     let _turn = turn();
-    assert!(take_signed(r#"{"version": 10, "expires": 2000}"#, NOW).newer);
-    let again = take_signed(r#"{"version": 10, "expires": 2000}"#, NOW);
+    assert!(take_signed(v10, NOW).newer);
+    let again = take_signed(v10, NOW);
     assert!(again.ok && !again.newer);
-    let older = take_signed(r#"{"version": 9, "expires": 3000}"#, NOW);
+    let older = take_signed(v9, NOW);
     assert!(!older.ok);
     assert_eq!(taken().unwrap().version, 10);
-    assert!(take_signed(r#"{"version": 11, "expires": 2000}"#, NOW).newer);
+    assert!(take_signed(v11, NOW).newer);
     assert_eq!(taken().unwrap().version, 11);
     forget();
 }
 
 #[test]
 fn a_policy_that_does_not_read_is_refused_whole() {
-    let _turn = turn();
-    for json in [
+    let bad_distrust =
+        format!(r#"{{"version": 10, "expires": 2000, "distrust": ["{KEY_A}", "zz"]}}"#);
+    let bad_google = format!(r#"{{"version": 10, "expires": 2000, "google_keys": ["{KEY_A}x"]}}"#);
+    let unreadable = [
         "not json",
         r#"{"expires": 2000}"#,
         r#"{"version": 10, "expires": 2000, "distrust": ["abc"]}"#,
-        &format!(r#"{{"version": 10, "expires": 2000, "distrust": ["{KEY_A}", "zz"]}}"#),
-        &format!(r#"{{"version": 10, "expires": 2000, "google_keys": ["{KEY_A}x"]}}"#),
-    ] {
+        &bad_distrust,
+        &bad_google,
+    ];
+    let many: Vec<String> = (0..1001).map(|_| format!("\"{KEY_A}\"")).collect();
+    let too_many = format!(
+        r#"{{"version": 10, "expires": 2000, "distrust": [{}]}}"#,
+        many.join(",")
+    );
+    let mut all = unreadable.to_vec();
+    all.push(&too_many);
+    presign(&all);
+    let _turn = turn();
+    for json in unreadable {
         let outcome = take_signed(json, NOW);
         assert!(!outcome.ok, "{json}");
         assert!(outcome.error.is_some());
     }
     assert!(taken().is_none());
-    let many: Vec<String> = (0..1001).map(|_| format!("\"{KEY_A}\"")).collect();
-    let json = format!(
-        r#"{{"version": 10, "expires": 2000, "distrust": [{}]}}"#,
-        many.join(",")
-    );
-    assert!(!take_signed(&json, NOW).ok);
+    assert!(!take_signed(&too_many, NOW).ok);
     let big = vec![b' '; MAX_BYTES + 1];
-    assert!(!take_with(&crate::signing::public_keys(&SECRET), &big, &[0; 10], NOW).ok);
+    assert!(!take_with(public_keys(), &big, &[0; 10], NOW).ok);
 }
 
 #[test]
 fn a_log_list_that_does_not_read_leaves_the_one_in_force() {
-    let _turn = turn();
-    // A list that does not read is no list: the one in force stays.
-    let before = crate::ct::current();
     let json = serde_json::json!({
         "version": 10,
         "expires": 2000,
         "ct_logs": "updated 5\n",
     })
     .to_string();
+    presign(&[&json]);
+    let _turn = turn();
+    // A list that does not read is no list: the one in force stays.
+    let before = crate::ct::current();
     assert!(take_signed(&json, NOW).ok);
     assert_eq!(crate::ct::current().updated, before.updated);
     forget();
@@ -232,12 +256,13 @@ fn taken_back(answer: *mut std::os::raw::c_char) -> String {
 
 #[test]
 fn the_source_builds_a_policy_the_app_takes() {
-    let _turn = turn();
     let ct = include_str!("../roots/ct-logs.txt");
     let logs = crate::ct::Logs::from_text(ct);
     let now = logs.updated + 100;
     let source = include_str!("../roots/trust-policy.json");
     let json = build(source, ct, now).unwrap();
+    presign(&[&json]);
+    let _turn = turn();
     let (policy, read_logs) = read(json.as_bytes(), now).unwrap();
     assert_eq!(policy.version, now);
     assert_eq!(policy.expires, now + 120 * 86_400);

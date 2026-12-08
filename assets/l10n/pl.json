@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "Wybieranie na podstawie historii oglądania…",
   "Checking for updates…": "Sprawdzanie aktualizacji…",
   "Testing speed…": "Testowanie szybkości…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "Ta wersja systemu Windows nie potrafi rozpakować plików 7z. Nadal używany jest wbudowany libmpv",
   "World Mission Society Church of God": "Światowe Towarzystwo Misyjne Kościoła Boga",
   "Retest speed every 3 hours and switch to the next server on failure": "Ponawiaj test szybkości co 3 godziny, a w razie niepowodzenia przełączaj na następny serwer",
   "Check libmpv, yt-dlp and Deno once a day": "Raz dziennie sprawdzaj libmpv, yt-dlp i Deno",

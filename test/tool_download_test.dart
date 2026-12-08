@@ -31,13 +31,22 @@ void main() {
     expect(ToolManager.verifyYtDlpSums(sums, signature, '2027.01.05.000000'), isNotNull);
   }, skip: NativeCore.instance == null ? 'needs LUMTUB_CORE_DLL' : null);
 
-  test('takes only a libmpv-2.dll inside the folder out of a 7z listing', () {
-    expect(
-        libmpvMember('include/mpv/client.h\r\nlibmpv.dll.a\r\nlibmpv-2.dll\r\n'), 'libmpv-2.dll');
-    expect(libmpvMember('mpv/LIBMPV-2.DLL\n'), 'mpv/LIBMPV-2.DLL');
-    expect(libmpvMember('../libmpv-2.dll\nC:/libmpv-2.dll\n/libmpv-2.dll\n'), isNull);
-    expect(libmpvMember('mpv.def\n'), isNull);
-  });
+  test('the core takes libmpv-2.dll out of a 7z archive on any Windows', () async {
+    final temp = await Directory.systemTemp.createTemp('lumtub-7z');
+    addTearDown(() => temp.delete(recursive: true));
+    // include/mpv/client.h and bin/libmpv-2.dll, LZMA2 as 7-Zip writes them.
+    final archive = File('${temp.path}${Platform.pathSeparator}mpv-dev.7z')
+      ..writeAsBytesSync(base64Decode(
+          'N3q8ryccAASZaLytgQAAAAAAAAApAAAAAAAAAOJ7qFABAAVoZWFkZXIAAQAITVogbGlibXB2AAAAgTMHrjGY4vuPSmv36Xb8zVxwi7lDPJKrW6TRDuvtgPFw1ym3r3qGKacUioPks+ptjwkbCDBEFwYJ4C5P6f7Nyb8naq4st5Sitv3nt6F2/PDsEgigKkh7n8G59NHigkMZQVlcMdh/wAAXBhcBCWoKAcyYC/gABwsBAAEjAwEBBV0AAIAADICFAAgKAYtlBTgAAA=='));
+    final out = '${temp.path}${Platform.pathSeparator}libmpv-2.dll';
+    expect(NativeCore.extract7zFile(archive.path, 'libmpv-2.dll', out), isNull);
+    expect(File(out).readAsStringSync(), 'MZ libmpv');
+    // An existing file is never overwritten, and a miss leaves nothing.
+    expect(NativeCore.extract7zFile(archive.path, 'libmpv-2.dll', out), isNotNull);
+    final missing = '${temp.path}${Platform.pathSeparator}mpv.exe';
+    expect(NativeCore.extract7zFile(archive.path, 'mpv.exe', missing), contains('no such file'));
+    expect(File(missing).existsSync(), isFalse);
+  }, skip: NativeCore.instance == null ? 'needs LUMTUB_CORE_DLL' : null);
 
   test('a download GitHub answers with 504 is asked again', () async {
     final temp = await Directory.systemTemp.createTemp('lumtub-tools');

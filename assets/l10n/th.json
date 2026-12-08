@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "กำลังคัดเลือกจากประวัติการรับชม…",
   "Checking for updates…": "กำลังตรวจสอบการอัปเดต…",
   "Testing speed…": "กำลังทดสอบความเร็ว…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "Windows เวอร์ชันนี้แตกไฟล์ 7z ไม่ได้ จึงใช้ libmpv ในตัวต่อไป",
   "World Mission Society Church of God": "สมาคมคริสตจักรของพระเจ้าเพื่อภารกิจโลก (World Mission Society Church of God)",
   "Retest speed every 3 hours and switch to the next server on failure": "ทดสอบความเร็วใหม่ทุก 3 ชั่วโมง และเปลี่ยนไปตัวถัดไปเมื่อล้มเหลว",
   "Check libmpv, yt-dlp and Deno once a day": "ตรวจสอบ libmpv, yt-dlp และ Deno วันละครั้ง",

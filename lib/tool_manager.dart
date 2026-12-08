@@ -20,21 +20,8 @@ import 'native_core.dart';
 import 'native_http.dart';
 import 'process_runner.dart';
 import 'stream_config.dart';
-import 'system_env.dart';
 import 'version_order.dart';
 import 'zip_archive.dart';
-
-/// The libmpv-2.dll entry of a `tar -tf` listing, when its path stays
-/// inside the folder it is unpacked to.
-String? libmpvMember(String listing) {
-  for (final name in listing.split(RegExp(r'\r?\n')).map((line) => line.trim())) {
-    final parts = name.split(RegExp(r'[\\/]'));
-    if (parts.last.toLowerCase() != 'libmpv-2.dll' || name.contains(':')) continue;
-    if (parts.any((part) => part.isEmpty || part == '.' || part == '..')) continue;
-    return name;
-  }
-  return null;
-}
 
 class ToolPaths {
   const ToolPaths({required this.mpv, required this.ytDlp, this.deno});
@@ -341,6 +328,9 @@ class ToolManager {
   }
 
   static const _failedMarker = 'failed';
+
+  /// Left by versions that unpacked libmpv with tar.exe, which reads no 7z
+  /// before Windows 11 23H2; they then never looked for a newer libmpv.
   static const _no7zMarker = 'cannot-extract-7z';
 
   /// The yt-dlp release tag in use, if any.
@@ -811,7 +801,7 @@ class ToolManager {
     if (running != null && !running.isReplacedBy(build)) return;
     final group = libmpv.directory;
     final no7z = File('${group.path}$_separator$_no7zMarker');
-    if (await no7z.exists()) return;
+    if (await no7z.exists()) await no7z.delete();
     final dest = Directory('${group.path}$_separator${build.folderName}');
     final dll = File('${dest.path}${_separator}libmpv-2.dll');
     if (libmpv.hasFailed(dll.path)) return;
@@ -828,22 +818,10 @@ class ToolManager {
       if (await partial.exists()) await partial.delete(recursive: true);
       await partial.create(recursive: true);
       try {
-        try {
-          await _extractLibmpv(archive, partial);
-        } on ProcessException {
-          // Windows before 11 23H2 has no 7z support in tar.exe; do not
-          // download every new release only to fail again.
-          await no7z.writeAsString(DateTime.now().toIso8601String());
-          throw StateError(tr(
-              "This version of Windows can't extract 7z files. Still using the built-in libmpv"));
-        }
-        final found = partial
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.toLowerCase().endsWith('${_separator}libmpv-2.dll'));
-        if (found.isEmpty) throw StateError('libmpv archive $tag has no libmpv-2.dll');
+        final unpacked = File('${partial.path}${_separator}libmpv-2.dll');
+        await _extractLibmpv(archive, unpacked);
         await dest.create(recursive: true);
-        await found.first.copy(dll.path);
+        await unpacked.copy(dll.path);
       } finally {
         await partial.delete(recursive: true);
         if (await archive.exists()) await archive.delete();
@@ -901,21 +879,16 @@ class ToolManager {
 
   Future<void> _extractZip(File archive, Directory into) => extractZip(archive, into);
 
-  /// Unpacks only libmpv-2.dll from the 7z [archive] with Windows' own
-  /// tar.exe, which reads 7z from Windows 11 23H2 on.
-  Future<void> _extractLibmpv(File archive, Directory into) async {
-    final tar = windowsProgram(r'System32\tar.exe');
-    Future<String> run(List<String> arguments) async {
-      final result = await Process.run(tar, arguments);
-      if (result.exitCode != 0) {
-        throw ProcessException(tar, arguments, result.stderr.toString(), result.exitCode);
-      }
-      return result.stdout.toString();
+  /// Unpacks only libmpv-2.dll from the 7z [archive] into [out], with the
+  /// native core: Windows' own tar.exe reads 7z only from Windows 11 23H2 on.
+  Future<void> _extractLibmpv(File archive, File out) async {
+    final archivePath = archive.path;
+    final outPath = out.path;
+    final error =
+        await Isolate.run(() => NativeCore.extract7zFile(archivePath, 'libmpv-2.dll', outPath));
+    if (error != null) {
+      throw StateError('Could not unpack ${archive.uri.pathSegments.last}: $error');
     }
-
-    final member = libmpvMember(await run(['-tf', archive.path]));
-    if (member == null) return;
-    await run(['-xf', archive.path, '-C', into.path, '--', member]);
   }
 
   static String get _userAgent =>

@@ -116,6 +116,8 @@ class NativeCore {
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_dearrow_branding'),
         fileSha256 = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_file_sha256'),
+        _sevenZipExtract = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+            Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_7z_extract'),
         _vaultSeal = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_vault_seal'),
         _vaultOpen = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
@@ -373,6 +375,7 @@ class NativeCore {
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) sponsorSegments;
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) dearrowBranding;
   final Pointer<Utf8> Function(Pointer<Uint8> path, int length) fileSha256;
+  final Pointer<Utf8> Function(Pointer<Uint8> json, int length) _sevenZipExtract;
   final Pointer<Utf8> Function(Pointer<Uint8> text, int length) _vaultSeal;
   final Pointer<Utf8> Function(Pointer<Uint8> hex, int length) _vaultOpen;
 
@@ -710,6 +713,19 @@ class NativeCore {
   static String? fileSha256Of(String path) {
     final core = instance;
     return core?.take(core.withText(path, core.fileSha256));
+  }
+
+  /// Copies the file called [name] (in any folder of the 7z [archive]) to
+  /// the new file [out]. Returns null when it did, else why not. It blocks,
+  /// so run it on another isolate.
+  static String? extract7zFile(String archive, String name, String out) {
+    final core = instance;
+    if (core == null) return 'the native core is missing';
+    final answer = core.take(core.withText(
+        jsonEncode({'archive': archive, 'name': name, 'out': out}), core._sevenZipExtract));
+    if (answer == null) return 'no answer from the native core';
+    final error = (jsonDecode(answer) as Map<String, dynamic>)['error'];
+    return error?.toString();
   }
 
   /// What the GPU decodes in hardware as JSON; null without the core or

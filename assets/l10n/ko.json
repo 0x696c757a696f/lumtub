@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "시청 기록을 바탕으로 고르는 중…",
   "Checking for updates…": "업데이트 확인 중…",
   "Testing speed…": "속도 테스트 중…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "이 Windows 버전에서는 7z 압축을 풀 수 없어 내장 libmpv를 계속 사용합니다",
   "World Mission Society Church of God": "어머니 하나님",
   "Retest speed every 3 hours and switch to the next server on failure": "3시간마다 속도를 다시 테스트하고 실패하면 다음 서버로 전환합니다",
   "Check libmpv, yt-dlp and Deno once a day": "하루에 한 번 libmpv, yt-dlp, Deno 확인",

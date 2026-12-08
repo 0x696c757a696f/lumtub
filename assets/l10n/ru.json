@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "Подбор по истории просмотров…",
   "Checking for updates…": "Проверка обновлений…",
   "Testing speed…": "Проверка скорости…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "В этой версии Windows невозможно распаковать архивы 7z. Продолжает использоваться встроенный libmpv",
   "World Mission Society Church of God": "Всемирное миссионерское общество Церкви Бога",
   "Retest speed every 3 hours and switch to the next server on failure": "Повторная проверка скорости каждые 3 часа; при сбое выбирается следующий сервер",
   "Check libmpv, yt-dlp and Deno once a day": "Проверять libmpv, yt-dlp и Deno раз в день",

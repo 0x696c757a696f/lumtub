@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "আপনার দেখার ইতিহাস থেকে বাছাই করা হচ্ছে…",
   "Checking for updates…": "আপডেট পরীক্ষা করা হচ্ছে…",
   "Testing speed…": "গতি পরীক্ষা চলছে…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "Windows-এর এই সংস্করণ 7z ফাইল এক্সট্রাক্ট করতে পারে না। এখনও অন্তর্নির্মিত libmpv ব্যবহৃত হচ্ছে",
   "World Mission Society Church of God": "ওয়ার্ল্ড মিশন সোসাইটি চার্চ অফ গড",
   "Retest speed every 3 hours and switch to the next server on failure": "প্রতি 3 ঘণ্টায় আবার গতি পরীক্ষা করুন এবং ব্যর্থ হলে পরের সার্ভারে যান",
   "Check libmpv, yt-dlp and Deno once a day": "দিনে একবার libmpv, yt-dlp ও Deno পরীক্ষা করুন",

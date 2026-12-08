@@ -37,6 +37,8 @@ jobs:
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           WORKFLOW: ${{ github.event.workflow_run.name }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
           URL: ${{ github.event.workflow_run.html_url }}
         run: |
           set -euo pipefail
@@ -49,7 +51,19 @@ jobs:
               fi
               ;;
             failure|timed_out|startup_failure)
-              if [ "$ATTEMPT" -lt 3 ]; then
+              # A newer run of the same workflow on the same branch has
+              # taken over: running this one again only holds the one
+              # build at a time queue (a whole macOS build to repeat a
+              # test of code main no longer has). The newer run reports.
+              newest=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs?branch=$BRANCH&event=$EVENT&per_page=1" --jq '.workflow_runs[0].id')
+              if [ -n "$newest" ] && [ "$newest" != "$RUN_ID" ]; then
+                echo "Run $newest has taken over from this one; not running it again."
+                exit 0
+              fi
+              # A unit test that failed fails again on the same code: report
+              # at once instead of building everything twice more.
+              tests=$(gh run view "$RUN_ID" --json jobs --jq '[.jobs[].steps[]? | select(.conclusion == "failure") | .name | select(endswith("run unit tests") or . == "Rust tests" or . == "Dart tests")] | length')
+              if [ "$ATTEMPT" -lt 3 ] && [ "$tests" = 0 ]; then
                 # Most failures here are a download or a runner that had a bad
                 # moment; give it time before trying again.
                 wait=$(( ATTEMPT * 600 ))

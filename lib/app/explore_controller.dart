@@ -14,6 +14,10 @@ mixin _ExploreState {
   SearchDuration exploreDuration = SearchDuration.any;
   SearchQuality exploreQuality = SearchQuality.any;
 
+  /// Only videos published before generative AI spread
+  /// ([beforeGenerativeAi]); not for live streams.
+  bool exploreBeforeAi = false;
+
   /// The 类型 and 视角 filters: 宗教与信仰's own lists there, general ones
   /// elsewhere ([exploreFormats], [exploreViews]).
   WordFilter exploreFormat = ContentFormat.any;
@@ -221,6 +225,7 @@ extension ExploreActions on AppController {
     WordFilter? view,
     ExploreRegion? region,
     ExploreLanguage? language,
+    bool? beforeAi,
   }) {
     if ((region != null && region != preferences.exploreRegion) ||
         (language != null && language != preferences.exploreLanguage)) {
@@ -255,6 +260,7 @@ extension ExploreActions on AppController {
     final nextPeriod = period ?? explorePeriod;
     final nextDuration = duration ?? exploreDuration;
     final nextQuality = quality ?? exploreQuality;
+    final nextBeforeAi = beforeAi ?? exploreBeforeAi;
     // A filter of the other kind's list starts over at 不限.
     final formats = AppController.formatsOf(nextSection),
         views = AppController.viewsOf(nextSection);
@@ -268,6 +274,7 @@ extension ExploreActions on AppController {
         nextPeriod == explorePeriod &&
         nextDuration == exploreDuration &&
         nextQuality == exploreQuality &&
+        nextBeforeAi == exploreBeforeAi &&
         nextFormat == exploreFormat &&
         nextView == exploreView &&
         explore != null) {
@@ -285,6 +292,7 @@ extension ExploreActions on AppController {
       explorePeriod = nextPeriod;
       exploreDuration = nextDuration;
       exploreQuality = nextQuality;
+      exploreBeforeAi = nextBeforeAi;
     });
     _loadExplore();
   }
@@ -298,6 +306,7 @@ extension ExploreActions on AppController {
         explorePeriod,
         exploreDuration,
         exploreQuality,
+        exploreBeforeAi,
         exploreFormat,
         exploreView,
         preferences.exploreRegion,
@@ -370,6 +379,8 @@ extension ExploreActions on AppController {
     // its own loader, so it must apply the mix here instead of relying on
     // HomeFeed's ranking pass.
     final feedMix = mode == ExploreMode.forYou ? preferences.feedMix : null;
+    // A live stream is happening now: the date filter is for videos.
+    final beforeAi = exploreBeforeAi && !exploreSection.isLive;
     // Hiding vertical videos holds for every list of the explore page.
     final dropVertical = preferences.feedVertical == FeedLevel.drop;
     final notInterested = homeFeed?.notInterested;
@@ -426,6 +437,7 @@ extension ExploreActions on AppController {
         return drop('not a replay');
       }
       final seconds = item.duration;
+      if (beforeAi && !publishedBeforeAi(item)) return drop('after generative AI');
       if (mode == ExploreMode.gems) {
         final views = item.viewCount;
         if (views == null || views > gemMaxViews || seconds == null || seconds < 240) {

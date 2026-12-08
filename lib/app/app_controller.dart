@@ -991,7 +991,7 @@ class AppController extends ChangeNotifier with _ExploreState {
         }
         return ai.hidesOnceAsked(item);
       },
-      search: (query, language, {live = false}) async {
+      search: (query, language, {live = false, byViews = false}) async {
         final repository = _repository;
         if (repository == null) return const [];
         final explore = _wanderLanguage(language);
@@ -1000,10 +1000,13 @@ class AppController extends ChangeNotifier with _ExploreState {
         final listing = repository.search(
           anchor == null ? query : '$query $anchor',
           filter: live ? SearchFilter.live : SearchFilter.videos,
+          sp: byViews ? searchParams(type: SearchFilter.videos, sort: SearchSort.views) : null,
           hl: known ? explore.youtubeHl : language,
         );
+        // A search by relevance is filtered harder afterwards (by views,
+        // length or age), so it reads further.
         return listing
-            .next(20)
+            .next(live || byViews ? 20 : 40)
             .where((item) => item is VideoItem)
             .cast<VideoItem>()
             .toList()

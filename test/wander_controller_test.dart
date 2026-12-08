@@ -120,19 +120,21 @@ void main() {
   }, skip: skip);
 
   test('a video a search found is kept only once it tells its own language', () async {
-    VideoItem video(String id) => VideoItem(
+    VideoItem video(String id, int views) => VideoItem(
         id: id,
         title: 'Niveau 1 tot 100 $id',
         channel: 'C',
         url: 'https://www.youtube.com/watch?v=$id',
-        duration: 600);
+        duration: 600,
+        viewCount: views,
+        published: DateTime(2020, 5, 2));
     final asked = <String>[];
     final wander = WanderController(
       dataFolder: folder,
       hidden: (_) => const {},
       clock: () => DateTime(2026, 11, 30),
       loadAsset: (asset) async => throw StateError('no $asset'),
-      search: (query, language, {live = false}) async => live
+      search: (query, language, {live = false, byViews = false}) async => live
           ? [
               const VideoItem(
                   id: 'HARBOURCAM1',
@@ -141,7 +143,11 @@ void main() {
                   url: 'https://www.youtube.com/watch?v=HARBOURCAM1',
                   liveStatus: 'is_live'),
             ]
-          : [video('SPOKENDUTCH'), video('TRANSLATED')],
+          : byViews
+              ? [video('SPOKENDUTCH', 2000000), video('TRANSLATED', 900000)]
+              // Searched for little-known videos: one this popular is left
+              // out before anything more is asked about it.
+              : [video('SPOKENDUTCH', 20000), video('TOOPOPULAR', 900000)],
       spokenIn: (item, language) async {
         asked.add(item.id);
         return item.id == 'SPOKENDUTCH' ? 'Wandeling door de stad' : null;
@@ -154,6 +160,7 @@ void main() {
     }
     expect(asked, containsAll(['SPOKENDUTCH', 'TRANSLATED']));
     expect(asked, isNot(contains('HARBOURCAM1')), reason: 'a camera is filed under no language');
+    expect(asked, isNot(contains('TOOPOPULAR')), reason: 'too many views to be little known');
     expect(wander.official['found']?.videos, 2,
         reason: 'a title translated into the language searched in does not make it that language; '
             'the live camera is kept');

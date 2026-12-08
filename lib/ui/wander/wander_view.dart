@@ -2252,6 +2252,39 @@ class _ModePanel extends StatefulWidget {
 class _ModePanelState extends State<_ModePanel> {
   late WanderMode _mode = widget.wander.mode;
   late final List<WanderDimension> _balance = [...widget.wander.balance];
+  late WanderHeat _heat = widget.wander.heat;
+  late bool _beforeAi = widget.wander.beforeAi;
+  bool _forgot = false;
+
+  bool get _allZero => _heat.hot == 0 && _heat.cold == 0 && _heat.other == 0;
+
+  Widget _weight(String label, String help, int value, ValueChanged<int> onChanged) {
+    final max = widget.wander.maxWeight;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(label, style: context.text.bodyMedium)),
+            Text('$value', style: context.text.labelLarge),
+          ],
+        ),
+        Slider(
+          value: value.clamp(0, max).toDouble(),
+          max: max.toDouble(),
+          divisions: max,
+          label: '$value',
+          semanticFormatterCallback: (v) => '$label ${v.round()}',
+          onChanged: (v) => setState(() => onChanged(v.round())),
+        ),
+        Text(
+          help,
+          style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+        ),
+        const SizedBox(height: Space.s),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2262,10 +2295,15 @@ class _ModePanelState extends State<_ModePanel> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
         FilledButton(
-          onPressed: () {
-            unawaited(widget.wander.setMode(_mode, dimensions: _balance));
-            Navigator.pop(context);
-          },
+          onPressed: _allZero
+              ? null
+              : () {
+                  unawaited(widget.wander.setMode(_mode, dimensions: _balance));
+                  if (_heat != widget.wander.heat || _beforeAi != widget.wander.beforeAi) {
+                    unawaited(widget.wander.setPicking(heat: _heat, beforeAi: _beforeAi));
+                  }
+                  Navigator.pop(context);
+                },
           child: Text(tr('Use this rule')),
         ),
       ],
@@ -2280,11 +2318,14 @@ class _ModePanelState extends State<_ModePanel> {
                 for (final m in WanderMode.values)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Space.xs),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: m == _mode ? colors.surfaceContainer : Colors.transparent,
+                    // A Material of its own, so the tile's ink shows on
+                    // the highlighted background.
+                    child: Material(
+                      color: m == _mode ? colors.surfaceContainer : Colors.transparent,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
                         borderRadius: context.controlRadius,
-                        border: Border.all(
+                        side: BorderSide(
                           color: m == _mode ? colors.outline : colors.outlineVariant,
                         ),
                       ),
@@ -2318,6 +2359,64 @@ class _ModePanelState extends State<_ModePanel> {
             ),
           ],
           const SizedBox(height: Space.l),
+          Text(tr('Popularity'), style: context.text.titleSmall),
+          const SizedBox(height: Space.xs),
+          Text(
+            tr('How likely each kind is at every pick. Equal weights pick as if there were none; 0 leaves a kind out.'),
+            style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+          ),
+          const SizedBox(height: Space.s),
+          _weight(
+            tr('Popular of all time'),
+            tr('Found by Wander’s own searches, sorted by views of all time: at least 100K views.'),
+            _heat.hot,
+            (v) => _heat = _heat.copyWith(hot: v),
+          ),
+          _weight(
+            tr('Little known'),
+            tr('Found by Wander’s own searches: 1K to 50K views, at least 4 minutes, a month old or more.'),
+            _heat.cold,
+            (v) => _heat = _heat.copyWith(cold: v),
+          ),
+          _weight(
+            tr('Everything else'),
+            tr('Videos people chose, new uploads of the channels they follow, and the live cameras and old videos Wander found.'),
+            _heat.other,
+            (v) => _heat = _heat.copyWith(other: v),
+          ),
+          if (_allZero)
+            Text(
+              tr('At least one kind needs a weight above 0.'),
+              style: context.text.bodySmall?.copyWith(color: colors.error),
+            ),
+          const SizedBox(height: Space.s),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _beforeAi,
+            onChanged: (v) => setState(() => _beforeAi = v),
+            title: Text(tr('Only from before generative AI')),
+            subtitle: Text(tr(
+                'Only videos published before 30 November 2022, when ChatGPT came out. Live cameras are not affected.')),
+          ),
+          const SizedBox(height: Space.s),
+          Text(
+            tr('Videos Wander showed lately wait while others are left, so a wander rarely repeats. Only their IDs are kept, on this device.'),
+            style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: _forgot
+                  ? null
+                  : () {
+                      unawaited(widget.wander.forgetShown());
+                      setState(() => _forgot = true);
+                    },
+              child: Text(
+                  _forgot ? tr('Every video may come again') : tr('Let shown videos come again')),
+            ),
+          ),
+          const SizedBox(height: Space.l),
           DecoratedBox(
             decoration: BoxDecoration(
               color: colors.surfaceContainerLow,
@@ -2328,7 +2427,7 @@ class _ModePanelState extends State<_ModePanel> {
               padding: const EdgeInsets.all(Space.m),
               child: Text(
                 tr(
-                  'Picks use your system’s secure random numbers, on this device. Nothing you watched, no view counts and no paid placement change the chances.',
+                  'Picks use your system’s secure random numbers, on this device. Nothing you watched and no paid placement change the chances; view counts count only through the weights above.',
                 ),
                 style: context.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),

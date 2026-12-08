@@ -34,4 +34,52 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Find good things you would never have searched for.'), findsOneWidget);
   });
+
+  testWidgets('the rule panel keeps the popularity weights and the before-AI switch',
+      (tester) async {
+    final root = Directory.systemTemp.createTempSync('wander_rules');
+    addTearDown(() {
+      try {
+        root.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Left in the temp folder.
+      }
+    });
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = AppController()..directories = AppDirectories.at(root);
+    final wander = controller.wander!;
+    await tester.runAsync(wander.load);
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: WanderView(controller: controller, header: const SizedBox()))));
+    await tester.pump();
+    await tester.tap(find.text(wander.mode.label).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Popular of all time'), findsOneWidget);
+    expect(find.text('Little known'), findsOneWidget);
+    expect(find.text('Everything else'), findsOneWidget);
+    // Little known as far right as it goes.
+    final cold = find.byType(Slider).at(1);
+    await tester.ensureVisible(cold);
+    await tester.pumpAndSettle();
+    await tester.drag(cold, const Offset(2000, 0));
+    await tester.pump();
+    final ai = find.text('Only from before generative AI');
+    await tester.ensureVisible(ai);
+    await tester.pumpAndSettle();
+    await tester.tap(ai);
+    await tester.pump();
+    await tester.tap(find.text('Use this rule'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(wander.beforeAi, isTrue);
+    expect(wander.heat.cold, wander.maxWeight);
+    expect(wander.heat.hot, 1);
+    // Kept by the core: read again from disk.
+    final again = AppController()..directories = AppDirectories.at(root);
+    await tester.runAsync(again.wander!.load);
+    expect(again.wander!.beforeAi, isTrue);
+    expect(again.wander!.heat.cold, wander.maxWeight);
+  });
 }

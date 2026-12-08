@@ -4,9 +4,14 @@
 //! the updates of the built-in ones the user fetched, the built-in ones
 //! turned off and the rule picks follow. The core owns the file: the app
 //! asks for a change, the core checks it, writes the file atomically and
-//! loads the collections again. Nothing about what was watched is kept.
+//! loads the collections again.
+//!
+//! `wander_shown.json` beside it holds the ids of the last [MAX_SHOWN]
+//! videos Wander showed, only so the next wanders leave them out for a
+//! while. It never weighs a pick and nothing else about what was watched
+//! is kept.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::ffi::c_char;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -18,7 +23,9 @@ use serde::{Deserialize, Serialize};
 use crate::feed::FeedVideo;
 use crate::learning_backup::write_atomic;
 use crate::taste::{give_json, text};
-use crate::wander::{self, Collection, Filters, Followed, Mode, Related, Source};
+use crate::wander::{
+    self, Collection, Filters, Followed, HeatWeights, Mode, Related, Source, SystemRandom,
+};
 use crate::wander_fetch::{self, Fetched};
 use crate::wander_found::{FOUND, Found, FoundVideo};
 
@@ -48,6 +55,11 @@ const MAX_FOLLOWING: usize = 256;
 const FOLLOWING_AT_ONCE: usize = 6;
 /// The address of a channel's public feed of uploads.
 const FEED: &str = "https://www.youtube.com/feeds/videos.xml?channel_id=";
+/// How many of the videos shown last are left out of the next wanders.
+pub const MAX_SHOWN: usize = 5000;
+/// The largest `wander_shown.json` read: [MAX_SHOWN] ids with room.
+const MAX_SHOWN_FILE: u64 = (MAX_SHOWN * 32 + 1024) as u64;
+
 /// The largest `wander.json` read: every collection at its largest, with
 /// room for JSON escaping.
 const MAX_FILE: u64 = ((MAX_SOURCES + BUILT_IN.len()) * wander::MAX_BYTES * 2 + 64 * 1024) as u64;
@@ -87,6 +99,11 @@ struct Saved {
     official_updates: Vec<Kept>,
     disabled: BTreeSet<String>,
     mode: Mode,
+    /// How likely picks come from the most watched, the little-known and
+    /// the rest.
+    heat: HeatWeights,
+    /// Only videos published before [BEFORE_AI], save for 世界之窗.
+    before_ai: bool,
     /// What each followed channel's feed last gave, by channel id.
     follows: BTreeMap<String, Follow>,
     /// What Wander's own searches found.
@@ -156,6 +173,9 @@ struct View {
     sources: Vec<SourceView>,
     built_in: Vec<BuiltInView>,
     mode: Mode,
+    heat: HeatWeights,
+    max_weight: u32,
+    before_ai: bool,
     problems: Vec<String>,
     /// The topics of the enabled collections, sorted.
     topics: Vec<String>,
@@ -175,6 +195,9 @@ struct Store {
     languages: Vec<String>,
     /// The channels the enabled collections follow.
     following: BTreeSet<String>,
+    shown_file: PathBuf,
+    /// The videos shown last, oldest first, at most [MAX_SHOWN].
+    shown: VecDeque<String>,
 }
 
 static STORE: Mutex<Option<Store>> = Mutex::new(None);
@@ -227,7 +250,13 @@ impl Store {
             },
         };
         saved.found.renew();
+        if saved.heat.checked().is_err() {
+            saved.heat = HeatWeights::default();
+        }
+        let shown_file = folder.join("wander_shown.json");
         let mut store = Store {
+            shown: read_shown(&shown_file),
+            shown_file,
             file,
             shipped,
             saved,
@@ -389,6 +418,9 @@ impl Store {
                 }))
                 .collect(),
             mode: self.saved.mode.clone(),
+            heat: self.saved.heat,
+            max_weight: wander::MAX_WEIGHT,
+            before_ai: self.saved.before_ai,
             problems: self.problems.clone(),
             topics: self.topics.clone(),
             languages: self.languages.clone(),
@@ -456,6 +488,39 @@ impl Store {
     fn set_mode(&mut self, mode: Mode) -> Result<(), String> {
         self.saved.mode = mode;
         self.save()
+    }
+
+    fn set_picking(&mut self, heat: HeatWeights, before_ai: bool) -> Result<(), String> {
+        self.saved.heat = heat.checked().map_err(|e| e.to_string())?;
+        self.saved.before_ai = before_ai;
+        self.save()
+    }
+
+    /// Notes that [video_id] was shown, so the next wanders leave it out
+    /// for a while; the oldest of more than [MAX_SHOWN] is forgotten.
+    fn note_shown(&mut self, video_id: &str) -> Result<(), String> {
+        if !wander::is_video_id(video_id) {
+            return Err("that is not a video id".into());
+        }
+        self.shown.retain(|id| id != video_id);
+        self.shown.push_back(video_id.to_string());
+        while self.shown.len() > MAX_SHOWN {
+            self.shown.pop_front();
+        }
+        let mut bytes = serde_json::to_vec(&self.shown).map_err(|e| e.to_string())?;
+        bytes.push(b'\n');
+        write_atomic(&self.shown_file, &bytes, None)
+            .map_err(|e| format!("wander_shown.json was not written: {e}"))
+    }
+
+    /// Forgets every video shown.
+    fn forget_shown(&mut self) -> Result<(), String> {
+        self.shown.clear();
+        match fs::remove_file(&self.shown_file) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(format!("wander_shown.json was not removed: {e}")),
+        }
     }
 
     /// Takes in what a server answered for [id]: a new version, or none.
@@ -591,6 +656,25 @@ impl Store {
     }
 }
 
+/// Reads `wander_shown.json`: at most [MAX_SHOWN_FILE] bytes, keeping only
+/// valid ids, the last [MAX_SHOWN]. A file that does not read counts as
+/// none shown.
+fn read_shown(file: &Path) -> VecDeque<String> {
+    let fits = fs::metadata(file).is_ok_and(|m| m.len() <= MAX_SHOWN_FILE);
+    if !fits {
+        return VecDeque::new();
+    }
+    let ids: Vec<String> = fs::read(file)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default();
+    let skip = ids.len().saturating_sub(MAX_SHOWN);
+    ids.into_iter()
+        .skip(skip)
+        .filter(|id| wander::is_video_id(id))
+        .collect()
+}
+
 /// Reads a `wander.json`: at most [MAX_FILE] bytes and nested at most
 /// [wander::MAX_DEPTH] deep; the collections in it are checked when they
 /// are loaded. Linear.
@@ -699,6 +783,10 @@ struct Added {
     last_modified: String,
 }
 
+/// The day ChatGPT came out, as generated videos began to spread: with
+/// [Saved::before_ai], only videos published before it come.
+pub const BEFORE_AI: &str = "2022-11-30";
+
 /// What 世界电台 plays when no topic is chosen.
 const RADIO_TOPICS: [&str; 5] = ["music", "jazz", "audiobook", "radio", "podcast"];
 
@@ -735,6 +823,10 @@ pub struct Choices {
     pub today: String,
     /// Videos the app's block rules and filters hide.
     pub exclude: Vec<String>,
+    /// Only videos published before [BEFORE_AI]; set from the kept
+    /// setting, not by the page. 世界之窗 ignores it: a camera is live now.
+    #[serde(skip)]
+    pub before_ai: bool,
 }
 
 /// The local date [today] as days since 1970-01-01.
@@ -796,6 +888,13 @@ impl Choices {
             }
             Way::TimeCapsule => filters.published_before = Some(years_before(&self.today, 10)?),
             _ => {}
+        }
+        if self.before_ai && self.way != Way::Window {
+            // Both are YYYY-MM-DD, so the earlier one sorts first.
+            filters.published_before = Some(match filters.published_before.take() {
+                Some(day) if day.as_str() < BEFORE_AI => day,
+                _ => BEFORE_AI.to_string(),
+            });
         }
         Ok(filters)
     }
@@ -958,6 +1057,76 @@ pub unsafe extern "C" fn lumtub_wander_set_mode(json: *const u8, length: usize) 
     }
 }
 
+/// Sets what picks are made from, `{"heat": {"hot", "cold", "other"},
+/// "before_ai": bool}`: how likely each heat is, each 0 to
+/// [wander::MAX_WEIGHT] and not all 0, and whether only videos from before
+/// [BEFORE_AI] come. Answers the [View] or `{error}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_set_picking(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        heat: HeatWeights,
+        #[serde(default)]
+        before_ai: bool,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    match unsafe { ask::<Ask>(json, length) } {
+        Ok(asked) => with_store(|store| store.set_picking(asked.heat, asked.before_ai)),
+        Err(e) => fail(e),
+    }
+}
+
+/// Notes that the video `{"video_id"}` was shown, so the next wanders leave
+/// it out for a while. Answers `{}` or `{error}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_shown(json: *const u8, length: usize) -> *mut c_char {
+    #[derive(Deserialize)]
+    struct Ask {
+        video_id: String,
+    }
+    // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
+    // Safety`.
+    let asked = match unsafe { ask::<Ask>(json, length) } {
+        Ok(a) => a,
+        Err(e) => return fail(e),
+    };
+    let mut store = STORE.lock().expect("lock poisoned by a panic");
+    let Some(store) = store.as_mut() else {
+        return fail("Wander is not open");
+    };
+    match store.note_shown(&asked.video_id) {
+        Ok(()) => give_json(&serde_json::json!({})),
+        Err(e) => fail(e),
+    }
+}
+
+/// Forgets every video shown, so any may come again. Answers `{}` or
+/// `{error}`.
+///
+/// # Safety
+/// [json] must point to [length] bytes of UTF-8 (it is not read).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_wander_forget_shown(
+    _json: *const u8,
+    _length: usize,
+) -> *mut c_char {
+    let mut store = STORE.lock().expect("lock poisoned by a panic");
+    let Some(store) = store.as_mut() else {
+        return fail("Wander is not open");
+    };
+    match store.forget_shown() {
+        Ok(()) => give_json(&serde_json::json!({})),
+        Err(e) => fail(e),
+    }
+}
+
 /// Asks the servers of the collections `{"ids"}` once for newer versions,
 /// with the validators kept (W-F05); a built-in id asks GitHub. A failed
 /// or refused update keeps the last good version (W-N02). Blocks for the
@@ -1095,7 +1264,10 @@ pub unsafe extern "C" fn lumtub_wander_search_plan(json: *const u8, length: usiz
     let searches = if store.saved.disabled.contains(FOUND) || !store.saved.found.due(seconds()) {
         Vec::new()
     } else {
-        crate::wander_found::plan(store.saved.found.next, store.saved.found.videos.len())
+        match crate::wander_found::plan(store.saved.found.videos.len(), &mut SystemRandom) {
+            Ok(searches) => searches,
+            Err(e) => return fail(e),
+        }
     };
     give_json(&serde_json::json!({ "searches": searches }))
 }
@@ -1110,7 +1282,6 @@ pub unsafe extern "C" fn lumtub_wander_found(json: *const u8, length: usize) -> 
     #[derive(Deserialize)]
     struct Ask {
         videos: Vec<FoundVideo>,
-        asked: usize,
     }
     // SAFETY: The caller passes `json` pointing at `length` readable bytes, per this function's `#
     // Safety`.
@@ -1125,18 +1296,42 @@ pub unsafe extern "C" fn lumtub_wander_found(json: *const u8, length: usize) -> 
     let videos = asked
         .videos
         .into_iter()
-        .take(
-            (2 * crate::wander_found::PER_ROUND
-                + crate::wander_found::LIVE_PER_ROUND
-                + crate::wander_found::CAPSULE_PER_ROUND)
-                * crate::wander_found::PER_SEARCH,
-        )
+        .take(crate::wander_found::MOST_PER_ROUND * crate::wander_found::PER_SEARCH)
         .collect();
-    store.saved.found.take(videos, asked.asked, seconds());
+    store.saved.found.take(videos, seconds());
     if let Err(e) = store.changed() {
         return fail(e);
     }
     give_json(&serde_json::json!({ "view": store.view() }))
+}
+
+/// The kept settings a wander is made under, read from the open store; the
+/// defaults when it is not open.
+struct Picking {
+    mode: Mode,
+    heat: HeatWeights,
+    before_ai: bool,
+    shown: HashSet<String>,
+}
+
+impl Picking {
+    fn now() -> Picking {
+        let store = STORE.lock().expect("lock poisoned by a panic");
+        store.as_ref().map_or_else(
+            || Picking {
+                mode: Mode::default(),
+                heat: HeatWeights::default(),
+                before_ai: false,
+                shown: HashSet::new(),
+            },
+            |s| Picking {
+                mode: s.saved.mode.clone(),
+                heat: s.saved.heat,
+                before_ai: s.saved.before_ai,
+                shown: s.shown.iter().cloned().collect(),
+            },
+        )
+    }
 }
 
 /// Opens a session under [Choices] `{"choices"}` with the kept rule.
@@ -1156,18 +1351,14 @@ pub unsafe extern "C" fn lumtub_wander_begin(json: *const u8, length: usize) -> 
         Ok(a) => a,
         Err(e) => return fail(e),
     };
-    let filters = match asked.choices.filters() {
+    let mut choices = asked.choices;
+    let kept = Picking::now();
+    choices.before_ai = kept.before_ai;
+    let filters = match choices.filters() {
         Ok(f) => f,
         Err(e) => return fail(e),
     };
-    let mode = {
-        let store = STORE.lock().expect("lock poisoned by a panic");
-        store
-            .as_ref()
-            .map(|s| s.saved.mode.clone())
-            .unwrap_or_default()
-    };
-    let (session, videos) = wander::open_session(&filters, mode);
+    let (session, videos) = wander::open_session(&filters, kept.mode, kept.heat, &kept.shown);
     give_json(&serde_json::json!({ "session": session, "videos": videos }))
 }
 
@@ -1188,18 +1379,14 @@ pub unsafe extern "C" fn lumtub_wander_spread(json: *const u8, length: usize) ->
         Ok(a) => a,
         Err(e) => return fail(e),
     };
-    let filters = match asked.choices.filters() {
+    let mut choices = asked.choices;
+    let kept = Picking::now();
+    choices.before_ai = kept.before_ai;
+    let filters = match choices.filters() {
         Ok(f) => f,
         Err(e) => return fail(e),
     };
-    let mode = {
-        let store = STORE.lock().expect("lock poisoned by a panic");
-        store
-            .as_ref()
-            .map(|s| s.saved.mode.clone())
-            .unwrap_or_default()
-    };
-    give_json(&wander::spread_under(&filters, &mode))
+    give_json(&wander::spread_under(&filters, &kept.mode, kept.heat))
 }
 
 /// The pick of the day `{"kind": "poem" | "music" | "curiosity" |
@@ -1313,6 +1500,89 @@ mod tests {
             .filters()
             .is_err()
         );
+    }
+
+    #[test]
+    fn before_ai_keeps_the_earlier_date_and_spares_live_cameras() {
+        let with = |way, today: &str| Choices {
+            way,
+            today: today.into(),
+            before_ai: true,
+            ..Choices::default()
+        };
+        assert_eq!(
+            with(Way::Surprise, "2026-12-08")
+                .filters()
+                .unwrap()
+                .published_before
+                .as_deref(),
+            Some(BEFORE_AI)
+        );
+        assert_eq!(
+            with(Way::TimeCapsule, "2026-12-08")
+                .filters()
+                .unwrap()
+                .published_before
+                .as_deref(),
+            Some("2016-12-08"),
+            "ten years back is earlier still"
+        );
+        assert_eq!(
+            with(Way::TimeCapsule, "2034-01-01")
+                .filters()
+                .unwrap()
+                .published_before
+                .as_deref(),
+            Some(BEFORE_AI)
+        );
+        assert!(
+            with(Way::Window, "2026-12-08")
+                .filters()
+                .unwrap()
+                .published_before
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn picking_settings_and_shown_videos_are_kept() {
+        let dir = folder("picking");
+        let mut store = Store::open(&dir, BTreeMap::new());
+        let weights = HeatWeights {
+            hot: 2,
+            cold: 5,
+            other: 1,
+        };
+        store.set_picking(weights, true).unwrap();
+        assert!(
+            store
+                .set_picking(
+                    HeatWeights {
+                        hot: 0,
+                        cold: 0,
+                        other: 0
+                    },
+                    false
+                )
+                .is_err()
+        );
+        store.note_shown("EXAMPLE0001").unwrap();
+        store.note_shown("EXAMPLE0002").unwrap();
+        store.note_shown("EXAMPLE0001").unwrap();
+        assert!(store.note_shown("not an id").is_err());
+        let again = Store::open(&dir, BTreeMap::new());
+        assert_eq!(again.saved.heat, weights);
+        assert!(again.saved.before_ai);
+        assert_eq!(again.shown, ["EXAMPLE0002", "EXAMPLE0001"]);
+        let mut again = again;
+        for i in 0..MAX_SHOWN + 3 {
+            again.shown.push_back(format!("SHOWN{i:06}"));
+        }
+        again.note_shown("EXAMPLE0003").unwrap();
+        assert_eq!(read_shown(&dir.join("wander_shown.json")).len(), MAX_SHOWN);
+        again.forget_shown().unwrap();
+        assert!(Store::open(&dir, BTreeMap::new()).shown.is_empty());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

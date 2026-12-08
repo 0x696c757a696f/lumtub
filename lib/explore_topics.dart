@@ -4,6 +4,7 @@ import 'academic_topics.dart';
 import 'faith_topics.dart';
 import 'faith_traditions.dart';
 import 'l10n/l10n.dart';
+import 'models.dart';
 import 'search_options.dart';
 import 'ui/app_icons.dart';
 import 'video_repository.dart';
@@ -708,6 +709,16 @@ enum ExploreMode {
 
 /// 冷门宝藏: videos of at least four minutes with at most this many views.
 const gemMaxViews = 50000;
+
+/// The day ChatGPT came out, as generated videos began to spread; the
+/// "before generative AI" filters keep only videos published before it
+/// (Wander's own is wander_store.rs `BEFORE_AI`).
+final beforeGenerativeAi = DateTime.utc(2022, 11, 30);
+
+/// Whether [item] was surely published before [beforeGenerativeAi]. A
+/// listing says only about when ("3 years ago"), read as the latest it
+/// could be, so a video near the day is left out rather than let in.
+bool publishedBeforeAi(VideoItem item) => item.published?.isBefore(beforeGenerativeAi) ?? false;
 
 /// 新人新作: this week's videos of at least a minute with at most this many
 /// views, from channels not followed or watched.

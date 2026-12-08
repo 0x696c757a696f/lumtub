@@ -306,4 +306,17 @@ void main() {
     }
     expect(missing, isEmpty);
   });
+
+  test('before generative AI keeps only videos surely published before it', () {
+    VideoItem at(DateTime? published) => VideoItem(
+        id: 'EXAMPLE0001',
+        title: 'T',
+        channel: 'C',
+        url: 'https://www.youtube.com/watch?v=EXAMPLE0001',
+        published: published);
+    expect(publishedBeforeAi(at(DateTime.utc(2022, 11, 29))), isTrue);
+    expect(publishedBeforeAi(at(DateTime.utc(2022, 11, 30))), isFalse);
+    expect(publishedBeforeAi(at(DateTime.utc(2024, 3, 2))), isFalse);
+    expect(publishedBeforeAi(at(null)), isFalse, reason: 'no date: nothing is guessed');
+  });
 }

@@ -1,26 +1,39 @@
-//! Videos Wander finds by itself: a few YouTube searches a day, spread over
-//! topics and languages, so the pool grows without anyone choosing videos.
-//! The searches are fixed words, never anything about the user; what they
-//! find is kept on the device and still passes the user's block rules and
-//! AI filter before it is shown.
+//! Videos Wander finds by itself: YouTube searches every few hours, drawn
+//! at random over topics, languages and words, half of them for the most
+//! watched videos of all time and half for little-known ones, so the pool
+//! grows without anyone choosing videos. The searches are fixed words,
+//! never anything about the user; what they find is kept on the device and
+//! still passes the user's block rules and AI filter before it is shown.
 
 use serde::{Deserialize, Serialize};
 
-use crate::wander::{self, Collection, Entry};
+use crate::wander::{self, Collection, Entry, Problem, Randomness};
 
 /// The id the found videos are kept and turned off under.
 pub const FOUND: &str = "found";
 /// The most found videos kept; the oldest finds leave first.
-pub const MAX_FOUND: usize = 5000;
+pub const MAX_FOUND: usize = 15_000;
 /// How long after a round of searches the next one may start.
-pub const FOUND_EVERY: i64 = 24 * 60 * 60;
-/// How many searches one round makes.
+pub const FOUND_EVERY: i64 = 6 * 60 * 60;
+/// How many topic searches one round makes.
 pub const PER_ROUND: usize = 24;
 /// How many videos one search may add.
-pub const PER_SEARCH: usize = 15;
+pub const PER_SEARCH: usize = 20;
 /// While fewer videos than this are kept, a round makes twice
-/// [PER_ROUND] searches, so a new pool fills in days, not weeks.
-pub const FIRST_FILL: usize = 600;
+/// [PER_ROUND] topic searches, so a new pool fills in days, not weeks.
+pub const FIRST_FILL: usize = 2000;
+/// A popular find has at least this many views.
+pub const HOT_MIN_VIEWS: u64 = 100_000;
+/// A little-known find has at least this many views: fewer is mostly
+/// uploads nobody chose to watch.
+pub const COLD_MIN_VIEWS: u64 = 1_000;
+/// A little-known find has at most this many views, as Explore's 冷门宝藏.
+pub const COLD_MAX_VIEWS: u64 = 50_000;
+/// A little-known find lasts at least this many seconds, as 冷门宝藏.
+pub const COLD_MIN_SECONDS: u64 = 240;
+/// A little-known find was published at least this long before it was
+/// found, so its views had time to come.
+pub const COLD_MIN_AGE: i64 = 30 * 24 * 60 * 60;
 /// The topic live cameras are filed under, as the 世界之窗 collection does.
 pub const LIVE_TOPIC: &str = "live-cam";
 /// How many searches for live cameras a round makes.
@@ -32,6 +45,79 @@ pub const LIVE_KEPT: i64 = 3 * 24 * 60 * 60;
 pub const CAPSULE_PER_ROUND: usize = 4;
 /// Of what those searches find, only videos older than this are kept.
 pub const CAPSULE_YEARS: u32 = 10;
+/// The most searches one round makes.
+pub const MOST_PER_ROUND: usize = 2 * PER_ROUND + LIVE_PER_ROUND + CAPSULE_PER_ROUND;
+
+/// Which videos of a topic search are asked for and kept.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Heat {
+    /// Any the search finds (live cameras, old videos).
+    #[default]
+    Any,
+    /// The most watched of all time: the search is sorted by views, and
+    /// only videos with at least [HOT_MIN_VIEWS] are kept.
+    Hot,
+    /// Little known: the most relevant, of which only videos between
+    /// [COLD_MIN_VIEWS] and [COLD_MAX_VIEWS] views, at least
+    /// [COLD_MIN_SECONDS] long and [COLD_MIN_AGE] old are kept.
+    Cold,
+}
+
+impl Heat {
+    fn is_any(&self) -> bool {
+        *self == Heat::Any
+    }
+
+    /// What a find of this heat needs to be kept.
+    pub fn keeps(self) -> Keeps {
+        match self {
+            Heat::Any => Keeps::default(),
+            Heat::Hot => Keeps {
+                min_views: Some(HOT_MIN_VIEWS),
+                ..Keeps::default()
+            },
+            Heat::Cold => Keeps {
+                min_views: Some(COLD_MIN_VIEWS),
+                max_views: Some(COLD_MAX_VIEWS),
+                min_seconds: Some(COLD_MIN_SECONDS),
+                min_age: Some(COLD_MIN_AGE),
+            },
+        }
+    }
+
+    /// The group a video of this heat is counted in; empty for [Heat::Any].
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Heat::Any => "",
+            Heat::Hot => "hot",
+            Heat::Cold => "cold",
+        }
+    }
+
+    /// Whether a video with [views], lasting [seconds] and published at
+    /// [published] (seconds since 1970) passes this heat at [now].
+    fn admits(
+        self,
+        views: Option<u64>,
+        seconds: Option<u64>,
+        published: Option<i64>,
+        now: i64,
+    ) -> bool {
+        let keeps = self.keeps();
+        let at_least = |least: Option<u64>, value: Option<u64>| {
+            least.is_none_or(|l| value.is_some_and(|v| v >= l))
+        };
+        at_least(keeps.min_views, views)
+            && keeps
+                .max_views
+                .is_none_or(|m| views.is_some_and(|v| v <= m))
+            && at_least(keeps.min_seconds, seconds)
+            && keeps
+                .min_age
+                .is_none_or(|a| published.is_some_and(|p| now.saturating_sub(p) >= a))
+    }
+}
 
 /// Searches for live cameras, with the language each is asked in. What
 /// they find is filed under no language: a camera rarely speaks.
@@ -159,83 +245,128 @@ pub struct Search {
     /// Only videos older than this many years are kept; 0 for any.
     #[serde(skip_serializing_if = "is_zero_years")]
     pub older_than_years: u32,
+    /// Whether the most watched or little-known videos are asked for.
+    #[serde(skip_serializing_if = "Heat::is_any")]
+    pub heat: Heat,
+    /// What [Search::heat] keeps, so the app can leave out the rest before
+    /// asking anything more about them; [Found::take] checks it again.
+    #[serde(flatten)]
+    pub keeps: Keeps,
+}
+
+/// The views, length and age a find needs to be kept.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct Keeps {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_views: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_views: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_seconds: Option<u64>,
+    /// Seconds since publishing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_age: Option<i64>,
 }
 
 fn is_zero_years(n: &u32) -> bool {
     *n == 0
 }
 
-/// How many searches there are before they repeat.
-pub fn searches() -> usize {
-    let most = words().iter().flatten().map(Vec::len).max().unwrap_or(0);
-    LANGUAGES.len() * TOPICS.len() * most.max(1)
-}
-
-/// The [k]th search of the cycle. Each run of [LANGUAGES] covers every
-/// language once and each language's topic moves on by one from run to
-/// run, so neighbouring searches differ in topic and every language and
-/// topic comes once in `LANGUAGES × TOPICS` steps; the next ones take each
-/// one's next words.
-pub fn search(k: usize) -> Search {
-    let pairs = LANGUAGES.len() * TOPICS.len();
-    let k = k % searches();
-    let pair = k % pairs;
-    let language = pair % LANGUAGES.len();
-    let topic = (pair / LANGUAGES.len() + language) % TOPICS.len();
+/// A topic search drawn at random: every language, then every topic,
+/// then every word of that language and topic, then hot or cold, equally
+/// likely. O(1).
+fn topical(random: &mut impl Randomness) -> Result<Search, Problem> {
+    let language = wander::uniform(random, LANGUAGES.len() as u64)? as usize;
+    let topic = wander::uniform(random, TOPICS.len() as u64)? as usize;
     let list = &words()[language][topic];
-    Search {
-        query: list
-            .get((k / pairs) % list.len().max(1))
-            .map_or("", String::as_str),
+    let word = wander::uniform(random, list.len().max(1) as u64)? as usize;
+    let heat = if wander::uniform(random, 2)? == 0 {
+        Heat::Hot
+    } else {
+        Heat::Cold
+    };
+    Ok(Search {
+        query: list.get(word).map_or("", String::as_str),
         topic: TOPICS[topic],
         language: LANGUAGES[language],
         live: false,
         older_than_years: 0,
+        heat,
+        keeps: heat.keeps(),
+    })
+}
+
+/// [count] different indexes below [below], drawn at random (a partial
+/// Fisher-Yates shuffle). O(below).
+fn distinct(
+    random: &mut impl Randomness,
+    below: usize,
+    count: usize,
+) -> Result<Vec<usize>, Problem> {
+    let mut all: Vec<usize> = (0..below).collect();
+    let count = count.min(below);
+    for i in 0..count {
+        let j = i + wander::uniform(random, (below - i) as u64)? as usize;
+        all.swap(i, j);
     }
+    all.truncate(count);
+    Ok(all)
 }
 
-/// The next round: [PER_ROUND] searches from [next] on.
-pub fn round(next: usize) -> Vec<Search> {
-    (0..PER_ROUND)
-        .map(|i| search(next.wrapping_add(i)))
-        .collect()
-}
-
-/// Everything the next round asks, with [kept] videos found so far: the
-/// topic searches from [next] on (twice as many while the pool is
-/// young), then [LIVE_PER_ROUND] searches for live cameras and
-/// [CAPSULE_PER_ROUND] for old videos, each its round's share of a fixed
-/// list. The number of topic searches is what [Found::take] moves on by.
-pub fn plan(next: usize, kept: usize) -> Vec<Search> {
-    let topical = if kept < FIRST_FILL {
+/// Everything the next round asks, with [kept] videos found so far, all
+/// drawn from [random] (the system's secure source in the app): topic
+/// searches ([PER_ROUND], twice as many while the pool is young), no two
+/// alike, then [LIVE_PER_ROUND] different searches for live cameras and
+/// [CAPSULE_PER_ROUND] for old videos. Fails rather than falling back to
+/// something predictable when the random source does.
+pub fn plan(kept: usize, random: &mut impl Randomness) -> Result<Vec<Search>, Problem> {
+    let topical_count = if kept < FIRST_FILL {
         2 * PER_ROUND
     } else {
         PER_ROUND
     };
-    let turn = next / PER_ROUND;
-    let mut all: Vec<Search> = (0..topical).map(|i| search(next.wrapping_add(i))).collect();
-    all.extend((0..LIVE_PER_ROUND).map(|i| {
-        let (query, language) = LIVE_SEARCHES[(turn * LIVE_PER_ROUND + i) % LIVE_SEARCHES.len()];
-        Search {
+    let mut all: Vec<Search> = Vec::with_capacity(MOST_PER_ROUND);
+    // Several thousand searches to draw from: a repeat is rare, and a few
+    // draws more than needed are plenty to replace them.
+    for _ in 0..topical_count * 4 {
+        if all.len() == topical_count {
+            break;
+        }
+        let next = topical(random)?;
+        if next.query.is_empty()
+            || all
+                .iter()
+                .any(|s| s.query == next.query && s.language == next.language)
+        {
+            continue;
+        }
+        all.push(next);
+    }
+    for i in distinct(random, LIVE_SEARCHES.len(), LIVE_PER_ROUND)? {
+        let (query, language) = LIVE_SEARCHES[i];
+        all.push(Search {
             query,
             topic: LIVE_TOPIC,
             language,
             live: true,
             older_than_years: 0,
-        }
-    }));
-    all.extend((0..CAPSULE_PER_ROUND).map(|i| {
-        let (query, topic, language) =
-            CAPSULE_SEARCHES[(turn * CAPSULE_PER_ROUND + i) % CAPSULE_SEARCHES.len()];
-        Search {
+            heat: Heat::Any,
+            keeps: Keeps::default(),
+        });
+    }
+    for i in distinct(random, CAPSULE_SEARCHES.len(), CAPSULE_PER_ROUND)? {
+        let (query, topic, language) = CAPSULE_SEARCHES[i];
+        all.push(Search {
             query,
             topic,
             language,
             live: false,
             older_than_years: CAPSULE_YEARS,
-        }
-    }));
-    all
+            heat: Heat::Any,
+            keeps: Keeps::default(),
+        });
+    }
+    Ok(all)
 }
 
 /// A video a search found, as kept on the device.
@@ -257,6 +388,15 @@ pub struct FoundVideo {
     /// Seconds since 1970 when it was first found; 0 before this was kept.
     #[serde(skip_serializing_if = "is_zero")]
     pub found: i64,
+    /// Its views when it was found, as the listing showed them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub views: Option<u64>,
+    /// How long it lasts in seconds, as the listing showed it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<u64>,
+    /// Which kind of search found it.
+    #[serde(skip_serializing_if = "Heat::is_any")]
+    pub heat: Heat,
 }
 
 fn is_zero(n: &i64) -> bool {
@@ -276,8 +416,6 @@ pub struct Found {
     pub version: u32,
     /// Seconds since 1970 of the last round.
     pub checked: i64,
-    /// Where the next round starts in the cycle of searches.
-    pub next: usize,
     pub videos: Vec<FoundVideo>,
 }
 
@@ -301,18 +439,20 @@ fn is_channel_id(id: &str) -> bool {
 }
 
 impl Found {
-    /// Takes in what a round found: new videos first, each search adding
-    /// at most [PER_SEARCH], then those found before, at most [MAX_FOUND].
-    /// Videos already kept, without a valid id or title, or filed under a
-    /// topic or language no search uses are left out. Linear.
-    pub fn take(&mut self, found: Vec<FoundVideo>, asked: usize, now: i64) {
+    /// Takes in what a round found at [now]: new videos first, each search
+    /// adding at most [PER_SEARCH], then those found before, at most
+    /// [MAX_FOUND]. Videos already kept, without a valid id or title,
+    /// filed under a topic or language no search uses, or short of the
+    /// [Heat] their search asked for are left out. Linear.
+    pub fn take(&mut self, found: Vec<FoundVideo>, now: i64) {
         let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-        let mut per_search: std::collections::HashMap<(String, String), usize> =
+        let mut per_search: std::collections::HashMap<(String, String, Heat), usize> =
             std::collections::HashMap::new();
         let mut fresh = Vec::new();
         for mut video in found {
             let known = if video.live {
                 video.topic == LIVE_TOPIC
+                    && video.heat == Heat::Any
                     && (video.language.is_empty() || LANGUAGES.contains(&video.language.as_str()))
             } else {
                 TOPICS.contains(&video.topic.as_str())
@@ -330,13 +470,16 @@ impl Found {
             if !is_channel_id(&video.channel_id) {
                 video.channel_id.clear();
             }
-            video.published_at = video
-                .published_at
-                .as_deref()
-                .and_then(wander::parse_time)
-                .map(wander::format_time);
+            let published = video.published_at.as_deref().and_then(wander::parse_time);
+            if !video
+                .heat
+                .admits(video.views, video.seconds, published, now)
+            {
+                continue;
+            }
+            video.published_at = published.map(wander::format_time);
             let count = per_search
-                .entry((video.topic.clone(), video.language.clone()))
+                .entry((video.topic.clone(), video.language.clone(), video.heat))
                 .or_default();
             let most = if video.live {
                 PER_SEARCH * LIVE_PER_ROUND
@@ -363,7 +506,6 @@ impl Found {
         self.videos = fresh;
         self.checked = now;
         self.version = FOUND_VERSION;
-        self.next = (self.next % searches() + asked.min(searches())) % searches();
     }
 
     /// Drops finds filed the way before [FOUND_VERSION], so a new round
@@ -388,8 +530,9 @@ impl Found {
             schema_version: wander::SCHEMA_VERSION,
             title: "Found on YouTube".into(),
             author: "Lumtub".into(),
-            description: "Videos Lumtub found by itself with a few fixed searches a day over \
-                          topics and languages. No person chose them."
+            description: "Videos Lumtub found by itself with searches drawn at random over \
+                          topics and languages: the most watched of all time, and little-known \
+                          ones. No person chose them."
                 .into(),
             entries: self
                 .videos
@@ -409,6 +552,7 @@ impl Found {
                     live: v.live,
                     channel: v.channel.clone(),
                     channel_id: v.channel_id.clone(),
+                    heat: v.heat.as_str().to_string(),
                 })
                 .collect(),
             channels: Vec::new(),
@@ -421,28 +565,67 @@ impl Found {
 mod tests {
     use super::*;
 
+    /// The system's source, as the app uses.
+    fn system() -> wander::SystemRandom {
+        wander::SystemRandom
+    }
+
     #[test]
-    fn every_search_comes_once_a_cycle() {
-        let steps = LANGUAGES.len() * TOPICS.len();
-        let pairs: std::collections::HashSet<(&str, &str)> = (0..steps)
-            .map(|k| (search(k).topic, search(k).language))
+    fn rounds_are_drawn_at_random_and_spread() {
+        let round = plan(FIRST_FILL, &mut system()).unwrap();
+        let topical: Vec<&Search> = round
+            .iter()
+            .filter(|s| !s.live && s.older_than_years == 0)
             .collect();
-        assert_eq!(pairs.len(), steps, "every language and topic once a pass");
-        let all: std::collections::HashSet<(&str, &str)> = (0..searches())
-            .map(|k| (search(k).language, search(k).query))
-            .collect();
-        let words: usize = words().iter().flatten().map(Vec::len).sum();
-        assert_eq!(all.len(), words, "every search word comes in a cycle");
-        let languages: std::collections::HashSet<&str> =
-            round(5).iter().map(|s| s.language).collect();
-        assert_eq!(
-            languages.len(),
-            PER_ROUND,
-            "a round asks in as many languages as it can"
+        assert_eq!(topical.len(), PER_ROUND);
+        let distinct: std::collections::HashSet<(&str, &str)> =
+            topical.iter().map(|s| (s.language, s.query)).collect();
+        assert_eq!(distinct.len(), PER_ROUND, "no search twice in a round");
+        assert!(
+            topical
+                .iter()
+                .all(|s| s.heat != Heat::Any && !s.query.is_empty())
         );
-        let topics: std::collections::HashSet<&str> = round(5).iter().map(|s| s.topic).collect();
-        assert_eq!(topics.len(), TOPICS.len(), "a round asks about every topic");
-        assert_eq!(search(searches()), search(0));
+        // Over many rounds every language, topic and both heats come, each
+        // about as often as the others.
+        let mut languages = std::collections::HashMap::new();
+        let mut topics = std::collections::HashMap::new();
+        let mut hot = 0usize;
+        let rounds = 400;
+        for _ in 0..rounds {
+            for s in plan(FIRST_FILL, &mut system()).unwrap() {
+                if s.live || s.older_than_years > 0 {
+                    continue;
+                }
+                *languages.entry(s.language).or_insert(0usize) += 1;
+                *topics.entry(s.topic).or_insert(0usize) += 1;
+                hot += usize::from(s.heat == Heat::Hot);
+            }
+        }
+        let n = rounds * PER_ROUND;
+        assert_eq!(languages.len(), LANGUAGES.len());
+        assert_eq!(topics.len(), TOPICS.len());
+        let each = n as f64 / TOPICS.len() as f64;
+        for count in topics.values() {
+            assert!((*count as f64 - each).abs() < each * 0.15, "{topics:?}");
+        }
+        assert!((hot as f64 / n as f64 - 0.5).abs() < 0.05, "{hot} of {n}");
+        assert_ne!(
+            plan(FIRST_FILL, &mut system()).unwrap(),
+            plan(FIRST_FILL, &mut system()).unwrap(),
+            "two rounds differ"
+        );
+    }
+
+    #[test]
+    fn a_failing_random_source_makes_no_round() {
+        struct Broken;
+        impl Randomness for Broken {
+            fn fill(&mut self, _: &mut [u8]) -> Result<(), Problem> {
+                Err(Problem("no".into()))
+            }
+        }
+        assert!(plan(0, &mut Broken).is_err());
     }
 
     #[test]
@@ -467,8 +650,8 @@ mod tests {
 
     #[test]
     fn a_round_also_asks_for_live_cameras_and_old_videos() {
-        let young = plan(0, 0);
-        let grown = plan(0, FIRST_FILL);
+        let young = plan(0, &mut system()).unwrap();
+        let grown = plan(FIRST_FILL, &mut system()).unwrap();
         let topical = |p: &[Search]| {
             p.iter()
                 .filter(|s| !s.live && s.older_than_years == 0)
@@ -476,13 +659,15 @@ mod tests {
         };
         assert_eq!(topical(&young), 2 * PER_ROUND, "a young pool fills faster");
         assert_eq!(topical(&grown), PER_ROUND);
-        assert_eq!(young.iter().filter(|s| s.live).count(), LIVE_PER_ROUND);
+        assert!(young.len() <= MOST_PER_ROUND);
+        let live: Vec<&Search> = young.iter().filter(|s| s.live).collect();
+        assert_eq!(live.len(), LIVE_PER_ROUND);
         assert!(
-            young
-                .iter()
-                .filter(|s| s.live)
-                .all(|s| s.topic == LIVE_TOPIC)
+            live.iter()
+                .all(|s| s.topic == LIVE_TOPIC && s.heat == Heat::Any)
         );
+        let cameras: std::collections::HashSet<&str> = live.iter().map(|s| s.query).collect();
+        assert_eq!(cameras.len(), LIVE_PER_ROUND, "different cameras");
         assert_eq!(
             young
                 .iter()
@@ -496,11 +681,56 @@ mod tests {
         for (_, language) in LIVE_SEARCHES {
             assert!(LANGUAGES.contains(&language));
         }
-        assert_ne!(
-            plan(PER_ROUND, FIRST_FILL)[PER_ROUND].query,
-            grown[PER_ROUND].query,
-            "the next round asks for other cameras"
+    }
+
+    #[test]
+    fn finds_are_kept_only_when_they_are_as_hot_or_cold_as_asked() {
+        let now = 1_800_000_000;
+        let old = wander::format_time(now - COLD_MIN_AGE - 1);
+        let new = wander::format_time(now - 60);
+        let video = |id: &str, heat: Heat, views: u64, seconds: u64, published: &str| FoundVideo {
+            video_id: id.into(),
+            title: "T".into(),
+            published_at: Some(published.into()),
+            topic: "nature".into(),
+            language: "en".into(),
+            views: Some(views),
+            seconds: Some(seconds),
+            heat,
+            ..FoundVideo::default()
+        };
+        let mut found = Found::default();
+        found.take(
+            vec![
+                video("HOT00000001", Heat::Hot, HOT_MIN_VIEWS, 100, &new),
+                video("HOT00000002", Heat::Hot, HOT_MIN_VIEWS - 1, 100, &new),
+                video("COLD0000001", Heat::Cold, 20_000, 600, &old),
+                video("COLD0000002", Heat::Cold, COLD_MAX_VIEWS + 1, 600, &old),
+                video("COLD0000003", Heat::Cold, COLD_MIN_VIEWS - 1, 600, &old),
+                video(
+                    "COLD0000004",
+                    Heat::Cold,
+                    20_000,
+                    COLD_MIN_SECONDS - 1,
+                    &old,
+                ),
+                video("COLD0000005", Heat::Cold, 20_000, 600, &new),
+            ],
+            now,
         );
+        let kept: Vec<&str> = found.videos.iter().map(|v| v.video_id.as_str()).collect();
+        assert_eq!(kept, ["HOT00000001", "COLD0000001"]);
+        let mut unknown = video("COLD0000006", Heat::Cold, 0, 600, &old);
+        unknown.views = None;
+        found.take(vec![unknown], now);
+        assert_eq!(found.videos.len(), 2, "a cold find needs its views");
+        let heats: Vec<String> = found
+            .collection()
+            .entries
+            .iter()
+            .map(|e| e.heat.clone())
+            .collect();
+        assert_eq!(heats, ["hot", "cold"]);
     }
 
     #[test]
@@ -513,17 +743,17 @@ mod tests {
             ..FoundVideo::default()
         };
         let mut found = Found::default();
-        found.take(vec![camera("EXAMPLE0001")], 1, 1000);
+        found.take(vec![camera("EXAMPLE0001")], 1000);
         assert_eq!(found.videos.len(), 1);
         let entry = &found.collection().entries[0];
         assert!(entry.live && entry.languages.is_empty());
-        found.take(vec![camera("EXAMPLE0002")], 1, 1000 + LIVE_KEPT);
+        found.take(vec![camera("EXAMPLE0002")], 1000 + LIVE_KEPT);
         assert_eq!(found.videos.len(), 2);
-        found.take(Vec::new(), 1, 1001 + LIVE_KEPT);
+        found.take(Vec::new(), 1001 + LIVE_KEPT);
         assert_eq!(found.videos.len(), 1, "the camera found first is let go");
         let mut not_live = camera("EXAMPLE0003");
         not_live.live = false;
-        found.take(vec![not_live], 1, 1002 + LIVE_KEPT);
+        found.take(vec![not_live], 1002 + LIVE_KEPT);
         assert_eq!(found.videos.len(), 1, "only live finds go under live-cam");
     }
 
@@ -537,7 +767,7 @@ mod tests {
         assert!(old.videos.is_empty());
         assert!(old.due(FOUND_EVERY), "a new round starts at once");
         let mut new = Found::default();
-        new.take(Vec::new(), 1, 100);
+        new.take(Vec::new(), 100);
         new.renew();
         assert_eq!(new.checked, 100, "finds filed the new way stay");
     }
@@ -562,7 +792,6 @@ mod tests {
                 video("EXAMPLE0002", "gossip"),
                 video("short", "nature"),
             ],
-            12,
             100,
         );
         assert_eq!(found.videos.len(), 1);
@@ -572,13 +801,12 @@ mod tests {
             found.videos[0].published_at.as_deref(),
             Some("2026-11-20T08:00:00Z")
         );
-        assert_eq!(found.next, 12);
         assert!(!found.due(100 + FOUND_EVERY - 1));
         assert!(found.due(100 + FOUND_EVERY));
         let many: Vec<FoundVideo> = (0..40)
             .map(|i| video(&format!("MUSIC{i:06}"), "music"))
             .collect();
-        found.take(many, 12, 200);
+        found.take(many, 200);
         assert_eq!(
             found.videos.len(),
             PER_SEARCH + 1,

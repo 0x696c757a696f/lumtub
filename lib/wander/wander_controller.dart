@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../app_log.dart';
+import '../feed_quality.dart';
 import '../models.dart';
 import '../native_core.dart';
 import 'wander_models.dart';
@@ -92,13 +93,47 @@ class WanderPreview {
   String get host => Uri.tryParse(url)?.host ?? '';
 }
 
+/// How likely a pick comes from the most watched videos Wander found, the
+/// little-known ones, and everything else (chosen by people, uploaded by
+/// followed channels, live cameras and old videos Wander found). All equal
+/// picks as without weights (wander.rs `HeatWeights`).
+class WanderHeat {
+  const WanderHeat({this.hot = 1, this.cold = 1, this.other = 1});
+
+  factory WanderHeat.fromJson(Map<String, dynamic>? json) => json == null
+      ? const WanderHeat()
+      : WanderHeat(
+          hot: (json['hot'] as num?)?.toInt() ?? 1,
+          cold: (json['cold'] as num?)?.toInt() ?? 1,
+          other: (json['other'] as num?)?.toInt() ?? 1,
+        );
+
+  final int hot;
+  final int cold;
+  final int other;
+
+  WanderHeat copyWith({int? hot, int? cold, int? other}) =>
+      WanderHeat(hot: hot ?? this.hot, cold: cold ?? this.cold, other: other ?? this.other);
+
+  Map<String, int> toJson() => {'hot': hot, 'cold': cold, 'other': other};
+
+  @override
+  bool operator ==(Object other) =>
+      other is WanderHeat && other.hot == hot && other.cold == cold && other.other == this.other;
+
+  @override
+  int get hashCode => Object.hash(hot, cold, other);
+}
+
 /// What the page shows.
 enum WanderState { idle, loading, ready, exhausted, empty, error }
 
 /// Wander's page state. The collections, the rule, the ways and every
 /// pick live in the core (wander.rs, wander_store.rs); this keeps what the
 /// page shows and applies the app's block rules and filters, which are
-/// the app's own. Nothing about what the user watched is kept or used.
+/// the app's own. The only thing kept about what the user saw is which
+/// videos Wander showed lately, so the next wanders leave them out for a
+/// while; it never weighs a pick.
 class WanderController extends ChangeNotifier {
   WanderController({
     required this.dataFolder,
@@ -123,8 +158,10 @@ class WanderController extends ChangeNotifier {
   final Future<bool> Function(VideoItem item)? hiddenOnceAsked;
 
   /// A YouTube search for [query] as asked in [language], its first
-  /// videos; null when Wander should not search by itself.
-  final Future<List<VideoItem>> Function(String query, String language, {bool live})? search;
+  /// videos, the most viewed of all time first when [byViews]; null when
+  /// Wander should not search by itself.
+  final Future<List<VideoItem>> Function(String query, String language, {bool live, bool byViews})?
+      search;
 
   /// The title of a video a search found, as its uploader wrote it, when
   /// the video itself tells it is spoken in [language]; null when it is
@@ -164,6 +201,12 @@ class WanderController extends ChangeNotifier {
   List<String> problems = const [];
 
   WanderMode mode = WanderMode.diverse;
+  WanderHeat heat = const WanderHeat();
+  int maxWeight = 10;
+
+  /// Only videos published before generative AI spread (wander_store.rs
+  /// `BEFORE_AI`), in every way but 世界之窗.
+  bool beforeAi = false;
   List<WanderDimension> balance = const [WanderDimension.language, WanderDimension.topic];
   WanderWay way = WanderWay.surprise;
   String? topic;
@@ -268,7 +311,6 @@ class WanderController extends ChangeNotifier {
     if (searches.isEmpty || _closed) return;
     final found = <Map<String, Object?>>[];
     var failed = 0;
-    var topical = 0;
     for (final s in searches.whereType<Map<String, dynamic>>()) {
       final query = s['query'] as String? ?? '';
       final topic = s['topic'] as String? ?? '';
@@ -276,11 +318,18 @@ class WanderController extends ChangeNotifier {
       // Live cameras for 世界之窗, and old videos for 时光胶囊.
       final live = s['live'] == true;
       final years = (s['older_than_years'] as num?)?.toInt() ?? 0;
-      if (!live && years == 0) topical++;
+      // The most watched of all time, or little-known ones; the core
+      // keeps only those whose views fit.
+      final heat = s['heat'] as String? ?? '';
+      final minViews = (s['min_views'] as num?)?.toInt();
+      final maxViews = (s['max_views'] as num?)?.toInt();
+      final minSeconds = (s['min_seconds'] as num?)?.toInt();
+      final minAge = (s['min_age'] as num?)?.toInt();
+      final publishedBy = minAge == null ? null : _clock().subtract(Duration(seconds: minAge));
       final before = years == 0 ? null : _clock().subtract(Duration(days: 365 * years));
       List<VideoItem> items;
       try {
-        items = await search(query, language, live: live);
+        items = await search(query, language, live: live, byViews: heat == 'hot');
       } catch (e) {
         failed++;
         continue;
@@ -291,9 +340,16 @@ class WanderController extends ChangeNotifier {
           if (item.isLive == live &&
               !item.isShortListing &&
               !item.membersOnly &&
+              !isVertical(item) &&
               item.liveStatus != 'is_upcoming' &&
               (live || (item.duration ?? 0) >= 90) &&
-              (before == null || (item.published?.isBefore(before) ?? false)))
+              (before == null || (item.published?.isBefore(before) ?? false)) &&
+              // What the search's heat keeps, so nothing more is asked
+              // about the rest.
+              (minViews == null || (item.viewCount ?? -1) >= minViews) &&
+              (maxViews == null || (item.viewCount ?? maxViews + 1) <= maxViews) &&
+              (minSeconds == null || (item.duration ?? -1) >= minSeconds) &&
+              (publishedBy == null || (item.published?.isBefore(publishedBy) ?? false)))
             item
       ];
       final hide = hidden(usable);
@@ -321,6 +377,9 @@ class WanderController extends ChangeNotifier {
           'topic': topic,
           'language': live ? '' : language,
           if (live) 'live': true,
+          if (item.viewCount case final views?) 'views': views,
+          if (item.duration case final seconds?) 'seconds': seconds,
+          if (heat.isNotEmpty) 'heat': heat,
         });
       }
     }
@@ -328,8 +387,7 @@ class WanderController extends ChangeNotifier {
       logInfo('Wander: none of its $failed searches answered; trying again later');
       return;
     }
-    // The cycle of topic searches moves on by those asked.
-    final ask = {'videos': found, 'asked': topical};
+    final ask = {'videos': found};
     final answer = await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_found', ask));
     if (_closed) return;
     if (answer['error'] case final String e) {
@@ -364,6 +422,9 @@ class WanderController extends ChangeNotifier {
     for (final p in problems) {
       logWarn('Wander: $p');
     }
+    heat = WanderHeat.fromJson(view['heat'] as Map<String, dynamic>?);
+    maxWeight = (view['max_weight'] as num?)?.toInt() ?? maxWeight;
+    beforeAi = view['before_ai'] == true;
     if (view['mode'] case final Map<String, dynamic> m) {
       mode = WanderMode.values.asNameMap()[m['kind']] ?? WanderMode.diverse;
       final dimensions = [
@@ -443,6 +504,33 @@ class WanderController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sets how likely each heat is and whether only videos from before
+  /// generative AI come; answers the core's reason when it refused.
+  Future<String?> setPicking({WanderHeat? heat, bool? beforeAi}) async {
+    final ask = {
+      'heat': (heat ?? this.heat).toJson(),
+      'before_ai': beforeAi ?? this.beforeAi,
+    };
+    final problem = _take(NativeCore.jsonCall('lumtub_wander_set_picking', ask));
+    notifyListeners();
+    return problem;
+  }
+
+  /// Lets every video come again, also those shown lately.
+  Future<void> forgetShown() async {
+    final answer =
+        await Isolate.run(() => NativeCore.jsonCall('lumtub_wander_forget_shown', const {}));
+    if (answer['error'] case final String e) logWarn('Wander: $e');
+  }
+
+  /// Notes that [videoId] was shown, so the next wanders leave it out.
+  void _noteShown(String videoId) {
+    unawaited(Isolate.run(() => NativeCore.jsonCall('lumtub_wander_shown', {'video_id': videoId}))
+        .then((answer) {
+      if (answer['error'] case final String e) logWarn('Wander: $e');
+    }));
+  }
+
   void _endSession() {
     final session = _session;
     if (session != null) {
@@ -508,6 +596,7 @@ class WanderController extends ChangeNotifier {
       }
       if (_session != session) return;
       candidate = picked;
+      _noteShown(picked.videoId);
       state = WanderState.ready;
       error = null;
       notifyListeners();

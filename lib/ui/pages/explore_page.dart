@@ -192,6 +192,7 @@ class _ExplorePageState extends State<ExplorePage> {
         controller.preferences.exploreRegion != ExploreRegion.any,
         controller.preferences.exploreLanguage != ExploreLanguage.any,
         controller.exploreQuality != SearchQuality.any,
+        !live && controller.exploreBeforeAi,
       ].where((changed) => changed).length;
 
   /// A phone's filters, in a sheet that follows the page as they change.
@@ -290,6 +291,14 @@ class _ExplorePageState extends State<ExplorePage> {
         changed: controller.exploreQuality != SearchQuality.any,
         onSelected: (v) => controller.setExplore(quality: v),
       ),
+      if (!live)
+        FilterChip(
+          avatar: Icon(AppIcons.hourglassMedium, size: 18),
+          label: Text(tr('Before generative AI')),
+          tooltip: tr('Only videos published before 30 November 2022, when ChatGPT came out'),
+          selected: controller.exploreBeforeAi,
+          onSelected: (on) => controller.setExplore(beforeAi: on),
+        ),
       if (topic.mix)
         ActionChip(
           avatar: Icon(AppIcons.arrowsClockwise, size: 18),
@@ -586,6 +595,8 @@ class _ExplorePageState extends State<ExplorePage> {
     return [
       if (c.exploreQuality != SearchQuality.any)
         (c.exploreQuality.label, () => c.setExplore(quality: SearchQuality.any)),
+      if (!live && c.exploreBeforeAi)
+        (tr('Before generative AI'), () => c.setExplore(beforeAi: false)),
       if (c.exploreView != c.exploreViews.first)
         (c.exploreView.label, () => c.setExplore(view: c.exploreViews.first)),
       if (c.exploreFormat != c.exploreFormats.first)

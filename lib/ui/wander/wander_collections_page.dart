@@ -872,6 +872,7 @@ class _PoolPageState extends State<_PoolPage> {
                     ('regions', tr('Region'), (String r) => r == 'ZZ' ? tr('Not known') : r),
                     ('decades', tr('Decade'), (String d) => d == 'unknown' ? tr('Not known') : d),
                     ('sources', tr('Collection'), sourceName),
+                    ('heats', tr('Popularity'), wanderHeatLabel),
                   ])
                     _SharesCard(
                       title: title,

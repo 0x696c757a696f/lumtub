@@ -225,12 +225,20 @@ enum WanderDimension {
   creator('Channel'),
   decade('Decade'),
   topic('Topic'),
-  curator('Collection');
+  curator('Collection'),
+  heat('Popularity');
 
   const WanderDimension(this._label);
   final String _label;
   String get label => tr(_label);
 }
+
+/// A group of [WanderDimension.heat]'s name.
+String wanderHeatLabel(String group) => switch (group) {
+      'hot' => tr('Popular of all time'),
+      'cold' => tr('Little known'),
+      _ => tr('Everything else'),
+    };
 
 /// A topic slug's name; unknown slugs are shown as written.
 String wanderTopicLabel(String slug) => switch (slug) {

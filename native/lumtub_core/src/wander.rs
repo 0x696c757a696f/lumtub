@@ -112,6 +112,11 @@ pub struct Entry {
     /// The uploading channel, when the curator wrote it down.
     pub channel: String,
     pub channel_id: String,
+    /// `hot` or `cold` for a video Wander's own searches found among the
+    /// most watched or the little-known ([crate::wander_found::Heat]);
+    /// empty for every other. Never read from a collection file.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub heat: String,
 }
 
 /// Another collection the curator points to (a webring). Nothing follows
@@ -514,6 +519,7 @@ fn entry(raw: RawEntry) -> Result<Entry, Problem> {
         live: raw.live.unwrap_or(false),
         channel,
         channel_id,
+        heat: String::new(),
     })
 }
 
@@ -581,6 +587,7 @@ pub fn with_followed(
                 live: false,
                 channel: channel.channel.clone(),
                 channel_id: channel.channel_id.clone(),
+                heat: String::new(),
             });
         }
     }
@@ -938,17 +945,80 @@ pub enum Dimension {
     Topic,
     /// The collection it came from.
     Curator,
+    /// How it was found: `hot` or `cold` by Wander's own topic searches,
+    /// `other` for everything else (a video a person chose, a followed
+    /// channel's upload, a live camera or old video Wander found).
+    Heat,
 }
 
 impl Dimension {
-    pub const ALL: [Dimension; 6] = [
+    pub const ALL: [Dimension; 7] = [
         Dimension::Language,
         Dimension::Region,
         Dimension::Creator,
         Dimension::Decade,
         Dimension::Topic,
         Dimension::Curator,
+        Dimension::Heat,
     ];
+}
+
+/// The group of [Dimension::Heat] for every video neither `hot` nor `cold`.
+pub const OTHER_HEAT: &str = "other";
+
+/// The most weight one heat group may have.
+pub const MAX_WEIGHT: u32 = 10;
+
+/// How likely the next pick is to come from each group of
+/// [Dimension::Heat]: proportional to these weights, among the groups that
+/// still hold a video. A group weighing 0 never comes. All equal (the
+/// default) leaves picks exactly as they are without weights.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(default)]
+pub struct HeatWeights {
+    pub hot: u32,
+    pub cold: u32,
+    pub other: u32,
+}
+
+impl Default for HeatWeights {
+    fn default() -> HeatWeights {
+        HeatWeights {
+            hot: 1,
+            cold: 1,
+            other: 1,
+        }
+    }
+}
+
+impl HeatWeights {
+    /// The weights when each is at most [MAX_WEIGHT] and not all are 0.
+    pub fn checked(self) -> Result<HeatWeights, Problem> {
+        if [self.hot, self.cold, self.other]
+            .iter()
+            .any(|&w| w > MAX_WEIGHT)
+        {
+            return Err(problem(format!("a weight is above {MAX_WEIGHT}")));
+        }
+        if self.hot == 0 && self.cold == 0 && self.other == 0 {
+            return Err(problem("every weight is 0"));
+        }
+        Ok(self)
+    }
+
+    /// Whether every group weighs the same, so weights change nothing.
+    pub fn even(&self) -> bool {
+        self.hot == self.cold && self.cold == self.other
+    }
+
+    /// The weight of [group] of [Dimension::Heat].
+    fn of(&self, group: &str) -> u64 {
+        u64::from(match group {
+            "hot" => self.hot,
+            "cold" => self.cold,
+            _ => self.other,
+        })
+    }
 }
 
 /// The groups [references] (one video) belongs to along [dimension]. A
@@ -963,6 +1033,11 @@ fn groups(video_id: &str, references: &[Reference], dimension: Dimension) -> BTr
             Dimension::Topic => out.extend(e.topics.iter().cloned()),
             Dimension::Curator => {
                 out.insert(r.source.clone());
+            }
+            Dimension::Heat => {
+                if !e.heat.is_empty() {
+                    out.insert(e.heat.clone());
+                }
             }
             Dimension::Creator => {
                 if !e.channel_id.is_empty() {
@@ -980,8 +1055,9 @@ fn groups(video_id: &str, references: &[Reference], dimension: Dimension) -> BTr
         }
     }
     // Several curators may name a channel differently; one name is kept so
-    // the video is not counted in two creator groups.
-    if dimension == Dimension::Creator {
+    // the video is not counted in two creator groups. A video two searches
+    // found keeps one heat too.
+    if matches!(dimension, Dimension::Creator | Dimension::Heat) {
         let first = out
             .iter()
             .find(|g| g.starts_with("UC"))
@@ -997,6 +1073,7 @@ fn groups(video_id: &str, references: &[Reference], dimension: Dimension) -> BTr
             Dimension::Decade => "unknown".to_string(),
             Dimension::Topic => "none".to_string(),
             Dimension::Curator => String::new(),
+            Dimension::Heat => OTHER_HEAT.to_string(),
         });
     }
     out
@@ -1014,6 +1091,7 @@ pub struct Spread {
     pub decades: BTreeMap<String, usize>,
     pub topics: BTreeMap<String, usize>,
     pub sources: BTreeMap<String, usize>,
+    pub heats: BTreeMap<String, usize>,
 }
 
 /// Counts each distinct video once per group it is in. Linear.
@@ -1031,6 +1109,7 @@ pub fn spread(pool: &BTreeMap<String, Vec<Reference>>) -> Spread {
             (Dimension::Decade, &mut out.decades),
             (Dimension::Topic, &mut out.topics),
             (Dimension::Curator, &mut out.sources),
+            (Dimension::Heat, &mut out.heats),
         ] {
             for group in groups(id, references, dimension) {
                 *counts.entry(group).or_default() += 1;
@@ -1123,29 +1202,49 @@ struct Strata {
     /// For each video, its groups along each dimension in [Mode::balance]
     /// order.
     groups: Vec<Vec<BTreeSet<String>>>,
+    /// When set, the first dimension is [Dimension::Heat] and its groups
+    /// are weighed by these rather than equally likely.
+    weights: Option<HeatWeights>,
 }
 
 impl Strata {
-    fn new(pool: &BTreeMap<String, Vec<Reference>>, balance: &[Dimension]) -> Strata {
+    fn new(
+        pool: &BTreeMap<String, Vec<Reference>>,
+        balance: &[Dimension],
+        weights: Option<HeatWeights>,
+    ) -> Strata {
         let mut ids = Vec::with_capacity(pool.len());
         let mut all = Vec::with_capacity(pool.len());
         for (id, references) in pool {
             ids.push(id.clone());
             all.push(balance.iter().map(|d| groups(id, references, *d)).collect());
         }
-        Strata { ids, groups: all }
+        Strata {
+            ids,
+            groups: all,
+            weights,
+        }
     }
 
     /// Splits [videos] (indexes) into the groups of dimension [level], in a
-    /// fixed order.
-    fn split(&self, videos: &[usize], level: usize) -> Vec<Vec<usize>> {
+    /// fixed order, each with its weight: the group's [HeatWeights] at the
+    /// first level when they are set, 1 everywhere else.
+    fn split(&self, videos: &[usize], level: usize) -> Vec<(u64, Vec<usize>)> {
         let mut by: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
         for &v in videos {
             for group in &self.groups[v][level] {
                 by.entry(group.as_str()).or_default().push(v);
             }
         }
-        by.into_values().collect()
+        by.into_iter()
+            .map(|(group, part)| {
+                let weight = match self.weights {
+                    Some(w) if level == 0 => w.of(group),
+                    _ => 1,
+                };
+                (weight, part)
+            })
+            .collect()
     }
 
     /// The exact chance of each of [videos] at the next pick. O(n × levels).
@@ -1167,9 +1266,12 @@ impl Strata {
             return;
         }
         let parts = self.split(videos, level);
-        let each = mass / parts.len() as f64;
-        for part in &parts {
-            self.share(part, level + 1, each, out);
+        let total: u64 = parts.iter().map(|(w, _)| w).sum();
+        if total == 0 {
+            return;
+        }
+        for (weight, part) in &parts {
+            self.share(part, level + 1, mass * *weight as f64 / total as f64, out);
         }
     }
 }
@@ -1194,6 +1296,10 @@ struct Node {
     parent: Option<(usize, usize)>,
     children: Vec<usize>,
     videos: Vec<usize>,
+    /// How likely this node is against its siblings; 1 unless weighed.
+    weight: u64,
+    /// Whether its children are picked by weight rather than equally.
+    weighed: bool,
 }
 
 impl Tree {
@@ -1204,6 +1310,8 @@ impl Tree {
                 parent: None,
                 children: Vec::new(),
                 videos: Vec::new(),
+                weight: 1,
+                weighed: strata.weights.is_some(),
             }],
             at: vec![Vec::new(); strata.ids.len()],
         };
@@ -1227,13 +1335,19 @@ impl Tree {
             }
             return;
         }
-        for part in strata.split(videos, level) {
+        for (weight, part) in strata.split(videos, level) {
+            // A group weighing nothing never comes, so it is left out.
+            if weight == 0 {
+                continue;
+            }
             let child = self.nodes.len();
             let position = self.nodes[node].children.len();
             self.nodes.push(Node {
                 parent: Some((node, position)),
                 children: Vec::new(),
                 videos: Vec::new(),
+                weight,
+                weighed: false,
             });
             self.nodes[node].children.push(child);
             self.grow(strata, child, &part, level + 1, levels);
@@ -1246,18 +1360,37 @@ impl Tree {
     }
 
     /// One pick: a group at each level, every group still holding a video
-    /// equally likely, then a video. O(levels).
+    /// equally likely (or as likely as its weight, at a weighed level),
+    /// then a video. O(levels), plus the few heat groups when weighed.
     fn pick(&self, random: &mut impl Randomness) -> Result<usize, Problem> {
         let mut node = 0;
         while !self.nodes[node].children.is_empty() {
             let children = &self.nodes[node].children;
-            node = children[uniform(random, children.len() as u64)? as usize];
+            node = if self.nodes[node].weighed {
+                self.weighed(children, random)?
+            } else {
+                children[uniform(random, children.len() as u64)? as usize]
+            };
         }
         let videos = &self.nodes[node].videos;
         if videos.is_empty() {
             return Err(Problem("the wander has no videos left".into()));
         }
         Ok(videos[uniform(random, videos.len() as u64)? as usize])
+    }
+
+    /// One of [children], each as likely as its weight. O(children).
+    fn weighed(&self, children: &[usize], random: &mut impl Randomness) -> Result<usize, Problem> {
+        let total: u64 = children.iter().map(|&c| self.nodes[c].weight).sum();
+        let mut left = uniform(random, total)?;
+        for &child in children {
+            let weight = self.nodes[child].weight;
+            if left < weight {
+                return Ok(child);
+            }
+            left -= weight;
+        }
+        Err(problem("the weights do not add up"))
     }
 
     /// Takes [video] out of every leaf it is in, and cuts off the nodes
@@ -1318,7 +1451,34 @@ pub enum Next {
 
 impl Session {
     pub fn new(pool: BTreeMap<String, Vec<Reference>>, mode: Mode) -> Session {
-        let strata = Strata::new(&pool, &mode.balance());
+        Session::new_with_weights(pool, mode, HeatWeights::default())
+    }
+
+    /// A session whose picks first choose a [Dimension::Heat] group by
+    /// [weights], then follow [mode] inside it. Videos of a group weighing
+    /// 0 are left out of the pool. Even weights change nothing.
+    pub fn new_with_weights(
+        pool: BTreeMap<String, Vec<Reference>>,
+        mode: Mode,
+        weights: HeatWeights,
+    ) -> Session {
+        let weights = (!weights.even()).then_some(weights);
+        let mut balance = mode.balance();
+        let pool = match weights {
+            None => pool,
+            Some(w) => {
+                balance.retain(|d| *d != Dimension::Heat);
+                balance.insert(0, Dimension::Heat);
+                pool.into_iter()
+                    .filter(|(id, references)| {
+                        groups(id, references, Dimension::Heat)
+                            .iter()
+                            .any(|g| w.of(g) > 0)
+                    })
+                    .collect()
+            }
+        };
+        let strata = Strata::new(&pool, &balance, weights);
         let tree = Tree::new(&strata);
         let left = strata.ids.len();
         Session {
@@ -1403,9 +1563,10 @@ impl Session {
 pub fn chances_by(
     pool: &BTreeMap<String, Vec<Reference>>,
     mode: &Mode,
+    weights: HeatWeights,
     dimension: Dimension,
 ) -> BTreeMap<String, f64> {
-    let session = Session::new(pool.clone(), mode.clone());
+    let session = Session::new_with_weights(pool.clone(), mode.clone(), weights);
     let mut out = BTreeMap::new();
     for (id, chance) in session.chances() {
         let Some(references) = pool.get(&id) else {
@@ -1567,7 +1728,7 @@ pub(crate) fn videos() -> Vec<Entry> {
 /// How the loaded collections are spread under [filters], and the chance
 /// the next pick of [mode] lands in each group of each dimension. Exact,
 /// O(n × levels) per dimension.
-pub(crate) fn spread_under(filters: &Filters, mode: &Mode) -> Spreading {
+pub(crate) fn spread_under(filters: &Filters, mode: &Mode, weights: HeatWeights) -> Spreading {
     let catalog = CATALOG.read().expect("lock poisoned by a panic");
     let pool = pool(&catalog.sources, filters);
     drop(catalog);
@@ -1578,8 +1739,9 @@ pub(crate) fn spread_under(filters: &Filters, mode: &Mode) -> Spreading {
         ("topics", Dimension::Topic),
         ("decades", Dimension::Decade),
         ("sources", Dimension::Curator),
+        ("heats", Dimension::Heat),
     ] {
-        chances.insert(name, chances_by(&pool, mode, dimension));
+        chances.insert(name, chances_by(&pool, mode, weights, dimension));
     }
     Spreading {
         spread: spread(&pool),
@@ -1596,17 +1758,48 @@ pub(crate) struct Spreading {
     balance: Vec<Dimension>,
 }
 
-/// Opens a session over the loaded collections under [filters]. Answers
-/// its id and how many videos its pool holds. At most [MAX_SESSIONS] stay
-/// open; the oldest goes first.
-pub(crate) fn open_session(filters: &Filters, mode: Mode) -> (u64, usize) {
+/// While at least this many videos under the user's choices have not been
+/// shown lately, a wander leaves out the ones that were.
+pub const MIN_UNSHOWN: usize = 50;
+
+/// [pool] without the videos in [shown], when at least [MIN_UNSHOWN] are
+/// left; else the whole pool, so a narrow choice still finds something.
+/// Linear.
+pub fn unshown(
+    pool: BTreeMap<String, Vec<Reference>>,
+    shown: &HashSet<String>,
+) -> BTreeMap<String, Vec<Reference>> {
+    let fresh = pool.keys().filter(|id| !shown.contains(*id)).count();
+    if fresh < MIN_UNSHOWN || fresh == pool.len() {
+        return pool;
+    }
+    pool.into_iter()
+        .filter(|(id, _)| !shown.contains(id))
+        .collect()
+}
+
+/// Opens a session over the loaded collections under [filters], picking
+/// by [mode] and [weights], and leaving out the videos [shown] lately
+/// while enough others are left ([unshown]). Answers its id and how many
+/// videos its pool holds. At most [MAX_SESSIONS] stay open; the oldest
+/// goes first.
+pub(crate) fn open_session(
+    filters: &Filters,
+    mode: Mode,
+    weights: HeatWeights,
+    shown: &HashSet<String>,
+) -> (u64, usize) {
     let id = {
         let mut last = SESSION_IDS.lock().expect("lock poisoned by a panic");
         *last += 1;
         *last
     };
     let mut catalog = CATALOG.write().expect("lock poisoned by a panic");
-    let session = Session::new(pool(&catalog.sources, filters), mode);
+    let session = Session::new_with_weights(
+        unshown(pool(&catalog.sources, filters), shown),
+        mode,
+        weights,
+    );
     let videos = session.len();
     catalog.sessions.insert(id, session);
     catalog.order.push(id);
@@ -1771,6 +1964,141 @@ mod tests {
         fn fill(&mut self, _: &mut [u8]) -> Result<(), Problem> {
             Err(problem("broken"))
         }
+    }
+
+    /// A pool of [hot], [cold] and [other] videos, as Wander's own
+    /// searches and a curated collection give them.
+    fn heated(hot: usize, cold: usize, other: usize) -> BTreeMap<String, Vec<Reference>> {
+        let mut found = crate::wander_found::Found::default();
+        let mut videos = Vec::new();
+        for (heat, count, views, prefix) in [
+            (crate::wander_found::Heat::Hot, hot, 5_000_000, "HOT"),
+            (crate::wander_found::Heat::Cold, cold, 9_000, "CLD"),
+        ] {
+            for i in 0..count {
+                videos.push(crate::wander_found::FoundVideo {
+                    video_id: format!("{prefix}{i:08}"),
+                    title: "T".into(),
+                    published_at: Some("2010-01-01T00:00:00Z".into()),
+                    topic: "nature".into(),
+                    language: "en".into(),
+                    views: Some(views),
+                    seconds: Some(600),
+                    heat,
+                    ..Default::default()
+                });
+            }
+        }
+        // One search adds at most PER_SEARCH: take them in turns.
+        for chunk in videos.chunks(crate::wander_found::PER_SEARCH) {
+            found.take(chunk.to_vec(), 1_800_000_000);
+        }
+        let ids: Vec<String> = (0..other).map(|i| format!("OTH{i:08}")).collect();
+        let entries: Vec<String> = ids
+            .iter()
+            .map(|id| {
+                format!(
+                    r#"{{"video_id":"{id}","title":"T","languages":["en"],"topics":["nature"]}}"#
+                )
+            })
+            .collect();
+        let curated = format!(
+            r#"{{"schema_version":1,"title":"C","author":"A","entries":[{}]}}"#,
+            entries.join(",")
+        );
+        pool(
+            &[
+                Source {
+                    id: "found".into(),
+                    official: true,
+                    collection: found.collection(),
+                },
+                source("curated", &curated),
+            ],
+            &Filters::default(),
+        )
+    }
+
+    #[test]
+    fn heat_weights_set_how_likely_each_heat_is() {
+        let pool = heated(40, 40, 40);
+        assert_eq!(pool.len(), 120);
+        let even = chances_by(
+            &pool,
+            &Mode::Diverse,
+            HeatWeights::default(),
+            Dimension::Heat,
+        );
+        for group in ["hot", "cold", OTHER_HEAT] {
+            assert!((even[group] - 1.0 / 3.0).abs() < 1e-9, "{even:?}");
+        }
+        let weights = HeatWeights {
+            hot: 1,
+            cold: 3,
+            other: 0,
+        };
+        let weighed = chances_by(&pool, &Mode::Diverse, weights, Dimension::Heat);
+        assert!((weighed["hot"] - 0.25).abs() < 1e-9, "{weighed:?}");
+        assert!((weighed["cold"] - 0.75).abs() < 1e-9);
+        assert!(!weighed.contains_key(OTHER_HEAT), "weight 0 never comes");
+        // The sampler agrees with the exact chances.
+        let mut session = Session::new_with_weights(pool.clone(), Mode::Pure, weights);
+        assert_eq!(session.len(), 80);
+        let mut cold = 0;
+        let draws = 4000;
+        for _ in 0..draws {
+            let Next::Candidate(c) = session.next(&mut SystemRandom).unwrap() else {
+                panic!("pure picks never run out");
+            };
+            cold += usize::from(c.video_id.starts_with("CLD"));
+        }
+        let share = cold as f64 / draws as f64;
+        assert!((share - 0.75).abs() < 0.04, "{share}");
+        // Once a heat runs out the others share its chance.
+        let mut diverse = Session::new_with_weights(pool, Mode::Diverse, weights);
+        let mut given = 0;
+        while let Next::Candidate(_) = diverse.next(&mut SystemRandom).unwrap() {
+            given += 1;
+        }
+        assert_eq!(given, 80, "every hot and cold video comes once");
+    }
+
+    #[test]
+    fn weights_are_checked() {
+        assert!(HeatWeights::default().checked().is_ok());
+        assert!(
+            HeatWeights {
+                hot: MAX_WEIGHT + 1,
+                cold: 1,
+                other: 1
+            }
+            .checked()
+            .is_err()
+        );
+        assert!(
+            HeatWeights {
+                hot: 0,
+                cold: 0,
+                other: 0
+            }
+            .checked()
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn videos_shown_lately_wait_while_enough_others_are_left() {
+        let pool = heated(0, 0, MIN_UNSHOWN + 10);
+        let shown: HashSet<String> = (0..10).map(|i| format!("OTH{i:08}")).collect();
+        let fresh = unshown(pool.clone(), &shown);
+        assert_eq!(fresh.len(), MIN_UNSHOWN);
+        assert!(fresh.keys().all(|id| !shown.contains(id)));
+        let most: HashSet<String> = (0..20).map(|i| format!("OTH{i:08}")).collect();
+        assert_eq!(
+            unshown(pool.clone(), &most).len(),
+            pool.len(),
+            "too few left: everything may come again"
+        );
     }
 
     #[test]
@@ -2111,12 +2439,22 @@ mod tests {
     #[test]
     fn diverse_wander_gives_each_language_an_equal_chance() {
         let pool = pool(&languages_pool(), &Filters::default());
-        let by_language = chances_by(&pool, &Mode::Diverse, Dimension::Language);
+        let by_language = chances_by(
+            &pool,
+            &Mode::Diverse,
+            HeatWeights::default(),
+            Dimension::Language,
+        );
         assert_eq!(by_language.len(), 5);
         for chance in by_language.values() {
             assert!((chance - 0.2).abs() < 1e-9, "{by_language:?}");
         }
-        let pure = chances_by(&pool, &Mode::Pure, Dimension::Language);
+        let pure = chances_by(
+            &pool,
+            &Mode::Pure,
+            HeatWeights::default(),
+            Dimension::Language,
+        );
         assert!((pure["en"] - 0.9).abs() < 1e-9);
         let total: f64 = Session::new(pool, Mode::Diverse).chances().values().sum();
         assert!((total - 1.0).abs() < 1e-9);

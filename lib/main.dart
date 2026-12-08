@@ -18,6 +18,7 @@ import 'l10n/l10n.dart';
 import 'native_core.dart';
 import 'network_proxy.dart';
 import 'player_settings.dart';
+import 'power.dart';
 import 'skins/skin_library.dart';
 import 'ui/accessibility.dart';
 import 'ui/app_icons.dart';
@@ -42,6 +43,7 @@ Future<void> main() async {
   FrameStats.sinceStart.start();
   WidgetsFlutterBinding.ensureInitialized();
   TapOrigin.watch();
+  PlayerSettings.onBattery = () => Power.saving;
   // Before any HTTP client exists, so all of them follow the proxy setting.
   HttpOverrides.global = appHttpOverrides;
   final reportFlutterError = FlutterError.onError;

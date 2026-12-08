@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Плъзгане на видеото, докато запълва прозореца",
   "Move the window": "Преместване на прозореца",
   "On a touch screen": "На сензорен екран",
-  "Swipe up or down": "Плъзгане нагоре или надолу"
+  "Swipe up or down": "Плъзгане нагоре или надолу",
+  "Playback strategy on battery": "Стратегия за възпроизвеждане на батерия",
+  "Same as when plugged in": "Същата като при включено захранване",
+  "Uses the playback strategy chosen for mains power": "Използва стратегията за възпроизвеждане, избрана за захранване от мрежата",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Важи и при включен режим за пестене на батерията; картината се сменя веднага, потоците – от следващото видео",
+  "battery power saving laptop unplugged playback strategy": "батерия пестене на енергия лаптоп изключен стратегия за възпроизвеждане"
 }

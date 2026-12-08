@@ -287,7 +287,7 @@ class PipedVideo {
     int better(PipedStream a, PipedStream b) =>
         a.height != b.height ? b.height.compareTo(a.height) : b.bitrate.compareTo(a.bitrate);
     // Quality strategy has no codec preference: the best picture wins.
-    if (settings.strategy == PlaybackStrategy.quality) return (allowed..sort(better)).first;
+    if (settings.strategyNow == PlaybackStrategy.quality) return (allowed..sort(better)).first;
     for (final codec in FormatPolicy.codecOrder(settings)) {
       final matching = allowed.where((s) => VideoCodec.of(s.codec) == codec).toList()..sort(better);
       if (matching.isNotEmpty) return matching.first;

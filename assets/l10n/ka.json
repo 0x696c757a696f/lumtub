@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "ვიდეოს გადათრევა, როცა ფანჯარას ავსებს",
   "Move the window": "ფანჯრის გადატანა",
   "On a touch screen": "სენსორულ ეკრანზე",
-  "Swipe up or down": "გადაფურცლეთ ზემოთ ან ქვემოთ"
+  "Swipe up or down": "გადაფურცლეთ ზემოთ ან ქვემოთ",
+  "Playback strategy on battery": "დაკვრის სტრატეგია ბატარეაზე",
+  "Same as when plugged in": "იგივე, რაც ქსელზე ჩართვისას",
+  "Uses the playback strategy chosen for mains power": "იყენებს ქსელის კვებისთვის არჩეულ დაკვრის სტრატეგიას",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. მოქმედებს ბატარეის დაზოგვის ჩართვისასაც; სურათი მაშინვე იცვლება, ნაკადები — შემდეგი ვიდეოდან",
+  "battery power saving laptop unplugged playback strategy": "ბატარეა ენერგიის დაზოგვა ლეპტოპი გამორთული დაკვრის სტრატეგია"
 }

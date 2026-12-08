@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Перетягнути відео, коли воно на все вікно",
   "Move the window": "Перемістити вікно",
   "On a touch screen": "На сенсорному екрані",
-  "Swipe up or down": "Провести вгору або вниз"
+  "Swipe up or down": "Провести вгору або вниз",
+  "Playback strategy on battery": "Стратегія відтворення від батареї",
+  "Same as when plugged in": "Як під час живлення від мережі",
+  "Uses the playback strategy chosen for mains power": "Використовує стратегію відтворення, вибрану для живлення від мережі",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Також з увімкненою економією заряду; зображення змінюється одразу, потоки — з наступного відео",
+  "battery power saving laptop unplugged playback strategy": "батарея енергозбереження ноутбук без зарядки стратегія відтворення"
 }

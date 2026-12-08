@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "ウィンドウいっぱいのときに動画をドラッグ",
   "Move the window": "ウィンドウを移動",
   "On a touch screen": "タッチスクリーンでは",
-  "Swipe up or down": "上下にスワイプ"
+  "Swipe up or down": "上下にスワイプ",
+  "Playback strategy on battery": "バッテリー駆動時の再生ポリシー",
+  "Same as when plugged in": "電源接続時と同じ",
+  "Uses the playback strategy chosen for mains power": "電源接続時に選んだ再生ポリシーを使います",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}。省電力モードのときも適用されます。映像はすぐに切り替わり、ストリームは次の動画から",
+  "battery power saving laptop unplugged playback strategy": "バッテリー 省電力 ノートPC 電源なし 再生ポリシー"
 }

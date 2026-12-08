@@ -37,7 +37,7 @@ class PlayerOptionApplicator {
   /// 30 s and 24 MiB ahead and keeps 4 MiB: plenty to ride out the network
   /// while no one seeks.
   static Map<String, String> cacheOptions(PlayerSettings settings, {bool background = false}) {
-    final light = settings.strategy == PlaybackStrategy.lowResource;
+    final light = settings.strategyNow == PlaybackStrategy.lowResource;
     final seconds =
         light || background ? math.min(settings.cacheSeconds, 30) : settings.cacheSeconds;
     final ahead = background
@@ -69,7 +69,7 @@ class PlayerOptionApplicator {
       settings.customOptions.isNotEmpty;
 
   static Map<String, String> optionsFor(PlayerSettings settings) {
-    final light = settings.strategy == PlaybackStrategy.lowResource;
+    final light = settings.strategyNow == PlaybackStrategy.lowResource;
     final subtitles = settings.subtitleMode != SubtitleMode.off;
     final language = settings.subtitleLanguage;
     return {
@@ -103,7 +103,7 @@ class PlayerOptionApplicator {
       // 低资源占用优先 also scales the picture the cheapest way, as mpv's
       // fast profile does: a 4K frame shrunk to a window is most of the GPU
       // work after decoding.
-      if (settings.strategy == PlaybackStrategy.lowResource) ...fastRendering,
+      if (settings.strategyNow == PlaybackStrategy.lowResource) ...fastRendering,
       // iOS shows the picture through libmpv's avfoundation video output
       // (an AVSampleBufferDisplayLayer, for picture in picture), not mpv's
       // OpenGL ES renderer: VideoToolbox's frames, 10-bit HDR ones too, go
@@ -120,7 +120,7 @@ class PlayerOptionApplicator {
       // tablet, and with 低资源占用优先, it goes to the renderer only: one
       // that can draws it, one that cannot leaves it out (a little less
       // grain, much less CPU).
-      'vd-lavc-film-grain': settings.strategy == PlaybackStrategy.quality ||
+      'vd-lavc-film-grain': settings.strategyNow == PlaybackStrategy.quality ||
               !(light || Platform.isIOS || Platform.isAndroid)
           ? 'auto'
           : 'gpu',

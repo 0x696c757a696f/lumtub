@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "വിൻഡോ നിറഞ്ഞിരിക്കുമ്പോൾ വീഡിയോ വലിക്കുക",
   "Move the window": "വിൻഡോ നീക്കുക",
   "On a touch screen": "ടച്ച് സ്‌ക്രീനിൽ",
-  "Swipe up or down": "മുകളിലേക്കോ താഴേക്കോ സ്വൈപ്പ് ചെയ്യുക"
+  "Swipe up or down": "മുകളിലേക്കോ താഴേക്കോ സ്വൈപ്പ് ചെയ്യുക",
+  "Playback strategy on battery": "ബാറ്ററിയിലായിരിക്കുമ്പോഴുള്ള പ്ലേബാക്ക് തന്ത്രം",
+  "Same as when plugged in": "പ്ലഗ് ഇൻ ചെയ്തിരിക്കുമ്പോഴത്തേതുപോലെ",
+  "Uses the playback strategy chosen for mains power": "മെയിൻസ് പവറിനായി തിരഞ്ഞെടുത്ത പ്ലേബാക്ക് തന്ത്രം ഉപയോഗിക്കുന്നു",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. ബാറ്ററി സേവർ ഓണായിരിക്കുമ്പോഴും; ചിത്രം ഉടൻ മാറുന്നു, സ്ട്രീമുകൾ അടുത്ത വീഡിയോ മുതൽ",
+  "battery power saving laptop unplugged playback strategy": "ബാറ്ററി പവർ ലാഭം ലാപ്‌ടോപ്പ് അൺപ്ലഗ് പ്ലേബാക്ക് തന്ത്രം"
 }

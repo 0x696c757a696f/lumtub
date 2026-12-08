@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "উইন্ডো ভরে থাকলে ভিডিও টেনে আনুন",
   "Move the window": "উইন্ডো সরান",
   "On a touch screen": "টাচ স্ক্রিনে",
-  "Swipe up or down": "উপরে বা নিচে সোয়াইপ করুন"
+  "Swipe up or down": "উপরে বা নিচে সোয়াইপ করুন",
+  "Playback strategy on battery": "ব্যাটারিতে প্লেব্যাক কৌশল",
+  "Same as when plugged in": "প্লাগ ইন অবস্থার মতোই",
+  "Uses the playback strategy chosen for mains power": "মেইন পাওয়ারের জন্য বেছে নেওয়া প্লেব্যাক কৌশল ব্যবহার করে",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}। ব্যাটারি সেভার চালু থাকলেও প্রযোজ্য; ছবি সঙ্গে সঙ্গে বদলায়, স্ট্রিম পরের ভিডিও থেকে",
+  "battery power saving laptop unplugged playback strategy": "ব্যাটারি পাওয়ার সাশ্রয় ল্যাপটপ আনপ্লাগড প্লেব্যাক কৌশল"
 }

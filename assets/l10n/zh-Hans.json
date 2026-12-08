@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "铺满窗口时拖动画面",
   "Move the window": "移动窗口",
   "On a touch screen": "在触摸屏上",
-  "Swipe up or down": "上下滑动"
+  "Swipe up or down": "上下滑动",
+  "Playback strategy on battery": "用电池时的播放策略",
+  "Same as when plugged in": "和插电时一样",
+  "Uses the playback strategy chosen for mains power": "沿用为插电时选的播放策略",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}。开启省电模式时也生效；画面马上切换，视频流从下一个视频开始",
+  "battery power saving laptop unplugged playback strategy": "电池 省电 笔记本 拔电 播放策略"
 }

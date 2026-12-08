@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "גרירת הסרטון כשהוא ממלא את החלון",
   "Move the window": "הזזת החלון",
   "On a touch screen": "במסך מגע",
-  "Swipe up or down": "החלקה למעלה או למטה"
+  "Swipe up or down": "החלקה למעלה או למטה",
+  "Playback strategy on battery": "אסטרטגיית הפעלה בסוללה",
+  "Same as when plugged in": "כמו כשמחובר לחשמל",
+  "Uses the playback strategy chosen for mains power": "משתמשת באסטרטגיית ההפעלה שנבחרה לחשמל מהרשת",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. גם כשחיסכון בסוללה פועל; התמונה מתחלפת מיד, הזרמים מהסרטון הבא",
+  "battery power saving laptop unplugged playback strategy": "סוללה חיסכון בחשמל מחשב נייד מנותק אסטרטגיית הפעלה"
 }

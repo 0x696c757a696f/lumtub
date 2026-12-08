@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Arrastatu bideoa leihoa betetzen duen bitartean",
   "Move the window": "Mugitu leihoa",
   "On a touch screen": "Ukipen-pantailan",
-  "Swipe up or down": "Pasatu hatza gora edo behera"
+  "Swipe up or down": "Pasatu hatza gora edo behera",
+  "Playback strategy on battery": "Erreprodukzio-estrategia bateriarekin",
+  "Same as when plugged in": "Entxufatuta dagoenean bezala",
+  "Uses the playback strategy chosen for mains power": "Sare elektrikorako aukeratutako erreprodukzio-estrategia erabiltzen du",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Bateria aurrezteko modua aktibatuta dagoenean ere bai; irudia berehala aldatzen da, jarioak hurrengo bideotik aurrera",
+  "battery power saving laptop unplugged playback strategy": "bateria energia aurrezpena eramangarria deskonektatuta erreprodukzio-estrategia"
 }

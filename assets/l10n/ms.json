@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Seret video semasa ia memenuhi tetingkap",
   "Move the window": "Alihkan tetingkap",
   "On a touch screen": "Pada skrin sentuh",
-  "Swipe up or down": "Leret ke atas atau bawah"
+  "Swipe up or down": "Leret ke atas atau bawah",
+  "Playback strategy on battery": "Strategi main balik semasa menggunakan bateri",
+  "Same as when plugged in": "Sama seperti semasa dipalamkan",
+  "Uses the playback strategy chosen for mains power": "Menggunakan strategi main balik yang dipilih untuk kuasa elektrik",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Juga apabila penjimat bateri dihidupkan; gambar bertukar serta-merta, strim dari video seterusnya",
+  "battery power saving laptop unplugged playback strategy": "bateri penjimatan kuasa komputer riba dicabut strategi main balik"
 }

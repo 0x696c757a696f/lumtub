@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Sered video nalika minuhan jandela",
   "Move the window": "Pindahkeun jandela",
   "On a touch screen": "Dina layar toel",
-  "Swipe up or down": "Usap ka luhur atawa ka handap"
+  "Swipe up or down": "Usap ka luhur atawa ka handap",
+  "Playback strategy on battery": "Stratégi puter nalika maké batré",
+  "Same as when plugged in": "Sarua jeung nalika dicolokkeun",
+  "Uses the playback strategy chosen for mains power": "Maké stratégi puter anu dipilih pikeun listrik",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Ogé nalika panghémat batré hurung; gambar langsung robah, stream ti video saterusna",
+  "battery power saving laptop unplugged playback strategy": "batré hémat daya laptop dicabut stratégi puter"
 }

@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Seret video saat memenuhi jendela",
   "Move the window": "Pindahkan jendela",
   "On a touch screen": "Di layar sentuh",
-  "Swipe up or down": "Geser ke atas atau bawah"
+  "Swipe up or down": "Geser ke atas atau bawah",
+  "Playback strategy on battery": "Strategi pemutaran saat memakai baterai",
+  "Same as when plugged in": "Sama seperti saat dicolok",
+  "Uses the playback strategy chosen for mains power": "Memakai strategi pemutaran yang dipilih untuk listrik",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Juga saat penghemat baterai aktif; gambar langsung berubah, stream mulai video berikutnya",
+  "battery power saving laptop unplugged playback strategy": "baterai hemat daya laptop dicabut strategi pemutaran"
 }

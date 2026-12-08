@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Oynani to'ldirganda videoni torting",
   "Move the window": "Oynani ko'chirish",
   "On a touch screen": "Sensorli ekranda",
-  "Swipe up or down": "Yuqoriga yoki pastga suring"
+  "Swipe up or down": "Yuqoriga yoki pastga suring",
+  "Playback strategy on battery": "Batareyada ijro strategiyasi",
+  "Same as when plugged in": "Tarmoqqa ulanganidagidek",
+  "Uses the playback strategy chosen for mains power": "Tarmoq quvvati uchun tanlangan ijro strategiyasidan foydalanadi",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Batareyani tejash yoqilganda ham; tasvir darhol almashadi, oqimlar keyingi videodan boshlab",
+  "battery power saving laptop unplugged playback strategy": "batareya quvvat tejash noutbuk uzilgan ijro strategiyasi"
 }

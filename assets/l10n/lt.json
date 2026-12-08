@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Vilkti vaizdo įrašą, kai jis užpildo langą",
   "Move the window": "Perkelti langą",
   "On a touch screen": "Jutikliniame ekrane",
-  "Swipe up or down": "Braukti aukštyn ar žemyn"
+  "Swipe up or down": "Braukti aukštyn ar žemyn",
+  "Playback strategy on battery": "Atkūrimo strategija naudojant akumuliatorių",
+  "Same as when plugged in": "Tokia pati kaip prijungus prie elektros",
+  "Uses the playback strategy chosen for mains power": "Naudoja elektros tinklui pasirinktą atkūrimo strategiją",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Taip pat įjungus akumuliatoriaus taupymą; vaizdas pasikeičia iš karto, srautai – nuo kito vaizdo įrašo",
+  "battery power saving laptop unplugged playback strategy": "akumuliatorius energijos taupymas nešiojamasis atjungtas atkūrimo strategija"
 }

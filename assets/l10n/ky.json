@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Терезени толтурганда видеону сүйрөңүз",
   "Move the window": "Терезени жылдыруу",
   "On a touch screen": "Сенсордук экранда",
-  "Swipe up or down": "Өйдө же ылдый сүрүңүз"
+  "Swipe up or down": "Өйдө же ылдый сүрүңүз",
+  "Playback strategy on battery": "Батареядагы ойнотуу стратегиясы",
+  "Same as when plugged in": "Тармакка туташкандагыдай",
+  "Uses the playback strategy chosen for mains power": "Тармак кубаты үчүн тандалган ойнотуу стратегиясын колдонот",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Батареяны үнөмдөө күйгүзүлгөндө да; сүрөт дароо алмашат, агымдар кийинки видеодон баштап",
+  "battery power saving laptop unplugged playback strategy": "батарея кубат үнөмдөө ноутбук ажыратылган ойнотуу стратегиясы"
 }

@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "ವಿಂಡೋ ತುಂಬಿರುವಾಗ ವೀಡಿಯೊ ಎಳೆಯಿರಿ",
   "Move the window": "ವಿಂಡೋ ಸರಿಸಿ",
   "On a touch screen": "ಟಚ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ",
-  "Swipe up or down": "ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಸ್ವೈಪ್ ಮಾಡಿ"
+  "Swipe up or down": "ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಸ್ವೈಪ್ ಮಾಡಿ",
+  "Playback strategy on battery": "ಬ್ಯಾಟರಿಯಲ್ಲಿ ಪ್ಲೇಬ್ಯಾಕ್ ತಂತ್ರ",
+  "Same as when plugged in": "ಪ್ಲಗ್ ಇನ್ ಆಗಿರುವಾಗಿನಂತೆಯೇ",
+  "Uses the playback strategy chosen for mains power": "ಮುಖ್ಯ ವಿದ್ಯುತ್‌ಗೆ ಆಯ್ಕೆಮಾಡಿದ ಪ್ಲೇಬ್ಯಾಕ್ ತಂತ್ರವನ್ನು ಬಳಸುತ್ತದೆ",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. ಬ್ಯಾಟರಿ ಸೇವರ್ ಆನ್ ಇದ್ದಾಗಲೂ; ಚಿತ್ರ ತಕ್ಷಣ ಬದಲಾಗುತ್ತದೆ, ಸ್ಟ್ರೀಮ್‌ಗಳು ಮುಂದಿನ ವೀಡಿಯೊದಿಂದ",
+  "battery power saving laptop unplugged playback strategy": "ಬ್ಯಾಟರಿ ವಿದ್ಯುತ್ ಉಳಿತಾಯ ಲ್ಯಾಪ್‌ಟಾಪ್ ಅನ್‌ಪ್ಲಗ್ ಪ್ಲೇಬ್ಯಾಕ್ ತಂತ್ರ"
 }

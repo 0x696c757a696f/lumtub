@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Penjiräni dolduranda wideony süýräň",
   "Move the window": "Penjiräni süýşür",
   "On a touch screen": "Sensor ekranda",
-  "Swipe up or down": "Ýokary ýa-da aşak süýşüriň"
+  "Swipe up or down": "Ýokary ýa-da aşak süýşüriň",
+  "Playback strategy on battery": "Batareýada oýnatma strategiýasy",
+  "Same as when plugged in": "Tok çeşmesine birikdirilendäki ýaly",
+  "Uses the playback strategy chosen for mains power": "Tok çeşmesi üçin saýlanan oýnatma strategiýasyny ulanýar",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Batareýa tygşytlaýjy açyk wagtynda hem; şekil derrew üýtgeýär, akymlar indiki wideodan",
+  "battery power saving laptop unplugged playback strategy": "batareýa energiýa tygşytlamak noutbuk aýrylan oýnatma strategiýasy"
 }

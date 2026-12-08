@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "کشیدن ویدیو وقتی پنجره را پر کرده است",
   "Move the window": "جابه‌جا کردن پنجره",
   "On a touch screen": "روی صفحهٔ لمسی",
-  "Swipe up or down": "کشیدن به بالا یا پایین"
+  "Swipe up or down": "کشیدن به بالا یا پایین",
+  "Playback strategy on battery": "راهبرد پخش هنگام کار با باتری",
+  "Same as when plugged in": "مانند وقتی به برق وصل است",
+  "Uses the playback strategy chosen for mains power": "از راهبرد پخشی که برای برق شهر انتخاب شده استفاده می‌کند",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. با روشن بودن صرفه‌جویی باتری هم اعمال می‌شود؛ تصویر فوراً عوض می‌شود، جریان‌ها از ویدیوی بعدی",
+  "battery power saving laptop unplugged playback strategy": "باتری صرفه‌جویی انرژی لپ‌تاپ جدا از برق راهبرد پخش"
 }

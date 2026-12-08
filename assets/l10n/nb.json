@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Dra videoen mens den fyller vinduet",
   "Move the window": "Flytt vinduet",
   "On a touch screen": "På en berøringsskjerm",
-  "Swipe up or down": "Sveip opp eller ned"
+  "Swipe up or down": "Sveip opp eller ned",
+  "Playback strategy on battery": "Avspillingsstrategi på batteri",
+  "Same as when plugged in": "Samme som når den er tilkoblet",
+  "Uses the playback strategy chosen for mains power": "Bruker avspillingsstrategien som er valgt for strøm fra stikkontakten",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Også med batterisparing på; bildet endres med en gang, strømmer fra neste video",
+  "battery power saving laptop unplugged playback strategy": "batteri strømsparing bærbar frakoblet avspillingsstrategi"
 }

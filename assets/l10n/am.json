@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "መስኮቱን ሲሞላ ቪዲዮውን ይጎትቱ",
   "Move the window": "መስኮቱን ያንቀሳቅሱ",
   "On a touch screen": "በንክኪ ማያ ገጽ ላይ",
-  "Swipe up or down": "ወደ ላይ ወይም ወደ ታች ያንሸራቱ"
+  "Swipe up or down": "ወደ ላይ ወይም ወደ ታች ያንሸራቱ",
+  "Playback strategy on battery": "በባትሪ ላይ የመልሶ ማጫወት ስልት",
+  "Same as when plugged in": "ሲሰካ እንደሚሆነው",
+  "Uses the playback strategy chosen for mains power": "ለዋና ኃይል የተመረጠውን የመልሶ ማጫወት ስልት ይጠቀማል",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}። የባትሪ ቆጣቢ ሲበራም ይሠራል፤ ምስሉ ወዲያውኑ ይቀየራል፣ ዥረቶቹ ከቀጣዩ ቪዲዮ ጀምሮ",
+  "battery power saving laptop unplugged playback strategy": "ባትሪ ኃይል ቆጣቢ ላፕቶፕ ያልተሰካ የመልሶ ማጫወት ስልት"
 }

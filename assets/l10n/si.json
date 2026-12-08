@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "කවුළුව පුරවා ඇති විට වීඩියෝව අදින්න",
   "Move the window": "කවුළුව ගෙන යන්න",
   "On a touch screen": "ස්පර්ශ තිරයක",
-  "Swipe up or down": "ඉහළට හෝ පහළට ස්වයිප් කරන්න"
+  "Swipe up or down": "ඉහළට හෝ පහළට ස්වයිප් කරන්න",
+  "Playback strategy on battery": "බැටරියෙන් ධාවනය වන විට ධාවන උපායමාර්ගය",
+  "Same as when plugged in": "ප්ලග් කර ඇති විට මෙන්ම",
+  "Uses the playback strategy chosen for mains power": "ප්‍රධාන විදුලිය සඳහා තෝරාගත් ධාවන උපායමාර්ගය භාවිත කරයි",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. බැටරි සුරැකුම ක්‍රියාත්මක විටද; පින්තූරය වහාම වෙනස් වේ, ප්‍රවාහ ඊළඟ වීඩියෝවේ සිට",
+  "battery power saving laptop unplugged playback strategy": "බැටරිය බලශක්ති ඉතිරිය ලැප්ටොප් ගලවා ඇති ධාවන උපායමාර්ගය"
 }

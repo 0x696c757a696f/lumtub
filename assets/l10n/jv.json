@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Seret video nalika kebak jendhela",
   "Move the window": "Pindhah jendhela",
   "On a touch screen": "Ing layar tutul",
-  "Swipe up or down": "Geser munggah utawa mudhun"
+  "Swipe up or down": "Geser munggah utawa mudhun",
+  "Playback strategy on battery": "Strategi pamutaran nalika nganggo baterei",
+  "Same as when plugged in": "Padha karo nalika dicolokake",
+  "Uses the playback strategy chosen for mains power": "Nganggo strategi pamutaran sing dipilih kanggo listrik",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Uga nalika penghemat baterei urip; gambar langsung ganti, stream wiwit video sabanjure",
+  "battery power saving laptop unplugged playback strategy": "baterei ngirit daya laptop ora dicolok strategi pamutaran"
 }

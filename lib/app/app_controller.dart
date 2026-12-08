@@ -391,6 +391,10 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// rather than black; null otherwise.
   final noPictureOf = ValueNotifier<String?>(null);
 
+  /// The playback strategy mpv's options were last set for while a
+  /// strategy for battery is chosen ([PictureHealth._followPower]).
+  PlaybackStrategy? _strategyApplied;
+
   /// Whether [_hdrThroughMpv] switched to copy-back for an HDR picture.
   bool _hdrCopyBack = false;
 

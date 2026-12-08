@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "អូសវីដេអូពេលវាពេញផ្ទាំងវិនដូ",
   "Move the window": "ផ្លាស់ទីផ្ទាំងវិនដូ",
   "On a touch screen": "នៅលើអេក្រង់ប៉ះ",
-  "Swipe up or down": "អូសឡើងលើ ឬចុះក្រោម"
+  "Swipe up or down": "អូសឡើងលើ ឬចុះក្រោម",
+  "Playback strategy on battery": "យុទ្ធសាស្ត្រការចាក់ពេលប្រើថ្ម",
+  "Same as when plugged in": "ដូចពេលដោតភ្លើង",
+  "Uses the playback strategy chosen for mains power": "ប្រើយុទ្ធសាស្ត្រការចាក់ដែលបានជ្រើសសម្រាប់ភ្លើងផ្ទះ",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}។ ក៏អនុវត្តពេលបើកការសន្សំថ្មដែរ; រូបភាពប្ដូរភ្លាមៗ ស្ទ្រីមចាប់ពីវីដេអូបន្ទាប់",
+  "battery power saving laptop unplugged playback strategy": "ថ្ម សន្សំថាមពល កុំព្យូទ័រយួរដៃ មិនដោតភ្លើង យុទ្ធសាស្ត្រការចាក់"
 }

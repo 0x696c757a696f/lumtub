@@ -539,6 +539,18 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                       context, settings.strategy, (v) => save(settings.copyWith(strategy: v))),
                 ),
             subtitle: tr('video format codec H.264 VP9 AV1 smart auto quality first low resource')),
+        SettingEntry(
+            tr('Playback strategy on battery'),
+            (context) => NormalItem(
+                  title: tr('Playback strategy on battery'),
+                  subtitle: tr(
+                      '{0}. Also with battery saver on; the picture follows at once, streams from the next video',
+                      [settings.batteryStrategy.label]),
+                  leading: _icon(AppIcons.lightning),
+                  onTap: () => pickBatteryStrategy(context, settings.batteryStrategy,
+                      (v) => save(settings.copyWith(batteryStrategy: v))),
+                ),
+            subtitle: tr('battery power saving laptop unplugged playback strategy')),
         for (final codec in VideoCodec.values)
           SettingEntry(
               tr('Disable {0}', [codec.label]),

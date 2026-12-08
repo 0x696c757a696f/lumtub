@@ -183,6 +183,7 @@ extension PictureHealth on AppController {
       // Read every time, so the timings cover these 10 seconds.
       final frames = await _frameStats(platform);
       await _watchPicture(platform, frames);
+      await _followPower();
       if (DateTime.now().difference(_openedAt) >= const Duration(seconds: 20)) {
         await _lightenIfBusy(platform, frames);
         await _stepDownIfDropping(platform, added);
@@ -300,8 +301,32 @@ extension PictureHealth on AppController {
   /// Whether mpv scales the cheap way: 低资源占用优先, or [_lightRendering].
   bool get _fastScaling =>
       _lightRendering != null ||
-      (settings.strategy == PlaybackStrategy.lowResource &&
+      (settings.strategyNow == PlaybackStrategy.lowResource &&
           !settings.customOptions.containsKey('scale'));
+
+  /// With a strategy of its own for battery (用电池时的播放策略), mpv's
+  /// options follow the plug: that strategy's when it comes out, the mains
+  /// one when it goes back in. The streams follow from the next video.
+  Future<void> _followPower() async {
+    final player = this.player;
+    if (player == null || settings.batteryStrategy == BatteryStrategy.same) {
+      _strategyApplied = null;
+      return;
+    }
+    final now = settings.strategyNow;
+    final before = _strategyApplied;
+    _strategyApplied = now;
+    if (before == null || before == now) return;
+    await PlayerOptionApplicator.apply(player, settings,
+        previous: (_applied ?? settings)
+            .copyWith(strategy: before, batteryStrategy: BatteryStrategy.same));
+    _optionsApplied(player);
+    _applied = settings;
+    _refitCrop(player);
+    logInfo(now == settings.strategy
+        ? 'Plugged in again; playback strategy back to ${now.name}'
+        : 'On battery; playback strategy ${now.name}');
+  }
 
   /// In 智能自动, switches mpv to the cheapest scaling (as 低资源占用优先
   /// does) on battery or with battery saver, while a picture taller than
@@ -331,7 +356,7 @@ extension PictureHealth on AppController {
     }
     // Filters the person turned on are kept.
     if (_lightRendering != null ||
-        settings.strategy != PlaybackStrategy.auto ||
+        settings.strategyNow != PlaybackStrategy.auto ||
         settings.scale != const PlayerSettings().scale ||
         settings.deband ||
         settings.interpolation) {
@@ -376,7 +401,7 @@ extension PictureHealth on AppController {
   /// quality lower, such as 1080p60 at 720p60, and later videos of this run
   /// stay at most there. Choosing 自动 again lifts it.
   Future<void> _stepDownIfDropping(NativePlayer platform, int added) async {
-    if (settings.maxHeight != 0 || settings.strategy == PlaybackStrategy.quality) return;
+    if (settings.maxHeight != 0 || settings.strategyNow == PlaybackStrategy.quality) return;
     final fps = double.tryParse(await platform.getProperty('container-fps')) ?? 0;
     _dropStreak = fps > 0 && added >= fps ? _dropStreak + 1 : 0;
     if (_dropStreak < 3) return;

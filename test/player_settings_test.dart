@@ -9,6 +9,22 @@ import 'package:lumtub/subtitle_translation.dart';
 import 'package:lumtub/video_codec.dart';
 
 void main() {
+  test('a strategy for battery takes over only on battery and is kept', () {
+    addTearDown(() => PlayerSettings.onBattery = () => false);
+    const plain = PlayerSettings(strategy: PlaybackStrategy.quality);
+    final battery = plain.copyWith(batteryStrategy: BatteryStrategy.lowResource);
+    PlayerSettings.onBattery = () => false;
+    expect(plain.strategyNow, PlaybackStrategy.quality);
+    expect(battery.strategyNow, PlaybackStrategy.quality);
+    PlayerSettings.onBattery = () => true;
+    expect(plain.strategyNow, PlaybackStrategy.quality);
+    expect(battery.strategyNow, PlaybackStrategy.lowResource);
+    final again = PlayerSettings.fromJson(jsonDecode(jsonEncode(battery.toJson())));
+    expect(again.batteryStrategy, BatteryStrategy.lowResource);
+    expect(PlayerSettings.fromJson(const {'batteryStrategy': 'nonsense'}).batteryStrategy,
+        BatteryStrategy.same);
+  });
+
   test('certificate authorities move from the old System default to Mozilla once', () {
     expect(PlayerSettings.fromJson(const {}).certificateRoots, 'mozilla');
     expect(

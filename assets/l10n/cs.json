@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Táhnout video, když vyplňuje okno",
   "Move the window": "Přesunout okno",
   "On a touch screen": "Na dotykové obrazovce",
-  "Swipe up or down": "Přejet nahoru nebo dolů"
+  "Swipe up or down": "Přejet nahoru nebo dolů",
+  "Playback strategy on battery": "Strategie přehrávání na baterii",
+  "Same as when plugged in": "Stejná jako při napájení ze sítě",
+  "Uses the playback strategy chosen for mains power": "Použije strategii přehrávání zvolenou pro napájení ze sítě",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Platí i se zapnutým spořičem baterie; obraz se změní hned, streamy od dalšího videa",
+  "battery power saving laptop unplugged playback strategy": "baterie úspora energie notebook odpojený strategie přehrávání"
 }

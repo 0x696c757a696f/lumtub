@@ -36,6 +36,22 @@ enum PlaybackStrategy {
   String get description => tr(_description);
 }
 
+/// 用电池时的播放策略: the playback strategy while the device runs on
+/// battery or saves power ([PlayerSettings.onBattery]); [same] keeps the
+/// one chosen for mains power.
+enum BatteryStrategy {
+  same(null),
+  auto(PlaybackStrategy.auto),
+  quality(PlaybackStrategy.quality),
+  lowResource(PlaybackStrategy.lowResource);
+
+  const BatteryStrategy(this.strategy);
+  final PlaybackStrategy? strategy;
+  String get label => strategy?.label ?? tr('Same as when plugged in');
+  String get description =>
+      strategy?.description ?? tr('Uses the playback strategy chosen for mains power');
+}
+
 enum AudioQuality {
   best('Highest'),
   medium('Medium (≤128 kbps)'),
@@ -446,6 +462,7 @@ class PlayerSettings {
     this.cacheSeconds = 60,
     this.cacheMemoryMb = 100,
     this.strategy = PlaybackStrategy.auto,
+    this.batteryStrategy = BatteryStrategy.same,
     Set<VideoCodec>? disabledCodecs,
     this.audioQuality = AudioQuality.best,
     this.dubbedAudio = DubbedAudio.original,
@@ -638,6 +655,8 @@ class PlayerSettings {
           ? defaultBufferMb
           : number('cacheMemoryMb', defaultBufferMb, 16, 1024),
       strategy: strategy,
+      batteryStrategy:
+          _enumByName(BatteryStrategy.values, raw['batteryStrategy'], BatteryStrategy.same),
       disabledCodecs: disabled,
       audioQuality: _enumByName(AudioQuality.values, raw['audioQuality'], AudioQuality.best),
       dubbedAudio: _enumByName(DubbedAudio.values, raw['dubbedAudio'], DubbedAudio.original),
@@ -789,6 +808,17 @@ class PlayerSettings {
   final int cacheSeconds;
   final int cacheMemoryMb;
   final PlaybackStrategy strategy;
+
+  /// The strategy on battery ([BatteryStrategy.same]: [strategy]).
+  final BatteryStrategy batteryStrategy;
+
+  /// Whether the device runs on battery or saves power now; set by the app
+  /// (Power.saving), false in tests.
+  static bool Function() onBattery = () => false;
+
+  /// The strategy playing follows now: [batteryStrategy]'s on battery.
+  PlaybackStrategy get strategyNow =>
+      batteryStrategy.strategy != null && onBattery() ? batteryStrategy.strategy! : strategy;
 
   /// The codecs the user chose to disable; null leaves them to Lumtub.
   final Set<VideoCodec>? chosenCodecs;
@@ -1025,6 +1055,7 @@ class PlayerSettings {
     int? cacheSeconds,
     int? cacheMemoryMb,
     PlaybackStrategy? strategy,
+    BatteryStrategy? batteryStrategy,
     Set<VideoCodec>? disabledCodecs,
     AudioQuality? audioQuality,
     DubbedAudio? dubbedAudio,
@@ -1107,6 +1138,7 @@ class PlayerSettings {
         cacheSeconds: cacheSeconds ?? this.cacheSeconds,
         cacheMemoryMb: cacheMemoryMb ?? this.cacheMemoryMb,
         strategy: strategy ?? this.strategy,
+        batteryStrategy: batteryStrategy ?? this.batteryStrategy,
         disabledCodecs: automaticCodecs ? null : disabledCodecs ?? chosenCodecs,
         audioQuality: audioQuality ?? this.audioQuality,
         dubbedAudio: dubbedAudio ?? this.dubbedAudio,
@@ -1189,6 +1221,7 @@ class PlayerSettings {
         'bufferDefaults': 4,
         'subtitleStyleVersion': 2,
         'strategy': strategy.name,
+        'batteryStrategy': batteryStrategy.name,
         'disabledCodecs': chosenCodecs == null
             ? null
             : [

@@ -4788,5 +4788,10 @@
   "Drag the video while it fills the window": "Draga myndbandið meðan það fyllir gluggann",
   "Move the window": "Færa gluggann",
   "On a touch screen": "Á snertiskjá",
-  "Swipe up or down": "Strjúka upp eða niður"
+  "Swipe up or down": "Strjúka upp eða niður",
+  "Playback strategy on battery": "Spilunarstefna á rafhlöðu",
+  "Same as when plugged in": "Sú sama og í sambandi",
+  "Uses the playback strategy chosen for mains power": "Notar spilunarstefnuna sem valin er fyrir rafmagn úr innstungu",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Einnig þegar rafhlöðusparnaður er á; myndin breytist strax, streymi frá næsta myndskeiði",
+  "battery power saving laptop unplugged playback strategy": "rafhlaða orkusparnaður fartölva ekki í sambandi spilunarstefna"
 }

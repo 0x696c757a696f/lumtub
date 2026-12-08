@@ -4,9 +4,10 @@
 # playing measured): first as the app does, with the picture in the
 # DirectComposition visual under the window, then with LUMTUB_UNDER_WINDOW=0,
 # with the picture in Flutter's texture. It passes when the first went
-# under the window and its box shows the video (not magenta: the desktop
-# through a hole with nothing under it; not one flat colour), and the
-# second stayed in the texture. The CPU time and the frames Flutter drew in
+# under the window and its box shows the video as the texture does (no
+# more magenta, the desktop through a hole with nothing under it, than
+# the texture run; not one flat colour), and the second stayed in the
+# texture. The CPU time and the frames Flutter drew in
 # both are printed to compare.
 #
 #   under-window-check.ps1 <lumtub.exe> <video> <output folder>
@@ -64,7 +65,8 @@ function Measure-Middle([Drawing.Bitmap]$bitmap) {
 }
 
 # One run; the result.json the smoke check wrote, and whether the video
-# was seen in the window. What it prints goes to the host, so the function
+# the least magenta in its frames with a moving picture. What it prints goes
+# to the host, so the function
 # returns the table alone.
 function Invoke-Run([string]$Name, [string]$UnderWindow) {
   $dir = Join-Path $Out $Name
@@ -76,7 +78,7 @@ function Invoke-Run([string]$Name, [string]$UnderWindow) {
   $env:LUMTUB_UNDER_WINDOW = $UnderWindow
   $app = Start-Process -FilePath $Exe -PassThru -RedirectStandardOutput (Join-Path $dir 'stdout.txt') -RedirectStandardError (Join-Path $dir 'stderr.txt')
   $shot = 0
-  $seen = $false
+  $least = 1.0
   $clock = [Diagnostics.Stopwatch]::StartNew()
   while (-not $app.HasExited -and $clock.Elapsed.TotalSeconds -lt 300) {
     Start-Sleep -Seconds 3
@@ -96,7 +98,8 @@ function Invoke-Run([string]$Name, [string]$UnderWindow) {
     $bitmap.Save((Join-Path $dir ('screen-{0:D2}.png' -f $shot)), [Drawing.Imaging.ImageFormat]::Png)
     $m = Measure-Middle $bitmap
     Write-Host ('{0} screen-{1:D2}: magenta {2:N2}, spread {3:N3}' -f $Name, $shot, $m.magenta, $m.spread)
-    if ($m.magenta -lt 0.05 -and $m.spread -gt 0.08) { $seen = $true }
+    # The least magenta among frames that show a moving picture.
+    if ($m.spread -gt 0.08 -and $m.magenta -lt $least) { $least = $m.magenta }
     $graphics.Dispose()
     $bitmap.Dispose()
   }
@@ -108,7 +111,7 @@ function Invoke-Run([string]$Name, [string]$UnderWindow) {
   Select-String -Path ((Join-Path $dir 'stdout.txt'), (Join-Path $dir 'lumtub.log') | Where-Object { Test-Path $_ }) -Pattern 'DirectOutput|Windows: |Smoke check: frames' -ErrorAction SilentlyContinue | Select-Object -Last 20 | ForEach-Object { Write-Host $_.Line }
   $text = Get-Content (Join-Path $dir 'result.json') -Raw -ErrorAction SilentlyContinue
   $result = if ($text) { $text | ConvertFrom-Json } else { $null }
-  return @{ result = $result; seen = $seen }
+  return @{ result = $result; magenta = $least }
 }
 
 $under = Invoke-Run 'under-window' ''
@@ -123,8 +126,13 @@ foreach ($run in @(@('under the window', $under), @('in the texture', $texture))
 }
 $direct = $under.result.local.direct -eq $true -and $under.result.local.hold.shownDirect -eq $true
 $textureDirect = $texture.result.local.direct -eq $true
-if (-not ($direct -and $under.seen -and -not $textureDirect -and $texture.result.local.played)) {
-  Write-Output "Under-window check failed: under the window $direct, video seen $($under.seen), texture run direct $textureDirect"
+# The picture under the window shows as the texture does: no more of the
+# magenta window behind than the texture run, whose middle may take in a
+# little of the desktop around a small window.
+$seen = $under.magenta -lt 1 -and $under.magenta -le $texture.magenta + 0.02
+Write-Output ('magenta in the middle: under the window {0:N2}, in the texture {1:N2}' -f $under.magenta, $texture.magenta)
+if (-not ($direct -and $seen -and -not $textureDirect -and $texture.result.local.played)) {
+  Write-Output "Under-window check failed: under the window $direct, video seen $seen, texture run direct $textureDirect"
   exit 1
 }
 Write-Output 'Under-window check passed'

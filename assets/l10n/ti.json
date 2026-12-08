@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "መስኮት ክመልእ ከሎ ነቲ ቪድዮ ስሓቦ",
   "Move the window": "መስኮት ኣግዕዝ",
   "On a touch screen": "ኣብ ናይ ምንካእ ስክሪን",
-  "Swipe up or down": "ንላዕሊ ወይ ንታሕቲ ስሓቡ"
+  "Swipe up or down": "ንላዕሊ ወይ ንታሕቲ ስሓቡ",
+  "Playback strategy on battery": "ሜላ ጸወታ ብባትሪ",
+  "Same as when plugged in": "ከም እቲ ምስ ተሰክዐ",
+  "Uses the playback strategy chosen for mains power": "ነቲ ንቐንዲ ሓይሊ ዝተመርጸ ሜላ ጸወታ ይጥቀም",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}። ቆጣቢ ባትሪ ምስ ተወልዐ እውን ይሰርሕ፤ ስእሊ ብቕጽበት ይቕየር፣ ዥረታት ካብ ዝቕጽል ቪድዮ",
+  "battery power saving laptop unplugged playback strategy": "ባትሪ ምቑጣብ ሓይሊ ላፕቶፕ ዘይተሰክዐ ሜላ ጸወታ"
 }

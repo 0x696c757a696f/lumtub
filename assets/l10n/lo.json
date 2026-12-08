@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "ລາກວິດີໂອຂະນະທີ່ເຕັມໜ້າຕ່າງ",
   "Move the window": "ຍ້າຍໜ້າຕ່າງ",
   "On a touch screen": "ໃນໜ້າຈໍສຳຜັດ",
-  "Swipe up or down": "ປັດຂຶ້ນ ຫຼື ລົງ"
+  "Swipe up or down": "ປັດຂຶ້ນ ຫຼື ລົງ",
+  "Playback strategy on battery": "ຍຸດທະສາດການຫຼິ້ນເມື່ອໃຊ້ແບັດເຕີຣີ",
+  "Same as when plugged in": "ຄືກັບຕອນສຽບສາຍ",
+  "Uses the playback strategy chosen for mains power": "ໃຊ້ຍຸດທະສາດການຫຼິ້ນທີ່ເລືອກໄວ້ສຳລັບໄຟບ້ານ",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. ໃຊ້ໄດ້ເມື່ອເປີດໂໝດປະຢັດແບັດເຕີຣີນຳ; ພາບປ່ຽນທັນທີ, ສະຕຣີມເລີ່ມແຕ່ວິດີໂອຕໍ່ໄປ",
+  "battery power saving laptop unplugged playback strategy": "ແບັດເຕີຣີ ປະຢັດພະລັງງານ ແລັບທັອບ ບໍ່ສຽບສາຍ ຍຸດທະສາດການຫຼິ້ນ"
 }

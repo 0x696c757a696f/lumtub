@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "ୱିଣ୍ଡୋ ଭରିଥିବା ବେଳେ ଭିଡିଓ ଟାଣନ୍ତୁ",
   "Move the window": "ୱିଣ୍ଡୋ ଘୁଞ୍ଚାନ୍ତୁ",
   "On a touch screen": "ଟଚ୍ ସ୍କ୍ରିନରେ",
-  "Swipe up or down": "ଉପର କିମ୍ବା ତଳକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ"
+  "Swipe up or down": "ଉପର କିମ୍ବା ତଳକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ",
+  "Playback strategy on battery": "ବ୍ୟାଟେରୀରେ ପ୍ଲେବ୍ୟାକ ରଣନୀତି",
+  "Same as when plugged in": "ପ୍ଲଗ୍ ଇନ୍ ଥିବା ସମୟ ପରି",
+  "Uses the playback strategy chosen for mains power": "ମୁଖ୍ୟ ବିଦ୍ୟୁତ ପାଇଁ ବଛାଯାଇଥିବା ପ୍ଲେବ୍ୟାକ ରଣନୀତି ବ୍ୟବହାର କରେ",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}। ବ୍ୟାଟେରୀ ସେଭର ଚାଲୁ ଥିଲେ ମଧ୍ୟ; ଛବି ତୁରନ୍ତ ବଦଳେ, ଷ୍ଟ୍ରିମ ପରବର୍ତ୍ତୀ ଭିଡିଓରୁ",
+  "battery power saving laptop unplugged playback strategy": "ବ୍ୟାଟେରୀ ଶକ୍ତି ସଞ୍ଚୟ ଲାପଟପ ଅନପ୍ଲଗ ପ୍ଲେବ୍ୟାକ ରଣନୀତି"
 }

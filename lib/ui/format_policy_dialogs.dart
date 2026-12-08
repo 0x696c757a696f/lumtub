@@ -89,6 +89,16 @@ Future<void> pickPlaybackStrategy(BuildContext context, PlaybackStrategy current
       onSelected: onSelected,
     );
 
+Future<void> pickBatteryStrategy(
+        BuildContext context, BatteryStrategy current, ValueChanged<BatteryStrategy> onSelected) =>
+    pickDescribed(
+      context,
+      title: tr('Playback strategy on battery'),
+      current: current,
+      values: [for (final s in BatteryStrategy.values) (s, s.label, s.description)],
+      onSelected: onSelected,
+    );
+
 /// How this device decodes AV1 and what automatic playback does about it.
 String av1Note(PlayerSettings settings) {
   if (settings.disabledCodecs.contains(VideoCodec.av1)) return tr('AV1 is disabled');

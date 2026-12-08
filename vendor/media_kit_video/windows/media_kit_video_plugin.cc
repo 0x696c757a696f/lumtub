@@ -226,12 +226,23 @@ void MediaKitVideoPlugin::HandleMethodCall(
     auto handle =
         std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
     const bool on = std::get<bool>(arguments[flutter::EncodableValue("on")]);
+    // Lumtub: a standard range picture (hdr false), and a visual kept for a
+    // quick return while the picture moves (keep, with on false).
+    auto flag = [&arguments](const char* name, bool fallback) {
+      auto it = arguments.find(flutter::EncodableValue(name));
+      if (it == arguments.end() || !std::holds_alternative<bool>(it->second)) {
+        return fallback;
+      }
+      return std::get<bool>(it->second);
+    };
+    const bool hdr = flag("hdr", true);
+    const bool keep = flag("keep", false);
     auto handle_value = static_cast<int64_t>(std::stoll(handle.c_str()));
     auto shared_result =
         std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>>(
             std::move(result));
     video_output_manager_->SetDirect(
-        handle_value, on, flutter_window_,
+        handle_value, on, hdr, keep, flutter_window_,
         registrar_->GetView()->GetNativeWindow(),
         [this, shared_result](bool shown) {
           RunOnMainThread([shared_result, shown]() {

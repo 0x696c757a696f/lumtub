@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "填滿視窗時拖曳畫面",
   "Move the window": "移動視窗",
   "On a touch screen": "在觸控螢幕上",
-  "Swipe up or down": "上下滑動"
+  "Swipe up or down": "上下滑動",
+  "Playback strategy on battery": "用電池時的播放策略",
+  "Same as when plugged in": "與插電時相同",
+  "Uses the playback strategy chosen for mains power": "沿用插電時所揀的播放策略",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}。開啟慳電模式時亦會生效；畫面即時切換，影片串流由下一條片開始",
+  "battery power saving laptop unplugged playback strategy": "電池 慳電 手提電腦 拔電 播放策略"
 }

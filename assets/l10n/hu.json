@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Húzd a videót, amikor kitölti az ablakot",
   "Move the window": "Ablak mozgatása",
   "On a touch screen": "Érintőképernyőn",
-  "Swipe up or down": "Húzás felfelé vagy lefelé"
+  "Swipe up or down": "Húzás felfelé vagy lefelé",
+  "Playback strategy on battery": "Lejátszási stratégia akkumulátorról",
+  "Same as when plugged in": "Ugyanaz, mint hálózatról",
+  "Uses the playback strategy chosen for mains power": "A hálózati áramhoz választott lejátszási stratégiát használja",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Bekapcsolt akkumulátorkímélővel is; a kép azonnal vált, a streamek a következő videótól",
+  "battery power saving laptop unplugged playback strategy": "akkumulátor energiatakarékosság laptop kihúzva lejátszási stratégia"
 }

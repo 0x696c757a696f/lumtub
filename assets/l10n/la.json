@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Trahe pelliculam dum fenestram implet",
   "Move the window": "Fenestram move",
   "On a touch screen": "In velo tactili",
-  "Swipe up or down": "Sursum vel deorsum trahe"
+  "Swipe up or down": "Sursum vel deorsum trahe",
+  "Playback strategy on battery": "Consilium lusionis in pila electrica",
+  "Same as when plugged in": "Idem ac cum ad rete conexum",
+  "Uses the playback strategy chosen for mains power": "Consilium lusionis ad vim retis electam adhibet",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Etiam cum parsimonia pilae agitur; imago statim mutatur, fluxus a video sequenti",
+  "battery power saving laptop unplugged playback strategy": "pila parsimonia energiae computatrum portabile disiunctum consilium lusionis"
 }

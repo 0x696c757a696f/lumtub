@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Lohista videot, kui see täidab akna",
   "Move the window": "Liiguta akent",
   "On a touch screen": "Puuteekraanil",
-  "Swipe up or down": "Pühi üles või alla"
+  "Swipe up or down": "Pühi üles või alla",
+  "Playback strategy on battery": "Taasesitusstrateegia akutoitel",
+  "Same as when plugged in": "Sama mis vooluvõrgus",
+  "Uses the playback strategy chosen for mains power": "Kasutab vooluvõrgu jaoks valitud taasesitusstrateegiat",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Kehtib ka akusäästjaga; pilt vahetub kohe, voogud järgmisest videost",
+  "battery power saving laptop unplugged playback strategy": "aku energiasääst sülearvuti vooluvõrgust lahti taasesitusstrateegia"
 }

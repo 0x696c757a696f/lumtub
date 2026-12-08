@@ -52,14 +52,14 @@ void VideoOutputManager::Dispose(int64_t handle,
   });
 }
 
-void VideoOutputManager::SetDirect(int64_t handle, bool on, HWND root,
-                                   HWND view,
+void VideoOutputManager::SetDirect(int64_t handle, bool on, bool hdr,
+                                   bool keep, HWND root, HWND view,
                                    std::function<void(bool)> callback) {
   lifecycle_thread_pool_->Post([=]() {
     auto it = video_outputs_.find(handle);
     callback(it == video_outputs_.end()
                  ? !on
-                 : it->second->SetDirect(on, root, view));
+                 : it->second->SetDirect(on, hdr, keep, root, view));
   });
 }
 

@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "창을 가득 채웠을 때 동영상 드래그",
   "Move the window": "창 이동",
   "On a touch screen": "터치스크린에서",
-  "Swipe up or down": "위아래로 스와이프"
+  "Swipe up or down": "위아래로 스와이프",
+  "Playback strategy on battery": "배터리 사용 시 재생 전략",
+  "Same as when plugged in": "전원 연결 시와 동일",
+  "Uses the playback strategy chosen for mains power": "전원 연결 시 선택한 재생 전략을 사용합니다",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. 절전 모드가 켜져 있을 때도 적용되며, 화면은 바로 바뀌고 스트림은 다음 동영상부터 바뀝니다",
+  "battery power saving laptop unplugged playback strategy": "배터리 절전 노트북 전원 분리 재생 전략"
 }

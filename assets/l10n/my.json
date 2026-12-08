@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "ဝင်းဒိုးပြည့်နေစဉ် ဗီဒီယိုကို ဆွဲပါ",
   "Move the window": "ဝင်းဒိုး ရွှေ့ရန်",
   "On a touch screen": "ထိတွေ့မျက်နှာပြင်ပေါ်တွင်",
-  "Swipe up or down": "အပေါ် သို့မဟုတ် အောက် ပွတ်ဆွဲပါ"
+  "Swipe up or down": "အပေါ် သို့မဟုတ် အောက် ပွတ်ဆွဲပါ",
+  "Playback strategy on battery": "ဘက်ထရီသုံးနေစဉ် ဖွင့်ခြင်းမဟာဗျူဟာ",
+  "Same as when plugged in": "ပလပ်ထိုးထားချိန်နှင့် အတူတူ",
+  "Uses the playback strategy chosen for mains power": "ပင်မလျှပ်စစ်အတွက် ရွေးထားသော ဖွင့်ခြင်းမဟာဗျူဟာကို သုံးသည်",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}။ ဘက်ထရီချွေတာမုဒ် ဖွင့်ထားချိန်တွင်လည်း သက်ရောက်သည်; ပုံရိပ်ချက်ချင်းပြောင်းပြီး stream များမှာ နောက်ဗီဒီယိုမှ စတင်သည်",
+  "battery power saving laptop unplugged playback strategy": "ဘက်ထရီ ပါဝါချွေတာ လက်ပ်တော့ ပလပ်ဖြုတ် ဖွင့်ခြင်းမဟာဗျူဟာ"
 }

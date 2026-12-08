@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Buruta video inapojaza dirisha",
   "Move the window": "Sogeza dirisha",
   "On a touch screen": "Kwenye skrini ya kugusa",
-  "Swipe up or down": "Telezesha juu au chini"
+  "Swipe up or down": "Telezesha juu au chini",
+  "Playback strategy on battery": "Mkakati wa uchezaji ukitumia betri",
+  "Same as when plugged in": "Sawa na unapochomekwa",
+  "Uses the playback strategy chosen for mains power": "Hutumia mkakati wa uchezaji uliochaguliwa kwa umeme wa soketi",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Pia kiokoa betri kikiwa kimewashwa; picha hubadilika mara moja, mitiririko kuanzia video inayofuata",
+  "battery power saving laptop unplugged playback strategy": "betri kuokoa nishati kompyuta mpakato haijachomekwa mkakati wa uchezaji"
 }

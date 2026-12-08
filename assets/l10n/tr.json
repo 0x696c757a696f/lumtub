@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Pencereyi doldururken videoyu sürükleyin",
   "Move the window": "Pencereyi taşı",
   "On a touch screen": "Dokunmatik ekranda",
-  "Swipe up or down": "Yukarı veya aşağı kaydırın"
+  "Swipe up or down": "Yukarı veya aşağı kaydırın",
+  "Playback strategy on battery": "Pildeyken oynatma stratejisi",
+  "Same as when plugged in": "Prize takılıyken olduğu gibi",
+  "Uses the playback strategy chosen for mains power": "Şebeke gücü için seçilen oynatma stratejisini kullanır",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Pil tasarrufu açıkken de geçerlidir; görüntü hemen değişir, akışlar bir sonraki videodan itibaren",
+  "battery power saving laptop unplugged playback strategy": "pil güç tasarrufu dizüstü fişten çekili oynatma stratejisi"
 }

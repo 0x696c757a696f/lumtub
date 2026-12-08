@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Превуци видео док попуњава прозор",
   "Move the window": "Помери прозор",
   "On a touch screen": "На екрану осетљивом на додир",
-  "Swipe up or down": "Превуци нагоре или надоле"
+  "Swipe up or down": "Превуци нагоре или надоле",
+  "Playback strategy on battery": "Стратегија репродукције на батерији",
+  "Same as when plugged in": "Исто као кад је прикључено",
+  "Uses the playback strategy chosen for mains power": "Користи стратегију репродукције изабрану за мрежно напајање",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Важи и кад је укључена уштеда батерије; слика се мења одмах, стримови од следећег видеа",
+  "battery power saving laptop unplugged playback strategy": "батерија уштеда енергије лаптоп искључен стратегија репродукције"
 }

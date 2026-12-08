@@ -1200,10 +1200,16 @@ jobs:
           ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 \
             -t 15 -c:v prores_ks -profile:v 3 -pix_fmt yuv422p10le -color_primaries bt2020 -color_trc smpte2084 \
             -colorspace bt2020nc -c:a aac -shortest "$RUNNER_TEMP/hdr.mov"
+          # A standard range one for the check of the picture under the
+          # window, long enough for its measured minute.
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=30 -f lavfi -i sine=frequency=440 \
+            -t 75 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -shortest "$RUNNER_TEMP/sdr.mp4"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: hdr-sample
-          path: ${{ runner.temp }}/hdr.mov
+          path: |
+            ${{ runner.temp }}/hdr.mov
+            ${{ runner.temp }}/sdr.mp4
           if-no-files-found: error
 
   windows-hdr:
@@ -1236,6 +1242,15 @@ jobs:
           Expand-Archive -Path (Get-ChildItem "$env:RUNNER_TEMP/portable/*.zip").FullName -DestinationPath "$env:RUNNER_TEMP/app"
           $exe = (Get-ChildItem "$env:RUNNER_TEMP/app" -Recurse -Filter lumtub.exe | Select-Object -First 1).FullName
           windows/packaging/hdr-check.ps1 $exe "$env:RUNNER_TEMP/hdr.mov" "$env:RUNNER_TEMP/hdr"
+      - name: Standard range picture under the window
+        # The same over the magenta window with a standard range video,
+        # then once more in Flutter's texture to compare what playing costs
+        # (windows/packaging/under-window-check.ps1).
+        if: always()
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP/app" -Recurse -Filter lumtub.exe | Select-Object -First 1).FullName
+          windows/packaging/under-window-check.ps1 $exe "$env:RUNNER_TEMP/sdr.mp4" "$env:RUNNER_TEMP/hdr/sdr"
       - name: Upload the HDR check
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

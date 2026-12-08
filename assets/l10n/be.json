@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Перацягнуць відэа, калі яно на ўсё акно",
   "Move the window": "Перамясціць акно",
   "On a touch screen": "На сэнсарным экране",
-  "Swipe up or down": "Правесці ўверх або ўніз"
+  "Swipe up or down": "Правесці ўверх або ўніз",
+  "Playback strategy on battery": "Стратэгія прайгравання ад батарэі",
+  "Same as when plugged in": "Як пры падключэнні да сеткі",
+  "Uses the playback strategy chosen for mains power": "Выкарыстоўвае стратэгію прайгравання, выбраную для сеткі",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Таксама пры ўключаным рэжыме эканоміі батарэі; карцінка мяняецца адразу, патокі — з наступнага відэа",
+  "battery power saving laptop unplugged playback strategy": "батарэя энергазберажэнне ноўтбук без зарадкі стратэгія прайгравання"
 }

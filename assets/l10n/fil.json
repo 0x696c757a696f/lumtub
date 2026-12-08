@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "I-drag ang video habang puno ang window",
   "Move the window": "Ilipat ang window",
   "On a touch screen": "Sa touch screen",
-  "Swipe up or down": "Mag-swipe pataas o pababa"
+  "Swipe up or down": "Mag-swipe pataas o pababa",
+  "Playback strategy on battery": "Estratehiya sa playback kapag naka-baterya",
+  "Same as when plugged in": "Kapareho ng kapag nakasaksak",
+  "Uses the playback strategy chosen for mains power": "Ginagamit ang estratehiya sa playback na pinili para sa kuryente mula sa saksakan",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Pati kapag naka-on ang battery saver; agad nagbabago ang larawan, ang mga stream mula sa susunod na video",
+  "battery power saving laptop unplugged playback strategy": "baterya pagtitipid ng kuryente laptop hindi nakasaksak estratehiya sa playback"
 }

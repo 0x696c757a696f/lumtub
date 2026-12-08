@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "विंडो भरलेली असताना व्हिडिओ ओढा",
   "Move the window": "विंडो हलवा",
   "On a touch screen": "टच स्क्रीनवर",
-  "Swipe up or down": "वर किंवा खाली स्वाइप करा"
+  "Swipe up or down": "वर किंवा खाली स्वाइप करा",
+  "Playback strategy on battery": "बॅटरीवर प्लेबॅक धोरण",
+  "Same as when plugged in": "प्लग इन असतानासारखेच",
+  "Uses the playback strategy chosen for mains power": "मुख्य वीजेसाठी निवडलेले प्लेबॅक धोरण वापरते",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. बॅटरी सेव्हर चालू असतानाही; चित्र लगेच बदलते, स्ट्रीम पुढील व्हिडिओपासून",
+  "battery power saving laptop unplugged playback strategy": "बॅटरी वीज बचत लॅपटॉप अनप्लग प्लेबॅक धोरण"
 }

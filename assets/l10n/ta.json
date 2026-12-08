@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "சாளரத்தை நிரப்பும்போது வீடியோவை இழுக்கவும்",
   "Move the window": "சாளரத்தை நகர்த்து",
   "On a touch screen": "தொடுதிரையில்",
-  "Swipe up or down": "மேலே அல்லது கீழே ஸ்வைப் செய்யவும்"
+  "Swipe up or down": "மேலே அல்லது கீழே ஸ்வைப் செய்யவும்",
+  "Playback strategy on battery": "பேட்டரியில் இயக்க உத்தி",
+  "Same as when plugged in": "மின்னிணைப்பில் இருக்கும்போது போலவே",
+  "Uses the playback strategy chosen for mains power": "மின்னிணைப்புக்குத் தேர்ந்தெடுத்த இயக்க உத்தியைப் பயன்படுத்தும்",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. பேட்டரி சேமிப்பான் இயக்கத்தில் இருக்கும்போதும்; படம் உடனே மாறும், ஸ்ட்ரீம்கள் அடுத்த வீடியோவிலிருந்து",
+  "battery power saving laptop unplugged playback strategy": "பேட்டரி மின் சேமிப்பு மடிக்கணினி இணைப்பில்லை இயக்க உத்தி"
 }

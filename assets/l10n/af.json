@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Sleep die video terwyl dit die venster vul",
   "Move the window": "Skuif die venster",
   "On a touch screen": "Op ’n raakskerm",
-  "Swipe up or down": "Swiep op of af"
+  "Swipe up or down": "Swiep op of af",
+  "Playback strategy on battery": "Terugspeelstrategie op battery",
+  "Same as when plugged in": "Dieselfde as wanneer ingeprop",
+  "Uses the playback strategy chosen for mains power": "Gebruik die terugspeelstrategie wat vir netkrag gekies is",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Ook met batterybesparing aan; die beeld volg dadelik, strome vanaf die volgende video",
+  "battery power saving laptop unplugged playback strategy": "battery kragbesparing skootrekenaar uitgeprop terugspeelstrategie"
 }

@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Pəncərəni dolduranda videonu sürüşdürün",
   "Move the window": "Pəncərəni köçür",
   "On a touch screen": "Toxunma ekranında",
-  "Swipe up or down": "Yuxarı və ya aşağı sürüşdürün"
+  "Swipe up or down": "Yuxarı və ya aşağı sürüşdürün",
+  "Playback strategy on battery": "Batareyada oxutma strategiyası",
+  "Same as when plugged in": "Şəbəkəyə qoşulu olduğu kimi",
+  "Uses the playback strategy chosen for mains power": "Şəbəkə enerjisi üçün seçilmiş oxutma strategiyasından istifadə edir",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Batareyaya qənaət aktiv olanda da işləyir; görüntü dərhal dəyişir, axınlar növbəti videodan",
+  "battery power saving laptop unplugged playback strategy": "batareya enerjiyə qənaət noutbuk ayrılmış oxutma strategiyası"
 }

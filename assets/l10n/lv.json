@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Vilkt video, kad tas aizpilda logu",
   "Move the window": "Pārvietot logu",
   "On a touch screen": "Skārienekrānā",
-  "Swipe up or down": "Vilkt augšup vai lejup"
+  "Swipe up or down": "Vilkt augšup vai lejup",
+  "Playback strategy on battery": "Atskaņošanas stratēģija, darbojoties ar akumulatoru",
+  "Same as when plugged in": "Tāda pati kā pievienotam strāvai",
+  "Uses the playback strategy chosen for mains power": "Izmanto tīkla strāvai izvēlēto atskaņošanas stratēģiju",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Arī ar ieslēgtu akumulatora taupīšanu; attēls mainās uzreiz, straumes no nākamā video",
+  "battery power saving laptop unplugged playback strategy": "akumulators enerģijas taupīšana klēpjdators atvienots atskaņošanas stratēģija"
 }

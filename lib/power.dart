@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/services.dart' show MethodChannel;
 
+import 'device.dart';
+
 /// Whether the computer runs on battery (or, on Windows, with battery saver
 /// on; on a phone or tablet, with Low Power Mode or battery saver on, or
 /// running hot), when Lumtub does less in the background and draws the
@@ -45,6 +47,46 @@ abstract final class Power {
       calloc.free(status);
     }
   }
+
+  static bool? _hasBattery;
+
+  /// Whether the device has a battery of its own: a laptop, tablet or
+  /// phone, not a desktop PC or a TV. Read once; true where it cannot be
+  /// told (macOS until pmset answers).
+  static bool get hasBattery => _hasBattery ??= _readHasBattery();
+
+  static bool _readHasBattery() {
+    if (Platform.isIOS || Platform.isAndroid) return !Device.tv;
+    if (Platform.isLinux) {
+      try {
+        return Directory('/sys/class/power_supply').listSync().any((supply) =>
+            _readOr('${supply.path}/type').trim() == 'Battery' &&
+            _readOr('${supply.path}/scope').trim() != 'Device');
+      } catch (_) {
+        return true;
+      }
+    }
+    if (Platform.isMacOS) {
+      unawaited(Process.run('pmset', ['-g', 'batt']).then((result) {
+        if (result.exitCode == 0) {
+          _hasBattery = result.stdout.toString().contains('InternalBattery');
+        }
+      }, onError: (Object _) {}));
+      return true;
+    }
+    final call = _getSystemPowerStatus;
+    if (call == null) return true;
+    final status = calloc<Uint8>(12);
+    try {
+      if (call(status) == 0) return true;
+      return batteryOf(batteryFlag: status[1]);
+    } finally {
+      calloc.free(status);
+    }
+  }
+
+  /// Windows: BatteryFlag 128 is "no system battery"; 255 is unknown.
+  static bool batteryOf({required int batteryFlag}) => batteryFlag != 128;
 
   /// On battery (AC line 0) or with battery saver on (system status 1).
   static bool savingOf({required int acLine, required int systemStatus}) =>

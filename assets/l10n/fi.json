@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Vedä videota, kun se täyttää ikkunan",
   "Move the window": "Siirrä ikkunaa",
   "On a touch screen": "Kosketusnäytöllä",
-  "Swipe up or down": "Pyyhkäise ylös tai alas"
+  "Swipe up or down": "Pyyhkäise ylös tai alas",
+  "Playback strategy on battery": "Toistostrategia akkukäytössä",
+  "Same as when plugged in": "Sama kuin verkkovirralla",
+  "Uses the playback strategy chosen for mains power": "Käyttää verkkovirralle valittua toistostrategiaa",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Myös virransäästön ollessa päällä; kuva vaihtuu heti, suoratoistot seuraavasta videosta alkaen",
+  "battery power saving laptop unplugged playback strategy": "akku virransäästö kannettava irti verkosta toistostrategia"
 }

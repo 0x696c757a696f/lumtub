@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Hudula ividiyo uma igcwalisa iwindi",
   "Move the window": "Hambisa iwindi",
   "On a touch screen": "Esikrinini sokuthinta",
-  "Swipe up or down": "Swayipha phezulu noma phansi"
+  "Swipe up or down": "Swayipha phezulu noma phansi",
+  "Playback strategy on battery": "Isu lokudlala ku-battery",
+  "Same as when plugged in": "Kuyafana nalapho kuxhunyiwe",
+  "Uses the playback strategy chosen for mains power": "Lisebenzisa isu lokudlala elikhethelwe ugesi wasendlini",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Nalapho isilondolozi se-battery sivuliwe; isithombe sishintsha ngokushesha, ukusakazwa kusukela kuvidiyo elandelayo",
+  "battery power saving laptop unplugged playback strategy": "i-battery ukonga amandla i-laptop akuxhunyiwe isu lokudlala"
 }

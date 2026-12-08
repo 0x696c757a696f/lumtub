@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Tërhiq videon kur mbush dritaren",
   "Move the window": "Lëviz dritaren",
   "On a touch screen": "Në ekran me prekje",
-  "Swipe up or down": "Rrëshqit lart ose poshtë"
+  "Swipe up or down": "Rrëshqit lart ose poshtë",
+  "Playback strategy on battery": "Strategjia e luajtjes me bateri",
+  "Same as when plugged in": "E njëjtë si kur është në prizë",
+  "Uses the playback strategy chosen for mains power": "Përdor strategjinë e luajtjes të zgjedhur për rrymën elektrike",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Edhe kur kursyesi i baterisë është aktiv; figura ndryshon menjëherë, transmetimet nga videoja tjetër",
+  "battery power saving laptop unplugged playback strategy": "bateri kursim energjie laptop i shkëputur strategjia e luajtjes"
 }

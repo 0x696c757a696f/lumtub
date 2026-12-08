@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "ৱিণ্ড’ ভৰাই থকাৰ সময়ত ভিডিঅ’ টানক",
   "Move the window": "ৱিণ্ড’ স্থানান্তৰ কৰক",
   "On a touch screen": "টাচ স্ক্ৰীণত",
-  "Swipe up or down": "ওপৰলৈ বা তললৈ ছোৱাইপ কৰক"
+  "Swipe up or down": "ওপৰলৈ বা তললৈ ছোৱাইপ কৰক",
+  "Playback strategy on battery": "বেটাৰীত চলোঁতে প্লেবেক কৌশল",
+  "Same as when plugged in": "প্লাগ লগোৱা অৱস্থাৰ দৰেই",
+  "Uses the playback strategy chosen for mains power": "মেইন পাৱাৰৰ বাবে বাছি লোৱা প্লেবেক কৌশল ব্যৱহাৰ কৰে",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}। বেটাৰী সঞ্চয়কাৰী অন থাকিলেও প্ৰযোজ্য; ছবি লগে লগে সলনি হয়, ষ্ট্ৰীম পৰৱৰ্তী ভিডিঅ’ৰ পৰা",
+  "battery power saving laptop unplugged playback strategy": "বেটাৰী শক্তি সঞ্চয় লেপটপ প্লাগ নোলোৱা প্লেবেক কৌশল"
 }

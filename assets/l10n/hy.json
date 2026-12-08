@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Քաշել տեսանյութը, երբ այն լցնում է պատուհանը",
   "Move the window": "Տեղափոխել պատուհանը",
   "On a touch screen": "Սենսորային էկրանին",
-  "Swipe up or down": "Սահեցրեք վեր կամ վար"
+  "Swipe up or down": "Սահեցրեք վեր կամ վար",
+  "Playback strategy on battery": "Նվագարկման ռազմավարությունը մարտկոցով աշխատելիս",
+  "Same as when plugged in": "Նույնը, ինչ հոսանքին միացված ժամանակ",
+  "Uses the playback strategy chosen for mains power": "Օգտագործում է հոսանքի համար ընտրված նվագարկման ռազմավարությունը",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}։ Գործում է նաև մարտկոցի խնայողությունը միացված լինելիս. պատկերը փոխվում է անմիջապես, հոսքերը՝ հաջորդ տեսանյութից",
+  "battery power saving laptop unplugged playback strategy": "մարտկոց էներգախնայում նոութբուք անջատված նվագարկման ռազմավարություն"
 }

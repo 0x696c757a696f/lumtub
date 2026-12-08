@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Przeciągnij wideo, gdy wypełnia okno",
   "Move the window": "Przenieś okno",
   "On a touch screen": "Na ekranie dotykowym",
-  "Swipe up or down": "Przesuń w górę lub w dół"
+  "Swipe up or down": "Przesuń w górę lub w dół",
+  "Playback strategy on battery": "Strategia odtwarzania na baterii",
+  "Same as when plugged in": "Taka sama jak po podłączeniu do zasilania",
+  "Uses the playback strategy chosen for mains power": "Używa strategii odtwarzania wybranej dla zasilania sieciowego",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Także przy włączonym oszczędzaniu baterii; obraz zmienia się od razu, strumienie od następnego filmu",
+  "battery power saving laptop unplugged playback strategy": "bateria oszczędzanie energii laptop odłączony strategia odtwarzania"
 }

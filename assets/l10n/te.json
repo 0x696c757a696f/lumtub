@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "విండో నిండినప్పుడు వీడియోను లాగండి",
   "Move the window": "విండోను జరపండి",
   "On a touch screen": "టచ్ స్క్రీన్‌లో",
-  "Swipe up or down": "పైకి లేదా కిందికి స్వైప్ చేయండి"
+  "Swipe up or down": "పైకి లేదా కిందికి స్వైప్ చేయండి",
+  "Playback strategy on battery": "బ్యాటరీపై ప్లేబ్యాక్ వ్యూహం",
+  "Same as when plugged in": "ప్లగ్ ఇన్ చేసినప్పుడు లాగానే",
+  "Uses the playback strategy chosen for mains power": "మెయిన్స్ పవర్ కోసం ఎంచుకున్న ప్లేబ్యాక్ వ్యూహాన్ని ఉపయోగిస్తుంది",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. బ్యాటరీ సేవర్ ఆన్‌లో ఉన్నప్పుడు కూడా; చిత్రం వెంటనే మారుతుంది, స్ట్రీమ్‌లు తదుపరి వీడియో నుండి",
+  "battery power saving laptop unplugged playback strategy": "బ్యాటరీ పవర్ ఆదా ల్యాప్‌టాప్ అన్‌ప్లగ్ ప్లేబ్యాక్ వ్యూహం"
 }

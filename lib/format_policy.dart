@@ -87,7 +87,7 @@ class FormatPolicy {
   static String settingsJson(PlayerSettings settings,
           {int displayHeight = 0, String audioLanguage = ''}) =>
       jsonEncode({
-        'strategy': settings.strategy.name,
+        'strategy': settings.strategyNow.name,
         'disabled': [
           for (final c in VideoCodec.values)
             if (settings.disabledCodecs.contains(c)) c.name
@@ -201,11 +201,11 @@ class FormatPolicy {
   /// A one-line summary of the rule in force, for the settings page.
   static String summary(PlayerSettings settings) {
     final disabled = disabledNames(settings);
-    final order = settings.strategy == PlaybackStrategy.quality
+    final order = settings.strategyNow == PlaybackStrategy.quality
         ? tr('best resolution and frame rate first')
         : [for (final c in codecOrder(settings)) c.label].join(' › ');
     final rule = tr('Current rule: {0}, codec order {1}',
-        [settings.strategy.label, order.isEmpty ? tr('None') : order]);
+        [settings.strategyNow.label, order.isEmpty ? tr('None') : order]);
     return disabled.isEmpty ? rule : '$rule${tr(', disabled: {0}', [disabled])}';
   }
 }

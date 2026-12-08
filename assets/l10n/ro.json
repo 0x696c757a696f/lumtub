@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Trage videoclipul când umple fereastra",
   "Move the window": "Mută fereastra",
   "On a touch screen": "Pe un ecran tactil",
-  "Swipe up or down": "Glisează în sus sau în jos"
+  "Swipe up or down": "Glisează în sus sau în jos",
+  "Playback strategy on battery": "Strategie de redare pe baterie",
+  "Same as when plugged in": "La fel ca atunci când e conectat la priză",
+  "Uses the playback strategy chosen for mains power": "Folosește strategia de redare aleasă pentru alimentarea de la rețea",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Și cu economisirea bateriei activată; imaginea se schimbă imediat, fluxurile de la următorul videoclip",
+  "battery power saving laptop unplugged playback strategy": "baterie economisire energie laptop deconectat strategie de redare"
 }

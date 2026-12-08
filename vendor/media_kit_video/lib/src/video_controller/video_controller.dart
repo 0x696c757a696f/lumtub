@@ -168,11 +168,12 @@ class VideoController {
   /// decoding straight into a SurfaceView, which Android composites itself,
   /// as HDR on an HDR screen) or back to the texture. False when no
   /// surface came, as when no [Video] shows this controller; the texture
-  /// stays then.
-  Future<bool> showDirectSurface(bool on) async {
+  /// stays then. On Windows, [hdr] false puts a standard range picture
+  /// under the window (NativeVideoController.showLayer).
+  Future<bool> showDirectSurface(bool on, {bool hdr = true}) async {
     final instance = await platform.future;
     if (instance is AndroidVideoController) return instance.showDirectSurface(on);
-    if (instance is NativeVideoController) return instance.showLayer(on);
+    if (instance is NativeVideoController) return instance.showLayer(on, hdr: hdr);
     return !on;
   }
 

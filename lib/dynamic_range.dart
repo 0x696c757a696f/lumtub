@@ -113,7 +113,7 @@ String rangeChoice(String id, Map<String, dynamic> info, PlayerSettings settings
   return 'Range of $id: picked ${picked.isEmpty ? 'no picture' : named(picked.first)}; '
       '${offered.isEmpty ? 'no HDR version offered' : '${offered.length} HDR versions offered '
           '(${offered.take(4).map(named).join(', ')})'}; '
-      'setting ${settings.hdr.name}, strategy ${settings.strategy.name}, '
+      'setting ${settings.hdr.name}, strategy ${settings.strategyNow.name}, '
       'screen ${FormatPolicy.nativeHdr ? 'shows HDR' : 'standard range'}, '
       'hardware ${hardware.isEmpty ? 'none' : hardware.join('+')}';
 }

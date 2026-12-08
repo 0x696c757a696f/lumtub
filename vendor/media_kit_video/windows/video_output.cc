@@ -182,10 +182,8 @@ void VideoOutput::NotifyRender() {
 void VideoOutput::Render() {
   const auto start = std::chrono::steady_clock::now();
   // Lumtub: the picture goes under the window instead of to Flutter.
-  if (direct_ != nullptr && surface_manager_ != nullptr) {
-    surface_manager_->MakeCurrent(true);
-    direct_->Draw(render_context_);
-    surface_manager_->MakeCurrent(false);
+  if (direct_active_ && direct_ != nullptr && surface_manager_ != nullptr) {
+    DrawDirect();
     render_timing_.Add(std::chrono::steady_clock::now() - start);
     return;
   }
@@ -568,24 +566,31 @@ int64_t VideoOutput::GetVideoHeight() {
   return height;
 }
 
-bool VideoOutput::SetDirect(bool on, HWND root, HWND view) {
+bool VideoOutput::SetDirect(bool on, bool hdr, bool keep, HWND root,
+                            HWND view) {
   return thread_pool_ref_
-      ->Post([this, on, root, view]() {
+      ->Post([this, on, hdr, keep, root, view]() {
         if (destroyed_ || surface_manager_ == nullptr) return !on;
-        if (on == (direct_ != nullptr)) return true;
+        if (on == direct_active_ && (on || keep || direct_ == nullptr) &&
+            (!on || hdr == direct_hdr_)) {
+          return true;
+        }
         surface_manager_->MakeCurrent(true);
-        if (on) {
+        if (on && (direct_ == nullptr || hdr != direct_hdr_)) {
           char force[4] = {};
           const bool check =
               ::GetEnvironmentVariableA("LUMTUB_SMOKE_HDR_SCREEN", force,
                                         sizeof(force)) > 0 &&
               force[0] == '1';
+          direct_.reset();
           direct_ = DirectOutput::Create(
               surface_manager_->device(), surface_manager_->display(),
-              surface_manager_->context(), root, view, check);
-        } else {
+              surface_manager_->context(), root, view, check, hdr);
+          direct_hdr_ = hdr;
+        } else if (!on && !keep) {
           direct_.reset();
         }
+        direct_active_ = on && direct_ != nullptr;
         surface_manager_->MakeCurrent(false);
         if (!on || direct_ != nullptr) {
           // The new output gets a picture at once, a paused one too.
@@ -597,6 +602,19 @@ bool VideoOutput::SetDirect(bool on, HWND root, HWND view) {
       .get();
 }
 
+void VideoOutput::DrawDirect() {
+  // At most the size the texture would have (the view's box, or a small
+  // one while the view is hidden), scaled up by DirectComposition as
+  // Flutter scales the texture.
+  const auto width = GetVideoWidth();
+  const auto height = GetVideoHeight();
+  surface_manager_->MakeCurrent(true);
+  direct_->Draw(render_context_, static_cast<int>(width),
+                static_cast<int>(height),
+                [this]() { surface_manager_->Finish(); });
+  surface_manager_->MakeCurrent(false);
+}
+
 void VideoOutput::SetDirectRect(double x, double y, double width,
                                 double height) {
   thread_pool_ref_->Post([this, x, y, width, height]() {
@@ -604,8 +622,7 @@ void VideoOutput::SetDirectRect(double x, double y, double width,
       return;
     }
     direct_->SetRect(x, y, width, height);
-    surface_manager_->MakeCurrent(true);
-    direct_->Draw(render_context_);
-    surface_manager_->MakeCurrent(false);
+    if (!direct_active_) return;
+    DrawDirect();
   });
 }

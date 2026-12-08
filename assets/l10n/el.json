@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Σύρσιμο του βίντεο όταν γεμίζει το παράθυρο",
   "Move the window": "Μετακίνηση παραθύρου",
   "On a touch screen": "Σε οθόνη αφής",
-  "Swipe up or down": "Σύρσιμο πάνω ή κάτω"
+  "Swipe up or down": "Σύρσιμο πάνω ή κάτω",
+  "Playback strategy on battery": "Στρατηγική αναπαραγωγής με μπαταρία",
+  "Same as when plugged in": "Ίδια με όταν είναι στην πρίζα",
+  "Uses the playback strategy chosen for mains power": "Χρησιμοποιεί τη στρατηγική αναπαραγωγής που επιλέχθηκε για το ρεύμα",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Ισχύει και με ενεργή την εξοικονόμηση μπαταρίας· η εικόνα αλλάζει αμέσως, οι ροές από το επόμενο βίντεο",
+  "battery power saving laptop unplugged playback strategy": "μπαταρία εξοικονόμηση ενέργειας φορητός αποσυνδεδεμένος στρατηγική αναπαραγωγής"
 }

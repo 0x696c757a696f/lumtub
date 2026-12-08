@@ -19,6 +19,7 @@
 #include <dxgi1_6.h>
 #include <wrl.h>
 
+#include <functional>
 #include <memory>
 #include <mutex>
 
@@ -34,15 +35,17 @@ class DirectOutput {
 
   // Makes the swap chain and its visual under |root|, on |device|, drawn
   // to through |display| and |context| (ANGLE's, current on this thread
-  // when Draw is called). Null when it cannot. |force_colour| keeps going
-  // without HDR10 output (the build machine's check, whose display has
-  // none). Render thread.
+  // when Draw is called). Null when it cannot. With |hdr| the swap chain
+  // is HDR10, and |force_colour| keeps going without HDR10 output (the
+  // build machine's check, whose display has none); without, it is
+  // standard range (sRGB). Render thread.
   static std::unique_ptr<DirectOutput> Create(ID3D11Device* device,
                                               EGLDisplay display,
                                               EGLContext context,
                                               HWND root,
                                               HWND view,
-                                              bool force_colour);
+                                              bool force_colour,
+                                              bool hdr);
 
   ~DirectOutput();
 
@@ -50,8 +53,14 @@ class DirectOutput {
   void SetRect(double x, double y, double width, double height);
 
   // Draws mpv's picture into the swap chain and presents it. Render
-  // thread, with ANGLE's context current.
-  void Draw(mpv_render_context* render_context);
+  // thread, with ANGLE's context current. The picture is drawn at most
+  // |limit_width| x |limit_height| (the size the texture would have; 0
+  // for none) and DirectComposition scales it to the box. |finish| waits
+  // until the GPU has drawn it.
+  void Draw(mpv_render_context* render_context,
+            int limit_width,
+            int limit_height,
+            const std::function<void()>& finish);
 
  private:
   DirectOutput() = default;
@@ -81,8 +90,11 @@ class DirectOutput {
 
   int width_ = 0;
   int height_ = 0;
+  // Where the box is in |root_| and how big, in physical pixels.
   int left_ = 0;
   int top_ = 0;
+  int box_width_ = 0;
+  int box_height_ = 0;
   bool drawn_ = false;
 
   std::mutex rect_mutex_;

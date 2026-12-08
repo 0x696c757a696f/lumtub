@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Arrastra o vídeo mentres enche a xanela",
   "Move the window": "Mover a xanela",
   "On a touch screen": "Nunha pantalla táctil",
-  "Swipe up or down": "Pasar o dedo arriba ou abaixo"
+  "Swipe up or down": "Pasar o dedo arriba ou abaixo",
+  "Playback strategy on battery": "Estratexia de reprodución con batería",
+  "Same as when plugged in": "A mesma que enchufado",
+  "Uses the playback strategy chosen for mains power": "Usa a estratexia de reprodución escollida para a corrente",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Tamén co aforro de batería activado; a imaxe cambia de inmediato, os fluxos desde o seguinte vídeo",
+  "battery power saving laptop unplugged playback strategy": "batería aforro de enerxía portátil desenchufado estratexia de reprodución"
 }

@@ -4803,5 +4803,10 @@
   "Drag the video while it fills the window": "Цонхыг дүүргэж байх үед видеог чирнэ үү",
   "Move the window": "Цонхыг зөөх",
   "On a touch screen": "Мэдрэгч дэлгэц дээр",
-  "Swipe up or down": "Дээш эсвэл доош шударна уу"
+  "Swipe up or down": "Дээш эсвэл доош шударна уу",
+  "Playback strategy on battery": "Батарейгаар ажиллах үеийн тоглуулах стратеги",
+  "Same as when plugged in": "Цахилгаанд залгасан үеийнхтэй адил",
+  "Uses the playback strategy chosen for mains power": "Сүлжээний тэжээлд сонгосон тоглуулах стратегийг ашиглана",
+  "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Батарей хэмнэлт асаалттай үед ч; дүрс шууд солигдоно, урсгал дараагийн видеоноос",
+  "battery power saving laptop unplugged playback strategy": "батарей эрчим хүч хэмнэлт зөөврийн компьютер салгасан тоглуулах стратеги"
 }

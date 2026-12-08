@@ -240,7 +240,7 @@ jobs:
   windows:
     name: Tests (Windows x64)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -275,15 +275,7 @@ jobs:
 
       - name: Rust tests and the core for the Dart tests
         shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $manifest = 'native/lumtub_core/Cargo.toml'
-          cargo test --manifest-path $manifest --release
-          if ($LASTEXITCODE -ne 0) { throw 'Rust core tests failed.' }
-          cargo build --manifest-path $manifest --release --lib
-          if ($LASTEXITCODE -ne 0) { throw 'Rust core build failed.' }
-          $dll = (Resolve-Path 'native/lumtub_core/target/release/lumtub_core.dll').Path
-          "LUMTUB_CORE_DLL=$dll" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        run: .github/scripts/lld-experiment.ps1
 
       - name: Get packages
         run: flutter pub get

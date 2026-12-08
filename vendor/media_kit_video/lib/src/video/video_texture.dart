@@ -433,6 +433,7 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
                                         notifier: notifier,
                                         parameters: videoViewParameters,
                                         visible: _visible,
+                                        view: this,
                                       )
                                     : fitted!,
                               )
@@ -488,12 +489,28 @@ class VideoState extends State<Video> with WidgetsBindingObserver {
                                                           PlatformViewHitTestBehavior
                                                               .transparent,
                                                     )
-                                                  : Texture(
-                                                      textureId: id,
-                                                      filterQuality:
-                                                          videoViewParameters
-                                                              .filterQuality,
-                                                    ),
+                                                  // Lumtub: where the
+                                                  // picture is, for the
+                                                  // way back under the
+                                                  // window (Windows).
+                                                  : notifier is NativeVideoController &&
+                                                          Platform.isWindows
+                                                      ? _BoxReport(
+                                                          controller: notifier,
+                                                          view: this,
+                                                          child: Texture(
+                                                            textureId: id,
+                                                            filterQuality:
+                                                                videoViewParameters
+                                                                    .filterQuality,
+                                                          ),
+                                                        )
+                                                      : Texture(
+                                                          textureId: id,
+                                                          filterQuality:
+                                                              videoViewParameters
+                                                                  .filterQuality,
+                                                        ),
                                             ),
                                             // Keep the |Texture| hidden before the first frame renders. In native implementation, if no default frame size is passed (through VideoController), a starting 1 pixel sized texture/surface is created to initialize the render context & check for H/W support.
                                             // This is then resized based on the video dimensions & accordingly texture ID, texture, EGLDisplay, EGLSurface etc. (depending upon platform) are also changed. Just don't show that 1 pixel texture to the UI.
@@ -670,13 +687,20 @@ class _FillingLayer extends StatelessWidget {
 /// would be. A hybrid composition view: Android composites the surface
 /// itself, as HDR on an HDR screen, with Flutter's drawing above it.
 class _DirectSurface extends StatelessWidget {
-  const _DirectSurface({required this.notifier, required this.parameters, required this.visible});
+  const _DirectSurface(
+      {required this.notifier,
+      required this.parameters,
+      required this.visible,
+      required this.view});
 
   static const viewType = 'com.alexmercerind/media_kit_video/direct_surface';
 
   final PlatformVideoController notifier;
   final VideoViewParameters parameters;
   final bool visible;
+
+  /// The [Video] showing it, the same for its texture ([_BoxReport]).
+  final Object view;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<Rect?>(
@@ -692,7 +716,14 @@ class _DirectSurface extends StatelessWidget {
           // Linux and Windows: mpv draws into a surface under the window;
           // the view leaves the box clear and tells where it is.
           final native = notifier;
-          if ((Platform.isLinux || Platform.isWindows) && native is NativeVideoController) {
+          // Windows, a standard range picture: the clear box is the
+          // picture's own, laid out as the texture is, and mpv fills it.
+          final underWindow = Platform.isWindows &&
+              native is NativeVideoController &&
+              native.underWindow;
+          if ((Platform.isLinux || Platform.isWindows) &&
+              native is NativeVideoController &&
+              !underWindow) {
             debugPrint('media_kit: subsurface hole for $rect');
             return _SubsurfaceHole(controller: native);
           }
@@ -716,6 +747,17 @@ class _DirectSurface extends StatelessWidget {
               picture.width * sizes.destination.width / sizes.source.width,
               picture.height * sizes.destination.height / sizes.source.height,
             );
+            if (underWindow) {
+              return OverflowBox(
+                alignment: parameters.alignment,
+                minWidth: size.width,
+                maxWidth: size.width,
+                minHeight: size.height,
+                maxHeight: size.height,
+                child: _SubsurfaceHole(
+                    controller: native, view: view),
+              );
+            }
             return OverflowBox(
               alignment: parameters.alignment,
               minWidth: size.width,
@@ -754,12 +796,17 @@ class _DirectSurface extends StatelessWidget {
 /// covers the subsurface under them, and sent to the plugin whenever it
 /// moves (checked every frame, as a moved ancestor does not repaint it).
 class _SubsurfaceHole extends LeafRenderObjectWidget {
-  const _SubsurfaceHole({required this.controller});
+  const _SubsurfaceHole({required this.controller, this.view});
 
   final NativeVideoController controller;
 
+  /// Set for a standard range picture under the window on Windows: the
+  /// [Video] showing it, told to [NativeVideoController.reportBox].
+  final Object? view;
+
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderSubsurfaceHole(controller);
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSubsurfaceHole(controller, view);
 
   @override
   void updateRenderObject(BuildContext context, _RenderSubsurfaceHole renderObject) {
@@ -768,9 +815,10 @@ class _SubsurfaceHole extends LeafRenderObjectWidget {
 }
 
 class _RenderSubsurfaceHole extends RenderBox {
-  _RenderSubsurfaceHole(this.controller);
+  _RenderSubsurfaceHole(this.controller, this.view);
 
   NativeVideoController controller;
+  final Object? view;
   Rect? _sent;
 
   static final _shown = <_RenderSubsurfaceHole>{};
@@ -785,6 +833,8 @@ class _RenderSubsurfaceHole extends RenderBox {
   void _report() {
     if (!attached || !hasSize) return;
     final rect = MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size);
+    final view = this.view;
+    if (view != null) controller.reportBox(view, rect);
     if (rect == _sent) return;
     if (_sent == null) debugPrint('media_kit: subsurface box $rect');
     _sent = rect;
@@ -794,6 +844,8 @@ class _RenderSubsurfaceHole extends RenderBox {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
+    final view = this.view;
+    if (view != null) controller.viewAttached(view, true);
     _shown.add(this);
     if (!_watching) {
       _watching = true;
@@ -807,6 +859,8 @@ class _RenderSubsurfaceHole extends RenderBox {
   void detach() {
     _shown.remove(this);
     _sent = null;
+    final view = this.view;
+    if (view != null) controller.viewAttached(view, false);
     super.detach();
   }
 
@@ -819,5 +873,63 @@ class _RenderSubsurfaceHole extends RenderBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     context.canvas.drawRect(offset & size, Paint()..blendMode = BlendMode.clear);
+  }
+}
+
+/// Lumtub: on Windows, tells the controller where the texture shows the
+/// picture after every frame ([NativeVideoController.reportBox]), so a
+/// standard range picture goes back under the window once its box keeps
+/// still.
+class _BoxReport extends SingleChildRenderObjectWidget {
+  const _BoxReport(
+      {required this.controller, required this.view, required super.child});
+
+  final NativeVideoController controller;
+  final Object view;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBoxReport(controller, view);
+}
+
+class _RenderBoxReport extends RenderProxyBox {
+  _RenderBoxReport(this.controller, this.view);
+
+  final NativeVideoController controller;
+  final Object view;
+
+  static final _shown = <_RenderBoxReport>{};
+  static bool _watching = false;
+
+  static void _afterFrame(Duration _) {
+    for (final report in _shown.toList()) {
+      if (!report.attached || !report.hasSize) continue;
+      report.controller.reportBox(
+          report.view,
+          MatrixUtils.transformRect(
+              report.getTransformTo(null), Offset.zero & report.size));
+    }
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    controller.viewAttached(view, true);
+    _shown.add(this);
+    if (!_watching) {
+      _watching = true;
+      SchedulerBinding.instance.addPersistentFrameCallback((_) {
+        if (_shown.isNotEmpty) {
+          SchedulerBinding.instance.addPostFrameCallback(_afterFrame);
+        }
+      });
+    }
+  }
+
+  @override
+  void detach() {
+    _shown.remove(this);
+    controller.viewAttached(view, false);
+    super.detach();
   }
 }

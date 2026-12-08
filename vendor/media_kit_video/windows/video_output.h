@@ -88,9 +88,11 @@ class VideoOutput {
   // Lumtub: frame timings since the last call, for the log.
   std::string TakeStats();
 
-  // Lumtub: shows the picture in a 10-bit HDR visual under |root| instead
-  // of the texture, or stops; false when it cannot (direct_output.h).
-  bool SetDirect(bool on, HWND root, HWND view);
+  // Lumtub: shows the picture in a 10-bit visual under |root| instead of
+  // the texture (HDR10 when |hdr|), or stops; false when it cannot
+  // (direct_output.h). Stopping with |keep| draws into the texture again
+  // but keeps the visual, so the picture returns to it at once.
+  bool SetDirect(bool on, bool hdr, bool keep, HWND root, HWND view);
 
   // Lumtub: the picture's box in the view while it shows under the window,
   // in logical pixels.
@@ -102,6 +104,9 @@ class VideoOutput {
   void StopForEngineShutdown();
 
  private:
+  // Lumtub: draws the frame into |direct_|. Render thread.
+  void DrawDirect();
+
   void NotifyRender();
 
   void Render();
@@ -150,6 +155,10 @@ class VideoOutput {
 
   std::unique_ptr<ANGLESurfaceManager> surface_manager_ = nullptr;
   std::unique_ptr<DirectOutput> direct_ = nullptr;
+  // Lumtub: whether frames go to |direct_| (false while it is kept aside)
+  // and whether it was made for HDR10.
+  bool direct_active_ = false;
+  bool direct_hdr_ = false;
   std::unordered_map<int64_t,
                      std::unique_ptr<FlutterDesktopGpuSurfaceDescriptor>>
       textures_ = {};

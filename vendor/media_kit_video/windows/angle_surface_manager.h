@@ -84,6 +84,10 @@ class ANGLESurfaceManager {
 
   void MakeCurrent(bool value);
 
+  // Lumtub: waits until the GPU has drawn what was sent (WaitForFrame, or
+  // glFinish without its fence), with the context current.
+  void Finish() { SwapBuffers(); }
+
   // Lumtub: how long drawing and Flutter's reads take, lock waits included.
   FrameTiming draw_timing;
   // Lumtub: the glFinish part of draw_timing, and how long a finished

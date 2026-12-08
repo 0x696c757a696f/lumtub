@@ -410,8 +410,9 @@ extension PictureHealth on AppController {
   Future<void> _logUpscaling(NativePlayer platform) async {
     if (settings.upscaling == Upscaling.off || _upscaleLoggedIn == _playSerial) return;
     _upscaleLoggedIn = _playSerial;
-    // An HDR picture shown as HDR goes from the decoder to the screen.
-    if (_directOutput) {
+    // An HDR picture shown as HDR goes from the decoder to the screen;
+    // under the window on Linux and Windows mpv still draws it.
+    if (_directOutput && !Platform.isLinux && !Platform.isWindows) {
       logInfo(
           'Picture enhancement ${settings.upscaling.name}: not running (direct output: MediaCodec draws the picture)');
       return;
@@ -563,7 +564,10 @@ extension PictureHealth on AppController {
     final video = videoController;
     if (video == null) return;
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
-    if (!DynamicRange.isHdrTransfer(gamma)) return;
+    if (!DynamicRange.isHdrTransfer(gamma)) {
+      if (Platform.isWindows) await _chooseUnderWindow(video);
+      return;
+    }
     if (!PictureTransform.isDefaultNow) {
       _directLeft = true;
       return;
@@ -593,6 +597,48 @@ extension PictureHealth on AppController {
       logInfo('HDR ($gamma) on $system: $layer could not be made; mpv maps it to standard range');
     }
   }
+
+  /// On Windows a standard range picture goes to a visual under the window
+  /// as an HDR one does, drawn by mpv with every picture setting: Flutter
+  /// then draws only when its own drawing changes instead of for every
+  /// video frame, and Windows composites the window again only for that.
+  /// While the picture's box moves it goes to the texture for a moment
+  /// (NativeVideoController.reportBox). It stays in the texture where
+  /// Flutter's drawing changes the picture or shows through: mirroring,
+  /// turning or zooming, the warm light, and the window glass.
+  /// LUMTUB_UNDER_WINDOW=0 keeps it in the texture, to compare.
+  Future<void> _chooseUnderWindow(VideoController video) async {
+    if (Platform.environment['LUMTUB_UNDER_WINDOW'] == '0') return;
+    final why = !PictureTransform.isDefaultNow
+        ? 'mirroring, turning or zooming'
+        : await _warmKeepsRenderer()
+            ? 'the warm light'
+            : _glassShown
+                ? 'the window glass'
+                : null;
+    if (why != null) {
+      _directLeft = true;
+      logInfo('Windows: the picture stays in Flutter\'s texture for $why');
+      return;
+    }
+    if (await video.showDirectSurface(true, hdr: false)) {
+      _directOutput = true;
+      _hdrNative = false;
+      logInfo('Windows: the picture goes to a visual under the window; '
+          'Flutter no longer redraws the window for each video frame');
+    } else {
+      _directLeft = true;
+      logInfo(
+          'Windows: no visual under the window could be made; the picture stays in Flutter\'s texture');
+    }
+  }
+
+  /// Whether the window lets the desktop through (窗口透明).
+  bool get _glassShown => appearance.windowGlass && WindowGlass.state.value.shown;
+
+  /// Whether a standard range picture shows under the window (Windows),
+  /// which the window glass coming on ends.
+  bool get underWindow => _directOutput && !_hdrNative && Platform.isWindows;
 
   /// Android fell to decoding on the CPU although the phone decodes this
   /// codec in hardware (MediaCodecList, [PlayerSettings.decoderResults]).
@@ -709,8 +755,11 @@ extension PictureHealth on AppController {
     final platform = player?.platform;
     if (player == null || platform is! NativePlayer) return;
     if (Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
-      logInfo('${Platform.operatingSystem}: $needed needs mpv\'s texture; '
-          'the HDR picture is mapped to standard range');
+      logInfo(_hdrNative
+          ? '${Platform.operatingSystem}: $needed needs mpv\'s texture; '
+              'the HDR picture is mapped to standard range'
+          : '${Platform.operatingSystem}: $needed needs mpv\'s texture; '
+              'the picture leaves the visual under the window');
       _directOutput = false;
       _hdrNative = false;
       _directLeft = true;
@@ -764,6 +813,8 @@ extension PictureHealth on AppController {
   /// A change to the picture settings that needs the renderer ends direct
   /// output for this video.
   void _directOutputFits() {
+    // Under the window on Windows mpv still draws the picture.
+    if (Platform.isWindows) return;
     if (_directOutput && PlayerOptionApplicator.needsRenderer(settings)) {
       unawaited(_rendererFor('a picture setting'));
     }
@@ -790,7 +841,9 @@ extension PictureHealth on AppController {
           transfer: transfer,
           primaries: primaries,
           screen: screen,
-          path: _directOutput ? DynamicRangePath.direct : DynamicRangePath.standard,
+          path: _directOutput && Platform.isAndroid
+              ? DynamicRangePath.direct
+              : DynamicRangePath.standard,
           output: DynamicRangeOutput.sdr);
     }
     if (_hdrNative) {

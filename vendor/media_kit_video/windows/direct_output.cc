@@ -1,10 +1,11 @@
-// Lumtub: HDR video in a DirectComposition visual under the window
+// Lumtub: video in a DirectComposition visual under the window
 // (direct_output.h).
 
 #include "direct_output.h"
 
 #include <GLES2/gl2ext.h>
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <vector>
@@ -125,7 +126,8 @@ std::unique_ptr<DirectOutput> DirectOutput::Create(ID3D11Device* device,
                                                    EGLContext context,
                                                    HWND root,
                                                    HWND view,
-                                                   bool force_colour) {
+                                                   bool force_colour,
+                                                   bool hdr) {
   if (device == nullptr || display == EGL_NO_DISPLAY ||
       context == EGL_NO_CONTEXT || root == nullptr || view == nullptr) {
     return nullptr;
@@ -193,15 +195,20 @@ std::unique_ptr<DirectOutput> DirectOutput::Create(ID3D11Device* device,
   }
   UINT support = 0;
   const bool hdr10 =
+      hdr &&
       SUCCEEDED(self->swap_chain_->CheckColorSpaceSupport(
           DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020, &support)) &&
       (support & DXGI_SWAP_CHAIN_COLOR_SPACE_SUPPORT_FLAG_PRESENT) &&
       SUCCEEDED(self->swap_chain_->SetColorSpace1(
           DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020));
-  if (!hdr10 && !force_colour) {
+  if (hdr && !hdr10 && !force_colour) {
     std::cout << "media_kit: DirectOutput: the swap chain cannot be HDR10"
               << std::endl;
     return nullptr;
+  }
+  if (!hdr10) {
+    // Standard range, as Flutter's own drawing.
+    self->swap_chain_->SetColorSpace1(DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
   }
 
   hr = ::DCompositionCreateDevice(dxgi_device.Get(),
@@ -214,6 +221,12 @@ std::unique_ptr<DirectOutput> DirectOutput::Create(ID3D11Device* device,
   }
   if (SUCCEEDED(hr)) hr = self->composition_->CreateVisual(&self->visual_);
   if (SUCCEEDED(hr)) hr = self->visual_->SetContent(self->swap_chain_.Get());
+  // A picture drawn smaller than its box is scaled as Flutter scales the
+  // texture.
+  if (SUCCEEDED(hr)) {
+    hr = self->visual_->SetBitmapInterpolationMode(
+        DCOMPOSITION_BITMAP_INTERPOLATION_MODE_LINEAR);
+  }
   if (SUCCEEDED(hr)) hr = self->target_->SetRoot(self->visual_.Get());
   if (SUCCEEDED(hr)) hr = self->composition_->Commit();
   if (FAILED(hr)) {
@@ -222,7 +235,9 @@ std::unique_ptr<DirectOutput> DirectOutput::Create(ID3D11Device* device,
     return nullptr;
   }
   std::cout << "media_kit: DirectOutput: visual under the window, "
-            << (hdr10 ? "HDR10" : "standard colour (check only)") << std::endl;
+            << (hdr10 ? "HDR10" : hdr ? "standard colour (check only)"
+                                       : "standard colour")
+            << std::endl;
   return self;
 }
 
@@ -328,7 +343,10 @@ void DirectOutput::SetRect(double x, double y, double width, double height) {
   rect_changed_ = true;
 }
 
-void DirectOutput::Draw(mpv_render_context* render_context) {
+void DirectOutput::Draw(mpv_render_context* render_context,
+                        int limit_width,
+                        int limit_height,
+                        const std::function<void()>& finish) {
   double rect[4];
   bool changed;
   {
@@ -337,25 +355,42 @@ void DirectOutput::Draw(mpv_render_context* render_context) {
     changed = rect_changed_;
     rect_changed_ = false;
   }
-  if (changed || width_ == 0) {
+  if (changed || box_width_ == 0) {
     const double scale = WindowDpi(view_) / 96.0;
     POINT origin{0, 0};
     ::MapWindowPoints(view_, root_, &origin, 1);
-    const int left = origin.x + static_cast<int>(std::floor(rect[0] * scale));
-    const int top = origin.y + static_cast<int>(std::floor(rect[1] * scale));
     const int width = static_cast<int>(std::ceil(rect[2] * scale));
     const int height = static_cast<int>(std::ceil(rect[3] * scale));
     if (width <= 0 || height <= 0) return;
-    if ((width != width_ || height != height_) && !Resize(width, height)) {
-      return;
-    }
-    if (left != left_ || top != top_ || changed) {
-      left_ = left;
-      top_ = top;
-      visual_->SetOffsetX(static_cast<float>(left));
-      visual_->SetOffsetY(static_cast<float>(top));
-      composition_->Commit();
-    }
+    left_ = origin.x + static_cast<int>(std::floor(rect[0] * scale));
+    top_ = origin.y + static_cast<int>(std::floor(rect[1] * scale));
+    box_width_ = width;
+    box_height_ = height;
+    changed = true;
+  }
+  // The box's size, or less: as the texture would be, the same shape.
+  double shrink = 1;
+  if (limit_width > 0 && limit_height > 0) {
+    shrink = (std::min)(
+        1.0, (std::max)(static_cast<double>(limit_width) / box_width_,
+                        static_cast<double>(limit_height) / box_height_));
+  }
+  const int width =
+      (std::max)(1, static_cast<int>(std::ceil(box_width_ * shrink)));
+  const int height =
+      (std::max)(1, static_cast<int>(std::ceil(box_height_ * shrink)));
+  if (width != width_ || height != height_) {
+    if (!Resize(width, height)) return;
+    changed = true;
+  }
+  if (changed) {
+    D2D_MATRIX_3X2_F place{};
+    place._11 = static_cast<float>(box_width_) / width_;
+    place._22 = static_cast<float>(box_height_) / height_;
+    place._31 = static_cast<float>(left_);
+    place._32 = static_cast<float>(top_);
+    visual_->SetTransform(place);
+    composition_->Commit();
   }
   if (width_ == 0 || framebuffer_ == 0) return;
   mpv_opengl_fbo fbo{static_cast<int>(framebuffer_), width_, height_,
@@ -366,7 +401,7 @@ void DirectOutput::Draw(mpv_render_context* render_context) {
   };
   mpv_render_context_render(render_context, params);
   // The shared texture is read on another device: ANGLE has to be done.
-  glFinish();
+  finish();
   ComPtr<ID3D11Texture2D> back;
   if (FAILED(swap_chain_->GetBuffer(0, IID_PPV_ARGS(&back)))) return;
   device_context_->CopyResource(back.Get(), picture_.Get());

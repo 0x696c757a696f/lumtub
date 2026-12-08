@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'dart:ui' show Rect;
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:synchronized/synchronized.dart';
 
 import 'package:media_kit/media_kit.dart';
@@ -302,7 +303,11 @@ class NativeVideoController extends PlatformVideoController {
   /// which macOS shows as HDR on a screen that can) or back to the OpenGL
   /// texture. The video track opens again, as the decoder hands its frames
   /// to the output it was opened for. False where there is no such layer.
-  Future<bool> showLayer(bool on) => lock.synchronized(() async {
+  Future<bool> showLayer(bool on, {bool hdr = true}) =>
+      lock.synchronized(() async {
+        if (Platform.isWindows && (!hdr || (!on && _underWindow))) {
+          return _showUnderWindow(on);
+        }
         if (Platform.isLinux || Platform.isWindows) return _showSubsurface(on);
         if (!Platform.isMacOS) return !on;
         if (on == _layerShown) return true;
@@ -390,6 +395,129 @@ class NativeVideoController extends PlatformVideoController {
 
   static double _subsurfacePeak = 0;
 
+  /// Lumtub: on Windows, a standard range picture in a visual under the
+  /// window (8-bit sRGB content in a 10-bit swap chain): Flutter then draws
+  /// only when its own drawing changes, not for every video frame, and the
+  /// window is not composited again for each one. [on] false goes back to
+  /// the texture. While the picture's box moves, or more than one view
+  /// shows it, the picture goes to the texture for a while
+  /// ([reportBox]), as the visual follows the box a frame late.
+  Future<bool> _showUnderWindow(bool on) async {
+    if (on == _underWindow) return true;
+    final handle = await player.handle;
+    _settle?.cancel();
+    if (on) {
+      final box = _boxes.length == 1 ? _boxes.values.single : null;
+      if (box != null) await _sendBox(handle, box);
+    }
+    bool shown;
+    try {
+      shown = await _channel.invokeMethod<bool>(
+              'VideoOutputManager.Direct',
+              {'handle': handle.toString(), 'on': on, 'hdr': false}) ??
+          false;
+    } catch (_) {
+      shown = false;
+    }
+    if (on && !shown) return false;
+    try {
+      await const MethodChannel('lumtub/window_frame')
+          .invokeMethod('setVideoHole', on);
+    } catch (_) {}
+    _underWindow = on;
+    _layerShown = on;
+    directSurface.value = on;
+    PlatformVideoController.anyDirectSurface.value = on;
+    return true;
+  }
+
+  bool _underWindow = false;
+
+  /// Lumtub: whether a standard range picture is wanted under the window
+  /// (Windows), whether or not it is moved aside to the texture now.
+  bool get underWindow => _underWindow;
+
+  /// Lumtub: where each view shows the picture (its box in the window,
+  /// logical pixels), and how many of its parts are laid out.
+  final _boxes = <Object, Rect>{};
+  final _views = <Object, int>{};
+  Timer? _settle;
+
+  /// How long the box stays still before the picture goes under the
+  /// window again.
+  static const settleTime = Duration(milliseconds: 400);
+
+  /// Lumtub: a view of this controller ([view], the same object for its
+  /// texture and its clear box) shows the picture at [rect] after a frame.
+  /// A box that moved, or a second view, moves the picture to the texture
+  /// until it has kept still for [settleTime]: the visual under the window
+  /// follows the box a frame late, which would leave a gap at its edges.
+  void reportBox(Object view, Rect rect) {
+    final before = _boxes[view];
+    _boxes[view] = rect;
+    if (_underWindow && (before == null || !_sameBox(before, rect))) {
+      _boxChanged();
+    }
+  }
+
+  /// Lumtub: a part of a view of this controller was laid out
+  /// ([attached]) or left. A view that only swapped its texture for its
+  /// clear box (or back) within a frame does not count as leaving.
+  void viewAttached(Object view, bool attached) {
+    _views[view] = (_views[view] ?? 0) + (attached ? 1 : -1);
+    if (attached) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if ((_views[view] ?? 0) > 0) return;
+      _views.remove(view);
+      if (_boxes.remove(view) != null && _underWindow) _boxChanged();
+    });
+    SchedulerBinding.instance.scheduleFrame();
+  }
+
+  static bool _sameBox(Rect a, Rect b) =>
+      (a.left - b.left).abs() < 0.5 &&
+      (a.top - b.top).abs() < 0.5 &&
+      (a.right - b.right).abs() < 0.5 &&
+      (a.bottom - b.bottom).abs() < 0.5;
+
+  void _boxChanged() {
+    _settle?.cancel();
+    if (directSurface.value) unawaited(_moveAside(true));
+    _settle = Timer(settleTime, () {
+      if (_underWindow && _boxes.length == 1) unawaited(_moveAside(false));
+    });
+  }
+
+  /// Draws into the texture while the box moves ([aside]), keeping the
+  /// visual for the way back, or under the window again.
+  Future<void> _moveAside(bool aside) => lock.synchronized(() async {
+        if (!_underWindow || directSurface.value != aside) return;
+        if (!aside && _boxes.length != 1) return;
+        final handle = await player.handle;
+        if (!aside) await _sendBox(handle, _boxes.values.single);
+        bool done;
+        try {
+          done = await _channel
+                  .invokeMethod<bool>('VideoOutputManager.Direct', {
+                'handle': handle.toString(),
+                'on': !aside,
+                'hdr': false,
+                'keep': true,
+              }) ??
+              false;
+        } catch (_) {
+          done = false;
+        }
+        if (done && _underWindow) directSurface.value = !aside;
+      });
+
+  Future<void> _sendBox(int handle, Rect rect) =>
+      _channel.invokeMethod('VideoOutputManager.DirectRect', {
+        'handle': handle.toString(),
+        'rect': Float64List.fromList(
+            [rect.left, rect.top, rect.width, rect.height]),
+      });
+
   /// Lumtub: where the picture's box is in the view, in logical pixels,
   /// while it shows on the subsurface.
   Future<void> setSubsurfaceRect(Rect rect) async {
@@ -470,6 +598,7 @@ class NativeVideoController extends PlatformVideoController {
     await videoParamsSubscription?.cancel();
     final handle = await player.handle;
     _controllers.remove(handle);
+    _settle?.cancel();
     if (_layerShown) PlatformVideoController.anyDirectSurface.value = false;
     // Lumtub: the layer stays, as mpv holds its address.
     if (layerHandle != null) return;

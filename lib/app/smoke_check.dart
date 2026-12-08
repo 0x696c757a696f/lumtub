@@ -673,7 +673,9 @@ Escaping the box meant to hold them, and a technical talk
   /// once frames show. Elsewhere the file opens in the player alone and
   /// [_smokeWatch] chooses the output.
   Future<void> _smokeOpen(Player player, String path) async {
-    final watchPage = Platform.isAndroid || Platform.environment['LUMTUB_SMOKE_HDR_SCREEN'] == '1';
+    final watchPage = Platform.isAndroid ||
+        Platform.environment['LUMTUB_SMOKE_HDR_SCREEN'] == '1' ||
+        Platform.environment['LUMTUB_SMOKE_WATCH_PAGE'] == '1';
     if (!watchPage) {
       await _hdrDecodingBack(player);
       await player.open(Media(path));
@@ -687,6 +689,42 @@ Escaping the box meant to hold them, and a technical talk
     });
     await _hdrDecodingBack(player);
     await _openLocal(item, serial, LocalVideo(File(path), const {}, const [], const []));
+  }
+
+  /// Lets the video play on the watch page for [time] and measures what
+  /// drawing it costs: the process's CPU time, the frames Flutter drew and
+  /// the video output's own timings (LUMTUB_SMOKE_HOLD seconds).
+  Future<Map<String, Object?>> _smokeHold(Player player, Duration time) async {
+    final native = player.platform;
+    if (native is NativePlayer) await _frameStats(native);
+    var frames = 0;
+    var raster = Duration.zero;
+    void count(List<ui.FrameTiming> timings) {
+      frames += timings.length;
+      for (final timing in timings) {
+        raster += timing.rasterDuration;
+      }
+    }
+
+    WidgetsBinding.instance.addTimingsCallback(count);
+    final cpu = NativeCore.processCpuMs();
+    final clock = Stopwatch()..start();
+    final from = player.state.position;
+    await Future<void>.delayed(time);
+    final used = NativeCore.processCpuMs();
+    WidgetsBinding.instance.removeTimingsCallback(count);
+    final seconds = clock.elapsedMilliseconds / 1000;
+    return {
+      'seconds': seconds,
+      'played': (player.state.position - from).inMilliseconds / 1000,
+      'direct': _directOutput,
+      // Under the window now, not moved aside to the texture.
+      'shownDirect': videoController?.notifier.value?.directSurface.value ?? false,
+      'cpuPercent': cpu == null || used == null ? null : ((used - cpu) / 10 / seconds).round(),
+      'flutterFrames': frames,
+      'rasterMs': frames == 0 ? 0 : (raster.inMicroseconds / 1000 / frames).toStringAsFixed(1),
+      if (native is NativePlayer) 'output': await _frameStats(native),
+    };
   }
 
   /// Waits until [player] is five seconds into a video with a picture.
@@ -716,6 +754,8 @@ Escaping the box meant to hold them, and a technical talk
     }
     final played =
         player.state.position >= const Duration(seconds: 3) && (player.state.width ?? 0) > 0;
+    final hold = int.tryParse(Platform.environment['LUMTUB_SMOKE_HOLD'] ?? '') ?? 0;
+    final held = played && hold > 0 ? await _smokeHold(player, Duration(seconds: hold)) : null;
     final result = <String, Object?>{
       'played': played,
       'seconds': clock.elapsedMilliseconds / 1000,
@@ -723,6 +763,7 @@ Escaping the box meant to hold them, and a technical talk
       'size': '${player.state.width}x${player.state.height}',
       'error': playbackError,
       if (!Platform.isIOS) 'direct': _directOutput,
+      if (held != null) 'hold': held,
     };
     final native = player.platform;
     if (native is NativePlayer) {

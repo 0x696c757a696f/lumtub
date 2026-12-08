@@ -192,6 +192,11 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
     }
     final skin = SkinLibrary.instance.byId(appearance.skin);
     final glass = appearance.windowGlass && WindowGlass.state.value.shown;
+    // The desktop showing through the window would show through the
+    // picture's clear box too.
+    if (glass && widget.controller.underWindow) {
+      widget.controller.leaveDirectOutput('the window glass');
+    }
     final key = (
       appearance.themeKey(accent),
       Motion.reduced,

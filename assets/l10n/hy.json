@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "Ընտրվում է ձեր դիտումների պատմության հիման վրա…",
   "Checking for updates…": "Թարմացումները ստուգվում են…",
   "Testing speed…": "Արագությունը փորձարկվում է…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "Windows-ի այս տարբերակը չի կարող բացել 7z ֆայլեր։ Շարունակվում է օգտագործվել ներկառուցված libmpv-ը",
   "World Mission Society Church of God": "Մայր Աստված (World Mission Society Church of God)",
   "Retest speed every 3 hours and switch to the next server on failure": "Արագությունը կրկին փորձարկվում է ամեն 3 ժամը մեկ, իսկ ձախողման դեպքում անցնում է հաջորդին",
   "Check libmpv, yt-dlp and Deno once a day": "Օրը մեկ անգամ ստուգել libmpv-ի, yt-dlp-ի և Deno-ի թարմացումները",

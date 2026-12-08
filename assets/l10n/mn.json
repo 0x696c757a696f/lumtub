@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "Үзсэн түүхэд тулгуурлан сонгож байна…",
   "Checking for updates…": "Шинэчлэл шалгаж байна…",
   "Testing speed…": "Хурд шалгаж байна…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "Windows-ийн энэ хувилбар 7z задалж чадахгүй. Суулгагдсан libmpv-ийг үргэлжлүүлэн ашиглана",
   "World Mission Society Church of God": "Дэлхийн номлолын нийгэмлэг Бурхны сүм",
   "Retest speed every 3 hours and switch to the next server on failure": "3 цаг тутам хурдыг дахин шалгаж, амжилтгүй болбол дараагийн сервер рүү шилжинэ",
   "Check libmpv, yt-dlp and Deno once a day": "libmpv, yt-dlp болон Deno-г өдөрт нэг удаа шалгана",

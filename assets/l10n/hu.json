@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "Válogatás a megtekintési előzményeid alapján…",
   "Checking for updates…": "Frissítések keresése…",
   "Testing speed…": "Sebességteszt…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "A Windows ezen verziója nem tudja kicsomagolni a 7z fájlokat. Továbbra is a beépített libmpv-t használja",
   "World Mission Society Church of God": "Isten Anyja (World Mission Society Church of God)",
   "Retest speed every 3 hours and switch to the next server on failure": "3 óránként újra tesztel, hiba esetén a következő kiszolgálóra vált",
   "Check libmpv, yt-dlp and Deno once a day": "A libmpv, a yt-dlp és a Deno keresése naponta egyszer",

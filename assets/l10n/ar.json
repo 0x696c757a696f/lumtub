@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "جارٍ الاختيار بناءً على سجل المشاهدة…",
   "Checking for updates…": "جارٍ التحقق من التحديثات…",
   "Testing speed…": "جارٍ اختبار السرعة…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "لا يمكن لهذا الإصدار من Windows فك ضغط ملفات 7z، وسيستمر استخدام libmpv المدمج",
   "World Mission Society Church of God": "جمعية الله الأم للإرسالية العالمية",
   "Retest speed every 3 hours and switch to the next server on failure": "إعادة اختبار السرعة كل 3 ساعات، والانتقال إلى الخادم التالي عند الفشل",
   "Check libmpv, yt-dlp and Deno once a day": "التحقق من libmpv وyt-dlp وDeno مرة كل يوم",

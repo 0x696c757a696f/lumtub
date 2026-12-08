@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "視聴履歴から選んでいます…",
   "Checking for updates…": "更新を確認中…",
   "Testing speed…": "速度を測定中…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "このバージョンの Windows では 7z を展開できないため、内蔵の libmpv を引き続き使用します",
   "World Mission Society Church of God": "世界福音宣教協会（母なる神）",
   "Retest speed every 3 hours and switch to the next server on failure": "3 時間ごとに速度を再測定し、失敗したら次のサーバーに切り替えます",
   "Check libmpv, yt-dlp and Deno once a day": "libmpv、yt-dlp、Deno を 1 日 1 回確認",

@@ -84,6 +84,7 @@ pub mod review;
 pub mod roots;
 pub mod senses;
 pub mod sentence_explanation;
+pub mod seven_zip;
 pub mod shadow_score;
 pub mod shared_sync;
 pub mod signing;

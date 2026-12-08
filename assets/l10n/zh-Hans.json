@@ -1007,7 +1007,6 @@
   "Picking from your watch history…": "正在根据观看记录挑选…",
   "Checking for updates…": "正在检查更新…",
   "Testing speed…": "正在测速…",
-  "This version of Windows can't extract 7z files. Still using the built-in libmpv": "此版本 Windows 无法解压 7z，继续使用内置 libmpv",
   "World Mission Society Church of God": "母亲上帝",
   "Retest speed every 3 hours and switch to the next server on failure": "每 3 小时重新测速，失败时换下一个",
   "Check libmpv, yt-dlp and Deno once a day": "每天检查一次 libmpv、yt-dlp 和 Deno",

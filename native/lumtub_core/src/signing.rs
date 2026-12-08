@@ -141,7 +141,32 @@ pub fn sign_v1(secret: &Secret, name: &str, sha256: &str) -> Vec<u8> {
 
 /// The `.sig2` contents for the package [name] with SHA-256 [sha256], for
 /// versions that read Ed25519, ML-DSA-65 and SLH-DSA-SHAKE-256s.
+#[cfg(not(test))]
 pub fn sign_v2(secret: &Secret, name: &str, sha256: &str) -> Vec<u8> {
+    sign_v2_now(secret, name, sha256)
+}
+
+/// [sign_v2] for tests, which sign the same few files again and again: an
+/// SLH-DSA-SHAKE-256s signature takes seconds, and every signature here is
+/// deterministic, so each one is made once per test run.
+#[cfg(test)]
+pub fn sign_v2(secret: &Secret, name: &str, sha256: &str) -> Vec<u8> {
+    use std::collections::BTreeMap;
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    type Made = BTreeMap<(Secret, String, String), Arc<OnceLock<Vec<u8>>>>;
+    static MADE: Mutex<Made> = Mutex::new(BTreeMap::new());
+    let once = Arc::clone(
+        MADE.lock()
+            .expect("lock poisoned by a panic")
+            .entry((*secret, name.to_owned(), sha256.to_owned()))
+            .or_default(),
+    );
+    once.get_or_init(|| sign_v2_now(secret, name, sha256))
+        .clone()
+}
+
+fn sign_v2_now(secret: &Secret, name: &str, sha256: &str) -> Vec<u8> {
     let mut signature = sign_v1(secret, name, sha256);
     // The deterministic variant: the randomizer comes from the key alone.
     let slh = slh_dsa_key(split(secret).slh)

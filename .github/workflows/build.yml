@@ -569,10 +569,23 @@ jobs:
           $env:RUSTFLAGS = '-C control-flow-guard'
           if ($env:PACKAGE_ARCH -eq 'x64-v3') { $env:RUSTFLAGS += ' -C target-cpu=x86-64-v3' }
           $manifest = 'native/lumtub_core/Cargo.toml'
+          # The shipped library (fat LTO, one codegen unit) builds while the
+          # tests, compiled without LTO in a target folder of their own as in
+          # Checks, run beside it: about half the time of both in a row.
+          $log = Join-Path $env:RUNNER_TEMP 'core-build'
+          $build = Start-Process cargo -NoNewWindow -PassThru -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" -ArgumentList @(
+            'build', '--manifest-path', $manifest, '--release', '--target', $target, '--lib')
+          # Read the exit code later: PowerShell keeps it only while the handle is held.
+          $null = $build.Handle
+          $env:CARGO_TARGET_DIR = 'native/lumtub_core/target/tests'
+          $env:CARGO_PROFILE_RELEASE_LTO = 'off'
+          $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS = '16'
           cargo test --manifest-path $manifest --release --target $target
           if ($LASTEXITCODE -ne 0) { throw 'Rust core tests failed.' }
-          cargo build --manifest-path $manifest --release --target $target --lib
-          if ($LASTEXITCODE -ne 0) { throw 'Rust core build failed.' }
+          Remove-Item Env:CARGO_TARGET_DIR, Env:CARGO_PROFILE_RELEASE_LTO, Env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS
+          $build.WaitForExit()
+          Get-Content "$log.err", "$log.out"
+          if ($build.ExitCode -ne 0) { throw 'Rust core build failed.' }
           $dll = (Resolve-Path "native/lumtub_core/target/$target/release/lumtub_core.dll").Path
           Write-Host "lumtub_core.dll: $((Get-Item $dll).Length) bytes"
           # The Dart tests load it from here; packaging copies it next to lumtub.exe.
@@ -902,8 +915,17 @@ jobs:
             cargo clippy --manifest-path "$manifest" --release --all-targets -- -D warnings
           fi
           if [ "$PACKAGE_ARCH" = x64-v3 ]; then export RUSTFLAGS='-C target-cpu=x86-64-v3'; fi
-          cargo test --manifest-path "$manifest" --release
-          cargo build --manifest-path "$manifest" --release --lib
+          # The shipped library (fat LTO, one codegen unit) builds while the
+          # tests, compiled without LTO in a target folder of their own as in
+          # Checks, run beside it: about half the time of both in a row.
+          cargo build --manifest-path "$manifest" --release --lib > "$RUNNER_TEMP/core-build.log" 2>&1 &
+          build=$!
+          CARGO_TARGET_DIR=native/lumtub_core/target/tests CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+            cargo test --manifest-path "$manifest" --release
+          status=0
+          wait "$build" || status=$?
+          cat "$RUNNER_TEMP/core-build.log"
+          [ "$status" -eq 0 ] || { echo "Rust core build failed."; exit "$status"; }
           core="$PWD/native/lumtub_core/target/release/liblumtub_core.so"
           echo "liblumtub_core.so: $(stat -c %s "$core") bytes"
           echo "LUMTUB_CORE_DLL=$core" >> "$GITHUB_ENV"
@@ -912,6 +934,11 @@ jobs:
       # certificate mode; what YouTube's hosts agree on is printed.
       - name: Linux - post-quantum TLS against real servers
         if: matrix.package_arch == 'x64'
+        env:
+          # The tests' own build of the step above.
+          CARGO_TARGET_DIR: native/lumtub_core/target/tests
+          CARGO_PROFILE_RELEASE_LTO: 'off'
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
         run: cargo test --manifest-path native/lumtub_core/Cargo.toml --release --lib tls::tests::live -- --ignored --nocapture --test-threads 1
 
       # Edge's online voices, the default read-aloud: Microsoft changes
@@ -919,6 +946,11 @@ jobs:
       - name: Linux - Edge voices against the real service
         if: matrix.package_arch == 'x64'
         continue-on-error: true
+        env:
+          # The tests' own build of the step above.
+          CARGO_TARGET_DIR: native/lumtub_core/target/tests
+          CARGO_PROFILE_RELEASE_LTO: 'off'
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
         run: cargo test --manifest-path native/lumtub_core/Cargo.toml --release --lib edge_tts::tests::live -- --ignored --nocapture --test-threads 1
 
       # GitHub's release downloads time out now and then; keep them between runs.
@@ -1334,10 +1366,21 @@ jobs:
       - name: macOS - build the Rust core
         run: |
           manifest=native/lumtub_core/Cargo.toml
-          cargo test --manifest-path "$manifest" --release
-          for target in aarch64-apple-darwin x86_64-apple-darwin; do
-            MACOSX_DEPLOYMENT_TARGET=12.0 cargo build --manifest-path "$manifest" --release --lib --target "$target"
-          done
+          # The shipped libraries (fat LTO, one codegen unit) build while the
+          # tests, compiled without LTO in a target folder of their own as in
+          # Checks, run beside them.
+          (
+            for target in aarch64-apple-darwin x86_64-apple-darwin; do
+              MACOSX_DEPLOYMENT_TARGET=12.0 cargo build --manifest-path "$manifest" --release --lib --target "$target"
+            done
+          ) > "$RUNNER_TEMP/core-build.log" 2>&1 &
+          build=$!
+          CARGO_TARGET_DIR=native/lumtub_core/target/tests CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+            cargo test --manifest-path "$manifest" --release
+          status=0
+          wait "$build" || status=$?
+          cat "$RUNNER_TEMP/core-build.log"
+          [ "$status" -eq 0 ] || { echo "Rust core build failed."; exit "$status"; }
           core="$RUNNER_TEMP/liblumtub_core.dylib"
           lipo -create -output "$core" native/lumtub_core/target/{aarch64,x86_64}-apple-darwin/release/liblumtub_core.dylib
           install_name_tool -id @rpath/liblumtub_core.dylib "$core"

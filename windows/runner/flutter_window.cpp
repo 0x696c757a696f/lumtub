@@ -32,9 +32,6 @@ bool FlutterWindow::OnCreate() {
 
   RECT frame = GetClientArea();
 
-  // Before the engine makes its first swap chain.
-  flutter_composition::Install();
-
   // The size here must match the window dimensions to avoid unnecessary surface
   // creation / destruction in the startup path.
   flutter_controller_ = std::make_unique<flutter::FlutterViewController>(

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "data_root.h"
+#include "flutter_composition.h"
 #include "flutter_window.h"
 #include "libmpv_loader.h"
 #include "utils.h"
@@ -234,6 +235,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   std::vector<std::string> command_line_arguments = GetCommandLineArguments();
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
+
+  // Before the window and the engine's first swap chain.
+  flutter_composition::Install();
 
   FlutterWindow window(project);
   // Open centred on the primary monitor's work area, in logical pixels.

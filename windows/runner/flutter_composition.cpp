@@ -177,6 +177,8 @@ void Install() {
   ::FlushInstructionCache(::GetCurrentProcess(), slot, sizeof(void*));
 }
 
+bool Installed() { return original != nullptr; }
+
 void Attach(HWND view) {
   std::lock_guard<std::mutex> guard(lock);
   if (!original) return;

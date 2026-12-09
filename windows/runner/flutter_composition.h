@@ -17,10 +17,14 @@
 // clear.
 namespace flutter_composition {
 
-// Before the engine starts: takes over IDXGIFactory2::CreateSwapChainForHwnd
-// for windows of the class Flutter's view uses. LUMTUB_FLUTTER_COMPOSITION=0
-// leaves it alone.
+// Before the app's window is made and the engine starts: takes over
+// IDXGIFactory2::CreateSwapChainForHwnd for windows of the class Flutter's view
+// uses. LUMTUB_FLUTTER_COMPOSITION=0 leaves it alone.
 void Install();
+
+// Whether Install took over the swap chains: the app's window is then made
+// without a surface of its own (WS_EX_NOREDIRECTIONBITMAP).
+bool Installed();
 
 // Once Flutter's view is a child of the app's window: shows its swap chain
 // in a visual of the view, and again whenever the engine makes a new one.

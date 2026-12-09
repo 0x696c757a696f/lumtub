@@ -626,6 +626,9 @@ class _AppShellState extends State<AppShell> {
               enabled: Platform.isIOS,
               canGoBack: () => _controller.canGoBack,
               onBack: _back,
+              // A video (the watch page's or the mini player's) is a native
+              // view on iOS: while one shows, the page stays put.
+              follows: () => _controller.playing == null,
               child: NotificationListener<ScrollUpdateNotification>(
                   onNotification: _onScroll,
                   child: SelectBuilder(

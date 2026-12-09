@@ -122,7 +122,9 @@ Future<void> exitFullscreen(BuildContext context) {
         // its new safe area, so the page asks twice before the first exit
         // has run; the second ask used to pop whatever was on top by then,
         // the page under the view, which went back a page.
-        final route = ModalRoute.of(context);
+        // Looked up, not depended on: a dependency would build the view
+        // again as its route changes on the way out.
+        final route = _routes[state(context)];
         final navigator = route?.navigator;
         if (route == null || navigator == null || !route.isActive) return;
         if (!route.isCurrent) navigator.popUntil((other) => other == route);

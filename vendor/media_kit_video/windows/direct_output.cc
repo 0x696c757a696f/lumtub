@@ -402,10 +402,18 @@ bool DirectOutput::Draw(mpv_render_context* render_context,
   mpv_render_context_render(render_context, params);
   // The shared texture is read on another device: ANGLE has to be done.
   finish();
+  // A minimized or hidden window is not composed, so its swap chain's
+  // buffers are not given back and Present waits, over a second a frame,
+  // holding mpv's render thread and with it the sound. mpv still draws, so
+  // its timing goes on; the next frame shown once the window is back is
+  // presented.
+  if (!::IsWindowVisible(root_) || ::IsIconic(root_)) return false;
   ComPtr<ID3D11Texture2D> back;
   if (FAILED(swap_chain_->GetBuffer(0, IID_PPV_ARGS(&back)))) return false;
   device_context_->CopyResource(back.Get(), picture_.Get());
-  const HRESULT presented = swap_chain_->Present(0, 0);
+  // Never waits either: a frame the queue has no room for is left out.
+  const HRESULT presented = swap_chain_->Present(0, DXGI_PRESENT_DO_NOT_WAIT);
+  if (presented == DXGI_ERROR_WAS_STILL_DRAWING) return false;
   if (!drawn_) {
     drawn_ = true;
     std::cout << "media_kit: DirectOutput: first frame under the window, "

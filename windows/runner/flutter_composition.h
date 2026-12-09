@@ -19,7 +19,8 @@ namespace flutter_composition {
 
 // Before the app's window is made and the engine starts: takes over
 // IDXGIFactory2::CreateSwapChainForHwnd for windows of the class Flutter's view
-// uses. LUMTUB_FLUTTER_COMPOSITION=0 leaves it alone.
+// uses. Only with LUMTUB_FLUTTER_COMPOSITION=1; otherwise it leaves it alone
+// and the picture stays in Flutter's texture.
 void Install();
 
 // Whether Install took over the swap chains: the app's window is then made

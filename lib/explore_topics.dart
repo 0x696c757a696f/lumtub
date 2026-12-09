@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart' show IconData;
 
 import 'academic_topics.dart';
+import 'explore_filters.dart';
 import 'faith_topics.dart';
 import 'faith_traditions.dart';
 import 'l10n/l10n.dart';
@@ -78,11 +79,29 @@ enum ExploreSection {
 /// sub-categories, if it is split further.
 class ExploreSub {
   const ExploreSub(this._label, this.query,
-      {this.subs = const [], this.tradition, this.opensLearning = false});
+      {this.subs = const [],
+      this.tradition,
+      this.opensLearning = false,
+      this.audience = SubAudience.all});
   final String _label;
   String get label => tr(_label);
+
+  /// The words searched for; [SubAudience.local] searches its country's
+  /// news instead when one is known (see [localNewsQuery]).
   final String query;
   final List<ExploreSub> subs;
+
+  /// Which interfaces offer it: sub-categories about China itself are for
+  /// Chinese readers, the others get their own country's instead.
+  final SubAudience audience;
+
+  /// Offered to an interface in [language]; never changes while Lumtub
+  /// runs, as the language applies after a restart.
+  bool shownIn(AppLanguage language) => switch (audience) {
+        SubAudience.all => true,
+        SubAudience.chinese => language.isChinese,
+        SubAudience.local => !language.isChinese,
+      };
 
   /// The faith tradition its videos must belong to; null to keep the
   /// enclosing zone's.
@@ -91,6 +110,29 @@ class ExploreSub {
   /// Opens the learning page's videos at the learner's level instead of a
   /// search: 语言学习 finds videos by language and level there.
   final bool opensLearning;
+}
+
+/// Which interfaces a sub-category is offered to (see [ExploreSub.shownIn]).
+enum SubAudience {
+  all,
+
+  /// Chinese interfaces only: news, music and cartoons of China, which
+  /// mean little to most readers of other languages.
+  chinese,
+
+  /// Every interface but a Chinese one, which has [chinese] instead: the
+  /// news of the reader's own country.
+  local,
+}
+
+/// The search of [SubAudience.local]'s news: the country's English name
+/// with "news", which is put into the search language like any zone's
+/// words; [fallback] (YouTube's own idea of where the reader is) when no
+/// country is known.
+String localNewsQuery(String? gl, String fallback) {
+  if (gl == null || gl.isEmpty) return fallback;
+  final region = ExploreRegion.values.where((r) => r.gl == gl).firstOrNull;
+  return region == null ? fallback : '${region.englishName} news';
 }
 
 /// One explore zone, as Bilibili's 分区: what it is called, the search
@@ -119,6 +161,15 @@ class ExploreTopic {
   /// 全部: a mix of the other zones, with one of the history's interests
   /// when there is a history, rather than a search of its own.
   final bool mix;
+
+  /// [subs] offered to an interface in the language shown now.
+  List<ExploreSub> get shownSubs {
+    final language = currentLanguage;
+    return [
+      for (final s in subs)
+        if (s.shownIn(language)) s
+    ];
+  }
 
   /// Names the zone in the saved order and hidden lists; custom zones as
   /// `custom:<label>`.
@@ -286,7 +337,7 @@ final popularTopics = <ExploreTopic>[
   const ExploreTopic('Music & dance', AppIcons.musicNoteFill, '音乐', subs: [
     ExploreSub('MV', 'MV 官方'),
     ExploreSub('Live performances', '现场 live concert'),
-    ExploreSub('Chinese pop', '华语流行 C-pop'),
+    ExploreSub('Chinese pop', '华语流行 C-pop', audience: SubAudience.chinese),
     ExploreSub('Western pop', '欧美流行 pop music'),
     ExploreSub('Japanese & Korean music', 'J-pop K-pop 日韩'),
     ExploreSub('Rock & metal', '摇滚 rock metal'),
@@ -305,7 +356,7 @@ final popularTopics = <ExploreTopic>[
     ExploreSub('US TV shows', '美剧 TV series'),
     ExploreSub('Korean & Japanese dramas', '韩剧 日剧'),
     ExploreSub('Animation', '动画 动漫 anime'),
-    ExploreSub('Chinese animation', '国漫 国产动画'),
+    ExploreSub('Chinese animation', '国漫 国产动画', audience: SubAudience.chinese),
     ExploreSub('Comics', '漫画 manga'),
     ExploreSub('Film reviews', '影评'),
     ExploreSub('Trailers', '预告片 trailer'),
@@ -315,8 +366,9 @@ final popularTopics = <ExploreTopic>[
     const ExploreSub('World news', '国际新闻'),
     const ExploreSub('Trending topics', '社会热点'),
     const ExploreSub('Commentary', '时事评论'),
-    const ExploreSub('China news', '中国新闻'),
-    const ExploreSub('HK & Taiwan news', '香港 台湾 新闻'),
+    const ExploreSub('China news', '中国新闻', audience: SubAudience.chinese),
+    const ExploreSub('HK & Taiwan news', '香港 台湾 新闻', audience: SubAudience.chinese),
+    const ExploreSub('Local news', '本地新闻', audience: SubAudience.local),
     const ExploreSub('Politics', '政治 politics'),
     const ExploreSub('War & conflict', '战争 冲突 conflict news'),
     const ExploreSub('Investigative reporting', '调查报道 investigative journalism'),
@@ -518,7 +570,7 @@ final liveTopics = <ExploreTopic>[
   ExploreTopic('VTubers', AppIcons.scanSmiley, 'vtuber', subs: [
     const ExploreSub('VTuber', 'vtuber live'),
     const ExploreSub('Hololive NIJISANJI', 'hololive nijisanji live'),
-    const ExploreSub('Chinese VTubers', '虚拟主播 直播'),
+    const ExploreSub('Chinese VTubers', '虚拟主播 直播', audience: SubAudience.chinese),
     const ExploreSub('Singing streams', '歌回 vtuber singing'),
     const ExploreSub('Gaming VTubers', 'vtuber gaming live'),
     const ExploreSub('Virtual concerts', 'virtual concert live'),

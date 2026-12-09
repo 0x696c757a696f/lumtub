@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +6,7 @@ import 'package:media_kit_video/media_kit_video.dart'
     show IosVideoLayer, PlatformVideoController, VideoController;
 
 import '../appearance_settings.dart';
+import '../host_os.dart';
 import 'motion.dart';
 import 'theme.dart';
 
@@ -97,7 +97,7 @@ class WarmLayer extends StatelessWidget {
     // there, as on iOS. On Linux and Windows an HDR picture under the
     // window shows through a clear box, which a multiply would fill with
     // the warm colour: it is shown without the warm light.
-    final native = Platform.isAndroid || Platform.isMacOS || Platform.isLinux || Platform.isWindows;
+    final native = HostOs.android || HostOs.macOS || HostOs.linux || HostOs.windows;
     final light = Positioned.fill(
       child: IgnorePointer(
         child: TweenAnimationBuilder<double>(

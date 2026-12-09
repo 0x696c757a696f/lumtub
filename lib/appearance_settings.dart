@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_directories.dart';
 import 'l10n/l10n.dart';
 import 'sun_times.dart';
-import 'system_env.dart';
+import 'windows_program.dart';
 
 /// Seed colours offered in Settings; the first is the default. The first
 /// six are Lumtub's own, the rest a wider palette.

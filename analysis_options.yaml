@@ -13,6 +13,7 @@ analyzer:
     - macos/**
     - android/**
     - ios/**
+    - web/**
   # The rules behind these are in docs/CODE-STYLE.md.
   language:
     strict-casts: true

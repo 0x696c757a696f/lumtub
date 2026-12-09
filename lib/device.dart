@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app_log.dart';
+import 'host_os.dart';
 import 'skins/skin.dart';
 
 /// What kind of device Lumtub runs on, beyond the operating system.
@@ -19,8 +18,8 @@ class Device {
 
   /// Asks the Android side once, before the first frame.
   static Future<void> load() async {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
-    if (Platform.isAndroid) {
+    if (!HostOs.android && !HostOs.iOS) return;
+    if (HostOs.android) {
       try {
         tv = await const MethodChannel('lumtub/windows_shell').invokeMethod<bool>('isTv') ?? false;
       } catch (e) {
@@ -60,7 +59,7 @@ class Device {
   /// dialogs in the middle, so panels come up from the bottom edge where
   /// the thumb is.
   static bool phone(BuildContext context) =>
-      (debugMobile ?? (Platform.isAndroid || Platform.isIOS)) &&
+      (debugMobile ?? (HostOs.android || HostOs.iOS)) &&
       !tv &&
       MediaQuery.sizeOf(context).shortestSide < 600;
 

@@ -117,6 +117,12 @@ pictures, not a set of screen images.
 4. Build it: **New skin** on the Skins page, then edit `skin.jsonc` with
    Lumtub open beside the editor; every save shows at once.
    动手：在皮肤页点 **新建皮肤**，开着 Lumtub 编辑 `skin.jsonc`，每次保存立刻看到效果。
+   Without Lumtub at hand, open the skin folder in the
+   [skin preview](https://lumtub.app/skin-preview/) in a browser: it draws the
+   skin with the app's own code on desktop, tablet, phone and TV, light and
+   dark, and lists the check's warnings.
+   手边没有 Lumtub 时，在浏览器里用 [皮肤预览](https://lumtub.app/skin-preview/) 打开皮肤文件夹：
+   它用应用自己的代码画出皮肤，可看电脑、平板、手机、电视和浅色、深色，并列出检查警告。
 5. Go through the [checklist](#before-you-share-it-分享前检查) in both modes.
    两种模式下都走一遍检查清单。
 
@@ -401,10 +407,11 @@ editors and checkers.
 
 ## Check a skin 检查皮肤
 
-The Skins page lists every warning. From a copy of the source code you can
-also run:
+The Skins page lists every warning, and so does the
+[skin preview](https://lumtub.app/skin-preview/) on the website. From a copy
+of the source code you can also run:
 
-皮肤页会列出所有警告。有源代码的话也可以运行：
+皮肤页会列出所有警告，网站上的 [皮肤预览](https://lumtub.app/skin-preview/) 也会。有源代码的话也可以运行：
 
 ```sh
 SKIN=path/to/your-skin flutter test test/skin_check_test.dart

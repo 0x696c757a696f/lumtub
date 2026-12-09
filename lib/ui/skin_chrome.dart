@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../device.dart';
+import '../host_os.dart';
 import '../l10n/l10n.dart';
 import '../skins/skin.dart';
 import '../window_frame.dart';
@@ -357,8 +357,8 @@ class _SkinTitleBarViewState extends State<SkinTitleBarView> {
   Widget _frame(SkinSurface surface, double height, Widget row) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         // On Windows the system moves the window from the caption itself.
-        onPanStart: Platform.isWindows ? null : (_) => unawaited(WindowFrame.startDrag()),
-        onDoubleTap: Platform.isWindows ? null : () => unawaited(WindowFrame.toggleMaximize()),
+        onPanStart: HostOs.windows ? null : (_) => unawaited(WindowFrame.startDrag()),
+        onDoubleTap: HostOs.windows ? null : () => unawaited(WindowFrame.toggleMaximize()),
         // The buttons and title repaint in a layer of their own, not
         // with the bar's surface under them.
         child: SizedBox(
@@ -845,7 +845,7 @@ class _SkinMenuBarViewState extends State<SkinMenuBarView> {
     );
     // Along the top of the window the empty part of the bar moves the
     // window, as the title bar does. Windows does that from the caption.
-    if (bar.top && !widget.embedded && !Platform.isWindows && WindowFrame.supported) {
+    if (bar.top && !widget.embedded && !HostOs.windows && WindowFrame.supported) {
       content = GestureDetector(
         behavior: HitTestBehavior.translucent,
         onPanStart: (_) => unawaited(WindowFrame.startDrag()),
@@ -1271,7 +1271,7 @@ class ResizeEdges extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!Platform.isLinux) return child;
+    if (!HostOs.linux) return child;
     return ValueListenableBuilder(
       valueListenable: WindowFrame.maximized,
       builder: (context, maximized, child) => maximized
@@ -1325,7 +1325,7 @@ class ResizeEdges extends StatelessWidget {
 /// Whether [skin]'s own title bar is in use.
 /// Whether macOS's own red, amber and green buttons stand in [bar] in place
 /// of the skin's: everywhere but in skins that copy a Windows desktop.
-bool systemButtonsIn(SkinTitleBar bar) => Platform.isMacOS && !bar.ownButtonsOnMac;
+bool systemButtonsIn(SkinTitleBar bar) => HostOs.macOS && !bar.ownButtonsOnMac;
 
 /// Where macOS's buttons sit in a skin's title bar: centred in its height,
 /// as far from the left edge as from the top and bottom (within the
@@ -1398,7 +1398,7 @@ bool drawsMenuBar(Skin? skin, {required bool systemTitleBar}) =>
     skin?.menuBar != null &&
     WindowFrame.supported &&
     !systemTitleBar &&
-    (!Platform.isMacOS || (skin?.titleBar?.ownButtonsOnMac ?? false));
+    (!HostOs.macOS || (skin?.titleBar?.ownButtonsOnMac ?? false));
 
 /// Keyboard shortcuts of the menus also work while the menus are closed.
 Map<ShortcutActivator, VoidCallback> menuShortcuts(List<SkinMenu> menus) => {

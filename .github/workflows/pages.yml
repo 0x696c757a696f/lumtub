@@ -2,13 +2,15 @@ name: Website
 
 # The project website on GitHub Pages: a Leptos app compiled to WebAssembly
 # with Trunk, from website/, using the README screenshots in docs/ and the
-# skin files in skins/ for the live skin preview.
+# skin files in skins/ for the live skin preview; and at /skin-preview/ the
+# skin preview for skin makers, lib/skin_preview built with Flutter for the
+# web, which draws skins with the app's own code.
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'docs/screenshots/**', 'skins/**', 'pubspec.yaml', '.github/workflows/pages.yml']
+    paths: ['website/**', 'docs/screenshots/**', 'skins/**', 'pubspec.yaml', 'lib/**', 'web/**', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['website/**', 'skins/**', '.github/workflows/pages.yml']
+    paths: ['website/**', 'skins/**', 'lib/skin_preview/**', 'web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -36,6 +38,18 @@ jobs:
       - name: Build
         working-directory: website
         run: trunk build --release --locked
+      - name: Install Flutter
+        run: |
+          version=$(tr -d '[:space:]' < .flutter-version)
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/flutter.tar.xz" "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_$version-stable.tar.xz"
+          echo "$(grep -E '^FLUTTER_SHA256_LINUX=' .github/pins.env | cut -d= -f2)  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Build the skin preview
+        run: |
+          flutter --disable-analytics
+          flutter pub get
+          website/skin-preview.sh website/dist
       - name: Upload
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

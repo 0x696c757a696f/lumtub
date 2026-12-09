@@ -24,7 +24,6 @@ import 'ui/accessibility.dart';
 import 'ui/app_icons.dart';
 import 'ui/app_shell.dart';
 import 'ui/build_error_box.dart';
-import 'ui/close_route.dart';
 import 'ui/dialog_growth.dart';
 import 'ui/frame_stats.dart';
 import 'ui/glass_look.dart';
@@ -438,11 +437,7 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
                 ),
               );
             },
-            // The first page can't be popped, so a stray pop never leaves
-            // the window empty.
-            onGenerateRoute: (settings) => settings.name == Navigator.defaultRouteName
-                ? HomeRoute<void>(builder: (_) => _pages, settings: settings)
-                : null,
+            home: _pages,
           );
         },
       );

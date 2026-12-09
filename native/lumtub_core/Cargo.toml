@@ -10,7 +10,7 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Security",
   "Win32_Security_Authorization",
@@ -23,7 +23,7 @@ windows-sys = { version = "0.61", features = [
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
-windows = { version = "0.62.2", features = [
+windows = { version = "0.101.0", features = [
   # Read aloud (speech.rs): the system's OneCore voices.
   "Foundation",
   "Foundation_Collections",
@@ -46,7 +46,7 @@ jni = { version = "0.22.4", default-features = false }
 # rquickjs ships no prebuilt bindings for the phone targets; bindgen makes
 # them from QuickJS's header at build time (needs libclang).
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
-rquickjs = { version = "0.14", default-features = false, features = ["std", "bindgen"] }
+rquickjs = { version = "0.15", default-features = false, features = ["std", "bindgen"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"
@@ -95,7 +95,7 @@ webpki-root-certs = "1"
 webpki = { package = "rustls-webpki", version = "0.103.16", default-features = false, features = ["std"] }
 bytes = "1"
 hickory-proto = { version = "0.26", default-features = false, features = ["std"] }
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["float_roundtrip", "preserve_order", "raw_value"] }
 # lumtub.db (store.rs): SQLite compiled in, so no system copy is needed.
 rusqlite = { version = "0.43.0", features = ["bundled"] }
@@ -134,7 +134,7 @@ lindera = { version = "7.0.0", default-features = false, features = ["mmap"] }
 # version Lindera already uses.
 memmap2 = "0.9"
 # QuickJS inside the core, for yt-dlp's challenge solver (js.rs).
-rquickjs = { version = "0.14", default-features = false, features = ["std"] }
+rquickjs = { version = "0.15", default-features = false, features = ["std"] }
 xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }
 # libmpv for Windows comes as 7z (seven_zip.rs); decoding only.
 sevenz-rust2 = { version = "0.27", default-features = false }

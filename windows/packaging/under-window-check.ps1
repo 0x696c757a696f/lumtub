@@ -2,7 +2,7 @@
 # the app and plays a standard range video on the watch page twice (the
 # smoke check in lib/app/smoke_check.dart, LUMTUB_SMOKE_HOLD seconds of
 # playing measured): first as the app does, with the picture in the
-# DirectComposition visual under the window, then with LUMTUB_UNDER_WINDOW=0,
+# DirectComposition visual under the window, then without LUMTUB_UNDER_WINDOW=1,
 # with the picture in Flutter's texture. It passes when the first went
 # under the window and its box shows the video as the texture does (no
 # more magenta, the desktop through a hole with nothing under it, than
@@ -113,7 +113,7 @@ function Invoke-Run([string]$Name, [string]$UnderWindow) {
   return @{ result = $result; magenta = $least }
 }
 
-$under = Invoke-Run 'under-window' ''
+$under = Invoke-Run 'under-window' '1'
 $texture = Invoke-Run 'texture' '0'
 Stop-Process -Id $behind.Id -Force -ErrorAction SilentlyContinue
 Remove-Item -Force $backdrop -ErrorAction SilentlyContinue

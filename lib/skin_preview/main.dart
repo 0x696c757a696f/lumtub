@@ -56,6 +56,7 @@ class _PreviewPageState extends State<PreviewScreen> {
   var _dark = false;
   List<String> _warnings = const [];
   final _fonts = <String, String>{};
+  Map<String, String> _names = const {};
   int _fontVersion = 0;
 
   @override
@@ -68,6 +69,7 @@ class _PreviewPageState extends State<PreviewScreen> {
     if (queryValue('page') == 'watch') _page = PreviewPage.watch;
     _dark = queryValue('dark') == '1';
     unawaited(_loadBuiltIn(_builtIn));
+    unawaited(_loadNames());
     listenForDrops((files) => unawaited(_takeFiles(files)));
   }
 
@@ -87,6 +89,20 @@ class _PreviewPageState extends State<PreviewScreen> {
       _source.text = text;
       _parse(text);
     });
+  }
+
+  /// The built-in skins' names, as their files give them, for the list.
+  Future<void> _loadNames() async {
+    final names = <String, String>{};
+    for (final id in builtInSkinIds) {
+      try {
+        final json = decodeJsonc(await rootBundle.loadString('skins/$id/skin.jsonc'));
+        if (json is Map && json['name'] is String) names[id] = json['name'] as String;
+      } catch (_) {
+        // The list shows the id instead.
+      }
+    }
+    if (mounted) setState(() => _names = names);
   }
 
   Future<void> _takeFiles(List<PickedFile> files) async {
@@ -208,6 +224,11 @@ class _PreviewPageState extends State<PreviewScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final controls = _Controls(
       builtIn: _fromBuiltIn ? _builtIn : null,
+      names: _names,
+      ownName: switch (_json) {
+        {'name': final String name} => name,
+        _ => 'Your skin',
+      },
       onBuiltIn: (id) => unawaited(_loadBuiltIn(id)),
       device: _device,
       onDevice: (d) => setState(() => _device = d),
@@ -249,6 +270,8 @@ class _PreviewPageState extends State<PreviewScreen> {
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.builtIn,
+    required this.names,
+    required this.ownName,
     required this.onBuiltIn,
     required this.device,
     required this.onDevice,
@@ -263,6 +286,12 @@ class _Controls extends StatelessWidget {
     required this.warnings,
   });
   final String? builtIn;
+
+  /// Built-in skin names by id.
+  final Map<String, String> names;
+
+  /// The name of a skin the user opened.
+  final String ownName;
   final ValueChanged<String> onBuiltIn;
   final PreviewDevice device;
   final ValueChanged<PreviewDevice> onDevice;
@@ -291,12 +320,15 @@ class _Controls extends StatelessWidget {
             style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
         const SizedBox(height: Space.m),
         DropdownButtonFormField<String>(
+          // Opening a skin of one's own clears the choice.
+          key: ValueKey(builtIn),
           initialValue: builtIn,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Built-in skin', isDense: true),
-          hint: const Text('Your skin'),
+          decoration: const InputDecoration(labelText: 'Skin', isDense: true),
+          hint: Text(ownName),
           items: [
-            for (final id in builtInSkinIds) DropdownMenuItem(value: id, child: Text(id)),
+            for (final id in builtInSkinIds)
+              DropdownMenuItem(value: id, child: Text(names[id] ?? id)),
           ],
           onChanged: (id) {
             if (id != null) onBuiltIn(id);

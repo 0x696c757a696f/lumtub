@@ -1237,10 +1237,6 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: read
-    env:
-      # The runner takes over Flutter's swap chain only when asked
-      # (windows/runner/flutter_composition.h).
-      LUMTUB_FLUTTER_COMPOSITION: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

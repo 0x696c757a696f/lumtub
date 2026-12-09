@@ -156,13 +156,10 @@ bool CanCompose() {
 
 void Install() {
   if (original) return;
-  // Only when asked (LUMTUB_FLUTTER_COMPOSITION=1): on a Windows 10 21H2
-  // desktop with it, 0.2.86 could not leave full screen and drew the
-  // picture under the window at about 5 frames a second.
   char setting[8] = {};
   if (::GetEnvironmentVariableA("LUMTUB_FLUTTER_COMPOSITION", setting,
-                                sizeof(setting)) == 0 ||
-      std::strcmp(setting, "1") != 0) {
+                                sizeof(setting)) > 0 &&
+      std::strcmp(setting, "0") == 0) {
     return;
   }
   if (!CanCompose()) return;

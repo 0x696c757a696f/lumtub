@@ -136,10 +136,9 @@ void AddFailed(const std::wstring& directory, const std::wstring& path) {
 // on the way, so use.txt cannot point the loader anywhere else.
 bool IsOwnCopy(const std::wstring& directory, const std::wstring& path) {
   if (path.size() <= directory.size() ||
-      ::CompareStringOrdinal(path.c_str(), static_cast<int>(directory.size()),
-                             directory.c_str(),
-                             static_cast<int>(directory.size()),
-                             TRUE) != CSTR_EQUAL) {
+      ::CompareStringOrdinal(
+          path.c_str(), static_cast<int>(directory.size()), directory.c_str(),
+          static_cast<int>(directory.size()), TRUE) != CSTR_EQUAL) {
     return false;
   }
   const std::wstring rest = path.substr(directory.size());
@@ -149,8 +148,8 @@ bool IsOwnCopy(const std::wstring& directory, const std::wstring& path) {
       rest.find(L"..") != std::wstring::npos) {
     return false;
   }
-  if (::CompareStringOrdinal(rest.c_str() + slash + 1, -1, L"libmpv-2.dll",
-                             -1, TRUE) != CSTR_EQUAL) {
+  if (::CompareStringOrdinal(rest.c_str() + slash + 1, -1, L"libmpv-2.dll", -1,
+                             TRUE) != CSTR_EQUAL) {
     return false;
   }
   const std::wstring folder = path.substr(0, directory.size() + slash);

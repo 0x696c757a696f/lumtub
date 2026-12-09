@@ -129,5 +129,3 @@ class _LinkedTextState extends State<LinkedText> {
     );
   }
 }
-
-

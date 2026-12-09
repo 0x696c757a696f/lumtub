@@ -160,9 +160,12 @@ jobs:
           set -euo pipefail
           created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
           deadline=$(( $(date +%s) + 5 * 60 * 60 ))
+          # A run that is "pending" waits for its concurrency group, which
+          # may be held by this very run (main's daily run and a push to main
+          # share one): waiting for it would wait for ourselves.
           while :; do
             earlier=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?per_page=50" \
-              --jq "[.workflow_runs[] | select(.status != \"completed\" and .id != $GITHUB_RUN_ID and .created_at < \"$created\") | .html_url] | .[]")
+              --jq "[.workflow_runs[] | select(.status != \"completed\" and .status != \"pending\" and .id != $GITHUB_RUN_ID and .created_at < \"$created\") | .html_url] | .[]")
             [[ -n "$earlier" && $(date +%s) -lt $deadline ]] || break
             echo "Waiting for:"; echo "$earlier"
             sleep 60

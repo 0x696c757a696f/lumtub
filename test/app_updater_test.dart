@@ -24,6 +24,17 @@ void main() {
         ],
       };
 
+  test('an installer log of the running version counts as installed', () {
+    const lines = [
+      '2026-12-09 20:46:35.101   Setup version: Inno Setup version 6.5.4',
+      r'2026-12-09 20:46:35.102   Original Setup EXE: C:\Users\b\AppData\Local\Lumtub\cache\updates\Lumtub_0.2.86-b6e5af1_windows-x64-v3-setup.exe',
+      '2026-12-09 20:46:41.307   Log closed.',
+    ];
+    expect(installedThisVersion(lines, '0.2.86-b6e5af1'), isTrue);
+    expect(installedThisVersion(lines, '0.2.85-07e03ea'), isFalse);
+    expect(installedThisVersion(const ['Log closed.'], '0.2.86-b6e5af1'), isFalse);
+  });
+
   test('offers a newer release with the package file', () {
     final offer = offerOf(release('v0.2.2-1234567', built),
         current: '0.2.1-72ec49d', built: built, package: 'windows-x64')!;

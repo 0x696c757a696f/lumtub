@@ -78,6 +78,32 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // The place to open at next time. Saved here, before the tray and
+  // Flutter take WM_CLOSE (hiding to the tray, or asking Dart, which ends
+  // the process itself), and whenever a move or resize ends, so an exit
+  // from the tray menu keeps it too. Not while the window is hidden: it is
+  // made at a default size and placed before it shows.
+  if (::IsWindowVisible(hwnd)) {
+    switch (message) {
+      case WM_ENTERSIZEMOVE:
+        in_size_move_ = true;
+        break;
+      case WM_EXITSIZEMOVE:
+        in_size_move_ = false;
+        SaveWindowPlacement(hwnd);
+        break;
+      case WM_SIZE:
+        if (!in_size_move_ &&
+            (wparam == SIZE_MAXIMIZED || wparam == SIZE_RESTORED)) {
+          SaveWindowPlacement(hwnd);
+        }
+        break;
+      case WM_CLOSE:
+        SaveWindowPlacement(hwnd);
+        break;
+    }
+  }
+
   // The close button may hide to the tray, so this comes before Flutter's
   // own handling of WM_CLOSE (which asks Dart whether to exit).
   LRESULT shell_result = 0;
@@ -168,9 +194,6 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     }
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
-      break;
-    case WM_CLOSE:
-      SaveWindowPlacement(hwnd);
       break;
   }
 

@@ -33,6 +33,8 @@ class FlutterWindow : public Win32Window {
 
   // Flutter's view, a child window of this one.
   HWND view_ = nullptr;
+  // Between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE.
+  bool in_size_move_ = false;
 
   // The media overlay and tray icon (windows_shell.h).
   std::unique_ptr<WindowsShell> shell_;

@@ -167,14 +167,19 @@ class Listing {
   void _suspend() {
     final lines = _lines;
     _lines = null;
-    unawaited(lines?.cancel());
+    unawaited(lines?.cancel().catchError(_unread));
   }
 
   void close() {
     _done = true;
     _idle?.cancel();
-    unawaited(_lines?.cancel());
+    unawaited(_lines?.cancel().catchError(_unread));
   }
+
+  /// An error the source ends with after it was closed, such as a channel
+  /// yt-dlp could not find while it was being waited for: nobody reads
+  /// the listing any more, and left alone it would be an unhandled error.
+  static void _unread(Object _) {}
 }
 
 class VideoRepository {
@@ -977,5 +982,7 @@ class _Feed {
     return line;
   }
 
-  Future<void> cancel() => _subscription.cancel();
+  // A source closed while it waits can still end with its error, which
+  // comes back here: nobody reads it any more.
+  Future<void> cancel() => _subscription.cancel().catchError((Object _) {});
 }

@@ -124,7 +124,13 @@ Future<void> exitFullscreen(BuildContext context) {
         // the page under the view, which went back a page.
         // Looked up, not depended on: a dependency would build the view
         // again as its route changes on the way out.
-        final route = _routes[state(context)];
+        // The view's own [Video] (and its controls) asks with a state of
+        // its own: the route is kept under the state that opened it.
+        final opener = context
+                .getInheritedWidgetOfExactType<FullscreenInheritedWidget>()
+                ?.parent ??
+            state(context);
+        final route = _routes[opener];
         final navigator = route?.navigator;
         if (route == null || navigator == null || !route.isActive) return;
         if (!route.isCurrent) navigator.popUntil((other) => other == route);

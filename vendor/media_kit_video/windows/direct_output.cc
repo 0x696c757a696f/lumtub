@@ -343,7 +343,7 @@ void DirectOutput::SetRect(double x, double y, double width, double height) {
   rect_changed_ = true;
 }
 
-void DirectOutput::Draw(mpv_render_context* render_context,
+bool DirectOutput::Draw(mpv_render_context* render_context,
                         int limit_width,
                         int limit_height,
                         const std::function<void()>& finish) {
@@ -361,7 +361,7 @@ void DirectOutput::Draw(mpv_render_context* render_context,
     ::MapWindowPoints(view_, root_, &origin, 1);
     const int width = static_cast<int>(std::ceil(rect[2] * scale));
     const int height = static_cast<int>(std::ceil(rect[3] * scale));
-    if (width <= 0 || height <= 0) return;
+    if (width <= 0 || height <= 0) return false;
     left_ = origin.x + static_cast<int>(std::floor(rect[0] * scale));
     top_ = origin.y + static_cast<int>(std::floor(rect[1] * scale));
     box_width_ = width;
@@ -380,7 +380,7 @@ void DirectOutput::Draw(mpv_render_context* render_context,
   const int height =
       (std::max)(1, static_cast<int>(std::ceil(box_height_ * shrink)));
   if (width != width_ || height != height_) {
-    if (!Resize(width, height)) return;
+    if (!Resize(width, height)) return false;
     changed = true;
   }
   if (changed) {
@@ -392,7 +392,7 @@ void DirectOutput::Draw(mpv_render_context* render_context,
     visual_->SetTransform(place);
     composition_->Commit();
   }
-  if (width_ == 0 || framebuffer_ == 0) return;
+  if (width_ == 0 || framebuffer_ == 0) return false;
   mpv_opengl_fbo fbo{static_cast<int>(framebuffer_), width_, height_,
                      GL_RGB10_A2_EXT};
   mpv_render_param params[] = {
@@ -402,10 +402,18 @@ void DirectOutput::Draw(mpv_render_context* render_context,
   mpv_render_context_render(render_context, params);
   // The shared texture is read on another device: ANGLE has to be done.
   finish();
+  // A minimized or hidden window is not composed, so its swap chain's
+  // buffers are not given back and Present waits, over a second a frame,
+  // holding mpv's render thread and with it the sound. mpv still draws, so
+  // its timing goes on; the next frame shown once the window is back is
+  // presented.
+  if (!::IsWindowVisible(root_) || ::IsIconic(root_)) return false;
   ComPtr<ID3D11Texture2D> back;
-  if (FAILED(swap_chain_->GetBuffer(0, IID_PPV_ARGS(&back)))) return;
+  if (FAILED(swap_chain_->GetBuffer(0, IID_PPV_ARGS(&back)))) return false;
   device_context_->CopyResource(back.Get(), picture_.Get());
-  const HRESULT presented = swap_chain_->Present(0, 0);
+  // Never waits either: a frame the queue has no room for is left out.
+  const HRESULT presented = swap_chain_->Present(0, DXGI_PRESENT_DO_NOT_WAIT);
+  if (presented == DXGI_ERROR_WAS_STILL_DRAWING) return false;
   if (!drawn_) {
     drawn_ = true;
     std::cout << "media_kit: DirectOutput: first frame under the window, "
@@ -413,4 +421,5 @@ void DirectOutput::Draw(mpv_render_context* render_context,
               << top_ << " (" << (SUCCEEDED(presented) ? "shown" : "failed")
               << ")" << std::endl;
   }
+  return SUCCEEDED(presented);
 }

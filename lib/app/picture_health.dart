@@ -178,10 +178,17 @@ extension PictureHealth on AppController {
     await _logUpscaling(platform);
     try {
       final drops = int.tryParse(await platform.getProperty('frame-drop-count')) ?? 0;
-      final added = drops - _lastDrops;
+      // libmpv counts again from 0 when the video is reloaded.
+      final added = drops < _lastDrops ? drops : drops - _lastDrops;
       _lastDrops = drops;
-      // Read every time, so the timings cover these 10 seconds.
+      // Read every time, so the timings cover these 10 seconds; after a
+      // pause they cover the pause too, and the line says how long.
+      final statsFrom = _frameStatsAt;
       final frames = await _frameStats(platform);
+      _frameStatsAt = DateTime.now();
+      final seconds = statsFrom == null
+          ? 10
+          : (_frameStatsAt!.difference(statsFrom).inMilliseconds / 1000).round();
       await _watchPicture(platform, frames);
       await _followPower();
       if (DateTime.now().difference(_openedAt) >= const Duration(seconds: 20)) {
@@ -195,11 +202,12 @@ extension PictureHealth on AppController {
         // drawing, draw = that plus finish (glFinish, the wait for the GPU),
         // wait = a finished frame until Flutter took it, read = Flutter's
         // compositions, frames = drawn/taken (each taken frame is a new
-        // shared handle Flutter opens again).
+        // shared handle Flutter opens again), direct = frames presented
+        // under the window (draw and finish then time those).
         if (frames != null &&
             DateTime.now().difference(_lastFrameLog) >= const Duration(minutes: 1)) {
           _lastFrameLog = DateTime.now();
-          logInfo('Video frames in 10 s, $added dropped: $frames');
+          logInfo('Video frames in $seconds s, $added dropped: $frames');
         }
         return;
       }

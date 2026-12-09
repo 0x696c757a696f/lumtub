@@ -1053,6 +1053,9 @@ class AppController extends ChangeNotifier with _ExploreState {
   }
 
   int _lastDrops = 0;
+  // When the native frame timings were last read: they add up until then,
+  // over a pause too.
+  DateTime? _frameStatsAt;
 
   /// When the current video was opened. Its first seconds are left out of
   /// the dropped-frame checks: the first picture of a run compiles the

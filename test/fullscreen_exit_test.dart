@@ -107,6 +107,35 @@ void main() {
     expect(_videos, findsOneWidget);
   });
 
+  testWidgets('the full screen view\'s own player leaves full screen', (tester) async {
+    final player = FakePlayer();
+    addTearDown(player.close);
+    final videoKey = GlobalKey<VideoState>();
+    var exits = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Video(
+        key: videoKey,
+        controller: _FakeVideoController(player),
+        controls: null,
+        onEnterFullscreen: () async {},
+        onExitFullscreen: () async => exits++,
+      ),
+    ));
+    await tester.pump();
+    unawaited(videoKey.currentState!.enterFullscreen());
+    await tester.pumpAndSettle();
+    expect(_videos, findsNWidgets(2));
+
+    // The controls and keys in full screen hold the view's own state.
+    final own = tester.state<VideoState>(_videos.last);
+    expect(identical(own, videoKey.currentState), isFalse);
+    expect(own.isFullscreen(), isTrue);
+    unawaited(own.exitFullscreen());
+    await tester.pumpAndSettle();
+    expect(_videos, findsOneWidget);
+    expect(exits, 1);
+  });
+
   group('a phone turned sideways and back', () {
     late AppController controller;
     late FakePlayer player;

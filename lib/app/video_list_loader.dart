@@ -450,7 +450,7 @@ class VideoListLoader extends ChangeNotifier {
     _retryTimer?.cancel();
     _budgetTimer?.cancel();
     _failing.remove(this);
-    unawaited(_subscription?.cancel());
+    unawaited(_subscription?.cancel().catchError((Object _) {}));
     _listing?.close();
     super.dispose();
   }

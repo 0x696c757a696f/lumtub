@@ -740,12 +740,16 @@ class AppUpdater extends ChangeNotifier {
       final outcome = File('${_directory.path}${sep}update.log');
       final setupLog = File('${_directory.path}${sep}setup.log');
       if (!await outcome.exists() && await setupLog.exists()) {
-        final tail = (await setupLog.readAsLines(encoding: const Utf8Codec(allowMalformed: true)))
-            .reversed
-            .take(8)
-            .toList()
-            .reversed;
-        logWarn('Lumtub update did not finish; installer log ends with:\n${tail.join('\n')}');
+        final lines = await setupLog.readAsLines(encoding: const Utf8Codec(allowMalformed: true));
+        // The installer notes success in update.log only where no link lies
+        // on the way to it; a package of the version now running did
+        // install all the same.
+        if (installedThisVersion(lines, _current)) {
+          logInfo('Last Lumtub update: $_current installed');
+        } else {
+          final tail = lines.reversed.take(8).toList().reversed;
+          logWarn('Lumtub update did not finish; installer log ends with:\n${tail.join('\n')}');
+        }
       }
       if (await outcome.exists()) {
         final lines = (await outcome.readAsLines(encoding: const Utf8Codec(allowMalformed: true)))
@@ -1062,4 +1066,18 @@ String? updateScript(
     'relaunch': relaunch
   });
   return jsonDecode(core.take(core.withText(ask, core.updateScript)) ?? 'null') as String?;
+}
+
+/// Whether an installer log ([lines] of setup.log) is that of the package of
+/// [version], which then is the one running: Inno Setup names the package
+/// it ran on its "Original Setup EXE" line.
+@visibleForTesting
+bool installedThisVersion(List<String> lines, String version) {
+  for (final line in lines) {
+    final at = line.indexOf('Original Setup EXE:');
+    if (at < 0) continue;
+    final name = line.substring(at).split(RegExp(r'[\\/]')).last;
+    return name.startsWith('Lumtub_${version}_');
+  }
+  return false;
 }

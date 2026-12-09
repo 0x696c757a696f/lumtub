@@ -56,8 +56,8 @@ void Show(HWND window, View& view) {
   if (!view.swap_chain) return;
   if (!view.visual) {
     if (!view.attached) return;
-    HRESULT hr = ::DCompositionCreateDevice2(nullptr,
-                                             IID_PPV_ARGS(&view.device));
+    HRESULT hr =
+        ::DCompositionCreateDevice2(nullptr, IID_PPV_ARGS(&view.device));
     // Above the window's own surface and any visual under the window.
     if (SUCCEEDED(hr)) {
       hr = view.device->CreateTargetForHwnd(window, TRUE, &view.target);
@@ -79,11 +79,11 @@ void Show(HWND window, View& view) {
   }
 }
 
-HRESULT STDMETHODCALLTYPE CreateSwapChainForHwnd(
-    IDXGIFactory2* factory, IUnknown* device, HWND window,
-    const DXGI_SWAP_CHAIN_DESC1* desc,
-    const DXGI_SWAP_CHAIN_FULLSCREEN_DESC* fullscreen, IDXGIOutput* output,
-    IDXGISwapChain1** swap_chain) {
+HRESULT STDMETHODCALLTYPE
+CreateSwapChainForHwnd(IDXGIFactory2* factory, IUnknown* device, HWND window,
+                       const DXGI_SWAP_CHAIN_DESC1* desc,
+                       const DXGI_SWAP_CHAIN_FULLSCREEN_DESC* fullscreen,
+                       IDXGIOutput* output, IDXGISwapChain1** swap_chain) {
   if (!desc || !swap_chain || !IsFlutterView(window)) {
     return original(factory, device, window, desc, fullscreen, output,
                     swap_chain);
@@ -141,8 +141,8 @@ bool CanCompose() {
     ComPtr<IDCompositionDesktopDevice> device;
     ComPtr<IDCompositionTarget> target;
     ComPtr<IDCompositionVisual2> visual;
-    ok = SUCCEEDED(::DCompositionCreateDevice2(nullptr,
-                                                IID_PPV_ARGS(&device))) &&
+    ok = SUCCEEDED(
+             ::DCompositionCreateDevice2(nullptr, IID_PPV_ARGS(&device))) &&
          SUCCEEDED(device->CreateTargetForHwnd(child, TRUE, &target)) &&
          SUCCEEDED(device->CreateVisual(&visual)) &&
          SUCCEEDED(target->SetRoot(visual.Get())) &&

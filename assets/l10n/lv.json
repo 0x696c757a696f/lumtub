@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Tāda pati kā pievienotam strāvai",
   "Uses the playback strategy chosen for mains power": "Izmanto tīkla strāvai izvēlēto atskaņošanas stratēģiju",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Arī ar ieslēgtu akumulatora taupīšanu; attēls mainās uzreiz, straumes no nākamā video",
-  "battery power saving laptop unplugged playback strategy": "akumulators enerģijas taupīšana klēpjdators atvienots atskaņošanas stratēģija"
+  "battery power saving laptop unplugged playback strategy": "akumulators enerģijas taupīšana klēpjdators atvienots atskaņošanas stratēģija",
+  "Side rail icons only": "Sānjoslā tikai ikonas",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Paslēpj lapu nosaukumus, lai josla būtu šaurāka; norādot uz ikonu, tiek parādīts tās nosaukums"
 }

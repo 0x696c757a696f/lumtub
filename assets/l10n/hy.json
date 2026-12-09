@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Նույնը, ինչ հոսանքին միացված ժամանակ",
   "Uses the playback strategy chosen for mains power": "Օգտագործում է հոսանքի համար ընտրված նվագարկման ռազմավարությունը",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}։ Գործում է նաև մարտկոցի խնայողությունը միացված լինելիս. պատկերը փոխվում է անմիջապես, հոսքերը՝ հաջորդ տեսանյութից",
-  "battery power saving laptop unplugged playback strategy": "մարտկոց էներգախնայում նոութբուք անջատված նվագարկման ռազմավարություն"
+  "battery power saving laptop unplugged playback strategy": "մարտկոց էներգախնայում նոութբուք անջատված նվագարկման ռազմավարություն",
+  "Side rail icons only": "Կողագոտում միայն պատկերակներ",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Թաքցնում է էջերի անունները, որ կողագոտին նեղ լինի․ պատկերակի վրա ցույց տալիս երևում է դրա անունը"
 }

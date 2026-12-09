@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Samme som når den er tilkoblet",
   "Uses the playback strategy chosen for mains power": "Bruker avspillingsstrategien som er valgt for strøm fra stikkontakten",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Også med batterisparing på; bildet endres med en gang, strømmer fra neste video",
-  "battery power saving laptop unplugged playback strategy": "batteri strømsparing bærbar frakoblet avspillingsstrategi"
+  "battery power saving laptop unplugged playback strategy": "batteri strømsparing bærbar frakoblet avspillingsstrategi",
+  "Side rail icons only": "Bare ikoner i sidefeltet",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Skjuler sidenavnene så feltet blir smalere; pek på et ikon for å se navnet"
 }

@@ -33,6 +33,7 @@ const _deviceSettings = {
     'fontVersion',
     'layout',
     'watchHidesRail',
+    'railIconsOnly',
   },
   'preferences': {
     'logLevel',

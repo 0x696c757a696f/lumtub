@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Enako kot ob priključenem napajanju",
   "Uses the playback strategy chosen for mains power": "Uporabi strategijo predvajanja, izbrano za omrežno napajanje",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Velja tudi z vklopljenim varčevanjem z baterijo; slika se spremeni takoj, pretoki od naslednjega videa",
-  "battery power saving laptop unplugged playback strategy": "baterija varčevanje z energijo prenosnik izklopljen strategija predvajanja"
+  "battery power saving laptop unplugged playback strategy": "baterija varčevanje z energijo prenosnik izklopljen strategija predvajanja",
+  "Side rail icons only": "Samo ikone v stranski vrstici",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Skrije imena strani, da je vrstica ožja; ko pokažete na ikono, se prikaže njeno ime"
 }

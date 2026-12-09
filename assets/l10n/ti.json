@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "ከም እቲ ምስ ተሰክዐ",
   "Uses the playback strategy chosen for mains power": "ነቲ ንቐንዲ ሓይሊ ዝተመርጸ ሜላ ጸወታ ይጥቀም",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}። ቆጣቢ ባትሪ ምስ ተወልዐ እውን ይሰርሕ፤ ስእሊ ብቕጽበት ይቕየር፣ ዥረታት ካብ ዝቕጽል ቪድዮ",
-  "battery power saving laptop unplugged playback strategy": "ባትሪ ምቑጣብ ሓይሊ ላፕቶፕ ዘይተሰክዐ ሜላ ጸወታ"
+  "battery power saving laptop unplugged playback strategy": "ባትሪ ምቑጣብ ሓይሊ ላፕቶፕ ዘይተሰክዐ ሜላ ጸወታ",
+  "Side rail icons only": "ኣብ ጎኒ መስርዕ ምልክታት ጥራይ",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "መስርዕ ጸቢብ ንክኸውን ኣስማት ገጻት ይሓብእ፤ ናብ ምልክት ምስ ኣመልከትካ ስሙ ይርአ"
 }

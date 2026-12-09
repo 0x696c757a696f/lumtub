@@ -19,14 +19,17 @@ extension QueueActions on AppController {
 
   /// 下一个播放: [item] goes to the front of [playQueue].
   void queueNext(VideoItem item) {
-    _update(() => playQueue.addNext(item));
+    _update(() {
+      playQueue.addNext(item);
+      _leaveUpNext({item.id});
+    });
     _notice(tr('Will play after the current video'));
   }
 
   /// 加入播放队列: [item] goes to the end of [playQueue].
   void queueLast(VideoItem item) {
     final added = playQueue.addLast(item);
-    _update(() {});
+    _update(() => _leaveUpNext({item.id}));
     _notice(added ? tr('Added to the play queue') : tr('The play queue already has this video'));
   }
 
@@ -36,12 +39,31 @@ extension QueueActions on AppController {
 
   /// Takes [id] off [upNext]: the list the current video came from goes
   /// on without it.
-  void removeFromUpNext(String id) {
+  void removeFromUpNext(String id) => _update(() => _leaveUpNext({id}));
+
+  /// Takes the videos of [channel] off [upNext], once it is blocked or
+  /// not to be recommended; the video playing stays.
+  void dropChannelFromUpNext(ChannelRef channel) {
+    bool of(VideoItem item) => item.channelId != null
+        ? item.channelId == channel.id
+        : channel.name.isNotEmpty && item.channel == channel.name;
+    final ids = {
+      for (final item in queue)
+        if (of(item)) item.id
+    };
+    if (ids.isNotEmpty) _update(() => _leaveUpNext(ids));
+  }
+
+  /// [queue] without [ids], but for the video playing, so the list it came
+  /// from goes on without them. A queue left as it was is kept, so what is
+  /// worked out from it is not made again.
+  void _leaveUpNext(Set<String> ids) {
     final current = playing?.id;
-    _update(() => queue = List.unmodifiable([
-          for (final item in queue)
-            if (item.id != id || item.id == current) item
-        ]));
+    final kept = [
+      for (final item in queue)
+        if (!ids.contains(item.id) || item.id == current) item
+    ];
+    if (kept.length != queue.length) queue = List.unmodifiable(kept);
   }
 
   void moveQueued(int from, int to) => _update(() => playQueue.move(from, to));

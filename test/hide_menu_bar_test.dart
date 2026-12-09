@@ -119,4 +119,47 @@ void main() {
     expect(find.byType(SkinMenuBarView), findsNothing);
     expect(find.byType(SkinTitleBarView), findsNothing);
   });
+
+  group('legacy look (no skin)', () {
+    Future<void> pumpLegacy(WidgetTester tester, AppearanceSettings appearance,
+        {Brightness brightness = Brightness.light}) async {
+      final controller = AppController(appearance: appearance);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(Colors.red, brightness),
+        builder: (context, child) =>
+            WindowChrome(controller: controller, title: 'Lumtub', child: child!),
+        home: const SizedBox.expand(key: ValueKey('page')),
+      ));
+      await tester.pump();
+    }
+
+    testWidgets('keeps the system frame by default', (tester) async {
+      await pumpLegacy(tester, const AppearanceSettings(skin: ''));
+      expect(find.byType(SkinTitleBarView), findsNothing);
+      expect(find.byType(SkinMenuBarView), findsNothing);
+    });
+
+    testWidgets('hiding the title bar puts the window buttons in a menu bar of its own',
+        (tester) async {
+      for (final brightness in Brightness.values) {
+        await pumpLegacy(tester, const AppearanceSettings(skin: '', hideTitleBar: true),
+            brightness: brightness);
+        expect(find.byType(SkinTitleBarView), findsOneWidget);
+        final menus = tester.widget<SkinMenuBarView>(find.byType(SkinMenuBarView));
+        expect(menus.embedded, isTrue);
+        expect(find.text('File'), findsOneWidget);
+      }
+    });
+
+    test('its bars read on the theme it is drawn in', () {
+      for (final brightness in Brightness.values) {
+        final bars = legacyBars(buildAppTheme(Colors.red, brightness));
+        expect(bars.titleBar, isNotNull);
+        expect(bars.menuBar, isNotNull);
+        expect(bars.warnings, isEmpty);
+        expect(identical(bars, legacyBars(buildAppTheme(Colors.red, brightness))), isTrue);
+      }
+    });
+  });
 }

@@ -323,6 +323,7 @@ class AppearanceSettings {
     this.pureBlack = false,
     this.compact = false,
     this.watchHidesRail = false,
+    this.railIconsOnly = false,
     this.fontFamily = autoFont,
     this.textScale = 1.0,
     this.transition = PageTransition.fade,
@@ -375,6 +376,7 @@ class AppearanceSettings {
       pureBlack: raw['pureBlack'] == true,
       compact: raw['compact'] == true,
       watchHidesRail: raw['watchHidesRail'] == true,
+      railIconsOnly: raw['railIconsOnly'] == true,
       // Earlier builds wrote nothing for the system font, and wrote the
       // bundled one as their default; both now mean automatic.
       fontFamily: font == 'system'
@@ -449,6 +451,10 @@ class AppearanceSettings {
   /// The side rail steps aside on the watch page, as YouTube's guide
   /// does; 剧场模式 always hides it.
   final bool watchHidesRail;
+
+  /// The side rail shows its icons alone, without the page names, so it
+  /// takes less of the width; a large text size made it wide.
+  final bool railIconsOnly;
   final String? fontFamily;
   final double textScale;
   final PageTransition transition;
@@ -590,6 +596,7 @@ class AppearanceSettings {
     bool? pureBlack,
     bool? compact,
     bool? watchHidesRail,
+    bool? railIconsOnly,
     String? fontFamily,
     bool clearFontFamily = false,
     double? textScale,
@@ -632,6 +639,7 @@ class AppearanceSettings {
         pureBlack: pureBlack ?? this.pureBlack,
         compact: compact ?? this.compact,
         watchHidesRail: watchHidesRail ?? this.watchHidesRail,
+        railIconsOnly: railIconsOnly ?? this.railIconsOnly,
         fontFamily: clearFontFamily ? null : fontFamily ?? this.fontFamily,
         textScale: textScale ?? this.textScale,
         transition: transition ?? this.transition,
@@ -681,6 +689,7 @@ class AppearanceSettings {
         'pureBlack': pureBlack,
         'compact': compact,
         'watchHidesRail': watchHidesRail,
+        'railIconsOnly': railIconsOnly,
         'fontFamily': fontFamily ?? 'system',
         'fontVersion': 2,
         'textScale': textScale,

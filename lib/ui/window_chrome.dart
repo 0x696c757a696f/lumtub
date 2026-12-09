@@ -137,28 +137,35 @@ class _WindowChromeState extends State<WindowChrome> {
         builder: (context, child) {
           final c = widget.controller;
           final skin = context.skin;
+          final appearance = c.appearance;
+          // The legacy look has no bars of its own and keeps the system's
+          // frame; hiding the title bar gives it a plain menu bar in the
+          // theme's colours that holds the window buttons, as a skin's does.
+          final bars = skin ??
+              (appearance.hideTitleBar && !appearance.hideMenuBar && WindowFrame.supported
+                  ? legacyBars(Theme.of(context))
+                  : null);
           final glass = context.glass;
           // Picture in picture shows the video alone, in its own frame,
           // solid even while the window is glass.
           if (c.pip && c.playing != null && c.videoController != null) {
             return glass == null ? child! : ColoredBox(color: Colors.black, child: child);
           }
-          final appearance = c.appearance;
           // 铺满窗口 takes the system title bar away too, so only the video
           // is left in the window; leaving it brings the bar back.
           final filling = fillingWindow.value && WindowFrame.supported;
           final bare = WindowChrome.fullscreen.value || filling;
-          final ownTitleBar = usesSkinTitleBar(skin, systemTitleBar: appearance.systemTitleBar);
-          final mac = ownTitleBar && !bare && systemButtonsIn(skin!.titleBar!)
-              ? macButtonsIn(skin.titleBar!)
+          final ownTitleBar = usesSkinTitleBar(bars, systemTitleBar: appearance.systemTitleBar);
+          final mac = ownTitleBar && !bare && systemButtonsIn(bars!.titleBar!)
+              ? macButtonsIn(bars.titleBar!)
               : null;
           _useCustomFrame(ownTitleBar || filling,
               systemButtons:
                   mac == null ? null : (height: mac.height, left: mac.left, dark: mac.dark));
           final hidden = appearance.hideMenuBar && !_peek.value;
           final menuBar =
-              !bare && !hidden && drawsMenuBar(skin, systemTitleBar: appearance.systemTitleBar)
-                  ? skin?.menuBar
+              !bare && !hidden && drawsMenuBar(bars, systemTitleBar: appearance.systemTitleBar)
+                  ? bars?.menuBar
                   : null;
           final menus = menuBar == null
               ? const <SkinMenu>[]
@@ -178,7 +185,7 @@ class _WindowChromeState extends State<WindowChrome> {
           Widget content = Column(children: [
             if (merged)
               SkinTitleBarView(
-                bar: skin!.titleBar!,
+                bar: bars!.titleBar!,
                 title: widget.title,
                 menuBar: menuBar,
                 menus: CallbackShortcuts(
@@ -190,10 +197,10 @@ class _WindowChromeState extends State<WindowChrome> {
               if (menuBar case final bar? when bar.top && menus.isNotEmpty) menuView(bar),
               if (ownTitleBar && !bare)
                 SkinTitleBarView(
-                    bar: skin!.titleBar!,
+                    bar: bars!.titleBar!,
                     title: widget.title,
                     onShowMenus:
-                        hidden && drawsMenuBar(skin, systemTitleBar: appearance.systemTitleBar)
+                        hidden && drawsMenuBar(bars, systemTitleBar: appearance.systemTitleBar)
                             ? () => _peek.value = true
                             : null),
               if (menuBar case final bar? when !bar.top && menus.isNotEmpty) menuView(bar),

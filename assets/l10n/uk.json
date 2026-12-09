@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Як під час живлення від мережі",
   "Uses the playback strategy chosen for mains power": "Використовує стратегію відтворення, вибрану для живлення від мережі",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Також з увімкненою економією заряду; зображення змінюється одразу, потоки — з наступного відео",
-  "battery power saving laptop unplugged playback strategy": "батарея енергозбереження ноутбук без зарядки стратегія відтворення"
+  "battery power saving laptop unplugged playback strategy": "батарея енергозбереження ноутбук без зарядки стратегія відтворення",
+  "Side rail icons only": "Лише значки на бічній панелі",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Приховує назви сторінок, щоб панель була вужчою; під час наведення на значок з'являється його назва"
 }

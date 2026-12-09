@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "كما عند التوصيل بالكهرباء",
   "Uses the playback strategy chosen for mains power": "تستخدم استراتيجية التشغيل المختارة للتيار الكهربائي",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. تعمل أيضًا عند تفعيل توفير البطارية؛ تتغير الصورة فورًا، والبث من الفيديو التالي",
-  "battery power saving laptop unplugged playback strategy": "بطارية توفير الطاقة حاسوب محمول غير موصول استراتيجية التشغيل"
+  "battery power saving laptop unplugged playback strategy": "بطارية توفير الطاقة حاسوب محمول غير موصول استراتيجية التشغيل",
+  "Side rail icons only": "أيقونات فقط في الشريط الجانبي",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "يخفي أسماء الصفحات ليصبح الشريط أضيق؛ يظهر الاسم عند الإشارة إلى الأيقونة"
 }

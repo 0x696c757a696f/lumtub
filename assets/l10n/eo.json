@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Same kiel kun konektita kurento",
   "Uses the playback strategy chosen for mains power": "Uzas la ludstrategion elektitan por reta kurento",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Ankaŭ kun ŝaltita bateriŝparo; la bildo tuj ŝanĝiĝas, la fluoj ekde la sekva video",
-  "battery power saving laptop unplugged playback strategy": "baterio energiŝparo tekkomputilo malkonektita ludstrategio"
+  "battery power saving laptop unplugged playback strategy": "baterio energiŝparo tekkomputilo malkonektita ludstrategio",
+  "Side rail icons only": "Nur piktogramoj en la flanka breto",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Kaŝas la paĝonomojn por ke la breto estu pli mallarĝa; montri al piktogramo aperigas ĝian nomon"
 }

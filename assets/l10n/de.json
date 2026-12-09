@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Wie am Stromnetz",
   "Uses the playback strategy chosen for mains power": "Verwendet die für den Netzbetrieb gewählte Wiedergabestrategie",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Auch bei aktivem Energiesparmodus; das Bild wechselt sofort, die Streams ab dem nächsten Video",
-  "battery power saving laptop unplugged playback strategy": "Akku Energiesparen Laptop ausgesteckt Wiedergabestrategie"
+  "battery power saving laptop unplugged playback strategy": "Akku Energiesparen Laptop ausgesteckt Wiedergabestrategie",
+  "Side rail icons only": "Nur Symbole in der Seitenleiste",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Blendet die Seitennamen aus, damit die Leiste schmaler wird; beim Zeigen auf ein Symbol erscheint sein Name"
 }

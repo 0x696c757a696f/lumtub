@@ -1835,12 +1835,17 @@ class _UpNext extends StatelessWidget {
 
   /// 接下来播放 and the related videos it does not already list, worked
   /// out again only when the queue, the video or the related list changes:
-  /// the panel rebuilds on every notify.
+  /// the panel rebuilds on every notify. Videos in the play queue are
+  /// listed there alone.
   (List<VideoItem>, List<VideoItem>) _upNextAndRelated() {
-    final key = (controller.queue, controller.playing?.id, controller.relatedItems);
+    final lined = controller.playQueue.items.map((item) => item.id).join(' ');
+    final key = (controller.queue, controller.playing?.id, controller.relatedItems, lined);
     if (_upNextMemo case (final known, final kept) when known == key) return kept;
     final items = controller.upNext;
-    final queued = {for (final item in items) item.id};
+    final queued = {
+      for (final item in items) item.id,
+      for (final item in controller.playQueue.items) item.id
+    };
     final kept = (
       items,
       [

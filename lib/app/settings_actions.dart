@@ -153,6 +153,7 @@ extension SettingsActions on AppController {
     if (preferences.isBlocked(channel.id)) return;
     unawaited(savePreferences(
         preferences.copyWith(blockedChannels: [...preferences.blockedChannels, channel])));
+    dropChannelFromUpNext(channel);
     _notice(tr('Blocked "{0}". You can unblock it in Settings › Privacy',
         [channel.name.isEmpty ? channel.id : channel.name]));
   }
@@ -185,6 +186,7 @@ extension SettingsActions on AppController {
     final rest = preferences.unrecommendedChannels.where((c) => c.id != channel.id).toList();
     unawaited(savePreferences(
         preferences.copyWith(unrecommendedChannels: recommend ? rest : [...rest, channel])));
+    if (!recommend) dropChannelFromUpNext(channel);
     final name = channel.name.isEmpty ? channel.id : channel.name;
     _notice(recommend
         ? tr('{0} can be recommended again', [name])

@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Comme sur secteur",
   "Uses the playback strategy chosen for mains power": "Utilise la stratégie de lecture choisie pour le secteur",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Aussi avec l’économiseur de batterie activé ; l’image change tout de suite, les flux à partir de la vidéo suivante",
-  "battery power saving laptop unplugged playback strategy": "batterie économie d’énergie portable débranché stratégie de lecture"
+  "battery power saving laptop unplugged playback strategy": "batterie économie d’énergie portable débranché stratégie de lecture",
+  "Side rail icons only": "Icônes seules dans la barre latérale",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Masque les noms des pages pour une barre plus étroite ; pointer une icône affiche son nom"
 }

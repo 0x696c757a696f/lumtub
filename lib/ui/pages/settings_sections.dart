@@ -2169,19 +2169,22 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                         .copyWith(hideTitleBar: v, hideMenuBar: v ? false : null)),
                   ),
               subtitle: tr('window frame title bar menu bar')),
-          SettingEntry(
-              tr('Hide the menu bar'),
-              (context) => SwitchItem(
-                    title: tr('Hide the menu bar'),
-                    subtitle: tr(
-                        'More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”',
-                        [tr('Hide the title bar')]),
-                    leading: _icon(AppIcons.rows),
-                    value: appearance.hideMenuBar,
-                    onChanged: (v) => saveLooks(controller.appearance
-                        .copyWith(hideMenuBar: v, hideTitleBar: v ? false : null)),
-                  ),
-              subtitle: tr('window frame title bar menu bar')),
+          // The legacy look has a menu bar only while its title bar is
+          // hidden, so there is no menu bar of its own to hide.
+          if (appearance.skin.isNotEmpty)
+            SettingEntry(
+                tr('Hide the menu bar'),
+                (context) => SwitchItem(
+                      title: tr('Hide the menu bar'),
+                      subtitle: tr(
+                          'More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”',
+                          [tr('Hide the title bar')]),
+                      leading: _icon(AppIcons.rows),
+                      value: appearance.hideMenuBar,
+                      onChanged: (v) => saveLooks(controller.appearance
+                          .copyWith(hideMenuBar: v, hideTitleBar: v ? false : null)),
+                    ),
+                subtitle: tr('window frame title bar menu bar')),
         ],
         if (Platform.isWindows || Platform.isLinux || Platform.isMacOS || Platform.isAndroid)
           SettingEntry(
@@ -2397,6 +2400,19 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                     leading: _icon(AppIcons.sidebar),
                     value: appearance.watchHidesRail,
                     onChanged: (v) => saveLooks(appearance.copyWith(watchHidesRail: v)),
+                  ),
+              subtitle: tr('sidebar bottom bar')),
+        // Phones show the pages as tabs along the bottom instead.
+        if (!touchFirst || Device.tablet || Device.tv)
+          SettingEntry(
+              tr('Side rail icons only'),
+              (context) => SwitchItem(
+                    title: tr('Side rail icons only'),
+                    subtitle: tr(
+                        'Hides the page names so the rail is narrower; pointing at an icon shows its name'),
+                    leading: _icon(AppIcons.sidebar),
+                    value: appearance.railIconsOnly,
+                    onChanged: (v) => saveLooks(appearance.copyWith(railIconsOnly: v)),
                   ),
               subtitle: tr('sidebar bottom bar')),
         SettingEntry(

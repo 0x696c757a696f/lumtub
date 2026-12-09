@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "เหมือนตอนเสียบปลั๊ก",
   "Uses the playback strategy chosen for mains power": "ใช้กลยุทธ์การเล่นที่เลือกไว้สำหรับไฟบ้าน",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0} ใช้เมื่อเปิดโหมดประหยัดแบตเตอรี่ด้วย ภาพเปลี่ยนทันที สตรีมเริ่มจากวิดีโอถัดไป",
-  "battery power saving laptop unplugged playback strategy": "แบตเตอรี่ ประหยัดพลังงาน แล็ปท็อป ไม่ได้เสียบปลั๊ก กลยุทธ์การเล่น"
+  "battery power saving laptop unplugged playback strategy": "แบตเตอรี่ ประหยัดพลังงาน แล็ปท็อป ไม่ได้เสียบปลั๊ก กลยุทธ์การเล่น",
+  "Side rail icons only": "แสดงเฉพาะไอคอนในแถบด้านข้าง",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "ซ่อนชื่อหน้าเพื่อให้แถบแคบลง ชี้ที่ไอคอนเพื่อดูชื่อ"
 }

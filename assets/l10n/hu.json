@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Ugyanaz, mint hálózatról",
   "Uses the playback strategy chosen for mains power": "A hálózati áramhoz választott lejátszási stratégiát használja",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Bekapcsolt akkumulátorkímélővel is; a kép azonnal vált, a streamek a következő videótól",
-  "battery power saving laptop unplugged playback strategy": "akkumulátor energiatakarékosság laptop kihúzva lejátszási stratégia"
+  "battery power saving laptop unplugged playback strategy": "akkumulátor energiatakarékosság laptop kihúzva lejátszási stratégia",
+  "Side rail icons only": "Csak ikonok az oldalsávban",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Elrejti az oldalak nevét, hogy keskenyebb legyen a sáv; egy ikonra mutatva megjelenik a neve"
 }

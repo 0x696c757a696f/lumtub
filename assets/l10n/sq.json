@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "E njëjtë si kur është në prizë",
   "Uses the playback strategy chosen for mains power": "Përdor strategjinë e luajtjes të zgjedhur për rrymën elektrike",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Edhe kur kursyesi i baterisë është aktiv; figura ndryshon menjëherë, transmetimet nga videoja tjetër",
-  "battery power saving laptop unplugged playback strategy": "bateri kursim energjie laptop i shkëputur strategjia e luajtjes"
+  "battery power saving laptop unplugged playback strategy": "bateri kursim energjie laptop i shkëputur strategjia e luajtjes",
+  "Side rail icons only": "Vetëm ikona në shiritin anësor",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Fsheh emrat e faqeve që shiriti të jetë më i ngushtë; duke treguar një ikonë shfaqet emri i saj"
 }

@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Şəbəkəyə qoşulu olduğu kimi",
   "Uses the playback strategy chosen for mains power": "Şəbəkə enerjisi üçün seçilmiş oxutma strategiyasından istifadə edir",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Batareyaya qənaət aktiv olanda da işləyir; görüntü dərhal dəyişir, axınlar növbəti videodan",
-  "battery power saving laptop unplugged playback strategy": "batareya enerjiyə qənaət noutbuk ayrılmış oxutma strategiyası"
+  "battery power saving laptop unplugged playback strategy": "batareya enerjiyə qənaət noutbuk ayrılmış oxutma strategiyası",
+  "Side rail icons only": "Yan paneldə yalnız ikonlar",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Səhifə adlarını gizlədir ki, panel daralsın; ikonun üzərinə gələndə adı görünür"
 }

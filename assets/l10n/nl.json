@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Hetzelfde als aan het stroomnet",
   "Uses the playback strategy chosen for mains power": "Gebruikt de afspeelstrategie die voor netstroom is gekozen",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Ook met batterijbesparing aan; het beeld wisselt meteen, de streams vanaf de volgende video",
-  "battery power saving laptop unplugged playback strategy": "batterij energiebesparing laptop losgekoppeld afspeelstrategie"
+  "battery power saving laptop unplugged playback strategy": "batterij energiebesparing laptop losgekoppeld afspeelstrategie",
+  "Side rail icons only": "Alleen pictogrammen in de zijbalk",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Verbergt de paginanamen zodat de balk smaller wordt; wijs een pictogram aan om de naam te zien"
 }

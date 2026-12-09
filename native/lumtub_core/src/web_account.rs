@@ -214,8 +214,9 @@ fn keep(jar: &Jar, hello: bool) -> Result<Guard, String> {
         .seal(header.as_bytes())
         .ok_or("Windows could not encrypt the cookies")?;
     write_file(&file, &sealed)?;
-    let secret = Secret::new(header.as_bytes()).ok_or("out of memory")?;
     let guard = sealer.guard();
+    note_presence_chosen(&file, guard == Guard::Presence);
+    let secret = Secret::new(header.as_bytes()).ok_or("out of memory")?;
     let mut session = session();
     session.open = Some((secret, sealer));
     session.sealed = None;
@@ -252,9 +253,15 @@ fn unlock(ask: bool) -> Result<(), Shut> {
     match vault::open(&sealed, &reason) {
         Ok((plain, sealer)) => {
             let secret = Secret::new(&plain).ok_or_else(|| Shut::Broken("out of memory".into()))?;
-            let mut session = session();
-            session.open = Some((secret, sealer));
-            session.sealed = None;
+            let old_default = sealer.guard() == Guard::Presence && !presence_chosen();
+            {
+                let mut session = session();
+                session.open = Some((secret, sealer));
+                session.sealed = None;
+            }
+            if old_default {
+                drop_presence(&plain);
+            }
             Ok(())
         }
         Err(Failure::Cancelled) => {
@@ -678,6 +685,7 @@ pub extern "C" fn lumtub_web_sign_out() {
     if let Some(file) = &session.file {
         shred(file);
         let _ = std::fs::remove_file(channel_file(file));
+        let _ = std::fs::remove_file(presence_file(file));
     }
 }
 
@@ -1106,6 +1114,40 @@ pub fn valid_page_id(text: &str) -> Option<&str> {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
     .then_some(text)
+}
+
+/// Where it is noted that the user chose Windows Hello (or Touch ID) for
+/// the sign-in, next to the sealed cookies [cookies]. Before 0.2.76 every
+/// browser sign-in was sealed behind it without being asked, and Windows
+/// asked for the PIN at each start; a sign-in sealed so with no note is
+/// one of those.
+fn presence_file(cookies: &Path) -> PathBuf {
+    cookies.with_file_name("youtube-cookies-presence")
+}
+
+fn note_presence_chosen(cookies: &Path, chosen: bool) {
+    let note = presence_file(cookies);
+    if chosen {
+        let _ = vault::write_private(&note, b"chosen");
+    } else {
+        let _ = std::fs::remove_file(note);
+    }
+}
+
+fn presence_chosen() -> bool {
+    session()
+        .file
+        .as_deref()
+        .is_some_and(|file| presence_file(file).exists())
+}
+
+/// Seals a sign-in kept behind Windows Hello by the old default again
+/// with the system key alone, right after the prompt that opened it, so
+/// it was the last. [plain] is the opened `Cookie` header. On failure it
+/// stays as it was and is tried again at the next start.
+fn drop_presence(plain: &[u8]) {
+    let jar = read_cookies(std::str::from_utf8(plain).unwrap_or(""));
+    let _ = keep(&jar, false);
 }
 
 /// Where the chosen channel is kept, next to the sealed cookies [cookies].
@@ -1545,6 +1587,12 @@ mod tests {
         assert_eq!(status()["signedIn"], false);
         let jar = read_cookies("SAPISID=abc; LOGIN_INFO=x");
         let guard = keep(&jar, true).unwrap();
+        // Only a sign-in really behind the user's confirmation is noted as
+        // chosen; a system without it keeps the sign-in by its key alone.
+        let note = folder.join("youtube-cookies-presence");
+        assert_eq!(note.exists(), guard == Guard::Presence);
+        note_presence_chosen(&folder.join("youtube-cookies.bin"), true);
+        assert!(presence_chosen());
         // SAFETY: `options` is a live `String` and the pointer and length are its own; the returned
         // string comes from `give` and is freed once.
         unsafe {
@@ -1591,6 +1639,7 @@ mod tests {
         assert_eq!(header.as_deref(), Some("SAPISID=abc; LOGIN_INFO=x"));
         lumtub_web_sign_out();
         assert!(!folder.join("youtube-cookies.bin").exists());
+        assert!(!note.exists());
         assert!(!folder.join("youtube-channel.txt").exists());
         assert_eq!(status()["pageId"], Value::Null);
         std::fs::remove_dir_all(&folder).unwrap();

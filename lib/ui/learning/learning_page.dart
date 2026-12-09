@@ -41,6 +41,7 @@ import '../../subtitle_cues.dart' show SubtitleCue;
 import '../../widgets/settings_tiles.dart';
 import '../app_icons.dart';
 import '../app_shell.dart' show openSettings;
+import '../close_route.dart';
 import '../common.dart';
 import '../dialog_growth.dart';
 import '../fitting_segments.dart';
@@ -134,12 +135,12 @@ Future<bool> claimPurchase(
             if (!context.mounted) return;
             if (result == ClaimResult.ok) {
               order = field.text.trim();
-              Navigator.pop(context, true);
+              closeRoute(context, true);
               return;
             }
             if (result == ClaimResult.devices) {
               tooManyDevices = true;
-              Navigator.pop(context, false);
+              closeRoute(context, false);
               return;
             }
             setState(() {
@@ -1000,10 +1001,10 @@ Future<bool> enterLicenseCode(BuildContext context, Learning learning) async {
                   if (!context.mounted) return;
                   switch (result) {
                     case LicenseResult.ok || LicenseResult.offline:
-                      Navigator.pop(context, true);
+                      closeRoute(context, true);
                     case LicenseResult.devices:
                       tooManyDevices = true;
-                      Navigator.pop(context, false);
+                      closeRoute(context, false);
                     case LicenseResult.revoked:
                       setState(
                         () => error = learning.lastRefunded
@@ -2036,7 +2037,7 @@ Future<void> manageLicenseDevices(BuildContext context, Learning learning) async
           final result = await learning.enterLicense(license.code);
           if (!context.mounted) return;
           if (result == LicenseResult.ok || result == LicenseResult.offline) {
-            Navigator.pop(context);
+            closeRoute(context);
             return;
           }
           list = learning.devices;

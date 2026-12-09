@@ -22,6 +22,7 @@ import '../window_frame.dart';
 import 'animated_visibility.dart';
 import 'app_icons.dart';
 import 'cast_ui.dart';
+import 'close_route.dart';
 import 'common.dart';
 import 'dialog_growth.dart';
 import 'edge_swipe_back.dart';
@@ -296,7 +297,7 @@ class _AppShellState extends State<AppShell> {
                     autofocus: true,
                     onSubmit: (value) {
                       if (value.trim().isEmpty) return;
-                      Navigator.of(context).pop();
+                      closeRoute(context);
                       _submitSearch(value);
                     })),
           ),

@@ -35,7 +35,7 @@ Future<void> enterFriendReferral(BuildContext context, Learning learning) async 
             final result = await learning.useReferral(field.text);
             if (!context.mounted) return;
             if (result == ReferralCheck.ok) {
-              Navigator.pop(context, true);
+              closeRoute(context, true);
               return;
             }
             setState(() {

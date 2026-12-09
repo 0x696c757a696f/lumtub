@@ -111,7 +111,6 @@ class _KnownImportDialogState extends State<_KnownImportDialog> {
 
   Future<void> _import() async {
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final navigator = Navigator.of(context);
     final language = _language;
     setState(() {
       _busy = true;
@@ -165,7 +164,7 @@ class _KnownImportDialogState extends State<_KnownImportDialog> {
         ),
       );
       logInfo('Imported ${words.length} known words ($added new) for $language');
-      navigator.pop();
+      if (mounted) closeRoute(context);
       messenger?.showSnackBar(
         SnackBar(
           content: Text(tr('{0} words marked as known ({1} read)', [added, words.length])),

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui
     show
@@ -19,6 +18,7 @@ import '../appearance_settings.dart';
 import '../skins/skin.dart';
 import 'frame_pressure.dart';
 import 'glass_look.dart';
+import 'skin_file_image.dart';
 import 'skin_scenes.dart';
 import 'theme.dart';
 
@@ -589,7 +589,7 @@ class SkinLayers extends StatelessWidget {
 /// size. Tiles keep their own size.
 ImageProvider _decodedFor(ImagePaint layer, BoxConstraints constraints, double pixelRatio) {
   final provider =
-      layer.builtIn ? AssetImage(layer.path) as ImageProvider : FileImage(File(layer.path));
+      layer.builtIn ? AssetImage(layer.path) as ImageProvider : skinFileImage(layer.path);
   if (layer.fit == 'tile' || !constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
     return provider;
   }

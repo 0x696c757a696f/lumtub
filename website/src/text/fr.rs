@@ -74,6 +74,7 @@ pub static FR: Text = Text {
     skin_groups: ["Thèmes", "Palettes de couleurs"],
     skin_loading: "Chargement du thème…",
     skin_failed: "Impossible de charger ce thème.",
+    skin_make: "Vous créez un thème ? Essayez le vôtre dans l’aperçu des thèmes",
     mock: Mock {
         menus: ["Fichier", "Affichage", "Outils", "Aide"],
         search: "Rechercher sur YouTube ou coller un lien vidéo",

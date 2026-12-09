@@ -269,6 +269,11 @@ pub fn SkinPreview(t: &'static Text, lang: Lang, state: SkinState) -> impl IntoV
                 <span class="caption-3 sk-label">{t.skin_groups[1]}</span>
                 <div class="sk-row">{picker(true)}</div>
             </div>
+            <p class="caption-1 sk-make">
+                <a class="text-link" href=move || format!("/skin-preview/?skin={}", state.id.get())>
+                    {t.skin_make}{icon_small("arrow-right")}
+                </a>
+            </p>
         </div>
     }
 }

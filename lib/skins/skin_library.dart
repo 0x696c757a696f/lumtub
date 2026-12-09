@@ -9,6 +9,7 @@ import '../app_log.dart';
 import '../zip_archive.dart' show extractZip;
 import 'jsonc.dart';
 import 'skin.dart';
+import 'skin_ids.dart';
 
 /// The skins Lumtub knows: its own, from skins/ in the repository, and the ones in the
 /// user's skins folder, one folder per skin with a skin.jsonc in it. The
@@ -19,61 +20,10 @@ class SkinLibrary extends ChangeNotifier {
 
   /// Lumtub's colour schemes as skins: they follow the theme mode and keep
   /// Lumtub's own shapes.
-  static const colorSchemeIds = [
-    'mint',
-    'rice-paper',
-    'candlelight',
-    'ink-bamboo',
-    'rime',
-    'pine-soot',
-    'night-voyage',
-    'dusk-hills',
-    'falling-petals',
-    'sandstone',
-    'high-contrast'
-  ];
+  static const colorSchemeIds = colorSchemeSkinIds;
 
   /// The built-in skins, in the order Settings shows them.
-  static const builtInIds = [
-    ...colorSchemeIds,
-    'aero',
-    'ocean',
-    'meadow',
-    'city',
-    'azure',
-    'aquarium',
-    'aurora',
-    'chrome',
-    'candy',
-    'disc',
-    'messenger',
-    'player',
-    'desktop',
-    'sixteen',
-    'onebit',
-    'platinum',
-    'pinstripe',
-    'silver',
-    'metal',
-    'holo',
-    'paper',
-    'linen',
-    'shelf',
-    'handheld',
-    'scholar',
-    'softclub',
-    'obsidian',
-    'hexatron',
-    'bento',
-    'livingroom',
-    'silkwave',
-    'flourish',
-    'homepage',
-    'cassette',
-    'clay',
-    'brutal',
-    'dunes'
-  ];
+  static const builtInIds = builtInSkinIds;
 
   List<Skin> _builtIn = const [];
   List<Skin> _user = const [];

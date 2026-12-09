@@ -65,6 +65,7 @@ pub static ES: Text = Text {
     skin_groups: ["Skins", "Esquemas de color"],
     skin_loading: "Cargando el skin…",
     skin_failed: "No se pudo cargar este skin.",
+    skin_make: "¿Haces un skin? Prueba el tuyo en la vista previa de skins",
     mock: Mock {
         menus: ["Archivo", "Ver", "Herramientas", "Ayuda"],
         search: "Busca en YouTube o pega un enlace de vídeo",

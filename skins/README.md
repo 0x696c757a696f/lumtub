@@ -17,6 +17,7 @@ uses. Anyone can make one, and no programming is needed.
 - [Avoid these 避坑](#avoid-these-避坑)
 - [Check a skin 检查皮肤](#check-a-skin-检查皮肤)
 - [Phones, tablets and TVs 手机、平板和电视](#phones-tablets-and-tvs-手机平板和电视)
+- [Skins in TypeScript 转成 TypeScript](#skins-in-typescript-转成-typescript)
 - [Share a skin 分享皮肤](#share-a-skin-分享皮肤)
 - [Built-in skins 内置皮肤](#built-in-skins-内置皮肤)
 
@@ -117,6 +118,12 @@ pictures, not a set of screen images.
 4. Build it: **New skin** on the Skins page, then edit `skin.jsonc` with
    Lumtub open beside the editor; every save shows at once.
    动手：在皮肤页点 **新建皮肤**，开着 Lumtub 编辑 `skin.jsonc`，每次保存立刻看到效果。
+   Without Lumtub at hand, open the skin folder in the
+   [skin preview](https://lumtub.app/skin-preview/) in a browser: it draws the
+   skin with the app's own code on desktop, tablet, phone and TV, light and
+   dark, and lists the check's warnings.
+   手边没有 Lumtub 时，在浏览器里用 [皮肤预览](https://lumtub.app/skin-preview/) 打开皮肤文件夹：
+   它用应用自己的代码画出皮肤，可看电脑、平板、手机、电视和浅色、深色，并列出检查警告。
 5. Go through the [checklist](#before-you-share-it-分享前检查) in both modes.
    两种模式下都走一遍检查清单。
 
@@ -401,10 +408,11 @@ editors and checkers.
 
 ## Check a skin 检查皮肤
 
-The Skins page lists every warning. From a copy of the source code you can
-also run:
+The Skins page lists every warning, and so does the
+[skin preview](https://lumtub.app/skin-preview/) on the website. From a copy
+of the source code you can also run:
 
-皮肤页会列出所有警告。有源代码的话也可以运行：
+皮肤页会列出所有警告，网站上的 [皮肤预览](https://lumtub.app/skin-preview/) 也会。有源代码的话也可以运行：
 
 ```sh
 SKIN=path/to/your-skin flutter test test/skin_check_test.dart
@@ -505,6 +513,35 @@ out is kept from the rest of the file. The devices are `desktop`,
 
 覆盖会逐项合并进皮肤，一直合并到表面的 `hover`、`pressed`、`focused` 里的单个字段：
 覆盖里没写的，沿用文件其余部分的。设备名是 `desktop`、`mobile`、`tablet`、`tv`。
+
+## Skins in TypeScript 转成 TypeScript
+
+`lumtub-skin-tsx` turns a skin into a TypeScript module for a TSX front end
+(React, or any other that takes CSS):
+
+`lumtub-skin-tsx` 把皮肤转成 TypeScript 模块，给 TSX 前端用（React 或其他能用 CSS 的框架）：
+
+```sh
+cargo run --release --manifest-path native/lumtub_core/Cargo.toml \
+  --bin lumtub-skin-tsx -- skins/aero -o aero.skin.tsx [--react]
+```
+
+The module holds every side of the skin already merged as Lumtub merges it
+(device overrides, then the dark side of an `auto` skin), so
+`sideFor("tv", "dark")` gives exactly what Lumtub reads on a TV in dark mode.
+`surfaceStyle(surface, "hover")` and `paintStyle(paint)` turn surfaces and
+paints into CSS (fill, border, bevel, shadow, gloss, glow), `colorVariables`
+gives the colours as `--lt-*` properties, and `fontFaces` the `@font-face`
+rules. With `--react` it adds `SkinProvider` and `useSkin()`. Scenes,
+decorations and the `stitch`, `grain` and `noise` patterns are kept as data
+only: they are Lumtub's own drawing. Convert again after changing the skin;
+`skin.jsonc` stays the source.
+
+模块里有皮肤的每一面，已经按 Lumtub 的方式合并好（先设备覆盖，再 `auto` 皮肤的深色面），
+`sideFor("tv", "dark")` 就是 Lumtub 在电视深色模式下读到的样子。`surfaceStyle`、`paintStyle`
+把表面和填充转成 CSS，`colorVariables` 给出 `--lt-*` 颜色变量，`fontFaces` 给出字体规则；
+加 `--react` 还有 `SkinProvider` 和 `useSkin()`。景色、装饰和 `stitch`、`grain`、`noise` 花纹只保留数据，
+由 Lumtub 自己画。改了皮肤要重新转换，`skin.jsonc` 才是源文件。
 
 ## Share a skin 分享皮肤
 

@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../skins/skin.dart';
 import 'accent_clamp.dart';
-import 'linked_text.dart';
+import 'link_style.dart';
 import 'theme.dart';
 
 /// How the window looks while the desktop shows through it (窗口透明,

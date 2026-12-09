@@ -30,7 +30,7 @@ class NativeVideoController extends PlatformVideoController {
 
   Future<void> release() => throw UnimplementedError();
 
-  Future<bool> showLayer(bool on) async => !on;
+  Future<bool> showLayer(bool on, {bool hdr = true}) async => !on;
   Future<void> setLayerMirror(bool on) async {}
   Future<void> setSubsurfaceRect(Rect rect) async {}
   static Future<double> edrHeadroom() async => 1;

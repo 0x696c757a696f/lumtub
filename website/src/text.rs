@@ -138,6 +138,8 @@ pub struct Text {
     pub skin_groups: [&'static str; 2],
     pub skin_loading: &'static str,
     pub skin_failed: &'static str,
+    /// The link to the skin preview for skin makers.
+    pub skin_make: &'static str,
     pub mock: Mock,
     pub tagline: &'static str,
     pub steps_title: &'static str,
@@ -276,6 +278,7 @@ pub static EN: Text = Text {
     skin_groups: ["Skins", "Color schemes"],
     skin_loading: "Loading the skin…",
     skin_failed: "This skin could not be loaded.",
+    skin_make: "Making a skin? Try yours in the skin preview",
     mock: Mock {
         menus: ["File", "View", "Tools", "Help"],
         search: "Search YouTube, or paste a video link",
@@ -693,6 +696,7 @@ pub static ZH: Text = Text {
     skin_groups: ["皮肤", "配色方案"],
     skin_loading: "正在加载皮肤…",
     skin_failed: "这套皮肤没能加载。",
+    skin_make: "在做皮肤？在皮肤预览里试试你的",
     mock: Mock {
         menus: ["文件", "查看", "工具", "帮助"],
         search: "搜索 YouTube，或粘贴视频链接",

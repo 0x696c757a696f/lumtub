@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'app_log.dart';
+import 'host_os.dart';
 
 /// Which edge or corner of the window a resize starts from.
 enum WindowEdge { top, bottom, left, right, topLeft, topRight, bottomLeft, bottomRight }
@@ -26,8 +26,7 @@ abstract final class WindowFrame {
   static bool _custom = false;
 
   /// Windows, Linux (X11 and Wayland) and macOS.
-  static bool get supported =>
-      debugSupported ?? (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+  static bool get supported => debugSupported ?? (HostOs.windows || HostOs.linux || HostOs.macOS);
 
   /// Lets tests lay the app out as on a phone, tablet or TV.
   @visibleForTesting
@@ -54,7 +53,7 @@ abstract final class WindowFrame {
   /// frame, centred in a title bar [height] points tall, [left] points from
   /// its edge, in the dark or light look; null hides them.
   static Future<void> showSystemButtons(({double height, double left, bool dark})? at) =>
-      Platform.isMacOS
+      HostOs.macOS
           ? _invoke('systemButtons',
               at == null ? null : {'height': at.height, 'left': at.left, 'dark': at.dark})
           : Future.value();
@@ -115,7 +114,7 @@ abstract final class WindowFrame {
   static bool debugCaptions = false;
 
   /// Whether the runner takes caption reports (Windows only).
-  static bool get reportsCaption => Platform.isWindows || debugCaptions;
+  static bool get reportsCaption => HostOs.windows || debugCaptions;
 
   /// Windows hit-testing, in logical pixels: the title bar [height] (the
   /// caption: draggable, double-click maximizes, Aero snap works; 0 for
@@ -173,7 +172,7 @@ abstract final class WindowFrame {
   /// window's own surface (windows/runner/flutter_composition.h), so that a
   /// picture in a visual under the window shows below the controls.
   static Future<bool> flutterComposed() async {
-    if (!Platform.isWindows) return false;
+    if (!HostOs.windows) return false;
     try {
       return await _channel.invokeMethod<bool>('flutterComposed') ?? false;
     } on MissingPluginException {

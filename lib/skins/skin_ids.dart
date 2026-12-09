@@ -1,0 +1,57 @@
+/// Lumtub's colour schemes as skins: they follow the theme mode and keep
+/// Lumtub's own shapes.
+const colorSchemeSkinIds = [
+  'mint',
+  'rice-paper',
+  'candlelight',
+  'ink-bamboo',
+  'rime',
+  'pine-soot',
+  'night-voyage',
+  'dusk-hills',
+  'falling-petals',
+  'sandstone',
+  'high-contrast'
+];
+
+/// The built-in skins, in the order Settings shows them.
+const builtInSkinIds = [
+  ...colorSchemeSkinIds,
+  'aero',
+  'ocean',
+  'meadow',
+  'city',
+  'azure',
+  'aquarium',
+  'aurora',
+  'chrome',
+  'candy',
+  'disc',
+  'messenger',
+  'player',
+  'desktop',
+  'sixteen',
+  'onebit',
+  'platinum',
+  'pinstripe',
+  'silver',
+  'metal',
+  'holo',
+  'paper',
+  'linen',
+  'shelf',
+  'handheld',
+  'scholar',
+  'softclub',
+  'obsidian',
+  'hexatron',
+  'bento',
+  'livingroom',
+  'silkwave',
+  'flourish',
+  'homepage',
+  'cassette',
+  'clay',
+  'brutal',
+  'dunes'
+];

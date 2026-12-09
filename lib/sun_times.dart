@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'sun_zones.dart';
-import 'system_env.dart';
+import 'windows_program.dart';
 
 /// Sunrise and sunset where the computer's time zone puts it: the zone's
 /// main city, found offline from the zone's name. Nothing is looked up on

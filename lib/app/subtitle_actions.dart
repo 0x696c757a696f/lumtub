@@ -400,10 +400,22 @@ extension SubtitleActions on AppController {
   }
 
   /// The text of the subtitles on screen now, main and second.
-  String get currentSubtitleText => [
-        for (final line in player?.state.subtitle ?? const <String>[])
-          if (line.trim().isNotEmpty) line.trim(),
-      ].join('\n');
+  String get currentSubtitleText => shownSubtitleText(player?.state.subtitle ?? const []);
+
+  /// [lines] from the player as a person reads them, for copying and for
+  /// reading aloud: the second subtitle only while it is on (libmpv keeps
+  /// its last line after it is turned off), and without the hidden copy of
+  /// the main one that Lumtub's copy of the second one carries for libass.
+  String shownSubtitleText(List<String> lines) {
+    final secondCopy = _subtitleCopies[secondaryTrackId]?.second ?? false;
+    final shown = <String>[];
+    for (final (i, line) in lines.indexed) {
+      if (i > 1 || (i == 1 && !secondaryOn)) continue;
+      final text = i == 1 && secondCopy ? secondCopyOwnText(line) : line.trim();
+      if (text.isNotEmpty) shown.add(text);
+    }
+    return shown.join('\n');
+  }
 
   /// Turns the main subtitle off, or back on: the one shown before, else
   /// the first one loaded, else the video's own language. Remembered for

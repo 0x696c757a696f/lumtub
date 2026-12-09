@@ -73,6 +73,16 @@ void main() {
     expect(PlayerSettings.isSafeCustomOption('cache', 'yes; quit'), isFalse);
     expect(PlayerSettings.isSafeCustomOption('ytdl-raw-options-append', 'exec=calc'), isFalse);
     expect(PlayerSettings.isSafeCustomOption('ytdl-raw-options', 'ignore-config='), isFalse);
+    expect(PlayerSettings.isSafeCustomOption('options/ytdl-raw-options', 'exec=calc'), isFalse);
+    expect(PlayerSettings.isSafeCustomOption('file-local-options/script', 'x.lua'), isFalse);
+    expect(PlayerSettings.isSafeCustomOption('ytdl_raw_options', 'exec=calc'), isFalse);
+    expect(PlayerSettings.isSafeCustomOption('script_opts', 'a=b'), isFalse);
+    expect(PlayerSettings.isSafeCustomOption('vo-set', 'gpu'), isFalse);
+    expect(PlayerSettings.isSafeCustomOption('ao-pcm-file', 'C:/x'), isFalse);
+    expect(PlayerSettings.isSafeCustomOption('stream-lavf-o-append', 'a=b'), isFalse);
+    expect(PlayerSettings.isSafeCustomOption('profile', 'fast'), isFalse);
+    expect(PlayerSettings.isSafeCustomOption('vf-add', 'hflip'), isTrue);
+    expect(PlayerSettings.isSafeCustomOption('deband_iterations', '2'), isTrue);
   });
 
   test('keeps only recorded results for supported codecs', () {

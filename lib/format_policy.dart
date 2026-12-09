@@ -172,10 +172,10 @@ class FormatPolicy {
       for (final codec in VideoCodec.values)
         if (settings.disabledCodecs.contains(codec))
           ...switch (codec) {
-            VideoCodec.h264 => ['avc1', 'h264'],
+            VideoCodec.h264 => ['avc1', 'avc3', 'h264'],
             VideoCodec.vp9 => ['vp09', 'vp9'],
             VideoCodec.av1 => ['av01'],
-            VideoCodec.vp8 => ['vp8'],
+            VideoCodec.vp8 => ['vp8', 'vp08'],
           },
     ].map((name) => '[vcodec!*=$name]').join();
     // Only HLS: the live picture and sound without a manifest answer one

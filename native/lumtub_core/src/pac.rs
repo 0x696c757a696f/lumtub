@@ -60,6 +60,7 @@ pub fn fetch(url: &str) -> Result<String, String> {
     }
     let builder = reqwest::Client::builder()
         .no_proxy()
+        .redirect(crate::redirect::policy())
         .timeout(Duration::from_secs(5));
     let client = crate::tls::apply(builder, crate::tls::current())
         .build()

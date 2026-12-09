@@ -497,7 +497,8 @@ pub extern "C" fn lumtub_tree_adopt(pid: u32) -> isize {
 /// and [pid] (the one started) in Windows' efficiency mode. For downloads.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_tree_background(job: isize, pid: u32) -> bool {
-    imp::background(job, pid)
+    // Process id 0 would mean Lumtub itself to setpriority.
+    pid != 0 && imp::background(job, pid)
 }
 
 /// Turns Windows' efficiency mode for Lumtub itself on or off.

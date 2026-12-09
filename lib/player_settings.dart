@@ -385,6 +385,11 @@ const _blockedOptions = {
   'watch-later-directory',
   'screenshot-directory',
   'screenshot-dir',
+  'profile',
+  'external-file',
+  'external-files',
+  'stream-lavf-o',
+  'demuxer-lavf-o',
 };
 
 /// `ytdl-raw-options` (and its -append/-add/-set forms) would let a line,
@@ -397,7 +402,9 @@ const _blockedPrefixes = [
   'dump-',
   'glsl-shader',
   'lua',
-  'ytdl-raw-options'
+  'ytdl-raw-options',
+  'ao-pcm',
+  'tls-',
 ];
 
 /// One line of a custom mpv.conf that was not applied, and why.
@@ -1404,8 +1411,16 @@ class PlayerSettings {
 
   /// Why a custom option cannot be applied, or null when it can.
   static String? customOptionProblem(String key, String value) {
-    if (!RegExp(r'^[a-z0-9][a-z0-9_\-/]*$').hasMatch(key)) return tr('Invalid option name');
-    if (_blockedOptions.contains(key) || _blockedPrefixes.any(key.startsWith)) {
+    // No '/': libmpv also takes `options/<name>` and `file-local-options/<name>`,
+    // which would get past the names below.
+    if (!RegExp(r'^[a-z0-9][a-z0-9_\-]*$').hasMatch(key)) return tr('Invalid option name');
+    // libmpv reads '_' as '-' and takes list forms such as `<name>-append`.
+    final name = key
+        .replaceAll('_', '-')
+        .replaceFirst(RegExp(r'-(set|append|add|pre|clr|remove|del|toggle)$'), '');
+    if (_blockedOptions.contains(name) ||
+        _blockedPrefixes.any(name.startsWith) ||
+        _blockedPrefixes.any(key.replaceAll('_', '-').startsWith)) {
       return tr("Lumtub doesn't allow setting this option");
     }
     if (value.length > 500 || value.contains(RegExp(r'[\r\n;]'))) return tr('Invalid option value');

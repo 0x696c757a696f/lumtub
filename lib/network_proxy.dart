@@ -343,16 +343,30 @@ class ProxyHttpOverrides extends HttpOverrides {
 }
 
 /// Whether [host] is this PC or an address on the local network: loopback,
-/// private (10/8, 172.16/12, 192.168/16, fc00::/7), link-local or `.local`.
+/// private (10/8, 172.16/12, 192.168/16, fc00::/7), shared (100.64/10, as
+/// Tailscale uses), 0/8, link-local or `.local`; an IPv4 address written as
+/// IPv6 (`::ffff:a.b.c.d`) counts as itself. As `is_local` in the core.
 bool isLocalHost(String host) {
   final h = host.toLowerCase();
-  if (h == 'localhost' || h.endsWith('.local')) return true;
+  if (h == 'localhost' || h.endsWith('.localhost') || h.endsWith('.local')) return true;
   final ip = InternetAddress.tryParse(h.startsWith('[') ? h.substring(1, h.length - 1) : h);
   if (ip == null) return false;
   if (ip.isLoopback || ip.isLinkLocal) return true;
-  final b = ip.rawAddress;
-  if (ip.type == InternetAddressType.IPv4) {
-    return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] < 32) || (b[0] == 192 && b[1] == 168);
+  var b = ip.rawAddress;
+  if (ip.type == InternetAddressType.IPv6 &&
+      b.sublist(0, 10).every((x) => x == 0) &&
+      b[10] == 0xff &&
+      b[11] == 0xff) {
+    b = b.sublist(12);
+  }
+  if (b.length == 4) {
+    return b[0] == 10 ||
+        b[0] == 127 ||
+        b[0] == 0 ||
+        (b[0] == 169 && b[1] == 254) ||
+        (b[0] == 100 && (b[1] & 0xc0) == 0x40) ||
+        (b[0] == 172 && b[1] >= 16 && b[1] < 32) ||
+        (b[0] == 192 && b[1] == 168);
   }
   return (b[0] & 0xfe) == 0xfc;
 }

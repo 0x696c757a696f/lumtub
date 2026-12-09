@@ -1018,7 +1018,7 @@ String? verifyUpdate(
 }
 
 /// Starts the installer [package] into [folder]; see `lumtub_update_launch`.
-/// With [name] and [signature] the core checks the package once more
+/// The core checks the package against [name] and [signature] once more
 /// through a handle that keeps it from changing until the installer has
 /// started. Null without the native core.
 Map<String, dynamic>? launchInstaller(
@@ -1026,8 +1026,8 @@ Map<String, dynamic>? launchInstaller(
     required String folder,
     required int processId,
     required bool relaunch,
-    String? name,
-    String? signature}) {
+    required String name,
+    required String signature}) {
   final core = NativeCore.instance;
   if (core == null) return null;
   final ask = jsonEncode({
@@ -1035,8 +1035,8 @@ Map<String, dynamic>? launchInstaller(
     'folder': folder,
     'processId': processId,
     'relaunch': relaunch,
-    if (name != null) 'name': name,
-    if (signature != null) 'signature': signature
+    'name': name,
+    'signature': signature
   });
   return jsonDecode(core.take(core.withText(ask, core.updateLaunch)) ?? 'null')
       as Map<String, dynamic>?;

@@ -131,6 +131,39 @@ void AddFailed(const std::wstring& directory, const std::wstring& path) {
   WriteText(directory + L"failed.txt", text, false);
 }
 
+// Whether [path] is a libmpv-2.dll that Lumtub itself unpacked: directly in
+// one folder under [directory], with no ".." step and no link or junction
+// on the way, so use.txt cannot point the loader anywhere else.
+bool IsOwnCopy(const std::wstring& directory, const std::wstring& path) {
+  if (path.size() <= directory.size() ||
+      ::CompareStringOrdinal(path.c_str(), static_cast<int>(directory.size()),
+                             directory.c_str(),
+                             static_cast<int>(directory.size()),
+                             TRUE) != CSTR_EQUAL) {
+    return false;
+  }
+  const std::wstring rest = path.substr(directory.size());
+  const size_t slash = rest.find(L'\\');
+  if (slash == std::wstring::npos || slash == 0 ||
+      rest.find_first_of(L"\\/:", slash + 1) != std::wstring::npos ||
+      rest.find(L"..") != std::wstring::npos) {
+    return false;
+  }
+  if (::CompareStringOrdinal(rest.c_str() + slash + 1, -1, L"libmpv-2.dll",
+                             -1, TRUE) != CSTR_EQUAL) {
+    return false;
+  }
+  const std::wstring folder = path.substr(0, directory.size() + slash);
+  for (const std::wstring& item : {folder, path}) {
+    const DWORD attributes = ::GetFileAttributesW(item.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES ||
+        (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void MarkFailed(const std::wstring& directory, const std::wstring& path) {
   AddFailed(directory, path);
   ::DeleteFileW((directory + L"pending.txt").c_str());
@@ -143,9 +176,7 @@ void LoadPreferredLibmpv() {
   const std::wstring directory = StateDirectory();
   if (directory.empty()) return;
   const std::wstring path = FirstLine(ReadText(directory + L"use.txt"));
-  if (path.empty() ||
-      ::GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
-    return;
+  if (path.empty() || !IsOwnCopy(directory, path)) return;
   if (ListedIn(ReadText(directory + L"failed.txt"), path)) return;
 
   const bool confirmed =

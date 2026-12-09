@@ -241,7 +241,7 @@ extension PlaybackEvents on AppController {
         _placeSecondary(player, lines);
         _secondLineChanged(lines);
         _sendPipSubtitles(lines);
-        if (preferences.speakSubtitles) Accessibility.speak(lines.join('\n'));
+        if (preferences.speakSubtitles) Accessibility.speak(shownSubtitleText(lines));
       }),
       player.stream.playing.listen((playing) {
         _updateEfficiency();

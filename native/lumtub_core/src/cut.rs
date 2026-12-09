@@ -244,7 +244,7 @@ fn webm<R: ReadSeek, W: Write>(
     let segment_end = if segment.end == usize::MAX {
         total
     } else {
-        (head_end + segment.end as u64).min(total)
+        head_end.saturating_add(segment.end as u64).min(total)
     };
     let (mut info, mut tracks, mut scale) = (None, None, 1_000_000u64);
     let mut pieces = Vec::new();
@@ -255,7 +255,7 @@ fn webm<R: ReadSeek, W: Write>(
         if e.end == usize::MAX {
             return Err("element of unknown size".into());
         }
-        let end = position + e.end as u64;
+        let end = position.saturating_add(e.end as u64);
         if matches!(e.id, INFO | TRACKS) && (end > total || e.end as u64 > MAX_WEBM_HEAD) {
             return Err("damaged WebM".into());
         }

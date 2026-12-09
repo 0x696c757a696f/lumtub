@@ -58,8 +58,8 @@ pub(crate) fn check(first: &Url, next: &Url) -> Result<(), &'static str> {
 }
 
 /// Whether [host] is this PC or on the local network: loopback, private,
-/// link-local, unspecified, `localhost` or `.local`, as `isLocalHost` in
-/// the app.
+/// link-local, `0.0.0.0/8`, shared (`100.64.0.0/10`), `localhost` or
+/// `.local`, as `isLocalHost` in the app.
 pub(crate) fn is_local(host: &str) -> bool {
     let host = host.trim_end_matches('.').to_ascii_lowercase();
     if host.is_empty()
@@ -72,7 +72,13 @@ pub(crate) fn is_local(host: &str) -> bool {
     let bare = host.trim_start_matches('[').trim_end_matches(']');
     match bare.parse::<IpAddr>() {
         Ok(IpAddr::V4(ip)) => {
-            ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified()
+            let [a, b, ..] = ip.octets();
+            ip.is_loopback()
+                || ip.is_private()
+                || ip.is_link_local()
+                || a == 0
+                // Shared address space (100.64.0.0/10): carrier NAT, Tailscale.
+                || (a == 100 && (b & 0xc0) == 0x40)
         }
         Ok(IpAddr::V6(ip)) => match ip.to_ipv4_mapped() {
             Some(v4) => is_local(&v4.to_string()),

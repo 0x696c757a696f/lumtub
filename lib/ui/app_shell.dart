@@ -1216,30 +1216,36 @@ class _TopBar extends StatelessWidget {
                             onPressed: searchFocus.unfocus,
                             icon: Icon(AppIcons.arrowLeft))
                       else
-                        InkWell(
-                          borderRadius: AppStyle.cardRadius,
+                        Semantics(
+                          button: true,
+                          label: tr('Home'),
                           onTap: () => controller.navigate(PageMode.home),
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: skin != null && skin.hasLogo
-                                ? SkinWordmark(skin: skin, name: appName, showName: wide)
-                                : Row(mainAxisSize: MainAxisSize.min, children: [
-                                    Container(
-                                      width: 30,
-                                      height: 30,
-                                      decoration: BoxDecoration(
-                                          color: colors.primary,
-                                          borderRadius: BorderRadius.circular(8)),
-                                      child: Icon(AppIcons.playFill,
-                                          color: colors.onPrimary, size: 22),
-                                    ),
-                                    if (wide) ...[
-                                      const SizedBox(width: 8),
-                                      Text(appName,
-                                          style: context.text.titleLarge?.copyWith(
-                                              fontWeight: FontWeight.w700, letterSpacing: -0.3)),
-                                    ],
-                                  ]),
+                          excludeSemantics: true,
+                          child: InkWell(
+                            borderRadius: AppStyle.cardRadius,
+                            onTap: () => controller.navigate(PageMode.home),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: skin != null && skin.hasLogo
+                                  ? SkinWordmark(skin: skin, name: appName, showName: wide)
+                                  : Row(mainAxisSize: MainAxisSize.min, children: [
+                                      Container(
+                                        width: 30,
+                                        height: 30,
+                                        decoration: BoxDecoration(
+                                            color: colors.primary,
+                                            borderRadius: BorderRadius.circular(8)),
+                                        child: Icon(AppIcons.playFill,
+                                            color: colors.onPrimary, size: 22),
+                                      ),
+                                      if (wide) ...[
+                                        const SizedBox(width: 8),
+                                        Text(appName,
+                                            style: context.text.titleLarge?.copyWith(
+                                                fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+                                      ],
+                                    ]),
+                            ),
                           ),
                         ),
                       SizedBox(width: wide ? 16 : 8),

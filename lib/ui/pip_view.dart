@@ -12,6 +12,7 @@ import '../l10n/l10n.dart';
 import '../widgets/video_progress_bar.dart';
 import 'accessibility.dart';
 import 'app_icons.dart';
+import 'awake_while_playing.dart';
 import 'common.dart';
 import 'motion.dart';
 import 'pages/watch_page.dart' show subtitleViewFor;
@@ -90,21 +91,27 @@ class _PipViewState extends State<PipView> {
       smallSubtitles: true,
       subtitlesOff: (_) => !settings.pipSubtitles,
       child: WarmLayer(
-        child: Video(
-          controller: _controller.videoController!,
-          still: NoPictureStill(controller: _controller),
-          controls:
-              null, // No on-video controls; the vendored NoVideoControls constant is untyped (dynamic).
-          pauseUponEnteringBackgroundMode: false,
-          subtitleViewConfiguration: settings.pipSubtitles
-              ? subtitleViewFor(settings,
-                  smallWindow: window,
-                  secondary: _controller.secondarySubtitle?.label,
-                  byHeight: Platform.isAndroid || Platform.isIOS,
-                  libass: _controller.libassDraws,
-                  mainLanguage: _controller.mainSubtitleLanguage,
-                  secondLanguage: _controller.secondSubtitleLanguage)
-              : const SubtitleViewConfiguration(visible: false),
+        child: AwakeWhilePlaying(
+          player: _controller.videoController!.player,
+          audioOnly: _controller.audioOnly,
+          child: Video(
+            controller: _controller.videoController!,
+            still: NoPictureStill(controller: _controller),
+            controls:
+                null, // No on-video controls; the vendored NoVideoControls constant is untyped (dynamic).
+            pauseUponEnteringBackgroundMode: false,
+            // The display is kept on by AwakeWhilePlaying instead.
+            wakelock: false,
+            subtitleViewConfiguration: settings.pipSubtitles
+                ? subtitleViewFor(settings,
+                    smallWindow: window,
+                    secondary: _controller.secondarySubtitle?.label,
+                    byHeight: Platform.isAndroid || Platform.isIOS,
+                    libass: _controller.libassDraws,
+                    mainLanguage: _controller.mainSubtitleLanguage,
+                    secondLanguage: _controller.secondSubtitleLanguage)
+                : const SubtitleViewConfiguration(visible: false),
+          ),
         ),
       ),
     );

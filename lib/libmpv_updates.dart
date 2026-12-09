@@ -57,9 +57,9 @@ class LibmpvBuild {
 /// [names]; the GPL ones beside it are never taken.
 String? libmpvAssetName(Iterable<String> names, String variant) {
   final pattern = switch (variant) {
-    LibmpvBuild.v3Variant => RegExp(r'^mpv-dev-lgpl-x86_64-v3-.+\.7z$'),
-    LibmpvBuild.arm64Variant => RegExp(r'^mpv-dev-lgpl-aarch64-.+\.7z$'),
-    _ => RegExp(r'^mpv-dev-lgpl-x86_64-(?!v3-).+\.7z$'),
+    LibmpvBuild.v3Variant => RegExp(r'^mpv-dev-lgpl-x86_64-v3-[^/\\]+\.7z$'),
+    LibmpvBuild.arm64Variant => RegExp(r'^mpv-dev-lgpl-aarch64-[^/\\]+\.7z$'),
+    _ => RegExp(r'^mpv-dev-lgpl-x86_64-(?!v3-)[^/\\]+\.7z$'),
   };
   for (final name in names) {
     if (pattern.hasMatch(name)) return name;

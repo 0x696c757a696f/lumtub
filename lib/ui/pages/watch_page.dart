@@ -1092,6 +1092,9 @@ class _Player extends StatelessWidget {
                         still: NoPictureStill(controller: controller),
                         // Background playback is decided in main.dart (onHide), not by the view.
                         pauseUponEnteringBackgroundMode: false,
+                        // PlayerControls keeps the display on (KeepAwake), and lets it
+                        // turn off for sound alone or a hidden window.
+                        wakelock: false,
                         // The controls cover the video here and in full screen, so
                         // they measure the size it is drawn at.
                         controls: (state) => VideoBox(

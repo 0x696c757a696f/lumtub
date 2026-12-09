@@ -217,12 +217,26 @@ pub fn rewrite(
     register: &dyn Fn(&str, Hls) -> Option<String>,
 ) -> String {
     let base = reqwest::Url::parse(base).ok();
-    let resolve = |reference: &str| -> Option<String> {
+    // An address in the playlist is held to the rules of a redirect: no
+    // step from https down to http, and no hop from a public server to this
+    // PC or the local network. One that breaks them is blanked, so the
+    // player does not fetch it on its own either.
+    let refused = |url: &reqwest::Url| {
+        base.as_ref()
+            .is_some_and(|base| crate::redirect::check(base, url).is_err())
+    };
+    let resolve = |reference: &str| -> Option<Result<String, Refused>> {
         let url = match &base {
             Some(base) => base.join(reference).ok()?,
             None => reqwest::Url::parse(reference).ok()?,
         };
-        matches!(url.scheme(), "http" | "https").then(|| url.to_string())
+        if !matches!(url.scheme(), "http" | "https") {
+            return None;
+        }
+        if refused(&url) {
+            return Some(Err(Refused));
+        }
+        Some(Ok(url.to_string()))
     };
     let mut out = String::with_capacity(playlist.len() * 2);
     // The next address is a playlist: it follows #EXT-X-STREAM-INF.
@@ -236,7 +250,9 @@ pub fn rewrite(
                 variant = true;
             }
             out.push_str(&rewrite_uri_attribute(trimmed, &|reference| {
-                let url = resolve(reference)?;
+                let Ok(url) = resolve(reference)? else {
+                    return Some(String::new());
+                };
                 let kind = if tag.starts_with("EXT-X-MEDIA") || tag.starts_with("EXT-X-I-FRAME") {
                     Hls::Playlist
                 } else {
@@ -251,8 +267,12 @@ pub fn rewrite(
                 Hls::Part
             };
             variant = false;
-            match resolve(trimmed).and_then(|url| register(&url, kind)) {
-                Some(address) => out.push_str(&address),
+            match resolve(trimmed) {
+                Some(Ok(url)) => match register(&url, kind) {
+                    Some(address) => out.push_str(&address),
+                    None => out.push_str(line),
+                },
+                Some(Err(Refused)) => out.push('#'),
                 None => out.push_str(line),
             }
         }
@@ -260,6 +280,9 @@ pub fn rewrite(
     }
     out
 }
+
+/// An address in a playlist that broke the redirect rules.
+struct Refused;
 
 fn looks_like_playlist(reference: &str) -> bool {
     let path = reference.split(['?', '#']).next().unwrap_or_default();
@@ -287,6 +310,24 @@ fn rewrite_uri_attribute(line: &str, replace: &dyn Fn(&str) -> Option<String>) -
 mod tests {
     use super::*;
     use std::sync::Mutex;
+
+    #[test]
+    fn a_public_playlist_cannot_point_to_this_pc_or_drop_to_http() {
+        let media = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"http://127.0.0.1:9/key\"\n#EXTINF:5.0,\nhttp://m.example/seg1.ts\n#EXTINF:5.0,\nhttps://10.0.0.1/seg2.ts\n#EXTINF:5.0,\nseg3.ts\n";
+        let seen = Mutex::new(Vec::new());
+        let text = rewrite(media, "https://m.example/p/index.m3u8", &|url, _| {
+            seen.lock().unwrap().push(url.to_string());
+            Some("L".into())
+        });
+        assert_eq!(
+            seen.into_inner().unwrap(),
+            vec!["https://m.example/p/seg3.ts".to_string()]
+        );
+        assert_eq!(
+            text,
+            "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"\"\n#EXTINF:5.0,\n#\n#EXTINF:5.0,\n#\n#EXTINF:5.0,\nL\n"
+        );
+    }
 
     #[test]
     fn rewrites_every_address() {

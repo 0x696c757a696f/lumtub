@@ -469,7 +469,7 @@ fn index(data: &[u8], sidx: Atom) -> Option<Vec<Segment>> {
     };
     let count = be16(b, at + 2)? as usize;
     at += 4;
-    let mut offset = sidx.end as u64 + first;
+    let mut offset = (sidx.end as u64).checked_add(first)?;
     let mut time = earliest;
     let mut segments = Vec::with_capacity(count);
     for _ in 0..count {
@@ -485,8 +485,8 @@ fn index(data: &[u8], sidx: Atom) -> Option<Vec<Segment>> {
             size,
             start: time as f64 / timescale,
         });
-        offset += size;
-        time += duration as u64;
+        offset = offset.checked_add(size)?;
+        time = time.checked_add(duration as u64)?;
         at += 12;
     }
     Some(segments)

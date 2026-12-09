@@ -509,7 +509,9 @@ impl Remote {
                         .get("@odata.nextLink")
                         .and_then(Value::as_str)
                         .and_then(|u| Url::parse(u).ok())
-                        .filter(|u| u.host_str() == Some("graph.microsoft.com"));
+                        .filter(|u| {
+                            u.scheme() == "https" && u.host_str() == Some("graph.microsoft.com")
+                        });
                 }
             }
             Remote::GoogleDrive { .. } => {

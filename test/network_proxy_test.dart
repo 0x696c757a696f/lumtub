@@ -9,6 +9,33 @@ import 'package:lumtub/player_settings.dart';
 import 'package:lumtub/stream_resolver.dart';
 
 void main() {
+  test('this PC and the local network are local hosts', () {
+    for (final host in [
+      'localhost',
+      'nas.local',
+      '127.0.0.1',
+      '10.1.2.3',
+      '192.168.1.5',
+      '100.64.0.1',
+      '100.127.255.254',
+      '[::1]',
+      '::ffff:127.0.0.1',
+      '::ffff:192.168.0.1',
+      'fd00::1',
+    ]) {
+      expect(isLocalHost(host), isTrue, reason: host);
+    }
+    for (final host in [
+      'www.youtube.com',
+      '8.8.8.8',
+      '100.128.0.1',
+      '::ffff:8.8.8.8',
+      '2001:db8::1'
+    ]) {
+      expect(isLocalHost(host), isFalse, reason: host);
+    }
+  });
+
   test('reads the Windows proxy as proxy tools write it', () {
     expect(NetworkProxy.parseWindows('127.0.0.1:7890'), 'http://127.0.0.1:7890');
     expect(

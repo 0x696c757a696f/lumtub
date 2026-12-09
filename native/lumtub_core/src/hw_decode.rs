@@ -351,7 +351,7 @@ fn probe_vaapi() -> Option<Decoders> {
                 let mut entrypoints = vec![0; max_entrypoints(display).max(0) as usize];
                 let mut count = 0;
                 if query_entrypoints(display, profile, entrypoints.as_mut_ptr(), &mut count) != 0
-                    || !entrypoints[..count.max(0) as usize].contains(&VLD)
+                    || !entrypoints[..(count.max(0) as usize).min(entrypoints.len())].contains(&VLD)
                 {
                     return 0;
                 }

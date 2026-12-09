@@ -406,7 +406,10 @@ fn clusters(
                 find(b, positions, CUE_CLUSTER).and_then(|p| uint(b, p)),
             ) && n == number
             {
-                points.push((segment + position, time as f64 / timescale as f64));
+                let Some(at) = segment.checked_add(position) else {
+                    continue;
+                };
+                points.push((at, time as f64 / timescale as f64));
             }
         }
     }

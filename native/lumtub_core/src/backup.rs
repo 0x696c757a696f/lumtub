@@ -57,15 +57,25 @@ pub fn backup(url: &str) -> Option<String> {
     let (_, host) = host_of(url)?;
     let (replica, rest) = host.split_once("---")?;
     let (server, domain) = rest.split_once('.')?;
-    if !replica.starts_with('r') || !domain.starts_with("googlevideo.") {
+    if !replica.starts_with('r') || !is_label(replica) || domain != "googlevideo.com" {
         return None;
     }
     let servers = crate::relay::query(url, "mn")?;
     let next = servers
         .split(',')
         .map(str::trim)
-        .find(|s| !s.is_empty() && *s != server)?;
+        .find(|s| is_label(s) && *s != server)?;
     with_host(url, &format!("{replica}---{next}.{domain}"))
+}
+
+/// Whether [text] is one DNS label (RFC 1123: 1 to 63 of `a-z`, `0-9`, `-`),
+/// so a server name read from the address cannot change more than its own
+/// part of the host.
+fn is_label(text: &str) -> bool {
+    (1..=63).contains(&text.len())
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
 /// [url] with its server replaced by the backup used since it failed.
@@ -183,6 +193,22 @@ mod tests {
                 .any(|l| l.contains("sn-8vq54voxpu-925e") && l.contains("503"))
         );
         forget();
+    }
+
+    #[test]
+    fn only_dns_labels_on_youtubes_own_domain_are_backups() {
+        assert_eq!(
+            backup("https://rr2---sn-a.googlevideo.example/videoplayback?mn=sn-a%2Csn-b"),
+            None
+        );
+        assert_eq!(
+            backup("https://rr2---sn-a.googlevideo.com/videoplayback?mn=sn-a%2Cevil.test%2F"),
+            None
+        );
+        assert_eq!(
+            backup("https://rr2---sn-a.googlevideo.com/videoplayback?mn=sn-a%2Cx%40127.0.0.1"),
+            None
+        );
     }
 
     #[test]

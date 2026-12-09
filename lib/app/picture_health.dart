@@ -272,6 +272,9 @@ extension PictureHealth on AppController {
       unawaited(_recover('The video stream did not open while the sound played'));
       return;
     }
+    // A picture outside Flutter's texture (a direct surface or layer)
+    // draws no texture frames, which is not a stall.
+    if (_directOutput) return;
     final drawn = int.parse(match[1]!), shown = int.parse(match[2]!);
     if (drawn > 0 && shown > 0) return;
     _lastPictureFix = DateTime.now();
@@ -593,6 +596,11 @@ extension PictureHealth on AppController {
       if (Platform.isWindows) await _chooseUnderWindow(video);
       return;
     }
+    if (Platform.isWindows && !_windowsVisualWanted) {
+      _directLeft = true;
+      logInfo('HDR ($gamma) on Windows: mpv maps it to standard range in Flutter\'s texture');
+      return;
+    }
     if (!PictureTransform.isDefaultNow) {
       _directLeft = true;
       return;
@@ -631,9 +639,9 @@ extension PictureHealth on AppController {
   /// (NativeVideoController.reportBox). It stays in the texture where
   /// Flutter's drawing changes the picture or shows through: mirroring,
   /// turning or zooming, the warm light, and the window glass.
-  /// LUMTUB_UNDER_WINDOW=0 keeps it in the texture, to compare.
+  /// Off unless LUMTUB_UNDER_WINDOW=1 ([_windowsVisualWanted]).
   Future<void> _chooseUnderWindow(VideoController video) async {
-    if (Platform.environment['LUMTUB_UNDER_WINDOW'] == '0') return;
+    if (!_windowsVisualWanted) return;
     final why = !PictureTransform.isDefaultNow
         ? 'mirroring, turning or zooming'
         : await _warmKeepsRenderer()
@@ -657,6 +665,13 @@ extension PictureHealth on AppController {
           'Windows: no visual under the window could be made; the picture stays in Flutter\'s texture');
     }
   }
+
+  /// Whether a picture may go to the DirectComposition visual on Windows
+  /// (LUMTUB_UNDER_WINDOW=1). Off by default: on a real desktop the visual
+  /// shows over Flutter's own child window, not under it, so the player's
+  /// controls, its progress line and everything Flutter draws over the
+  /// picture are hidden (0.2.84).
+  static bool get _windowsVisualWanted => Platform.environment['LUMTUB_UNDER_WINDOW'] == '1';
 
   /// Whether the window lets the desktop through (窗口透明).
   bool get _glassShown => appearance.windowGlass && WindowGlass.state.value.shown;

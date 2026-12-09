@@ -82,13 +82,13 @@ void video_output_manager_dispose(VideoOutputManager* self, gint64 handle) {
   }
 }
 
-gboolean video_output_manager_set_direct(VideoOutputManager* self, gint64 handle, gboolean on) {
+gboolean video_output_manager_set_direct(VideoOutputManager* self, gint64 handle, gboolean on, gboolean hdr) {
   VideoOutput* video_output =
       (VideoOutput*)g_hash_table_lookup(self->video_outputs, GINT_TO_POINTER(handle));
   if (video_output == NULL) {
     return !on;
   }
-  return video_output_set_direct(video_output, on);
+  return video_output_set_direct(video_output, on, hdr);
 }
 
 void video_output_manager_set_direct_rect(VideoOutputManager* self,

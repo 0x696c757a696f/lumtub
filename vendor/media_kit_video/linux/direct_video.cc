@@ -100,13 +100,12 @@ const wp_color_manager_v1_listener kColorListener = {
     [](void*, wp_color_manager_v1*) {},
 };
 
-// True when the compositor takes a PQ BT.2020 surface: colour management
-// with parametric descriptions, subsurfaces and viewports. GTK thread.
-bool GlobalsReady() {
+// Binds the compositor's globals once. GTK thread.
+void BindGlobals() {
   if (!globals.tried) {
     globals.tried = true;
     GdkDisplay* display = gdk_display_get_default();
-    if (display == nullptr || !GDK_IS_WAYLAND_DISPLAY(display)) return false;
+    if (display == nullptr || !GDK_IS_WAYLAND_DISPLAY(display)) return;
     globals.display = gdk_wayland_display_get_wl_display(display);
     globals.queue = wl_display_create_queue(globals.display);
     auto* wrapper = static_cast<wl_display*>(wl_proxy_create_wrapper(globals.display));
@@ -124,8 +123,19 @@ bool GlobalsReady() {
               globals.color != nullptr ? "offered" : "not offered", globals.features, globals.transfers,
               globals.primaries);
   }
-  return globals.compositor != nullptr && globals.subcompositor != nullptr && globals.viewporter != nullptr &&
-         globals.color != nullptr && (globals.features & Bit(WP_COLOR_MANAGER_V1_FEATURE_PARAMETRIC)) &&
+}
+
+// True when the compositor takes a subsurface the window's picture can be
+// drawn into: subsurfaces and viewports. GTK thread.
+bool SurfacesReady() {
+  BindGlobals();
+  return globals.compositor != nullptr && globals.subcompositor != nullptr && globals.viewporter != nullptr;
+}
+
+// True when it also takes a PQ BT.2020 surface: colour management with
+// parametric descriptions. GTK thread.
+bool GlobalsReady() {
+  return SurfacesReady() && globals.color != nullptr && (globals.features & Bit(WP_COLOR_MANAGER_V1_FEATURE_PARAMETRIC)) &&
          (globals.transfers & Bit(WP_COLOR_MANAGER_V1_TRANSFER_FUNCTION_ST2084_PQ)) &&
          (globals.primaries & Bit(WP_COLOR_MANAGER_V1_PRIMARIES_BT2020)) &&
          (globals.intents & Bit(WP_COLOR_MANAGER_V1_RENDER_INTENT_PERCEPTUAL));
@@ -189,11 +199,12 @@ const wp_image_description_info_v1_listener kInformationListener = {
     [](void*, wp_image_description_info_v1*, uint32_t) {},
 };
 
-// A 10-bit window config for mpv's context, which was made without one.
-EGLConfig TenBitConfig(EGLDisplay display) {
+// A window config with |bits| per colour for mpv's context, which was made
+// without one: 10 for HDR, 8 for a standard range picture.
+EGLConfig WindowConfig(EGLDisplay display, EGLint bits) {
   const EGLint attributes[] = {EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
-                               EGL_RED_SIZE,     10,             EGL_GREEN_SIZE,      10,
-                               EGL_BLUE_SIZE,    10,             EGL_NONE};
+                               EGL_RED_SIZE,     bits,           EGL_GREEN_SIZE,      bits,
+                               EGL_BLUE_SIZE,    bits,           EGL_NONE};
   EGLConfig configs[64];
   EGLint count = 0;
   if (!eglChooseConfig(display, attributes, configs, 64, &count)) return nullptr;
@@ -202,7 +213,7 @@ EGLConfig TenBitConfig(EGLDisplay display) {
     eglGetConfigAttrib(display, configs[i], EGL_RED_SIZE, &red);
     eglGetConfigAttrib(display, configs[i], EGL_GREEN_SIZE, &green);
     eglGetConfigAttrib(display, configs[i], EGL_BLUE_SIZE, &blue);
-    if (red == 10 && green == 10 && blue == 10) return configs[i];
+    if (red == bits && green == bits && blue == bits) return configs[i];
   }
   return nullptr;
 }
@@ -229,6 +240,7 @@ struct _DirectVideo {
   wl_subsurface* subsurface = nullptr;
   wp_viewport* viewport = nullptr;
   wp_color_management_surface_v1* color = nullptr;
+  bool hdr = true;
   wl_egl_window* window = nullptr;
   EGLSurface egl_surface = EGL_NO_SURFACE;
   bool interval_set = false;
@@ -253,8 +265,8 @@ struct _DirectVideo {
   std::thread thread;
 };
 
-gboolean direct_video_possible() {
-  return GlobalsReady() && LoadWaylandEgl();
+gboolean direct_video_possible(gboolean hdr) {
+  return (hdr ? GlobalsReady() : SurfacesReady()) && LoadWaylandEgl();
 }
 
 double direct_video_headroom(GtkWidget* view, double* peak) {
@@ -322,7 +334,8 @@ static void Detach(DirectVideo* self) {
 }
 
 // Makes the subsurface under the window's current surface, described as
-// PQ BT.2020. GTK thread.
+// PQ BT.2020 for HDR; a standard range one is left undescribed (sRGB, as
+// the window's own). GTK thread.
 static bool Attach(DirectVideo* self) {
   wl_surface* parent = ParentSurface(self->view);
   if (parent == nullptr) return false;
@@ -336,19 +349,23 @@ static bool Attach(DirectVideo* self) {
   wl_surface_set_input_region(surface, nothing);
   wl_region_destroy(nothing);
   wp_viewport* viewport = wp_viewporter_get_viewport(globals.viewporter, surface);
-  wp_color_management_surface_v1* color = wp_color_manager_v1_get_surface(globals.color, surface);
-  wp_image_description_creator_params_v1* creator = wp_color_manager_v1_create_parametric_creator(globals.color);
-  wp_image_description_creator_params_v1_set_tf_named(creator, WP_COLOR_MANAGER_V1_TRANSFER_FUNCTION_ST2084_PQ);
-  wp_image_description_creator_params_v1_set_primaries_named(creator, WP_COLOR_MANAGER_V1_PRIMARIES_BT2020);
-  wp_image_description_v1* description = wp_image_description_creator_params_v1_create(creator);
-  Description state;
-  wp_image_description_v1_add_listener(description, &kDescriptionListener, &state);
-  const bool ready = WaitDescription(&state);
-  if (ready) {
-    wp_color_management_surface_v1_set_image_description(color, description,
-                                                          WP_COLOR_MANAGER_V1_RENDER_INTENT_PERCEPTUAL);
+  wp_color_management_surface_v1* color = nullptr;
+  bool ready = true;
+  if (self->hdr) {
+    color = wp_color_manager_v1_get_surface(globals.color, surface);
+    wp_image_description_creator_params_v1* creator = wp_color_manager_v1_create_parametric_creator(globals.color);
+    wp_image_description_creator_params_v1_set_tf_named(creator, WP_COLOR_MANAGER_V1_TRANSFER_FUNCTION_ST2084_PQ);
+    wp_image_description_creator_params_v1_set_primaries_named(creator, WP_COLOR_MANAGER_V1_PRIMARIES_BT2020);
+    wp_image_description_v1* description = wp_image_description_creator_params_v1_create(creator);
+    Description state;
+    wp_image_description_v1_add_listener(description, &kDescriptionListener, &state);
+    ready = WaitDescription(&state);
+    if (ready) {
+      wp_color_management_surface_v1_set_image_description(color, description,
+                                                            WP_COLOR_MANAGER_V1_RENDER_INTENT_PERCEPTUAL);
+    }
+    wp_image_description_v1_destroy(description);
   }
-  wp_image_description_v1_destroy(description);
   int x, y, width, height, scale;
   {
     std::lock_guard<std::mutex> lock(self->state);
@@ -368,10 +385,10 @@ static bool Attach(DirectVideo* self) {
     }
   }
   if (egl_surface == EGL_NO_SURFACE) {
-    g_message("media_kit: DirectVideo: no 10-bit PQ surface (description %s, EGL 0x%x)",
-              ready ? "ready" : "refused", eglGetError());
+    g_message("media_kit: DirectVideo: no %s surface (description %s, EGL 0x%x)",
+              self->hdr ? "10-bit PQ" : "8-bit", ready ? "ready" : "refused", eglGetError());
     if (window != nullptr) wayland_egl.destroy(window);
-    wp_color_management_surface_v1_destroy(color);
+    if (color != nullptr) wp_color_management_surface_v1_destroy(color);
     wp_viewport_destroy(viewport);
     wl_subsurface_destroy(subsurface);
     wl_surface_destroy(surface);
@@ -446,7 +463,7 @@ static void Draw(DirectVideo* self, int width, int height, int scale) {
     self->drawn_scale = scale;
   }
   mpv_render_context_update(self->render_context);
-  mpv_opengl_fbo fbo{0, buffer_width, buffer_height, GL_RGB10_A2};
+  mpv_opengl_fbo fbo{0, buffer_width, buffer_height, self->hdr ? GL_RGB10_A2 : GL_RGBA8};
   int flip = 1;
   mpv_render_param params[] = {
       {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
@@ -457,8 +474,8 @@ static void Draw(DirectVideo* self, int width, int height, int scale) {
   const EGLBoolean swapped = eglSwapBuffers(self->display, self->egl_surface);
   if (!self->drawn) {
     self->drawn = true;
-    g_message("media_kit: DirectVideo: first frame on the HDR subsurface, %dx%d px (%s)", buffer_width,
-              buffer_height, swapped ? "shown" : "swap failed");
+    g_message("media_kit: DirectVideo: first frame on the %s subsurface, %dx%d px (%s)",
+              self->hdr ? "HDR" : "standard range", buffer_width, buffer_height, swapped ? "shown" : "swap failed");
   }
   eglMakeCurrent(self->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   texture_gl_unlock(self->texture);
@@ -496,17 +513,18 @@ DirectVideo* direct_video_new(GtkWidget* view,
                               EGLDisplay display,
                               EGLContext context,
                               mpv_render_context* render_context,
-                              TextureGL* texture) {
+                              TextureGL* texture,
+                              gboolean hdr) {
   if (view == nullptr || context == EGL_NO_CONTEXT || render_context == nullptr || texture == nullptr) {
     return nullptr;
   }
-  if (!GlobalsReady() || !LoadWaylandEgl()) {
-    g_message("media_kit: DirectVideo: no colour management or libwayland-egl");
+  if (!direct_video_possible(hdr)) {
+    g_message("media_kit: DirectVideo: no %s or libwayland-egl", hdr ? "colour management" : "subsurfaces");
     return nullptr;
   }
-  EGLConfig config = TenBitConfig(display);
+  EGLConfig config = WindowConfig(display, hdr ? 10 : 8);
   if (config == nullptr) {
-    g_message("media_kit: DirectVideo: no 10-bit EGL config");
+    g_message("media_kit: DirectVideo: no %d-bit EGL config", hdr ? 10 : 8);
     return nullptr;
   }
   auto* self = new DirectVideo();
@@ -515,6 +533,7 @@ DirectVideo* direct_video_new(GtkWidget* view,
   self->display = display;
   self->context = context;
   self->config = config;
+  self->hdr = hdr;
   self->render_context = render_context;
   self->texture = texture;
   self->scale = std::max(1, gtk_widget_get_scale_factor(view));

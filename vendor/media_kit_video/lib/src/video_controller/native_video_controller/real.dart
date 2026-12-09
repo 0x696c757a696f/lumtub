@@ -308,7 +308,7 @@ class NativeVideoController extends PlatformVideoController {
         if (Platform.isWindows && (!hdr || (!on && _underWindow))) {
           return _showUnderWindow(on);
         }
-        if (Platform.isLinux || Platform.isWindows) return _showSubsurface(on);
+        if (Platform.isLinux || Platform.isWindows) return _showSubsurface(on, hdr: hdr);
         if (!Platform.isMacOS) return !on;
         if (on == _layerShown) return true;
         final handle = await player.handle;
@@ -352,13 +352,16 @@ class NativeVideoController extends PlatformVideoController {
   /// Lumtub: on a Wayland desktop that takes HDR surfaces, mpv draws into
   /// a 10-bit subsurface under the window described as PQ BT.2020; on
   /// Windows with HDR on, into a 10-bit HDR10 swap chain in a
-  /// DirectComposition visual under the window. The view leaves the
-  /// picture's box clear ([setSubsurfaceRect]); [on] false goes back to
-  /// the texture. False where the system cannot.
-  Future<bool> _showSubsurface(bool on) async {
+  /// DirectComposition visual under the window. On Wayland, [hdr] false
+  /// draws a standard range picture into an 8-bit subsurface under the
+  /// window without colour management. The view leaves the picture's box
+  /// clear ([setSubsurfaceRect]); [on] false goes back to the texture.
+  /// False where the system cannot.
+  Future<bool> _showSubsurface(bool on, {bool hdr = true}) async {
     if (on == _layerShown) return true;
     final handle = await player.handle;
-    if (on) {
+    final mapped = on ? hdr : _subsurfaceHdr;
+    if (on && hdr) {
       // The picture is tone mapped for the screen's own peak.
       final peak = _subsurfacePeak;
       await setProperty('target-trc', 'pq');
@@ -368,30 +371,29 @@ class NativeVideoController extends PlatformVideoController {
     bool shown;
     try {
       shown = await _channel.invokeMethod<bool>(
-              'VideoOutputManager.Direct', {'handle': handle.toString(), 'on': on}) ??
+              'VideoOutputManager.Direct', {'handle': handle.toString(), 'on': on, 'hdr': hdr}) ??
           false;
     } catch (_) {
       shown = false;
     }
-    if (on && !shown) {
-      await setProperty('target-trc', 'auto');
-      await setProperty('target-prim', 'auto');
-      await setProperty('target-peak', 'auto');
-      return false;
-    }
-    if (!on) {
+    if (mapped && (!on || !shown)) {
       await setProperty('target-trc', 'auto');
       await setProperty('target-prim', 'auto');
       await setProperty('target-peak', 'auto');
     }
+    if (on && !shown) return false;
     try {
       await const MethodChannel('lumtub/window_frame').invokeMethod('setVideoHole', on);
     } catch (_) {}
+    _subsurfaceHdr = on && hdr;
     _layerShown = on;
     directSurface.value = on;
     PlatformVideoController.anyDirectSurface.value = on;
     return true;
   }
+
+  /// Whether the subsurface shown now is the HDR one.
+  bool _subsurfaceHdr = false;
 
   static double _subsurfacePeak = 0;
 

@@ -594,6 +594,7 @@ extension PictureHealth on AppController {
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
     if (!DynamicRange.isHdrTransfer(gamma)) {
       if (Platform.isWindows) await _chooseUnderWindow(video);
+      if (Platform.isLinux) await _chooseLinuxUnder(video);
       return;
     }
     if (Platform.isWindows && !_windowsVisualWanted) {
@@ -663,6 +664,38 @@ extension PictureHealth on AppController {
       _directLeft = true;
       logInfo(
           'Windows: no visual under the window could be made; the picture stays in Flutter\'s texture');
+    }
+  }
+
+  /// On a Wayland desktop a standard range picture goes to an 8-bit
+  /// subsurface placed below the window's own surface, drawn by mpv with
+  /// every picture setting: Flutter's drawing, the controls included, stays
+  /// on top, and Flutter draws only when its own drawing changes instead of
+  /// for every video frame. It stays in the texture where Flutter's drawing
+  /// changes the picture itself: mirroring, turning or zooming, and the
+  /// warm light (a multiply over a clear box changes nothing). X11 has no
+  /// such surface. LUMTUB_UNDER_WINDOW=0 keeps it in the texture.
+  Future<void> _chooseLinuxUnder(VideoController video) async {
+    if (Platform.environment['LUMTUB_UNDER_WINDOW'] == '0') return;
+    final why = !PictureTransform.isDefaultNow
+        ? 'mirroring, turning or zooming'
+        : await _warmKeepsRenderer()
+            ? 'the warm light'
+            : null;
+    if (why != null) {
+      _directLeft = true;
+      logInfo('Linux: the picture stays in Flutter\'s texture for $why');
+      return;
+    }
+    if (await video.showDirectSurface(true, hdr: false)) {
+      _directOutput = true;
+      _hdrNative = false;
+      logInfo('Linux: the picture goes to a Wayland subsurface under the window; '
+          'Flutter no longer redraws the window for each video frame');
+    } else {
+      _directLeft = true;
+      logInfo(
+          'Linux: no Wayland subsurface could be made; the picture stays in Flutter\'s texture');
     }
   }
 
@@ -881,9 +914,13 @@ extension PictureHealth on AppController {
           transfer: transfer,
           primaries: primaries,
           screen: screen,
-          path: _directOutput && Platform.isAndroid
-              ? DynamicRangePath.direct
-              : DynamicRangePath.standard,
+          path: !_directOutput
+              ? DynamicRangePath.standard
+              : Platform.isAndroid
+                  ? DynamicRangePath.direct
+                  : Platform.isMacOS
+                      ? DynamicRangePath.systemLayer
+                      : DynamicRangePath.standard,
           output: DynamicRangeOutput.sdr);
     }
     if (_hdrNative) {

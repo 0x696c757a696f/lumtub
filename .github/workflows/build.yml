@@ -1174,6 +1174,16 @@ jobs:
           export LD_LIBRARY_PATH="$RUNNER_TEMP/weston/lib/x86_64-linux-gnu:$RUNNER_TEMP/weston/lib"
           chmod +x "$RUNNER_TEMP"/appimage/Lumtub_*_linux-x64.AppImage
           linux/packaging/hdr-check.sh "$RUNNER_TEMP"/appimage/Lumtub_*_linux-x64.AppImage "$RUNNER_TEMP/hdr"
+      - name: Standard range picture under the window
+        # A standard range video on a headless sway: the picture in an
+        # 8-bit subsurface under the window with Flutter's drawing over it,
+        # then in Flutter's texture to compare what playing costs
+        # (linux/packaging/under-window-check.sh).
+        if: always()
+        run: |
+          sudo apt-get install -y --no-install-recommends sway grim python3-pil
+          chmod +x "$RUNNER_TEMP"/appimage/Lumtub_*_linux-x64.AppImage
+          linux/packaging/under-window-check.sh "$RUNNER_TEMP"/appimage/Lumtub_*_linux-x64.AppImage "$RUNNER_TEMP/hdr/sdr"
       - name: Upload the HDR check
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -1182,6 +1192,7 @@ jobs:
           path: |
             ${{ runner.temp }}/hdr
             !${{ runner.temp }}/hdr/hdr.mp4
+            !${{ runner.temp }}/hdr/sdr/sdr.mp4
           if-no-files-found: ignore
 
   hdr-sample:

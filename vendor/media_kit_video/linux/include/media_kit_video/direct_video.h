@@ -20,11 +20,11 @@ typedef struct _TextureGL TextureGL;
 typedef struct _DirectVideo DirectVideo;
 
 /**
- * @brief Whether the compositor takes HDR surfaces (colour management with
- * PQ and BT.2020, subsurfaces, viewports) and libwayland-egl is there.
- * GTK thread.
+ * @brief Whether the compositor takes subsurfaces and viewports and
+ * libwayland-egl is there; with |hdr|, also HDR surfaces (colour
+ * management with PQ and BT.2020). GTK thread.
  */
-gboolean direct_video_possible();
+gboolean direct_video_possible(gboolean hdr);
 
 /**
  * @brief How much brighter than reference white the window's screen shows,
@@ -38,14 +38,16 @@ double direct_video_headroom(GtkWidget* view, double* peak);
 /**
  * @brief Starts drawing with |render_context| into a subsurface under
  * |view|'s window, with mpv's |context| (one made without a config, so it
- * fits a 10-bit surface) and |texture|'s lock around every frame. NULL
- * when the compositor, EGL or the window cannot. GTK thread.
+ * fits a 10-bit surface) and |texture|'s lock around every frame: a 10-bit
+ * PQ BT.2020 one with |hdr|, else an 8-bit standard range one. NULL when
+ * the compositor, EGL or the window cannot. GTK thread.
  */
 DirectVideo* direct_video_new(GtkWidget* view,
                               EGLDisplay display,
                               EGLContext context,
                               mpv_render_context* render_context,
-                              TextureGL* texture);
+                              TextureGL* texture,
+                              gboolean hdr);
 
 /**
  * @brief The picture's box in |view|, in logical pixels. GTK thread.

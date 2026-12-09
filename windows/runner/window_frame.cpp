@@ -8,6 +8,8 @@
 
 #include <flutter/standard_method_codec.h>
 
+#include "flutter_composition.h"
+
 namespace {
 
 using flutter::EncodableList;
@@ -191,6 +193,9 @@ void WindowFrame::HandleCall(
     video_hole_ = on && *on;
     ApplyBlur(false);
     ::InvalidateRect(window_, nullptr, TRUE);
+  } else if (method == "flutterComposed") {
+    result->Success(EncodableValue(flutter_composition::Composed()));
+    return;
   } else if (method == "minimize") {
     // The shell sees the resulting WM_SIZE, so minimize-to-tray still applies.
     ::ShowWindow(window_, SW_MINIMIZE);

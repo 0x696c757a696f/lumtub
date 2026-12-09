@@ -43,7 +43,6 @@ Write-Output "Windows $([Environment]::OSVersion.Version)"
 $env:LUMTUB_SMOKE = Join-Path $Out 'result.json'
 $env:LUMTUB_SMOKE_VIDEO = (Resolve-Path $Video).Path
 $env:LUMTUB_SMOKE_HDR_SCREEN = '1'
-$env:LUMTUB_UNDER_WINDOW = '1'
 $app = Start-Process -FilePath $Exe -PassThru -RedirectStandardOutput (Join-Path $Out 'stdout.txt') -RedirectStandardError (Join-Path $Out 'stderr.txt')
 
 # The share of magenta and the brightness spread in the middle of the

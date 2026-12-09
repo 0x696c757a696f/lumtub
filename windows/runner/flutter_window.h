@@ -31,6 +31,9 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
+  // Flutter's view, a child window of this one.
+  HWND view_ = nullptr;
+
   // The media overlay and tray icon (windows_shell.h).
   std::unique_ptr<WindowsShell> shell_;
 

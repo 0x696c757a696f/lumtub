@@ -154,6 +154,7 @@ import '../video_summary.dart';
 import '../volume_balance.dart';
 import '../wander/wander_controller.dart';
 import '../watch_time.dart';
+import '../window_frame.dart';
 import '../window_glass.dart';
 import '../windows_video_info.dart';
 import '../youtube_account_feed.dart';
@@ -406,6 +407,9 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// Whether this video already left the direct surface (or never got
   /// there), so it does not go back to it within the video.
   bool _directLeft = false;
+
+  /// Whether the way Flutter draws on Windows was logged once.
+  static bool _compositionLogged = false;
 
   /// The decoding before the direct surface switched it from copy-back
   /// to zero-copy MediaCodec, which leaving the surface sets again.

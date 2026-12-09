@@ -605,7 +605,7 @@ extension PictureHealth on AppController {
       if (Platform.isMacOS) await _chooseMacLayer(video);
       return;
     }
-    if (Platform.isWindows && !_windowsVisualWanted) {
+    if (Platform.isWindows && !await _windowsVisualWanted()) {
       _directLeft = true;
       logInfo('HDR ($gamma) on Windows: mpv maps it to standard range in Flutter\'s texture');
       return;
@@ -648,9 +648,10 @@ extension PictureHealth on AppController {
   /// (NativeVideoController.reportBox). It stays in the texture where
   /// Flutter's drawing changes the picture or shows through: mirroring,
   /// turning or zooming, the warm light, and the window glass.
-  /// Off unless LUMTUB_UNDER_WINDOW=1 ([_windowsVisualWanted]).
+  /// Only while Flutter's drawing is a composition visual above it
+  /// ([_windowsVisualWanted]).
   Future<void> _chooseUnderWindow(VideoController video) async {
-    if (!_windowsVisualWanted) return;
+    if (!await _windowsVisualWanted()) return;
     final why = !PictureTransform.isDefaultNow
         ? 'mirroring, turning or zooming'
         : await _warmKeepsRenderer()
@@ -739,12 +740,24 @@ extension PictureHealth on AppController {
     }
   }
 
-  /// Whether a picture may go to the DirectComposition visual on Windows
-  /// (LUMTUB_UNDER_WINDOW=1). Off by default: on a real desktop the visual
-  /// shows over Flutter's own child window, not under it, so the player's
-  /// controls, its progress line and everything Flutter draws over the
-  /// picture are hidden (0.2.84).
-  static bool get _windowsVisualWanted => Platform.environment['LUMTUB_UNDER_WINDOW'] == '1';
+  /// Whether a picture may go to the DirectComposition visual on Windows:
+  /// only while the runner shows Flutter's drawing in a composition visual
+  /// of its own, above the window's surface and the picture's visual.
+  /// Otherwise Flutter draws into the window's own surface, which the
+  /// picture's visual covers, controls and all (0.2.84).
+  /// LUMTUB_UNDER_WINDOW=0 keeps the picture in Flutter's texture.
+  Future<bool> _windowsVisualWanted() async {
+    if (Platform.environment['LUMTUB_UNDER_WINDOW'] == '0') return false;
+    final composed = await WindowFrame.flutterComposed();
+    if (!AppController._compositionLogged) {
+      AppController._compositionLogged = true;
+      logInfo(composed
+          ? 'Windows: Flutter draws in a composition visual above the window'
+          : 'Windows: Flutter draws into the window\'s own surface; '
+              'the picture stays in Flutter\'s texture');
+    }
+    return composed;
+  }
 
   /// Whether the window lets the desktop through (窗口透明).
   bool get _glassShown => appearance.windowGlass && WindowGlass.state.value.shown;

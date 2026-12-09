@@ -169,6 +169,20 @@ abstract final class WindowFrame {
     return WindowButtonState.values[index.clamp(0, WindowButtonState.values.length - 1)];
   }
 
+  /// Windows: whether Flutter's drawing is in a composition visual above the
+  /// window's own surface (windows/runner/flutter_composition.h), so that a
+  /// picture in a visual under the window shows below the controls.
+  static Future<bool> flutterComposed() async {
+    if (!Platform.isWindows) return false;
+    try {
+      return await _channel.invokeMethod<bool>('flutterComposed') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   static Future<void> _invoke(String method, [Object? arguments]) => _tryInvoke(method, arguments);
 
   /// False when the runner did not take the call.

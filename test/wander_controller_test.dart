@@ -29,7 +29,18 @@ void main() {
 
   late Directory folder;
   setUp(() async => folder = await Directory.systemTemp.createTemp('lumtub-wander'));
-  tearDown(() async => folder.delete(recursive: true));
+  // The core may still be writing its last save on Windows; a folder left
+  // in the temp directory is harmless.
+  tearDown(() async {
+    for (var tries = 0; tries < 10; tries++) {
+      try {
+        await folder.delete(recursive: true);
+        return;
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    }
+  });
 
   WanderController make({Set<String> hidden = const {}, Set<String> aiLabeled = const {}}) =>
       WanderController(

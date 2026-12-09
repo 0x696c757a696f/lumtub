@@ -83,9 +83,18 @@ for i in $(seq 120); do
     pid=$(adb shell pidof "$pkg" | tr -d '\r')
     adb root > /dev/null 2>&1 && adb wait-for-device
     adb shell debuggerd -b "$pid" > "$out/stacks.txt" 2>&1
+    adb shell debuggerd -j "$pid" > "$out/stacks-java.txt" 2>&1
     echo "--- stalled play: threads of $pid"
-    awk '/^"/{name=$0} /#0[0-9] pc/{if (name!="") {print name; name=""} print}' "$out/stacks.txt" |
-      grep -E '^"|mpv|placebo|avcodec|mediacodec|EGL|GLES|libc.so \((__futex|pthread_cond|poll|epoll|read|ioctl)' | head -300
+    # Whole stacks of the threads that draw or play: the app's main thread,
+    # Flutter's, and any in libmpv, EGL or the buffer queue.
+    awk -v main="sysTid=$pid" '
+      function flush() { if (block != "" && (keep || index(head, main))) printf "%s", block; block = ""; keep = 0 }
+      /^"/ { flush(); head = $0; block = $0 "\n"; frames = 0; next }
+      /#[0-9]+ pc/ { if (++frames <= 30) block = block $0 "\n"
+        if ($0 ~ /libmpv|libflutter|libEGL|libGLES|libgui|libnativewindow|placebo|mediacodec/) keep = 1; next }
+      END { flush() }' "$out/stacks.txt" | sed -E 's/ \(BuildId: [0-9a-f]+\)//; s|/data/app/[^ ]*/lib/x86_64/||' | head -400
+    echo "--- stalled play: Java main thread"
+    awk '/^"main"/{on=1} on&&/^$/{exit} on' "$out/stacks-java.txt" | head -60
   fi
   sleep 3
 done

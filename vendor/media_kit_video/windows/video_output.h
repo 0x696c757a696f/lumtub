@@ -142,6 +142,8 @@ class VideoOutput {
   std::atomic<bool> render_pending_{false};
   // Lumtub: frames libmpv announced while one was still waiting to be drawn.
   std::atomic<uint64_t> coalesced_{0};
+  // Lumtub: frames presented under the window, which Flutter never takes.
+  std::atomic<uint64_t> direct_frames_{0};
   FrameTiming render_timing_;
 
   mutable std::mutex textures_mutex_;

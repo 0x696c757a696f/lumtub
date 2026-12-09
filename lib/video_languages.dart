@@ -525,7 +525,7 @@ class VideoLanguages {
       onCancel: () {
         cancelled = true;
         // Not waited for: a lookup under way finishes on its own.
-        unawaited(checking?.cancel());
+        unawaited(checking?.cancel().catchError((Object _) {}));
       },
     );
     return out.stream;

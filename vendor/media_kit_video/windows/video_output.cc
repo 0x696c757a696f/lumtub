@@ -242,7 +242,8 @@ std::string VideoOutput::TakeStats() {
             surface_manager_->finish_timing.Take("finish") + " " +
             surface_manager_->wait_timing.Take("wait") + " " +
             surface_manager_->read_timing.Take("read") + " " +
-            surface_manager_->TakeFrameStats();
+            surface_manager_->TakeFrameStats() +
+            " direct=" + std::to_string(direct_frames_.exchange(0));
   }
   return text;
 }
@@ -608,11 +609,24 @@ void VideoOutput::DrawDirect() {
   // Flutter scales the texture.
   const auto width = GetVideoWidth();
   const auto height = GetVideoHeight();
+  // Timed like a frame for Flutter, so draw= and finish= keep their
+  // meaning; direct= counts the frames presented.
+  const auto start = std::chrono::steady_clock::now();
   surface_manager_->MakeCurrent(true);
-  direct_->Draw(render_context_, static_cast<int>(width),
-                static_cast<int>(height),
-                [this]() { surface_manager_->Finish(); });
+  const bool presented = direct_->Draw(
+      render_context_, static_cast<int>(width), static_cast<int>(height),
+      [this]() {
+        const auto finish = std::chrono::steady_clock::now();
+        surface_manager_->Finish();
+        surface_manager_->finish_timing.Add(std::chrono::steady_clock::now() -
+                                            finish);
+      });
   surface_manager_->MakeCurrent(false);
+  if (presented) {
+    direct_frames_++;
+    surface_manager_->draw_timing.Add(std::chrono::steady_clock::now() -
+                                      start);
+  }
 }
 
 void VideoOutput::SetDirectRect(double x, double y, double width,

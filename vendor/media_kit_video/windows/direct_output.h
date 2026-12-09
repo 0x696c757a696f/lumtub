@@ -56,8 +56,8 @@ class DirectOutput {
   // thread, with ANGLE's context current. The picture is drawn at most
   // |limit_width| x |limit_height| (the size the texture would have; 0
   // for none) and DirectComposition scales it to the box. |finish| waits
-  // until the GPU has drawn it.
-  void Draw(mpv_render_context* render_context,
+  // until the GPU has drawn it. True when a frame was presented.
+  bool Draw(mpv_render_context* render_context,
             int limit_width,
             int limit_height,
             const std::function<void()>& finish);

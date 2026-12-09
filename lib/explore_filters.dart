@@ -179,6 +179,9 @@ enum ExploreRegion {
   String get label => tr(_label);
   final String gl;
 
+  /// The name in English, as searches are written before translation.
+  String get englishName => _label;
+
   static ExploreRegion parse(Object? raw) => values.where((r) => r.name == raw).firstOrNull ?? any;
 
   /// The language the region searches in, so a zone's words find its own

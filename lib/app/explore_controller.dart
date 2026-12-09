@@ -75,7 +75,7 @@ extension ExploreActions on AppController {
 
   /// The sub-category shown, if one is.
   ExploreSub? get exploreSubNow {
-    final subs = exploreTopicNow.subs;
+    final subs = exploreTopicNow.shownSubs;
     return exploreSub > 0 && exploreSub <= subs.length ? subs[exploreSub - 1] : null;
   }
 
@@ -92,10 +92,29 @@ extension ExploreActions on AppController {
           [exploreLeafNow?.tradition, exploreSubNow?.tradition, exploreTopicNow.tradition])
       : null;
 
+  /// The country 本地新闻 ([SubAudience.local]) is about: the region
+  /// picked, else the home country of the language picked, else of the
+  /// interface's; null for a language spoken in many (English, Spanish),
+  /// which leaves it to YouTube's idea of where the reader is.
+  String? get exploreLocalCountry {
+    final picked = preferences.exploreRegion.gl;
+    if (picked.isNotEmpty) return picked;
+    return preferences.exploreLanguage.homeCountry ??
+        ExploreLanguage.parse(youtubeHl.split('-').first).homeCountry;
+  }
+
+  /// What [sub] searches for.
+  String exploreSubQuery(ExploreSub sub) => sub.audience == SubAudience.local
+      ? localNewsQuery(exploreLocalCountry, sub.query)
+      : sub.query;
+
   /// The words searched for: the narrowest sub-category's, or the whole
   /// zone's, with 宗教与信仰's filter words.
   String get exploreQuery => [
-        (exploreLeafNow ?? exploreSubNow)?.query ?? exploreTopicNow.query,
+        if (exploreLeafNow ?? exploreSubNow case final sub?)
+          exploreSubQuery(sub)
+        else
+          exploreTopicNow.query,
         exploreFormat.words,
         exploreView.words,
       ].where((w) => w.isNotEmpty).join(' ');
@@ -111,11 +130,11 @@ extension ExploreActions on AppController {
     String withWords(String query) => words.isEmpty ? query : '$query $words';
     final leaf = exploreLeafNow;
     final queries = <String>{
-      if (leaf != null && exploreSubNow != null) withWords(exploreSubNow!.query),
+      if (leaf != null && exploreSubNow != null) withWords(exploreSubQuery(exploreSubNow!)),
       withWords(exploreTopicNow.query),
       exploreTopicNow.query,
       if (exploreSubNow == null && preferences.exploreLanguage != ExploreLanguage.any)
-        for (final sub in exploreTopicNow.subs) withWords(sub.query),
+        for (final sub in exploreTopicNow.shownSubs) withWords(exploreSubQuery(sub)),
     }..remove(exploreQuery);
     return [
       for (final query in queries)
@@ -360,7 +379,9 @@ extension ExploreActions on AppController {
     // With no region picked, a language is searched for from its home
     // country, where YouTube ranks its videos first.
     final picked = preferences.exploreRegion.gl;
-    final region = picked.isNotEmpty ? picked : language.homeCountry;
+    // 本地新闻 is searched from the country it is about.
+    final local = exploreSubNow?.audience == SubAudience.local ? exploreLocalCountry : null;
+    final region = picked.isNotEmpty ? picked : local ?? language.homeCountry;
     exploreLanguageCheck = null;
     final depth = _exploreDepth;
     _exploreDepth = 0;
@@ -681,9 +702,10 @@ extension ExploreActions on AppController {
         // Live streams are few in any one sub-category: a live mix searches
         // each zone as a whole.
         if (!topic.mix && topic.opens == null)
-          topic.subs.isEmpty || section.isLive
-              ? topic.query
-              : (topic.subs.toList()..shuffle(random)).first.query,
+          if (topic.shownSubs case final subs when subs.isNotEmpty && !section.isLive)
+            exploreSubQuery((subs..shuffle(random)).first)
+          else
+            topic.query,
     ]..shuffle(random);
     final filter = [exploreFormat.words, exploreView.words].where((w) => w.isNotEmpty).join(' ');
     return [for (final query in zones.take(6)) filter.isEmpty ? query : '$query $filter'];

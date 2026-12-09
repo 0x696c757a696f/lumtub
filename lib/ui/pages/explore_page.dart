@@ -317,6 +317,7 @@ class _ExplorePageState extends State<ExplorePage> {
     final loader = controller.explore;
     final section = controller.exploreSection;
     final topic = controller.exploreTopicNow;
+    final subs = topic.shownSubs;
     final mode = controller.exploreMode;
     final live = section.isLive;
     final sub = controller.exploreSub;
@@ -380,7 +381,7 @@ class _ExplorePageState extends State<ExplorePage> {
             ]),
           )),
         if (strip != null) SliverToBoxAdapter(child: strip),
-        if (topic.subs.isNotEmpty)
+        if (subs.isNotEmpty)
           SliverToBoxAdapter(
               child: Padding(
             padding: const EdgeInsets.fromLTRB(AppStyle.pagePadding, 4, AppStyle.pagePadding, 0),
@@ -388,14 +389,14 @@ class _ExplorePageState extends State<ExplorePage> {
               title: topic.label,
               choices: [
                 (label: tr('All'), icon: null),
-                for (final s in topic.subs)
+                for (final s in subs)
                   (label: s.label, icon: s.opensLearning ? AppIcons.graduationCap : null),
               ],
               selected: sub,
               onSelected: (i) {
                 // 语言学习 opens videos by language and level, which a
                 // search by its words could not find.
-                if (i > 0 && topic.subs[i - 1].opensLearning) {
+                if (i > 0 && subs[i - 1].opensLearning) {
                   unawaited(openLevelVideos(context, controller));
                   return;
                 }

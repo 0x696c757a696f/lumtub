@@ -4810,5 +4810,6 @@
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Myös virransäästön ollessa päällä; kuva vaihtuu heti, suoratoistot seuraavasta videosta alkaen",
   "battery power saving laptop unplugged playback strategy": "akku virransäästö kannettava irti verkosta toistostrategia",
   "Side rail icons only": "Vain kuvakkeet sivupalkissa",
-  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Piilottaa sivujen nimet, jotta palkki on kapeampi; kuvakkeen osoittaminen näyttää sen nimen"
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Piilottaa sivujen nimet, jotta palkki on kapeampi; kuvakkeen osoittaminen näyttää sen nimen",
+  "Local news": "Paikallisuutiset"
 }

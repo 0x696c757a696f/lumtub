@@ -147,6 +147,20 @@ none (`知识 科普` as `conoscenza Scienza popolare` found none uploaded in
 the past month, seen on 2026-11-16). When its search runs out, the zone
 goes on with its sub-categories' searches, one after another.
 
+### Sub-categories by interface language
+
+Sub-categories about China itself (China news, HK & Taiwan news, Chinese
+pop, Chinese animation, Chinese VTubers) are offered to Chinese
+interfaces only (`SubAudience.chinese`). Every other interface gets
+Local news in their place (`SubAudience.local`), which searches
+"<country> news" for, in this order: the region picked, the home country
+of the language picked, the home country of the interface language.
+A language spoken in many countries (English, Spanish) has none: the
+search is "local news" and YouTube goes by where the reader is. Local
+news is searched from that country (`gl`). The list of sub-categories
+does not change while Lumtub runs, as the interface language applies
+after a restart, so a chosen sub-category keeps its place.
+
 ## Asking YouTube
 
 - Each video is asked once per language check, at most 16 at a time

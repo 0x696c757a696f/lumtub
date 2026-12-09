@@ -4810,5 +4810,6 @@
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Батарей хэмнэлт асаалттай үед ч; дүрс шууд солигдоно, урсгал дараагийн видеоноос",
   "battery power saving laptop unplugged playback strategy": "батарей эрчим хүч хэмнэлт зөөврийн компьютер салгасан тоглуулах стратеги",
   "Side rail icons only": "Хажуугийн самбарт зөвхөн дүрс тэмдэг",
-  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Самбарыг нарийн болгохын тулд хуудасны нэрийг нууна; дүрс тэмдэг дээр заахад нэр нь харагдана"
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Самбарыг нарийн болгохын тулд хуудасны нэрийг нууна; дүрс тэмдэг дээр заахад нэр нь харагдана",
+  "Local news": "Орон нутгийн мэдээ"
 }

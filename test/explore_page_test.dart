@@ -581,6 +581,51 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('news of China is for Chinese interfaces; others get their own country\'s',
+      (tester) async {
+    addTearDown(() => setLanguage(AppLanguage.en));
+    final controller = await _open(tester);
+    await _reveal(tester, 'News & current affairs');
+    await tester.tap(find.text('News & current affairs'));
+    await tester.pump();
+    for (final label in ['China news', 'HK & Taiwan news']) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
+    await _tapChip(tester, 'Local news');
+    await tester.pump();
+    // English is spoken in many countries: YouTube's idea of where the
+    // reader is decides.
+    expect(controller.exploreQuery, '本地新闻');
+    controller.preferences = controller.preferences.copyWith(exploreLanguage: ExploreLanguage.ja);
+    expect(controller.exploreQuery, 'Japan news');
+    controller.preferences = controller.preferences
+        .copyWith(exploreLanguage: ExploreLanguage.any, exploreRegion: ExploreRegion.de);
+    expect(controller.exploreQuery, 'Germany news');
+    controller.preferences = controller.preferences.copyWith(exploreRegion: ExploreRegion.any);
+    setLanguage(const AppLanguage('it'));
+    expect(controller.exploreQuery, 'Italy news');
+
+    final news = exploreTopicsOf(ExploreSection.popular)
+        .firstWhere((t) => t.key == 'News & current affairs');
+    final music =
+        exploreTopicsOf(ExploreSection.popular).firstWhere((t) => t.key == 'Music & dance');
+    final vtubers = exploreTopicsOf(ExploreSection.live).firstWhere((t) => t.key == 'VTubers');
+    List<String> keys(ExploreTopic topic) =>
+        [for (final s in topic.shownSubs) topic.subs.firstWhere((o) => identical(o, s)).query];
+    for (final topic in [news, music, vtubers]) {
+      expect(
+          keys(topic), isNot(anyOf(contains('中国新闻'), contains('华语流行 C-pop'), contains('虚拟主播 直播'))),
+          reason: topic.key);
+    }
+    for (final language in [AppLanguage.zhHans, const AppLanguage('zh-Hant')]) {
+      setLanguage(language);
+      expect(keys(news), containsAll(['中国新闻', '香港 台湾 新闻']), reason: language.tag);
+      expect(keys(news), isNot(contains('本地新闻')), reason: language.tag);
+      expect(keys(music), contains('华语流行 C-pop'), reason: language.tag);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('宗教与信仰: tabs, three levels, filters and stream states', (tester) async {
     final controller = await _open(tester);
     await tester.tap(find.text('Education'));

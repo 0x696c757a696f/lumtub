@@ -4810,5 +4810,6 @@
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}。開啟慳電模式時亦會生效；畫面即時切換，影片串流由下一條片開始",
   "battery power saving laptop unplugged playback strategy": "電池 慳電 手提電腦 拔電 播放策略",
   "Side rail icons only": "側邊欄只顯示圖示",
-  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "隱藏頁面名稱，讓側邊欄更窄；指向圖示時會顯示名稱"
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "隱藏頁面名稱，讓側邊欄更窄；指向圖示時會顯示名稱",
+  "Local news": "本地新聞"
 }

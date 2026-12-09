@@ -355,6 +355,7 @@ const searchPivots = {
   '智能家居': 'smart home',
   '有机化学': 'organic chemistry',
   '木工': 'woodworking',
+  '本地新闻': 'local news',
   '末世论': 'eschatology',
   '机器人': 'robot',
   '机器人学': 'robotics',

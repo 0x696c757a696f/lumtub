@@ -2805,11 +2805,15 @@ struct Shared {
 /// How long the server keeps listening after the last stream was read.
 const IDLE: Duration = Duration::from_secs(2 * 60 * 60);
 
+/// A running listener: its port, the flag that ends it and the thread
+/// that holds it.
+type Listening = (u16, Arc<AtomicBool>, std::thread::JoinHandle<()>);
+
 /// What decides when the listener closes for being idle.
 struct Gate {
     idle: Duration,
-    /// The listener while there is one: its port and the flag that ends it.
-    running: Mutex<Option<(u16, Arc<AtomicBool>)>>,
+    /// The listener while there is one.
+    running: Mutex<Option<Listening>>,
     /// Open connections, and when one was last accepted, finished or a
     /// session registered.
     open: AtomicUsize,
@@ -2825,9 +2829,10 @@ impl Gate {
     /// for the idle time; the sessions go with it. Whether it was closed.
     fn close_if_idle(&self, shared: &Mutex<Shared>) -> bool {
         let mut running = self.running.lock().expect("lock poisoned by a panic");
-        let Some((port, stop)) = running.as_ref() else {
+        let Some((port, stop, _)) = running.as_ref() else {
             return false;
         };
+        let port = *port;
         let mut shared = shared.lock().expect("lock poisoned by a panic");
         if self.open.load(Ordering::SeqCst) > 0
             || self
@@ -2842,12 +2847,19 @@ impl Gate {
         shared.sessions.clear();
         shared.order.clear();
         stop.store(true, Ordering::SeqCst);
-        // Wakes the accept loop, which then drops the listener.
-        let _ = TcpStream::connect_timeout(
-            &std::net::SocketAddr::from(([127, 0, 0, 1], *port)),
+        drop(shared);
+        // Wakes the accept loop, which then drops the listener; the port
+        // reads 0 only once it is really closed.
+        let woken = TcpStream::connect_timeout(
+            &std::net::SocketAddr::from(([127, 0, 0, 1], port)),
             Duration::from_secs(1),
-        );
-        *running = None;
+        )
+        .is_ok();
+        if let Some((_, _, accepting)) = running.take()
+            && woken
+        {
+            let _ = accepting.join();
+        }
         true
     }
 }
@@ -2898,7 +2910,7 @@ impl Server {
     /// The port, opening the listener again when it was closed for being idle.
     pub fn listen(&self) -> std::io::Result<u16> {
         let mut running = self.gate.running.lock().expect("lock poisoned by a panic");
-        if let Some((port, _)) = running.as_ref() {
+        if let Some((port, _, _)) = running.as_ref() {
             return Ok(*port);
         }
         let listener = TcpListener::bind("0.0.0.0:0")?;
@@ -2911,7 +2923,7 @@ impl Server {
             self.gate.clone(),
             stop.clone(),
         );
-        std::thread::Builder::new()
+        let accepting = std::thread::Builder::new()
             .name("cast".into())
             .spawn(move || {
                 for client in listener.incoming().flatten() {
@@ -2948,7 +2960,7 @@ impl Server {
                     }
                 }
             })?;
-        *running = Some((port, stop));
+        *running = Some((port, stop, accepting));
         Ok(port)
     }
 
@@ -2959,7 +2971,7 @@ impl Server {
             .lock()
             .expect("lock poisoned by a panic")
             .as_ref()
-            .map_or(0, |(port, _)| *port)
+            .map_or(0, |(port, _, _)| *port)
     }
 
     /// Reads both files' heads and keeps the session; its path, such as

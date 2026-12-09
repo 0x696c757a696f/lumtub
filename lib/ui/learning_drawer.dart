@@ -11,6 +11,7 @@ import '../shadowing.dart';
 import '../study_flow.dart';
 import '../subtitle_cues.dart';
 import 'app_icons.dart';
+import 'close_route.dart';
 import 'common.dart';
 import 'haptics.dart';
 import 'learning/learning_style.dart';
@@ -379,7 +380,7 @@ class _StudySection extends StatelessWidget {
     final studying = run != null;
     final resume = controller.studyResume;
     final place = controller.studyPlace;
-    void close() => unawaited(Navigator.of(context, rootNavigator: true).maybePop());
+    void close() => closeRoute(context);
     final locked = !controller.studyAllowed && !studying;
     final step = run?.step ?? resume?.step;
     final finished = run?.done ?? false;

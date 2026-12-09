@@ -91,10 +91,21 @@ for i in $(seq 120); do
       function flush() { if (block != "" && (keep || index(head, main))) printf "%s", block; block = ""; keep = 0 }
       /^"/ { flush(); head = $0; block = $0 "\n"; frames = 0; next }
       /#[0-9]+ pc/ { if (++frames <= 30) block = block $0 "\n"
-        if ($0 ~ /libmpv|libflutter|libEGL|libGLES|libgui|libnativewindow|placebo|mediacodec/) keep = 1; next }
+        if ($0 ~ /libmpv|libflutter|libEGL|libGLES|libgui|libnativewindow|placebo|mediacodec|libstagefright|libcodec2|libmedia/) keep = 1; next }
       END { flush() }' "$out/stacks.txt" | sed -E 's/ \(BuildId: [0-9a-f]+\)//; s|/data/app/[^ ]*/lib/x86_64/||' | head -400
     echo "--- stalled play: Java main thread"
     awk '/^"main"/{on=1} on&&/^$/{exit} on' "$out/stacks-java.txt" | head -60
+    # MediaCodec waits on its codec, which runs in a service process of
+    # its own: the threads there that are inside a codec.
+    for codec in $(adb shell ps -A -o PID,NAME | awk '$2 ~ /codec|c2|mediaserver/ {print $1}' | tr -d '\r'); do
+      echo "--- stalled play: codec process $codec"
+      adb shell debuggerd -b "$codec" 2>&1 | awk '
+        function flush() { if (block != "" && keep) printf "%s", block; block = ""; keep = 0 }
+        /^Cmd line:|^"/ { flush(); block = $0 "\n"; frames = 0; keep = /^Cmd line:/; next }
+        /#[0-9]+ pc/ { if (++frames <= 25) block = block $0 "\n"
+          if ($0 ~ /codec2|C2|goldfish|stagefright|omx|OMX|pipe/) keep = 1; next }
+        END { flush() }' | sed -E 's/ \(BuildId: [0-9a-f]+\)//' | head -200
+    done
   fi
   sleep 3
 done

@@ -494,14 +494,17 @@ extension SmokeCheck on AppController {
       final local = _localVideo;
       if (local != null && local.isNotEmpty) {
         _ensureVideo(player);
-        if (Platform.isAndroid) {
+        final native = player.platform;
+        if (Platform.isAndroid && native is NativePlayer) {
           // The emulator's MediaCodec decoder with copy-back (goldfish,
           // mediacodec-copy) now and then stops giving frames while
           // libmpv's output changes: every input buffer stays taken and
-          // libmpv's core asks for one forever. So the check decodes in
-          // software until MediaCodec decodes straight into the surface,
-          // and libmpv's renderer is checked with software decoding.
-          await saveSettings(settings.copyWith(hwdec: 'no'));
+          // libmpv's core asks for one forever. So the check never uses
+          // copy-back: the video starts in software, and the decoder opens
+          // again straight on the direct surface, as after a MediaCodec
+          // error ([_androidHardwareAgain]); libmpv's renderer is then
+          // checked with software decoding.
+          await native.setProperty('hwdec', 'no');
         }
         await _smokeOpen(player, local);
         results['local'] = await _smokeWatch(player, '${out.path}.local.png');
@@ -513,7 +516,7 @@ extension SmokeCheck on AppController {
           // Above, MediaCodec may have drawn straight to the screen; a
           // picture setting keeps the picture in libmpv's renderer
           // (gpu-next), which is checked here too.
-          final before = settings;
+          final before = settings.copyWith(hwdec: 'no');
           await saveSettings(before.copyWith(picture: {...before.picture, 'brightness': 1}));
           await _smokeOpen(player, local);
           final rendered = await _smokeWatch(player, '${out.path}.rendered.png');

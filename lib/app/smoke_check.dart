@@ -494,6 +494,15 @@ extension SmokeCheck on AppController {
       final local = _localVideo;
       if (local != null && local.isNotEmpty) {
         _ensureVideo(player);
+        if (Platform.isAndroid) {
+          // The emulator's MediaCodec decoder with copy-back (goldfish,
+          // mediacodec-copy) now and then stops giving frames while
+          // libmpv's output changes: every input buffer stays taken and
+          // libmpv's core asks for one forever. So the check decodes in
+          // software until MediaCodec decodes straight into the surface,
+          // and libmpv's renderer is checked with software decoding.
+          await saveSettings(settings.copyWith(hwdec: 'no'));
+        }
         await _smokeOpen(player, local);
         results['local'] = await _smokeWatch(player, '${out.path}.local.png');
         passed = (results['local']! as Map)['played'] == true;

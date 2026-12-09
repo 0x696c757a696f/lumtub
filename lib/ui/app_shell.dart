@@ -22,6 +22,7 @@ import '../window_frame.dart';
 import 'animated_visibility.dart';
 import 'app_icons.dart';
 import 'cast_ui.dart';
+import 'close_route.dart';
 import 'common.dart';
 import 'dialog_growth.dart';
 import 'edge_swipe_back.dart';
@@ -296,7 +297,7 @@ class _AppShellState extends State<AppShell> {
                     autofocus: true,
                     onSubmit: (value) {
                       if (value.trim().isEmpty) return;
-                      Navigator.of(context).pop();
+                      closeRoute(context);
                       _submitSearch(value);
                     })),
           ),
@@ -626,6 +627,9 @@ class _AppShellState extends State<AppShell> {
               enabled: Platform.isIOS,
               canGoBack: () => _controller.canGoBack,
               onBack: _back,
+              // A video (the watch page's or the mini player's) is a native
+              // view on iOS: while one shows, the page stays put.
+              follows: () => _controller.playing == null,
               child: NotificationListener<ScrollUpdateNotification>(
                   onNotification: _onScroll,
                   child: SelectBuilder(

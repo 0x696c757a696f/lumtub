@@ -12,6 +12,7 @@ import '../../learning/learning.dart' show Learning;
 import '../../learning/sentence_explainer.dart';
 import '../../learning/vocabulary.dart';
 import '../app_icons.dart';
+import '../close_route.dart';
 import '../common.dart';
 import '../haptics.dart';
 import '../theme.dart';
@@ -496,7 +497,7 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
                         return;
                       }
                       final overlay = Navigator.of(context, rootNavigator: true).overlay!;
-                      Navigator.pop(context);
+                      closeRoute(context);
                       ExplanationDock.dock(overlay, widget);
                     },
                   ),
@@ -511,7 +512,7 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
                 icon: Icon(AppIcons.x, size: tv ? 22 : 20),
                 onPressed: () => ExplanationDock.panel.value == widget
                     ? ExplanationDock.close()
-                    : Navigator.pop(context),
+                    : closeRoute(context),
               ),
             ),
         ],
@@ -630,7 +631,6 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
                     icon: Icon(AppIcons.notePencil, size: 16),
                     label: Text(tr('Save as note')),
                     onPressed: () async {
-                      final navigator = Navigator.of(context);
                       final saved = await showNoteEditor(
                         context,
                         widget.controller,
@@ -638,7 +638,7 @@ class _LineExplanationPanelState extends State<LineExplanationPanel> {
                         quote: widget.text,
                         body: answer.plain,
                       );
-                      if (saved) navigator.pop();
+                      if (saved && context.mounted) closeRoute(context);
                     },
                   ),
                 ),

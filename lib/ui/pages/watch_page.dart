@@ -9,6 +9,7 @@ import 'package:media_kit/media_kit.dart' show Player;
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../app/app_controller.dart';
+import '../../app_log.dart';
 import '../../appearance_settings.dart'
     show
         blankFont,
@@ -1138,6 +1139,7 @@ class _Player extends StatelessWidget {
                         onEnterFullscreen: () {
                           // 铺满窗口 keeps the window as it is.
                           if (fillingWindow.value) return Future.value();
+                          logInfo('Full screen on (${byRotation() ? 'turned sideways' : 'asked'})');
                           WindowChrome.fullscreen.value = true;
                           // Turned sideways: the bars hide, and the screen still
                           // turns with the phone, so turning it back leaves.
@@ -1160,6 +1162,7 @@ class _Player extends StatelessWidget {
                           return defaultEnterNativeFullscreen();
                         },
                         onExitFullscreen: () {
+                          logInfo('Full screen off');
                           WindowChrome.fullscreen.value = false;
                           onExit();
                           if (fillingWindow.value) {

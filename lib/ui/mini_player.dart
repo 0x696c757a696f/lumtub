@@ -12,6 +12,7 @@ import '../l10n/l10n.dart';
 import '../widgets/video_progress_bar.dart';
 import 'accessibility.dart';
 import 'app_icons.dart';
+import 'awake_while_playing.dart';
 import 'common.dart';
 import 'motion.dart';
 import 'pages/watch_page.dart' show subtitleViewFor;
@@ -209,21 +210,27 @@ class _MiniPlayerState extends State<MiniPlayer> {
       smallSubtitles: true,
       subtitlesOff: (box) => !settings.miniPlayerSubtitles || box.shortestSide < miniSubtitlesFrom,
       child: WarmLayer(
-        child: Video(
-          controller: video,
-          still: NoPictureStill(controller: _controller),
-          controls:
-              null, // No on-video controls; the vendored NoVideoControls constant is untyped (dynamic).
-          pauseUponEnteringBackgroundMode: false,
-          subtitleViewConfiguration: subtitles
-              ? subtitleViewFor(settings,
-                  smallWindow: size,
-                  secondary: _controller.secondarySubtitle?.label,
-                  byHeight: Platform.isAndroid || Platform.isIOS,
-                  libass: _controller.libassDraws,
-                  mainLanguage: _controller.mainSubtitleLanguage,
-                  secondLanguage: _controller.secondSubtitleLanguage)
-              : const SubtitleViewConfiguration(visible: false),
+        child: AwakeWhilePlaying(
+          player: video.player,
+          audioOnly: _controller.audioOnly,
+          child: Video(
+            controller: video,
+            still: NoPictureStill(controller: _controller),
+            controls:
+                null, // No on-video controls; the vendored NoVideoControls constant is untyped (dynamic).
+            pauseUponEnteringBackgroundMode: false,
+            // The display is kept on by AwakeWhilePlaying instead.
+            wakelock: false,
+            subtitleViewConfiguration: subtitles
+                ? subtitleViewFor(settings,
+                    smallWindow: size,
+                    secondary: _controller.secondarySubtitle?.label,
+                    byHeight: Platform.isAndroid || Platform.isIOS,
+                    libass: _controller.libassDraws,
+                    mainLanguage: _controller.mainSubtitleLanguage,
+                    secondLanguage: _controller.secondSubtitleLanguage)
+                : const SubtitleViewConfiguration(visible: false),
+          ),
         ),
       ),
     );

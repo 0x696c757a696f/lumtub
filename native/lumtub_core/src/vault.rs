@@ -15,7 +15,27 @@ use aes_gcm::aead::{AeadInOut, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
 use zeroize::Zeroize;
 
-const PAGE: usize = 4096;
+/// The system's memory page size: locking works on whole pages, so two
+/// [Locked] values never share one, or unlocking one would unlock the other.
+/// Apple Silicon and newer Android phones use 16 KiB pages.
+fn page() -> usize {
+    static PAGE: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| {
+        #[cfg(unix)]
+        {
+            // SAFETY: sysconf only reads a system setting.
+            let size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+            usize::try_from(size)
+                .ok()
+                .filter(|size| size.is_power_of_two() && *size >= 4096)
+                .unwrap_or(16384)
+        }
+        #[cfg(not(unix))]
+        {
+            4096
+        }
+    });
+    *PAGE
+}
 
 /// Bytes in whole pages of their own, locked in RAM and wiped when dropped.
 pub struct Locked {
@@ -32,8 +52,9 @@ unsafe impl Sync for Locked {}
 
 impl Locked {
     pub fn new(len: usize) -> Option<Locked> {
-        let size = len.max(1).div_ceil(PAGE) * PAGE;
-        let layout = std::alloc::Layout::from_size_align(size, PAGE).ok()?;
+        let page = page();
+        let size = len.max(1).checked_next_multiple_of(page)?;
+        let layout = std::alloc::Layout::from_size_align(size, page).ok()?;
         // SAFETY: [layout] has a size above zero.
         let ptr = unsafe { std::alloc::alloc_zeroed(layout) };
         if ptr.is_null() {
@@ -81,7 +102,7 @@ impl Drop for Locked {
             memory::unlock(self.ptr, self.size);
             std::alloc::dealloc(
                 self.ptr,
-                std::alloc::Layout::from_size_align_unchecked(self.size, PAGE),
+                std::alloc::Layout::from_size_align_unchecked(self.size, page()),
             );
         }
     }
@@ -1163,7 +1184,8 @@ mod tests {
     fn locked_bytes_are_their_own_pages() {
         let mut locked = Locked::from(b"secret").unwrap();
         assert_eq!(&*locked, b"secret");
-        assert_eq!(locked.ptr as usize % PAGE, 0);
+        assert_eq!(locked.ptr as usize % page(), 0);
+        assert!(Locked::new(usize::MAX - 1).is_none());
         locked.truncate(3);
         assert_eq!(&*locked, b"sec");
         assert!(Locked::new(0).is_some());

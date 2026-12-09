@@ -192,13 +192,18 @@ fn build(settings: &Settings) -> reqwest::Client {
         builder = builder.dns_resolver(std::sync::Arc::new(crate::dns::Resolver(doh)));
     }
     builder = crate::tls::apply(builder, settings.tls());
-    // A list of its own is kept even then, rather than the system's store.
-    builder.build().unwrap_or_else(|_| {
-        crate::tls::apply(reqwest::Client::builder(), settings.tls())
-            .build()
-            .unwrap_or_default()
+    // A client that cannot be built as asked refuses every request rather
+    // than going out without the proxy or the TLS rules.
+    builder.build().unwrap_or_else(|e| {
+        eprintln!("lumtub: the HTTP client could not be built ({e}); requests will fail");
+        blocked()
     })
 }
+
+/// Addresses that never go through a proxy: this PC and the local network,
+/// as `isLocalHost` in the app, so a local service such as Ollama or a
+/// device on the LAN stays reachable while a proxy like Clash is on.
+const NO_PROXY: &str = "localhost,.localhost,.local,127.0.0.0/8,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,100.64.0.0/10,fc00::/7,fe80::/10";
 
 /// [builder] sent through the proxy [settings] ask for; None when its
 /// address does not read.
@@ -207,7 +212,9 @@ fn with_proxy(
     settings: &Settings,
 ) -> Option<reqwest::ClientBuilder> {
     match settings.proxy.as_deref().filter(|p| !p.trim().is_empty()) {
-        Some(address) => reqwest::Proxy::all(address).ok().map(|p| builder.proxy(p)),
+        Some(address) => reqwest::Proxy::all(address)
+            .ok()
+            .map(|p| builder.proxy(p.no_proxy(reqwest::NoProxy::from_string(NO_PROXY)))),
         None if !settings.system => Some(builder.no_proxy()),
         None => Some(builder),
     }

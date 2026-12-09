@@ -5,6 +5,10 @@
 //! still waiting on the old route give up at once; the relay then goes on
 //! from the byte it had reached.
 //!
+//! Waking from sleep counts as a change too: the route is often the same
+//! afterwards, yet connections opened before it are dead and would hang the
+//! same way. A wake shows as wall-clock time that jumped well past the wait.
+//!
 //! The route is read the way the system picks it: a UDP socket "connected"
 //! to a public address sends nothing, yet takes the source address of the
 //! default route. No permission, no platform API, the same on every system.
@@ -13,11 +17,13 @@ use std::collections::VecDeque;
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, Once};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 /// How often the route is read: two small sockets each time, so not so
 /// often that it keeps a phone awake.
 const EVERY: Duration = Duration::from_secs(10);
+/// Wall-clock time over one wait that means the computer slept.
+const SLEPT: Duration = Duration::from_secs(60);
 
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 static LOG: LazyLock<Mutex<VecDeque<String>>> = LazyLock::new(|| Mutex::new(VecDeque::new()));
@@ -85,15 +91,25 @@ pub(crate) fn changed(
         || network(&before.1) != network(&now.1)
 }
 
+/// Whether wall-clock time from [before] to [now], over one wait of
+/// [EVERY], says the computer slept in between.
+fn slept(before: SystemTime, now: SystemTime) -> bool {
+    now.duration_since(before)
+        .is_ok_and(|passed| passed >= SLEPT)
+}
+
 fn start() {
     let spawned = std::thread::Builder::new()
         .name("lumtub-netwatch".into())
         .spawn(|| {
             let mut last = route();
+            let mut clock = SystemTime::now();
             loop {
                 std::thread::sleep(EVERY);
                 let now = route();
-                if !changed(&last, &now) {
+                let woke = slept(clock, SystemTime::now());
+                clock = SystemTime::now();
+                if !woke && !changed(&last, &now) {
                     continue;
                 }
                 // Losing the route for a moment is common while switching;
@@ -109,10 +125,14 @@ fn start() {
                     log.pop_front();
                 }
                 // Addresses are not written: they can identify the user.
-                log.push_back(format!(
-                    "The network changed (now {}); open connections are dropped and reads go on over the new route",
-                    describe(&now)
-                ));
+                log.push_back(if woke {
+                    "The computer woke from sleep; open connections are dropped and reads start again".into()
+                } else {
+                    format!(
+                        "The network changed (now {}); open connections are dropped and reads go on over the new route",
+                        describe(&now)
+                    )
+                });
                 last = now;
             }
         });
@@ -124,6 +144,14 @@ fn start() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_jump_of_the_clock_is_a_wake_from_sleep() {
+        let now = SystemTime::now();
+        assert!(!slept(now, now + EVERY));
+        assert!(slept(now, now + Duration::from_secs(600)));
+        assert!(!slept(now + Duration::from_secs(600), now));
+    }
 
     #[test]
     fn reading_the_route_sends_nothing_and_does_not_fail() {

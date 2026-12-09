@@ -550,6 +550,16 @@ final class BotGuardPage: NSObject, WKNavigationDelegate {
   /// Scripts asked for before the blank page finished loading, which would
   /// otherwise be wiped by the load.
   private var queued: [(String, FlutterResult)]?
+  /// Whether the blank page finished loading, and whether the rule below
+  /// is in place: queued scripts run once both hold.
+  private var loaded = false
+  private var guarded = false
+  /// Blocks every load the page could start itself (fetch, XHR, WebSocket,
+  /// pictures): BotGuard's script runs offline and the core makes every
+  /// request, so nothing leaves past Lumtub's proxy and TLS rules.
+  private static let offline = """
+    [{"trigger":{"url-filter":"://"},"action":{"type":"block"}}]
+    """
   private var channel: FlutterMethodChannel?
 
   static func register(messenger: FlutterBinaryMessenger) -> BotGuardPage {
@@ -586,7 +596,19 @@ final class BotGuardPage: NSObject, WKNavigationDelegate {
     let made = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: configuration)
     made.navigationDelegate = self
     queued = []
+    loaded = false
+    guarded = false
     view = made
+    WKContentRuleListStore.default()?.compileContentRuleList(
+      forIdentifier: "lumtub-botguard-offline", encodedContentRuleList: Self.offline
+    ) { [weak self, weak made] list, _ in
+      DispatchQueue.main.async {
+        guard let self, let made, made === self.view else { return }
+        if let list { made.configuration.userContentController.add(list) }
+        self.guarded = true
+        self.flush(made)
+      }
+    }
     made.loadHTMLString("<!doctype html><title>BotGuard</title>", baseURL: nil)
     return made
   }
@@ -622,11 +644,27 @@ final class BotGuardPage: NSObject, WKNavigationDelegate {
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-    guard webView === view, let ready = queued else { return }
+    guard webView === view else { return }
+    loaded = true
+    flush(webView)
+  }
+
+  private func flush(_ page: WKWebView) {
+    guard loaded, guarded, let ready = queued else { return }
     queued = nil
     for (script, result) in ready {
-      evaluate(script, in: webView, result)
+      evaluate(script, in: page, result)
     }
+  }
+
+  /// The page stays the blank one it was made with: a script cannot move it
+  /// to a site or hand a link to the system.
+  func webView(
+    _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+  ) {
+    let address = navigationAction.request.url?.absoluteString ?? "about:blank"
+    decisionHandler(address == "about:blank" ? .allow : .cancel)
   }
 
   /// The system ended the page's process (memory, say): what waits fails.

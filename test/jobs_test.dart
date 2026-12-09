@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/jobs.dart';
 
@@ -65,6 +66,22 @@ void main() {
     queue.wake();
     await later;
     expect(ran, ['asked', 'index']);
+  });
+
+  test('paused background jobs start on their own once the pause ends', () {
+    fakeAsync((async) {
+      var paused = true;
+      final queue = JobQueue(backgroundPaused: () => paused);
+      final ran = <String>[];
+      unawaited(queue.run('index', (context) async => ran.add('index'),
+          lane: JobLane.light, priority: JobPriority.background));
+      async.flushMicrotasks();
+      expect(ran, isEmpty);
+      paused = false;
+      async.elapse(JobQueue.retryEvery);
+      expect(ran, ['index']);
+      queue.dispose();
+    });
   });
 
   test('a waiting job can be cancelled and a running one is told to stop', () async {

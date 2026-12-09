@@ -1,19 +1,28 @@
-//! Hides what must not reach the log file: OAuth values, bearer tokens and
-//! signed stream addresses.
+//! Hides what must not reach the log file: OAuth values, passwords,
+//! authorization headers, cookies and signed stream addresses.
 
 use std::os::raw::c_char;
 
 use crate::taste::{give, text};
 
-/// Names whose values are secret, in queries, forms and JSON.
-const SECRETS: [&str; 6] = [
+/// Names whose values are secret, in queries, forms and JSON. A name that
+/// starts with another comes before it.
+const SECRETS: [&str; 8] = [
     "access_token",
     "refresh_token",
     "id_token",
     "client_secret",
+    "code_verifier",
     "code",
     "token",
+    "password",
 ];
+
+/// Authorization schemes whose credentials follow after a space.
+const SCHEMES: [&str; 3] = ["bearer", "basic", "sapisidhash"];
+
+/// Headers whose whole value, to the end of the line, is secret.
+const COOKIE_HEADERS: [&str; 2] = ["set-cookie:", "cookie:"];
 
 fn is_host(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-')
@@ -97,7 +106,11 @@ pub fn redact(message: &str) -> String {
         };
         let host = run(&s[scheme..], is_host);
         let end = scheme + host;
-        if !s[scheme..end].ends_with("googlevideo.com") || !s[end..].starts_with('/') {
+        if !s[scheme..end]
+            .to_ascii_lowercase()
+            .ends_with("googlevideo.com")
+            || !s[end..].starts_with('/')
+        {
             return None;
         }
         Some((
@@ -111,13 +124,22 @@ pub fn redact(message: &str) -> String {
         let value = run(&s[keep..], is_secret_value);
         (value > 0).then_some((keep, keep + value, "***"))
     });
+    let text = replace(&text, |s| {
+        let header = COOKIE_HEADERS
+            .iter()
+            .find(|name| starts_with_ignore_case(s, name))?;
+        let keep = header.len();
+        let value = run(&s[keep..], |c| c != '\n' && c != '\r');
+        (!s[keep..keep + value].trim().is_empty()).then_some((keep, keep + value, " ***"))
+    });
     replace(&text, |s| {
-        if !starts_with_ignore_case(s, "bearer") {
-            return None;
-        }
-        let space = run(&s[6..], char::is_whitespace);
-        let value = run(&s[6 + space..], |c| !c.is_whitespace());
-        (space > 0 && value > 0).then_some((6 + space, 6 + space + value, "***"))
+        let scheme = SCHEMES
+            .iter()
+            .find(|name| starts_with_ignore_case(s, name))?
+            .len();
+        let space = run(&s[scheme..], char::is_whitespace);
+        let value = run(&s[scheme + space..], |c| !c.is_whitespace());
+        (space > 0 && value > 0).then_some((scheme + space, scheme + space + value, "***"))
     })
 }
 
@@ -153,8 +175,29 @@ mod tests {
         }
         assert_eq!(
             redacted,
-            "POST code=***&code_verifier=x refresh_token=*** {\"access_token\": \"***\"} Authorization: Bearer *** \
+            "POST code=***&code_verifier=*** refresh_token=*** {\"access_token\": \"***\"} Authorization: Bearer *** \
              Failed to open https://rr3---sn-abc.googlevideo.com/…"
+        );
+    }
+
+    #[test]
+    fn hides_cookies_passwords_and_other_schemes() {
+        assert_eq!(
+            redact("Cookie: SID=abc; HSID=def\nnext"),
+            "Cookie: ***\nnext"
+        );
+        assert_eq!(
+            redact("authorization: SAPISIDHASH 1_ab"),
+            "authorization: SAPISIDHASH ***"
+        );
+        assert_eq!(
+            redact("Authorization: Basic dXNlcjpwYXNz"),
+            "Authorization: Basic ***"
+        );
+        assert_eq!(redact("password=hunter2&x=1"), "password=***&x=1");
+        assert_eq!(
+            redact("https://RR1---SN-X.GOOGLEVIDEO.COM/videoplayback?sig=1"),
+            "https://RR1---SN-X.GOOGLEVIDEO.COM/…"
         );
     }
 

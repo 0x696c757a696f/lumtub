@@ -130,7 +130,7 @@ pub fn read_wav(bytes: &[u8]) -> Result<(Vec<i16>, u32), String> {
                 .expect("the slice is 4 bytes"),
         ) as usize;
         let body = at + 8;
-        if id == b"fmt " && body + 16 <= bytes.len() {
+        if id == b"fmt " && body.saturating_add(16) <= bytes.len() {
             let tag = u16::from_le_bytes([bytes[body], bytes[body + 1]]);
             let channels = u16::from_le_bytes([bytes[body + 2], bytes[body + 3]]);
             let rate = u32::from_le_bytes(
@@ -152,7 +152,7 @@ pub fn read_wav(bytes: &[u8]) -> Result<(Vec<i16>, u32), String> {
             let end = if size == 0 || size == u32::MAX as usize {
                 bytes.len()
             } else {
-                (body + size).min(bytes.len())
+                body.saturating_add(size).min(bytes.len())
             };
             let frames: Vec<i16> = bytes[body..end]
                 .as_chunks::<2>()
@@ -167,7 +167,9 @@ pub fn read_wav(bytes: &[u8]) -> Result<(Vec<i16>, u32), String> {
             heard.add(&frames, channels as usize, |s| s);
             return Ok((heard.samples, rate));
         }
-        at = body + size + (size & 1);
+        // Sizes are read from the file: on 32-bit phones a sum could wrap
+        // round and walk back, so a size past the end ends the walk.
+        at = body.saturating_add(size).saturating_add(size & 1);
     }
     Err("the WAV file has no samples".into())
 }
@@ -489,7 +491,7 @@ mod platform {
                 continue;
             }
             if let Ok(mut heard) = heard.lock() {
-                heard.add(&buffer[..got as usize], 1, |s| s);
+                heard.add(&buffer[..(got as usize).min(buffer.len())], 1, |s| s);
             }
         }
         // SAFETY: `pcm` is open and is closed here once, after the last use.
@@ -621,7 +623,7 @@ mod platform {
                 break;
             }
             if let Ok(mut heard) = heard.lock() {
-                heard.add(&buffer[..got as usize], 1, |s| s);
+                heard.add(&buffer[..(got as usize).min(buffer.len())], 1, |s| s);
             }
         }
         // SAFETY: `stream` is open; it is stopped and closed here once, after the last use.

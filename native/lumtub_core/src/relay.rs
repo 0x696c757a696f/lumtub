@@ -374,6 +374,9 @@ impl Relay {
         if target.mime.is_none() {
             target.mime = query(&target.url, "mime");
         }
+        // The type goes into a reply's header as it is: one that is not a
+        // plain media type is dropped, so it cannot add lines to the header.
+        target.mime = target.mime.filter(|mime| is_media_type(mime));
         let token = token(&target.url);
         let mut shared = self.shared.lock().expect("lock poisoned by a panic");
         shared.targets.insert(token.clone(), target);
@@ -512,6 +515,16 @@ fn token(url: &str) -> String {
 }
 
 /// The value of [name] in [url]'s query, percent-decoded.
+/// Whether [text] is a plain media type such as `video/mp4` or
+/// `audio/webm; codecs="opus"`: at most 128 visible ASCII characters and
+/// spaces, so nothing that could end a header line.
+fn is_media_type(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= 128
+        && text.contains('/')
+        && text.bytes().all(|b| b == b' ' || b.is_ascii_graphic())
+}
+
 pub(crate) fn query(url: &str, name: &str) -> Option<String> {
     let query = url.split_once('?')?.1.split('#').next()?;
     query.split('&').find_map(|pair| {
@@ -1431,6 +1444,16 @@ mod tests {
             query("https://x/v?a=1&mime=video%2Fmp4", "mime").as_deref(),
             Some("video/mp4")
         );
+    }
+
+    #[test]
+    fn only_plain_media_types_reach_a_header() {
+        assert!(is_media_type("video/mp4"));
+        assert!(is_media_type("audio/webm; codecs=\"opus\""));
+        assert!(!is_media_type("video/mp4\r\nSet-Cookie: a=b"));
+        assert!(!is_media_type("video/mp4\n"));
+        assert!(!is_media_type(""));
+        assert!(!is_media_type(&format!("video/{}", "a".repeat(200))));
     }
 
     #[test]

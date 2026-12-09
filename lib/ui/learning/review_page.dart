@@ -13,9 +13,11 @@ import '../../l10n/l10n.dart';
 import '../../learning/review.dart';
 import '../../learning/vocabulary.dart';
 import '../../models.dart';
+import '../accessibility.dart';
 import '../app_icons.dart';
 import '../common.dart' show textGrowth;
 import '../dialog_growth.dart';
+import '../frame_pressure.dart';
 import '../haptics.dart';
 import '../motion.dart';
 import '../skin_paint.dart';
@@ -379,6 +381,9 @@ class _ReviewPageState extends State<ReviewPage> {
                     unawaited(_grade(speed > 0 ? ReviewGrade.good : ReviewGrade.again));
                   },
             child: _SceneStage(
+              plain: widget.controller.appearance.lowResource ||
+                  Accessibility.reduceTransparency ||
+                  FramePressure.on,
               word: word,
               store: _store,
               shown: _shown,
@@ -1446,6 +1451,7 @@ class _ReviewLocked extends StatelessWidget {
 /// phones and enlarged text scales the frame sits cleanly above the card.
 class _SceneStage extends StatelessWidget {
   const _SceneStage({
+    required this.plain,
     required this.word,
     required this.store,
     required this.shown,
@@ -1467,6 +1473,9 @@ class _SceneStage extends StatelessWidget {
     this.lineWave,
   });
 
+  /// No blur behind the card: Low resource mode, Reduce transparency, or
+  /// frames already running late.
+  final bool plain;
   final VocabularyWord word;
   final ReviewStore store;
   final bool shown;
@@ -2218,7 +2227,7 @@ class _SceneStage extends StatelessWidget {
                     constraints: BoxConstraints(maxWidth: tv ? 760 : 660),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(Radii.xxl),
-                      child: tv
+                      child: tv || plain
                           ? cardSurface
                           : BackdropFilter(
                               filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),

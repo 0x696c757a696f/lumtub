@@ -704,10 +704,13 @@ mod store {
             if ok == 0 || output.pbData.is_null() {
                 return None;
             }
-            // SAFETY: Windows filled [output] with cbData bytes.
-            let bytes =
-                unsafe { std::slice::from_raw_parts(output.pbData, output.cbData as usize) }
-                    .to_vec();
+            // SAFETY: Windows filled [output] with cbData bytes, and nothing else uses them
+            // until LocalFree below.
+            let filled =
+                unsafe { std::slice::from_raw_parts_mut(output.pbData, output.cbData as usize) };
+            let bytes = filled.to_vec();
+            // The decrypted token is not left behind in memory Windows gave back.
+            zeroize::Zeroize::zeroize(filled);
             // SAFETY: `output.pbData` is non-null memory allocated by the DPAPI call, freed once
             // here after the copy.
             unsafe { LocalFree(output.pbData as HLOCAL) };

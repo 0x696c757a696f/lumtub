@@ -24,6 +24,8 @@ use crate::taste::{give, text};
 const MIN_TTL: u64 = 60;
 const MAX_TTL: u64 = 3600;
 const KEEP: usize = 512;
+/// Bytes read of one answer: a DNS message is at most 64 KiB.
+const MAX_REPLY: u64 = 64 * 1024;
 
 #[derive(Deserialize, Default, Clone, PartialEq, Debug)]
 pub struct Settings {
@@ -58,6 +60,7 @@ impl Doh {
         }
         let mut builder = reqwest::Client::builder()
             .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(8))
             .pool_idle_timeout(Duration::from_secs(120))
@@ -92,7 +95,7 @@ impl Doh {
         let body = message
             .to_vec()
             .map_err(|e| Failure::Server(e.to_string()))?;
-        let reply = self
+        let mut reply = self
             .client
             .post(&self.url)
             .header("content-type", "application/dns-message")
@@ -104,10 +107,23 @@ impl Doh {
         if !reply.status().is_success() {
             return Err(Failure::Server(format!("HTTP {}", reply.status().as_u16())));
         }
-        let bytes = reply
-            .bytes()
+        if reply
+            .content_length()
+            .is_some_and(|length| length > MAX_REPLY)
+        {
+            return Err(Failure::Server("the answer is too long".into()));
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = reply
+            .chunk()
             .await
-            .map_err(|e| Failure::Server(e.to_string()))?;
+            .map_err(|e| Failure::Server(e.to_string()))?
+        {
+            if (bytes.len() + chunk.len()) as u64 > MAX_REPLY {
+                return Err(Failure::Server("the answer is too long".into()));
+            }
+            bytes.extend_from_slice(&chunk);
+        }
         read_answer(&bytes)
     }
 
@@ -213,6 +229,13 @@ async fn resolve(doh: Arc<Doh>, host: String, port: u16) -> std::io::Result<Vec<
     if let Ok(ip) = host.parse::<IpAddr>() {
         return Ok(vec![SocketAddr::new(ip, port)]);
     }
+    // Names only this PC or the local network know (`localhost`, `.local`,
+    // a bare machine name) are not for a public resolver.
+    if is_local_name(&host) {
+        return tokio::task::spawn_blocking(move || system(&host, port))
+            .await
+            .map_err(std::io::Error::other)?;
+    }
     match doh.lookup(&host).await {
         Ok(ips) => Ok(ips
             .into_iter()
@@ -226,6 +249,17 @@ async fn resolve(doh: Arc<Doh>, host: String, port: u16) -> std::io::Result<Vec<
             .await
             .map_err(std::io::Error::other)?,
     }
+}
+
+/// Whether [host] is a name for this PC or the local network rather than
+/// one a public resolver can answer.
+fn is_local_name(host: &str) -> bool {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    !host.contains('.')
+        || host.ends_with(".localhost")
+        || host.ends_with(".local")
+        || host.ends_with(".lan")
+        || host.ends_with(".home.arpa")
 }
 
 /// [Doh] for reqwest.
@@ -310,6 +344,22 @@ mod tests {
     use hickory_proto::rr::Record;
     use hickory_proto::rr::rdata::{A, AAAA, CNAME};
     use std::sync::atomic::{AtomicU64, Ordering};
+
+    #[test]
+    fn local_names_are_not_asked_of_a_public_resolver() {
+        for name in [
+            "localhost",
+            "localhost.",
+            "printer.local",
+            "nas",
+            "a.home.arpa",
+        ] {
+            assert!(is_local_name(name), "{name}");
+        }
+        for name in ["www.youtube.com", "dns.google"] {
+            assert!(!is_local_name(name), "{name}");
+        }
+    }
 
     fn reply(code: ResponseCode, answers: Vec<Record>) -> Vec<u8> {
         let mut message = Message::new(0, MessageType::Response, OpCode::Query);

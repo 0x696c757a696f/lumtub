@@ -97,6 +97,8 @@ fn prelude(ctx: &rquickjs::Ctx) -> Result<(), String> {
 const TIME_LIMIT: Duration = Duration::from_secs(180);
 /// The heap one script may use; the solver needs well under 200 MB.
 const MEMORY_LIMIT: usize = 1024 * 1024 * 1024;
+/// Bytes of `console.log` output kept from one script.
+const PRINT_LIMIT: usize = 16 * 1024 * 1024;
 /// The script runs on its own thread with this much stack: a phone's
 /// worker threads have 512 KB, too little for the player's parser.
 const THREAD_STACK: usize = 32 * 1024 * 1024;
@@ -168,8 +170,12 @@ fn run_here(source: &str) -> (String, Option<String>) {
                 .collect::<Vec<_>>()
                 .join(" ");
             let mut out = sink.lock().expect("lock poisoned by a panic");
-            out.push_str(&line);
-            out.push('\n');
+            // What the script prints lives outside QuickJS's memory limit,
+            // so it has a limit of its own; more is dropped.
+            if out.len().saturating_add(line.len()) < PRINT_LIMIT {
+                out.push_str(&line);
+                out.push('\n');
+            }
         })
         .map_err(|e| e.to_string())?;
         let console = Object::new(ctx.clone()).map_err(|e| e.to_string())?;

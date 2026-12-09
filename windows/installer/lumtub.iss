@@ -178,6 +178,30 @@ function WaitForSingleObject(Waited: THandle; Milliseconds: Cardinal): Cardinal;
   external 'WaitForSingleObject@kernel32.dll stdcall';
 function CloseHandle(Closed: THandle): Boolean;
   external 'CloseHandle@kernel32.dll stdcall';
+function GetFileAttributes(Path: String): Cardinal;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+
+// Whether no link or junction lies on the way to Path. The update log sits
+// in a folder Lumtub's account can write, so Setup running as administrator
+// must not follow a link planted there into a file it could not otherwise
+// touch.
+function NoLinkOnTheWay(Path: String): Boolean;
+var
+  Attributes: Cardinal;
+begin
+  Result := True;
+  Path := RemoveBackslashUnlessRoot(Path);
+  while (Path <> '') and (ExtractFileDir(Path) <> Path) do
+  begin
+    Attributes := GetFileAttributes(Path);
+    if (Attributes <> $FFFFFFFF) and ((Attributes and $400) <> 0) then
+    begin
+      Result := False;
+      Exit;
+    end;
+    Path := ExtractFileDir(Path);
+  end;
+end;
 
 const
   SYNCHRONIZE = $00100000;
@@ -370,6 +394,6 @@ var
   UpdateLog: String;
 begin
   UpdateLog := ExpandConstant('{param:UPDATELOG|}');
-  if (CurStep = ssPostInstall) and (UpdateLog <> '') then
+  if (CurStep = ssPostInstall) and (UpdateLog <> '') and NoLinkOnTheWay(UpdateLog) then
     SaveStringToFile(UpdateLog, GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + ' updated' + #13#10, True);
 end;

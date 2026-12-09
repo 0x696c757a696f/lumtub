@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import io.flutter.plugin.common.MethodChannel
@@ -79,6 +80,9 @@ class BotGuardPage(private val context: Context) {
                 queued = null
                 for (call in ready) view.evaluateJavascript(call, null)
             }
+
+            // The page stays the blank one it was made with.
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
 
             // Without this the system ends Lumtub with the renderer.
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {

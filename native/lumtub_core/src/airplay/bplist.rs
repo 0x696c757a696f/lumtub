@@ -173,6 +173,15 @@ fn uint(b: &[u8]) -> u64 {
     b.iter().fold(0, |n, &x| n << 8 | x as u64)
 }
 
+/// [b] as a count or position: none when it is wider than 8 bytes or does
+/// not fit this platform's `usize` (32-bit phones), rather than cut short.
+fn index(b: &[u8]) -> Option<usize> {
+    if b.len() > 8 {
+        return None;
+    }
+    usize::try_from(uint(b)).ok()
+}
+
 impl Reader<'_> {
     /// [n] bytes from [at], or none when they run past the data.
     fn span(&self, at: usize, n: usize) -> Option<&[u8]> {
@@ -185,17 +194,14 @@ impl Reader<'_> {
         }
         let size = 1usize << (self.data.get(at.checked_add(1)?)? & 0xf);
         let from = at.checked_add(2)?;
-        Some((
-            uint(self.span(from, size)?) as usize,
-            from.checked_add(size)?,
-        ))
+        Some((index(self.span(from, size)?)?, from.checked_add(size)?))
     }
 
     fn refs(&self, at: usize, n: usize) -> Option<Vec<usize>> {
         (0..n)
             .map(|i| {
                 let from = i.checked_mul(self.width)?.checked_add(at)?;
-                self.span(from, self.width).map(|b| uint(b) as usize)
+                self.span(from, self.width).and_then(index)
             })
             .collect()
     }
@@ -266,7 +272,7 @@ impl Reader<'_> {
                 let (n, from) = self.length(at, low)?;
                 let keys = self.refs(from, n)?;
                 let values = self.refs(from.checked_add(n.checked_mul(self.width)?)?, n)?;
-                let mut entries = Vec::with_capacity(n);
+                let mut entries = Vec::with_capacity(n.min(self.budget.get()));
                 for (k, v) in keys.into_iter().zip(values) {
                     let Value::String(key) = self.object(k, depth + 1)? else {
                         return None;
@@ -287,17 +293,17 @@ pub fn read(data: &[u8]) -> Option<Value> {
     let trailer = &data[data.len() - 32..];
     let offset_width = trailer[6] as usize;
     let width = trailer[7] as usize;
-    let objects = uint(&trailer[8..16]) as usize;
-    let top = uint(&trailer[16..24]) as usize;
-    let table = uint(&trailer[24..32]) as usize;
-    if offset_width == 0 || width == 0 || objects > data.len() {
+    let objects = index(&trailer[8..16])?;
+    let top = index(&trailer[16..24])?;
+    let table = index(&trailer[24..32])?;
+    if !(1..=8).contains(&offset_width) || !(1..=8).contains(&width) || objects > data.len() {
         return None;
     }
     let offsets = (0..objects)
         .map(|i| {
             let from = i.checked_mul(offset_width)?.checked_add(table)?;
             data.get(from..from.checked_add(offset_width)?)
-                .map(|b| uint(b) as usize)
+                .and_then(index)
         })
         .collect::<Option<Vec<_>>>()?;
     Reader {

@@ -132,6 +132,13 @@ class JobQueue extends ChangeNotifier {
   var _order = 0;
   var _disposed = false;
 
+  /// Looks again, while background jobs wait only because they are paused,
+  /// so they start soon after the power cable goes in or power saving ends.
+  Timer? _retry;
+
+  /// How often paused background jobs are looked at again.
+  static const retryEvery = Duration(minutes: 1);
+
   /// The jobs queued and running, running first.
   List<JobInfo> get jobs => [for (final j in _running) j.info, for (final j in _waiting) j.info];
 
@@ -190,6 +197,10 @@ class JobQueue extends ChangeNotifier {
       }
     }
     if (started) _changed();
+    _retry?.cancel();
+    _retry = _waiting.any((job) => job.info.priority == JobPriority.background)
+        ? Timer(retryEvery, _pump)
+        : null;
   }
 
   _Job<Object?>? _next(JobLane lane) {
@@ -223,6 +234,7 @@ class JobQueue extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _retry?.cancel();
     for (final job in [..._waiting, ..._running]) {
       job.cancelled = true;
     }

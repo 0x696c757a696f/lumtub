@@ -1534,6 +1534,14 @@ jobs:
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: macos/packaging/glass-check.sh Lumtub_*_macos-arm64.dmg "$RUNNER_TEMP/glass"
 
+      - name: macOS - picture under Flutter's view
+        # A standard range video in the system video layer under Flutter's
+        # view, with a green box the player draws over it on screen, then in
+        # Flutter's texture to compare what playing costs
+        # (macos/packaging/under-window-check.sh).
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: macos/packaging/under-window-check.sh Lumtub_*_macos-arm64.dmg "$RUNNER_TEMP/glass/under-window"
+
       - name: macOS - upload window glass check
         if: ${{ always() && !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

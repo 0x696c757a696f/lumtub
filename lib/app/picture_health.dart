@@ -588,13 +588,21 @@ extension PictureHealth on AppController {
         : Platform.isLinux
             ? 'a 10-bit Wayland subsurface'
             : 'an HDR10 swap chain under the window';
-    if (_directOutput || _directLeft) return;
+    if (_directLeft) return;
     final video = videoController;
     if (video == null) return;
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
+    if (_directOutput) {
+      // macOS: the layer kept from the video before ([_hdrDecodingBack]).
+      if (Platform.isMacOS && !_hdrNative && DynamicRange.isHdrTransfer(gamma)) {
+        _hdrNative = await VideoController.edrHeadroom() > 1.01;
+      }
+      return;
+    }
     if (!DynamicRange.isHdrTransfer(gamma)) {
       if (Platform.isWindows) await _chooseUnderWindow(video);
       if (Platform.isLinux) await _chooseLinuxUnder(video);
+      if (Platform.isMacOS) await _chooseMacLayer(video);
       return;
     }
     if (Platform.isWindows && !_windowsVisualWanted) {
@@ -696,6 +704,38 @@ extension PictureHealth on AppController {
       _directLeft = true;
       logInfo(
           'Linux: no Wayland subsurface could be made; the picture stays in Flutter\'s texture');
+    }
+  }
+
+  /// On macOS a standard range picture goes to the system video layer as
+  /// an HDR one does (libmpv's avfoundation output, VideoToolbox frames as
+  /// they are) in a view under Flutter's own: macOS composites it without
+  /// Flutter drawing for each frame, and Flutter's drawing stays on top.
+  /// mpv's picture settings don't reach that layer, so they keep the
+  /// picture in the texture, as mirroring, turning and zooming do; the
+  /// warm light is laid over the layer by Core Animation.
+  /// LUMTUB_UNDER_WINDOW=0 keeps it in the texture.
+  Future<void> _chooseMacLayer(VideoController video) async {
+    if (Platform.environment['LUMTUB_UNDER_WINDOW'] == '0') return;
+    final why = !PictureTransform.isDefaultNow
+        ? 'mirroring, turning or zooming'
+        : PlayerOptionApplicator.needsRenderer(settings)
+            ? 'picture settings'
+            : null;
+    if (why != null) {
+      _directLeft = true;
+      logInfo('macOS: the picture stays in Flutter\'s texture for $why');
+      return;
+    }
+    if (await video.showDirectSurface(true, hdr: false)) {
+      _directOutput = true;
+      _hdrNative = false;
+      logInfo('macOS: the picture goes to the system video layer under Flutter\'s view; '
+          'Flutter no longer redraws the window for each video frame');
+    } else {
+      _directLeft = true;
+      logInfo(
+          'macOS: the system video layer could not be made; the picture stays in Flutter\'s texture');
     }
   }
 
@@ -963,7 +1003,15 @@ extension PictureHealth on AppController {
     _hardwareRetried = false;
     _directLeft = false;
     _hwdecBeforeDirect = null;
-    if (_directOutput) {
+    // macOS: the next video stays in the system video layer where it may,
+    // as switching the output reopens the picture.
+    if (_directOutput &&
+        Platform.isMacOS &&
+        Platform.environment['LUMTUB_UNDER_WINDOW'] != '0' &&
+        PictureTransform.isDefaultNow &&
+        !PlayerOptionApplicator.needsRenderer(settings)) {
+      _hdrNative = false;
+    } else if (_directOutput) {
       _directOutput = false;
       _hdrNative = false;
       try {

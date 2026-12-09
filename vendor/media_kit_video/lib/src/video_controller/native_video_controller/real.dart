@@ -343,6 +343,14 @@ class NativeVideoController extends PlatformVideoController {
           await setProperty('vid', vid);
           await player.seek(player.state.position);
         }
+        if (!on) {
+          // The layer leaves its place under Flutter's view.
+          await _channel.invokeMethod('Layer.Under', {'handle': handle.toString()});
+        }
+        // Flutter's view goes clear while a layer shows under it.
+        try {
+          await const MethodChannel('lumtub/window_frame').invokeMethod('setVideoHole', on);
+        } catch (_) {}
         _layerShown = on;
         directSurface.value = on;
         PlatformVideoController.anyDirectSurface.value = on;
@@ -523,11 +531,19 @@ class NativeVideoController extends PlatformVideoController {
   /// Lumtub: where the picture's box is in the view, in logical pixels,
   /// while it shows on the subsurface.
   Future<void> setSubsurfaceRect(Rect rect) async {
-    if (!(Platform.isLinux || Platform.isWindows) || !_layerShown) {
+    if (!(Platform.isLinux || Platform.isWindows || Platform.isMacOS) || !_layerShown) {
       debugPrint('media_kit: subsurface box $rect not sent (shown $_layerShown)');
       return;
     }
     final handle = await player.handle;
+    if (Platform.isMacOS) {
+      // The system video layer's place under Flutter's view.
+      await _channel.invokeMethod('Layer.Under', {
+        'handle': handle.toString(),
+        'rect': [rect.left, rect.top, rect.width, rect.height],
+      });
+      return;
+    }
     await _channel.invokeMethod('VideoOutputManager.DirectRect', {
       'handle': handle.toString(),
       'rect': Float64List.fromList([rect.left, rect.top, rect.width, rect.height]),

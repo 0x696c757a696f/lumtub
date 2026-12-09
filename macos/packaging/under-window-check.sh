@@ -77,7 +77,8 @@ run() {
     kill -0 "$app" 2> /dev/null || break
     sleep 3
     shot=$((shot + 1))
-    local picture="$dir/screen-$(printf %02d $shot).png"
+    local picture
+    picture="$dir/screen-$(printf %02d "$shot").png"
     screencapture -x "$picture" 2> /dev/null || continue
     read -r green spread < <(measure "$picture")
     echo "$name screen-$(printf %02d $shot): green $green, spread $spread"

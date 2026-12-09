@@ -34,7 +34,12 @@ WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman sway -c "$ou
 compositor=$!
 socket=
 for _ in $(seq 1 50); do
-  socket=$(cd "$XDG_RUNTIME_DIR" && ls wayland-* 2> /dev/null | grep -v '\.lock$' | head -n 1)
+  for candidate in "$XDG_RUNTIME_DIR"/wayland-*; do
+    case "$candidate" in
+      *.lock | *'wayland-*') ;;
+      *) socket=$(basename "$candidate") && break ;;
+    esac
+  done
   [ -n "$socket" ] && break
   sleep 0.2
 done
@@ -79,7 +84,8 @@ run() {
   while kill -0 "$app" 2> /dev/null; do
     sleep 3
     shot=$((shot + 1))
-    local picture="$dir/screen-$(printf %02d $shot).png"
+    local picture
+    picture="$dir/screen-$(printf %02d "$shot").png"
     grim "$picture" 2> /dev/null || continue
     read -r green spread < <(measure "$picture")
     echo "$name screen-$(printf %02d $shot): green $green, spread $spread"

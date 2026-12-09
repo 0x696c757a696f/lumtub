@@ -3,6 +3,7 @@
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
+#include "flutter_composition.h"
 #include "resource.h"
 
 namespace {
@@ -137,8 +138,13 @@ bool Win32Window::Create(const std::wstring& title, const Point& origin,
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
-  HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
+  // Flutter's drawing and the video are DirectComposition visuals
+  // (flutter_composition.h): a surface of the window's own under them would
+  // only hide the desktop where the window glass lets it through.
+  const DWORD extended_style =
+      flutter_composition::Installed() ? WS_EX_NOREDIRECTIONBITMAP : 0;
+  HWND window = CreateWindowEx(
+      extended_style, window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
       Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
       Scale(size.width, scale_factor), Scale(size.height, scale_factor),
       nullptr, nullptr, GetModuleHandle(nullptr), this);

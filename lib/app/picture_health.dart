@@ -588,15 +588,24 @@ extension PictureHealth on AppController {
         : Platform.isLinux
             ? 'a 10-bit Wayland subsurface'
             : 'an HDR10 swap chain under the window';
-    if (_directOutput || _directLeft) return;
+    if (_directLeft) return;
     final video = videoController;
     if (video == null) return;
     final gamma = (await platform.getProperty('video-params/gamma')).trim();
-    if (!DynamicRange.isHdrTransfer(gamma)) {
-      if (Platform.isWindows) await _chooseUnderWindow(video);
+    if (_directOutput) {
+      // macOS: the layer kept from the video before ([_hdrDecodingBack]).
+      if (Platform.isMacOS && !_hdrNative && DynamicRange.isHdrTransfer(gamma)) {
+        _hdrNative = await VideoController.edrHeadroom() > 1.01;
+      }
       return;
     }
-    if (Platform.isWindows && !_windowsVisualWanted) {
+    if (!DynamicRange.isHdrTransfer(gamma)) {
+      if (Platform.isWindows) await _chooseUnderWindow(video);
+      if (Platform.isLinux) await _chooseLinuxUnder(video);
+      if (Platform.isMacOS) await _chooseMacLayer(video);
+      return;
+    }
+    if (Platform.isWindows && !await _windowsVisualWanted()) {
       _directLeft = true;
       logInfo('HDR ($gamma) on Windows: mpv maps it to standard range in Flutter\'s texture');
       return;
@@ -639,9 +648,10 @@ extension PictureHealth on AppController {
   /// (NativeVideoController.reportBox). It stays in the texture where
   /// Flutter's drawing changes the picture or shows through: mirroring,
   /// turning or zooming, the warm light, and the window glass.
-  /// Off unless LUMTUB_UNDER_WINDOW=1 ([_windowsVisualWanted]).
+  /// Only while Flutter's drawing is a composition visual above it
+  /// ([_windowsVisualWanted]).
   Future<void> _chooseUnderWindow(VideoController video) async {
-    if (!_windowsVisualWanted) return;
+    if (!await _windowsVisualWanted()) return;
     final why = !PictureTransform.isDefaultNow
         ? 'mirroring, turning or zooming'
         : await _warmKeepsRenderer()
@@ -666,12 +676,88 @@ extension PictureHealth on AppController {
     }
   }
 
-  /// Whether a picture may go to the DirectComposition visual on Windows
-  /// (LUMTUB_UNDER_WINDOW=1). Off by default: on a real desktop the visual
-  /// shows over Flutter's own child window, not under it, so the player's
-  /// controls, its progress line and everything Flutter draws over the
-  /// picture are hidden (0.2.84).
-  static bool get _windowsVisualWanted => Platform.environment['LUMTUB_UNDER_WINDOW'] == '1';
+  /// On a Wayland desktop a standard range picture goes to an 8-bit
+  /// subsurface placed below the window's own surface, drawn by mpv with
+  /// every picture setting: Flutter's drawing, the controls included, stays
+  /// on top, and Flutter draws only when its own drawing changes instead of
+  /// for every video frame. It stays in the texture where Flutter's drawing
+  /// changes the picture itself: mirroring, turning or zooming, and the
+  /// warm light (a multiply over a clear box changes nothing). X11 has no
+  /// such surface. LUMTUB_UNDER_WINDOW=0 keeps it in the texture.
+  Future<void> _chooseLinuxUnder(VideoController video) async {
+    if (Platform.environment['LUMTUB_UNDER_WINDOW'] == '0') return;
+    final why = !PictureTransform.isDefaultNow
+        ? 'mirroring, turning or zooming'
+        : await _warmKeepsRenderer()
+            ? 'the warm light'
+            : null;
+    if (why != null) {
+      _directLeft = true;
+      logInfo('Linux: the picture stays in Flutter\'s texture for $why');
+      return;
+    }
+    if (await video.showDirectSurface(true, hdr: false)) {
+      _directOutput = true;
+      _hdrNative = false;
+      logInfo('Linux: the picture goes to a Wayland subsurface under the window; '
+          'Flutter no longer redraws the window for each video frame');
+    } else {
+      _directLeft = true;
+      logInfo(
+          'Linux: no Wayland subsurface could be made; the picture stays in Flutter\'s texture');
+    }
+  }
+
+  /// On macOS a standard range picture goes to the system video layer as
+  /// an HDR one does (libmpv's avfoundation output, VideoToolbox frames as
+  /// they are) in a view under Flutter's own: macOS composites it without
+  /// Flutter drawing for each frame, and Flutter's drawing stays on top.
+  /// mpv's picture settings don't reach that layer, so they keep the
+  /// picture in the texture, as mirroring, turning and zooming do; the
+  /// warm light is laid over the layer by Core Animation.
+  /// LUMTUB_UNDER_WINDOW=0 keeps it in the texture.
+  Future<void> _chooseMacLayer(VideoController video) async {
+    if (Platform.environment['LUMTUB_UNDER_WINDOW'] == '0') return;
+    final why = !PictureTransform.isDefaultNow
+        ? 'mirroring, turning or zooming'
+        : PlayerOptionApplicator.needsRenderer(settings)
+            ? 'picture settings'
+            : null;
+    if (why != null) {
+      _directLeft = true;
+      logInfo('macOS: the picture stays in Flutter\'s texture for $why');
+      return;
+    }
+    if (await video.showDirectSurface(true, hdr: false)) {
+      _directOutput = true;
+      _hdrNative = false;
+      logInfo('macOS: the picture goes to the system video layer under Flutter\'s view; '
+          'Flutter no longer redraws the window for each video frame');
+    } else {
+      _directLeft = true;
+      logInfo(
+          'macOS: the system video layer could not be made; the picture stays in Flutter\'s texture');
+    }
+  }
+
+  /// Whether a picture may go to the DirectComposition visual on Windows:
+  /// only while the runner shows Flutter's drawing in a composition visual
+  /// of its own, above the window's surface and the picture's visual.
+  /// Otherwise Flutter draws into the window's own surface, which the
+  /// picture's visual covers, controls and all (0.2.84).
+  /// LUMTUB_UNDER_WINDOW=0 keeps the picture in Flutter's texture.
+  Future<bool> _windowsVisualWanted() async {
+    if (Platform.environment['LUMTUB_UNDER_WINDOW'] == '0') return false;
+    final composed = await WindowFrame.flutterComposed();
+    if (!AppController._compositionLogged) {
+      AppController._compositionLogged = true;
+      logInfo(composed
+          ? 'Windows: Flutter draws in a composition visual above the window'
+          : 'Windows: Flutter draws into the window\'s own surface; '
+              'the picture stays in Flutter\'s texture');
+    }
+    return composed;
+  }
 
   /// Whether the window lets the desktop through (窗口透明).
   bool get _glassShown => appearance.windowGlass && WindowGlass.state.value.shown;
@@ -881,9 +967,13 @@ extension PictureHealth on AppController {
           transfer: transfer,
           primaries: primaries,
           screen: screen,
-          path: _directOutput && Platform.isAndroid
-              ? DynamicRangePath.direct
-              : DynamicRangePath.standard,
+          path: !_directOutput
+              ? DynamicRangePath.standard
+              : Platform.isAndroid
+                  ? DynamicRangePath.direct
+                  : Platform.isMacOS
+                      ? DynamicRangePath.systemLayer
+                      : DynamicRangePath.standard,
           output: DynamicRangeOutput.sdr);
     }
     if (_hdrNative) {
@@ -926,7 +1016,15 @@ extension PictureHealth on AppController {
     _hardwareRetried = false;
     _directLeft = false;
     _hwdecBeforeDirect = null;
-    if (_directOutput) {
+    // macOS: the next video stays in the system video layer where it may,
+    // as switching the output reopens the picture.
+    if (_directOutput &&
+        Platform.isMacOS &&
+        Platform.environment['LUMTUB_UNDER_WINDOW'] != '0' &&
+        PictureTransform.isDefaultNow &&
+        !PlayerOptionApplicator.needsRenderer(settings)) {
+      _hdrNative = false;
+    } else if (_directOutput) {
       _directOutput = false;
       _hdrNative = false;
       try {

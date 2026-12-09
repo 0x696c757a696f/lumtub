@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "flutter_composition.h"
 #include "window_placement.h"
 
 namespace {
@@ -44,7 +45,9 @@ bool FlutterWindow::OnCreate() {
       GetHandle(), flutter_controller_->engine()->messenger());
   frame_ = std::make_unique<WindowFrame>(
       GetHandle(), flutter_controller_->engine()->messenger());
-  SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  view_ = flutter_controller_->view()->GetNativeWindow();
+  SetChildContent(view_);
+  flutter_composition::Attach(view_);
   frame_->AttachView(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() { this->Show(); });
@@ -62,6 +65,10 @@ void FlutterWindow::OnDestroy() {
   frame_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
+  }
+  if (view_) {
+    flutter_composition::Detach(view_);
+    view_ = nullptr;
   }
 
   Win32Window::OnDestroy();

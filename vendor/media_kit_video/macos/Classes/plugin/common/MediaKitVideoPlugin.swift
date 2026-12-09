@@ -29,6 +29,8 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
     )
     registrar.addMethodCallDelegate(instance, channel: channel)
     #if canImport(FlutterMacOS)
+      // Lumtub: Flutter's view, which the player layers go under.
+      instance.flutterViewOf = { [weak registrar] in registrar?.view }
       // Lumtub: the HDR layer's view, an AppKitView in Dart.
       registrar.register(
         PlayerLayerViewFactory(layers: { [weak instance] handle in instance?.layers[handle] }),
@@ -41,6 +43,8 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
     /// Lumtub: each player's HDR layer, kept while the app runs: mpv may
     /// hold its sink's address.
     private var layers = [Int64: PlayerLayer]()
+    private var flutterViewOf: () -> NSView? = { nil }
+    private var flutterView: NSView? { flutterViewOf() }
   #endif
 
   private let channel: FlutterMethodChannel
@@ -117,6 +121,13 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
       switch method {
       case "Layer.Mirror":
         layer.setMirror(args["on"] as? Bool ?? false)
+        result(nil)
+      case "Layer.Under":
+        // The box Flutter leaves clear, or none: [x, y, width, height].
+        let box = (args["rect"] as? [NSNumber])?.map { CGFloat($0.doubleValue) }
+        let rect = box.flatMap { $0.count == 4 && $0.allSatisfy { $0.isFinite && abs($0) < 1e6 }
+          ? CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) : nil }
+        if let view = flutterView { layer.placeUnder(view, rect: rect) }
         result(nil)
       default:
         result(FlutterMethodNotImplemented)

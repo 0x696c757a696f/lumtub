@@ -7,6 +7,11 @@ class MainFlutterWindow: NSWindow {
   var flutterView: NSView? { flutterViewController?.view }
   /// The blurred desktop behind Flutter while the window lets it through.
   private let behind = NSVisualEffectView()
+  /// Whether the window lets the desktop through (窗口透明).
+  private var glassOn = false
+  /// Whether a picture shows in a layer under Flutter's view, through the
+  /// box Flutter leaves clear (media_kit_video's PlayerLayer).
+  private var videoHole = false
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -60,9 +65,22 @@ class MainFlutterWindow: NSWindow {
     behind.isHidden = !blurred
     isOpaque = !on
     backgroundColor = on ? .clear : .windowBackgroundColor
-    flutterViewController?.backgroundColor = on ? .clear : .black
+    glassOn = on
+    applyFlutterBackground()
     invalidateShadow()
     return ["shown": on, "blurred": blurred]
+  }
+
+  /// A picture shows under Flutter's view while [on]: Flutter's own
+  /// background goes clear so its box shows the layer, while the window
+  /// itself stays opaque.
+  func setVideoHole(_ on: Bool) {
+    videoHole = on
+    applyFlutterBackground()
+  }
+
+  private func applyFlutterBackground() {
+    flutterViewController?.backgroundColor = glassOn || videoHole ? .clear : .black
   }
 
   // Picture in picture makes the window borderless, which by default

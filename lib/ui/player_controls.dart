@@ -889,6 +889,16 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
                 onPointerSignal: _onSignal,
                 child: Stack(fit: StackFit.expand, children: [
                   Positioned.fill(child: _surface()),
+                  if (SmokeCheck.sentinel)
+                    const Positioned.fill(
+                      child: IgnorePointer(
+                        child: FractionallySizedBox(
+                          widthFactor: 0.2,
+                          heightFactor: 0.15,
+                          child: ColoredBox(color: Color(0xFF00FF00)),
+                        ),
+                      ),
+                    ),
                   const PositionedDirectional(start: 0, top: 0, child: SpokenLine()),
                   _Buffering(player: _player, c: _c),
                   IgnorePointer(child: _FeedbackBubble(feedback: _feedback)),

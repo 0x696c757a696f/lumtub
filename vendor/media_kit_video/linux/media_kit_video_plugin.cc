@@ -142,7 +142,7 @@ static void media_kit_video_plugin_handle_method_call(
     // shows, where HDR video can go to a subsurface (direct_video.h).
     double peak = 0;
     double headroom = 1;
-    if (direct_video_possible()) {
+    if (direct_video_possible(TRUE)) {
       headroom = direct_video_headroom(GTK_WIDGET(self->view), &peak);
     }
     g_autoptr(FlValue) result = fl_value_new_map();
@@ -153,12 +153,16 @@ static void media_kit_video_plugin_handle_method_call(
     FlValue* arguments = fl_method_call_get_args(method_call);
     FlValue* handle = fl_value_lookup_string(arguments, "handle");
     FlValue* on = fl_value_lookup_string(arguments, "on");
+    // Without "hdr", an HDR picture, as before standard range ones could go.
+    FlValue* hdr = fl_value_lookup_string(arguments, "hdr");
+    const gboolean hdr_value =
+        hdr == NULL || fl_value_get_type(hdr) != FL_VALUE_TYPE_BOOL || fl_value_get_bool(hdr);
     gboolean shown = FALSE;
     if (handle != NULL && fl_value_get_type(handle) == FL_VALUE_TYPE_STRING && on != NULL &&
         fl_value_get_type(on) == FL_VALUE_TYPE_BOOL) {
       gint64 handle_value = g_ascii_strtoll(fl_value_get_string(handle), NULL, 10);
       shown = video_output_manager_set_direct(self->video_output_manager, handle_value,
-                                              fl_value_get_bool(on));
+                                              fl_value_get_bool(on), hdr_value);
     }
     g_autoptr(FlValue) result = fl_value_new_bool(shown);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));

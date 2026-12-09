@@ -711,30 +711,20 @@ class _DirectSurface extends StatelessWidget {
             return const SizedBox.shrink();
           }
           if (rect.width <= 1.0 && rect.height <= 1.0) return ColoredBox(color: parameters.fill);
-          // macOS: the player's HDR layer fills the view and fits the
-          // picture in itself (resizeAspect), as on iOS.
-          // Linux and Windows: mpv draws into a surface under the window;
-          // the view leaves the box clear and tells where it is.
+          // macOS: the player's layer, in a view under Flutter's, fills
+          // the box and fits the picture in itself (resizeAspect).
+          // Linux and Windows: mpv draws into a surface under the window.
+          // Either way the view leaves the box clear and tells where it is.
           final native = notifier;
           // Windows, a standard range picture: the clear box is the
           // picture's own, laid out as the texture is, and mpv fills it.
           final underWindow = Platform.isWindows &&
               native is NativeVideoController &&
               native.underWindow;
-          if ((Platform.isLinux || Platform.isWindows) &&
+          if ((Platform.isLinux || Platform.isWindows || Platform.isMacOS) &&
               native is NativeVideoController &&
               !underWindow) {
-            debugPrint('media_kit: subsurface hole for $rect');
             return _SubsurfaceHole(controller: native);
-          }
-          if (Platform.isMacOS) {
-            return AppKitView(
-              key: ValueKey(notifier.directHandle),
-              viewType: 'com.alexmercerind/media_kit_video/layer',
-              creationParams: {'handle': notifier.directHandle},
-              creationParamsCodec: const StandardMessageCodec(),
-              hitTestBehavior: PlatformViewHitTestBehavior.transparent,
-            );
           }
           final aspect = parameters.aspectRatio ?? 0;
           final picture = Size(aspect <= 0 ? rect.width : rect.height * aspect, rect.height);
@@ -859,6 +849,15 @@ class _RenderSubsurfaceHole extends RenderBox {
   void detach() {
     _shown.remove(this);
     _sent = null;
+    // macOS: the layer leaves this box. Another box of the same picture,
+    // as when the mini player takes over, sends its own again.
+    if (Platform.isMacOS) {
+      unawaited(controller.setSubsurfaceRect(Rect.zero));
+      for (final hole in _shown) {
+        hole._sent = null;
+      }
+      SchedulerBinding.instance.scheduleFrame();
+    }
     final view = this.view;
     if (view != null) controller.viewAttached(view, false);
     super.detach();

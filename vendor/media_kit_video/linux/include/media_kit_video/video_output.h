@@ -110,11 +110,11 @@ gint64 video_output_get_texture_id(VideoOutput* self);
 void video_output_notify_texture_update(VideoOutput* self);
 
 /**
- * @brief Lumtub: shows the picture on a 10-bit HDR subsurface under the
- * window instead of in the texture, or stops; FALSE when it cannot
- * (direct_video.h). GTK thread.
+ * @brief Lumtub: shows the picture on a subsurface under the window
+ * instead of in the texture (10-bit PQ with |hdr|, else 8-bit standard
+ * range), or stops; FALSE when it cannot (direct_video.h). GTK thread.
  */
-gboolean video_output_set_direct(VideoOutput* self, gboolean on);
+gboolean video_output_set_direct(VideoOutput* self, gboolean on, gboolean hdr);
 
 /**
  * @brief Lumtub: the picture's box in the view while it shows on the

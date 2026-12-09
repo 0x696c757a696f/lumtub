@@ -1,8 +1,10 @@
-// Lumtub: on macOS an HDR picture can go to libmpv's avfoundation video
-// output instead of the OpenGL texture: VideoSink enqueues its pictures in
-// an AVSampleBufferDisplayLayer, which macOS shows as HDR (EDR) on a screen
-// that can, and the layer is shown in a platform view (AppKitView) where
-// the texture went. The iOS PlayerLayer without picture in picture.
+// Lumtub: on macOS a picture can go to libmpv's avfoundation video output
+// instead of the OpenGL texture: VideoSink enqueues its pictures in an
+// AVSampleBufferDisplayLayer, which macOS shows as HDR (EDR) on a screen
+// that can and composites itself, without Flutter drawing for each frame.
+// The layer sits in a view under Flutter's own view (UnderlayView), at the
+// box Flutter leaves clear, so everything Flutter draws stays on top. The
+// iOS PlayerLayer without picture in picture.
 
 import AVFoundation
 import AppKit
@@ -41,6 +43,28 @@ final class PlayerLayer: NSObject {
     host.adopt(surface)
   }
 
+  /// Shows the surface under [flutterView] at [rect] (logical pixels from
+  /// its top left), or takes it away with nil.
+  func placeUnder(_ flutterView: NSView, rect: CGRect?) {
+    guard let rect, rect.width > 0, rect.height > 0 else {
+      if surface.superview is UnderlayView {
+        surface.removeFromSuperview()
+        if let last = hosts.last?.view { last.adopt(surface) }
+      }
+      return
+    }
+    guard let underlay = UnderlayView.under(flutterView) else { return }
+    if surface.superview !== underlay {
+      surface.removeFromSuperview()
+      surface.autoresizingMask = []
+      underlay.addSubview(surface)
+    }
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    surface.frame = rect
+    CATransaction.commit()
+  }
+
   func detach(_ host: PlayerLayerView) {
     hosts.removeAll { $0.view == nil || $0.view === host }
     guard surface.superview === host else { return }
@@ -71,6 +95,38 @@ final class PlayerLayer: NSObject {
 
 private struct WeakHost {
   weak var view: PlayerLayerView?
+}
+
+/// A view as large as Flutter's, just under it in the same window, that
+/// holds the player surfaces shown under Flutter's drawing. Flipped, so a
+/// frame is in Flutter's coordinates.
+final class UnderlayView: NSView {
+  override var isFlipped: Bool { true }
+
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    wantsLayer = true
+    layer?.backgroundColor = NSColor.clear.cgColor
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  /// Clicks go to Flutter's view over it.
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  /// The one under [flutterView], made the first time.
+  static func under(_ flutterView: NSView) -> UnderlayView? {
+    guard let parent = flutterView.superview else { return nil }
+    if let found = parent.subviews.first(where: { $0 is UnderlayView }) as? UnderlayView {
+      return found
+    }
+    let underlay = UnderlayView(frame: flutterView.frame)
+    underlay.autoresizingMask = flutterView.autoresizingMask
+    parent.addSubview(underlay, positioned: .below, relativeTo: flutterView)
+    return underlay
+  }
 }
 
 /// Holds the display layer and keeps it the size of the view it is in.
@@ -154,6 +210,7 @@ final class PlayerLayerView: NSView {
 
   func adopt(_ surface: PlayerSurface) {
     surface.removeFromSuperview()
+    surface.autoresizingMask = [.width, .height]
     surface.frame = bounds
     addSubview(surface)
   }

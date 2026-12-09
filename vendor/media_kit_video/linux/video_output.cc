@@ -97,7 +97,7 @@ static int open_render_node(EGLDisplay display) {
 static void video_output_dispose(GObject* object) {
   VideoOutput* self = VIDEO_OUTPUT(object);
   self->destroyed = TRUE;
-  video_output_set_direct(self, FALSE);
+  video_output_set_direct(self, FALSE, FALSE);
   
   // Make sure that no more callbacks are invoked from mpv.
   if (self->render_context) {
@@ -330,12 +330,12 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
         // (direct_video.h). It draws surfaceless either way.
         EGLConfig context_config = config;
         if (view != NULL && epoxy_has_egl_extension(self->egl_display, "EGL_KHR_no_config_context")) {
-          if (direct_video_possible()) {
+          if (direct_video_possible(FALSE)) {
             context_config = EGL_NO_CONFIG_KHR;
             self->configless = TRUE;
           }
-        } else if (view != NULL && direct_video_possible()) {
-          g_message("media_kit: DirectVideo: EGL has no EGL_KHR_no_config_context; HDR stays mapped");
+        } else if (view != NULL && direct_video_possible(FALSE)) {
+          g_message("media_kit: DirectVideo: EGL has no EGL_KHR_no_config_context; video stays in the texture");
         }
         self->egl_context = eglCreateContext(self->egl_display, context_config, 
                                              EGL_NO_CONTEXT, context_attribs);
@@ -698,7 +698,7 @@ void video_output_notify_texture_update(VideoOutput* self) {
   }
 }
 
-gboolean video_output_set_direct(VideoOutput* self, gboolean on) {
+gboolean video_output_set_direct(VideoOutput* self, gboolean on, gboolean hdr) {
   if (!on) {
     g_mutex_lock(&self->direct_mutex);
     DirectVideo* direct = self->direct;
@@ -723,7 +723,7 @@ gboolean video_output_set_direct(VideoOutput* self, gboolean on) {
     return FALSE;
   }
   DirectVideo* direct = direct_video_new(GTK_WIDGET(self->view), self->egl_display, self->egl_context,
-                                         self->render_context, self->texture_gl);
+                                         self->render_context, self->texture_gl, hdr);
   if (direct == NULL) {
     return FALSE;
   }

@@ -2,13 +2,16 @@
 # the app and plays a standard range video on the watch page twice (the
 # smoke check in lib/app/smoke_check.dart, LUMTUB_SMOKE_HOLD seconds of
 # playing measured): first as the app does, with the picture in the
-# DirectComposition visual under the window, then without LUMTUB_UNDER_WINDOW=1,
-# with the picture in Flutter's texture. It passes when the first went
-# under the window and its box shows the video as the texture does (no
-# more magenta, the desktop through a hole with nothing under it, than
-# the texture run; not one flat colour), and the second stayed in the
-# texture. The CPU time and the frames Flutter drew in
-# both are printed to compare.
+# DirectComposition visual under the window (Flutter's drawing in a
+# composition visual above it), then with LUMTUB_UNDER_WINDOW=0, with the
+# picture in Flutter's texture. Both runs draw a pure green box over the
+# middle of the picture (LUMTUB_SMOKE_SENTINEL=1), as the controls are
+# drawn. It passes when the first went under the window, its box shows the
+# video as the texture does (no more magenta, the desktop through a hole
+# with nothing under it, than the texture run; not one flat colour around
+# the green box) and the green box shows over that video, and the second
+# stayed in the texture. The CPU time and the frames Flutter drew in both
+# are printed to compare.
 #
 #   under-window-check.ps1 <lumtub.exe> <video> <output folder>
 param([string]$Exe, [string]$Video, [string]$Out)
@@ -45,10 +48,12 @@ $behind = Start-Process -FilePath powershell -ArgumentList '-NoProfile', '-Execu
 Start-Sleep -Seconds 4
 Write-Output "Windows $([Environment]::OSVersion.Version)"
 
-# The share of magenta and the brightness spread in the middle of the
-# window, where the video's box is.
+# The share of magenta, the share of the green box and the brightness
+# spread of everything else in the middle of the window, where the
+# video's box is.
 function Measure-Middle([Drawing.Bitmap]$bitmap) {
   $magenta = 0
+  $green = 0
   $values = New-Object System.Collections.Generic.List[double]
   for ($i = 0; $i -lt 40; $i++) {
     for ($j = 0; $j -lt 30; $j++) {
@@ -56,12 +61,13 @@ function Measure-Middle([Drawing.Bitmap]$bitmap) {
       $y = [int]($bitmap.Height * (0.35 + 0.3 * $j / 30))
       $c = $bitmap.GetPixel($x, $y)
       if ($c.R -gt 200 -and $c.G -lt 60 -and $c.B -gt 200) { $magenta++ }
+      if ($c.R -lt 40 -and $c.G -gt 215 -and $c.B -lt 40) { $green++; continue }
       $values.Add(($c.R + $c.G + $c.B) / 765.0)
     }
   }
   $mean = ($values | Measure-Object -Average).Average
   $spread = [Math]::Sqrt((($values | ForEach-Object { ($_ - $mean) * ($_ - $mean) }) | Measure-Object -Average).Average)
-  return @{ magenta = $magenta / 1200.0; spread = $spread }
+  return @{ magenta = $magenta / 1200.0; green = $green / 1200.0; spread = $spread }
 }
 
 # One run; the result.json the smoke check wrote, and the least magenta in
@@ -75,9 +81,11 @@ function Invoke-Run([string]$Name, [string]$UnderWindow) {
   $env:LUMTUB_SMOKE_WATCH_PAGE = '1'
   $env:LUMTUB_SMOKE_HOLD = '20'
   $env:LUMTUB_UNDER_WINDOW = $UnderWindow
+  $env:LUMTUB_SMOKE_SENTINEL = '1'
   $app = Start-Process -FilePath $Exe -PassThru -RedirectStandardOutput (Join-Path $dir 'stdout.txt') -RedirectStandardError (Join-Path $dir 'stderr.txt')
   $shot = 0
   $least = 1.0
+  $covered = $false
   $clock = [Diagnostics.Stopwatch]::StartNew()
   while (-not $app.HasExited -and $clock.Elapsed.TotalSeconds -lt 300) {
     Start-Sleep -Seconds 3
@@ -96,9 +104,11 @@ function Invoke-Run([string]$Name, [string]$UnderWindow) {
     $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
     $bitmap.Save((Join-Path $dir ('screen-{0:D2}.png' -f $shot)), [Drawing.Imaging.ImageFormat]::Png)
     $m = Measure-Middle $bitmap
-    Write-Host ('{0} screen-{1:D2}: magenta {2:N2}, spread {3:N3}' -f $Name, $shot, $m.magenta, $m.spread)
+    Write-Host ('{0} screen-{1:D2}: magenta {2:N2}, green {3:N2}, spread {4:N3}' -f $Name, $shot, $m.magenta, $m.green, $m.spread)
     # The least magenta among frames that show a moving picture.
     if ($m.spread -gt 0.08 -and $m.magenta -lt $least) { $least = $m.magenta }
+    # Flutter's green box over a moving picture.
+    if ($m.spread -gt 0.08 -and $m.green -gt 0.1) { $covered = $true }
     $graphics.Dispose()
     $bitmap.Dispose()
   }
@@ -110,10 +120,10 @@ function Invoke-Run([string]$Name, [string]$UnderWindow) {
   Select-String -Path ((Join-Path $dir 'stdout.txt'), (Join-Path $dir 'lumtub.log') | Where-Object { Test-Path $_ }) -Pattern 'DirectOutput|Windows: |Smoke check: frames' -ErrorAction SilentlyContinue | Select-Object -Last 20 | ForEach-Object { Write-Host $_.Line }
   $text = Get-Content (Join-Path $dir 'result.json') -Raw -ErrorAction SilentlyContinue
   $result = if ($text) { $text | ConvertFrom-Json } else { $null }
-  return @{ result = $result; magenta = $least }
+  return @{ result = $result; magenta = $least; covered = $covered }
 }
 
-$under = Invoke-Run 'under-window' '1'
+$under = Invoke-Run 'under-window' ''
 $texture = Invoke-Run 'texture' '0'
 Stop-Process -Id $behind.Id -Force -ErrorAction SilentlyContinue
 Remove-Item -Force $backdrop -ErrorAction SilentlyContinue
@@ -130,8 +140,9 @@ $textureDirect = $texture.result.local.direct -eq $true
 # little of the desktop around a small window.
 $seen = $under.magenta -lt 1 -and $under.magenta -le $texture.magenta + 0.02
 Write-Output ('magenta in the middle: under the window {0:N2}, in the texture {1:N2}' -f $under.magenta, $texture.magenta)
-if (-not ($direct -and $seen -and -not $textureDirect -and $texture.result.local.played)) {
-  Write-Output "Under-window check failed: under the window $direct, video seen $seen, texture run direct $textureDirect"
+Write-Output ('green box over the picture: under the window {0}, in the texture {1}' -f $under.covered, $texture.covered)
+if (-not ($direct -and $seen -and $under.covered -and $texture.covered -and -not $textureDirect -and $texture.result.local.played)) {
+  Write-Output "Under-window check failed: under the window $direct, video seen $seen, controls over it $($under.covered), texture run direct $textureDirect"
   exit 1
 }
 Write-Output 'Under-window check passed'

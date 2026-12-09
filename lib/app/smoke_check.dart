@@ -42,6 +42,11 @@ extension SmokeCheck on AppController {
 
   static bool get requested => (_outFile?.isNotEmpty ?? false) || (_showcase?.isNotEmpty ?? false);
 
+  /// A pure green box the player's controls draw over the picture
+  /// (LUMTUB_SMOKE_SENTINEL=1), so a check of the screen can tell that
+  /// Flutter's drawing shows over a picture drawn outside its texture.
+  static bool get sentinel => requested && Platform.environment['LUMTUB_SMOKE_SENTINEL'] == '1';
+
   /// A folder to fill with pictures of the main pages, for the README. The
   /// app asks for each picture by writing `want-<name>` there and waits for
   /// the build script to take it as `<name>.png`.

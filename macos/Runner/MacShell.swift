@@ -109,6 +109,8 @@ final class MacShell: NSObject, NSWindowDelegate {
       let flag = { (key: String) in arguments[key] as? Bool ?? false }
       result((window as? MainFlutterWindow)?.setDesktopGlass(flag("on"), dark: flag("dark"), blur: flag("blur")) ?? ["shown": false, "blurred": false])
       return
+    case "setVideoHole":
+      (window as? MainFlutterWindow)?.setVideoHole(call.arguments as? Bool ?? false)
     case "startResize", "setCaption":
       break
     default:

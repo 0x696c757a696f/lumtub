@@ -69,7 +69,7 @@ mod system {
         let count = voices.Size().ok()?;
         (0..count).filter_map(|i| voices.GetAt(i).ok()).find(|v| {
             v.Language()
-                .map(|tag| super::speaks(&tag.to_string(), language))
+                .map(|tag| super::speaks(&tag.to_string_lossy(), language))
                 .unwrap_or(false)
         })
     }

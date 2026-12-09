@@ -2,7 +2,9 @@ version: 2
 # Every ecosystem waits a week after a release before proposing it: a
 # poisoned release is usually found and pulled within days, and green
 # Dependabot pull requests are merged automatically (dependabot-merge.yml).
-# Security updates are not held back.
+# Security updates are not held back. Groups take only minor and patch
+# updates, so one package's new major version (left for review) comes on
+# its own and never holds back the rest.
 updates:
   - package-ecosystem: pub
     directory: /
@@ -29,6 +31,7 @@ updates:
     groups:
       rust:
         patterns: ['*']
+        update-types: [minor, patch]
     open-pull-requests-limit: 5
 
   # The Android Gradle plugin, Kotlin and AndroidX; the Android job in Build
@@ -42,6 +45,7 @@ updates:
     groups:
       android:
         patterns: ['*']
+        update-types: [minor, patch]
     open-pull-requests-limit: 5
 
   # ESLint for the repository's JavaScript (Checks › Analyze).
@@ -54,4 +58,5 @@ updates:
     groups:
       lint:
         patterns: ['*']
+        update-types: [minor, patch]
     open-pull-requests-limit: 5

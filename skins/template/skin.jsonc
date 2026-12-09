@@ -280,8 +280,11 @@
         // "minimize" and "maximize" give those two a look of their own;
         // "glyphs": "hover" shows the signs only under the pointer;
         // "classic" draws an empty close box, a box in a box and two lines.
+        // "onMac": "own" keeps these buttons on macOS instead of the
+        // system's red, amber and green ones (for skins that copy Windows).
         // "minimize"、"maximize" 可以单独设样子；"glyphs": "hover" 鼠标移上去才显示符号；
-        // "classic" 画空的关闭框、框中框和两条横线。
+        // "classic" 画空的关闭框、框中框和两条横线；"onMac": "own" 在 macOS 上也用这些按钮，
+        // 而不是系统的红黄绿按钮（给模仿 Windows 的皮肤用）。
         "placement": "right"
       }
     },
@@ -290,8 +293,10 @@
     // Lumtub, on computers only. Alt and the underlined letter open a menu.
     // 标题栏下面的文字菜单（文件、查看、播放、帮助），由 Lumtub 画，只在电脑上。
     // 按 Alt 加带下划线的字母打开菜单。
+    // Keep it with a title bar: "Hide the title bar" moves the window
+    // buttons into it. 有标题栏就留着它：「隐藏标题栏」会把窗口按钮移进菜单栏。
     "menuBar": {
-      "enabled": false,
+      "enabled": true,
       "surface": "#f4f9fd",
       "text": "#10233a",
       "highlight": "#0873ad",

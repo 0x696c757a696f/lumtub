@@ -12,6 +12,7 @@ uses. Anyone can make one, and no programming is needed.
 
 - [Use a skin 使用皮肤](#use-a-skin-使用皮肤)
 - [Make a skin 制作皮肤](#make-a-skin-制作皮肤)
+- [Design a skin 设计皮肤](#design-a-skin-设计皮肤)
 - [The file 文件结构](#the-file-文件结构)
 - [Avoid these 避坑](#avoid-these-避坑)
 - [Check a skin 检查皮肤](#check-a-skin-检查皮肤)
@@ -21,10 +22,13 @@ uses. Anyone can make one, and no programming is needed.
 
 ## Use a skin 使用皮肤
 
-Settings › Appearance › Skins. Pick one; **Standard** goes back to Lumtub's
-own look. Choosing a colour scheme or app theme also goes back to Standard.
+Settings › Appearance › Skins. Pick one. **Mint** is the default;
+**Legacy** is Lumtub's earlier look with no skin at all. The colour schemes
+at the top (Mint, Rice Paper…) are skins too, that change colours only.
+Choosing an app theme (an accent colour) goes back to Legacy.
 
-设置 › 外观 › 皮肤，点一个即可；选 **标准** 回到 Lumtub 原本的样子。选配色方案或应用主题时也会回到标准。
+设置 › 外观 › 皮肤，点一个即可。默认是 **薄荷**；**旧版** 是不带任何皮肤的早期样子。
+最上面的配色方案（薄荷、宣纸……）也是皮肤，只换颜色。选应用主题（强调色）时会回到旧版。
 
 To install someone else's skin, put its folder into your skins folder
 (the **Open skins folder** button), so that you have
@@ -39,15 +43,32 @@ To install someone else's skin, put its folder into your skins folder
 | macOS | `~/Library/Application Support/Lumtub/skins` |
 | Linux | `~/.local/share/lumtub/skins` |
 
-Skins that draw their own title bar replace the system's window frame on
-computers. **Use the system title bar** in Settings › Appearance turns that
-off for every skin; **Hide the title bar** and **Hide the menu bar** there
-keep only one of the two bars (Alt shows a hidden menu bar for a moment).
-Minimize, maximize and close are always there, on the right; on Windows 11
-pointing at maximize still shows the snap layouts.
+On computers a skin draws its own title bar and menu bar in place of the
+system's window frame. Settings › Appearance has three switches for every
+skin:
 
-会自己画标题栏的皮肤，在电脑上会替换系统的窗口边框。同一页的 **使用系统标题栏** 可以关掉它。
-最小化、最大化、关闭三个按钮一直都在右上角；Windows 11 上把鼠标放到最大化按钮上照样会出现贴靠布局。
+- **Use the system title bar** keeps the system's frame and drops both bars.
+- **Hide the title bar** merges the two: the menus and the window buttons
+  share one bar, drawn in the menu bar's look. Under Legacy, which has no
+  bars of its own, it puts a plain bar in the theme's colours there.
+- **Hide the menu bar** keeps only the title bar; Alt, or a button beside
+  the window buttons, shows the menus for a moment. Not offered under
+  Legacy.
+
+Minimize, maximize and close are always there; on Windows 11 pointing at
+maximize still shows the snap layouts. On macOS the system's red, amber and
+green buttons and its menu bar take their place, unless the title bar says
+`"buttons": { "onMac": "own" }` (for skins that copy a Windows desktop).
+
+在电脑上，皮肤会画自己的标题栏和菜单栏，替换系统的窗口边框。设置 › 外观 里有三个对所有皮肤都有效的开关：
+
+- **使用系统标题栏**：保留系统边框，两条栏都不画。
+- **隐藏标题栏**：两条栏合成一条，菜单和窗口按钮在同一条栏里，用菜单栏的样子画。
+  旧版没有自己的栏，会在那里画一条主题颜色的朴素栏。
+- **隐藏菜单栏**：只留标题栏；按 Alt 或窗口按钮旁的按钮可以临时显示菜单。旧版下没有这个开关。
+
+最小化、最大化、关闭三个按钮一直都在；Windows 11 上把鼠标放到最大化按钮上照样会出现贴靠布局。
+macOS 上改用系统的红黄绿按钮和系统菜单栏，除非标题栏写了 `"buttons": { "onMac": "own" }`（给模仿 Windows 桌面的皮肤用）。
 
 ## Make a skin 制作皮肤
 
@@ -69,6 +90,141 @@ from a built-in skin in this folder that is close to what you want.
 
 样板里每个字段都有中英文说明。可以从样板开始，也可以从这个文件夹里风格接近的内置皮肤改起。
 
+## Design a skin 设计皮肤
+
+This part is for designers: what to draw, at what size, and what the skin
+must survive. Lumtub draws every part from `skin.jsonc` in code, so a skin
+is a set of colours, gradients, patterns and at most a couple of background
+pictures, not a set of screen images.
+
+这一部分写给设计师：画什么、多大、皮肤要经得起哪些情况。Lumtub 按 `skin.jsonc` 用代码画出每个部分，
+所以皮肤是一组颜色、渐变、花纹，最多加一两张背景图，而不是一套界面截图。
+
+### Workflow 流程
+
+1. Collect references and decide the era or mood. Draw your own take; never
+   trace another product (see [Avoid these](#avoid-these-避坑)).
+   收集参考，定下年代或气质。画你自己的版本，不要照描别的产品。
+2. Mock up two screens in your design tool, each light and dark: the home
+   page (rail, top bar, video cards) and the watch page (player, Up next
+   list, buttons, chips). Use the [parts](#parts-on-screen-界面各部分) and
+   [sizes](#sizes-and-limits-尺寸和范围) below so the mock-up can be built.
+   在设计工具里画两屏，各有浅色和深色：首页（侧栏、顶栏、视频卡片）和播放页（播放器、接下来播放列表、按钮、标签）。
+   按下面的部件和尺寸来画，才能做得出来。
+3. Write down the colour of every text on every surface and check each pair
+   (text 4.5:1, icons 3:1) before building.
+   先列出每个表面上每种文字的颜色，逐对检查对比度（文字 4.5:1，图标 3:1），再动手做。
+4. Build it: **New skin** on the Skins page, then edit `skin.jsonc` with
+   Lumtub open beside the editor; every save shows at once.
+   动手：在皮肤页点 **新建皮肤**，开着 Lumtub 编辑 `skin.jsonc`，每次保存立刻看到效果。
+5. Go through the [checklist](#before-you-share-it-分享前检查) in both modes.
+   两种模式下都走一遍检查清单。
+
+### Parts on screen 界面各部分
+
+| On screen 界面上 | Key 字段 | Notes 说明 |
+| --- | --- | --- |
+| Window behind everything 最底层窗口 | `window.background`, `window.decorations`, `window.veil` | Pictures and scenes here only. 图片和景色只能放这里。 |
+| Title bar (computers) 标题栏（电脑） | `window.titleBar` | Title, app icon, window buttons. 标题、图标、窗口按钮。 |
+| Menu bar (computers) 菜单栏（电脑） | `window.menuBar` | File, View, Play, Tools, Help. Give every skin with a title bar a menu bar too: **Hide the title bar** moves the window buttons into it. 有标题栏的皮肤也要有菜单栏：**隐藏标题栏** 会把窗口按钮移进它里面。 |
+| Search row 顶部搜索栏 | `window.topBar`, `topBarText`, `controls.field` | Logo, back, search box, account. 标志、返回、搜索框、账号。 |
+| Side rail 侧边导航栏 | `window.sideBar`, `controls.navSelected`, `navSelectedText`, `navText` | Icon above a short name; users may hide the names (**Side rail icons only**), so the chosen item must read from its icon and surface alone. 图标在上、名称在下；用户可以只显示图标，所以选中项光靠图标和底色也要认得出。 |
+| Phone tabs 手机标签栏 | `window.tabs` | Four pages at the bottom or under the top bar. 底部或顶栏下的四个页面。 |
+| Video cards 视频卡片 | `cards.video`, `cards.padding`, `shape.thumbnailRadius`, `cards.durationBadge`, `durationText` | Thumbnail, title, channel, views and age, the length on the picture. 缩略图、标题、频道、播放量和时间、画面上的时长。 |
+| Panels 面板 | `cards.panel` | Comments, Up next, subtitles, settings groups, dialogs. 评论、接下来播放、字幕、设置分组、对话框。 |
+| Buttons 按钮 | `controls.button`, `primaryButton` and their text | The primary one is the main action of a page (Subscribe, Download). 主按钮是一页里的主要操作（订阅、下载）。 |
+| Chips 标签 | `controls.chip`, `chipSelected` and their text | Filters above lists; a mark glides to the chosen one. 列表上方的筛选；选中标记会滑过去。 |
+| Fields 输入框 | `controls.field` | Search, comments, settings. 搜索、评论、设置。 |
+| Status bar 状态栏 | `window.statusBar`, `statusBarText` | The line at the bottom of the window. 窗口底部那一行。 |
+| Player 播放器 | `player` | Frame, progress bar, `lcd` display or a whole `deck`. 边框、进度条、液晶屏或整个机身。 |
+| Logo 标志 | `logo` | Word mark at the top left. 左上角的文字标志。 |
+| Icons 图标 | `icons` | Outline or filled, and an effect. 线框或实心，以及效果。 |
+
+Menus, tooltips, dialogs and the page under lists take `colors.page`,
+`colors.card` and `colors.border`; the selected row takes `colors.selected`.
+
+菜单、提示、对话框和列表下的页面用 `colors.page`、`colors.card`、`colors.border`；选中的行用 `colors.selected`。
+
+### Sizes and limits 尺寸和范围
+
+Sizes are logical pixels (at 100 % scaling; a 4K screen at 200 % shows
+each one as 2 physical pixels). Values outside a range are pulled into it.
+
+尺寸是逻辑像素（100% 缩放；200% 缩放的 4K 屏上每个是 2 个物理像素）。超出范围的值会被拉回范围内。
+
+| What 项目 | Size or range 尺寸/范围 | Default 默认 |
+| --- | --- | --- |
+| Title bar height 标题栏高度 | 20–60 | 30 |
+| Window buttons 窗口按钮 | `buttons.size` [width, height] | 40 × 24 |
+| Menu bar height 菜单栏高度 | 18–40 | 26 |
+| Phone tabs height 手机标签栏高度 | 32–80 | 56 at the bottom, 44 at the top 底部 56，顶部 44 |
+| Side rail width 侧栏宽度 | fixed 固定 | 84 (TV 108); icons only 56 (TV 72) 只显示图标时 56（电视 72） |
+| Rail icons 侧栏图标 | fixed 固定 | 22–24 |
+| Card padding 卡片内边距 | `cards.padding` | 8 |
+| Corner radius 圆角 | `shape.cardRadius`, `controlRadius`, `thumbnailRadius`, or `radius` on a surface | Lumtub's: 8 cards, 6 controls 卡片 8，控件 6 |
+| Veil 遮罩 | `window.veil` 0–0.9 | 0 |
+| Clearest glass 最透明的玻璃 | `window.glass.min` 0.3–1 | 0.3 |
+| Gloss 高光 | 0–1 | 0 |
+| Shadow blur, spread 阴影模糊、扩展 | 0–100, −100–100 | 0 |
+| Field and menu tint 输入框和菜单染色 | `colors.tint` 0–0.3 | 0 |
+| Bubbles, sparkles 泡泡、闪光 | `count` 1–40 | 8, 6 |
+| Pattern spacing 花纹间距 | 1–200 (dots from 3 点阵最小 3) | 4 |
+| Paint layers 填充层数 | up to 8 per list 每个列表最多 8 层 | |
+| Pictures 图片 | 2560 px on the long side is plenty; JPEG or WebP for photos, PNG for flat art 长边 2560 像素足够；照片用 JPEG/WebP，平面图用 PNG | |
+
+Text sizes are not part of a skin: they follow the user's font and text
+size (up to 200 %). Choose the faces (`text.font`, `displayFont`,
+`monoFont`), not the sizes.
+
+字号不属于皮肤：跟随用户的字体和字号设置（最大 200%）。皮肤只选字体（`text.font`、`displayFont`、`monoFont`），不定字号。
+
+### Pictures 背景图
+
+- A picture goes only in `window.background`, under the whole window. Bars,
+  cards and buttons are drawn from colours, gradients and patterns.
+  图片只能放在 `window.background`，铺在整个窗口下面。栏、卡片、按钮用颜色、渐变、花纹画。
+- Give a day and a night picture for a skin with both sides: the light
+  side's `window.background` and `overrides.dark.window.background` (as the
+  built-in `aero`, `meadow` and `city` do with `day.jpg` and `night.jpg`).
+  两面都有的皮肤给一张白天图、一张夜晚图：浅色那份的 `window.background` 和
+  `overrides.dark.window.background`（内置的 `aero`、`meadow`、`city` 就是 `day.jpg`、`night.jpg`）。
+- Draw for 16:9 and keep what matters in the middle; a phone held upright
+  sees only the middle third, a wide monitor crops the top and bottom.
+  按 16:9 画，重要的东西放中间；竖拿的手机只看得到中间三分之一，宽屏显示器会裁掉上下。
+- Lists lie on the picture under `veil`: keep the picture calm where text
+  goes, or raise `veil`. Night pictures must be dark enough for light text.
+  列表直接盖在图片上（中间隔一层 `veil`）：有文字的地方图要安静，否则调高 `veil`。夜晚图要暗到浅色字看得清。
+
+### What users change 用户会改的设置
+
+A skin is seen through these settings; check it with each of them.
+
+用户看到的皮肤会经过这些设置，每一项都要试一下。
+
+| Setting 设置 | What happens to the skin 对皮肤的影响 |
+| --- | --- |
+| Theme mode 主题模式 | `"brightness": "auto"` skins show `overrides.dark` in dark mode. 深色模式显示 `overrides.dark`。 |
+| Warm light 护眼暖色 | Every colour multiplied by a warm tint; blue fades most. 所有颜色乘上暖色，蓝色降得最多。 |
+| Low resource mode 低占用模式 | No pictures, decorations or surface patterns. 不画图片、装饰和表面花纹。 |
+| Glass 玻璃 | With `window.glass`, bars, rail, cards and panels down to 30 % solid. 有 `window.glass` 时，栏、侧栏、卡片、面板最低 30% 不透明。 |
+| See the desktop through the window 窗口透明 | The desktop shows through under any skin. 任何皮肤下都能透出桌面。 |
+| Text size 字号 | Up to 200 %: chips, tabs and buttons grow. 最大 200%，标签、页签、按钮会变大。 |
+| Compact mode 紧凑模式 | Smaller rows, menus and fields. 行、菜单、输入框变小。 |
+| Side rail icons only 侧栏只显示图标 | Rail at 56 px, names as tooltips. 侧栏 56 像素，名称变成提示。 |
+| Title bar switches 标题栏开关 | See [Use a skin](#use-a-skin-使用皮肤). 见上文。 |
+| Reduce animations 减少动画 | Hover and selection changes happen at once. 悬停和选中变化立即完成。 |
+
+### Before you share it 分享前检查
+
+- [ ] No warnings on the Skins page, in light and dark. 浅色、深色下皮肤页都没有警告。
+- [ ] Home, watch page, settings, a dialog and a menu look right in both modes. 首页、播放页、设置、对话框、菜单在两种模式下都正常。
+- [ ] Every card state (hover, pressed, focused) keeps its text readable, on both sides. 卡片每种状态两边都看得清字。
+- [ ] Keyboard focus (Tab) is plain to see on cards, buttons, chips and the rail. 用 Tab 移动时，卡片、按钮、标签、侧栏的焦点都很明显。
+- [ ] It still reads with warm light on, in low resource mode, at 200 % text and with the rail as icons only. 打开护眼暖色、低占用模式、200% 字号、侧栏只显示图标时仍然清楚。
+- [ ] With **Hide the title bar** the merged bar looks right, and window buttons are visible. **隐藏标题栏** 时合并后的栏好看，窗口按钮看得见。
+- [ ] A narrow window (phone tabs) and, if you can, a TV-sized window look right. 窄窗口（手机标签栏）以及电视大小的窗口也正常。
+- [ ] `author`, `license`, and font licence files are in the folder. 写好作者、许可证，字体许可文件放进文件夹。
+
 ## The file 文件结构
 
 `skin.jsonc` is JSON that allows `//` and `/* */` comments and trailing
@@ -81,21 +237,21 @@ anything else out and Lumtub draws it the usual way.
 | Part 部分 | What it is 是什么 |
 | --- | --- |
 | `brightness` | `light`, `dark`, or `auto` to follow light/dark mode with `overrides.dark`. 浅色、深色，或 `auto` 跟随模式。 |
-| `colors` | Page, text, muted text, accent, borders, cards, selection, `chrome` for the bars. 底色、文字、强调色、顶栏侧栏底色等。 |
+| `colors` | `page`, `text`, `muted` (secondary text), `accent` (chosen, playing, progress) and `onAccent`, `border`, `card` (fields, menus), `selected` and `onSelected` (chosen row), `chrome` (top bar and rail where they have no surface), `reason` (why a video is recommended), `tint` 0–0.3 (accent in fields and menus), `strong` (strongest borders and secondary text). 底色、文字、次要文字、强调色及其上的文字、边框、输入框和菜单底色、选中行及其文字、顶栏侧栏底色、推荐理由颜色、强调色染色程度、最强边框。 |
 | `text` | `font`, `displayFont` (headings, logo), `monoFont` (times). 字体。 |
 | `fonts` | Font files in the skin folder: `{ "My Font": "fonts/my.ttf" }`. 自带字体文件。 |
 | `shape` | Corner radius of cards, controls and thumbnails. 圆角。 |
 | `window.background` | One paint or a list: colours, gradients, a picture, patterns. 窗口背景。 |
 | `window.decorations` | `bubbles`, `sparkles`, `perspectiveGrid`, `beam`, `waves` (glossy ribbons, `position` 0–1), `pattern`. 装饰。 |
-| `window.titleBar` | The window frame drawn by Lumtub (computers only). 标题栏（仅电脑）。 |
+| `window.titleBar` | The window frame drawn by Lumtub (computers only): `height`, `surface`, `inactive`, `text`, `align`, `icon`, `titlePlate`, and `buttons` with `size`, `surface`, `close`, `minimize`, `maximize`, `placement` (`right`, `left`, `split`), `glyphs` (`hover`, `classic`) and `onMac: "own"`. 标题栏（仅电脑）；`onMac: "own"` 在 macOS 上也用自己的按钮。 |
 | `window.menuBar` | File, View, Play, Help with Alt keys (computers only); `position: "top"` puts it above the title bar, `appMenu` adds a bold app menu first. 菜单栏（仅电脑）；`position: "top"` 放到标题栏上面，`appMenu` 在最前面加粗体应用菜单。 |
-| `window.topBar`, `sideBar`, `statusBar` | The search row, navigation, status line; `topBarText` and `statusBarText` colour what is on them. 顶栏、侧栏、状态栏及其文字颜色。 |
+| `window.topBar`, `sideBar`, `statusBar` | The search row, navigation, status line; `topBarText` and `statusBarText` colour what is on them. A skin with `sideBar` or `controls.navSelected` draws the rail itself; the user can show it as icons only. 顶栏、侧栏、状态栏及其文字颜色。写了 `sideBar` 或 `controls.navSelected` 的皮肤自己画侧栏；用户可以让它只显示图标。 |
 | `window.decorations` `scene` | A whole painted landscape behind everything: `meadow`, `sky`, `underwater`, `aurora`, `city`, `collage`, `dunes`; `"night": true` for the night version. 整幅背景景色：草原、蓝天、水下、极光、未来城、千禧拼贴、沙丘；`"night": true` 是夜晚版。 |
 | `window.veil` | 0–0.9 of the page colour laid over the backdrop under the pages, so text reads over a busy picture; it thins when the glass is clearer than `glass.min`. 在页面下面垫一层页面底色，景色再花文字也看得清；玻璃比 `glass.min` 更透明时它会变淡。 |
 | `window.glass` | `true` (or `{"min": 0.6}`, the clearest glass at which all text still reads) lets users make the bars, rail, cards and panels clearer, down to 30%, so the background shows through; text must read on the background too. `true` 时用户可以把栏、侧栏、卡片、面板的不透明度调低到 30%，透出背景；`min` 是文字仍然都看得清的最透明程度。 |
 | `window.tabs` | Tabs for the pages on a phone or in a narrow window, at the bottom or under the top bar (`position`), with `selected`, `indicator`, `labels: "text"` and `caps`. 手机或窄窗口的页面标签栏，在底部或顶栏下面（`position`），可设 `selected`、`indicator`、`labels: "text"`、`caps`。 |
 | `controls` | Buttons, the main button, chips, fields, navigation. 按钮、标签、输入框、导航。 |
-| `cards` | Video cards, panels, the duration badge. 视频卡片、面板、时长角标。 |
+| `cards` | `video` (cards), `padding` (inside a card, default 8), `panel`, `durationBadge` and `durationText`. 视频卡片、卡片内边距、面板、时长角标。 |
 | `logo` | The word mark: text, font, gradient, outline, glow, badge. 标志。 |
 | `icons` | `style`: `regular`/`fill`; `effect`: `none`, `emboss`, `engrave`, `gel`, `glow`. 图标实心与拟物效果。 |
 | `controls.press` | `wash`, `ripple` or `glow`: what a click looks like. 点击效果：变暗、水波纹、发光。 |

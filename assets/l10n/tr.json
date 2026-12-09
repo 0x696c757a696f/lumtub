@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Prize takılıyken olduğu gibi",
   "Uses the playback strategy chosen for mains power": "Şebeke gücü için seçilen oynatma stratejisini kullanır",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Pil tasarrufu açıkken de geçerlidir; görüntü hemen değişir, akışlar bir sonraki videodan itibaren",
-  "battery power saving laptop unplugged playback strategy": "pil güç tasarrufu dizüstü fişten çekili oynatma stratejisi"
+  "battery power saving laptop unplugged playback strategy": "pil güç tasarrufu dizüstü fişten çekili oynatma stratejisi",
+  "Side rail icons only": "Kenar çubuğunda yalnızca simgeler",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Çubuk daha dar olsun diye sayfa adlarını gizler; bir simgenin üzerine gelince adı görünür"
 }

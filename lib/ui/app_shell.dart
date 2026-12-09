@@ -736,11 +736,13 @@ class _AppShellState extends State<AppShell> {
                                           _selectedIndex,
                                           _controller.mode == PageMode.settings &&
                                               !_controller.onWatchPage,
-                                          currentLanguage
+                                          currentLanguage,
+                                          _controller.appearance.railIconsOnly
                                         ),
                                         (context) => skinRail
                                             ? SkinRail(
                                                 skin: skin,
+                                                iconsOnly: _controller.appearance.railIconsOnly,
                                                 destinations: [
                                                   for (final d in _destinations) (d.$2, d.$3, d.$4)
                                                 ],
@@ -927,7 +929,12 @@ class _AppShellState extends State<AppShell> {
   Widget _region(Object? Function() select, WidgetBuilder builder) => SelectBuilder(
       listenable: _controller, select: select, builder: (context, _, __) => builder(context));
 
-  Widget _navigationRail(BuildContext context) => GlidingNavigation(
+  Widget _navigationRail(BuildContext context) {
+    // Icons alone: the names show as tooltips and stay for screen readers.
+    final iconsOnly = _controller.appearance.railIconsOnly;
+    Widget named(String label, Widget icon) =>
+        iconsOnly ? Tooltip(message: label, child: icon) : icon;
+    return GlidingNavigation(
       selectedIndex: _selectedIndex,
       background: context.tones.chrome,
       child: NavigationRail(
@@ -936,8 +943,12 @@ class _AppShellState extends State<AppShell> {
         // A TV's few hundred pixels of height hold the
         // pages, search and settings with only the chosen
         // page named, as TV apps' rails do.
-        labelType: _tvRail ? NavigationRailLabelType.selected : NavigationRailLabelType.all,
-        minWidth: 76,
+        labelType: iconsOnly
+            ? NavigationRailLabelType.none
+            : _tvRail
+                ? NavigationRailLabelType.selected
+                : NavigationRailLabelType.all,
+        minWidth: iconsOnly ? 56 : 76,
         groupAlignment: -1,
         onDestinationSelected: _select,
         leading: _tvRail
@@ -957,12 +968,16 @@ class _AppShellState extends State<AppShell> {
         destinations: [
           for (final (i, d) in _destinations.indexed)
             NavigationRailDestination(
-              icon: GlassPlate(child: FillIcon(d.$2, d.$3, selected: i == _selectedIndex)),
-              selectedIcon: GlassPlate(child: FillIcon(d.$2, d.$3, selected: i == _selectedIndex)),
+              icon: named(
+                  d.$4, GlassPlate(child: FillIcon(d.$2, d.$3, selected: i == _selectedIndex))),
+              selectedIcon: named(
+                  d.$4, GlassPlate(child: FillIcon(d.$2, d.$3, selected: i == _selectedIndex))),
               label: GlassPlate(child: Text(d.$4)),
             ),
         ],
-      ));
+      ),
+    );
+  }
 
   /// The shown page's place in the bottom bar, for the way a phone's page
   /// change slides; null for a page that is not one of its tabs.

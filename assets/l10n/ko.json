@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "전원 연결 시와 동일",
   "Uses the playback strategy chosen for mains power": "전원 연결 시 선택한 재생 전략을 사용합니다",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. 절전 모드가 켜져 있을 때도 적용되며, 화면은 바로 바뀌고 스트림은 다음 동영상부터 바뀝니다",
-  "battery power saving laptop unplugged playback strategy": "배터리 절전 노트북 전원 분리 재생 전략"
+  "battery power saving laptop unplugged playback strategy": "배터리 절전 노트북 전원 분리 재생 전략",
+  "Side rail icons only": "사이드바에 아이콘만 표시",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "페이지 이름을 숨겨 사이드바를 좁게 합니다. 아이콘을 가리키면 이름이 표시됩니다"
 }

@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "प्लग इन होने जैसी ही",
   "Uses the playback strategy chosen for mains power": "मुख्य बिजली के लिए चुनी गई प्लेबैक रणनीति इस्तेमाल करती है",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}। बैटरी सेवर चालू होने पर भी; तस्वीर तुरंत बदलती है, स्ट्रीम अगले वीडियो से",
-  "battery power saving laptop unplugged playback strategy": "बैटरी बिजली बचत लैपटॉप अनप्लग प्लेबैक रणनीति"
+  "battery power saving laptop unplugged playback strategy": "बैटरी बिजली बचत लैपटॉप अनप्लग प्लेबैक रणनीति",
+  "Side rail icons only": "साइडबार में केवल आइकन",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "पेज के नाम छिपाकर साइडबार को पतला करता है; आइकन पर पॉइंटर ले जाने पर उसका नाम दिखता है"
 }

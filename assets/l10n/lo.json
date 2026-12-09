@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "ຄືກັບຕອນສຽບສາຍ",
   "Uses the playback strategy chosen for mains power": "ໃຊ້ຍຸດທະສາດການຫຼິ້ນທີ່ເລືອກໄວ້ສຳລັບໄຟບ້ານ",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. ໃຊ້ໄດ້ເມື່ອເປີດໂໝດປະຢັດແບັດເຕີຣີນຳ; ພາບປ່ຽນທັນທີ, ສະຕຣີມເລີ່ມແຕ່ວິດີໂອຕໍ່ໄປ",
-  "battery power saving laptop unplugged playback strategy": "ແບັດເຕີຣີ ປະຢັດພະລັງງານ ແລັບທັອບ ບໍ່ສຽບສາຍ ຍຸດທະສາດການຫຼິ້ນ"
+  "battery power saving laptop unplugged playback strategy": "ແບັດເຕີຣີ ປະຢັດພະລັງງານ ແລັບທັອບ ບໍ່ສຽບສາຍ ຍຸດທະສາດການຫຼິ້ນ",
+  "Side rail icons only": "ສະແດງແຕ່ໄອຄອນໃນແຖບຂ້າງ",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "ເຊື່ອງຊື່ໜ້າເພື່ອໃຫ້ແຖບແຄບລົງ; ຊີ້ໄປທີ່ໄອຄອນເພື່ອເບິ່ງຊື່ຂອງມັນ"
 }

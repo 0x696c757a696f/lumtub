@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Як пры падключэнні да сеткі",
   "Uses the playback strategy chosen for mains power": "Выкарыстоўвае стратэгію прайгравання, выбраную для сеткі",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Таксама пры ўключаным рэжыме эканоміі батарэі; карцінка мяняецца адразу, патокі — з наступнага відэа",
-  "battery power saving laptop unplugged playback strategy": "батарэя энергазберажэнне ноўтбук без зарадкі стратэгія прайгравання"
+  "battery power saving laptop unplugged playback strategy": "батарэя энергазберажэнне ноўтбук без зарадкі стратэгія прайгравання",
+  "Side rail icons only": "Толькі значкі на бакавой панэлі",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Хавае назвы старонак, каб панэль была вузейшай; пры навядзенні на значок паказваецца назва"
 }

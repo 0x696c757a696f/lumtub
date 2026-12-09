@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "電源接続時と同じ",
   "Uses the playback strategy chosen for mains power": "電源接続時に選んだ再生ポリシーを使います",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}。省電力モードのときも適用されます。映像はすぐに切り替わり、ストリームは次の動画から",
-  "battery power saving laptop unplugged playback strategy": "バッテリー 省電力 ノートPC 電源なし 再生ポリシー"
+  "battery power saving laptop unplugged playback strategy": "バッテリー 省電力 ノートPC 電源なし 再生ポリシー",
+  "Side rail icons only": "サイドバーをアイコンのみにする",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "ページ名を隠してサイドバーを細くします。アイコンにポインターを合わせると名前が表示されます"
 }

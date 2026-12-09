@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Igual a quando está ligado à tomada",
   "Uses the playback strategy chosen for mains power": "Usa a estratégia de reprodução escolhida para a corrente elétrica",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Também com a economia de bateria ativada; a imagem muda na hora, os streams a partir do próximo vídeo",
-  "battery power saving laptop unplugged playback strategy": "bateria economia de energia notebook desconectado estratégia de reprodução"
+  "battery power saving laptop unplugged playback strategy": "bateria economia de energia notebook desconectado estratégia de reprodução",
+  "Side rail icons only": "Apenas ícones na barra lateral",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Oculta os nomes das páginas para deixar a barra mais estreita; ao apontar para um ícone, o nome aparece"
 }

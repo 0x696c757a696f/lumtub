@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "כמו כשמחובר לחשמל",
   "Uses the playback strategy chosen for mains power": "משתמשת באסטרטגיית ההפעלה שנבחרה לחשמל מהרשת",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. גם כשחיסכון בסוללה פועל; התמונה מתחלפת מיד, הזרמים מהסרטון הבא",
-  "battery power saving laptop unplugged playback strategy": "סוללה חיסכון בחשמל מחשב נייד מנותק אסטרטגיית הפעלה"
+  "battery power saving laptop unplugged playback strategy": "סוללה חיסכון בחשמל מחשב נייד מנותק אסטרטגיית הפעלה",
+  "Side rail icons only": "סמלים בלבד בסרגל הצד",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "מסתיר את שמות הדפים כדי שהסרגל יהיה צר יותר; הצבעה על סמל מציגה את שמו"
 }

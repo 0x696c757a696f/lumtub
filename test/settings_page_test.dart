@@ -144,6 +144,13 @@ void main() {
     expect((controller.appearance.hideMenuBar, controller.appearance.hideTitleBar), (true, false));
     await flip('Hide the title bar');
     expect((controller.appearance.hideMenuBar, controller.appearance.hideTitleBar), (false, true));
+    // The legacy look has no menu bar to hide; its title bar still hides.
+    controller
+      ..appearance = controller.appearance.copyWith(skin: '')
+      ..notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('Hide the menu bar'), findsNothing);
+    expect(find.text('Hide the title bar'), findsOneWidget);
     await flip('Use the system title bar');
     expect(controller.appearance.systemTitleBar, isTrue);
     // The system's frame has neither bar to hide.

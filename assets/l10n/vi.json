@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Giống như khi cắm sạc",
   "Uses the playback strategy chosen for mains power": "Dùng chiến lược phát đã chọn cho nguồn điện",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Áp dụng cả khi bật tiết kiệm pin; hình ảnh đổi ngay, luồng từ video tiếp theo",
-  "battery power saving laptop unplugged playback strategy": "pin tiết kiệm điện máy tính xách tay rút sạc chiến lược phát"
+  "battery power saving laptop unplugged playback strategy": "pin tiết kiệm điện máy tính xách tay rút sạc chiến lược phát",
+  "Side rail icons only": "Chỉ hiện biểu tượng ở thanh bên",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Ẩn tên trang để thanh bên hẹp hơn; trỏ vào biểu tượng để xem tên"
 }

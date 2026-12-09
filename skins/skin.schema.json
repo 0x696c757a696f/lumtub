@@ -4741,6 +4741,10 @@
                 },
                 "innerDark": {
                   "$ref": "#/$defs/color"
+                },
+                "sunken": {
+                  "type": "boolean",
+                  "description": "Drawn pressed in from the start (wells, text boxes). 一开始就是凹进去的（凹槽、输入框）。"
                 }
               },
               "additionalProperties": false,

@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "Isto kao kad je priključeno",
   "Uses the playback strategy chosen for mains power": "Koristi strategiju reprodukcije odabranu za mrežno napajanje",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. Vrijedi i kad je uključena štednja baterije; slika se mijenja odmah, streamovi od sljedećeg videozapisa",
-  "battery power saving laptop unplugged playback strategy": "baterija ušteda energije prijenosnik isključen strategija reprodukcije"
+  "battery power saving laptop unplugged playback strategy": "baterija ušteda energije prijenosnik isključen strategija reprodukcije",
+  "Side rail icons only": "Samo ikone u bočnoj traci",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Skriva nazive stranica kako bi traka bila uža; kad pokažete na ikonu, prikazuje se njezin naziv"
 }

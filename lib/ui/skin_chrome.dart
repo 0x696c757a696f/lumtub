@@ -899,11 +899,15 @@ class SkinRail extends StatelessWidget {
       required this.skin,
       required this.destinations,
       required this.selected,
-      required this.onSelected});
+      required this.onSelected,
+      this.iconsOnly = false});
   final Skin skin;
   final List<(IconData, IconData, String)> destinations;
   final int? selected;
   final ValueChanged<int> onSelected;
+
+  /// The icons alone, their names as tooltips, in a narrower rail.
+  final bool iconsOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -913,7 +917,11 @@ class SkinRail extends StatelessWidget {
       surface: skin.sideBar,
       child: SizedBox(
         // Wider on a TV, where the labels are read from across the room.
-        width: Device.tv ? 108 : 84,
+        width: iconsOnly
+            ? (Device.tv ? 72 : 56)
+            : Device.tv
+                ? 108
+                : 84,
         // The rail runs the full height of the window, not just its items.
         height: double.infinity,
         child: SingleChildScrollView(
@@ -930,6 +938,7 @@ class SkinRail extends StatelessWidget {
                     : skin.navText ?? colors.onSurfaceVariant,
                 radius: radius,
                 plate: skin.sideBar,
+                iconOnly: iconsOnly,
                 onTap: () => onSelected(i),
               ),
               const SizedBox(height: Space.xs),
@@ -952,7 +961,10 @@ class _RailItem extends StatefulWidget {
       required this.color,
       required this.radius,
       required this.onTap,
-      this.plate});
+      this.plate,
+      this.iconOnly = false});
+
+  final bool iconOnly;
 
   /// The rail, whose colour the glow behind icon and label takes while
   /// the desktop shows through.
@@ -1024,21 +1036,28 @@ class _RailItemState extends State<_RailItem> {
                 width: double.infinity,
                 child: Column(children: [
                   // Words on a chosen item lie on its own solid surface.
-                  _plated(Icon(widget.icon, color: widget.color, size: 22)),
-                  const SizedBox(height: 2),
-                  // Shrunk a little rather than cut, so a long word such as
-                  // Subscriptions still reads in the narrow rail.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: _plated(Text(widget.label,
-                            maxLines: 1,
-                            style: TextStyle(
-                                fontSize: 12,
-                                color: widget.color,
-                                fontWeight: widget.selected ? FontWeight.w700 : null)))),
-                  ),
+                  if (widget.iconOnly)
+                    Tooltip(
+                        message: widget.label,
+                        excludeFromSemantics: true,
+                        child: _plated(Icon(widget.icon, color: widget.color, size: 22)))
+                  else ...[
+                    _plated(Icon(widget.icon, color: widget.color, size: 22)),
+                    const SizedBox(height: 2),
+                    // Shrunk a little rather than cut, so a long word such as
+                    // Subscriptions still reads in the narrow rail.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _plated(Text(widget.label,
+                              maxLines: 1,
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: widget.color,
+                                  fontWeight: widget.selected ? FontWeight.w700 : null)))),
+                    ),
+                  ],
                 ]),
               ),
             ),
@@ -1326,6 +1345,48 @@ MacButtons macButtonsIn(SkinTitleBar bar) {
     dark: bar.text.computeLuminance() > 0.4,
   );
 }
+
+/// The title bar and menu bar the legacy look (no skin) draws once its
+/// system title bar is hidden: plain, in [theme]'s own colours. Made again
+/// only when those colours change.
+Skin legacyBars(ThemeData theme) {
+  final colors = theme.colorScheme;
+  final key = (
+    theme.brightness,
+    colors.surface,
+    colors.onSurface,
+    colors.primary,
+    colors.outlineVariant,
+    colors.surfaceContainer
+  );
+  if (_legacyBars case (final known, final skin) when known == key) return skin;
+  String hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+  final skin = Skin.parse({
+    'lumtubSkin': 1,
+    'id': 'legacy',
+    'brightness': theme.brightness == Brightness.dark ? 'dark' : 'light',
+    'colors': {
+      'page': hex(colors.surface),
+      'text': hex(colors.onSurface),
+      'accent': hex(colors.primary),
+      'card': hex(colors.surfaceContainer),
+      'border': hex(colors.outlineVariant),
+    },
+    'window': {
+      'titleBar': {
+        'height': 32,
+        'surface': {
+          'fill': [hex(colors.surfaceContainer)]
+        },
+      },
+      'menuBar': {'height': 32},
+    },
+  }, folder: '', builtIn: true);
+  _legacyBars = (key, skin);
+  return skin;
+}
+
+(Object, Skin)? _legacyBars;
 
 bool usesSkinTitleBar(Skin? skin, {required bool systemTitleBar}) =>
     skin?.titleBar != null && !systemTitleBar && WindowFrame.supported;

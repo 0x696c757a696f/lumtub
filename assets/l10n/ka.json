@@ -4808,5 +4808,7 @@
   "Same as when plugged in": "იგივე, რაც ქსელზე ჩართვისას",
   "Uses the playback strategy chosen for mains power": "იყენებს ქსელის კვებისთვის არჩეულ დაკვრის სტრატეგიას",
   "{0}. Also with battery saver on; the picture follows at once, streams from the next video": "{0}. მოქმედებს ბატარეის დაზოგვის ჩართვისასაც; სურათი მაშინვე იცვლება, ნაკადები — შემდეგი ვიდეოდან",
-  "battery power saving laptop unplugged playback strategy": "ბატარეა ენერგიის დაზოგვა ლეპტოპი გამორთული დაკვრის სტრატეგია"
+  "battery power saving laptop unplugged playback strategy": "ბატარეა ენერგიის დაზოგვა ლეპტოპი გამორთული დაკვრის სტრატეგია",
+  "Side rail icons only": "გვერდით პანელზე მხოლოდ ხატულები",
+  "Hides the page names so the rail is narrower; pointing at an icon shows its name": "მალავს გვერდების სახელებს, რომ პანელი ვიწრო იყოს; ხატულაზე მითითებისას მისი სახელი ჩანს"
 }

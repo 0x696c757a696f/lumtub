@@ -99,4 +99,26 @@ void main() {
     expect(maxY, lessThan(52 * 1.25 / 2 + 2), reason: 'in the top lane');
     await tester.pumpWidget(const SizedBox());
   }, skip: core == null);
+
+  for (final playing in [false, true]) {
+    testWidgets('no frames are asked for while no message is near (playing: $playing)',
+        (tester) async {
+      final player = FakePlayer()
+        ..state =
+            FakePlayer().state.copyWith(position: const Duration(seconds: 1), playing: playing);
+      final overlay = DanmakuOverlay(player)
+        ..start(const DanmakuSettings(enabled: true, seconds: 16), live: false);
+      overlay.add([message('a', 'much later', 60000)]);
+      await tester.pumpWidget(Directionality(
+          textDirection: TextDirection.ltr,
+          child: DanmakuLayer(overlay: ValueNotifier<DanmakuOverlay?>(overlay))));
+      await tester.pump(const Duration(milliseconds: 16));
+      // Each frame redraws the whole window: a poll for messages must not
+      // ask for one.
+      await tester.binding.delayed(const Duration(seconds: 3));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      overlay.stop();
+    }, skip: core == null);
+  }
 }

@@ -138,10 +138,8 @@ pub fn cues_in(source: &str, keep_lines: bool) -> Vec<Cue> {
 /// Keeps the last cue of [out] on to [end] when a cue repeating only its
 /// line starts while it shows.
 fn hold_last(out: &mut [Cue], start: u64, end: u64) {
-    if let Some(last) = out.last_mut() {
-        if start <= last.end && end > last.end {
-            last.end = end;
-        }
+    if let Some(last) = out.last_mut().filter(|l| start <= l.end && end > l.end) {
+        last.end = end;
     }
 }
 

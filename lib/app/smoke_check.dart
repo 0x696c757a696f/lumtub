@@ -745,6 +745,41 @@ Escaping the box meant to hold them, and a technical talk
     };
   }
 
+  /// Lets the video fill the window, then leaves the mouse to the script
+  /// that started the check (windows/packaging/fill-window-check.ps1): a
+  /// file named by LUMTUB_SMOKE_FILL_WINDOW_READY appears once the video
+  /// fills the window, and the check waits up to 30 s for the mouse to
+  /// bring the page back.
+  Future<Map<String, Object?>> _smokeFillWindow() async {
+    VideoState? video;
+    void visit(Element element) {
+      if (video != null) return;
+      if (element is StatefulElement && element.state is VideoState) {
+        video = element.state as VideoState;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(visit);
+    final state = video;
+    if (state == null) return {'entered': false, 'left': false};
+    await toggleFillWindow(state);
+    await Future<void>.delayed(const Duration(seconds: 2));
+    final entered = fillingWindow.value;
+    final ready = Platform.environment['LUMTUB_SMOKE_FILL_WINDOW_READY'];
+    if (ready != null && entered) await File(ready).writeAsString('filling');
+    final clock = Stopwatch()..start();
+    while (entered && fillingWindow.value && clock.elapsed < const Duration(seconds: 30)) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    return {
+      'entered': entered,
+      'left': entered && !fillingWindow.value,
+      'seconds': clock.elapsedMilliseconds / 1000,
+    };
+  }
+
   /// Waits until [player] is five seconds into a video with a picture.
   Future<Map<String, Object?>> _smokeWatch(Player player, String picture,
       {Duration wait = const Duration(seconds: 60)}) async {
@@ -774,6 +809,9 @@ Escaping the box meant to hold them, and a technical talk
         player.state.position >= const Duration(seconds: 3) && (player.state.width ?? 0) > 0;
     final hold = int.tryParse(Platform.environment['LUMTUB_SMOKE_HOLD'] ?? '') ?? 0;
     final held = played && hold > 0 ? await _smokeHold(player, Duration(seconds: hold)) : null;
+    final fill = played && Platform.environment['LUMTUB_SMOKE_FILL_WINDOW'] == '1'
+        ? await _smokeFillWindow()
+        : null;
     final result = <String, Object?>{
       'played': played,
       'seconds': clock.elapsedMilliseconds / 1000,
@@ -782,6 +820,7 @@ Escaping the box meant to hold them, and a technical talk
       'error': playbackError,
       if (!Platform.isIOS) 'direct': _directOutput,
       if (held != null) 'hold': held,
+      if (fill != null) 'fillWindow': fill,
     };
     final native = player.platform;
     if (native is NativePlayer) {

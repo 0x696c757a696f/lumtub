@@ -1265,6 +1265,15 @@ jobs:
         run: |
           $exe = (Get-ChildItem "$env:RUNNER_TEMP/app" -Recurse -Filter lumtub.exe | Select-Object -First 1).FullName
           windows/packaging/under-window-check.ps1 $exe "$env:RUNNER_TEMP/sdr.mp4" "$env:RUNNER_TEMP/hdr/sdr"
+      - name: Leave fill window after dragging the window
+        # Drags the picture of a video filling the window with the real
+        # mouse, then right-clicks it to bring the page back
+        # (windows/packaging/fill-window-check.ps1).
+        if: always()
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP/app" -Recurse -Filter lumtub.exe | Select-Object -First 1).FullName
+          windows/packaging/fill-window-check.ps1 $exe "$env:RUNNER_TEMP/sdr.mp4" "$env:RUNNER_TEMP/hdr/fill-window"
       - name: Upload the HDR check
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

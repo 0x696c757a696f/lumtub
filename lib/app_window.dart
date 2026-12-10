@@ -125,6 +125,14 @@ class AppWindow {
       int Function(int, int, int, int)>('SendMessageW');
   static final _releaseCapture =
       _user32?.lookupFunction<Int32 Function(), int Function()>('ReleaseCapture');
+  static final _postMessage = _user32?.lookupFunction<
+      Int32 Function(IntPtr, Uint32, IntPtr, IntPtr),
+      int Function(int, int, int, int)>('PostMessageW');
+  static final _getCursorPos =
+      _user32?.lookupFunction<Int32 Function(Pointer<_Point>), int Function(Pointer<_Point>)>(
+          'GetCursorPos');
+  static final _screenToClient = _user32?.lookupFunction<Int32 Function(IntPtr, Pointer<_Point>),
+      int Function(int, Pointer<_Point>)>('ScreenToClient');
   static final _removeProp = _user32?.lookupFunction<IntPtr Function(IntPtr, Pointer<Utf16>),
       int Function(int, Pointer<Utf16>)>('RemovePropW');
 
@@ -137,7 +145,7 @@ class AppWindow {
       _wsMaximizeBox = 0x10000,
       _wsMinimizeBox = 0x20000,
       _wsSysMenu = 0x80000;
-  static const _wmNcLButtonDown = 0xA1, _htCaption = 2, _htBottomRight = 17;
+  static const _wmNcLButtonDown = 0xA1, _wmLButtonUp = 0x202, _htCaption = 2, _htBottomRight = 17;
 
   static int? _handle;
 
@@ -380,10 +388,44 @@ class AppWindow {
     if (window == null) return;
     _releaseCapture!();
     _sendMessage!(window, _wmNcLButtonDown, hit, 0);
+    if (Platform.environment['LUMTUB_DRAG_RELEASE'] != '0') _releaseInView(window);
   }
+
+  /// The system's move and size loop takes the button's release, so
+  /// Flutter's view never sees it and keeps the mouse pressed: the next
+  /// left click only ends that press, and a right click is not seen at all.
+  /// The release goes to the view once the loop is over.
+  static void _releaseInView(int window) {
+    final className = 'FLUTTERVIEW'.toNativeUtf16();
+    final point = calloc<_Point>();
+    try {
+      final view = _findWindowEx!(window, 0, className, nullptr);
+      if (view == 0) return;
+      if (_getCursorPos!(point) == 0 || _screenToClient!(view, point) == 0) {
+        point.ref
+          ..x = 0
+          ..y = 0;
+      }
+      _postMessage!(view, _wmLButtonUp, 0, _mouseLParam(point.ref.x, point.ref.y));
+    } finally {
+      calloc.free(className);
+      calloc.free(point);
+    }
+  }
+
+  /// A mouse message's position: x in the low word, y in the high word,
+  /// each as 16 signed bits.
+  static int _mouseLParam(int x, int y) => ((y & 0xFFFF) << 16) | (x & 0xFFFF);
 
   /// Read by the runner's window_placement.cpp; keep the two in step.
   static const _pipProperty = 'LumtubPictureInPicture';
+}
+
+final class _Point extends Struct {
+  @Int32()
+  external int x;
+  @Int32()
+  external int y;
 }
 
 final class _Rect extends Struct {

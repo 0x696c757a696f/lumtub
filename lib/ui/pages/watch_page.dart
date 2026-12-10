@@ -1141,7 +1141,10 @@ class _Player extends StatelessWidget {
                               ),
                         onEnterFullscreen: () {
                           // 铺满窗口 keeps the window as it is.
-                          if (fillingWindow.value) return Future.value();
+                          if (fillingWindow.value) {
+                            logInfo('Fill window on');
+                            return Future.value();
+                          }
                           logInfo('Full screen on (${byRotation() ? 'turned sideways' : 'asked'})');
                           WindowChrome.fullscreen.value = true;
                           // Turned sideways: the bars hide, and the screen still
@@ -1165,7 +1168,7 @@ class _Player extends StatelessWidget {
                           return defaultEnterNativeFullscreen();
                         },
                         onExitFullscreen: () {
-                          logInfo('Full screen off');
+                          logInfo(fillingWindow.value ? 'Fill window off' : 'Full screen off');
                           WindowChrome.fullscreen.value = false;
                           onExit();
                           if (fillingWindow.value) {

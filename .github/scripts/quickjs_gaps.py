@@ -11,9 +11,10 @@ native/lumtub_core/src/js_polyfills.js (see quickjs-gaps.yml).
    every property name used anywhere.
 3. The same probe runs in Node and in the core's QuickJS. What Node has
    and QuickJS lacks (globals, statics like `Object.groupBy`, built-in
-   methods whose names the code uses) is a gap once the solver, answering
-   real challenges in Node, is seen reading it (gaps.mjs trace): the player
-   holds much it never runs while answering.
+   methods whose names the code uses) is a gap only if the solver,
+   answering real challenges in Node, reads it (gaps.mjs trace) and gives
+   other answers or fails once it is taken away (gaps.mjs without): the
+   player holds much it never runs or only tests for.
 4. Gaps already filled are kept; new ones go to polyfill.mjs, which builds
    them from the pinned core-js. A gap core-js has nothing for fails the run.
 
@@ -174,28 +175,55 @@ if read_globals:
 for item in read_statics:
     owner, name = item.split(".", 1)
     candidates.setdefault(owner, []).append(name)
-called = []
+read = []
 if candidates:
     traced = node("gaps.mjs", "trace", write("candidates.json", json.dumps(candidates)), solver)
-    called = json.loads(traced.stdout)["called"]
-read = sorted(
-    n if o == "globalThis" else f"{o}.{n}" for o, names in candidates.items() for n in names
+    read = json.loads(traced.stdout)["called"]
+
+
+def owner_and_name(item):
+    if ".prototype." in item:
+        o, n = item.split(".prototype.", 1)
+        return f"{o}.prototype", n
+    return ("globalThis", item) if "." not in item else tuple(item.split(".", 1))
+
+
+def answers_without(items):
+    """The solver's answers in Node with [items] taken away, or its error."""
+    remove = {}
+    for item in items:
+        o, n = owner_and_name(item)
+        remove.setdefault(o, []).append(n)
+    out = node("gaps.mjs", "without", write("without.json", json.dumps(remove)), solver)
+    return json.loads(out.stdout)
+
+
+# What is read is needed only if the answers change without it: first all
+# together, then each alone; when only the whole set matters, all of it.
+baseline = answers_without([])
+if "error" in baseline:
+    sys.exit(f"The solver failed in Node: {baseline['error']}")
+needed = []
+if read and answers_without(read) != baseline:
+    needed = [item for item in read if answers_without([item]) != baseline] or read
+idle = sorted(
+    {n if o == "globalThis" else f"{o}.{n}" for o, names in candidates.items() for n in names}
+    - set(needed)
 )
-idle = [item for item in read if item not in called]
-globals_ = [c for c in called if "." not in c]
-statics = [c for c in called if "." in c and ".prototype." not in c]
-methods = [c for c in called if ".prototype." in c]
+globals_ = [c for c in needed if "." not in c]
+statics = [c for c in needed if "." in c and ".prototype." not in c]
+methods = [c for c in needed if ".prototype." in c]
 
 report = [f"## QuickJS gaps on player {player_id}", ""]
 for title, items in (
-    ("Globals QuickJS lacks that the solver read", globals_),
-    ("Static members QuickJS lacks that the solver read", statics),
-    ("Built-in methods QuickJS lacks that the solver called", methods),
-    ("QuickJS lacks these too, but the solver never touched them", idle),
+    ("Globals QuickJS lacks that the answers depend on", globals_),
+    ("Static members QuickJS lacks that the answers depend on", statics),
+    ("Built-in methods QuickJS lacks that the answers depend on", methods),
+    ("QuickJS lacks these too, but the answers come out the same without them", idle),
 ):
     report.append(f"- {title}: {', '.join(f'`{i}`' for i in items) or 'none'}")
 gaps = {"globals": globals_, "statics": statics, "prototypes": methods}
-found = called
+found = needed
 
 
 def finish(lines):

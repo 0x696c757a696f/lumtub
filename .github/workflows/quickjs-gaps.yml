@@ -5,7 +5,7 @@ name: QuickJS gaps
 # such a thing (structuredClone, 2026-12-06) breaks them. Every day, after
 # yt-dlp's nightly, this reads the newest solver and today's player with
 # the solver's own parser, asks QuickJS and Node what of it each has, and
-# keeps what the solver really reads while answering, traced in Node
+# keeps what the solver, run in Node, reads and cannot answer right without
 # (.github/scripts/quickjs_gaps.py). Exactly the missing pieces are built
 # from the pinned core-js into native/lumtub_core/src/js_polyfills.js; a
 # core with them must lack nothing and give Deno's answers before the

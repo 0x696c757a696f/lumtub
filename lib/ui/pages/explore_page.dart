@@ -112,21 +112,20 @@ class _ExplorePageState extends State<ExplorePage> {
       if (subNow != null) subNow.label,
       if (controller.exploreLeafNow case final leafNow?) leafNow.label
     ].join(' · ');
+    final when =
+        _whenLabel((period: controller.explorePeriod, beforeAi: controller.exploreBeforeAi));
     final subtitle = switch (mode) {
       ExploreMode.curated =>
         tr('{0} · Relevant full-length videos, less clickbait, up to 3 per channel', [name]),
-      ExploreMode.popular when topic.mix => tr(
-          'All · most watched {0} across the zones, at most 2 per channel',
-          [controller.explorePeriod.label]),
-      ExploreMode.popular => tr('{0} · most watched {1}', [name, controller.explorePeriod.label]),
+      ExploreMode.popular when topic.mix =>
+        tr('All · most watched {0} across the zones, at most 2 per channel', [when]),
+      ExploreMode.popular => tr('{0} · most watched {1}', [name, when]),
       ExploreMode.forYou => tr('{0} · Based on your watch history', [name]),
       ExploreMode.gems => tr('{0} · Great videos with under 50K views', [name]),
       ExploreMode.fresh =>
         tr('{0} · New this week, under 5,000 views, from channels you have not watched', [name]),
-      ExploreMode.long => '${tr('{0} · most watched {1}', [
-              name,
-              controller.explorePeriod.label
-            ])} · ${SearchDuration.long.label}',
+      ExploreMode.long =>
+        '${tr('{0} · most watched {1}', [name, when])} · ${SearchDuration.long.label}',
       ExploreMode.latest => tr('{0} · Latest uploads', [name]),
       ExploreMode.liveViewers => tr('{0} live · By viewers', [name]),
       ExploreMode.liveLatest => tr('{0} live · Just started', [name]),
@@ -192,7 +191,7 @@ class _ExplorePageState extends State<ExplorePage> {
         controller.preferences.exploreRegion != ExploreRegion.any,
         controller.preferences.exploreLanguage != ExploreLanguage.any,
         controller.exploreQuality != SearchQuality.any,
-        !live && controller.exploreBeforeAi,
+        mode.hasBeforeAi && controller.exploreBeforeAi,
       ].where((changed) => changed).length;
 
   /// A phone's filters, in a sheet that follows the page as they change.
@@ -217,6 +216,10 @@ class _ExplorePageState extends State<ExplorePage> {
         ),
       );
 
+  /// A choice of the time list by its name.
+  static String _whenLabel(ExploreWhen when) =>
+      when.beforeAi ? tr('Before generative AI') : when.period.label;
+
   /// The period, filters and shuffle beside the order.
   List<Widget> _filters(BuildContext context) {
     final section = controller.exploreSection;
@@ -226,15 +229,17 @@ class _ExplorePageState extends State<ExplorePage> {
     final loader = controller.explore;
     final loading = loader == null || loader.loading;
     return [
-      if (mode.hasPeriod)
-        OptionChip(
+      // The periods and before generative AI are one list: a period that
+      // ends now and a date bound before it would find nothing together.
+      if (mode.hasPeriod || mode.hasBeforeAi)
+        OptionChip<ExploreWhen>(
           icon: AppIcons.calendar,
-          value: controller.explorePeriod,
-          values: explorePeriods,
-          label: (v) => v.label,
-          item: (v) => v.label,
-          changed: false,
-          onSelected: (v) => controller.setExplore(period: v),
+          value: (period: controller.explorePeriod, beforeAi: controller.exploreBeforeAi),
+          values: exploreWhens(mode),
+          label: _whenLabel,
+          item: _whenLabel,
+          changed: !mode.hasPeriod && controller.exploreBeforeAi,
+          onSelected: (v) => controller.setExplore(period: v.period, beforeAi: v.beforeAi),
         ),
       OptionChip(
         icon: AppIcons.shapes,
@@ -291,14 +296,6 @@ class _ExplorePageState extends State<ExplorePage> {
         changed: controller.exploreQuality != SearchQuality.any,
         onSelected: (v) => controller.setExplore(quality: v),
       ),
-      if (!live)
-        FilterChip(
-          avatar: Icon(AppIcons.hourglassMedium, size: 18),
-          label: Text(tr('Before generative AI')),
-          tooltip: tr('Only videos published before 30 November 2022, when ChatGPT came out'),
-          selected: controller.exploreBeforeAi,
-          onSelected: (on) => controller.setExplore(beforeAi: on),
-        ),
       if (topic.mix)
         ActionChip(
           avatar: Icon(AppIcons.arrowsClockwise, size: 18),
@@ -596,7 +593,7 @@ class _ExplorePageState extends State<ExplorePage> {
     return [
       if (c.exploreQuality != SearchQuality.any)
         (c.exploreQuality.label, () => c.setExplore(quality: SearchQuality.any)),
-      if (!live && c.exploreBeforeAi)
+      if (mode.hasBeforeAi && c.exploreBeforeAi)
         (tr('Before generative AI'), () => c.setExplore(beforeAi: false)),
       if (c.exploreView != c.exploreViews.first)
         (c.exploreView.label, () => c.setExplore(view: c.exploreViews.first)),

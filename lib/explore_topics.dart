@@ -754,6 +754,10 @@ enum ExploreMode {
   /// chosen period, all time unless picked otherwise.
   bool get hasPeriod => this == popular || this == long;
 
+  /// Whether "before generative AI" applies: not to streams, nor to
+  /// 新人新作, which is this week's videos.
+  bool get hasBeforeAi => !live && this != fresh;
+
   /// Whether the list shows the most watched first: by views, or by
   /// people watching now for streams.
   bool get byViews => this == popular || this == long || this == liveViewers;
@@ -767,10 +771,33 @@ const gemMaxViews = 50000;
 /// (Wander's own is wander_store.rs `BEFORE_AI`).
 final beforeGenerativeAi = DateTime.utc(2022, 11, 30);
 
-/// Whether [item] was surely published before [beforeGenerativeAi]. A
-/// listing says only about when ("3 years ago"), read as the latest it
-/// could be, so a video near the day is left out rather than let in.
-bool publishedBeforeAi(VideoItem item) => item.published?.isBefore(beforeGenerativeAi) ?? false;
+/// What a search adds to its words to be answered only with videos
+/// published before [beforeGenerativeAi]: YouTube bounds the search itself,
+/// so a most-watched list is the most watched of those years rather than of
+/// all time with the newer ones dropped afterwards.
+const beforeAiOperator = 'before:2022-11-30';
+
+/// Whether [item] was surely published on or after [beforeGenerativeAi].
+/// A listing says only about when ("4 years ago"), read as the latest it
+/// could be; the video may be up to one such unit older, so it is left out
+/// only when even the earliest it could be is not before the day. Without a
+/// date nothing is guessed: the search was bounded already. A list's time
+/// cannot be told from an exact one, so each is read as about.
+bool publishedAfterAi(VideoItem item) {
+  final published = item.published;
+  if (published == null) return false;
+  final ago = DateTime.now().difference(published);
+  // YouTube counts in the largest unit that fits: years past a year,
+  // months past a month, and so on.
+  final unit = ago >= const Duration(days: 365)
+      ? const Duration(days: 365)
+      : ago >= const Duration(days: 30)
+          ? const Duration(days: 30)
+          : ago >= const Duration(days: 7)
+              ? const Duration(days: 7)
+              : const Duration(days: 1);
+  return !published.subtract(unit).isBefore(beforeGenerativeAi);
+}
 
 /// 新人新作: this week's videos of at least a minute with at most this many
 /// views, from channels not followed or watched.
@@ -785,41 +812,56 @@ const explorePeriods = [
   SearchUploadDate.any
 ];
 
+/// A choice of the explore page's time list: a [period] the most watched
+/// are counted over, or only videos from before generative AI.
+typedef ExploreWhen = ({SearchUploadDate period, bool beforeAi});
+
+/// The time list of [mode]: its periods, if it counts over any, then
+/// before generative AI, which bounds every period but all time, so the
+/// two are one choice.
+List<ExploreWhen> exploreWhens(ExploreMode mode) => [
+      for (final period in mode.hasPeriod ? explorePeriods : const [SearchUploadDate.any])
+        (period: period, beforeAi: false),
+      if (mode.hasBeforeAi) (period: SearchUploadDate.any, beforeAi: true),
+    ];
+
 /// YouTube's `sp` for a zone shown by [mode]: the most viewed of [period]
 /// (long videos too), the newest, the most relevant (of the year, or of all time for 精选;
 /// ranked or filtered here afterwards), or live streams. Search
 /// cannot ask for upcoming or past streams, so those come from the newest
-/// videos, kept here by their live status.
+/// videos, kept here by their live status. [beforeAi] takes off the
+/// periods a mode searches in: those years have none of their videos.
 String exploreParams(
   ExploreMode mode, {
   SearchUploadDate period = SearchUploadDate.any,
   SearchDuration duration = SearchDuration.any,
   SearchQuality quality = SearchQuality.any,
   bool recent = false,
+  bool beforeAi = false,
 }) =>
     switch (mode) {
       // 前沿研究's 精选 is what is new: the most relevant of the past year.
       ExploreMode.curated => searchParams(
           type: SearchFilter.videos,
-          date: recent ? SearchUploadDate.year : SearchUploadDate.any,
+          date: recent && !beforeAi ? SearchUploadDate.year : SearchUploadDate.any,
           duration: duration,
           quality: quality)!,
       ExploreMode.popular => searchParams(
           type: SearchFilter.videos,
           sort: SearchSort.views,
-          date: period,
+          date: beforeAi ? SearchUploadDate.any : period,
           duration: duration,
           quality: quality)!,
       ExploreMode.latest => searchParams(
           type: SearchFilter.videos, sort: SearchSort.date, duration: duration, quality: quality)!,
       ExploreMode.forYou => searchParams(
           type: SearchFilter.videos,
-          date: SearchUploadDate.month,
+          date: beforeAi ? SearchUploadDate.any : SearchUploadDate.month,
           duration: duration,
           quality: quality)!,
       ExploreMode.gems => searchParams(
           type: SearchFilter.videos,
-          date: SearchUploadDate.year,
+          date: beforeAi ? SearchUploadDate.any : SearchUploadDate.year,
           duration: duration,
           quality: quality)!,
       ExploreMode.fresh => searchParams(
@@ -830,7 +872,7 @@ String exploreParams(
       ExploreMode.long => searchParams(
           type: SearchFilter.videos,
           sort: SearchSort.views,
-          date: period,
+          date: beforeAi ? SearchUploadDate.any : period,
           duration: SearchDuration.long,
           quality: quality)!,
       ExploreMode.liveViewers =>

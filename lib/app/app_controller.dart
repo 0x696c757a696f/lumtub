@@ -1361,8 +1361,17 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// The play whose refused addresses were already resolved once more.
   int? _resolvedAgain;
 
-  /// The play whose quick start was refused twice and went to yt-dlp.
+  /// The play whose quick start was refused with every new visitor and
+  /// went to yt-dlp.
   int? _ytDlpAfterQuick;
+
+  /// How many times a quick start's address refused at once is asked again
+  /// as a new visitor before yt-dlp is asked.
+  static const quickVisitorTries = 3;
+
+  /// The play and how many new visitors its quick start has asked as.
+  (int, int) _quickRetried = (-1, 0);
+  int _quickRetries(int serial) => _quickRetried.$1 == serial ? _quickRetried.$2 : 0;
 
   /// The answer the opened addresses came from.
   ResolvedVideo? _openedVideo;

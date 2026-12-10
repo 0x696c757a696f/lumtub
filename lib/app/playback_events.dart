@@ -472,19 +472,32 @@ extension PlaybackEvents on AppController {
         // Resolved ahead and refused at once: asked again, the quick start
         // too, which usually answers in a fraction of a second where
         // yt-dlp takes several; a quick start's own address refused is
-        // asked again as a new visitor. Refused again, yt-dlp resolves it
-        // when the refused address was a quick start's, else libmpv's
-        // ytdl_hook resolves the video itself.
+        // asked again as a new visitor, up to [AppController.quickVisitorTries]
+        // times. Refused still, yt-dlp resolves it when the refused address
+        // was a quick start's, else libmpv's ytdl_hook resolves the video
+        // itself.
         if (_resolvedAgain != _playSerial) {
           _resolvedAgain = _playSerial;
-          if (refused != null) streams?.quickRetry(refused);
+          if (refused != null && (streams?.quickRetry(refused) ?? false)) {
+            _quickRetried = (_playSerial, 1);
+          }
           logWarn(
               'Prefetched address did not play ($message; $_openedOrigin); resolving ${item.id} again');
           unawaited(_open(item, _playSerial, start: start, quickAgain: true));
         } else if (_ytDlpAfterQuick != _playSerial &&
             refused != null &&
+            _quickRetries(_playSerial) < AppController.quickVisitorTries &&
+            (streams?.quickRetry(refused) ?? false)) {
+          // A quick start refused again: each new visitor costs a fraction
+          // of a second, yt-dlp several, so a few more are asked first.
+          _quickRetried = (_playSerial, _quickRetries(_playSerial) + 1);
+          logWarn(
+              'Quick start address did not play ($message; $_openedOrigin); asking again as a new visitor (${_quickRetried.$2} of ${AppController.quickVisitorTries})');
+          unawaited(_open(item, _playSerial, start: start, quickAgain: true));
+        } else if (_ytDlpAfterQuick != _playSerial &&
+            refused != null &&
             (streams?.quickRefused(refused) ?? false)) {
-          // A quick start refused twice: yt-dlp asks once before the video
+          // A quick start refused with every new visitor: yt-dlp asks once before the video
           // leaves YouTube for Piped and Invidious.
           _ytDlpAfterQuick = _playSerial;
           logWarn(

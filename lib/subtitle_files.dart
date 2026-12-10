@@ -290,6 +290,22 @@ class SubtitleFiles {
   /// follows playback, handing each new stretch to [save], and completes
   /// with the whole track, or with null once [save] says it is no longer
   /// shown. [rest] is null when the text is all there.
+  /// The [parts] of a translation cut like [pieces], each at its piece's
+  /// time; an empty part's piece shows with the next one's words.
+  static List<({String timing, String text})> _joined(
+      List<({String timing, int weight})> pieces, List<String> parts) {
+    final out = <({String timing, String text})>[];
+    String? from;
+    for (final (n, part) in parts.indexed) {
+      final timing = pieces[n].timing;
+      from ??= timing.split('-->').first.trim();
+      if (part.isEmpty) continue;
+      out.add((timing: '$from --> ${timing.split('-->').last.trim()}', text: part));
+      from = null;
+    }
+    return out;
+  }
+
   static bool _isAsr(String url) => Uri.parse(url).queryParameters['kind'] == 'asr';
 
   Future<({String text, Future<String?>? rest})> _translate(String vtt, String tlang,
@@ -426,7 +442,7 @@ class SubtitleFiles {
             if (pieces[c].length < 2)
               (timing: cues[c].timing, text: text)
             else if (parts[k++] case final cut when cut.length == pieces[c].length)
-              for (final (n, part) in cut.indexed) (timing: pieces[c][n].timing, text: part)
+              ..._joined(pieces[c], cut)
             else
               (timing: cues[c].timing, text: text),
       ];
@@ -606,12 +622,28 @@ class WebVtt {
           if (_unescape(line.replaceAll(_tag, '')).trim() case final clean when clean.isNotEmpty)
             clean,
       ];
-      if (text.isNotEmpty && text.first == previous) text = text.sublist(1);
+      if (text.isNotEmpty && text.first == previous) {
+        text = text.sublist(1);
+        // Roll-up captions scroll the last line up on its own for a moment
+        // before the next one comes in: it stays shown.
+        if (text.isEmpty) {
+          if (cues.lastOrNull case final last?) cues.last = held(last, lines[at].trim());
+          continue;
+        }
+      }
       if (text.isEmpty) continue;
       previous = text.last;
       cues.add((timing: lines[at].trim(), text: text.join(' ')));
     }
     return cues;
+  }
+
+  /// [cue] kept on to the end of [timing] when [timing] starts while it
+  /// shows and ends after it.
+  static ({String timing, String text}) held(({String timing, String text}) cue, String timing) {
+    final start = startOf(timing), end = endOf(timing);
+    if (start > endOf(cue.timing) || end <= endOf(cue.timing)) return cue;
+    return (timing: '${cue.timing.split('-->').first.trim()} --> ${_stamp(end)}', text: cue.text);
   }
 
   static final _sentenceEnd = RegExp(r'[.!?。！？…؟۔।॥։።။།‼⁇]["”’」』»)）]*$');
@@ -698,9 +730,10 @@ class WebVtt {
   static int width(String text) => text.length + unspacedScript.allMatches(text).length;
 
   /// [text] cut into as many pieces as [weights], each about as wide as its
-  /// share: after punctuation where one is near, else at a space, else
-  /// between two letters of a script written without spaces. Just [text]
-  /// when there is nowhere to cut.
+  /// share: after punctuation, else at a space, never inside a word. Where
+  /// no such place is near where a piece should end, that piece is left
+  /// empty and its words show with the next one's. Just [text] when there
+  /// is nowhere to cut at all.
   static List<String> splitLike(String text, List<int> weights) {
     text = text.trim();
     final total = weights.fold(0, (a, b) => a + b);
@@ -720,19 +753,19 @@ class WebVtt {
             ? 0
             : (_clauseTail.hasMatch(prev) || _sentenceEnd.hasMatch(prev) ? 3 : 2);
       }
-      if (_unspaced(prev, next)) return 1;
       return 0;
     }
 
     final share = full / weights.length;
-    final cuts = <int>[];
+    // Where each piece ends; null joins it to the next.
+    final cuts = <int?>[];
+    var last = 0;
     var used = 0;
     for (var i = 0; i < weights.length - 1; i++) {
       used += weights[i];
       final target = full * used / total;
       int? best;
       var bestCost = double.infinity;
-      final last = cuts.isEmpty ? 0 : cuts.last;
       for (var k = last + 1; k < chars.length; k++) {
         final q = quality(k);
         if (q == 0) continue;
@@ -742,16 +775,26 @@ class WebVtt {
           best = k;
         }
       }
-      if (best == null) return [text];
+      // A place further off than half a piece would show words long
+      // before or after they are said.
+      if (best != null && (before[best] - target).abs() > share / 2) best = null;
+      if (best != null) last = best;
       cuts.add(best);
     }
+    if (cuts.every((c) => c == null)) return [text];
     final parts = <String>[];
     var from = 0;
     for (final k in [...cuts, chars.length]) {
-      parts.add(chars.sublist(from, k).join().trim());
+      if (k == null) {
+        parts.add('');
+        continue;
+      }
+      final part = chars.sublist(from, k).join().trim();
+      if (part.isEmpty) return [text];
+      parts.add(part);
       from = k;
     }
-    return parts.any((p) => p.isEmpty) ? [text] : parts;
+    return parts;
   }
 
   /// [splitLike] for each of [asks] at once.

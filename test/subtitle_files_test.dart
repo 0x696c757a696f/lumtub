@@ -572,11 +572,31 @@ Ok, finita la chicca.
     expect([for (final c in original) c.timing], [for (final c in cues) c.timing]);
   });
 
+  test('a roll-up line scrolling up alone leaves no gap', () {
+    const rollUp =
+        'WEBVTT\n\n00:01:27.119 --> 00:01:29.421 align:start line:76%\nPUMMELED, IT\nSICKENED ME TO\n\n'
+        '00:01:29.421 --> 00:01:29.555 align:start line:76%\nSICKENED ME TO\n \n\n'
+        '00:01:29.555 --> 00:01:30.823 align:start line:76%\nSICKENED ME TO\nDISCUSS SOMETHING\n';
+    for (final cues in [WebVtt.dartCues(rollUp), WebVtt.cues(rollUp)]) {
+      expect([
+        for (final c in cues) c.timing
+      ], [
+        '00:01:27.119 --> 00:01:29.555',
+        '00:01:29.555 --> 00:01:30.823 align:start line:76%',
+      ]);
+    }
+  });
+
   test('cuts a translation like the lines of its original', () {
     expect(WebVtt.splitLike('one two, three four five six', [8, 20]),
         ['one two,', 'three four five six']);
     expect(WebVtt.splitLike('我们今天去公园，然后回家吃饭', [10, 10]), ['我们今天去公园，', '然后回家吃饭']);
-    expect(WebVtt.splitLike('我们今天去公园然后回家吃饭睡觉', [1, 1, 1]).length, 3);
+    // Never inside a word: with nowhere to cut, the sentence shows whole.
+    expect(WebVtt.splitLike('我们今天去公园然后回家吃饭睡觉', [1, 1, 1]), ['我们今天去公园然后回家吃饭睡觉']);
+    expect(WebVtt.splitLike('能够提起公诉的执法部门。', [24, 10]), ['能够提起公诉的执法部门。']);
+    // A piece with no place near its end shows with the next one.
+    expect(WebVtt.splitLike('我的意思是那种可以逮捕人而不用担心，遭到训斥', [10, 10, 10]),
+        ['', '我的意思是那种可以逮捕人而不用担心，', '遭到训斥']);
     expect(WebVtt.splitLike('abcdef', [1, 1]), ['abcdef']);
     final long = 'parola ' * 60;
     final parts = WebVtt.splitLike(long, [30, 30, 30, 30]);

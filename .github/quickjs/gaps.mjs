@@ -16,9 +16,24 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
+// A new context has only the language's own globals; Node's web ones
+// (structuredClone, atob, TextEncoder, ...) are lent to it, so code runs
+// there as it would in Node or Deno.
+function context() {
+  const sandbox = vm.createContext({});
+  const own = new Set(vm.runInContext("Object.getOwnPropertyNames(globalThis)", sandbox));
+  for (const name of Object.getOwnPropertyNames(globalThis)) {
+    if (own.has(name) || name === "global" || name === "process" || name === "require") continue;
+    if (!/^[a-zA-Z]/.test(name) || ["Buffer", "module", "exports"].includes(name)) continue;
+    const d = Object.getOwnPropertyDescriptor(globalThis, name);
+    if (d) Object.defineProperty(sandbox, name, d);
+  }
+  return sandbox;
+}
+
 function parser(libFile) {
-  const sandbox = {};
-  vm.runInNewContext(`${readFileSync(libFile, "utf8")}\nthis.lib = lib;`, sandbox);
+  const sandbox = context();
+  vm.runInContext(`${readFileSync(libFile, "utf8")}\nthis.lib = lib;`, sandbox);
   const lib = sandbox.lib?.lib ?? sandbox.lib;
   if (!lib?.meriyah?.parse) throw new Error(`${libFile} has no meriyah`);
   return lib.meriyah.parse;
@@ -369,21 +384,21 @@ function probe(usesFile) {
 // runs in a fresh context whose candidate methods record their calls.
 function trace(candidatesFile, scriptFile) {
   const candidates = JSON.parse(readFileSync(candidatesFile, "utf8"));
-  const context = vm.createContext({});
+  const sandbox = context();
   const printed = [];
-  context.__print = (line) => printed.push(String(line));
-  context.__called = new Set();
+  sandbox.__print = (line) => printed.push(String(line));
+  sandbox.__called = new Set();
   vm.runInContext(
     `globalThis.console = { log: (...a) => __print(a.join(" ")), error() {}, warn() {}, info() {}, debug() {} };
      (${wrap.toString()})(${JSON.stringify(candidates)});`,
-    context,
+    sandbox,
   );
-  vm.runInContext(readFileSync(scriptFile, "utf8"), context, { timeout: 180_000 });
+  vm.runInContext(readFileSync(scriptFile, "utf8"), sandbox, { timeout: 180_000 });
   const answer = printed.find((line) => line.startsWith("{"));
   if (!answer || JSON.parse(answer).type !== "result") {
     throw new Error(`the solver did not answer in Node: ${printed.join("\n").slice(0, 500)}`);
   }
-  return { called: [...context.__called].sort(), answer: JSON.parse(answer) };
+  return { called: [...sandbox.__called].sort(), answer: JSON.parse(answer) };
 }
 
 // Runs inside the traced context.

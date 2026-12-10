@@ -372,6 +372,10 @@ extension SettingsActions on AppController {
     if (store == null || player == null) return;
     // What libmpv has: a slider preview changes [settings] only.
     final oldSettings = _applied ?? settings;
+    if (next.strategy != settings.strategy) {
+      logInfo('Playback strategy ${settings.strategy.name} to ${next.strategy.name}'
+          '${playing == null ? '' : ' while ${playing!.id} plays'}');
+    }
     final requiresNextVideo = next.hwdec != oldSettings.hwdec ||
         next.interpolation != oldSettings.interpolation ||
         next.directRendering != oldSettings.directRendering;
@@ -381,7 +385,9 @@ extension SettingsActions on AppController {
     // Lighter scaling set for a busy GPU is not in the settings: its
     // options are set back with the ones that changed.
     final ignoredOptions = await PlayerOptionApplicator.apply(player, next,
-        previous: oldSettings, lightened: _lightRendering != null);
+        previous: oldSettings,
+        lightened: _lightRendering != null,
+        held: playing != null ? _heldDecoder : null);
     _applied = next;
     _lightRendering = null;
     _iosPipSubtitles(next.pipSubtitles);

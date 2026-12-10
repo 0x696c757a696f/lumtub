@@ -110,6 +110,16 @@ extension PlaybackOpening on AppController {
         onError: (Object error) => logError('Video output failed', error)));
   }
 
+  /// Sets the decoder options held back while the last video played
+  /// ([_heldDecoder]); the old video is paused first, so its decoder
+  /// starting again over the middle of its stream is not taken for broken
+  /// data.
+  Future<void> _applyHeldDecoder(Player player) async {
+    if (_heldDecoder.isEmpty) return;
+    await player.pause();
+    await applyHeld(player, settings, _heldDecoder);
+  }
+
   /// [quickAgain] also asks YouTube directly on a reopen, after addresses
   /// resolved ahead were refused.
   Future<bool> _openOnce(VideoItem item, int serial,
@@ -123,6 +133,7 @@ extension PlaybackOpening on AppController {
     _ensureVideo(player);
     try {
       await _hdrDecodingBack(player);
+      await _applyHeldDecoder(player);
       if (Platform.isAndroid) {
         FormatPolicy.nativeHdr =
             await _androidHdrSystem() && (await VideoController.displayHdrTypes()).isNotEmpty;

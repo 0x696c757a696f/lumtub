@@ -299,13 +299,21 @@ class PlayerOptionApplicator {
     };
   }
 
+  /// The options that restart the video decoder when they change. Changed
+  /// while a video plays, the decoder starts again in the middle of the
+  /// stream, without the frames the next ones refer to: VP9 in hardware
+  /// then fails on every frame and the picture stops.
+  static const decoderOptions = {'hwdec', 'hwdec-codecs', 'vd-lavc-dr', 'vd-lavc-film-grain'};
+
   /// Sets [settings]' options on [player]. With [previous], the settings
   /// libmpv already has, only the options that differ are set: setting
   /// hwdec or the decoder options again restarts the video decoder, which
   /// a change of subtitle colour must not. [lightened] says the lighter
   /// scaling was set over [previous], so its options are set back too.
+  /// With [held], [decoderOptions] that differ are not set but added to it,
+  /// for [applyHeld] before the next video opens.
   static Future<List<String>> apply(Player player, PlayerSettings settings,
-      {PlayerSettings? previous, bool lightened = false}) async {
+      {PlayerSettings? previous, bool lightened = false, Set<String>? held}) async {
     final platform = player.platform;
     if (platform is! NativePlayer) return const [];
     final failed = <String>[];
@@ -330,6 +338,10 @@ class PlayerOptionApplicator {
     final custom = settings.customOptions;
     for (final entry in options.entries) {
       if (before != null && (before[entry.key] ?? defaults[entry.key]) == entry.value) continue;
+      if (held != null && decoderOptions.contains(entry.key)) {
+        held.add(entry.key);
+        continue;
+      }
       try {
         if (custom.containsKey(entry.key) && !customDefaults.containsKey(entry.key)) {
           customDefaults[entry.key] = await platform.getProperty(entry.key);
@@ -351,6 +363,24 @@ class PlayerOptionApplicator {
       }
     }
     return failed;
+  }
+}
+
+/// Sets the decoder options [held] back by [PlayerOptionApplicator.apply]
+/// to their values in [settings], while no video plays, and empties [held].
+Future<void> applyHeld(Player player, PlayerSettings settings, Set<String> held) async {
+  final platform = player.platform;
+  if (held.isEmpty || platform is! NativePlayer) return;
+  final options = PlayerOptionApplicator.optionsFor(settings);
+  for (final key in held.toList()) {
+    held.remove(key);
+    final value = options[key];
+    if (value == null) continue;
+    try {
+      await platform.setProperty(key, value);
+    } catch (e) {
+      logDebug(() => 'Could not set the mpv option $key: $e');
+    }
   }
 }
 

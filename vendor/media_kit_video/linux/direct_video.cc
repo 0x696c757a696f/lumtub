@@ -428,7 +428,6 @@ static void NotDrawn(DirectVideo* self, const char* why) {
 
 static void Draw(DirectVideo* self, int width, int height, int scale) {
   if (self->egl_surface == EGL_NO_SURFACE) return NotDrawn(self, "no surface");
-  if (width <= 0 || height <= 0) return NotDrawn(self, "no box from the view yet");
   if (!texture_gl_lock(self->texture)) {
     texture_gl_unlock(self->texture);
     return NotDrawn(self, "the video output is gone");
@@ -442,6 +441,21 @@ static void Draw(DirectVideo* self, int width, int height, int scale) {
       g_message("media_kit: DirectVideo: no frame yet: %s (0x%x)", kMakeCurrent, error);
     }
     return;
+  }
+  if (width <= 0 || height <= 0) {
+    // The frame is still taken: libmpv's output waits up to 0.2 s for each
+    // one left, which holds the picture and playback still.
+    int skip = 1;
+    mpv_opengl_fbo none{0, 1, 1, 0};
+    mpv_render_param skipped[] = {
+        {MPV_RENDER_PARAM_OPENGL_FBO, &none},
+        {MPV_RENDER_PARAM_SKIP_RENDERING, &skip},
+        {MPV_RENDER_PARAM_INVALID, nullptr},
+    };
+    mpv_render_context_render(self->render_context, skipped);
+    eglMakeCurrent(self->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    texture_gl_unlock(self->texture);
+    return NotDrawn(self, "no box from the view yet");
   }
   if (!self->interval_set) {
     // Never wait for the compositor in eglSwapBuffers: a hidden window gets

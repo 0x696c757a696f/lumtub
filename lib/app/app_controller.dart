@@ -399,6 +399,10 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// Whether [_hdrThroughMpv] switched to copy-back for an HDR picture.
   bool _hdrCopyBack = false;
 
+  /// Decoder options changed while a video played, set when the next one
+  /// opens ([PlayerOptionApplicator.decoderOptions]).
+  final _heldDecoder = <String>{};
+
   /// Whether [_chooseAndroidOutput] sent the picture to the direct
   /// surface, and whether it is an HDR picture shown as HDR there.
   bool _directOutput = false;

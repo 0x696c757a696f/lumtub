@@ -786,7 +786,8 @@ extension SubtitleActions on AppController {
     if (jsonEncode(next.toJson()) == jsonEncode(settings.toJson())) return;
     final player = this.player;
     if (player != null) {
-      await PlayerOptionApplicator.apply(player, next, previous: _applied ?? settings);
+      await PlayerOptionApplicator.apply(player, next,
+          previous: _applied ?? settings, held: playing != null ? _heldDecoder : null);
     }
     _applied = next;
     _update(() => settings = next);

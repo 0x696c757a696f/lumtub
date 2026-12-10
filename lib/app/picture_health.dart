@@ -330,7 +330,8 @@ extension PictureHealth on AppController {
     if (before == null || before == now) return;
     await PlayerOptionApplicator.apply(player, settings,
         previous: (_applied ?? settings)
-            .copyWith(strategy: before, batteryStrategy: BatteryStrategy.same));
+            .copyWith(strategy: before, batteryStrategy: BatteryStrategy.same),
+        held: playing != null ? _heldDecoder : null);
     _optionsApplied(player);
     _applied = settings;
     _refitCrop(player);
@@ -356,7 +357,9 @@ extension PictureHealth on AppController {
       // Only the scaling goes back: the decoder and the audio filters
       // (silence skipping, volume balance) stay as they are.
       await PlayerOptionApplicator.apply(player, settings,
-          previous: _applied ?? settings, lightened: true);
+          previous: _applied ?? settings,
+          lightened: true,
+          held: playing != null ? _heldDecoder : null);
       _optionsApplied(player);
       _applied = settings;
       _refitCrop(player);

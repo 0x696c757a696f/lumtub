@@ -244,7 +244,9 @@ Win32Window::MessageHandler(HWND hwnd, UINT const message, WPARAM const wparam,
       return 0;
   }
 
-  return DefWindowProc(window_handle_, message, wparam, lparam);
+  // |hwnd|, not |window_handle_|: that is cleared on WM_DESTROY, and the
+  // messages after it still need their default handling.
+  return DefWindowProc(hwnd, message, wparam, lparam);
 }
 
 void Win32Window::Destroy() {

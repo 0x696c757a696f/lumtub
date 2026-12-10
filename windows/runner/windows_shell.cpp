@@ -124,6 +124,12 @@ bool BoolArg(const EncodableValue* arguments, const char* key) {
   return flag && *flag;
 }
 
+// The argument itself as text, or empty when it is not text.
+std::string TextOf(const EncodableValue* arguments) {
+  const auto* text = arguments ? std::get_if<std::string>(arguments) : nullptr;
+  return text ? *text : std::string();
+}
+
 int64_t IntArg(const EncodableValue* arguments, const char* key) {
   const auto* value = Find(arguments, key);
   if (!value) return 0;
@@ -216,8 +222,13 @@ struct WindowsShell::Media {
         const std::wstring url = winrt::to_hstring(thumbnail).c_str();
         std::wstring path(32768, L'\0');
         DWORD length = static_cast<DWORD>(path.size());
+        // Only a file on this PC: a share (file://host/...) would make
+        // Windows connect to that host and sign in to it.
         if (url.rfind(L"file:", 0) != 0 ||
-            FAILED(PathCreateFromUrlW(url.c_str(), path.data(), &length, 0))) {
+            FAILED(PathCreateFromUrlW(url.c_str(), path.data(), &length, 0)) ||
+            length < 2 || length >= path.size() ||
+            ((path[0] == L'\\' || path[0] == L'/') &&
+             (path[1] == L'\\' || path[1] == L'/'))) {
           updater.Thumbnail(nullptr);
         } else {
           path.resize(length);
@@ -317,8 +328,7 @@ void WindowsShell::HandleCall(
       // too.
       if (close_to_tray_ || minimize_to_tray_) AddTrayIcon();
     } else if (method == "setAppIcon") {
-      const std::string name =
-          args ? std::get<std::string>(*args) : std::string();
+      const std::string name = TextOf(args);
       SetAppIcon(name == "tabor"  ? IDI_APP_ICON_TABOR
                  : name == "gold" ? IDI_APP_ICON_GOLD
                                   : IDI_APP_ICON);
@@ -326,7 +336,7 @@ void WindowsShell::HandleCall(
       media_->SetMetadata(StringArg(args, "title"), StringArg(args, "artist"),
                           StringArg(args, "thumbnail"));
     } else if (media_ && method == "setStatus") {
-      media_->SetStatus(args ? std::get<std::string>(*args) : std::string());
+      media_->SetStatus(TextOf(args));
     } else if (media_ && method == "setTimeline") {
       media_->SetTimeline(IntArg(args, "position"), IntArg(args, "duration"));
     } else if (media_ && method == "setButtons") {
@@ -339,7 +349,6 @@ void WindowsShell::HandleCall(
     }
   } catch (const winrt::hresult_error&) {
     // The overlay is a convenience; a failed update is not worth reporting.
-  } catch (const std::exception&) {
   }
   result->Success();
 }

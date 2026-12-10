@@ -45,6 +45,18 @@ function(APPLY_STANDARD_SETTINGS TARGET)
   target_compile_options(${TARGET} PRIVATE /EHsc)
   target_compile_definitions(${TARGET} PRIVATE "_HAS_EXCEPTIONS=0")
   target_compile_definitions(${TARGET} PRIVATE "$<$<CONFIG:Debug>:_DEBUG>")
+  # Lumtub: hardening for every C++ target, plugins included. The standard
+  # library checks bounds and preconditions (operator[], front, span, string
+  # views) and stops the process on a violation instead of reading or writing
+  # past the end; Control Flow Guard lets indirect calls reach only known
+  # function starts; the link flags keep ASLR and DEP on.
+  target_compile_definitions(${TARGET} PRIVATE "_MSVC_STL_HARDENING=1")
+  target_compile_options(${TARGET} PRIVATE /GS /guard:cf)
+  get_target_property(KIND ${TARGET} TYPE)
+  if(KIND STREQUAL "EXECUTABLE" OR KIND STREQUAL "SHARED_LIBRARY")
+    target_link_options(${TARGET} PRIVATE
+      /guard:cf /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT)
+  endif()
 endfunction()
 
 # Flutter library and tool build rules.

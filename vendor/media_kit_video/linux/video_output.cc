@@ -129,6 +129,11 @@ static void video_output_dispose(GObject* object) {
       // Restore Flutter's context
       if (flutter_context != EGL_NO_CONTEXT) {
         eglMakeCurrent(current_display, flutter_draw_surface, flutter_read_surface, flutter_context);
+      } else if (self->egl_context != EGL_NO_CONTEXT) {
+        // Lumtub: none was current; release ours so the destroy below
+        // takes effect now.
+        eglMakeCurrent(self->egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE,
+                       EGL_NO_CONTEXT);
       }
     }
     
@@ -147,13 +152,16 @@ static void video_output_dispose(GObject* object) {
   }
   // S/W
   if (self->texture_sw) {
+    // Lumtub: detached first, so a copy on the raster thread no longer calls
+    // into this object; the texture frees the pixel buffer itself once
+    // Flutter lets it go.
+    texture_sw_detach(self->texture_sw);
     fl_texture_registrar_unregister_texture(self->texture_registrar,
                                             FL_TEXTURE(self->texture_sw));
     if (self->render_context != NULL) {
       mpv_render_context_free(self->render_context);
       self->render_context = NULL;
     }
-    g_free(self->pixel_buffer);
     self->pixel_buffer = NULL;
     g_object_unref(self->texture_sw);
     self->texture_sw = NULL;
@@ -268,6 +276,11 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
     if (flutter_context == EGL_NO_CONTEXT) {
       flutter_display = EGL_NO_DISPLAY;
       GdkDisplay* gdk_display = gdk_display_get_default();
+      // Lumtub: epoxy aborts when a missing extension's function is called.
+      if (!epoxy_has_egl_extension(EGL_NO_DISPLAY,
+                                   "EGL_EXT_platform_base")) {
+        gdk_display = NULL;
+      }
       if (GDK_IS_WAYLAND_DISPLAY(gdk_display)) {
         flutter_display = eglGetPlatformDisplayEXT(
             EGL_PLATFORM_WAYLAND_EXT, gdk_wayland_display_get_wl_display(gdk_display), NULL);
@@ -457,7 +470,11 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
       close(self->drm_render_fd);
       self->drm_render_fd = -1;
     }
-    self->texture_sw = texture_sw_new(self);
+    // Lumtub: a configured size reaches here unclamped; the buffer holds
+    // at most the S/W size.
+    self->width = CLAMP(self->width, 0, SW_RENDERING_MAX_WIDTH);
+    self->height = CLAMP(self->height, 0, SW_RENDERING_MAX_HEIGHT);
+    self->texture_sw = texture_sw_new(self, self->pixel_buffer);
     if (fl_texture_registrar_register_texture(texture_registrar,
                                               FL_TEXTURE(self->texture_sw))) {
       mpv_render_param params[] = {
@@ -684,7 +701,8 @@ gint64 video_output_get_texture_id(VideoOutput* self) {
   if (self->texture_sw) {
     return (gint64)self->texture_sw;
   }
-  g_assert_not_reached();
+  // Lumtub: no texture could be made; the caller gets no id instead of the
+  // app ending.
   return -1;
 }
 

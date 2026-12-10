@@ -24,7 +24,13 @@ G_DECLARE_FINAL_TYPE(TextureSW,
 #define TEXTURE_SW(obj) \
   (G_TYPE_CHECK_INSTANCE_CAST((obj), texture_sw_get_type(), TextureSW))
 
-TextureSW* texture_sw_new(VideoOutput* video_output);
+// Lumtub: the texture owns |pixel_buffer| (made with g_new0) and frees it
+// when it is finalized, so Flutter's raster thread never reads a freed one.
+TextureSW* texture_sw_new(VideoOutput* video_output, guint8* pixel_buffer);
+
+// Lumtub: called before the VideoOutput goes away; later copies give the
+// last frame without calling into it.
+void texture_sw_detach(TextureSW* self);
 
 gboolean texture_sw_copy_pixels(FlPixelBufferTexture* texture,
                                 const guint8** buffer,

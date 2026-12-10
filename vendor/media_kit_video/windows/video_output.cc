@@ -224,9 +224,14 @@ void VideoOutput::Render() {
       int32_t size[2];
       {
         std::lock_guard<std::mutex> lock(textures_mutex_);
-        const auto& texture = pixel_buffer_textures_.at(texture_id_);
-        size[0] = static_cast<int32_t>(texture->width);
-        size[1] = static_cast<int32_t>(texture->height);
+        // Lumtub: find, not at(): with no texture registered (between an
+        // unregistration and the next one) at() would end the app.
+        auto it = pixel_buffer_textures_.find(texture_id_);
+        if (it == pixel_buffer_textures_.end()) {
+          return;
+        }
+        size[0] = static_cast<int32_t>(it->second->width);
+        size[1] = static_cast<int32_t>(it->second->height);
       }
       auto pitch = 4 * size[0];
       mpv_render_param params[]{
@@ -274,6 +279,9 @@ void VideoOutput::SetTextureUpdateCallback(
 void VideoOutput::SetSize(std::optional<int64_t> width,
                           std::optional<int64_t> height) {
   thread_pool_ref_->Post([&, width, height]() {
+    // Lumtub: width() and height() read these under the lock from another
+    // thread.
+    std::lock_guard<std::mutex> lock(textures_mutex_);
     if (width.has_value()) {
       // H/W
       if (surface_manager_ != nullptr) {
@@ -327,14 +335,14 @@ void VideoOutput::CheckAndResize() {
   }
   if (pixel_buffer_ != nullptr) {
     std::lock_guard<std::mutex> lock(textures_mutex_);
-    const auto& texture = pixel_buffer_textures_.at(texture_id_);
-    current_width = texture->width;
-    current_height = texture->height;
+    auto it = pixel_buffer_textures_.find(texture_id_);
+    if (it != pixel_buffer_textures_.end()) {
+      current_width = it->second->width;
+      current_height = it->second->height;
+    }
   }
   // Currently rendered video output dimensions.
   // Either H/W or S/W rendered.
-  assert(current_width > 0);
-  assert(current_height > 0);
   if (required_width == current_width && required_height == current_height) {
     // No creation of new texture required.
     return;
@@ -346,11 +354,17 @@ void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
   std::cout << required_width << " " << required_height << std::endl;
   // Unregister previously registered texture & delete underlying objects.
   if (texture_id_) {
-    UnregisterTexture(texture_id_);
-    // Lumtub: under the lock, so Flutter's texture callback sees 0 and
-    // returns no frame instead of reading the textures freed below.
+    // Lumtub: 0 under the lock before the unregistration, so Flutter's
+    // texture callback and width()/height() never look up an entry the
+    // unregistration erases, and no frame comes from the textures freed below.
+    int64_t previous = 0;
+    {
+      std::lock_guard<std::mutex> lock(textures_mutex_);
+      previous = texture_id_;
+      texture_id_ = 0;
+    }
+    UnregisterTexture(previous);
     std::unique_lock<std::mutex> lock(textures_mutex_);
-    texture_id_ = 0;
     // Lumtub: Flutter's raster thread may still be drawing the last frame
     // from the old textures until the unregistration reaches it; freeing
     // them sooner crashed the graphics driver (Intel igd10iumd64.dll) on
@@ -427,6 +441,12 @@ void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
   }
   // S/W
   if (pixel_buffer_ != nullptr) {
+    // Lumtub: the buffer was made for at most this size; a configured size
+    // reaches here unclamped from the constructor.
+    required_width = std::clamp<int64_t>(required_width, 1,
+                                         SW_RENDERING_MAX_WIDTH);
+    required_height = std::clamp<int64_t>(required_height, 1,
+                                          SW_RENDERING_MAX_HEIGHT);
     auto pixel_buffer_texture = std::make_unique<FlutterDesktopPixelBuffer>();
     pixel_buffer_texture->buffer = pixel_buffer_.get();
     pixel_buffer_texture->width = required_width;
@@ -436,8 +456,9 @@ void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
     auto texture_variant = std::make_unique<flutter::TextureVariant>(
         flutter::PixelBufferTexture([&](auto, auto) {
           std::lock_guard<std::mutex> lock(textures_mutex_);
-          if (texture_id_) {
-            return pixel_buffer_textures_.at(texture_id_).get();
+          auto it = pixel_buffer_textures_.find(texture_id_);
+          if (texture_id_ && it != pixel_buffer_textures_.end()) {
+            return it->second.get();
           } else {
             return (FlutterDesktopPixelBuffer*)nullptr;
           }

@@ -339,7 +339,7 @@ void SaveWindowState() {
   const std::string path = WindowStateFile();
   if (path.empty()) return;
   g_autofree gchar* directory = g_path_get_dirname(path.c_str());
-  g_mkdir_with_parents(directory, 0755);
+  g_mkdir_with_parents(directory, 0700);
   FILE* file = fopen(path.c_str(), "w");
   if (file == nullptr) return;
   fprintf(file, "%d %d %d %d %d\n", shell.normal_width, shell.normal_height,
@@ -795,6 +795,9 @@ void SetPipAspect(double aspect) {
   if (shell.window == nullptr || !shell.pip || !(aspect > 0) ||
       !std::isfinite(aspect))
     return;
+  // As wide or as tall as a video gets; a size from a tinier one would not
+  // fit in an int.
+  aspect = std::clamp(aspect, 0.1, 10.0);
   int width = 0, height = 0;
   gtk_window_get_size(shell.window, &width, &height);
   KeepAspect(aspect);
@@ -1142,6 +1145,18 @@ struct WaylandBlur {
 };
 WaylandBlur wayland_blur;
 
+// Called when the window is hidden, after GTK destroyed its wl_surface: the
+// effect made for it goes too, so a new surface that happens to get the same
+// address never gets the old, now inert, effect.
+void DropBlurEffect() {
+  if (wayland_blur.effect == nullptr) return;
+  WaylandClient& wl = wayland_blur.wl;
+  wl.marshal(wayland_blur.effect, 0 /* destroy */, nullptr,
+             wl.version(wayland_blur.effect), WL_MARSHAL_FLAG_DESTROY);
+  wayland_blur.effect = nullptr;
+  wayland_blur.effect_surface = nullptr;
+}
+
 // wl_registry.bind (request 0), as wayland-client-protocol.h writes it.
 struct wl_proxy* Bind(struct wl_proxy* registry, uint32_t name,
                       const struct wl_interface* interface, uint32_t version) {
@@ -1182,11 +1197,16 @@ bool SetWaylandBlur(GdkWindow* surface, bool on) {
     if (!LoadWaylandClient(wl)) return false;
     // A queue of our own, so GTK's events are left to GTK.
     struct wl_event_queue* queue = wl.create_queue(display);
+    if (queue == nullptr) return false;
     // wl_display.get_registry (request 1).
     auto* proxy_display = reinterpret_cast<struct wl_proxy*>(display);
     struct wl_proxy* registry =
         wl.marshal(proxy_display, 1, wl.registry_interface,
                    wl.version(proxy_display), 0, nullptr);
+    if (registry == nullptr) {
+      wl.destroy_queue(queue);
+      return false;
+    }
     wl.set_queue(registry, queue);
     wl.add_listener(registry,
                     reinterpret_cast<void (**)(void)>(&kRegistryListener),
@@ -1211,6 +1231,7 @@ bool SetWaylandBlur(GdkWindow* surface, bool on) {
       wayland_blur.effect =
           wl.marshal(wayland_blur.effects, 1 /* get_background_effect */,
                      &kEffectInterface, version, 0, nullptr, wl_surface);
+      if (wayland_blur.effect == nullptr) return false;
       wayland_blur.effect_surface = wl_surface;
     }
     struct wl_proxy* region = nullptr;
@@ -1218,6 +1239,7 @@ bool SetWaylandBlur(GdkWindow* surface, bool on) {
       // wl_compositor.create_region (1), then wl_region.add (1) over all of it.
       region = wl.marshal(wayland_blur.compositor, 1, wl.region_interface,
                           wl.version(wayland_blur.compositor), 0, nullptr);
+      if (region == nullptr) return false;
       wl.marshal(region, 1, nullptr, wl.version(region), 0, 0, 0, INT32_MAX,
                  INT32_MAX);
     }
@@ -1427,8 +1449,13 @@ void HandleCall(FlMethodChannel*, FlMethodCall* call, gpointer) {
     PlayerChanged(
         {"PlaybackStatus", "Metadata", "CanPlay", "CanPause", "CanSeek"});
   } else if (method == "setTimeline") {
-    const int64_t position = IntArg(args, "position");
-    const int64_t duration = IntArg(args, "duration");
+    // Milliseconds, within about 290 years either way, so the microseconds
+    // MPRIS asks for and the difference below can't overflow.
+    constexpr int64_t kLimit = INT64_C(1) << 53;
+    const int64_t position =
+        std::clamp<int64_t>(IntArg(args, "position"), 0, kLimit);
+    const int64_t duration =
+        std::clamp<int64_t>(IntArg(args, "duration"), 0, kLimit);
     const bool jumped = std::llabs(position - shell.position_ms) > 3000;
     shell.position_ms = position;
     if (duration != shell.duration_ms) {
@@ -1477,6 +1504,11 @@ void linux_shell_attach(GtkWindow* window) {
   g_signal_connect(window, "window-state-event", G_CALLBACK(OnWindowState),
                    nullptr);
   g_signal_connect(window, "configure-event", G_CALLBACK(OnConfigure), nullptr);
+#ifdef GDK_WINDOWING_WAYLAND
+  g_signal_connect(window, "unmap",
+                   G_CALLBACK(+[](GtkWidget*, gpointer) { DropBlurEffect(); }),
+                   nullptr);
+#endif
   g_signal_connect(window, "map", G_CALLBACK(+[](GtkWidget*, gpointer) {
                      HookHeaderBar();
                      if (shell.glass_set) {
@@ -1505,6 +1537,16 @@ void linux_shell_attach(GtkWindow* window) {
                      g_clear_object(&shell.pointer_before);
                      shell.window = nullptr;
                      shell.view = nullptr;
+                     // The engine goes with the view: media keys and the
+                     // tray no longer reach Dart, and the player leaves the
+                     // session bus.
+                     g_clear_object(&shell.channel);
+                     g_clear_object(&shell.frame_channel);
+                     if (shell.bus_name != 0) {
+                       g_bus_unown_name(shell.bus_name);
+                       shell.bus_name = 0;
+                     }
+                     shell.bus = nullptr;
                    }),
                    nullptr);
   WatchTray();

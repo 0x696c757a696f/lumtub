@@ -11,11 +11,67 @@
 
 #include <Windows.h>
 
+#include <cerrno>
 #include <cmath>
-#include <exception>
+#include <cstdlib>
+#include <optional>
 #include <vector>
 
 namespace media_kit_video {
+
+namespace {
+
+// Lumtub: the build has no C++ exceptions (_HAS_EXCEPTIONS=0), so std::get on
+// the wrong type or std::stoll on a bad number would end the app. Arguments
+// are read with these instead, and a call they can't read answers an error.
+using flutter::EncodableMap;
+using flutter::EncodableValue;
+
+const EncodableValue* Find(const EncodableMap& map, const char* name) {
+  auto it = map.find(EncodableValue(name));
+  return it == map.end() ? nullptr : &it->second;
+}
+
+const EncodableMap* MapOf(const EncodableValue* value) {
+  return value ? std::get_if<EncodableMap>(value) : nullptr;
+}
+
+// A whole number sent as text ("null" for none); nullopt when unreadable.
+std::optional<int64_t> NumberText(const EncodableValue* value) {
+  const auto* text = value ? std::get_if<std::string>(value) : nullptr;
+  if (!text || text->empty()) {
+    return std::nullopt;
+  }
+  errno = 0;
+  char* end = nullptr;
+  const long long number = std::strtoll(text->c_str(), &end, 10);
+  if (errno != 0 || end != text->c_str() + text->size()) {
+    return std::nullopt;
+  }
+  return static_cast<int64_t>(number);
+}
+
+// A size sent as text: "null" is none, anything else must be a number.
+bool SizeText(const EncodableValue* value, std::optional<int64_t>* size) {
+  const auto* text = value ? std::get_if<std::string>(value) : nullptr;
+  if (text && *text == "null") {
+    *size = std::nullopt;
+    return true;
+  }
+  *size = NumberText(value);
+  return size->has_value() && **size >= 0 && **size <= (1 << 16);
+}
+
+std::optional<bool> Flag(const EncodableMap& map, const char* name) {
+  const auto* value = Find(map, name);
+  const auto* flag = value ? std::get_if<bool>(value) : nullptr;
+  if (!flag) {
+    return std::nullopt;
+  }
+  return *flag;
+}
+
+}  // namespace
 
 MediaKitVideoPlugin* MediaKitVideoPlugin::instance_ = nullptr;
 
@@ -47,17 +103,8 @@ MediaKitVideoPlugin::MediaKitVideoPlugin(
   channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       registrar->messenger(), "com.alexmercerind/media_kit_video",
       &flutter::StandardMethodCodec::GetInstance());
-  channel_->SetMethodCallHandler([&](const auto& call, auto result) {
-    // Lumtub: arguments of the wrong type or a malformed number answer with
-    // an error instead of ending the app with an uncaught exception.
-    try {
-      HandleMethodCall(call, result);
-    } catch (const std::exception&) {
-      if (result) {
-        result->Error("invalid_arguments", "Malformed method call arguments.");
-      }
-    }
-  });
+  channel_->SetMethodCallHandler(
+      [&](const auto& call, auto result) { HandleMethodCall(call, result); });
 }
 
 MediaKitVideoPlugin::~MediaKitVideoPlugin() {
@@ -128,192 +175,152 @@ void MediaKitVideoPlugin::ProcessMainThreadTasks() {
 void MediaKitVideoPlugin::HandleMethodCall(
     const flutter::MethodCall<flutter::EncodableValue>& method_call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>& result) {
-  if (method_call.method_name().compare("VideoOutputManager.Create") == 0) {
-    auto arguments = std::get<flutter::EncodableMap>(*method_call.arguments());
-    auto handle =
-        std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
-    auto configuration = std::get<flutter::EncodableMap>(
-        arguments[flutter::EncodableValue("configuration")]);
-
-    auto handle_value = std::stoll(handle);
+  const std::string& method = method_call.method_name();
+  if (method == "Utils.EnterNativeFullscreen" ||
+      method == "Utils.ExitNativeFullscreen") {
+    auto window =
+        ::GetAncestor(registrar_->GetView()->GetNativeWindow(), GA_ROOT);
+    if (method == "Utils.EnterNativeFullscreen") {
+      Utils::EnterNativeFullscreen(window);
+    } else {
+      Utils::ExitNativeFullscreen(window);
+    }
+    result->Success(EncodableValue(std::monostate{}));
+    return;
+  }
+  if (method == "VideoOutputManager.DirectHeadroom") {
+    // Lumtub: how much brighter than SDR white the window's display shows
+    // with HDR on (direct_output.h).
+    double peak = 0;
+    const double headroom = DirectOutput::Headroom(flutter_window_, &peak);
+    result->Success(EncodableValue(EncodableMap{
+        {EncodableValue("headroom"), EncodableValue(headroom)},
+        {EncodableValue("peak"), EncodableValue(peak)},
+    }));
+    return;
+  }
+  // Every other call names a player by its handle.
+  const EncodableMap* arguments = MapOf(method_call.arguments());
+  const std::optional<int64_t> handle =
+      arguments ? NumberText(Find(*arguments, "handle")) : std::nullopt;
+  auto malformed = [&result]() {
+    result->Error("invalid_arguments", "Malformed method call arguments.");
+  };
+  if (method == "VideoOutputManager.Create") {
+    const EncodableMap* configuration =
+        arguments ? MapOf(Find(*arguments, "configuration")) : nullptr;
     auto configuration_value = VideoOutputConfiguration{};
-
-    auto configuration_width =
-        std::get<std::string>(configuration[flutter::EncodableValue("width")]);
-    auto configuration_height =
-        std::get<std::string>(configuration[flutter::EncodableValue("height")]);
-    auto configuration_enable_hardware_acceleration = std::get<bool>(
-        configuration[flutter::EncodableValue("enableHardwareAcceleration")]);
-    if (configuration_width.compare("null") != 0) {
-      configuration_value.width =
-          static_cast<int64_t>(std::stoll(configuration_width.c_str()));
+    const std::optional<bool> hardware =
+        configuration ? Flag(*configuration, "enableHardwareAcceleration")
+                      : std::nullopt;
+    if (!handle || !configuration || !hardware ||
+        !SizeText(Find(*configuration, "width"), &configuration_value.width) ||
+        !SizeText(Find(*configuration, "height"),
+                  &configuration_value.height)) {
+      malformed();
+      return;
     }
-    if (configuration_height.compare("null") != 0) {
-      configuration_value.height =
-          static_cast<int64_t>(std::stoll(configuration_height.c_str()));
-    }
-    configuration_value.enable_hardware_acceleration =
-        configuration_enable_hardware_acceleration;
-
+    configuration_value.enable_hardware_acceleration = *hardware;
     video_output_manager_->Create(
-        handle_value, configuration_value,
-        [this, handle = handle_value](auto id, auto width, auto height) {
+        *handle, configuration_value,
+        [this, handle = *handle](auto id, auto width, auto height) {
           RunOnMainThread([=]() {
             channel_->InvokeMethod(
                 "VideoOutput.Resize",
-                std::make_unique<flutter::EncodableValue>(flutter::EncodableMap{
+                std::make_unique<EncodableValue>(EncodableMap{
+                    {EncodableValue("handle"), EncodableValue(handle)},
+                    {EncodableValue("id"), EncodableValue(id)},
                     {
-                        flutter::EncodableValue("handle"),
-                        flutter::EncodableValue(handle),
-                    },
-                    {
-                        flutter::EncodableValue("id"),
-                        flutter::EncodableValue(id),
-                    },
-                    {
-                        flutter::EncodableValue("rect"),
-                        flutter::EncodableValue(flutter::EncodableMap{
-                            {
-                                flutter::EncodableValue("left"),
-                                flutter::EncodableValue(0),
-                            },
-                            {
-                                flutter::EncodableValue("top"),
-                                flutter::EncodableValue(0),
-                            },
-                            {
-                                flutter::EncodableValue("width"),
-                                flutter::EncodableValue(width),
-                            },
-                            {
-                                flutter::EncodableValue("height"),
-                                flutter::EncodableValue(height),
-                            },
+                        EncodableValue("rect"),
+                        EncodableValue(EncodableMap{
+                            {EncodableValue("left"), EncodableValue(0)},
+                            {EncodableValue("top"), EncodableValue(0)},
+                            {EncodableValue("width"), EncodableValue(width)},
+                            {EncodableValue("height"), EncodableValue(height)},
                         }),
                     },
                 }),
                 nullptr);
           });
         });
-    result->Success(flutter::EncodableValue(std::monostate{}));
-  } else if (method_call.method_name().compare("VideoOutputManager.Dispose") ==
-             0) {
-    auto arguments = std::get<flutter::EncodableMap>(*method_call.arguments());
-    auto handle =
-        std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
-    auto handle_value = static_cast<int64_t>(std::stoll(handle.c_str()));
+    result->Success(EncodableValue(std::monostate{}));
+  } else if (method == "VideoOutputManager.Dispose") {
+    if (!handle) {
+      malformed();
+      return;
+    }
     auto shared_result =
-        std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>>(
+        std::shared_ptr<flutter::MethodResult<EncodableValue>>(
             std::move(result));
-    video_output_manager_->Dispose(handle_value, [this, shared_result]() {
+    video_output_manager_->Dispose(*handle, [this, shared_result]() {
       RunOnMainThread([shared_result]() {
-        shared_result->Success(flutter::EncodableValue(std::monostate{}));
+        shared_result->Success(EncodableValue(std::monostate{}));
       });
     });
-  } else if (method_call.method_name().compare(
-                 "VideoOutputManager.DirectHeadroom") == 0) {
-    // Lumtub: how much brighter than SDR white the window's display shows
-    // with HDR on (direct_output.h).
-    double peak = 0;
-    const double headroom = DirectOutput::Headroom(flutter_window_, &peak);
-    result->Success(flutter::EncodableValue(flutter::EncodableMap{
-        {flutter::EncodableValue("headroom"), flutter::EncodableValue(headroom)},
-        {flutter::EncodableValue("peak"), flutter::EncodableValue(peak)},
-    }));
-  } else if (method_call.method_name().compare("VideoOutputManager.Direct") ==
-             0) {
-    auto arguments = std::get<flutter::EncodableMap>(*method_call.arguments());
-    auto handle =
-        std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
-    const bool on = std::get<bool>(arguments[flutter::EncodableValue("on")]);
+  } else if (method == "VideoOutputManager.Direct") {
+    const std::optional<bool> on =
+        arguments ? Flag(*arguments, "on") : std::nullopt;
+    if (!handle || !on) {
+      malformed();
+      return;
+    }
     // Lumtub: a standard range picture (hdr false), and a visual kept for a
     // quick return while the picture moves (keep, with on false).
-    auto flag = [&arguments](const char* name, bool fallback) {
-      auto it = arguments.find(flutter::EncodableValue(name));
-      if (it == arguments.end() || !std::holds_alternative<bool>(it->second)) {
-        return fallback;
-      }
-      return std::get<bool>(it->second);
-    };
-    const bool hdr = flag("hdr", true);
-    const bool keep = flag("keep", false);
-    auto handle_value = static_cast<int64_t>(std::stoll(handle.c_str()));
+    const bool hdr = Flag(*arguments, "hdr").value_or(true);
+    const bool keep = Flag(*arguments, "keep").value_or(false);
     auto shared_result =
-        std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>>(
+        std::shared_ptr<flutter::MethodResult<EncodableValue>>(
             std::move(result));
     video_output_manager_->SetDirect(
-        handle_value, on, hdr, keep, flutter_window_,
+        *handle, *on, hdr, keep, flutter_window_,
         registrar_->GetView()->GetNativeWindow(),
         [this, shared_result](bool shown) {
           RunOnMainThread([shared_result, shown]() {
-            shared_result->Success(flutter::EncodableValue(shown));
+            shared_result->Success(EncodableValue(shown));
           });
         });
-  } else if (method_call.method_name().compare(
-                 "VideoOutputManager.DirectRect") == 0) {
-    auto arguments = std::get<flutter::EncodableMap>(*method_call.arguments());
-    auto handle =
-        std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
-    const auto& box = std::get<std::vector<double>>(
-        arguments[flutter::EncodableValue("rect")]);
-    auto handle_value = static_cast<int64_t>(std::stoll(handle.c_str()));
-    bool valid = box.size() == 4 && box[2] >= 0 && box[3] >= 0;
-    for (const double value : box) {
+  } else if (method == "VideoOutputManager.DirectRect") {
+    const EncodableValue* rect =
+        arguments ? Find(*arguments, "rect") : nullptr;
+    const auto* box = rect ? std::get_if<std::vector<double>>(rect) : nullptr;
+    if (!handle || !box) {
+      malformed();
+      return;
+    }
+    bool valid = box->size() == 4 && (*box)[2] >= 0 && (*box)[3] >= 0;
+    for (const double value : *box) {
       valid = valid && std::isfinite(value) && std::fabs(value) < 1e6;
     }
     if (valid) {
-      video_output_manager_->SetDirectRect(handle_value, box[0], box[1],
-                                           box[2], box[3]);
+      video_output_manager_->SetDirectRect(*handle, (*box)[0], (*box)[1],
+                                           (*box)[2], (*box)[3]);
     }
-    result->Success(flutter::EncodableValue(std::monostate{}));
-  } else if (method_call.method_name().compare("VideoOutputManager.Stats") ==
-             0) {
+    result->Success(EncodableValue(std::monostate{}));
+  } else if (method == "VideoOutputManager.Stats") {
     // Lumtub: frame timings for the log.
-    auto arguments = std::get<flutter::EncodableMap>(*method_call.arguments());
-    auto handle =
-        std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
-    auto handle_value = static_cast<int64_t>(std::stoll(handle.c_str()));
+    if (!handle) {
+      malformed();
+      return;
+    }
     auto shared_result =
-        std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>>(
+        std::shared_ptr<flutter::MethodResult<EncodableValue>>(
             std::move(result));
     video_output_manager_->TakeStats(
-        handle_value, [this, shared_result](std::string stats) {
+        *handle, [this, shared_result](std::string stats) {
           RunOnMainThread([shared_result, stats]() {
-            shared_result->Success(flutter::EncodableValue(stats));
+            shared_result->Success(EncodableValue(stats));
           });
         });
-  } else if (method_call.method_name().compare("VideoOutputManager.SetSize") ==
-             0) {
-    auto arguments = std::get<flutter::EncodableMap>(*method_call.arguments());
-    auto handle =
-        std::get<std::string>(arguments[flutter::EncodableValue("handle")]);
-    auto width =
-        std::get<std::string>(arguments[flutter::EncodableValue("width")]);
-    auto height =
-        std::get<std::string>(arguments[flutter::EncodableValue("height")]);
-    auto handle_value = static_cast<int64_t>(std::stoll(handle.c_str()));
-    auto width_value = std::optional<int64_t>{};
-    auto height_value = std::optional<int64_t>{};
-    if (width.compare("null") != 0) {
-      width_value = static_cast<int64_t>(std::stoll(width.c_str()));
+  } else if (method == "VideoOutputManager.SetSize") {
+    std::optional<int64_t> width;
+    std::optional<int64_t> height;
+    if (!handle || !SizeText(Find(*arguments, "width"), &width) ||
+        !SizeText(Find(*arguments, "height"), &height)) {
+      malformed();
+      return;
     }
-    if (height.compare("null") != 0) {
-      height_value = static_cast<int64_t>(std::stoll(height.c_str()));
-    }
-    video_output_manager_->SetSize(handle_value, width_value, height_value);
-    result->Success(flutter::EncodableValue(std::monostate{}));
-  } else if (method_call.method_name().compare("Utils.EnterNativeFullscreen") ==
-             0) {
-    auto window =
-        ::GetAncestor(registrar_->GetView()->GetNativeWindow(), GA_ROOT);
-    Utils::EnterNativeFullscreen(window);
-    result->Success(flutter::EncodableValue(std::monostate{}));
-  } else if (method_call.method_name().compare("Utils.ExitNativeFullscreen") ==
-             0) {
-    auto window =
-        ::GetAncestor(registrar_->GetView()->GetNativeWindow(), GA_ROOT);
-    Utils::ExitNativeFullscreen(window);
-    result->Success(flutter::EncodableValue(std::monostate{}));
+    video_output_manager_->SetSize(*handle, width, height);
+    result->Success(EncodableValue(std::monostate{}));
   } else {
     result->NotImplemented();
   }

@@ -524,6 +524,7 @@ extension LifecycleActions on AppController {
     _playerSubscriptions.clear();
     _stallTimer?.cancel();
     _recoveryTimer?.cancel();
+    _strategyReopen?.cancel();
     await player?.pause();
     // The video output goes while the engine still runs: left to the
     // engine's own teardown, unregistering its texture crashed Flutter.

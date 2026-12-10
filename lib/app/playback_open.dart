@@ -753,6 +753,50 @@ extension PlaybackOpening on AppController {
     }
   }
 
+  /// Opens the playing video again where it is, soon after the playback
+  /// strategy changed: its format, decoder and buffers then follow the new
+  /// strategy right away (lower memory with 低资源占用), and the decoder
+  /// options held while it played ([AppController._heldDecoder]) are set
+  /// between the two files instead of mid-stream, which broke hardware VP9.
+  ///
+  /// Only the video playing when the strategy changed is opened again; once
+  /// another one plays it opens with the new strategy anyway.
+  void _scheduleStrategyReopen({int tries = 0}) {
+    final id = playing?.id;
+    if (id == null) return;
+    _strategyReopen?.cancel();
+    _strategyReopen = Timer(const Duration(milliseconds: 800), () {
+      _strategyReopen = null;
+      unawaited(_reopenForStrategy(id, tries));
+    });
+  }
+
+  Future<void> _reopenForStrategy(String id, int tries) async {
+    final item = _tracking;
+    final player = this.player;
+    if (_disposed || item == null || player == null || item.id != id || playing?.id != id) {
+      return;
+    }
+    // A reconnect or the first open is under way: tried again after it,
+    // for a while.
+    if (_recovering || _fileSerial != _playSerial) {
+      if (tries < 30) _scheduleStrategyReopen(tries: tries + 1);
+      return;
+    }
+    final serial = _playSerial;
+    final position = player.state.position;
+    final wasPlaying = player.state.playing;
+    logInfo('Opening ${item.id} again for the playback strategy '
+        '${settings.strategyNow.name}${item.isLive ? '' : ', at ${AppController._clock(position)}'}');
+    _recovering = true;
+    try {
+      await _open(item, serial,
+          start: item.isLive || position <= Duration.zero ? null : position, play: wasPlaying);
+    } finally {
+      _recovering = false;
+    }
+  }
+
   /// The graphics device went away (a driver reset, say), so libmpv's
   /// hardware-decoded frames no longer reach the picture, which flickers or
   /// freezes. The video output is made again, on a new Direct3D device, and

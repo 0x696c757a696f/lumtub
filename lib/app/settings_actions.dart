@@ -372,7 +372,8 @@ extension SettingsActions on AppController {
     if (store == null || player == null) return;
     // What libmpv has: a slider preview changes [settings] only.
     final oldSettings = _applied ?? settings;
-    if (next.strategy != settings.strategy) {
+    final strategyChanged = next.strategy != settings.strategy;
+    if (strategyChanged) {
       logInfo('Playback strategy ${settings.strategy.name} to ${next.strategy.name}'
           '${playing == null ? '' : ' while ${playing!.id} plays'}');
     }
@@ -394,6 +395,7 @@ extension SettingsActions on AppController {
     if (this.player case final playing?) _refitCrop(playing);
     await store.save(next);
     _update(() => settings = next);
+    if (strategyChanged && playing != null) _scheduleStrategyReopen();
     _sendPipSubtitles();
     _optionsApplied(player);
     if (next.skipSilence != oldSettings.skipSilence ||

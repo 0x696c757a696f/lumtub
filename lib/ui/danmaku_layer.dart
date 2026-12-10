@@ -118,6 +118,28 @@ class _DanmakuLayerState extends State<DanmakuLayer> with SingleTickerProviderSt
     if (!_ticker.isActive) _ticker.start();
   }
 
+  /// How often the layer looks for a message coming near while none shows.
+  static const _idleEvery = Duration(milliseconds: 500);
+
+  /// With nothing on screen, looks for a message coming near without
+  /// asking for a frame: each frame redraws the whole window, which with
+  /// the picture under the window is otherwise left alone between video
+  /// frames. Paused, nothing comes near: playing, a seek or new messages
+  /// wake the layer ([_attach]).
+  void _idleCheck() {
+    final overlay = _overlay;
+    if (!mounted) return;
+    if (overlay == null || !overlay.running || _drawing.isNotEmpty) return _wake();
+    if (!overlay.moving) return;
+    final now = overlay.now();
+    if (overlay.revision == _itemsRevision &&
+        overlay.visibleAt(now - overlay.duration, now + _lookAhead).isEmpty) {
+      _idle = Timer(_idleEvery, _idleCheck);
+      return;
+    }
+    _wake();
+  }
+
   void _frame(Duration _) {
     final overlay = _overlay;
     if (overlay == null || !overlay.running || _size.isEmpty) {
@@ -141,7 +163,7 @@ class _DanmakuLayerState extends State<DanmakuLayer> with SingleTickerProviderSt
       }
       _ticker.stop();
       _idle?.cancel();
-      _idle = Timer(const Duration(milliseconds: 500), _wake);
+      _idle = Timer(_idleEvery, _idleCheck);
       return;
     }
     if (now != _paintedAt || changed) {

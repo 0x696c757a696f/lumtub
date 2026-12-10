@@ -37,7 +37,7 @@ class _SelectBuilderState<T> extends State<SelectBuilder<T>> {
       widget.listenable.addListener(_changed);
     }
     // Built again from above: the selection may read new values too.
-    _value = widget.select();
+    if (_select() case (final value,)) _value = value;
   }
 
   @override
@@ -47,8 +47,24 @@ class _SelectBuilderState<T> extends State<SelectBuilder<T>> {
   }
 
   void _changed() {
-    final value = widget.select();
-    if (value != _value) setState(() => _value = value);
+    if (_select() case (final value,) when value != _value) setState(() => _value = value);
+  }
+
+  /// What [SelectBuilder.select] reads now, or null when it threw: then the
+  /// error is reported and the last value stays shown. Thrown from
+  /// didUpdateWidget, it would replace the whole part of the window above
+  /// with an error box.
+  (T,)? _select() {
+    try {
+      return (widget.select(),);
+    } catch (error, stack) {
+      FlutterError.reportError(FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'Lumtub',
+          context: ErrorDescription('while selecting what a SelectBuilder shows')));
+      return null;
+    }
   }
 
   @override

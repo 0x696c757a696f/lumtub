@@ -1182,6 +1182,19 @@ fn refusal(target: &Target, body: Box<dyn Read + Send>) -> String {
             if target.proxy.is_some() { "yes" } else { "no" }
         ),
     ];
+    // The address is bound to the network address that asked for it: one
+    // asked over the other IP family, or through another route, than the
+    // relay reads it over is refused. Only the family is written.
+    if let Some(ip) = query(&target.url, "ip") {
+        parts.push(format!(
+            "issued to {}",
+            match ip.parse::<std::net::IpAddr>() {
+                Ok(std::net::IpAddr::V4(_)) => "IPv4",
+                Ok(std::net::IpAddr::V6(_)) => "IPv6",
+                Err(_) => "?",
+            }
+        ));
+    }
     for name in ["pot", "n", "sig", "lsig"] {
         if query(&target.url, name).is_some() {
             parts.push(format!("has {name}"));
@@ -1579,9 +1592,11 @@ mod tests {
     #[test]
     fn a_refusal_says_what_was_asked_without_the_address() {
         let mut target = target(1000);
-        target.url = "https://rr1---sn-x.googlevideo.com/videoplayback?c=TVHTML5&expire=9999999999&sig=SECRET&n=abc&clen=1".into();
+        target.url = "https://rr1---sn-x.googlevideo.com/videoplayback?c=TVHTML5&expire=9999999999&ip=203.0.113.7&sig=SECRET&n=abc&clen=1".into();
         target.user_agent = Some("ua".into());
         let detail = refusal(&target, Box::new(Cursor::new(b"Forbidden\n".to_vec())));
+        assert!(detail.contains("issued to IPv4"), "{detail}");
+        assert!(!detail.contains("203.0.113"), "{detail}");
         assert!(detail.contains("client TVHTML5"), "{detail}");
         assert!(
             detail.contains("host rr1---sn-x.googlevideo.com"),

@@ -42,9 +42,13 @@ class AudioLanguage {
 }
 
 class ResolvedVideo {
-  ResolvedVideo(this.info, this.file, this.format, {DateTime? now, String? text})
+  ResolvedVideo(this.info, this.file, this.format,
+      {DateTime? now, String? text, this.quick = false})
       : fetched = now ?? DateTime.now(),
         _text = text;
+
+  /// Asked of YouTube directly by a quick start rather than by yt-dlp.
+  final bool quick;
 
   final Map<String, dynamic> info;
 
@@ -401,6 +405,9 @@ class StreamResolver {
   /// again.
   static const visionCheckFor = Duration(minutes: 30);
 
+  /// How long quick starts stay off after [quickRefused].
+  static const quickRefusedFor = Duration(minutes: 5);
+
   /// The first byte past the part YouTube lets through.
   static const visionCutAt = 1024 * 1024;
 
@@ -454,6 +461,43 @@ class StreamResolver {
         _visionChecking = false;
       }
     }
+  }
+
+  /// Whether [video] is a quick start's address not a minute old: one
+  /// refused then says YouTube refuses the way it was asked, not that it
+  /// expired.
+  static bool _freshQuick(ResolvedVideo video) =>
+      video.quick && DateTime.now().difference(video.fetched) <= const Duration(minutes: 1);
+
+  /// A quick start's address was refused the moment it was opened: the
+  /// quick start asked again asks as a new visitor, since YouTube may
+  /// refuse one visitor's visionOS addresses from the first byte. False
+  /// when [refused] was not a fresh quick start's.
+  bool quickRetry(ResolvedVideo refused) {
+    if (!_freshQuick(refused)) return false;
+    YoutubePlayerProbe.forgetVisitor();
+    return true;
+  }
+
+  /// A quick start's address was refused at once with every new visitor
+  /// [quickRetry] asked as (seen on an iPhone on 2026-12-10: every video for a minute and a half,
+  /// until the app was restarted). For [quickRefusedFor] quick starts are
+  /// skipped and yt-dlp asks its default clients; shorter than a cut past
+  /// 1 MiB, as yt-dlp takes seconds where a quick start takes a fraction
+  /// of one.
+  /// False when [refused] was not a fresh quick start's.
+  bool quickRefused(ResolvedVideo refused) {
+    if (!_freshQuick(refused)) return false;
+    final proxy = this.proxy?.call();
+    final already = visionCut;
+    _visionCutUntil = DateTime.now().add(quickRefusedFor);
+    _visionCutProxy = proxy;
+    _tvNeededUntil = _visionCutUntil;
+    if (!already) {
+      logWarn(
+          "YouTube refused a quick start's fresh addresses for every new visitor; quick starts are off and yt-dlp asks its default clients for ${quickRefusedFor.inMinutes} minutes");
+    }
+    return true;
   }
 
   @visibleForTesting
@@ -607,7 +651,7 @@ class StreamResolver {
       logInfo('Quick start of $videoId in ${watch.elapsedMilliseconds} ms');
       blockedSignIn.noteAnswered();
       unawaited(checkVisionCut(info));
-      return ResolvedVideo(info, _infoFile(videoId), format, text: text);
+      return ResolvedVideo(info, _infoFile(videoId), format, text: text, quick: true);
     } catch (e) {
       logInfo('Quick start of $videoId failed: $e');
       return null;

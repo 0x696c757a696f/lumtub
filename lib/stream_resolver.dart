@@ -460,18 +460,26 @@ class StreamResolver {
     }
   }
 
-  /// A quick start's address was refused the moment it was opened
-  /// ([refused], not a minute old): YouTube answers visionOS's addresses
-  /// for this visitor or network with 403 from the first byte, and asking
-  /// the same way again only gets more of them (seen on an iPhone on
-  /// 2026-12-10: every video for a minute and a half, yt-dlp never asked,
-  /// until the app was restarted). For [visionCheckFor], as a cut past
-  /// 1 MiB, quick starts are skipped and yt-dlp asks its default clients;
-  /// requests after it ask as a new visitor.
-  void quickRefused(ResolvedVideo refused) {
-    if (!refused.quick || DateTime.now().difference(refused.fetched) > const Duration(minutes: 1)) {
-      return;
-    }
+  /// Whether [video] is a quick start's address not a minute old: one
+  /// refused then says YouTube refuses the way it was asked, not that it
+  /// expired.
+  static bool _freshQuick(ResolvedVideo video) =>
+      video.quick && DateTime.now().difference(video.fetched) <= const Duration(minutes: 1);
+
+  /// A quick start's address was refused the moment it was opened: the
+  /// quick start asked again asks as a new visitor, since YouTube may
+  /// refuse one visitor's visionOS addresses from the first byte.
+  void quickRetry(ResolvedVideo refused) {
+    if (_freshQuick(refused)) YoutubePlayerProbe.forgetVisitor();
+  }
+
+  /// A quick start's address was refused at once again after [quickRetry]
+  /// (seen on an iPhone on 2026-12-10: every video for a minute and a half,
+  /// until the app was restarted). For [visionCheckFor], as with a cut past
+  /// 1 MiB, quick starts are skipped and yt-dlp asks its default clients.
+  /// False when [refused] was not a fresh quick start's.
+  bool quickRefused(ResolvedVideo refused) {
+    if (!_freshQuick(refused)) return false;
     final proxy = this.proxy?.call();
     final already = visionCut;
     _visionCutUntil = DateTime.now().add(visionCheckFor);
@@ -479,11 +487,11 @@ class StreamResolver {
     _visionCheckedAt = DateTime.now();
     _visionCheckedProxy = proxy;
     _tvNeededUntil = _visionCutUntil;
-    YoutubePlayerProbe.forgetVisitor();
     if (!already) {
       logWarn(
-          "YouTube refused a quick start's fresh address; quick starts are off and yt-dlp asks its default clients for ${visionCheckFor.inMinutes} minutes");
+          "YouTube refused a quick start's fresh address twice; quick starts are off and yt-dlp asks its default clients for ${visionCheckFor.inMinutes} minutes");
     }
+    return true;
   }
 
   @visibleForTesting

@@ -469,19 +469,27 @@ extension PlaybackEvents on AppController {
         // YouTube refuses the TV client's addresses for a while at a time;
         // the next answers are asked for without it.
         if (refused?.clients.contains('TVHTML5') ?? false) streams?.avoidTv();
-        // A quick start's fresh address refused: asked again, yt-dlp answers
-        // (a phone would otherwise ask the quick start again and get the
-        // same refusal, then give up on YouTube).
-        if (refused != null) streams?.quickRefused(refused);
         // Resolved ahead and refused at once: asked again, the quick start
-        // too (unless its own address was the one refused), which usually
-        // answers in a fraction of a second where yt-dlp takes several.
-        // Refused again, libmpv's ytdl_hook resolves the video itself.
+        // too, which usually answers in a fraction of a second where
+        // yt-dlp takes several; a quick start's own address refused is
+        // asked again as a new visitor. Refused again, yt-dlp resolves it
+        // when the refused address was a quick start's, else libmpv's
+        // ytdl_hook resolves the video itself.
         if (_resolvedAgain != _playSerial) {
           _resolvedAgain = _playSerial;
+          if (refused != null) streams?.quickRetry(refused);
           logWarn(
               'Prefetched address did not play ($message; $_openedOrigin); resolving ${item.id} again');
           unawaited(_open(item, _playSerial, start: start, quickAgain: true));
+        } else if (_ytDlpAfterQuick != _playSerial &&
+            refused != null &&
+            (streams?.quickRefused(refused) ?? false)) {
+          // A quick start refused twice: yt-dlp asks once before the video
+          // leaves YouTube for Piped and Invidious.
+          _ytDlpAfterQuick = _playSerial;
+          logWarn(
+              'Quick start address resolved again did not play ($message; $_openedOrigin); asking yt-dlp for ${item.id}');
+          unawaited(_open(item, _playSerial, start: start));
         } else if (_liveSplit == item.id && _liveSplitOff != item.id) {
           // A live's picture and sound apart refused twice: its HLS stream,
           // up to 1080p, comes from other addresses.

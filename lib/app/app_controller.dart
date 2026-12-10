@@ -1361,6 +1361,9 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// The play whose refused addresses were already resolved once more.
   int? _resolvedAgain;
 
+  /// The play whose quick start was refused twice and went to yt-dlp.
+  int? _ytDlpAfterQuick;
+
   /// The answer the opened addresses came from.
   ResolvedVideo? _openedVideo;
 

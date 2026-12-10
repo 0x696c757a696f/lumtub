@@ -533,19 +533,23 @@ void main() {
     expect(asked, hasLength(1), reason: 'looked at once per half hour');
   });
 
-  test("a quick start's fresh address refused turns quick starts off and asks yt-dlp's defaults",
+  test("a quick start's fresh address refused twice turns quick starts off for yt-dlp's defaults",
       () async {
     final resolver = StreamResolver('yt-dlp', infoDirectory: Directory('x'));
     final info = {'id': 'dQw4w9WgXcQ'};
     // Addresses yt-dlp gave, or a quick start's long since opened, say
     // nothing about the quick start now.
-    resolver.quickRefused(ResolvedVideo(info, File('x'), 'ytdl'));
-    resolver.quickRefused(ResolvedVideo(info, File('x'), 'ytdl',
-        quick: true, now: DateTime.now().subtract(const Duration(minutes: 5))));
-    expect(resolver.visionCut, isFalse);
+    expect(resolver.quickRefused(ResolvedVideo(info, File('x'), 'ytdl')), isFalse);
+    expect(
+        resolver.quickRefused(ResolvedVideo(info, File('x'), 'ytdl',
+            quick: true, now: DateTime.now().subtract(const Duration(minutes: 5)))),
+        isFalse);
+    final fresh = ResolvedVideo(info, File('x'), 'ytdl', quick: true);
+    resolver.quickRetry(fresh);
+    expect(resolver.visionCut, isFalse, reason: 'the first refusal asks the quick start again');
     expect(resolver.avoidingTv, isTrue);
 
-    resolver.quickRefused(ResolvedVideo(info, File('x'), 'ytdl', quick: true));
+    expect(resolver.quickRefused(fresh), isTrue);
     expect(resolver.visionCut, isTrue);
     expect(resolver.avoidingTv, isFalse);
     expect(resolver.arguments('dQw4w9WgXcQ', 'ytdl').join(' '), isNot(contains('visionos')));

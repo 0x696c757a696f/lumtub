@@ -37,6 +37,12 @@ void Detach(HWND view);
 // so that a visual under the window shows below it.
 bool Composed();
 
+// Whether the Direct3D device Flutter's newest swap chain was made on has
+// been removed (a driver update or reset, the GPU taken away): the engine
+// can't draw again, and its window shows nothing. False before the engine
+// made one, or when Install left the swap chains alone.
+bool FlutterDeviceRemoved();
+
 }  // namespace flutter_composition
 
 #endif  // RUNNER_FLUTTER_COMPOSITION_H_

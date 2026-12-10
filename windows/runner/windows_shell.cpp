@@ -20,6 +20,7 @@
 #include <flutter/standard_method_codec.h>
 
 #include "data_root.h"
+#include "flutter_composition.h"
 #include "resource.h"
 
 namespace {
@@ -35,6 +36,8 @@ constexpr UINT kTrayMessage =
 constexpr UINT kHideMessage =
     WM_APP + 3;  // hides a just-minimised window to the tray
 constexpr UINT kTrayIconId = 1;
+// The timer that looks every 2 s whether Flutter's graphics device is gone.
+constexpr UINT_PTR kGraphicsTimer = 0x4C47;
 
 enum MediaButton : WPARAM { kPlay = 1, kPause, kNext, kPrevious, kStop, kSeek };
 enum TrayCommand : UINT { kTrayShow = 1, kTrayPlayPause, kTrayNext, kTrayExit };
@@ -293,9 +296,11 @@ WindowsShell::WindowsShell(HWND window, flutter::BinaryMessenger* messenger)
   channel_->SetMethodCallHandler([this](const auto& call, auto result) {
     HandleCall(call, std::move(result));
   });
+  ::SetTimer(window_, kGraphicsTimer, 2000, nullptr);
 }
 
 WindowsShell::~WindowsShell() {
+  ::KillTimer(window_, kGraphicsTimer);
   channel_->SetMethodCallHandler(nullptr);
   RemoveTrayIcon();
   if (big_icon_) ::DestroyIcon(big_icon_);
@@ -368,6 +373,18 @@ bool WindowsShell::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam,
   if (message == show_window) {
     if (static_cast<unsigned long long>(wparam) == DataRootTag())
       ShowFromTray();
+    *result = 0;
+    return true;
+  }
+  // A driver update or GPU reset removed the device Flutter draws with: the
+  // window can't show anything again, so Dart opens Lumtub again where it
+  // was (lib/app/graphics_lost.dart).
+  if (message == WM_TIMER && wparam == kGraphicsTimer) {
+    if (!graphics_lost_ && flutter_composition::FlutterDeviceRemoved()) {
+      graphics_lost_ = true;
+      ::KillTimer(window_, kGraphicsTimer);
+      Send("graphicsLost", EncodableValue());
+    }
     *result = 0;
     return true;
   }

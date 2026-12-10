@@ -177,6 +177,7 @@ part 'cjk_font_actions.dart';
 part 'diagnostics.dart';
 part 'download_actions.dart';
 part 'explore_controller.dart';
+part 'graphics_recovery.dart';
 part 'ios_pip_actions.dart';
 part 'learning_actions.dart';
 part 'learning_sync_actions.dart';
@@ -402,6 +403,11 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// Decoder options changed while a video played, set when the next one
   /// opens ([PlayerOptionApplicator.decoderOptions]).
   final _heldDecoder = <String>{};
+
+  /// Restarts in a row for a lost graphics device (graphics_recovery.dart),
+  /// and whether one is under way.
+  int _graphicsRestarts = 0;
+  bool _graphicsRestarting = false;
 
   /// Opens the playing video again shortly after the playback strategy
   /// changed, so a quick run of changes opens it once.

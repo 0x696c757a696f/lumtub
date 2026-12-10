@@ -40,6 +40,8 @@ class WindowsShell {
   void SetAppIcon(int id);
 
   HWND window_;
+  // Flutter's graphics device was found removed and Dart was told, once.
+  bool graphics_lost_ = false;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
   std::unique_ptr<Media> media_;
   bool close_to_tray_ = false;

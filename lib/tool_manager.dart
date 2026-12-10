@@ -48,7 +48,10 @@ class ToolManager {
       report(tr(text, args), trLog(text, args));
 
   late final Directory root;
-  late final LibmpvState libmpv;
+  LibmpvState? _libmpv;
+
+  /// The downloaded libmpv versions; set by [initialize].
+  LibmpvState get libmpv => _libmpv ?? (throw StateError('ToolManager.initialize has not run yet'));
   final http.Client _client;
 
   static final _separator = Platform.pathSeparator;
@@ -144,12 +147,13 @@ class ToolManager {
 
   /// The libmpv in use, for the status bar and settings.
   String get libmpvLabel =>
-      _systemMpv ? mpvVersion ?? 'libmpv' : 'libmpv ${libmpv.current?.label ?? tr('Built-in')}';
+      _systemMpv ? mpvVersion ?? 'libmpv' : 'libmpv ${_libmpv?.current?.label ?? tr('Built-in')}';
 
   Future<void> initialize() async {
     root = directories.components;
     await root.create(recursive: true);
-    libmpv = LibmpvState(Directory('${root.path}${_separator}mpv'), bundled: _readBundledLibmpv());
+    final libmpv = _libmpv ??=
+        LibmpvState(Directory('${root.path}${_separator}mpv'), bundled: _readBundledLibmpv());
     // A newer app release may ship a newer libmpv than an earlier download.
     await libmpv.dropIfOutdated();
   }

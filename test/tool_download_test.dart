@@ -11,6 +11,13 @@ import 'package:lumtub/system_env.dart';
 import 'package:lumtub/tool_manager.dart';
 
 void main() {
+  test('The libmpv label is ready before the components are', () {
+    final tools = ToolManager(AppDirectories.at(Directory.systemTemp), (a, b) {},
+        client: MockClient((_) async => http.Response('', 404)));
+    expect(tools.libmpvLabel, startsWith('libmpv'));
+    expect(() => tools.libmpv, throwsStateError);
+  });
+
   test("Windows' own programs are started by full path", () {
     expect(windowsProgram(r'System32\tar.exe', environment: {'SystemRoot': r'D:\Win\'}),
         r'D:\Win\System32\tar.exe');

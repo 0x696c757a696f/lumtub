@@ -42,9 +42,13 @@ class AudioLanguage {
 }
 
 class ResolvedVideo {
-  ResolvedVideo(this.info, this.file, this.format, {DateTime? now, String? text})
+  ResolvedVideo(this.info, this.file, this.format,
+      {DateTime? now, String? text, this.quick = false})
       : fetched = now ?? DateTime.now(),
         _text = text;
+
+  /// Asked of YouTube directly by a quick start rather than by yt-dlp.
+  final bool quick;
 
   final Map<String, dynamic> info;
 
@@ -456,6 +460,32 @@ class StreamResolver {
     }
   }
 
+  /// A quick start's address was refused the moment it was opened
+  /// ([refused], not a minute old): YouTube answers visionOS's addresses
+  /// for this visitor or network with 403 from the first byte, and asking
+  /// the same way again only gets more of them (seen on an iPhone on
+  /// 2026-12-10: every video for a minute and a half, yt-dlp never asked,
+  /// until the app was restarted). For [visionCheckFor], as a cut past
+  /// 1 MiB, quick starts are skipped and yt-dlp asks its default clients;
+  /// requests after it ask as a new visitor.
+  void quickRefused(ResolvedVideo refused) {
+    if (!refused.quick || DateTime.now().difference(refused.fetched) > const Duration(minutes: 1)) {
+      return;
+    }
+    final proxy = this.proxy?.call();
+    final already = visionCut;
+    _visionCutUntil = DateTime.now().add(visionCheckFor);
+    _visionCutProxy = proxy;
+    _visionCheckedAt = DateTime.now();
+    _visionCheckedProxy = proxy;
+    _tvNeededUntil = _visionCutUntil;
+    YoutubePlayerProbe.forgetVisitor();
+    if (!already) {
+      logWarn(
+          "YouTube refused a quick start's fresh address; quick starts are off and yt-dlp asks its default clients for ${visionCheckFor.inMinutes} minutes");
+    }
+  }
+
   @visibleForTesting
   set quickClient(http.Client client) => _quickClient = client;
 
@@ -607,7 +637,7 @@ class StreamResolver {
       logInfo('Quick start of $videoId in ${watch.elapsedMilliseconds} ms');
       blockedSignIn.noteAnswered();
       unawaited(checkVisionCut(info));
-      return ResolvedVideo(info, _infoFile(videoId), format, text: text);
+      return ResolvedVideo(info, _infoFile(videoId), format, text: text, quick: true);
     } catch (e) {
       logInfo('Quick start of $videoId failed: $e');
       return null;

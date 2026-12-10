@@ -469,10 +469,14 @@ extension PlaybackEvents on AppController {
         // YouTube refuses the TV client's addresses for a while at a time;
         // the next answers are asked for without it.
         if (refused?.clients.contains('TVHTML5') ?? false) streams?.avoidTv();
+        // A quick start's fresh address refused: asked again, yt-dlp answers
+        // (a phone would otherwise ask the quick start again and get the
+        // same refusal, then give up on YouTube).
+        if (refused != null) streams?.quickRefused(refused);
         // Resolved ahead and refused at once: asked again, the quick start
-        // too, which usually answers in a fraction of a second where
-        // yt-dlp takes several. Refused again, libmpv's ytdl_hook resolves
-        // the video itself.
+        // too (unless its own address was the one refused), which usually
+        // answers in a fraction of a second where yt-dlp takes several.
+        // Refused again, libmpv's ytdl_hook resolves the video itself.
         if (_resolvedAgain != _playSerial) {
           _resolvedAgain = _playSerial;
           logWarn(

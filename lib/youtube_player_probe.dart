@@ -40,10 +40,12 @@ class YoutubePlayerProbe {
   static final _visitorCookie = RegExp(
       r'(VISITOR_INFO1_LIVE|VISITOR_PRIVACY_METADATA|YSC|__Secure-ROLLOUT_TOKEN)=([^;,\s]+)');
 
-  @visibleForTesting
+  /// Drops the visitor in use, so the next request opens YouTube's page
+  /// for a new one; playback's own visitor goes too.
   static void forgetVisitor() {
     _visitor = null;
     _visitorAt = DateTime(0);
+    _playVisitor = null;
   }
 
   /// Adds the visitor YouTube's page names to a signed-out InnerTube

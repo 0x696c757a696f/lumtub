@@ -243,7 +243,13 @@ void main() {
       await scrobbler.retryWaiting();
       expect(sent.last['listen_type'], 'import');
       expect(scrobbler.waiting, 0);
-      expect(File('${folder.path}/queue.json').existsSync(), isFalse);
+      // Nothing is sent twice at the next start. On Windows a virus scanner
+      // may still hold the file just written, so the delete can fall back
+      // to emptying it in place.
+      final later = Scrobbler(MockClient((_) async => http.Response('{}', 200)))
+        ..queueFile = File('${folder.path}/queue.json');
+      await later.load();
+      expect(later.waiting, 0);
     });
 
     /// Sends one listen while offline, so it waits in the queue file, then

@@ -136,12 +136,15 @@
   // 唯一标识：小写字母、数字、点、横线。和内置皮肤同 id 时会替换掉内置的那个。
   "id": "my-skin",
 
-  // The name in English, and in other languages by tag.
-  // 英文名，以及其他语言的名字（按语言代码）。
+  // The name and a short description, in any one language you like. To
+  // show other names in other interface languages, add "names" and
+  // "descriptions" by language tag; leave them out for one name everywhere.
+  // 名称和简介，用哪种语言由你决定。想在其他界面语言下显示别的名字，就加上按语言代码写的
+  // "names" 和 "descriptions"；不加就所有语言都显示同一个名字。
   "name": "My Skin",
-  "names": { "zh-Hans": "我的皮肤", "zh-Hant": "我的皮膚" },
+  // "names": { "zh-Hans": "我的皮肤", "zh-Hant": "我的皮膚" },
   "description": "A short line on what it looks like.",
-  "descriptions": { "zh-Hans": "一句话介绍它的样子。" },
+  // "descriptions": { "zh-Hans": "一句话介绍它的样子。" },
   "author": "Your name",
   "version": "1.0",
   // So others know what they may do with it. 让别人知道可以怎么使用它。

@@ -243,6 +243,7 @@ anything else out and Lumtub draws it the usual way.
 
 | Part 部分 | What it is 是什么 |
 | --- | --- |
+| `name`, `description` | In whichever language you choose. Optional `names` and `descriptions`, by language tag, show other names in other interface languages; without them the one name shows everywhere. 用哪种语言由你决定；可选的 `names`、`descriptions` 按语言代码给其他界面语言显示别的名字，不写就到处显示同一个。 |
 | `brightness` | `light`, `dark`, or `auto` to follow light/dark mode with `overrides.dark`. 浅色、深色，或 `auto` 跟随模式。 |
 | `colors` | `page`, `text`, `muted` (secondary text), `accent` (chosen, playing, progress) and `onAccent`, `border`, `card` (fields, menus), `selected` and `onSelected` (chosen row), `chrome` (top bar and rail where they have no surface), `reason` (why a video is recommended), `tint` 0–0.3 (accent in fields and menus), `strong` (strongest borders and secondary text). 底色、文字、次要文字、强调色及其上的文字、边框、输入框和菜单底色、选中行及其文字、顶栏侧栏底色、推荐理由颜色、强调色染色程度、最强边框。 |
 | `text` | `font`, `displayFont` (headings, logo), `monoFont` (times). 字体。 |
@@ -554,8 +555,8 @@ open a pull request that adds `skins/<id>/` with:
   for the skin; fonts under the SIL Open Font License with their licence
   file). 写上作者和允许我们分发的许可证；字体要带 OFL 许可文件。
 - No warnings (`test/skins_test.dart` passes). 没有任何警告。
-- Names in at least English, and Chinese if you can (`names`,
-  `descriptions`). 至少有英文名称，能写中文更好。
+- An English `name` and `description` only: built-in skins carry no
+  `names` or `descriptions` translations. 内置皮肤只写英文名称和简介，不带翻译。
 - The id added to `builtInIds` in `lib/skins/skin_library.dart` and the
   folder to `assets` in `pubspec.yaml`. 把 id 加进内置列表，文件夹加进 `pubspec.yaml`。
 

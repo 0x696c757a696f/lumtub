@@ -1,7 +1,7 @@
 # Chromium's "google" key pins (net/http/transport_security_state_static.pins),
 # written by update-pins.sh. "pin" keys: one must be in a host's verified chain;
 # "bad" keys: none may be.
-updated 1795786719
+updated 1796477936
 pin 20f31b0c08cb5521a7b463b758fe775ffce294256775ecf9609dbebc9be126c0 GoogleBackup2048
 pin 871a9194f4eed5b312ff40c84c1d524aed2f778bbff25f138cf81f680a7adc67 GTSRootR1
 pin 9847e5653e5e9e847516e5cb818606aa7544a19be67fd7366d506988e8d84347 GTSRootR4

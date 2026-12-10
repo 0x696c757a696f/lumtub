@@ -746,10 +746,10 @@ Escaping the box meant to hold them, and a technical talk
   }
 
   /// Lets the video fill the window, then leaves the mouse to the script
-  /// that started the check (windows/packaging/fill-window-check.ps1): a
-  /// file named by LUMTUB_SMOKE_FILL_WINDOW_READY appears once the video
-  /// fills the window, and the check waits up to 30 s for the mouse to
-  /// bring the page back.
+  /// that started the check (windows/packaging/fill-window-check.ps1): the
+  /// file named by LUMTUB_SMOKE_FILL_WINDOW_READY says 'page' for 3 s, then
+  /// 'filling' once the video fills the window, and the check waits up to
+  /// 30 s for the mouse to bring the page back.
   Future<Map<String, Object?>> _smokeFillWindow() async {
     VideoState? video;
     void visit(Element element) {
@@ -764,10 +764,15 @@ Escaping the box meant to hold them, and a technical talk
     WidgetsBinding.instance.rootElement?.visitChildren(visit);
     final state = video;
     if (state == null) return {'entered': false, 'left': false};
+    final ready = Platform.environment['LUMTUB_SMOKE_FILL_WINDOW_READY'];
+    // The page first, for the script to take a picture of.
+    if (ready != null) {
+      await File(ready).writeAsString('page');
+      await Future<void>.delayed(const Duration(seconds: 3));
+    }
     await toggleFillWindow(state);
     await Future<void>.delayed(const Duration(seconds: 2));
     final entered = fillingWindow.value;
-    final ready = Platform.environment['LUMTUB_SMOKE_FILL_WINDOW_READY'];
     if (ready != null && entered) await File(ready).writeAsString('filling');
     final clock = Stopwatch()..start();
     while (entered && fillingWindow.value && clock.elapsed < const Duration(seconds: 30)) {

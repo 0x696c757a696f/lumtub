@@ -1282,6 +1282,35 @@ jobs:
           path: ${{ runner.temp }}/hdr
           if-no-files-found: ignore
 
+  fill-window-2022:
+    name: Windows Server 2022 fill window
+    # The fill window check (windows/packaging/fill-window-check.ps1) on
+    # Windows Server 2022, whose desktop is Windows 10 21H2's.
+    needs: [windows, hdr-sample]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.hdr-sample.result == 'success' && !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: windows-2022
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Lumtub-windows-x64-portable
+          path: ${{ runner.temp }}/portable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: hdr-sample
+          path: ${{ runner.temp }}
+      - name: Leave fill window after dragging the window
+        shell: pwsh
+        run: |
+          Expand-Archive -Path (Get-ChildItem "$env:RUNNER_TEMP/portable/*.zip").FullName -DestinationPath "$env:RUNNER_TEMP/app"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP/app" -Recurse -Filter lumtub.exe | Select-Object -First 1).FullName
+          windows/packaging/fill-window-check.ps1 $exe "$env:RUNNER_TEMP/sdr.mp4" "$env:RUNNER_TEMP/fill-window"
+
   showcase:
     name: README pictures
     # Runs only for a commit whose message contains [showcase]: pushes the

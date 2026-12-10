@@ -293,13 +293,20 @@ bool ANGLESurfaceManager::CreateD3DTexture() {
       driver_type = D3D_DRIVER_TYPE_HARDWARE;
     } else if (adapter == nullptr) {
       IDXGIFactory* dxgi = nullptr;
-      ::CreateDXGIFactory(__uuidof(IDXGIFactory), (void**)&dxgi);
       // As far as my experience goes, this is the safest approach. Passing NULL
       // (so-called default) seems to cause issues on Windows 7 or maybe some
       // older graphics drivers. First adapter is the default.
       // D3D_DRIVER_TYPE_UNKNOWN| must be passed with manual adapter selection.
-      dxgi->EnumAdapters(0, &adapter);
-      dxgi->Release();
+      // Lumtub: with no factory the system's default adapter is used.
+      if (SUCCEEDED(::CreateDXGIFactory(__uuidof(IDXGIFactory),
+                                        (void**)&dxgi)) &&
+          dxgi != nullptr) {
+        dxgi->EnumAdapters(0, &adapter);
+        dxgi->Release();
+      }
+      if (adapter == nullptr) {
+        driver_type = D3D_DRIVER_TYPE_HARDWARE;
+      }
     }
 
     auto hr = ::D3D11CreateDevice(

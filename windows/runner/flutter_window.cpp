@@ -193,7 +193,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       return TRUE;
     }
     case WM_FONTCHANGE:
-      flutter_controller_->engine()->ReloadSystemFonts();
+      // Broadcast, so it can come before the engine starts or after it ends.
+      if (flutter_controller_ && flutter_controller_->engine()) {
+        flutter_controller_->engine()->ReloadSystemFonts();
+      }
       break;
   }
 

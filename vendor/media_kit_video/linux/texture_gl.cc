@@ -54,22 +54,29 @@ static void init_egl_image_extensions() {
 // Lumtub: the fence functions when the display offers EGL_KHR_fence_sync;
 // the GPU-side wait also needs EGL_KHR_wait_sync.
 static void init_fence_sync(EGLDisplay display) {
-  static gboolean initialized = FALSE;
-  if (initialized) return;
-  initialized = TRUE;
-  if (g_getenv("LUMTUB_GL_FINISH") != NULL) return;
-  const char* extensions = eglQueryString(display, EGL_EXTENSIONS);
-  if (extensions == NULL || strstr(extensions, "EGL_KHR_fence_sync") == NULL) return;
-  lumtub_create_sync = (LumtubCreateSync)eglGetProcAddress("eglCreateSyncKHR");
-  lumtub_destroy_sync = (LumtubDestroySync)eglGetProcAddress("eglDestroySyncKHR");
-  lumtub_client_wait_sync = (LumtubClientWaitSync)eglGetProcAddress("eglClientWaitSyncKHR");
-  if (strstr(extensions, "EGL_KHR_wait_sync") != NULL) {
-    lumtub_wait_sync = (LumtubWaitSync)eglGetProcAddress("eglWaitSyncKHR");
+  // Once, and the pointers are all set before any thread sees it done.
+  static gsize initialized = 0;
+  if (!g_once_init_enter(&initialized)) return;
+  const char* extensions = g_getenv("LUMTUB_GL_FINISH") != NULL
+                               ? NULL
+                               : eglQueryString(display, EGL_EXTENSIONS);
+  if (extensions != NULL && strstr(extensions, "EGL_KHR_fence_sync") != NULL) {
+    LumtubCreateSync create = (LumtubCreateSync)eglGetProcAddress("eglCreateSyncKHR");
+    LumtubDestroySync destroy = (LumtubDestroySync)eglGetProcAddress("eglDestroySyncKHR");
+    LumtubClientWaitSync client_wait =
+        (LumtubClientWaitSync)eglGetProcAddress("eglClientWaitSyncKHR");
+    LumtubWaitSync wait = NULL;
+    if (strstr(extensions, "EGL_KHR_wait_sync") != NULL) {
+      wait = (LumtubWaitSync)eglGetProcAddress("eglWaitSyncKHR");
+    }
+    if (create != NULL && destroy != NULL && client_wait != NULL) {
+      lumtub_destroy_sync = destroy;
+      lumtub_client_wait_sync = client_wait;
+      lumtub_wait_sync = wait;
+      lumtub_create_sync = create;
+    }
   }
-  if (lumtub_create_sync == NULL || lumtub_destroy_sync == NULL || lumtub_client_wait_sync == NULL) {
-    lumtub_create_sync = NULL;
-    lumtub_wait_sync = NULL;
-  }
+  g_once_init_leave(&initialized, 1);
 }
 
 // Lumtub: called with mpv's context current, after the frame is drawn.
@@ -240,7 +247,12 @@ gboolean texture_gl_populate_texture(FlTextureGL* texture,
   
   gint32 required_width = 0;
   gint32 required_height = 0;
-  if (video_output != NULL) {
+  // Lumtub: nothing to draw with no render context, or without the EGLImage
+  // functions the frame reaches Flutter through.
+  if (video_output != NULL &&
+      video_output_get_render_context(video_output) != NULL &&
+      eglCreateImageKHR != NULL && eglDestroyImageKHR != NULL &&
+      glEGLImageTargetTexture2DOES != NULL) {
     required_width = (guint32)video_output_get_width(video_output);
     required_height = (guint32)video_output_get_height(video_output);
   }

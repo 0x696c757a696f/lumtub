@@ -558,6 +558,10 @@ DirectVideo* direct_video_new(GtkWidget* view,
   }
   self->map_handler = g_signal_connect_swapped(self->toplevel, "map", G_CALLBACK(OnMap), self);
   self->unmap_handler = g_signal_connect_swapped(self->toplevel, "unmap", G_CALLBACK(OnUnmap), self);
+  // Lumtub: cleared if the widgets are freed first, so direct_video_free
+  // never touches a freed one.
+  g_object_add_weak_pointer(G_OBJECT(self->toplevel), reinterpret_cast<gpointer*>(&self->toplevel));
+  g_object_add_weak_pointer(G_OBJECT(self->view), reinterpret_cast<gpointer*>(&self->view));
   self->thread = std::thread(RenderLoop, self);
   return self;
 }
@@ -617,9 +621,15 @@ void direct_video_free(DirectVideo* self) {
   }
   self->wake.notify_one();
   if (self->thread.joinable()) self->thread.join();
-  if (self->map_handler != 0) g_signal_handler_disconnect(self->toplevel, self->map_handler);
-  if (self->unmap_handler != 0) g_signal_handler_disconnect(self->toplevel, self->unmap_handler);
+  if (self->toplevel != nullptr) {
+    if (self->map_handler != 0) g_signal_handler_disconnect(self->toplevel, self->map_handler);
+    if (self->unmap_handler != 0) g_signal_handler_disconnect(self->toplevel, self->unmap_handler);
+    g_object_remove_weak_pointer(G_OBJECT(self->toplevel), reinterpret_cast<gpointer*>(&self->toplevel));
+  }
   Detach(self);
-  gtk_widget_queue_draw(self->view);
+  if (self->view != nullptr) {
+    gtk_widget_queue_draw(self->view);
+    g_object_remove_weak_pointer(G_OBJECT(self->view), reinterpret_cast<gpointer*>(&self->view));
+  }
   delete self;
 }

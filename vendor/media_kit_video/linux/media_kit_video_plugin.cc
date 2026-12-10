@@ -16,6 +16,7 @@
 #include "include/media_kit_video/video_output_manager.h"
 #include "include/media_kit_video/direct_video.h"
 
+#include <cerrno>
 #include <cmath>
 
 #define MEDIA_KIT_VIDEO_PLUGIN(obj)                                     \
@@ -31,6 +32,44 @@ struct _MediaKitVideoPlugin {
 
 G_DEFINE_TYPE(MediaKitVideoPlugin, media_kit_video_plugin, g_object_get_type())
 
+// Lumtub: arguments are read with their types checked; a call they can't
+// read answers an error instead of passing NULL on.
+static FlValue* argument_of(FlValue* map, const char* name) {
+  if (map == NULL || fl_value_get_type(map) != FL_VALUE_TYPE_MAP) {
+    return NULL;
+  }
+  return fl_value_lookup_string(map, name);
+}
+
+// A whole number sent as text.
+static gboolean number_text(FlValue* value, gint64* number) {
+  if (value == NULL || fl_value_get_type(value) != FL_VALUE_TYPE_STRING) {
+    return FALSE;
+  }
+  const gchar* text = fl_value_get_string(value);
+  gchar* end = NULL;
+  errno = 0;
+  *number = g_ascii_strtoll(text, &end, 10);
+  return errno == 0 && end != text && *end == '\0';
+}
+
+// A size sent as text: "null" is none (0), anything else must be a number.
+static gboolean size_text(FlValue* value, gint64* size) {
+  if (value != NULL && fl_value_get_type(value) == FL_VALUE_TYPE_STRING &&
+      g_strcmp0(fl_value_get_string(value), "null") == 0) {
+    *size = 0;
+    return TRUE;
+  }
+  return number_text(value, size) && *size >= 0 && *size <= (1 << 16);
+}
+
+static void respond_malformed(FlMethodCall* method_call) {
+  g_autoptr(FlMethodResponse) response =
+      FL_METHOD_RESPONSE(fl_method_error_response_new(
+          "invalid_arguments", "Malformed method call arguments.", NULL));
+  fl_method_call_respond(method_call, response, nullptr);
+}
+
 static void media_kit_video_plugin_handle_method_call(
     MediaKitVideoPlugin* self,
     FlMethodCall* method_call) {
@@ -38,30 +77,24 @@ static void media_kit_video_plugin_handle_method_call(
   const gchar* method = fl_method_call_get_name(method_call);
   if (g_strcmp0(method, "VideoOutputManager.Create") == 0) {
     FlValue* arguments = fl_method_call_get_args(method_call);
-    FlValue* handle = fl_value_lookup_string(arguments, "handle");
-    FlValue* configuration = fl_value_lookup_string(arguments, "configuration");
-
-    gint64 handle_value =
-        g_ascii_strtoll(fl_value_get_string(handle), NULL, 10);
+    FlValue* configuration = argument_of(arguments, "configuration");
+    FlValue* hardware =
+        argument_of(configuration, "enableHardwareAcceleration");
+    gint64 handle_value = 0;
+    gint64 width_value = 0;
+    gint64 height_value = 0;
+    if (!number_text(argument_of(arguments, "handle"), &handle_value) ||
+        !size_text(argument_of(configuration, "width"), &width_value) ||
+        !size_text(argument_of(configuration, "height"), &height_value) ||
+        hardware == NULL || fl_value_get_type(hardware) != FL_VALUE_TYPE_BOOL) {
+      respond_malformed(method_call);
+      return;
+    }
     VideoOutputConfiguration configuration_value = {};
-
-    const gchar* configuration_width =
-        fl_value_get_string(fl_value_lookup_string(configuration, "width"));
-    const gchar* configuration_height =
-        fl_value_get_string(fl_value_lookup_string(configuration, "height"));
-    const bool configuration_enable_hardware_acceleration = fl_value_get_bool(
-        fl_value_lookup_string(configuration, "enableHardwareAcceleration"));
-
-    if (g_strcmp0(configuration_width, "null") != 0) {
-      configuration_value.width =
-          g_ascii_strtoll(configuration_width, NULL, 10);
-    }
-    if (g_strcmp0(configuration_height, "null") != 0) {
-      configuration_value.height =
-          g_ascii_strtoll(configuration_height, NULL, 10);
-    }
+    configuration_value.width = width_value;
+    configuration_value.height = height_value;
     configuration_value.enable_hardware_acceleration =
-        configuration_enable_hardware_acceleration;
+        fl_value_get_bool(hardware);
 
     typedef struct _VideoOutputTextureUpdateCallbackData {
       FlMethodChannel* channel;
@@ -102,39 +135,39 @@ static void media_kit_video_plugin_handle_method_call(
             IdleCallbackData* idle_data = (IdleCallbackData*)user_data;
             fl_method_channel_invoke_method(idle_data->channel, "VideoOutput.Resize", 
                                           idle_data->result, NULL, NULL, NULL);
+            // Lumtub: the call copies the arguments; this one was leaked.
+            fl_value_unref(idle_data->result);
             g_free(idle_data);
             return G_SOURCE_REMOVE;
           }, idle_data);
         },
         data, g_free);
-    FlValue* result = fl_value_new_null();
+    g_autoptr(FlValue) result = fl_value_new_null();
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
   } else if (g_strcmp0(method, "VideoOutputManager.SetSize") == 0) {
     FlValue* arguments = fl_method_call_get_args(method_call);
-    FlValue* handle = fl_value_lookup_string(arguments, "handle");
-    FlValue* width = fl_value_lookup_string(arguments, "width");
-    FlValue* height = fl_value_lookup_string(arguments, "height");
-    gint64 handle_value =
-        g_ascii_strtoll(fl_value_get_string(handle), NULL, 10);
+    gint64 handle_value = 0;
     gint64 width_value = 0;
     gint64 height_value = 0;
-    if (g_strcmp0(fl_value_get_string(width), "null") != 0) {
-      width_value = g_ascii_strtoll(fl_value_get_string(width), NULL, 10);
-    }
-    if (g_strcmp0(fl_value_get_string(height), "null") != 0) {
-      height_value = g_ascii_strtoll(fl_value_get_string(height), NULL, 10);
+    if (!number_text(argument_of(arguments, "handle"), &handle_value) ||
+        !size_text(argument_of(arguments, "width"), &width_value) ||
+        !size_text(argument_of(arguments, "height"), &height_value)) {
+      respond_malformed(method_call);
+      return;
     }
     video_output_manager_set_size(self->video_output_manager, handle_value,
                                   width_value, height_value);
-    FlValue* result = fl_value_new_null();
+    g_autoptr(FlValue) result = fl_value_new_null();
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
   } else if (g_strcmp0(method, "VideoOutputManager.Dispose") == 0) {
     FlValue* arguments = fl_method_call_get_args(method_call);
-    FlValue* handle = fl_value_lookup_string(arguments, "handle");
-    gint64 handle_value =
-        g_ascii_strtoll(fl_value_get_string(handle), NULL, 10);
+    gint64 handle_value = 0;
+    if (!number_text(argument_of(arguments, "handle"), &handle_value)) {
+      respond_malformed(method_call);
+      return;
+    }
     video_output_manager_dispose(self->video_output_manager, handle_value);
-    FlValue* result = fl_value_new_null();
+    g_autoptr(FlValue) result = fl_value_new_null();
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
 
   } else if (g_strcmp0(method, "VideoOutputManager.DirectHeadroom") == 0) {
@@ -183,16 +216,17 @@ static void media_kit_video_plugin_handle_method_call(
                                              box[2], box[3]);
       }
     }
-    response = FL_METHOD_RESPONSE(fl_method_success_response_new(fl_value_new_null()));
+    g_autoptr(FlValue) result = fl_value_new_null();
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
   } else if (g_strcmp0(method, "Utils.EnterNativeFullscreen") == 0) {
     utils_enter_native_fullscreen(
         gtk_widget_get_toplevel(GTK_WIDGET(self->view)));
-    FlValue* result = fl_value_new_null();
+    g_autoptr(FlValue) result = fl_value_new_null();
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
   } else if (g_strcmp0(method, "Utils.ExitNativeFullscreen") == 0) {
     utils_exit_native_fullscreen(
         gtk_widget_get_toplevel(GTK_WIDGET(self->view)));
-    FlValue* result = fl_value_new_null();
+    g_autoptr(FlValue) result = fl_value_new_null();
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
   } else {
     response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());

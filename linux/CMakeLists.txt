@@ -40,10 +40,26 @@ endif()
 # default. In most cases, you should add new options to specific targets instead
 # of modifying this function.
 function(APPLY_STANDARD_SETTINGS TARGET)
-  target_compile_features(${TARGET} PUBLIC cxx_std_14)
+  target_compile_features(${TARGET} PUBLIC cxx_std_17)
   target_compile_options(${TARGET} PRIVATE -Wall -Werror)
   target_compile_options(${TARGET} PRIVATE "$<$<NOT:$<CONFIG:Debug>>:-O3>")
   target_compile_definitions(${TARGET} PRIVATE "$<$<NOT:$<CONFIG:Debug>>:NDEBUG>")
+  # Lumtub: hardening for every C++ target, plugins included. libstdc++
+  # checks bounds and preconditions (operator[], front, span, string views)
+  # and stops the process on a violation instead of reading or writing past
+  # the end; stack canaries, bounds-checked libc calls, and relocations bound
+  # at start and then made read-only.
+  target_compile_definitions(${TARGET} PRIVATE "_GLIBCXX_ASSERTIONS")
+  target_compile_options(${TARGET} PRIVATE -fstack-protector-strong
+    "$<$<NOT:$<CONFIG:Debug>>:-U_FORTIFY_SOURCE;-D_FORTIFY_SOURCE=3>")
+  if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+    target_compile_options(${TARGET} PRIVATE -fcf-protection=full)
+  endif()
+  get_target_property(KIND ${TARGET} TYPE)
+  if(KIND STREQUAL "EXECUTABLE" OR KIND STREQUAL "SHARED_LIBRARY")
+    target_link_options(${TARGET} PRIVATE
+      -Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack)
+  endif()
 endfunction()
 
 # Flutter library and tool build rules.

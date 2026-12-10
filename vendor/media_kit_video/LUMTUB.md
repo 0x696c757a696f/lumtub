@@ -213,3 +213,29 @@ The changes, marked "Lumtub" in the code:
   (closing anything opened over it first), and nothing once that view is
   already leaving: a second call (turning a phone upright reports its size
   and then its safe area) used to pop the page under the view.
+- `windows/media_kit_video_plugin.cc`, `linux/media_kit_video_plugin.cc`:
+  method call arguments are read with their types checked (`get_if`,
+  `strtoll` with a full-string check, typed `FlValue` lookups); a call they
+  can't read answers `invalid_arguments`. Windows has no C++ exceptions, so
+  `std::get`/`std::stoll` on a bad argument ended the app and the old
+  `catch` never ran. Linux no longer leaks the resize arguments and null
+  results.
+- `windows/video_output.cc`, `video_output.h`: the texture id is set to 0
+  under the lock before the old texture is unregistered, every software
+  texture lookup uses `find`, the software size is clamped to the buffer
+  in `Resize` (a configured size reached it unclamped), and `SetSize`
+  writes the size under the lock its readers take.
+- `windows/angle_surface_manager.cc`: a failed `CreateDXGIFactory` leaves
+  the adapter to the system instead of calling through a null factory.
+- `linux/texture_sw.cc`, `video_output.cc`: the software texture owns its
+  pixel buffer and is detached under its own lock before the output goes,
+  so the raster thread neither reads a freed buffer nor calls into a freed
+  output. The configured size is clamped to the buffer. No texture gives
+  id -1 instead of `g_assert_not_reached`. `eglGetPlatformDisplayEXT` is
+  called only when `EGL_EXT_platform_base` is there (epoxy aborts
+  otherwise), and mpv's context is released when Flutter had none current.
+- `linux/texture_gl.cc`: nothing is drawn without a render context or the
+  EGLImage functions; the fence functions are set up once and published
+  only when all are found.
+- `linux/direct_video.cc`: the view and its window are held by weak
+  pointers, so freeing the output after the window is gone touches neither.

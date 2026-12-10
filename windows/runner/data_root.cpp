@@ -25,6 +25,7 @@ std::wstring ExecutableDirectory() {
 // Points the libmpv state files, which hold full paths, at [to] after the
 // data folder moved from [from].
 void RepointLibmpvState(const std::wstring& from, const std::wstring& to) {
+  if (from.empty()) return;
   for (const wchar_t* name :
        {L"use.txt", L"confirmed.txt", L"pending.txt", L"failed.txt"}) {
     const std::wstring path = to + L"\\components\\mpv\\" + name;
@@ -32,8 +33,14 @@ void RepointLibmpvState(const std::wstring& from, const std::wstring& to) {
         ::CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
                       OPEN_EXISTING, 0, nullptr);
     if (file == INVALID_HANDLE_VALUE) continue;
-    std::string bytes(
-        static_cast<size_t>(::GetFileSize(file, nullptr) & 0xFFFF), '\0');
+    // These files hold a few paths; a larger one is not one of them and is
+    // left as it is rather than rewritten from a part of it.
+    LARGE_INTEGER file_size{};
+    if (!::GetFileSizeEx(file, &file_size) || file_size.QuadPart > 0xFFFF) {
+      ::CloseHandle(file);
+      continue;
+    }
+    std::string bytes(static_cast<size_t>(file_size.QuadPart), '\0');
     DWORD read = 0;
     const bool ok = ::ReadFile(
         file, bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr);

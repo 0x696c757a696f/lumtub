@@ -110,17 +110,33 @@ jobs:
 
       # The learning packs' word segmenters are built by their own Lindera;
       # a dictionary written by another format version doesn't open in the
-      # core, so a Lindera bump in one has to come with the other.
+      # core. The builder and the dictionary crates it builds from stay one
+      # release; the core may take a newer Lindera as long as it reads the
+      # same dictionary format (DICTIONARY_FORMAT_VERSION), so a Dependabot
+      # bump that keeps the format passes on its own.
       - name: Lindera in step with the learning packs
         run: |
           set -euo pipefail
-          locked() { awk '/^name = "lindera-dictionary"$/ { getline; gsub(/version = |"/, ""); print }' "$1"; }
-          core=$(locked native/lumtub_core/Cargo.lock)
-          builder=$(locked .github/learning/lindera_dict/Cargo.lock)
+          locked() { awk -v want="$2" '/^name = "lindera-dictionary"$/ { getline; v = $0; gsub(/version = |"/, "", v); getline; getline; c = $0; gsub(/checksum = |"/, "", c); print (want == "sum" ? c : v) }' "$1"; }
+          format() {
+            local crate="$RUNNER_TEMP/lindera-dictionary-$1.crate"
+            curl -fsSL --retry 5 --retry-all-errors -o "$crate" "https://static.crates.io/crates/lindera-dictionary/lindera-dictionary-$1.crate"
+            echo "$2  $crate" | sha256sum -c - > /dev/null
+            tar -xzOf "$crate" "lindera-dictionary-$1/src/dictionary/metadata.rs" | sed -n 's/^pub const DICTIONARY_FORMAT_VERSION: u32 = \([0-9]*\);$/\1/p'
+          }
+          core=$(locked native/lumtub_core/Cargo.lock version)
+          builder=$(locked .github/learning/lindera_dict/Cargo.lock version)
           crates=$(sed -n 's/^ *version=\([0-9.]*\)$/\1/p' .github/workflows/learning-packs.yml)
           echo "core $core, builder $builder, dictionary crates $crates"
-          if [[ "$builder" != "$core" || "$crates" != "$core" ]]; then
-            echo "::error::lindera-dictionary differs: core $core, .github/learning/lindera_dict $builder, learning-packs.yml $crates"
+          if [[ "$builder" != "$crates" ]]; then
+            echo "::error::.github/learning/lindera_dict has lindera-dictionary $builder, learning-packs.yml builds dictionary crates $crates"
+            exit 1
+          fi
+          core_format=$(format "$core" "$(locked native/lumtub_core/Cargo.lock sum)")
+          builder_format=$(format "$builder" "$(locked .github/learning/lindera_dict/Cargo.lock sum)")
+          echo "dictionary format: core $core_format, learning packs $builder_format"
+          if [[ -z "$core_format" || "$core_format" != "$builder_format" ]]; then
+            echo "::error::the core's Lindera $core reads dictionary format ${core_format:-unknown}, the learning packs are built by Lindera $builder in format ${builder_format:-unknown}; move .github/learning/lindera_dict and version= in learning-packs.yml to $core and publish the packs again"
             exit 1
           fi
 

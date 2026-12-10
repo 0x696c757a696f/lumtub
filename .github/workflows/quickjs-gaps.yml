@@ -1,0 +1,97 @@
+name: QuickJS gaps
+
+# Phones answer YouTube's challenges with the core's QuickJS, which lacks
+# some of what browsers and Deno have; a yt-dlp whose solver starts using
+# such a thing (structuredClone, 2026-12-06) breaks them. Every day, after
+# yt-dlp's nightly, .github/scripts/quickjs_gaps.py reads the newest solver
+# and today's player with the solver's own parser, asks Node and QuickJS
+# what of it each has, and keeps what the solver reads while answering in
+# Node. If QuickJS then answers otherwise than Node, the smallest set of
+# those pieces that makes it answer right is built from the pinned core-js
+# into native/lumtub_core/src/js_polyfills.js; a core with them must give
+# Deno's answers before the change goes to deps/quickjs, where Build checks
+# it and Merge dependency updates brings it into main for the next release.
+# Until then phones keep the last yt-dlp that worked (streams.yml). When
+# nothing core-js has helps, the run fails and Retry and report opens an
+# issue.
+on:
+  pull_request:
+    paths:
+      - '.github/quickjs/**'
+      - '.github/scripts/quickjs_gaps.py'
+      - '.github/scripts/youtube_player.py'
+      - '.github/workflows/quickjs-gaps.yml'
+      - 'native/lumtub_core/src/js.rs'
+      - 'native/lumtub_core/src/js_polyfills.js'
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gaps:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: ${{ github.event_name != 'pull_request' }}  # zizmor: ignore[artipacked] the scheduled run pushes with git
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: native/lumtub_core
+          key: quickjs-gaps
+      - name: Build the core
+        run: cargo build --release --lib --manifest-path native/lumtub_core/Cargo.toml
+      - name: Get the newest yt-dlp nightly, Deno and core-js
+        run: |
+          set -euo pipefail
+          base=https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/yt-dlp" "$base/yt-dlp"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/SHA2-256SUMS" "$base/SHA2-256SUMS"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/SHA2-256SUMS.sig" "$base/SHA2-256SUMS.sig"
+          python3 -I .github/scripts/ytdlp_sums_verify.py "$RUNNER_TEMP/SHA2-256SUMS" "$RUNNER_TEMP/SHA2-256SUMS.sig"
+          sum=$(awk '$2 == "yt-dlp" { print $1 }' "$RUNNER_TEMP/SHA2-256SUMS")
+          echo "$sum  $RUNNER_TEMP/yt-dlp" | sha256sum -c -
+          echo "yt-dlp $(python3 -I "$RUNNER_TEMP/yt-dlp" --version), Node $(node --version)"
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/deno.zip" https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip
+          unzip -q "$RUNNER_TEMP/deno.zip" -d "$RUNNER_TEMP/bin"
+          npm ci --prefix .github/quickjs --ignore-scripts --no-audit --no-fund
+      - name: Find what QuickJS lacks
+        id: gaps
+        run: |
+          LUMTUB_CORE="$PWD/native/lumtub_core/target/release/liblumtub_core.so" PYTHONPATH="$RUNNER_TEMP/yt-dlp" \
+            python3 .github/scripts/quickjs_gaps.py "$RUNNER_TEMP/gaps" python/lumtub_jsc.py
+      # Proves the run would catch the break of 2026-12-06: with
+      # structuredClone taken out of QuickJS it must be found, filled from
+      # core-js, and QuickJS must answer as Node again.
+      - name: Self-test without structuredClone
+        run: |
+          LUMTUB_CORE="$PWD/native/lumtub_core/target/release/liblumtub_core.so" PYTHONPATH="$RUNNER_TEMP/yt-dlp" \
+            python3 .github/scripts/quickjs_gaps.py "$RUNNER_TEMP/self-test" python/lumtub_jsc.py --pretend-missing=structuredClone
+      - name: Check a core with the new polyfills
+        if: steps.gaps.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          cargo build --release --lib --manifest-path native/lumtub_core/Cargo.toml
+          export LUMTUB_CORE="$PWD/native/lumtub_core/target/release/liblumtub_core.so" PYTHONPATH="$RUNNER_TEMP/yt-dlp"
+          python3 .github/scripts/quickjs_gaps.py "$RUNNER_TEMP/verify" python/lumtub_jsc.py --verify
+          PATH="$RUNNER_TEMP/bin:$PATH" python3 .github/scripts/challenge_check.py "$RUNNER_TEMP/check" python/lumtub_jsc.py
+          cargo test --release --manifest-path native/lumtub_core/Cargo.toml --lib js::
+      - name: Push and build
+        if: steps.gaps.outputs.changed == 'true' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c deps/quickjs
+          git add native/lumtub_core/src/js_polyfills.js
+          git commit -qF "$RUNNER_TEMP/gaps/commit.txt"
+          git push --force origin deps/quickjs
+          gh workflow run build.yml --ref deps/quickjs

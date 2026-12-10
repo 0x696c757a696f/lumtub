@@ -83,3 +83,25 @@ Rules:
   vcpkg's commit, the Windows libmpv) are pinned in `pins.env` too and
   checked by SHA-256. `lockfiles.yml` moves the Flutter sums with
   `.flutter-version`; the upstream run moves the Windows libmpv.
+
+## yt-dlp on phones
+
+Android and iOS answer YouTube's challenges with the core's QuickJS, so a
+yt-dlp whose solver starts using something QuickJS lacks breaks them.
+
+- `streams.yml` lets phones update yt-dlp only up to the newest nightly the
+  latest release's solver answered right with (`ytDlpPhone`); the APK
+  starts with that nightly too (`YTDLP_VERSION`, moved by the upstream run).
+- `quickjs-gaps.yml` reads the newest solver and today's player every day
+  with the solver's own parser, through real scopes, and asks Node and the
+  core's QuickJS about everything they use; what QuickJS lacks and the
+  solver reads while answering in Node is a candidate. QuickJS decides:
+  if it answers as Node does, nothing is missing; otherwise the candidates
+  are filled from the pinned core-js (`.github/quickjs`), QuickJS must then
+  answer right, and each fill it answers right without is dropped. The
+  rest goes into `native/lumtub_core/src/js_polyfills.js`; a core built
+  with it must give Deno's answers, then `deps/quickjs` is built and merged
+  like the other dependency branches. When nothing core-js has helps, the
+  run fails and opens an issue. Every run also takes structuredClone out of
+  QuickJS and checks it is found and filled (the 2026-12-06 break).
+  Never edit `js_polyfills.js` by hand.

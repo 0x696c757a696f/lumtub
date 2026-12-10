@@ -97,9 +97,9 @@ build_abi armeabi-v7a arm-linux-androideabi armv7a-linux-androideabi built
 build_abi x86_64 x86_64-linux-android x86_64-linux-android "$PYTHON_ANDROID_SHA256_X86_64"
 [ -z "$unpinned" ] || exit 1
 
-# yt-dlp: the pinned release's zip app, also checked against the
+# yt-dlp: the pinned nightly's zip app, also checked against the
 # SHA2-256SUMS that release publishes, signed with yt-dlp's key.
-base="https://github.com/yt-dlp/yt-dlp/releases/download/$YTDLP_VERSION"
+base="https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/download/$YTDLP_VERSION"
 fetch "$base/yt-dlp" "$downloads/yt-dlp-$YTDLP_VERSION" "$YTDLP_SHA256"
 curl -fsSL --retry 5 --retry-all-errors -o "$downloads/SHA2-256SUMS-$YTDLP_VERSION" "$base/SHA2-256SUMS"
 curl -fsSL --retry 5 --retry-all-errors -o "$downloads/SHA2-256SUMS-$YTDLP_VERSION.sig" "$base/SHA2-256SUMS.sig"

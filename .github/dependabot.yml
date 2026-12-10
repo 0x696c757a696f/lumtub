@@ -60,3 +60,16 @@ updates:
         patterns: ['*']
         update-types: [minor, patch]
     open-pull-requests-limit: 5
+
+  # core-js, which the QuickJS gaps workflow builds polyfills from.
+  - package-ecosystem: npm
+    directory: /.github/quickjs
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      quickjs:
+        patterns: ['*']
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5

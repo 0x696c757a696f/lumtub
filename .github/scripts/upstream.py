@@ -1,8 +1,9 @@
 """Finds newer versions of the pieces build.yml pins; see upstream.yml.
 
 Pieces CI can judge on its own (libmpv for Linux and Windows, FFmpeg for macOS,
-appimagetool) are moved to their newest version in .github/pins.env, which
-build.yml reads (the workflow token cannot push changes to workflow files);
+appimagetool, the yt-dlp the APK starts with) are moved to their newest
+version in .github/pins.env, which build.yml reads (the workflow token
+cannot push changes to workflow files);
 libmpv for Android and macOS is moved in its vendor/ copy. Each change is
 described in $RUNNER_TEMP/upstream-commit.txt. Pieces that
 need reading first (the media_kit copies under vendor/, which carry Lumtub's
@@ -332,6 +333,35 @@ def appimagetool(text, changes):
     return text
 
 
+def ytdlp(text, changes):
+    """The yt-dlp zip app the APK starts with: the nightly the Stream settings
+    workflow last found the released challenge solver to answer right with
+    (streams.json `ytDlpPhone`), the newest one phones may update to. Its sum
+    is the one the nightly's SHA2-256SUMS lists; build.yml checks that file's
+    signature."""
+    pinned = re.search(r"^YTDLP_VERSION=([\d.]+)$", text, re.M)
+    if not pinned:
+        return text
+    repository = os.environ.get("GH_REPO", "0x696c757a696f/lumtub")
+    streams = get(f"https://github.com/{repository}/releases/download/streams/streams.json")
+    tag = streams.get("ytDlpPhone") or ""
+    if not re.fullmatch(r"\d{4}\.\d{2}\.\d{2}(\.\d+)?", tag):
+        return text
+    if version(tag) <= version(pinned[1]):
+        return text
+    base = f"https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/download/{tag}"
+    listed = re.search(
+        r"^([0-9a-f]{64})\s+yt-dlp$", get(f"{base}/SHA2-256SUMS", raw=True).decode(), re.M
+    )
+    if not listed:
+        print(f"yt-dlp {tag}'s SHA2-256SUMS does not list yt-dlp; skipped.")
+        return text
+    text = text.replace(pinned[0], f"YTDLP_VERSION={tag}")
+    text = re.sub(r"^(YTDLP_SHA256=)[0-9a-f]{64}$", rf"\g<1>{listed[1]}", text, flags=re.M)
+    changes.append(f"yt-dlp {pinned[1]} -> {tag}")
+    return text
+
+
 ANDROID_GRADLE = "vendor/media_kit_libs_android_video/android/build.gradle"
 MPVKIT_LOCKS = (
     "vendor/media_kit_libs_macos_video/macos/mpvkit.lock",
@@ -534,6 +564,7 @@ def main():
         ffmpeg,
         ffmpeg_prebuilt,
         appimagetool,
+        ytdlp,
     ):
         try:
             text = check(text, changes)

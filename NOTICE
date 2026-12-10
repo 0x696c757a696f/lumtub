@@ -91,11 +91,14 @@ contains no GNU readline or gdbm. Its small launcher
 (android/packaging/python-launcher.c) is Lumtub's. The certificates for
 Python are the Chrome Root Store list in native/lumtub_core/roots.
 
-The yt-dlp zip app in the Android APK is a stable release of yt-dlp (the
-Unlicense, public domain), checked against its published SHA2-256SUMS.
+The yt-dlp zip app in the Android APK is a nightly build of yt-dlp (the
+Unlicense, public domain), checked against its signed SHA2-256SUMS.
 QuickJS for YouTube's JavaScript challenges runs inside Lumtub's core (the
 rquickjs crate with QuickJS, MIT License); no separate QuickJS program is
-included.
+included. Polyfills for what QuickJS lacks, when there are any, come from
+core-js (https://github.com/zloirock/core-js, MIT License, Copyright (c)
+2013-2025 Denis Pushkarev and core-js contributors), in
+native/lumtub_core/src/js_polyfills.js.
 
 The Sec-MS-GEC token for Edge's online voices
 (native/lumtub_core/src/edge_drm.rs) is taken from msedge-tts 0.4.1

@@ -94,7 +94,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.event == 'workflow_dispatch' &&
       github.event.workflow_run.conclusion == 'success' &&
-      (github.event.workflow_run.head_branch == 'deps/lockfiles' || github.event.workflow_run.head_branch == 'deps/upstream') &&
+      (github.event.workflow_run.head_branch == 'deps/lockfiles' || github.event.workflow_run.head_branch == 'deps/upstream' || github.event.workflow_run.head_branch == 'deps/quickjs') &&
       github.event.workflow_run.triggering_actor.login == 'github-actions[bot]'
     runs-on: ubuntu-24.04
     steps:

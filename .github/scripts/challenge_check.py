@@ -10,15 +10,13 @@ and the cause is upstream rather than the change being checked.
 """
 
 import importlib.util
+import os
 import random
-import re
 import string
 import sys
 import time
-import urllib.request
 
 from yt_dlp import YoutubeDL
-from yt_dlp.extractor.youtube import YoutubeIE
 from yt_dlp.extractor.youtube.jsc._builtin.deno import DenoJCP
 from yt_dlp.extractor.youtube.jsc.provider import (
     JsChallengeRequest,
@@ -26,6 +24,9 @@ from yt_dlp.extractor.youtube.jsc.provider import (
     NChallengeInput,
     SigChallengeInput,
 )
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from youtube_player import player_url
 
 spec = importlib.util.spec_from_file_location("lumtub_jsc", sys.argv[2])
 lumtub = importlib.util.module_from_spec(spec)
@@ -50,18 +51,7 @@ class Log:
         print(f"  error: {message}")
 
 
-request = urllib.request.Request(
-    "https://www.youtube.com/iframe_api", headers={"User-Agent": "Mozilla/5.0"}
-)
-with urllib.request.urlopen(request, timeout=30) as reply:
-    player_id = re.search(r"player\\?/([0-9a-fA-F]{8})\\?/", reply.read().decode())[1]
-# yt-dlp split its default variant by STS length in late 2026; the TV
-# player is in every version's map.
-variant = getattr(YoutubeIE, "_DEFAULT_PLAYER_JS_VARIANT", None) or getattr(
-    YoutubeIE, "_DEFAULT_PLAYER_JS_VARIANT_STS_V5", "tv"
-)
-path = YoutubeIE._PLAYER_JS_VARIANT_MAP[variant]
-player = f"https://www.youtube.com/s/player/{player_id}/{path}"
+player_id, variant, player = player_url()
 print(f"Player {player_id} ({variant})")
 
 rng = random.Random(7)

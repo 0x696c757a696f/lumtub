@@ -11,3 +11,6 @@ build/
 *.log
 /.linux-downloads/
 __pycache__/
+
+# The QuickJS gaps tools (.github/quickjs) install with npm ci in CI.
+node_modules/

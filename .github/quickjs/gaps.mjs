@@ -401,36 +401,49 @@ function trace(candidatesFile, scriptFile) {
   return { called: [...sandbox.__called].sort(), answer: JSON.parse(answer) };
 }
 
-// Runs inside the traced context.
+// Runs inside the traced context. [candidates] maps an owner to names on
+// it: "globalThis" for globals, "Object" for statics like Object.groupBy,
+// "Array.prototype" for methods. Each becomes an accessor that notes a
+// read and gives the real value, so only what the solver touches counts.
 function wrap(candidates) {
   const owners = {
+    globalThis: () => globalThis,
     "Iterator.prototype": () =>
       globalThis.Iterator?.prototype ?? Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())),
     "TypedArray.prototype": () => Object.getPrototypeOf(Uint8Array.prototype),
   };
   for (const [owner, names] of Object.entries(candidates)) {
-    const target = owners[owner]?.() ?? globalThis[owner.replace(/\.prototype$/, "")]?.prototype;
+    const target =
+      owners[owner]?.() ??
+      (owner.endsWith(".prototype") ? globalThis[owner.slice(0, -10)]?.prototype : globalThis[owner]);
     if (!target) continue;
     for (const name of names) {
       const d = Object.getOwnPropertyDescriptor(target, name);
-      if (!d) continue;
-      const label = `${owner}.${name}`;
-      if (typeof d.value === "function") {
-        const original = d.value;
-        d.value = {
-          [name](...a) {
+      if (!d?.configurable) continue;
+      const label = owner === "globalThis" ? name : `${owner}.${name}`;
+      if ("value" in d) {
+        let value = d.value;
+        Object.defineProperty(target, name, {
+          configurable: true,
+          enumerable: d.enumerable,
+          get() {
             __called.add(label);
-            return new.target ? Reflect.construct(original, a, new.target) : original.apply(this, a);
+            return value;
           },
-        }[name];
+          set(v) {
+            value = v;
+          },
+        });
       } else if (d.get) {
         const getter = d.get;
-        d.get = function () {
-          __called.add(label);
-          return getter.call(this);
-        };
-      } else continue;
-      Object.defineProperty(target, name, d);
+        Object.defineProperty(target, name, {
+          ...d,
+          get() {
+            __called.add(label);
+            return getter.call(this);
+          },
+        });
+      }
     }
   }
 }

@@ -9,16 +9,17 @@ native/lumtub_core/src/js_polyfills.js (see quickjs-gaps.yml).
    and lists the free names they read, through real scopes (a name only
    tested with typeof does not count), the properties read from them, and
    every property name used anywhere.
-3. The same probe runs in Node and in the core's QuickJS. A global or a
-   static (`Object.groupBy`) Node has and QuickJS lacks is a gap; a
-   built-in method QuickJS lacks whose name the code uses is a gap once
-   the solver is seen calling it in Node (gaps.mjs trace).
+3. The same probe runs in Node and in the core's QuickJS. What Node has
+   and QuickJS lacks (globals, statics like `Object.groupBy`, built-in
+   methods whose names the code uses) is a gap once the solver, answering
+   real challenges in Node, is seen reading it (gaps.mjs trace): the player
+   holds much it never runs while answering.
 4. Gaps already filled are kept; new ones go to polyfill.mjs, which builds
    them from the pinned core-js. A gap core-js has nothing for fails the run.
 
 Writes $GITHUB_OUTPUT changed=true when the polyfill file changed and
 $GITHUB_STEP_SUMMARY a report. With --verify, only checks that QuickJS
-(a core built with the file) lacks nothing the code uses.
+(a core built with the file) lacks nothing the solver reads.
 
     python quickjs_gaps.py <work folder> <lumtub_jsc.py> [--verify]
 """
@@ -149,15 +150,18 @@ reference = last_json(
     ).stdout
 )
 ours = last_json(quickjs(probe))
-globals_ = sorted(
+# Read anywhere in the code is not used: the player keeps much it never runs
+# while answering (fetch, URL, timers). Every candidate is a gap only once
+# the solver, answering real challenges in Node, is seen reading it.
+read_globals = sorted(
     n
     for n, info in used["globals"].items()
     if not info["guarded"] and reference["globals"].get(n) and not ours["globals"].get(n)
 )
-statics = sorted(
+read_statics = sorted(
     s
     for s, there in reference["statics"].items()
-    if there and s.split(".")[0] not in globals_ and ours["statics"].get(s) is False
+    if there and s.split(".")[0] not in read_globals and ours["statics"].get(s) is False
 )
 candidates = {
     owner: sorted(set(names) - set(ours["prototypes"].get(owner, [])))
@@ -165,24 +169,33 @@ candidates = {
     if owner in ours["prototypes"]
 }
 candidates = {owner: names for owner, names in candidates.items() if names}
+if read_globals:
+    candidates["globalThis"] = read_globals
+for item in read_statics:
+    owner, name = item.split(".", 1)
+    candidates.setdefault(owner, []).append(name)
 called = []
 if candidates:
     traced = node("gaps.mjs", "trace", write("candidates.json", json.dumps(candidates)), solver)
     called = json.loads(traced.stdout)["called"]
-maybe = sorted(
-    f"{o}.{n}" for o, names in candidates.items() for n in names if f"{o}.{n}" not in called
+read = sorted(
+    n if o == "globalThis" else f"{o}.{n}" for o, names in candidates.items() for n in names
 )
+idle = [item for item in read if item not in called]
+globals_ = [c for c in called if "." not in c]
+statics = [c for c in called if "." in c and ".prototype." not in c]
+methods = [c for c in called if ".prototype." in c]
 
 report = [f"## QuickJS gaps on player {player_id}", ""]
 for title, items in (
-    ("Globals the code reads that QuickJS lacks", globals_),
-    ("Static members QuickJS lacks", statics),
-    ("Built-in methods QuickJS lacks that the solver called in Node", called),
-    ("Built-in methods QuickJS lacks whose names the code uses but were not called", maybe),
+    ("Globals QuickJS lacks that the solver read", globals_),
+    ("Static members QuickJS lacks that the solver read", statics),
+    ("Built-in methods QuickJS lacks that the solver called", methods),
+    ("QuickJS lacks these too, but the solver never touched them", idle),
 ):
     report.append(f"- {title}: {', '.join(f'`{i}`' for i in items) or 'none'}")
-gaps = {"globals": globals_, "statics": statics, "prototypes": called}
-found = globals_ + statics + called
+gaps = {"globals": globals_, "statics": statics, "prototypes": methods}
+found = called
 
 
 def finish(lines):

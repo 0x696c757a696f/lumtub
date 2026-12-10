@@ -93,8 +93,8 @@ yt-dlp whose solver starts using something QuickJS lacks breaks them.
   latest release's solver answered right with (`ytDlpPhone`); the APK
   starts with that nightly too (`YTDLP_VERSION`, moved by the upstream run).
 - `quickjs-gaps.yml` reads the newest solver and today's player every day,
-  finds what they use that QuickJS lacks (scope-aware reading, then a trace
-  in Node for built-in methods), and builds exactly those pieces from the
+  finds what they use that QuickJS lacks (scope-aware reading, kept only
+  when a trace of the solver in Node reads it), and builds exactly those pieces from the
   pinned core-js (`.github/quickjs`) into
   `native/lumtub_core/src/js_polyfills.js`. A core with them must lack
   nothing and give Deno's answers; then `deps/quickjs` is built and merged

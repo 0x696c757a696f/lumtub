@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import 'app_directories.dart';
@@ -464,6 +465,11 @@ class Scrobbler {
 
   Future<void>? _saving;
   bool _saveAgain = false;
+
+  /// Done once no save of the queue runs: a test removes the folder only
+  /// then, as Windows keeps a file being written from being deleted.
+  @visibleForTesting
+  Future<void> get saved => _saving ?? Future<void>.value();
 
   /// The queue file is behind the queue: its last save failed.
   bool _unsaved = false;

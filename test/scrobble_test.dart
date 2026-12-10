@@ -142,8 +142,16 @@ void main() {
 
   group('Scrobbler', () {
     late Directory folder;
+    final made = <Scrobbler>[];
     setUp(() => folder = Directory.systemTemp.createTempSync('scrobble'));
-    tearDown(() => folder.deleteSync(recursive: true));
+    tearDown(() async {
+      // A save still writing the queue holds its file open.
+      for (final scrobbler in made) {
+        await scrobbler.saved;
+      }
+      made.clear();
+      folder.deleteSync(recursive: true);
+    });
 
     const track = ScrobbleTrack(
         artist: 'Artist', title: 'Song', videoId: 'abcdefghijk', length: Duration(seconds: 60));
@@ -168,6 +176,7 @@ void main() {
           saveRetryDelays: const [Duration(milliseconds: 1), Duration(milliseconds: 1)])
         ..queueFile = File('${folder.path}/queue.json')
         ..accountFile = SecureJsonFile(File('${folder.path}/account.bin'), _Plain());
+      made.add(scrobbler);
       await scrobbler.connect('secret');
       return (scrobbler, sent, (Duration step) => now = now.add(step));
     }

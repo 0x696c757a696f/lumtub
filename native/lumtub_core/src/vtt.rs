@@ -438,11 +438,22 @@ fn quality(prev: char, next: char) -> u8 {
     0
 }
 
+/// How far from where a piece should end [split_like] looks, in shares. A
+/// place is kept only within half a share and costs at most its distance
+/// plus 0.15 of a share, so one further off than a share never beats it
+/// and, chosen for want of one, is dropped anyway: the answer is the same
+/// as looking everywhere, and each piece looks at about two shares of
+/// characters (widths are at least 1), n + m in all.
+const REACH: f64 = 1.0;
+
 /// [text] cut into as many pieces as [weights], each about as wide as its
 /// share: after punctuation, else at a space, never inside a word. Where
 /// no such place is near where a piece should end, that piece is left
 /// empty and its words show with the next one's. Just [text] when there
 /// is nowhere to cut at all.
+///
+/// O(n + m log n) for n characters and m [weights]: each piece looks only
+/// at places within [REACH] shares of where it should end.
 pub fn split_like(text: &str, weights: &[i64]) -> Vec<String> {
     let text = dart_trim(text);
     let total: i64 = weights.iter().fold(0i64, |a, &b| a.wrapping_add(b));
@@ -467,10 +478,12 @@ pub fn split_like(text: &str, weights: &[i64]) -> Vec<String> {
         let target = full.wrapping_mul(used) as f64 / total as f64;
         let mut best = None;
         let mut best_cost = f64::INFINITY;
-        for k in last + 1..chars.len() {
+        let reach = REACH * share;
+        let start = before.partition_point(|&w| (w as f64) < target - reach);
+        for k in start.max(last + 1)..chars.len() {
             let distance = (before[k] as f64 - target).abs();
             // Widths only grow from here: no later place can cost less.
-            if before[k] as f64 > target && distance > best_cost {
+            if before[k] as f64 > target && (distance > best_cost || distance > reach) {
                 break;
             }
             let q = quality(chars[k - 1].1, chars[k].1);
@@ -659,6 +672,105 @@ mod tests {
             ),
             ["", "我的意思是那种可以逮捕人而不用担心，", "遭到训斥"]
         );
+    }
+
+    /// [split_like]'s choice of places, looking at every place.
+    fn cuts_everywhere(text: &str, weights: &[i64]) -> Vec<Option<usize>> {
+        let text = dart_trim(text);
+        let total: i64 = weights.iter().sum();
+        let chars: Vec<char> = text.chars().collect();
+        let mut before = vec![0i64];
+        for &c in &chars {
+            before.push(before[before.len() - 1] + char_width(c) as i64);
+        }
+        let full = before[chars.len()];
+        let share = full as f64 / weights.len() as f64;
+        let (mut cuts, mut last, mut used) = (Vec::new(), 0, 0i64);
+        for &weight in &weights[..weights.len() - 1] {
+            used += weight;
+            let target = (full * used) as f64 / total as f64;
+            let (mut best, mut best_cost) = (None, f64::INFINITY);
+            for k in last + 1..chars.len() {
+                let q = quality(chars[k - 1], chars[k]);
+                if q < 2 {
+                    continue;
+                }
+                let cost = (before[k] as f64 - target).abs() + f64::from(3 - q) * 0.15 * share;
+                if cost < best_cost {
+                    best_cost = cost;
+                    best = Some(k);
+                }
+            }
+            let best = best.filter(|&k| (before[k] as f64 - target).abs() <= share / 2.0);
+            if let Some(k) = best {
+                last = k;
+            }
+            cuts.push(best);
+        }
+        cuts
+    }
+
+    /// The pieces [cuts] make of [text], as [split_like] gives them.
+    fn pieces_at(text: &str, cuts: &[Option<usize>]) -> Vec<String> {
+        let text = dart_trim(text);
+        if cuts.iter().all(Option::is_none) {
+            return vec![text.to_owned()];
+        }
+        let chars: Vec<char> = text.chars().collect();
+        let (mut parts, mut from) = (Vec::new(), 0);
+        for cut in cuts.iter().copied().chain([Some(chars.len())]) {
+            let Some(k) = cut else {
+                parts.push(String::new());
+                continue;
+            };
+            let part: String = chars[from..k].iter().collect();
+            let part = dart_trim(&part).to_owned();
+            if part.is_empty() {
+                return vec![text.to_owned()];
+            }
+            parts.push(part);
+            from = k;
+        }
+        parts
+    }
+
+    #[test]
+    fn split_like_looks_near_each_end_only_and_cuts_the_same() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = |n: u64| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed % n
+        };
+        let alphabet = ['a', 'b', ' ', ',', '.', '我', '们', '，', '。', '!'];
+        for _ in 0..3000 {
+            let len = 1 + next(80) as usize;
+            let text: String = (0..len).map(|_| alphabet[next(10) as usize]).collect();
+            // Some weights zero or below, as timings can make them.
+            let weights: Vec<i64> = (0..2 + next(8))
+                .map(|_| next(30) as i64 - if next(10) == 0 { 10 } else { 0 })
+                .collect();
+            if weights.iter().sum::<i64>() <= 0 {
+                continue;
+            }
+            assert_eq!(
+                split_like(&text, &weights),
+                pieces_at(&text, &cuts_everywhere(&text, &weights)),
+                "{text:?} {weights:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn split_like_stays_linear_on_text_with_nowhere_to_cut() {
+        // 100 000 letters in 5 000 pieces: looking everywhere took seconds.
+        let weights = vec![1i64; 5000];
+        for text in ["我".repeat(100_000), format!("{} 尾", "字".repeat(100_000))] {
+            let started = std::time::Instant::now();
+            let _ = split_like(&text, &weights);
+            assert!(started.elapsed() < std::time::Duration::from_millis(500));
+        }
     }
 
     #[test]

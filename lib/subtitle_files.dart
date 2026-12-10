@@ -734,6 +734,9 @@ class WebVtt {
   /// no such place is near where a piece should end, that piece is left
   /// empty and its words show with the next one's. Just [text] when there
   /// is nowhere to cut at all.
+  ///
+  /// O(n + m log n) for n characters and m [weights]: each piece looks only
+  /// at places within one share of where it should end (see [_reach]).
   static List<String> splitLike(String text, List<int> weights) {
     text = text.trim();
     final total = weights.fold(0, (a, b) => a + b);
@@ -766,10 +769,15 @@ class WebVtt {
       final target = full * used / total;
       int? best;
       var bestCost = double.infinity;
-      for (var k = last + 1; k < chars.length; k++) {
+      final reach = _reach * share;
+      final start = _firstFrom(before, target - reach);
+      for (var k = start > last ? start : last + 1; k < chars.length; k++) {
+        final distance = (before[k] - target).abs();
+        // Widths only grow from here: no later place can cost less.
+        if (before[k] > target && (distance > bestCost || distance > reach)) break;
         final q = quality(k);
         if (q == 0) continue;
-        final cost = (before[k] - target).abs() + (3 - q) * 0.15 * share;
+        final cost = distance + (3 - q) * 0.15 * share;
         if (cost < bestCost) {
           bestCost = cost;
           best = k;
@@ -795,6 +803,28 @@ class WebVtt {
       from = k;
     }
     return parts;
+  }
+
+  /// How far from where a piece should end [splitLike] looks, in shares. A
+  /// place is kept only within half a share and costs at most its distance
+  /// plus 0.15 of a share, so one further off than a share never beats it
+  /// and, chosen for want of one, is dropped anyway: the answer is the same
+  /// as looking everywhere, and each piece looks at about two shares of
+  /// characters (widths are at least 1), n + m in all.
+  static const _reach = 1.0;
+
+  /// The first index of [before] (never decreasing) at or past [width].
+  static int _firstFrom(List<int> before, double width) {
+    var lo = 0, hi = before.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (before[mid] < width) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
   }
 
   /// [splitLike] for each of [asks] at once.

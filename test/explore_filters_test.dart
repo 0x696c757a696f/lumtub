@@ -10,6 +10,7 @@ import 'package:lumtub/faith_topics.dart';
 import 'package:lumtub/l10n/l10n.dart';
 import 'package:lumtub/models.dart';
 import 'package:lumtub/player_settings.dart';
+import 'package:lumtub/search_options.dart';
 import 'package:lumtub/video_repository.dart';
 import 'package:lumtub/youtube_related.dart';
 
@@ -307,16 +308,46 @@ void main() {
     expect(missing, isEmpty);
   });
 
-  test('before generative AI keeps only videos surely published before it', () {
+  test('before generative AI leaves out only videos surely published after it', () {
     VideoItem at(DateTime? published) => VideoItem(
         id: 'EXAMPLE0001',
         title: 'T',
         channel: 'C',
         url: 'https://www.youtube.com/watch?v=EXAMPLE0001',
         published: published);
-    expect(publishedBeforeAi(at(DateTime.utc(2022, 11, 29))), isTrue);
-    expect(publishedBeforeAi(at(DateTime.utc(2022, 11, 30))), isFalse);
-    expect(publishedBeforeAi(at(DateTime.utc(2024, 3, 2))), isFalse);
-    expect(publishedBeforeAi(at(null)), isFalse, reason: 'no date: nothing is guessed');
+    final now = DateTime.now();
+    expect(publishedAfterAi(at(DateTime.utc(2022, 11, 29))), isFalse);
+    expect(publishedAfterAi(at(DateTime.utc(2024, 3, 2))), isTrue);
+    expect(publishedAfterAi(at(now.subtract(const Duration(days: 40)))), isTrue);
+    expect(publishedAfterAi(at(null)), isFalse, reason: 'the search was bounded already');
+    // "N years ago" is read as the latest it could be: one year either
+    // side of the day decides.
+    final edge = beforeGenerativeAi.add(const Duration(days: 200));
+    expect(publishedAfterAi(at(edge)), isFalse, reason: 'could be a year older');
+    final past = beforeGenerativeAi.add(const Duration(days: 400));
+    expect(publishedAfterAi(at(past)), isTrue);
+  });
+
+  test('before generative AI and the periods are one time list', () {
+    expect(exploreWhens(ExploreMode.popular), [
+      for (final period in explorePeriods) (period: period, beforeAi: false),
+      (period: SearchUploadDate.any, beforeAi: true),
+    ]);
+    expect(exploreWhens(ExploreMode.latest), [
+      (period: SearchUploadDate.any, beforeAi: false),
+      (period: SearchUploadDate.any, beforeAi: true),
+    ]);
+    expect(exploreWhens(ExploreMode.fresh), [(period: SearchUploadDate.any, beforeAi: false)]);
+    expect(
+        exploreWhens(ExploreMode.liveViewers), [(period: SearchUploadDate.any, beforeAi: false)]);
+  });
+
+  test('before generative AI takes off the periods a mode searches in', () {
+    for (final mode in [ExploreMode.forYou, ExploreMode.gems, ExploreMode.curated]) {
+      expect(exploreParams(mode, recent: true, beforeAi: true), exploreParams(ExploreMode.curated),
+          reason: mode.name);
+    }
+    expect(exploreParams(ExploreMode.popular, period: SearchUploadDate.month, beforeAi: true),
+        exploreParams(ExploreMode.popular));
   });
 }

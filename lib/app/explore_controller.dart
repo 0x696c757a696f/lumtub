@@ -276,10 +276,13 @@ extension ExploreActions on AppController {
         : !newSection || (sameKind && modes.contains(exploreMode))
             ? exploreMode
             : ExploreMode.defaultOf(nextSection);
-    final nextPeriod = period ?? explorePeriod;
     final nextDuration = duration ?? exploreDuration;
     final nextQuality = quality ?? exploreQuality;
-    final nextBeforeAi = beforeAi ?? exploreBeforeAi;
+    // Before generative AI and a recent period are one choice in the time
+    // list: picking a period that ends now takes it off, and back.
+    final nextBeforeAi =
+        beforeAi ?? (period != null && period != SearchUploadDate.any ? false : exploreBeforeAi);
+    final nextPeriod = nextBeforeAi ? SearchUploadDate.any : period ?? explorePeriod;
     // A filter of the other kind's list starts over at 不限.
     final formats = AppController.formatsOf(nextSection),
         views = AppController.viewsOf(nextSection);
@@ -390,18 +393,20 @@ extension ExploreActions on AppController {
     final spoken =
         language != ExploreLanguage.any && VideoLanguages.available && _videoLanguages != null;
     final perChannel = <String, int>{};
+    // A live stream is happening now and 新人新作 is this week's: the date
+    // bound is for the other lists' videos.
+    final beforeAi = exploreBeforeAi && mode.hasBeforeAi;
     final sp = exploreParams(mode,
         period: explorePeriod,
         duration: exploreDuration,
         quality: exploreQuality,
-        recent: exploreSection == ExploreSection.frontier);
+        recent: exploreSection == ExploreSection.frontier,
+        beforeAi: beforeAi);
     final taste = mode == ExploreMode.forYou ? _exploreTaste() : null;
     // The Home and Explore "For You" lists share these choices.  Explore has
     // its own loader, so it must apply the mix here instead of relying on
     // HomeFeed's ranking pass.
     final feedMix = mode == ExploreMode.forYou ? preferences.feedMix : null;
-    // A live stream is happening now: the date filter is for videos.
-    final beforeAi = exploreBeforeAi && !exploreSection.isLive;
     // Hiding vertical videos holds for every list of the explore page.
     final dropVertical = preferences.feedVertical == FeedLevel.drop;
     final notInterested = homeFeed?.notInterested;
@@ -458,7 +463,9 @@ extension ExploreActions on AppController {
         return drop('not a replay');
       }
       final seconds = item.duration;
-      if (beforeAi && !publishedBeforeAi(item)) return drop('after generative AI');
+      // The search asks for older videos only; what still says it is newer
+      // is left out in case YouTube did not keep to it.
+      if (beforeAi && publishedAfterAi(item)) return drop('after generative AI');
       if (mode == ExploreMode.gems) {
         final views = item.viewCount;
         if (views == null || views > gemMaxViews || seconds == null || seconds < 240) {
@@ -496,9 +503,15 @@ extension ExploreActions on AppController {
           () {
             // YouTube ranks a search by the language it is asked in.
             final hl = spoken ? language.youtubeHl : null;
-            Listing search(List<String> queries) => queries.length > 1
-                ? repository.searchMix(queries, sp: sp, region: region, hl: hl)
-                : repository.search(queries.single, sp: sp, region: region, hl: hl);
+            // YouTube bounds the search by date itself, so every page it
+            // reads ahead is of those years (see [beforeAiOperator]).
+            Listing search(List<String> words) {
+              final queries = beforeAi ? [for (final w in words) '$w $beforeAiOperator'] : words;
+              return queries.length > 1
+                  ? repository.searchMix(queries, sp: sp, region: region, hl: hl)
+                  : repository.search(queries.single, sp: sp, region: region, hl: hl);
+            }
+
             final queries = mix ? exploreMixQueries(exploreSection) : [query];
             // The zones' search words are Chinese, which finds Chinese
             // videos: they are put in the language picked, else the

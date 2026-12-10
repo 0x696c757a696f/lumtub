@@ -606,6 +606,17 @@ Ok, finita la chicca.
     }
   });
 
+  test('cuts a long translation in linear time', () {
+    // 100 000 letters in 5 000 pieces with nowhere to cut: looking at every
+    // place for every piece took seconds.
+    final weights = List.filled(5000, 1);
+    for (final text in ['我' * 100000, '${'字' * 100000} 尾']) {
+      final watch = Stopwatch()..start();
+      WebVtt.splitLike(text, weights);
+      expect(watch.elapsedMilliseconds, lessThan(1000));
+    }
+  });
+
   test('a line left empty by the translation is asked alone', () async {
     const asr =
         'WEBVTT\n\n00:00:00.000 --> 00:00:04.000\nma Kennedy non ci crede e sospetta\n\n00:00:04.000 --> 00:00:08.000\nche stiano sviluppando armi.\n';

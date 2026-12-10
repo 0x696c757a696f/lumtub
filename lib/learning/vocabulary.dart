@@ -9,6 +9,9 @@ import 'package:flutter/foundation.dart';
 import '../app_directories.dart' show writeFileAtomic;
 import '../app_log.dart';
 
+/// [VocabularyWord.key] of sentence cards, hashed once each.
+final _sentenceKeys = Expando<String>('sentence key');
+
 /// A word kept in the vocabulary book, with the line it was heard in and
 /// where in which video.
 @immutable
@@ -153,7 +156,11 @@ class VocabularyWord {
       ? '$language:$word'
       : id.isNotEmpty
           ? id
-          : '$language:s:${sha1.convert(utf8.encode(word.trim())).toString().substring(0, 16)}';
+          : _sentenceKeys[this] ??=
+              '$language:s:${sha1.convert(utf8.encode(word.trim())).toString().substring(0, 16)}';
+
+  /// A sentence card's key, hashed once: lists of the book ask for every
+  /// card's key on each pass.
 
   /// The video at the moment the line was spoken, a little before it.
   String get link {

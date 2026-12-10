@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -12,6 +13,7 @@ import '../l10n/l10n.dart';
 import '../models.dart' show VideoItem;
 import '../native_core.dart';
 import 'device_id.dart';
+import 'encoded_rows.dart';
 import 'vocabulary.dart';
 
 /// How well a word came back in review.
@@ -265,7 +267,10 @@ class ReviewStore extends ChangeNotifier {
   /// when reviews come in from another device, and what personal
   /// parameters can later be fitted to.
   final List<ReviewLogRow> _revlog = [];
-  List<ReviewLogRow> get revlog => List.unmodifiable(_revlog);
+  List<ReviewLogRow> get revlog => UnmodifiableListView(_revlog);
+
+  /// [_revlog] as saved, so a grade encodes only its own row.
+  final _revlogText = EncodedRows<ReviewLogRow>((row) => row.toJson());
 
   Future<void>? _loading;
 
@@ -325,6 +330,7 @@ class ReviewStore extends ChangeNotifier {
     _dayCounts.clear();
     _extra.clear();
     _revlog.clear();
+    _revlogText.reset();
     if (json['revlog'] case final List<Object?> rows) {
       for (final row in rows) {
         if (ReviewLogRow.fromJson(row) case final row?) _revlog.add(row);
@@ -498,9 +504,11 @@ class ReviewStore extends ChangeNotifier {
     await load();
     final before = _states[key];
     _states[key] = Fsrs.next(before, grade, now);
-    _revlog.add(ReviewLogRow(key, now, grade.value,
+    final row = ReviewLogRow(key, now, grade.value,
         elapsed:
-            before == null ? null : math.max(0, now.difference(before.last).inSeconds) / 86400));
+            before == null ? null : math.max(0, now.difference(before.last).inSeconds) / 86400);
+    _revlog.add(row);
+    _revlogText.appended(row);
     if (seconds != null && seconds > 0) {
       _pace = (_pace * 0.9 + seconds.clamp(2, 60) * 0.1).clamp(3, 60);
     }
@@ -530,18 +538,23 @@ class ReviewStore extends ChangeNotifier {
     _states.removeWhere((key, _) => !kept.contains(key));
     // Their log goes too, or a replay would bring them back.
     _revlog.removeWhere((row) => !kept.contains(row.key));
+    if (_revlog.length != rows) _revlogText.reset();
     if (_states.length != before || _revlog.length != rows) await _save();
   }
 
   /// The schedule as it is kept on disk, for a backup or a sync.
   Map<String, Object?> snapshot() => {
+        ..._withoutLog(),
+        'revlog': [for (final row in _revlog) row.toJson()]
+      };
+
+  Map<String, Object?> _withoutLog() => {
         ..._extra,
         'version': 2,
         'words': {
           for (final MapEntry(:key, :value) in _states.entries) key: value.toJson(),
         },
         'dayCounts': _dayCounts,
-        'revlog': [for (final row in _revlog) row.toJson()],
         'pace': double.parse(_pace.toStringAsFixed(2)),
         if (_focus) 'focus': true,
         if (!_autoplay) 'autoplay': false,
@@ -575,7 +588,9 @@ class ReviewStore extends ChangeNotifier {
 
   Future<void> _save() async {
     try {
-      await writeFileAtomic(file, jsonEncode(snapshot()));
+      // The log is most of the file and only grows: its rows are kept
+      // encoded, so a save costs the schedule plus one copy of the log.
+      await writeFileAtomic(file, _revlogText.into(jsonEncode(_withoutLog()), 'revlog', _revlog));
     } catch (e) {
       logError('Could not save the review schedule', e);
     }

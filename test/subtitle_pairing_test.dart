@@ -80,4 +80,20 @@ void main() {
     expect([for (final p in paired) p.cue.text], ['Io ho sorriso.', 'Poi']);
     expect([for (final p in paired) p.second], ['我笑了。', '然后']);
   });
+
+  test('a line lasting the whole video does not slow pairing', () {
+    // 20 000 lines a side beside a cue shown for the whole video (a
+    // watermark): searching on from it for every line took seconds.
+    const n = 20000;
+    final lines = [for (var i = 0; i < n; i++) cue(i * 2000, i * 2000 + 1800, 'line $i')];
+    final translated = [for (var i = 0; i < n; i++) cue(i * 2000 + 100, i * 2000 + 1700, '行 $i')];
+    final watch = Stopwatch()..start();
+    final paired = pairSubtitleCues([cue(0, n * 2000, 'watermark'), ...lines], translated);
+    expect(watch.elapsedMilliseconds, lessThan(1000));
+    expect(paired.length, n + 1);
+    watch.reset();
+    final over = pairSubtitleCues(lines, [cue(0, n * 2000, '水印'), ...translated]);
+    expect(watch.elapsedMilliseconds, lessThan(1000));
+    expect(over.first.second, startsWith('水印'));
+  });
 }

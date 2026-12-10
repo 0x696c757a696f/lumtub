@@ -166,7 +166,9 @@ pub fn read(
                 if prefixes
                     .iter()
                     .any(|prefix| list.starts_with(prefix.as_str()))
-                    && !wanted.contains(&list)
+                    // Every wanted list is in [lists]: a lookup there
+                    // keeps this O(L log L) for a library of L lists.
+                    && !lists.contains_key(&list)
                 {
                     lists.insert(list.clone(), Vec::new());
                     wanted.push(list);

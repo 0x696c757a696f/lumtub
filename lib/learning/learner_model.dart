@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -9,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import '../app_directories.dart' show writeFileAtomic;
 import '../app_log.dart';
 import '../native_core.dart';
+import 'encoded_rows.dart';
 import 'vocabulary.dart';
 
 /// Knowing a word when reading it, or when hearing it.
@@ -102,7 +104,10 @@ class LearnerModel extends ChangeNotifier {
     super.notifyListeners();
   }
 
-  List<LearnerEvent> get events => List.unmodifiable(_events);
+  List<LearnerEvent> get events => UnmodifiableListView(_events);
+
+  /// [_events] as saved, so a sign encodes only its own event.
+  final _eventsText = EncodedRows<LearnerEvent>((e) => e.toJson());
 
   Future<void> load() => _loading ??= _load();
 
@@ -121,6 +126,7 @@ class LearnerModel extends ChangeNotifier {
   void _read(Object? json) {
     final rows =
         json is Map && json['events'] is List ? json['events'] as List<Object?> : const <Object?>[];
+    _eventsText.reset();
     if (_replayInCore(rows)) return;
     _events.clear();
     for (final row in rows) {
@@ -222,7 +228,12 @@ class LearnerModel extends ChangeNotifier {
     }
     final event = LearnerEvent(key, time, sign, skill);
     _events.add(event);
-    if (_events.length > keep) _events.removeRange(0, _events.length - keep);
+    _eventsText.appended(event);
+    if (_events.length > keep) {
+      final over = _events.length - keep;
+      _events.removeRange(0, over);
+      _eventsText.droppedFirst(over);
+    }
     _apply(event);
     notifyListeners();
     await _save();
@@ -243,7 +254,7 @@ class LearnerModel extends ChangeNotifier {
 
   Future<void> _save() async {
     try {
-      await writeFileAtomic(file, jsonEncode(snapshot()));
+      await writeFileAtomic(file, _eventsText.into('{"version":1}', 'events', _events));
     } catch (e) {
       logError('Could not save the learner model', e);
     }

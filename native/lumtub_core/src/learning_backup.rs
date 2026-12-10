@@ -232,6 +232,9 @@ impl<W: Write> ZipOut<W> {
 pub struct ZipIn<R: Read + Seek> {
     input: R,
     entries: Vec<Entry>,
+    /// Where each name's first entry is in [entries], so a restore that
+    /// reads every entry by name stays linear in their number.
+    by_name: HashMap<String, usize>,
 }
 
 fn u16_at(b: &[u8], at: usize) -> Option<u16> {
@@ -303,7 +306,15 @@ impl<R: Read + Seek> ZipIn<R> {
             });
             i += 46 + name_len + extra + comment;
         }
-        Ok(ZipIn { input, entries })
+        let mut by_name = HashMap::with_capacity(entries.len());
+        for (at, entry) in entries.iter().enumerate() {
+            by_name.entry(entry.name.clone()).or_insert(at);
+        }
+        Ok(ZipIn {
+            input,
+            entries,
+            by_name,
+        })
     }
 
     pub fn names(&self) -> impl Iterator<Item = &str> {
@@ -312,7 +323,7 @@ impl<R: Read + Seek> ZipIn<R> {
 
     /// The bytes of [name], when it is there and at most [limit] long.
     pub fn read(&mut self, name: &str, limit: u64) -> Result<Option<Vec<u8>>, String> {
-        let Some(entry) = self.entries.iter().find(|e| e.name == name) else {
+        let Some(entry) = self.by_name.get(name).map(|&at| &self.entries[at]) else {
             return Ok(None);
         };
         if entry.size > limit || (!entry.deflated && entry.packed != entry.size) {

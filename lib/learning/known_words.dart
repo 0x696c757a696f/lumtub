@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -56,14 +57,39 @@ class KnownWords extends ChangeNotifier {
   static String keyOf(String language, String word) => '$language:${word.toLowerCase()}';
   static String tokenKey(WordToken token) => keyOf(Learning.languageOf(token), token.key);
 
-  int get marked => _keys.keys.toSet().union(_imported.keys.toSet()).length;
+  /// Words marked or imported. Counted once per change, as every video
+  /// measured for 按水平找视频 asks ([LevelVideos.stampOf]).
+  int get marked =>
+      _cached(-1, () => _keys.length + _imported.keys.where((k) => !_keys.containsKey(k)).length);
+
+  /// Words reviewed until they stay ([ReviewStore.knownKeys]), counted
+  /// once per change.
+  int get reviewedKnown => _cached(-2, () => review.knownKeys.length);
+
+  /// What [_cached] counted, by what, and at which change.
+  final Map<Object, (int, int, int, Object)> _counts = {};
+
+  /// [count] of [what], counted again only after a change here or in the
+  /// review schedule. The lengths guard a change made without [_changed].
+  T _cached<T extends Object>(Object what, T Function() count) {
+    final at = (revision, review.revision, _keys.length + _imported.length);
+    final kept = _counts[what];
+    if (kept != null && (kept.$1, kept.$2, kept.$3) == at) return kept.$4 as T;
+    final value = count();
+    _counts[what] = (at.$1, at.$2, at.$3, value);
+    return value;
+  }
 
   /// How many words came from Anki or word lists.
   int get imported => _imported.length;
 
   /// The characters of the [language] words known (`zh`, `ja`), for
   /// telling a new word made of known characters.
-  Set<int> characters(String language) {
+  /// Gathered once per change and language: every video measured asks.
+  Set<int> characters(String language) =>
+      _cached('chars:$language', () => UnmodifiableSetView(_characters(language)));
+
+  Set<int> _characters(String language) {
     final prefix = '$language:';
     return {
       for (final key in _keys.keys.followedBy(_imported.keys))

@@ -11,18 +11,26 @@ native/lumtub_core/src/js_polyfills.js (see quickjs-gaps.yml).
    every property name used anywhere.
 3. The same probe runs in Node and in the core's QuickJS. What Node has
    and QuickJS lacks (globals, statics like `Object.groupBy`, built-in
-   methods whose names the code uses) is a gap only if the solver,
-   answering real challenges in Node, reads it (gaps.mjs trace) and gives
-   other answers or fails once it is taken away (gaps.mjs without): the
-   player holds much it never runs or only tests for.
-4. Gaps already filled are kept; new ones go to polyfill.mjs, which builds
-   them from the pinned core-js. A gap core-js has nothing for fails the run.
+   methods whose names the code uses) stays a candidate only if the
+   solver, answering real challenges in Node, reads it (gaps.mjs trace):
+   the player holds much it never runs.
+4. QuickJS decides: when the core answers as Node does, nothing is
+   missing. Otherwise all candidates are filled in from the pinned core-js
+   (polyfill.mjs), QuickJS must then answer right, and each fill it
+   answers right without is dropped again. What is left is added to the
+   fills already there; when filling in everything does not help, the run
+   fails.
 
 Writes $GITHUB_OUTPUT changed=true when the polyfill file changed and
 $GITHUB_STEP_SUMMARY a report. With --verify, only checks that QuickJS
-(a core built with the file) lacks nothing the solver reads.
+(a core built with the file) answers as Node does.
 
-    python quickjs_gaps.py <work folder> <lumtub_jsc.py> [--verify]
+With --pretend-missing=NAME,... the names are taken out of QuickJS first,
+and the polyfills go to <work folder>/polyfills.js instead: they must be
+found, filled, and make QuickJS give Node's answers again (the self-test
+that proves the run would catch the structuredClone break of 2026-12-06).
+
+    python quickjs_gaps.py <work folder> <lumtub_jsc.py> [--verify | --pretend-missing=NAMES]
 """
 
 import ctypes
@@ -50,9 +58,19 @@ from youtube_player import player_url
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TOOLS = os.path.join(ROOT, ".github", "quickjs")
 POLYFILLS = os.path.join(ROOT, "native", "lumtub_core", "src", "js_polyfills.js")
+if any(a.startswith("--pretend-missing=") for a in sys.argv[3:]):
+    POLYFILLS = os.path.join(sys.argv[1], "polyfills.js")
+    os.makedirs(sys.argv[1], exist_ok=True)
+    with open(POLYFILLS, "w", encoding="utf-8") as f:
+        f.write("// Self-test.\n")
 
 work, plugin = sys.argv[1], sys.argv[2]
 verify = "--verify" in sys.argv[3:]
+pretend = next(
+    (a.split("=", 1)[1].split(",") for a in sys.argv[3:] if a.startswith("--pretend-missing=")),
+    [],
+)
+TAKE_AWAY = "".join(f"delete globalThis.{name};\n" for name in pretend)
 os.makedirs(work, exist_ok=True)
 
 
@@ -78,21 +96,24 @@ def write(name, text):
     return path
 
 
-def quickjs(source):
-    """What the core's QuickJS, polyfills and prelude included, printed."""
+def quickjs(source, fail=True):
+    """What the core's QuickJS, polyfills and prelude included, printed; with
+    fail=False, ("", error) instead of stopping when the script throws."""
     core = ctypes.CDLL(os.environ["LUMTUB_CORE"])
     core.lumtub_js_run.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
     core.lumtub_js_run.restype = ctypes.c_void_p
     core.lumtub_string_free.argtypes = [ctypes.c_void_p]
-    data = source.encode()
+    data = (TAKE_AWAY + source).encode()
     pointer = core.lumtub_js_run(data, len(data))
     try:
         answer = json.loads(ctypes.string_at(pointer).decode())
     finally:
         core.lumtub_string_free(pointer)
     if answer.get("error"):
-        sys.exit(f"QuickJS could not run the probe: {answer['error']}")
-    return answer["out"]
+        if fail:
+            sys.exit(f"QuickJS could not run the probe: {answer['error']}")
+        return "", answer["error"]
+    return (answer["out"], None) if not fail else answer["out"]
 
 
 def last_json(text):
@@ -135,8 +156,8 @@ lib = write("lib.js", provider._lib_script.code)
 print(f"Player {player_id} ({variant}), solver scripts {provider._core_script.version}")
 
 first = node("gaps.mjs", "trace", write("none.json", "{}"), solver)
-answer = json.loads(first.stdout)["answer"]
-preprocessed = write("preprocessed.js", answer["preprocessed_player"])
+first_answer = json.loads(first.stdout)["answer"]
+preprocessed = write("preprocessed.js", first_answer["preprocessed_player"])
 
 # 2. What the code uses.
 uses = node("gaps.mjs", "uses", lib, f"solver={solver}", f"player={preprocessed}")
@@ -152,8 +173,8 @@ reference = last_json(
 )
 ours = last_json(quickjs(probe))
 # Read anywhere in the code is not used: the player keeps much it never runs
-# while answering (fetch, URL, timers). Every candidate is a gap only once
-# the solver, answering real challenges in Node, is seen reading it.
+# while answering (fetch, URL, timers). A candidate counts only once the
+# solver, answering real challenges in Node, is seen reading it.
 read_globals = sorted(
     n
     for n, info in used["globals"].items()
@@ -181,49 +202,39 @@ if candidates:
     read = json.loads(traced.stdout)["called"]
 
 
-def owner_and_name(item):
-    if ".prototype." in item:
-        o, n = item.split(".prototype.", 1)
-        return f"{o}.prototype", n
-    return ("globalThis", item) if "." not in item else tuple(item.split(".", 1))
+baseline = first_answer["responses"]
+with open(solver, encoding="utf-8") as f:
+    solver_code = f.read()
 
 
-def answers_without(items):
-    """The solver's answers in Node with [items] taken away, or its error."""
-    remove = {}
+def answers_in_quickjs(polyfills=""):
+    """The responses QuickJS gives with [polyfills] run first, or its error."""
+    out, error = quickjs(f"{polyfills}\n{solver_code}", fail=False)
+    if error:
+        return {"error": error[:300]}
+    try:
+        return {"responses": last_json(out).get("responses")}
+    except (IndexError, ValueError):
+        return {"error": out[:300] or "no answer"}
+
+
+def polyfills_for(items, name):
+    """core-js polyfills for [items], and the items core-js has nothing for."""
+    gaps = {"globals": [], "statics": [], "prototypes": []}
     for item in items:
-        o, n = owner_and_name(item)
-        remove.setdefault(o, []).append(n)
-    out = node("gaps.mjs", "without", write("without.json", json.dumps(remove)), solver)
-    return json.loads(out.stdout)
+        kind = "prototypes" if ".prototype." in item else "statics" if "." in item else "globals"
+        gaps[kind].append(item)
+    path = os.path.join(work, name)
+    built = node("polyfill.mjs", write(f"{name}.json", json.dumps(gaps)), path)
+    with open(path, encoding="utf-8") as f:
+        return f.read(), json.loads(built.stdout)["unknown"]
 
 
-# What is read is needed only if the answers change without it: first all
-# together, then each alone; when only the whole set matters, all of it.
-baseline = answers_without([])
-if "error" in baseline:
-    sys.exit(f"The solver failed in Node: {baseline['error']}")
-needed = []
-if read and answers_without(read) != baseline:
-    needed = [item for item in read if answers_without([item]) != baseline] or read
-idle = sorted(
-    {n if o == "globalThis" else f"{o}.{n}" for o, names in candidates.items() for n in names}
-    - set(needed)
-)
-globals_ = [c for c in needed if "." not in c]
-statics = [c for c in needed if "." in c and ".prototype." not in c]
-methods = [c for c in needed if ".prototype." in c]
+def right(answer):
+    return answer.get("responses") == baseline
+
 
 report = [f"## QuickJS gaps on player {player_id}", ""]
-for title, items in (
-    ("Globals QuickJS lacks that the answers depend on", globals_),
-    ("Static members QuickJS lacks that the answers depend on", statics),
-    ("Built-in methods QuickJS lacks that the answers depend on", methods),
-    ("QuickJS lacks these too, but the answers come out the same without them", idle),
-):
-    report.append(f"- {title}: {', '.join(f'`{i}`' for i in items) or 'none'}")
-gaps = {"globals": globals_, "statics": statics, "prototypes": methods}
-found = needed
 
 
 def finish(lines):
@@ -233,32 +244,71 @@ def finish(lines):
             f.write("\n".join(lines) + "\n")
 
 
+# 4. QuickJS itself decides: when it answers as Node does, nothing is
+# missing. Otherwise every candidate the solver read is filled in at once,
+# QuickJS must then answer right, and each fill is dropped again where
+# QuickJS answers right without it; what is left is needed.
+plain = answers_in_quickjs()
+report.append(
+    f"- QuickJS lacks, and the solver reads: {', '.join(f'`{i}`' for i in read) or 'none'}"
+)
+if right(plain):
+    report.append("- QuickJS answers as Node does: nothing is missing.")
+    finish(report)
+    if pretend:
+        print(f"::warning::Self-test inconclusive: QuickJS answers without {', '.join(pretend)}")
+    sys.exit(0)
+report.append(f"- QuickJS answers otherwise: {json.dumps(plain)[:300]}")
 if verify:
     finish(report)
-    sys.exit(f"QuickJS still lacks {', '.join(found)}" if found else 0)
+    sys.exit("QuickJS still answers otherwise with the polyfills")
+everything, unknown = polyfills_for(read, "all.js")
+if not right(answers_in_quickjs(everything)):
+    finish(
+        [
+            *report,
+            "",
+            "Filling in all of it does not help; core-js has nothing for "
+            f"{', '.join(unknown) or 'none of them missing'}. The core needs a fix of its own.",
+        ]
+    )
+    sys.exit(1)
+needed = list(read)
+for item in read:
+    if item in unknown:
+        needed.remove(item)
+        continue
+    trial = [i for i in needed if i != item]
+    if right(answers_in_quickjs(polyfills_for(trial, "trial.js")[0])):
+        needed = trial
+report.append(f"- Needed, filled from core-js: {', '.join(f'`{i}`' for i in needed)}")
 
-# 4. Polyfills: the ones already there and the new ones.
+if pretend:
+    ok = set(pretend) <= set(needed)
+    finish(
+        [
+            *report,
+            "",
+            f"Self-test {'passed' if ok else 'failed'}: took away "
+            f"{', '.join(pretend)}; QuickJS answers as Node with the polyfills.",
+        ]
+    )
+    sys.exit(0 if ok else 1)
+
+# 5. The polyfill file: the ones already there and the new ones.
 with open(POLYFILLS, encoding="utf-8") as f:
     before = f.read()
-for feature in re.findall(r"^// (\S+): core-js/actual/", before, re.M):
-    kind = "prototypes" if ".prototype." in feature else "statics" if "." in feature else "globals"
-    if feature not in gaps[kind]:
-        gaps[kind].append(feature)
-if not found:
-    finish([*report, "", "Nothing new to fill in."])
-    sys.exit(0)
-built = node("polyfill.mjs", write("gaps.json", json.dumps(gaps)), POLYFILLS)
-result = json.loads(built.stdout)
+kept = re.findall(r"^// (\S+): core-js/actual/", before, re.M)
+gaps = {"globals": [], "statics": [], "prototypes": []}
+for item in sorted(set(kept) | set(needed)):
+    kind = "prototypes" if ".prototype." in item else "statics" if "." in item else "globals"
+    gaps[kind].append(item)
+node("polyfill.mjs", write("gaps.json", json.dumps(gaps)), POLYFILLS)
 with open(POLYFILLS, encoding="utf-8") as f:
     changed = f.read() != before
-report += ["", "core-js entries used:", *(f"- `{f}`" for f in result["features"])]
-if result["unknown"]:
-    missing = ", ".join(result["unknown"])
-    finish([*report, "", f"core-js has nothing for {missing}: the core needs its own."])
-    sys.exit(1)
 finish(report)
 if changed and os.environ.get("GITHUB_OUTPUT"):
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
         f.write("changed=true\n")
 with open(os.path.join(work, "commit.txt"), "w", encoding="utf-8") as f:
-    f.write(f"QuickJS: polyfill {', '.join(found)} for the challenge solver\n")
+    f.write(f"QuickJS: polyfill {', '.join(needed)} for the challenge solver\n")

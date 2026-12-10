@@ -3,16 +3,17 @@ name: QuickJS gaps
 # Phones answer YouTube's challenges with the core's QuickJS, which lacks
 # some of what browsers and Deno have; a yt-dlp whose solver starts using
 # such a thing (structuredClone, 2026-12-06) breaks them. Every day, after
-# yt-dlp's nightly, this reads the newest solver and today's player with
-# the solver's own parser, asks QuickJS and Node what of it each has, and
-# keeps what the solver, run in Node, reads and cannot answer right without
-# (.github/scripts/quickjs_gaps.py). Exactly the missing pieces are built
-# from the pinned core-js into native/lumtub_core/src/js_polyfills.js; a
-# core with them must lack nothing and give Deno's answers before the
-# change goes to deps/quickjs, where Build checks it and Merge dependency
-# updates brings it into main for the next release. Until then phones keep
-# the last yt-dlp that worked (streams.yml). A gap core-js cannot fill
-# fails the run, and Retry and report opens an issue.
+# yt-dlp's nightly, .github/scripts/quickjs_gaps.py reads the newest solver
+# and today's player with the solver's own parser, asks Node and QuickJS
+# what of it each has, and keeps what the solver reads while answering in
+# Node. If QuickJS then answers otherwise than Node, the smallest set of
+# those pieces that makes it answer right is built from the pinned core-js
+# into native/lumtub_core/src/js_polyfills.js; a core with them must give
+# Deno's answers before the change goes to deps/quickjs, where Build checks
+# it and Merge dependency updates brings it into main for the next release.
+# Until then phones keep the last yt-dlp that worked (streams.yml). When
+# nothing core-js has helps, the run fails and Retry and report opens an
+# issue.
 on:
   pull_request:
     paths:
@@ -65,6 +66,13 @@ jobs:
         run: |
           LUMTUB_CORE="$PWD/native/lumtub_core/target/release/liblumtub_core.so" PYTHONPATH="$RUNNER_TEMP/yt-dlp" \
             python3 .github/scripts/quickjs_gaps.py "$RUNNER_TEMP/gaps" python/lumtub_jsc.py
+      # Proves the run would catch the break of 2026-12-06: with
+      # structuredClone taken out of QuickJS it must be found, filled from
+      # core-js, and QuickJS must answer as Node again.
+      - name: Self-test without structuredClone
+        run: |
+          LUMTUB_CORE="$PWD/native/lumtub_core/target/release/liblumtub_core.so" PYTHONPATH="$RUNNER_TEMP/yt-dlp" \
+            python3 .github/scripts/quickjs_gaps.py "$RUNNER_TEMP/self-test" python/lumtub_jsc.py --pretend-missing=structuredClone
       - name: Check a core with the new polyfills
         if: steps.gaps.outputs.changed == 'true'
         run: |

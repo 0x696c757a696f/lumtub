@@ -382,42 +382,7 @@ function probe(usesFile) {
 // keeps much it never runs while answering, and tests for some things
 // before using them. [script] (the solver as yt-dlp hands it over,
 // answering real challenges) runs in a fresh context whose candidates note
-// when they are read (trace), or are taken away first (without), which
-// shows whether the answers still come out the same without them.
-function owner(name) {
-  if (name === "globalThis") return globalThis;
-  if (name === "Iterator.prototype") {
-    return globalThis.Iterator?.prototype ?? Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()));
-  }
-  if (name === "TypedArray.prototype") return Object.getPrototypeOf(Uint8Array.prototype);
-  return name.endsWith(".prototype") ? globalThis[name.slice(0, -10)]?.prototype : globalThis[name];
-}
-
-function without(removeFile, scriptFile) {
-  const remove = JSON.parse(readFileSync(removeFile, "utf8"));
-  const sandbox = context();
-  const printed = [];
-  sandbox.__print = (line) => printed.push(String(line));
-  vm.runInContext(
-    `globalThis.console = { log: (...a) => __print(a.join(" ")), error() {}, warn() {}, info() {}, debug() {} };
-     const owner = ${owner.toString()};
-     for (const [o, names] of Object.entries(${JSON.stringify(remove)})) {
-       const target = owner(o);
-       if (target) for (const n of names) delete target[n];
-     }`,
-    sandbox,
-  );
-  try {
-    vm.runInContext(readFileSync(scriptFile, "utf8"), sandbox, { timeout: 180_000 });
-  } catch (e) {
-    return { error: String(e?.stack ?? e).slice(0, 500) };
-  }
-  const answer = printed.find((line) => line.startsWith("{"));
-  if (!answer) return { error: "no answer" };
-  const parsed = JSON.parse(answer);
-  return parsed.type === "result" ? { responses: parsed.responses } : { error: answer.slice(0, 500) };
-}
-
+// when they are read.
 function trace(candidatesFile, scriptFile) {
   const candidates = JSON.parse(readFileSync(candidatesFile, "utf8"));
   const sandbox = context();
@@ -505,9 +470,7 @@ if (mode === "uses" && isMainThread) {
   process.stdout.write(probe(args[0]));
 } else if (mode === "trace") {
   process.stdout.write(JSON.stringify(trace(args[0], args[1])));
-} else if (mode === "without") {
-  process.stdout.write(JSON.stringify(without(args[0], args[1])));
 } else {
-  console.error("usage: gaps.mjs uses <lib> <name>=<file> ... | probe <uses.json> | trace|without <candidates.json> <script>");
+  console.error("usage: gaps.mjs uses <lib> <name>=<file> ... | probe <uses.json> | trace <candidates.json> <script>");
   process.exit(2);
 }

@@ -1610,9 +1610,9 @@ dependencies = [
 
 [[package]]
 name = "lindera"
-version = "7.2.0"
+version = "7.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc87cd511a26460cb77f026b4087a780eb68ea65ac82c09c6f09c9d4a512e45d"
+checksum = "06c867012384b2606e4fdc1bacddf882d11de33fbf765596b456da5ef80db544"
 dependencies = [
  "lindera-analysis",
  "lindera-segmenter",
@@ -1620,9 +1620,9 @@ dependencies = [
 
 [[package]]
 name = "lindera-analysis"
-version = "7.2.0"
+version = "7.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ffcc747b73d9892329027cb35f7dc238716c2fbc6b4a5cbb5155cfa8351fba02"
+checksum = "beaea6f70fc98744dfd6bd5d1c01de87ce671f77659c3b4366864051bed16308"
 dependencies = [
  "anyhow",
  "daachorse",
@@ -1641,9 +1641,9 @@ dependencies = [
 
 [[package]]
 name = "lindera-crf"
-version = "7.2.0"
+version = "7.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a8b3e298490de6cec5e02984e5f6036e734add28d3bd51c1c3b24340c106f6ee"
+checksum = "e8550b98ef2e1cc22fb6da28d76eea935f976561ffdb05606488f0611cd29dae"
 dependencies = [
  "hashbrown 0.17.1",
  "rkyv",
@@ -1651,9 +1651,9 @@ dependencies = [
 
 [[package]]
 name = "lindera-dictionary"
-version = "7.2.0"
+version = "7.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a505efad6f87483c7a0ffaa5409b5260b4614ec5527e65e0b700eb2cfa94d659"
+checksum = "e8a5023a9d43dd44aab7d35bb8191c219164ccfa3ffab771cabae087bf608636"
 dependencies = [
  "anyhow",
  "byteorder",
@@ -1678,9 +1678,9 @@ dependencies = [
 
 [[package]]
 name = "lindera-segmenter"
-version = "7.2.0"
+version = "7.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "34008c7b8f923d0bacc8ac72ab4d2258f19c5dd32ee62ad26cb50fe7ea46607f"
+checksum = "a2cc17b370d1e82ee0b6e3a91b26d14a46ff9752b75d233d5fab99c1a0a3c4f7"
 dependencies = [
  "anyhow",
  "lindera-dictionary",
@@ -2714,9 +2714,9 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.46"
+version = "0.23.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf"
+checksum = "4ac0e747c10d93d873fd4c50b26ef47ad92d1bfb48f6922003bb514070f6e88c"
 dependencies = [
  "aws-lc-rs",
  "once_cell",

@@ -61,7 +61,10 @@ def node(*args):
         text=True,
         check=False,
     )
-    if result.returncode not in (0, 1):
+    # polyfill.mjs exits 1 when core-js has nothing for a gap; anything else
+    # that fails is a broken run.
+    allowed = (0, 1) if args[0] == "polyfill.mjs" else (0,)
+    if result.returncode not in allowed:
         sys.exit(f"{args[0]} {args[1]} failed: {result.stderr.strip()[-2000:]}")
     return result
 
@@ -130,8 +133,6 @@ lib = write("lib.js", provider._lib_script.code)
 print(f"Player {player_id} ({variant}), solver scripts {provider._core_script.version}")
 
 first = node("gaps.mjs", "trace", write("none.json", "{}"), solver)
-if first.returncode:
-    sys.exit(f"The solver failed in Node: {first.stderr.strip()[-2000:]}")
 answer = json.loads(first.stdout)["answer"]
 preprocessed = write("preprocessed.js", answer["preprocessed_player"])
 
@@ -167,8 +168,6 @@ candidates = {owner: names for owner, names in candidates.items() if names}
 called = []
 if candidates:
     traced = node("gaps.mjs", "trace", write("candidates.json", json.dumps(candidates)), solver)
-    if traced.returncode:
-        sys.exit(f"The traced solver failed in Node: {traced.stderr.strip()[-2000:]}")
     called = json.loads(traced.stdout)["called"]
 maybe = sorted(
     f"{o}.{n}" for o, names in candidates.items() for n in names if f"{o}.{n}" not in called

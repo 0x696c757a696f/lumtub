@@ -420,8 +420,22 @@ function wrap(candidates) {
   }
 }
 
-const [mode, ...args] = process.argv.slice(2);
-if (mode === "uses") {
+// A player's syntax tree nests thousands deep (long chains of `+` and `,`),
+// and the reading recurses: it runs on a thread with a big stack.
+import { Worker, isMainThread, workerData } from "node:worker_threads";
+
+const [mode, ...args] = isMainThread ? process.argv.slice(2) : workerData;
+if (mode === "uses" && isMainThread) {
+  const worker = new Worker(new URL(import.meta.url), {
+    workerData: process.argv.slice(2),
+    resourceLimits: { stackSizeMb: 512 },
+    stdout: false,
+  });
+  worker.on("error", (e) => {
+    console.error(e?.stack ?? e);
+    process.exitCode = 1;
+  });
+} else if (mode === "uses") {
   process.stdout.write(JSON.stringify(uses(args[0], args.slice(1)), null, 1));
 } else if (mode === "probe") {
   process.stdout.write(probe(args[0]));

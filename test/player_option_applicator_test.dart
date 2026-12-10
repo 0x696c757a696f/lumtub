@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lumtub/decoder_status.dart';
 import 'package:lumtub/device_memory.dart';
 import 'package:lumtub/native_core.dart';
 import 'package:lumtub/player_option_applicator.dart';
@@ -8,6 +9,24 @@ import 'package:lumtub/player_settings.dart';
 import 'package:lumtub/upscale_shaders.dart';
 
 void main() {
+  test('codecs the graphics card cannot decode skip the hardware try', () {
+    const results = {
+      'h264': DecoderStatus.hardware('d3d11va', height: 2160),
+      'vp9': DecoderStatus.hardware('d3d11va', height: 4320),
+      'av1': DecoderStatus.software(),
+    };
+    expect(PlayerOptionApplicator.optionsFor(const PlayerSettings())['hwdec-codecs'],
+        defaultHwdecCodecs);
+    // Measured by playing alone, not by the start's probe: tried again.
+    expect(
+        PlayerOptionApplicator.optionsFor(
+            const PlayerSettings(decoderResults: results))['hwdec-codecs'],
+        defaultHwdecCodecs);
+    expect(
+        PlayerOptionApplicator.optionsFor(const PlayerSettings(
+            decoderAdapter: 'Intel UHD 630', decoderResults: results))['hwdec-codecs'],
+        'h264,vc1,hevc,vp8,vp9,prores,ffv1');
+  });
   test('maps supported UI settings to libmpv options', () {
     const settings = PlayerSettings(
       hwdec: 'd3d11va',

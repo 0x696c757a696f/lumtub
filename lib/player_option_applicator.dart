@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:media_kit/media_kit.dart';
 
 import 'app_log.dart';
+import 'decoder_status.dart';
 import 'device.dart';
 import 'libass_layout.dart';
 import 'player_settings.dart';
@@ -68,13 +69,29 @@ class PlayerOptionApplicator {
       settings.interpolation ||
       settings.customOptions.isNotEmpty;
 
+  /// [defaultHwdecCodecs] without those the graphics card says it cannot
+  /// decode (the probe at each start, [PlayerSettings.decoderAdapter]): an
+  /// AV1 video on a card without AV1 would first fail in hardware, then
+  /// open again on the CPU. Desktop only; phones choose their decoders
+  /// apart (MediaCodec, VideoToolbox).
+  static String hwdecCodecs(PlayerSettings settings) {
+    if (settings.decoderAdapter.isEmpty || Platform.isAndroid || Platform.isIOS) {
+      return defaultHwdecCodecs;
+    }
+    final software = {
+      for (final MapEntry(:key, :value) in settings.decoderResults.entries)
+        if (value.kind == DecoderKind.software) key,
+    };
+    return defaultHwdecCodecs.split(',').where((c) => !software.contains(c)).join(',');
+  }
+
   static Map<String, String> optionsFor(PlayerSettings settings) {
     final light = settings.strategyNow == PlaybackStrategy.lowResource;
     final subtitles = settings.subtitleMode != SubtitleMode.off;
     final language = settings.subtitleLanguage;
     return {
       'hwdec': settings.hwdec,
-      'hwdec-codecs': defaultHwdecCodecs,
+      'hwdec-codecs': hwdecCodecs(settings),
       // With no PipeWire server mpv's PipeWire output can crash starting;
       // such a system plays through PulseAudio or ALSA.
       if (Platform.isLinux && !pipeWireRunning) 'ao': 'pulse,alsa,null',

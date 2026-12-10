@@ -336,6 +336,7 @@ extension LifecycleActions on AppController {
       if (mode == PageMode.explore) _loadExplore();
       if (mode == PageMode.home) unawaited(refreshHomeFeed());
       _logHomeLater();
+      unawaited(_resumeAfterLostGraphics());
       unawaited(checkHistoryLive());
       unawaited(_followSystemCaptions());
       if (mode == PageMode.subscriptions && preferences.feedAutoRefresh) {

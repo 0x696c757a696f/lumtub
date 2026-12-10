@@ -1,5 +1,6 @@
 #include "flutter_composition.h"
 
+#include <d3d11.h>
 #include <dcomp.h>
 #include <dxgi1_2.h>
 #include <wrl/client.h>
@@ -39,6 +40,9 @@ struct View {
 std::mutex lock;
 std::map<HWND, View> views;
 std::atomic<bool> composed{false};
+// With |lock|: the newest swap chain made for a Flutter view, by either
+// path, for FlutterDeviceRemoved.
+ComPtr<IDXGISwapChain1> newest;
 
 bool IsFlutterView(HWND window) {
   wchar_t name[32] = {};
@@ -89,6 +93,13 @@ CreateSwapChainForHwnd(IDXGIFactory2* factory, IUnknown* device, HWND window,
                     swap_chain);
   }
   std::lock_guard<std::mutex> guard(lock);
+  // The engine's own swap chain, when it gets the window's after all.
+  auto made_by_original = [&]() {
+    const HRESULT hr =
+        original(factory, device, window, desc, fullscreen, output, swap_chain);
+    if (SUCCEEDED(hr) && *swap_chain) newest = *swap_chain;
+    return hr;
+  };
   View& view = views[window];
   DXGI_SWAP_CHAIN_DESC1 flip = *desc;
   RECT client{};
@@ -110,8 +121,7 @@ CreateSwapChainForHwnd(IDXGIFactory2* factory, IUnknown* device, HWND window,
   if (FAILED(factory->CreateSwapChainForComposition(device, &flip, nullptr,
                                                     &made))) {
     views.erase(window);
-    return original(factory, device, window, desc, fullscreen, output,
-                    swap_chain);
+    return made_by_original();
   }
   view.swap_chain = made;
   Show(window, view);
@@ -120,9 +130,9 @@ CreateSwapChainForHwnd(IDXGIFactory2* factory, IUnknown* device, HWND window,
   if (view.attached && !view.shown) {
     views.erase(window);
     composed = false;
-    return original(factory, device, window, desc, fullscreen, output,
-                    swap_chain);
+    return made_by_original();
   }
+  newest = made;
   *swap_chain = made.Detach();
   return S_OK;
 }
@@ -194,5 +204,21 @@ void Detach(HWND view) {
 }
 
 bool Composed() { return composed; }
+
+bool FlutterDeviceRemoved() {
+  ComPtr<IDXGISwapChain1> swap_chain;
+  {
+    std::lock_guard<std::mutex> guard(lock);
+    swap_chain = newest;
+  }
+  if (!swap_chain) return false;
+  ComPtr<ID3D11Device> device;
+  if (FAILED(swap_chain->GetDevice(IID_PPV_ARGS(&device))) || !device) {
+    return false;
+  }
+  // S_OK while the device works; DXGI_ERROR_DEVICE_REMOVED, _RESET,
+  // _HUNG and the like once it is gone, which it stays.
+  return FAILED(device->GetDeviceRemovedReason());
+}
 
 }  // namespace flutter_composition

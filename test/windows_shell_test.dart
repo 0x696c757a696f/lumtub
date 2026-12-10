@@ -60,9 +60,11 @@ void main() {
     final shell = WindowsShell();
     final buttons = <String>[];
     Duration? seek;
+    var graphicsLost = 0;
     shell
       ..onButton = buttons.add
-      ..onSeek = (p) => seek = p;
+      ..onSeek = ((p) => seek = p)
+      ..onGraphicsLost = (() => graphicsLost++);
     Future<void> fromNative(String method, Object? arguments) =>
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
             WindowsShell.channelName,
@@ -72,6 +74,8 @@ void main() {
     await fromNative('seek', 12000);
     expect(buttons, ['next']);
     expect(seek, const Duration(seconds: 12));
+    await fromNative('graphicsLost', null);
+    expect(graphicsLost, 1);
   });
 
   test('without a native side every call is ignored', () async {

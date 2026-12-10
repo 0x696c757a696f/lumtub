@@ -59,6 +59,9 @@ class WindowsShell {
   /// Android's picture in picture began or ended.
   void Function(bool on)? onPip;
 
+  /// Windows: the graphics device the app's window draws with was removed.
+  void Function()? onGraphicsLost;
+
   DateTime? _lastTimeline;
 
   Future<dynamic> _onCall(MethodCall call) async {
@@ -69,6 +72,8 @@ class WindowsShell {
         onSeek?.call(Duration(milliseconds: call.arguments as int));
       case 'pip':
         onPip?.call(call.arguments == true);
+      case 'graphicsLost':
+        onGraphicsLost?.call();
     }
     return null;
   }
@@ -143,7 +148,8 @@ class WindowsShellSync {
     shell
       ..onButton = _button
       ..onSeek = ((position) => unawaited(controller.seek(position)))
-      ..onPip = controller.pipChangedBySystem;
+      ..onPip = controller.pipChangedBySystem
+      ..onGraphicsLost = (() => unawaited(controller.recoverFromLostGraphics()));
     controller.addListener(_changed);
     _changed();
   }

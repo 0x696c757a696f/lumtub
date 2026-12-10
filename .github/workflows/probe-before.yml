@@ -13,6 +13,6 @@ jobs:
           persist-credentials: false
       - run: |
           for q in "播客 访谈" "podcast interview" "minecraft"; do
-            echo "=== $q (views)"; python3 .github/probe/yts.py "$q" CAM%3D | head -12
-            echo "=== $q before:2022-11-30 (views)"; python3 .github/probe/yts.py "$q before:2022-11-30" CAM%3D | head -20
+            echo "=== $q (views)"; python3 .github/probe/yts.py "$q" CAM= | head -12
+            echo "=== $q before:2022-11-30 (views)"; python3 .github/probe/yts.py "$q before:2022-11-30" CAM= | head -20
           done

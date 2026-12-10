@@ -303,6 +303,10 @@ class _LumtubAppState extends State<LumtubApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _lifecycle = AppLifecycleListener(
       onExitRequested: () async {
+        // The window was asked to close: by Lumtub's own close (logged as
+        // such), the system's close button, Alt+F4, the taskbar or the tray
+        // menu, or Windows for a window that stopped answering.
+        logInfo('The window was asked to close; exiting');
         await controller.shutdown();
         // Everything is saved and the player released. Left to the engine's
         // own teardown, media_kit_video's plugin unregistered its channel

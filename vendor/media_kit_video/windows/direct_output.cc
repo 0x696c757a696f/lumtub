@@ -343,6 +343,20 @@ void DirectOutput::SetRect(double x, double y, double width, double height) {
   rect_changed_ = true;
 }
 
+// libmpv's video output waits for each frame to be taken, up to 0.2 s a
+// frame: one left untaken while there is nothing to draw into holds the
+// picture still and playback with it until something redraws.
+static void SkipFrame(mpv_render_context* render_context) {
+  mpv_opengl_fbo fbo{0, 1, 1, 0};
+  int skip = 1;
+  mpv_render_param params[] = {
+      {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
+      {MPV_RENDER_PARAM_SKIP_RENDERING, &skip},
+      {MPV_RENDER_PARAM_INVALID, nullptr},
+  };
+  mpv_render_context_render(render_context, params);
+}
+
 bool DirectOutput::Draw(mpv_render_context* render_context,
                         int limit_width,
                         int limit_height,
@@ -361,7 +375,10 @@ bool DirectOutput::Draw(mpv_render_context* render_context,
     ::MapWindowPoints(view_, root_, &origin, 1);
     const int width = static_cast<int>(std::ceil(rect[2] * scale));
     const int height = static_cast<int>(std::ceil(rect[3] * scale));
-    if (width <= 0 || height <= 0) return false;
+    if (width <= 0 || height <= 0) {
+      SkipFrame(render_context);
+      return false;
+    }
     left_ = origin.x + static_cast<int>(std::floor(rect[0] * scale));
     top_ = origin.y + static_cast<int>(std::floor(rect[1] * scale));
     box_width_ = width;
@@ -380,7 +397,10 @@ bool DirectOutput::Draw(mpv_render_context* render_context,
   const int height =
       (std::max)(1, static_cast<int>(std::ceil(box_height_ * shrink)));
   if (width != width_ || height != height_) {
-    if (!Resize(width, height)) return false;
+    if (!Resize(width, height)) {
+      SkipFrame(render_context);
+      return false;
+    }
     changed = true;
   }
   if (changed) {
@@ -392,7 +412,10 @@ bool DirectOutput::Draw(mpv_render_context* render_context,
     visual_->SetTransform(place);
     composition_->Commit();
   }
-  if (width_ == 0 || framebuffer_ == 0) return false;
+  if (width_ == 0 || framebuffer_ == 0) {
+    SkipFrame(render_context);
+    return false;
+  }
   mpv_opengl_fbo fbo{static_cast<int>(framebuffer_), width_, height_,
                      GL_RGB10_A2_EXT};
   mpv_render_param params[] = {

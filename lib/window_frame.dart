@@ -79,7 +79,11 @@ abstract final class WindowFrame {
 
   /// Goes through the normal close path, so the exit request and
   /// close-to-tray still apply.
-  static Future<void> close() => _invoke('close');
+  static Future<void> close() {
+    // Told apart in the log from a close the system asks for.
+    logInfo('Close chosen in Lumtub (title bar button or menu)');
+    return _invoke('close');
+  }
 
   /// Call on pointer down in the title bar. Windows moves the window by
   /// hit-testing instead, so there it does nothing.

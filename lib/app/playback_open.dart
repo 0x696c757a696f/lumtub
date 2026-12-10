@@ -110,6 +110,16 @@ extension PlaybackOpening on AppController {
         onError: (Object error) => logError('Video output failed', error)));
   }
 
+  /// Sets the decoder options held back while the last video played
+  /// ([_heldDecoder]); the old video is paused first, so its decoder
+  /// starting again over the middle of its stream is not taken for broken
+  /// data.
+  Future<void> _applyHeldDecoder(Player player) async {
+    if (_heldDecoder.isEmpty) return;
+    await player.pause();
+    await applyHeld(player, settings, _heldDecoder);
+  }
+
   /// [quickAgain] also asks YouTube directly on a reopen, after addresses
   /// resolved ahead were refused.
   Future<bool> _openOnce(VideoItem item, int serial,
@@ -123,6 +133,7 @@ extension PlaybackOpening on AppController {
     _ensureVideo(player);
     try {
       await _hdrDecodingBack(player);
+      await _applyHeldDecoder(player);
       if (Platform.isAndroid) {
         FormatPolicy.nativeHdr =
             await _androidHdrSystem() && (await VideoController.displayHdrTypes()).isNotEmpty;
@@ -737,6 +748,50 @@ extension PlaybackOpening on AppController {
     try {
       _repository?.streams.forget(item.id);
       await _open(item, serial, start: position);
+    } finally {
+      _recovering = false;
+    }
+  }
+
+  /// Opens the playing video again where it is, soon after the playback
+  /// strategy changed: its format, decoder and buffers then follow the new
+  /// strategy right away (lower memory with 低资源占用), and the decoder
+  /// options held while it played ([AppController._heldDecoder]) are set
+  /// between the two files instead of mid-stream, which broke hardware VP9.
+  ///
+  /// Only the video playing when the strategy changed is opened again; once
+  /// another one plays it opens with the new strategy anyway.
+  void _scheduleStrategyReopen({int tries = 0}) {
+    final id = playing?.id;
+    if (id == null) return;
+    _strategyReopen?.cancel();
+    _strategyReopen = Timer(const Duration(milliseconds: 800), () {
+      _strategyReopen = null;
+      unawaited(_reopenForStrategy(id, tries));
+    });
+  }
+
+  Future<void> _reopenForStrategy(String id, int tries) async {
+    final item = _tracking;
+    final player = this.player;
+    if (_disposed || item == null || player == null || item.id != id || playing?.id != id) {
+      return;
+    }
+    // A reconnect or the first open is under way: tried again after it,
+    // for a while.
+    if (_recovering || _fileSerial != _playSerial) {
+      if (tries < 30) _scheduleStrategyReopen(tries: tries + 1);
+      return;
+    }
+    final serial = _playSerial;
+    final position = player.state.position;
+    final wasPlaying = player.state.playing;
+    logInfo('Opening ${item.id} again for the playback strategy '
+        '${settings.strategyNow.name}${item.isLive ? '' : ', at ${AppController._clock(position)}'}');
+    _recovering = true;
+    try {
+      await _open(item, serial,
+          start: item.isLive || position <= Duration.zero ? null : position, play: wasPlaying);
     } finally {
       _recovering = false;
     }

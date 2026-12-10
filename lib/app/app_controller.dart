@@ -399,6 +399,14 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// Whether [_hdrThroughMpv] switched to copy-back for an HDR picture.
   bool _hdrCopyBack = false;
 
+  /// Decoder options changed while a video played, set when the next one
+  /// opens ([PlayerOptionApplicator.decoderOptions]).
+  final _heldDecoder = <String>{};
+
+  /// Opens the playing video again shortly after the playback strategy
+  /// changed, so a quick run of changes opens it once.
+  Timer? _strategyReopen;
+
   /// Whether [_chooseAndroidOutput] sent the picture to the direct
   /// surface, and whether it is an HDR picture shown as HDR there.
   bool _directOutput = false;
@@ -1879,6 +1887,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     }));
     _stallTimer?.cancel();
     _recoveryTimer?.cancel();
+    _strategyReopen?.cancel();
     _startTimer?.cancel();
     _castWatch?.cancel();
     _hoverResume?.cancel();

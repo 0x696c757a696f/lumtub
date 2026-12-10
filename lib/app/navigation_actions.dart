@@ -43,6 +43,7 @@ extension NavigationActions on AppController {
     _tracking = null;
     _stallTimer?.cancel();
     _recoveryTimer?.cancel();
+    _strategyReopen?.cancel();
     _startTimer?.cancel();
     _cancelLineOnce();
     _recovery.reset();

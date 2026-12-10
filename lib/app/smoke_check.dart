@@ -705,6 +705,7 @@ Escaping the box meant to hold them, and a technical talk
       mini = false;
     });
     await _hdrDecodingBack(player);
+    await _applyHeldDecoder(player);
     await _openLocal(item, serial, LocalVideo(File(path), const {}, const [], const []));
   }
 

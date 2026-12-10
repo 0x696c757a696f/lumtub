@@ -187,6 +187,21 @@ void VideoOutput::Render() {
     render_timing_.Add(std::chrono::steady_clock::now() - start);
     return;
   }
+  // Lumtub: with no texture yet (a reopen, a size not known yet) the frame
+  // is still taken, or libmpv's output waits on it and playback stalls.
+  if (!texture_id_ && render_context_ != nullptr &&
+      surface_manager_ != nullptr) {
+    surface_manager_->MakeCurrent(true);
+    mpv_opengl_fbo fbo{0, 1, 1, 0};
+    int skip = 1;
+    mpv_render_param params[]{
+        {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
+        {MPV_RENDER_PARAM_SKIP_RENDERING, &skip},
+        {MPV_RENDER_PARAM_INVALID, nullptr},
+    };
+    mpv_render_context_render(render_context_, params);
+    surface_manager_->MakeCurrent(false);
+  }
   if (texture_id_) {
     // H/W
     if (surface_manager_ != nullptr) {

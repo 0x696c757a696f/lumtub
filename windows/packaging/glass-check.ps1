@@ -90,6 +90,18 @@ Stop-Process -Id $behind.Id -Force -ErrorAction SilentlyContinue
 Remove-Item -Force $backdrop -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $env:LOCALAPPDATA 'Lumtub\logs\lumtub.log') $Out -ErrorAction SilentlyContinue
 Get-ChildItem $Out | Format-Table Name, Length
-Select-String -Path (Join-Path $Out 'lumtub.log') -Pattern 'glass' -ErrorAction SilentlyContinue | Select-Object -Last 20 | ForEach-Object { $_.Line }
+$glassLines = Select-String -Path (Join-Path $Out 'lumtub.log') -Pattern 'glass' -ErrorAction SilentlyContinue
+$glassLines | Select-Object -Last 20 | ForEach-Object { $_.Line }
+# An app that ended before its first picture: everything there is to read
+# about why, as the pictures' folder alone says nothing.
+if (-not $glassLines) {
+  if ($app.HasExited) { Write-Output "Lumtub ended by itself after $([int]$clock.Elapsed.TotalSeconds) s, exit code $($app.ExitCode)" }
+  foreach ($name in 'stdout.txt', 'stderr.txt', 'lumtub.log') {
+    Write-Output "--- $name"
+    Get-Content -Path (Join-Path $Out $name) -ErrorAction SilentlyContinue
+  }
+  Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Lumtub\logs') -Filter '*.dmp' -ErrorAction SilentlyContinue |
+    ForEach-Object { Write-Output "crash dump $($_.Name) $($_.Length) bytes" }
+}
 python (Join-Path $PSScriptRoot '..\..\packaging\glass_measure.py') $Out
 exit $LASTEXITCODE

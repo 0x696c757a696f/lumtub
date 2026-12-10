@@ -6,7 +6,7 @@ import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:ffi/ffi.dart' show Utf8;
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import 'android_python.dart';
@@ -708,7 +708,7 @@ class ToolManager {
       final check =
           await runWithTimeout(file.path, ['--version'], timeout: const Duration(seconds: 30));
       if (check.exitCode != 0) throw StateError('yt-dlp $tag failed its self-check');
-      await partial.rename(dest.path);
+      await moveFolder(partial, dest);
     } catch (_) {
       if (await partial.exists()) await partial.delete(recursive: true);
       rethrow;
@@ -846,6 +846,30 @@ class ToolManager {
     }
   }
 
+  /// Renames [from] to [to], trying again for a few seconds: on Windows a
+  /// virus scanner, or the program just started from the folder as it
+  /// exits, can hold a file in it for a moment, and the rename is denied.
+  @visibleForTesting
+  static Future<void> moveFolder(Directory from, Directory to,
+      {List<Duration> waits = const [
+        Duration(milliseconds: 200),
+        Duration(milliseconds: 500),
+        Duration(seconds: 1),
+        Duration(seconds: 2),
+        Duration(seconds: 4),
+      ]}) async {
+    for (var attempt = 0;; attempt++) {
+      try {
+        await from.rename(to.path);
+        return;
+      } on FileSystemException catch (e) {
+        if (attempt >= waits.length) rethrow;
+        logDebug(() => 'Could not move ${from.path} yet, trying again: $e');
+        await Future<void>.delayed(waits[attempt]);
+      }
+    }
+  }
+
   Future<void> _installDeno() async {
     final release = await _release('denoland/deno');
     final tag = _safeTag(release['tag_name']);
@@ -866,7 +890,7 @@ class ToolManager {
       }
       await _makeExecutable('${partial.path}$_separator${_exe('deno')}');
       await dest.parent.create(recursive: true);
-      await partial.rename(dest.path);
+      await moveFolder(partial, dest);
     } catch (_) {
       if (await partial.exists()) await partial.delete(recursive: true);
       rethrow;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,28 @@ import 'package:lumtub/system_env.dart';
 import 'package:lumtub/tool_manager.dart';
 
 void main() {
+  test('a folder held for a moment is moved once it is let go', () async {
+    final temp = await Directory.systemTemp.createTemp('lumtub-move');
+    addTearDown(() => temp.delete(recursive: true));
+    final from = await Directory('${temp.path}/new.partial').create();
+    await File('${from.path}/yt-dlp').writeAsString('x');
+    // Something in the way, as a virus scanner holding a file would be.
+    final to = await Directory('${temp.path}/new').create();
+    await File('${to.path}/held').writeAsString('x');
+    unawaited(
+        Future<void>.delayed(const Duration(milliseconds: 50), () => to.delete(recursive: true)));
+    await ToolManager.moveFolder(from, to, waits: const [Duration(milliseconds: 200)]);
+    expect(File('${to.path}/yt-dlp').existsSync(), isTrue);
+    expect(from.existsSync(), isFalse);
+
+    final stuck = await Directory('${temp.path}/stuck.partial').create();
+    final blocked = await Directory('${temp.path}/stuck').create();
+    await File('${blocked.path}/held').writeAsString('x');
+    await expectLater(
+        ToolManager.moveFolder(stuck, blocked, waits: const [Duration(milliseconds: 1)]),
+        throwsA(isA<FileSystemException>()));
+  });
+
   test('The libmpv label is ready before the components are', () {
     final tools = ToolManager(AppDirectories.at(Directory.systemTemp), (a, b) {},
         client: MockClient((_) async => http.Response('', 404)));

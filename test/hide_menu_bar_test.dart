@@ -146,6 +146,12 @@ void main() {
         await pumpLegacy(tester, const AppearanceSettings(skin: '', hideTitleBar: true),
             brightness: brightness);
         expect(find.byType(SkinTitleBarView), findsOneWidget);
+        // A Mac keeps the menus in the system's menu bar and the window
+        // buttons in the title bar.
+        if (Platform.isMacOS) {
+          expect(find.byType(SkinMenuBarView), findsNothing);
+          continue;
+        }
         final menus = tester.widget<SkinMenuBarView>(find.byType(SkinMenuBarView));
         expect(menus.embedded, isTrue);
         expect(find.text('File'), findsOneWidget);

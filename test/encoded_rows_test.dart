@@ -21,11 +21,11 @@ void main() {
     text.droppedFirst(10);
     expect(jsonDecode(saved()), whole());
     // Changed without a word: the length gives it away.
-    rows.removeWhere((row) => (row['t'] as int).isEven);
+    rows.removeWhere((row) => (row['t']! as int).isEven);
     expect(jsonDecode(saved()), whole());
     rows.clear();
     text.reset();
     expect(jsonDecode(saved()), whole());
-    expect(jsonDecode(text.into('{}', 'log', rows)), {'log': []});
+    expect(jsonDecode(text.into('{}', 'log', rows)), {'log': <Object?>[]});
   });
 }

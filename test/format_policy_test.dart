@@ -357,6 +357,22 @@ void main() {
         0);
   });
 
+  test('automatic quality fits a 16:9 picture on the screen', () {
+    const hardwareVp9 = PlayerSettings(disabledCodecs: {}, decoderResults: {'vp9': _hw});
+    int cap(List<(int, int)> displays) =>
+        FormatPolicy.forDisplay(hardwareVp9, 0, displays: displays).maxHeight;
+    expect(cap([(2560, 1600)]), 1440);
+    expect(cap([(1920, 1200)]), 1080);
+    expect(cap([(3840, 2160)]), 2160);
+    expect(cap([(1080, 2400)]), 1080);
+    expect(cap([(1920, 1080), (3840, 2160)]), 2160);
+    // A quality chosen by the person stays.
+    expect(
+        FormatPolicy.forDisplay(hardwareVp9.copyWith(maxHeight: 2160), 0, displays: [(2560, 1600)])
+            .maxHeight,
+        2160);
+  });
+
   test('a live stream takes one stream with picture and sound up to 1080p, split streams above',
       () {
     expect(FormatPolicy.liveExpression(const PlayerSettings(disabledCodecs: {}), 'bv+ba'),

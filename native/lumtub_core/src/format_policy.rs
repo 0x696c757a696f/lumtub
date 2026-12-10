@@ -106,8 +106,11 @@ pub struct Settings {
     /// The language of the audio track to play instead of the original,
     /// as YouTube names it (`it`, `es-US`); empty for the original.
     pub audio_language: String,
-    /// The tallest display in physical pixels; 0 when unknown.
+    /// The tallest display in physical pixels; 0 when unknown. Used when
+    /// [Settings::displays] is empty.
     pub display: u32,
+    /// Each display's width and height in physical pixels.
+    pub displays: Vec<[u32; 2]>,
     /// Whether an HDR picture reaches this screen as HDR (an HDR screen
     /// where the system's own video surface or layer shows it: Android,
     /// iOS, macOS), not mapped down to an 8-bit standard range texture.
@@ -217,7 +220,8 @@ impl Settings {
         order
     }
 
-    /// The automatic quality cap: the tallest display, and 1080p until VP9
+    /// The automatic quality cap: the tallest 16:9 picture a display shows
+    /// ([Self::picture_height]), and 1080p until VP9
     /// or AV1 has been verified in hardware. A chosen cap, a codec
     /// restriction or the quality strategy is left alone (0).
     pub fn display_height(&self) -> u32 {
@@ -236,18 +240,36 @@ impl Settings {
         } else {
             0
         };
-        let display = if self.display == 0 {
-            0
-        } else {
-            LADDER
+        let display = match self.picture_height() {
+            0 => 0,
+            tallest => LADDER
                 .into_iter()
-                .find(|&h| h as f64 >= self.display as f64 * 0.95)
-                .unwrap_or(0)
+                .find(|&h| h as f64 >= tallest as f64 * 0.95)
+                .unwrap_or(0),
         };
         [decoder, display]
             .into_iter()
             .filter(|&h| h > 0)
             .min()
+            .unwrap_or(0)
+    }
+
+    /// The tallest 16:9 picture a display shows, in physical pixels: on a
+    /// 2560x1600 screen a full-screen video is 2560x1440, so a 1440p stream
+    /// fills it pixel for pixel and 4K would only be scaled down. Taken
+    /// over the screen's long side, as phones and tablets turn sideways to
+    /// play full screen. 0 when unknown.
+    fn picture_height(&self) -> u32 {
+        if self.displays.is_empty() {
+            return self.display;
+        }
+        self.displays
+            .iter()
+            .map(|&[width, height]| {
+                let (long, short) = (width.max(height), width.min(height));
+                short.min((u64::from(long) * 9 / 16) as u32)
+            })
+            .max()
             .unwrap_or(0)
     }
 
@@ -624,6 +646,33 @@ mod tests {
         assert_eq!(
             settings(r#"{"display":2160,"maxHeight":720}"#).display_height(),
             0
+        );
+    }
+
+    #[test]
+    fn display_cap_fits_a_wide_picture() {
+        let cap = |displays: &str| {
+            settings(&format!(r#"{{"hardware":["vp9"],"displays":{displays}}}"#)).display_height()
+        };
+        // 16:10 screens: the full-screen picture is 16:9 and shorter.
+        assert_eq!(cap("[[2560,1600]]"), 1440);
+        assert_eq!(cap("[[1920,1200]]"), 1080);
+        assert_eq!(cap("[[2880,1800]]"), 2160);
+        // 16:9 and ultrawide screens keep their height.
+        assert_eq!(cap("[[3840,2160]]"), 2160);
+        assert_eq!(cap("[[2560,1440]]"), 1440);
+        assert_eq!(cap("[[3440,1440]]"), 1440);
+        assert_eq!(cap("[[1366,768]]"), 1080);
+        // A phone held upright plays full screen sideways.
+        assert_eq!(cap("[[1080,2400]]"), 1080);
+        assert_eq!(cap("[[1440,3200]]"), 1440);
+        // The best of several screens.
+        assert_eq!(cap("[[1920,1080],[3840,2160]]"), 2160);
+        assert_eq!(cap("[]"), 0);
+        assert_eq!(
+            settings(r#"{"hardware":["vp9"],"display":1600,"displays":[[2560,1600]]}"#)
+                .display_height(),
+            1440
         );
     }
 }

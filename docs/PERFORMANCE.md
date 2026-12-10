@@ -43,6 +43,7 @@ already measured. Numbers in **bold** are the current limits in the code.
 | Home feed sources at once 首页推荐同时请求的来源 | **3** |
 | Downloads at once 同时下载 | **2** |
 | Player demuxer cache 播放器缓冲 | **60 s**; default **100 MiB** on computers, **64 MiB** on phones and small-memory devices, **32 MiB** on low-memory ones (`PlayerSettings.defaultBufferMb`; the user may set 16–1024), `cache-on-disk=no`; with the playback strategy 低资源占用优先 **30 s / 64 MiB** |
+| Automatic quality 自动画质 (`lumtub_core/src/format_policy.rs`) | at most the tallest **16:9 picture a display shows full screen** (2560x1600 → **1440p**, 1920x1200 → 1080p, 4K → 2160p; a phone by its long side), and only as tall as hardware decoding was verified; a quality the person chose, 画质优先, and casting (投屏画质) are not capped 不超过屏幕全屏能显示的最高 16:9 画面（2560x1600 → 1440p，1920x1200 → 1080p，4K → 2160p；手机按长边），且不超过已验证的硬解高度；手动选的画质、画质优先和投屏不受限 |
 | Player parked 播放器停放 (`lib/app/playback_events.dart`) | paused **10 min** with the window hidden: the file is opened again at the same spot with the background cache (**30 s / 24 MiB**) and freed memory goes back to the system; the full cache returns when the window shows 窗口隐藏且暂停 10 分钟后，用后台缓冲在原位置重新打开并把空出的内存还给系统；窗口出现时恢复完整缓冲 |
 | Pending video renders per output 每个画面待渲染帧 | **1**: the newest frame wins 只画最新帧 |
 | Retries after a playback failure 播放失败重试 | **3 per 2 min**, recovery counts only after decoded progress 解码前进才算恢复 |

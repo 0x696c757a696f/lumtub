@@ -41,10 +41,23 @@ List<SubtitleCue> dartSubtitleCues(String text) {
         if (_unescape(line.replaceAll(_tag, '')).trim() case final clean when clean.isNotEmpty)
           clean,
     ];
-    if (body.isNotEmpty && body.first == previous) body = body.sublist(1);
+    final start = _time(match[1]!), end = _time(match[2]!);
+    if (body.isNotEmpty && body.first == previous) {
+      body = body.sublist(1);
+      // Roll-up captions scroll the last line up on its own for a moment
+      // before the next one comes in: it stays shown, with no gap in which
+      // both subtitles blink out.
+      if (body.isEmpty) {
+        final last = cues.lastOrNull;
+        if (last != null && start <= last.end && end > last.end) {
+          cues.last = (start: last.start, end: end, text: last.text);
+        }
+        continue;
+      }
+    }
     if (body.isEmpty) continue;
     previous = body.last;
-    cues.add((start: _time(match[1]!), end: _time(match[2]!), text: body.join(' ')));
+    cues.add((start: start, end: end, text: body.join(' ')));
   }
   cues.sort((a, b) => a.start.compareTo(b.start));
   return cues;

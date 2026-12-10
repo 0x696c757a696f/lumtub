@@ -16,6 +16,15 @@ void main() {
           [(3723040, 'Line one Line two')]);
       expect(parse('[Script Info]\nDialogue: 0,0:00:01.00'), isEmpty);
     });
+
+    test('$name: a roll-up line stays shown while it scrolls up alone', () {
+      const rollUp = 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nONE\nTWO\n\n'
+          '00:00:03.000 --> 00:00:03.134\nTWO\n \n\n'
+          '00:00:03.134 --> 00:00:05.000\nTWO\nTHREE\n';
+      expect(
+          [for (final c in parse(rollUp)) (c.start.inMilliseconds, c.end.inMilliseconds, c.text)],
+          [(1000, 3134, 'ONE TWO'), (3134, 5000, 'THREE')]);
+    });
   }
 
   test('finds the line at a position', () {

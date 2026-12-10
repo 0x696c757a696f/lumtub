@@ -115,6 +115,13 @@ pub fn cues_in(source: &str, keep_lines: bool) -> Vec<Cue> {
             .collect();
         if !keep_lines && previous.is_some() && body.first() == previous.as_ref() {
             body.remove(0);
+            // Roll-up captions scroll the last line up on its own for a
+            // moment before the next one comes in: it stays shown, with no
+            // gap in which both subtitles blink out.
+            if body.is_empty() {
+                hold_last(&mut out, start, end);
+                continue;
+            }
         }
         let Some(last) = body.last() else { continue };
         previous = Some(last.clone());
@@ -126,6 +133,16 @@ pub fn cues_in(source: &str, keep_lines: bool) -> Vec<Cue> {
     }
     out.sort_by_key(|c| c.start);
     out
+}
+
+/// Keeps the last cue of [out] on to [end] when a cue repeating only its
+/// line starts while it shows.
+fn hold_last(out: &mut [Cue], start: u64, end: u64) {
+    if let Some(last) = out.last_mut() {
+        if start <= last.end && end > last.end {
+            last.end = end;
+        }
+    }
 }
 
 static SIMPLIFIED: LazyLock<HashSet<char>> = LazyLock::new(|| {
@@ -366,6 +383,18 @@ mod tests {
             }]
         );
         assert!(cues("[Script Info]\nDialogue: 0,0:00:01.00").is_empty());
+    }
+
+    #[test]
+    fn roll_up_lines_stay_while_they_scroll() {
+        let vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nONE\nTWO\n\n00:00:03.000 --> 00:00:03.134\nTWO\n \n\n00:00:03.134 --> 00:00:05.000\nTWO\nTHREE\n";
+        let cues = cues(vtt);
+        assert_eq!(
+            cues.iter()
+                .map(|c| (c.start, c.end, c.text.as_str()))
+                .collect::<Vec<_>>(),
+            [(1000, 3134, "ONE TWO"), (3134, 5000, "THREE")]
+        );
     }
 
     #[test]

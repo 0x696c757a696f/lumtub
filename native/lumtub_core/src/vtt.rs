@@ -141,6 +141,14 @@ pub fn cues(vtt: &str) -> Vec<Cue> {
             .collect();
         if text.first().is_some_and(|f| Some(f) == previous.as_ref()) {
             text.remove(0);
+            // Roll-up captions scroll the last line up on its own for a
+            // moment before the next one comes in: it stays shown.
+            if text.is_empty() {
+                if let Some(last) = out.last_mut() {
+                    *last = held(last, timing);
+                }
+                continue;
+            }
         }
         let Some(last) = text.last() else {
             continue;
@@ -152,6 +160,20 @@ pub fn cues(vtt: &str) -> Vec<Cue> {
         });
     }
     out
+}
+
+/// [cue] kept on to the end of [timing] when [timing] starts while it
+/// shows and ends after it.
+fn held(cue: &Cue, timing: &str) -> Cue {
+    let (start, end) = (start_of(timing), end_of(timing));
+    if start > end_of(&cue.timing) || end <= end_of(&cue.timing) {
+        return cue.clone();
+    }
+    let from = cue.timing.split("-->").next().unwrap_or("");
+    Cue {
+        timing: format!("{} --> {}", dart_trim(from), stamp(end)),
+        text: cue.text.clone(),
+    }
 }
 
 /// Dart's `double.tryParse`: a sign, digits with a point and an exponent,
@@ -393,7 +415,7 @@ pub fn plan(vtt: &str) -> Plan {
 
 /// How good a place to cut between [prev] and [next] is: 3 after a stop or
 /// a comma, 2 at a space, 1 between two letters of a script written without
-/// spaces, 0 nowhere.
+/// spaces (inside a word, as likely as not), 0 nowhere.
 fn quality(prev: char, next: char) -> u8 {
     if cjk_stop(prev) && !dart_space(next) {
         return 3;
@@ -417,9 +439,10 @@ fn quality(prev: char, next: char) -> u8 {
 }
 
 /// [text] cut into as many pieces as [weights], each about as wide as its
-/// share: after punctuation where one is near, else at a space, else
-/// between two letters of a script written without spaces. Just [text]
-/// when there is nowhere to cut.
+/// share: after punctuation, else at a space, never inside a word. Where
+/// no such place is near where a piece should end, that piece is left
+/// empty and its words show with the next one's. Just [text] when there
+/// is nowhere to cut at all.
 pub fn split_like(text: &str, weights: &[i64]) -> Vec<String> {
     let text = dart_trim(text);
     let total: i64 = weights.iter().fold(0i64, |a, &b| a.wrapping_add(b));
@@ -435,14 +458,15 @@ pub fn split_like(text: &str, weights: &[i64]) -> Vec<String> {
     }
     let full = before[chars.len()];
     let share = full as f64 / weights.len() as f64;
-    let mut cuts: Vec<usize> = Vec::with_capacity(weights.len());
+    // Where each piece ends; None joins it to the next.
+    let mut cuts: Vec<Option<usize>> = Vec::with_capacity(weights.len());
+    let mut last = 0;
     let mut used = 0i64;
     for &weight in &weights[..weights.len() - 1] {
         used = used.wrapping_add(weight);
         let target = full.wrapping_mul(used) as f64 / total as f64;
         let mut best = None;
         let mut best_cost = f64::INFINITY;
-        let last = cuts.last().copied().unwrap_or(0);
         for k in last + 1..chars.len() {
             let distance = (before[k] as f64 - target).abs();
             // Widths only grow from here: no later place can cost less.
@@ -450,7 +474,7 @@ pub fn split_like(text: &str, weights: &[i64]) -> Vec<String> {
                 break;
             }
             let q = quality(chars[k - 1].1, chars[k].1);
-            if q == 0 {
+            if q < 2 {
                 continue;
             }
             let cost = distance + f64::from(3 - q) * 0.15 * share;
@@ -459,14 +483,24 @@ pub fn split_like(text: &str, weights: &[i64]) -> Vec<String> {
                 best = Some(k);
             }
         }
-        let Some(best) = best else {
-            return vec![text.to_owned()];
-        };
+        // A place further off than half a piece would show words long
+        // before or after they are said.
+        let best = best.filter(|&k| (before[k] as f64 - target).abs() <= share / 2.0);
+        if let Some(k) = best {
+            last = k;
+        }
         cuts.push(best);
+    }
+    if cuts.iter().all(Option::is_none) {
+        return vec![text.to_owned()];
     }
     let mut parts = Vec::with_capacity(weights.len());
     let mut from = 0;
-    for k in cuts.into_iter().chain([chars.len()]) {
+    for cut in cuts.into_iter().chain([Some(chars.len())]) {
+        let Some(k) = cut else {
+            parts.push(String::new());
+            continue;
+        };
         let (a, b) = (chars[from].0, chars.get(k).map_or(text.len(), |c| c.0));
         let part = dart_trim(&text[a..b]);
         if part.is_empty() {
@@ -612,6 +646,33 @@ mod tests {
             ["我们今天，", "去公园散步"]
         );
         assert_eq!(split_like("abcd", &[1, 1]), ["abcd"]);
+        // Never inside a word: a translation with nowhere to cut shows whole.
+        assert_eq!(
+            split_like("能够提起公诉的执法部门。", &[24, 10]),
+            ["能够提起公诉的执法部门。"]
+        );
+        // A piece with no place near its end shows with the next one.
+        assert_eq!(
+            split_like(
+                "我的意思是那种可以逮捕人而不用担心，遭到训斥",
+                &[10, 10, 10]
+            ),
+            ["", "我的意思是那种可以逮捕人而不用担心，", "遭到训斥"]
+        );
+    }
+
+    #[test]
+    fn roll_up_lines_stay_while_they_scroll() {
+        let vtt = "WEBVTT\n\n00:01:27.119 --> 00:01:29.421 align:start position:0% line:76%\nPUMMELED BY BLACK TEENS, IT\nSI<00:01:27.153><c>CK</c>ENED ME TO\n\n00:01:29.421 --> 00:01:29.555 align:start position:0% line:76%\nSICKENED ME TO\n \n\n00:01:29.555 --> 00:01:30.823 align:start position:0% line:76%\nSICKENED ME TO\nDISCUSS SOMETHING\n";
+        let cues = cues(vtt);
+        assert_eq!(
+            cues.iter().map(|c| c.timing.as_str()).collect::<Vec<_>>(),
+            [
+                "00:01:27.119 --> 00:01:29.555",
+                "00:01:29.555 --> 00:01:30.823 align:start position:0% line:76%"
+            ]
+        );
+        assert_eq!(cues[1].text, "DISCUSS SOMETHING");
     }
 
     #[test]

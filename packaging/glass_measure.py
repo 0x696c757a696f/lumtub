@@ -181,10 +181,16 @@ def main(folder):
             frame_on - frame_off >= 12,
         )
         # Thumbnails on the pages bring magenta of their own, so the pages
-        # are measured against the same pages without glass.
+        # are measured against the same pages without glass. Something
+        # green that is on the pages only in the picture without glass (a
+        # thumbnail still loading, a passing notice) lowers that baseline, so
+        # solid pages seem to let magenta through; pages that show next to no
+        # magenta under glass pass too, since the desktop through them gives
+        # +50 or more (glass-whole).
         check(
-            f"{frame}: the pages stay solid ({pages_on - pages_off:+.1f})",
-            pages_on - pages_off <= 8,
+            f"{frame}: the pages stay solid "
+            f"({pages_on - pages_off:+.1f}, {pages_on:.1f} under glass)",
+            pages_on - pages_off <= 8 or pages_on <= 8,
         )
         if whole and whole in measured:
             _, pages_whole = measured[whole]

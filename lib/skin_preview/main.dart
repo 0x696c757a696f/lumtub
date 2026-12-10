@@ -11,6 +11,7 @@ import '../skins/skin_ids.dart';
 import '../ui/skin_file_image_web.dart';
 import '../ui/theme.dart';
 import 'browser_files.dart';
+import 'designer.dart';
 import 'mock_window.dart';
 
 /// The skin preview on the website: a skin.jsonc pasted, picked or
@@ -163,6 +164,15 @@ class _PreviewPageState extends State<PreviewScreen> {
     _warnings = _check();
   }
 
+  /// A change from the design panel: the file is written again from it.
+  void _designed(Map<String, Object?> json) {
+    final text = '${const JsonEncoder.withIndent('  ').convert(json)}\n';
+    setState(() {
+      _source.text = text;
+      _parse(text);
+    });
+  }
+
   void _edited(String text) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () => setState(() => _parse(text)));
@@ -241,6 +251,12 @@ class _PreviewPageState extends State<PreviewScreen> {
       onEdited: _edited,
       error: _error,
       warnings: _warnings,
+      designer: switch (_json) {
+        final Map<String, Object?> json when _error == null =>
+          Designer(edit: SkinEdit(json, side: _dark ? 'dark' : 'light'), onChanged: _designed),
+        _ => null,
+      },
+      onSave: () => saveText('skin.jsonc', _source.text),
     );
     final preview = _Preview(
       key: ValueKey(_device),
@@ -253,7 +269,7 @@ class _PreviewPageState extends State<PreviewScreen> {
       body: SafeArea(
         child: wide
             ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(width: 380, child: controls),
+                SizedBox(width: 420, child: controls),
                 const VerticalDivider(width: 1),
                 Expanded(child: preview),
               ])
@@ -284,8 +300,14 @@ class _Controls extends StatelessWidget {
     required this.onEdited,
     required this.error,
     required this.warnings,
+    required this.designer,
+    required this.onSave,
   });
   final String? builtIn;
+
+  /// The design panel, or null while the file cannot be read.
+  final Widget? designer;
+  final VoidCallback onSave;
 
   /// Built-in skin names by id.
   final Map<String, String> names;
@@ -316,7 +338,8 @@ class _Controls extends StatelessWidget {
         const SizedBox(height: Space.xs),
         Text(
             'Pick a built-in skin, or open your skin folder (or drop skin.jsonc with its '
-            'pictures and fonts here). Edit the text to see changes at once.',
+            'pictures and fonts here). Change colours and parts in Design, or edit the file, '
+            'and save it as skin.jsonc.',
             style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
         const SizedBox(height: Space.m),
         DropdownButtonFormField<String>(
@@ -372,15 +395,48 @@ class _Controls extends StatelessWidget {
         ]),
         const SizedBox(height: Space.m),
         Expanded(
-          flex: 3,
-          child: TextField(
-            controller: source,
-            onChanged: onEdited,
-            expands: true,
-            maxLines: null,
-            textAlignVertical: TextAlignVertical.top,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.35),
-            decoration: const InputDecoration(labelText: 'skin.jsonc', alignLabelWithHint: true),
+          flex: 4,
+          child: DefaultTabController(
+            length: 2,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                const Expanded(
+                  child: TabBar(
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    tabs: [Tab(text: 'Design'), Tab(text: 'skin.jsonc')],
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: error == null ? onSave : null,
+                  icon: const Icon(Icons.download, size: 18),
+                  label: const Text('Save'),
+                ),
+              ]),
+              const SizedBox(height: Space.s),
+              Expanded(
+                child: TabBarView(children: [
+                  designer ?? const Center(child: Text('Fix the file to design it')),
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Expanded(
+                      child: TextField(
+                        controller: source,
+                        onChanged: onEdited,
+                        expands: true,
+                        maxLines: null,
+                        textAlignVertical: TextAlignVertical.top,
+                        style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.35),
+                        decoration: const InputDecoration(
+                            labelText: 'skin.jsonc', alignLabelWithHint: true),
+                      ),
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Text('Changes made in Design rewrite the file without its comments.',
+                        style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                  ]),
+                ]),
+              ),
+            ]),
           ),
         ),
         const SizedBox(height: Space.m),
@@ -392,18 +448,20 @@ class _Controls extends StatelessWidget {
                     : '${warnings.length} warning${warnings.length == 1 ? '' : 's'}',
             style: text.titleSmall?.copyWith(
                 color: error != null || warnings.isNotEmpty ? colors.error : colors.primary)),
-        const SizedBox(height: Space.xs),
-        Expanded(
-          child: SelectionArea(
-            child: ListView(children: [
-              if (error != null) Text(error!, style: text.bodySmall),
-              for (final w in warnings)
-                Padding(
-                    padding: const EdgeInsets.only(bottom: Space.xs),
-                    child: Text('• $w', style: text.bodySmall)),
-            ]),
+        if (error != null || warnings.isNotEmpty) ...[
+          const SizedBox(height: Space.xs),
+          Expanded(
+            child: SelectionArea(
+              child: ListView(children: [
+                if (error != null) Text(error!, style: text.bodySmall),
+                for (final w in warnings)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: Space.xs),
+                      child: Text('• $w', style: text.bodySmall)),
+              ]),
+            ),
           ),
-        ),
+        ],
       ]),
     );
   }

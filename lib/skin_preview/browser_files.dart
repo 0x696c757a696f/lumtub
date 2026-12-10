@@ -20,6 +20,8 @@ extension type _Element(JSObject _) implements JSObject {
 }
 
 extension type _Input(JSObject _) implements JSObject {
+  external set href(String value);
+  external set download(String value);
   external set type(String value);
   external set multiple(bool value);
   external void setAttribute(String name, String value);
@@ -106,3 +108,28 @@ String? queryValue(String name) =>
 
 /// Takes away the page's loading note once the preview draws.
 void removeLoadingNote() => _document.getElementById('loading')?.remove();
+
+@JS('Blob')
+extension type _Blob._(JSObject _) implements JSObject {
+  external factory _Blob(JSArray<JSString> parts, _BlobOptions options);
+}
+
+extension type _BlobOptions._(JSObject _) implements JSObject {
+  external factory _BlobOptions({String type});
+}
+
+@JS('URL.createObjectURL')
+external String _objectUrl(_Blob blob);
+
+@JS('URL.revokeObjectURL')
+external void _revokeUrl(String url);
+
+/// Lets the browser save [text] as a file called [name].
+void saveText(String name, String text) {
+  final url = _objectUrl(_Blob([text.toJS].toJS, _BlobOptions(type: 'application/json')));
+  _document.createElement('a')
+    ..href = url
+    ..download = name
+    ..click();
+  Future<void>.delayed(const Duration(seconds: 5), () => _revokeUrl(url));
+}

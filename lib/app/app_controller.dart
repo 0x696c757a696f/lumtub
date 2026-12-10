@@ -1750,7 +1750,7 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// capped at the tallest display.
   PlayerSettings get _playback {
     if (_benchmark case final fixed?) return fixed;
-    final playback = FormatPolicy.forDisplay(settings, _displayHeight);
+    final playback = FormatPolicy.forDisplay(settings, _displayHeight, displays: _displays);
     if (_droppedCap == 0 ||
         settings.maxHeight != 0 ||
         (playback.maxHeight > 0 && playback.maxHeight <= _droppedCap)) {
@@ -1766,6 +1766,12 @@ class AppController extends ChangeNotifier with _ExploreState {
     }
     return tallest.round();
   }
+
+  /// Each display's width and height in physical pixels.
+  List<(int, int)> get _displays => [
+        for (final display in PlatformDispatcher.instance.displays)
+          (display.size.width.round(), display.size.height.round())
+      ];
 
   VideoListLoader? _loadingWhole;
 

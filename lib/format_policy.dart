@@ -58,9 +58,10 @@ class FormatPolicy {
   /// (native/lumtub_core/src/format_policy.rs). Without the library
   /// yt-dlp's and mpv's defaults apply, minus the disabled codecs.
   static _Policy _policy(PlayerSettings settings,
-      {int displayHeight = 0, String audioLanguage = ''}) {
+      {int displayHeight = 0, List<(int, int)> displays = const [], String audioLanguage = ''}) {
     final core = NativeCore.instance;
-    final json = settingsJson(settings, displayHeight: displayHeight, audioLanguage: audioLanguage);
+    final json = settingsJson(settings,
+        displayHeight: displayHeight, displays: displays, audioLanguage: audioLanguage);
     final answer = core?.take(core.withText(json, core.formatPolicy));
     if (answer == null) {
       return _Policy([
@@ -85,7 +86,9 @@ class FormatPolicy {
   /// [audioLanguage] is the language of the dub to play instead of the
   /// original (see [dubLanguage]); empty for the original.
   static String settingsJson(PlayerSettings settings,
-          {int displayHeight = 0, String audioLanguage = ''}) =>
+          {int displayHeight = 0,
+          List<(int, int)> displays = const [],
+          String audioLanguage = ''}) =>
       jsonEncode({
         'strategy': settings.strategyNow.name,
         'disabled': [
@@ -106,6 +109,9 @@ class FormatPolicy {
         'hdr': settings.hdr.name,
         'audioLanguage': audioLanguage,
         'display': max(0, displayHeight),
+        'displays': [
+          for (final (width, height) in displays) [max(0, width), max(0, height)]
+        ],
         'nativeHdr': nativeHdr,
       });
 
@@ -134,16 +140,20 @@ class FormatPolicy {
   ///   streams use it as a tie-break after height (VP9, AV1, H.264, VP8).
   static List<VideoCodec> codecOrder(PlayerSettings settings) => _policy(settings).order;
 
-  /// [settings] with automatic quality capped at the tallest display: a 4K
-  /// stream on a 1080p screen costs four times the download, decoding,
-  /// memory and GPU scaling for no visible gain. Automatic selection also
-  /// stays at 1080p until VP9 or AV1 has actually been verified in hardware:
-  /// YouTube has H.264 at that height, so this avoids selecting an unverified
-  /// modern codec for 1440p or 4K. A chosen quality cap, codec restriction,
-  /// or quality strategy is left alone. [displayHeight] is in physical
-  /// pixels; 0 when unknown.
-  static PlayerSettings forDisplay(PlayerSettings settings, int displayHeight) {
-    final cap = _policy(settings, displayHeight: displayHeight).displayHeight;
+  /// [settings] with automatic quality capped at what the screen shows: a
+  /// 4K stream on a 1080p screen costs four times the download, decoding,
+  /// memory and GPU scaling for no visible gain. The cap is the tallest
+  /// 16:9 picture a display shows full screen ([displays], width and
+  /// height in physical pixels): 1440p on a 2560x1600 screen, which a 1440p
+  /// stream fills pixel for pixel. Without [displays], [displayHeight].
+  /// Automatic selection also stays at 1080p until VP9 or AV1 has actually
+  /// been verified in hardware: YouTube has H.264 at that height, so this
+  /// avoids selecting an unverified modern codec for 1440p or 4K. A chosen
+  /// quality cap, codec restriction, or quality strategy is left alone.
+  /// Casting has its own cap (投屏画质) and is not affected.
+  static PlayerSettings forDisplay(PlayerSettings settings, int displayHeight,
+      {List<(int, int)> displays = const []}) {
+    final cap = _policy(settings, displayHeight: displayHeight, displays: displays).displayHeight;
     return cap > 0 ? settings.copyWith(maxHeight: cap) : settings;
   }
 

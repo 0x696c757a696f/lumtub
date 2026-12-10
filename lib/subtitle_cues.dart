@@ -134,24 +134,35 @@ List<PairedCue> pairSubtitleCues(List<SubtitleCue> main, List<SubtitleCue> given
       second.add(cue);
     }
   }
+  // Both lists are in time order and nearly every line ends soon after it
+  // starts, so each search starts where the one before ended. A line
+  // shown for longer than [_lasting] (a watermark in a converted ASS file)
+  // would hold that start back for the rest of the video, O(n * m): those
+  // few are looked at on their own.
   final joinNext = List.filled(main.length, false);
+  final mainLasting = _Lasting(main);
   var from = 0;
   for (final other in second) {
-    while (from < main.length && main[from].end <= other.start) {
+    while (from < main.length && (main[from].end <= other.start || mainLasting.has(from))) {
       from++;
     }
     int? first, last;
-    for (var i = from; i < main.length && main[i].start < other.end; i++) {
+    void tie(int i) {
       final overlap = _overlap(main[i], other);
       // A brush at either end does not tie a main line to this one.
       if (overlap >= const Duration(milliseconds: 300) &&
           overlap * 10 >= (main[i].end - main[i].start) * 3) {
-        first ??= i;
-        last = i;
+        if (first == null || i < first!) first = i;
+        if (last == null || i > last!) last = i;
       }
     }
-    if (first != null) {
-      for (var i = first; i < last!; i++) {
+
+    for (var i = from; i < main.length && main[i].start < other.end; i++) {
+      if (!mainLasting.has(i)) tie(i);
+    }
+    mainLasting.during(other).forEach(tie);
+    if ((first, last) case (final int a, final int b)) {
+      for (var i = a; i < b; i++) {
         joinNext[i] = true;
       }
     }
@@ -168,22 +179,31 @@ List<PairedCue> pairSubtitleCues(List<SubtitleCue> main, List<SubtitleCue> given
   }
   final out = <PairedCue>[];
   from = 0;
+  final secondLasting = _Lasting(second);
   final taken = List.filled(second.length, false);
   for (final cue in rows) {
-    while (from < second.length && second[from].end <= cue.start) {
+    while (from < second.length && (second[from].end <= cue.start || secondLasting.has(from))) {
       from++;
     }
-    final lines = <String>[];
-    for (var j = from; j < second.length && second[j].start < cue.end; j++) {
-      if (taken[j]) continue;
+    final hits = <int>[];
+    void take(int j) {
+      if (taken[j]) return;
       final other = second[j];
       final overlap = _overlap(cue, other);
       // A second line belongs where most of it is spoken.
       if (overlap * 2 >= other.end - other.start || overlap >= const Duration(seconds: 1)) {
-        lines.add(other.text);
+        hits.add(j);
         taken[j] = true;
       }
     }
+
+    for (var j = from; j < second.length && second[j].start < cue.end; j++) {
+      if (!secondLasting.has(j)) take(j);
+    }
+    final before = hits.length;
+    secondLasting.during(cue).forEach(take);
+    if (hits.length > before) hits.sort();
+    final lines = [for (final j in hits) second[j].text];
     out.add((cue: cue, second: lines.isEmpty ? null : lines.reduce(joinCueText)));
   }
   // YouTube's translation of automatic captions often leaves a line empty
@@ -212,6 +232,45 @@ List<PairedCue> pairSubtitleCues(List<SubtitleCue> main, List<SubtitleCue> given
 }
 
 const _longestRow = Duration(seconds: 30);
+
+/// How long a line may show before [pairSubtitleCues] looks at it apart.
+const _lasting = Duration(minutes: 1);
+
+/// The lines of a list in time order shown for longer than [_lasting].
+class _Lasting {
+  _Lasting(this.cues) {
+    for (final (i, cue) in cues.indexed) {
+      if (cue.end - cue.start > _lasting) _waiting.add(i);
+    }
+  }
+
+  final List<SubtitleCue> cues;
+
+  /// Lasting lines not started yet, in time order; [_next] is the first.
+  final List<int> _waiting = [];
+  var _next = 0;
+
+  /// Lasting lines started and not yet over.
+  final List<int> _showing = [];
+
+  bool has(int i) {
+    final cue = cues[i];
+    return cue.end - cue.start > _lasting;
+  }
+
+  /// The lasting lines that may overlap [span]; [span]s must come in the
+  /// order of their starts. O(lasting lines showing).
+  List<int> during(SubtitleCue span) {
+    while (_next < _waiting.length && cues[_waiting[_next]].start < span.end) {
+      _showing.add(_waiting[_next++]);
+    }
+    _showing.removeWhere((i) => cues[i].end <= span.start);
+    return [
+      for (final i in _showing)
+        if (cues[i].start < span.end) i
+    ];
+  }
+}
 
 Duration _overlap(SubtitleCue a, SubtitleCue b) {
   final end = a.end < b.end ? a.end : b.end;

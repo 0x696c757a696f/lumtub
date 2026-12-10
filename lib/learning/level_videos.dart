@@ -640,9 +640,11 @@ LevelMeasure measureLevel(
       : [for (final (i, w) in features.words.indexed) !known[i] && learning(w)]
           .where((b) => b)
           .length;
-  final chars = {...characters};
+  // The video's own known words add characters; [characters] (all the
+  // learner knows, shared between videos) is not copied for them.
+  final own = <int>{};
   for (final (i, w) in features.words.indexed) {
-    if (known[i]) chars.addAll(w.text.runes);
+    if (known[i]) own.addAll(w.text.runes);
   }
   final cjk = features.language == 'zh' || features.language == 'ja';
   final half = [
@@ -650,7 +652,8 @@ LevelMeasure measureLevel(
       cjk &&
           !known[i] &&
           w.text.runes.length >= 2 &&
-          w.text.runes.every((c) => _han.hasMatch(String.fromCharCode(c)) && chars.contains(c)),
+          w.text.runes.every((c) =>
+              _han.hasMatch(String.fromCharCode(c)) && (characters.contains(c) || own.contains(c))),
   ];
   var said = 0;
   var understood = 0.0;
@@ -1124,7 +1127,7 @@ class LevelVideos extends ChangeNotifier {
   /// What the learner knows of [language] now, in a few characters: the
   /// levels, how many words were marked, how many reviewed until known.
   static String stampOf(Learning learning, KnownWords known) =>
-      '${learning.levelKey}|${known.marked}|${known.review.knownKeys.length}|'
+      '${learning.levelKey}|${known.marked}|${known.reviewedKnown}|'
       '${learnerModelOf(known.book).events.length ~/ 50}';
 
   File? _featuresFile(String id) =>

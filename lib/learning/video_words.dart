@@ -178,7 +178,11 @@ Future<VideoWords?> _videoWords(Learning learning, KnownWords known, List<String
   final chance = <String, double>{};
   final now = DateTime.now();
   final languages = <String, int>{};
-  final characters = {'zh': known.characters('zh'), 'ja': known.characters('ja')};
+  // Copies: this video's known words are added below.
+  final characters = {
+    'zh': {...known.characters('zh')},
+    'ja': {...known.characters('ja')}
+  };
   final compounds = <String>{};
   for (final (i, line) in lines.indexed) {
     // A breath every few lines keeps frames coming while a long video is cut.

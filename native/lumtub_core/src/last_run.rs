@@ -329,8 +329,10 @@ fn file_name(dump: &[u8], at: usize) -> Option<String> {
     let start = at.checked_add(4)?;
     let bytes = dump.get(start..start.checked_add(length)?)?;
     let units: Vec<u16> = bytes
-        .chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u16::from_le_bytes(*pair))
         .collect();
     let path = String::from_utf16_lossy(&units);
     let name = path.rsplit(['\\', '/']).next().unwrap_or(&path);

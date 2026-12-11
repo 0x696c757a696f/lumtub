@@ -25,6 +25,15 @@ class _Upper implements Translator {
   }
 }
 
+/// Answers each line with [answer], with no punctuation at all.
+class _Fixed implements Translator {
+  _Fixed(this.answer);
+  final String answer;
+  @override
+  Future<String> translate(String text, String target, {String? from}) async =>
+      text.split('\n').map((_) => answer).join('\n');
+}
+
 /// Moves the second line's words into the first and leaves it empty, as
 /// machine translation sometimes does with a sentence over two lines.
 class _Emptying implements Translator {
@@ -212,6 +221,49 @@ void main() {
         kind: SubtitleKind.automatic));
     expect(asked, hasLength(1));
     expect(await File(path).readAsString(), contains('00:00:01.000'));
+  });
+
+  test('a long sentence translated with no punctuation shows each piece with its own line',
+      () async {
+    // TV captions: one sentence over five short lines.
+    const lines = [
+      'THE ASIAN AMERICAN COMMUNITY HAS',
+      'BEEN CRYING LOUDLY FOR PEOPLE TO',
+      'HEAR AND FOR THE MEDIA FRANKLY',
+      'TO PUBLICIZE IN THE LAST FEW',
+      'YEARS DURING COVID AND AFTER.',
+    ];
+    final track = StringBuffer('WEBVTT\n\n');
+    for (final (n, line) in lines.indexed) {
+      track.write('00:04:${30 + 2 * n}.000 --> 00:04:${32 + 2 * n}.000\n$line\n\n');
+    }
+    final client = MockClient((request) async => request.url.queryParameters['kind'] == 'asr'
+        ? http.Response('', 404)
+        : http.Response(track.toString(), 200));
+    for (final (target, answer) in [
+      ('zh-Hans', '过去几年里亚裔美国人社区一直大声疾呼希望人们听到也希望媒体坦率地公开关注此事在新冠期间和之后都是如此'),
+      ('ja', 'アジア系アメリカ人のコミュニティはここ数年人々とメディアに率直に知ってもらうために大きな声を上げてきました'),
+      (
+        'th',
+        'ชุมชนชาวเอเชียอเมริกันได้ร้องเรียนอย่างดังมาหลายปีเพื่อให้ผู้คนได้ยินและให้สื่อเผยแพร่อย่างตรงไปตรงมา'
+      ),
+    ]) {
+      final files = SubtitleFiles(client, Directory('${folder.path}/$target'), () => _Fixed(answer),
+          byTranslator: () => true);
+      final path = await files.pathFor(SubtitleOption(
+          language: target,
+          name: '',
+          url: 'https://www.youtube.com/api/timedtext?v=h&lang=en&name=CC1&tlang=$target',
+          kind: SubtitleKind.translated));
+      final cues = WebVtt.cues(await File(path).readAsString());
+      // Never one piece from the first line on, ahead of the lines it says.
+      expect([
+        for (final c in cues) WebVtt.startOf(c.timing).inSeconds
+      ], [
+        for (var n = 0; n < lines.length; n++) 270 + 2 * n
+      ], reason: target);
+      expect(cues.map((c) => c.text).join(), answer, reason: target);
+    }
   });
 
   test('translates the original itself when YouTube refuses the translation', () async {

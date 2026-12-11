@@ -55,6 +55,32 @@ extension PictureHealth on AppController {
     }
   }
 
+  /// One log line on what decides the picture's colours: how the frames
+  /// are coded, the output, and the warm light (护眼暖色) over them. A
+  /// picture reported as tinted can then be traced to its path.
+  Future<void> _logColour(NativePlayer platform) async {
+    Future<String> read(String property) async {
+      try {
+        final value = (await platform.getProperty(property)).trim();
+        return value.isEmpty ? '?' : value;
+      } catch (_) {
+        return '?';
+      }
+    }
+
+    final warmth = appearance.warmthAt(DateTime.now());
+    final warm = warmth <= 0.001
+        ? 'off'
+        : '${warmth.toStringAsFixed(2)} '
+            '(${_directOutput && await VideoController.directWarmthSupported() ? 'display lookup table' : 'Flutter overlay'})';
+    logInfo('Colour: matrix ${await read('video-params/colormatrix')} '
+        '${await read('video-params/colorlevels')}, '
+        'primaries ${await read('video-params/primaries')}, '
+        'transfer ${await read('video-params/gamma')}, '
+        'pixels ${await read('video-params/hw-pixelformat')}/${await read('video-out-params/pixelformat')}, '
+        'output ${await read('current-vo')}${_directOutput ? ' direct' : ''}, warm light $warm');
+  }
+
   Future<void> inspectCurrentDecoder({Duration delay = Duration.zero}) async {
     final platform = player?.platform;
     if (platform is! NativePlayer) {
@@ -80,6 +106,7 @@ extension PictureHealth on AppController {
       // Once a video: a decoder named -copy moves every frame through
       // system memory, which costs power on every platform.
       logInfo('Decoding ${codec.isEmpty ? 'unknown' : codec} with ${hwdec.isEmpty ? 'no' : hwdec}');
+      unawaited(_logColour(platform));
       // mpv's auto-safe takes only mediacodec-copy on Android (zero-copy
       // is not on its whitelist), so both are where the output is chosen.
       // FFmpeg's "Both surface and native_window are NULL" with copy-back

@@ -149,7 +149,7 @@ pub fn replay(rows: &[(i64, u8)]) -> Option<State> {
 /// A state read back from a file: anything out of range is no state, so
 /// a damaged file never divides by zero. A state kept before FSRS-7 (no
 /// fast trace) is no state either: its word starts again.
-fn state_of(value: &Value) -> Option<State> {
+pub(crate) fn state_of(value: &Value) -> Option<State> {
     let positive = |key: &str| {
         value
             .get(key)?

@@ -25,6 +25,15 @@ class _Upper implements Translator {
   }
 }
 
+/// Answers each line with [answer], with no punctuation at all.
+class _Fixed implements Translator {
+  _Fixed(this.answer);
+  final String answer;
+  @override
+  Future<String> translate(String text, String target, {String? from}) async =>
+      text.split('\n').map((_) => answer).join('\n');
+}
+
 /// Moves the second line's words into the first and leaves it empty, as
 /// machine translation sometimes does with a sentence over two lines.
 class _Emptying implements Translator {
@@ -127,14 +136,134 @@ void main() {
 
   test('retries a 429 and saves the track to a file', () async {
     var calls = 0;
-    final client = MockClient(
-        (request) async => ++calls < 3 ? http.Response('', 429) : http.Response('WEBVTT\n', 200));
+    // The automatic captions it is matched with aside.
+    final client = MockClient((request) async => request.url.queryParameters['kind'] == 'asr'
+        ? http.Response('', 404)
+        : ++calls < 3
+            ? http.Response('', 429)
+            : http.Response('WEBVTT\n', 200));
     final files =
         SubtitleFiles(client, folder, _Upper.new, pauses: const [Duration.zero, Duration.zero]);
     final path = await files.pathFor(const SubtitleOption(
         language: 'en', name: 'English', url: 'https://www.youtube.com/api/timedtext?v=a&lang=en'));
     expect(calls, 3);
     expect(await File(path).readAsString(), 'WEBVTT\n');
+  });
+
+  test('a channel\'s own captions ahead of the speech are moved to it, translations too', () async {
+    if (NativeCore.instance == null) return markTestSkipped('needs LUMTUB_CORE_DLL');
+    const said = 'the asian american community has been crying loudly for people to hear and '
+        'for the media frankly to publicize in the last few years during covid there was a '
+        'massive spike in anti asian hate crimes right we saw that and i want to point out '
+        'something i welcome that the victims are not the victims they care about';
+    final words = said.split(' ');
+    String at(int ms) {
+      String two(int n, [int w = 2]) => '$n'.padLeft(w, '0');
+      return '${two(ms ~/ 3600000)}:${two(ms ~/ 60000 % 60)}:${two(ms ~/ 1000 % 60)}.'
+          '${two(ms % 1000, 3)}';
+    }
+
+    // Automatic captions: a word every 400 ms from 10 s, six to a line.
+    final speech = StringBuffer('WEBVTT\n\n');
+    // The channel's TV captions, 4 s ahead.
+    final track = StringBuffer('WEBVTT\n\n');
+    for (var n = 0; n * 6 < words.length; n++) {
+      final line = words.skip(n * 6).take(6).toList();
+      final start = 10000 + 2400 * n;
+      speech.write('${at(start)} --> ${at(start + 2400)}\n${line.first}');
+      for (var k = 1; k < line.length; k++) {
+        speech.write('<${at(start + 400 * k)}><c> ${line[k]}</c>');
+      }
+      speech.write('\n\n');
+      track.write('${at(start - 4000)} --> ${at(start - 1600)}\n'
+          '${line.join(' ').toUpperCase()}\n\n');
+    }
+    final asked = <Uri>[];
+    final client = MockClient((request) async {
+      asked.add(request.url);
+      final q = request.url.queryParameters;
+      if (q['kind'] == 'asr') return http.Response(speech.toString(), 200);
+      return http.Response(
+          q.containsKey('tlang') ? track.toString().toLowerCase() : track.toString(), 200);
+    });
+    final files = SubtitleFiles(client, folder, _Upper.new, pauses: const [Duration.zero]);
+    const url = 'https://www.youtube.com/api/timedtext?v=f&lang=en&name=CC1&fmt=vtt';
+    for (final option in [
+      const SubtitleOption(language: 'en', name: 'CC1', url: url),
+      const SubtitleOption(
+          language: 'zh-Hans', name: '', url: '$url&tlang=zh-Hans', kind: SubtitleKind.translated),
+    ]) {
+      final cues = WebVtt.cues(await File(await files.pathFor(option)).readAsString());
+      expect(WebVtt.startOf(cues.first.timing), const Duration(seconds: 10), reason: option.url);
+      expect(WebVtt.startOf(cues[1].timing), const Duration(milliseconds: 12400));
+    }
+    final speechAsks = [
+      for (final u in asked)
+        if (u.queryParameters['kind'] == 'asr') u
+    ];
+    expect(speechAsks, hasLength(1), reason: 'the translation moves by what the original did');
+    expect(speechAsks.single.queryParameters['name'], isNull);
+    expect(speechAsks.single.queryParameters['lang'], 'en');
+  });
+
+  test('captions on time and automatic captions stay as they are', () async {
+    const auto = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nhello\n';
+    final asked = <Uri>[];
+    final client = MockClient((request) async {
+      asked.add(request.url);
+      return http.Response(auto, 200);
+    });
+    final files = SubtitleFiles(client, folder, _Upper.new, pauses: const [Duration.zero]);
+    final path = await files.pathFor(const SubtitleOption(
+        language: 'en',
+        name: '',
+        url: 'https://www.youtube.com/api/timedtext?v=g&lang=en&kind=asr',
+        kind: SubtitleKind.automatic));
+    expect(asked, hasLength(1));
+    expect(await File(path).readAsString(), contains('00:00:01.000'));
+  });
+
+  test('a long sentence translated with no punctuation shows each piece with its own line',
+      () async {
+    // TV captions: one sentence over five short lines.
+    const lines = [
+      'THE ASIAN AMERICAN COMMUNITY HAS',
+      'BEEN CRYING LOUDLY FOR PEOPLE TO',
+      'HEAR AND FOR THE MEDIA FRANKLY',
+      'TO PUBLICIZE IN THE LAST FEW',
+      'YEARS DURING COVID AND AFTER.',
+    ];
+    final track = StringBuffer('WEBVTT\n\n');
+    for (final (n, line) in lines.indexed) {
+      track.write('00:04:${30 + 2 * n}.000 --> 00:04:${32 + 2 * n}.000\n$line\n\n');
+    }
+    final client = MockClient((request) async => request.url.queryParameters['kind'] == 'asr'
+        ? http.Response('', 404)
+        : http.Response(track.toString(), 200));
+    for (final (target, answer) in [
+      ('zh-Hans', '过去几年里亚裔美国人社区一直大声疾呼希望人们听到也希望媒体坦率地公开关注此事在新冠期间和之后都是如此'),
+      ('ja', 'アジア系アメリカ人のコミュニティはここ数年人々とメディアに率直に知ってもらうために大きな声を上げてきました'),
+      (
+        'th',
+        'ชุมชนชาวเอเชียอเมริกันได้ร้องเรียนอย่างดังมาหลายปีเพื่อให้ผู้คนได้ยินและให้สื่อเผยแพร่อย่างตรงไปตรงมา'
+      ),
+    ]) {
+      final files = SubtitleFiles(client, Directory('${folder.path}/$target'), () => _Fixed(answer),
+          byTranslator: () => true);
+      final path = await files.pathFor(SubtitleOption(
+          language: target,
+          name: '',
+          url: 'https://www.youtube.com/api/timedtext?v=h&lang=en&name=CC1&tlang=$target',
+          kind: SubtitleKind.translated));
+      final cues = WebVtt.cues(await File(path).readAsString());
+      // Never one piece from the first line on, ahead of the lines it says.
+      expect([
+        for (final c in cues) WebVtt.startOf(c.timing).inSeconds
+      ], [
+        for (var n = 0; n < lines.length; n++) 270 + 2 * n
+      ], reason: target);
+      expect(cues.map((c) => c.text).join(), answer, reason: target);
+    }
   });
 
   test('translates the original itself when YouTube refuses the translation', () async {
@@ -591,12 +720,18 @@ Ok, finita la chicca.
     expect(WebVtt.splitLike('one two, three four five six', [8, 20]),
         ['one two,', 'three four five six']);
     expect(WebVtt.splitLike('我们今天去公园，然后回家吃饭', [10, 10]), ['我们今天去公园，', '然后回家吃饭']);
-    // Never inside a word: with nowhere to cut, the sentence shows whole.
-    expect(WebVtt.splitLike('我们今天去公园然后回家吃饭睡觉', [1, 1, 1]), ['我们今天去公园然后回家吃饭睡觉']);
-    expect(WebVtt.splitLike('能够提起公诉的执法部门。', [24, 10]), ['能够提起公诉的执法部门。']);
-    // A piece with no place near its end shows with the next one.
+    // Where a word likely ends rather than inside one, and piece by piece
+    // with its lines even with no punctuation: a sentence shown whole from
+    // its first line on runs lines ahead of the speech.
+    expect(WebVtt.splitLike('能够提起公诉的执法部门。', [24, 10]), ['能够提起公诉的', '执法部门。']);
     expect(WebVtt.splitLike('我的意思是那种可以逮捕人而不用担心，遭到训斥', [10, 10, 10]),
-        ['', '我的意思是那种可以逮捕人而不用担心，', '遭到训斥']);
+        ['我的意思是那种', '可以逮捕人而不用担心，', '遭到训斥']);
+    expect(WebVtt.splitLike('我的意思是那种可以逮捕人而不用担心遭到训斥的执法部门', [30, 30, 30]),
+        ['我的意思是那种可以逮捕人', '而不用担心', '遭到训斥的执法部门']);
+    expect(WebVtt.splitLike('昨日の夜、東京でとても大きな地震がありましたが被害はありませんでした', [20, 20, 20]),
+        ['昨日の夜、東京でとても', '大きな地震がありましたが', '被害はありませんでした']);
+    // Inside a word only where nothing better is near.
+    expect(WebVtt.splitLike('一二三四五六七八', [1, 1]), ['一二三四', '五六七八']);
     expect(WebVtt.splitLike('abcdef', [1, 1]), ['abcdef']);
     final long = 'parola ' * 60;
     final parts = WebVtt.splitLike(long, [30, 30, 30, 30]);
@@ -723,8 +858,8 @@ Ok, finita la chicca.
                     'https://www.youtube.com/api/timedtext?v=$lang&lang=$lang&kind=asr&tlang=$second',
                 kind: SubtitleKind.translated)))
             .readAsString();
-        for (final main in [dartSubtitleCues(originalText), dartSubtitleCues(asr)]) {
-          final rows = pairSubtitleCues(main, dartSubtitleCues(translatedText));
+        for (final main in [parseSubtitleCues(originalText), parseSubtitleCues(asr)]) {
+          final rows = pairSubtitleCues(main, parseSubtitleCues(translatedText));
           expect(
               rows.every(
                   (r) => r.cue.text.trim().isNotEmpty && (r.second?.trim().isNotEmpty ?? false)),
@@ -814,7 +949,7 @@ Ok, finita la chicca.
   test('a track that cannot be fetched fails and is asked again next time', () async {
     var calls = 0;
     final client = MockClient((request) async {
-      calls++;
+      if (request.url.queryParameters['kind'] != 'asr') calls++;
       return http.Response('', 403);
     });
     final files = SubtitleFiles(client, folder, _Upper.new);
@@ -839,7 +974,11 @@ Ok, finita la chicca.
         url: 'https://www.youtube.com/api/timedtext?v=a&lang=en&tlang=ja',
         kind: SubtitleKind.translated);
     final path = await files.pathFor(option);
-    expect(asked.map((u) => u.queryParameters.containsKey('tlang')), [false]);
+    expect(
+        asked
+            .where((u) => u.queryParameters['kind'] != 'asr')
+            .map((u) => u.queryParameters.containsKey('tlang')),
+        [false]);
     expect(translator.targets, ['ja']);
     expect(await File(path).readAsString(), contains('HELLO WORLD'));
     await files.pathFor(option);

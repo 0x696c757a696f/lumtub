@@ -78,6 +78,12 @@ class NativeCore {
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_vtt_cues'),
         _vttSplit = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_vtt_split'),
+        _captionOffset = library.lookupFunction<
+            Int64 Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size),
+            int Function(Pointer<Uint8>, int, Pointer<Uint8>, int)>('lumtub_caption_offset'),
+        _captionShifted = library.lookupFunction<
+            Pointer<Utf8> Function(Pointer<Uint8>, Size, Int64),
+            Pointer<Utf8> Function(Pointer<Uint8>, int, int)>('lumtub_caption_shifted'),
         _captionTranslationLines = library.lookupFunction<
             Pointer<Utf8> Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size),
             Pointer<Utf8> Function(
@@ -277,6 +283,20 @@ class NativeCore {
   /// Translations cut like the lines they go beside, for [json]
   /// `[[text, [weight…]]…]`, as JSON `[[piece…]…]`.
   String? vttSplit(String json) => take(withText(json, _vttSplit));
+  final int Function(Pointer<Uint8> track, int length, Pointer<Uint8> speech, int speechLength)
+      _captionOffset;
+  final Pointer<Utf8> Function(Pointer<Uint8> vtt, int length, int by) _captionShifted;
+
+  /// How many milliseconds a track's own captions [track] must move to
+  /// start when the automatic captions [speech] hear their words: 0 when
+  /// they already do, or too little matches to tell
+  /// (native/lumtub_core/src/caption_sync.rs).
+  int captionOffset(String track, String speech) =>
+      withText(track, (t, tl) => withText(speech, (s, sl) => _captionOffset(t, tl, s, sl)));
+
+  /// [vtt] with every cue and word time [by] milliseconds later.
+  String? captionShifted(String vtt, int by) =>
+      take(withText(vtt, (v, l) => _captionShifted(v, l, by)));
   final bool Function(Pointer<Uint8> source, int length, Pointer<Uint8> target, int targetLength)
       _looksLike;
 
@@ -984,6 +1004,108 @@ class NativeCore {
     return error == null ? null : '$error';
   }
 
+  late final _failure = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_failure');
+  late final _messageIs = library.lookupFunction<Bool Function(Uint32, Pointer<Uint8>, Size),
+      bool Function(int, Pointer<Uint8>, int)>('lumtub_message_is');
+
+  /// What went wrong, read from yt-dlp's, libmpv's or a request's text
+  /// (native/lumtub_core/src/failure.rs): [request] is `{ask: classify,
+  /// messages}`, `{ask: error, text, types}` or `{ask: download, text}`.
+  Map<String, dynamic> failure(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _failure)));
+
+  /// Whether one libmpv or yt-dlp [message] passes [test]; it runs for each
+  /// message libmpv logs, so it takes no JSON.
+  bool messageIs(MessageTest test, String message) =>
+      withText(message, (bytes, length) => _messageIs(test.index, bytes, length));
+
+  late final Pointer<Utf8> Function(Pointer<Uint8> answer, int length) playerFacts =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_player_facts');
+  late final Pointer<Utf8> Function(Pointer<Uint8> answer, int length) playerWhy =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_player_why');
+  late final Pointer<Utf8> Function(Pointer<Uint8> request, int length) listingFacts =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_listing_facts');
+
+  late final Pointer<Utf8> Function(Pointer<Uint8> bytes, int length) subscriptionImport =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subscription_import');
+
+  late final Pointer<Utf8> Function(Pointer<Uint8> request, int length) releaseUpdated =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_release_updated');
+
+  late final Pointer<Utf8> Function(Pointer<Uint8> html, int length) postPageFacts =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_post_page_facts');
+
+  late final _streamPick = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_stream_pick');
+
+  /// Which streams play when Lumtub picks them itself (live above 1080p,
+  /// live HLS, Piped and Invidious): the JSON [request] of
+  /// native/lumtub_core/src/stream_pick.rs, answered as a map.
+  Map<String, dynamic> streamPick(String request) => _answer(take(withText(request, _streamPick)));
+
+  late final _subtitleFonts = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_fonts');
+
+  /// Which font draws a subtitle line where libass has no fallback: the
+  /// JSON [request] of native/lumtub_core/src/subtitle_fonts.rs.
+  Map<String, dynamic> subtitleFonts(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _subtitleFonts)));
+
+  late final _subtitleRows = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_rows');
+
+  /// The subtitle list's rows: the JSON [request] of
+  /// native/lumtub_core/src/subtitle_rows.rs, a whole track in one call.
+  Map<String, dynamic> subtitleRows(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _subtitleRows)));
+
+  late final _studyFlow = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_study_flow');
+
+  /// 精学 stretches and parts of lines: the JSON [request] of
+  /// native/lumtub_core/src/study_flow.rs, a whole track in one call.
+  Map<String, dynamic> studyFlow(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _studyFlow)));
+
+  late final _wordChances = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_word_chances');
+
+  /// The chance each word is known: the JSON [request] of
+  /// native/lumtub_core/src/word_chance.rs, many words in one call.
+  Map<String, dynamic> wordChances(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _wordChances)));
+
+  late final _level = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_level');
+
+  /// How hard a video is for the learner: the JSON [request] of
+  /// native/lumtub_core/src/level.rs, a whole video in one call.
+  Map<String, dynamic> level(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _level)));
+
+  late final _scrobble = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_scrobble');
+
+  /// Which song a video is: the JSON [request] of
+  /// native/lumtub_core/src/scrobble.rs.
+  Map<String, dynamic> scrobble(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _scrobble)));
+
+  late final _feedMix = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_feed_mix');
+
+  /// One page of the home feed's lanes: the JSON [request] of
+  /// native/lumtub_core/src/feed_mix.rs.
+  Map<String, dynamic> feedMix(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _feedMix)));
+
   Pointer<Utf8> Function(Pointer<Uint8>, int)? _cutAudio;
   // Looked up once, when first used: a core without them still loads.
   late final _setLanguage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
@@ -1248,4 +1370,16 @@ class TlsSeen {
   final String group;
   final bool postQuantum;
   final DateTime at;
+}
+
+/// The tests of [NativeCore.messageIs], in the core's numbering.
+enum MessageTest {
+  /// About a subtitle request.
+  subtitle,
+
+  /// libmpv's "Failed to open" with nothing else.
+  bareOpen,
+
+  /// An HTTP status with no address that says which request failed.
+  unattributedHttp,
 }

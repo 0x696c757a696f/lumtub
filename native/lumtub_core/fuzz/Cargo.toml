@@ -187,3 +187,17 @@ path = "fuzz_targets/seven_zip.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "subscription_import"
+path = "fuzz_targets/subscription_import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "subtitle_list"
+path = "fuzz_targets/subtitle_list.rs"
+test = false
+doc = false
+bench = false

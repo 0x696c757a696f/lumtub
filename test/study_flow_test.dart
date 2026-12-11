@@ -78,9 +78,9 @@ void main() {
   test('blindEnd stops after 15 s, at 30 s at most', () {
     final lines = talk(300);
     final unit = studyUnits(lines).first;
-    expect(blindEnd(lines, unit), lines[3].end);
+    expect(unit.blindEnd, lines[3].end);
     final long = [cue(0, 40, 'one very long line.'), cue(40, 100, 'next.'), cue(100, 130, 'end.')];
-    expect(blindEnd(long, studyUnits(long).first), s(30));
+    expect(studyUnits(long).first.blindEnd, s(30));
   });
 
   group('reverseChunks', () {

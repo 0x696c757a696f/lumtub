@@ -557,10 +557,11 @@ class _LevelVideosPageState extends State<_LevelVideosPage> {
   Map<String, String> _reasons(List<VideoItem> items) {
     if (_kind == LevelVideoKind.lessons) {
       final tag = levelTag(_language, learning.levelIn(_language));
+      if (tag == null) return const {};
+      final fits = lessonFits([for (final item in items) item.title], tag);
       return {
-        for (final item in items)
-          if (tag != null && lessonFit(item.title, tag) == 2)
-            item.id: tr('For your level ({0})', [tag]),
+        for (final (i, item) in items.indexed)
+          if (fits[i] == 2) item.id: tr('For your level ({0})', [tag]),
       };
     }
     return {

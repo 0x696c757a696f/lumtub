@@ -128,13 +128,17 @@ void main() {
     });
 
     test('lines mixing scripts carry a font for each stretch', () {
-      List<({String text, String family})>? runs(String text, {required bool second}) =>
-          text.contains('iPhone')
-              ? [
-                  (text: 'यह ', family: 'Noto Sans Devanagari'),
-                  (text: 'iPhone', family: 'Noto Sans SC')
-                ]
-              : null;
+      List<List<({String text, String? family})>?> runs(List<String> lines,
+              {required bool second}) =>
+          [
+            for (final text in lines)
+              text.contains('iPhone')
+                  ? [
+                      (text: 'यह ', family: 'Noto Sans Devanagari'),
+                      (text: 'iPhone', family: 'Noto Sans SC')
+                    ]
+                  : null
+          ];
       final ass = secondAss([(start: s(1), end: s(3), text: 'यह iPhone')], settings,
           outline: 0.1, runs: runs);
       expect(
@@ -146,8 +150,12 @@ void main() {
     });
 
     test('a stretch with no family goes back to the line\'s own font', () {
-      List<({String text, String? family})>? runs(String text, {required bool second}) =>
-          [(text: 'yes ', family: null), (text: 'བཀྲ', family: 'Noto Serif Tibetan')];
+      List<List<({String text, String? family})>?> runs(List<String> lines,
+              {required bool second}) =>
+          [
+            for (final _ in lines)
+              [(text: 'yes ', family: null), (text: 'བཀྲ', family: 'Noto Serif Tibetan')]
+          ];
       final ass = secondAss([(start: s(1), end: s(3), text: 'yes བཀྲ')], settings,
           outline: 0.1, runs: runs);
       expect(events(ass).single, endsWith(r',,{\fn}yes {\fnNoto Serif Tibetan}བཀྲ'));

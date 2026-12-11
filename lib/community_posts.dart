@@ -178,21 +178,19 @@ class CommunityPosts {
   /// The channel that wrote the post on the post page [html]: the first
   /// author link in it, with its name.
   static ChannelRef? authorOf(String html) {
-    final at = html.indexOf('"authorEndpoint"');
-    if (at < 0) return null;
-    final near = html.substring(at, (at + 2000).clamp(0, html.length));
-    final id = RegExp(r'"browseId":"(UC[\w-]{22})"').firstMatch(near)?.group(1);
-    if (id == null) return null;
-    final before = html.substring((at - 2000).clamp(0, at), at);
-    final names =
-        RegExp(r'"authorText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"').allMatches(before).toList();
-    var name = '';
-    if (names.isNotEmpty) {
-      try {
-        name = jsonDecode('"${names.last.group(1)}"') as String;
-      } catch (_) {}
-    }
-    return ChannelRef(id, name);
+    final facts = pageFacts(html);
+    final id = facts['authorId'];
+    return id is String ? ChannelRef(id, '${facts['authorName'] ?? ''}') : null;
+  }
+
+  /// The author and client settings of a channel's or a post's HTML page,
+  /// read by lumtub_core (native/lumtub_core/src/posts.rs): `authorId`,
+  /// `authorName`, `apiKey`, `clientVersion` and `visitorData`.
+  static Map<String, dynamic> pageFacts(String html) {
+    final core = NativeCore.instance;
+    final answer = core?.take(core.withText(html, core.postPageFacts));
+    final facts = answer == null ? null : jsonDecode(answer);
+    return facts is Map<String, dynamic> ? facts : const {};
   }
 
   /// The page after the one that gave [continuation].
@@ -241,12 +239,12 @@ class CommunityPosts {
   static Future<(PostPage?, String?, String?, String?)> _readPageInBackground(List<int> bytes) =>
       Isolate.run(() {
         final html = utf8.decode(bytes, allowMalformed: true);
-        String? find(String name) => RegExp('"$name":"([^"]+)"').firstMatch(html)?.group(1);
+        final facts = pageFacts(html);
         return (
           read(html),
-          find('INNERTUBE_API_KEY'),
-          find('INNERTUBE_CLIENT_VERSION'),
-          find('VISITOR_DATA')
+          facts['apiKey'] as String?,
+          facts['clientVersion'] as String?,
+          facts['visitorData'] as String?
         );
       });
 

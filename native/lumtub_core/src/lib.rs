@@ -18,6 +18,7 @@ pub mod ass;
 pub mod backup;
 pub mod browser_sign_in;
 pub mod caption_lines;
+pub mod caption_sync;
 pub mod cast;
 pub mod cast_lan;
 pub mod cast_mkv;
@@ -35,7 +36,9 @@ pub mod downloads;
 mod edge_drm;
 pub mod edge_tts;
 pub mod embed;
+pub mod failure;
 pub mod feed;
+pub mod feed_mix;
 pub mod filter;
 pub mod format_policy;
 pub mod hashes;
@@ -50,6 +53,7 @@ pub mod key_lines;
 pub mod learner;
 pub mod learning_backup;
 pub mod learning_sync;
+pub mod level;
 pub mod level_cat;
 pub mod lexicon;
 pub mod listing;
@@ -84,6 +88,7 @@ pub mod resolve_order;
 pub mod resolved;
 pub mod review;
 pub mod roots;
+pub mod scrobble;
 pub mod senses;
 pub mod sentence_explanation;
 pub mod seven_zip;
@@ -97,6 +102,11 @@ pub mod speech_cloud;
 pub mod store;
 pub mod store_texts;
 pub mod stream_config;
+pub mod stream_pick;
+pub mod study_flow;
+pub mod subscription_import;
+pub mod subtitle_fonts;
+pub mod subtitle_rows;
 pub mod subtitles;
 pub mod suggestions;
 pub mod sync_crypto;
@@ -111,12 +121,14 @@ pub mod tv_browse;
 pub mod tv_history;
 pub mod update;
 pub mod vault;
+pub mod video_facts;
 pub mod vtt;
 pub mod wander;
 pub mod wander_fetch;
 pub mod wander_found;
 pub mod wander_store;
 pub mod web_account;
+pub mod word_chance;
 pub mod word_import;
 pub mod words;
 pub mod ytdlp_signature;
@@ -124,5 +136,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    85
+    87
 }

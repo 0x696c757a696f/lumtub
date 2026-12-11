@@ -16,7 +16,7 @@ pub struct Cue {
 }
 
 /// `HH:MM:SS.mmm`, `MM:SS.mmm` or SRT's `HH:MM:SS,mmm`, in milliseconds.
-fn time(stamp: &str) -> Option<u64> {
+pub(crate) fn time(stamp: &str) -> Option<u64> {
     let stamp = stamp.trim().replace(',', ".");
     let parts: Vec<&str> = stamp.split(':').collect();
     if !(2..=3).contains(&parts.len()) {

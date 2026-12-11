@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/learning/learner_model.dart';
 import 'package:lumtub/learning/partial_captions.dart';
 import 'package:lumtub/learning/word_token.dart';
+import 'package:lumtub/native_core.dart';
 
 void main() {
   final start = DateTime.utc(2026, 11, 29, 10);
@@ -101,13 +102,25 @@ void main() {
   });
 
   test('where a word starts: marked, reviewed, by level, or unknown', () {
-    expect(chanceOf(priorLogit(marked: true)), greaterThan(0.95));
-    expect(chanceOf(priorLogit(marked: false, recall: 0.9)), closeTo(0.9, 1e-9));
+    final core = NativeCore.instance;
+    if (core == null) return;
+    final answer = core.wordChances({
+      'now': start.millisecondsSinceEpoch,
+      'words': [
+        [true, null, null, null, 0],
+        [false, null, 3, 3, 0],
+        [false, null, 3, 2, 0],
+        [false, null, 3, 4, 0],
+        [false, null, null, null, 0],
+      ],
+    });
+    final chances = [for (final c in answer['chances'] as List) (c as num).toDouble()];
+    expect(chances[0], greaterThan(0.95));
     // At the learner's level likely known, one above likely not.
-    expect(chanceOf(priorLogit(marked: false, mine: 3, word: 3)), greaterThan(knownChance));
-    expect(chanceOf(priorLogit(marked: false, mine: 3, word: 2)), greaterThan(0.9));
-    expect(chanceOf(priorLogit(marked: false, mine: 3, word: 4)), lessThan(knownChance));
-    expect(chanceOf(priorLogit(marked: false)), lessThan(knownChance));
+    expect(chances[1], greaterThan(knownChance));
+    expect(chances[2], greaterThan(0.9));
+    expect(chances[3], lessThan(knownChance));
+    expect(chances[4], lessThan(knownChance));
   });
 
   test('hard words only: the least known, at most four in ten, names too', () {

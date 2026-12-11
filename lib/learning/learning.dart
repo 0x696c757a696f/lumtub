@@ -12,6 +12,7 @@ import '../app_log.dart';
 import '../app_updater.dart' show AppUpdater;
 import '../l10n/l10n.dart' show currentLanguage;
 import '../mapped_file.dart';
+import '../native_core.dart';
 import '../zip_archive.dart' show extractZip;
 import 'chinese_dictionary.dart';
 import 'device_id.dart';
@@ -23,7 +24,6 @@ import 'learner_model.dart';
 import 'level_test.dart';
 import 'lexicon.dart';
 import 'license.dart';
-import 'review.dart' show Fsrs;
 import 'video_difficulty.dart';
 import 'vocabulary.dart';
 import 'wiktionary_dictionary.dart';
@@ -556,31 +556,68 @@ class Learning extends ChangeNotifier {
   /// ([skill]): from what they marked or imported, the review schedule's
   /// recall, or the word's level against theirs, moved by their own signs
   /// (lookups, 认识 / 不认识, test answers). Never shown as a number.
-  double chanceKnown(WordToken token, KnownWords known, {Skill skill = Skill.read, DateTime? now}) {
-    if (!token.isWord) return 1;
-    final language = languageOf(token);
-    final state = known.reviewOf(token);
-    final logit = priorLogit(
-          marked: known.markedKnown(token),
-          recall: state == null ? null : Fsrs.recall(state, now ?? DateTime.now()),
-          mine: levelIn(language),
-          word: levelOfWord(token),
-        ) -
-        (skill == Skill.listen ? listeningGap : 0) +
-        (_book == null ? 0 : learnerModelOf(_book!).shift(KnownWords.tokenKey(token), skill));
-    return chanceOf(logit);
+  double chanceKnown(WordToken token, KnownWords known,
+          {Skill skill = Skill.read, DateTime? now}) =>
+      chancesKnown([token], known, skill: skill, now: now).single;
+
+  /// [chanceKnown] of each of [tokens], worked out by the native core in
+  /// one call (native/lumtub_core/src/word_chance.rs): a line, a video or
+  /// a list at once, never a call a word. Without the core a word counts
+  /// as known only when marked.
+  List<double> chancesKnown(List<WordToken> tokens, KnownWords known,
+      {Skill skill = Skill.read, DateTime? now}) {
+    final words = [
+      for (final t in tokens)
+        if (t.isWord) t
+    ];
+    final model = _book == null ? null : learnerModelOf(_book!);
+    final facts = [
+      for (final t in words)
+        [
+          known.markedKnown(t),
+          known.reviewOf(t)?.toCore(),
+          levelIn(languageOf(t)),
+          levelOfWord(t),
+          model?.shift(KnownWords.tokenKey(t), skill) ?? 0,
+        ],
+    ];
+    final answer = words.isEmpty
+        ? null
+        : NativeCore.instance?.wordChances({
+            'now': (now ?? DateTime.now()).millisecondsSinceEpoch,
+            'listen': skill == Skill.listen,
+            'words': facts,
+          });
+    final chances = answer?['chances'];
+    var at = 0;
+    return [
+      for (final t in tokens)
+        if (!t.isWord)
+          1.0
+        else if (chances is List && at < chances.length && chances[at] is num)
+          (chances[at++] as num).toDouble()
+        else
+          facts[at++][0] == true ? 1.0 : 0.0,
+    ];
   }
 
   /// Whether [token] is likely known when read, though the learner may
   /// never have marked it.
-  bool belowLevel(WordToken token) {
+  bool belowLevel(WordToken token) => belowLevelAll([token]).single;
+
+  /// [belowLevel] of each of [tokens], their chances asked in one call.
+  List<bool> belowLevelAll(List<WordToken> tokens) {
     final book = _book;
     if (book == null) {
-      final mine = levelIn(languageOf(token));
-      final word = levelOfWord(token);
-      return mine != null && word != null && word <= mine;
+      return [
+        for (final t in tokens)
+          switch ((levelIn(languageOf(t)), levelOfWord(t))) {
+            (final mine?, final word?) => word <= mine,
+            _ => false,
+          },
+      ];
     }
-    return chanceKnown(token, knownWordsOf(book)) >= knownChance;
+    return [for (final p in chancesKnown(tokens, knownWordsOf(book))) p >= knownChance];
   }
 
   PackState stateOf(DictionaryPack pack) => _packs[pack]!.state;

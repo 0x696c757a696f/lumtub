@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'line_pause.dart';
+import 'native_core.dart';
 import 'subtitle_cues.dart';
 
 /// 精学: the four steps one stretch of a video is studied in.
@@ -21,13 +21,16 @@ enum StudyStep {
 }
 
 /// A stretch of a video studied at a time: the subtitle lines [first] to
-/// [last], both included.
+/// [last], both included. Its blind listening stops at [blindEnd]: after
+/// the line that brings it to 15 s, at 30 s at most, never past the unit.
 class StudyUnit {
-  const StudyUnit(this.first, this.last, this.start, this.end);
+  const StudyUnit(this.first, this.last, this.start, this.end, {Duration? blindEnd})
+      : blindEnd = blindEnd ?? end;
   final int first;
   final int last;
   final Duration start;
   final Duration end;
+  final Duration blindEnd;
 
   Duration get length => end - start;
 
@@ -47,91 +50,40 @@ const studyUnitDefault = Duration(seconds: 120);
 const studyUnitShortest = Duration(seconds: 60);
 const studyUnitLongest = Duration(seconds: 180);
 
-final _sentenceEnd = RegExp(r'''[.!?。！？…؟।][\s"'”’」』）)\]]*$''');
-
 /// Whether [text] ends a sentence.
-bool endsSentence(String text) => _sentenceEnd.hasMatch(text.trim());
+bool endsSentence(String text) => _ask({'ask': 'endsSentence', 'text': text})?['ends'] == true;
 
 /// [lines] cut into stretches of about [target], each at least half as
 /// long and at most half as long again (60 to 180 s for two minutes).
 /// A stretch ends where a sentence ends; a chapter start in [breaks] that
 /// falls between two lines ends it there instead, so chapters stay whole
 /// unless they are too long. A short end joins the stretch before it.
+/// The whole track goes to the native core in one call
+/// (native/lumtub_core/src/study_flow.rs); without it there are none.
 List<StudyUnit> studyUnits(List<SubtitleCue> lines,
     {List<Duration> breaks = const [], Duration target = studyUnitDefault}) {
   if (lines.isEmpty) return const [];
-  final shortest = target * 0.5, longest = target * 1.5;
-  const slack = Duration(milliseconds: 1500);
-  bool chapterAfter(int j) {
-    if (j + 1 >= lines.length) return false;
-    final before = lines[j].end, after = lines[j + 1].start;
-    return breaks
-        .any((b) => b > lines[j].start + slack && b >= before - slack && b <= after + slack);
-  }
+  final answer = _ask({
+    'ask': 'units',
+    'lines': [
+      for (final line in lines) [line.start.inMicroseconds, line.end.inMicroseconds, line.text]
+    ],
+    'breaks': [for (final b in breaks) b.inMicroseconds],
+    'target': target.inMicroseconds,
+  });
+  return [
+    if (answer?['units'] case final List<Object?> units)
+      for (final unit in units)
+        if (unit
+            case [final int first, final int last, final int start, final int end, final int blind])
+          StudyUnit(first, last, Duration(microseconds: start), Duration(microseconds: end),
+              blindEnd: Duration(microseconds: blind)),
+  ];
+}
 
-  Duration gapAfter(int j) =>
-      j + 1 < lines.length ? lines[j + 1].start - lines[j].end : Duration.zero;
-  final units = <StudyUnit>[];
-  var first = 0;
-  while (first < lines.length) {
-    final start = lines[first].start;
-    int? cut;
-    int? chapter, sentence, gap;
-    Duration? sentenceOff;
-    for (var j = first; j < lines.length; j++) {
-      final length = lines[j].end - start;
-      if (length > longest && j > first) break;
-      // A chapter shorter than the shortest stretch is joined to the next.
-      if (chapterAfter(j) && length >= shortest) {
-        chapter = j;
-        break;
-      }
-      if (length < shortest) continue;
-      if (endsSentence(lines[j].text)) {
-        final off = (length - target).abs();
-        if (sentenceOff == null ||
-            off < sentenceOff ||
-            off == sentenceOff && gapAfter(j) > gapAfter(sentence!)) {
-          sentence = j;
-          sentenceOff = off;
-        }
-      }
-      if (gap == null || gapAfter(j) > gapAfter(gap)) gap = j;
-    }
-    cut = chapter ?? sentence ?? gap;
-    if (cut == null) {
-      // Not even the shortest stretch is left, or one line is longer than
-      // the longest: up to the end, or that line alone.
-      var j = first;
-      while (j + 1 < lines.length && lines[j + 1].end - start <= longest) {
-        j++;
-      }
-      cut = j;
-    }
-    // What is left after this cut is too short to be a stretch of its own.
-    if (cut + 1 < lines.length && chapter == null) {
-      final rest = lines.last.end - lines[cut + 1].start;
-      if (rest < shortest * 0.5 &&
-          lines.last.end - start <= longest + shortest * 0.5 &&
-          !breaks.any((b) => b > lines[cut! + 1].start + slack)) {
-        cut = lines.length - 1;
-      }
-    }
-    units.add(StudyUnit(first, cut, start, lines[cut].end));
-    first = cut + 1;
-  }
-  // A last stretch far too short joins the one before, unless a chapter
-  // starts it.
-  if (units.length >= 2 && units.last.length < shortest * 0.5) {
-    final last = units.removeLast(), before = units.removeLast();
-    final chapterStarts = breaks.any((b) => (b - last.start).abs() <= slack);
-    if (chapterStarts) {
-      units.addAll([before, last]);
-    } else {
-      units.add(StudyUnit(before.first, last.last, before.start, last.end));
-    }
-  }
-  return units;
+Map<String, dynamic>? _ask(Map<String, Object?> request) {
+  final answer = NativeCore.instance?.studyFlow(request);
+  return answer == null || answer.isEmpty ? null : answer;
 }
 
 /// The unit [position] is in: the last one starting at or before it.
@@ -144,80 +96,31 @@ int unitAt(List<StudyUnit> units, Duration position) {
   return found;
 }
 
-/// Where the blind listening of [unit] stops: after the line that brings
-/// it to 15 s, at 30 s at most, never past the unit.
-Duration blindEnd(List<SubtitleCue> lines, StudyUnit unit) {
-  const least = Duration(seconds: 15), most = Duration(seconds: 30);
-  for (var i = unit.first; i <= unit.last; i++) {
-    final length = lines[i].end - unit.start;
-    if (length >= least) return length > most ? unit.start + most : lines[i].end;
-  }
-  return unit.end;
-}
-
 /// One part of a line said back from its end: the words from [from] (a
 /// share of the line's length, 0 at its start) to the end.
 typedef ReverseChunk = ({String text, String before, double from});
 
-final _spaced = RegExp(r'\s');
-final _clauseEnd = RegExp(r'[,;:，、；：—–]$');
+/// [text] in growing parts from its end, as reverse chunking (逆向分块)
+/// follows it: the last few words, then a few more, up to the whole line.
+/// Lines in a script without spaces go by characters. Four parts at most.
+List<ReverseChunk> reverseChunks(String text) => reverseChunksOf([text]).firstOrNull ?? const [];
 
-/// [text] in growing parts from its end, as 逆向分块 follows it: the last
-/// few words, then a few more, up to the whole line. Lines in a script
-/// without spaces go by characters. Four parts at most.
-List<ReverseChunk> reverseChunks(String text) {
-  final clean = text.replaceAll('\n', ' ').trim();
-  if (clean.isEmpty) return const [];
-  final spaced = _spaced.hasMatch(clean);
-  // Where each unit (word or character) starts in [clean].
-  final starts = <int>[];
-  if (spaced) {
-    for (final match in RegExp(r'\S+').allMatches(clean)) {
-      starts.add(match.start);
-    }
-  } else {
-    final runes = clean.runes.toList();
-    var at = 0;
-    for (final rune in runes) {
-      starts.add(at);
-      at += String.fromCharCode(rune).length;
-    }
+/// [reverseChunks] of each of [texts], in one call to the native core;
+/// none without it.
+List<List<ReverseChunk>> reverseChunksOf(List<String> texts) {
+  final answer = _ask({'ask': 'chunks', 'texts': texts});
+  if (answer?['chunks'] case final List<Object?> all when all.length == texts.length) {
+    return [
+      for (final chunks in all)
+        [
+          if (chunks case final List<Object?> list)
+            for (final chunk in list)
+              if (chunk case [final String text, final String before, final num from])
+                (text: text, before: before, from: from.toDouble()),
+        ],
+    ];
   }
-  final count = starts.length;
-  final least = spaced ? 3 : 4;
-  final size = max(least, (count / 4).ceil());
-  if (count <= size) return [(text: clean, before: '', from: 0)];
-  // A part starts after a comma or other pause in the line when one is
-  // near, so it is a phrase said in one breath rather than a cut word run.
-  bool pauseBefore(int unit) =>
-      unit > 0 && _clauseEnd.hasMatch(clean.substring(0, starts[unit]).trimRight());
-  final cuts = <int>[];
-  var next = count - size;
-  while (next > 0) {
-    final previous = cuts.isEmpty ? count : cuts.last;
-    var cut = next;
-    for (var d = 1; d <= size ~/ 2 && !pauseBefore(cut); d++) {
-      if (next - d > 0 && pauseBefore(next - d)) {
-        cut = next - d;
-      } else if (next + d < previous - 1 && pauseBefore(next + d)) {
-        cut = next + d;
-      }
-    }
-    // The rest is too short to be a step of its own: the whole line follows.
-    if (cut < size ~/ 2 && !pauseBefore(cut)) break;
-    cuts.add(cut);
-    next = cut - size;
-  }
-  final chunks = [
-    for (final cut in cuts)
-      (
-        text: clean.substring(starts[cut]),
-        before: clean.substring(0, starts[cut]).trimRight(),
-        from: starts[cut] / clean.length
-      ),
-  ];
-  chunks.add((text: clean, before: '', from: 0));
-  return chunks;
+  return [for (final _ in texts) const []];
 }
 
 /// Where playback starts for [chunk] of [line]: a moment before its first
@@ -325,8 +228,12 @@ class StudyRun {
   /// The line shadowed now.
   int? get shadowLine => shadowAt < shadowLines.length ? shadowLines[shadowAt] : null;
 
+  /// The parts of each line in [shadowLines], asked for together when
+  /// shadowing (跟读) starts.
+  List<List<ReverseChunk>> _shadowChunks = const [];
+
   List<ReverseChunk> get chunks =>
-      switch (shadowLine) { final line? => reverseChunks(lines[line].text), null => const [] };
+      shadowAt < _shadowChunks.length ? _shadowChunks[shadowAt] : const [];
 
   /// The line [position] is in, within the unit; null outside it.
   int? lineAt(Duration position) {
@@ -354,6 +261,7 @@ class StudyRun {
     _last = null;
     if (next == StudyStep.shadow) {
       shadowLines = pickShadowLines();
+      _shadowChunks = reverseChunksOf([for (final line in shadowLines) lines[line].text]);
       shadowAt = 0;
       chunk = 0;
     }
@@ -382,7 +290,7 @@ class StudyRun {
   Duration? get stopAt {
     final unit = current;
     return switch (step) {
-      StudyStep.blind => blindEnd(lines, unit),
+      StudyStep.blind => unit.blindEnd,
       StudyStep.read => LinePause.pauseAt(lines[unit.last]),
       StudyStep.shadow => switch (shadowLine) {
           final line? => LinePause.pauseAt(lines[line]),

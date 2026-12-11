@@ -291,6 +291,102 @@ pub unsafe extern "C" fn lumtub_youtube_post_comments(
     give_json(&initial_data(unsafe { outside(html, length) }).and_then(|data| section_token(&data)))
 }
 
+/// What a channel's or a post's HTML page says besides its posts: the
+/// channel that wrote the post (the first author link, with the name
+/// before it) and the client settings later pages are asked with.
+#[derive(Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageFacts {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub author_id: Option<String>,
+    pub author_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub api_key: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub visitor_data: Option<String>,
+}
+
+/// How far around the author link its id and name are looked for, in
+/// characters.
+const AUTHOR_REACH: usize = 2000;
+
+/// The byte offset [count] characters after [at] in [text], or its end.
+fn chars_after(text: &str, at: usize, count: usize) -> usize {
+    text[at..]
+        .char_indices()
+        .nth(count)
+        .map_or(text.len(), |(offset, _)| at + offset)
+}
+
+/// The byte offset [count] characters before [at] in [text], or 0.
+fn chars_before(text: &str, at: usize, count: usize) -> usize {
+    text[..at]
+        .char_indices()
+        .rev()
+        .nth(count.saturating_sub(1))
+        .map_or(0, |(offset, _)| offset)
+}
+
+/// [PageFacts] of [html]. Linear in its length.
+pub fn page_facts(html: &str) -> PageFacts {
+    use regex::Regex;
+    use std::sync::LazyLock;
+    static CHANNEL: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#""browseId":"(UC[A-Za-z0-9_-]{22})""#).expect("a constant pattern compiles")
+    });
+    static NAME: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#""authorText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)""#)
+            .expect("a constant pattern compiles")
+    });
+    static SETTING: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#""(INNERTUBE_API_KEY|INNERTUBE_CLIENT_VERSION|VISITOR_DATA)":"([^"]+)""#)
+            .expect("a constant pattern compiles")
+    });
+    let mut facts = PageFacts::default();
+    if let Some(at) = html.find("\"authorEndpoint\"") {
+        let near = &html[at..chars_after(html, at, AUTHOR_REACH)];
+        facts.author_id = CHANNEL
+            .captures(near)
+            .and_then(|c| c.get(1))
+            .map(|m| m.as_str().to_owned());
+        if facts.author_id.is_some() {
+            let before = &html[chars_before(html, at, AUTHOR_REACH)..at];
+            facts.author_name = NAME
+                .captures_iter(before)
+                .last()
+                .and_then(|c| c.get(1))
+                .and_then(|m| serde_json::from_str(&format!("\"{}\"", m.as_str())).ok())
+                .unwrap_or_default();
+        }
+    }
+    for setting in SETTING.captures_iter(html) {
+        let slot = match &setting[1] {
+            "INNERTUBE_API_KEY" => &mut facts.api_key,
+            "INNERTUBE_CLIENT_VERSION" => &mut facts.client_version,
+            _ => &mut facts.visitor_data,
+        };
+        if slot.is_none() {
+            *slot = Some(setting[2].to_owned());
+        }
+    }
+    facts
+}
+
+/// [page_facts] for Dart. Free the text with `lumtub_string_free`.
+///
+/// It keeps no state: any thread may call it, and the answer is the caller's.
+///
+/// # Safety
+/// [html] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_post_page_facts(html: *const u8, length: usize) -> *mut c_char {
+    // SAFETY: The caller passes `html` pointing at `length` readable bytes, per this function's
+    // `# Safety`.
+    give_json(&page_facts(unsafe { outside(html, length) }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -396,5 +492,20 @@ mod tests {
         ]});
         assert_eq!(section_token(&data).as_deref(), Some("POST-COMMENTS"));
         assert_eq!(section_token(&json!({})), None);
+    }
+
+    #[test]
+    fn page_facts_find_the_author_and_settings() {
+        let html = r#"{"INNERTUBE_API_KEY":"key","VISITOR_DATA":"v1"}"authorText":{"runs":[{"text":"Old"}]}x"authorText":{"runs":[{"text":"Tom \u0026 \"J\""}]}"authorEndpoint":{"browseEndpoint":{"browseId":"UCaaaaaaaaaaaaaaaaaaaaaa"}}"VISITOR_DATA":"v2""#;
+        let facts = page_facts(html);
+        assert_eq!(facts.author_id.as_deref(), Some("UCaaaaaaaaaaaaaaaaaaaaaa"));
+        assert_eq!(facts.author_name, "Tom & \"J\"");
+        assert_eq!(facts.api_key.as_deref(), Some("key"));
+        assert_eq!(facts.visitor_data.as_deref(), Some("v1"));
+        assert_eq!(facts.client_version, None);
+        assert_eq!(page_facts("é\"authorEndpoint\"é"), PageFacts::default());
+        assert_eq!(chars_before("ééé", 4, 1), 2);
+        assert_eq!(chars_before("ééé", 4, 9), 0);
+        assert_eq!(chars_after("ééé", 2, 1), 4);
     }
 }

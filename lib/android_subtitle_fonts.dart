@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'app_log.dart';
+import 'native_core.dart';
 
 /// Fonts for subtitles drawn by libmpv (libass) on Android.
 ///
@@ -81,66 +82,6 @@ class AndroidSubtitleFonts {
     'Adlam': ['NotoSansAdlam-'],
   };
 
-  /// The characters of each script in [_scriptFiles].
-  static final _scripts = {
-    'Arabic': RegExp(r'[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]'),
-    'Hebrew': RegExp(r'[֐-׿יִ-ﭏ]'),
-    'Thai': RegExp(r'[฀-๿]'),
-    'Lao': RegExp(r'[຀-໿]'),
-    'Khmer': RegExp(r'[ក-៿]'),
-    'Myanmar': RegExp(r'[က-႟]'),
-    'Devanagari': RegExp(r'[ऀ-ॿ]'),
-    'Bengali': RegExp(r'[ঀ-৿]'),
-    'Gujarati': RegExp(r'[઀-૿]'),
-    'Gurmukhi': RegExp(r'[਀-੿]'),
-    'Tamil': RegExp(r'[஀-௿]'),
-    'Telugu': RegExp(r'[ఀ-౿]'),
-    'Kannada': RegExp(r'[ಀ-೿]'),
-    'Malayalam': RegExp(r'[ഀ-ൿ]'),
-    'Sinhala': RegExp(r'[඀-෿]'),
-    'Oriya': RegExp(r'[଀-୿]'),
-    'Ethiopic': RegExp(r'[ሀ-᎟]'),
-    'Georgian': RegExp(r'[Ⴀ-ჿ]'),
-    'Armenian': RegExp(r'[԰-֏]'),
-    'Tibetan': RegExp(r'[\u0F00-\u0FFF]'),
-    'Mongolian': RegExp(r'[\u1800-\u18AF]'),
-    'Syriac': RegExp(r'[\u0700-\u074F\u0860-\u086F]'),
-    'Thaana': RegExp(r'[\u0780-\u07BF]'),
-    'NKo': RegExp(r'[\u07C0-\u07FF]'),
-    'Tifinagh': RegExp(r'[\u2D30-\u2D7F]'),
-    'Cherokee': RegExp(r'[\u13A0-\u13FF\uAB70-\uABBF]'),
-    'CanadianAboriginal': RegExp(r'[\u1400-\u167F\u18B0-\u18FF]'),
-    'Yi': RegExp(r'[\uA000-\uA4CF]'),
-    'Lisu': RegExp(r'[\uA4D0-\uA4FF]'),
-    'Vai': RegExp(r'[\uA500-\uA63F]'),
-    'Bamum': RegExp(r'[\uA6A0-\uA6FF]'),
-    'SylotiNagri': RegExp(r'[\uA800-\uA82F]'),
-    'Saurashtra': RegExp(r'[\uA880-\uA8DF]'),
-    'KayahLi': RegExp(r'[\uA900-\uA92F]'),
-    'Javanese': RegExp(r'[\uA980-\uA9DF]'),
-    'Cham': RegExp(r'[\uAA00-\uAA5F]'),
-    'TaiViet': RegExp(r'[\uAA80-\uAADF]'),
-    'MeeteiMayek': RegExp(r'[\uAAE0-\uAAFF\uABC0-\uABFF]'),
-    'Limbu': RegExp(r'[\u1900-\u194F]'),
-    'TaiLe': RegExp(r'[\u1950-\u197F]'),
-    'NewTaiLue': RegExp(r'[\u1980-\u19DF]'),
-    'Buginese': RegExp(r'[\u1A00-\u1A1F]'),
-    'TaiTham': RegExp(r'[\u1A20-\u1AAF]'),
-    'Balinese': RegExp(r'[\u1B00-\u1B7F]'),
-    'Sundanese': RegExp(r'[\u1B80-\u1BBF\u1CC0-\u1CCF]'),
-    'Batak': RegExp(r'[\u1BC0-\u1BFF]'),
-    'Lepcha': RegExp(r'[\u1C00-\u1C4F]'),
-    'OlChiki': RegExp(r'[\u1C50-\u1C7F]'),
-    'Osage': RegExp(r'[\u{104B0}-\u{104FF}]', unicode: true),
-    'HanifiRohingya': RegExp(r'[\u{10D00}-\u{10D3F}]', unicode: true),
-    'Chakma': RegExp(r'[\u{11100}-\u{1114F}]', unicode: true),
-    'Adlam': RegExp(r'[\u{1E900}-\u{1E95F}]', unicode: true),
-  };
-
-  static final _letter = RegExp(r'[\p{L}]', unicode: true);
-  static final _kana = RegExp(r'[぀-ヿ]');
-  static final _hangul = RegExp(r'[가-힯ᄀ-ᇿ㄰-㆏]');
-
   /// The family for each script whose font was found, filled by [prepare].
   static final families = <String, String>{};
 
@@ -151,29 +92,6 @@ class AndroidSubtitleFonts {
   /// such as Polish ł, ę and ś: Roboto on Android, the app's Noto Sans on
   /// iOS; null when it was not found.
   static String? latin;
-
-  /// A letter or mark the bundled Noto Sans SC has no glyph for. Shaping
-  /// would draw ś there as s plus a lone accent, and ł as a box.
-  static final _beyondCjk = RegExp(
-    r'(?![\u00A0-\u0103\u0110-\u0113\u011A\u011B\u0128-\u012B\u0143\u0144\u0147\u0148\u014C-\u014F\u0152\u0153\u0168-\u016D\u0192'
-    r'\u01A0\u01A1\u01AF\u01B0\u01CD-\u01DC\u01F8\u01F9\u0251\u0261\u02BB\u02C7\u02C9-\u02CB\u02D9\u02EA\u02EB'
-    r'\u0391-\u03A1\u03A3-\u03A9\u03B1-\u03C9\u0401\u0410-\u044F\u0451\u1E3E\u1E3F\u1EA0-\u1EF9])[\u00A0-\u052F\u1D00-\u1FFF]',
-  );
-
-  /// Letters Noto Sans CJK or [latin] has: Latin, Greek, Cyrillic,
-  /// Chinese, Japanese and Korean.
-  static final _drawnLetters = RegExp(
-      r'[A-Za-z\u00AA-\u052F\u1D00-\u1FFF\u1100-\u11FF\u2E80-\u9FFF\uA960-\uA97F\uAC00-\uD7FF\uF900-\uFAFF\uFF00-\uFFEF]|[\u{20000}-\u{3FFFF}]',
-      unicode: true);
-
-  /// Text of Latin, Greek and Cyrillic letters, digits, the usual
-  /// punctuation and currency signs only, all of which [latin] has.
-  static final _latinOnly = RegExp(r'^[\s -~ -ɏͰ-ͷͺ-Ϳ΄-ΊΌΎ-ΡΣ-ϡϰ-ԯḀ-ỿ‐-‧‰-›₠-₿]*$');
-
-  /// Chinese, Japanese or Korean characters, which [latin] lacks.
-  static final _cjkText = RegExp(
-      r'[\u1100-\u11FF\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]|[\u{20000}-\u{3FFFF}]',
-      unicode: true);
 
   /// The family drawing Chinese, Japanese and Korean text as each language
   /// writes it: Android's Noto Sans CJK, or the iPhone app's own fonts.
@@ -293,6 +211,15 @@ class AndroidSubtitleFonts {
   static String familyOf(String file) =>
       file.split('-').first.replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ');
 
+  /// The fonts found, as lumtub_core's font choice reads them
+  /// (native/lumtub_core/src/subtitle_fonts.rs). Built for each question,
+  /// so the core never keeps a copy that could fall out of step.
+  static Map<String, Object?> get _fonts =>
+      {'families': families, 'cjk': cjk, 'latin': latin, 'cjkFamilies': cjkFamilies};
+
+  static Map<String, dynamic> _ask(Map<String, Object?> request) =>
+      NativeCore.instance?.subtitleFonts(request) ?? const {};
+
   /// For the lines libmpv shows, the main subtitle's first and the second
   /// subtitle's after it: the family for the main one, and whether libmpv
   /// can draw them at all. Each is a track of its own in its own font (the
@@ -310,108 +237,35 @@ class AndroidSubtitleFonts {
   /// the Latin one has no Chinese and libass here no fallback (boxes).
   static ({bool drawable, String? main}) forLines(List<String> lines,
       {String language = '', bool together = false}) {
-    if (together) {
-      final main = lines.isEmpty ? '' : lines.first.trim();
-      final second = lines.skip(1).map((l) => l.trim()).where((l) => l.isNotEmpty).join('\n');
-      if (second.isEmpty) return forLines([main], language: language);
-      final both = familyFor(main.isEmpty ? second : '$main\n$second', language: language);
-      if (both != null) return (drawable: true, main: both);
-      // A main line mixing scripts is in stretches in Lumtub's copy, each
-      // naming its font: the style's font is the second one's.
-      final own = familyFor(second, language: language);
-      final mainApart = familyFor(main, language: language) == null &&
-          (runs(main, language: language)?.length ?? 0) > 1;
-      return own != null && mainApart ? (drawable: true, main: own) : (drawable: false, main: null);
-    }
-    final main = lines.isEmpty ? '' : lines.first.trim();
-    final rest = lines.skip(1).map((l) => l.trim()).where((l) => l.isNotEmpty);
-    final family = main.isEmpty ? null : familyFor(main, language: language);
-    bool fits(String line, String? whole, String language) =>
-        whole != null || runs(line, language: language) != null;
-    final drawable = (main.isEmpty || fits(main, family, language)) &&
-        rest.every((l) => fits(l, familyFor(l), ''));
-    return (drawable: drawable, main: family);
+    final answer = _ask({
+      'ask': 'forLines',
+      'fonts': _fonts,
+      'lines': lines,
+      'language': language,
+      'together': together,
+    });
+    return (drawable: answer['drawable'] == true, main: answer['main'] as String?);
   }
-
-  /// The kind of each character [runs] has met: a script, 'cjk', 'letter'
-  /// or null.
-  static final _kinds = <int, String?>{};
 
   /// [text] in stretches each drawn whole by one family: one stretch when
   /// one family draws it all ([familyFor]), more for a line mixing
   /// scripts, such as Hindi with English words or Arabic with Chinese.
   /// Spaces, digits and punctuation go with the stretch before them.
   /// Null when some letter has no font here.
-  ///
-  /// One pass over the text; the stretches are looked up only for a line
-  /// no one family draws.
   static List<({String text, String family})>? runs(String text, {String language = ''}) {
-    final whole = familyFor(text, language: language);
-    if (whole != null) return [(text: text, family: whole)];
-    // Each character's kind: a script of [_scripts], 'cjk' for Chinese,
-    // Japanese and Korean, 'letter' for any other letter, null for the
-    // rest, which joins its neighbours.
-    final out = <({String text, String family})>[];
-    for (final piece in _pieces(text)) {
-      final part = piece.text;
-      final family = familyFor(part, language: language);
-      if (family == null) {
-        // Only spaces or punctuation: drawn in the stretch before.
-        if (piece.kind == null && out.isNotEmpty) {
-          out[out.length - 1] = (text: out.last.text + part, family: out.last.family);
-          continue;
-        }
-        if (piece.kind == null) continue;
-        return null;
-      }
-      if (out.isNotEmpty && out.last.family == family) {
-        out[out.length - 1] = (text: out.last.text + part, family: family);
-      } else {
-        out.add((text: part, family: family));
-      }
-    }
-    return out.isEmpty ? null : out;
+    final runs = _ask({'ask': 'runs', 'fonts': _fonts, 'text': text, 'language': language})['runs'];
+    if (runs is! List) return null;
+    return [
+      for (final run in runs.cast<Map<String, dynamic>>())
+        (text: run['text'] as String, family: run['family'] as String),
+    ];
   }
 
-  /// Each character's kind, looked up once per run of the app: a script
-  /// of [_scripts], 'cjk' for Chinese, Japanese and Korean, 'letter' for
-  /// any other letter, null for the rest (spaces, digits, punctuation).
-  static String? _kindOf(int rune) => _kinds.putIfAbsent(rune, () {
-        final c = String.fromCharCode(rune);
-        for (final MapEntry(key: script, value: pattern) in _scripts.entries) {
-          if (pattern.hasMatch(c)) return script;
-        }
-        if (_cjkText.hasMatch(c) || _kana.hasMatch(c)) return 'cjk';
-        return _letter.hasMatch(c) ? 'letter' : null;
-      });
-
-  /// [text] in pieces of one kind each; the rest joins the piece before
-  /// it, or the first one.
-  static List<({String text, String? kind})> _pieces(String text) {
-    final pieces = <({StringBuffer text, String? kind})>[];
-    for (final rune in text.runes) {
-      final kind = _kindOf(rune);
-      if (pieces.isEmpty ||
-          (kind != null && pieces.last.kind != null && kind != pieces.last.kind)) {
-        pieces.add((text: StringBuffer()..writeCharCode(rune), kind: kind));
-      } else if (kind != null && pieces.last.kind == null) {
-        // Leading spaces or punctuation take the first letters' kind.
-        pieces[pieces.length - 1] = (text: pieces.last.text..writeCharCode(rune), kind: kind);
-      } else {
-        pieces.last.text.writeCharCode(rune);
-      }
-    }
-    return [for (final p in pieces) (text: p.text.toString(), kind: p.kind)];
-  }
-
-  /// The scripts of [_scripts] in [text], each with one of its characters.
+  /// The scripts that have a font of their own in [text], each with one of
+  /// its characters.
   static Map<String, int> scriptsIn(String text) {
-    final found = <String, int>{};
-    for (final rune in text.runes) {
-      final kind = _kindOf(rune);
-      if (kind != null && kind != 'cjk' && kind != 'letter') found.putIfAbsent(kind, () => rune);
-    }
-    return found;
+    final scripts = _ask({'ask': 'scriptsIn', 'text': text})['scripts'];
+    return scripts is Map ? scripts.cast<String, int>() : const {};
   }
 
   /// The script whose font [fileName] is, by [_scriptFiles]; null for none.
@@ -427,53 +281,56 @@ class AndroidSubtitleFonts {
   /// (fontconfig on Linux) and only [families] were added beside them.
   static List<({String text, String? family})> stretches(
       String text, Map<String, String> families) {
-    final out = <({String text, String? family})>[];
-    for (final piece in _pieces(text)) {
-      final family = families[piece.kind];
-      if (out.isNotEmpty && (out.last.family == family || piece.kind == null)) {
-        out[out.length - 1] = (text: out.last.text + piece.text, family: out.last.family);
-      } else {
-        out.add((text: piece.text, family: family));
-      }
-    }
-    return out;
+    final runs = _ask({'ask': 'stretches', 'text': text, 'families': families})['runs'];
+    return [
+      if (runs is List)
+        for (final run in runs.cast<Map<String, dynamic>>())
+          (text: run['text'] as String, family: run['family'] as String?),
+    ];
   }
 
   /// The one family that draws all of [text], for subtitles whose language
   /// is [language]; null when no one family can.
-  static String? familyFor(String text, {String language = ''}) {
-    final needed = {
-      for (final MapEntry(key: script, value: pattern) in _scripts.entries)
-        if (pattern.hasMatch(text)) script,
-    };
-    // The CJK font also has Latin, Greek and Cyrillic; a script font has
-    // none of them, so a line mixing the two cannot be drawn in one.
-    var other = text;
-    for (final pattern in _scripts.values) {
-      other = other.replaceAll(pattern, '');
-    }
-    final rest = _letter.hasMatch(other);
-    if (needed.length > 1 || (needed.length == 1 && rest)) return null;
-    if (needed.length == 1) return families[needed.first];
-    // Without the CJK font only Latin, Greek and Cyrillic lines have one.
-    if (!cjk) {
-      return _cjkText.hasMatch(text) || _kana.hasMatch(text) || _hangul.hasMatch(text)
-          ? null
-          : latin;
-    }
-    // A letter of a script no font here has (Tibetan, Mongolian...).
-    if (_letter.hasMatch(other.replaceAll(_drawnLetters, ''))) return null;
-    // Polish, Czech, Vietnamese, Ukrainian and the like: the Latin font,
-    // unless the text has Chinese too, which that one lacks.
-    if (_beyondCjk.hasMatch(other)) return _cjkText.hasMatch(text) ? null : latin;
-    // English, French, Russian and the like: the Latin font, whose quotes,
-    // apostrophes, dashes and ellipses are as narrow as the letters; the
-    // CJK font draws ’ “ ” — … a Chinese character wide.
-    if (latin != null && _latinOnly.hasMatch(text) && _letter.hasMatch(text)) return latin;
-    // Han characters are drawn in the shapes of the language read.
-    if (_kana.hasMatch(text) || language.startsWith('ja')) return cjkFamilies['ja'];
-    if (_hangul.hasMatch(text) || language.startsWith('ko')) return cjkFamilies['ko'];
-    if (RegExp(r'^zh-(Hant|TW|HK|MO)').hasMatch(language)) return cjkFamilies['zh-Hant'];
-    return cjkFamilies['zh'];
+  static String? familyFor(String text, {String language = ''}) =>
+      _ask({'ask': 'familyFor', 'fonts': _fonts, 'text': text, 'language': language})['family']
+          as String?;
+
+  /// The stretches of each of [lines] in one call for a whole track
+  /// ([LinesMode]); null for a line drawn as it is. [font] is the family
+  /// the lines' style names ([LinesMode.against]); [scriptFamilies] the
+  /// added fonts ([LinesMode.stretches]).
+  static List<List<({String text, String? family})>?> linesRuns(List<String> lines, LinesMode mode,
+      {String language = '', String? font, Map<String, String> scriptFamilies = const {}}) {
+    final read = _ask({
+      'ask': 'lines',
+      'fonts': _fonts,
+      'lines': lines,
+      'language': language,
+      'mode': mode.name,
+      'font': font,
+      'families': scriptFamilies,
+    })['lines'];
+    if (read is! List || read.length != lines.length) return List.filled(lines.length, null);
+    return [
+      for (final runs in read)
+        runs is List
+            ? [
+                for (final run in runs.cast<Map<String, dynamic>>())
+                  (text: run['text'] as String, family: run['family'] as String?),
+              ]
+            : null,
+    ];
   }
+}
+
+/// Which stretches [AndroidSubtitleFonts.linesRuns] gives for a line.
+enum LinesMode {
+  /// A line no one family draws, in its stretches (Android, iOS).
+  mixed,
+
+  /// A line some of which another family than its style's draws.
+  against,
+
+  /// A line with a stretch in a script whose font was added (Linux).
+  stretches,
 }

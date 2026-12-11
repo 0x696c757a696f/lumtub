@@ -1,12 +1,14 @@
 //! What a subtitle track goes through after it is read: font choice for
 //! each line, pairing with a second track, sentences, CSV, study-mode (精学) stretches
 //! and the parts a line is said back in. Any text, cut into lines with
-//! made-up times, and the raw bytes as each JSON request.
+//! made-up times, and the raw bytes as each JSON request; with the level
+//! a video is read at and the lesson titles that name one.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
 use lumtub_core::study_flow::{self, Line};
 use lumtub_core::subtitle_fonts::{self, Fonts, LinesMode};
 use lumtub_core::subtitle_rows::{self, Cue, Row};
+use lumtub_core::{level, word_chance};
 use std::collections::HashMap;
 
 fuzz_target!(|data: &[u8]| {
@@ -15,6 +17,8 @@ fuzz_target!(|data: &[u8]| {
         subtitle_fonts::answer,
         subtitle_rows::answer,
         study_flow::answer,
+        level::answer,
+        word_chance::answer,
     ] {
         let _ = answer(&text);
     }
@@ -47,6 +51,10 @@ fuzz_target!(|data: &[u8]| {
     for line in text.split('\n') {
         let chunks = study_flow::chunks(line);
         assert!(chunks.len() <= 5);
+        assert!(level::lesson_fit(line, Some("HSK 3")) <= 2);
+        for language in ["zh", "ja", "ko", "en"] {
+            assert!(level::speech_units(language, line, Some(line)) >= 1);
+        }
     }
     let fonts = Fonts {
         families: HashMap::from([("Arabic".to_owned(), "Noto Naskh Arabic".to_owned())]),

@@ -1074,6 +1074,22 @@ class NativeCore {
   Map<String, dynamic> studyFlow(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _studyFlow)));
 
+  late final _wordChances = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_word_chances');
+
+  /// The chance each word is known: the JSON [request] of
+  /// native/lumtub_core/src/word_chance.rs, many words in one call.
+  Map<String, dynamic> wordChances(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _wordChances)));
+
+  late final _level = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_level');
+
+  /// How hard a video is for the learner: the JSON [request] of
+  /// native/lumtub_core/src/level.rs, a whole video in one call.
+  Map<String, dynamic> level(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _level)));
+
   Pointer<Utf8> Function(Pointer<Uint8>, int)? _cutAudio;
   // Looked up once, when first used: a core without them still loads.
   late final _setLanguage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),

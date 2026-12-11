@@ -2164,13 +2164,18 @@ SubtitleViewConfiguration subtitleViewFor(
             final known = book == null || !words.learning.unlocked ? null : knownWordsOf(book);
             final states = known != null && words.learning.wordStates;
             final learning = words.learning;
-            final shown = known == null || !learning.hardWordsOnly
+            // The line's chances in one call, not one a word.
+            final chances = known == null || !learning.hardWordsOnly
+                ? null
+                : Map.fromIterables(
+                    tokens, learning.chancesKnown(tokens, known, skill: Skill.listen));
+            final shown = known == null || chances == null
                 ? null
                 : wordsToShow(
                     tokens,
                     chance: (t) => known.markedKnown(t)
                         ? 1
-                        : learning.chanceKnown(t, known, skill: Skill.listen),
+                        : chances[t] ?? learning.chanceKnown(t, known, skill: Skill.listen),
                     term: (t) => learning.levelOfWord(t) == null && looksLikeName(t),
                   );
             final lineWidthFactor = smallWindow != null ? 0.92 : 0.88;

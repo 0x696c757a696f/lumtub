@@ -271,17 +271,37 @@ class LessonQuery {
 
 /// How well a lesson's title matches [tag] (the learner's level): 2 when
 /// it names it, 1 when it names no level, 0 when it names only others.
-int lessonFit(String title, String? tag) {
-  if (tag == null) return 1;
-  final named = [
-    for (final m in _levelNames.allMatches(title.toUpperCase()))
-      m[0]!.replaceAll(RegExp(r'\s+'), '')
-  ];
-  if (named.isEmpty) return 1;
-  return named.contains(tag.toUpperCase().replaceAll(' ', '')) ? 2 : 0;
+/// Each title goes to the native core once (native/lumtub_core/src/level.rs);
+/// without it every title fits as one naming no level.
+int lessonFit(String title, String? tag) => lessonFits([title], tag).single;
+
+/// [lessonFit] of each of [titles], those not asked before in one call.
+List<int> lessonFits(List<String> titles, String? tag) {
+  if (tag == null) return [for (final _ in titles) 1];
+  final key = '$tag\n';
+  final missing = {
+    for (final t in titles)
+      if (!_fits.containsKey(key + t)) t
+  }.toList();
+  if (missing.isNotEmpty) {
+    if (_fits.length + missing.length > 20000) _fits.clear();
+    final answer = _level({'ask': 'fits', 'titles': missing, 'tag': tag});
+    final fits = answer?['fits'];
+    for (final (i, t) in missing.indexed) {
+      _fits[key + t] = fits is List && i < fits.length && fits[i] is int ? fits[i] as int : 1;
+    }
+  }
+  return [for (final t in titles) _fits[key + t]!];
 }
 
-final _levelNames = RegExp(r'\b(?:N[1-5]|HSK\s?[1-9]|TOPIK\s?I{1,2}|[ABC][12])\b');
+/// [lessonFit] answers by tag and title, so a list sorted again asks
+/// nothing.
+final _fits = <String, int>{};
+
+Map<String, dynamic>? _level(Map<String, Object?> request) {
+  final answer = NativeCore.instance?.level(request);
+  return answer == null || answer.isEmpty ? null : answer;
+}
 
 /// How fast people of each language speak at an everyday pace, in the
 /// unit that language is best counted in ([speechUnits]): words for
@@ -307,31 +327,6 @@ const _slowPace = 0.8;
 const _fastPace = 1.2;
 
 enum SpeechPace { slow, moderate, fast }
-
-final _hanRune = RegExp(r'\p{Script=Han}', unicode: true);
-final _hangul = RegExp(r'[가-힣]');
-final _kana = RegExp(r'[ぁ-ゖァ-ヺー]');
-final _smallKana = RegExp(r'[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]');
-
-/// How much of the language [token] says, in the unit [_everydayPace]
-/// counts: a word, or its Chinese characters, Japanese morae (っ, ん and ー
-/// one each, a small ゃ part of the one before) or Korean syllables.
-int speechUnits(String language, WordToken token) {
-  switch (language) {
-    case 'zh':
-      return _hanRune.allMatches(token.text).length.clamp(1, 1 << 20);
-    case 'ko':
-      return _hangul.allMatches(token.text).length.clamp(1, 1 << 20);
-    case 'ja':
-      final kana = token.reading ?? token.text;
-      final morae = _kana.allMatches(kana).length - _smallKana.allMatches(kana).length;
-      // Kanji with no reading known: about two morae each.
-      final unread = token.reading == null ? _hanRune.allMatches(token.text).length * 2 : 0;
-      return (morae + unread).clamp(1, 1 << 20);
-    default:
-      return 1;
-  }
-}
 
 /// One video's subtitles, cut into words once and kept, so how much of it
 /// the learner knows is worked out again on this device whenever they
@@ -489,13 +484,13 @@ Future<LevelFeatures?> levelFeaturesOf(
   final index = <String, int>{};
   final lines = <List<int>>[];
   final starts = <int>[];
-  final lineUnits = <int>[];
-  var units = 0;
+  // Each line's words as the native core counts what they say.
+  final said = <List<List<String?>>>[];
   for (final (i, (start, _, text)) in cues.indexed) {
     if (i % 40 == 39) await Future<void>.delayed(Duration.zero);
     final tokens = learning.wordsOf(text);
     final row = <int>[];
-    var said = 0;
+    final spoken = <List<String?>>[];
     var first = true;
     for (final t in tokens ?? const <WordToken>[]) {
       if (!t.isWord) {
@@ -505,7 +500,7 @@ Future<LevelFeatures?> levelFeaturesOf(
       final sentenceStart = first;
       first = false;
       if (!KnownWords.counts(t)) continue;
-      said += speechUnits(language, t);
+      spoken.add([t.text, t.reading]);
       final key = KnownWords.tokenKey(t);
       final at = index.putIfAbsent(key, () {
         words.add(WordToken(t.text, null, isWord: true, lookup: t.lookup, language: t.language));
@@ -513,77 +508,37 @@ Future<LevelFeatures?> levelFeaturesOf(
       });
       row.add(!sentenceStart && looksLikeName(t) ? -at - 1 : at);
     }
-    units += said;
-    lineUnits.add(said);
+    said.add(spoken);
     lines.add(row);
     starts.add(start);
   }
   if (words.isEmpty) return null;
+  // How much is said and how fast, and whether the captions look broken:
+  // one call for the whole video (native/lumtub_core/src/level.rs).
+  final speech = _level({
+    'ask': 'speech',
+    'language': language,
+    'cues': [
+      for (final (start, end, text) in cues) [start, end, text]
+    ],
+    'said': said,
+  });
+  if (speech == null) return null;
+  final units = speech['units'];
   return LevelFeatures(
     language: language,
     automatic: automatic,
     words: words,
     lines: lines,
     starts: starts,
-    speech: speechSpan(cues),
-    units: units,
-    repeated: repeatedShare([for (final c in cues) c.$3]),
-    rushed: rushedShare(language, starts, lineUnits),
+    speech: speech['speech'] as int? ?? 0,
+    units: units is List ? units.fold<int>(0, (sum, u) => sum + (u is int ? u : 0)) : 0,
+    repeated: (speech['repeated'] as num? ?? 0).toDouble(),
+    rushed: (speech['rushed'] as num? ?? 0).toDouble(),
   );
 }
 
-/// How long [cues] are on screen, overlapping ones counted once.
-int speechSpan(List<(int, int, String)> cues) {
-  final spans = [
-    for (final (start, end, _) in cues)
-      if (end > start) (start, end)
-  ]..sort((a, b) => a.$1.compareTo(b.$1));
-  var total = 0;
-  int? from, to;
-  for (final (start, end) in spans) {
-    if (to == null || start > to) {
-      if (to != null) total += to - from!;
-      from = start;
-      to = end;
-    } else if (end > to) {
-      to = end;
-    }
-  }
-  if (to != null) total += to - from!;
-  return total;
-}
-
-/// The share of [lines] that say the line before again, when it comes
-/// three times or more in a row. Graded listening repeats on purpose, but
-/// seldom the same whole line three times running.
-double repeatedShare(List<String> lines) {
-  if (lines.length < 3) return 0;
-  var repeated = 0;
-  var run = 1;
-  for (var i = 1; i < lines.length; i++) {
-    final same = lines[i].trim().isNotEmpty && lines[i].trim() == lines[i - 1].trim();
-    run = same ? run + 1 : 1;
-    if (run == 3) repeated += 3;
-    if (run > 3) repeated++;
-  }
-  return repeated / lines.length;
-}
-
-/// The share of ten-second stretches with speech that say more than two
-/// and a half times what [language]'s everyday pace would: captions piled
-/// up, repeated or mistimed.
-double rushedShare(String language, List<int> starts, List<int> units) {
-  final limit = (_everydayPace[language] ?? 170) / 6 * 2.5;
-  final windows = <int, int>{};
-  for (final (i, start) in starts.indexed) {
-    if (units[i] > 0) windows.update(start ~/ 10000, (v) => v + units[i], ifAbsent: () => units[i]);
-  }
-  if (windows.isEmpty) return 0;
-  return windows.values.where((v) => v > limit).length / windows.length;
-}
-
 final _sentenceEnd = RegExp(r'[.!?…。！？]');
-final _han = RegExp(r'\p{Script=Han}', unicode: true);
 
 /// What a video's [LevelFeatures] say for one learner.
 @immutable
@@ -626,78 +581,41 @@ class LevelMeasure {
 ///
 /// With [chance], a word not known still counts by its chance of being
 /// known (the learner model): what is understood is the expected share.
-/// [learning] says which words are being learnt.
+/// [learning] says which words are being learnt. The callbacks are asked
+/// once a word here; the counting is the native core's, in one call
+/// (native/lumtub_core/src/level.rs).
 LevelMeasure measureLevel(
     LevelFeatures features, bool Function(WordToken word) knows, Set<int> characters,
     {double Function(WordToken word)? chance, bool Function(WordToken word)? learning}) {
   final known = [for (final w in features.words) knows(w)];
-  final partly = [
-    for (final (i, w) in features.words.indexed)
-      known[i] || chance == null ? 0.0 : chance(w).clamp(0.0, 1.0)
-  ];
-  final studied = learning == null
-      ? 0
-      : [for (final (i, w) in features.words.indexed) !known[i] && learning(w)]
-          .where((b) => b)
-          .length;
-  // The video's own known words add characters; [characters] (all the
-  // learner knows, shared between videos) is not copied for them.
-  final own = <int>{};
-  for (final (i, w) in features.words.indexed) {
-    if (known[i]) own.addAll(w.text.runes);
-  }
-  final cjk = features.language == 'zh' || features.language == 'ja';
-  final half = [
-    for (final (i, w) in features.words.indexed)
-      cjk &&
-          !known[i] &&
-          w.text.runes.length >= 2 &&
-          w.text.runes.every((c) =>
-              _han.hasMatch(String.fromCharCode(c)) && (characters.contains(c) || own.contains(c))),
-  ];
-  var said = 0;
-  var understood = 0.0;
-  final unknown = <int>{};
-  // Minute-long stretches starting every half minute: a line counts in
-  // the two that hold its start.
-  final windowSaid = <int, int>{};
-  final windowUnderstood = <int, double>{};
-  void add(int window, double got) {
-    windowSaid.update(window, (v) => v + 1, ifAbsent: () => 1);
-    windowUnderstood.update(window, (v) => v + got, ifAbsent: () => got);
-  }
-
-  for (final (n, line) in features.lines.indexed) {
-    final half30 = features.starts[n] ~/ 30000;
-    for (final raw in line) {
-      final i = raw >= 0 ? raw : -raw - 1;
-      // A name says nothing about what is understood, unless known.
-      if (raw < 0 && !known[i]) continue;
-      final got = known[i] ? 1.0 : math.max(half[i] ? 0.5 : 0.0, partly[i]);
-      said++;
-      understood += got;
-      if (!known[i]) unknown.add(i);
-      add(half30, got);
-      if (half30 > 0) add(half30 - 1, got);
-    }
-  }
-  // A stretch of few words (music, a pause, closing credits) tells
-  // nothing.
-  final shares = [
-    for (final MapEntry(key: w, value: count) in windowSaid.entries)
-      if (count >= 40) windowUnderstood[w]! / count,
-  ]..sort();
-  // Short clips count as half a minute of speech at least, so a few lines
-  // do not read as a torrent of words.
-  final minutes = features.speech.clamp(30000, 1 << 31) / 60000;
+  final answer = _level({
+    'ask': 'measure',
+    'features': {
+      'language': features.language,
+      'words': [for (final w in features.words) w.text],
+      'lines': features.lines,
+      'starts': features.starts,
+      'speech': features.speech,
+      'units': features.units,
+    },
+    'learner': {
+      'known': known,
+      if (chance != null)
+        'chance': [for (final (i, w) in features.words.indexed) known[i] ? 1.0 : chance(w)],
+      if (learning != null)
+        'learning': [for (final (i, w) in features.words.indexed) !known[i] && learning(w)],
+      'characters': characters.toList(),
+    },
+  });
+  double share(Object? v) => v is num ? v.toDouble() : 0;
   return LevelMeasure(
-    known: said == 0 ? 0 : understood / said,
-    said: said,
-    newWords: unknown.length,
-    perMinute: features.units / minutes,
-    newPerMinute: (said - understood) / minutes,
-    hardestMinute: shares.isEmpty ? null : shares[((shares.length - 1) * 0.1).floor()],
-    learning: studied,
+    known: share(answer?['known']),
+    said: answer?['said'] as int? ?? 0,
+    newWords: answer?['newWords'] as int? ?? 0,
+    perMinute: share(answer?['perMinute']),
+    newPerMinute: share(answer?['newPerMinute']),
+    hardestMinute: (answer?['hardestMinute'] as num?)?.toDouble(),
+    learning: answer?['learning'] as int? ?? 0,
   );
 }
 
@@ -1408,10 +1326,15 @@ class LevelVideos extends ChangeNotifier {
     }
   }
 
-  static LevelMeasure _measure(LevelFeatures features, Learning learning, KnownWords known) =>
-      measureLevel(features, (w) => known.knows(w) || learning.belowLevel(w),
-          known.characters(features.language),
-          chance: (w) => learning.chanceKnown(w, known), learning: known.learning);
+  static LevelMeasure _measure(LevelFeatures features, Learning learning, KnownWords known) {
+    // Every word's chance in one call, not one a word.
+    final chances = learning.chancesKnown(features.words, known);
+    final below = learning.belowLevelAll(features.words);
+    final at = {for (final (i, w) in features.words.indexed) w: i};
+    return measureLevel(
+        features, (w) => known.knows(w) || below[at[w]!], known.characters(features.language),
+        chance: (w) => chances[at[w]!], learning: known.learning);
+  }
 
   Future<LevelFeatures?> _loadFeatures(String id) async {
     final file = _featuresFile(id);

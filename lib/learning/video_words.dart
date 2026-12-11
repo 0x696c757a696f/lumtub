@@ -207,20 +207,26 @@ Future<VideoWords?> _videoWords(Learning learning, KnownWords known, List<String
       final key = KnownWords.tokenKey(t);
       row.add(key);
       languages.update(Learning.languageOf(t), (n) => n + 1, ifAbsent: () => 1);
-      if (tokens.putIfAbsent(key, () => t) == t) {
-        final p = known.markedKnown(t) ? 1.0 : learning.chanceKnown(t, known, now: now);
-        chance[key] = double.parse(p.toStringAsFixed(3));
-        if (known.knows(t) || learning.belowLevel(t)) {
-          knownKeys.add(key);
-          characters[Learning.languageOf(t)]?.addAll(t.text.runes);
-        } else if (known.learning(t)) {
-          learningKeys.add(key);
-        }
-      }
+      tokens.putIfAbsent(key, () => t);
     }
     keys.add(row);
   }
   if (tokens.isEmpty) return null;
+  // Every different word's chance in one call, not one a word.
+  final distinct = tokens.values.toList();
+  final chances = learning.chancesKnown(distinct, known, now: now);
+  final below = learning.belowLevelAll(distinct);
+  for (final (i, t) in distinct.indexed) {
+    final key = KnownWords.tokenKey(t);
+    final p = known.markedKnown(t) ? 1.0 : chances[i];
+    chance[key] = double.parse(p.toStringAsFixed(3));
+    if (known.knows(t) || below[i]) {
+      knownKeys.add(key);
+      characters[Learning.languageOf(t)]?.addAll(t.text.runes);
+    } else if (known.learning(t)) {
+      learningKeys.add(key);
+    }
+  }
   // A new Chinese or Japanese word made only of characters known from
   // other words counts as half known: its meaning can often be guessed.
   for (final MapEntry(:key, value: t) in tokens.entries) {

@@ -230,9 +230,14 @@ void main() {
           await make((_) async => online ? http.Response('{}', 200) : http.Response('busy', 503));
       scrobbler.begin('abcdefghijk');
       await listen(scrobbler, advance, 40);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // The listen is sent, refused and written in the background: on a
+      // busy runner that takes longer than a fixed short wait.
+      final queue = File('${folder.path}/queue.json');
+      for (var i = 0; i < 100 && !queue.existsSync(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
       expect(scrobbler.waiting, 1);
-      expect(File('${folder.path}/queue.json').existsSync(), isTrue);
+      expect(queue.existsSync(), isTrue);
 
       final again = Scrobbler(MockClient((_) async => http.Response('{}', 200)))
         ..queueFile = File('${folder.path}/queue.json');

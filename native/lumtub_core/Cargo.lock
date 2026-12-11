@@ -1736,6 +1736,7 @@ dependencies = [
  "ml-dsa",
  "num-bigint 0.5.1",
  "oo7",
+ "regex",
  "reqwest",
  "ring",
  "rquickjs",

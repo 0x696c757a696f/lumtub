@@ -127,6 +127,9 @@ curve25519-dalek = { version = "5", default-features = false }
 num-bigint = "0.5"
 ring = "0.17"
 whatlang = "0.18"
+# Patterns over text from yt-dlp, libmpv and servers (failure.rs); linear time,
+# the version Lindera already brings.
+regex = "1.13"
 # Japanese, Korean and Chinese cut into words (words.rs), with the
 # dictionary a learning pack downloads; none is built in.
 lindera = { version = "7.0.0", default-features = false, features = ["mmap"] }

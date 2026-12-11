@@ -12,7 +12,6 @@ import 'media_url_policy.dart';
 import 'native_core.dart';
 import 'player_settings.dart';
 import 'relay_servers.dart';
-import 'video_codec.dart';
 
 /// The public server networks that can fetch a video in place of YouTube.
 enum RelayKind { piped, invidious }
@@ -267,44 +266,39 @@ class PipedVideo {
       ({for (final s in video) s.height}.toList()..sort((a, b) => b.compareTo(a)));
 
   /// [heights] of the streams [settings] allows.
-  List<int> heightsFor(PlayerSettings settings) => ({
-        for (final s in video)
-          if (FormatPolicy.allowsName(settings, s.codec)) s.height
-      }.toList()
-        ..sort((a, b) => b.compareTo(a)));
+  List<int> heightsFor(PlayerSettings settings) => [
+        for (final h in _pick(settings)['heights'] as List? ?? const []) h as int,
+      ];
 
   /// The video stream for [settings]: the highest allowed height in the
-  /// first preferred allowed codec that has one, as the yt-dlp expression would pick.
+  /// first preferred allowed codec that has one, as the yt-dlp expression
+  /// would pick (native/lumtub_core/src/stream_pick.rs).
   PipedStream? pickVideo(PlayerSettings settings) {
-    final streams = video.where((s) => FormatPolicy.allowsName(settings, s.codec)).toList();
-    if (streams.isEmpty) return null;
-    final limit = settings.maxHeight;
-    var allowed = streams.where((s) => limit == 0 || s.height <= limit).toList();
-    if (allowed.isEmpty) {
-      final lowest = streams.map((s) => s.height).reduce((a, b) => a < b ? a : b);
-      allowed = streams.where((s) => s.height == lowest).toList();
-    }
-    int better(PipedStream a, PipedStream b) =>
-        a.height != b.height ? b.height.compareTo(a.height) : b.bitrate.compareTo(a.bitrate);
-    // Quality strategy has no codec preference: the best picture wins.
-    if (settings.strategyNow == PlaybackStrategy.quality) return (allowed..sort(better)).first;
-    for (final codec in FormatPolicy.codecOrder(settings)) {
-      final matching = allowed.where((s) => VideoCodec.of(s.codec) == codec).toList()..sort(better);
-      if (matching.isNotEmpty) return matching.first;
-    }
-    return (allowed..sort(better)).first;
+    final at = _pick(settings)['video'];
+    return at is int ? video[at] : null;
   }
 
+  /// The sound for [settings]: the best within the audio quality setting.
   PipedStream? pickAudio(PlayerSettings settings) {
-    if (audio.isEmpty) return null;
-    final limit = switch (settings.audioQuality) {
-      AudioQuality.best => null,
-      AudioQuality.medium => 128000,
-      AudioQuality.low => 64000,
-    };
-    final sorted = [...audio]..sort((a, b) => b.bitrate.compareTo(a.bitrate));
-    return sorted.where((s) => limit == null || s.bitrate <= limit * 1.1).firstOrNull ??
-        sorted.last;
+    final at = _pick(settings)['audio'];
+    return at is int ? audio[at] : null;
+  }
+
+  /// lumtub_core's picks among [video] and [audio] for [settings], asked
+  /// once per settings: the streams cross the FFI once.
+  Map<String, dynamic> _pick(PlayerSettings settings) {
+    final core = NativeCore.instance;
+    if (core == null) return const {};
+    final key = FormatPolicy.settingsJson(settings);
+    final cache = _relayPicks[this] ??= {};
+    return cache[key] ??= core.streamPick(jsonEncode({
+      'ask': 'relay',
+      'settings': jsonDecode(key),
+      'video': [
+        for (final s in video) [s.height, s.codec, s.bitrate]
+      ],
+      'audio': [for (final s in audio) s.bitrate],
+    }));
   }
 
   /// An mpv EDL address joining the picked video and audio, or null when
@@ -318,6 +312,9 @@ class PipedVideo {
     return 'edl://${part(v.url)};${part(a.url)}';
   }
 }
+
+/// [PipedVideo._pick]'s answers, by video and settings.
+final _relayPicks = Expando<Map<String, Map<String, dynamic>>>('relay picks');
 
 /// Finds playable streams on Piped servers. Piped servers fetch the video
 /// from YouTube and pass it on, so YouTube's per-connection throttling of

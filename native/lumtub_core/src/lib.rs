@@ -35,6 +35,7 @@ pub mod downloads;
 mod edge_drm;
 pub mod edge_tts;
 pub mod embed;
+pub mod failure;
 pub mod feed;
 pub mod filter;
 pub mod format_policy;
@@ -96,6 +97,8 @@ pub mod speech_cloud;
 pub mod store;
 pub mod store_texts;
 pub mod stream_config;
+pub mod stream_pick;
+pub mod subscription_import;
 pub mod subtitles;
 pub mod suggestions;
 pub mod sync_crypto;
@@ -110,6 +113,7 @@ pub mod tv_browse;
 pub mod tv_history;
 pub mod update;
 pub mod vault;
+pub mod video_facts;
 pub mod vtt;
 pub mod wander;
 pub mod wander_fetch;
@@ -123,5 +127,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    84
+    85
 }

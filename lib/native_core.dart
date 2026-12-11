@@ -984,6 +984,52 @@ class NativeCore {
     return error == null ? null : '$error';
   }
 
+  late final _failure = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_failure');
+  late final _messageIs = library.lookupFunction<Bool Function(Uint32, Pointer<Uint8>, Size),
+      bool Function(int, Pointer<Uint8>, int)>('lumtub_message_is');
+
+  /// What went wrong, read from yt-dlp's, libmpv's or a request's text
+  /// (native/lumtub_core/src/failure.rs): [request] is `{ask: classify,
+  /// messages}`, `{ask: error, text, types}` or `{ask: download, text}`.
+  Map<String, dynamic> failure(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _failure)));
+
+  /// Whether one libmpv or yt-dlp [message] passes [test]; it runs for each
+  /// message libmpv logs, so it takes no JSON.
+  bool messageIs(MessageTest test, String message) =>
+      withText(message, (bytes, length) => _messageIs(test.index, bytes, length));
+
+  late final Pointer<Utf8> Function(Pointer<Uint8> answer, int length) playerFacts =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_player_facts');
+  late final Pointer<Utf8> Function(Pointer<Uint8> answer, int length) playerWhy =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_player_why');
+  late final Pointer<Utf8> Function(Pointer<Uint8> request, int length) listingFacts =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_listing_facts');
+
+  late final Pointer<Utf8> Function(Pointer<Uint8> bytes, int length) subscriptionImport =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subscription_import');
+
+  late final Pointer<Utf8> Function(Pointer<Uint8> request, int length) releaseUpdated =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_release_updated');
+
+  late final Pointer<Utf8> Function(Pointer<Uint8> html, int length) postPageFacts =
+      library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_post_page_facts');
+
+  late final _streamPick = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_stream_pick');
+
+  /// Which streams play when Lumtub picks them itself (live above 1080p,
+  /// live HLS, Piped and Invidious): the JSON [request] of
+  /// native/lumtub_core/src/stream_pick.rs, answered as a map.
+  Map<String, dynamic> streamPick(String request) => _answer(take(withText(request, _streamPick)));
+
   Pointer<Utf8> Function(Pointer<Uint8>, int)? _cutAudio;
   // Looked up once, when first used: a core without them still loads.
   late final _setLanguage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
@@ -1230,4 +1276,16 @@ class TlsSeen {
   final String group;
   final bool postQuantum;
   final DateTime at;
+}
+
+/// The tests of [NativeCore.messageIs], in the core's numbering.
+enum MessageTest {
+  /// About a subtitle request.
+  subtitle,
+
+  /// libmpv's "Failed to open" with nothing else.
+  bareOpen,
+
+  /// An HTTP status with no address that says which request failed.
+  unattributedHttp,
 }

@@ -928,16 +928,15 @@ String? releaseTagOfRedirect(String repository, String? location) {
 }
 
 /// When the release [tag] was last updated, from a github.com releases
-/// Atom feed: the `<updated>` of the entry that links to its page.
+/// Atom feed: the `<updated>` of the entry that links to its page, read by
+/// lumtub_core (native/lumtub_core/src/feed.rs).
 @visibleForTesting
 String? publishedInFeed(String atom, String tag) {
-  for (final entry in RegExp(r'<entry>([\s\S]*?)</entry>').allMatches(atom)) {
-    final body = entry[1]!;
-    final link = RegExp(r'<link[^>]*href="([^"]+)"').firstMatch(body)?[1];
-    if (link == null || !link.endsWith('/releases/tag/$tag')) continue;
-    return RegExp(r'<updated>([^<]+)</updated>').firstMatch(body)?[1]?.trim();
-  }
-  return null;
+  final core = NativeCore.instance;
+  final answer =
+      core?.take(core.withText(jsonEncode({'atom': atom, 'tag': tag}), core.releaseUpdated));
+  final updated = answer == null ? null : jsonDecode(answer);
+  return updated is String ? updated : null;
 }
 
 /// A release shaped like the API's for [tag], listing the package for

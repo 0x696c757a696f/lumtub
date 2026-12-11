@@ -413,12 +413,13 @@ pub fn plan(vtt: &str) -> Plan {
     Plan { cues, pieces }
 }
 
-/// How good a place to cut between [prev] and [next] is: 3 after a stop or
-/// a comma, 2 at a space, 1 between two letters of a script written without
-/// spaces (inside a word, as likely as not), 0 nowhere.
+/// How good a place to cut between [prev] and [next] is: 4 after a stop or
+/// a comma, 3 at a space, 2 between two letters of a script written
+/// without spaces where a word likely ends ([word_edge]), 1 between two
+/// other such letters (inside a word, as likely as not), 0 nowhere.
 fn quality(prev: char, next: char) -> u8 {
     if cjk_stop(prev) && !dart_space(next) {
-        return 3;
+        return 4;
     }
     if dart_space(next) {
         if dart_space(prev) {
@@ -427,30 +428,71 @@ fn quality(prev: char, next: char) -> u8 {
         let mut one = [0u8; 4];
         let prev = prev.encode_utf8(&mut one);
         return if clause_tail(prev) || sentence_end(prev) {
-            3
+            4
         } else {
-            2
+            3
         };
     }
     if joins_unspaced(prev, next) {
-        return 1;
+        return if word_edge(prev, next) { 2 } else { 1 };
     }
     0
 }
 
+/// Chinese characters that end a word: particles after one.
+const ENDS_WORD: &str = "的了着吗呢吧啊呀们地得";
+/// Chinese characters that start a word: conjunctions and prepositions.
+const STARTS_WORD: &str = "和与或但而就也都还又再被把在从向对给让并却才";
+
+fn hiragana(c: char) -> bool {
+    matches!(c as u32, 0x3040..=0x309f)
+}
+
+fn katakana(c: char) -> bool {
+    matches!(c as u32, 0x30a0..=0x30ff | 0x31f0..=0x31ff)
+}
+
+fn han(c: char) -> bool {
+    matches!(c as u32, 0x3400..=0x4dbf | 0x4e00..=0x9fff | 0xf900..=0xfaff)
+}
+
+/// Whether a word likely ends between [prev] and [next], two letters of a
+/// script written without spaces: after a Chinese particle or before a
+/// conjunction or preposition, or where Japanese kana turn to kanji or to
+/// the other kana.
+fn word_edge(prev: char, next: char) -> bool {
+    ENDS_WORD.contains(prev)
+        || STARTS_WORD.contains(next)
+        || hiragana(prev) && (han(next) || katakana(next))
+        || katakana(prev) && (han(next) || hiragana(next))
+}
+
 /// How far from where a piece should end [split_like] looks, in shares. A
 /// place is kept only within half a share and costs at most its distance
-/// plus 0.15 of a share, so one further off than a share never beats it
-/// and, chosen for want of one, is dropped anyway: the answer is the same
-/// as looking everywhere, and each piece looks at about two shares of
+/// plus 0.75 of a share, so one further off than 1.25 shares never beats
+/// it and, chosen for want of one, is dropped anyway: the answer is the
+/// same as looking everywhere, and each piece looks at about 2.5 shares of
 /// characters (widths are at least 1), n + m in all.
-const REACH: f64 = 1.0;
+const REACH: f64 = 1.25;
+
+/// What a place of each [quality] costs on top of its distance, in shares:
+/// a cut inside a word only where no better place is near.
+fn penalty(quality: u8) -> f64 {
+    match quality {
+        4 => 0.0,
+        3 => 0.15,
+        2 => 0.3,
+        _ => 0.75,
+    }
+}
 
 /// [text] cut into as many pieces as [weights], each about as wide as its
-/// share: after punctuation, else at a space, never inside a word. Where
-/// no such place is near where a piece should end, that piece is left
-/// empty and its words show with the next one's. Just [text] when there
-/// is nowhere to cut at all.
+/// share: after punctuation, else at a space, else where a word likely
+/// ends, else between two letters of a script written without spaces, so
+/// each piece shows with the words it says. Where there is no place at
+/// all near where a piece should end, that piece is left empty and its
+/// words show with the next one's. Just [text] when there is nowhere to
+/// cut at all.
 ///
 /// O(n + m log n) for n characters and m [weights]: each piece looks only
 /// at places within [REACH] shares of where it should end.
@@ -487,10 +529,10 @@ pub fn split_like(text: &str, weights: &[i64]) -> Vec<String> {
                 break;
             }
             let q = quality(chars[k - 1].1, chars[k].1);
-            if q < 2 {
+            if q == 0 {
                 continue;
             }
-            let cost = distance + f64::from(3 - q) * 0.15 * share;
+            let cost = distance + penalty(q) * share;
             if cost < best_cost {
                 best_cost = cost;
                 best = Some(k);
@@ -659,18 +701,50 @@ mod tests {
             ["我们今天，", "去公园散步"]
         );
         assert_eq!(split_like("abcd", &[1, 1]), ["abcd"]);
-        // Never inside a word: a translation with nowhere to cut shows whole.
+        // Where a word likely ends rather than inside one.
         assert_eq!(
             split_like("能够提起公诉的执法部门。", &[24, 10]),
-            ["能够提起公诉的执法部门。"]
+            ["能够提起公诉的", "执法部门。"]
         );
-        // A piece with no place near its end shows with the next one.
         assert_eq!(
             split_like(
                 "我的意思是那种可以逮捕人而不用担心，遭到训斥",
                 &[10, 10, 10]
             ),
-            ["", "我的意思是那种可以逮捕人而不用担心，", "遭到训斥"]
+            ["我的意思是那种", "可以逮捕人而不用担心，", "遭到训斥"]
+        );
+        assert_eq!(
+            split_like(
+                "昨日の夜、東京でとても大きな地震がありましたが被害はありませんでした",
+                &[20, 20, 20]
+            ),
+            [
+                "昨日の夜、東京でとても",
+                "大きな地震がありましたが",
+                "被害はありませんでした"
+            ]
+        );
+        // A long sentence with no punctuation still shows piece by piece
+        // with its lines, never whole from its first line on.
+        assert_eq!(
+            split_like(
+                "我的意思是那种可以逮捕人而不用担心遭到训斥的执法部门",
+                &[30, 30, 30]
+            ),
+            [
+                "我的意思是那种可以逮捕人",
+                "而不用担心",
+                "遭到训斥的执法部门"
+            ]
+        );
+        // Inside a word only where nothing better is near.
+        assert_eq!(
+            split_like("新冠疫情期间反亚裔仇恨犯罪", &[1, 1]),
+            ["新冠疫情期间", "反亚裔仇恨犯罪"]
+        );
+        assert_eq!(
+            split_like("一二三四五六七八", &[1, 1]),
+            ["一二三四", "五六七八"]
         );
     }
 
@@ -692,10 +766,10 @@ mod tests {
             let (mut best, mut best_cost) = (None, f64::INFINITY);
             for k in last + 1..chars.len() {
                 let q = quality(chars[k - 1], chars[k]);
-                if q < 2 {
+                if q == 0 {
                     continue;
                 }
-                let cost = (before[k] as f64 - target).abs() + f64::from(3 - q) * 0.15 * share;
+                let cost = (before[k] as f64 - target).abs() + penalty(q) * share;
                 if cost < best_cost {
                     best_cost = cost;
                     best = Some(k);
@@ -743,10 +817,14 @@ mod tests {
             seed ^= seed << 17;
             seed % n
         };
-        let alphabet = ['a', 'b', ' ', ',', '.', '我', '们', '，', '。', '!'];
+        let alphabet = [
+            'a', 'b', ' ', ',', '.', '我', '们', '，', '。', '!', 'の', 'カ', '的', '和',
+        ];
         for _ in 0..3000 {
             let len = 1 + next(80) as usize;
-            let text: String = (0..len).map(|_| alphabet[next(10) as usize]).collect();
+            let text: String = (0..len)
+                .map(|_| alphabet[next(alphabet.len() as u64) as usize])
+                .collect();
             // Some weights zero or below, as timings can make them.
             let weights: Vec<i64> = (0..2 + next(8))
                 .map(|_| next(30) as i64 - if next(10) == 0 { 10 } else { 0 })

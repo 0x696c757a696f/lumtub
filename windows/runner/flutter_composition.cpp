@@ -1,6 +1,8 @@
 #include "flutter_composition.h"
 
+#include <d3d10.h>
 #include <d3d11.h>
+#include <d3d11_4.h>
 #include <dcomp.h>
 #include <dxgi1_2.h>
 #include <wrl/client.h>
@@ -25,6 +27,9 @@ using CreateForHwnd = HRESULT(STDMETHODCALLTYPE*)(
     const DXGI_SWAP_CHAIN_FULLSCREEN_DESC*, IDXGIOutput*, IDXGISwapChain1**);
 
 CreateForHwnd original = nullptr;
+// Whether Flutter's swap chains go into a visual; when not, the hook only
+// protects the engine's device (ProtectDevice) and hands every call on.
+bool compose = false;
 
 struct View {
   ComPtr<IDCompositionDesktopDevice> device;
@@ -83,6 +88,32 @@ void Show(HWND window, View& view) {
   }
 }
 
+// ANGLE's raster and resource (IO thread) contexts share one Direct3D 11
+// device and its immediate context, which is not safe to use from two
+// threads at once. Flutter 3.50's ANGLE no longer keeps the IO thread's GL
+// calls (uploading decoded images) out of the raster thread's present
+// (flutter/flutter#196618), and Skia's resources were corrupted: the app
+// crashed in flutter_windows.dll (GrGpuResource::release) when the pointer
+// moved while the home page loaded its pictures (lumtub#443). With
+// multithread protection every call on the device's context, and DXGI's
+// present on it, takes the device's lock. Done once per device.
+void ProtectDevice(IUnknown* device) {
+  if (!device) return;
+  ComPtr<ID3D10Multithread> d3d10;
+  if (SUCCEEDED(device->QueryInterface(IID_PPV_ARGS(&d3d10)))) {
+    d3d10->SetMultithreadProtected(TRUE);
+    return;
+  }
+  ComPtr<ID3D11Device> d3d11;
+  if (FAILED(device->QueryInterface(IID_PPV_ARGS(&d3d11)))) return;
+  ComPtr<ID3D11DeviceContext> context;
+  d3d11->GetImmediateContext(&context);
+  ComPtr<ID3D11Multithread> multithread;
+  if (context && SUCCEEDED(context.As(&multithread))) {
+    multithread->SetMultithreadProtected(TRUE);
+  }
+}
+
 HRESULT STDMETHODCALLTYPE
 CreateSwapChainForHwnd(IDXGIFactory2* factory, IUnknown* device, HWND window,
                        const DXGI_SWAP_CHAIN_DESC1* desc,
@@ -92,6 +123,7 @@ CreateSwapChainForHwnd(IDXGIFactory2* factory, IUnknown* device, HWND window,
     return original(factory, device, window, desc, fullscreen, output,
                     swap_chain);
   }
+  ProtectDevice(device);
   std::lock_guard<std::mutex> guard(lock);
   // The engine's own swap chain, when it gets the window's after all.
   auto made_by_original = [&]() {
@@ -167,12 +199,12 @@ bool CanCompose() {
 void Install() {
   if (original) return;
   char setting[8] = {};
-  if (::GetEnvironmentVariableA("LUMTUB_FLUTTER_COMPOSITION", setting,
+  const bool turned_off =
+      ::GetEnvironmentVariableA("LUMTUB_FLUTTER_COMPOSITION", setting,
                                 sizeof(setting)) > 0 &&
-      std::strcmp(setting, "0") == 0) {
-    return;
-  }
-  if (!CanCompose()) return;
+      std::strcmp(setting, "0") == 0;
+  compose = !turned_off && CanCompose();
+  // Taken over even without composition, to protect the engine's device.
   ComPtr<IDXGIFactory2> factory;
   if (FAILED(::CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) return;
   // Every factory of the process shares this table in dxgi.dll.
@@ -187,11 +219,11 @@ void Install() {
   ::FlushInstructionCache(::GetCurrentProcess(), slot, sizeof(void*));
 }
 
-bool Installed() { return original != nullptr; }
+bool Installed() { return original != nullptr && compose; }
 
 void Attach(HWND view) {
   std::lock_guard<std::mutex> guard(lock);
-  if (!original) return;
+  if (!original || !compose) return;
   View& found = views[view];
   found.attached = true;
   Show(view, found);

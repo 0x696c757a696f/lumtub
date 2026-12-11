@@ -201,3 +201,10 @@ path = "fuzz_targets/subtitle_list.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "minidump"
+path = "fuzz_targets/minidump.rs"
+test = false
+doc = false
+bench = false

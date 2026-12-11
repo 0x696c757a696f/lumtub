@@ -74,6 +74,7 @@ extension LifecycleActions on AppController {
       }
       await AppLog.open(directories.logs);
       logInfo('Lumtub $appVersion started · ${Platform.operatingSystemVersion}');
+      unawaited(_reportLastRun(directories.logs.path));
       final history = HistoryStore(directories);
       searchHistory = SearchHistory(
           File('${directories.data.path}${Platform.pathSeparator}search_history.json'));
@@ -498,6 +499,17 @@ extension LifecycleActions on AppController {
     unawaited(initialize());
   }
 
+  /// A crash ends the process before anything can be logged, so the next
+  /// start says what ended the last run (lib/native_core.dart).
+  Future<void> _reportLastRun(String logs) async {
+    try {
+      final report = await Isolate.run(() => NativeCore.lastRunBegin(logs));
+      if (report != null) logWarn(report);
+    } catch (e) {
+      logDebug(() => 'Could not read how the last run ended: $e');
+    }
+  }
+
   /// Saves everything and releases the player before the window closes;
   /// dispose() alone does not run when Windows ends the process.
   Future<void> shutdown({bool install = true}) async {
@@ -536,6 +548,7 @@ extension LifecycleActions on AppController {
     }
     videoController = null;
     await player?.dispose();
+    NativeCore.lastRunEnd();
     logInfo('Lumtub exited normally');
     await AppLog.current?.flush();
   }

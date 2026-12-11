@@ -302,7 +302,8 @@ class StreamResolver {
   bool Function()? bothFamilies;
 
   /// Whether a video taken for a bot is asked once more with the cookie
-  /// sign-in (设置 › 网络, off by default). Only a video played in the
+  /// sign-in (设置 › 网络, off by default), right after the refusal and
+  /// before other clients or a PO token are tried. Only a video played in the
   /// foreground, at most [BlockedSignIn.perHour] times an hour; for
   /// [BlockedSignIn.remember] after a refusal the first request already
   /// goes signed in.
@@ -916,6 +917,31 @@ class StreamResolver {
       await Future<void>.delayed(const Duration(seconds: 2));
       result = await run(signed: signed);
     }
+    // With the switch on, a bot check goes to the account at once: other
+    // clients and a PO token take seconds each and keep the address flagged.
+    var signedTried = signedFirst;
+    if (_failed(result) &&
+        !signed &&
+        !signedTried &&
+        !background &&
+        signedIn &&
+        botCheck.hasMatch(result.stderr.toString()) &&
+        blockedSignIn.usable != null) {
+      blockedSignIn.noteBlocked();
+      if (blockedSignIn.take()) {
+        signedTried = true;
+        logInfo('$videoId was taken for a bot; asking signed in at once '
+            '(${blockedSignIn.usedThisHour} this hour)');
+        final again = await run(signed: true);
+        if (_failed(again)) {
+          logInfo('$videoId failed signed in too (${_lastLine(again)}); trying the other ways');
+        } else {
+          signed = true;
+          result = again;
+          if (blockedSignIn.tell()) onSignedInPlay?.call(videoId);
+        }
+      }
+    }
     if (_failed(result) &&
         !live &&
         !signed &&
@@ -991,7 +1017,7 @@ class StreamResolver {
     if (!_failed(result) && !signed) blockedSignIn.noteAnswered();
     if (_failed(result) &&
         !signed &&
-        !signedFirst &&
+        !signedTried &&
         !background &&
         signedIn &&
         botCheck.hasMatch(result.stderr.toString()) &&

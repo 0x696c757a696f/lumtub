@@ -453,6 +453,29 @@ void main() {
     expect(cookies.written, hasLength(1), reason: 'prefetches never use the account');
   }, skip: Platform.isWindows ? 'uses a shell script' : null);
 
+  test('with the setting on, a bot check goes to the account before other clients or a PO token',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
+    addTearDown(() => dir.delete(recursive: true));
+    final log = File('${dir.path}/log');
+    final script = File('${dir.path}/fake-yt-dlp');
+    await script.writeAsString('#!/bin/sh\necho "\$*" >> ${log.path}\n'
+        'case "\$*" in *--cookies*) ;; *) echo "ERROR: [youtube] dQw4w9WgXcQ: Sign in to confirm you\'re not a bot" >&2; exit 1;; esac\n'
+        'cat <<\'JSON\'\n${jsonEncode(_info())}\nJSON\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final tokens = _FakeTokens(dir.path);
+    final resolver = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'))
+      ..members = _FakeCookies.new
+      ..signInWhenBlocked = (() => true)
+      ..poTokens = tokens;
+    final video = await resolver.resolve('dQw4w9WgXcQ', 'ytdl');
+    expect(video.info['id'], 'dQw4w9WgXcQ');
+    final runs = log.readAsLinesSync();
+    expect(runs, hasLength(2));
+    expect(runs.last, contains('--cookies'));
+    expect(tokens.asked, 0);
+  }, skip: Platform.isWindows ? 'uses a shell script' : null);
+
   test('right after a bot check the next video is asked signed in from the start', () async {
     final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
     addTearDown(() => dir.delete(recursive: true));

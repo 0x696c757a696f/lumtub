@@ -463,7 +463,7 @@ class _Study extends StatelessWidget {
 
     switch (run.step) {
       case StudyStep.blind:
-        final seconds = (blindEnd(run.lines, run.current) - run.current.start).inSeconds;
+        final seconds = (run.current.blindEnd - run.current.start).inSeconds;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

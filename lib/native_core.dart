@@ -1050,6 +1050,30 @@ class NativeCore {
   /// native/lumtub_core/src/stream_pick.rs, answered as a map.
   Map<String, dynamic> streamPick(String request) => _answer(take(withText(request, _streamPick)));
 
+  late final _subtitleFonts = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_fonts');
+
+  /// Which font draws a subtitle line where libass has no fallback: the
+  /// JSON [request] of native/lumtub_core/src/subtitle_fonts.rs.
+  Map<String, dynamic> subtitleFonts(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _subtitleFonts)));
+
+  late final _subtitleRows = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_rows');
+
+  /// The subtitle list's rows: the JSON [request] of
+  /// native/lumtub_core/src/subtitle_rows.rs, a whole track in one call.
+  Map<String, dynamic> subtitleRows(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _subtitleRows)));
+
+  late final _studyFlow = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_study_flow');
+
+  /// 精学 stretches and parts of lines: the JSON [request] of
+  /// native/lumtub_core/src/study_flow.rs, a whole track in one call.
+  Map<String, dynamic> studyFlow(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _studyFlow)));
+
   Pointer<Utf8> Function(Pointer<Uint8>, int)? _cutAudio;
   // Looked up once, when first used: a core without them still loads.
   late final _setLanguage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),

@@ -858,8 +858,8 @@ Ok, finita la chicca.
                     'https://www.youtube.com/api/timedtext?v=$lang&lang=$lang&kind=asr&tlang=$second',
                 kind: SubtitleKind.translated)))
             .readAsString();
-        for (final main in [dartSubtitleCues(originalText), dartSubtitleCues(asr)]) {
-          final rows = pairSubtitleCues(main, dartSubtitleCues(translatedText));
+        for (final main in [parseSubtitleCues(originalText), parseSubtitleCues(asr)]) {
+          final rows = pairSubtitleCues(main, parseSubtitleCues(translatedText));
           expect(
               rows.every(
                   (r) => r.cue.text.trim().isNotEmpty && (r.second?.trim().isNotEmpty ?? false)),

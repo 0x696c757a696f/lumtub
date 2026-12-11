@@ -6,7 +6,7 @@ void main() {
       'WEBVTT\n\n00:00:01.000 --> 00:00:02.500 align:start\n<c>Hello</c> &amp; hi\n\n00:00:02.500 --> 00:00:04.000\nHello &amp; hi\nworld\n';
   const srt = '1\r\n01:02:03,040 --> 01:02:04,500\r\n{\\an8}Line one\r\nLine two\r\n\r\n';
 
-  for (final (name, parse) in [('native', parseSubtitleCues), ('Dart', dartSubtitleCues)]) {
+  for (final (name, parse) in [('native', parseSubtitleCues)]) {
     test('$name: reads WebVTT and SRT lines with their times', () {
       final lines = parse(vtt);
       expect([for (final c in lines) (c.start.inMilliseconds, c.end.inMilliseconds, c.text)],
@@ -28,7 +28,7 @@ void main() {
   }
 
   test('finds the line at a position', () {
-    final cues = dartSubtitleCues(vtt);
+    final cues = parseSubtitleCues(vtt);
     expect(cueIndexAt(cues, Duration.zero), -1);
     expect(cueIndexAt(cues, const Duration(milliseconds: 1500)), 0);
     expect(cueIndexAt(cues, const Duration(seconds: 3)), 1);
@@ -36,10 +36,10 @@ void main() {
   });
 
   test('writes SRT', () {
-    final srt = toSrt(dartSubtitleCues(vtt));
+    final srt = toSrt(parseSubtitleCues(vtt));
     expect(srt,
         '1\n00:00:01,000 --> 00:00:02,500\nHello & hi\n\n2\n00:00:02,500 --> 00:00:04,000\nworld\n\n');
-    expect(dartSubtitleCues(srt).map((c) => c.text), ['Hello & hi', 'world']);
+    expect(parseSubtitleCues(srt).map((c) => c.text), ['Hello & hi', 'world']);
   });
 
   test('short caption lines join into whole sentences for reading', () {

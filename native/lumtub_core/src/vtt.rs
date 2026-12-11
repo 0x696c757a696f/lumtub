@@ -34,7 +34,7 @@ const MS: Micros = 1000;
 const GAP: Micros = 1200 * MS;
 
 /// JavaScript's `\s`, which Dart's `RegExp` uses.
-fn js_space(c: char) -> bool {
+pub(crate) fn js_space(c: char) -> bool {
     matches!(
         c,
         '\t' | '\n' | '\u{0B}' | '\u{0C}' | '\r' | ' ' | '\u{A0}' | '\u{1680}' | '\u{2000}'
@@ -49,7 +49,7 @@ fn js_space(c: char) -> bool {
 }
 
 /// What Dart's `String.trim` removes.
-fn dart_space(c: char) -> bool {
+pub(crate) fn dart_space(c: char) -> bool {
     c.is_whitespace() || c == '\u{FEFF}'
 }
 

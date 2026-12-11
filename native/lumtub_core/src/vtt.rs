@@ -445,15 +445,15 @@ const ENDS_WORD: &str = "的了着吗呢吧啊呀们地得";
 const STARTS_WORD: &str = "和与或但而就也都还又再被把在从向对给让并却才";
 
 fn hiragana(c: char) -> bool {
-    matches!(c as u32, 0x3040..=0x309F)
+    matches!(c as u32, 0x3040..=0x309f)
 }
 
 fn katakana(c: char) -> bool {
-    matches!(c as u32, 0x30A0..=0x30FF | 0x31F0..=0x31FF)
+    matches!(c as u32, 0x30a0..=0x30ff | 0x31f0..=0x31ff)
 }
 
 fn han(c: char) -> bool {
-    matches!(c as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF)
+    matches!(c as u32, 0x3400..=0x4dbf | 0x4e00..=0x9fff | 0xf900..=0xfaff)
 }
 
 /// Whether a word likely ends between [prev] and [next], two letters of a
@@ -718,7 +718,11 @@ mod tests {
                 "昨日の夜、東京でとても大きな地震がありましたが被害はありませんでした",
                 &[20, 20, 20]
             ),
-            ["昨日の夜、東京でとても", "大きな地震がありましたが", "被害はありませんでした"]
+            [
+                "昨日の夜、東京でとても",
+                "大きな地震がありましたが",
+                "被害はありませんでした"
+            ]
         );
         // A long sentence with no punctuation still shows piece by piece
         // with its lines, never whole from its first line on.
@@ -727,14 +731,21 @@ mod tests {
                 "我的意思是那种可以逮捕人而不用担心遭到训斥的执法部门",
                 &[30, 30, 30]
             ),
-            ["我的意思是那种可以逮捕人", "而不用担心", "遭到训斥的执法部门"]
+            [
+                "我的意思是那种可以逮捕人",
+                "而不用担心",
+                "遭到训斥的执法部门"
+            ]
         );
         // Inside a word only where nothing better is near.
         assert_eq!(
             split_like("新冠疫情期间反亚裔仇恨犯罪", &[1, 1]),
             ["新冠疫情期间", "反亚裔仇恨犯罪"]
         );
-        assert_eq!(split_like("一二三四五六七八", &[1, 1]), ["一二三四", "五六七八"]);
+        assert_eq!(
+            split_like("一二三四五六七八", &[1, 1]),
+            ["一二三四", "五六七八"]
+        );
     }
 
     /// [split_like]'s choice of places, looking at every place.
@@ -806,7 +817,9 @@ mod tests {
             seed ^= seed << 17;
             seed % n
         };
-        let alphabet = ['a', 'b', ' ', ',', '.', '我', '们', '，', '。', '!', 'の', 'カ', '的', '和'];
+        let alphabet = [
+            'a', 'b', ' ', ',', '.', '我', '们', '，', '。', '!', 'の', 'カ', '的', '和',
+        ];
         for _ in 0..3000 {
             let len = 1 + next(80) as usize;
             let text: String = (0..len)

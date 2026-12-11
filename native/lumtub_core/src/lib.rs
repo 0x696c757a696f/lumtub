@@ -18,6 +18,7 @@ pub mod ass;
 pub mod backup;
 pub mod browser_sign_in;
 pub mod caption_lines;
+pub mod caption_sync;
 pub mod cast;
 pub mod cast_lan;
 pub mod cast_mkv;

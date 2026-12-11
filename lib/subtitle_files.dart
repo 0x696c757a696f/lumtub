@@ -250,7 +250,91 @@ class SubtitleFiles {
     return file.path;
   }
 
+  /// How many milliseconds each track a channel uploaded is moved to its
+  /// speech, by its address without `tlang`; YouTube's translations of it
+  /// are timed like it and move with it.
+  final _moves = <String, Future<int>>{};
+
+  /// The longest wait for the automatic captions a track is matched with.
+  static const _speechWait = Duration(seconds: 8);
+
+  /// The track at [url], moved to when its words are spoken where a
+  /// channel's own captions run ahead of the speech or behind it (TV
+  /// captions typed live trail the speaker; others were timed to another
+  /// cut of the video). YouTube's automatic captions of the same video
+  /// time every word to the sound, so they tell how far off it is.
   Future<String> _get(String url) async {
+    final speech = _speechOf(url);
+    final fetching = _download(url);
+    if (speech == null) return fetching;
+    fetching.ignore();
+    final uri = Uri.parse(url);
+    final translated = uri.queryParameters.containsKey('tlang');
+    final original = translated
+        ? uri.replace(queryParameters: {...uri.queryParameters}..remove('tlang')).toString()
+        : url;
+    final pending =
+        _moves[original] ??= _moveOf(original, speech, translated ? _download(original) : fetching);
+    final text = await fetching;
+    final by = await pending;
+    if (by == 0) return text;
+    return NativeCore.instance?.captionShifted(text, by) ?? text;
+  }
+
+  /// How far [original] is moved to match [speech]; 0 when either can't
+  /// be had or they don't say enough of the same words to tell.
+  Future<int> _moveOf(String original, String speech, Future<String> track) async {
+    final core = NativeCore.instance;
+    if (core == null) return 0;
+    try {
+      final heard = _heard(speech).timeout(_speechWait);
+      // Its failure is met below, once the track is in.
+      heard.ignore();
+      final by = core.captionOffset(await track, await heard);
+      if (by != 0) {
+        final lang = Uri.parse(original).queryParameters['lang'];
+        logInfo('Subtitles $lang moved ${by > 0 ? 'later' : 'earlier'} by ${by.abs()} ms '
+            'to match the speech');
+      }
+      return by;
+    } catch (e) {
+      logDebug(() => 'Subtitles not matched with the speech: $e');
+      // Asked again next time.
+      unawaited(Future(() => _moves.remove(original)));
+      return 0;
+    }
+  }
+
+  /// The automatic captions at [speech]; in the language alone (`en` for
+  /// `en-US`) when YouTube has none in the language and region.
+  Future<String> _heard(String speech) async {
+    try {
+      return await _download(speech);
+    } on _Refused {
+      final uri = Uri.parse(speech);
+      final lang = uri.queryParameters['lang']!;
+      if (!lang.contains('-')) rethrow;
+      return _download(uri.replace(
+          queryParameters: {...uri.queryParameters, 'lang': lang.split('-').first}).toString());
+    }
+  }
+
+  /// The automatic captions of the video a track a channel uploaded at
+  /// [url] is in, in its language; null for other tracks.
+  static String? _speechOf(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !uri.path.endsWith('/api/timedtext')) return null;
+    if (!(uri.host == 'youtube.com' || uri.host.endsWith('.youtube.com'))) return null;
+    final query = {...uri.queryParameters};
+    if (query['kind'] == 'asr' || (query['lang'] ?? '').isEmpty) return null;
+    query
+      ..remove('tlang')
+      ..remove('name')
+      ..['kind'] = 'asr';
+    return uri.replace(queryParameters: query).toString();
+  }
+
+  Future<String> _download(String url) async {
     final uri = Uri.parse(url);
     if (uri.scheme == 'file') {
       // 语音识别's own file. Asked in another language it is refused like
@@ -730,13 +814,15 @@ class WebVtt {
   static int width(String text) => text.length + unspacedScript.allMatches(text).length;
 
   /// [text] cut into as many pieces as [weights], each about as wide as its
-  /// share: after punctuation, else at a space, never inside a word. Where
-  /// no such place is near where a piece should end, that piece is left
-  /// empty and its words show with the next one's. Just [text] when there
-  /// is nowhere to cut at all.
+  /// share: after punctuation, else at a space, else where a word likely
+  /// ends, else between two letters of a script written without spaces, so
+  /// each piece shows with the words it says. Where there is no place at
+  /// all near where a piece should end, that piece is left empty and its
+  /// words show with the next one's. Just [text] when there is nowhere to
+  /// cut at all.
   ///
   /// O(n + m log n) for n characters and m [weights]: each piece looks only
-  /// at places within one share of where it should end (see [_reach]).
+  /// at places within [_reach] shares of where it should end.
   static List<String> splitLike(String text, List<int> weights) {
     text = text.trim();
     final total = weights.fold(0, (a, b) => a + b);
@@ -748,14 +834,18 @@ class WebVtt {
       before.add(before.last + width(c));
     }
     final full = before.last;
+    // 4 after a stop or a comma, 3 at a space, 2 between letters of a
+    // script written without spaces where a word likely ends, 1 between
+    // other such letters, 0 nowhere.
     int quality(int k) {
       final prev = chars[k - 1], next = chars[k];
-      if (_cjkStop.hasMatch(prev) && next.trim().isNotEmpty) return 3;
+      if (_cjkStop.hasMatch(prev) && next.trim().isNotEmpty) return 4;
       if (next.trim().isEmpty) {
         return prev.trim().isEmpty
             ? 0
-            : (_clauseTail.hasMatch(prev) || _sentenceEnd.hasMatch(prev) ? 3 : 2);
+            : (_clauseTail.hasMatch(prev) || _sentenceEnd.hasMatch(prev) ? 4 : 3);
       }
+      if (_unspaced(prev, next)) return _wordEdge(prev, next) ? 2 : 1;
       return 0;
     }
 
@@ -777,7 +867,7 @@ class WebVtt {
         if (before[k] > target && (distance > bestCost || distance > reach)) break;
         final q = quality(k);
         if (q == 0) continue;
-        final cost = distance + (3 - q) * 0.15 * share;
+        final cost = distance + _penalty[q] * share;
         if (cost < bestCost) {
           bestCost = cost;
           best = k;
@@ -807,11 +897,33 @@ class WebVtt {
 
   /// How far from where a piece should end [splitLike] looks, in shares. A
   /// place is kept only within half a share and costs at most its distance
-  /// plus 0.15 of a share, so one further off than a share never beats it
-  /// and, chosen for want of one, is dropped anyway: the answer is the same
-  /// as looking everywhere, and each piece looks at about two shares of
-  /// characters (widths are at least 1), n + m in all.
-  static const _reach = 1.0;
+  /// plus 0.75 of a share, so one further off than 1.25 shares never beats
+  /// it and, chosen for want of one, is dropped anyway: the answer is the
+  /// same as looking everywhere, and each piece looks at about 2.5 shares
+  /// of characters (widths are at least 1), n + m in all.
+  static const _reach = 1.25;
+
+  /// What a place of each quality costs on top of its distance, in shares:
+  /// a cut inside a word only where no better place is near.
+  static const _penalty = [0.75, 0.75, 0.3, 0.15, 0.0];
+
+  /// Chinese characters that end a word (particles after one) and that
+  /// start one (conjunctions and prepositions).
+  static const _endsWord = '的了着吗呢吧啊呀们地得';
+  static const _startsWord = '和与或但而就也都还又再被把在从向对给让并却才';
+  static final _hiragana = RegExp(r'[\u3040-\u309F]');
+  static final _katakana = RegExp(r'[\u30A0-\u30FF\u31F0-\u31FF]');
+  static final _han = RegExp(r'[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]');
+
+  /// Whether a word likely ends between [prev] and [next], two letters of a
+  /// script written without spaces: after a Chinese particle or before a
+  /// conjunction or preposition, or where Japanese kana turn to kanji or to
+  /// the other kana.
+  static bool _wordEdge(String prev, String next) =>
+      _endsWord.contains(prev) ||
+      _startsWord.contains(next) ||
+      _hiragana.hasMatch(prev) && (_han.hasMatch(next) || _katakana.hasMatch(next)) ||
+      _katakana.hasMatch(prev) && (_han.hasMatch(next) || _hiragana.hasMatch(next));
 
   /// The first index of [before] (never decreasing) at or past [width].
   static int _firstFrom(List<int> before, double width) {

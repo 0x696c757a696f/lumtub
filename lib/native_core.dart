@@ -78,6 +78,12 @@ class NativeCore {
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_vtt_cues'),
         _vttSplit = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_vtt_split'),
+        _captionOffset = library.lookupFunction<
+            Int64 Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size),
+            int Function(Pointer<Uint8>, int, Pointer<Uint8>, int)>('lumtub_caption_offset'),
+        _captionShifted = library.lookupFunction<
+            Pointer<Utf8> Function(Pointer<Uint8>, Size, Int64),
+            Pointer<Utf8> Function(Pointer<Uint8>, int, int)>('lumtub_caption_shifted'),
         _captionTranslationLines = library.lookupFunction<
             Pointer<Utf8> Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size),
             Pointer<Utf8> Function(
@@ -277,6 +283,20 @@ class NativeCore {
   /// Translations cut like the lines they go beside, for [json]
   /// `[[text, [weight…]]…]`, as JSON `[[piece…]…]`.
   String? vttSplit(String json) => take(withText(json, _vttSplit));
+  final int Function(Pointer<Uint8> track, int length, Pointer<Uint8> speech, int speechLength)
+      _captionOffset;
+  final Pointer<Utf8> Function(Pointer<Uint8> vtt, int length, int by) _captionShifted;
+
+  /// How many milliseconds a track's own captions [track] must move to
+  /// start when the automatic captions [speech] hear their words: 0 when
+  /// they already do, or too little matches to tell
+  /// (native/lumtub_core/src/caption_sync.rs).
+  int captionOffset(String track, String speech) =>
+      withText(track, (t, tl) => withText(speech, (s, sl) => _captionOffset(t, tl, s, sl)));
+
+  /// [vtt] with every cue and word time [by] milliseconds later.
+  String? captionShifted(String vtt, int by) =>
+      take(withText(vtt, (v, l) => _captionShifted(v, l, by)));
   final bool Function(Pointer<Uint8> source, int length, Pointer<Uint8> target, int targetLength)
       _looksLike;
 

@@ -331,7 +331,39 @@ final class VideoSink: @unchecked Sendable {
     return output
   }
 
+  /// Names the colours of a picture whose decoder named none, as Android's
+  /// decoder is told (lumtub-media-builds): BT.709 from 1280 wide or more
+  /// than 576 lines, BT.601 below, standard range. Left untagged, the
+  /// system layer guesses, and an HD picture shown with BT.601 comes out
+  /// warm and too red. Pictures that carry their own are left as they are.
+  private static func tagColours(_ buffer: CVPixelBuffer) {
+    guard CVPixelBufferIsPlanar(buffer),
+      CVBufferCopyAttachment(buffer, kCVImageBufferYCbCrMatrixKey, nil) == nil
+    else { return }
+    let width = CVPixelBufferGetWidth(buffer)
+    let height = CVPixelBufferGetHeight(buffer)
+    let hd = width >= 1280 || height > 576
+    CVBufferSetAttachment(
+      buffer, kCVImageBufferYCbCrMatrixKey,
+      hd ? kCVImageBufferYCbCrMatrix_ITU_R_709_2 : kCVImageBufferYCbCrMatrix_ITU_R_601_4,
+      .shouldPropagate)
+    if CVBufferCopyAttachment(buffer, kCVImageBufferColorPrimariesKey, nil) == nil {
+      CVBufferSetAttachment(
+        buffer, kCVImageBufferColorPrimariesKey,
+        hd
+          ? kCVImageBufferColorPrimaries_ITU_R_709_2
+          : height == 576 ? kCVImageBufferColorPrimaries_EBU_3213 : kCVImageBufferColorPrimaries_SMPTE_C,
+        .shouldPropagate)
+    }
+    if CVBufferCopyAttachment(buffer, kCVImageBufferTransferFunctionKey, nil) == nil {
+      CVBufferSetAttachment(
+        buffer, kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_ITU_R_709_2,
+        .shouldPropagate)
+    }
+  }
+
   private func enqueue(_ buffer: CVPixelBuffer) -> Bool {
+    Self.tagColours(buffer)
     var format: CMVideoFormatDescription?
     guard CMVideoFormatDescriptionCreateForImageBuffer(
       allocator: kCFAllocatorDefault, imageBuffer: buffer, formatDescriptionOut: &format) == noErr,

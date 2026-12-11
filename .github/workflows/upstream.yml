@@ -10,8 +10,12 @@ name: Upstream updates
 # opens an issue instead.
 #
 # Every day, after lumtub-media-builds' daily run (04:47) has built the iOS
-# libmpv of main's recipe, the iOS libmpv alone is pinned too, so a recipe
-# change is in use the next day; only iOS is built for it.
+# libmpv of main's recipe, the iOS and Windows libmpv alone are pinned too,
+# so a recipe change is in use the next day and every release ships the
+# newest Windows libmpv; only the platforms that changed are built for it.
+# Weekly updates whose build already ended without being merged (a failure,
+# or main moved on) are looked for again from main instead of waiting for
+# the next week.
 on:
   schedule:
     - cron: '37 5 * * 2'
@@ -32,28 +36,42 @@ jobs:
           persist-credentials: true  # zizmor: ignore[artipacked] this job pushes with git
           ref: main
       - name: Look for newer versions
+        id: look
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           DAILY: ${{ github.event.schedule == '17 8 * * *' }}
         run: |
           set -euo pipefail
-          if [[ "$DAILY" != true ]]; then
+          mode=full
+          if [[ "$DAILY" == true ]]; then
+            mode=daily
+            ahead=$(gh api "repos/$GH_REPO/compare/main...deps/upstream" --jq .ahead_by 2>/dev/null || echo 0)
+            if [[ "$ahead" != 0 ]]; then
+              # Updates still building on deps/upstream are not pushed over;
+              # once their build has ended without a merge they are stale.
+              head=$(gh api "repos/$GH_REPO/commits/deps/upstream" --jq .sha)
+              ended=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?branch=deps/upstream&head_sha=$head&per_page=1" --jq '.workflow_runs[0].status // "none"')
+              if [[ "$ended" != completed ]]; then
+                echo "deps/upstream is still building ($ended); the daily pins wait for it."
+                echo "mode=none" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "deps/upstream's build ended without a merge; looking again from main."
+              mode=full
+            fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [[ "$mode" == daily ]]; then
+            python3 .github/scripts/upstream.py daily
+          else
             python3 .github/scripts/upstream.py
-            exit 0
           fi
-          # The weekly updates still waiting on deps/upstream are not
-          # pushed over; they carry the iOS libmpv along when they merge.
-          ahead=$(gh api "repos/$GH_REPO/compare/main...deps/upstream" --jq .ahead_by 2>/dev/null || echo 0)
-          if [[ "$ahead" != 0 ]]; then
-            echo "deps/upstream still waits to merge; the iOS libmpv is left to it."
-            exit 0
-          fi
-          python3 .github/scripts/upstream.py ios
       - name: Push and build
+        if: steps.look.outputs.mode != 'none'
         env:
           GH_TOKEN: ${{ github.token }}
-          DAILY: ${{ github.event.schedule == '17 8 * * *' }}
+          MODE: ${{ steps.look.outputs.mode }}
         run: |
           set -euo pipefail
           if git diff --quiet; then exit 0; fi
@@ -63,14 +81,16 @@ jobs:
           git switch -c deps/upstream
           git commit -qaF "$RUNNER_TEMP/upstream-commit.txt"
           git push --force origin deps/upstream
-          # The daily run changes only the iOS libmpv: only iOS is built.
-          if [[ "$DAILY" == true ]]; then
-            gh workflow run build.yml --ref deps/upstream -f platforms=ios
-          else
-            gh workflow run build.yml --ref deps/upstream
+          # The daily pins build only the platforms they change; both at
+          # once build everything, so one build decides the merge.
+          platforms=all
+          if [[ "$MODE" == daily ]]; then
+            mapfile -t changed < "$RUNNER_TEMP/upstream-platforms.txt"
+            if [[ ${#changed[@]} == 1 ]]; then platforms=${changed[0]}; fi
           fi
+          gh workflow run build.yml --ref deps/upstream -f platforms="$platforms"
       - name: Report what needs reading
-        if: github.event.schedule != '17 8 * * *'
+        if: steps.look.outputs.mode == 'full'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

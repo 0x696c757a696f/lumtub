@@ -1,11 +1,14 @@
 //! What YouTube, yt-dlp, SponsorBlock, DeArrow and a transcription server
 //! answer, and the text inside: every parser of the JSON pages and of the
-//! titles, counts, times and tokens in them.
+//! titles, counts, times and tokens in them, yt-dlp's and libmpv's error
+//! text, the stream picks made from yt-dlp's formats, the song a video's
+//! title and description name, and the home feed's mix.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
 use lumtub_core::{
-    ass, comment_action, comments, counts, downloads, filter, hashes, innertube, insights, listing,
-    lists, live_chat, posts, quick, resolved, taste, tv_browse, web_account,
+    ass, comment_action, comments, counts, downloads, failure, feed, feed_mix, filter, hashes,
+    innertube, insights, listing, lists, live_chat, posts, quick, resolved, scrobble, stream_pick,
+    taste, tv_browse, video_facts, web_account,
 };
 use serde_json::Value;
 
@@ -31,6 +34,28 @@ fuzz_target!(|data: &[u8]| {
     let _ = ass::parse(text);
     let _ = filter::title_language(text);
     let _ = lists::parse(text, "fuzz");
+    let _ = video_facts::Facts::from_player(text);
+    let _ = video_facts::Facts::from_listing(text, "dQw4w9WgXcQ");
+    let _ = video_facts::player_why(text);
+    let _ = posts::page_facts(text);
+    let _ = feed::release_updated(text, "v1");
+    let _ = scrobble::answer(text);
+    let _ = feed_mix::answer(text);
+    let _ = scrobble::clean_song_title(text);
+    let _ = scrobble::split_artist_title(text);
+    let song = scrobble::Video {
+        seconds: Some(200),
+        title: text.to_owned(),
+        channel: text.to_owned(),
+        description: format!("Provided to YouTube by x\n{text}"),
+        in_music_category: true,
+        ..scrobble::Video::default()
+    };
+    let _ = scrobble::song_of(&song);
+    let _ = failure::answer(text);
+    let _ = failure::classify(&text.lines().collect::<Vec<_>>());
+    let _ = failure::is_unattributed_http_error(text);
+    let _ = stream_pick::answer(text);
     let mut lines = text.splitn(3, '\n');
     if let (Some(action), Some(from), Some(to)) = (lines.next(), lines.next(), lines.next()) {
         let _ = comment_action::action_for(action, from, to);
@@ -56,6 +81,10 @@ fuzz_target!(|data: &[u8]| {
     let _ = tv_browse::page(&value, false);
     let _ = tv_browse::page(&value, true);
     let _ = resolved::summary(&value, &resolved::Ask::default());
+    let settings = Default::default();
+    let _ = stream_pick::live_split(&value, &settings, 1080);
+    let _ = stream_pick::live_hls(&value, &settings);
+    let _ = stream_pick::taller_split_hls(&value, &settings, 0);
     let _ = downloads::Formats::parse(&value);
     let _ = hashes::segments(&value, "dQw4w9WgXcQ", &["sponsor".into()]);
     let _ = hashes::branding(&value, "dQw4w9WgXcQ");

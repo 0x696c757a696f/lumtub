@@ -306,10 +306,11 @@ String secondCopyOwnText(String text) => text.split(RegExp(r'\n\s*\n')).first.tr
 /// [outline] is the outline's width for a letter one unit wide. [scale]
 /// sizes everything in it, for a libmpv without secondary-sub-scale.
 ///
-/// [runs] splits a line mixing scripts into stretches each in its family
-/// (Android and iOS, where libass has no fallback); null where the line's
-/// style font draws it all. A stretch with no family is in the line's own
-/// font. [second] tells the second subtitle's lines from the main one's.
+/// [runs] splits the lines mixing scripts into stretches each in its
+/// family (Android and iOS, where libass has no fallback), all of one side
+/// at once; null for a line its style font draws whole. A stretch with no
+/// family is in the line's own font. [second] tells the second subtitle's
+/// lines from the main one's.
 String secondAss(List<SubtitleCue> cues, PlayerSettings settings,
     {required double outline,
     double room = 0,
@@ -318,7 +319,9 @@ String secondAss(List<SubtitleCue> cues, PlayerSettings settings,
     double aspect = 16 / 9,
     double scale = 1,
     bool blurred = false,
-    List<({String text, String? family})>? Function(String text, {required bool second})? runs}) {
+    List<List<({String text, String? family})>?> Function(List<String> lines,
+            {required bool second})?
+        runs}) {
   font ??= settings.secondaryFont.isEmpty
       ? 'sans-serif'
       : PlayerSettings.fontForThisSystem(settings.secondaryFont);
@@ -363,25 +366,36 @@ String secondAss(List<SubtitleCue> cues, PlayerSettings settings,
   String ass(String text) =>
       text.replaceAll('{', '(').replaceAll('}', ')').replaceAll(RegExp(r'\r?\n'), r'\N');
   // Each stretch of a line mixing scripts in its own family.
-  String fonts(String text, {required bool second}) {
-    final parts = runs?.call(text, second: second);
-    if (parts == null) return ass(text);
+  List<String> fonts(List<String> lines, {required bool second}) {
+    final split = runs?.call(lines, second: second);
     // Back to the line's own font: the style's, or the main subtitle's.
     final own = second ? '' : main?.font ?? '';
-    return parts
-        .map((r) => '{\\fn${(r.family ?? own).replaceAll(RegExp(r'[{}\\,]'), ' ')}}${ass(r.text)}')
-        .join();
+    return [
+      for (final (i, line) in lines.indexed)
+        switch (split?[i]) {
+          final parts? => parts
+              .map((r) =>
+                  '{\\fn${(r.family ?? own).replaceAll(RegExp(r'[{}\\,]'), ' ')}}${ass(r.text)}')
+              .join(),
+          null => ass(line),
+        },
+    ];
   }
 
   // 模糊翻译: libass blurs the outline alone when there is one, so the
   // letters lose it and are blurred themselves, as the Flutter view blurs.
   final blur = blurred ? '{\\bord0\\shad0\\blur${(size * blurEms).toStringAsFixed(1)}}' : '';
-  String second(String text) =>
-      '$blur${fonts(LibassLayout.wrap(text, room, font: settings.secondaryFont, bold: settings.subtitleBold), second: true)}';
+  final secondText = [
+    for (final line in fonts([
+      for (final cue in cues)
+        LibassLayout.wrap(cue.text, room, font: settings.secondaryFont, bold: settings.subtitleBold)
+    ], second: true))
+      '$blur$line'
+  ];
   if (main == null || main.cues.isEmpty) {
-    for (final cue in cues) {
+    for (final (i, cue) in cues.indexed) {
       out.writeln(
-          'Dialogue: 0,${stamp(cue.start)},${stamp(cue.end)},Default,,0,0,0,,${second(cue.text)}');
+          'Dialogue: 0,${stamp(cue.start)},${stamp(cue.end)},Default,,0,0,0,,${secondText[i]}');
     }
     return out.toString();
   }
@@ -397,14 +411,11 @@ String secondAss(List<SubtitleCue> cues, PlayerSettings settings,
   final gap = '{\\alpha&HFF&\\fs${(unit * 6 / 32).toStringAsFixed(2)}}\\h';
   // Broken as Lumtub's copy of the main subtitle breaks them, blank lines
   // left out as there.
-  final mainText = [
+  final mainText = fonts([
     for (final cue in main.cues)
-      fonts(
-          LibassLayout.wrap(cue.text, main.room, font: main.wrapFont, bold: settings.subtitleBold)
-              .replaceAll(RegExp(r'\n\s*\n'), '\n'),
-          second: false)
-  ];
-  final secondText = [for (final cue in cues) second(cue.text)];
+      LibassLayout.wrap(cue.text, main.room, font: main.wrapFont, bold: settings.subtitleBold)
+          .replaceAll(RegExp(r'\n\s*\n'), '\n')
+  ], second: false);
   final times = <Duration>{
     for (final cue in cues) ...[cue.start, cue.end],
     for (final cue in main.cues) ...[cue.start, cue.end]

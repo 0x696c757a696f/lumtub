@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -271,67 +270,39 @@ class LessonQuery {
 
 /// How well a lesson's title matches [tag] (the learner's level): 2 when
 /// it names it, 1 when it names no level, 0 when it names only others.
-int lessonFit(String title, String? tag) {
-  if (tag == null) return 1;
-  final named = [
-    for (final m in _levelNames.allMatches(title.toUpperCase()))
-      m[0]!.replaceAll(RegExp(r'\s+'), '')
-  ];
-  if (named.isEmpty) return 1;
-  return named.contains(tag.toUpperCase().replaceAll(' ', '')) ? 2 : 0;
+/// Each title goes to the native core once (native/lumtub_core/src/level.rs);
+/// without it every title fits as one naming no level.
+int lessonFit(String title, String? tag) => lessonFits([title], tag).single;
+
+/// [lessonFit] of each of [titles], those not asked before in one call.
+List<int> lessonFits(List<String> titles, String? tag) {
+  if (tag == null) return [for (final _ in titles) 1];
+  final key = '$tag\n';
+  final missing = {
+    for (final t in titles)
+      if (!_fits.containsKey(key + t)) t
+  }.toList();
+  if (missing.isNotEmpty) {
+    if (_fits.length + missing.length > 20000) _fits.clear();
+    final answer = _level({'ask': 'fits', 'titles': missing, 'tag': tag});
+    final fits = answer?['fits'];
+    for (final (i, t) in missing.indexed) {
+      _fits[key + t] = fits is List && i < fits.length && fits[i] is int ? fits[i] as int : 1;
+    }
+  }
+  return [for (final t in titles) _fits[key + t]!];
 }
 
-final _levelNames = RegExp(r'\b(?:N[1-5]|HSK\s?[1-9]|TOPIK\s?I{1,2}|[ABC][12])\b');
+/// [lessonFit] answers by tag and title, so a list sorted again asks
+/// nothing.
+final _fits = <String, int>{};
 
-/// How fast people of each language speak at an everyday pace, in the
-/// unit that language is best counted in ([speechUnits]): words for
-/// languages written with spaces, Chinese characters, Japanese morae,
-/// Korean syllables. Starting points from studies of speech rate (2026-11
-/// review), to be tuned against the videos learners watch.
-const _everydayPace = {
-  'en': 170,
-  'es': 170,
-  'it': 165,
-  'fr': 165,
-  'pt': 160,
-  'de': 140,
-  'ru': 130,
-  'zh': 260,
-  'ja': 400,
-  'ko': 300
-};
-
-/// Slower than this share of the everyday pace is slow, faster than
-/// [_fastPace] fast.
-const _slowPace = 0.8;
-const _fastPace = 1.2;
+Map<String, dynamic>? _level(Map<String, Object?> request) {
+  final answer = NativeCore.instance?.level(request);
+  return answer == null || answer.isEmpty ? null : answer;
+}
 
 enum SpeechPace { slow, moderate, fast }
-
-final _hanRune = RegExp(r'\p{Script=Han}', unicode: true);
-final _hangul = RegExp(r'[가-힣]');
-final _kana = RegExp(r'[ぁ-ゖァ-ヺー]');
-final _smallKana = RegExp(r'[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]');
-
-/// How much of the language [token] says, in the unit [_everydayPace]
-/// counts: a word, or its Chinese characters, Japanese morae (っ, ん and ー
-/// one each, a small ゃ part of the one before) or Korean syllables.
-int speechUnits(String language, WordToken token) {
-  switch (language) {
-    case 'zh':
-      return _hanRune.allMatches(token.text).length.clamp(1, 1 << 20);
-    case 'ko':
-      return _hangul.allMatches(token.text).length.clamp(1, 1 << 20);
-    case 'ja':
-      final kana = token.reading ?? token.text;
-      final morae = _kana.allMatches(kana).length - _smallKana.allMatches(kana).length;
-      // Kanji with no reading known: about two morae each.
-      final unread = token.reading == null ? _hanRune.allMatches(token.text).length * 2 : 0;
-      return (morae + unread).clamp(1, 1 << 20);
-    default:
-      return 1;
-  }
-}
 
 /// One video's subtitles, cut into words once and kept, so how much of it
 /// the learner knows is worked out again on this device whenever they
@@ -489,13 +460,13 @@ Future<LevelFeatures?> levelFeaturesOf(
   final index = <String, int>{};
   final lines = <List<int>>[];
   final starts = <int>[];
-  final lineUnits = <int>[];
-  var units = 0;
+  // Each line's words as the native core counts what they say.
+  final said = <List<List<String?>>>[];
   for (final (i, (start, _, text)) in cues.indexed) {
     if (i % 40 == 39) await Future<void>.delayed(Duration.zero);
     final tokens = learning.wordsOf(text);
     final row = <int>[];
-    var said = 0;
+    final spoken = <List<String?>>[];
     var first = true;
     for (final t in tokens ?? const <WordToken>[]) {
       if (!t.isWord) {
@@ -505,7 +476,7 @@ Future<LevelFeatures?> levelFeaturesOf(
       final sentenceStart = first;
       first = false;
       if (!KnownWords.counts(t)) continue;
-      said += speechUnits(language, t);
+      spoken.add([t.text, t.reading]);
       final key = KnownWords.tokenKey(t);
       final at = index.putIfAbsent(key, () {
         words.add(WordToken(t.text, null, isWord: true, lookup: t.lookup, language: t.language));
@@ -513,77 +484,37 @@ Future<LevelFeatures?> levelFeaturesOf(
       });
       row.add(!sentenceStart && looksLikeName(t) ? -at - 1 : at);
     }
-    units += said;
-    lineUnits.add(said);
+    said.add(spoken);
     lines.add(row);
     starts.add(start);
   }
   if (words.isEmpty) return null;
+  // How much is said and how fast, and whether the captions look broken:
+  // one call for the whole video (native/lumtub_core/src/level.rs).
+  final speech = _level({
+    'ask': 'speech',
+    'language': language,
+    'cues': [
+      for (final (start, end, text) in cues) [start, end, text]
+    ],
+    'said': said,
+  });
+  if (speech == null) return null;
+  final units = speech['units'];
   return LevelFeatures(
     language: language,
     automatic: automatic,
     words: words,
     lines: lines,
     starts: starts,
-    speech: speechSpan(cues),
-    units: units,
-    repeated: repeatedShare([for (final c in cues) c.$3]),
-    rushed: rushedShare(language, starts, lineUnits),
+    speech: speech['speech'] as int? ?? 0,
+    units: units is List ? units.fold<int>(0, (sum, u) => sum + (u is int ? u : 0)) : 0,
+    repeated: (speech['repeated'] as num? ?? 0).toDouble(),
+    rushed: (speech['rushed'] as num? ?? 0).toDouble(),
   );
 }
 
-/// How long [cues] are on screen, overlapping ones counted once.
-int speechSpan(List<(int, int, String)> cues) {
-  final spans = [
-    for (final (start, end, _) in cues)
-      if (end > start) (start, end)
-  ]..sort((a, b) => a.$1.compareTo(b.$1));
-  var total = 0;
-  int? from, to;
-  for (final (start, end) in spans) {
-    if (to == null || start > to) {
-      if (to != null) total += to - from!;
-      from = start;
-      to = end;
-    } else if (end > to) {
-      to = end;
-    }
-  }
-  if (to != null) total += to - from!;
-  return total;
-}
-
-/// The share of [lines] that say the line before again, when it comes
-/// three times or more in a row. Graded listening repeats on purpose, but
-/// seldom the same whole line three times running.
-double repeatedShare(List<String> lines) {
-  if (lines.length < 3) return 0;
-  var repeated = 0;
-  var run = 1;
-  for (var i = 1; i < lines.length; i++) {
-    final same = lines[i].trim().isNotEmpty && lines[i].trim() == lines[i - 1].trim();
-    run = same ? run + 1 : 1;
-    if (run == 3) repeated += 3;
-    if (run > 3) repeated++;
-  }
-  return repeated / lines.length;
-}
-
-/// The share of ten-second stretches with speech that say more than two
-/// and a half times what [language]'s everyday pace would: captions piled
-/// up, repeated or mistimed.
-double rushedShare(String language, List<int> starts, List<int> units) {
-  final limit = (_everydayPace[language] ?? 170) / 6 * 2.5;
-  final windows = <int, int>{};
-  for (final (i, start) in starts.indexed) {
-    if (units[i] > 0) windows.update(start ~/ 10000, (v) => v + units[i], ifAbsent: () => units[i]);
-  }
-  if (windows.isEmpty) return 0;
-  return windows.values.where((v) => v > limit).length / windows.length;
-}
-
 final _sentenceEnd = RegExp(r'[.!?…。！？]');
-final _han = RegExp(r'\p{Script=Han}', unicode: true);
 
 /// What a video's [LevelFeatures] say for one learner.
 @immutable
@@ -626,78 +557,41 @@ class LevelMeasure {
 ///
 /// With [chance], a word not known still counts by its chance of being
 /// known (the learner model): what is understood is the expected share.
-/// [learning] says which words are being learnt.
+/// [learning] says which words are being learnt. The callbacks are asked
+/// once a word here; the counting is the native core's, in one call
+/// (native/lumtub_core/src/level.rs).
 LevelMeasure measureLevel(
     LevelFeatures features, bool Function(WordToken word) knows, Set<int> characters,
     {double Function(WordToken word)? chance, bool Function(WordToken word)? learning}) {
   final known = [for (final w in features.words) knows(w)];
-  final partly = [
-    for (final (i, w) in features.words.indexed)
-      known[i] || chance == null ? 0.0 : chance(w).clamp(0.0, 1.0)
-  ];
-  final studied = learning == null
-      ? 0
-      : [for (final (i, w) in features.words.indexed) !known[i] && learning(w)]
-          .where((b) => b)
-          .length;
-  // The video's own known words add characters; [characters] (all the
-  // learner knows, shared between videos) is not copied for them.
-  final own = <int>{};
-  for (final (i, w) in features.words.indexed) {
-    if (known[i]) own.addAll(w.text.runes);
-  }
-  final cjk = features.language == 'zh' || features.language == 'ja';
-  final half = [
-    for (final (i, w) in features.words.indexed)
-      cjk &&
-          !known[i] &&
-          w.text.runes.length >= 2 &&
-          w.text.runes.every((c) =>
-              _han.hasMatch(String.fromCharCode(c)) && (characters.contains(c) || own.contains(c))),
-  ];
-  var said = 0;
-  var understood = 0.0;
-  final unknown = <int>{};
-  // Minute-long stretches starting every half minute: a line counts in
-  // the two that hold its start.
-  final windowSaid = <int, int>{};
-  final windowUnderstood = <int, double>{};
-  void add(int window, double got) {
-    windowSaid.update(window, (v) => v + 1, ifAbsent: () => 1);
-    windowUnderstood.update(window, (v) => v + got, ifAbsent: () => got);
-  }
-
-  for (final (n, line) in features.lines.indexed) {
-    final half30 = features.starts[n] ~/ 30000;
-    for (final raw in line) {
-      final i = raw >= 0 ? raw : -raw - 1;
-      // A name says nothing about what is understood, unless known.
-      if (raw < 0 && !known[i]) continue;
-      final got = known[i] ? 1.0 : math.max(half[i] ? 0.5 : 0.0, partly[i]);
-      said++;
-      understood += got;
-      if (!known[i]) unknown.add(i);
-      add(half30, got);
-      if (half30 > 0) add(half30 - 1, got);
-    }
-  }
-  // A stretch of few words (music, a pause, closing credits) tells
-  // nothing.
-  final shares = [
-    for (final MapEntry(key: w, value: count) in windowSaid.entries)
-      if (count >= 40) windowUnderstood[w]! / count,
-  ]..sort();
-  // Short clips count as half a minute of speech at least, so a few lines
-  // do not read as a torrent of words.
-  final minutes = features.speech.clamp(30000, 1 << 31) / 60000;
+  final answer = _level({
+    'ask': 'measure',
+    'features': {
+      'language': features.language,
+      'words': [for (final w in features.words) w.text],
+      'lines': features.lines,
+      'starts': features.starts,
+      'speech': features.speech,
+      'units': features.units,
+    },
+    'learner': {
+      'known': known,
+      if (chance != null)
+        'chance': [for (final (i, w) in features.words.indexed) known[i] ? 1.0 : chance(w)],
+      if (learning != null)
+        'learning': [for (final (i, w) in features.words.indexed) !known[i] && learning(w)],
+      'characters': characters.toList(),
+    },
+  });
+  double share(Object? v) => v is num ? v.toDouble() : 0;
   return LevelMeasure(
-    known: said == 0 ? 0 : understood / said,
-    said: said,
-    newWords: unknown.length,
-    perMinute: features.units / minutes,
-    newPerMinute: (said - understood) / minutes,
-    hardestMinute: shares.isEmpty ? null : shares[((shares.length - 1) * 0.1).floor()],
-    learning: studied,
+    known: share(answer?['known']),
+    said: answer?['said'] as int? ?? 0,
+    newWords: answer?['newWords'] as int? ?? 0,
+    perMinute: share(answer?['perMinute']),
+    newPerMinute: share(answer?['newPerMinute']),
+    hardestMinute: (answer?['hardestMinute'] as num?)?.toDouble(),
+    learning: answer?['learning'] as int? ?? 0,
   );
 }
 
@@ -745,60 +639,87 @@ class LevelReading {
 
   /// The share known as a listener feels it: [known], less for speech
   /// faster than the language's everyday pace (more for slower, a
-  /// little) and for hard stretches well below the whole. Weighted as
-  /// words known 60 %, pace 25 %, hardest minutes 15 %, folded into one
-  /// share so the bands keep their meaning. Starting values, to be tuned
-  /// against what learners answer.
-  double? get heard {
-    final k = known;
-    if (k == null) return null;
-    var cost = 0.0;
-    if (perMinute > 0) {
-      final everyday = _everydayPace[language] ?? 170;
-      cost += ((perMinute / everyday - 1) * paceCost).clamp(-0.01, 0.03);
-    }
-    if (hardestMinute case final hardest? when hardest < k) {
-      cost += ((k - hardest) * stretchCost).clamp(0.0, 0.02);
-    }
-    return (k - cost).clamp(0.0, 1.0);
-  }
-
-  /// What each step of the everyday pace takes off [heard] (1.5 times as
-  /// fast takes 2 points, at most 3; slower gives at most 1 back), and
-  /// the share of the gap to the hardest minutes it takes (at most 2).
-  static const paceCost = 0.04, stretchCost = 0.25;
+  /// little) and for hard stretches well below the whole. Worked out by
+  /// the native core (`derive` in native/lumtub_core/src/level.rs), for
+  /// all readings kept in one call ([settle]).
+  double? get heard => _derived.heard;
 
   /// The band, from [heard]; slow speech orders a video sooner but never
   /// puts it in an easier band than the words alone do.
-  VideoLevel? get level {
-    final k = known, h = heard;
-    if (k == null || h == null) return null;
-    return VideoWords.levelFor(h < k ? h : k);
-  }
+  VideoLevel? get level => _derived.level;
 
   /// How far the subtitles can be trusted to order by, from 0 to 1:
   /// written ones fully, automatic ones less, ones that look broken
   /// least. Orders only; [known] stays as measured.
-  double get trust => unreliable
-      ? 0.3
-      : !automatic
-          ? 1.0
-          : doubtful
-              ? 0.6
-              : 0.85;
+  double get trust => _derived.trust;
 
   /// Whether the subtitles look too broken to order the video by.
-  bool get unreliable => confidence < 60;
+  bool get unreliable => _derived.unreliable;
 
   /// Whether they look doubtful enough to say so.
-  bool get doubtful => confidence < 80;
+  bool get doubtful => _derived.doubtful;
 
-  SpeechPace get pace {
-    final everyday = _everydayPace[language] ?? 170;
-    final pace = perMinute / everyday;
-    return pace < _slowPace
-        ? SpeechPace.slow
-        : (pace > _fastPace ? SpeechPace.fast : SpeechPace.moderate);
+  SpeechPace get pace => _derived.pace;
+
+  _Derived get _derived {
+    if (_derivedOf[this] case final kept?) return kept;
+    settle([this]);
+    return _derivedOf[this]!;
+  }
+
+  Map<String, Object?> _coreJson() => {
+        'language': language,
+        'known': known,
+        'automatic': automatic,
+        'perMinute': perMinute,
+        'hardestMinute': hardestMinute,
+        'confidence': confidence,
+        'learning': learning,
+      };
+
+  /// Works out what follows from each of [readings] not worked out yet,
+  /// in one call to the native core.
+  static void settle(Iterable<LevelReading> readings) {
+    final missing = [
+      for (final r in readings)
+        if (_derivedOf[r] == null) r
+    ];
+    if (missing.isEmpty) return;
+    final answer = _level({
+      'ask': 'readings',
+      'readings': [for (final r in missing) r._coreJson()],
+    })?['readings'];
+    for (final (i, r) in missing.indexed) {
+      final row = answer is List && i < answer.length ? answer[i] : null;
+      _derivedOf[r] = switch (row) {
+        [
+          final num? heard,
+          final int? level,
+          final int pace,
+          final num trust,
+          final bool unreliable,
+          final bool doubtful
+        ] =>
+          (
+            heard: heard?.toDouble(),
+            level: level == null || level >= VideoLevel.values.length
+                ? null
+                : VideoLevel.values[level],
+            pace: SpeechPace.values[pace.clamp(0, SpeechPace.values.length - 1)],
+            trust: trust.toDouble(),
+            unreliable: unreliable,
+            doubtful: doubtful,
+          ),
+        _ => (
+            heard: null,
+            level: null,
+            pace: SpeechPace.moderate,
+            trust: 0.3,
+            unreliable: true,
+            doubtful: true,
+          ),
+      };
+    }
   }
 
   static LevelReading none(String language, int at) => LevelReading(
@@ -994,14 +915,15 @@ class LevelVideos extends ChangeNotifier {
   /// Languages whose learners were asked their level on first coming to
   /// the picks, whatever they answered (skipping included).
   final _levelAsked = <String>{};
-  static const feltHarder = 0.008, feltEasier = 0.006;
   static const feltMost = 0.025, feltLeast = -0.03;
 
   /// The step for the learner's [count]th answer in a language: full at
   /// first, then half after five and a quarter after fifteen, so the aim
   /// settles instead of swinging.
   static double feltStep(bool tooHard, int count) =>
-      (tooHard ? feltHarder : feltEasier) * (count >= 15 ? 0.25 : (count >= 5 ? 0.5 : 1));
+      (_level({'ask': 'feltStep', 'tooHard': tooHard, 'count': count})?['step'] as num?)
+          ?.toDouble() ??
+      0;
 
   /// The app that last gave subtitles that could be read: asked first.
   PlayerClient _first = PlayerClient.quick;
@@ -1035,6 +957,8 @@ class LevelVideos extends ChangeNotifier {
           if (!_id.hasMatch('$key')) continue;
           if (LevelReading.fromJson(value) case final reading?) _readings['$key'] = reading;
         }
+        // What follows from every reading, in one call rather than one a card.
+        LevelReading.settle(_readings.values);
       }
       if (json['channels'] case final Map<dynamic, dynamic> channels) {
         for (final MapEntry(:key, :value) in channels.entries.take(_channelsKept)) {
@@ -1408,10 +1332,15 @@ class LevelVideos extends ChangeNotifier {
     }
   }
 
-  static LevelMeasure _measure(LevelFeatures features, Learning learning, KnownWords known) =>
-      measureLevel(features, (w) => known.knows(w) || learning.belowLevel(w),
-          known.characters(features.language),
-          chance: (w) => learning.chanceKnown(w, known), learning: known.learning);
+  static LevelMeasure _measure(LevelFeatures features, Learning learning, KnownWords known) {
+    // Every word's chance in one call, not one a word.
+    final chances = learning.chancesKnown(features.words, known);
+    final below = learning.belowLevelAll(features.words);
+    final at = {for (final (i, w) in features.words.indexed) w: i};
+    return measureLevel(
+        features, (w) => known.knows(w) || below[at[w]!], known.characters(features.language),
+        chance: (w) => chances[at[w]!], learning: known.learning);
+  }
 
   Future<LevelFeatures?> _loadFeatures(String id) async {
     final file = _featuresFile(id);
@@ -1580,14 +1509,6 @@ final _cueTime = RegExp(
   return (at(1), at(5));
 }
 
-/// The lengths, in seconds, a learner at [tier] most often keeps
-/// watching: shorter for beginners. Only a nudge in the order.
-(int, int) preferredSeconds(int tier) => switch (tier) {
-      0 => (120, 720),
-      1 => (180, 1500),
-      _ => (300, 2700),
-    };
-
 /// Whether a video read at [level] may stand in for [band]: the band
 /// itself, or the one next to it, never one far too hard.
 bool levelNear(VideoLevel band, VideoLevel? level) =>
@@ -1595,42 +1516,52 @@ bool levelNear(VideoLevel band, VideoLevel? level) =>
     (level.index - band.index).abs() <= 1 &&
     (level != VideoLevel.tooHard || band == VideoLevel.tooHard);
 
-/// What a video next to the band picked loses in [levelVideoScore], so
-/// every one that fits exactly shows first.
-const nearLevelCost = 0.05;
-
 /// How well a video known to the share [reading] fits [band]: nearest its
-/// middle first, with less weight for many new words a minute, speech
-/// faster than everyday, hard minutes, and subtitles that look broken;
-/// a little more for a length the learner's [tier] suits and a channel
-/// whose videos fitted before ([channelFit]). Graded listening ([band]
-/// null) is ordered by nearness to 96 % known whatever its band.
+/// middle first, less for subtitles that look broken; a little more for
+/// a length the learner's [tier] suits, a channel whose videos fitted
+/// before ([channelFit]) and words being learnt it brings back. Graded
+/// listening ([band] null) is ordered by nearness to 96 % known whatever
+/// its band.
 double levelVideoScore(VideoLevel? band, LevelReading reading,
-    {int? seconds, int tier = 1, double? channelFit, double shift = 0}) {
-  final known = reading.heard ?? 0;
-  final target = switch (band) {
-        VideoLevel.easy => 0.985,
-        VideoLevel.right || null => 0.965,
-        VideoLevel.challenging => 0.925,
-        VideoLevel.hard => 0.85,
-        VideoLevel.tooHard => 0.75,
-      } +
-      shift;
-  var score = -(known - target).abs();
-  // Pace and hard stretches are in [LevelReading.heard] already; new
-  // words a minute would count them twice.
-  score -= (1 - reading.trust) * 0.1;
-  if (reading.unreliable) score -= 1;
-  if (seconds != null) {
-    final (from, to) = preferredSeconds(tier);
-    if (seconds >= from && seconds <= to) score += 0.004;
-  }
-  if (channelFit != null) score += 0.005 * channelFit;
-  // Words being learnt heard again in a new video stay better: a little
-  // more for each, up to five.
-  score += 0.003 * math.min(reading.learning, 5);
-  return score;
+        {int? seconds, int tier = 1, double? channelFit, double shift = 0}) =>
+    levelVideoScores(band, [(reading: reading, seconds: seconds, channelFit: channelFit)],
+            tier: tier, shift: shift)
+        .single;
+
+/// [levelVideoScore] of each of [videos], in one call to the native core
+/// (`score` in native/lumtub_core/src/level.rs). With [nearCost], a video
+/// of another band than [band] comes after every one that fits exactly.
+List<double> levelVideoScores(
+    VideoLevel? band, List<({LevelReading reading, int? seconds, double? channelFit})> videos,
+    {int tier = 1, double shift = 0, bool nearCost = false}) {
+  final answer = _level({
+    'ask': 'scores',
+    'band': band?.index,
+    'tier': tier,
+    'shift': shift,
+    'nearCost': nearCost,
+    'candidates': [
+      for (final v in videos)
+        {'reading': v.reading._coreJson(), 'seconds': v.seconds, 'channelFit': v.channelFit}
+    ],
+  })?['scores'];
+  return [
+    for (var i = 0; i < videos.length; i++)
+      answer is List && i < answer.length && answer[i] is num ? (answer[i] as num).toDouble() : -1,
+  ];
 }
+
+typedef _Derived = ({
+  double? heard,
+  VideoLevel? level,
+  SpeechPace pace,
+  double trust,
+  bool unreliable,
+  bool doubtful,
+});
+
+/// What follows from each reading, worked out once by the native core.
+final _derivedOf = Expando<_Derived>();
 
 class _Pending {
   _Pending(this.original, this.since, Future<String?> answer) {

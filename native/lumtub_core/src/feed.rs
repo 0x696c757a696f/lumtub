@@ -3,8 +3,10 @@
 //! fixed, so a scanner over the entries is enough; every XML character
 //! reference is decoded, named or numeric, and CDATA is read as text.
 
+use regex::Regex;
 use serde::Serialize;
 use std::os::raw::c_char;
+use std::sync::LazyLock;
 
 use crate::taste::{give_json, outside};
 
@@ -208,6 +210,57 @@ pub unsafe extern "C" fn lumtub_channel_feed(xml: *const u8, length: usize) -> *
     give_json(&parse(unsafe { outside(xml, length) }))
 }
 
+/// When the release [tag] was last updated, from a github.com releases
+/// Atom feed: the `<updated>` of the first entry whose first link points
+/// at the release's page. Linear in the feed's length.
+pub fn release_updated(atom: &str, tag: &str) -> Option<String> {
+    static LINK: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"<link[^>]*href="([^"]+)""#).expect("a constant pattern compiles")
+    });
+    static UPDATED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"<updated>([^<]+)</updated>").expect("a constant pattern compiles")
+    });
+    let page = format!("/releases/tag/{tag}");
+    let mut rest = atom;
+    while let Some(start) = rest.find("<entry>") {
+        rest = &rest[start + "<entry>".len()..];
+        let end = rest.find("</entry>")?;
+        let entry = &rest[..end];
+        rest = &rest[end + "</entry>".len()..];
+        let Some(link) = LINK.captures(entry).and_then(|c| c.get(1)) else {
+            continue;
+        };
+        if !link.as_str().ends_with(&page) {
+            continue;
+        }
+        return UPDATED
+            .captures(entry)
+            .and_then(|c| c.get(1))
+            .map(|m| m.as_str().trim().to_owned());
+    }
+    None
+}
+
+/// [release_updated] for Dart: `{atom, tag}` in, the time or `null` out.
+/// Free the text with `lumtub_string_free`.
+///
+/// It keeps no state: any thread may call it, and the answer is the caller's.
+///
+/// # Safety
+/// [request] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_release_updated(request: *const u8, length: usize) -> *mut c_char {
+    #[derive(serde::Deserialize)]
+    struct Request {
+        atom: String,
+        tag: String,
+    }
+    // SAFETY: The caller passes `request` pointing at `length` readable bytes, per this
+    // function's `# Safety`.
+    let request = serde_json::from_str::<Request>(unsafe { outside(request, length) });
+    give_json(&request.ok().and_then(|r| release_updated(&r.atom, &r.tag)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,5 +323,20 @@ mod tests {
         assert_eq!(decode("<![CDATA[unclosed"), "unclosed");
         assert!(parse("<entry><yt:videoId>abcdefghijk").is_empty());
         assert!(parse("").is_empty());
+    }
+
+    #[test]
+    fn finds_when_a_release_was_updated() {
+        let atom = r#"<feed><entry><link rel="alternate" href="https://github.com/o/r/releases/tag/v1-a"/><updated> 2026-12-01T00:00:00Z </updated></entry><entry><link href="https://github.com/o/r/releases/tag/v2-b"/><updated>2026-12-02T00:00:00Z</updated></entry></feed>"#;
+        assert_eq!(
+            release_updated(atom, "v1-a").as_deref(),
+            Some("2026-12-01T00:00:00Z")
+        );
+        assert_eq!(
+            release_updated(atom, "v2-b").as_deref(),
+            Some("2026-12-02T00:00:00Z")
+        );
+        assert_eq!(release_updated(atom, "v3"), None);
+        assert_eq!(release_updated("<entry><link href=\"x\"/>", "x"), None);
     }
 }

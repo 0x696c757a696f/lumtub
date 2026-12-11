@@ -304,24 +304,7 @@ void main() {
           greaterThan(levelVideoScore(VideoLevel.right, r(0.96), channelFit: 0)));
     });
 
-    test('speech is counted in each language\'s own units', () {
-      expect(speechUnits('zh', _w('学生们', 'zh')), 3);
-      expect(speechUnits('ko', _w('안녕하세요', 'ko')), 5);
-      expect(speechUnits('ja', const WordToken('東京', 'とうきょう', isWord: true, language: 'ja')), 4);
-      expect(speechUnits('ja', const WordToken('ちょっと', null, isWord: true, language: 'ja')), 3);
-      expect(speechUnits('it', _w('casa')), 1);
-    });
-
-    test('speaking time counts overlapping lines once', () {
-      expect(speechSpan([(0, 2000, 'a'), (1000, 3000, 'b'), (10000, 11000, 'c')]), 4000);
-      expect(speechSpan([]), 0);
-    });
-
     test('captions that repeat or race are trusted less', () {
-      expect(repeatedShare(['a', 'b', 'c', 'd']), 0);
-      expect(repeatedShare(['a', 'a', 'a', 'b']), closeTo(0.75, 1e-9));
-      // English: 170 a minute, so more than about 71 words in ten seconds.
-      expect(rushedShare('en', [0, 10000], [80, 20]), 0.5);
       LevelFeatures f({bool automatic = false, double repeated = 0, double rushed = 0}) =>
           LevelFeatures(
               language: 'en',
@@ -364,9 +347,9 @@ void main() {
           VideoItem(id: 'video${'$i'.padLeft(6, '0')}', title: 't', channel: 'c', url: 'u');
       videos.feel('en', video(1), tooHard: true);
       expect(videos.feltOf('en', video(1).id), 1);
-      expect(videos.feltShift('en'), closeTo(LevelVideos.feltHarder, 1e-9));
+      expect(videos.feltShift('en'), closeTo(0.008, 1e-9));
       videos.feel('en', video(1), tooHard: false);
-      expect(videos.feltShift('en'), closeTo(-LevelVideos.feltEasier, 1e-9));
+      expect(videos.feltShift('en'), closeTo(-0.006, 1e-9));
       expect(videos.feltShift('it'), 0);
       for (var i = 2; i < 40; i++) {
         videos.feel('en', video(i), tooHard: true);

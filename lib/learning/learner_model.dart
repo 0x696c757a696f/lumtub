@@ -2,7 +2,6 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
@@ -260,31 +259,6 @@ class LearnerModel extends ChangeNotifier {
     }
   }
 }
-
-/// The chance a word is known, from its log odds.
-double chanceOf(double logit) => 1 / (1 + math.exp(-logit));
-
-/// The log odds of a chance [p] (kept off 0 and 1).
-double logitOf(double p) {
-  final q = p.clamp(0.02, 0.98);
-  return math.log(q / (1 - q));
-}
-
-/// Where a word's chance starts before the learner's own signs: from what
-/// they marked, the review schedule, or the word's level against theirs.
-/// [recall] is the review schedule's chance of recall now; [mine] and
-/// [word] are the learner's and the word's levels on one scale.
-double priorLogit({required bool marked, double? recall, int? mine, int? word}) {
-  if (marked) return 3.5;
-  if (recall != null) return logitOf(recall);
-  if (mine != null && word != null) return (1.6 * (mine - word) + 1.0).clamp(-4.0, 4.0);
-  // A word no list has a level for: rare more often than not.
-  return -1.0;
-}
-
-/// Hearing a word is harder than reading it: the same knowledge gives a
-/// lower chance when it has to be caught by ear.
-const listeningGap = 0.5;
 
 /// A word counts as known when its chance is at least this.
 const knownChance = 0.5;

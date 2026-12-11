@@ -455,7 +455,7 @@ extension PlaybackOpening on AppController {
     if (!_strictTls &&
         !Platform.isAndroid &&
         !Platform.isIOS &&
-        LiveSplit.tallerSplitHls(video.info, _playback, hls)) {
+        LiveSplit.tallerSplitHls(video.info, _playback)) {
       return null;
     }
     final agent = (hls['http_headers'] as Map?)?['User-Agent'] as String? ?? video.userAgent;

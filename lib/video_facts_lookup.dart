@@ -56,39 +56,23 @@ class VideoFacts {
     );
   }
 
-  static final _length = RegExp(r'"lengthSeconds"\s*:\s*"(\d+)"');
-  static final _views = RegExp(r'"viewCount"\s*:\s*"(\d+)"');
-  static final _published = RegExp(r'"(?:publishDate|uploadDate)"\s*:\s*"([^"]+)"');
-  static final _live = RegExp(r'"isLive"\s*:\s*true');
-  static final _upcoming = RegExp(r'"isUpcoming"\s*:\s*true');
-  static final _streamLength = RegExp(r'"approxDurationMs"\s*:\s*"(\d+)"');
-
-  /// The facts of a /player answer, read without decoding the whole of it;
-  /// null when it has none (an error page). A live has no length; a live
-  /// that has just ended says 0 until YouTube has processed it, so its
-  /// length is then taken from its streams.
+  /// The facts of a /player answer, read by lumtub_core without decoding
+  /// the whole of it (native/lumtub_core/src/video_facts.rs); null when it
+  /// has none (an error page). A live has no length; a live that has just
+  /// ended says 0 until YouTube has processed it, so its length is then
+  /// taken from its streams.
   static VideoFacts? ofPlayer(String answer, DateTime asked) {
-    var length = int.tryParse(_length.firstMatch(answer)?.group(1) ?? '');
-    final views = int.tryParse(_views.firstMatch(answer)?.group(1) ?? '');
-    final published = DateTime.tryParse(_published.firstMatch(answer)?.group(1) ?? '');
-    final liveStatus = _live.hasMatch(answer)
-        ? 'is_live'
-        : _upcoming.hasMatch(answer)
-            ? 'is_upcoming'
-            : null;
-    if (liveStatus != null) {
-      length = null;
-    } else if (length == null || length == 0) {
-      final streams = [for (final m in _streamLength.allMatches(answer)) int.parse(m.group(1)!)];
-      length = streams.isEmpty ? null : streams.reduce((a, b) => a > b ? a : b) ~/ 1000;
-    }
+    final core = NativeCore.instance;
+    final read = core?.take(core.withText(answer, core.playerFacts));
+    final facts = read == null ? null : jsonDecode(read);
+    if (facts is! Map<String, dynamic>) return null;
+    final length = facts['length'] as int?;
+    final views = facts['views'] as int?;
+    final published = DateTime.tryParse('${facts['published'] ?? ''}');
+    final liveStatus = facts['live'] as String?;
     if (length == null && views == null && published == null && liveStatus == null) return null;
     return VideoFacts(
-        length: length == 0 ? null : length,
-        views: views,
-        published: published,
-        liveStatus: liveStatus,
-        asked: asked);
+        length: length, views: views, published: published, liveStatus: liveStatus, asked: asked);
   }
 }
 
@@ -370,25 +354,17 @@ class VideoFactsLookup extends ChangeNotifier {
   /// one) when it is video [id]'s.
   @visibleForTesting
   static VideoFacts? factsOfListing(String line, String id, DateTime asked) {
-    final Object? item;
-    try {
-      item = jsonDecode(line);
-    } catch (_) {
-      return null;
-    }
-    if (item is! Map<String, dynamic> || item['id'] != id) return null;
-    final length = (item['duration'] as num?)?.round();
-    final views = (item['view_count'] as num?)?.toInt();
-    final stamp = (item['timestamp'] as num?)?.toInt();
-    final live = item['live_status'];
-    final liveStatus = live == 'is_live' || live == 'is_upcoming' ? live as String : null;
-    if (length == null && views == null && stamp == null && liveStatus == null) return null;
+    final core = NativeCore.instance;
+    final read = core?.take(core.withText(jsonEncode({'line': line, 'id': id}), core.listingFacts));
+    final facts = read == null ? null : jsonDecode(read);
+    if (facts is! Map<String, dynamic>) return null;
+    final stamp = facts['stamp'] as int?;
     return VideoFacts(
-      length: liveStatus != null || length == 0 ? null : length,
-      views: views,
+      length: facts['length'] as int?,
+      views: facts['views'] as int?,
       published:
           stamp == null ? null : DateTime.fromMillisecondsSinceEpoch(stamp * 1000, isUtc: true),
-      liveStatus: liveStatus,
+      liveStatus: facts['live'] as String?,
       asked: asked,
     );
   }
@@ -407,16 +383,11 @@ class VideoFactsLookup extends ChangeNotifier {
     return utf8.decode(response.bodyBytes, allowMalformed: true);
   }
 
-  static final _status = RegExp(
-      r'"playabilityStatus"\s*:\s*\{\s*"status"\s*:\s*"([A-Z_]+)"(?:\s*,\s*"reason"\s*:\s*"([^"]{0,120}))?');
-
   /// Why a /player answer had nothing, in a few words for the log.
   static String playerWhy(String answer) {
-    if (answer.startsWith('HTTP ')) return answer;
-    final m = _status.firstMatch(answer);
-    return m == null
-        ? 'no playability status'
-        : [m.group(1), if (m.group(2) != null) m.group(2)].join(': ');
+    final core = NativeCore.instance;
+    return core?.take(core.withText(answer, core.playerWhy)) ??
+        (answer.startsWith('HTTP ') ? answer : 'no playability status');
   }
 
   @visibleForTesting

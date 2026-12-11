@@ -1,6 +1,5 @@
-import 'dart:convert';
-
 import 'l10n/l10n.dart';
+import 'native_core.dart';
 
 /// Why a video could not be resolved or played, read from yt-dlp's and
 /// libmpv's messages, so each cause is handled its own way instead of all
@@ -63,50 +62,6 @@ class PlaybackFailure {
   /// The message it was read from.
   final String detail;
 
-  static final _patterns = <(FailureKind, RegExp)>[
-    (
-      FailureKind.upcoming,
-      RegExp(r'Premieres in|live event will begin|will begin in|waiting for scheduled stream',
-          caseSensitive: false)
-    ),
-    (
-      FailureKind.membersOnly,
-      RegExp(r"members.only|join this channel|channel's members", caseSensitive: false)
-    ),
-    (
-      FailureKind.unavailable,
-      RegExp(
-        r'Video unavailable|Private video|video is private|has been removed|'
-        r'account[^.]{0,40}terminated|copyright|not available in your country|geo.?restrict|age.?restrict|confirm your age|'
-        r'inappropriate|This live stream recording is not available',
-        caseSensitive: false,
-      )
-    ),
-    (FailureKind.noFormat, RegExp(r'Requested format is not available', caseSensitive: false)),
-    (
-      FailureKind.rateLimited,
-      RegExp(r'\b429\b|Too Many Requests|rate.?limit', caseSensitive: false)
-    ),
-    (
-      FailureKind.botCheck,
-      RegExp(r'not a bot|confirm you.?re not|Sign in to confirm', caseSensitive: false)
-    ),
-    (
-      FailureKind.challenge,
-      RegExp(
-          r'n challenge|nsig|signature (solving|extraction|function)|JavaScript runtime|js.?runtime',
-          caseSensitive: false)
-    ),
-    (FailureKind.forbidden, RegExp(r'\b403\b|Forbidden|PO Token', caseSensitive: false)),
-    (
-      FailureKind.network,
-      RegExp(
-        r'timed? ?out|connection|tcp|tls|ssl|network|unreachable|getaddrinfo|resolve host|reset by peer|\b5\d\d\b|stream ended',
-        caseSensitive: false,
-      )
-    ),
-  ];
-
   /// [failure] when post-quantum encryption is required: a connection that
   /// failed is then put down to the setting, the cause worth showing.
   static PlaybackFailure underRequiredQuantum(PlaybackFailure failure) => switch (failure.kind) {
@@ -117,27 +72,19 @@ class PlaybackFailure {
         _ => failure,
       };
 
-  /// The first cause any of [messages] names, most specific first.
+  /// The first cause any of [messages] names, most specific first, read by
+  /// lumtub_core (native/lumtub_core/src/failure.rs): subtitle errors are
+  /// left out, libmpv's bare "Failed to open" counts after the lines that
+  /// say why, and the detail is the line naming the cause.
   static PlaybackFailure classify(Iterable<String> messages) {
-    final given = messages.where((m) => m.trim().isNotEmpty && !isSubtitleError(m)).toList();
-    // libmpv's own "Failed to open" says nothing of why; a line before it
-    // that does goes first.
-    final all = [...given.where((m) => !isBareOpenFailure(m)), ...given.where(isBareOpenFailure)];
-    for (final (kind, pattern) in _patterns) {
-      final hit = all.where(pattern.hasMatch).firstOrNull;
-      if (hit != null) return PlaybackFailure(kind, _lineOf(hit, pattern));
+    final list = messages.toList();
+    final answer = NativeCore.instance?.failure({'ask': 'classify', 'messages': list});
+    final kind = FailureKind.values.where((k) => k.name == answer?['kind']).firstOrNull;
+    if (kind == null) {
+      final first = list.where((m) => m.trim().isNotEmpty).firstOrNull;
+      return PlaybackFailure(FailureKind.unknown, first?.trim() ?? '');
     }
-    return PlaybackFailure(FailureKind.unknown, all.isEmpty ? '' : all.first.trim());
-  }
-
-  /// The line of [message] that names the cause: yt-dlp's stderr starts
-  /// with warnings ("No title found in player responses") that the error
-  /// line after them explains.
-  static String _lineOf(String message, RegExp pattern) {
-    final lines = const LineSplitter().convert(message.trim());
-    if (lines.length < 2) return message.trim();
-    final line = lines.firstWhere(pattern.hasMatch, orElse: () => message);
-    return line.trim().replaceFirst(RegExp(r'^(Bad state: )?ERROR: '), '');
+    return PlaybackFailure(kind, '${answer?['detail'] ?? ''}');
   }
 
   /// Whether reopening the video, or resolving it another way, can help.
@@ -195,17 +142,14 @@ class PlaybackFailure {
 /// Whether [message] is libmpv saying only that it could not open the
 /// video, without an address or a cause.
 bool isBareOpenFailure(String message) =>
-    RegExp(r'^\s*(failed to open|loading failed)\b[\s.:]*$', caseSensitive: false)
-        .hasMatch(message);
+    NativeCore.instance?.messageIs(MessageTest.bareOpen, message) ?? false;
 
 /// Whether an mpv error is about a subtitle track (YouTube's timedtext),
 /// which never stops the video itself.
-bool isSubtitleError(String message) => _subtitleError.hasMatch(message);
-
-final _subtitleError = RegExp(r'/api/timedtext\b|\bsubtitles?\b|\bsub-add\b', caseSensitive: false);
+bool isSubtitleError(String message) =>
+    NativeCore.instance?.messageIs(MessageTest.subtitle, message) ?? false;
 
 /// FFmpeg's bare HTTP diagnostics do not identify the failed request.
 /// Only the later URL-bearing error can attribute it to media or subtitles.
 bool isUnattributedHttpError(String message) =>
-    !RegExp(r'https?://|edl://', caseSensitive: false).hasMatch(message) &&
-    RegExp(r'\b[45]\d\d\b|too many requests|forbidden', caseSensitive: false).hasMatch(message);
+    NativeCore.instance?.messageIs(MessageTest.unattributedHttp, message) ?? false;

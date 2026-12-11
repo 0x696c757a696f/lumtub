@@ -863,11 +863,13 @@ class _KeyLineRow extends StatelessWidget {
     final cleanLine = line.text.replaceAll('\n', ' ');
     final base = (tv ? context.text.bodyLarge : context.text.bodyMedium)!;
     final tokens = learning.wordsOf(cleanLine);
+    // The line's words asked about in one call, not one a word.
+    final below = tokens == null ? null : Map.fromIterables(tokens, learning.belowLevelAll(tokens));
     final spans = tokens == null
         ? [TextSpan(text: cleanLine)]
         : [
             for (final t in tokens)
-              if (!t.isWord || !KnownWords.counts(t) || known.knows(t) || learning.belowLevel(t))
+              if (!t.isWord || !KnownWords.counts(t) || known.knows(t) || below![t]!)
                 TextSpan(text: t.text)
               else if (known.learning(t))
                 TextSpan(

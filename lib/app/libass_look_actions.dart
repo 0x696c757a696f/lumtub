@@ -430,19 +430,16 @@ extension LibassLookActions on AppController {
           scale: _secondCopyScale,
           blurred: blur,
           runs: Platform.isAndroid || Platform.isIOS
-              ? (text, {required bool second}) => _runsAgainst(
-                  text, second ? font : _mainFont, second ? secondLanguage : mainLanguage)
+              ? (lines, {required bool second}) => _runsAgainst(
+                  lines, second ? font : _mainFont, second ? secondLanguage : mainLanguage)
               : Platform.isLinux
-                  ? (text, {required bool second}) =>
-                      _mixedRuns(text, second ? secondLanguage : mainLanguage)
+                  ? (lines, {required bool second}) =>
+                      _mixedRuns(lines, second ? secondLanguage : mainLanguage)
                   : null);
     } else {
       final room = _roomEms(settings.subtitleScale).toDouble();
       final language = track.language ?? '';
       final wrapped = <String>[];
-      // Lines mixing scripts, in stretches each in its font (Android and
-      // iOS, where libass has no fallback); null for the rest.
-      final mixed = <List<({String text, String? family})>?>[];
       for (final (i, c) in cues.indexed) {
         // A batch at a time, so a long track does not hold up the frames.
         if (i > 0 && i % 100 == 0) {
@@ -452,8 +449,10 @@ extension LibassLookActions on AppController {
         final w = LibassLayout.wrap(c.text, room,
             font: settings.subtitleFont, bold: settings.subtitleBold);
         wrapped.add(w);
-        mixed.add(_mixedRuns(w, language));
       }
+      // Lines mixing scripts, in stretches each in its font (Android and
+      // iOS, where libass has no fallback); null for the rest.
+      final mixed = _mixedRuns(wrapped, language);
       // Always a copy, even where every line fits: the track's own file
       // may show other lines than its cues (automatic captions repeat the
       // line before, a cue on two lines is read as one), and the second
@@ -504,31 +503,28 @@ extension LibassLookActions on AppController {
     return id;
   }
 
-  /// [text]'s stretches in their fonts when it mixes scripts no one font
-  /// draws, on Android and iOS; null where libass draws it as it is. On
-  /// Linux, the stretches in scripts whose fonts were downloaded name
-  /// them (the rest null), as fontconfig does not know those fonts.
-  List<({String text, String? family})>? _mixedRuns(String text, String language) {
-    if (Platform.isLinux) {
-      if (linuxScriptFamilies.isEmpty) return null;
-      final stretches = AndroidSubtitleFonts.stretches(text, linuxScriptFamilies);
-      return stretches.any((r) => r.family != null) ? stretches : null;
+  /// The stretches in their fonts of each of [lines] that mixes scripts no
+  /// one font draws, on Android and iOS; null for a line libass draws as it
+  /// is. On Linux, the stretches in scripts whose fonts were downloaded name
+  /// them (the rest null), as fontconfig does not know those fonts. One
+  /// call into the core for the whole track.
+  List<List<({String text, String? family})>?> _mixedRuns(List<String> lines, String language) {
+    if (Platform.isLinux && linuxScriptFamilies.isNotEmpty) {
+      return AndroidSubtitleFonts.linesRuns(lines, LinesMode.stretches,
+          scriptFamilies: linuxScriptFamilies);
     }
-    if (!(Platform.isAndroid || Platform.isIOS) ||
-        AndroidSubtitleFonts.familyFor(text, language: language) != null) {
-      return null;
+    if (Platform.isAndroid || Platform.isIOS) {
+      return AndroidSubtitleFonts.linesRuns(lines, LinesMode.mixed, language: language);
     }
-    final runs = AndroidSubtitleFonts.runs(text, language: language);
-    return runs != null && runs.length > 1 ? runs : null;
+    return List.filled(lines.length, null);
   }
 
-  /// [text]'s stretches when any is drawn in another family than [font],
-  /// the one its style already names; null when [font] draws it all.
-  List<({String text, String family})>? _runsAgainst(String text, String? font, String language) {
-    final runs = AndroidSubtitleFonts.runs(text, language: language);
-    if (runs == null || runs.every((r) => r.family == font)) return null;
-    return runs;
-  }
+  /// The stretches of each of [lines] when any is drawn in another family
+  /// than [font], the one its style already names; null when [font] draws
+  /// the line all.
+  List<List<({String text, String? family})>?> _runsAgainst(
+          List<String> lines, String? font, String language) =>
+      AndroidSubtitleFonts.linesRuns(lines, LinesMode.against, language: language, font: font);
 
   /// The family a whole track is drawn in by its style: the one that draws
   /// all of [sample], or else the one that draws most of it.

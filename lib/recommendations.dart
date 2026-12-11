@@ -213,44 +213,45 @@ class RankWeights {
 /// Takes from [lanes] in proportion to their [FeedLane.share]: each slot
 /// goes to the lane furthest behind its share, skipping empty ones and
 /// videos already taken. Returns at most [count]; the lanes are consumed.
+/// The native core picks, in one call a page
+/// (native/lumtub_core/src/feed_mix.rs); without it the page is empty.
 List<Recommendation> mixLanes(Map<FeedLane, List<Recommendation>> lanes, int count,
     {Set<String>? taken, Map<FeedLane, int>? placed}) {
   final seen = taken ?? <String>{};
   final counts = placed ?? {for (final lane in FeedLane.values) lane: 0};
+  final answer = NativeCore.instance?.feedMix({
+    'shares': [for (final lane in FeedLane.values) lane.share],
+    'lanes': [
+      for (final lane in FeedLane.values)
+        [for (final r in lanes[lane] ?? const <Recommendation>[]) r.item.id]
+    ],
+    'count': count,
+    // Only the taken ids the lanes hold matter: the feed's whole history
+    // is not sent again for each page.
+    'taken': [
+      for (final lane in lanes.values)
+        for (final r in lane)
+          if (seen.contains(r.item.id)) r.item.id
+    ],
+    'placed': [for (final lane in FeedLane.values) counts[lane] ?? 0],
+  });
+  final picks = answer?['picks'], heads = answer?['heads'];
+  if (picks is! List || heads is! List || heads.length != FeedLane.values.length) return [];
   final result = <Recommendation>[];
-  // Where each lane is read from; what was read is cut off once at the end.
-  final heads = <FeedLane, int>{};
-  var placedSoFar = counts.values.fold(0, (a, b) => a + b);
-  while (result.length < count) {
-    final total = placedSoFar + 1;
-    FeedLane? next;
-    var behind = double.negativeInfinity;
-    for (final lane in FeedLane.values) {
+  for (final pick in picks) {
+    if (pick case [final int l, final int at] when l < FeedLane.values.length) {
+      final lane = FeedLane.values[l];
       final queue = lanes[lane];
-      if (queue == null) continue;
-      var at = heads[lane] ?? 0;
-      while (at < queue.length && seen.contains(queue[at].item.id)) {
-        at++;
-      }
-      heads[lane] = at;
-      if (at >= queue.length) continue;
-      final gap = lane.share * total - (counts[lane] ?? 0);
-      if (gap > behind) {
-        behind = gap;
-        next = lane;
-      }
+      if (queue == null || at >= queue.length) continue;
+      final chosen = queue[at];
+      seen.add(chosen.item.id);
+      counts.update(lane, (v) => v + 1, ifAbsent: () => 1);
+      result.add(chosen);
     }
-    if (next == null) break;
-    final at = heads[next]!;
-    final pick = lanes[next]![at];
-    heads[next] = at + 1;
-    seen.add(pick.item.id);
-    counts.update(next, (v) => v + 1, ifAbsent: () => 1);
-    placedSoFar++;
-    result.add(pick);
   }
-  for (final MapEntry(key: lane, value: read) in heads.entries) {
-    lanes[lane]!.removeRange(0, read);
+  for (final (l, read) in heads.indexed) {
+    final queue = lanes[FeedLane.values[l]];
+    if (queue != null && read is int && read > 0) queue.removeRange(0, read.clamp(0, queue.length));
   }
   return result;
 }

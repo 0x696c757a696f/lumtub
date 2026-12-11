@@ -80,6 +80,7 @@ pub mod relay;
 pub mod relay_hls;
 pub mod relay_live;
 pub mod relay_video;
+pub mod resolve_order;
 pub mod resolved;
 pub mod review;
 pub mod roots;
@@ -123,5 +124,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    84
+    85
 }

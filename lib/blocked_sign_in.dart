@@ -86,6 +86,9 @@ class BlockedSignIn {
     return true;
   }
 
+  /// Whether one more signed-in request fits this hour, without counting it.
+  bool get hasRoom => usedThisHour < perHour;
+
   /// Uses this hour, for tests.
   int get usedThisHour {
     final now = DateTime.now();

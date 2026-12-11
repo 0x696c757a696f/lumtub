@@ -453,14 +453,17 @@ void main() {
     expect(cookies.written, hasLength(1), reason: 'prefetches never use the account');
   }, skip: Platform.isWindows ? 'uses a shell script' : null);
 
-  test('with the setting on, a bot check goes to the account before other clients or a PO token',
+  test('with the setting on, the account runs beside the other ways and stops them when it wins',
       () async {
     final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
     addTearDown(() => dir.delete(recursive: true));
     final log = File('${dir.path}/log');
     final script = File('${dir.path}/fake-yt-dlp');
+    // The first request is refused at once; the other ways take 5 s each.
     await script.writeAsString('#!/bin/sh\necho "\$*" >> ${log.path}\n'
-        'case "\$*" in *--cookies*) ;; *) echo "ERROR: [youtube] dQw4w9WgXcQ: Sign in to confirm you\'re not a bot" >&2; exit 1;; esac\n'
+        'case "\$*" in *--cookies*) ;; *) '
+        '[ "\$(wc -l < ${log.path})" -gt 1 ] && sleep 5; '
+        'echo "ERROR: [youtube] dQw4w9WgXcQ: Sign in to confirm you\'re not a bot" >&2; exit 1;; esac\n'
         'cat <<\'JSON\'\n${jsonEncode(_info())}\nJSON\n');
     await Process.run('chmod', ['+x', script.path]);
     final tokens = _FakeTokens(dir.path);
@@ -468,12 +471,15 @@ void main() {
       ..members = _FakeCookies.new
       ..signInWhenBlocked = (() => true)
       ..poTokens = tokens;
+    final watch = Stopwatch()..start();
     final video = await resolver.resolve('dQw4w9WgXcQ', 'ytdl');
     expect(video.info['id'], 'dQw4w9WgXcQ');
+    expect(watch.elapsed, lessThan(const Duration(seconds: 4)),
+        reason: 'the account does not wait for the other clients');
     final runs = log.readAsLinesSync();
-    expect(runs, hasLength(2));
-    expect(runs.last, contains('--cookies'));
-    expect(tokens.asked, 0);
+    expect(runs.where((r) => r.contains('--cookies')), hasLength(1));
+    await Future<void>.delayed(const Duration(seconds: 1));
+    expect(tokens.asked, 0, reason: 'the losing lane was stopped before its PO token');
   }, skip: Platform.isWindows ? 'uses a shell script' : null);
 
   test('right after a bot check the next video is asked signed in from the start', () async {

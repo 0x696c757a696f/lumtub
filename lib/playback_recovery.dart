@@ -102,8 +102,45 @@ class PlaybackRecovery {
   static bool decoderSessionLost(String text) =>
       text.contains('invalid session') || text.contains('-12903');
 
+  /// Android released the MediaCodec instance under mpv: the system took
+  /// it back for another app or a newer instance, as some phones do after a
+  /// full screen change or a long background. Every call on it fails from
+  /// then on; a new decoder fixes it, opening the stream again does not.
+  static bool mediaCodecReleased(String text) =>
+      text.contains('IllegalStateException') &&
+      (text.contains('Released state') ||
+          text.contains('Pending dequeue output buffer request cancelled'));
+
   static bool graphicsLost(String text) =>
       text.contains('Mapping hardware decoded surface failed') || _deviceLost.hasMatch(text);
+}
+
+/// Frames the decoder failed on: three within 10 s say the video data
+/// broke. Only the last three are kept, so a flood of errors costs O(1) a
+/// line, and errors older than 10 s never count: a flood a minute ago must
+/// not open the next video again as soon as it logs anything.
+class DecodeErrors {
+  DecodeErrors({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
+  final _at = <DateTime>[];
+
+  static const window = Duration(seconds: 10);
+
+  /// Counts one failed frame.
+  void add() {
+    if (_at.length >= 3) _at.removeAt(0);
+    _at.add(_clock());
+  }
+
+  /// Whether three frames failed within the last 10 s.
+  bool get broken {
+    final now = _clock();
+    _at.removeWhere((at) => now.difference(at) > window);
+    return _at.length >= 3;
+  }
+
+  void clear() => _at.clear();
 }
 
 /// Where to reopen a video after its stream failed. mpv that can no longer

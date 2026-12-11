@@ -360,19 +360,18 @@ extension PlaybackEvents on AppController {
         // iOS invalidates VideoToolbox's sessions while the app is in the
         // background: the decoder fails on every frame from then on and the
         // picture goes. A new decoder fixes it; reopening the stream does not.
-        if (Platform.isIOS && PlaybackRecovery.decoderSessionLost(text)) {
+        // Android's MediaCodec released under mpv is the same case.
+        if ((Platform.isIOS && PlaybackRecovery.decoderSessionLost(text)) ||
+            (Platform.isAndroid && PlaybackRecovery.mediaCodecReleased(text))) {
           unawaited(renewVideoDecoder());
         }
         if (log.prefix == 'vd' &&
             text.startsWith('Error while decoding frame') &&
             DateTime.now().difference(_lastDecoderRenewal) > const Duration(seconds: 5)) {
-          final now = DateTime.now();
-          _decodeErrors
-            ..add(now)
-            ..removeWhere((at) => now.difference(at) > const Duration(seconds: 10));
+          _decodeErrors.add();
         }
         // Opened again at once rather than after the picture watch notices.
-        if ((lost || _decodeErrors.length >= 3) &&
+        if ((lost || _decodeErrors.broken) &&
             _fileSerial == _playSerial &&
             player.state.playing &&
             DateTime.now().difference(_lastBrokenReopen) > const Duration(seconds: 30)) {
@@ -727,8 +726,10 @@ extension PlaybackEvents on AppController {
     }
   }
 
-  /// Makes the video decoder again, as after the background: the picture
-  /// comes back at this position without opening the stream again. At most
+  /// Makes the video decoder again, as after the background, when the
+  /// system took it away (iOS invalidated VideoToolbox's session, Android
+  /// released MediaCodec): the picture comes back at this position without
+  /// opening the stream again. At most
   /// once in 5 seconds; nothing while the picture is off anyway.
   Future<void> renewVideoDecoder() async {
     final platform = player?.platform;

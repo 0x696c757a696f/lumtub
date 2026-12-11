@@ -839,23 +839,33 @@ extension PictureHealth on AppController {
   Future<bool> warmLeavesDirectOutput() async =>
       _directOutput && !_hdrNative && !await VideoController.directWarmthSupported();
 
+  /// How many times [_checkDirectOutput] asks for the decoder.
+  static const _directChecks = 3;
+
   /// A moment after the picture went to the direct surface, MediaCodec
   /// must be decoding into it: where it is not (the decoder would not open
   /// on that surface), the picture goes back to mpv's renderer with
   /// copy-back decoding instead of staying black.
+  /// No decoder at all is often a moment between two: the surface or a
+  /// subtitle change makes it again, and a 4K one takes seconds on some
+  /// phones. That is asked again, up to [_directChecks] times.
   Future<void> _checkDirectOutput(NativePlayer platform) async {
     final serial = _playSerial;
-    await Future<void>.delayed(const Duration(seconds: 2));
-    if (serial != _playSerial || !_directOutput) return;
-    String hwdec;
-    try {
-      hwdec = (await platform.getProperty('hwdec-current')).trim();
-    } catch (_) {
-      return;
+    var hwdec = '';
+    for (var check = 1;; check++) {
+      await Future<void>.delayed(
+          check == 1 ? const Duration(seconds: 2) : const Duration(milliseconds: 1500));
+      if (serial != _playSerial || !_directOutput) return;
+      try {
+        hwdec = (await platform.getProperty('hwdec-current')).trim();
+      } catch (_) {
+        return;
+      }
+      // The video track off (in the background) reads as no decoder.
+      final vid = (await platform.getProperty('vid')).trim();
+      if (hwdec == 'mediacodec' || vid == 'no') return;
+      if (hwdec.isNotEmpty || check >= _directChecks) break;
     }
-    // The video track off (in the background) reads as no decoder.
-    final vid = (await platform.getProperty('vid')).trim();
-    if (hwdec == 'mediacodec' || vid == 'no') return;
     logWarn(
         'Android: MediaCodec is not decoding into the direct surface (${hwdec.isEmpty ? 'no decoder' : hwdec}); '
         'mpv draws the picture with copy-back decoding');

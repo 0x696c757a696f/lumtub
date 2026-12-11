@@ -92,8 +92,9 @@ enum DynamicRangeOutput { sdr, nativeHdr, hdrToSdr, unknown }
 
 /// One line for the log on which range of [id] plays and why: the picture
 /// yt-dlp's answer [info] picked, the HDR versions YouTube offered, and
-/// whether the settings and the screen asked for HDR. English, as the log.
-String rangeChoice(String id, Map<String, dynamic> info, PlayerSettings settings) {
+/// whether the settings and the screen asked for HDR, and the height cap
+/// [cap] the streams were picked under (0 for none). English, as the log.
+String rangeChoice(String id, Map<String, dynamic> info, PlayerSettings settings, {int cap = 0}) {
   bool hdr(Object? f) => f is Map && f['dynamic_range'] is String && f['dynamic_range'] != 'SDR';
   bool picture(Object? f) => f is Map && f['vcodec'] is String && f['vcodec'] != 'none';
   String named(Map<Object?, Object?> f) =>
@@ -115,5 +116,7 @@ String rangeChoice(String id, Map<String, dynamic> info, PlayerSettings settings
           '(${offered.take(4).map(named).join(', ')})'}; '
       'setting ${settings.hdr.name}, strategy ${settings.strategyNow.name}, '
       'screen ${FormatPolicy.nativeHdr ? 'shows HDR' : 'standard range'}, '
-      'hardware ${hardware.isEmpty ? 'none' : hardware.join('+')}';
+      'hardware ${hardware.isEmpty ? 'none' : hardware.join('+')}, '
+      'height cap ${cap > 0 ? '${cap}p' : 'none'}'
+      '${settings.maxHeight > 0 ? ' (chosen)' : cap > 0 ? ' (screen and decoder)' : ''}';
 }

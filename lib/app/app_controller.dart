@@ -1816,14 +1816,14 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// The open in which libmpv's curl gave up on a stream.
   int? _streamLostIn;
 
-  /// When the decoder last failed on a frame, over the last 10 s.
-  final _decodeErrors = <DateTime>[];
+  /// Frames the decoder failed on, over the last 10 s.
+  final _decodeErrors = DecodeErrors();
 
   /// When a lost stream or broken video data last opened the video again.
   DateTime _lastBrokenReopen = DateTime(2000);
 
-  /// When VideoToolbox's decoder was last made again after iOS invalidated
-  /// it (see renewVideoDecoder).
+  /// When the video decoder was last made again after iOS invalidated it or
+  /// Android released it (see renewVideoDecoder).
   DateTime _lastDecoderRenewal = DateTime(2000);
 
   /// iOS invalidated the decoder while the app was away: it is made again

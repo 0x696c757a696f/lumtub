@@ -302,7 +302,8 @@ class StreamResolver {
   bool Function()? bothFamilies;
 
   /// Whether a video taken for a bot is asked once more with the cookie
-  /// sign-in (设置 › 网络, off by default). Only a video played in the
+  /// sign-in (设置 › 网络, off by default), right after the refusal and
+  /// before other clients or a PO token are tried. Only a video played in the
   /// foreground, at most [BlockedSignIn.perHour] times an hour; for
   /// [BlockedSignIn.remember] after a refusal the first request already
   /// goes signed in.
@@ -883,126 +884,180 @@ class StreamResolver {
     final tokenFirst = !background && !live && (_tokenFirstUntil?.isAfter(DateTime.now()) ?? false)
         ? poTokens?.last
         : null;
-    Future<ProcessResult> run({bool signed = false}) => signed
-        ? _signedIn(cookies!, videoId, format, formatSort: formatSort, live: live)
+    // Which way comes next is decided by the core (resolve_order.rs); each
+    // way is run here.
+    final core = NativeCore.instance;
+    String? next(String lane, List<String> tried, ProcessResult? last, {bool signed = false}) {
+      final way = core?.resolveNext({
+        'lane': lane,
+        'tried': tried,
+        'error': last?.stderr.toString() ?? '',
+        'signed': signed,
+        'background': background,
+        'live': live,
+        'membersOnly': membersOnly,
+        'signedIn': signedIn,
+        'accountAllowed': signedIn && blockedSignIn.usable != null && blockedSignIn.hasRoom,
+        'recentlyBlocked': blockedSignIn.recentlyBlocked,
+        'avoidingTv': avoidingTv,
+        'tokens': poTokens != null,
+        'tokenFirst': tokenFirst != null,
+        'bothFamilies': bothFamilies?.call() ?? false,
+        'familySwitched': ProcessTree.switchedFamily != null,
+      });
+      return way ?? (lane == 'first' && tried.isEmpty ? 'plain' : null);
+    }
+
+    Future<ProcessResult> run({bool signed = false, _Race? race}) => signed
+        ? _signedIn(cookies!, videoId, format,
+            formatSort: formatSort, live: live, started: race?.add)
         : _ytDlp(videoId, format,
             formatSort: formatSort,
             background: background ? videoId : null,
             live: live,
-            token: tokenFirst);
-    var signed = membersOnly && signedIn;
-    // Refused for a bot a moment ago: asking without the account again
-    // would only be refused too, after seconds.
+            token: tokenFirst,
+            started: race?.add);
+
+    // The first request, and its retry after a network error.
+    final firstTried = <String>[];
+    ProcessResult? last;
+    var signed = false;
     var signedFirst = false;
-    if (!signed &&
-        !background &&
-        blockedSignIn.recentlyBlocked &&
-        blockedSignIn.usable != null &&
-        blockedSignIn.take()) {
-      logInfo(
-          '$videoId is asked signed in from the start: this network was taken for a bot a moment ago');
-      signed = signedFirst = true;
-    }
-    var result = await run(signed: signed);
-    if (signedFirst && _failed(result) && !botCheck.hasMatch(result.stderr.toString())) {
-      // The account did not help this one (cookies no longer valid, say):
-      // asked as before.
-      logInfo('$videoId failed signed in (${_lastLine(result)}); asking without the account');
-      signed = false;
-      result = await run();
-    }
-    if (_failed(result) && _transient.hasMatch(result.stderr.toString())) {
-      logWarn('Resolving $videoId hit a network error, retrying once');
-      await Future<void>.delayed(const Duration(seconds: 2));
-      result = await run(signed: signed);
-    }
-    if (_failed(result) &&
-        !live &&
-        !signed &&
-        avoidingTv &&
-        _tvMayHelp.hasMatch(result.stderr.toString())) {
-      // The other clients may give nothing this video can play (when
-      // YouTube takes them for a bot, say): the TV client is asked too
-      // for a while.
-      logWarn(
-          "Resolving $videoId as visionOS alone failed; asking yt-dlp's default clients for ${tvNeededFor.inMinutes} minutes");
-      _tvNeededUntil = DateTime.now().add(tvNeededFor);
-      result = await run(signed: signed);
-    }
-    final tokens = poTokens;
-    if (_failed(result) &&
-        tokens != null &&
-        tokenFirst == null &&
-        !live &&
-        !signed &&
-        !background &&
-        _tvMayHelp.hasMatch(result.stderr.toString())) {
-      // Every client yt-dlp asks without a token was refused: YouTube wants
-      // proof of a real browser on this network.
-      final token = await tokens.get();
-      if (token != null) {
-        logWarn('Resolving $videoId failed (${_lastLine(result)}); asking with a PO token');
-        final again = await _ytDlp(videoId, format, formatSort: formatSort, token: token);
-        if (_failed(again)) {
-          logWarn('The PO token did not help $videoId either (${_lastLine(again)})');
-          if (_tvMayHelp.hasMatch(again.stderr.toString())) unawaited(tokens.forget());
+    for (var way = next('first', firstTried, last);
+        way != null;
+        way = next('first', firstTried, last, signed: signed)) {
+      firstTried.add(way);
+      if (way == 'signed' && !(membersOnly && signedIn)) {
+        if (!blockedSignIn.take()) {
+          firstTried.last = way = 'plain';
         } else {
-          logInfo('$videoId played with a PO token; tokens come first for '
-              '${tokenFirstFor.inMinutes} minutes');
-          _tokenFirstUntil = DateTime.now().add(tokenFirstFor);
-          result = again;
+          logInfo(
+              '$videoId is asked signed in from the start: this network was taken for a bot a moment ago');
+          signedFirst = true;
         }
       }
-    } else if (_failed(result) && tokenFirst != null) {
-      // The token no longer gets through: asked as before.
-      _tokenFirstUntil = null;
-      unawaited(tokens?.forget());
-      result = await _ytDlp(videoId, format, formatSort: formatSort);
-    }
-    if (_failed(result) &&
-        !signed &&
-        botCheck.hasMatch(result.stderr.toString()) &&
-        ProcessTree.switchedFamily == null &&
-        (bothFamilies?.call() ?? false)) {
-      // YouTube rates IPv4 addresses and IPv6 networks apart: the other
-      // family is asked once, and kept for a while when it gets through.
-      final other = ProcessTree.familyArguments.contains('--force-ipv4') ? '6' : '4';
-      logWarn('Resolving $videoId was taken for a bot; asking again over IPv$other');
-      ProcessTree.switchFamily(other);
-      final again = await run(signed: signed);
-      if (_failed(again)) {
-        ProcessTree.switchFamily(null);
-      } else {
-        logInfo('IPv$other got $videoId through; yt-dlp keeps to it for 30 minutes');
+      switch (way) {
+        case 'signed':
+          signed = true;
+          last = await run(signed: true);
+        case 'again':
+          logWarn('Resolving $videoId hit a network error, retrying once');
+          await Future<void>.delayed(const Duration(seconds: 2));
+          last = await run(signed: signed);
+        default:
+          if (signed) {
+            logInfo('$videoId failed signed in (${_lastLine(last!)}); asking without the account');
+          }
+          signed = false;
+          last = await run();
       }
-      result = again;
+      if (!_failed(last)) break;
     }
-    if (_failed(result) &&
-        !signed &&
-        signedIn &&
-        membersOnlyError.hasMatch(result.stderr.toString())) {
-      logInfo('$videoId is members-only, asking again signed in');
-      signed = true;
-      result = await run(signed: true);
+    var result = last!;
+
+    // The ways without the account, one after another; each answer and
+    // whether it came signed in (only a members-only video does).
+    Future<(ProcessResult, bool)?> otherWays(
+        String first, ProcessResult refused, _Race race) async {
+      final tried = <String>[];
+      var last = refused;
+      var lastSigned = false;
+      for (String? way = first; way != null && !race.over; way = next('others', tried, last)) {
+        tried.add(way);
+        ProcessResult? answer;
+        var answerSigned = false;
+        switch (way) {
+          case 'clients':
+            // The other clients may give nothing this video can play (when
+            // YouTube takes them for a bot, say): the TV client is asked too
+            // for a while.
+            logWarn("Resolving $videoId as visionOS alone failed; asking yt-dlp's default "
+                'clients for ${tvNeededFor.inMinutes} minutes');
+            _tvNeededUntil = DateTime.now().add(tvNeededFor);
+            answer = await run(race: race);
+          case 'token':
+            // Every client yt-dlp asks without a token was refused: YouTube
+            // wants proof of a real browser on this network.
+            final tokens = poTokens!;
+            final token = await tokens.get();
+            if (token == null || race.over) break;
+            logWarn('Resolving $videoId failed (${_lastLine(last)}); asking with a PO token');
+            answer = await _ytDlp(videoId, format,
+                formatSort: formatSort, token: token, started: race.add);
+            if (race.over) break;
+            if (_failed(answer)) {
+              logWarn('The PO token did not help $videoId either (${_lastLine(answer)})');
+              if (_tvMayHelp.hasMatch(answer.stderr.toString())) unawaited(tokens.forget());
+            } else {
+              logInfo('$videoId played with a PO token; tokens come first for '
+                  '${tokenFirstFor.inMinutes} minutes');
+              _tokenFirstUntil = DateTime.now().add(tokenFirstFor);
+            }
+          case 'withoutToken':
+            // The token no longer gets through: asked as before.
+            _tokenFirstUntil = null;
+            unawaited(poTokens?.forget());
+            answer = await _ytDlp(videoId, format, formatSort: formatSort, started: race.add);
+          case 'family':
+            // YouTube rates IPv4 addresses and IPv6 networks apart: the other
+            // family is asked once, and kept for a while when it gets through.
+            final other = ProcessTree.familyArguments.contains('--force-ipv4') ? '6' : '4';
+            logWarn('Resolving $videoId was taken for a bot; asking again over IPv$other');
+            ProcessTree.switchFamily(other);
+            answer = await run(race: race);
+            if (_failed(answer)) {
+              ProcessTree.switchFamily(null);
+            } else {
+              logInfo('IPv$other got $videoId through; yt-dlp keeps to it for 30 minutes');
+            }
+          case 'members':
+            logInfo('$videoId is members-only, asking again signed in');
+            answer = await run(signed: true, race: race);
+            answerSigned = true;
+        }
+        if (answer == null) continue;
+        last = answer;
+        lastSigned = answerSigned;
+        if (!_failed(answer)) break;
+      }
+      return (last, lastSigned);
+    }
+
+    // Refused: the account (when allowed) and the other ways run side by
+    // side, and the first to get the video through stops the other.
+    var viaAccount = false;
+    if (_failed(result)) {
+      final refused = result;
+      final account = next('account', const [], refused, signed: signed);
+      final others = next('others', const [], refused, signed: signed);
+      final race = _Race();
+      final lanes = <Future<(ProcessResult, bool)?>>[
+        if (others != null) otherWays(others, refused, race),
+        if (account != null)
+          () async {
+            blockedSignIn.noteBlocked();
+            if (!blockedSignIn.take()) return null;
+            logInfo('$videoId was taken for a bot; asking signed in alongside the other ways '
+                '(${blockedSignIn.usedThisHour} this hour)');
+            final answer = await run(signed: true, race: race);
+            if (_failed(answer) && !race.over) {
+              logInfo('$videoId failed signed in too (${_lastLine(answer)})');
+            }
+            viaAccount = !_failed(answer);
+            return (answer, true);
+          }(),
+      ];
+      if (lanes.isNotEmpty) {
+        final (answer, answerSigned) = await race.first(lanes, _failed) ?? (refused, signed);
+        result = answer;
+        signed = answerSigned;
+      }
     }
     if (_failed(result) && !signed && botCheck.hasMatch(result.stderr.toString())) {
       blockedSignIn.noteBlocked();
     }
     if (!_failed(result) && !signed) blockedSignIn.noteAnswered();
-    if (_failed(result) &&
-        !signed &&
-        !signedFirst &&
-        !background &&
-        signedIn &&
-        botCheck.hasMatch(result.stderr.toString()) &&
-        blockedSignIn.usable != null &&
-        blockedSignIn.take()) {
-      logInfo(
-          '$videoId was taken for a bot; asking again signed in (${blockedSignIn.usedThisHour} this hour)');
-      signed = true;
-      result = await run(signed: true);
-      if (!_failed(result) && blockedSignIn.tell()) onSignedInPlay?.call(videoId);
-    } else if (signedFirst && signed && !_failed(result) && blockedSignIn.tell()) {
+    if (!_failed(result) && signed && (signedFirst || viaAccount) && blockedSignIn.tell()) {
       onSignedInPlay?.call(videoId);
     }
     final output = result.stdout.toString().trim();
@@ -1034,16 +1089,17 @@ class StreamResolver {
   /// yt-dlp for [videoId] with the signed-in cookies, in a file of their
   /// own that is wiped as soon as yt-dlp is done.
   Future<ProcessResult> _signedIn(MembersCookies cookies, String videoId, String format,
-      {String? formatSort, bool live = false}) async {
+      {String? formatSort, bool live = false, void Function(Process process)? started}) async {
     await infoDirectory.create(recursive: true);
     final path =
         '${infoDirectory.path}${Platform.pathSeparator}$videoId-${_cookieFiles++}.cookies.txt';
     try {
       if (!await cookies.writeCookies(path)) {
         logWarn('The cookie sign-in could not be opened for $videoId');
-        return await _ytDlp(videoId, format, formatSort: formatSort, live: live);
+        return await _ytDlp(videoId, format, formatSort: formatSort, live: live, started: started);
       }
-      return await _ytDlp(videoId, format, formatSort: formatSort, cookies: path, live: live);
+      return await _ytDlp(videoId, format,
+          formatSort: formatSort, cookies: path, live: live, started: started);
     } finally {
       cookies.wipeCookies(path);
     }
@@ -1065,11 +1121,14 @@ class StreamResolver {
       String? background,
       String? cookies,
       bool live = false,
-      PoToken? token}) async {
+      PoToken? token,
+      void Function(Process process)? started}) async {
     final plain = background == null && cookies == null && !live && token == null;
     try {
       if (plain) {
-        if (await _fromStandby(videoId, format, formatSort) case final result?) return result;
+        if (await _fromStandby(videoId, format, formatSort, started) case final result?) {
+          return result;
+        }
       }
       return await runWithTimeout(
         ytDlpPath,
@@ -1078,6 +1137,7 @@ class StreamResolver {
         timeout: _timeout,
         environment: _environment,
         onStart: (process) {
+          started?.call(process);
           _working[videoId] = process.pid;
           if (background == null) return;
           lowerPriority(process.pid);
@@ -1159,7 +1219,8 @@ class StreamResolver {
 
   /// [videoId] read by the standby, when one with the right arguments is
   /// waiting; null otherwise.
-  Future<ProcessResult?> _fromStandby(String videoId, String format, String? formatSort) async {
+  Future<ProcessResult?> _fromStandby(String videoId, String format, String? formatSort,
+      [void Function(Process process)? started]) async {
     final standby = _standby;
     if (standby == null ||
         standby.collected.exited ||
@@ -1179,6 +1240,7 @@ class StreamResolver {
       standby.end();
       return null;
     }
+    started?.call(process);
     _working[videoId] = process.pid;
     logDebug(() => 'Resolving $videoId with the standby yt-dlp');
     return standby.collected.result(_timeout);
@@ -1195,6 +1257,71 @@ class StreamResolver {
     if (pid == null || _lowered.containsKey(videoId)) return;
     lowerPriority(pid);
     _lowered[videoId] = pid;
+  }
+}
+
+/// The lanes a refused video is asked in at the same time: the first to
+/// get it through wins and the yt-dlp of every other lane is ended.
+class _Race {
+  final _running = <Process>[];
+
+  /// Whether a lane has won.
+  bool over = false;
+
+  /// Keeps [process] to end when another lane wins; ends it at once when
+  /// one has.
+  void add(Process process) {
+    if (over) {
+      process.kill();
+      return;
+    }
+    _running.removeWhere((p) => p.pid == process.pid);
+    _running.add(process);
+  }
+
+  void _stop() {
+    over = true;
+    for (final process in _running) {
+      process.kill();
+    }
+    _running.clear();
+  }
+
+  /// The first answer of [lanes] that [failed] does not reject; when every
+  /// lane failed, the failure of the first lane that has one. Rethrows a
+  /// lane's error only when no lane answered at all.
+  Future<(ProcessResult, bool)?> first(
+      List<Future<(ProcessResult, bool)?>> lanes, bool Function(ProcessResult result) failed) {
+    final done = Completer<(ProcessResult, bool)?>();
+    final failures = List<(ProcessResult, bool)?>.filled(lanes.length, null);
+    Object? error;
+    StackTrace? stack;
+    var left = lanes.length;
+    void finished() {
+      if (--left > 0 || done.isCompleted) return;
+      final failure = failures.nonNulls.firstOrNull;
+      if (failure == null && error != null) {
+        done.completeError(error!, stack);
+      } else {
+        done.complete(failure);
+      }
+    }
+
+    for (final (i, lane) in lanes.indexed) {
+      unawaited(lane.then((answer) {
+        if (answer != null && !failed(answer.$1) && !done.isCompleted) {
+          _stop();
+          done.complete(answer);
+        }
+        failures[i] = answer;
+        finished();
+      }, onError: (Object e, StackTrace s) {
+        error ??= e;
+        stack ??= s;
+        finished();
+      }));
+    }
+    return done.future;
   }
 }
 

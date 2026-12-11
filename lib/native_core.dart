@@ -1180,6 +1180,24 @@ class NativeCore {
     return answer.isEmpty ? const {} : answer;
   }
 
+  Pointer<Utf8> Function(Pointer<Uint8>, int)? _resolveNext;
+
+  /// The next way of asking yt-dlp for a video in a lane of [situation]
+  /// (native/lumtub_core/src/resolve_order.rs); null when the lane is done
+  /// or the core lacks it. Microseconds: fine on the UI isolate.
+  String? resolveNext(Map<String, Object?> situation) {
+    if (!library.providesSymbol('lumtub_resolve_next')) return null;
+    final call = _resolveNext ??= library.lookupFunction<
+        Pointer<Utf8> Function(Pointer<Uint8>, Size),
+        Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_resolve_next');
+    final answer = take(withText(jsonEncode(situation), call));
+    if (answer == null) return null;
+    return switch (jsonDecode(answer)) {
+      {'way': final String way} => way,
+      _ => null,
+    };
+  }
+
   /// For learning/video_words.dart, on its own isolate.
   late final wordCoverage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
       Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_word_coverage');

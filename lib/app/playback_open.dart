@@ -347,7 +347,9 @@ extension PlaybackOpening on AppController {
               ? "libmpv's own connection"
               : "libmpv and yt-dlp's own connections";
       logInfo('Streams of ${item.id} go through $path');
-      if (video != null) logInfo(rangeChoice(item.id, video.info, settings));
+      if (video != null) {
+        logInfo(rangeChoice(item.id, video.info, settings, cap: _playback.maxHeight));
+      }
       final platform = player.platform;
       if (platform is NativePlayer) {
         // A live stream plays from one HLS stream with picture and sound
@@ -410,6 +412,7 @@ extension PlaybackOpening on AppController {
           play: play);
       if (serial == _playSerial) _tracking = item;
       _mpvLogLines = 0;
+      _decodeErrors.clear();
       _lastDrops = 0;
       _dropStreak = 0;
       _openedAt = DateTime.now();
@@ -489,6 +492,7 @@ extension PlaybackOpening on AppController {
     await player.open(Media(local.file.path, start: start), play: play);
     if (serial == _playSerial) _tracking = item;
     _mpvLogLines = 0;
+    _decodeErrors.clear();
     _lastDrops = 0;
     _dropStreak = 0;
     _openedAt = DateTime.now();
@@ -537,6 +541,7 @@ extension PlaybackOpening on AppController {
       await player.open(Media(address, start: start), play: play);
       if (serial == _playSerial) _tracking = item;
       _mpvLogLines = 0;
+      _decodeErrors.clear();
       _lastDrops = 0;
       _dropStreak = 0;
       _openedAt = DateTime.now();

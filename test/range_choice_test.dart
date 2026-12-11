@@ -20,6 +20,11 @@ void main() {
     expect(line, contains('picked 313 2160p vp9 SDR'));
     expect(line, contains('1 HDR versions offered (337 2160p vp09.02 HDR10)'));
     expect(line, contains('setting auto'));
+    expect(line, endsWith('height cap none'));
+    expect(rangeChoice('abc', info, const PlayerSettings(), cap: 1440),
+        endsWith('height cap 1440p (screen and decoder)'));
+    expect(rangeChoice('abc', info, const PlayerSettings(maxHeight: 2160), cap: 2160),
+        endsWith('height cap 2160p (chosen)'));
     expect(rangeChoice('abc', {'formats': <Object>[]}, const PlayerSettings()),
         contains('no HDR version offered'));
   });

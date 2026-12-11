@@ -131,6 +131,47 @@ void main() {
         isTrue);
     expect(PlaybackRecovery.decoderSessionLost('av1: HW accel end frame fail.'), isFalse);
   });
+  test('decode errors from a while ago do not count', () {
+    var now = DateTime(2026, 12, 11, 19, 17, 31);
+    final errors = DecodeErrors(clock: () => now);
+    for (var i = 0; i < 40; i++) {
+      errors.add();
+    }
+    expect(errors.broken, isTrue);
+    // A minute later the next video logs its first line.
+    now = now.add(const Duration(seconds: 58));
+    expect(errors.broken, isFalse);
+    errors
+      ..add()
+      ..add();
+    expect(errors.broken, isFalse);
+    now = now.add(const Duration(seconds: 3));
+    errors.add();
+    expect(errors.broken, isTrue);
+    now = now.add(const Duration(seconds: 11));
+    expect(errors.broken, isFalse);
+    errors
+      ..add()
+      ..add()
+      ..add()
+      ..clear();
+    expect(errors.broken, isFalse);
+  });
+  test('tells a MediaCodec that Android released', () {
+    expect(
+        PlaybackRecovery.mediaCodecReleased(
+            'amediacodec: java.lang.IllegalStateException: Pending dequeue output buffer request cancelled'),
+        isTrue);
+    expect(
+        PlaybackRecovery.mediaCodecReleased('amediacodec: java.lang.IllegalStateException: '
+            'Invalid to call at Released state; only valid in executing state'),
+        isTrue);
+    expect(
+        PlaybackRecovery.mediaCodecReleased(
+            'vp9_mediacodec: Both surface and native_window are NULL'),
+        isFalse);
+    expect(PlaybackRecovery.mediaCodecReleased('vp9: Not all references are available'), isFalse);
+  });
   group('settled playback', () {
     late SettledPlayback settled;
     var at = Duration.zero;

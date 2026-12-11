@@ -150,6 +150,42 @@ pub fn read_visitor(body: &[u8]) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// A new visitor id: 11 random letters of YouTube's URL-safe alphabet,
+/// the form of its `VISITOR_INFO1_LIVE` cookie.
+fn new_visitor_id() -> Result<String, String> {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut bytes = [0u8; 11];
+    getrandom::fill(&mut bytes).map_err(|e| format!("visitor id: {e}"))?;
+    Ok(bytes
+        .iter()
+        .map(|&b| char::from(LETTERS[usize::from(b & 63)]))
+        .collect())
+}
+
+/// The visitor identity YouTube makes for visitor [id] first seen at [at]
+/// (seconds since 1970): protobuf `{1: id, 5: at}`, URL-safe base64 with
+/// its padding percent-encoded.
+fn visitor_data(id: &str, at: u64) -> String {
+    let id = &id.as_bytes()[..id.len().min(127)];
+    let mut message = vec![0x0a, id.len() as u8];
+    message.extend_from_slice(id);
+    message.push(0x28);
+    let mut rest = at;
+    loop {
+        let low = (rest & 0x7f) as u8;
+        rest >>= 7;
+        if rest == 0 {
+            message.push(low);
+            break;
+        }
+        message.push(low | 0x80);
+    }
+    crate::edge_tts::base64(&message)
+        .replace('+', "-")
+        .replace('/', "_")
+        .replace('=', "%3D")
+}
+
 async fn read_capped(response: reqwest::Response, what: &str) -> Result<Vec<u8>, String> {
     let status = response.status();
     if !status.is_success() {
@@ -184,14 +220,21 @@ async fn waa(method: &str, body: &Value) -> Result<Vec<u8>, String> {
 fn challenge() -> Result<(Challenge, String), String> {
     runtime().block_on(async {
         let visitor = async {
+            // The web player always has a visitor cookie; asked without one,
+            // YouTube leaves the identity out on some networks. Where it
+            // still does, the identity is made from the same id, as the web
+            // player's own is (YouTube.js does the same).
+            let id = new_visitor_id()?;
             let response = client()
                 .get(VISITOR)
+                .header("Cookie", format!("VISITOR_INFO1_LIVE={id}"))
+                .header("Referer", "https://www.youtube.com/sw.js")
                 .timeout(Duration::from_secs(15))
                 .send()
                 .await
                 .map_err(|e| format!("sw.js_data: {e}"))?;
             let body = read_capped(response, "sw.js_data").await?;
-            read_visitor(&body).ok_or_else(|| "sw.js_data gave no visitor identity".to_string())
+            Ok::<_, String>(read_visitor(&body).unwrap_or_else(|| visitor_data(&id, now())))
         };
         let create =
             async { read_create(&waa("Create", &serde_json::json!([REQUEST_KEY])).await?) };
@@ -411,6 +454,17 @@ mod tests {
         assert_eq!(it.integrity_token, "abc_-123");
         assert_eq!(it.seconds, 43200);
         assert!(read_integrity(br#"[null]"#).is_err());
+    }
+
+    #[test]
+    fn makes_visitor_data_as_youtube_does() {
+        // 2^31 seconds: five varint bytes.
+        let made = visitor_data("ABCDEFGHIJK", 0x8000_0000);
+        assert_eq!(made, "CgtBQkNERUZHSElKSyiAgICACA%3D%3D");
+        assert!(looks_like_visitor(&made));
+        let id = new_visitor_id().unwrap();
+        assert_eq!(id.len(), 11);
+        assert!(looks_like_visitor(&visitor_data(&id, now())));
     }
 
     #[test]

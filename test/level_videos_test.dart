@@ -347,9 +347,9 @@ void main() {
           VideoItem(id: 'video${'$i'.padLeft(6, '0')}', title: 't', channel: 'c', url: 'u');
       videos.feel('en', video(1), tooHard: true);
       expect(videos.feltOf('en', video(1).id), 1);
-      expect(videos.feltShift('en'), closeTo(LevelVideos.feltHarder, 1e-9));
+      expect(videos.feltShift('en'), closeTo(0.008, 1e-9));
       videos.feel('en', video(1), tooHard: false);
-      expect(videos.feltShift('en'), closeTo(-LevelVideos.feltEasier, 1e-9));
+      expect(videos.feltShift('en'), closeTo(-0.006, 1e-9));
       expect(videos.feltShift('it'), 0);
       for (var i = 2; i < 40; i++) {
         videos.feel('en', video(i), tooHard: true);

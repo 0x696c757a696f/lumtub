@@ -1,13 +1,14 @@
 //! What YouTube, yt-dlp, SponsorBlock, DeArrow and a transcription server
 //! answer, and the text inside: every parser of the JSON pages and of the
 //! titles, counts, times and tokens in them, yt-dlp's and libmpv's error
-//! text, and the stream picks made from yt-dlp's formats.
+//! text, the stream picks made from yt-dlp's formats, the song a video's
+//! title and description name, and the home feed's mix.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
 use lumtub_core::{
-    ass, comment_action, comments, counts, downloads, failure, feed, filter, hashes, innertube,
-    insights, listing, lists, live_chat, posts, quick, resolved, stream_pick, taste, tv_browse,
-    video_facts, web_account,
+    ass, comment_action, comments, counts, downloads, failure, feed, feed_mix, filter, hashes,
+    innertube, insights, listing, lists, live_chat, posts, quick, resolved, scrobble, stream_pick,
+    taste, tv_browse, video_facts, web_account,
 };
 use serde_json::Value;
 
@@ -38,6 +39,19 @@ fuzz_target!(|data: &[u8]| {
     let _ = video_facts::player_why(text);
     let _ = posts::page_facts(text);
     let _ = feed::release_updated(text, "v1");
+    let _ = scrobble::answer(text);
+    let _ = feed_mix::answer(text);
+    let _ = scrobble::clean_song_title(text);
+    let _ = scrobble::split_artist_title(text);
+    let song = scrobble::Video {
+        seconds: Some(200),
+        title: text.to_owned(),
+        channel: text.to_owned(),
+        description: format!("Provided to YouTube by x\n{text}"),
+        in_music_category: true,
+        ..scrobble::Video::default()
+    };
+    let _ = scrobble::song_of(&song);
     let _ = failure::answer(text);
     let _ = failure::classify(&text.lines().collect::<Vec<_>>());
     let _ = failure::is_unattributed_http_error(text);

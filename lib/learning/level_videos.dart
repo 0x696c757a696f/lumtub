@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -302,29 +301,6 @@ Map<String, dynamic>? _level(Map<String, Object?> request) {
   final answer = NativeCore.instance?.level(request);
   return answer == null || answer.isEmpty ? null : answer;
 }
-
-/// How fast people of each language speak at an everyday pace, in the
-/// unit that language is best counted in ([speechUnits]): words for
-/// languages written with spaces, Chinese characters, Japanese morae,
-/// Korean syllables. Starting points from studies of speech rate (2026-11
-/// review), to be tuned against the videos learners watch.
-const _everydayPace = {
-  'en': 170,
-  'es': 170,
-  'it': 165,
-  'fr': 165,
-  'pt': 160,
-  'de': 140,
-  'ru': 130,
-  'zh': 260,
-  'ja': 400,
-  'ko': 300
-};
-
-/// Slower than this share of the everyday pace is slow, faster than
-/// [_fastPace] fast.
-const _slowPace = 0.8;
-const _fastPace = 1.2;
 
 enum SpeechPace { slow, moderate, fast }
 
@@ -663,60 +639,87 @@ class LevelReading {
 
   /// The share known as a listener feels it: [known], less for speech
   /// faster than the language's everyday pace (more for slower, a
-  /// little) and for hard stretches well below the whole. Weighted as
-  /// words known 60 %, pace 25 %, hardest minutes 15 %, folded into one
-  /// share so the bands keep their meaning. Starting values, to be tuned
-  /// against what learners answer.
-  double? get heard {
-    final k = known;
-    if (k == null) return null;
-    var cost = 0.0;
-    if (perMinute > 0) {
-      final everyday = _everydayPace[language] ?? 170;
-      cost += ((perMinute / everyday - 1) * paceCost).clamp(-0.01, 0.03);
-    }
-    if (hardestMinute case final hardest? when hardest < k) {
-      cost += ((k - hardest) * stretchCost).clamp(0.0, 0.02);
-    }
-    return (k - cost).clamp(0.0, 1.0);
-  }
-
-  /// What each step of the everyday pace takes off [heard] (1.5 times as
-  /// fast takes 2 points, at most 3; slower gives at most 1 back), and
-  /// the share of the gap to the hardest minutes it takes (at most 2).
-  static const paceCost = 0.04, stretchCost = 0.25;
+  /// little) and for hard stretches well below the whole. Worked out by
+  /// the native core (`derive` in native/lumtub_core/src/level.rs), for
+  /// all readings kept in one call ([settle]).
+  double? get heard => _derived.heard;
 
   /// The band, from [heard]; slow speech orders a video sooner but never
   /// puts it in an easier band than the words alone do.
-  VideoLevel? get level {
-    final k = known, h = heard;
-    if (k == null || h == null) return null;
-    return VideoWords.levelFor(h < k ? h : k);
-  }
+  VideoLevel? get level => _derived.level;
 
   /// How far the subtitles can be trusted to order by, from 0 to 1:
   /// written ones fully, automatic ones less, ones that look broken
   /// least. Orders only; [known] stays as measured.
-  double get trust => unreliable
-      ? 0.3
-      : !automatic
-          ? 1.0
-          : doubtful
-              ? 0.6
-              : 0.85;
+  double get trust => _derived.trust;
 
   /// Whether the subtitles look too broken to order the video by.
-  bool get unreliable => confidence < 60;
+  bool get unreliable => _derived.unreliable;
 
   /// Whether they look doubtful enough to say so.
-  bool get doubtful => confidence < 80;
+  bool get doubtful => _derived.doubtful;
 
-  SpeechPace get pace {
-    final everyday = _everydayPace[language] ?? 170;
-    final pace = perMinute / everyday;
-    return pace < _slowPace
-        ? SpeechPace.slow
-        : (pace > _fastPace ? SpeechPace.fast : SpeechPace.moderate);
+  SpeechPace get pace => _derived.pace;
+
+  _Derived get _derived {
+    if (_derivedOf[this] case final kept?) return kept;
+    settle([this]);
+    return _derivedOf[this]!;
+  }
+
+  Map<String, Object?> _coreJson() => {
+        'language': language,
+        'known': known,
+        'automatic': automatic,
+        'perMinute': perMinute,
+        'hardestMinute': hardestMinute,
+        'confidence': confidence,
+        'learning': learning,
+      };
+
+  /// Works out what follows from each of [readings] not worked out yet,
+  /// in one call to the native core.
+  static void settle(Iterable<LevelReading> readings) {
+    final missing = [
+      for (final r in readings)
+        if (_derivedOf[r] == null) r
+    ];
+    if (missing.isEmpty) return;
+    final answer = _level({
+      'ask': 'readings',
+      'readings': [for (final r in missing) r._coreJson()],
+    })?['readings'];
+    for (final (i, r) in missing.indexed) {
+      final row = answer is List && i < answer.length ? answer[i] : null;
+      _derivedOf[r] = switch (row) {
+        [
+          final num? heard,
+          final int? level,
+          final int pace,
+          final num trust,
+          final bool unreliable,
+          final bool doubtful
+        ] =>
+          (
+            heard: heard?.toDouble(),
+            level: level == null || level >= VideoLevel.values.length
+                ? null
+                : VideoLevel.values[level],
+            pace: SpeechPace.values[pace.clamp(0, SpeechPace.values.length - 1)],
+            trust: trust.toDouble(),
+            unreliable: unreliable,
+            doubtful: doubtful,
+          ),
+        _ => (
+            heard: null,
+            level: null,
+            pace: SpeechPace.moderate,
+            trust: 0.3,
+            unreliable: true,
+            doubtful: true,
+          ),
+      };
+    }
   }
 
   static LevelReading none(String language, int at) => LevelReading(
@@ -912,14 +915,15 @@ class LevelVideos extends ChangeNotifier {
   /// Languages whose learners were asked their level on first coming to
   /// the picks, whatever they answered (skipping included).
   final _levelAsked = <String>{};
-  static const feltHarder = 0.008, feltEasier = 0.006;
   static const feltMost = 0.025, feltLeast = -0.03;
 
   /// The step for the learner's [count]th answer in a language: full at
   /// first, then half after five and a quarter after fifteen, so the aim
   /// settles instead of swinging.
   static double feltStep(bool tooHard, int count) =>
-      (tooHard ? feltHarder : feltEasier) * (count >= 15 ? 0.25 : (count >= 5 ? 0.5 : 1));
+      (_level({'ask': 'feltStep', 'tooHard': tooHard, 'count': count})?['step'] as num?)
+          ?.toDouble() ??
+      0;
 
   /// The app that last gave subtitles that could be read: asked first.
   PlayerClient _first = PlayerClient.quick;
@@ -953,6 +957,8 @@ class LevelVideos extends ChangeNotifier {
           if (!_id.hasMatch('$key')) continue;
           if (LevelReading.fromJson(value) case final reading?) _readings['$key'] = reading;
         }
+        // What follows from every reading, in one call rather than one a card.
+        LevelReading.settle(_readings.values);
       }
       if (json['channels'] case final Map<dynamic, dynamic> channels) {
         for (final MapEntry(:key, :value) in channels.entries.take(_channelsKept)) {
@@ -1503,14 +1509,6 @@ final _cueTime = RegExp(
   return (at(1), at(5));
 }
 
-/// The lengths, in seconds, a learner at [tier] most often keeps
-/// watching: shorter for beginners. Only a nudge in the order.
-(int, int) preferredSeconds(int tier) => switch (tier) {
-      0 => (120, 720),
-      1 => (180, 1500),
-      _ => (300, 2700),
-    };
-
 /// Whether a video read at [level] may stand in for [band]: the band
 /// itself, or the one next to it, never one far too hard.
 bool levelNear(VideoLevel band, VideoLevel? level) =>
@@ -1518,42 +1516,52 @@ bool levelNear(VideoLevel band, VideoLevel? level) =>
     (level.index - band.index).abs() <= 1 &&
     (level != VideoLevel.tooHard || band == VideoLevel.tooHard);
 
-/// What a video next to the band picked loses in [levelVideoScore], so
-/// every one that fits exactly shows first.
-const nearLevelCost = 0.05;
-
 /// How well a video known to the share [reading] fits [band]: nearest its
-/// middle first, with less weight for many new words a minute, speech
-/// faster than everyday, hard minutes, and subtitles that look broken;
-/// a little more for a length the learner's [tier] suits and a channel
-/// whose videos fitted before ([channelFit]). Graded listening ([band]
-/// null) is ordered by nearness to 96 % known whatever its band.
+/// middle first, less for subtitles that look broken; a little more for
+/// a length the learner's [tier] suits, a channel whose videos fitted
+/// before ([channelFit]) and words being learnt it brings back. Graded
+/// listening ([band] null) is ordered by nearness to 96 % known whatever
+/// its band.
 double levelVideoScore(VideoLevel? band, LevelReading reading,
-    {int? seconds, int tier = 1, double? channelFit, double shift = 0}) {
-  final known = reading.heard ?? 0;
-  final target = switch (band) {
-        VideoLevel.easy => 0.985,
-        VideoLevel.right || null => 0.965,
-        VideoLevel.challenging => 0.925,
-        VideoLevel.hard => 0.85,
-        VideoLevel.tooHard => 0.75,
-      } +
-      shift;
-  var score = -(known - target).abs();
-  // Pace and hard stretches are in [LevelReading.heard] already; new
-  // words a minute would count them twice.
-  score -= (1 - reading.trust) * 0.1;
-  if (reading.unreliable) score -= 1;
-  if (seconds != null) {
-    final (from, to) = preferredSeconds(tier);
-    if (seconds >= from && seconds <= to) score += 0.004;
-  }
-  if (channelFit != null) score += 0.005 * channelFit;
-  // Words being learnt heard again in a new video stay better: a little
-  // more for each, up to five.
-  score += 0.003 * math.min(reading.learning, 5);
-  return score;
+        {int? seconds, int tier = 1, double? channelFit, double shift = 0}) =>
+    levelVideoScores(band, [(reading: reading, seconds: seconds, channelFit: channelFit)],
+            tier: tier, shift: shift)
+        .single;
+
+/// [levelVideoScore] of each of [videos], in one call to the native core
+/// (`score` in native/lumtub_core/src/level.rs). With [nearCost], a video
+/// of another band than [band] comes after every one that fits exactly.
+List<double> levelVideoScores(
+    VideoLevel? band, List<({LevelReading reading, int? seconds, double? channelFit})> videos,
+    {int tier = 1, double shift = 0, bool nearCost = false}) {
+  final answer = _level({
+    'ask': 'scores',
+    'band': band?.index,
+    'tier': tier,
+    'shift': shift,
+    'nearCost': nearCost,
+    'candidates': [
+      for (final v in videos)
+        {'reading': v.reading._coreJson(), 'seconds': v.seconds, 'channelFit': v.channelFit}
+    ],
+  })?['scores'];
+  return [
+    for (var i = 0; i < videos.length; i++)
+      answer is List && i < answer.length && answer[i] is num ? (answer[i] as num).toDouble() : -1,
+  ];
 }
+
+typedef _Derived = ({
+  double? heard,
+  VideoLevel? level,
+  SpeechPace pace,
+  double trust,
+  bool unreliable,
+  bool doubtful,
+});
+
+/// What follows from each reading, worked out once by the native core.
+final _derivedOf = Expando<_Derived>();
 
 class _Pending {
   _Pending(this.original, this.since, Future<String?> answer) {

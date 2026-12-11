@@ -361,8 +361,198 @@ pub fn lesson_fit(title: &str, tag: Option<&str>) -> u8 {
     if named { 0 } else { 1 }
 }
 
+/// What a video was found to be for the learner, as kept ([LevelReading]
+/// in Dart).
+#[derive(Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Reading {
+    pub language: String,
+    pub known: Option<f64>,
+    pub automatic: bool,
+    pub per_minute: f64,
+    pub hardest_minute: Option<f64>,
+    pub confidence: i64,
+    pub learning: i64,
+}
+
+/// What follows from a [Reading]: the share known as a listener feels it,
+/// its band, how fast it speaks and how far its subtitles can be trusted.
+#[derive(Debug, PartialEq)]
+pub struct Derived {
+    pub heard: Option<f64>,
+    /// 0 easy, 1 right, 2 challenging, 3 hard, 4 too hard.
+    pub level: Option<u8>,
+    /// 0 slow, 1 moderate, 2 fast.
+    pub pace: u8,
+    pub trust: f64,
+    pub unreliable: bool,
+    pub doubtful: bool,
+}
+
+/// What each step of the everyday pace takes off the share heard (1.5
+/// times as fast takes 2 points, at most 3; slower gives at most 1 back),
+/// and the share of the gap to the hardest minutes it takes (at most 2).
+const PACE_COST: f64 = 0.04;
+const STRETCH_COST: f64 = 0.25;
+
+/// The band of a share known: 98 % and up easy, 95 right, 90
+/// challenging, 80 hard, below that too hard.
+pub fn band(known: f64) -> u8 {
+    if known >= 0.98 {
+        0
+    } else if known >= 0.95 {
+        1
+    } else if known >= 0.90 {
+        2
+    } else if known >= 0.80 {
+        3
+    } else {
+        4
+    }
+}
+
+/// [reading] worked out: the share known as a listener feels it is the
+/// share known, less for speech faster than the language's everyday pace
+/// (more for slower, a little) and for hard stretches well below the
+/// whole. Slow speech orders a video sooner but never puts it in an
+/// easier band than the words alone do. Starting values, to be tuned
+/// against what learners answer.
+pub fn derive(reading: &Reading) -> Derived {
+    let everyday = everyday_pace(&reading.language);
+    let heard = reading.known.map(|k| {
+        let mut cost = 0.0;
+        if reading.per_minute > 0.0 {
+            cost += ((reading.per_minute / everyday - 1.0) * PACE_COST).clamp(-0.01, 0.03);
+        }
+        if let Some(hardest) = reading.hardest_minute
+            && hardest < k
+        {
+            cost += ((k - hardest) * STRETCH_COST).clamp(0.0, 0.02);
+        }
+        (k - cost).clamp(0.0, 1.0)
+    });
+    let level = match (reading.known, heard) {
+        (Some(k), Some(h)) => Some(band(if h < k { h } else { k })),
+        _ => None,
+    };
+    let speed = reading.per_minute / everyday;
+    let pace = if speed < 0.8 {
+        0
+    } else if speed > 1.2 {
+        2
+    } else {
+        1
+    };
+    let unreliable = reading.confidence < 60;
+    let doubtful = reading.confidence < 80;
+    let trust = if unreliable {
+        0.3
+    } else if !reading.automatic {
+        1.0
+    } else if doubtful {
+        0.6
+    } else {
+        0.85
+    };
+    Derived {
+        heard,
+        level,
+        pace,
+        trust,
+        unreliable,
+        doubtful,
+    }
+}
+
+/// The lengths, in seconds, a learner at [tier] most often keeps
+/// watching: shorter for beginners. Only a nudge in the order.
+pub fn preferred_seconds(tier: i64) -> (i64, i64) {
+    match tier {
+        0 => (120, 720),
+        1 => (180, 1500),
+        _ => (300, 2700),
+    }
+}
+
+/// One video to order: its reading and what the list knows of it.
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Candidate {
+    pub reading: Reading,
+    pub seconds: Option<i64>,
+    pub channel_fit: Option<f64>,
+}
+
+/// What a video next to the band picked loses, so every one that fits
+/// exactly shows first.
+pub const NEAR_LEVEL_COST: f64 = 0.05;
+
+/// How well [candidate] fits [band] (None: graded listening, ordered by
+/// nearness to 96 % known whatever its band): nearest the band's middle
+/// first, less for subtitles that look broken, a little more for a length
+/// the learner's [tier] suits, a channel whose videos fitted before, and
+/// each word being learnt it brings back (up to five). [shift] moves the
+/// aim by what the learner answered; with [near_cost], a video of another
+/// band than [band] loses [NEAR_LEVEL_COST].
+pub fn score(
+    band: Option<u8>,
+    candidate: &Candidate,
+    tier: i64,
+    shift: f64,
+    near_cost: bool,
+) -> f64 {
+    let derived = derive(&candidate.reading);
+    let known = derived.heard.unwrap_or(0.0);
+    let target = match band {
+        Some(0) => 0.985,
+        Some(1) | None => 0.965,
+        Some(2) => 0.925,
+        Some(3) => 0.85,
+        Some(_) => 0.75,
+    } + shift;
+    let mut score = -(known - target).abs();
+    // Pace and hard stretches are in the share heard already; new words a
+    // minute would count them twice.
+    score -= (1.0 - derived.trust) * 0.1;
+    if derived.unreliable {
+        score -= 1.0;
+    }
+    if let Some(seconds) = candidate.seconds {
+        let (from, to) = preferred_seconds(tier);
+        if (from..=to).contains(&seconds) {
+            score += 0.004;
+        }
+    }
+    if let Some(fit) = candidate.channel_fit {
+        score += 0.005 * fit;
+    }
+    #[allow(clippy::cast_precision_loss)]
+    let learning = candidate.reading.learning.clamp(0, 5) as f64;
+    score += 0.003 * learning;
+    if near_cost && band.is_some() && derived.level != band {
+        score -= NEAR_LEVEL_COST;
+    }
+    score
+}
+
+/// How far one answer that a video felt too hard ([too_hard]) or too easy
+/// moves the aim, for the learner's [count]th answer in a language: full
+/// at first, then half after five and a quarter after fifteen, so the aim
+/// settles instead of swinging.
+pub fn felt_step(too_hard: bool, count: i64) -> f64 {
+    let step = if too_hard { 0.008 } else { 0.006 };
+    let share = if count >= 15 {
+        0.25
+    } else if count >= 5 {
+        0.5
+    } else {
+        1.0
+    };
+    step * share
+}
+
 #[derive(Deserialize)]
-#[serde(tag = "ask", rename_all = "camelCase")]
+#[serde(tag = "ask", rename_all = "camelCase", rename_all_fields = "camelCase")]
 enum Ask {
     /// Each line's words as `[text, reading or null]`, with the lines'
     /// `[start, end, text]`.
@@ -379,13 +569,37 @@ enum Ask {
         titles: Vec<String>,
         tag: Option<String>,
     },
+    Readings {
+        readings: Vec<Reading>,
+    },
+    Scores {
+        band: Option<u8>,
+        tier: i64,
+        shift: f64,
+        #[serde(default)]
+        near_cost: bool,
+        candidates: Vec<Candidate>,
+    },
+    Bands {
+        known: Vec<f64>,
+    },
+    FeltStep {
+        too_hard: bool,
+        count: i64,
+    },
 }
 
 /// The answer to one JSON [request] from Dart:
 /// - `{"ask": "speech", "language", "cues", "said"}` gives `{"units": [per
 ///   line], "speech", "repeated", "rushed"}`;
 /// - `{"ask": "measure", "features", "learner"}` gives the [Measure];
-/// - `{"ask": "fits", "titles", "tag"}` gives `{"fits": [0, 1 or 2, …]}`.
+/// - `{"ask": "fits", "titles", "tag"}` gives `{"fits": [0, 1 or 2, …]}`;
+/// - `{"ask": "readings", "readings"}` gives `{"readings": [[heard, level,
+///   pace, trust, unreliable, doubtful], …]}` ([derive]);
+/// - `{"ask": "scores", "band", "tier", "shift", "nearCost", "candidates"}`
+///   gives `{"scores"}` ([score]);
+/// - `{"ask": "bands", "known"}` gives `{"bands"}`;
+/// - `{"ask": "feltStep", "tooHard", "count"}` gives `{"step"}`.
 ///
 /// `{}` for anything else, lists past [MAX_ITEMS], or a learner that does
 /// not match the features.
@@ -440,6 +654,34 @@ pub fn answer(request: &str) -> Value {
                 .collect();
             json!({ "fits": fits })
         }
+        Ask::Readings { readings } if readings.len() <= MAX_ITEMS => {
+            let all: Vec<Value> = readings
+                .iter()
+                .map(|r| {
+                    let d = derive(r);
+                    json!([d.heard, d.level, d.pace, d.trust, d.unreliable, d.doubtful])
+                })
+                .collect();
+            json!({ "readings": all })
+        }
+        Ask::Scores {
+            band,
+            tier,
+            shift,
+            near_cost,
+            candidates,
+        } if candidates.len() <= MAX_ITEMS && shift.is_finite() => {
+            let scores: Vec<f64> = candidates
+                .iter()
+                .map(|c| score(band, c, tier, shift, near_cost))
+                .collect();
+            json!({ "scores": scores })
+        }
+        Ask::Bands { known } if known.len() <= MAX_ITEMS => {
+            let bands: Vec<u8> = known.iter().map(|&k| band(k)).collect();
+            json!({ "bands": bands })
+        }
+        Ask::FeltStep { too_hard, count } => json!({ "step": felt_step(too_hard, count) }),
         _ => json!({}),
     }
 }
@@ -551,6 +793,60 @@ mod tests {
         assert_eq!(lesson_fit("JLPT N2 listening", Some("N5")), 0);
         assert_eq!(lesson_fit("Japanese for everyone", Some("N5")), 1);
         assert_eq!(lesson_fit("anything", None), 1);
+    }
+
+    #[test]
+    fn readings_scores_and_steps() {
+        let reading = Reading {
+            language: "en".to_owned(),
+            known: Some(0.96),
+            per_minute: 170.0,
+            confidence: 100,
+            ..Reading::default()
+        };
+        let d = derive(&reading);
+        assert_eq!(d.heard, Some(0.96));
+        assert_eq!(d.level, Some(1));
+        assert_eq!(d.pace, 1);
+        assert!((d.trust - 1.0).abs() < 1e-12);
+        let fast = derive(&Reading {
+            per_minute: 255.0,
+            ..reading.clone()
+        });
+        assert!(fast.heard < d.heard);
+        assert_eq!(fast.pace, 2);
+        let short = Candidate {
+            reading: reading.clone(),
+            seconds: Some(300),
+            channel_fit: None,
+        };
+        let long = Candidate {
+            seconds: Some(7200),
+            ..Candidate {
+                reading,
+                seconds: None,
+                channel_fit: None,
+            }
+        };
+        assert!(score(Some(1), &short, 0, 0.0, false) > score(Some(1), &long, 0, 0.0, false));
+        assert!((felt_step(true, 0) - 0.008).abs() < 1e-12);
+        assert!((felt_step(false, 20) - 0.0015).abs() < 1e-12);
+        assert_eq!(band(0.97), 1);
+    }
+
+    #[test]
+    fn requests_name_their_fields_as_dart_does() {
+        let step = answer(r#"{"ask": "feltStep", "tooHard": true, "count": 0}"#);
+        assert_eq!(step["step"].as_f64(), Some(0.008));
+        let near = |cost: bool| {
+            answer(&format!(
+                r#"{{"ask": "scores", "band": 0, "tier": 1, "shift": 0, "nearCost": {cost},
+                    "candidates": [{{"reading": {{"language": "en", "known": 0.9,
+                    "perMinute": 170, "hardestMinute": null, "confidence": 100}}}}]}}"#
+            ))["scores"][0]
+                .as_f64()
+        };
+        assert!(near(true) < near(false));
     }
 
     #[test]

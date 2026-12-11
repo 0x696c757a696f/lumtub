@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'app_directories.dart';
 import 'app_log.dart';
 import 'models.dart';
+import 'native_core.dart';
 import 'secure_store.dart';
 
 /// A song as ListenBrainz is told about it.
@@ -40,103 +41,53 @@ class ScrobbleTrack {
 /// auto-generated "Artist - Topic" upload, or a video in YouTube's Music
 /// category whose title names the artist or calls itself an official
 /// video. Talks, covers explained, mixes and anything live are left out.
+/// The native core reads the facts (native/lumtub_core/src/scrobble.rs);
+/// without it nothing is a song.
 ScrobbleTrack? scrobbleTrackOf(VideoItem item, VideoDetails? details, {Duration? length}) {
-  if (item.isLive || item.isUpcoming || item.isShortListing) return null;
   final seconds = length?.inSeconds ?? item.duration;
-  // Shorter than 30 seconds is not scrobbled by the rules of ListenBrainz
-  // and Last.fm; past 15 minutes it is a mix or a whole album.
-  if (seconds == null || seconds < 30 || seconds > 15 * 60) return null;
-  final duration = Duration(seconds: seconds);
-  final title = (details?.title.isNotEmpty ?? false ? details!.title : item.title).trim();
-  final channel = (details?.channel.isNotEmpty ?? false ? details!.channel : item.channel).trim();
   final music = details?.music ?? const MusicTags();
-  ScrobbleTrack song(String artist, String name, [String? album]) => ScrobbleTrack(
-      artist: artist.trim(),
-      title: name.trim(),
-      album: album?.trim(),
-      videoId: item.id,
-      length: duration);
-
-  if (music.track != null && music.artists.isNotEmpty) {
-    return song(music.artists.join(', '), music.track!, music.album);
+  final answer = _ask({
+    'ask': 'song',
+    'video': {
+      'live': item.isLive || item.isUpcoming || item.isShortListing,
+      'seconds': seconds,
+      'title': details?.title.isNotEmpty ?? false ? details!.title : item.title,
+      'channel': details?.channel.isNotEmpty ?? false ? details!.channel : item.channel,
+      'description': details?.description ?? item.description ?? '',
+      'track': music.track,
+      'artists': music.artists,
+      'album': music.album,
+      'inMusicCategory': music.inMusicCategory,
+    },
+  });
+  if (answer?['song'] case {'artist': final String artist, 'title': final String title}
+      when seconds != null) {
+    return ScrobbleTrack(
+        artist: artist,
+        title: title,
+        album: (answer!['song'] as Map)['album'] as String?,
+        videoId: item.id,
+        length: Duration(seconds: seconds));
   }
-
-  final description = details?.description ?? item.description ?? '';
-  if (description.startsWith('Provided to YouTube by')) {
-    // Auto-generated: "Track · Artist · Artist" on its own line, then the album.
-    final lines = const LineSplitter()
-        .convert(description)
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty)
-        .toList();
-    for (var i = 1; i < lines.length; i++) {
-      final parts = lines[i].split(' · ');
-      if (parts.length < 2) continue;
-      final album = i + 1 < lines.length && !lines[i + 1].startsWith('℗') ? lines[i + 1] : null;
-      return song(parts.skip(1).join(', '), parts.first, album);
-    }
-  }
-
-  if (channel.endsWith(' - Topic') && channel.length > 8) {
-    return song(channel.substring(0, channel.length - 8), cleanSongTitle(title));
-  }
-
-  final official = _officialMarker.hasMatch(title);
-  if (!music.inMusicCategory && !official) return null;
-  if (splitArtistTitle(title) case (final artist, final name)?) return song(artist, name);
-  if (!official && !_vevo.hasMatch(channel)) return null;
-  final name = cleanSongTitle(title);
-  var artist = channel
-      .replaceFirst(RegExp(r'\s*(official|officiel|oficial)$', caseSensitive: false), '')
-      .trim();
-  // "TaylorSwiftVEVO" names the artist without spaces.
-  if (_vevo.hasMatch(artist)) {
-    artist = artist
-        .replaceFirst(_vevo, '')
-        .replaceAllMapped(RegExp(r'(\p{Ll})(\p{Lu})', unicode: true), (m) => '${m[1]} ${m[2]}');
-  }
-  if (name.isEmpty || artist.isEmpty) return null;
-  return song(artist, name);
-}
-
-final _officialMarker = RegExp(
-    r'[(\[【「]\s*(official\s+(music\s+)?(video|audio|lyric video|visuali[sz]er|mv)|music video|lyric video|visuali[sz]er|m/?v)\s*[)\]】」]',
-    caseSensitive: false);
-final _vevo = RegExp(r'\s*VEVO$');
-
-/// "Artist - Title (Official Video)" as artist and title, or null when the
-/// title names no artist that way.
-(String, String)? splitArtistTitle(String title) {
-  final match = RegExp(r'^(.+?)\s+[-–—]{1,2}\s+(.+)$').firstMatch(title);
-  if (match == null) return null;
-  final artist = match[1]!.trim();
-  final name = cleanSongTitle(match[2]!);
-  if (artist.isEmpty || name.isEmpty || artist.length > 80) return null;
-  return (artist, name);
+  return null;
 }
 
 /// [title] without the "(Official Video)", "[Lyrics]", "| 4K" and the like
 /// that say what the upload is rather than what the song is called. A
 /// "(Live)" or "(feat. …)" is part of the song and stays.
-String cleanSongTitle(String title) {
-  var name = title;
-  name = name.replaceAll(
-      RegExp(
-          r'\s*[(\[【「][^)\]】」]*(official|video|audio|lyric|visuali[sz]er|\bm/?v\b|\bhd\b|\bhq\b|\b4k\b|1080p|remaster|color coded)[^)\]】」]*[)\]】」]',
-          caseSensitive: false),
-      '');
-  name = name.replaceFirst(RegExp(r'\s+[|｜].*$'), '');
-  name = name.replaceAll(RegExp(r'\s+'), ' ').trim();
-  // Quotes around the title: Artist - "Song"
-  final quoted = RegExp(r'^["“‘](.+)["”’]$').firstMatch(name);
-  return quoted == null ? name : quoted[1]!.trim();
-}
+String cleanSongTitle(String title) =>
+    _ask({'ask': 'clean', 'title': title})?['title'] as String? ?? title;
 
 /// When a song has been listened to long enough to count: half its length
 /// or four minutes, whichever comes first, as ListenBrainz and Last.fm ask.
 Duration scrobbleThreshold(Duration length) {
-  final half = Duration(milliseconds: length.inMilliseconds ~/ 2);
-  return half < const Duration(minutes: 4) ? half : const Duration(minutes: 4);
+  final ms = _ask({'ask': 'threshold', 'length': length.inMilliseconds})?['threshold'];
+  return ms is int ? Duration(milliseconds: ms) : const Duration(minutes: 4);
+}
+
+Map<String, dynamic>? _ask(Map<String, Object?> request) {
+  final answer = NativeCore.instance?.scrobble(request);
+  return answer == null || answer.isEmpty ? null : answer;
 }
 
 class ScrobbleException implements Exception {
@@ -350,6 +301,10 @@ class Scrobbler {
 
   // The song being listened to.
   ScrobbleTrack? _track;
+
+  /// [scrobbleThreshold] of the track it was asked for.
+  ScrobbleTrack? _thresholdOf;
+  Duration? _threshold;
   DateTime? _startedAt;
   Duration _listened = Duration.zero;
   DateTime? _tick;
@@ -405,7 +360,13 @@ class Scrobbler {
       _announced = true;
       unawaited(_send('playing_now', [ListenBrainzApi.listen(track, version: version)]));
     }
-    if (!_scrobbled && length != null && _listened >= scrobbleThreshold(length)) {
+    // Asked once a track, not on every position.
+    if (!identical(_thresholdOf, track)) {
+      _thresholdOf = track;
+      _threshold = length == null ? null : scrobbleThreshold(length);
+    }
+    final threshold = _threshold;
+    if (!_scrobbled && threshold != null && _listened >= threshold) {
       _scrobbled = true;
       logInfo('Scrobbling a song to ListenBrainz');
       final listen = ListenBrainzApi.listen(track, at: _startedAt, version: version);

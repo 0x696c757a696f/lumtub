@@ -19,6 +19,7 @@ class VideoListLoader extends ChangeNotifier {
       this.where,
       this.matches,
       this.rank,
+      this.rankAll,
       this.fill = 1,
       this.readAhead = true,
       this.gather = 1.5,
@@ -47,6 +48,22 @@ class VideoListLoader extends ChangeNotifier {
   /// far: one not shown yet still competes with those found later, instead
   /// of each page being ordered on its own.
   final double Function(VideoItem item)? rank;
+
+  /// [rank] for a batch at once, where each video's rank comes from the
+  /// native core: one call for the videos a round found, not one each.
+  final List<double> Function(List<VideoItem> items)? rankAll;
+
+  bool get _ranked => rank != null || rankAll != null;
+
+  List<(VideoItem, double)> _rankedOf(List<VideoItem> found) {
+    final all = rankAll;
+    if (all != null) {
+      final ranks = all(found);
+      return [for (final (i, item) in found.indexed) (item, i < ranks.length ? ranks[i] : -1)];
+    }
+    final one = rank!;
+    return [for (final item in found) (item, one(item))];
+  }
 
   /// With [where] or [matches], pages are read until this many entries
   /// show, so a strict filter still leaves something to scroll.
@@ -194,7 +211,7 @@ class VideoListLoader extends ChangeNotifier {
   /// times on their own, sooner when another list loads again.
   void loadMore({bool retry = false}) {
     if (loading || !hasMore || (error != null && !retry) || (stopped && !retry)) return;
-    if (rank != null && _pool.isNotEmpty && error == null && (_listing == null || _listing!.done)) {
+    if (_ranked && _pool.isNotEmpty && error == null && (_listing == null || _listing!.done)) {
       _roundStart = items.length;
       _showFromPool();
       hasMore = _pool.isNotEmpty;
@@ -264,16 +281,15 @@ class VideoListLoader extends ChangeNotifier {
     // Where each entry costs a lookup, finds show as they come rather than
     // once a page of them is together: a strict filter may take a minute
     // to fill a page, and the page sat on placeholders meanwhile.
-    final streams = !readAhead || (trickle && rank == null);
+    final streams = !readAhead || (trickle && !_ranked);
     Timer? flush;
     void publish() {
       flush = null;
       if (_disposed || pendingVideos.isEmpty) return;
-      final order = rank;
-      if (order == null) {
+      if (!_ranked) {
         items = [...items, ...pendingVideos];
       } else {
-        _pool.addAll([for (final item in pendingVideos) (item, order(item))]);
+        _pool.addAll(_rankedOf(pendingVideos));
         _showFromPool();
       }
       pendingVideos.clear();
@@ -323,13 +339,13 @@ class VideoListLoader extends ChangeNotifier {
       },
       onDone: () {
         flush?.cancel();
-        final order = rank;
+        final ranked = _ranked;
         final overBudget = _overBudget;
         if (pendingVideos.isNotEmpty) {
-          if (order == null) {
+          if (!ranked) {
             items = [...items, ...pendingVideos];
           } else {
-            _pool.addAll([for (final item in pendingVideos) (item, order(item))]);
+            _pool.addAll(_rankedOf(pendingVideos));
           }
         }
         if (pendingChannels.isNotEmpty) channels = [...channels, ...pendingChannels];
@@ -344,7 +360,7 @@ class VideoListLoader extends ChangeNotifier {
         // Where finds show as they come, the pool is drained as it fills:
         // what this round found counts, as unranked, or every round read
         // all its [pages] (500 videos looked up for one scroll).
-        final wanting = order == null || !readAhead
+        final wanting = !ranked || !readAhead
             ? (matches != null || where != null) && shown < fill
             : (_pool.length < fill && (matches != null || where != null)) ||
                 (readAhead &&
@@ -358,14 +374,14 @@ class VideoListLoader extends ChangeNotifier {
             !_disposed &&
             !paused) {
           // What was found so far shows while the next page is read.
-          if (pendingVideos.isNotEmpty && (order == null || !readAhead)) {
-            if (order != null) _showFromPool();
+          if (pendingVideos.isNotEmpty && (!ranked || !readAhead)) {
+            if (ranked) _showFromPool();
             _notify();
           }
           _page(listing, pageSize, skipped + 1, shown);
           return;
         }
-        if (order != null) _showFromPool();
+        if (ranked) _showFromPool();
         // Nothing to show and the source failed part way: that failure is
         // what the page reports, not an empty list.
         final late = listing.lateError;

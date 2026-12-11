@@ -174,16 +174,25 @@ extension LevelVideoActions on AppController {
         if (!levelNear(band, reading(item)?.level)) return false;
         return !free || levelVideos.showFree(item.id);
       },
-      rank: measure
-          ? (item) => switch (reading(item)) {
-                final r? => levelVideoScore(kind == LevelVideoKind.graded ? null : band, r,
-                        seconds: item.duration,
-                        tier: tier,
-                        channelFit: levelVideos.channelFit(language, item.channelId),
-                        shift: levelVideos.feltShift(language)) -
-                    (kind == LevelVideoKind.native && r.level != band ? nearLevelCost : 0),
-                null => -1,
-              }
+      // The videos a round found are scored together, in one call.
+      rankAll: measure
+          ? (items) {
+              final read = [
+                for (final item in items)
+                  if (reading(item) case final r?)
+                    (
+                      reading: r,
+                      seconds: item.duration,
+                      channelFit: levelVideos.channelFit(language, item.channelId)
+                    ),
+              ];
+              final scores = levelVideoScores(kind == LevelVideoKind.graded ? null : band, read,
+                  tier: tier,
+                  shift: levelVideos.feltShift(language),
+                  nearCost: kind == LevelVideoKind.native);
+              var at = 0;
+              return [for (final item in items) reading(item) == null ? -1.0 : scores[at++]];
+            }
           : null,
       fill: 8,
       readAhead: languages == null,
@@ -226,7 +235,9 @@ extension LevelVideoActions on AppController {
       })).refined(
           (lines) => check ? languages.only(lines, explainedIn, listedInLanguage: true) : lines),
       where: (item) => _levelVideoShown(item) && (check || explainedIn.matches(item.title)),
-      rank: (item) => lessonFit(item.title, tag).toDouble(),
+      rankAll: (items) => [
+        for (final fit in lessonFits([for (final item in items) item.title], tag)) fit.toDouble()
+      ],
       fill: 8,
       readAhead: !check,
       name: 'Lessons of $language in ${explainedIn.name}',

@@ -1090,6 +1090,22 @@ class NativeCore {
   Map<String, dynamic> level(Map<String, Object?> request) =>
       _answer(take(withText(jsonEncode(request), _level)));
 
+  late final _scrobble = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_scrobble');
+
+  /// Which song a video is: the JSON [request] of
+  /// native/lumtub_core/src/scrobble.rs.
+  Map<String, dynamic> scrobble(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _scrobble)));
+
+  late final _feedMix = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+      Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_feed_mix');
+
+  /// One page of the home feed's lanes: the JSON [request] of
+  /// native/lumtub_core/src/feed_mix.rs.
+  Map<String, dynamic> feedMix(Map<String, Object?> request) =>
+      _answer(take(withText(jsonEncode(request), _feedMix)));
+
   Pointer<Utf8> Function(Pointer<Uint8>, int)? _cutAudio;
   // Looked up once, when first used: a core without them still loads.
   late final _setLanguage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),

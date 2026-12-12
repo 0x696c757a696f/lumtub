@@ -1076,6 +1076,10 @@ class AppController extends ChangeNotifier with _ExploreState {
   /// shaders and drops frames that later ones do not.
   DateTime _openedAt = DateTime(2000);
 
+  /// The playback strategy the playing video was opened with
+  /// ([PlayerSettings.strategyNow] then).
+  PlaybackStrategy? _openedWith;
+
   /// The video libmpv was last told to open; its file loads after.
   String? _openIssued;
 

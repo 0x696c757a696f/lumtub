@@ -390,6 +390,9 @@ extension SettingsActions on AppController {
         lightened: _lightRendering != null,
         held: playing != null ? _heldDecoder : null);
     _applied = next;
+    // mpv now has the options of the strategy chosen, not of the plug:
+    // the next power check compares with these and stays quiet.
+    _strategyApplied = next.batteryStrategy == BatteryStrategy.same ? null : next.strategyNow;
     _lightRendering = null;
     _iosPipSubtitles(next.pipSubtitles);
     if (this.player case final playing?) _refitCrop(playing);

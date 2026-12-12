@@ -19,7 +19,10 @@ namespace flutter_composition {
 
 // Before the app's window is made and the engine starts: takes over
 // IDXGIFactory2::CreateSwapChainForHwnd for windows of the class Flutter's view
-// uses. LUMTUB_FLUTTER_COMPOSITION=0 leaves it alone.
+// uses. It always turns on multithread protection for the engine's Direct3D
+// device (its raster and IO threads share it); LUMTUB_FLUTTER_COMPOSITION=0,
+// or a system without DirectComposition for child windows, leaves the swap
+// chains as the engine makes them.
 void Install();
 
 // Whether Install took over the swap chains: the app's window is then made

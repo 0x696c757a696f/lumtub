@@ -9,9 +9,12 @@ described in $RUNNER_TEMP/upstream-commit.txt. Pieces that
 need reading first (the media_kit copies under vendor/, which carry Lumtub's
 own changes) are listed in $RUNNER_TEMP/upstream-notes.md.
 
-With the argument "ios" only the iOS libmpv is looked at: lumtub-media-builds
-builds it once a day from main's recipe, and upstream.yml pins it the same
-day instead of at the next weekly run.
+With the argument "daily" only the iOS and Windows libmpv are looked at:
+lumtub-media-builds builds the iOS one once a day from main's recipe and
+zhongfly/mpv-winbuild publishes a Windows one most days, and upstream.yml
+pins them the same day instead of at the next weekly run, so every release
+ships the newest Windows libmpv. The platforms to build for what changed are
+written to $RUNNER_TEMP/upstream-platforms.txt, one per line.
 """
 
 import glob
@@ -540,16 +543,32 @@ def vendored(notes):
             )
 
 
-def ios_only():
-    changes = []
+def daily():
+    changes, platforms = [], []
+    with open(BUILD, encoding="utf-8") as f:
+        text = f.read()
+    try:
+        updated = windows_mpv(text, changes)
+    except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
+        print(f"::warning::windows_mpv: {e}")
+        updated = text
+    if updated != text:
+        with open(BUILD, "w", encoding="utf-8") as f:
+            f.write(updated)
+        platforms.append("windows")
+    found = len(changes)
     try:
         ios_libmpv(changes)
     except Exception as e:  # noqa: BLE001, one failed check must not stop the others.
         print(f"::warning::ios_libmpv: {e}")
+    if len(changes) > found:
+        platforms.append("ios")
     if changes:
         with open(os.path.join(TEMP, "upstream-commit.txt"), "w", encoding="utf-8") as f:
             f.write("Upstream updates: " + "; ".join(changes) + "\n")
-    print("\n".join(changes) or "The iOS libmpv is current.")
+    with open(os.path.join(TEMP, "upstream-platforms.txt"), "w", encoding="utf-8") as f:
+        f.write("".join(f"{p}\n" for p in platforms))
+    print("\n".join(changes) or "The iOS and Windows libmpv are current.")
 
 
 def main():
@@ -591,7 +610,7 @@ def main():
     print("\n".join(changes + notes) or "Everything is current.")
 
 
-if sys.argv[1:] == ["ios"]:
-    ios_only()
+if sys.argv[1:] == ["daily"]:
+    daily()
 else:
     main()

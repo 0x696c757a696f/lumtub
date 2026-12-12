@@ -124,6 +124,10 @@ class NativeCore {
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_file_sha256'),
         _sevenZipExtract = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_7z_extract'),
+        _lastRunBegin = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+            Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_last_run_begin'),
+        _lastRunEnd =
+            library.lookupFunction<Void Function(), void Function()>('lumtub_last_run_end'),
         _vaultSeal = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_vault_seal'),
         _vaultOpen = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
@@ -396,6 +400,8 @@ class NativeCore {
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) dearrowBranding;
   final Pointer<Utf8> Function(Pointer<Uint8> path, int length) fileSha256;
   final Pointer<Utf8> Function(Pointer<Uint8> json, int length) _sevenZipExtract;
+  final Pointer<Utf8> Function(Pointer<Uint8> logs, int length) _lastRunBegin;
+  final void Function() _lastRunEnd;
   final Pointer<Utf8> Function(Pointer<Uint8> text, int length) _vaultSeal;
   final Pointer<Utf8> Function(Pointer<Uint8> hex, int length) _vaultOpen;
 
@@ -734,6 +740,19 @@ class NativeCore {
     final core = instance;
     return core?.take(core.withText(path, core.fileSha256));
   }
+
+  /// Starts this run's crash record in the [logs] folder and says what
+  /// ended the last run when it did not exit normally: the core's panic,
+  /// or the exception, module and stack from the crash dump the Windows
+  /// runner left. Null after a normal exit. It reads files, so run it on
+  /// another isolate.
+  static String? lastRunBegin(String logs) {
+    final core = instance;
+    return core?.take(core.withText(logs, core._lastRunBegin));
+  }
+
+  /// This run is ending normally: the next start has nothing to report.
+  static void lastRunEnd() => instance?._lastRunEnd();
 
   /// Copies the file called [name] (in any folder of the 7z [archive]) to
   /// the new file [out]. Returns null when it did, else why not. It blocks,

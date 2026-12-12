@@ -50,6 +50,7 @@ pub mod join;
 pub mod js;
 pub mod jsonc;
 pub mod key_lines;
+pub mod last_run;
 pub mod learner;
 pub mod learning_backup;
 pub mod learning_sync;

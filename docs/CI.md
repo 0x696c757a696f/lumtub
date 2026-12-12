@@ -82,7 +82,8 @@ Rules:
 - The tools the jobs download (the Flutter SDK, `rustup-init`, `7zr.exe`,
   vcpkg's commit, the Windows libmpv) are pinned in `pins.env` too and
   checked by SHA-256. `lockfiles.yml` moves the Flutter sums with
-  `.flutter-version`; the upstream run moves the Windows libmpv.
+  `.flutter-version`; the daily upstream run moves the Windows libmpv, so
+  every release ships the newest one.
 
 ## yt-dlp on phones
 

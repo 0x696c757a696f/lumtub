@@ -55,25 +55,27 @@ void PrepareCrashDumps() {
   wcscpy_s(logs_off_file, off.c_str());
 }
 
-LONG WINAPI WriteCrashDump(EXCEPTION_POINTERS* exception) {
+// Writes a small dump of |exception| as lumtub-crash-<time><suffix>.dmp in
+// the logs folder, unless logging is turned off.
+void WriteDump(EXCEPTION_POINTERS* exception, const wchar_t* suffix) {
   // Logging turned off in the settings (lib/app/settings_actions.dart
   // writes config\logs-off): no crash dump either.
   if (crash_directory[0] == L'\0' ||
       ::GetFileAttributesW(logs_off_file) != INVALID_FILE_ATTRIBUTES) {
-    return EXCEPTION_CONTINUE_SEARCH;
+    return;
   }
 
   SYSTEMTIME now{};
   ::GetLocalTime(&now);
   wchar_t path[MAX_PATH]{};
   swprintf_s(path, _countof(path),
-             L"%ls\\lumtub-crash-%04u%02u%02u-%02u%02u%02u.dmp",
+             L"%ls\\lumtub-crash-%04u%02u%02u-%02u%02u%02u%ls.dmp",
              crash_directory, now.wYear, now.wMonth, now.wDay, now.wHour,
-             now.wMinute, now.wSecond);
+             now.wMinute, now.wSecond, suffix);
   const HANDLE file =
       ::CreateFileW(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
                     FILE_ATTRIBUTE_NORMAL, nullptr);
-  if (file == INVALID_HANDLE_VALUE) return EXCEPTION_CONTINUE_SEARCH;
+  if (file == INVALID_HANDLE_VALUE) return;
 
   MINIDUMP_EXCEPTION_INFORMATION details{};
   details.ThreadId = ::GetCurrentThreadId();
@@ -84,6 +86,36 @@ LONG WINAPI WriteCrashDump(EXCEPTION_POINTERS* exception) {
       static_cast<MINIDUMP_TYPE>(MiniDumpNormal | MiniDumpWithThreadInfo),
       &details, nullptr, nullptr);
   ::CloseHandle(file);
+}
+
+LONG WINAPI WriteCrashDump(EXCEPTION_POINTERS* exception) {
+  WriteDump(exception, L"");
+  return EXCEPTION_CONTINUE_SEARCH;
+}
+
+// A fault inside a window message (a mouse move, a hit test, an
+// accessibility request) ends the process as 0xC000041D without reaching
+// the filter above, and so does a fast fail; neither leaves a dump. So
+// the first fault of each run is dumped when it happens, before anyone
+// handles it, marked "-early". Most runs have none; a driver or a library
+// that handles a fault of its own costs one dump per run at most. The next
+// start reports it only when this run did not exit normally
+// (native/lumtub_core/src/last_run.rs).
+constexpr DWORD kHeapCorruption = 0xC0000374;  // STATUS_HEAP_CORRUPTION
+
+LONG WINAPI WriteFirstFault(EXCEPTION_POINTERS* exception) {
+  static LONG written = 0;
+  const DWORD code = exception && exception->ExceptionRecord
+                         ? exception->ExceptionRecord->ExceptionCode
+                         : 0;
+  // Stack overflow is left out: the thread has no stack left to write with.
+  const bool serious = code == EXCEPTION_ACCESS_VIOLATION ||
+                       code == EXCEPTION_ILLEGAL_INSTRUCTION ||
+                       code == EXCEPTION_PRIV_INSTRUCTION ||
+                       code == kHeapCorruption;
+  if (serious && ::InterlockedCompareExchange(&written, 1, 0) == 0) {
+    WriteDump(exception, L"-early");
+  }
   return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -176,6 +208,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // small stack dump beside the normal app logs for the next diagnosis.
   PrepareCrashDumps();
   ::SetUnhandledExceptionFilter(WriteCrashDump);
+  ::AddVectoredExceptionHandler(0, WriteFirstFault);
 
   // Restarting: the old process started this one and is ending; wait for it
   // so its single-instance lock is gone.

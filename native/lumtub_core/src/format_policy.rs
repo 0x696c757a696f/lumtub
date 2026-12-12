@@ -474,9 +474,10 @@ mod tests {
     fn auto_uses_h264_until_hardware_is_verified() {
         let s = settings("{}");
         assert_eq!(s.policy().order, ["h264", "vp9", "av1", "vp8"]);
-        assert!(s
-            .expression()
-            .starts_with("bestvideo+bestaudio[format_note*=original]/bestvideo+bestaudio/"));
+        assert!(
+            s.expression()
+                .starts_with("bestvideo+bestaudio[format_note*=original]/bestvideo+bestaudio/")
+        );
         assert_eq!(
             settings(r#"{"hardware":["av1","vp9"]}"#).policy().order[..3],
             ["av1", "vp9", "h264"]

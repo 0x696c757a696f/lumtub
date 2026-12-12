@@ -344,7 +344,9 @@ extension PictureHealth on AppController {
 
   /// With a strategy of its own for battery (用电池时的播放策略), mpv's
   /// options follow the plug: that strategy's when it comes out, the mains
-  /// one when it goes back in. The streams follow from the next video.
+  /// one when it goes back in. The playing video is then opened again where
+  /// it is, as when the strategy is changed by hand, so its format, quality
+  /// cap and decoder follow at once instead of from the next video.
   Future<void> _followPower() async {
     final player = this.player;
     if (player == null || settings.batteryStrategy == BatteryStrategy.same) {
@@ -365,6 +367,7 @@ extension PictureHealth on AppController {
     logInfo(now == settings.strategy
         ? 'Plugged in again; playback strategy back to ${now.name}'
         : 'On battery; playback strategy ${now.name}');
+    if (playing != null && _openedWith != now) _scheduleStrategyReopen();
   }
 
   /// In 智能自动, switches mpv to the cheapest scaling (as 低资源占用优先

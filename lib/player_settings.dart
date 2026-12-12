@@ -823,9 +823,12 @@ class PlayerSettings {
   /// (Power.saving), false in tests.
   static bool Function() onBattery = () => false;
 
+  /// Whether [batteryStrategy] is followed now: on battery, with a
+  /// strategy of its own for battery.
+  bool get batteryRules => batteryStrategy.strategy != null && onBattery();
+
   /// The strategy playing follows now: [batteryStrategy]'s on battery.
-  PlaybackStrategy get strategyNow =>
-      batteryStrategy.strategy != null && onBattery() ? batteryStrategy.strategy! : strategy;
+  PlaybackStrategy get strategyNow => batteryRules ? batteryStrategy.strategy! : strategy;
 
   /// The codecs the user chose to disable; null leaves them to Lumtub.
   final Set<VideoCodec>? chosenCodecs;

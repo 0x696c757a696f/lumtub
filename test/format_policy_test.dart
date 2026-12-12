@@ -373,6 +373,24 @@ void main() {
         2160);
   });
 
+  test('on battery with low resource use a chosen quality gives way to the screen', () {
+    addTearDown(() => PlayerSettings.onBattery = () => false);
+    const chosen = PlayerSettings(
+        disabledCodecs: {},
+        decoderResults: {'vp9': _hw},
+        maxHeight: 2160,
+        batteryStrategy: BatteryStrategy.lowResource);
+    int cap(PlayerSettings settings) =>
+        FormatPolicy.forDisplay(settings, 0, displays: [(2560, 1600)]).maxHeight;
+    PlayerSettings.onBattery = () => false;
+    expect(cap(chosen), 2160);
+    PlayerSettings.onBattery = () => true;
+    expect(cap(chosen), 1440);
+    expect(cap(chosen.copyWith(maxHeight: 720)), 720);
+    expect(cap(chosen.copyWith(batteryStrategy: BatteryStrategy.auto)), 2160);
+    expect(cap(chosen.copyWith(batteryStrategy: BatteryStrategy.same)), 2160);
+  });
+
   test('a live stream takes one stream with picture and sound up to 1080p, split streams above',
       () {
     expect(FormatPolicy.liveExpression(const PlayerSettings(disabledCodecs: {}), 'bv+ba'),

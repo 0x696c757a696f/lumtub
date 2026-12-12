@@ -115,6 +115,9 @@ pub struct Settings {
     /// where the system's own video surface or layer shows it: Android,
     /// iOS, macOS), not mapped down to an 8-bit standard range texture.
     pub native_hdr: bool,
+    /// Whether the device runs on battery (or saves power) with a strategy
+    /// of its own for battery ([Settings::strategy] is that one then).
+    pub battery: bool,
 }
 
 #[derive(Serialize, PartialEq, Debug)]
@@ -224,21 +227,40 @@ impl Settings {
     /// ([Self::picture_height]), and 1080p until VP9
     /// or AV1 has been verified in hardware. A chosen cap, a codec
     /// restriction or the quality strategy is left alone (0).
+    ///
+    /// On battery with the low resource strategy a chosen cap still gives
+    /// way to the automatic one where that is lower: a quality picked from
+    /// the player's menu is saved for every video, and on mains power, so
+    /// 2160p on a 1440p screen would otherwise keep decoding four times the
+    /// pixels on battery.
     pub fn display_height(&self) -> u32 {
-        if self.max_height > 0 || self.strategy == Strategy::Quality || !self.disabled.is_empty() {
+        if self.strategy == Strategy::Quality || !self.disabled.is_empty() {
             return 0;
         }
+        if self.max_height == 0 {
+            return self.automatic_height();
+        }
+        if !self.battery || self.strategy != Strategy::LowResource {
+            return 0;
+        }
+        match self.automatic_height() {
+            cap if cap > 0 && cap < self.max_height => cap,
+            _ => 0,
+        }
+    }
+
+    /// [Self::display_height] as if no cap were chosen.
+    fn automatic_height(&self) -> u32 {
         const LADDER: [u32; 5] = [720, 1080, 1440, 2160, 4320];
         let modern = self.hardware(Codec::Vp9) || self.hardware(Codec::Av1);
         // Without VP9 or AV1 in hardware, 1080p (H.264); with them, as tall
         // as their hardware decoders go, so a taller picture never falls
-        // to the CPU.
-        let decoder = if self.strategy == Strategy::Auto && !modern {
+        // to the CPU. The low resource strategy too: above 1080p only VP9
+        // or AV1 is left, which would decode on the CPU.
+        let decoder = if !modern {
             1080
-        } else if modern {
-            self.tallest_hardware()
         } else {
-            0
+            self.tallest_hardware()
         };
         let display = match self.picture_height() {
             0 => 0,
@@ -626,6 +648,46 @@ mod tests {
         let chosen =
             settings(r#"{"maxHeight":2160,"hardware":["vp9"],"hardwareHeights":{"vp9":1440}}"#);
         assert_eq!(chosen.display_height(), 0);
+    }
+
+    #[test]
+    fn battery_low_resource_lowers_a_chosen_cap() {
+        let cap = |json: &str| settings(json).display_height();
+        let base = r#""hardware":["vp9"],"displays":[[2560,1600]]"#;
+        // The user's laptop: 2160p picked in the player, 1440p screen.
+        assert_eq!(
+            cap(&format!(
+                r#"{{{base},"maxHeight":2160,"strategy":"lowResource","battery":true}}"#
+            )),
+            1440
+        );
+        // Plugged in, or another battery strategy: the chosen cap stays.
+        assert_eq!(
+            cap(&format!(
+                r#"{{{base},"maxHeight":2160,"strategy":"lowResource"}}"#
+            )),
+            0
+        );
+        assert_eq!(
+            cap(&format!(
+                r#"{{{base},"maxHeight":2160,"strategy":"auto","battery":true}}"#
+            )),
+            0
+        );
+        // A chosen cap below the screen's stays.
+        assert_eq!(
+            cap(&format!(
+                r#"{{{base},"maxHeight":720,"strategy":"lowResource","battery":true}}"#
+            )),
+            0
+        );
+        // Without VP9 or AV1 in hardware: 1080p, where H.264 goes.
+        assert_eq!(
+            cap(
+                r#"{"displays":[[2560,1600]],"maxHeight":2160,"strategy":"lowResource","battery":true}"#
+            ),
+            1080
+        );
     }
 
     #[test]

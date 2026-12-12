@@ -416,6 +416,7 @@ extension PlaybackOpening on AppController {
       _lastDrops = 0;
       _dropStreak = 0;
       _openedAt = DateTime.now();
+      _openedWith = settings.strategyNow;
       _openIssued = item.id;
       // The decoder is known once frames are shown; resolving the video
       // can take longer than any fixed delay.
@@ -496,6 +497,7 @@ extension PlaybackOpening on AppController {
     _lastDrops = 0;
     _dropStreak = 0;
     _openedAt = DateTime.now();
+    _openedWith = settings.strategyNow;
     _openIssued = item.id;
     _decoderPending = true;
     _update(() {});
@@ -545,6 +547,7 @@ extension PlaybackOpening on AppController {
       _lastDrops = 0;
       _dropStreak = 0;
       _openedAt = DateTime.now();
+      _openedWith = settings.strategyNow;
       _openIssued = item.id;
       _decoderPending = true;
       _update(() {});
@@ -782,6 +785,8 @@ extension PlaybackOpening on AppController {
     if (_disposed || item == null || player == null || item.id != id || playing?.id != id) {
       return;
     }
+    // Changed back before it was opened again: it plays as it should.
+    if (_openedWith == settings.strategyNow) return;
     // A reconnect or the first open is under way: tried again after it,
     // for a while.
     if (_recovering || _fileSerial != _playSerial) {

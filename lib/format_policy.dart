@@ -113,6 +113,7 @@ class FormatPolicy {
           for (final (width, height) in displays) [max(0, width), max(0, height)]
         ],
         'nativeHdr': nativeHdr,
+        'battery': settings.batteryRules,
       });
 
   /// Whether an HDR picture reaches this screen as HDR: an Android screen
@@ -149,7 +150,9 @@ class FormatPolicy {
   /// Automatic selection also stays at 1080p until VP9 or AV1 has actually
   /// been verified in hardware: YouTube has H.264 at that height, so this
   /// avoids selecting an unverified modern codec for 1440p or 4K. A chosen
-  /// quality cap, codec restriction, or quality strategy is left alone.
+  /// quality cap, codec restriction, or quality strategy is left alone,
+  /// except on battery with 低资源占用优先 for battery: then a chosen cap
+  /// taller than the screen's is lowered to it too.
   /// Casting has its own cap (投屏画质) and is not affected.
   static PlayerSettings forDisplay(PlayerSettings settings, int displayHeight,
       {List<(int, int)> displays = const []}) {

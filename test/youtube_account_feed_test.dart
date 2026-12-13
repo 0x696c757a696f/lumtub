@@ -2,11 +2,26 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lumtub/friendly_error.dart';
 import 'package:lumtub/models.dart';
 import 'package:lumtub/native_core.dart';
 import 'package:lumtub/youtube_account_feed.dart';
 import 'package:lumtub/youtube_web_account.dart';
 import 'package:lumtub/youtube_web_sign_in.dart';
+
+class _RefusingWeb implements WebInnerTube {
+  @override
+  bool get signedIn => true;
+
+  @override
+  Future<SignedAnswer?> post(String endpoint, Map<String, Object?> body,
+          {bool ask = false, String? hl}) async =>
+      (
+        status: 400,
+        body: Uint8List.fromList(
+            utf8.encode('{"error": {"code": 400,\n "status": "INVALID_ARGUMENT"}}'))
+      );
+}
 
 class _FakeWeb implements WebInnerTube {
   _FakeWeb(this.pages);
@@ -206,5 +221,17 @@ void main() {
     expect(web.asked[0].$1, {'commentText': 'Hello', 'createCommentParams': 'CREATE'});
     expect(
         web.asked[1].$1, {'commentText': 'They are white birches.', 'createReplyParams': 'REPLY'});
+  });
+
+  test('a refused write says so to people and keeps YouTube\'s answer for the log', () async {
+    final failure = await WebAccountApi(_RefusingWeb())
+        .comment('REPLY', 'Hi', reply: true)
+        .then<Object?>((_) => null, onError: (Object e) => e);
+    expect(failure, isA<ExplainedError>());
+    final error = failure! as ExplainedError;
+    expect(error.message, 'YouTube does not accept this action from the current sign-in');
+    expect(error.detail,
+        'YouTube answered 400 to a reply: {"error": {"code": 400, "status": "INVALID_ARGUMENT"}}');
+    expect(friendlyError(error), error.message);
   });
 }

@@ -41,6 +41,11 @@ void main() {
   test('other errors keep their message without the type name', () {
     expect(friendlyError(const FormatException('bad page')), 'bad page');
     expect(friendlyError(StateError('no more')), 'no more');
+    expect(
+        friendlyError(const ExplainedError('YouTube does not accept this action',
+            'YouTube answered 403 to a reply: {"error":{"code":403}}')),
+        'YouTube does not accept this action',
+        reason: 'the detail is for the log, and does not make it a network 403');
     expect(friendlyError(Exception('')), isNotEmpty);
   });
 

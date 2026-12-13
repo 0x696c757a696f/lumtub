@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'app_log.dart';
+import 'friendly_error.dart';
 import 'l10n/l10n.dart';
 import 'native_core.dart';
 import 'youtube_web.dart';
@@ -331,8 +332,8 @@ class YoutubeComments {
 
   static void _check(SignedAnswer answer, String what) {
     if (answer.status >= 400 && answer.status < 500) {
-      logWarn('YouTube answered ${answer.status} to $what · ${_start(answer.body)}');
-      throw StateError(tr('YouTube does not accept this action from the current sign-in'));
+      throw ExplainedError(tr('YouTube does not accept this action from the current sign-in'),
+          'YouTube answered ${answer.status} to $what: ${_start(answer.body)}');
     }
     if (answer.status != 200) throw StateError(tr('YouTube returned {0}', [answer.status]));
   }

@@ -685,6 +685,10 @@ class _CommentComposerState extends State<CommentComposer> {
   final _focus = FocusNode();
   bool _sending = false;
 
+  /// The text that last failed to post: while the field still holds it,
+  /// 发布 reads 重试 and a note says it did not go through.
+  String? _failedText;
+
   @override
   void dispose() {
     _text.dispose();
@@ -698,7 +702,10 @@ class _CommentComposerState extends State<CommentComposer> {
     setState(() => _sending = true);
     final posted = await widget.onSubmit(text);
     if (!mounted) return;
-    setState(() => _sending = false);
+    setState(() {
+      _sending = false;
+      _failedText = posted ? null : text;
+    });
     if (posted) _text.clear();
   }
 
@@ -730,6 +737,19 @@ class _CommentComposerState extends State<CommentComposer> {
             border: const OutlineInputBorder(),
           ),
         )),
+        ListenableBuilder(
+          listenable: _text,
+          builder: (context, _) => _failedText == _text.text.trim() && !_sending
+              ? Padding(
+                  padding: const EdgeInsetsDirectional.only(start: Space.m, top: Space.xs),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(tr("Couldn't post"),
+                        style: small?.copyWith(color: Theme.of(context).colorScheme.error)),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
         const SizedBox(height: 4),
         Row(children: [
           if (!_sending) EmojiButton(field: _text, focus: _focus, size: 16),
@@ -764,7 +784,8 @@ class _CommentComposerState extends State<CommentComposer> {
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2))
-                          : Text(tr('Publish'), textAlign: TextAlign.center),
+                          : Text(_failedText == _text.text.trim() ? tr('Retry') : tr('Publish'),
+                              textAlign: TextAlign.center),
                     ),
                   ),
                 ],

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:isolate';
 
+import 'app_log.dart';
 import 'l10n/l10n.dart';
 import 'models.dart';
 import 'native_core.dart';
@@ -156,9 +157,11 @@ class WebAccountApi implements AccountApi {
       'an unsubscription');
 
   /// Writes [text] in the comment box [params] names: a video's, from its
-  /// comments page, or a comment's reply box.
+  /// comments page, or a comment's reply box. Both endpoints take the text
+  /// as `commentText`, as the website sends it; YouTube answers 400 to any
+  /// other field name.
   Future<void> comment(String params, String text, {bool reply = false}) => reply
-      ? _send('comment/create_comment_reply', {'replyText': text, 'createReplyParams': params},
+      ? _send('comment/create_comment_reply', {'commentText': text, 'createReplyParams': params},
           'a reply')
       : _send('comment/create_comment', {'commentText': text, 'createCommentParams': params},
           'a comment');
@@ -170,6 +173,9 @@ class WebAccountApi implements AccountApi {
     }
     final text = utf8.decode(answer.body, allowMalformed: true);
     if (answer.status != 200) {
+      final start = text.length > 300 ? text.substring(0, 300) : text;
+      logWarn(
+          'YouTube answered ${answer.status} to $what · ${start.replaceAll(RegExp(r'\s+'), ' ')}');
       throw StateError(answer.status >= 400 && answer.status < 500
           ? tr('YouTube does not accept this action from the current sign-in')
           : tr('YouTube returned {0}', [answer.status]));

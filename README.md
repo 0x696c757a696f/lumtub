@@ -141,7 +141,7 @@ Combined with two subtitles at once and Explore by spoken language, this turns a
 - **"For you" feed computed locally**, mixing long-term interests, recent ones, exploration and what's popular, with the reason shown on each video.
 - **Explore by category**, Bilibili style, sorted by For you, Popular, Latest, Hidden gems, New creators or Long videos. Filter by spoken language (checked from audio and captions), region, quality, length and type, and add your own zones.
 - 🆕 **Wander** picks one video at a time from human-made collections, at random on your device. Three public rules: Pure chance (every video equally likely), Diverse wander (a language first, every language equally likely, then a topic, a channel and a video) and Free wander (balance the dimensions you choose). Anyone can publish a collection as a small JSON file and anyone can subscribe to it; no account, no server. Block rules and the AI filter apply to every pick.
-- **Channel pages** with videos, Shorts, live, playlists, podcasts and community posts, plus search inside the channel.
+- **Channel pages** with videos, Shorts, live, albums and singles, playlists, podcasts and community posts, each in the orders YouTube offers (newest, popular, oldest, last video added) plus longest and shortest, and search inside the channel.
 - **Subscription groups**, playlists with total and remaining length, watch later and a play queue.
 - 🆕 **Bring your subscriptions along** from NewPipe, FreeTube, Google Takeout or OPML without signing in, and export them again, or back up your whole library with your settings.
 - **Focus mode** hides the home feed, comments and related videos. **Watch statistics** stay on your computer.

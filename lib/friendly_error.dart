@@ -7,6 +7,18 @@ import 'app_log.dart';
 import 'l10n/l10n.dart';
 import 'native_core.dart';
 
+/// An error with a sentence for people ([message]) and more for the log
+/// ([detail]), such as what YouTube answered. [friendlyError] shows the
+/// sentence and logs both, so the error is logged once, where it is shown.
+class ExplainedError implements Exception {
+  const ExplainedError(this.message, this.detail);
+  final String message;
+  final String detail;
+
+  @override
+  String toString() => '$message · $detail';
+}
+
 /// [error] as one sentence a person can act on, such as “连不上 YouTube，
 /// 请检查网络或代理”, for the common network failures; anything else is its
 /// own message without the exception's type name. The full error is logged.
@@ -17,7 +29,9 @@ String friendlyError(Object error) {
   // what only the error's type says is passed along.
   final answer = NativeCore.instance?.failure({
     'ask': 'error',
-    'text': raw,
+    // An explained error already says what happened; its detail is for the
+    // log, not for guessing the kind.
+    'text': error is ExplainedError ? error.message : raw,
     'types': {
       'timeout': error is TimeoutException,
       'tls': error is HandshakeException || error is TlsException,
@@ -53,6 +67,7 @@ String friendlyError(Object error) {
       return tr('YouTube refused the request (403); try again later or use another proxy');
   }
   var message = switch (error) {
+    ExplainedError(:final message) => message,
     http.ClientException(:final message) => message,
     // Dart writes this as "Bad state: …", which the pattern below misses.
     StateError(:final message) => message,

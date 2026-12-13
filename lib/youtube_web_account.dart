@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:isolate';
 
-import 'app_log.dart';
+import 'friendly_error.dart';
 import 'l10n/l10n.dart';
 import 'models.dart';
 import 'native_core.dart';
@@ -174,11 +174,11 @@ class WebAccountApi implements AccountApi {
     final text = utf8.decode(answer.body, allowMalformed: true);
     if (answer.status != 200) {
       final start = text.length > 300 ? text.substring(0, 300) : text;
-      logWarn(
-          'YouTube answered ${answer.status} to $what · ${start.replaceAll(RegExp(r'\s+'), ' ')}');
-      throw StateError(answer.status >= 400 && answer.status < 500
-          ? tr('YouTube does not accept this action from the current sign-in')
-          : tr('YouTube returned {0}', [answer.status]));
+      throw ExplainedError(
+          answer.status >= 400 && answer.status < 500
+              ? tr('YouTube does not accept this action from the current sign-in')
+              : tr('YouTube returned {0}', [answer.status]),
+          'YouTube answered ${answer.status} to $what: ${start.replaceAll(RegExp(r'\s+'), ' ')}');
     }
     try {
       return jsonDecode(text);

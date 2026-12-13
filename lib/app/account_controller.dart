@@ -543,8 +543,8 @@ class AccountController extends ChangeNotifier {
     return false;
   }
 
+  /// Shows why [what] failed; [friendlyError] logs the full error.
   void _failed(String what, Object e) {
-    logError(what, e);
     notice(tr('{0}: {1}', [what, friendlyError(e)]));
     notifyListeners();
   }

@@ -37,4 +37,39 @@ void main() {
                     ))))));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a failed post keeps the text and offers to try again', (tester) async {
+    var answers = [false, true];
+    final sent = <String>[];
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: CommentComposer(
+                hint: 'Add a reply…',
+                onSubmit: (text) async {
+                  sent.add(text);
+                  final ok = answers.first;
+                  answers = answers.sublist(1);
+                  return ok;
+                }))));
+    await tester.enterText(find.byType(TextField), 'They are birches.');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Publish'));
+    await tester.pump();
+    expect(find.text('They are birches.'), findsOneWidget);
+    expect(find.text("Couldn't post"), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Retry'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'They are white birches.');
+    await tester.pump();
+    expect(find.text("Couldn't post"), findsNothing, reason: 'the note was about the old text');
+    expect(find.widgetWithText(FilledButton, 'Publish'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'They are birches.');
+    await tester.pump();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Retry'));
+    await tester.pump();
+    expect(sent, ['They are birches.', 'They are birches.']);
+    expect(find.text("Couldn't post"), findsNothing);
+    expect(find.text('They are birches.'), findsNothing);
+  });
 }

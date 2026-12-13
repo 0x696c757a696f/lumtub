@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "батарей эрчим хүч хэмнэлт зөөврийн компьютер салгасан тоглуулах стратеги",
   "Side rail icons only": "Хажуугийн самбарт зөвхөн дүрс тэмдэг",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Самбарыг нарийн болгохын тулд хуудасны нэрийг нууна; дүрс тэмдэг дээр заахад нэр нь харагдана",
-  "Local news": "Орон нутгийн мэдээ"
+  "Local news": "Орон нутгийн мэдээ",
+  "Releases": "Гаргалтууд",
+  "Last video added": "Сүүлд нэмэгдсэн видео",
+  "Reading all videos to sort them: {0} so far": "Эрэмбэлэхийн тулд бүх видеог уншиж байна: одоогоор {0}"
 }

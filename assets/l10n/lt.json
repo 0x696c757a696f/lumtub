@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "akumuliatorius energijos taupymas nešiojamasis atjungtas atkūrimo strategija",
   "Side rail icons only": "Šoninėje juostoje tik piktogramos",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Paslepia puslapių pavadinimus, kad juosta būtų siauresnė; užvedus ant piktogramos rodomas jos pavadinimas",
-  "Local news": "Vietos naujienos"
+  "Local news": "Vietos naujienos",
+  "Releases": "Leidiniai",
+  "Last video added": "Paskiausiai pridėtas vaizdo įrašas",
+  "Reading all videos to sort them: {0} so far": "Skaitomi visi vaizdo įrašai, kad būtų surikiuoti: kol kas {0}"
 }

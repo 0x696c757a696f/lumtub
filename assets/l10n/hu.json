@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "akkumulátor energiatakarékosság laptop kihúzva lejátszási stratégia",
   "Side rail icons only": "Csak ikonok az oldalsávban",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Elrejti az oldalak nevét, hogy keskenyebb legyen a sáv; egy ikonra mutatva megjelenik a neve",
-  "Local news": "Helyi hírek"
+  "Local news": "Helyi hírek",
+  "Releases": "Kiadványok",
+  "Last video added": "Legutóbb hozzáadott videó",
+  "Reading all videos to sort them: {0} so far": "Az összes videó beolvasása a rendezéshez: eddig {0}"
 }

@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "batterij energiebesparing laptop losgekoppeld afspeelstrategie",
   "Side rail icons only": "Alleen pictogrammen in de zijbalk",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Verbergt de paginanamen zodat de balk smaller wordt; wijs een pictogram aan om de naam te zien",
-  "Local news": "Lokaal nieuws"
+  "Local news": "Lokaal nieuws",
+  "Releases": "Releases",
+  "Last video added": "Laatst toegevoegde video",
+  "Reading all videos to sort them: {0} so far": "Alle video's worden gelezen om ze te sorteren: tot nu toe {0}"
 }

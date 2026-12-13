@@ -6,6 +6,7 @@
 
 use serde::Serialize;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::os::raw::c_char;
 
 use crate::innertube::{at, members_only, seconds};
@@ -433,7 +434,10 @@ fn lockup(model: &Value) -> Option<Value> {
         .and_then(handle_from_url);
     match kind {
         "LOCKUP_CONTENT_TYPE_VIDEO" => {}
-        "LOCKUP_CONTENT_TYPE_PLAYLIST" | "LOCKUP_CONTENT_TYPE_PODCAST" => {
+        // An album, single or EP is a playlist of its songs (OLAK5uy…).
+        "LOCKUP_CONTENT_TYPE_PLAYLIST"
+        | "LOCKUP_CONTENT_TYPE_PODCAST"
+        | "LOCKUP_CONTENT_TYPE_ALBUM" => {
             let image = at(
                 model,
                 &[
@@ -567,14 +571,9 @@ fn rich(item: &Value) -> Option<Value> {
     if renderer.get("videoId").and_then(Value::as_str).is_some() {
         return video(renderer);
     }
-    if let Some(id) = renderer.get("playlistId").and_then(Value::as_str) {
-        return Some(playlist(
-            id,
-            text_of(renderer, &["title"]),
-            None,
-            None,
-            Value::Array(Vec::new()),
-        ));
+    if renderer.get("playlistId").is_some() {
+        // A channel's releases (albums and singles) and podcasts.
+        return playlist_of(renderer);
     }
     renderer.get("entityId")?;
     let id = at(
@@ -627,35 +626,8 @@ fn basic(item: &Value) -> Option<Value> {
                     || key.starts_with("grid") && key.ends_with("Renderer"))
         })
         .map(|(_, v)| v)?;
-    if let Some(id) = renderer.get("playlistId").and_then(Value::as_str) {
-        let count = text_of(
-            renderer,
-            &["videoCount", "videoCountText", "videoCountShortText"],
-        )
-        .and_then(|t| count(&t))
-        .or_else(|| {
-            renderer
-                .get("videoCount")
-                .and_then(|v| v.as_str()?.parse().ok())
-        });
-        let channel = text_of(
-            renderer,
-            &["shortBylineText", "longBylineText", "ownerText"],
-        );
-        let thumbs = renderer
-            .get("thumbnails")
-            .and_then(Value::as_array)
-            .and_then(|t| t.first())
-            .map_or(Value::Array(Vec::new()), |t| {
-                thumbnails(Some(t), "thumbnails")
-            });
-        return Some(playlist(
-            id,
-            text_of(renderer, &["title"]),
-            channel,
-            count,
-            thumbs,
-        ));
+    if renderer.get("playlistId").is_some() {
+        return playlist_of(renderer);
     }
     if renderer.get("videoId").is_some() {
         return video(renderer);
@@ -664,6 +636,39 @@ fn basic(item: &Value) -> Option<Value> {
         return channel(renderer);
     }
     None
+}
+
+/// A `playlistRenderer` or `gridPlaylistRenderer`.
+fn playlist_of(renderer: &Value) -> Option<Value> {
+    let id = renderer.get("playlistId")?.as_str()?;
+    let count = text_of(
+        renderer,
+        &["videoCount", "videoCountText", "videoCountShortText"],
+    )
+    .and_then(|t| count(&t))
+    .or_else(|| {
+        renderer
+            .get("videoCount")
+            .and_then(|v| v.as_str()?.parse().ok())
+    });
+    let channel = text_of(
+        renderer,
+        &["shortBylineText", "longBylineText", "ownerText"],
+    );
+    let thumbs = renderer
+        .get("thumbnails")
+        .and_then(Value::as_array)
+        .and_then(|t| t.first())
+        .map_or(Value::Array(Vec::new()), |t| {
+            thumbnails(Some(t), "thumbnails")
+        });
+    Some(playlist(
+        id,
+        text_of(renderer, &["title"]),
+        channel,
+        count,
+        thumbs,
+    ))
 }
 
 /// The continuation token of a `continuationItemRenderer`, or of the
@@ -707,9 +712,9 @@ pub struct Page {
     /// channel tab shows only the start of.
     pub shelves: Vec<Value>,
     /// The tabs a channel's `/browse` answer offers, as Lumtub names them
-    /// (`videos`, `shorts`, `live`, `playlists`, `podcasts`, `posts`);
-    /// tabs Lumtub has no page for are left out. None when the answer
-    /// names no tab Lumtub knows, so nothing can be told from it.
+    /// (`videos`, `shorts`, `live`, `releases`, `playlists`, `podcasts`,
+    /// `posts`); tabs Lumtub has no page for are left out. None when the
+    /// answer names no tab Lumtub knows, so nothing can be told from it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tabs: Option<Vec<ChannelTab>>,
     /// The tab the answer shows, named as in [Page::tabs], or `other` for
@@ -717,6 +722,11 @@ pub struct Page {
     /// tab asked for answers with another one selected.
     #[serde(rename = "selectedTab", skip_serializing_if = "Option::is_none")]
     pub selected_tab: Option<ChannelTab>,
+    /// The orders the shown tab offers, by their English names ("Popular",
+    /// "Last video added"): each a `continuation` token or a `browseId`
+    /// and `params` to ask for instead.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub sorts: BTreeMap<String, Value>,
 }
 
 /// A channel tab, named as Lumtub's pages are.
@@ -726,10 +736,12 @@ pub enum ChannelTab {
     Videos,
     Shorts,
     Live,
+    /// A music channel's albums, singles and EPs.
+    Releases,
     Playlists,
     Podcasts,
     Posts,
-    /// A tab Lumtub has no page for, such as Home or Releases.
+    /// A tab Lumtub has no page for, such as Home.
     Other,
 }
 
@@ -740,6 +752,7 @@ impl ChannelTab {
             "videos" => Self::Videos,
             "shorts" => Self::Shorts,
             "streams" | "live" => Self::Live,
+            "releases" => Self::Releases,
             "playlists" => Self::Playlists,
             "podcasts" => Self::Podcasts,
             "posts" | "community" => Self::Posts,
@@ -883,7 +896,7 @@ fn contents(list: &[Value], page: &mut Page) {
 /// Every item under [node] that [basic] reads, or a playlist's
 /// `playlistVideoRenderer`, and the last continuation token, at any depth.
 fn anywhere(node: &Value, page: &mut Page, depth: usize) {
-    if depth > 64 {
+    if depth > MAX_DEPTH {
         return;
     }
     match node {
@@ -914,6 +927,7 @@ fn anywhere(node: &Value, page: &mut Page, depth: usize) {
 pub fn page(response: &Value) -> Page {
     let mut page = Page::default();
     let mut lists: Vec<&Value> = Vec::new();
+    let mut shown: Option<&Value> = None;
     lists.extend(at(
         response,
         &[
@@ -946,11 +960,35 @@ pub fn page(response: &Value) -> Page {
             continue;
         }
         page.selected_tab = Some(kind);
+        shown = renderer.get("content");
         lists.extend(at(renderer, &["content", "richGridRenderer", "contents"]));
         lists.extend(at(
             renderer,
             &["content", "sectionListRenderer", "contents"],
         ));
+    }
+    if let Some(content) = shown {
+        sort_options(content, &mut page.sorts, 0);
+        // An artist's own music channel (the one "- Topic" channels lead
+        // to) has only Home, whose "Albums & Singles" row and the panel it
+        // opens hold every release: they are its Releases tab.
+        let has_releases = page
+            .tabs
+            .as_ref()
+            .is_some_and(|t| t.contains(&ChannelTab::Releases));
+        if page.selected_tab == Some(ChannelTab::Other) && !has_releases {
+            let mut found = Vec::new();
+            albums(content, &mut found, 0);
+            if !found.is_empty() {
+                page.tabs
+                    .get_or_insert_with(Vec::new)
+                    .push(ChannelTab::Releases);
+                page.selected_tab = Some(ChannelTab::Releases);
+                page.entries = found;
+                dedupe(&mut page.entries);
+                return page;
+            }
+        }
     }
     if page.tabs.as_ref().is_some_and(Vec::is_empty) {
         page.tabs = None;
@@ -987,13 +1025,153 @@ pub fn page(response: &Value) -> Page {
             anywhere(root, &mut page, 0);
         }
     }
+    dedupe(&mut page.entries);
+    page
+}
+
+/// Leaves the first entry of each id. O(n).
+fn dedupe(entries: &mut Vec<Value>) {
     let mut seen = std::collections::HashSet::new();
-    page.entries.retain(|e| {
+    entries.retain(|e| {
         e.get("id")
             .and_then(Value::as_str)
             .is_none_or(|id| seen.insert(id.to_owned()))
     });
-    page
+}
+
+/// Every album, single and EP under [node], in order; the same one may
+/// come twice (a row and the panel it opens). Linear in the size of
+/// [node], at most [MAX_DEPTH] deep.
+fn albums(node: &Value, out: &mut Vec<Value>, depth: usize) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+    match node {
+        Value::Object(map) => {
+            if let Some(model) = map.get("lockupViewModel") {
+                if model.get("contentType").and_then(Value::as_str)
+                    == Some("LOCKUP_CONTENT_TYPE_ALBUM")
+                {
+                    out.extend(lockup(model));
+                }
+                return;
+            }
+            for value in map.values() {
+                albums(value, out, depth + 1);
+            }
+        }
+        Value::Array(list) => {
+            for value in list {
+                albums(value, out, depth + 1);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// How deep the walks over a whole tab go; YouTube's answers nest about
+/// 30 levels.
+const MAX_DEPTH: usize = 64;
+
+/// The orders a tab offers, into [out] by English name, first one kept:
+/// the sort chips of a videos, Shorts or live tab (`chipCloudChipRenderer`,
+/// and `chipViewModel`, which on a channel with members-only videos is a
+/// drop-down whose list holds Latest, Popular and Oldest) and the "Sort
+/// by" menu of a playlists tab. Linear in the size of [node].
+fn sort_options(node: &Value, out: &mut BTreeMap<String, Value>, depth: usize) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+    let mut add = |name: Option<&str>, how: Option<Value>| {
+        if let (Some(name), Some(how)) = (name.filter(|n| !n.is_empty()), how) {
+            out.entry(name.to_owned()).or_insert(how);
+        }
+    };
+    match node {
+        Value::Object(map) => {
+            if let Some(chip) = map.get("chipCloudChipRenderer") {
+                add(
+                    get_text(chip.get("text")).as_deref(),
+                    first_token(chip, 0).map(|t| json!({"continuation": t})),
+                );
+                return;
+            }
+            if let Some(chip) = map.get("chipViewModel") {
+                let items = at(
+                    chip,
+                    &[
+                        "tapCommand",
+                        "innertubeCommand",
+                        "showSheetCommand",
+                        "panelLoadingStrategy",
+                        "inlineContent",
+                        "sheetViewModel",
+                        "content",
+                        "listViewModel",
+                        "listItems",
+                    ],
+                )
+                .and_then(Value::as_array);
+                match items {
+                    Some(items) => {
+                        for item in items {
+                            add(
+                                at(item, &["listItemViewModel", "title", "content"])
+                                    .and_then(Value::as_str),
+                                first_token(item, 0).map(|t| json!({"continuation": t})),
+                            );
+                        }
+                    }
+                    None => add(
+                        chip.get("text").and_then(Value::as_str),
+                        first_token(chip, 0).map(|t| json!({"continuation": t})),
+                    ),
+                }
+                return;
+            }
+            if let Some(menu) = map.get("sortFilterSubMenuRenderer") {
+                for item in menu
+                    .get("subMenuItems")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    let how = at(item, &["navigationEndpoint", "browseEndpoint"])
+                        .and_then(json_shelf)
+                        .or_else(|| first_token(item, 0).map(|t| json!({"continuation": t})));
+                    add(item.get("title").and_then(Value::as_str), how);
+                }
+                return;
+            }
+            for value in map.values() {
+                sort_options(value, out, depth + 1);
+            }
+        }
+        Value::Array(list) => {
+            for value in list {
+                sort_options(value, out, depth + 1);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The first `continuationCommand` token under [node].
+fn first_token(node: &Value, depth: usize) -> Option<String> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
+    match node {
+        Value::Object(map) => {
+            if let Some(token) = at(node, &["continuationCommand", "token"]).and_then(Value::as_str)
+            {
+                return Some(token.to_owned());
+            }
+            map.values().find_map(|v| first_token(v, depth + 1))
+        }
+        Value::Array(list) => list.iter().find_map(|v| first_token(v, depth + 1)),
+        _ => None,
+    }
 }
 
 /// [page] of a `/search` or `/browse` response [body] as JSON; null when it
@@ -1222,6 +1400,7 @@ mod tests {
                 ChannelTab::Videos,
                 ChannelTab::Shorts,
                 ChannelTab::Live,
+                ChannelTab::Releases,
                 ChannelTab::Posts
             ])
         );
@@ -1256,6 +1435,150 @@ mod tests {
         assert_eq!((read.tabs, read.selected_tab), (None, None));
         let json = serde_json::to_value(page(&more)).unwrap();
         assert!(json.get("tabs").is_none() && json.get("selectedTab").is_none());
+    }
+
+    #[test]
+    fn reads_a_releases_tab() {
+        // As a channel's Releases tab answered in December 2026.
+        let response = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+            {"tabRenderer": {"title": "Videos", "endpoint": {"commandMetadata": {"webCommandMetadata": {"url": "/@band/videos"}}}}},
+            {"tabRenderer": {"title": "Releases", "selected": true,
+                "endpoint": {"commandMetadata": {"webCommandMetadata": {"url": "/@band/releases"}}},
+                "content": {"richGridRenderer": {"contents": [
+                    {"richItemRenderer": {"content": {"playlistRenderer": {
+                        "playlistId": "OLAK5uy_nlLN3UPzX97__AeYWNqJz6Pl7jfQFSKN4",
+                        "title": {"simpleText": "Ma Meilleure Ennemie ft. Coldplay"},
+                        "thumbnails": [{"thumbnails": [{"url": "https://i.ytimg.com/vi/34O4TxvuEKE/hqdefault.jpg", "width": 480, "height": 270}]}],
+                        "videoCount": "2",
+                        "videoCountText": {"runs": [{"text": "2"}, {"text": " videos"}]},
+                        "shortBylineText": {"runs": [{"text": "Stromae"}, {"text": ", "}, {"text": "Pomme"}]}
+                    }}}},
+                    {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "NEXT"}}}}
+                ]}}}}
+        ]}}});
+        let read = page(&response);
+        assert_eq!(read.selected_tab, Some(ChannelTab::Releases));
+        assert_eq!(read.continuation.as_deref(), Some("NEXT"));
+        let album = &read.entries[0];
+        assert_eq!(album["ie_key"], "YoutubeTab");
+        assert_eq!(
+            album["url"],
+            "https://www.youtube.com/playlist?list=OLAK5uy_nlLN3UPzX97__AeYWNqJz6Pl7jfQFSKN4"
+        );
+        assert_eq!(album["title"], "Ma Meilleure Ennemie ft. Coldplay");
+        assert_eq!(album["playlist_count"], 2);
+        assert_eq!(album["channel"], "Stromae, Pomme");
+        assert_eq!(
+            album["thumbnails"][0]["url"],
+            "https://i.ytimg.com/vi/34O4TxvuEKE/hqdefault.jpg"
+        );
+        assert_eq!(serde_json::to_value(&read).unwrap()["tabs"][1], "releases");
+    }
+
+    #[test]
+    fn an_artist_channel_with_only_home_has_its_albums_as_releases() {
+        let album = |id: &str, title: &str| {
+            json!({"lockupViewModel": {"contentId": id, "contentType": "LOCKUP_CONTENT_TYPE_ALBUM",
+            "contentImage": {"collectionThumbnailViewModel": {"primaryThumbnail": {"thumbnailViewModel": {"image": {"sources": [{"url": "https://i9.ytimg.com/s_p/x"}]}}}}},
+            "metadata": {"lockupMetadataViewModel": {"title": {"content": title}, "metadata": {"contentMetadataViewModel": {"metadataRows": [
+                {"metadataParts": [{"text": {"content": "Album"}}]}
+            ]}}}}}})
+        };
+        let video = json!({"lockupViewModel": {"contentId": "homevideo01", "contentType": "LOCKUP_CONTENT_TYPE_VIDEO"}});
+        // The row shows the first albums; its title opens a panel with all.
+        let all = json!({"itemSectionRenderer": {"contents": [{"gridRenderer": {"items": [
+            album("OLAK5uy_one", "One"), album("OLAK5uy_two", "Two"), album("OLAK5uy_three", "Three")
+        ]}}]}});
+        let panel = json!({"showEngagementPanelEndpoint": {"engagementPanel": {
+            "engagementPanelSectionListRenderer": {"content": {"sectionListRenderer": {"contents": [all]}}}}}});
+        let row = json!({"itemSectionRenderer": {"contents": [{"shelfRenderer": {
+            "title": {"runs": [{"text": "Albums & Singles", "navigationEndpoint": panel}]},
+            "content": {"horizontalListRenderer": {"items": [album("OLAK5uy_one", "One"), album("OLAK5uy_two", "Two")]}}
+        }}]}});
+        let videos = json!({"itemSectionRenderer": {"contents": [{"shelfRenderer": {"title": {"runs": [{"text": "Videos"}]},
+            "content": {"horizontalListRenderer": {"items": [video]}}}}]}});
+        let response = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+            {"tabRenderer": {"title": "Home", "selected": true, "content": {"sectionListRenderer": {"contents": [videos, row]}}}}
+        ]}}});
+        let read = page(&response);
+        assert_eq!(read.tabs, Some(vec![ChannelTab::Releases]));
+        assert_eq!(read.selected_tab, Some(ChannelTab::Releases));
+        let ids: Vec<&str> = read
+            .entries
+            .iter()
+            .filter_map(|e| e["id"].as_str())
+            .collect();
+        assert_eq!(ids, ["OLAK5uy_one", "OLAK5uy_two", "OLAK5uy_three"]);
+        assert_eq!(read.entries[2]["title"], "Three");
+
+        // A channel with a Releases tab of its own keeps its Home as Home.
+        let mut own = response;
+        own["contents"]["twoColumnBrowseResultsRenderer"]["tabs"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"tabRenderer": {"title": "Releases"}}));
+        let read = page(&own);
+        assert_eq!(read.selected_tab, Some(ChannelTab::Other));
+        assert_eq!(read.tabs, Some(vec![ChannelTab::Releases]));
+    }
+
+    #[test]
+    fn reads_the_orders_a_tab_offers() {
+        let token = |t: &str| json!({"continuationCommand": {"token": t}});
+        let item = |title: &str, t: &str| {
+            json!({"listItemViewModel": {"title": {"content": title}, "rendererContext": {"commandContext": {"onTap": {"innertubeCommand": {"commandExecutorCommand": {"commands": [
+                {"entityUpdateCommand": {}}, token(t)
+            ]}}}}}}})
+        };
+        // A channel with members-only videos: the orders are a drop-down,
+        // beside filter chips.
+        let sheet = json!({"showSheetCommand": {"panelLoadingStrategy": {"inlineContent": {"sheetViewModel": {
+        "content": {"listViewModel": {"listItems": [
+            item("Latest", "L"), item("Popular", "P"), item("Oldest", "O")
+        ]}}}}}}});
+        let chips = json!({"chipBarViewModel": {"chips": [
+            {"chipViewModel": {"text": "Latest", "displayType": "CHIP_VIEW_MODEL_DISPLAY_TYPE_DROP_DOWN",
+                "tapCommand": {"innertubeCommand": sheet}}},
+            {"chipViewModel": {"text": "Members only", "tapCommand": {"innertubeCommand": token("M")}}}
+        ]}});
+        let dropdown = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+            {"tabRenderer": {"title": "Videos", "selected": true, "content": {"richGridRenderer": {
+                "contents": [], "header": chips}}}}
+        ]}}});
+        let sorts = page(&dropdown).sorts;
+        assert_eq!(sorts["Popular"], json!({"continuation": "P"}));
+        assert_eq!(sorts["Oldest"], json!({"continuation": "O"}));
+        assert_eq!(sorts["Latest"], json!({"continuation": "L"}));
+        assert_eq!(sorts["Members only"], json!({"continuation": "M"}));
+
+        let cloud = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+            {"tabRenderer": {"selected": true, "content": {"richGridRenderer": {"header": {"feedFilterChipBarRenderer": {"contents": [
+                {"chipCloudChipRenderer": {"text": {"simpleText": "Popular"}, "navigationEndpoint": token("CP")}}
+            ]}}}}}}
+        ]}}});
+        assert_eq!(page(&cloud).sorts["Popular"], json!({"continuation": "CP"}));
+
+        // A playlists tab's "Sort by" menu asks for another browse.
+        let sort_by = json!({"channelSubMenuRenderer": {"sortSetting": {"sortFilterSubMenuRenderer": {"subMenuItems": [
+            {"title": "Date added (newest)", "selected": true, "navigationEndpoint": {"browseEndpoint": {"browseId": "UCx", "params": "DD"}}},
+            {"title": "Last video added", "navigationEndpoint": {"browseEndpoint": {"browseId": "UCx", "params": "LAD"}}}
+        ]}}}});
+        let menu = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+            {"tabRenderer": {"title": "Playlists", "selected": true, "content": {"sectionListRenderer": {
+                "contents": [], "subMenu": sort_by}}}}
+        ]}}});
+        let sorts = page(&menu).sorts;
+        assert_eq!(
+            sorts["Last video added"],
+            json!({"browseId": "UCx", "params": "LAD"})
+        );
+        // None offered: nothing is written out.
+        assert!(
+            serde_json::to_value(page(&json!({})))
+                .unwrap()
+                .get("sorts")
+                .is_none()
+        );
     }
 
     #[test]

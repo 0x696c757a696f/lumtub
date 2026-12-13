@@ -2,90 +2,61 @@ import 'l10n/l10n.dart';
 import 'models.dart';
 import 'video_repository.dart' show ChannelTab;
 
-/// The order of a channel's uploads: YouTube's own sort chips, and by
-/// length, which YouTube does not offer: the whole tab is read and ordered
-/// here.
+/// The order of a channel tab: YouTube's own orders, asked for by the
+/// English name the core reads them by (its sort chips, a playlists tab's
+/// "Sort by" menu), and by length, which YouTube does not offer: the whole
+/// tab is read and ordered here. Popular and Oldest are ordered here too on
+/// a tab that comes without their chips.
 enum ChannelSort {
   latest('Latest', 'Latest'),
   popular('Popular', 'Popular'),
   oldest('Oldest', 'Oldest'),
   longest('Longest', null),
-  shortest('Shortest', null);
+  shortest('Shortest', null),
 
-  const ChannelSort(this._label, this.chip);
+  /// A playlists tab's playlists by their newest video.
+  lastVideoAdded('Last video added', 'Last video added');
+
+  const ChannelSort(this._label, this.youtubeName);
   final String _label;
 
-  /// The chip's text in YouTube's English interface; null for an order
+  /// The order's name in YouTube's English interface; null for an order
   /// made here from the newest-first listing.
-  final String? chip;
+  final String? youtubeName;
   String get label => tr(_label);
 
   /// How the videos rank, highest first, for an order made here. A video
   /// of unknown length, such as an upcoming stream, comes last either way.
+  /// Oldest has none: it turns the newest-first list around.
   double Function(VideoItem item)? get rank => switch (this) {
         longest => (item) => (item.duration ?? -1).toDouble(),
         shortest => (item) => -(item.duration ?? _unknown).toDouble(),
+        popular => (item) => (item.viewCount ?? -1).toDouble(),
         _ => null,
       };
   static const _unknown = 1 << 40;
+
+  /// Whether YouTube never offers this order, so it is always made here.
+  bool get madeHere => youtubeName == null;
+
+  /// Whether this order can be made here from the tab read newest first,
+  /// when YouTube does not offer it.
+  bool get canBeMadeHere => this != latest && this != lastVideoAdded;
 
   /// How many videos one reading of the tab takes in, for an order made
   /// here; scrolling to the end reads on from there.
   static const wholeTab = 2000;
 
-  /// Whether this order fits [tab]: every Short is about as short as the
-  /// next, so they are not ordered by length.
-  bool fits(ChannelTab tab) => rank == null || tab != ChannelTab.shorts;
-}
+  /// Whether this order fits [tab]. Every Short is about as short as the
+  /// next, so they are not ordered by length; a playlists tab is ordered
+  /// by when a playlist was made or last got a video.
+  bool fits(ChannelTab tab) => switch (tab) {
+        ChannelTab.videos || ChannelTab.live => this != lastVideoAdded,
+        ChannelTab.shorts => this == latest || this == popular || this == oldest,
+        ChannelTab.playlists => this == latest || this == lastVideoAdded,
+        _ => false,
+      };
 
-/// The continuation token of each sort chip in a channel tab response, by
-/// the chip's text. Both the older chip cloud and the newer chip view
-/// models are read.
-Map<String, String> sortChipTokens(Object? response) {
-  final tokens = <String, String>{};
-  void walk(Object? node) {
-    if (node is List) {
-      node.forEach(walk);
-    } else if (node is Map) {
-      final chip = node['chipCloudChipRenderer'] ?? node['chipViewModel'];
-      if (chip is Map) {
-        final text = _text(chip['text']) ?? _text(chip['title']);
-        final token = _token(chip);
-        if (text != null && token != null) tokens.putIfAbsent(text, () => token);
-      } else {
-        node.values.forEach(walk);
-      }
-    }
-  }
-
-  walk(response);
-  return tokens;
-}
-
-String? _text(Object? value) {
-  if (value is String) return value;
-  if (value is Map) {
-    final simple = value['simpleText'] ?? value['content'];
-    if (simple is String) return simple;
-    final runs = value['runs'];
-    if (runs is List) return runs.map((r) => r is Map ? r['text'] ?? '' : '').join();
-  }
-  return null;
-}
-
-String? _token(Object? node) {
-  if (node is Map) {
-    final command = node['continuationCommand'];
-    if (command is Map && command['token'] is String) return command['token'] as String;
-    for (final value in node.values) {
-      final found = _token(value);
-      if (found != null) return found;
-    }
-  } else if (node is List) {
-    for (final value in node) {
-      final found = _token(value);
-      if (found != null) return found;
-    }
-  }
-  return null;
+  /// Whether [tab] has orders to choose from.
+  static bool sortable(ChannelTab tab) => ChannelSort.values.where((v) => v.fits(tab)).length > 1;
 }

@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "pila parsimonia energiae computatrum portabile disiunctum consilium lusionis",
   "Side rail icons only": "Tantum icones in vecte laterali",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Nomina paginarum celat ut vectis angustior sit; icone monstrata nomen eius apparet",
-  "Local news": "Nuntii locales"
+  "Local news": "Nuntii locales",
+  "Releases": "Editiones",
+  "Last video added": "Ultimum video additum",
+  "Reading all videos to sort them: {0} so far": "Omnia video leguntur ut ordinentur: adhuc {0}"
 }

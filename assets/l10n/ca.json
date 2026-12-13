@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "bateria estalvi d’energia portàtil desendollat estratègia de reproducció",
   "Side rail icons only": "Només icones a la barra lateral",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Amaga els noms de les pàgines perquè la barra sigui més estreta; en passar per sobre d'una icona se'n mostra el nom",
-  "Local news": "Notícies locals"
+  "Local news": "Notícies locals",
+  "Releases": "Llançaments",
+  "Last video added": "Últim vídeo afegit",
+  "Reading all videos to sort them: {0} so far": "S'estan llegint tots els vídeos per ordenar-los: {0} fins ara"
 }

@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "배터리 절전 노트북 전원 분리 재생 전략",
   "Side rail icons only": "사이드바에 아이콘만 표시",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "페이지 이름을 숨겨 사이드바를 좁게 합니다. 아이콘을 가리키면 이름이 표시됩니다",
-  "Local news": "국내 뉴스"
+  "Local news": "국내 뉴스",
+  "Releases": "발매 앨범",
+  "Last video added": "최근 동영상 추가순",
+  "Reading all videos to sort them: {0} so far": "정렬하기 위해 모든 동영상을 읽는 중: 지금까지 {0}개"
 }

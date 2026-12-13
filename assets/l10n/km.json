@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "ថ្ម សន្សំថាមពល កុំព្យូទ័រយួរដៃ មិនដោតភ្លើង យុទ្ធសាស្ត្រការចាក់",
   "Side rail icons only": "តែរូបតំណាងក្នុងរបារចំហៀង",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "លាក់ឈ្មោះទំព័រ ដើម្បីឱ្យរបារតូចជាងមុន; ចង្អុលលើរូបតំណាង ដើម្បីបង្ហាញឈ្មោះរបស់វា",
-  "Local news": "ព័ត៌មានក្នុងស្រុក"
+  "Local news": "ព័ត៌មានក្នុងស្រុក",
+  "Releases": "ការចេញផ្សាយ",
+  "Last video added": "វីដេអូដែលបានបញ្ចូលចុងក្រោយ",
+  "Reading all videos to sort them: {0} so far": "កំពុងអានវីដេអូទាំងអស់ដើម្បីតម្រៀប៖ រហូតមកដល់ពេលនេះ {0}"
 }

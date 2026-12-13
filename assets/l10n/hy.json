@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "մարտկոց էներգախնայում նոութբուք անջատված նվագարկման ռազմավարություն",
   "Side rail icons only": "Կողագոտում միայն պատկերակներ",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Թաքցնում է էջերի անունները, որ կողագոտին նեղ լինի․ պատկերակի վրա ցույց տալիս երևում է դրա անունը",
-  "Local news": "Տեղական լուրեր"
+  "Local news": "Տեղական լուրեր",
+  "Releases": "Թողարկումներ",
+  "Last video added": "Վերջին ավելացված տեսանյութը",
+  "Reading all videos to sort them: {0} so far": "Բոլոր տեսանյութերը կարդացվում են դասավորելու համար՝ առայժմ {0}"
 }

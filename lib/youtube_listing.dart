@@ -39,11 +39,12 @@ class YoutubeListing {
       region: region,
       hl: hl);
 
-  /// The uploads, Shorts, live streams or playlists of channel
-  /// [channelId]. [onTabs] hears which tabs the channel has, from the
-  /// first answer; a tab it lacks ends in [MissingChannelTab], as YouTube
-  /// then answers with another tab (the Videos tab came up under
-  /// Playlists, 2026-12-04).
+  /// The uploads, Shorts, live streams, releases (albums and singles) or
+  /// playlists of channel [channelId]. [onTabs] hears which tabs the
+  /// channel has, from the first answer; a tab it lacks ends in
+  /// [MissingChannelTab], as YouTube then answers with another tab (the
+  /// Videos tab came up under Playlists, 2026-12-04). An order the tab does
+  /// not offer ends in [MissingChannelSort] before the first line.
   Stream<String> channelTab(String channelId, ChannelTab tab,
           {ChannelSort sort = ChannelSort.latest, void Function(Set<ChannelTab>)? onTabs}) =>
       _pages(
@@ -53,11 +54,12 @@ class YoutubeListing {
             'params': switch (tab) {
               ChannelTab.shorts => 'EgZzaG9ydHPyBgUKA5oBAA%3D%3D',
               ChannelTab.live => 'EgdzdHJlYW1z8gYECgJ6AA%3D%3D',
+              ChannelTab.releases => 'EghyZWxlYXNlc_IGBQoDsgEA',
               ChannelTab.playlists => 'EglwbGF5bGlzdHPyBgQKAkIA',
               _ => 'EgZ2aWRlb3PyBgQKAjoA',
             },
           },
-          sort: sort == ChannelSort.latest ? null : sort.chip,
+          sort: sort == ChannelSort.latest ? null : sort.youtubeName,
           tab: tab,
           onTabs: onTabs);
 
@@ -82,17 +84,13 @@ class YoutubeListing {
       tab == ChannelTab.videos ||
       tab == ChannelTab.shorts ||
       tab == ChannelTab.live ||
+      tab == ChannelTab.releases ||
       tab == ChannelTab.playlists;
 
   // A results page runs to a megabyte.
-  static Future<Object?> _readInBackground(List<int> bytes, {bool chips = false}) =>
-      Isolate.run(() {
+  static Future<Object?> _readInBackground(List<int> bytes) => Isolate.run(() {
         final core = NativeCore.instance!;
-        final read = jsonDecode(core.take(core.withBytes(bytes, core.youtubeListing)) ?? 'null');
-        if (chips && read is Map<String, dynamic>) {
-          read['sortChips'] = sortChipTokens(jsonDecode(utf8.decode(bytes)));
-        }
-        return read;
+        return jsonDecode(core.take(core.withBytes(bytes, core.youtubeListing)) ?? 'null');
       });
 
   Stream<String> _pages(String endpoint, Map<String, Object> first,
@@ -141,7 +139,7 @@ class YoutubeListing {
       if (response.statusCode != 200) {
         throw StateError('YouTube $endpoint returned HTTP ${response.statusCode}');
       }
-      final read = await _readInBackground(response.bodyBytes, chips: sort != null && page == 0);
+      final read = await _readInBackground(response.bodyBytes);
       if (read is! Map<String, dynamic>) throw const FormatException('Unexpected YouTube response');
       if (traced != null) {
         logInfo(
@@ -158,14 +156,18 @@ class YoutubeListing {
         }
       }
       if (sort != null && page == 0) {
-        // The sorted list is the chip's own; the default page is shown only
-        // when YouTube offers no such chip.
-        final token = (read['sortChips'] as Map?)?[sort];
-        if (token is String) {
-          tokens.add(token);
-          body = {'continuation': token};
-          continue;
+        // The sorted list is the order's own: a sort chip's continuation,
+        // or another browse for a playlists tab's "Sort by" menu.
+        switch ((read['sorts'] as Map?)?[sort]) {
+          case {'continuation': final String token}:
+            tokens.add(token);
+            body = {'continuation': token};
+            continue;
+          case {'browseId': final String id, 'params': final String params}:
+            body = {'browseId': id, 'params': params};
+            continue;
         }
+        throw MissingChannelSort(sort);
       }
       if (page == 0 && (read['entries'] as List).isEmpty) {
         _logEmpty(endpoint, first, response.bodyBytes);
@@ -244,6 +246,9 @@ class YoutubeListing {
     } on MissingChannelTab {
       // yt-dlp would find no such tab either.
       return;
+    } on MissingChannelSort {
+      // yt-dlp cannot order a tab; the caller orders it.
+      rethrow;
     } catch (e) {
       if (any) rethrow;
       logWarn('YouTube listing failed, using yt-dlp: $e');
@@ -262,4 +267,16 @@ class MissingChannelTab implements Exception {
 
   @override
   String toString() => 'The channel has no ${tab.name} tab';
+}
+
+/// An order asked for that the channel tab does not offer, such as Popular
+/// on a live tab with only a few streams, which comes without sort chips.
+class MissingChannelSort implements Exception {
+  const MissingChannelSort(this.sort);
+
+  /// The order's English name, as YouTube's chip or menu would say it.
+  final String sort;
+
+  @override
+  String toString() => 'The channel tab offers no "$sort" order';
 }

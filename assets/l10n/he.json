@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "סוללה חיסכון בחשמל מחשב נייד מנותק אסטרטגיית הפעלה",
   "Side rail icons only": "סמלים בלבד בסרגל הצד",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "מסתיר את שמות הדפים כדי שהסרגל יהיה צר יותר; הצבעה על סמל מציגה את שמו",
-  "Local news": "חדשות מקומיות"
+  "Local news": "חדשות מקומיות",
+  "Releases": "הוצאות",
+  "Last video added": "הסרטון האחרון שנוסף",
+  "Reading all videos to sort them: {0} so far": "קורא את כל הסרטונים כדי למיין אותם: {0} עד כה"
 }

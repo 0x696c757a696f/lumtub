@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "batteri strømsparing bærbar frakoblet avspillingsstrategi",
   "Side rail icons only": "Bare ikoner i sidefeltet",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Skjuler sidenavnene så feltet blir smalere; pek på et ikon for å se navnet",
-  "Local news": "Lokale nyheter"
+  "Local news": "Lokale nyheter",
+  "Releases": "Utgivelser",
+  "Last video added": "Sist lagt til video",
+  "Reading all videos to sort them: {0} so far": "Leser alle videoer for å sortere dem: {0} så langt"
 }

@@ -159,6 +159,7 @@ import '../window_glass.dart';
 import '../windows_video_info.dart';
 import '../youtube_account_feed.dart';
 import '../youtube_comments.dart';
+import '../youtube_listing.dart' show MissingChannelSort;
 import '../youtube_player_probe.dart';
 import '../youtube_related.dart';
 import '../youtube_web_sign_in.dart';

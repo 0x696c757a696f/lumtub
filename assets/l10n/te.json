@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "బ్యాటరీ పవర్ ఆదా ల్యాప్‌టాప్ అన్‌ప్లగ్ ప్లేబ్యాక్ వ్యూహం",
   "Side rail icons only": "సైడ్‌బార్‌లో ఐకాన్‌లు మాత్రమే",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "సైడ్‌బార్ సన్నగా ఉండేలా పేజీల పేర్లను దాచుతుంది; ఐకాన్‌పై పాయింటర్ ఉంచితే దాని పేరు కనిపిస్తుంది",
-  "Local news": "స్థానిక వార్తలు"
+  "Local news": "స్థానిక వార్తలు",
+  "Releases": "విడుదలలు",
+  "Last video added": "చివరిగా జోడించిన వీడియో",
+  "Reading all videos to sort them: {0} so far": "క్రమపరచడానికి అన్ని వీడియోలను చదువుతోంది: ఇప్పటివరకు {0}"
 }

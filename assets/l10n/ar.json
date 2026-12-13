@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "بطارية توفير الطاقة حاسوب محمول غير موصول استراتيجية التشغيل",
   "Side rail icons only": "أيقونات فقط في الشريط الجانبي",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "يخفي أسماء الصفحات ليصبح الشريط أضيق؛ يظهر الاسم عند الإشارة إلى الأيقونة",
-  "Local news": "أخبار محلية"
+  "Local news": "أخبار محلية",
+  "Releases": "الإصدارات",
+  "Last video added": "آخر فيديو تمت إضافته",
+  "Reading all videos to sort them: {0} so far": "جارٍ قراءة كل الفيديوهات لترتيبها: {0} حتى الآن"
 }

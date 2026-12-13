@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "ბატარეა ენერგიის დაზოგვა ლეპტოპი გამორთული დაკვრის სტრატეგია",
   "Side rail icons only": "გვერდით პანელზე მხოლოდ ხატულები",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "მალავს გვერდების სახელებს, რომ პანელი ვიწრო იყოს; ხატულაზე მითითებისას მისი სახელი ჩანს",
-  "Local news": "ადგილობრივი ამბები"
+  "Local news": "ადგილობრივი ამბები",
+  "Releases": "გამოშვებები",
+  "Last video added": "ბოლოს დამატებული ვიდეო",
+  "Reading all videos to sort them: {0} so far": "ყველა ვიდეოს კითხვა დასალაგებლად: ჯერჯერობით {0}"
 }

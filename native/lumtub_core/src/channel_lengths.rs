@@ -1,5 +1,7 @@
 //! Sorting a channel tab by length (按时长排序): YouTube has no such order, so the app reads
-//! the tab newest first and the videos are ordered here. What was read is
+//! the tab newest first and the videos are ordered here. Popular and Oldest
+//! are made the same way on a tab whose own sort chips YouTube leaves out
+//! (a live tab with few streams has none). What was read is
 //! kept in the cache folder, one file per channel tab, so the next time
 //! only the uploads since then are read: the newest-first listing stops at
 //! the first videos it already knows.
@@ -34,7 +36,7 @@ pub const MAX_FILE: u64 = 32 * 1024 * 1024;
 /// Channel tabs kept; the ones used longest ago go first.
 pub const MAX_FILES: usize = 300;
 
-const TABS: [&str; 2] = ["videos", "live"];
+const TABS: [&str; 3] = ["videos", "shorts", "live"];
 
 #[derive(Serialize, Deserialize)]
 struct Saved {
@@ -54,6 +56,8 @@ struct Facts {
     id: String,
     #[serde(default)]
     duration: Option<f64>,
+    #[serde(default)]
+    view_count: Option<f64>,
 }
 
 /// An entry with its id and length read once.
@@ -61,6 +65,7 @@ struct Entry {
     raw: Box<RawValue>,
     id: String,
     seconds: Option<u64>,
+    views: Option<u64>,
 }
 
 impl Entry {
@@ -72,14 +77,12 @@ impl Entry {
         if !video_id(&facts.id) {
             return None;
         }
-        let seconds = facts
-            .duration
-            .filter(|d| d.is_finite() && *d >= 0.0)
-            .map(|d| d as u64);
+        let whole = |n: Option<f64>| n.filter(|d| d.is_finite() && *d >= 0.0).map(|d| d as u64);
         Some(Entry {
             raw,
             id: facts.id,
-            seconds,
+            seconds: whole(facts.duration),
+            views: whole(facts.view_count),
         })
     }
 }
@@ -192,17 +195,23 @@ fn merge(fresh: Vec<Entry>, saved: Vec<Entry>, whole: bool) -> Vec<Entry> {
 pub enum Order {
     Longest,
     Shortest,
+    /// Most views first.
+    Popular,
+    /// The newest-first list turned around.
+    Oldest,
 }
 
-/// The positions of [seconds] in [order]: a video of unknown length last
-/// either way, ties in their given order.
-pub fn order(seconds: &[Option<u64>], order: Order) -> Vec<usize> {
-    let mut keys: Vec<(u8, u64, usize)> = seconds
+/// The positions of [values] (lengths, or view counts for [Order::Popular])
+/// in [order]: a video whose value is unknown last, ties in their given
+/// order. [Order::Oldest] only turns the newest-first list around.
+pub fn order(values: &[Option<u64>], order: Order) -> Vec<usize> {
+    let mut keys: Vec<(u8, u64, usize)> = values
         .iter()
         .enumerate()
         .map(|(i, s)| match (s, order) {
+            (_, Order::Oldest) => (0, u64::MAX - i as u64, i),
             (None, _) => (1, 0, i),
-            (Some(s), Order::Longest) => (0, u64::MAX - s, i),
+            (Some(s), Order::Longest | Order::Popular) => (0, u64::MAX - s, i),
             (Some(s), Order::Shortest) => (0, *s, i),
         })
         .collect();
@@ -263,9 +272,18 @@ fn known(dir: &str, channel: &str, tab: &str) -> Known {
 }
 
 fn ordered(entries: Vec<Entry>, by: Order) -> Vec<Box<RawValue>> {
-    let seconds: Vec<Option<u64>> = entries.iter().map(|e| e.seconds).collect();
+    let values: Vec<Option<u64>> = entries
+        .iter()
+        .map(|e| {
+            if by == Order::Popular {
+                e.views
+            } else {
+                e.seconds
+            }
+        })
+        .collect();
     let mut slots: Vec<Option<Entry>> = entries.into_iter().map(Some).collect();
-    order(&seconds, by)
+    order(&values, by)
         .into_iter()
         .filter_map(|i| slots[i].take())
         .map(|e| e.raw)
@@ -433,6 +451,28 @@ mod tests {
     }
 
     #[test]
+    fn orders_by_views_and_oldest_first() {
+        let views = [Some(10), None, Some(5_000), Some(10), Some(70)];
+        assert_eq!(order(&views, Order::Popular), vec![2, 4, 0, 3, 1]);
+        assert_eq!(order(&views, Order::Oldest), vec![4, 3, 2, 1, 0]);
+        assert!(order(&[], Order::Oldest).is_empty());
+        let fresh: Vec<Box<RawValue>> = [(1, 20), (2, 900), (3, 300)]
+            .iter()
+            .map(|(n, v)| {
+                RawValue::from_string(format!(r#"{{"id":"{}","view_count":{v}}}"#, id(*n))).unwrap()
+            })
+            .collect();
+        let entries: Vec<Entry> = fresh.into_iter().filter_map(Entry::of).collect();
+        let out: Vec<String> = ordered(entries, Order::Popular)
+            .into_iter()
+            .map(|r| r.get().to_owned())
+            .collect();
+        assert!(out[0].contains(&id(2)) && out[1].contains(&id(3)) && out[2].contains(&id(1)));
+        let shorts = file_of(Path::new("d"), "UCxxxxxxxxxxxxxxxxxxxxxx", "shorts");
+        assert!(shorts.is_some_and(|p| p.ends_with("shorts-UCxxxxxxxxxxxxxxxxxxxxxx.json")));
+    }
+
+    #[test]
     fn orders_by_length_unknown_last_and_stable() {
         let s = [Some(300), Some(30), None, Some(4000), Some(30), Some(600)];
         assert_eq!(order(&s, Order::Longest), vec![3, 5, 0, 1, 4, 2]);
@@ -500,7 +540,7 @@ mod tests {
             assert!(file_of(&dir, channel, "videos").is_none(), "{channel}");
         }
         assert!(file_of(&dir, "UCabc", "../videos").is_none());
-        assert!(file_of(&dir, "UCabc", "shorts").is_none());
+        assert!(file_of(&dir, "UCabc", "playlists").is_none());
         // Still ordered, just not saved.
         let out = update(
             d,

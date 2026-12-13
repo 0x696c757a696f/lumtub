@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "电池 省电 笔记本 拔电 播放策略",
   "Side rail icons only": "侧边栏只显示图标",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "隐藏页面名称，让侧边栏更窄；指向图标时会显示名称",
-  "Local news": "本地新闻"
+  "Local news": "本地新闻",
+  "Releases": "专辑和单曲",
+  "Last video added": "最近添加视频",
+  "Reading all videos to sort them: {0} so far": "正在读取全部视频以便排序，已读取 {0} 个"
 }

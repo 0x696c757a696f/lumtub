@@ -9,9 +9,9 @@ import 'models.dart';
 import 'native_core.dart';
 import 'video_repository.dart';
 
-/// A channel tab in an order YouTube does not offer, Longest or Shortest
-/// (最长, 最短): read
-/// newest first, then ordered by the core (native/lumtub_core/src/
+/// A channel tab in an order YouTube does not offer: Longest or Shortest
+/// (最长, 最短), or Popular and Oldest on a tab that comes without their
+/// sort chips. Read newest first, then ordered by the core (native/lumtub_core/src/
 /// channel_lengths.rs), which keeps what was read in [folder]. A tab read
 /// in the last [fresh] is read only as far as the first videos it already
 /// knows, so the second time costs one page instead of the whole tab.
@@ -24,7 +24,7 @@ class ChannelLengths {
       this.folder,
       Future<Object?> Function(Map<String, Object?> ask)? core,
       DateTime Function()? clock})
-      : assert(sort.rank != null),
+      : assert(sort.canBeMadeHere),
         _core = core ?? _native,
         _clock = clock ?? DateTime.now;
 
@@ -61,8 +61,12 @@ class ChannelLengths {
   /// The tab's videos in [sort] order, as listing lines.
   Listing listing() => Listing(_lines, channel: channel);
 
-  String get _tabName => tab == ChannelTab.live ? 'live' : 'videos';
-  String get _order => sort == ChannelSort.shortest ? 'shortest' : 'longest';
+  String get _tabName => switch (tab) {
+        ChannelTab.live => 'live',
+        ChannelTab.shorts => 'shorts',
+        _ => 'videos',
+      };
+  String get _order => sort.name;
 
   Stream<String> _lines() async* {
     final dir = folder;
@@ -142,8 +146,15 @@ class ChannelLengths {
       return;
     }
     // Without the core: ordered here, nothing kept.
+    final rank = sort.rank;
+    if (rank == null) {
+      // Oldest: the newest-first list turned around.
+      for (final map in found.reversed) {
+        yield jsonEncode(map);
+      }
+      return;
+    }
     final items = [for (final map in found) VideoItem.fromJson(map)];
-    final rank = sort.rank!;
     final keyed = [for (var i = 0; i < items.length; i++) (rank(items[i]), i)]
       ..sort((a, b) => a.$1 != b.$1 ? b.$1.compareTo(a.$1) : a.$2.compareTo(b.$2));
     for (final (_, i) in keyed) {

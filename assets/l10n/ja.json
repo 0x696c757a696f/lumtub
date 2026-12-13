@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "バッテリー 省電力 ノートPC 電源なし 再生ポリシー",
   "Side rail icons only": "サイドバーをアイコンのみにする",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "ページ名を隠してサイドバーを細くします。アイコンにポインターを合わせると名前が表示されます",
-  "Local news": "国内ニュース"
+  "Local news": "国内ニュース",
+  "Releases": "リリース",
+  "Last video added": "最後に動画が追加された順",
+  "Reading all videos to sort them: {0} so far": "並べ替えるため、すべての動画を読み込み中：現在 {0} 件"
 }

@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "बैटरी बिजली बचत लैपटॉप अनप्लग प्लेबैक रणनीति",
   "Side rail icons only": "साइडबार में केवल आइकन",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "पेज के नाम छिपाकर साइडबार को पतला करता है; आइकन पर पॉइंटर ले जाने पर उसका नाम दिखता है",
-  "Local news": "स्थानीय समाचार"
+  "Local news": "स्थानीय समाचार",
+  "Releases": "रिलीज़",
+  "Last video added": "सबसे हाल में जोड़ा गया वीडियो",
+  "Reading all videos to sort them: {0} so far": "क्रम में लगाने के लिए सभी वीडियो पढ़े जा रहे हैं: अब तक {0}"
 }

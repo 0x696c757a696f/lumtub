@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "aku energiasääst sülearvuti vooluvõrgust lahti taasesitusstrateegia",
   "Side rail icons only": "Külgribal ainult ikoonid",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Peidab lehtede nimed, et külgriba oleks kitsam; ikoonile osutades kuvatakse selle nimi",
-  "Local news": "Kohalikud uudised"
+  "Local news": "Kohalikud uudised",
+  "Releases": "Väljalasked",
+  "Last video added": "Viimati lisatud video",
+  "Reading all videos to sort them: {0} so far": "Kõigi videote lugemine sortimiseks: seni {0}"
 }

@@ -4814,5 +4814,9 @@
   "Local news": "Местные новости",
   "Releases": "Релизы",
   "Last video added": "Последнее добавленное видео",
-  "Reading all videos to sort them: {0} so far": "Читаются все видео, чтобы их упорядочить: пока {0}"
+  "Reading all videos to sort them: {0} so far": "Читаются все видео, чтобы их упорядочить: пока {0}",
+  "Space bar": "Пробел",
+  "Keyboard and voice": "Клавиатура и голос",
+  "Recent searches": "Недавние запросы",
+  "Suggestions": "Подсказки"
 }

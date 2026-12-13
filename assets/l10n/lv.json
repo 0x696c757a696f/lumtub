@@ -4814,5 +4814,9 @@
   "Local news": "Vietējās ziņas",
   "Releases": "Izdevumi",
   "Last video added": "Pēdējais pievienotais video",
-  "Reading all videos to sort them: {0} so far": "Tiek lasīti visi video, lai tos kārtotu: pagaidām {0}"
+  "Reading all videos to sort them: {0} so far": "Tiek lasīti visi video, lai tos kārtotu: pagaidām {0}",
+  "Space bar": "Atstarpe",
+  "Keyboard and voice": "Tastatūra un balss",
+  "Recent searches": "Nesenie meklējumi",
+  "Suggestions": "Ieteikumi"
 }

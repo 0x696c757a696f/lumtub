@@ -4814,5 +4814,9 @@
   "Local news": "Paikallisuutiset",
   "Releases": "Julkaisut",
   "Last video added": "Viimeksi lisätty video",
-  "Reading all videos to sort them: {0} so far": "Luetaan kaikki videot järjestämistä varten: tähän mennessä {0}"
+  "Reading all videos to sort them: {0} so far": "Luetaan kaikki videot järjestämistä varten: tähän mennessä {0}",
+  "Space bar": "Välilyönti",
+  "Keyboard and voice": "Näppäimistö ja puhe",
+  "Recent searches": "Viimeisimmät haut",
+  "Suggestions": "Ehdotukset"
 }

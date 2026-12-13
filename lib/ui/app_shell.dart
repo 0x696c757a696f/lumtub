@@ -22,9 +22,7 @@ import '../window_frame.dart';
 import 'animated_visibility.dart';
 import 'app_icons.dart';
 import 'cast_ui.dart';
-import 'close_route.dart';
 import 'common.dart';
-import 'dialog_growth.dart';
 import 'edge_swipe_back.dart';
 import 'fill_icon.dart';
 import 'frame_stats.dart';
@@ -58,6 +56,9 @@ import 'skin_chrome.dart';
 import 'skin_paint.dart';
 import 'theater_mode.dart';
 import 'theme.dart';
+import 'tv/tv_layout.dart';
+import 'tv/tv_nav.dart';
+import 'tv/tv_search.dart';
 import 'update_notice.dart';
 import 'video_card.dart';
 import 'window_chrome.dart';
@@ -218,6 +219,8 @@ class _AppShellState extends State<AppShell> {
     _supportCheck?.cancel();
     _searchText.dispose();
     _searchFocus.dispose();
+    _tvNavFocus.dispose();
+    _tvPageFocus.dispose();
     HardwareKeyboard.instance.removeHandler(_unfocusedKey);
     super.dispose();
   }
@@ -271,39 +274,16 @@ class _AppShellState extends State<AppShell> {
   }
 
   /// A TV has no bar across the top, as TV video apps have none: search,
-  /// settings and the account are the rail's first and last items, so the
-  /// page gets the whole height. Set while the plain rail is shown.
+  /// settings and the account are the side menu's first and last items, so
+  /// the page gets the whole height. The menu is [TvNav] under every skin:
+  /// a skin's rail is drawn for a pointer, not for a remote. Set while the
+  /// rail is shown.
   bool _tvRail = false;
 
-  /// The search field over the page, as a TV app opens it from its rail.
+  /// The TV's search page, opened from the side menu.
   void _tvSearch() {
     _searchText.selection = TextSelection(baseOffset: 0, extentOffset: _searchText.text.length);
-    unawaited(showAppDialog<void>(
-      context: context,
-      builder: (context) => Dialog(
-        alignment: Alignment.topCenter,
-        insetPadding: const EdgeInsets.fromLTRB(96, 32, 96, 32),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: SizedBox(
-                height: 44,
-                child: _SearchField(
-                    app: _controller,
-                    controller: _searchText,
-                    focusNode: _searchFocus,
-                    enabled: _controller.ready,
-                    autofocus: true,
-                    onSubmit: (value) {
-                      if (value.trim().isEmpty) return;
-                      closeRoute(context);
-                      _submitSearch(value);
-                    })),
-          ),
-        ),
-      ),
-    ));
+    unawaited(showTvSearch(context, _controller, _searchText, onSubmit: _submitSearch));
   }
 
   void _select(int index) {
@@ -515,6 +495,66 @@ class _AppShellState extends State<AppShell> {
     if (_controller.canGoBack) _controller.goBack();
   }
 
+  /// The TV menu's focus, and the page's beside it.
+  final _tvNavFocus = FocusNode(debugLabel: 'tv menu', skipTraversal: true);
+  final _tvPageFocus =
+      FocusNode(debugLabel: 'tv page', skipTraversal: true, canRequestFocus: false);
+
+  /// Back on a TV page with nowhere to go back to: to the menu first, as
+  /// TV apps do, and only from the menu out of the app.
+  bool _tvBackToMenu() {
+    if (!_tvRail || _controller.onWatchPage || _tvNavFocus.hasFocus) return false;
+    _tvNavFocus.requestFocus();
+    return true;
+  }
+
+  /// A page picked in the TV menu takes the remote once it is shown.
+  void _tvOpen(VoidCallback open) {
+    open();
+    Future<void>.delayed(Motion.of(Ease.move) + const Duration(milliseconds: 50), () {
+      if (!mounted || !_tvNavFocus.hasFocus) return;
+      _tvPageFocus.traversalDescendants
+          .where((node) => node.context?.mounted ?? false)
+          .firstOrNull
+          ?.requestFocus();
+    });
+  }
+
+  Widget _tvNav(BuildContext context) {
+    final c = _controller;
+    final settings = c.mode == PageMode.settings && !c.onWatchPage;
+    return TvNav(
+      focusNode: _tvNavFocus,
+      top: [
+        TvNavEntry(
+            icon: AppIcons.magnifyingGlass,
+            selectedIcon: AppIcons.magnifyingGlass,
+            label: tr('Search'),
+            onSelect: _tvSearch),
+      ],
+      pages: [
+        for (final (i, d) in _destinations.indexed)
+          TvNavEntry(
+            icon: d.$2,
+            selectedIcon: d.$3,
+            label: d.$4,
+            selected: i == _selectedIndex && !settings,
+            onSelect: () => _tvOpen(() => _select(i)),
+          ),
+      ],
+      bottom: [
+        TvNavEntry(
+          icon: AppIcons.gear,
+          selectedIcon: AppIcons.gearFill,
+          label: tr('Settings'),
+          selected: settings,
+          badge: (icon) => UpdateDot(controller: c, child: icon),
+          onSelect: () => _tvOpen(() => openSettings(context, c)),
+        ),
+      ],
+    );
+  }
+
   /// A two-finger swipe on a touchpad towards the reading direction's end
   /// goes back, as in browsers; not on the watch page, where the player
   /// takes sideways swipes, nor once a sideways list moved with it.
@@ -696,7 +736,7 @@ class _AppShellState extends State<AppShell> {
                             ),
                           ));
                       final skinRail = skin != null && skin.drawsRail;
-                      _tvRail = Device.tv && rail && !skinRail;
+                      _tvRail = Device.tv && rail;
                       // The bar to show at the bottom, also while it slides away.
                       final bottomTabs = skin?.tabs;
                       final scaffold = Scaffold(
@@ -727,63 +767,89 @@ class _AppShellState extends State<AppShell> {
                                               isPhone(context)
                                           ? MiniPlayer.barHeight
                                           : 0),
-                                  child: Row(children: [
-                                    AnimatedVisibility.rail(
-                                      visible: rail && !watchingOnPhone && !railAside,
-                                      child: FocusTraversalGroup(
-                                          child: _region(
-                                        () => (
-                                          _selectedIndex,
-                                          _controller.mode == PageMode.settings &&
-                                              !_controller.onWatchPage,
-                                          currentLanguage,
-                                          _controller.appearance.railIconsOnly
-                                        ),
-                                        (context) => skinRail
-                                            ? SkinRail(
-                                                skin: skin,
-                                                iconsOnly: _controller.appearance.railIconsOnly,
-                                                destinations: [
-                                                  for (final d in _destinations) (d.$2, d.$3, d.$4)
-                                                ],
-                                                selected: _selectedIndex,
-                                                onSelected: _select,
-                                              )
-                                            : _navigationRail(context),
-                                      )),
-                                    ),
-                                    Expanded(
-                                        child: FocusTraversalGroup(
-                                            child: KeyedSubtree(
-                                                key: KeyScroll.area,
-                                                child: _region(
-                                                  () => (_pageKey, _slideIndex),
-                                                  (context) => PageSwitcher(
-                                                    // Keyed per page so each page's list keeps its scroll position
-                                                    // (PageStorage) when the user comes back to it.
-                                                    pageKey: _pageKey,
-                                                    index: _slideIndex,
-                                                    slides: !rail,
-                                                    child: _LivePage(
+                                  child: Builder(builder: (context) {
+                                    final page = FocusTraversalGroup(
+                                        child: KeyedSubtree(
+                                            key: KeyScroll.area,
+                                            child: _region(
+                                              () => (_pageKey, _slideIndex),
+                                              (context) => PageSwitcher(
+                                                // Keyed per page so each page's list keeps its scroll position
+                                                // (PageStorage) when the user comes back to it.
+                                                pageKey: _pageKey,
+                                                index: _slideIndex,
+                                                slides: !rail,
+                                                child: _LivePage(
+                                                  controller: _controller,
+                                                  pageKey: _pageKey,
+                                                  shownKey: () => _pageKey,
+                                                  onBuilt: _frames.pageRebuilt,
+                                                  builder: (context) => VideoActions(
                                                       controller: _controller,
-                                                      pageKey: _pageKey,
-                                                      shownKey: () => _pageKey,
-                                                      onBuilt: _frames.pageRebuilt,
-                                                      builder: (context) => VideoActions(
-                                                          controller: _controller,
-                                                          child: _veiled(
-                                                              skin,
-                                                              !rail &&
-                                                                      !_controller.onWatchPage &&
-                                                                      _library.contains(
-                                                                          _controller.mode)
-                                                                  ? _libraryTabs(
-                                                                      _refreshable(_content()))
-                                                                  : _refreshable(_content()))),
-                                                    ),
+                                                      child: _veiled(
+                                                          skin,
+                                                          !rail &&
+                                                                  !_controller.onWatchPage &&
+                                                                  _library
+                                                                      .contains(_controller.mode)
+                                                              ? _libraryTabs(
+                                                                  _refreshable(_content()))
+                                                              : _refreshable(_content()))),
+                                                ),
+                                              ),
+                                            )));
+                                    // A TV's menu lies over the page's start and opens
+                                    // over it; elsewhere the rail sits beside the page.
+                                    // The watch page keeps the same tree, so the page
+                                    // under it is not built anew when it closes.
+                                    if (_tvRail) {
+                                      final watching = _controller.onWatchPage;
+                                      return Stack(children: [
+                                        Padding(
+                                            padding: EdgeInsetsDirectional.only(
+                                                start: watching ? 0 : TvLayout.navClosed),
+                                            child: Focus(focusNode: _tvPageFocus, child: page)),
+                                        if (!watching)
+                                          _region(
+                                              () => (
+                                                    _selectedIndex,
+                                                    _controller.mode == PageMode.settings &&
+                                                        !_controller.onWatchPage,
+                                                    currentLanguage,
+                                                    _controller.learningOn
                                                   ),
-                                                )))),
-                                  ]),
+                                              _tvNav),
+                                      ]);
+                                    }
+                                    return Row(children: [
+                                      AnimatedVisibility.rail(
+                                        visible: rail && !watchingOnPhone && !railAside,
+                                        child: FocusTraversalGroup(
+                                            child: _region(
+                                          () => (
+                                            _selectedIndex,
+                                            _controller.mode == PageMode.settings &&
+                                                !_controller.onWatchPage,
+                                            currentLanguage,
+                                            _controller.appearance.railIconsOnly
+                                          ),
+                                          (context) => skinRail
+                                              ? SkinRail(
+                                                  skin: skin,
+                                                  iconsOnly: _controller.appearance.railIconsOnly,
+                                                  destinations: [
+                                                    for (final d in _destinations)
+                                                      (d.$2, d.$3, d.$4)
+                                                  ],
+                                                  selected: _selectedIndex,
+                                                  onSelected: _select,
+                                                )
+                                              : _navigationRail(context),
+                                        )),
+                                      ),
+                                      Expanded(child: page),
+                                    ]);
+                                  }),
                                 ),
                                 // The video keeps playing over the pages; the watch page
                                 // is not mounted meanwhile, so the card has the only Video.
@@ -870,6 +936,8 @@ class _AppShellState extends State<AppShell> {
                                     if (didPop) return;
                                     if (canGoBack) {
                                       _back();
+                                    } else if (_tvBackToMenu()) {
+                                      return;
                                     } else {
                                       unawaited(moveAppToBack().then((moved) {
                                         if (!moved) unawaited(SystemNavigator.pop());
@@ -940,31 +1008,10 @@ class _AppShellState extends State<AppShell> {
       child: NavigationRail(
         backgroundColor: Colors.transparent,
         selectedIndex: _selectedIndex,
-        // A TV's few hundred pixels of height hold the
-        // pages, search and settings with only the chosen
-        // page named, as TV apps' rails do.
-        labelType: iconsOnly
-            ? NavigationRailLabelType.none
-            : _tvRail
-                ? NavigationRailLabelType.selected
-                : NavigationRailLabelType.all,
+        labelType: iconsOnly ? NavigationRailLabelType.none : NavigationRailLabelType.all,
         minWidth: iconsOnly ? 56 : 76,
         groupAlignment: -1,
         onDestinationSelected: _select,
-        leading: _tvRail
-            ? IconButton(
-                tooltip: tr('Search'), onPressed: _tvSearch, icon: Icon(AppIcons.magnifyingGlass))
-            : null,
-        // The account is under Settings.
-        trailing: _tvRail
-            ? IconButton(
-                tooltip: tr('Settings'),
-                isSelected: _controller.mode == PageMode.settings && !_controller.onWatchPage,
-                onPressed: () => openSettings(context, _controller),
-                icon: UpdateDot(controller: _controller, child: Icon(AppIcons.gear)),
-                selectedIcon: const Icon(AppIcons.gearFill),
-              )
-            : null,
         destinations: [
           for (final (i, d) in _destinations.indexed)
             NavigationRailDestination(
@@ -1357,9 +1404,7 @@ class _SearchField extends StatefulWidget {
       required this.controller,
       required this.focusNode,
       required this.enabled,
-      required this.onSubmit,
-      this.autofocus = false});
-  final bool autofocus;
+      required this.onSubmit});
   final AppController app;
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -1477,7 +1522,6 @@ class _SearchFieldState extends State<_SearchField> {
             fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) => TextField(
               controller: controller,
               focusNode: focusNode,
-              autofocus: widget.autofocus,
               enabled: widget.enabled,
               onSubmitted: (text) {
                 if (_picking) {

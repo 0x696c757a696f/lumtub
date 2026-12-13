@@ -4814,5 +4814,9 @@
   "Local news": "本地新聞",
   "Releases": "專輯和單曲",
   "Last video added": "最近新增影片",
-  "Reading all videos to sort them: {0} so far": "正在讀取全部影片以便排序，已讀取 {0} 條"
+  "Reading all videos to sort them: {0} so far": "正在讀取全部影片以便排序，已讀取 {0} 條",
+  "Space bar": "空格",
+  "Keyboard and voice": "鍵盤和語音",
+  "Recent searches": "最近搜尋",
+  "Suggestions": "建議"
 }

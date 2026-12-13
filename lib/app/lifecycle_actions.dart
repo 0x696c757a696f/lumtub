@@ -87,7 +87,8 @@ extension LifecycleActions on AppController {
       final watchTime =
           WatchTime(File('${directories.data.path}${Platform.pathSeparator}watch_time.json'));
       final settingsStore = PlayerSettingsStore(directories);
-      final preferencesStore = AppPreferencesStore(directories);
+      final preferencesStore = AppPreferencesStore(directories,
+          defaults: Device.tv ? AppPreferences.tv : const AppPreferences());
       // Separate files: read together rather than one after another.
       final supportReminder = SupportReminder(
           File('${directories.config.path}${Platform.pathSeparator}support_reminder.json'));

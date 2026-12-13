@@ -4814,5 +4814,9 @@
   "Local news": "Mahalliy yangiliklar",
   "Releases": "Relizlar",
   "Last video added": "Oxirgi qo‘shilgan video",
-  "Reading all videos to sort them: {0} so far": "Saralash uchun barcha videolar o‘qilmoqda: hozircha {0}"
+  "Reading all videos to sort them: {0} so far": "Saralash uchun barcha videolar o‘qilmoqda: hozircha {0}",
+  "Space bar": "Boʻshliq",
+  "Keyboard and voice": "Klaviatura va ovoz",
+  "Recent searches": "Oxirgi qidiruvlar",
+  "Suggestions": "Takliflar"
 }

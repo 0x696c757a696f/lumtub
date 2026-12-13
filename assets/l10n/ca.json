@@ -4814,5 +4814,9 @@
   "Local news": "Notícies locals",
   "Releases": "Llançaments",
   "Last video added": "Últim vídeo afegit",
-  "Reading all videos to sort them: {0} so far": "S'estan llegint tots els vídeos per ordenar-los: {0} fins ara"
+  "Reading all videos to sort them: {0} so far": "S'estan llegint tots els vídeos per ordenar-los: {0} fins ara",
+  "Space bar": "Espai",
+  "Keyboard and voice": "Teclat i veu",
+  "Recent searches": "Cerques recents",
+  "Suggestions": "Suggeriments"
 }

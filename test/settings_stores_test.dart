@@ -74,6 +74,14 @@ void main() {
     expect(await logText(), isNot(contains('could not be read')));
   });
 
+  test('a TV starts with learning mode off, and keeps what was saved', () async {
+    expect(const AppPreferences().learningMode, isTrue);
+    final tv = AppPreferencesStore(directories, defaults: AppPreferences.tv);
+    expect((await tv.load()).learningMode, isFalse);
+    await tv.save(AppPreferences.tv.copyWith(learningMode: true));
+    expect((await tv.load()).learningMode, isTrue);
+  });
+
   test('saves round trip and leave no temporary file', () async {
     final store = AppPreferencesStore(directories);
     await store.save(const AppPreferences(hideShorts: true, seekSeconds: 9));

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
 import '../../app/library_controller.dart' show LibraryController;
+import '../../device.dart';
 import '../../feed_quality.dart';
 import '../../l10n/l10n.dart';
 import '../../models.dart';
@@ -13,6 +14,8 @@ import '../haptics.dart';
 import '../pull_to_refresh.dart';
 import '../reveal.dart';
 import '../theme.dart';
+import '../tv/tv_hero.dart';
+import '../tv/tv_shelf.dart';
 import '../video_card.dart';
 import 'channel_page.dart';
 
@@ -43,7 +46,7 @@ class HomeFeedPage extends StatelessWidget {
         ? const <VideoItem>[]
         : _unfinished(controller.history, library, showFeed ? 4 : 8);
     final watched = watchedLabels(controller.watchedTimes);
-    return NearEndListener(
+    final list = NearEndListener(
       // The feed goes on: the next page loads before the end is reached.
       enabled: showFeed,
       onNearEnd: controller.loadMoreHomeFeed,
@@ -51,7 +54,17 @@ class HomeFeedPage extends StatelessWidget {
         // The search box is at the top already; the prompt greets a first start.
         if (recent.isEmpty && unfinished.isEmpty && !showFeed)
           SliverToBoxAdapter(child: _Welcome(onFocusSearch: onFocusSearch)),
-        if (unfinished.isNotEmpty) ...[
+        if (unfinished.isNotEmpty && Device.tv)
+          SliverToBoxAdapter(
+              child: TvShelf(
+                  title: tr('Continue watching'),
+                  items: unfinished,
+                  thumbnails: controller.thumbnailDirectory,
+                  onOpen: (item) => controller.play(item, from: unfinished),
+                  onRemove: (item) => library!.forgetProgress(item.id),
+                  removeLabel: tr('Remove from Continue watching'),
+                  watched: watched))
+        else if (unfinished.isNotEmpty) ...[
           SliverToBoxAdapter(
               child:
                   PageHeader(tr('Continue watching'), subtitle: tr('Pick up where you left off'))),
@@ -64,7 +77,17 @@ class HomeFeedPage extends StatelessWidget {
               watched: watched),
           const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
         ],
-        if (recent.isNotEmpty) ...[
+        if (recent.isNotEmpty && Device.tv)
+          SliverToBoxAdapter(
+              child: TvShelf(
+                  title: tr('Recently watched'),
+                  items: recent,
+                  thumbnails: controller.thumbnailDirectory,
+                  onOpen: (item) => controller.play(item, from: recent),
+                  onRemove: (item) => controller.removeFromHistory({item.id}),
+                  removeLabel: tr('Remove from watch history'),
+                  watched: watched))
+        else if (recent.isNotEmpty) ...[
           SliverToBoxAdapter(
               child: PageHeader(
             tr('Recently watched'),
@@ -146,6 +169,14 @@ class HomeFeedPage extends StatelessWidget {
         const SliverToBoxAdapter(child: SizedBox(height: AppStyle.pagePadding)),
       ]),
     );
+    if (!Device.tv) return list;
+    // A TV's home: what the focused card is about above, the rows under it.
+    final first = unfinished.firstOrNull ?? recent.firstOrNull ?? feed?.items.firstOrNull;
+    if (first == null) return list;
+    return Column(children: [
+      TvHero(thumbnails: controller.thumbnailDirectory, reasons: feed?.reasons, first: first),
+      Expanded(child: list),
+    ]);
   }
 }
 

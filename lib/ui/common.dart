@@ -288,7 +288,11 @@ class PageHeader extends StatelessWidget {
               child: Text(title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+                  // A TV names the page in its menu already; a heading on it
+                  // marks a section, in the size of the rows' names.
+                  style: Device.tv
+                      ? context.text.titleLarge?.copyWith(fontWeight: FontWeight.w600)
+                      : context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
           // A TV's few hundred pixels of height go to the videos.
           if (subtitle != null && !Device.tv) ...[
             const SizedBox(height: 2),

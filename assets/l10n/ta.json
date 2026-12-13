@@ -4814,5 +4814,9 @@
   "Local news": "உள்ளூர் செய்திகள்",
   "Releases": "வெளியீடுகள்",
   "Last video added": "கடைசியாகச் சேர்த்த வீடியோ",
-  "Reading all videos to sort them: {0} so far": "வரிசைப்படுத்த எல்லா வீடியோக்களும் படிக்கப்படுகின்றன: இதுவரை {0}"
+  "Reading all videos to sort them: {0} so far": "வரிசைப்படுத்த எல்லா வீடியோக்களும் படிக்கப்படுகின்றன: இதுவரை {0}",
+  "Space bar": "ஸ்பேஸ் பார்",
+  "Keyboard and voice": "விசைப்பலகை மற்றும் குரல்",
+  "Recent searches": "சமீபத்திய தேடல்கள்",
+  "Suggestions": "பரிந்துரைகள்"
 }

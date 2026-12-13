@@ -4814,5 +4814,9 @@
   "Local news": "স্থানীয় খবর",
   "Releases": "রিলিজ",
   "Last video added": "সর্বশেষ যোগ করা ভিডিও",
-  "Reading all videos to sort them: {0} so far": "সাজানোর জন্য সব ভিডিও পড়া হচ্ছে: এ পর্যন্ত {0}"
+  "Reading all videos to sort them: {0} so far": "সাজানোর জন্য সব ভিডিও পড়া হচ্ছে: এ পর্যন্ত {0}",
+  "Space bar": "স্পেস বার",
+  "Keyboard and voice": "কীবোর্ড ও ভয়েস",
+  "Recent searches": "সাম্প্রতিক অনুসন্ধান",
+  "Suggestions": "প্রস্তাবনা"
 }

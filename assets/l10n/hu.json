@@ -4814,5 +4814,9 @@
   "Local news": "Helyi hírek",
   "Releases": "Kiadványok",
   "Last video added": "Legutóbb hozzáadott videó",
-  "Reading all videos to sort them: {0} so far": "Az összes videó beolvasása a rendezéshez: eddig {0}"
+  "Reading all videos to sort them: {0} so far": "Az összes videó beolvasása a rendezéshez: eddig {0}",
+  "Space bar": "Szóköz",
+  "Keyboard and voice": "Billentyűzet és hang",
+  "Recent searches": "Legutóbbi keresések",
+  "Suggestions": "Javaslatok"
 }

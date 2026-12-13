@@ -225,6 +225,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('turning learning mode off takes the handle off the edge at once', (tester) async {
+    await pump(tester);
+    expect(find.byIcon(AppIcons.graduationCap), findsOneWidget);
+    await controller.savePreferences(controller.preferences.copyWith(learningMode: false));
+    await tester.pump();
+    expect(find.byIcon(AppIcons.graduationCap), findsNothing);
+    await controller.savePreferences(controller.preferences.copyWith(learningMode: true));
+    await tester.pump();
+    expect(find.byIcon(AppIcons.graduationCap), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('a locked study shows what the learning pack puts there, and line tools stay',
       (tester) async {
     studyUnlocked = (_) => false;
@@ -494,6 +506,45 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pump();
     expect(FocusManager.instance.primaryFocus, first);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('a TV shows the title large and one row of round buttons named on focus',
+      (tester) async {
+    Device.tv = true;
+    addTearDown(() => Device.tv = false);
+    await pump(tester);
+    final title = tester.getSize(find.text('测试视频标题'));
+    expect(title.height, greaterThanOrEqualTo(24));
+    // The remote has its own volume and Back keys, and a TV has no window.
+    expect(byTooltip('Mute (M)'), findsNothing);
+    expect(byTooltip('Back'), findsNothing);
+    expect(find.byIcon(AppIcons.cornersOut), findsNothing);
+    final buttons = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_TvButton');
+    expect(buttons, findsAtLeastNWidgets(4));
+    for (final button in buttons.evaluate()) {
+      final size = tester.getSize(find.descendant(
+          of: find.byWidget(button.widget), matching: find.byType(AnimatedContainer)));
+      expect(size.shortestSide, greaterThanOrEqualTo(56));
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump(const Duration(milliseconds: 300));
+    final pause = find.text(player.state.playing ? 'Pause' : 'Play');
+    expect(
+        tester
+            .widget<AnimatedOpacity>(
+                find.ancestor(of: pause, matching: find.byType(AnimatedOpacity)))
+            .opacity,
+        1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+        tester
+            .widget<AnimatedOpacity>(
+                find.ancestor(of: pause, matching: find.byType(AnimatedOpacity)))
+            .opacity,
+        0);
+    expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 10));
   });
 

@@ -4814,5 +4814,9 @@
   "Local news": "ข่าวในประเทศ",
   "Releases": "ผลงานที่เผยแพร่",
   "Last video added": "วิดีโอที่เพิ่มล่าสุด",
-  "Reading all videos to sort them: {0} so far": "กำลังอ่านวิดีโอทั้งหมดเพื่อจัดเรียง: ถึงตอนนี้ {0}"
+  "Reading all videos to sort them: {0} so far": "กำลังอ่านวิดีโอทั้งหมดเพื่อจัดเรียง: ถึงตอนนี้ {0}",
+  "Space bar": "เว้นวรรค",
+  "Keyboard and voice": "แป้นพิมพ์และเสียง",
+  "Recent searches": "การค้นหาล่าสุด",
+  "Suggestions": "คำแนะนำ"
 }

@@ -4814,5 +4814,9 @@
   "Local news": "स्थानीय समाचार",
   "Releases": "रिलीज़",
   "Last video added": "सबसे हाल में जोड़ा गया वीडियो",
-  "Reading all videos to sort them: {0} so far": "क्रम में लगाने के लिए सभी वीडियो पढ़े जा रहे हैं: अब तक {0}"
+  "Reading all videos to sort them: {0} so far": "क्रम में लगाने के लिए सभी वीडियो पढ़े जा रहे हैं: अब तक {0}",
+  "Space bar": "स्पेस बार",
+  "Keyboard and voice": "कीबोर्ड और आवाज़",
+  "Recent searches": "हाल की खोजें",
+  "Suggestions": "सुझाव"
 }

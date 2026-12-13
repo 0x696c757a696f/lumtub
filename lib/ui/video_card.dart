@@ -35,6 +35,8 @@ import 'reflow.dart';
 import 'skeleton.dart';
 import 'skin_paint.dart';
 import 'theme.dart';
+import 'tv/tv_grid.dart';
+import 'tv/tv_video_card.dart';
 import 'video_morph.dart';
 
 /// Height of the text below a card's thumbnail: two title lines and one
@@ -305,22 +307,11 @@ class SliverVideoGrid extends StatelessWidget {
                     childCount: items.length,
                   ),
                 )
-              : SliverGrid(
-                  gridDelegate: VideoGridDelegate(
-                    padding: skinCardPadding(context),
-                    textScale: cardTextScale(context),
-                    compact: videoCardsCompact(context),
-                    extra: ((watched == null ? 0 : 1) + (reasoned ? 1 : 0)) *
-                        _reasonHeight *
-                        cardTextScale(context),
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) => ReflowItem(
-                        // A card's hover and preview state never passes to another
-                        // video when the list changes under it.
-                        key: ValueKey(items[i].id),
-                        id: items[i].id,
-                        child: VideoCard(
+              : Device.tv
+                  ? SliverGrid(
+                      gridDelegate: TvGridDelegate(MediaQuery.textScalerOf(context)),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => TvVideoCard(
                           key: ValueKey(items[i].id),
                           item: items[i],
                           thumbnails: thumbnails,
@@ -329,10 +320,38 @@ class SliverVideoGrid extends StatelessWidget {
                           removeLabel: removeLabel,
                           reason: reasons == null ? null : reasons![items[i].id] ?? '',
                           watched: watched?[items[i].id],
-                        )),
-                    childCount: items.length,
-                  ),
-                ),
+                        ),
+                        childCount: items.length,
+                      ),
+                    )
+                  : SliverGrid(
+                      gridDelegate: VideoGridDelegate(
+                        padding: skinCardPadding(context),
+                        textScale: cardTextScale(context),
+                        compact: videoCardsCompact(context),
+                        extra: ((watched == null ? 0 : 1) + (reasoned ? 1 : 0)) *
+                            _reasonHeight *
+                            cardTextScale(context),
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => ReflowItem(
+                            // A card's hover and preview state never passes to another
+                            // video when the list changes under it.
+                            key: ValueKey(items[i].id),
+                            id: items[i].id,
+                            child: VideoCard(
+                              key: ValueKey(items[i].id),
+                              item: items[i],
+                              thumbnails: thumbnails,
+                              onOpen: () => onOpen(items[i]),
+                              onRemove: onRemove == null ? null : () => onRemove!(items[i]),
+                              removeLabel: removeLabel,
+                              reason: reasons == null ? null : reasons![items[i].id] ?? '',
+                              watched: watched?[items[i].id],
+                            )),
+                        childCount: items.length,
+                      ),
+                    ),
         ));
   }
 }
@@ -646,7 +665,7 @@ class VideoRow extends StatelessWidget {
                           const PositionedDirectional(
                               start: 4, bottom: 4, child: MembersOnlyBadge()),
                         PositionedDirectional(start: 4, top: 4, child: DifficultyBadge(item.id)),
-                        _ProgressBar(item: item),
+                        WatchProgressBar(item: item),
                       ]),
                     ),
                   ),
@@ -1222,7 +1241,7 @@ class _VideoCardState extends State<VideoCard> with SpokenTitle {
                       const PositionedDirectional(start: 8, top: 8, child: MembersOnlyBadge()),
                     PositionedDirectional(
                         start: 8, top: item.membersOnly ? 34 : 8, child: DifficultyBadge(item.id)),
-                    _ProgressBar(item: item),
+                    WatchProgressBar(item: item),
                     ValueListenableBuilder(
                       valueListenable: _lit,
                       builder: (context, lit, _) => lit
@@ -1708,7 +1727,7 @@ class _CompactVideoTileState extends State<CompactVideoTile> with SpokenTitle {
                       if (item.membersOnly)
                         const PositionedDirectional(start: 4, bottom: 4, child: MembersOnlyBadge()),
                       PositionedDirectional(start: 4, top: 4, child: DifficultyBadge(item.id)),
-                      _ProgressBar(item: item),
+                      WatchProgressBar(item: item),
                     ]),
                   ),
                 ),
@@ -1751,8 +1770,8 @@ class _CompactVideoTileState extends State<CompactVideoTile> with SpokenTitle {
 }
 
 /// How much of [item] was watched, as a bar along the thumbnail's bottom.
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.item});
+class WatchProgressBar extends StatelessWidget {
+  const WatchProgressBar({super.key, required this.item});
   final VideoItem item;
 
   @override

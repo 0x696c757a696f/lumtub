@@ -128,52 +128,70 @@ extension _BottomBar on _PlayerControlsState {
   Widget _speedMenu() => StreamBuilder<double>(
         stream: _player.stream.rate,
         initialData: _player.state.rate,
-        builder: (context, snapshot) {
-          final rate = snapshot.data ?? _player.state.rate;
+        builder: (context, _) {
+          final speed = _speedChoice();
           return _TextMenu<double>(
             host: this,
             tooltip: tr('Speed'),
-            label: '${trimSpeed(rate)}X',
-            current: rate,
-            rows: [for (final speed in _c.settings.speeds) (speed, '${trimSpeed(speed)}X')],
-            onSelected: (speed) => unawaited(_player.setRate(speed)),
+            label: speed.label,
+            current: speed.current,
+            rows: speed.rows,
+            onSelected: (rate) => unawaited(_player.setRate(rate)),
           );
         },
       );
 
+  _Choice<double> _speedChoice() {
+    final rate = _player.state.rate;
+    return (
+      label: '${trimSpeed(rate)}X',
+      current: rate,
+      rows: [for (final speed in _c.settings.speeds) (speed, '${trimSpeed(speed)}X')],
+    );
+  }
+
   Widget _qualityMenu() => StreamBuilder<int?>(
         stream: _player.stream.height,
         initialData: _player.state.height,
-        builder: (context, snapshot) {
-          final c = _c;
-          final state = _player.state;
-          final height = snapshot.data ?? state.height ?? 0;
-          final aspect = (state.width ?? 0) > 0 && height > 0 ? state.width! / height : null;
-          final maxHeight = c.settings.maxHeight;
-          final label = height > 0
-              ? heightLabel(height, c.availableFrameRates[height], 'P', aspect)
-              : maxHeight == 0
-                  ? tr('Auto')
-                  : heightLabel(maxHeight, c.availableFrameRates[maxHeight], 'P');
-          final choices = c.qualityChoices;
-          final current = maxHeight == 0 && c.droppedCap > 0
-              ? -1
-              : choices.contains(maxHeight)
-                  ? maxHeight
-                  : height;
+        builder: (context, _) {
+          final quality = _qualityChoice();
           return _TextMenu<int>(
             host: this,
             tooltip: tr('Quality'),
-            label: label,
-            current: current,
-            rows: [
-              for (final h in choices)
-                (h, h == 0 ? tr('Auto') : heightLabel(h, c.availableFrameRates[h], 'P', aspect))
-            ],
-            onSelected: (h) => unawaited(c.setMaxHeight(h)),
+            label: quality.label,
+            current: quality.current,
+            rows: quality.rows,
+            onSelected: (h) => unawaited(_c.setMaxHeight(h)),
           );
         },
       );
+
+  _Choice<int> _qualityChoice() {
+    final c = _c;
+    final state = _player.state;
+    final height = state.height ?? 0;
+    final aspect = (state.width ?? 0) > 0 && height > 0 ? state.width! / height : null;
+    final maxHeight = c.settings.maxHeight;
+    final label = height > 0
+        ? heightLabel(height, c.availableFrameRates[height], 'P', aspect)
+        : maxHeight == 0
+            ? tr('Auto')
+            : heightLabel(maxHeight, c.availableFrameRates[maxHeight], 'P');
+    final choices = c.qualityChoices;
+    final current = maxHeight == 0 && c.droppedCap > 0
+        ? -1
+        : choices.contains(maxHeight)
+            ? maxHeight
+            : height;
+    return (
+      label: label,
+      current: current,
+      rows: [
+        for (final h in choices)
+          (h, h == 0 ? tr('Auto') : heightLabel(h, c.availableFrameRates[h], 'P', aspect))
+      ],
+    );
+  }
 
   Widget _danmakuButtons(double width, bool narrow) {
     final c = _c;
@@ -341,6 +359,9 @@ extension _BottomBar on _PlayerControlsState {
 }
 
 /// A text in the bar that opens a choice of values.
+/// What a menu of the bar shows: its label, the row now in use and all rows.
+typedef _Choice<T> = ({String label, T current, List<(T, String)> rows});
+
 class _TextMenu<T> extends StatelessWidget {
   const _TextMenu(
       {required this.host,

@@ -46,26 +46,21 @@ def walk_items(node, path, out):
 
 
 for cid in sys.argv[1:]:
-    print('=====', cid)
-    d = call({'browseId': cid, 'params': 'EghyZWxlYXNlc_IGBQoDsgEA'})
-    t = selected(d)
-    text = json.dumps(t)
-    print('selected', t.get('title'), 'content keys', list(t['content'].keys()))
-    print('renderers', sorted(set(re.findall(r'"(\w+(?:Renderer|ViewModel))"', text)))[:80])
-    print('chips', re.findall(r'"chipViewModel": \{"text": "([^"]+)"', text),
-          re.findall(r'"subMenuItems": \[.{0,400}', text)[:1])
-    print('continuation', text.count('continuationCommand'), 'items', text.count('richItemRenderer'))
-    out = []
-    walk_items(t['content'], '', out)
-    for path, k, v in out:
-        print('ITEM', path, k)
-        print(json.dumps(strip(v))[:6000])
-    if cid == sys.argv[1]:
-        tok = re.findall(r'"continuationCommand": \{"token": "([^"]+)"', text)
-        if tok:
-            d2 = call({'continuation': tok[-1]})
-            s2 = json.dumps(d2)
-            print('PAGE2', len(s2), 'OLAK', s2.count('OLAK5uy'), sorted(set(re.findall(r'"(\w+(?:Renderer|ViewModel))"', s2)))[:40])
     h = call({'browseId': cid})
-    for sh in re.finditer(r'"shelfRenderer": \{"title": \{"runs": \[\{"text": "([^"]+)"', json.dumps(h)):
-        print('HOME SHELF', sh.group(1))
+    tabs = [t.get('tabRenderer', {}).get('title') for t in h['contents']['twoColumnBrowseResultsRenderer']['tabs']]
+    print('=====', cid, tabs)
+    for sec in selected(h)['content']['sectionListRenderer']['contents']:
+        for c in sec.get('itemSectionRenderer', {}).get('contents', []):
+            sh = c.get('shelfRenderer')
+            if not sh:
+                continue
+            title = json.dumps(sh.get('title'))[:80]
+            items = sh['content'].get('horizontalListRenderer', {}).get('items', [])
+            kinds = [list(i.keys())[0] + ':' + i.get('lockupViewModel', {}).get('contentType', '') for i in items[:3]]
+            print('SHELF', title, 'n', len(items), kinds)
+            print('  endpoint', json.dumps(strip(sh.get('endpoint')))[:500])
+            print('  title runs', json.dumps(strip(sh.get('title')))[:600])
+            text = json.dumps(sh)
+            print('  rows', re.findall(r'"content": "(Album|Single|EP|Single & EP|Compilation)"', text)[:10])
+            if 'Albums' in title or 'Singles' in title:
+                print(json.dumps(strip(sh))[:3000])

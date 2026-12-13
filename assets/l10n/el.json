@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "μπαταρία εξοικονόμηση ενέργειας φορητός αποσυνδεδεμένος στρατηγική αναπαραγωγής",
   "Side rail icons only": "Μόνο εικονίδια στην πλαϊνή γραμμή",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Κρύβει τα ονόματα των σελίδων ώστε η γραμμή να είναι στενότερη· δείχνοντας ένα εικονίδιο εμφανίζεται το όνομά του",
-  "Local news": "Τοπικές ειδήσεις"
+  "Local news": "Τοπικές ειδήσεις",
+  "Releases": "Κυκλοφορίες",
+  "Last video added": "Τελευταίο βίντεο που προστέθηκε",
+  "Reading all videos to sort them: {0} so far": "Ανάγνωση όλων των βίντεο για ταξινόμηση: {0} μέχρι τώρα"
 }

@@ -71,8 +71,9 @@ void main() {
   test('channel tabs and playlists have their own addresses', () {
     const channel = ChannelRef('UCuAXFkgsw1L7xaCfnd5JJOw', 'Rick Astley');
     expect(ChannelTab.values.map((t) => t.label),
-        ['Videos', 'Shorts', 'Live', 'Playlist', 'Podcasts', 'Community']);
+        ['Videos', 'Shorts', 'Live', 'Releases', 'Playlist', 'Podcasts', 'Community']);
     expect(ChannelTab.live.path, '/streams');
+    expect(ChannelTab.releases.path, '/releases');
     expect(SearchFilter.playlists.sp, 'EgIQAw%253D%253D');
     expect('${channel.url}${ChannelTab.shorts.path}',
         'https://www.youtube.com/channel/UCuAXFkgsw1L7xaCfnd5JJOw/shorts');

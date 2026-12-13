@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "battery kragbesparing skootrekenaar uitgeprop terugspeelstrategie",
   "Side rail icons only": "Slegs ikone in die systrook",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Versteek die bladsyname sodat die systrook smaller is; wys na 'n ikoon om sy naam te sien",
-  "Local news": "Plaaslike nuus"
+  "Local news": "Plaaslike nuus",
+  "Releases": "Vrystellings",
+  "Last video added": "Laaste video bygevoeg",
+  "Reading all videos to sort them: {0} so far": "Lees alle video's om hulle te sorteer: tot dusver {0}"
 }

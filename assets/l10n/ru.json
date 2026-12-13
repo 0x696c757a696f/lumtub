@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "батарея энергосбережение ноутбук без зарядки стратегия воспроизведения",
   "Side rail icons only": "Только значки на боковой панели",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Скрывает названия страниц, чтобы панель была уже; при наведении на значок показывается его название",
-  "Local news": "Местные новости"
+  "Local news": "Местные новости",
+  "Releases": "Релизы",
+  "Last video added": "Последнее добавленное видео",
+  "Reading all videos to sort them: {0} so far": "Читаются все видео, чтобы их упорядочить: пока {0}"
 }

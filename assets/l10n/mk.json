@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "батерија штедење енергија лаптоп исклучен стратегија за репродукција",
   "Side rail icons only": "Само икони во страничната лента",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Ги крие имињата на страниците за лентата да биде потесна; кога ќе покажете кон икона, се прикажува нејзиното име",
-  "Local news": "Локални вести"
+  "Local news": "Локални вести",
+  "Releases": "Изданија",
+  "Last video added": "Последно додадено видео",
+  "Reading all videos to sort them: {0} so far": "Се читаат сите видеа за да се подредат: досега {0}"
 }

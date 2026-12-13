@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lumtub/channel_sort.dart';
 import 'package:lumtub/models.dart';
 import 'package:lumtub/native_core.dart';
 import 'package:lumtub/video_repository.dart';
@@ -329,6 +330,232 @@ void main() {
         await repository.channelTab(channel, ChannelTab.videos, onTabs: heard.add).next(5).toList();
     expect(videos.cast<VideoItem>().single.id, 'eeeeeeeeeee');
     expect(heard, hasLength(2));
+  }, skip: skip);
+
+  test('an order follows its sort chip or menu; one the tab lacks ends in MissingChannelSort',
+      () async {
+    final asked = <Map<String, dynamic>>[];
+    Map<String, Object> chip(String name, String token) => {
+          'listItemViewModel': {
+            'title': {'content': name},
+            'rendererContext': {
+              'commandContext': {
+                'onTap': {
+                  'innertubeCommand': {
+                    'continuationCommand': {'token': token}
+                  }
+                }
+              }
+            }
+          }
+        };
+    Map<String, Object> tab(Map<String, Object> content) => {
+          'contents': {
+            'twoColumnBrowseResultsRenderer': {
+              'tabs': [
+                {
+                  'tabRenderer': {'selected': true, 'content': content}
+                },
+              ],
+            },
+          },
+        };
+    // Videos as a channel with members-only videos lists them: the orders
+    // are in a drop-down.
+    final videos = tab({
+      'richGridRenderer': {
+        'contents': [
+          {
+            'richItemRenderer': {'content': _video('latestvid01')}
+          },
+        ],
+        'header': {
+          'chipBarViewModel': {
+            'chips': [
+              {
+                'chipViewModel': {
+                  'text': 'Latest',
+                  'tapCommand': {
+                    'innertubeCommand': {
+                      'showSheetCommand': {
+                        'panelLoadingStrategy': {
+                          'inlineContent': {
+                            'sheetViewModel': {
+                              'content': {
+                                'listViewModel': {
+                                  'listItems': [chip('Latest', 'L'), chip('Popular', 'P')]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+            ]
+          }
+        },
+      }
+    });
+    final playlists = tab({
+      'sectionListRenderer': {
+        'contents': <Object>[],
+        'subMenu': {
+          'channelSubMenuRenderer': {
+            'sortSetting': {
+              'sortFilterSubMenuRenderer': {
+                'subMenuItems': [
+                  {
+                    'title': 'Last video added',
+                    'navigationEndpoint': {
+                      'browseEndpoint': {'browseId': 'UCxxxxxxxxxxxxxxxxxxxxxx', 'params': 'LAD'}
+                    }
+                  },
+                ]
+              }
+            }
+          }
+        },
+      }
+    });
+    final client = MockClient((request) async {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      asked.add(body);
+      final Object answer = switch (body) {
+        {'continuation': 'P'} => {
+            'onResponseReceivedActions': [
+              {
+                'appendContinuationItemsAction': {
+                  'continuationItems': [
+                    {
+                      'richItemRenderer': {'content': _video('popularvd01')}
+                    },
+                  ]
+                }
+              }
+            ]
+          },
+        {'params': 'LAD'} => _tab([
+            {
+              'itemSectionRenderer': {
+                'contents': [
+                  {
+                    'gridRenderer': {
+                      'items': [_playlist('PLlastadded01')]
+                    }
+                  }
+                ]
+              }
+            }
+          ]),
+        {'params': 'EglwbGF5bGlzdHPyBgQKAkIA'} => playlists,
+        _ => videos,
+      };
+      return http.Response(jsonEncode(answer), 200);
+    });
+    const channel = ChannelRef('UCxxxxxxxxxxxxxxxxxxxxxx', 'Chan');
+    final repository = VideoRepository('/no/yt-dlp', client: client);
+    final popular = await repository
+        .channelTab(channel, ChannelTab.videos, sort: ChannelSort.popular)
+        .next(5)
+        .toList();
+    expect(popular.cast<VideoItem>().map((v) => v.id), ['popularvd01']);
+    expect(asked.last, containsPair('continuation', 'P'));
+
+    final byNewestVideo = await repository
+        .channelTab(channel, ChannelTab.playlists, sort: ChannelSort.lastVideoAdded)
+        .next(5)
+        .toList();
+    expect(byNewestVideo.cast<PlaylistResult>().single.id, 'PLlastadded01');
+    expect(asked.last, containsPair('params', 'LAD'));
+
+    // No Oldest in the drop-down: neither the default order nor yt-dlp's
+    // is shown under its name.
+    asked.clear();
+    await expectLater(
+        repository.channelTab(channel, ChannelTab.videos, sort: ChannelSort.oldest).next(5),
+        emitsError(isA<MissingChannelSort>()));
+    expect(asked, hasLength(1));
+    final instead = await repository
+        .channelTab(channel, ChannelTab.videos, sort: ChannelSort.oldest)
+        .onFailure<MissingChannelSort>(() => repository.channelTab(channel, ChannelTab.videos))
+        .next(5)
+        .toList();
+    expect(instead.cast<VideoItem>().single.id, 'latestvid01');
+  }, skip: skip);
+
+  test('reads a releases tab: albums and singles as playlists', () async {
+    String? params;
+    final client = MockClient((request) async {
+      params = (jsonDecode(request.body) as Map)['params'] as String?;
+      return http.Response(
+          jsonEncode({
+            'contents': {
+              'twoColumnBrowseResultsRenderer': {
+                'tabs': [
+                  {
+                    'tabRenderer': {
+                      'title': 'Releases',
+                      'selected': true,
+                      'endpoint': {
+                        'commandMetadata': {
+                          'webCommandMetadata': {'url': '/@band/releases'}
+                        }
+                      },
+                      'content': {
+                        'richGridRenderer': {
+                          'contents': [
+                            {
+                              'richItemRenderer': {
+                                'content': {
+                                  'playlistRenderer': {
+                                    'playlistId': 'OLAK5uy_album0000000000000000000000000001',
+                                    'title': {'simpleText': 'First album'},
+                                    'videoCount': '12',
+                                  }
+                                }
+                              }
+                            },
+                          ]
+                        }
+                      }
+                    }
+                  },
+                ]
+              }
+            },
+          }),
+          200);
+    });
+    const channel = ChannelRef('UCxxxxxxxxxxxxxxxxxxxxxx', 'Chan');
+    final items = await VideoRepository('/no/yt-dlp', client: client)
+        .channelTab(channel, ChannelTab.releases)
+        .next(5)
+        .toList();
+    final album = items.cast<PlaylistResult>().single;
+    expect((album.id, album.title, album.count),
+        ('OLAK5uy_album0000000000000000000000000001', 'First album', 12));
+    expect(params, 'EghyZWxlYXNlc_IGBQoDsgEA');
+  }, skip: skip);
+
+  test('an order is not lost when yt-dlp lists the tab, and a missing one is passed on', () async {
+    final repository =
+        VideoRepository('/no/yt-dlp', client: MockClient((_) async => http.Response('', 500)));
+    const channel = ChannelRef('UCxxxxxxxxxxxxxxxxxxxxxx', 'Chan');
+    // Podcasts are always listed by yt-dlp, which cannot order a tab.
+    await expectLater(
+        repository.channelTab(channel, ChannelTab.podcasts, sort: ChannelSort.popular).next(5),
+        emitsError(isA<MissingChannelSort>()));
+    // The web API failing does not leave the order to yt-dlp either.
+    await expectLater(
+        repository.channelTab(channel, ChannelTab.videos, sort: ChannelSort.popular).next(5),
+        emitsError(isA<MissingChannelSort>()));
+    await expectLater(
+        YoutubeListing.orElse(() => Stream.error(const MissingChannelSort('Popular')),
+            () => Stream.value('fallback')),
+        emitsError(isA<MissingChannelSort>()));
   }, skip: skip);
 
   test('a missing tab does not ask yt-dlp', () async {

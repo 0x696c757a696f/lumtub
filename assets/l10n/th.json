@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "แบตเตอรี่ ประหยัดพลังงาน แล็ปท็อป ไม่ได้เสียบปลั๊ก กลยุทธ์การเล่น",
   "Side rail icons only": "แสดงเฉพาะไอคอนในแถบด้านข้าง",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "ซ่อนชื่อหน้าเพื่อให้แถบแคบลง ชี้ที่ไอคอนเพื่อดูชื่อ",
-  "Local news": "ข่าวในประเทศ"
+  "Local news": "ข่าวในประเทศ",
+  "Releases": "ผลงานที่เผยแพร่",
+  "Last video added": "วิดีโอที่เพิ่มล่าสุด",
+  "Reading all videos to sort them: {0} so far": "กำลังอ่านวิดีโอทั้งหมดเพื่อจัดเรียง: ถึงตอนนี้ {0}"
 }

@@ -64,8 +64,36 @@ void main() {
       expect(tab.read, lengths.length);
       expect(lengthsOf.read.value, lengths.length);
     }
-    expect(ChannelSort.longest.fits(ChannelTab.shorts), isFalse);
-    expect(ChannelSort.oldest.fits(ChannelTab.shorts), isTrue);
+  });
+
+  // 0..4 oldest to newest, by views; the tab lists 4 first.
+  const views = [50, null, 9000, 50, 700];
+  Stream<String> viewed() async* {
+    for (var i = views.length - 1; i >= 0; i--) {
+      yield jsonEncode({
+        'id': 'v${i.toString().padLeft(10, '0')}',
+        'title': '$i',
+        'channel': '',
+        if (views[i] != null) 'view_count': views[i]
+      });
+    }
+  }
+
+  const popular = ['2', '4', '3', '0', '1'];
+  const oldest = ['0', '1', '2', '3', '4'];
+
+  test('Popular and Oldest are made here for a tab without their sort chips', () async {
+    for (final (sort, want) in [(ChannelSort.popular, popular), (ChannelSort.oldest, oldest)]) {
+      final made = ChannelLengths(
+          newest: () => Listing(viewed),
+          channel: _channel,
+          tab: ChannelTab.shorts,
+          sort: sort,
+          core: (_) async => null);
+      final loader = VideoListLoader(made.listing, pageSize: 2);
+      addTearDown(loader.dispose);
+      expect(await _all(loader), want, reason: sort.name);
+    }
   });
 
   test('a length filter keeps only videos of that length', () {
@@ -160,6 +188,22 @@ void main() {
       }
       expect([for (final v in loader.items) v.title], ['3', '7', '5', '0', '4', '1', '6', '2']);
       expect(File('${dir.path}/live-${_channel.id}.json').existsSync(), isTrue);
+    });
+
+    test('the core orders by views and oldest first, and keeps a Shorts tab', () async {
+      for (final (sort, want) in [(ChannelSort.popular, popular), (ChannelSort.oldest, oldest)]) {
+        final made = ChannelLengths(
+            newest: () => Listing(viewed),
+            channel: _channel,
+            tab: ChannelTab.shorts,
+            sort: sort,
+            folder: dir.path,
+            core: core);
+        final loader = VideoListLoader(made.listing, pageSize: 2);
+        addTearDown(loader.dispose);
+        expect(await _all(loader), want, reason: sort.name);
+      }
+      expect(File('${dir.path}/shorts-${_channel.id}.json').existsSync(), isTrue);
     });
 
     test('a broken listing with nothing kept shows the failure', () async {

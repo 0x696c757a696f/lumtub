@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "pin tiết kiệm điện máy tính xách tay rút sạc chiến lược phát",
   "Side rail icons only": "Chỉ hiện biểu tượng ở thanh bên",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Ẩn tên trang để thanh bên hẹp hơn; trỏ vào biểu tượng để xem tên",
-  "Local news": "Tin trong nước"
+  "Local news": "Tin trong nước",
+  "Releases": "Bản phát hành",
+  "Last video added": "Video được thêm gần nhất",
+  "Reading all videos to sort them: {0} so far": "Đang đọc tất cả video để sắp xếp: đến giờ {0}"
 }

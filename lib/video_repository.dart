@@ -42,6 +42,7 @@ enum ChannelTab {
   videos('Videos', '/videos'),
   shorts('Shorts', '/shorts'),
   live('Live', '/streams'),
+  releases('Releases', '/releases'),
   playlists('Playlist', '/playlists'),
   podcasts('Podcasts', '/podcasts'),
   posts('Community', null);
@@ -105,6 +106,21 @@ class Listing {
         yield* _open();
         switched?.call();
         yield* then()._open();
+      }, channel: channel, timeout: timeout, idleTimeout: idleTimeout);
+
+  /// This listing, or [other]'s when this one fails with an [E] before its
+  /// first line, such as an order the source does not offer.
+  Listing onFailure<E extends Object>(Listing Function() other) => Listing(() async* {
+        var any = false;
+        try {
+          await for (final line in _open()) {
+            any = true;
+            yield line;
+          }
+        } on E {
+          if (any) rethrow;
+          yield* other()._open();
+        }
       }, channel: channel, timeout: timeout, idleTimeout: idleTimeout);
 
   /// Up to [count] more entries, each a [VideoItem] or [ChannelResult].
@@ -428,20 +444,28 @@ class VideoRepository {
         ]));
   }
 
-  /// One tab of [channel]: uploads, Shorts, live streams, playlists or
-  /// podcasts. [onTabs] hears which tabs the channel has, when YouTube's
-  /// answer says.
+  /// One tab of [channel]: uploads, Shorts, live streams, releases,
+  /// playlists or podcasts. [onTabs] hears which tabs the channel has, when
+  /// YouTube's answer says. A [sort] the tab does not offer, or any but
+  /// the newest first when yt-dlp lists the tab, ends in
+  /// [MissingChannelSort] before the first line.
   Listing channelTab(ChannelRef channel, ChannelTab tab,
       {ChannelSort sort = ChannelSort.latest, void Function(Set<ChannelTab>)? onTabs}) {
     final url = '${channel.url}${tab.path ?? '/videos'}';
     final web = this.web;
+    final name = sort.youtubeName;
+    // yt-dlp lists a tab newest first only; another order is then made by
+    // the caller from that.
+    final unordered = sort != ChannelSort.latest && name != null;
+    Stream<String> ytDlp() =>
+        unordered ? Stream.error(MissingChannelSort(name)) : _lines(listingArguments(url));
     if (web != null && YoutubeListing.available && YoutubeListing.hasTab(tab)) {
       return Listing(
           () => YoutubeListing.orElse(
-              () => web.channelTab(channel.id, tab, sort: sort, onTabs: onTabs),
-              () => _lines(listingArguments(url))),
+              () => web.channelTab(channel.id, tab, sort: sort, onTabs: onTabs), ytDlp),
           channel: channel);
     }
+    if (unordered) return Listing(ytDlp, channel: channel);
     if (tab != ChannelTab.playlists && tab != ChannelTab.podcasts) {
       return _listing(url, channel: channel);
     }

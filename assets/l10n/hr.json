@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "baterija ušteda energije prijenosnik isključen strategija reprodukcije",
   "Side rail icons only": "Samo ikone u bočnoj traci",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Skriva nazive stranica kako bi traka bila uža; kad pokažete na ikonu, prikazuje se njezin naziv",
-  "Local news": "Lokalne vijesti"
+  "Local news": "Lokalne vijesti",
+  "Releases": "Izdanja",
+  "Last video added": "Posljednji dodani videozapis",
+  "Reading all videos to sort them: {0} so far": "Čitaju se svi videozapisi radi razvrstavanja: dosad {0}"
 }

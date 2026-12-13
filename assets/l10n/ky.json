@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "батарея кубат үнөмдөө ноутбук ажыратылган ойнотуу стратегиясы",
   "Side rail icons only": "Каптал панелде сүрөтчөлөр гана",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Панел кууш болушу үчүн барактардын аттарын жашырат; сүрөтчөнү көрсөткөндө анын аты чыгат",
-  "Local news": "Жергиликтүү жаңылыктар"
+  "Local news": "Жергиликтүү жаңылыктар",
+  "Releases": "Чыгарылыштар",
+  "Last video added": "Акыркы кошулган видео",
+  "Reading all videos to sort them: {0} so far": "Иреттөө үчүн бардык видеолор окулууда: азырынча {0}"
 }

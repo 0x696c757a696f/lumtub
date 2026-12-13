@@ -130,9 +130,9 @@ class _ChannelPageState extends State<ChannelPage> {
         if (known == null || known.contains(value) || value == tab) value
     ];
     final searching = controller.channelQuery != null;
-    final sortable = !searching &&
-        posts == null &&
-        (tab == ChannelTab.videos || tab == ChannelTab.shorts || tab == ChannelTab.live);
+    final sortable = !searching && posts == null && ChannelSort.sortable(tab);
+    // Every Short is short, and a playlist has no one length.
+    final byLength = ChannelSort.longest.fits(tab);
     return NearEndListener(
       onNearEnd: () {
         loader?.loadMore();
@@ -217,7 +217,7 @@ class _ChannelPageState extends State<ChannelPage> {
                                   showCheckmark: false,
                                   selected: controller.channelSort == value,
                                   onSelected: (_) => _sort(value)),
-                            if (tab != ChannelTab.shorts)
+                            if (byLength)
                               LengthMenu(
                                   value: controller.channelLength,
                                   onSelected: controller.setChannelLength),
@@ -245,8 +245,7 @@ class _ChannelPageState extends State<ChannelPage> {
                         label: Text(value.label),
                         selected: controller.channelSort == value,
                         onSelected: (_) => _sort(value)),
-                  // Every Short is short.
-                  if (tab != ChannelTab.shorts)
+                  if (byLength)
                     LengthMenu(
                         value: controller.channelLength, onSelected: controller.setChannelLength),
                 ]),
@@ -291,7 +290,10 @@ class _ChannelPageState extends State<ChannelPage> {
             padding: const EdgeInsets.fromLTRB(
                 AppStyle.pagePadding, 0, AppStyle.pagePadding, AppStyle.cardSpacing),
             child: Text(
-                tr('Reading all videos to sort them by length: {0} so far', [lengths.read.value]),
+                lengths.sort.madeHere
+                    ? tr('Reading all videos to sort them by length: {0} so far',
+                        [lengths.read.value])
+                    : tr('Reading all videos to sort them: {0} so far', [lengths.read.value]),
                 style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
           )),
         SliverSkeletonGrid(rows: empty ? 3 : 1),

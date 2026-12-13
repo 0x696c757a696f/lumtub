@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "ባትሪ ኃይል ቆጣቢ ላፕቶፕ ያልተሰካ የመልሶ ማጫወት ስልት",
   "Side rail icons only": "በጎን አሞሌ ውስጥ አዶዎች ብቻ",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "የገጽ ስሞችን ይደብቃል፣ የጎን አሞሌው ጠባብ እንዲሆን፤ ጠቋሚውን በአዶ ላይ ሲያደርጉ ስሙ ይታያል",
-  "Local news": "የአካባቢ ዜና"
+  "Local news": "የአካባቢ ዜና",
+  "Releases": "የተለቀቁ ሥራዎች",
+  "Last video added": "በመጨረሻ የታከለ ቪዲዮ",
+  "Reading all videos to sort them: {0} so far": "ለመደርደር ሁሉንም ቪዲዮዎች በማንበብ ላይ፦ እስካሁን {0}"
 }

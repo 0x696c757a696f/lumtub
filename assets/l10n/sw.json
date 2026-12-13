@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "betri kuokoa nishati kompyuta mpakato haijachomekwa mkakati wa uchezaji",
   "Side rail icons only": "Aikoni pekee kwenye upau wa pembeni",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Huficha majina ya kurasa ili upau uwe mwembamba; elekeza kwenye aikoni ili kuona jina lake",
-  "Local news": "Habari za ndani"
+  "Local news": "Habari za ndani",
+  "Releases": "Matoleo",
+  "Last video added": "Video iliyoongezwa mwisho",
+  "Reading all videos to sort them: {0} so far": "Inasoma video zote ili kuzipanga: {0} kufikia sasa"
 }

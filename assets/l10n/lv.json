@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "akumulators enerģijas taupīšana klēpjdators atvienots atskaņošanas stratēģija",
   "Side rail icons only": "Sānjoslā tikai ikonas",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Paslēpj lapu nosaukumus, lai josla būtu šaurāka; norādot uz ikonu, tiek parādīts tās nosaukums",
-  "Local news": "Vietējās ziņas"
+  "Local news": "Vietējās ziņas",
+  "Releases": "Izdevumi",
+  "Last video added": "Pēdējais pievienotais video",
+  "Reading all videos to sort them: {0} so far": "Tiek lasīti visi video, lai tos kārtotu: pagaidām {0}"
 }

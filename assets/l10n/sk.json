@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "batéria úspora energie notebook odpojený stratégia prehrávania",
   "Side rail icons only": "Iba ikony v bočnom paneli",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Skryje názvy stránok, aby bol panel užší; po ukázaní na ikonu sa zobrazí jej názov",
-  "Local news": "Miestne správy"
+  "Local news": "Miestne správy",
+  "Releases": "Vydania",
+  "Last video added": "Naposledy pridané video",
+  "Reading all videos to sort them: {0} so far": "Načítavajú sa všetky videá, aby sa dali zoradiť: zatiaľ {0}"
 }

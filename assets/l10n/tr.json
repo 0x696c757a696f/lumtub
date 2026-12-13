@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "pil güç tasarrufu dizüstü fişten çekili oynatma stratejisi",
   "Side rail icons only": "Kenar çubuğunda yalnızca simgeler",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Çubuk daha dar olsun diye sayfa adlarını gizler; bir simgenin üzerine gelince adı görünür",
-  "Local news": "Yerel haberler"
+  "Local news": "Yerel haberler",
+  "Releases": "Yayınlar",
+  "Last video added": "Son eklenen video",
+  "Reading all videos to sort them: {0} so far": "Sıralamak için tüm videolar okunuyor: şimdiye kadar {0}"
 }

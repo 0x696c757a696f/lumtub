@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "batteria risparmio energetico portatile scollegato strategia di riproduzione",
   "Side rail icons only": "Solo icone nella barra laterale",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Nasconde i nomi delle pagine per rendere la barra più stretta; puntando un'icona ne compare il nome",
-  "Local news": "Notizie locali"
+  "Local news": "Notizie locali",
+  "Releases": "Uscite",
+  "Last video added": "Ultimo video aggiunto",
+  "Reading all videos to sort them: {0} so far": "Lettura di tutti i video per ordinarli: finora {0}"
 }

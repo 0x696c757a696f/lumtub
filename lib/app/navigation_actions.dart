@@ -276,8 +276,7 @@ extension NavigationActions on AppController {
   /// otherwise.
   ChannelSort _sortFor(ChannelRef ref, ChannelTab tab) {
     final sort = preferences.channelSorts[ref.id];
-    final sortable = tab == ChannelTab.videos || tab == ChannelTab.shorts || tab == ChannelTab.live;
-    return sort != null && sortable && sort.fits(tab) ? sort : ChannelSort.latest;
+    return sort != null && sort.fits(tab) ? sort : ChannelSort.latest;
   }
 
   /// Lists the open channel tab in [sort] order.
@@ -308,7 +307,7 @@ extension NavigationActions on AppController {
     if (repository == null ||
         ref == null ||
         length == channelLength ||
-        channelTab == ChannelTab.posts) {
+        !ChannelSort.longest.fits(channelTab)) {
       return;
     }
     _update(() {
@@ -319,15 +318,21 @@ extension NavigationActions on AppController {
   }
 
   /// One channel tab's videos in [sort] order, of [channelLength] only. An
-  /// order YouTube does not offer is made by [ChannelLengths], which reads
-  /// the tab newest first and keeps it, so the next time only new uploads
-  /// are read.
+  /// order YouTube does not offer (by length, or Popular on a tab without
+  /// sort chips) is made by [ChannelLengths], which reads the tab newest
+  /// first and keeps it, so the next time only new uploads are read. An
+  /// order that cannot be made here, Last video added on a playlists tab
+  /// without the menu, leaves the tab in YouTube's own order.
   VideoListLoader _channelLoader(
       VideoRepository repository, ChannelRef ref, ChannelTab tab, ChannelSort sort) {
     channelLengths = null;
     void onTabs(Set<ChannelTab> tabs) => _foundChannelTabs(ref, tabs);
     var open = () => repository.channelTab(ref, tab, sort: sort, onTabs: onTabs);
-    if (sort.rank != null && sort.fits(tab)) {
+    if (sort != ChannelSort.latest && !sort.canBeMadeHere) {
+      final offered = open;
+      open = () => offered()
+          .onFailure<MissingChannelSort>(() => repository.channelTab(ref, tab, onTabs: onTabs));
+    } else if (sort != ChannelSort.latest && sort.fits(tab)) {
       final root = cacheRoot;
       final lengths = channelLengths = ChannelLengths(
         newest: () => repository.channelTab(ref, tab, onTabs: onTabs),
@@ -339,7 +344,12 @@ extension NavigationActions on AppController {
             : '${root.path}${Platform.pathSeparator}${CacheManager.channelsFolder}',
       );
       lengths.read.addListener(_passOn('channel'));
-      open = lengths.listing;
+      if (sort.madeHere) {
+        open = lengths.listing;
+      } else {
+        final offered = open;
+        open = () => offered().onFailure<MissingChannelSort>(lengths.listing);
+      }
     }
     final length = channelLength;
     final strict = length != SearchDuration.any;

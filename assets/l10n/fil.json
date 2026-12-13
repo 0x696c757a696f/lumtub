@@ -4811,5 +4811,8 @@
   "battery power saving laptop unplugged playback strategy": "baterya pagtitipid ng kuryente laptop hindi nakasaksak estratehiya sa playback",
   "Side rail icons only": "Mga icon lang sa sidebar",
   "Hides the page names so the rail is narrower; pointing at an icon shows its name": "Itinatago ang mga pangalan ng page para kumitid ang sidebar; ituro ang isang icon para makita ang pangalan nito",
-  "Local news": "Lokal na balita"
+  "Local news": "Lokal na balita",
+  "Releases": "Mga release",
+  "Last video added": "Huling idinagdag na video",
+  "Reading all videos to sort them: {0} so far": "Binabasa ang lahat ng video para ayusin: {0} sa ngayon"
 }

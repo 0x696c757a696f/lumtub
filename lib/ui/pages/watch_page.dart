@@ -255,6 +255,12 @@ class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
                   // A phone keeps the player at the top and the rest in tabs under
                   // it, as phone video apps do.
                   final phone = watchesLikePhone(context);
+                  // A phone's tabs keep the page's margin from the screen's
+                  // sides, plus whatever a notch or rounded corner takes when
+                  // it is held sideways, and end above the home indicator.
+                  final insets = MediaQuery.paddingOf(context);
+                  final gutter = EdgeInsets.fromLTRB(AppStyle.pagePadding + insets.left, 0,
+                      AppStyle.pagePadding + insets.right, insets.bottom);
                   final item = controller.playing;
                   final hasChat = (item?.isLive ?? false) || item?.liveStatus == 'was_live';
                   // 剧场模式 in a wide window keeps comments, up next and the chat
@@ -290,7 +296,9 @@ class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
                           sliver: !wide && !panelOpen && !phone,
                           padding: wide
                               ? const EdgeInsets.fromLTRB(4, 0, 4, AppStyle.pagePadding)
-                              : EdgeInsets.zero,
+                              : phone
+                                  ? gutter.copyWith(bottom: gutter.bottom + AppStyle.pagePadding)
+                                  : EdgeInsets.zero,
                         );
                   final replayChat = hasChat
                       ? _ReplayChatPanel(
@@ -305,21 +313,21 @@ class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
                           onExit: _leftFullscreen),
                       CastBar(controller: controller),
                       Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: AppStyle.pagePadding),
+                          padding: gutter.copyWith(bottom: 0),
                           child: StudyBar(controller: controller)),
                       Expanded(
                         child: _SidePanel(
                           controller: controller,
                           comments: comments,
                           replayChat: replayChat,
+                          gutter: gutter,
                           chatFirst: item?.isLive ?? false,
                           // As phone video apps lay it out: the channel, the
                           // title with its description folded under it, a row of
                           // the main actions, then what plays next.
                           intro: CustomScrollView(slivers: [
                             SliverPadding(
-                              padding: const EdgeInsets.fromLTRB(
-                                  AppStyle.pagePadding, 4, AppStyle.pagePadding, 0),
+                              padding: gutter.copyWith(top: 4, bottom: 0),
                               sliver: SliverList.list(children: [
                                 _PhoneDetails(
                                     key: ValueKey('details:${item?.id}'), controller: controller),
@@ -338,8 +346,8 @@ class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
                               ]),
                             ),
                             SliverPadding(
-                              padding: const EdgeInsets.fromLTRB(AppStyle.pagePadding, 0,
-                                  AppStyle.pagePadding, AppStyle.pagePadding),
+                              padding:
+                                  gutter.copyWith(bottom: gutter.bottom + AppStyle.pagePadding),
                               sliver: SliverMainAxisGroup(
                                   slivers: _UpNext(controller: controller, shrinkWrap: true)
                                       .slivers(context)),
@@ -430,7 +438,7 @@ class _WatchPageState extends State<WatchPage> with WidgetsBindingObserver {
                                 border:
                                     Border(left: BorderSide(color: context.colors.outlineVariant))),
                             child: Padding(
-                              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                              padding: const EdgeInsets.fromLTRB(Space.l, 4, Space.l, 0),
                               // The fold button sits in the tab row, so the panel
                               // starts as high as the video.
                               child: _SidePanel(
@@ -1076,7 +1084,11 @@ class _Player extends StatelessWidget {
           onRect: (rect) => VideoStage.watch = rect,
           child: GrowFrom(
             child: ClipRRect(
-              borderRadius: height == null ? context.cardRadius : BorderRadius.zero,
+              // A phone's player spans the screen from side to side, as phone
+              // video apps have it; rounded corners there would only look cut.
+              borderRadius: height == null && !watchesLikePhone(context)
+                  ? context.cardRadius
+                  : BorderRadius.zero,
               child: ColoredBox(
                 color: Colors.black,
                 // The video and its controls repaint apart, so
@@ -1365,8 +1377,13 @@ class _SidePanel extends StatefulWidget {
       this.replayChat,
       this.chatFirst = false,
       this.trailing,
-      this.intro});
+      this.intro,
+      this.gutter = EdgeInsets.zero});
   final AppController controller;
+
+  /// On a phone: the space between the screen's sides and the chat and
+  /// subtitle tabs. [intro] and [comments] lay out their own.
+  final EdgeInsets gutter;
 
   /// On a phone: the buttons and details, as the first tab.
   final Widget? intro;
@@ -1442,7 +1459,11 @@ class _SidePanelState extends State<_SidePanel> with TickerProviderStateMixin {
     final player = controller.player;
     final chat = widget.replayChat == null
         ? null
-        : ('chat', tr('Chat'), _KeepAlive(child: widget.replayChat!));
+        : (
+            'chat',
+            tr('Chat'),
+            _KeepAlive(child: Padding(padding: widget.gutter, child: widget.replayChat))
+          );
     final subtitles = player != null &&
         ((controller.details?.subtitles.isNotEmpty ?? false) ||
             controller.secondarySubtitle != null);
@@ -1465,7 +1486,9 @@ class _SidePanelState extends State<_SidePanel> with TickerProviderStateMixin {
           tr('Subtitles'),
           _KeepAlive(
               child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  // Each row has a margin of its own inside the gutter.
+                  padding: EdgeInsets.fromLTRB(max(0, widget.gutter.left - Space.m), 4,
+                      max(0, widget.gutter.right - Space.m), widget.gutter.bottom),
                   child: SubtitleList(
                       key: ValueKey('subtitles:${controller.playing?.id}'),
                       controller: controller,

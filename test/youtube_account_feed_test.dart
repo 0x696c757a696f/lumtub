@@ -12,6 +12,7 @@ class _FakeWeb implements WebInnerTube {
   _FakeWeb(this.pages);
   final List<Map<String, Object?>> pages;
   final asked = <(Map<String, Object?>, String?)>[];
+  final endpoints = <String>[];
 
   @override
   bool get signedIn => true;
@@ -20,6 +21,7 @@ class _FakeWeb implements WebInnerTube {
   Future<SignedAnswer?> post(String endpoint, Map<String, Object?> body,
       {bool ask = false, String? hl}) async {
     asked.add((body, hl));
+    endpoints.add(endpoint);
     return (
       status: 200,
       body: Uint8List.fromList(utf8.encode(jsonEncode(pages[asked.length - 1])))
@@ -194,4 +196,15 @@ void main() {
     expect(web3.asked.length, 3, reason: '250 videos in requests of 100');
     expect((web3.asked.last.$1['actions']! as List).length, 50);
   }, skip: NativeCore.instance == null);
+
+  test('comments and replies send their text as commentText, as the website does', () async {
+    final web = _FakeWeb([{}, {}]);
+    final api = WebAccountApi(web);
+    await api.comment('CREATE', 'Hello');
+    await api.comment('REPLY', 'They are white birches.', reply: true);
+    expect(web.endpoints, ['comment/create_comment', 'comment/create_comment_reply']);
+    expect(web.asked[0].$1, {'commentText': 'Hello', 'createCommentParams': 'CREATE'});
+    expect(
+        web.asked[1].$1, {'commentText': 'They are white birches.', 'createReplyParams': 'REPLY'});
+  });
 }

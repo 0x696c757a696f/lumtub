@@ -545,7 +545,7 @@ class AccountController extends ChangeNotifier {
 
   void _failed(String what, Object e) {
     logError(what, e);
-    notice(tr('{0}: {1}', [what, e]));
+    notice(tr('{0}: {1}', [what, friendlyError(e)]));
     notifyListeners();
   }
 

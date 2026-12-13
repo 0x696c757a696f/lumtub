@@ -40,7 +40,7 @@ void main() {
 
   test('other errors keep their message without the type name', () {
     expect(friendlyError(const FormatException('bad page')), 'bad page');
-    expect(friendlyError(StateError('no more')), 'Bad state: no more');
+    expect(friendlyError(StateError('no more')), 'no more');
     expect(friendlyError(Exception('')), isNotEmpty);
   });
 

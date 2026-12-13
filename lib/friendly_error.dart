@@ -52,7 +52,12 @@ String friendlyError(Object error) {
     case 'forbidden':
       return tr('YouTube refused the request (403); try again later or use another proxy');
   }
-  var message = error is http.ClientException ? error.message : raw;
+  var message = switch (error) {
+    http.ClientException(:final message) => message,
+    // Dart writes this as "Bad state: …", which the pattern below misses.
+    StateError(:final message) => message,
+    _ => raw,
+  };
   message = message.replaceFirst(RegExp(r'^(\w+(Exception|Error)):\s*'), '').trim();
   return message.isEmpty ? tr('Something went wrong; please try again') : message;
 }

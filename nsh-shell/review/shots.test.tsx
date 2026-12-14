@@ -1,6 +1,6 @@
 // Pictures of the pages for review, written to shots/ (git-ignored): light
 // and dark, Mint and another skin. Needs a real window, which draws them:
-// `nsh test review --target windows` (a headless run draws nothing).
+// `nsh test review/shots.test.tsx --target windows` (a headless run draws nothing).
 import { open, test } from "nsh/test";
 
 const desktop = { platform: "windows", width: 1100, height: 720 } as const;

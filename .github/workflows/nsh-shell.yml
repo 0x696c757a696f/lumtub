@@ -110,7 +110,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p shots
-          nsh test review --target windows
+          nsh test review/shots.test.tsx --target windows
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}

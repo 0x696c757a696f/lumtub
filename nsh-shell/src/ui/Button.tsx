@@ -1,6 +1,7 @@
 import { type JSX, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { Icon, type IconTone } from "./Icon";
+import { Spinner } from "./Spinner";
 import type { IconName } from "./icons";
 import { control, slopFor, space, type } from "./tokens";
 
@@ -60,7 +61,12 @@ export function Button(props: ButtonProps) {
         gap: space.sm,
       }}
     >
-      <If when={props.icon}>{(name) => <Icon name={name()} size={iconSize()} tone={ink[variant()].icon} />}</If>
+      <If when={props.busy}>
+        <Spinner size={iconSize()} tone={ink[variant()].icon} />
+      </If>
+      <If when={!props.busy && props.icon}>
+        {(name) => <Icon name={name() as IconName} size={iconSize()} tone={ink[variant()].icon} />}
+      </If>
       <If when={!props.iconOnly}>
         <Text class={ink[variant()].text} style={{ fontSize: type.body, fontWeight: "600", numberOfLines: 1 }}>
           {props.label}

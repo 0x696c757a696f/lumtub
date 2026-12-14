@@ -13,9 +13,10 @@ export function SeekBar(props: { position: number; length: number; onSeek: (seco
       disabled={props.length <= 0}
       onChangeEnd={(e) => props.onSeek(Array.isArray(e.value) ? e.value[0] : e.value)}
       style={{ flex: 1, height: 24 }}
-      trackClass="bg-muted rounded-full h-1"
-      rangeClass="bg-primary rounded-full"
-      thumbClass="bg-primary rounded-full w-3 h-3 focus-visible:ring-2 focus-visible:ring-ring"
+      trackClass="h-5 justify-center px-[7px] disabled:opacity-50"
+      indicatorClass="h-1.5 rounded-full bg-input/40"
+      rangeClass="rounded-full bg-primary"
+      thumbClass="w-3.5 h-3.5 rounded-full bg-primary border-2 border-card hover:brightness-105 focus-visible:outline-3 focus-visible:outline-ring/50"
     />
   );
 }

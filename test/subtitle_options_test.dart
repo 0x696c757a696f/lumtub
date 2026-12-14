@@ -31,7 +31,10 @@ void main() {
     expect(options.first.url, 'https://yt.example/zh-Hant.vtt');
     expect(options[1].label, 'English (auto-generated)');
     expect(options[2].label, 'Japanese (auto-translated)');
-    expect(SubtitleOption.languageName('sw', 'Swahili (Original)'), 'Swahili · sw');
+    // A language the short table lacks takes its translated name, no code.
+    expect(SubtitleOption.languageName('sw', 'Swahili (Original)'), 'Swahili');
+    // One no language list knows keeps YouTube's name, without "(Original)".
+    expect(SubtitleOption.languageName('xyz', 'Something (Original)'), 'Something · xyz');
   });
 
   test('the captions in the language spoken come before another entry named original', () {

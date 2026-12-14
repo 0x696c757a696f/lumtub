@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "اعلان‌هایتان بارگیری نشد. دوباره امتحان کنید.",
   "No notifications yet. New videos and replies from YouTube show up here.": "هنوز اعلانی نیست. ویدیوها و پاسخ‌های تازه از YouTube اینجا نشان داده می‌شوند.",
   "Show the number of new notifications": "نمایش تعداد اعلان‌های تازه",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "با ورود از راه مرورگر، زنگوله نشان می‌دهد چند اعلان YouTube تازه است و هر 15 دقیقه پرسیده می‌شود. خاموش: چیزی پرسیده نمی‌شود و عددی نشان داده نمی‌شود؛ زنگوله همچنان فهرست را باز می‌کند"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "با ورود از راه مرورگر، زنگوله نشان می‌دهد چند اعلان YouTube تازه است و هر 15 دقیقه پرسیده می‌شود. خاموش: چیزی پرسیده نمی‌شود و عددی نشان داده نمی‌شود؛ زنگوله همچنان فهرست را باز می‌کند",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "آمریکای لاتین"
 }

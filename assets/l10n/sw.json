@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "Imeshindwa kupakia arifa zako. Jaribu tena.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Bado hakuna arifa. Video mpya na majibu kutoka YouTube yataonekana hapa.",
   "Show the number of new notifications": "Onyesha idadi ya arifa mpya",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Ukiingia kupitia kivinjari, kengele huonyesha arifa ngapi za YouTube ni mpya, ikiulizwa kila dakika 15. Ikizimwa, hakuna kinachoulizwa na hakuna nambari inayoonyeshwa; kengele bado hufungua orodha"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Ukiingia kupitia kivinjari, kengele huonyesha arifa ngapi za YouTube ni mpya, ikiulizwa kila dakika 15. Ikizimwa, hakuna kinachoulizwa na hakuna nambari inayoonyeshwa; kengele bado hufungua orodha",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Amerika ya Kusini"
 }

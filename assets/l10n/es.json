@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "No se pudieron cargar tus notificaciones. Inténtalo de nuevo.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Todavía no hay notificaciones. Los vídeos nuevos y las respuestas de YouTube aparecerán aquí.",
   "Show the number of new notifications": "Mostrar el número de notificaciones nuevas",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Con el inicio de sesión del navegador, la campana muestra cuántas notificaciones de YouTube son nuevas, consultadas cada 15 minutos. Desactivado, no se consulta nada y no aparece ningún número; la campana sigue abriendo la lista"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Con el inicio de sesión del navegador, la campana muestra cuántas notificaciones de YouTube son nuevas, consultadas cada 15 minutos. Desactivado, no se consulta nada y no aparece ningún número; la campana sigue abriendo la lista",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latinoamérica"
 }

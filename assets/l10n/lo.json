@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "ບໍ່ສາມາດໂຫຼດການແຈ້ງເຕືອນໄດ້. ກະລຸນາລອງໃໝ່.",
   "No notifications yet. New videos and replies from YouTube show up here.": "ຍັງບໍ່ມີການແຈ້ງເຕືອນ. ວິດີໂອໃໝ່ ແລະ ການຕອບກັບຈາກ YouTube ຈະສະແດງຢູ່ບ່ອນນີ້.",
   "Show the number of new notifications": "ສະແດງຈຳນວນການແຈ້ງເຕືອນໃໝ່",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ເມື່ອເຂົ້າສູ່ລະບົບຜ່ານບຣາວເຊີ ກະດິ່ງຈະສະແດງວ່າມີການແຈ້ງເຕືອນ YouTube ໃໝ່ຈັກອັນ ໂດຍຖາມທຸກໆ 15 ນາທີ. ເມື່ອປິດ ຈະບໍ່ຖາມຫຍັງ ແລະ ບໍ່ສະແດງຕົວເລກ; ກະດິ່ງຍັງເປີດລາຍການໄດ້"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ເມື່ອເຂົ້າສູ່ລະບົບຜ່ານບຣາວເຊີ ກະດິ່ງຈະສະແດງວ່າມີການແຈ້ງເຕືອນ YouTube ໃໝ່ຈັກອັນ ໂດຍຖາມທຸກໆ 15 ນາທີ. ເມື່ອປິດ ຈະບໍ່ຖາມຫຍັງ ແລະ ບໍ່ສະແດງຕົວເລກ; ກະດິ່ງຍັງເປີດລາຍການໄດ້",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "ລາຕິນອາເມລິກາ"
 }

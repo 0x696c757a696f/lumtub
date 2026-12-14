@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "Не ўдалося загрузіць апавяшчэнні. Паспрабуйце яшчэ раз.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Апавяшчэнняў пакуль няма. Тут з'явяцца новыя відэа і адказы з YouTube.",
   "Show the number of new notifications": "Паказваць колькасць новых апавяшчэнняў",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Пры ўваходзе праз браўзер званок паказвае, колькі новых апавяшчэнняў YouTube, запыт кожныя 15 хвілін. Калі выключана, нічога не запытваецца і лічба не паказваецца; званок усё роўна адкрывае спіс"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Пры ўваходзе праз браўзер званок паказвае, колькі новых апавяшчэнняў YouTube, запыт кожныя 15 хвілін. Калі выключана, нічога не запытваецца і лічба не паказваецца; званок усё роўна адкрывае спіс",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Лацінская Амерыка"
 }

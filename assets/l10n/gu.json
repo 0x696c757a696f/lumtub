@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "તમારી સૂચનાઓ લોડ કરી શકાઈ નહીં. ફરી પ્રયાસ કરો.",
   "No notifications yet. New videos and replies from YouTube show up here.": "હજી કોઈ સૂચના નથી. YouTubeના નવા વીડિયો અને જવાબો અહીં દેખાશે.",
   "Show the number of new notifications": "નવી સૂચનાઓની સંખ્યા બતાવો",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "બ્રાઉઝર સાઇન-ઇન સાથે ઘંટડી બતાવે છે કે YouTubeની કેટલી સૂચનાઓ નવી છે, દર 15 મિનિટે પૂછવામાં આવે છે. બંધ હોય ત્યારે કંઈ પૂછાતું નથી અને કોઈ સંખ્યા દેખાતી નથી; ઘંટડી હજી પણ સૂચિ ખોલે છે"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "બ્રાઉઝર સાઇન-ઇન સાથે ઘંટડી બતાવે છે કે YouTubeની કેટલી સૂચનાઓ નવી છે, દર 15 મિનિટે પૂછવામાં આવે છે. બંધ હોય ત્યારે કંઈ પૂછાતું નથી અને કોઈ સંખ્યા દેખાતી નથી; ઘંટડી હજી પણ સૂચિ ખોલે છે",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "લેટિન અમેરિકા"
 }

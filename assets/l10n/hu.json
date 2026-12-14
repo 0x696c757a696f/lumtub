@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "Nem sikerült betölteni az értesítéseidet. Próbáld újra.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Még nincsenek értesítések. A YouTube új videói és válaszai itt jelennek meg.",
   "Show the number of new notifications": "Új értesítések számának megjelenítése",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Böngészős bejelentkezéssel a csengő mutatja, hány új YouTube-értesítés van, 15 percenként lekérdezve. Kikapcsolva semmit sem kérdez le, és nem jelenik meg szám; a csengő továbbra is megnyitja a listát"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Böngészős bejelentkezéssel a csengő mutatja, hány új YouTube-értesítés van, 15 percenként lekérdezve. Kikapcsolva semmit sem kérdez le, és nem jelenik meg szám; a csengő továbbra is megnyitja a listát",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latin-Amerika"
 }

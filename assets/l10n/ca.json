@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "No s'han pogut carregar les notificacions. Torna-ho a provar.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Encara no hi ha notificacions. Els vídeos nous i les respostes de YouTube apareixeran aquí.",
   "Show the number of new notifications": "Mostra el nombre de notificacions noves",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Amb l'inici de sessió del navegador, la campana mostra quantes notificacions de YouTube són noves, consultades cada 15 minuts. Desactivat, no es consulta res i no es mostra cap número; la campana continua obrint la llista"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Amb l'inici de sessió del navegador, la campana mostra quantes notificacions de YouTube són noves, consultades cada 15 minuts. Desactivat, no es consulta res i no es mostra cap número; la campana continua obrint la llista",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Amèrica Llatina"
 }

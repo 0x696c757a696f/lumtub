@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "Je meldingen konden niet worden geladen. Probeer het opnieuw.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Nog geen meldingen. Nieuwe video's en reacties van YouTube verschijnen hier.",
   "Show the number of new notifications": "Aantal nieuwe meldingen tonen",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Met de browseraanmelding laat de bel zien hoeveel YouTube-meldingen nieuw zijn, elke 15 minuten opgevraagd. Uit: er wordt niets opgevraagd en er verschijnt geen getal; de bel opent de lijst nog steeds"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Met de browseraanmelding laat de bel zien hoeveel YouTube-meldingen nieuw zijn, elke 15 minuten opgevraagd. Uit: er wordt niets opgevraagd en er verschijnt geen getal; de bel opent de lijst nog steeds",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latijns-Amerika"
 }

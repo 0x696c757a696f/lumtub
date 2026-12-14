@@ -448,7 +448,11 @@ extension SubtitleActions on AppController {
     } else if (loaded.isNotEmpty) {
       await player.setSubtitleTrack(loaded.first);
     } else if (details != null && details.subtitles.isNotEmpty) {
+      // Without a known original, the subtitle in the language the user
+      // reads, not the first listed (YouTube lists them by name).
       await showSubtitle(originalSubtitle(details.subtitles, language: details.language) ??
+          subtitleIn(details.subtitles, settings.subtitleLanguage.translation,
+              language: details.language) ??
           details.subtitles.first);
     } else {
       return null;

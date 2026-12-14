@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "Nie udało się wczytać powiadomień. Spróbuj ponownie.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Nie ma jeszcze powiadomień. Nowe filmy i odpowiedzi z YouTube pojawią się tutaj.",
   "Show the number of new notifications": "Pokazuj liczbę nowych powiadomień",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Przy logowaniu przez przeglądarkę dzwonek pokazuje, ile powiadomień z YouTube jest nowych; sprawdzane co 15 minut. Wyłączone: nic nie jest sprawdzane i nie pojawia się żadna liczba; dzwonek nadal otwiera listę"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Przy logowaniu przez przeglądarkę dzwonek pokazuje, ile powiadomień z YouTube jest nowych; sprawdzane co 15 minut. Wyłączone: nic nie jest sprawdzane i nie pojawia się żadna liczba; dzwonek nadal otwiera listę",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Ameryka Łacińska"
 }

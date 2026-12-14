@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "तपाईंका सूचनाहरू लोड गर्न सकिएन। फेरि प्रयास गर्नुहोस्।",
   "No notifications yet. New videos and replies from YouTube show up here.": "अहिलेसम्म कुनै सूचना छैन। YouTube का नयाँ भिडियो र जवाफहरू यहाँ देखिनेछन्।",
   "Show the number of new notifications": "नयाँ सूचनाहरूको सङ्ख्या देखाउनुहोस्",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ब्राउजर साइन-इनसँग घण्टीले YouTube का कति सूचना नयाँ छन् भनेर देखाउँछ, हरेक 15 मिनेटमा सोधिन्छ। बन्द हुँदा केही सोधिँदैन र कुनै सङ्ख्या देखिँदैन; घण्टीले अझै सूची खोल्छ"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ब्राउजर साइन-इनसँग घण्टीले YouTube का कति सूचना नयाँ छन् भनेर देखाउँछ, हरेक 15 मिनेटमा सोधिन्छ। बन्द हुँदा केही सोधिँदैन र कुनै सङ्ख्या देखिँदैन; घण्टीले अझै सूची खोल्छ",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "ल्याटिन अमेरिका"
 }

@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "Nuntii tui onerari non potuerunt. Iterum conare.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Nondum nuntii. Nova pellicula et responsa ex YouTube hic apparebunt.",
   "Show the number of new notifications": "Numerum novarum notificationum ostendere",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Cum ingressu per navigatrum, tintinnabulum ostendit quot notificationes YouTube novae sint, singulis 15 minutis quaesitum. Exstinctum, nihil quaeritur nec numerus ostenditur; tintinnabulum tamen indicem aperit"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Cum ingressu per navigatrum, tintinnabulum ostendit quot notificationes YouTube novae sint, singulis 15 minutis quaesitum. Exstinctum, nihil quaeritur nec numerus ostenditur; tintinnabulum tamen indicem aperit",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "America Latina"
 }

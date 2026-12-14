@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "Upozornenia sa nepodarilo načítať. Skúste to znova.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Zatiaľ žiadne upozornenia. Nové videá a odpovede z YouTube sa zobrazia tu.",
   "Show the number of new notifications": "Zobrazovať počet nových upozornení",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Pri prihlásení cez prehliadač zvonček ukazuje, koľko upozornení z YouTube je nových; zisťuje sa každých 15 minút. Vypnuté: nič sa nezisťuje a číslo sa nezobrazuje; zvonček zoznam stále otvorí"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Pri prihlásení cez prehliadač zvonček ukazuje, koľko upozornení z YouTube je nových; zisťuje sa každých 15 minút. Vypnuté: nič sa nezisťuje a číslo sa nezobrazuje; zvonček zoznam stále otvorí",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latinská Amerika"
 }

@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "Nepavyko įkelti pranešimų. Bandykite dar kartą.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Pranešimų dar nėra. Čia bus rodomi nauji „YouTube“ vaizdo įrašai ir atsakymai.",
   "Show the number of new notifications": "Rodyti naujų pranešimų skaičių",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Prisijungus per naršyklę, varpelis rodo, kiek YouTube pranešimų yra naujų, tikrinama kas 15 minučių. Išjungus nieko netikrinama ir skaičius nerodomas; varpelis vis tiek atveria sąrašą"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Prisijungus per naršyklę, varpelis rodo, kiek YouTube pranešimų yra naujų, tikrinama kas 15 minučių. Išjungus nieko netikrinama ir skaičius nerodomas; varpelis vis tiek atveria sąrašą",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Lotynų Amerika"
 }

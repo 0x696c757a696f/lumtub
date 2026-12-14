@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "আপোনাৰ জাননী লোড কৰিব পৰা নগ'ল। আকৌ চেষ্টা কৰক।",
   "No notifications yet. New videos and replies from YouTube show up here.": "এতিয়ালৈকে কোনো জাননী নাই। YouTube-ৰ নতুন ভিডিঅ' আৰু উত্তৰ ইয়াত দেখা যাব।",
   "Show the number of new notifications": "নতুন জাননীৰ সংখ্যা দেখুৱাওক",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ব্ৰাউজাৰ ছাইন ইনৰ সৈতে ঘণ্টাটোৱে YouTube-ৰ কিমানটা নতুন জাননী আছে দেখুৱায়, প্ৰতি 15 মিনিটত সোধা হয়। বন্ধ থাকিলে একো সোধা নহয় আৰু কোনো সংখ্যা দেখা নাযায়; ঘণ্টাটোৱে তথাপি তালিকা খোলে"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ব্ৰাউজাৰ ছাইন ইনৰ সৈতে ঘণ্টাটোৱে YouTube-ৰ কিমানটা নতুন জাননী আছে দেখুৱায়, প্ৰতি 15 মিনিটত সোধা হয়। বন্ধ থাকিলে একো সোধা নহয় আৰু কোনো সংখ্যা দেখা নাযায়; ঘণ্টাটোৱে তথাপি তালিকা খোলে",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "লেটিন আমেৰিকা"
 }

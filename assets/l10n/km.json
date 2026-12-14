@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "មិនអាចផ្ទុកការជូនដំណឹងរបស់អ្នកបានទេ។ សូមព្យាយាមម្ដងទៀត។",
   "No notifications yet. New videos and replies from YouTube show up here.": "មិនទាន់មានការជូនដំណឹងនៅឡើយទេ។ វីដេអូថ្មី និងការឆ្លើយតបពី YouTube នឹងបង្ហាញនៅទីនេះ។",
   "Show the number of new notifications": "បង្ហាញចំនួនការជូនដំណឹងថ្មី",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ពេលចូលតាមកម្មវិធីរុករក កណ្ដឹងបង្ហាញថាមានការជូនដំណឹង YouTube ថ្មីប៉ុន្មាន ដោយសួររៀងរាល់ 15 នាទី។ ពេលបិទ មិនសួរអ្វីទេ ហើយមិនបង្ហាញលេខ កណ្ដឹងនៅតែបើកបញ្ជីបាន"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ពេលចូលតាមកម្មវិធីរុករក កណ្ដឹងបង្ហាញថាមានការជូនដំណឹង YouTube ថ្មីប៉ុន្មាន ដោយសួររៀងរាល់ 15 នាទី។ ពេលបិទ មិនសួរអ្វីទេ ហើយមិនបង្ហាញលេខ កណ្ដឹងនៅតែបើកបញ្ជីបាន",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "អាមេរិកឡាទីន"
 }

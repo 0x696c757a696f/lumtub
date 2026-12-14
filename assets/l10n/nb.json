@@ -4826,5 +4826,7 @@
   "Couldn't load your notifications. Try again.": "Kunne ikke laste inn varslene dine. Prøv igjen.",
   "No notifications yet. New videos and replies from YouTube show up here.": "Ingen varsler ennå. Nye videoer og svar fra YouTube vises her.",
   "Show the number of new notifications": "Vis antall nye varsler",
-  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Med nettleserpålogging viser bjellen hvor mange YouTube-varsler som er nye, sjekket hvert 15. minutt. Av: ingenting blir spurt om og ingen tall vises; bjellen åpner fortsatt listen"
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Med nettleserpålogging viser bjellen hvor mange YouTube-varsler som er nye, sjekket hvert 15. minutt. Av: ingenting blir spurt om og ingen tall vises; bjellen åpner fortsatt listen",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latin-Amerika"
 }

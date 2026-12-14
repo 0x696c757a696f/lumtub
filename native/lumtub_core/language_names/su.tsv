@@ -1,0 +1,279 @@
+@pattern	{0} ({1})
+@separator	{0}, {1}
+419	Amérika Latin
+AU	Australia
+Arab	Arab
+BR	Brasil
+CA	Kanada
+CN	Tiongkok
+Cyrl	Sirilik
+DE	Jérman
+Deva	Dévanagari
+ES	Spanyol
+FR	Prancis
+GB	Britania Raya
+HK	Hong Kong SAR Cina
+Hans	Sederhana
+Hant	Tradisional
+ID	Basa Indonesia
+IN	India
+IT	Italia
+JP	Jepang
+Latn	Basa Latin
+MX	Méksiko
+PT	Portugal
+RU	Rusia
+TW	Taiwan
+US	Amérika Sarikat
+ZZ	Wilayah Teu Dikenal
+Zxxx	Non-tulisan
+Zzzz	Tulisan Teu Dikenal
+ab	Abkhaz
+ace	Aceh
+ach	Acoli
+af	Afrikaans
+ak	Akan
+alz	Alur
+am	Amharik
+ar	Arab
+as	Assam
+av	Avar
+awa	Awadhi
+ay	Aymara
+az	Azerbaijani
+ba	Baskir
+bal	Baluchi
+ban	Bali
+bbc	Batak Toba
+bci	Baoulé
+be	Bélarus
+bem	Bemba
+ber	Berber
+bew	Betawi
+bg	Bulgaria
+bho	Bhojpuri
+bik	Bikol
+bm	Bambara
+bn	Bengali
+bo	Tibét
+br	Breton
+bs	Bosnia
+bts	Batak Simalungun
+btx	Batak Karo
+bua	Buriat
+ca	Katalan
+ce	Chechen
+ceb	Cébuano
+cgg	Chiga
+ch	Chamorro
+chk	Chuuk
+chm	Mari
+ckb	Kurdi Tengah
+cnh	Chin Hakha
+co	Korsika
+crh	Tatar Krimea
+crs	Kréol Perancis Seselwa
+cs	Céko
+cv	Chuvash
+cy	Welsh
+da	Dénmark
+de	Jérman
+de-at	Jérman Austria
+de-ch	Jérman Swiss Luhur
+dik	Dinka Kidul-Kulon
+din	Dinka
+doi	Dogri
+dov	Dombe
+dv	Divehi
+dyu	Dyula
+dz	Dzongkha
+ee	Ewe
+el	Yunani
+en	Basa Inggris
+en-au	Inggris Australia
+en-ca	Inggris Kanada
+en-us	Inggris Amerika
+eo	Ésperanto
+es	Spanyol
+es-419	Spanyol Amérika Latin
+es-es	Spanyol Éropa
+es-mx	Spanyol Méksiko
+et	Éstonia
+eu	Basque
+fa	Pérsia
+ff	Fulah
+fi	Finlandia
+fil	Pilipina
+fj	Fiji
+fo	Faroe
+fon	Fon
+fr	Prancis
+fr-ca	Prancis Kanada
+fr-ch	Prancis Swiss
+fur	Friuli
+fy	Frisia Kulon
+ga	Irlandia
+gaa	Ga
+gd	Gaelik Skotlandia
+gl	Galisia
+gn	Guarani
+gom	Konkani Goa
+gu	Gujarati
+gv	Manx
+ha	Hausa
+haw	Hawaii
+he	Ibrani
+hi	Hindi
+hil	Hiligaynon
+hmn	Hmong
+hr	Kroasia
+hrx	Hunsrik
+ht	Kréol Haiti
+hu	Hungaria
+hy	Arménia
+iba	Iban
+id	Indonésia
+ig	Igbo
+ilo	Ilokano
+is	Islandia
+it	Italia
+ja	Jepang
+jam	Kréol Inggris Jamaika
+jv	Jawa
+ka	Géorgia
+kac	Kachin
+kek	Qʼeqchiʼ
+kg	Kongo
+kha	Khasi
+kk	Kazakh
+kl	Kalaallisut
+km	Khmér
+kn	Kannada
+ko	Korea
+kr	Kanuri
+kri	Krio
+ktu	Kituba
+ku	Kurdi
+ky	Kirgiz
+la	Latin
+lb	Luksemburg
+lg	Ganda
+li	Limburgia
+lij	Ligurian
+lmo	Lombard
+ln	Lingala
+lo	Laos
+lt	Lituania
+ltg	Latgalia
+luo	Luo
+lus	Mizo
+lv	Latvia
+mad	Madura
+mai	Maithili
+mak	Makasar
+mam	Mam
+mfe	Morisyen
+mg	Malagasi
+mh	Marshall
+mi	Māori
+min	Minangkabau
+mk	Makédonia
+ml	Malayalam
+mn	Mongolia
+mni	Manipuri
+mr	Marathi
+ms	Mélayu
+mt	Malta
+mwr	Marwari
+my	Birma
+ne	Népal
+new	Newari
+nhe	Nahuatl Huasteca Wétan
+nl	Walanda
+no	Norwegia
+nr	Ndebélé Kidul
+nso	Sotho Kalér
+nus	Nuer
+ny	Nyanja
+oc	Oksitan
+om	Oromo
+or	Odia
+os	Ossétia
+pa	Punjabi
+pag	Pangasinan
+pam	Pampanga
+pap	Papiamento
+ps	Pashto
+pt	Portugis
+pt-br	Portugis Brasil
+pt-pt	Portugis Éropa
+qu	Kéchua
+rn	Rundi
+ro	Rumania
+rom	Romani
+ru	Rusia
+rw	Kinyarwanda
+sa	Sansekerta
+sah	Yakut
+sat	Santali
+scn	Sisilia
+sd	Sindhi
+se	Sami Kalér
+sg	Sango
+shn	Shan
+si	Sinhala
+sk	Slovak
+sl	Slovénia
+sm	Samoa
+sn	Shona
+so	Somali
+sq	Albania
+sr	Sérbia
+ss	Swati
+st	Sotho Kidul
+su	Basa Sunda
+sus	Susu
+sv	Swédia
+sw	Swahili
+szl	Silesia
+ta	Tamil
+tcy	Tulu
+te	Télugu
+tet	Tétum
+tg	Tajik
+th	Thailand
+ti	Tigrinya
+tiv	Tiv
+tk	Turkmén
+tl	Tagalog
+tn	Tswana
+to	Tonga
+tpi	Tok Pisin
+tr	Turki
+trp	Kokborok
+ts	Tsonga
+tt	Tatar
+tum	Tumbuka
+ty	Tahiti
+tyv	Tuvan
+udm	Udmurt
+ug	Uyghur
+uk	Ukraina
+und	Basa teu dikenal
+ur	Urdu
+uz	Uzbék
+ve	Venda
+vec	Vénétia
+vi	Viétnam
+war	Waray
+wo	Wolof
+xh	Xhosa
+yi	Yiddish
+yo	Yoruba
+yua	Maya Yucatan
+yue	Kanton
+zap	Zapotek
+zh	Tiongkok
+zh-hans	Tiongkok Sederhana
+zh-hant	Tiongkok Tradisional
+zu	Zulu

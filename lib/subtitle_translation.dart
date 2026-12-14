@@ -80,7 +80,7 @@ List<SubtitleOption> translationsToOffer(List<SubtitleOption> options, {String? 
     [for (final o in options) o.language],
     [for (final t in targets) (code: t.code, tags: t.tags)],
   );
-  return [
+  final offered = [
     ...listed,
     for (final i in missing ?? const <int>[])
       if (i >= 0 && i < targets.length)
@@ -88,6 +88,9 @@ List<SubtitleOption> translationsToOffer(List<SubtitleOption> options, {String? 
             when option.kind == SubtitleKind.translated)
           option,
   ];
+  // Named in one call to the core, not one per row.
+  SubtitleOption.nameAll(offered.map((o) => o.language));
+  return offered;
 }
 
 /// What a YouTube translation was made from: its address without `tlang`,

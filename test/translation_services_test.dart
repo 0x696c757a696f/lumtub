@@ -415,7 +415,7 @@ void main() {
       final messages = body['messages'] as List;
       expect(messages[0], {
         'role': 'system',
-        'content': 'To ${TranslationLanguage.byCode('zh-CN').label}, 2 lines.'
+        'content': 'To ${TranslationLanguage.byCode('zh-CN').englishName}, 2 lines.'
       });
       expect(messages[1], {'role': 'user', 'content': 'one\ntwo'});
     });

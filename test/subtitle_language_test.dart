@@ -120,9 +120,91 @@ void main() {
     expect(SubtitleOption.languageName('fr-CA'), '法语（加拿大）');
     setLanguage(const AppLanguage('it'));
     expect(SubtitleOption.languageName('es-419'), 'Spagnolo (America Latina)');
-    // A script subtag is no region: the name keeps the code beside it.
-    expect(SubtitleOption.languageName('sr-Latn').endsWith(' · sr-Latn'), isTrue);
+    setLanguage(AppLanguage.zhHans);
+    // YouTube's auto-translate list goes far beyond the languages Lumtub
+    // translates into; CLDR names them all.
+    expect(SubtitleOption.languageName('mfe', 'Morisyen'), '毛里求斯克里奥尔语');
+    expect(SubtitleOption.languageName('pam', 'Pampanga'), '邦板牙语');
+    expect(SubtitleOption.languageName('os', 'Ossetic'), '奥塞梯语');
+    expect(SubtitleOption.languageName('sr-Latn'), '塞尔维亚语（拉丁文）');
+    expect(SubtitleOption.languageName('iw'), '希伯来语');
+    // Latin has no CLDR names: Lumtub's own table names them.
+    setLanguage(const AppLanguage('la'));
+    expect(SubtitleOption.languageName('pam'), 'Pampangica');
     // A tag no language list knows keeps YouTube's name with its code.
     expect(SubtitleOption.languageName('xyz', 'Something'), 'Something · xyz');
   });
+
+  test('every interface language names the languages YouTube translates into', () async {
+    await loadTranslations();
+    addTearDown(() => setLanguage(AppLanguage.en));
+    // Tags of YouTube's auto-translate list beyond Lumtub's own languages.
+    const youtube = [
+      'ab',
+      'ak',
+      'ay',
+      'ba',
+      'bho',
+      'ceb',
+      'co',
+      'dv',
+      'ee',
+      'fo',
+      'ff',
+      'gn',
+      'ha',
+      'haw',
+      'hmn',
+      'ht',
+      'ig',
+      'iu',
+      'ku',
+      'lb',
+      'lg',
+      'ln',
+      'mfe',
+      'mg',
+      'mi',
+      'mt',
+      'new',
+      'nso',
+      'ny',
+      'oc',
+      'om',
+      'os',
+      'pam',
+      'ps',
+      'qu',
+      'rw',
+      'sa',
+      'sd',
+      'sg',
+      'sm',
+      'sn',
+      'so',
+      'st',
+      'tg',
+      'tn',
+      'to',
+      'ts',
+      'tt',
+      'ug',
+      've',
+      'wo',
+      'xh',
+      'yi',
+      'yo',
+      'zh-Hans',
+      'zh-Hant',
+      'iw',
+      'jw'
+    ];
+    for (final language in AppLanguage.selectable.skip(1)) {
+      setLanguage(language);
+      for (final tag in youtube) {
+        final name = SubtitleOption.languageName(tag, 'Name from YouTube');
+        expect(name.contains(' · '), isFalse, reason: '$tag in ${language.tag}: $name');
+      }
+    }
+  }, skip: NativeCore.instance == null ? 'needs lumtub_core' : null);
 }

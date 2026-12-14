@@ -145,3 +145,7 @@ sevenz-rust2 = { version = "0.27", default-features = false }
 [dev-dependencies]
 # seven_zip.rs tests write their own archives.
 sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress"] }
+
+[build-dependencies]
+# build.rs deflates the language name tables (language_names.rs).
+flate2 = "1.1"

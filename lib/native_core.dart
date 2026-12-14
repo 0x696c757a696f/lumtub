@@ -295,6 +295,31 @@ class NativeCore {
     return answer is String && answer.isNotEmpty ? answer : null;
   }
 
+  /// The CLDR name of each of [tags] in interface language [ui], in the
+  /// same order: null for a tag it cannot name, and all null without a core
+  /// that has them (native/lumtub_core/src/language_names.rs).
+  static List<String?> languageNames(String ui, List<String> tags) {
+    final none = List<String?>.filled(tags.length, null);
+    final core = instance;
+    if (core == null || tags.isEmpty) return none;
+    try {
+      final call = core._languageNames ??= core.library.lookupFunction<
+          Pointer<Utf8> Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(
+              Pointer<Uint8>, int, Pointer<Uint8>, int)>('lumtub_language_names');
+      final asked = [for (final t in tags) t.replaceAll('\n', ' ')].join('\n');
+      final answer = core
+          .take(core.withText(ui, (u, ul) => core.withText(asked, (t, tl) => call(u, ul, t, tl))));
+      final names = answer?.split('\n');
+      if (names == null || names.length != tags.length) return none;
+      return [for (final n in names) n.isEmpty ? null : n];
+    } on ArgumentError {
+      return none;
+    }
+  }
+
+  Pointer<Utf8> Function(Pointer<Uint8>, int, Pointer<Uint8>, int)? _languageNames;
+
   final Pointer<Utf8> Function(
           Pointer<Uint8> original, int length, Pointer<Uint8> translated, int translatedLength)
       _captionTranslationLines;

@@ -50,6 +50,7 @@ pub mod join;
 pub mod js;
 pub mod jsonc;
 pub mod key_lines;
+pub mod language_names;
 pub mod last_run;
 pub mod learner;
 pub mod learning_backup;
@@ -140,5 +141,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    90
+    91
 }

@@ -4824,5 +4824,7 @@
   "Unread": "לא נקראה",
   "Sign in to YouTube to see your notifications": "יש להיכנס ל-YouTube כדי לראות את ההתראות",
   "Couldn't load your notifications. Try again.": "לא ניתן לטעון את ההתראות. אפשר לנסות שוב.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "אין עדיין התראות. סרטונים חדשים ותגובות מ-YouTube יופיעו כאן."
+  "No notifications yet. New videos and replies from YouTube show up here.": "אין עדיין התראות. סרטונים חדשים ותגובות מ-YouTube יופיעו כאן.",
+  "Show the number of new notifications": "הצגת מספר ההתראות החדשות",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "בכניסה דרך הדפדפן, הפעמון מראה כמה התראות YouTube חדשות, עם בדיקה כל 15 דקות. כשהאפשרות כבויה לא נבדק דבר ולא מוצג מספר; הפעמון עדיין פותח את הרשימה"
 }

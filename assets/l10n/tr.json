@@ -4824,5 +4824,7 @@
   "Unread": "Okunmadı",
   "Sign in to YouTube to see your notifications": "Bildirimlerinizi görmek için YouTube'da oturum açın",
   "Couldn't load your notifications. Try again.": "Bildirimleriniz yüklenemedi. Tekrar deneyin.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Henüz bildirim yok. YouTube'daki yeni videolar ve yanıtlar burada görünecek."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Henüz bildirim yok. YouTube'daki yeni videolar ve yanıtlar burada görünecek.",
+  "Show the number of new notifications": "Yeni bildirim sayısını göster",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Tarayıcıyla oturum açıkken zil, kaç YouTube bildiriminin yeni olduğunu gösterir; her 15 dakikada bir sorulur. Kapalıyken hiçbir şey sorulmaz ve sayı gösterilmez; zil yine de listeyi açar"
 }

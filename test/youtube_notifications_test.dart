@@ -78,6 +78,43 @@ void main() {
     });
   });
 
+  test('the count setting off: nothing is asked and no number shows', () {
+    fakeAsync((async) {
+      final source = _Source((ask) => _unseen(3));
+      final bell = NotificationBell(source,
+          random: Random(1), stopwatch: async.getClock(DateTime(2026)).stopwatch)
+        ..update();
+      async.flushMicrotasks();
+      expect(bell.unseen, 3);
+      bell.counts = false;
+      expect(bell.unseen, 0);
+      async.elapse(const Duration(hours: 3));
+      expect(source.asked, hasLength(1));
+      expect(bell.available, isTrue);
+      bell.counts = true;
+      async.flushMicrotasks();
+      expect(bell.unseen, 3);
+      expect(source.asked, hasLength(2));
+      bell.dispose();
+    });
+  });
+
+  test('the count setting turned off while a count is asked: the answer is dropped', () {
+    fakeAsync((async) {
+      final answer = Completer<BellAnswer?>();
+      final source = _DelayedSource(answer.future);
+      final bell = NotificationBell(source, random: Random(1))..update();
+      async.flushMicrotasks();
+      bell.counts = false;
+      answer.complete(_unseen(4));
+      async.flushMicrotasks();
+      expect(bell.unseen, 0);
+      async.elapse(const Duration(hours: 1));
+      expect(source.calls, 1);
+      bell.dispose();
+    });
+  });
+
   test('stops while hidden and catches up when shown again', () {
     fakeAsync((async) {
       final source = _Source((ask) => _unseen(1));
@@ -300,6 +337,11 @@ class _DelayedSource implements BellSource {
   @override
   bool unlocked = true;
 
+  int calls = 0;
+
   @override
-  Future<BellAnswer?> bell(Map<String, Object?> ask, {bool userAsked = false}) => reply;
+  Future<BellAnswer?> bell(Map<String, Object?> ask, {bool userAsked = false}) {
+    calls++;
+    return reply;
+  }
 }

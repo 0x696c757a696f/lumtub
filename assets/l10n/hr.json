@@ -4824,5 +4824,7 @@
   "Unread": "Nepročitano",
   "Sign in to YouTube to see your notifications": "Prijavite se na YouTube da biste vidjeli svoje obavijesti",
   "Couldn't load your notifications. Try again.": "Obavijesti se nisu mogle učitati. Pokušajte ponovno.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Još nema obavijesti. Novi videozapisi i odgovori s YouTubea pojavit će se ovdje."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Još nema obavijesti. Novi videozapisi i odgovori s YouTubea pojavit će se ovdje.",
+  "Show the number of new notifications": "Prikaži broj novih obavijesti",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Uz prijavu putem preglednika zvono pokazuje koliko je novih obavijesti s YouTubea, provjera svakih 15 minuta. Isključeno: ništa se ne provjerava i broj se ne prikazuje; zvono i dalje otvara popis"
 }

@@ -4824,5 +4824,7 @@
   "Unread": "अपठित",
   "Sign in to YouTube to see your notifications": "अपनी सूचनाएं देखने के लिए YouTube में साइन इन करें",
   "Couldn't load your notifications. Try again.": "आपकी सूचनाएं लोड नहीं हो सकीं। फिर से कोशिश करें।",
-  "No notifications yet. New videos and replies from YouTube show up here.": "अभी कोई सूचना नहीं है। YouTube के नए वीडियो और जवाब यहां दिखेंगे।"
+  "No notifications yet. New videos and replies from YouTube show up here.": "अभी कोई सूचना नहीं है। YouTube के नए वीडियो और जवाब यहां दिखेंगे।",
+  "Show the number of new notifications": "नई सूचनाओं की संख्या दिखाएं",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ब्राउज़र साइन-इन के साथ घंटी दिखाती है कि YouTube की कितनी सूचनाएं नई हैं, हर 15 मिनट में पूछा जाता है। बंद होने पर कुछ नहीं पूछा जाता और कोई संख्या नहीं दिखती; घंटी फिर भी सूची खोलती है"
 }

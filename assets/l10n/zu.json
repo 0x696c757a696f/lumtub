@@ -4824,5 +4824,7 @@
   "Unread": "Akufundiwe",
   "Sign in to YouTube to see your notifications": "Ngena ku-YouTube ukuze ubone izaziso zakho",
   "Couldn't load your notifications. Try again.": "Ayikwazanga ukulayisha izaziso zakho. Zama futhi.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Azikabikho izaziso. Amavidiyo amasha nezimpendulo ezivela ku-YouTube kuzovela lapha."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Azikabikho izaziso. Amavidiyo amasha nezimpendulo ezivela ku-YouTube kuzovela lapha.",
+  "Show the number of new notifications": "Bonisa inani lezaziso ezintsha",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Ngokungena ngesiphequluli, insimbi ikhombisa ukuthi zingaki izaziso ze-YouTube ezintsha, kubuzwa njalo ngemizuzu engu-15. Uma ivaliwe, akukho okubuzwayo futhi akuveli nombolo; insimbi isavula uhlu"
 }

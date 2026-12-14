@@ -4824,5 +4824,7 @@
   "Unread": "Belum dibaca",
   "Sign in to YouTube to see your notifications": "Login ke YouTube untuk melihat notifikasi Anda",
   "Couldn't load your notifications. Try again.": "Tidak dapat memuat notifikasi Anda. Coba lagi.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Belum ada notifikasi. Video baru dan balasan dari YouTube akan muncul di sini."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Belum ada notifikasi. Video baru dan balasan dari YouTube akan muncul di sini.",
+  "Show the number of new notifications": "Tampilkan jumlah notifikasi baru",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Dengan login lewat browser, lonceng menampilkan berapa notifikasi YouTube yang baru, ditanyakan setiap 15 menit. Jika nonaktif, tidak ada yang ditanyakan dan tidak ada angka yang tampil; lonceng tetap membuka daftar"
 }

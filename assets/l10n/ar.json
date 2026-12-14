@@ -4824,5 +4824,7 @@
   "Unread": "غير مقروء",
   "Sign in to YouTube to see your notifications": "سجّل الدخول إلى YouTube لرؤية إشعاراتك",
   "Couldn't load your notifications. Try again.": "تعذّر تحميل إشعاراتك. حاول مرة أخرى.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "لا توجد إشعارات بعد. تظهر هنا الفيديوهات الجديدة والردود من YouTube."
+  "No notifications yet. New videos and replies from YouTube show up here.": "لا توجد إشعارات بعد. تظهر هنا الفيديوهات الجديدة والردود من YouTube.",
+  "Show the number of new notifications": "إظهار عدد الإشعارات الجديدة",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "مع تسجيل الدخول عبر المتصفح، يُظهر الجرس عدد إشعارات YouTube الجديدة، ويُسأل عنه كل 15 دقيقة. عند الإيقاف لا يُسأل عن شيء ولا يظهر رقم؛ ويظل الجرس يفتح القائمة"
 }

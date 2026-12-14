@@ -4824,5 +4824,7 @@
   "Unread": "Non lue",
   "Sign in to YouTube to see your notifications": "Connectez-vous à YouTube pour voir vos notifications",
   "Couldn't load your notifications. Try again.": "Impossible de charger vos notifications. Réessayez.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Aucune notification pour l'instant. Les nouvelles vidéos et réponses de YouTube s'afficheront ici."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Aucune notification pour l'instant. Les nouvelles vidéos et réponses de YouTube s'afficheront ici.",
+  "Show the number of new notifications": "Afficher le nombre de nouvelles notifications",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Avec la connexion par le navigateur, la cloche indique combien de notifications YouTube sont nouvelles, demandé toutes les 15 minutes. Désactivé, rien n'est demandé et aucun nombre ne s'affiche ; la cloche ouvre toujours la liste"
 }

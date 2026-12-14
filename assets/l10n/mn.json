@@ -4824,5 +4824,7 @@
   "Unread": "Уншаагүй",
   "Sign in to YouTube to see your notifications": "Мэдэгдлээ харахын тулд YouTube-д нэвтэрнэ үү",
   "Couldn't load your notifications. Try again.": "Мэдэгдлийг ачаалж чадсангүй. Дахин оролдоно уу.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Одоогоор мэдэгдэл алга. YouTube-ийн шинэ видео болон хариултууд энд харагдана."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Одоогоор мэдэгдэл алга. YouTube-ийн шинэ видео болон хариултууд энд харагдана.",
+  "Show the number of new notifications": "Шинэ мэдэгдлийн тоог харуулах",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Хөтчөөр нэвтэрсэн үед хонх YouTube-ийн хэдэн мэдэгдэл шинэ байгааг харуулж, 15 минут тутамд асууна. Унтраасан үед юу ч асуухгүй, тоо харагдахгүй; хонх жагсаалтыг нээсээр байна"
 }

@@ -4824,5 +4824,7 @@
   "Unread": "I palexuar",
   "Sign in to YouTube to see your notifications": "Identifikohu në YouTube për të parë njoftimet e tua",
   "Couldn't load your notifications. Try again.": "Njoftimet nuk u ngarkuan. Provo përsëri.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Ende nuk ka njoftime. Videot e reja dhe përgjigjet nga YouTube do të shfaqen këtu."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Ende nuk ka njoftime. Videot e reja dhe përgjigjet nga YouTube do të shfaqen këtu.",
+  "Show the number of new notifications": "Shfaq numrin e njoftimeve të reja",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Me hyrjen përmes shfletuesit, zilja tregon sa njoftime të YouTube janë të reja, duke pyetur çdo 15 minuta. Kur është çaktivizuar, nuk pyetet asgjë dhe nuk shfaqet numër; zilja e hap ende listën"
 }

@@ -4824,5 +4824,7 @@
   "Unread": "ಓದಿಲ್ಲ",
   "Sign in to YouTube to see your notifications": "ನಿಮ್ಮ ಅಧಿಸೂಚನೆಗಳನ್ನು ನೋಡಲು YouTube ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
   "Couldn't load your notifications. Try again.": "ನಿಮ್ಮ ಅಧಿಸೂಚನೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "ಇನ್ನೂ ಯಾವುದೇ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ. YouTube ನ ಹೊಸ ವೀಡಿಯೊಗಳು ಮತ್ತು ಉತ್ತರಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ."
+  "No notifications yet. New videos and replies from YouTube show up here.": "ಇನ್ನೂ ಯಾವುದೇ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ. YouTube ನ ಹೊಸ ವೀಡಿಯೊಗಳು ಮತ್ತು ಉತ್ತರಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "Show the number of new notifications": "ಹೊಸ ಅಧಿಸೂಚನೆಗಳ ಸಂಖ್ಯೆಯನ್ನು ತೋರಿಸಿ",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ಬ್ರೌಸರ್ ಸೈನ್-ಇನ್ ಇದ್ದಾಗ ಗಂಟೆಯು YouTube ನ ಎಷ್ಟು ಅಧಿಸೂಚನೆಗಳು ಹೊಸದು ಎಂದು ತೋರಿಸುತ್ತದೆ, ಪ್ರತಿ 15 ನಿಮಿಷಕ್ಕೆ ಕೇಳಲಾಗುತ್ತದೆ. ಆಫ್ ಆಗಿದ್ದರೆ ಏನನ್ನೂ ಕೇಳುವುದಿಲ್ಲ ಮತ್ತು ಸಂಖ್ಯೆ ಕಾಣುವುದಿಲ್ಲ; ಗಂಟೆ ಈಗಲೂ ಪಟ್ಟಿಯನ್ನು ತೆರೆಯುತ್ತದೆ"
 }

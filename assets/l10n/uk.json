@@ -4824,5 +4824,7 @@
   "Unread": "Не прочитано",
   "Sign in to YouTube to see your notifications": "Увійдіть у YouTube, щоб бачити свої сповіщення",
   "Couldn't load your notifications. Try again.": "Не вдалося завантажити сповіщення. Спробуйте ще раз.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Сповіщень поки немає. Тут з'являтимуться нові відео й відповіді з YouTube."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Сповіщень поки немає. Тут з'являтимуться нові відео й відповіді з YouTube.",
+  "Show the number of new notifications": "Показувати кількість нових сповіщень",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Під час входу через браузер дзвіночок показує, скільки нових сповіщень YouTube, запит кожні 15 хвилин. Якщо вимкнено, нічого не запитується й число не показується; дзвіночок усе одно відкриває список"
 }

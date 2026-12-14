@@ -4824,5 +4824,7 @@
   "Unread": "წაუკითხავი",
   "Sign in to YouTube to see your notifications": "შეტყობინებების სანახავად შედით YouTube-ში",
   "Couldn't load your notifications. Try again.": "შეტყობინებები ვერ ჩაიტვირთა. სცადეთ ხელახლა.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "შეტყობინებები ჯერ არ არის. YouTube-ის ახალი ვიდეოები და პასუხები აქ გამოჩნდება."
+  "No notifications yet. New videos and replies from YouTube show up here.": "შეტყობინებები ჯერ არ არის. YouTube-ის ახალი ვიდეოები და პასუხები აქ გამოჩნდება.",
+  "Show the number of new notifications": "ახალი შეტყობინებების რაოდენობის ჩვენება",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ბრაუზერით შესვლისას ზარი აჩვენებს, YouTube-ის რამდენი შეტყობინებაა ახალი, მოწმდება ყოველ 15 წუთში. გამორთულისას არაფერი მოწმდება და რიცხვი არ ჩანს; ზარი მაინც ხსნის სიას"
 }

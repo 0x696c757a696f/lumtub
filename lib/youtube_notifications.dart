@@ -131,6 +131,7 @@ class NotificationBell extends ChangeNotifier {
 
   String? _more;
   bool _visible = true;
+  bool _counts = true;
   bool _disposed = false;
   Timer? _next;
   int _failures = 0;
@@ -157,6 +158,15 @@ class NotificationBell extends ChangeNotifier {
     update();
   }
 
+  /// Whether the new ones are counted (the setting): off, the count is
+  /// never asked and [unseen] stays 0; the list still opens.
+  bool get counts => _counts;
+  set counts(bool value) {
+    if (value == _counts) return;
+    _counts = value;
+    update();
+  }
+
   /// Starts or stops counting after the sign-in or the window changed;
   /// signed out, everything read is forgotten.
   void update() {
@@ -174,6 +184,17 @@ class NotificationBell extends ChangeNotifier {
       loaded = false;
       error = null;
       if (had) notifyListeners();
+      return;
+    }
+    if (!_counts) {
+      _next?.cancel();
+      _next = null;
+      _since = null;
+      _failures = 0;
+      if (unseen != 0) {
+        unseen = 0;
+        notifyListeners();
+      }
       return;
     }
     if (!_visible) {
@@ -212,7 +233,7 @@ class NotificationBell extends ChangeNotifier {
 
   /// Asks YouTube how many notifications are new; one count at a time.
   Future<void> count() async {
-    if (_counting || _disposed || !available || !_visible) return;
+    if (_counting || _disposed || !available || !_visible || !_counts) return;
     if (!source.unlocked) {
       // The sign-in opens when the user does something with it; the count
       // waits for that rather than asking for Windows Hello.
@@ -224,7 +245,7 @@ class NotificationBell extends ChangeNotifier {
     final generation = _generation;
     try {
       final answer = await source.bell(const {'action': 'unseen'});
-      if (_disposed || generation != _generation) return;
+      if (_disposed || generation != _generation || !_counts) return;
       final found = switch (answer) {
         (status: final int s, json: final String json) when s >= 200 && s < 300 =>
           switch (jsonDecode(json)) { {'unseen': final int n} => n, _ => null },
@@ -246,7 +267,7 @@ class NotificationBell extends ChangeNotifier {
     } finally {
       _counting = false;
       _since = _stopwatch()..start();
-      if (!_disposed && available && _visible) _schedule(_wait());
+      if (!_disposed && available && _visible && _counts) _schedule(_wait());
     }
   }
 

@@ -4824,5 +4824,7 @@
   "Unread": "မဖတ်ရသေး",
   "Sign in to YouTube to see your notifications": "သင့်အသိပေးချက်များကို ကြည့်ရန် YouTube သို့ ဝင်ပါ",
   "Couldn't load your notifications. Try again.": "သင့်အသိပေးချက်များကို ဖွင့်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။",
-  "No notifications yet. New videos and replies from YouTube show up here.": "အသိပေးချက် မရှိသေးပါ။ YouTube မှ ဗီဒီယိုအသစ်များနှင့် အကြောင်းပြန်ချက်များ ဤနေရာတွင် ပေါ်လာပါမည်။"
+  "No notifications yet. New videos and replies from YouTube show up here.": "အသိပေးချက် မရှိသေးပါ။ YouTube မှ ဗီဒီယိုအသစ်များနှင့် အကြောင်းပြန်ချက်များ ဤနေရာတွင် ပေါ်လာပါမည်။",
+  "Show the number of new notifications": "အသိပေးချက်အသစ် အရေအတွက်ကို ပြပါ",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ဘရောက်ဇာဖြင့် ဝင်ထားလျှင် ခေါင်းလောင်းက YouTube အသိပေးချက်အသစ် ဘယ်နှစ်ခုရှိသည်ကို ပြပြီး 15 မိနစ်တိုင်း မေးသည်။ ပိတ်ထားလျှင် ဘာမျှမမေးဘဲ နံပါတ်လည်း မပြပါ။ ခေါင်းလောင်းက စာရင်းကို ဆက်ဖွင့်ပေးသည်"
 }

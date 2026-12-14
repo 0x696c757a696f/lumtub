@@ -4824,5 +4824,7 @@
   "Unread": "ዘይተነበ",
   "Sign in to YouTube to see your notifications": "መፍለጢታትካ ንምርኣይ ናብ YouTube እቶ",
   "Couldn't load your notifications. Try again.": "መፍለጢታትካ ክጽዕን ኣይከኣለን። ደጊምካ ፈትን።",
-  "No notifications yet. New videos and replies from YouTube show up here.": "ገና መፍለጢ የለን። ካብ YouTube ሓደሽቲ ቪድዮታትን መልስታትን ኣብዚ ክርአዩ እዮም።"
+  "No notifications yet. New videos and replies from YouTube show up here.": "ገና መፍለጢ የለን። ካብ YouTube ሓደሽቲ ቪድዮታትን መልስታትን ኣብዚ ክርአዩ እዮም።",
+  "Show the number of new notifications": "ቁጽሪ ሓደሽቲ መፍለጢታት ኣርኢ",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ብመርበብ ምእታው፡ ደወል ክንደይ ሓደሽቲ መፍለጢታት YouTube ከም ዘለዉ የርኢ፡ ኣብ ነፍሲ ወከፍ 15 ደቒቕ ይሕተት። ምስ ዝጠፍእ ዋላ ሓንቲ ኣይሕተትን ቁጽሪ እውን ኣይርአን፤ ደወል ግን ዝርዝር ይኸፍት"
 }

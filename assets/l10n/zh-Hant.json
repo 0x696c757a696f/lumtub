@@ -4824,5 +4824,7 @@
   "Unread": "未讀",
   "Sign in to YouTube to see your notifications": "登入 YouTube 後才能看到通知",
   "Couldn't load your notifications. Try again.": "無法載入通知，請重試。",
-  "No notifications yet. New videos and replies from YouTube show up here.": "還沒有通知。YouTube 上的新影片和回覆會顯示在這裡。"
+  "No notifications yet. New videos and replies from YouTube show up here.": "還沒有通知。YouTube 上的新影片和回覆會顯示在這裡。",
+  "Show the number of new notifications": "顯示新通知數量",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "使用瀏覽器登入時，鈴鐺會顯示 YouTube 有多少則新通知，每 15 分鐘查詢一次。關閉後不再查詢，也不顯示數字；點鈴鐺仍可開啟通知清單"
 }

@@ -4824,5 +4824,7 @@
   "Unread": "Lukematon",
   "Sign in to YouTube to see your notifications": "Kirjaudu YouTubeen nähdäksesi ilmoituksesi",
   "Couldn't load your notifications. Try again.": "Ilmoituksia ei voitu ladata. Yritä uudelleen.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Ei vielä ilmoituksia. YouTuben uudet videot ja vastaukset näkyvät tässä."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Ei vielä ilmoituksia. YouTuben uudet videot ja vastaukset näkyvät tässä.",
+  "Show the number of new notifications": "Näytä uusien ilmoitusten määrä",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Selainkirjautumisella kello näyttää, montako YouTube-ilmoitusta on uusia, kysyttynä 15 minuutin välein. Pois päältä: mitään ei kysytä eikä numeroa näytetä; kello avaa silti luettelon"
 }

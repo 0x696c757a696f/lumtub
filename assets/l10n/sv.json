@@ -4824,5 +4824,7 @@
   "Unread": "Oläst",
   "Sign in to YouTube to see your notifications": "Logga in på YouTube för att se dina aviseringar",
   "Couldn't load your notifications. Try again.": "Det gick inte att läsa in dina aviseringar. Försök igen.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Inga aviseringar än. Nya videor och svar från YouTube visas här."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Inga aviseringar än. Nya videor och svar från YouTube visas här.",
+  "Show the number of new notifications": "Visa antalet nya aviseringar",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Med webbläsarinloggningen visar klockan hur många YouTube-aviseringar som är nya, kontrollerat var 15:e minut. Av: inget frågas och inget tal visas; klockan öppnar fortfarande listan"
 }

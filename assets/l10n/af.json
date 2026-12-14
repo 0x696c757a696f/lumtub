@@ -4824,5 +4824,7 @@
   "Unread": "Ongelees",
   "Sign in to YouTube to see your notifications": "Meld by YouTube aan om jou kennisgewings te sien",
   "Couldn't load your notifications. Try again.": "Kon nie jou kennisgewings laai nie. Probeer weer.",
-  "No notifications yet. New videos and replies from YouTube show up here.": "Nog geen kennisgewings nie. Nuwe video's en antwoorde van YouTube verskyn hier."
+  "No notifications yet. New videos and replies from YouTube show up here.": "Nog geen kennisgewings nie. Nuwe video's en antwoorde van YouTube verskyn hier.",
+  "Show the number of new notifications": "Wys die aantal nuwe kennisgewings",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Met die blaaier-aanmelding wys die klokkie hoeveel YouTube-kennisgewings nuut is, elke 15 minute nagegaan. Af: niks word gevra nie en geen getal verskyn nie; die klokkie maak steeds die lys oop"
 }

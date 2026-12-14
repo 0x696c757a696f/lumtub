@@ -211,7 +211,11 @@ pub(crate) async fn info(id: &str, settings: &Settings) -> Result<Value, String>
     let mut child = command
         .spawn()
         .map_err(|_| message("yt-dlp could not be started.", &[]))?;
-    let _tree = Tree(child.id().map_or(0, |pid| process_tree::lumtub_tree_adopt(pid)));
+    let _tree = Tree(
+        child
+            .id()
+            .map_or(0, |pid| process_tree::lumtub_tree_adopt(pid)),
+    );
     let mut stdout = child.stdout.take().ok_or_else(missing)?;
     let mut stderr = child.stderr.take().ok_or_else(missing)?;
     let run = async {

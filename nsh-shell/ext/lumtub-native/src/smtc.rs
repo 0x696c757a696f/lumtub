@@ -1,0 +1,211 @@
+//! The system's media controls on Windows (SystemMediaTransportControls):
+//! the media keys, the volume flyout and the lock screen show the video and
+//! control the player, as the Flutter app's runner does (windows/runner).
+//! Play, pause and stop act on libmpv straight away; a position the
+//! flyout's timeline asks for seeks.
+
+use std::sync::{Arc, Mutex};
+
+use windows::Foundation::{TimeSpan, TypedEventHandler, Uri};
+use windows::Media::{
+    MediaPlaybackStatus, MediaPlaybackType, PlaybackPositionChangeRequestedEventArgs,
+    SystemMediaTransportControls, SystemMediaTransportControlsButton,
+    SystemMediaTransportControlsButtonPressedEventArgs,
+    SystemMediaTransportControlsTimelineProperties,
+};
+use windows::Storage::Streams::RandomAccessStreamReference;
+use windows::Win32::Foundation::{HWND, LPARAM};
+use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::System::WinRT::ISystemMediaTransportControlsInterop;
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumThreadWindows, GW_OWNER, GetWindow, GetWindowRect, IsWindowVisible,
+};
+use windows::core::{BOOL, HSTRING, factory};
+
+use crate::mpv::Mpv;
+
+/// 100-nanosecond ticks in a second, WinRT's `TimeSpan` unit.
+const TICKS: f64 = 10_000_000.0;
+
+/// What the controls show of the video.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub(crate) struct Shown {
+    pub(crate) title: String,
+    pub(crate) channel: String,
+    pub(crate) thumbnail: String,
+}
+
+/// The system's media controls for one player.
+pub(crate) struct MediaControls {
+    controls: SystemMediaTransportControls,
+    tokens: (i64, i64),
+    shown: Mutex<Shown>,
+}
+
+/// The largest visible window of this thread without an owner: the app's.
+fn app_window() -> Option<HWND> {
+    struct Found(Option<(HWND, i64)>);
+    unsafe extern "system" fn each(hwnd: HWND, data: LPARAM) -> BOOL {
+        // SAFETY: `data` is the `Found` below, alive for the enumeration.
+        let found = unsafe { &mut *(data.0 as *mut Found) };
+        // SAFETY: plain calls on a window handle Windows gave.
+        unsafe {
+            let owned = GetWindow(hwnd, GW_OWNER).is_ok_and(|o| !o.is_invalid());
+            let mut rect = Default::default();
+            if IsWindowVisible(hwnd).as_bool() && !owned && GetWindowRect(hwnd, &mut rect).is_ok() {
+                let area = i64::from(rect.right - rect.left) * i64::from(rect.bottom - rect.top);
+                if found.0.is_none_or(|(_, best)| area > best) {
+                    found.0 = Some((hwnd, area));
+                }
+            }
+        }
+        BOOL(1)
+    }
+    let mut found = Found(None);
+    // SAFETY: the callback reads `found` only during the call.
+    unsafe {
+        let _ = EnumThreadWindows(
+            GetCurrentThreadId(),
+            Some(each),
+            LPARAM(&mut found as *mut Found as isize),
+        );
+    }
+    found.0.map(|(hwnd, _)| hwnd)
+}
+
+fn span(seconds: f64) -> TimeSpan {
+    TimeSpan {
+        Duration: (seconds.max(0.0) * TICKS) as i64,
+    }
+}
+
+impl MediaControls {
+    /// The controls of the app's window, run on its UI thread; none
+    /// before the window is shown or where Windows has none.
+    pub(crate) fn new(mpv: Arc<Mpv>) -> Option<MediaControls> {
+        let hwnd = app_window()?;
+        let interop =
+            factory::<SystemMediaTransportControls, ISystemMediaTransportControlsInterop>().ok()?;
+        // SAFETY: a live top-level window of this thread.
+        let controls: SystemMediaTransportControls = unsafe { interop.GetForWindow(hwnd) }.ok()?;
+        controls.SetIsEnabled(true).ok()?;
+        let _ = controls.SetIsPlayEnabled(true);
+        let _ = controls.SetIsPauseEnabled(true);
+        let _ = controls.SetIsStopEnabled(true);
+        let _ = controls.SetIsNextEnabled(false);
+        let _ = controls.SetIsPreviousEnabled(false);
+        let pressed = {
+            let mpv = Arc::clone(&mpv);
+            controls
+                .ButtonPressed(&TypedEventHandler::<
+                    SystemMediaTransportControls,
+                    SystemMediaTransportControlsButtonPressedEventArgs,
+                >::new(move |_, args| {
+                    let Some(args) = args.as_ref() else {
+                        return Ok(());
+                    };
+                    match args.Button()? {
+                        SystemMediaTransportControlsButton::Play => {
+                            mpv.set_property("pause", "no");
+                        }
+                        SystemMediaTransportControlsButton::Pause => {
+                            mpv.set_property("pause", "yes");
+                        }
+                        SystemMediaTransportControlsButton::Stop => {
+                            mpv.set_property("pause", "yes");
+                            mpv.command(&["seek", "0", "absolute"]);
+                        }
+                        _ => {}
+                    }
+                    Ok(())
+                }))
+                .ok()?
+        };
+        let seek = controls
+            .PlaybackPositionChangeRequested(&TypedEventHandler::<
+                SystemMediaTransportControls,
+                PlaybackPositionChangeRequestedEventArgs,
+            >::new(move |_, args| {
+                if let Some(args) = args.as_ref() {
+                    let at = args.RequestedPlaybackPosition()?.Duration as f64 / TICKS;
+                    mpv.command(&["seek", &format!("{:.3}", at.max(0.0)), "absolute"]);
+                }
+                Ok(())
+            }))
+            .unwrap_or(0);
+        Some(MediaControls {
+            controls,
+            tokens: (pressed, seek),
+            shown: Mutex::new(Shown::default()),
+        })
+    }
+
+    /// Shows `shown`, when it changed.
+    pub(crate) fn show(&self, shown: &Shown) {
+        let mut last = self.shown.lock().expect("lock poisoned by a panic");
+        if *last == *shown {
+            return;
+        }
+        *last = shown.clone();
+        let update = || -> windows::core::Result<()> {
+            let display = self.controls.DisplayUpdater()?;
+            display.SetType(MediaPlaybackType::Video)?;
+            let video = display.VideoProperties()?;
+            video.SetTitle(&HSTRING::from(shown.title.as_str()))?;
+            video.SetSubtitle(&HSTRING::from(shown.channel.as_str()))?;
+            if shown.thumbnail.starts_with("https://") {
+                let uri = Uri::CreateUri(&HSTRING::from(shown.thumbnail.as_str()))?;
+                display.SetThumbnail(&RandomAccessStreamReference::CreateFromUri(&uri)?)?;
+            }
+            display.Update()
+        };
+        if let Err(err) = update() {
+            log::debug!("media controls: {err}");
+        }
+    }
+
+    /// The player's state (REQUIREMENTS.md section 2) as the controls'.
+    pub(crate) fn state(&self, state: &str) {
+        let status = match state {
+            "playing" | "buffering" | "seeking" => MediaPlaybackStatus::Playing,
+            "paused" => MediaPlaybackStatus::Paused,
+            "ended" | "idle" => MediaPlaybackStatus::Stopped,
+            "loading" => MediaPlaybackStatus::Changing,
+            _ => MediaPlaybackStatus::Closed,
+        };
+        let _ = self.controls.SetPlaybackStatus(status);
+    }
+
+    /// Where the video is, for the flyout's timeline.
+    pub(crate) fn timeline(&self, position: f64, duration: f64) {
+        let update = || -> windows::core::Result<()> {
+            let timeline = SystemMediaTransportControlsTimelineProperties::new()?;
+            timeline.SetStartTime(span(0.0))?;
+            timeline.SetEndTime(span(duration))?;
+            timeline.SetMinSeekTime(span(0.0))?;
+            timeline.SetMaxSeekTime(span(duration))?;
+            timeline.SetPosition(span(position.min(duration.max(0.0))))?;
+            self.controls.UpdateTimelineProperties(&timeline)
+        };
+        if let Err(err) = update() {
+            log::debug!("media controls: {err}");
+        }
+    }
+}
+
+impl Drop for MediaControls {
+    fn drop(&mut self) {
+        let _ = self.controls.RemoveButtonPressed(self.tokens.0);
+        if self.tokens.1 != 0 {
+            let _ = self
+                .controls
+                .RemovePlaybackPositionChangeRequested(self.tokens.1);
+        }
+        let _ = self.controls.SetPlaybackStatus(MediaPlaybackStatus::Closed);
+        if let Ok(display) = self.controls.DisplayUpdater() {
+            let _ = display.ClearAll();
+            let _ = display.Update();
+        }
+        let _ = self.controls.SetIsEnabled(false);
+    }
+}

@@ -13,12 +13,12 @@ type PlayerState = "idle" | "loading" | "buffering" | "playing" | "paused" | "se
  * what is drawn after it, the controls here, lies over the picture.
  * Windows only for now. */
 const Player = nativeComponent<
-  { source: number | null },
+  { source: number | null; title: string; channel: string; thumbnail: string },
   {
     state: { state: PlayerState; message?: string };
     progress: { position: number; duration: number; buffered: number; time: string; length: string };
   }
->("lumtub.player", { props: ["source"], events: ["state", "progress"] });
+>("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress"] });
 
 /** What the watch page plays: a video to resolve, or one resolved already
  * (the measured run's local file). */
@@ -42,6 +42,7 @@ export function WatchPage(props: { target: WatchTarget }) {
   );
   const title = () => ("video" in props.target ? props.target.video.title : (playable()?.title ?? ""));
   const channel = () => ("video" in props.target ? props.target.video.channel : "");
+  const thumbnail = () => ("video" in props.target ? props.target.video.thumbnail : "");
 
   return (
     <View style={{ flex: 1 }}>
@@ -57,7 +58,7 @@ export function WatchPage(props: { target: WatchTarget }) {
           }
         >
           <If when={playable()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Spinner label={tr("Loading…")} /></View>}>
-            {(ready) => <Playing playable={ready()} title={title()} channel={channel()} />}
+            {(ready) => <Playing playable={ready()} title={title()} channel={channel()} thumbnail={thumbnail()} />}
           </If>
         </If>
       </If>
@@ -65,7 +66,7 @@ export function WatchPage(props: { target: WatchTarget }) {
   );
 }
 
-function Playing(props: { playable: Playable; title: string; channel: string }) {
+function Playing(props: { playable: Playable; title: string; channel: string; thumbnail: string }) {
   const win = currentWindow();
   let player: NativeComponentRef | undefined;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -151,6 +152,9 @@ function Playing(props: { playable: Playable; title: string; channel: string }) 
         <Player
           ref={(node) => (player = node)}
           source={props.playable.source}
+          title={props.title}
+          channel={props.channel}
+          thumbnail={props.thumbnail}
           accessibilityLabel={props.title}
           onState={(e) => {
             state.set(e.state);

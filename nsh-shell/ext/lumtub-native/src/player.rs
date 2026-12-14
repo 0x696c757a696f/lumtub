@@ -11,7 +11,8 @@
 //! view in pixels (`d3d11-composition-size`).
 //!
 //! Props: `source`, the number of a video resolved by `YouTube.resolve` or
-//! `Bench.video` (null stops). Commands: `toggle`, `seek` (`{seconds}`),
+//! `Bench.video` (null stops); `title`, `channel` and `thumbnail`, what the
+//! system's media controls show (`smtc.rs`). Commands: `toggle`, `seek` (`{seconds}`),
 //! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `speed` (`{value}`).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
@@ -29,7 +30,7 @@
 
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -45,6 +46,7 @@ use serde_json::json;
 
 use crate::mpv::{self, Mpv};
 use crate::search::clock;
+use crate::smtc::{MediaControls, Shown};
 use crate::stream;
 
 /// How long dropping the player waits for its event thread.
@@ -61,6 +63,13 @@ const CACHE_WAIT: u64 = 4;
 const SEEKING: u64 = 5;
 const EOF: u64 = 6;
 const CACHE_TIME: u64 = 7;
+
+/// How often the media controls' timeline moves.
+const TIMELINE_EVERY: Duration = Duration::from_secs(1);
+
+/// The system's media controls, made on the UI thread once the window
+/// shows, updated from the event thread.
+type Media = Arc<Mutex<Option<Arc<MediaControls>>>>;
 
 /// The swap chain's size before the view is placed: mpv needs one to
 /// start its video output.
@@ -132,6 +141,7 @@ struct Running {
     /// dropped.
     generation: Arc<AtomicU64>,
     handoff: Arc<Handoff>,
+    media: Media,
 }
 
 /// The visuals the picture shows in: `outer` clips to what the view's
@@ -151,6 +161,7 @@ struct Player {
     /// The size last asked of mpv, in pixels.
     asked: (i32, i32),
     placed: Option<Placement>,
+    shown: Shown,
 }
 
 impl Player {
@@ -163,6 +174,7 @@ impl Player {
             swap: None,
             asked: FIRST_SIZE,
             placed: None,
+            shown: Shown::default(),
         }
     }
 
@@ -196,6 +208,18 @@ impl Player {
             .command(&["loadfile", &addresses.video, "replace", "-1", &options])
         {
             self.state("error", Some("The video could not be opened."));
+        }
+    }
+
+    /// The media controls, made once the window shows; what they show.
+    fn media(&mut self) {
+        let Some(running) = &self.running else { return };
+        let mut media = running.media.lock().expect("lock poisoned by a panic");
+        if media.is_none() {
+            *media = MediaControls::new(Arc::clone(&running.mpv)).map(Arc::new);
+        }
+        if let Some(controls) = media.as_ref() {
+            controls.show(&self.shown);
         }
     }
 
@@ -331,19 +355,21 @@ fn start(context: &ComponentContext) -> Option<Running> {
     let stop = Arc::new(AtomicBool::new(false));
     let generation = Arc::new(AtomicU64::new(0));
     let handoff = Arc::new(Handoff::default());
+    let media: Media = Arc::new(Mutex::new(None));
     let (done, finished) = mpsc::channel();
     let thread = {
-        let (mpv, stop, generation, handoff, context) = (
+        let (mpv, stop, generation, handoff, media, context) = (
             Arc::clone(&mpv),
             Arc::clone(&stop),
             Arc::clone(&generation),
             Arc::clone(&handoff),
+            Arc::clone(&media),
             context.clone(),
         );
         std::thread::Builder::new()
             .name("lumtub-mpv-events".into())
             .spawn(move || {
-                events(&mpv, &stop, &generation, &handoff, &context);
+                events(&mpv, &stop, &generation, &handoff, &media, &context);
                 let _ = done.send(());
             })
             .ok()?
@@ -355,6 +381,7 @@ fn start(context: &ComponentContext) -> Option<Running> {
         finished,
         generation,
         handoff,
+        media,
     })
 }
 
@@ -372,6 +399,7 @@ struct Seen {
     buffered: f64,
     last_state: &'static str,
     last_progress: Option<Instant>,
+    last_timeline: Option<Instant>,
 }
 
 impl Seen {
@@ -394,8 +422,10 @@ fn events(
     stop: &AtomicBool,
     generation: &AtomicU64,
     handoff: &Handoff,
+    media: &Media,
     context: &ComponentContext,
 ) {
+    let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
     let mut swap_chain = 0;
     while !stop.load(Ordering::SeqCst) {
@@ -457,10 +487,24 @@ fn events(
         if state != seen.last_state {
             seen.last_state = state;
             context.emit("state", json!({"state": state}));
+            if let Some(controls) = controls() {
+                controls.state(state);
+            }
         }
         let due = seen
             .last_progress
             .is_none_or(|at| at.elapsed() >= PROGRESS_EVERY);
+        let timeline_due = seen
+            .last_timeline
+            .is_none_or(|at| at.elapsed() >= TIMELINE_EVERY);
+        if timeline_due
+            && seen.loaded
+            && seen.duration > 0.0
+            && let Some(controls) = controls()
+        {
+            seen.last_timeline = Some(Instant::now());
+            controls.timeline(seen.position, seen.duration);
+        }
         if due && seen.loaded {
             seen.last_progress = Some(Instant::now());
             context.emit(
@@ -519,6 +563,7 @@ impl NativeComponent for Player {
 
     fn placed(&mut self, at: Option<Placement>) {
         self.adopt_swap_chain();
+        self.media();
         self.placed = at;
         if let Some(at) = at {
             self.resize(at.size);
@@ -527,6 +572,18 @@ impl NativeComponent for Player {
     }
 
     fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {
+        let text = || {
+            value
+                .and_then(JsonValue::as_str)
+                .map(|t| t.chars().take(300).collect::<String>())
+                .unwrap_or_default()
+        };
+        match name {
+            "title" => self.shown.title = text(),
+            "channel" => self.shown.channel = text(),
+            "thumbnail" => self.shown.thumbnail = text(),
+            _ => {}
+        }
         if name == "source" {
             let source = value
                 .and_then(JsonValue::as_f64)
@@ -587,6 +644,12 @@ impl Drop for Player {
             running.mpv.wakeup();
             if running.finished.recv_timeout(STOP_WAIT).is_ok() {
                 let _ = running.thread.join();
+                // The controls' handlers hold libmpv: they go before it.
+                running
+                    .media
+                    .lock()
+                    .expect("lock poisoned by a panic")
+                    .take();
                 match Arc::try_unwrap(running.mpv) {
                     Ok(mpv) => mpv.destroy(),
                     Err(_) => log::warn!("player: libmpv still in use; left running"),

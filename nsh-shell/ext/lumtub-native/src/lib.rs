@@ -13,6 +13,8 @@ mod player;
 mod search;
 mod skin_theme;
 mod skins;
+#[cfg(windows)]
+mod smtc;
 mod stream;
 mod youtube;
 mod ytdlp;

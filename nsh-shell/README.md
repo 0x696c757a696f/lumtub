@@ -31,5 +31,5 @@ nsh package --target windows   # then put libmpv-2.dll beside Lumtub.exe
 - yt-dlp is the Flutter app's copy (its components folder): open Lumtub once
   to install it. No proxy is passed to it or to mpv yet.
 - The player is Windows only.
-- No media keys (SMTC). Settings has only the skin, the interface language
-  and the font so far.
+- Media keys (SMTC) are Windows only, like the player. Settings has only the
+  skin, the interface language and the font so far.

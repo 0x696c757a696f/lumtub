@@ -33,12 +33,16 @@ const _properties = [
 
 /// Live decoder and network figures over the video, refreshed every second.
 class PlayerStats extends StatefulWidget {
-  const PlayerStats({super.key, required this.player, this.range});
+  const PlayerStats({super.key, required this.player, this.range, this.refreshRange});
   final Player player;
 
   /// How the picture's range reaches the screen, as last found out; read
   /// at each refresh.
   final DynamicRange Function()? range;
+
+  /// Reads again what the screen shows of an HDR picture; called every
+  /// few seconds while the figures are open.
+  final Future<void> Function()? refreshRange;
 
   @override
   State<PlayerStats> createState() => _PlayerStatsState();
@@ -48,12 +52,16 @@ class _PlayerStatsState extends State<PlayerStats> {
   Map<String, String> _values = const {};
   Timer? _timer;
   bool _reading = false;
+  int _ticks = 0;
 
   @override
   void initState() {
     super.initState();
     unawaited(_read());
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_read()));
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      unawaited(_read());
+      if (++_ticks % 3 == 0) unawaited(widget.refreshRange?.call());
+    });
   }
 
   @override

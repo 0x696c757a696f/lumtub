@@ -152,6 +152,11 @@ The changes, marked "Lumtub" in the code:
   output the view's shape (`canvas_aspect`, 0 while picture in picture
   composites): the subtitles' canvas is the player, so a portrait video's
   subtitles use the bars beside it.
+  `Layer.EdrHeadroom` says whether the screen can show HDR video
+  (`AVPlayer.eligibleForHDRPlayback`, `potentialEDRHeadroom`);
+  `Layer.EdrNow` (`currentEDRHeadroom`, iOS 16 and later) whether it shows
+  HDR now, and `Layer.LowPower` whether Low Power Mode keeps it in standard
+  range, for the decoding status.
 - `video_texture.dart`: an `aspectRatio` of 0 shows the texture by its own
   shape. Lumtub draws the picture the player's shape while libmpv draws
   subtitles on the desktop (`VideoOutputSize.canvas`), so libass can put

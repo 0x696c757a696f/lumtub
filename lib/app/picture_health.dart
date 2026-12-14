@@ -997,6 +997,20 @@ extension PictureHealth on AppController {
     }
   }
 
+  /// Reads again what the screen shows of an HDR picture, for the
+  /// decoding status while it is open: the system turns HDR on a moment
+  /// after the first frame, and off again in Low Power Mode or when the
+  /// device is hot.
+  Future<void> refreshDynamicRange() async {
+    final platform = player?.platform;
+    if (platform is! NativePlayer || !dynamicRange.hdr || _disposed) return;
+    final range = await _readDynamicRange(platform);
+    if (_disposed) return;
+    if (range.output != dynamicRange.output || range.transfer != dynamicRange.transfer) {
+      _update(() => dynamicRange = range);
+    }
+  }
+
   /// The picture's range as it reaches the screen, for the decoding
   /// status. Shown as HDR only where Android 14 or later says the screen
   /// is brighter than standard white now.
@@ -1046,11 +1060,40 @@ extension PictureHealth on AppController {
                   ? DynamicRangeOutput.nativeHdr
                   : DynamicRangeOutput.sdr);
     }
-    // iOS: the frames go to the system's video layer as they are; whether
-    // it shows them as HDR is not read here.
+    // iOS: the frames go to the system's video layer as they are, tagged
+    // PQ or HLG, and iOS shows them as HDR where it can. The screen's
+    // headroom now says whether it does: above 1 while HDR is shown, 1
+    // when iOS maps the picture to standard range (Low Power Mode, heat,
+    // a screen without HDR). Before iOS 16 it is not known.
     if (Platform.isIOS) {
+      final headroom = await VideoController.edrHeadroom();
+      final now = headroom > 1.01 ? await VideoController.displayHdrSdrRatio() : 1.0;
+      final output = now == null
+          ? DynamicRangeOutput.unknown
+          : now > 1.01
+              ? DynamicRangeOutput.nativeHdr
+              : DynamicRangeOutput.hdrToSdr;
+      if (output != _rangeLogged) {
+        _rangeLogged = output;
+        final lowPower = await VideoController.lowPower();
+        final how = headroom <= 1.01
+            ? 'the screen shows no HDR video; iOS maps it to standard range'
+            : now == null
+                ? 'shown in the system video layer; iOS before 16 does not say how'
+                : now > 1.01
+                    ? 'shown as HDR (headroom ${now.toStringAsFixed(1)} '
+                        'of ${headroom.toStringAsFixed(1)})'
+                    : 'iOS shows it in standard range now '
+                        '(headroom 1 of ${headroom.toStringAsFixed(1)})'
+                        '${lowPower ? '; Low Power Mode is on' : ''}';
+        logInfo('HDR ($transfer) on iOS: $how');
+      }
       return DynamicRange(
-          transfer: transfer, primaries: primaries, path: DynamicRangePath.systemLayer);
+          transfer: transfer,
+          primaries: primaries,
+          screen: headroom > 1.01 ? const ['pq', 'hlg'] : const [],
+          path: DynamicRangePath.systemLayer,
+          output: output);
     }
     return DynamicRange(
         transfer: transfer,
@@ -1065,6 +1108,7 @@ extension PictureHealth on AppController {
   /// subtitles come back with the next video, [_resetSubtitleFont]).
   Future<void> _hdrDecodingBack(Player player) async {
     _hardwareRetried = false;
+    _rangeLogged = null;
     _directLeft = false;
     _hwdecBeforeDirect = null;
     // macOS: the next video stays in the system video layer where it may,

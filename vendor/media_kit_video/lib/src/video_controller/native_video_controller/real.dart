@@ -572,14 +572,27 @@ class NativeVideoController extends PlatformVideoController {
     }
   }
 
-  /// Lumtub: how much brighter than standard white the Mac's screen shows
-  /// now: above 1 while it shows HDR (EDR) content.
-  static Future<double> edrNow() async {
-    if (!Platform.isMacOS) return 1;
+  /// Lumtub: how much brighter than standard white the Mac's, iPhone's or
+  /// iPad's screen shows now: above 1 while it shows HDR (EDR) content;
+  /// null where the system does not say (iOS before 16).
+  static Future<double?> edrNow() async {
+    if (!Platform.isMacOS && !Platform.isIOS) return 1;
     try {
-      return (await _channel.invokeMethod<num>('Layer.EdrNow'))?.toDouble() ?? 1;
+      final now = await _channel.invokeMethod<num>('Layer.EdrNow');
+      return Platform.isMacOS ? now?.toDouble() ?? 1 : now?.toDouble();
     } catch (_) {
-      return 1;
+      return Platform.isMacOS ? 1 : null;
+    }
+  }
+
+  /// Lumtub: whether the iPhone or iPad is in Low Power Mode, in which iOS
+  /// shows HDR video in standard range; false elsewhere.
+  static Future<bool> lowPower() async {
+    if (!Platform.isIOS) return false;
+    try {
+      return await _channel.invokeMethod<bool>('Layer.LowPower') ?? false;
+    } catch (_) {
+      return false;
     }
   }
 

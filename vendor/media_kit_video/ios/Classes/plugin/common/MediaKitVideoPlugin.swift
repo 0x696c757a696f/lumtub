@@ -100,6 +100,17 @@ public class MediaKitVideoPlugin: NSObject, FlutterPlugin {
         if #available(iOS 16.0, *) { return result(Double(UIScreen.main.potentialEDRHeadroom)) }
         return result(2.0)
       }
+      // Lumtub: how much brighter than standard white the screen shows
+      // now: above 1 while the system shows HDR video on it, 1 when it maps
+      // it to standard range (Low Power Mode, heat, a screen without HDR).
+      // Not known before iOS 16.
+      if method == "Layer.EdrNow" {
+        if #available(iOS 16.0, *) { return result(Double(UIScreen.main.currentEDRHeadroom)) }
+        return result(nil)
+      }
+      if method == "Layer.LowPower" {
+        return result(ProcessInfo.processInfo.isLowPowerModeEnabled)
+      }
       guard let handleStr = args["handle"] as? String, let handle = Int64(handleStr) else {
         return result(FlutterError(code: "handle", message: "handle must be an Int64", details: nil))
       }

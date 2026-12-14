@@ -1120,7 +1120,10 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
             child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.topLeft,
-                child: PlayerStats(player: _player, range: () => _c.dynamicRange)),
+                child: PlayerStats(
+                    player: _player,
+                    range: () => _c.dynamicRange,
+                    refreshRange: _c.refreshDynamicRange)),
           ),
         ),
       ),

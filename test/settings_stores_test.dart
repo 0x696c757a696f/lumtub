@@ -82,6 +82,13 @@ void main() {
     expect((await tv.load()).learningMode, isTrue);
   });
 
+  test('the bell count is on for files saved before it, and an off is kept', () async {
+    expect(AppPreferences.fromJson({'hideShorts': true}).bellCount, isTrue);
+    final store = AppPreferencesStore(directories);
+    await store.save(const AppPreferences(bellCount: false));
+    expect((await store.load()).bellCount, isFalse);
+  });
+
   test('saves round trip and leave no temporary file', () async {
     final store = AppPreferencesStore(directories);
     await store.save(const AppPreferences(hideShorts: true, seekSeconds: 9));

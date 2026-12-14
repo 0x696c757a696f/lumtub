@@ -1,0 +1,24 @@
+{
+  "name": "Lumtub",
+  "id": "io.github.lumtub.nsh",
+  "version": "0.0.1",
+  "build": 1,
+  "dependencies": {
+    "lumtub-native": {
+      "path": "ext/lumtub-native"
+    }
+  },
+  "theme": "themes/mint.json",
+  "appearance": "system",
+  "window": {
+    "title": "Lumtub",
+    "defaultSize": { "width": 1100, "height": 720 },
+    "minSize": { "width": 640, "height": 420 },
+    "titleBar": { "style": "hidden", "height": 44 }
+  },
+  "capabilities": {
+    "network": {
+      "hosts": ["i.ytimg.com"]
+    }
+  }
+}

@@ -273,13 +273,13 @@ static RUNTIME: LazyLock<Runtime> = LazyLock::new(|| {
         .build()
         .expect("HTTP runtime")
 });
-pub(crate) fn runtime() -> &'static Runtime {
+pub fn runtime() -> &'static Runtime {
     &RUNTIME
 }
 
 /// The body of [response], or None when it fails or passes
 /// [crate::taste::MAX_BODY].
-pub(crate) async fn read_capped(mut response: reqwest::Response) -> Option<Vec<u8>> {
+pub async fn read_capped(mut response: reqwest::Response) -> Option<Vec<u8>> {
     let most = crate::taste::MAX_BODY;
     if response.content_length().is_some_and(|n| n > most as u64) {
         return None;
@@ -295,7 +295,10 @@ pub(crate) async fn read_capped(mut response: reqwest::Response) -> Option<Vec<u
 }
 
 /// The client every request goes through, on the app's proxy and DNS.
-pub(crate) fn client() -> reqwest::Client {
+/// Public for Rust hosts that link the core directly (the NSH shell in
+/// `nsh-shell/ext`), so their requests keep the same TLS, proxy and DNS
+/// rules as the app's.
+pub fn client() -> reqwest::Client {
     CLIENT.read().expect("lock poisoned by a panic").clone()
 }
 

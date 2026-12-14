@@ -1,0 +1,33 @@
+// The ui layer's scales. Colours and radii are theme tokens made from the
+// skin (`themes/*.json`, `ext/lumtub-native/src/skin_theme.rs`) and are
+// named through classes (`bg-card`, `rounded-(--radius)`), so a skin change
+// (`setTheme`) recolours every view in place. Where each value comes from:
+// DESIGN.md.
+
+import { reduceMotion } from "nsh";
+
+/** Spacing steps, in points (the Flutter app's 4-point grid). */
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+
+/** Text sizes, in points (the Flutter app's `TextTheme` on desktop). */
+export const type = { caption: 12, body: 14, title: 16, heading: 20 } as const;
+
+/** Control heights, in points. */
+export const control = { sm: 28, md: 36 } as const;
+
+/** The smallest press target, in points; a smaller control widens its
+ * target with `hitSlop` and keeps its drawn size. */
+export const pressTarget = 40;
+
+/** Durations, in milliseconds (the Flutter app's `Motion` tokens). */
+export const motion = { fast: 120, normal: 200, slow: 320 } as const;
+
+/** A duration of [motion], 0 while the system asks for less motion. */
+export function duration(name: keyof typeof motion): number {
+  return reduceMotion() ? 0 : motion[name];
+}
+
+/** The `hitSlop` that grows a control of [size] points to [pressTarget]. */
+export function slopFor(size: number): number {
+  return Math.max(0, Math.ceil((pressTarget - size) / 2));
+}

@@ -1,0 +1,259 @@
+//! What the player plays: the core's quick start (`lumtub_core::quick`,
+//! YouTube's `/player` answer for a client whose addresses need no
+//! JavaScript) with the formats the core's playback rules pick.
+//!
+//! Stream addresses stay in Rust: TSX gets a numbered [Playable] and hands
+//! its number to the player component, which looks the addresses up here.
+//! They are never logged or written to disk (SECURE-CODING rule 25,
+//! PERFORMANCE.md section 4).
+
+use std::collections::VecDeque;
+use std::sync::{LazyLock, Mutex};
+use std::time::{Duration, Instant};
+
+use lumtub_core::format_policy::Settings;
+use lumtub_core::quick;
+use nsh_core::prelude::*;
+use serde_json::Value;
+
+/// How many resolved videos are kept for the player; the oldest goes first.
+const KEPT: usize = 8;
+
+// Read by the player, which is Windows-only so far.
+#[cfg_attr(not(windows), allow(dead_code))]
+/// How long a resolved address is used. YouTube's last about six hours;
+/// the player asks again after this, well inside that.
+const FRESH: Duration = Duration::from_secs(4 * 60 * 60);
+
+/// A video ready for the player.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct Playable {
+    /// What the player's `source` prop takes.
+    pub source: f64,
+    /// The title from YouTube's answer.
+    pub title: String,
+    /// The picture's height, such as 1080.
+    pub height: f64,
+    /// The video codec, such as `avc1.640028`.
+    pub codec: String,
+    /// The length in seconds, when given.
+    pub seconds: Option<f64>,
+}
+
+// Read by the player, which is Windows-only so far.
+#[cfg_attr(not(windows), allow(dead_code))]
+/// The addresses of one resolved video.
+#[derive(Clone)]
+pub(crate) struct Addresses {
+    pub(crate) video: String,
+    /// None for a single file that holds both (a local test video).
+    pub(crate) audio: Option<String>,
+    pub(crate) user_agent: String,
+}
+
+// Read by the player, which is Windows-only so far.
+#[cfg_attr(not(windows), allow(dead_code))]
+struct Kept {
+    number: u64,
+    made: Instant,
+    addresses: Addresses,
+}
+
+struct Store {
+    next: u64,
+    kept: VecDeque<Kept>,
+}
+
+/// The resolved videos, newest last. Locked only for a lookup or an
+/// insert, never across an await.
+static STORE: LazyLock<Mutex<Store>> = LazyLock::new(|| {
+    Mutex::new(Store {
+        next: 1,
+        kept: VecDeque::new(),
+    })
+});
+
+/// Keeps [addresses] and gives the number the player asks with.
+pub(crate) fn keep(addresses: Addresses) -> u64 {
+    let mut store = STORE.lock().expect("lock poisoned by a panic");
+    let number = store.next;
+    store.next += 1;
+    if store.kept.len() >= KEPT {
+        store.kept.pop_front();
+    }
+    store.kept.push_back(Kept {
+        number,
+        made: Instant::now(),
+        addresses,
+    });
+    number
+}
+
+// Read by the player, which is Windows-only so far.
+#[cfg_attr(not(windows), allow(dead_code))]
+/// The addresses kept under [number], none when unknown or too old.
+pub(crate) fn addresses(number: u64) -> Option<Addresses> {
+    let store = STORE.lock().expect("lock poisoned by a panic");
+    store
+        .kept
+        .iter()
+        .find(|k| k.number == number && k.made.elapsed() < FRESH)
+        .map(|k| k.addresses.clone())
+}
+
+/// The playback rules for a display of [width] x [height] physical
+/// pixels: the automatic cap of format_policy.rs (the tallest 16:9 picture
+/// it shows, 1080p until VP9 or AV1 is verified in hardware), as the app
+/// applies it.
+pub(crate) fn settings(width: u32, height: u32) -> Settings {
+    let mut settings = Settings {
+        displays: if width > 0 && height > 0 {
+            vec![[width, height]]
+        } else {
+            Vec::new()
+        },
+        ..Settings::default()
+    };
+    settings.max_height = settings.display_height();
+    settings
+}
+
+/// The two formats [info] (the core's yt-dlp-shaped answer) asks for, as a
+/// [Playable] without its number and the addresses; none when it does not
+/// hold a video and an audio format with plain addresses.
+pub(crate) fn pick(info: &Value) -> Option<(Playable, Addresses)> {
+    let formats = info.get("requested_formats")?.as_array()?;
+    fn url(format: &Value) -> Option<&str> {
+        format
+            .get("url")?
+            .as_str()
+            .filter(|u| u.starts_with("https://"))
+    }
+    let video = formats
+        .iter()
+        .find(|f| f.get("acodec").and_then(Value::as_str) == Some("none"))?;
+    let audio = formats
+        .iter()
+        .find(|f| f.get("vcodec").and_then(Value::as_str) == Some("none"))?;
+    let user_agent = info
+        .pointer("/http_headers/User-Agent")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let playable = Playable {
+        source: 0.0,
+        title: info
+            .get("title")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .chars()
+            .take(300)
+            .collect(),
+        height: video.get("height").and_then(Value::as_f64).unwrap_or(0.0),
+        codec: video
+            .get("vcodec")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        seconds: info.get("duration").and_then(Value::as_f64),
+    };
+    let addresses = Addresses {
+        video: url(video)?.to_owned(),
+        audio: Some(url(audio)?.to_owned()),
+        user_agent: user_agent.to_owned(),
+    };
+    Some((playable, addresses))
+}
+
+/// The primary screen in physical pixels, which caps the height picked;
+/// `(0, 0)` (no cap from the screen) where it is not read yet.
+pub(crate) fn screen() -> (u32, u32) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN,
+        };
+        // SAFETY: GetSystemMetrics takes a constant and reads no memory of ours.
+        let (width, height) =
+            unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+        (width.max(0) as u32, height.max(0) as u32)
+    }
+    #[cfg(not(windows))]
+    {
+        (0, 0)
+    }
+}
+
+/// [pick] for YouTube's `/player` answer [player] under [settings].
+pub(crate) fn from_player(player: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
+    pick(&quick::info(player, settings)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn info() -> Value {
+        json!({
+            "title": "A video",
+            "duration": 61,
+            "http_headers": {"User-Agent": "UA"},
+            "requested_formats": [
+                {"url": "https://v.example/video", "vcodec": "avc1.640028", "acodec": "none", "height": 1080},
+                {"url": "https://v.example/audio", "vcodec": "none", "acodec": "mp4a.40.2"}
+            ]
+        })
+    }
+
+    #[test]
+    fn the_requested_formats_are_picked() {
+        let (playable, addresses) = pick(&info()).expect("a pick");
+        assert_eq!(playable.title, "A video");
+        assert_eq!(playable.height, 1080.0);
+        assert_eq!(playable.codec, "avc1.640028");
+        assert_eq!(playable.seconds, Some(61.0));
+        assert_eq!(addresses.video, "https://v.example/video");
+        assert_eq!(addresses.audio.as_deref(), Some("https://v.example/audio"));
+        assert_eq!(addresses.user_agent, "UA");
+    }
+
+    #[test]
+    fn plain_http_and_missing_parts_are_refused() {
+        let mut plain = info();
+        plain["requested_formats"][0]["url"] = json!("http://v.example/video");
+        assert!(pick(&plain).is_none());
+        let mut lone = info();
+        lone["requested_formats"]
+            .as_array_mut()
+            .expect("array")
+            .pop();
+        assert!(pick(&lone).is_none());
+        assert!(pick(&json!({})).is_none());
+    }
+
+    #[test]
+    fn the_store_keeps_the_newest() {
+        let first = keep(Addresses {
+            video: "https://v.example/0".into(),
+            audio: None,
+            user_agent: String::new(),
+        });
+        for n in 1..=KEPT {
+            keep(Addresses {
+                video: format!("https://v.example/{n}"),
+                audio: None,
+                user_agent: String::new(),
+            });
+        }
+        assert!(addresses(first).is_none());
+        assert!(addresses(first + KEPT as u64).is_some());
+        assert!(addresses(u64::MAX).is_none());
+    }
+
+    #[test]
+    fn a_1440p_screen_is_capped_at_1080p_without_modern_hardware_decoding() {
+        assert_eq!(settings(2560, 1440).max_height, 1080);
+        assert_eq!(settings(1280, 720).max_height, 720);
+    }
+}

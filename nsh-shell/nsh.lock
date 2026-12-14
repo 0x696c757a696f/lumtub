@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "lumtub-native",
+      "version": "0.1.0",
+      "path": "ext/lumtub-native",
+      "module": "lumtub-native"
+    }
+  ]
+}

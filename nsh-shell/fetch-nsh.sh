@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Checks out NSH at the commit NSH_COMMIT names into .nsh-src (the crates
+# ext/lumtub-native builds against) and, with --cli, installs its `nsh` CLI
+# from the same source, as the CLI requires.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+commit="$(tr -d '[:space:]' < "$here/NSH_COMMIT")"
+case "$commit" in
+  *[!0-9a-f]*|"") echo "NSH_COMMIT is not a commit hash" >&2; exit 1 ;;
+esac
+src="$here/.nsh-src"
+if [ ! -d "$src/.git" ]; then
+  git init -q "$src"
+  git -C "$src" remote add origin https://github.com/longbridge/nsh.git
+fi
+if [ "$(git -C "$src" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$commit" ]; then
+  git -C "$src" fetch -q --depth 1 origin "$commit"
+  git -C "$src" checkout -q --detach FETCH_HEAD
+fi
+if [ "${1:-}" = "--cli" ]; then
+  cargo install --locked --path "$src/crates/nsh-cli" --root "${NSH_CLI_ROOT:-$here/.nsh-cli}"
+fi

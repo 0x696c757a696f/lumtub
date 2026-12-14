@@ -1,0 +1,175 @@
+name: NSH shell
+
+# The NSH test shell (nsh-shell/, never merged into main): its Rust tests,
+# then on Windows its TypeScript check, its headless app tests, its package,
+# and a measurement against the Flutter app's latest release on the same
+# machine (nsh-shell/ci/measure.ps1). Runs only for the test branch.
+on:
+  push:
+    branches: [claude/project-thread-ljn1k3]
+    paths:
+      - 'nsh-shell/**'
+      - 'native/lumtub_core/**'
+      - 'skins/**'
+      - '.github/workflows/nsh-shell.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: nsh-shell-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The Flutter app measured against: the latest release's Windows x64 zip,
+  # with the SHA-256 GitHub lists for it.
+  COMPARE_URL: https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.92-c57bce2/Lumtub_0.2.92-c57bce2_windows-x64.zip
+  COMPARE_SHA256: 60fe0ed9a02cd1bc57b4ade1aba66bf55c865a4e4438932148ebbb7d247f8010
+
+jobs:
+  rust:
+    name: Rust tests and the test video
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: NSH source
+        run: nsh-shell/fetch-nsh.sh
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: nsh-shell/ext/lumtub-native -> target
+
+      - name: Tests (lumtub-native)
+        working-directory: nsh-shell/ext/lumtub-native
+        run: cargo test --locked
+
+      # The same kind of clip as build.yml's: 1080p30 H.264 with sound,
+      # made with Ubuntu's own ffmpeg.
+      - name: Test video
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=30 -f lavfi -i sine=frequency=440 \
+            -t 75 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -shortest "$RUNNER_TEMP/test.mp4"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nsh-test-video
+          path: ${{ runner.temp }}/test.mp4
+          retention-days: 3
+
+  windows:
+    name: Windows package and measurement
+    needs: rust
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: NSH source
+        shell: bash
+        run: nsh-shell/fetch-nsh.sh
+
+      # The CLI is built from the same checkout, at the same path, as the
+      # crates the app builds against: the CLI requires that.
+      - name: Cache the nsh CLI
+        id: cli
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: nsh-shell/.nsh-cli
+          key: nsh-cli-windows-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+
+      - name: Build the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        shell: bash
+        run: nsh-shell/fetch-nsh.sh --cli
+
+      - name: Put the CLI on the path
+        shell: bash
+        run: echo "$GITHUB_WORKSPACE/nsh-shell/.nsh-cli/bin" >> "$GITHUB_PATH"
+
+      - name: Type check
+        working-directory: nsh-shell
+        run: nsh check
+
+      - name: Package
+        working-directory: nsh-shell
+        run: nsh package --target windows --out dist
+
+      # Pictures need a real window: the platform draws them.
+      - name: Pictures
+        continue-on-error: true
+        working-directory: nsh-shell
+        shell: bash
+        run: |
+          mkdir -p shots
+          nsh test review --target windows
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nsh-shell-pictures
+          path: nsh-shell/shots
+          if-no-files-found: ignore
+
+      - name: Flutter app and libmpv
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $zip = Join-Path $env:RUNNER_TEMP 'flutter.zip'
+          Invoke-WebRequest -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri $env:COMPARE_URL -OutFile $zip
+          $sum = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($sum -ne $env:COMPARE_SHA256) { throw "The Flutter release zip has SHA-256 $sum, not $env:COMPARE_SHA256." }
+          $flutter = Join-Path $env:RUNNER_TEMP 'flutter'
+          Expand-Archive -LiteralPath $zip -DestinationPath $flutter
+          $flutterExe = Get-ChildItem -LiteralPath $flutter -Recurse -File -Filter 'lumtub.exe' | Select-Object -First 1
+          $nshExe = Get-ChildItem -LiteralPath 'nsh-shell/dist' -Recurse -File -Filter 'Lumtub.exe' |
+            Where-Object { Test-Path (Join-Path $_.DirectoryName 'nsh') } | Select-Object -First 1
+          if (-not $flutterExe) { throw 'The Flutter zip has no lumtub.exe.' }
+          if (-not $nshExe) { throw 'The package has no Lumtub.exe beside an nsh folder.' }
+          # The same libmpv for both: the one the Flutter release ships.
+          $mpv = Get-ChildItem -LiteralPath $flutterExe.DirectoryName -Recurse -File -Filter 'libmpv-2.dll' | Select-Object -First 1
+          if (-not $mpv) { throw 'The Flutter zip has no libmpv-2.dll.' }
+          Copy-Item -LiteralPath $mpv.FullName -Destination $nshExe.DirectoryName
+          "FLUTTER_EXE=$($flutterExe.FullName)" | Add-Content -LiteralPath $env:GITHUB_ENV
+          "NSH_EXE=$($nshExe.FullName)" | Add-Content -LiteralPath $env:GITHUB_ENV
+          "NSH_APP_DIR=$($nshExe.DirectoryName)" | Add-Content -LiteralPath $env:GITHUB_ENV
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nsh-test-video
+          path: ${{ runner.temp }}/video
+
+      - name: Measure
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'results'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          ./nsh-shell/ci/measure.ps1 -NshExe $env:NSH_EXE -FlutterExe $env:FLUTTER_EXE `
+            -Video (Join-Path $env:RUNNER_TEMP 'video/test.mp4') -Out (Join-Path $out 'measure.json')
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nsh-shell-measure
+          path: ${{ runner.temp }}/results
+          if-no-files-found: ignore
+
+      - name: App tests (headless)
+        if: ${{ !cancelled() }}
+        working-directory: nsh-shell
+        run: nsh test App.test.tsx
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Lumtub-nsh-windows-x64
+          path: ${{ env.NSH_APP_DIR }}
+          retention-days: 14

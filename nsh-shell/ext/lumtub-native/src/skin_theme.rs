@@ -1,0 +1,358 @@
+//! Lumtub skins (skins/<id>/skin.jsonc) as NSH themes: the colours and
+//! radii of each side of a skin turned into the theme tokens the shell's
+//! `ui` layer draws with (`nsh.json` `"theme"`), derived the way
+//! lib/ui/palettes.dart derives the Flutter app's colour scheme, so a skin
+//! looks the same in both. Pictures, patterns, glass and fonts are not
+//! carried over yet.
+//!
+//! `cargo test` checks that the committed theme of the default skin
+//! (`themes/mint.json`) is what this makes, and that every skin in the
+//! repository converts with readable text.
+
+use lumtub_core::skin_tsx;
+use serde_json::{Map, Value, json};
+
+/// An sRGB colour with alpha, each 0..=1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Color {
+    r: f64,
+    g: f64,
+    b: f64,
+    a: f64,
+}
+
+impl Color {
+    const BLACK: Color = Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    };
+    const WHITE: Color = Color {
+        r: 1.0,
+        g: 1.0,
+        b: 1.0,
+        a: 1.0,
+    };
+
+    /// `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA` or `transparent`.
+    pub(crate) fn parse(text: &str) -> Option<Color> {
+        if text == "transparent" {
+            return Some(Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.0,
+            });
+        }
+        let hex = text.strip_prefix('#')?;
+        if !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        let digits: Vec<u8> = match hex.len() {
+            3 | 4 => hex.chars().flat_map(|c| [c, c]).map(|c| c as u8).collect(),
+            6 | 8 => hex.bytes().collect(),
+            _ => return None,
+        };
+        let byte = |i: usize| -> Option<f64> {
+            let pair = std::str::from_utf8(digits.get(i..i + 2)?).ok()?;
+            Some(f64::from(u8::from_str_radix(pair, 16).ok()?) / 255.0)
+        };
+        Some(Color {
+            r: byte(0)?,
+            g: byte(2)?,
+            b: byte(4)?,
+            a: if digits.len() == 8 { byte(6)? } else { 1.0 },
+        })
+    }
+
+    /// `#rrggbb`, or `#rrggbbaa` when not opaque.
+    fn hex(self) -> String {
+        let byte = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+        if byte(self.a) == 255 {
+            format!(
+                "#{:02x}{:02x}{:02x}",
+                byte(self.r),
+                byte(self.g),
+                byte(self.b)
+            )
+        } else {
+            format!(
+                "#{:02x}{:02x}{:02x}{:02x}",
+                byte(self.r),
+                byte(self.g),
+                byte(self.b),
+                byte(self.a)
+            )
+        }
+    }
+
+    /// The colour [t] of the way from self to [other], as Color.lerp.
+    fn lerp(self, other: Color, t: f64) -> Color {
+        let mix = |a: f64, b: f64| a + (b - a) * t;
+        Color {
+            r: mix(self.r, other.r),
+            g: mix(self.g, other.g),
+            b: mix(self.b, other.b),
+            a: mix(self.a, other.a),
+        }
+    }
+
+    /// Self drawn at [strength] over the opaque [under].
+    fn over(self, strength: f64, under: Color) -> Color {
+        Color {
+            a: 1.0,
+            ..under.lerp(Color { a: 1.0, ..self }, strength * self.a)
+        }
+    }
+
+    /// WCAG relative luminance.
+    pub(crate) fn luminance(self) -> f64 {
+        let channel = |c: f64| {
+            if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * channel(self.r) + 0.7152 * channel(self.g) + 0.0722 * channel(self.b)
+    }
+}
+
+/// WCAG contrast ratio of two opaque colours.
+pub(crate) fn contrast(a: Color, b: Color) -> f64 {
+    let (x, y) = (a.luminance() + 0.05, b.luminance() + 0.05);
+    x.max(y) / x.min(y)
+}
+
+fn color(side: &Value, key: &str) -> Option<Color> {
+    side.get("colors")?
+        .get(key)?
+        .as_str()
+        .and_then(Color::parse)
+}
+
+fn length(points: f64) -> String {
+    format!("{}px", (points * 100.0).round() / 100.0)
+}
+
+/// The theme tokens of one side (the light or the dark one) of a skin,
+/// read with `skin_tsx::side`; none when it lacks the colours every skin
+/// has (page, text, accent).
+pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
+    let page = Color {
+        a: 1.0,
+        ..color(side, "page")?
+    };
+    let text = color(side, "text")?;
+    let accent = color(side, "accent")?;
+    let strong = side.get("strong").and_then(Value::as_bool) == Some(true);
+    let over = |strength: f64| text.over(strength, page);
+    let card = color(side, "card").map_or(page, |c| c.over(1.0, page));
+    // Black or white on the accent, whichever stands out more, unless the
+    // skin names one.
+    let on_accent = color(side, "onAccent").unwrap_or_else(|| {
+        if contrast(Color::WHITE, accent) >= contrast(Color::BLACK, accent) {
+            Color::WHITE
+        } else {
+            Color::BLACK
+        }
+    });
+    let raised = |strength: f64| card.lerp(text, strength);
+    let muted_text = color(side, "muted").unwrap_or_else(|| over(if strong { 0.85 } else { 0.74 }));
+    let hairline = color(side, "border").unwrap_or_else(|| {
+        if strong {
+            over(0.45)
+        } else {
+            over(if dark { 0.13 } else { 0.12 }).lerp(accent, 0.08)
+        }
+    });
+    let selected = color(side, "selected").unwrap_or_else(|| over(if dark { 0.10 } else { 0.05 }));
+    let on_selected = color(side, "onSelected").unwrap_or(text);
+    let shape = side.get("shape");
+    let radius = |key: &str, fallback: f64| {
+        shape
+            .and_then(|s| s.get(key))
+            .and_then(Value::as_f64)
+            .unwrap_or(fallback)
+            .clamp(0.0, 32.0)
+    };
+    let mut out = Map::new();
+    let mut put = |key: &str, value: Color| {
+        out.insert(key.to_owned(), json!(value.hex()));
+    };
+    put("background", page);
+    put("foreground", text);
+    put("card", card);
+    put("card-foreground", text);
+    put("popover", card);
+    put("popover-foreground", text);
+    put("primary", accent);
+    put("primary-foreground", on_accent);
+    put("secondary", raised(if dark { 0.08 } else { 0.05 }));
+    put("secondary-foreground", text);
+    put("muted", raised(if dark { 0.06 } else { 0.04 }));
+    put("muted-foreground", muted_text);
+    put("accent", over(if dark { 0.10 } else { 0.06 }));
+    put("accent-foreground", text);
+    put("selected", selected);
+    put("selected-foreground", on_selected);
+    put("border", hairline);
+    put(
+        "input",
+        over(if strong {
+            0.75
+        } else if dark {
+            0.45
+        } else {
+            0.52
+        }),
+    );
+    put("ring", accent);
+    out.insert("radius".into(), json!(length(radius("controlRadius", 6.0))));
+    out.insert("radius-lg".into(), json!(length(radius("cardRadius", 8.0))));
+    out.insert(
+        "radius-thumbnail".into(),
+        json!(length(radius("thumbnailRadius", 8.0))),
+    );
+    Some(out)
+}
+
+/// The NSH theme file of the skin whose skin.jsonc text is [source]:
+/// `cssVars.light` and `cssVars.dark` from the skin's two sides (both from
+/// its one side when the skin has a fixed brightness), on desktop.
+pub(crate) fn theme(source: &str) -> Result<Value, String> {
+    let skin = skin_tsx::read(source)?;
+    let fixed = skin
+        .get("brightness")
+        .and_then(Value::as_str)
+        .filter(|b| *b != "auto");
+    let side_of = |mode: &str| {
+        let mode = fixed.unwrap_or(mode);
+        let side = skin_tsx::side(&skin, "desktop", mode);
+        tokens(&side, mode == "dark")
+            .ok_or_else(|| "the skin has no page, text or accent colour".to_owned())
+    };
+    Ok(json!({"cssVars": {"light": side_of("light")?, "dark": side_of("dark")?}}))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    use super::*;
+
+    fn repository() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+    }
+
+    fn pretty(theme: &Value) -> String {
+        format!("{}\n", serde_json::to_string_pretty(theme).expect("JSON"))
+    }
+
+    /// `LUMTUB_WRITE_THEMES=1 cargo test` writes the theme again after a
+    /// change to the skin or to this conversion.
+    #[test]
+    fn the_mint_theme_is_current() {
+        let source =
+            std::fs::read_to_string(repository().join("skins/mint/skin.jsonc")).expect("mint skin");
+        let made = pretty(&theme(&source).expect("mint converts"));
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../themes/mint.json");
+        if std::env::var("LUMTUB_WRITE_THEMES").as_deref() == Ok("1") {
+            std::fs::write(&path, &made).expect("write theme");
+        }
+        let committed = std::fs::read_to_string(&path).unwrap_or_default();
+        assert_eq!(
+            committed, made,
+            "themes/mint.json is out of date: run LUMTUB_WRITE_THEMES=1 cargo test"
+        );
+    }
+
+    #[test]
+    fn every_skin_converts_with_readable_text() {
+        let mut checked = 0;
+        for entry in std::fs::read_dir(repository().join("skins")).expect("skins folder") {
+            let file = entry.expect("entry").path().join("skin.jsonc");
+            let Ok(source) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            let made = theme(&source).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+            for mode in ["light", "dark"] {
+                let side = &made["cssVars"][mode];
+                let get =
+                    |key: &str| Color::parse(side[key].as_str().expect("token")).expect("colour");
+                let ratio = contrast(get("foreground"), get("background"));
+                assert!(ratio >= 4.5, "{} {mode}: text {ratio:.2}:1", file.display());
+            }
+            checked += 1;
+        }
+        assert!(checked >= 40, "only {checked} skins found");
+    }
+
+    /// Every role the ui layer reads (`src/ui/tokens.ts`) is in every
+    /// skin's theme, in both appearances: a missing one is a test failure,
+    /// not a fallback colour at run time.
+    #[test]
+    fn every_skin_has_every_role() {
+        const ROLES: &[&str] = &[
+            "background",
+            "foreground",
+            "card",
+            "card-foreground",
+            "popover",
+            "popover-foreground",
+            "primary",
+            "primary-foreground",
+            "secondary",
+            "secondary-foreground",
+            "muted",
+            "muted-foreground",
+            "accent",
+            "accent-foreground",
+            "selected",
+            "selected-foreground",
+            "border",
+            "input",
+            "ring",
+            "radius",
+            "radius-lg",
+            "radius-thumbnail",
+        ];
+        for entry in std::fs::read_dir(repository().join("skins")).expect("skins folder") {
+            let file = entry.expect("entry").path().join("skin.jsonc");
+            let Ok(source) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            let made = theme(&source).expect("converts");
+            for mode in ["light", "dark"] {
+                for role in ROLES {
+                    assert!(
+                        made["cssVars"][mode].get(*role).is_some(),
+                        "{} {mode}: no {role}",
+                        file.display()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn colours_parse_in_every_form() {
+        assert_eq!(Color::parse("#fff"), Some(Color::WHITE));
+        assert_eq!(Color::parse("#000000"), Some(Color::BLACK));
+        assert_eq!(Color::parse("#00000000").map(|c| c.a), Some(0.0));
+        assert_eq!(
+            Color::parse("#0f08").map(|c| c.hex()),
+            Some("#00ff0088".to_owned())
+        );
+        assert_eq!(Color::parse("transparent").map(|c| c.a), Some(0.0));
+        assert!(Color::parse("#12345").is_none());
+        assert!(Color::parse("red").is_none());
+        assert!(Color::parse("#ggg").is_none());
+    }
+
+    #[test]
+    fn white_on_black_is_21_to_1() {
+        assert!((contrast(Color::WHITE, Color::BLACK) - 21.0).abs() < 1e-9);
+    }
+}

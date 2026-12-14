@@ -1,0 +1,39 @@
+//! Lumtub's Rust for the NSH shell, an nshm of the app's own (`nsh.json`
+//! `"dependencies"`): YouTube search and stream resolving on the Rust core
+//! (`lumtub_core`), the skins as themes, and the libmpv player as a native
+//! component. `App.tsx` imports it as `lumtub-native`.
+
+mod bench;
+#[cfg(windows)]
+mod mpv;
+#[cfg(windows)]
+mod player;
+mod search;
+mod skin_theme;
+mod skins;
+mod stream;
+mod youtube;
+
+use nsh_core::prelude::*;
+
+pub use crate::bench::Bench;
+pub use crate::search::{SearchPage, VideoSummary};
+pub use crate::skins::{SkinName, Skins};
+pub use crate::stream::Playable;
+pub use crate::youtube::YouTube;
+
+/// What the nshm exports to TSX, imported from `lumtub-native`.
+#[native_module("lumtub-native")]
+fn native(registry: &mut Registry) {
+    registry
+        .module::<YouTube>()
+        .module::<Skins>()
+        .module::<Bench>();
+}
+
+/// The player on Windows. Other platforms have no `lumtub.player` yet: the
+/// watch page says so instead of showing an empty box.
+#[native_components(windows)]
+fn components(components: &nsh_platform_windows::Components) {
+    player::register(components);
+}

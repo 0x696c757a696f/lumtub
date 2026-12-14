@@ -1,0 +1,7 @@
+/.nsh-src
+/.nsh-cli
+/.nsh/
+/target/
+/ext/*/target/
+/dist/
+/shots/

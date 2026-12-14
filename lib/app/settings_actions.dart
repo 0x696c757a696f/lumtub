@@ -22,6 +22,7 @@ extension SettingsActions on AppController {
     translationSetup.value = _translationSetupNow();
     _configureTitles();
     unawaited(_aiFilter?.setMode(next.aiFilter));
+    bell?.counts = next.bellCount;
     if (gpu) await _writeGpuPreference(next.gpuPreference);
     // Another source for 为你推荐: gathered again from it at once.
     if (feedSource) unawaited(refreshHomeFeed(force: true));

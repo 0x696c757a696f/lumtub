@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "Klaviatuur ja hääl",
   "Recent searches": "Hiljutised otsingud",
   "Suggestions": "Soovitused",
+  "Notifications": "Teavitused",
+  "Notifications, {0} new": "Teavitused, uusi: {0}",
+  "Unread": "Lugemata",
+  "Sign in to YouTube to see your notifications": "Teavituste nägemiseks logi YouTube'i sisse",
+  "Couldn't load your notifications. Try again.": "Teavitusi ei õnnestunud laadida. Proovi uuesti.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Teavitusi veel pole. Siia ilmuvad YouTube'i uued videod ja vastused.",
+  "Show the number of new notifications": "Näita uute teavituste arvu",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Brauseri sisselogimisega näitab kell, mitu YouTube'i teavitust on uued, küsitakse iga 15 minuti järel. Väljas: midagi ei küsita ja arvu ei näidata; kell avab ikka loendi",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Ladina-Ameerika"
 }

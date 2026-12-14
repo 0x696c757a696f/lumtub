@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "Klawiatura i głos",
   "Recent searches": "Ostatnie wyszukiwania",
   "Suggestions": "Sugestie",
+  "Notifications": "Powiadomienia",
+  "Notifications, {0} new": "Powiadomienia, nowe: {0}",
+  "Unread": "Nieprzeczytane",
+  "Sign in to YouTube to see your notifications": "Zaloguj się w YouTube, aby zobaczyć powiadomienia",
+  "Couldn't load your notifications. Try again.": "Nie udało się wczytać powiadomień. Spróbuj ponownie.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Nie ma jeszcze powiadomień. Nowe filmy i odpowiedzi z YouTube pojawią się tutaj.",
+  "Show the number of new notifications": "Pokazuj liczbę nowych powiadomień",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Przy logowaniu przez przeglądarkę dzwonek pokazuje, ile powiadomień z YouTube jest nowych; sprawdzane co 15 minut. Wyłączone: nic nie jest sprawdzane i nie pojawia się żadna liczba; dzwonek nadal otwiera listę",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Ameryka Łacińska"
 }

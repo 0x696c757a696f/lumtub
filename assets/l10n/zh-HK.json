@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "鍵盤和語音",
   "Recent searches": "最近搜尋",
   "Suggestions": "建議",
+  "Notifications": "通知",
+  "Notifications, {0} new": "通知，{0} 則新通知",
+  "Unread": "未讀",
+  "Sign in to YouTube to see your notifications": "登入 YouTube 後才能看到通知",
+  "Couldn't load your notifications. Try again.": "無法載入通知，請重試。",
+  "No notifications yet. New videos and replies from YouTube show up here.": "仲未有通知。YouTube 上嘅新影片同回覆會喺度顯示。",
+  "Show the number of new notifications": "顯示新通知數量",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "使用瀏覽器登入時，鈴鐺會顯示 YouTube 有幾多則新通知，每 15 分鐘查詢一次。關閉後唔再查詢，亦唔顯示數字；撳鈴鐺仍然可以打開通知清單",
   "{0} ({1})": "{0}（{1}）",
   "Latin America": "拉丁美洲"
 }

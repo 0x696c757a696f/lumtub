@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "Tastatura i glas",
   "Recent searches": "Nedavne pretrage",
   "Suggestions": "Predlozi",
+  "Notifications": "Obaveštenja",
+  "Notifications, {0} new": "Obaveštenja, novih: {0}",
+  "Unread": "Nepročitano",
+  "Sign in to YouTube to see your notifications": "Prijavite se na YouTube da biste videli obaveštenja",
+  "Couldn't load your notifications. Try again.": "Učitavanje obaveštenja nije uspelo. Pokušajte ponovo.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Još nema obaveštenja. Novi video snimci i odgovori sa YouTube-a pojaviće se ovde.",
+  "Show the number of new notifications": "Prikaži broj novih obaveštenja",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Uz prijavu preko pregledača zvonce pokazuje koliko je novih obaveštenja sa YouTube-a, provera na svakih 15 minuta. Isključeno: ništa se ne proverava i broj se ne prikazuje; zvonce i dalje otvara listu",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Latinska Amerika"
 }

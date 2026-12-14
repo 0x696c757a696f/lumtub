@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "కీబోర్డ్ మరియు వాయిస్",
   "Recent searches": "ఇటీవలి శోధనలు",
   "Suggestions": "సూచనలు",
+  "Notifications": "నోటిఫికేషన్‌లు",
+  "Notifications, {0} new": "నోటిఫికేషన్‌లు, {0} కొత్తవి",
+  "Unread": "చదవనిది",
+  "Sign in to YouTube to see your notifications": "మీ నోటిఫికేషన్‌లను చూడటానికి YouTubeకు సైన్ ఇన్ చేయండి",
+  "Couldn't load your notifications. Try again.": "మీ నోటిఫికేషన్‌లను లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ఇంకా నోటిఫికేషన్‌లు లేవు. YouTube నుండి కొత్త వీడియోలు, ప్రత్యుత్తరాలు ఇక్కడ కనిపిస్తాయి.",
+  "Show the number of new notifications": "కొత్త నోటిఫికేషన్‌ల సంఖ్యను చూపు",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "బ్రౌజర్ సైన్-ఇన్‌తో గంట YouTube లో ఎన్ని నోటిఫికేషన్‌లు కొత్తవో చూపుతుంది, ప్రతి 15 నిమిషాలకు అడుగుతుంది. ఆఫ్‌లో ఉంటే ఏమీ అడగదు, సంఖ్యా చూపదు; గంట ఇప్పటికీ జాబితాను తెరుస్తుంది",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "లాటిన్ అమెరికా"
 }

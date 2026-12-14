@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "Keyboard lan swara",
   "Recent searches": "Panelusuran anyar",
   "Suggestions": "Saran",
+  "Notifications": "Kabar",
+  "Notifications, {0} new": "Kabar, {0} anyar",
+  "Unread": "Durung diwaca",
+  "Sign in to YouTube to see your notifications": "Mlebu menyang YouTube kanggo ndeleng kabar sampeyan",
+  "Couldn't load your notifications. Try again.": "Ora bisa ngemot kabar sampeyan. Coba maneh.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Durung ana kabar. Video anyar lan wangsulan saka YouTube bakal katon ing kene.",
+  "Show the number of new notifications": "Tampilake cacahe kabar anyar",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Kanthi mlebu liwat browser, lonceng nuduhake pira kabar YouTube sing anyar, ditakokake saben 15 menit. Yen mati, ora ana sing ditakokake lan ora ana angka sing katon; lonceng isih mbukak dhaptar",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Amérika Latin"
 }

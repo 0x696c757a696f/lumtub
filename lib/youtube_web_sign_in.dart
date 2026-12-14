@@ -13,6 +13,7 @@ import 'l10n/l10n.dart';
 import 'native_core.dart';
 import 'native_http.dart';
 import 'stream_resolver.dart';
+import 'youtube_notifications.dart';
 import 'youtube_web.dart';
 
 /// InnerTube requests made as the signed-in YouTube website. [ask] is for
@@ -45,7 +46,7 @@ enum CookieGuard { presence, hardware, keyring, account, file }
 /// posts take. The cookies, their encryption and every request made with
 /// them live in the Rust core (native/lumtub_core/src/web_account.rs,
 /// vault.rs, browser_sign_in.rs); this side never sees them.
-class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCookies {
+class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCookies, BellSource {
   YoutubeWebSignIn({required this.folder, this.base});
 
   /// Where the sealed cookies are kept.
@@ -58,6 +59,7 @@ class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCo
   CookieGuard? guard;
 
   /// Opened since the app started: the system no longer asks.
+  @override
   bool unlocked = false;
 
   /// The brand channel requests act as; null for the Google account's own.
@@ -314,6 +316,32 @@ class YoutubeWebSignIn extends ChangeNotifier implements WebInnerTube, MembersCo
     return (status: status, body: message[1] as Uint8List);
   }
 
+  @override
+  Future<BellAnswer?> bell(Map<String, Object?> ask, {bool userAsked = false}) async {
+    final native = _native;
+    final call = native?.notifications;
+    if (native == null || call == null || !signedIn) return null;
+    final port = ReceivePort('lumtub web notifications');
+    final request = jsonEncode({
+      ...ask,
+      'hl': youtubeHl,
+      'language': youtubeAcceptLanguage,
+      'clientVersion': YoutubeWeb.clientVersion,
+      'ask': userAsked,
+    });
+    if (!_withText(request, (p, n) => call(port.sendPort.nativePort, p, n))) {
+      port.close();
+      return null;
+    }
+    final message = await port.first as List;
+    port.close();
+    final status = message[0] as int;
+    if (!unlocked) _refresh();
+    if (status == -1 || status == -4) return null;
+    if (status == -3) throw StateError(message[1] as String);
+    return (status: status, json: message.length > 1 ? message[1] as String : null);
+  }
+
   /// Whether this core can switch between the account's channels.
   static bool get canSwitchChannel => _native?.channels != null && _native?.setChannel != null;
 
@@ -492,6 +520,10 @@ class _Bindings {
         setChannel = library.providesSymbol('lumtub_web_set_channel')
             ? library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
                 Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_web_set_channel')
+            : null,
+        notifications = library.providesSymbol('lumtub_web_notifications')
+            ? library.lookupFunction<Bool Function(Int64, Pointer<Uint8>, Size),
+                bool Function(int, Pointer<Uint8>, int)>('lumtub_web_notifications')
             : null;
 
   final Pointer<Utf8> Function(Pointer<Uint8>, int) open;
@@ -507,4 +539,5 @@ class _Bindings {
   final bool Function(int port, Pointer<Uint8>, int)? reseal;
   final Pointer<Utf8> Function(Pointer<Uint8>, int)? channels;
   final Pointer<Utf8> Function(Pointer<Uint8>, int)? setChannel;
+  final bool Function(int port, Pointer<Uint8>, int)? notifications;
 }

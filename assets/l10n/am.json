@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "የቁልፍ ሰሌዳ እና ድምፅ",
   "Recent searches": "የቅርብ ጊዜ ፍለጋዎች",
   "Suggestions": "የቀረቡ ሐሳቦች",
+  "Notifications": "ማሳወቂያዎች",
+  "Notifications, {0} new": "ማሳወቂያዎች፣ {0} አዲስ",
+  "Unread": "ያልተነበበ",
+  "Sign in to YouTube to see your notifications": "ማሳወቂያዎችዎን ለማየት ወደ YouTube ይግቡ",
+  "Couldn't load your notifications. Try again.": "ማሳወቂያዎችዎን መጫን አልተቻለም። እንደገና ይሞክሩ።",
+  "No notifications yet. New videos and replies from YouTube show up here.": "እስካሁን ምንም ማሳወቂያ የለም። ከYouTube የሚመጡ አዲስ ቪዲዮዎችና ምላሾች እዚህ ይታያሉ።",
+  "Show the number of new notifications": "የአዲስ ማሳወቂያዎችን ብዛት አሳይ",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "በአሳሽ መግቢያ ደወሉ ስንት አዲስ የYouTube ማሳወቂያዎች እንዳሉ ያሳያል፣ በየ15 ደቂቃው ይጠየቃል። ሲጠፋ ምንም አይጠየቅም ቁጥርም አይታይም፤ ደወሉ ዝርዝሩን አሁንም ይከፍታል",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "ላቲን አሜሪካ"
 }

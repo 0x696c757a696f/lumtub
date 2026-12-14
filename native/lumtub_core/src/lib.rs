@@ -65,6 +65,7 @@ pub mod loopback;
 pub mod mapped;
 pub mod mic;
 pub mod netwatch;
+pub mod notifications;
 pub mod pac;
 pub mod packs;
 pub mod phrases;
@@ -138,5 +139,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    88
+    89
 }

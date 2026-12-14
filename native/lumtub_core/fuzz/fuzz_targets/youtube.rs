@@ -2,13 +2,14 @@
 //! answer, and the text inside: every parser of the JSON pages and of the
 //! titles, counts, times and tokens in them, yt-dlp's and libmpv's error
 //! text, the stream picks made from yt-dlp's formats, the song a video's
-//! title and description name, and the home feed's mix.
+//! title and description name, the home feed's mix, and the bell's
+//! notifications.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
 use lumtub_core::{
     ass, comment_action, comments, counts, downloads, failure, feed, feed_mix, filter, hashes,
-    innertube, insights, listing, lists, live_chat, posts, quick, resolved, scrobble, stream_pick,
-    taste, tv_browse, video_facts, web_account,
+    innertube, insights, listing, lists, live_chat, notifications, posts, quick, resolved,
+    scrobble, stream_pick, taste, tv_browse, video_facts, web_account,
 };
 use serde_json::Value;
 
@@ -89,6 +90,10 @@ fuzz_target!(|data: &[u8]| {
     let _ = hashes::segments(&value, "dQw4w9WgXcQ", &["sponsor".into()]);
     let _ = hashes::branding(&value, "dQw4w9WgXcQ");
     let _ = insights::speech_vtt(&value);
+    let page = notifications::inbox(&value);
+    assert!(page.notices.len() <= notifications::MAX_NOTICES);
+    assert!(page.more.as_deref().is_none_or(notifications::valid_token));
+    let _ = notifications::unseen(&value);
     let channels = web_account::channels(&value, Some("1"));
     assert!(channels.len() <= 200);
     assert!(channels.iter().filter(|c| c.page_id.is_none()).count() <= 1);

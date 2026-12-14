@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "Klawiatura we ses",
   "Recent searches": "Soňky gözlegler",
   "Suggestions": "Teklipler",
+  "Notifications": "Bildirişler",
+  "Notifications, {0} new": "Bildirişler, {0} täze",
+  "Unread": "Okalmadyk",
+  "Sign in to YouTube to see your notifications": "Bildirişleriňizi görmek üçin YouTube-a giriň",
+  "Couldn't load your notifications. Try again.": "Bildirişleriňizi ýükläp bolmady. Gaýtadan synanyşyň.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Entek bildiriş ýok. YouTube-dan täze wideolar we jogaplar şu ýerde görüner.",
+  "Show the number of new notifications": "Täze bildirişleriň sanyny görkez",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Brauzer arkaly girilende jaň YouTube-yň näçe bildirişiniň täzedigini görkezýär, her 15 minutdan soralýar. Öçük bolsa hiç zat soralmaýar we san görkezilmeýär; jaň sanawy barybir açýar",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Latyn Amerikasy"
 }

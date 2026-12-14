@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "Tastiera e voce",
   "Recent searches": "Ricerche recenti",
   "Suggestions": "Suggerimenti",
+  "Notifications": "Notifiche",
+  "Notifications, {0} new": "Notifiche, {0} nuove",
+  "Unread": "Non letta",
+  "Sign in to YouTube to see your notifications": "Accedi a YouTube per vedere le tue notifiche",
+  "Couldn't load your notifications. Try again.": "Impossibile caricare le notifiche. Riprova.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Ancora nessuna notifica. I nuovi video e le risposte da YouTube compariranno qui.",
+  "Show the number of new notifications": "Mostra il numero di nuove notifiche",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Con l'accesso dal browser, la campanella mostra quante notifiche di YouTube sono nuove, chiedendolo ogni 15 minuti. Disattivato, non viene chiesto nulla e non compare alcun numero; la campanella apre comunque l'elenco",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "America Latina"
 }

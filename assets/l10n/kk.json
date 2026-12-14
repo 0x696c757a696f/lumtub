@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "Пернетақта және дауыс",
   "Recent searches": "Соңғы іздеулер",
   "Suggestions": "Ұсыныстар",
+  "Notifications": "Хабарландырулар",
+  "Notifications, {0} new": "Хабарландырулар, {0} жаңа",
+  "Unread": "Оқылмаған",
+  "Sign in to YouTube to see your notifications": "Хабарландыруларды көру үшін YouTube-қа кіріңіз",
+  "Couldn't load your notifications. Try again.": "Хабарландыруларды жүктеу мүмкін болмады. Қайталап көріңіз.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Әзірге хабарландыру жоқ. YouTube-тағы жаңа бейнелер мен жауаптар осында көрсетіледі.",
+  "Show the number of new notifications": "Жаңа хабарландырулар санын көрсету",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Браузер арқылы кірген кезде қоңырау YouTube-тағы қанша хабарландыру жаңа екенін көрсетеді, әр 15 минут сайын сұралады. Өшірулі болса, ештеңе сұралмайды және сан көрсетілмейді; қоңырау тізімді бәрібір ашады",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Латын Америкасы"
 }

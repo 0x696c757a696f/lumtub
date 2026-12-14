@@ -4819,6 +4819,14 @@
   "Keyboard and voice": "Клавиатура и голос",
   "Recent searches": "Недавние запросы",
   "Suggestions": "Подсказки",
+  "Notifications": "Уведомления",
+  "Notifications, {0} new": "Уведомления, новых: {0}",
+  "Unread": "Не прочитано",
+  "Sign in to YouTube to see your notifications": "Войдите в YouTube, чтобы видеть уведомления",
+  "Couldn't load your notifications. Try again.": "Не удалось загрузить уведомления. Попробуйте ещё раз.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Уведомлений пока нет. Здесь появятся новые видео и ответы с YouTube.",
+  "Show the number of new notifications": "Показывать число новых уведомлений",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "При входе через браузер колокольчик показывает, сколько новых уведомлений YouTube, запрос каждые 15 минут. Если выключено, ничего не запрашивается и число не показывается; колокольчик всё равно открывает список",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Латинская Америка"
 }

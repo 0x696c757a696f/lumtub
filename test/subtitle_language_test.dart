@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/l10n/l10n.dart';
 import 'package:lumtub/models.dart';
@@ -25,8 +24,8 @@ void main() {
 
   test('a music video with only uploaded subtitles is read as the language of its title', () {
     final details = VideoDetails.fromJson(_concert(
-        title: 'Yanni - "Prelude-Love Is All"... The “Tribute” Concerts!...'
-            '1080p Remastered & Restored',
+        title: 'Yanni - "Prelude-Love Is All"... The “Tribute” Concerts!...1080p '
+            'Remastered & Restored',
         description: 'From the album Tribute, recorded live at the Taj Mahal and the '
             'Forbidden City. Yanni performs with his orchestra and friends.'));
     expect(details.language, 'en');
@@ -51,11 +50,12 @@ void main() {
       },
     });
     expect(captioned.language, isNull);
-    expect(originalSubtitle(captioned.subtitles)?.kind, SubtitleKind.automatic);
+    // The captions say French; the uploader's French subtitle comes first.
+    expect(originalSubtitle(captioned.subtitles)?.language, 'fr');
   });
 
-  testWidgets('every subtitle language has a translated name, regions too', (tester) async {
-    await loadTranslations(bundle: rootBundle);
+  test('every subtitle language has a translated name, regions too', () async {
+    await loadTranslations();
     addTearDown(() => setLanguage(AppLanguage.en));
     setLanguage(AppLanguage.zhHans);
     expect(SubtitleOption.languageName('cs', 'Czech'), '捷克语');

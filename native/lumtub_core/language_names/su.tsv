@@ -1,0 +1,45 @@
+@pattern	{0} ({1})
+@separator	{0}, {1}
+de	Jérman
+de-at	Jérman Austria
+de-ch	Jérman Swiss Luhur
+en	Basa Inggris
+en-au	Inggris Australia
+en-ca	Inggris Kanada
+en-us	Inggris Amerika
+es	Spanyol
+es-419	Spanyol Amérika Latin
+es-es	Spanyol Éropa
+es-mx	Spanyol Méksiko
+fr	Prancis
+fr-ca	Prancis Kanada
+fr-ch	Prancis Swiss
+it	Italia
+ja	Jepang
+pt	Portugis
+pt-br	Portugis Brasil
+pt-pt	Portugis Éropa
+ru	Rusia
+su	Basa Sunda
+und	Basa teu dikenal
+zh	Tiongkok
+zh-hans	Tiongkok Sederhana
+zh-hant	Tiongkok Tradisional
+Cyrl	Sirilik
+Hans	Sederhana
+Hant	Tradisional
+Latn	Basa Latin
+Zxxx	Non-tulisan
+Zzzz	Tulisan Teu Dikenal
+BR	Brasil
+CN	Tiongkok
+DE	Jérman
+FR	Prancis
+GB	Britania Raya
+ID	Basa Indonesia
+IN	India
+IT	Italia
+JP	Jepang
+RU	Rusia
+US	Amérika Sarikat
+ZZ	Wilayah Teu Dikenal

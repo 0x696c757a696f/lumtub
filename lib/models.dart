@@ -777,12 +777,14 @@ class SubtitleOption {
       final orig = listed is List && _vtt(listed)?.$1 == s.url;
       if (orig || !byLanguage.containsKey(s.language)) byLanguage[s.language] = s;
     }
-    return [
+    final options = [
       ...read(uploaded, false),
       ...byLanguage.values,
       ...auto.where(
           (s) => s.kind == SubtitleKind.translated && !originalLanguages.contains(s.language)),
     ];
+    nameAll(options.map((o) => o.language));
+    return options;
   }
 
   static (String, String)? _vtt(List<Object?> formats) {
@@ -795,54 +797,72 @@ class SubtitleOption {
     return pick == null ? null : ('${pick['url']}', '${pick['name'] ?? ''}');
   }
 
-  static final _names = {
-    'zh-Hans': tr('Chinese (Simplified)'),
-    'zh-CN': tr('Chinese (China)'),
-    'zh-Hant': tr('Chinese (Traditional)'),
-    'zh-TW': tr('Chinese (Taiwan)'),
-    'zh-HK': tr('Chinese (Hong Kong)'),
-    'zh': tr('Chinese'),
-    'en': tr('English'),
-    'en-US': tr('English (US)'),
-    'en-GB': tr('English (UK)'),
-    'ja': tr('Japanese'),
-    'ko': tr('Korean'),
-    'fr': tr('French'),
-    'de': tr('German'),
-    'es': tr('Spanish'),
-    'pt': tr('Portuguese'),
-    'pt-BR': tr('Portuguese (Brazil)'),
-    'ru': tr('Russian'),
-    'it': tr('Italian'),
-    'vi': tr('Vietnamese'),
-    'th': tr('Thai'),
-    'id': tr('Indonesian'),
-    'ms': tr('Malay'),
-    'ar': tr('Arabic'),
-    'hi': tr('Hindi'),
-    'tr': tr('Turkish'),
-    'nl': tr('Dutch'),
-    'pl': tr('Polish'),
-    'uk': tr('Ukrainian'),
-    'fil': tr('Filipino'),
-  };
+  /// Names for when the core is missing; a getter, so each follows the
+  /// interface language shown.
+  static Map<String, String> get _names => {
+        'zh-Hans': tr('Chinese (Simplified)'),
+        'zh-CN': tr('Chinese (China)'),
+        'zh-Hant': tr('Chinese (Traditional)'),
+        'zh-TW': tr('Chinese (Taiwan)'),
+        'zh-HK': tr('Chinese (Hong Kong)'),
+        'en-US': tr('English (US)'),
+        'en-GB': tr('English (UK)'),
+        'pt-BR': tr('Portuguese (Brazil)'),
+      };
 
-  /// A Chinese name for [code], else YouTube's own [name], else the code.
-  static String languageName(String code, [String name = '']) {
-    final known = _names[code];
-    if (known != null) return known;
-    // Every language a subtitle can be in has a translated name in
-    // TranslationLanguage; a region (es-419, fr-CA) is named after it.
-    if (TranslationLanguage.ofTag(code) case final language?) {
-      final parts = code.replaceAll('_', '-').split('-');
-      if (parts.length == 1) return language.label;
-      final region = _regionName(parts.last);
-      return region == null
-          ? '${language.label} · $code'
-          : tr('{0} ({1})', [language.label, region]);
+  /// The names worked out so far, null for a tag none could name, all in
+  /// the interface language [_namedIn].
+  static final _named = <String, String?>{};
+  static String _namedIn = '';
+
+  /// Works out the names of [tags] together: one call to the core for a
+  /// whole subtitle list, not one per row.
+  static void nameAll(Iterable<String> tags) {
+    final ui = currentLanguage.tag;
+    if (ui != _namedIn) {
+      _named.clear();
+      _namedIn = ui;
     }
+    final asked = {
+      for (final t in tags)
+        if (!_named.containsKey(t)) t
+    }.toList();
+    if (asked.isEmpty) return;
+    // CLDR's names in the interface language; then Lumtub's own
+    // translations; then CLDR's English (Latin has no CLDR names, and
+    // Sundanese only a few).
+    final names = NativeCore.languageNames(ui, asked);
+    final unnamed = <String>[];
+    for (final (i, tag) in asked.indexed) {
+      final name = names[i] ?? _names[tag] ?? _translatedName(tag);
+      _named[tag] = name;
+      if (name == null) unnamed.add(tag);
+    }
+    if (unnamed.isEmpty || ui == 'en') return;
+    for (final (i, name) in NativeCore.languageNames('en', unnamed).indexed) {
+      _named[unnamed[i]] = name;
+    }
+  }
+
+  /// [code]'s name in the interface language, else YouTube's own [name]
+  /// with the code, else the code.
+  static String languageName(String code, [String name = '']) {
+    if (code.isEmpty) return code;
+    nameAll([code]);
+    if (_named[code] case final known?) return known;
     final cleaned = name.replaceAll(RegExp(r'\s*\((Original|原始)\)'), '').trim();
     return cleaned.isEmpty ? code : '$cleaned · $code';
+  }
+
+  /// The name TranslationLanguage gives [code], a region (es-419, fr-CA)
+  /// after it; null when it has none.
+  static String? _translatedName(String code) {
+    final language = TranslationLanguage.ofTag(code);
+    if (language == null) return null;
+    final parts = code.replaceAll('_', '-').split('-');
+    if (parts.length == 1) return language.label;
+    final region = _regionName(parts.last);
+    return region == null ? null : tr('{0} ({1})', [language.label, region]);
   }
 
   /// The translated name of a region subtag: 419 (Latin America) or one of

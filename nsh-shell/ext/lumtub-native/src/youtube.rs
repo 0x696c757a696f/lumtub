@@ -13,6 +13,7 @@ use tokio::task::AbortHandle;
 
 use crate::search::{self, MAX_QUERY, SearchPage};
 use crate::stream::{self, Playable};
+use crate::ytdlp;
 
 /// Aborts the core's task when the call that waits for it goes away (a
 /// newer search replaced it, or its page closed), so nothing keeps running
@@ -217,7 +218,7 @@ impl YouTube {
     /// started this way.
     pub async fn resolve(id: String) -> Result<Playable, String> {
         if !search::is_video_id(&id) {
-            return Err("That is not a YouTube video.".to_owned());
+            return Err(message("That is not a YouTube video.", &[]));
         }
         let (width, height) = stream::screen();
         let settings = stream::settings(width, height);
@@ -230,11 +231,20 @@ impl YouTube {
                         .collect()
                 })
                 .unwrap_or_default();
-            let player = innertube("player", &headers, &quick::request(&id)).await?;
-            stream::from_player(&player, &settings).ok_or_else(|| {
-                "This video cannot be played here yet: the test shell has no yt-dlp fallback."
-                    .to_owned()
-            })
+            let quick = match innertube("player", &headers, &quick::request(&id)).await {
+                Ok(player) => stream::from_player(&player, &settings),
+                Err(e) => {
+                    log::info!("quick start of {id} failed: {e}");
+                    None
+                }
+            };
+            if let Some(found) = quick {
+                return Ok(found);
+            }
+            log::info!("quick start of {id} left to yt-dlp");
+            let info = ytdlp::info(&id, &settings).await?;
+            stream::pick(&info)
+                .ok_or_else(|| message("This video has no format this player can play.", &[]))
         })
         .await?;
         playable.source = stream::keep(addresses) as f64;

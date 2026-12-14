@@ -16,13 +16,13 @@ nsh-core = { path = "../../.nsh-src/crates/nsh-core" }
 lumtub_core = { path = "../../../native/lumtub_core" }
 log = "0.4"
 serde_json = "1.0.157"
-tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "process", "io-util", "time", "macros"] }
 
 [target.'cfg(windows)'.dependencies]
 nsh-platform-windows = { path = "../../.nsh-src/crates/nsh-platform-windows", default-features = false }
 windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
-  "Win32_Graphics_Gdi",
+  "Win32_System_Threading",
   "Win32_System_LibraryLoader",
   "Win32_UI_WindowsAndMessaging",
 ] }

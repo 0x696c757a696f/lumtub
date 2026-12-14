@@ -15,6 +15,7 @@ mod skin_theme;
 mod skins;
 mod stream;
 mod youtube;
+mod ytdlp;
 
 use nsh_core::prelude::*;
 

@@ -1,5 +1,492 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	Dunia
+002	Afrika
+003	Amerika Utara
+005	Amerika Selatan
+009	Oseania
+011	Afrika Bagian Barat
+013	Amerika Tengah
+014	Afrika Bagian Timur
+015	Afrika Bagian Utara
+017	Afrika Bagian Tengah
+018	Afrika Bagian Selatan
+019	Amerika
+021	Amerika Bagian Utara
+029	Kepulauan Karibia
+030	Asia Bagian Timur
+034	Asia Bagian Selatan
+035	Asia Tenggara
+039	Eropa Bagian Selatan
+053	Australasia
+054	Melanesia
+057	Wilayah Mikronesia
+061	Polinesia
+142	Asia
+143	Asia Tengah
+145	Asia Bagian Barat
+150	Eropa
+151	Eropa Bagian Timur
+154	Eropa Bagian Utara
+155	Eropa Bagian Barat
+202	Afrika Sub-Sahara
+419	Amerika Latin
+AC	Pulau Ascension
+AD	Andorra
+AE	Uni Emirat Arab
+AF	Afganistan
+AG	Antigua dan Barbuda
+AI	Anguilla
+AL	Albania
+AM	Armenia
+AO	Angola
+AQ	Antarktika
+AR	Argentina
+AS	Samoa Amerika
+AT	Austria
+AU	Australia
+AW	Aruba
+AX	Kepulauan Aland
+AZ	Azerbaijan
+Adlm	Adlam
+Afak	Afaka
+Aghb	Albania Kaukasia
+Aran	Nastaliq
+Armi	Aram Imperial
+Armn	Armenia
+Avst	Avesta
+BA	Bosnia dan Herzegovina
+BB	Barbados
+BD	Bangladesh
+BE	Belgia
+BF	Burkina Faso
+BG	Bulgaria
+BH	Bahrain
+BI	Burundi
+BJ	Benin
+BL	Saint Barthélemy
+BM	Bermuda
+BN	Brunei Darussalam
+BO	Bolivia
+BQ	Belanda Karibia
+BR	Brasil
+BS	Bahama
+BT	Bhutan
+BV	Pulau Bouvet
+BW	Botswana
+BY	Belarus
+BZ	Belize
+Bamu	Bamum
+Bass	Bassa Vah
+Batk	Batak
+Beng	Bengali
+Bhks	Bhaiksuki
+Blis	Blissymbol
+Bopo	Bopomofo
+Brah	Brahmi
+Brai	Braille
+Bugi	Bugis
+Buhd	Buhid
+CA	Kanada
+CC	Kepulauan Cocos (Keeling)
+CD	Kongo - Kinshasa
+CF	Republik Afrika Tengah
+CG	Kongo - Brazzaville
+CH	Swiss
+CI	Côte d’Ivoire
+CK	Kepulauan Cook
+CL	Cile
+CM	Kamerun
+CN	Tiongkok
+CO	Kolombia
+CP	Pulau Clipperton
+CQ	Sark
+CR	Kosta Rika
+CU	Kuba
+CV	Tanjung Verde
+CW	Curaçao
+CX	Pulau Natal
+CY	Siprus
+CZ	Ceko
+Cakm	Chakma
+Cans	Simbol Aborigin Kanada Kesatuan
+Cari	Karia
+Cher	Cherokee
+Chrs	Chorasmian
+Cirt	Cirth
+Copt	Koptik
+Cpmn	Cypro-Minoan
+Cprt	Siprus
+Cyrl	Sirilik
+Cyrs	Gereja Slavonia Sirilik Lama
+DE	Jerman
+DG	Diego Garcia
+DJ	Jibuti
+DK	Denmark
+DM	Dominika
+DO	Republik Dominika
+DZ	Aljazair
+Deva	Dewanagari
+Diak	Dives Akuru
+Dogr	Dogra
+Dsrt	Deseret
+Dupl	Stenografi Duployan
+EA	Ceuta dan Melilla
+EC	Ekuador
+EE	Estonia
+EG	Mesir
+EH	Sahara Barat
+ER	Eritrea
+ES	Spanyol
+ET	Etiopia
+EU	Uni Eropa
+EZ	Zona Euro
+Egyd	Demotik Mesir
+Egyh	Hieratik Mesir
+Egyp	Hieroglip Mesir
+Elba	Elbasan
+Elym	Elymaic
+Ethi	Etiopia
+FI	Finlandia
+FJ	Fiji
+FK	Kepulauan Falkland
+FM	Mikronesia
+FO	Kepulauan Faroe
+FR	Prancis
+GA	Gabon
+GB	Inggris Raya
+GD	Grenada
+GE	Georgia
+GF	Guyana Prancis
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Greenland
+GM	Gambia
+GN	Guinea
+GP	Guadeloupe
+GQ	Guinea Ekuatorial
+GR	Yunani
+GS	Georgia Selatan & Kep. Sandwich Selatan
+GT	Guatemala
+GU	Guam
+GW	Guinea-Bissau
+GY	Guyana
+Geok	Georgian Khutsuri
+Geor	Georgia
+Glag	Glagolitic
+Gong	Gunjala Gondi
+Gonm	Masaram Gondi
+Goth	Gothic
+Gran	Grantha
+Grek	Yunani
+Gujr	Gujarat
+Guru	Gurmukhi
+HK	Hong Kong DAK Tiongkok
+HM	Pulau Heard dan Kepulauan McDonald
+HN	Honduras
+HR	Kroasia
+HT	Haiti
+HU	Hungaria
+Hanb	Han dengan Bopomofo
+Hang	Hangul
+Hani	Han
+Hano	Hanunoo
+Hans	Sederhana
+Hant	Tradisional
+Hatr	Hatran
+Hebr	Ibrani
+Hira	Hiragana
+Hluw	Hieroglif Anatolia
+Hmng	Pahawh Hmong
+Hmnp	Nyiakeng Puachue Hmong
+Hrkt	Katakana atau Hiragana
+Hung	Hungaria Kuno
+IC	Kepulauan Canaria
+ID	Indonesia
+IE	Irlandia
+IL	Israel
+IM	Pulau Man
+IN	India
+IO	Wilayah Inggris di Samudra Hindia
+IQ	Irak
+IR	Iran
+IS	Islandia
+IT	Italia
+Inds	Indus
+Ital	Italia Lama
+JE	Jersey
+JM	Jamaika
+JO	Yordania
+JP	Jepang
+Java	Jawa
+Jpan	Jepang
+Jurc	Jurchen
+KE	Kenya
+KG	Kirgizstan
+KH	Kamboja
+KI	Kiribati
+KM	Komoro
+KN	Saint Kitts dan Nevis
+KP	Korea Utara
+KR	Korea Selatan
+KW	Kuwait
+KY	Kepulauan Cayman
+KZ	Kazakhstan
+Kali	Kayah Li
+Kana	Katakana
+Khar	Kharoshthi
+Khmr	Khmer
+Khoj	Khojki
+Kits	Skrip kecil Khitan
+Knda	Kannada
+Kore	Korea
+Kpel	Kpelle
+Kthi	Kaithi
+LA	Laos
+LB	Lebanon
+LC	Saint Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Lituania
+LU	Luksemburg
+LV	Latvia
+LY	Libya
+Lana	Lanna
+Laoo	Laos
+Latf	Latin Fraktur
+Latg	Latin Gaelik
+Latn	Latin
+Lepc	Lepcha
+Limb	Limbu
+Lina	Linear A
+Linb	Linear B
+Lisu	Fraser
+Loma	Loma
+Lyci	Lycia
+Lydi	Lydia
+MA	Maroko
+MC	Monako
+MD	Moldova
+ME	Montenegro
+MF	Saint Martin
+MG	Madagaskar
+MH	Kepulauan Marshall
+MK	Makedonia Utara
+ML	Mali
+MM	Myanmar (Burma)
+MN	Mongolia
+MO	Makau DAK Tiongkok
+MP	Kepulauan Mariana Utara
+MQ	Martinik
+MR	Mauritania
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Maladewa
+MW	Malawi
+MX	Meksiko
+MY	Malaysia
+MZ	Mozambik
+Mahj	Mahajani
+Maka	Makassar
+Mand	Mandae
+Mani	Manikhei
+Marc	Marchen
+Maya	Hieroglip Maya
+Medf	Medefaidrin
+Mend	Mende
+Merc	Kursif Meroitik
+Mero	Meroitik
+Mlym	Malayalam
+Mong	Mongolia
+Moon	Moon
+Mroo	Mro
+Mtei	Meitei Mayek
+Mult	Multani
+Mymr	Myanmar
+NA	Namibia
+NC	Kaledonia Baru
+NE	Niger
+NF	Kepulauan Norfolk
+NG	Nigeria
+NI	Nikaragua
+NL	Belanda
+NO	Norwegia
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Selandia Baru
+Nand	Nandinagari
+Narb	Arab Utara Kuno
+Nbat	Nabataea
+Nkgb	Naxi Geba
+Nkoo	N’Ko
+Nshu	Nushu
+OM	Oman
+Ogam	Ogham
+Olck	Chiki Lama
+Orkh	Orkhon
+Orya	Oriya
+Osge	Osage
+Osma	Osmanya
+Ougr	Uyghur Lama
+PA	Panama
+PE	Peru
+PF	Polinesia Prancis
+PG	Papua Nugini
+PH	Filipina
+PK	Pakistan
+PL	Polandia
+PM	Saint Pierre dan Miquelon
+PN	Kepulauan Pitcairn
+PR	Puerto Riko
+PS	Wilayah Palestina
+PT	Portugal
+PW	Palau
+PY	Paraguay
+Palm	Palmira
+Pauc	Pau Cin Hau
+Perm	Permik Kuno
+Phag	Phags-pa
+Phli	Pahlevi
+Phlp	Mazmur Pahlevi
+Phlv	Kitab Pahlevi
+Phnx	Phoenix
+Plrd	Fonetik Pollard
+Prti	Prasasti Parthia
+QA	Qatar
+QO	Oseania Luar
+Qaag	Zawgyi
+RE	Réunion
+RO	Rumania
+RS	Serbia
+RU	Rusia
+RW	Rwanda
+Rjng	Rejang
+Rohg	Hanifi
+Roro	Rongorongo
+Runr	Runik
+SA	Arab Saudi
+SB	Kepulauan Solomon
+SC	Seychelles
+SD	Sudan
+SE	Swedia
+SG	Singapura
+SH	Saint Helena
+SI	Slovenia
+SJ	Kepulauan Svalbard dan Jan Mayen
+SK	Slovakia
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalia
+SR	Suriname
+SS	Sudan Selatan
+ST	Sao Tome dan Principe
+SV	El Salvador
+SX	Sint Maarten
+SY	Suriah
+SZ	eSwatini
+Samr	Samaria
+Sara	Sarati
+Sarb	Arab Selatan Kuno
+Saur	Saurashtra
+Sgnw	Tulisan Isyarat
+Shaw	Shavia
+Shrd	Sharada
+Sidd	Siddham
+Sind	Khudawadi
+Sinh	Sinhala
+Sogd	Sogdian
+Sogo	Sogdian Lama
+Sora	Sora Sompeng
+Soyo	Soyombo
+Sund	Sunda
+Sylo	Syloti Nagri
+Syrc	Suriah
+Syre	Suriah Estrangelo
+Syrj	Suriah Barat
+Syrn	Suriah Timur
+TA	Tristan da Cunha
+TC	Kepulauan Turks dan Caicos
+TD	Chad
+TF	Wilayah Selatan Prancis
+TG	Togo
+TH	Thailand
+TJ	Tajikistan
+TK	Tokelau
+TL	Timor Leste
+TM	Turkmenistan
+TN	Tunisia
+TO	Tonga
+TR	Turki
+TT	Trinidad dan Tobago
+TV	Tuvalu
+TW	Taiwan
+TZ	Tanzania
+Tagb	Tagbanwa
+Takr	Takri
+Tale	Tai Le
+Talu	Tai Lue Baru
+Taml	Tamil
+Tang	Tangut
+Tavt	Tai Viet
+Telu	Telugu
+Teng	Tenghwar
+Tfng	Tifinagh
+Tglg	Tagalog
+Thaa	Thaana
+Tibt	Tibet
+Tirh	Tirhuta
+Tnsa	Tangsa
+Toto	Toto (txo)
+UA	Ukraina
+UG	Uganda
+UM	Kepulauan Terluar AS
+UN	Perserikatan Bangsa-Bangsa
+US	Amerika Serikat
+UY	Uruguay
+UZ	Uzbekistan
+Ugar	Ugaritik
+VA	Vatikan
+VC	Saint Vincent dan Grenadine
+VE	Venezuela
+VG	Kepulauan Virgin Britania Raya
+VI	Kepulauan Virgin Amerika Serikat
+VN	Vietnam
+VU	Vanuatu
+Vaii	Vai
+Visp	Ucapan Terlihat
+Vith	Vithkuqi
+WF	Kepulauan Wallis dan Futuna
+WS	Samoa
+Wara	Varang Kshiti
+Wcho	Wancho
+Wole	Woleai
+XA	Aksen Asing
+XB	Pseudo-Bidi
+XK	Kosovo
+Xpeo	Persia Kuno
+Xsux	Cuneiform Sumero-Akkadia
+YE	Yaman
+YT	Mayotte
+Yezi	Yezidi
+Yiii	Yi
+ZA	Afrika Selatan
+ZM	Zambia
+ZW	Zimbabwe
+ZZ	Wilayah Tidak Dikenal
+Zanb	Zanabazar Square
+Zinh	Warisan
+Zmth	Notasi Matematika
+Zsye	Emoji
+Zsym	Simbol
+Zxxx	Tidak Tertulis
+Zyyy	Umum
+Zzzz	Skrip Tidak Dikenal
 aa	Afar
 ab	Abkhaz
 ace	Aceh
@@ -17,6 +504,7 @@ akk	Akkadia
 akz	Alabama
 ale	Aleut
 alt	Altai Selatan
+alz	Alur
 am	Amharik
 an	Aragon
 ang	Inggris Kuno
@@ -49,9 +537,11 @@ bas	Basa
 bax	Bamun
 bbc	Batak Toba
 bbj	Ghomala
+bci	Baoulé
 be	Belarusia
 bej	Beja
 bem	Bemba
+ber	Berber
 bew	Betawi
 bez	Bena
 bfd	Bafut
@@ -74,6 +564,8 @@ bra	Braj
 brx	Bodo
 bs	Bosnia
 bss	Akoose
+bts	Batak Simalungun
+btx	Batak Karo
 bua	Buriat
 bug	Bugis
 bum	Bulu
@@ -100,6 +592,7 @@ chr	Cherokee
 chy	Cheyenne
 ckb	Kurdi Sorani
 clc	Chilcotin
+cnh	Chin Hakha
 co	Korsika
 cop	Koptik
 cr	Kree
@@ -126,9 +619,11 @@ de-ch	Jerman Tinggi (Swiss)
 del	Delaware
 den	Slave
 dgr	Dogrib
+dik	Dinka Barat Daya
 din	Dinka
 dje	Zarma
 doi	Dogri
+dov	Dombe
 dsb	Sorbia Hilir
 dua	Duala
 dum	Belanda Abad Pertengahan
@@ -185,6 +680,7 @@ glk	Gilaki
 gmh	Jerman Abad Pertengahan
 gn	Guarani
 goh	Jerman Kuno
+gom	Konkani Goa
 gon	Gondi
 gor	Gorontalo
 got	Gotik
@@ -207,6 +703,7 @@ hit	Hitit
 hmn	Hmong
 ho	Hiri Motu
 hr	Kroasia
+hrx	Hunsrik
 hsb	Sorbia Hulu
 ht	Kreol Haiti
 hu	Hungaria
@@ -230,6 +727,7 @@ is	Islandia
 it	Italia
 iu	Inuktitut
 ja	Jepang
+jam	Kreol Jamaika
 jbo	Lojban
 jgo	Ngomba
 jmc	Machame
@@ -248,6 +746,7 @@ kbl	Kanembu
 kcg	Tyap
 kde	Makonde
 kea	Kabuverdianu
+kek	Qʼeqchiʼ
 ken	Kenyang
 kfo	Koro
 kg	Kongo
@@ -278,6 +777,7 @@ ks	Kashmir
 ksb	Shambala
 ksf	Bafia
 ksh	Dialek Kolsch
+ktu	Kituba
 ku	Kurdi
 ku-menu-core	Kurdi
 ku-menu-extension	Kurmanji
@@ -309,6 +809,7 @@ loz	Lozi
 lrc	Luri Utara
 lsm	Saamia
 lt	Lituania
+ltg	Latgalia
 lu	Luba-Katanga
 lua	Luba-Lulua
 lui	Luiseno
@@ -323,6 +824,7 @@ maf	Mafa
 mag	Magahi
 mai	Maithili
 mak	Makasar
+mam	Mam
 man	Mandingo
 mas	Masai
 mde	Maba
@@ -369,6 +871,7 @@ nds	Jerman Rendah
 ne	Nepali
 new	Newari
 ng	Ndonga
+nhe	Nahuatl Huasteca Timur
 nia	Nias
 niu	Niuea
 nl	Belanda
@@ -527,6 +1030,7 @@ tog	Nyasa Tonga
 tok	Toki Pona
 tpi	Tok Pisin
 tr	Turki
+trp	Kokborok
 tru	Turoyo
 trv	Taroko
 ts	Tsonga
@@ -576,6 +1080,7 @@ ybb	Yemba
 yi	Yiddish
 yo	Yoruba
 yrl	Nheengatu
+yua	Maya Yukatan
 yue	Kanton
 za	Zhuang
 zap	Zapotek
@@ -587,490 +1092,3 @@ zu	Zulu
 zun	Zuni
 zxx	Tidak ada konten linguistik
 zza	Zaza
-Adlm	Adlam
-Afak	Afaka
-Aghb	Albania Kaukasia
-Aran	Nastaliq
-Armi	Aram Imperial
-Armn	Armenia
-Avst	Avesta
-Bamu	Bamum
-Bass	Bassa Vah
-Batk	Batak
-Beng	Bengali
-Bhks	Bhaiksuki
-Blis	Blissymbol
-Bopo	Bopomofo
-Brah	Brahmi
-Brai	Braille
-Bugi	Bugis
-Buhd	Buhid
-Cakm	Chakma
-Cans	Simbol Aborigin Kanada Kesatuan
-Cari	Karia
-Cher	Cherokee
-Chrs	Chorasmian
-Cirt	Cirth
-Copt	Koptik
-Cpmn	Cypro-Minoan
-Cprt	Siprus
-Cyrl	Sirilik
-Cyrs	Gereja Slavonia Sirilik Lama
-Deva	Dewanagari
-Diak	Dives Akuru
-Dogr	Dogra
-Dsrt	Deseret
-Dupl	Stenografi Duployan
-Egyd	Demotik Mesir
-Egyh	Hieratik Mesir
-Egyp	Hieroglip Mesir
-Elba	Elbasan
-Elym	Elymaic
-Ethi	Etiopia
-Geok	Georgian Khutsuri
-Geor	Georgia
-Glag	Glagolitic
-Gong	Gunjala Gondi
-Gonm	Masaram Gondi
-Goth	Gothic
-Gran	Grantha
-Grek	Yunani
-Gujr	Gujarat
-Guru	Gurmukhi
-Hanb	Han dengan Bopomofo
-Hang	Hangul
-Hani	Han
-Hano	Hanunoo
-Hans	Sederhana
-Hant	Tradisional
-Hatr	Hatran
-Hebr	Ibrani
-Hira	Hiragana
-Hluw	Hieroglif Anatolia
-Hmng	Pahawh Hmong
-Hmnp	Nyiakeng Puachue Hmong
-Hrkt	Katakana atau Hiragana
-Hung	Hungaria Kuno
-Inds	Indus
-Ital	Italia Lama
-Java	Jawa
-Jpan	Jepang
-Jurc	Jurchen
-Kali	Kayah Li
-Kana	Katakana
-Khar	Kharoshthi
-Khmr	Khmer
-Khoj	Khojki
-Kits	Skrip kecil Khitan
-Knda	Kannada
-Kore	Korea
-Kpel	Kpelle
-Kthi	Kaithi
-Lana	Lanna
-Laoo	Laos
-Latf	Latin Fraktur
-Latg	Latin Gaelik
-Latn	Latin
-Lepc	Lepcha
-Limb	Limbu
-Lina	Linear A
-Linb	Linear B
-Lisu	Fraser
-Loma	Loma
-Lyci	Lycia
-Lydi	Lydia
-Mahj	Mahajani
-Maka	Makassar
-Mand	Mandae
-Mani	Manikhei
-Marc	Marchen
-Maya	Hieroglip Maya
-Medf	Medefaidrin
-Mend	Mende
-Merc	Kursif Meroitik
-Mero	Meroitik
-Mlym	Malayalam
-Mong	Mongolia
-Moon	Moon
-Mroo	Mro
-Mtei	Meitei Mayek
-Mult	Multani
-Mymr	Myanmar
-Nand	Nandinagari
-Narb	Arab Utara Kuno
-Nbat	Nabataea
-Nkgb	Naxi Geba
-Nkoo	N’Ko
-Nshu	Nushu
-Ogam	Ogham
-Olck	Chiki Lama
-Orkh	Orkhon
-Orya	Oriya
-Osge	Osage
-Osma	Osmanya
-Ougr	Uyghur Lama
-Palm	Palmira
-Pauc	Pau Cin Hau
-Perm	Permik Kuno
-Phag	Phags-pa
-Phli	Pahlevi
-Phlp	Mazmur Pahlevi
-Phlv	Kitab Pahlevi
-Phnx	Phoenix
-Plrd	Fonetik Pollard
-Prti	Prasasti Parthia
-Qaag	Zawgyi
-Rjng	Rejang
-Rohg	Hanifi
-Roro	Rongorongo
-Runr	Runik
-Samr	Samaria
-Sara	Sarati
-Sarb	Arab Selatan Kuno
-Saur	Saurashtra
-Sgnw	Tulisan Isyarat
-Shaw	Shavia
-Shrd	Sharada
-Sidd	Siddham
-Sind	Khudawadi
-Sinh	Sinhala
-Sogd	Sogdian
-Sogo	Sogdian Lama
-Sora	Sora Sompeng
-Soyo	Soyombo
-Sund	Sunda
-Sylo	Syloti Nagri
-Syrc	Suriah
-Syre	Suriah Estrangelo
-Syrj	Suriah Barat
-Syrn	Suriah Timur
-Tagb	Tagbanwa
-Takr	Takri
-Tale	Tai Le
-Talu	Tai Lue Baru
-Taml	Tamil
-Tang	Tangut
-Tavt	Tai Viet
-Telu	Telugu
-Teng	Tenghwar
-Tfng	Tifinagh
-Tglg	Tagalog
-Thaa	Thaana
-Tibt	Tibet
-Tirh	Tirhuta
-Tnsa	Tangsa
-Toto	Toto (txo)
-Ugar	Ugaritik
-Vaii	Vai
-Visp	Ucapan Terlihat
-Vith	Vithkuqi
-Wara	Varang Kshiti
-Wcho	Wancho
-Wole	Woleai
-Xpeo	Persia Kuno
-Xsux	Cuneiform Sumero-Akkadia
-Yezi	Yezidi
-Yiii	Yi
-Zanb	Zanabazar Square
-Zinh	Warisan
-Zmth	Notasi Matematika
-Zsye	Emoji
-Zsym	Simbol
-Zxxx	Tidak Tertulis
-Zyyy	Umum
-Zzzz	Skrip Tidak Dikenal
-001	Dunia
-002	Afrika
-003	Amerika Utara
-005	Amerika Selatan
-009	Oseania
-011	Afrika Bagian Barat
-013	Amerika Tengah
-014	Afrika Bagian Timur
-015	Afrika Bagian Utara
-017	Afrika Bagian Tengah
-018	Afrika Bagian Selatan
-019	Amerika
-021	Amerika Bagian Utara
-029	Kepulauan Karibia
-030	Asia Bagian Timur
-034	Asia Bagian Selatan
-035	Asia Tenggara
-039	Eropa Bagian Selatan
-053	Australasia
-054	Melanesia
-057	Wilayah Mikronesia
-061	Polinesia
-142	Asia
-143	Asia Tengah
-145	Asia Bagian Barat
-150	Eropa
-151	Eropa Bagian Timur
-154	Eropa Bagian Utara
-155	Eropa Bagian Barat
-202	Afrika Sub-Sahara
-419	Amerika Latin
-AC	Pulau Ascension
-AD	Andorra
-AE	Uni Emirat Arab
-AF	Afganistan
-AG	Antigua dan Barbuda
-AI	Anguilla
-AL	Albania
-AM	Armenia
-AO	Angola
-AQ	Antarktika
-AR	Argentina
-AS	Samoa Amerika
-AT	Austria
-AU	Australia
-AW	Aruba
-AX	Kepulauan Aland
-AZ	Azerbaijan
-BA	Bosnia dan Herzegovina
-BB	Barbados
-BD	Bangladesh
-BE	Belgia
-BF	Burkina Faso
-BG	Bulgaria
-BH	Bahrain
-BI	Burundi
-BJ	Benin
-BL	Saint Barthélemy
-BM	Bermuda
-BN	Brunei Darussalam
-BO	Bolivia
-BQ	Belanda Karibia
-BR	Brasil
-BS	Bahama
-BT	Bhutan
-BV	Pulau Bouvet
-BW	Botswana
-BY	Belarus
-BZ	Belize
-CA	Kanada
-CC	Kepulauan Cocos (Keeling)
-CD	Kongo - Kinshasa
-CF	Republik Afrika Tengah
-CG	Kongo - Brazzaville
-CH	Swiss
-CI	Côte d’Ivoire
-CK	Kepulauan Cook
-CL	Cile
-CM	Kamerun
-CN	Tiongkok
-CO	Kolombia
-CP	Pulau Clipperton
-CQ	Sark
-CR	Kosta Rika
-CU	Kuba
-CV	Tanjung Verde
-CW	Curaçao
-CX	Pulau Natal
-CY	Siprus
-CZ	Ceko
-DE	Jerman
-DG	Diego Garcia
-DJ	Jibuti
-DK	Denmark
-DM	Dominika
-DO	Republik Dominika
-DZ	Aljazair
-EA	Ceuta dan Melilla
-EC	Ekuador
-EE	Estonia
-EG	Mesir
-EH	Sahara Barat
-ER	Eritrea
-ES	Spanyol
-ET	Etiopia
-EU	Uni Eropa
-EZ	Zona Euro
-FI	Finlandia
-FJ	Fiji
-FK	Kepulauan Falkland
-FM	Mikronesia
-FO	Kepulauan Faroe
-FR	Prancis
-GA	Gabon
-GB	Inggris Raya
-GD	Grenada
-GE	Georgia
-GF	Guyana Prancis
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Greenland
-GM	Gambia
-GN	Guinea
-GP	Guadeloupe
-GQ	Guinea Ekuatorial
-GR	Yunani
-GS	Georgia Selatan & Kep. Sandwich Selatan
-GT	Guatemala
-GU	Guam
-GW	Guinea-Bissau
-GY	Guyana
-HK	Hong Kong DAK Tiongkok
-HM	Pulau Heard dan Kepulauan McDonald
-HN	Honduras
-HR	Kroasia
-HT	Haiti
-HU	Hungaria
-IC	Kepulauan Canaria
-ID	Indonesia
-IE	Irlandia
-IL	Israel
-IM	Pulau Man
-IN	India
-IO	Wilayah Inggris di Samudra Hindia
-IQ	Irak
-IR	Iran
-IS	Islandia
-IT	Italia
-JE	Jersey
-JM	Jamaika
-JO	Yordania
-JP	Jepang
-KE	Kenya
-KG	Kirgizstan
-KH	Kamboja
-KI	Kiribati
-KM	Komoro
-KN	Saint Kitts dan Nevis
-KP	Korea Utara
-KR	Korea Selatan
-KW	Kuwait
-KY	Kepulauan Cayman
-KZ	Kazakhstan
-LA	Laos
-LB	Lebanon
-LC	Saint Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Lituania
-LU	Luksemburg
-LV	Latvia
-LY	Libya
-MA	Maroko
-MC	Monako
-MD	Moldova
-ME	Montenegro
-MF	Saint Martin
-MG	Madagaskar
-MH	Kepulauan Marshall
-MK	Makedonia Utara
-ML	Mali
-MM	Myanmar (Burma)
-MN	Mongolia
-MO	Makau DAK Tiongkok
-MP	Kepulauan Mariana Utara
-MQ	Martinik
-MR	Mauritania
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Maladewa
-MW	Malawi
-MX	Meksiko
-MY	Malaysia
-MZ	Mozambik
-NA	Namibia
-NC	Kaledonia Baru
-NE	Niger
-NF	Kepulauan Norfolk
-NG	Nigeria
-NI	Nikaragua
-NL	Belanda
-NO	Norwegia
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Selandia Baru
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Polinesia Prancis
-PG	Papua Nugini
-PH	Filipina
-PK	Pakistan
-PL	Polandia
-PM	Saint Pierre dan Miquelon
-PN	Kepulauan Pitcairn
-PR	Puerto Riko
-PS	Wilayah Palestina
-PT	Portugal
-PW	Palau
-PY	Paraguay
-QA	Qatar
-QO	Oseania Luar
-RE	Réunion
-RO	Rumania
-RS	Serbia
-RU	Rusia
-RW	Rwanda
-SA	Arab Saudi
-SB	Kepulauan Solomon
-SC	Seychelles
-SD	Sudan
-SE	Swedia
-SG	Singapura
-SH	Saint Helena
-SI	Slovenia
-SJ	Kepulauan Svalbard dan Jan Mayen
-SK	Slovakia
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalia
-SR	Suriname
-SS	Sudan Selatan
-ST	Sao Tome dan Principe
-SV	El Salvador
-SX	Sint Maarten
-SY	Suriah
-SZ	eSwatini
-TA	Tristan da Cunha
-TC	Kepulauan Turks dan Caicos
-TD	Chad
-TF	Wilayah Selatan Prancis
-TG	Togo
-TH	Thailand
-TJ	Tajikistan
-TK	Tokelau
-TL	Timor Leste
-TM	Turkmenistan
-TN	Tunisia
-TO	Tonga
-TR	Turki
-TT	Trinidad dan Tobago
-TV	Tuvalu
-TW	Taiwan
-TZ	Tanzania
-UA	Ukraina
-UG	Uganda
-UM	Kepulauan Terluar AS
-UN	Perserikatan Bangsa-Bangsa
-US	Amerika Serikat
-UY	Uruguay
-UZ	Uzbekistan
-VA	Vatikan
-VC	Saint Vincent dan Grenadine
-VE	Venezuela
-VG	Kepulauan Virgin Britania Raya
-VI	Kepulauan Virgin Amerika Serikat
-VN	Vietnam
-VU	Vanuatu
-WF	Kepulauan Wallis dan Futuna
-WS	Samoa
-XA	Aksen Asing
-XB	Pseudo-Bidi
-XK	Kosovo
-YE	Yaman
-YT	Mayotte
-ZA	Afrika Selatan
-ZM	Zambia
-ZW	Zimbabwe
-ZZ	Wilayah Tidak Dikenal

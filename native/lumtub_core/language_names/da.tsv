@@ -1,5 +1,465 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	Verden
+002	Afrika
+003	Nordamerika
+005	Sydamerika
+009	Oceanien
+011	Vestafrika
+013	Mellemamerika
+014	Østafrika
+015	Nordafrika
+017	Centralafrika
+018	Det sydlige Afrika
+019	Nord-, Mellem- og Sydamerika
+021	Det nordlige Amerika
+029	Caribien
+030	Østasien
+034	Sydasien
+035	Sydøstasien
+039	Sydeuropa
+053	Australasien
+054	Melanesien
+057	Mikronesiske område
+061	Polynesien
+142	Asien
+143	Centralasien
+145	Vestasien
+150	Europa
+151	Østeuropa
+154	Nordeuropa
+155	Vesteuropa
+202	Subsaharisk Afrika
+419	Latinamerika
+AC	Ascensionøen
+AD	Andorra
+AE	De Forenede Arabiske Emirater
+AF	Afghanistan
+AG	Antigua og Barbuda
+AI	Anguilla
+AL	Albanien
+AM	Armenien
+AO	Angola
+AQ	Antarktis
+AR	Argentina
+AS	Amerikansk Samoa
+AT	Østrig
+AU	Australien
+AW	Aruba
+AX	Åland
+AZ	Aserbajdsjan
+Adlm	adlam
+Afak	afaka
+Arab	arabisk
+Aran	nastaliq
+Armi	armi
+Armn	armensk
+Avst	avestansk
+BA	Bosnien-Hercegovina
+BB	Barbados
+BD	Bangladesh
+BE	Belgien
+BF	Burkina Faso
+BG	Bulgarien
+BH	Bahrain
+BI	Burundi
+BJ	Benin
+BL	Saint Barthélemy
+BM	Bermuda
+BN	Brunei
+BO	Bolivia
+BQ	De tidligere Nederlandske Antiller
+BR	Brasilien
+BS	Bahamas
+BT	Bhutan
+BV	Bouvetøen
+BW	Botswana
+BY	Belarus
+BZ	Belize
+Bali	balinesisk
+Bamu	bamum
+Bass	bassa
+Batk	batak
+Beng	bengali
+Blis	blissymboler
+Bopo	bopomofo
+Brah	bramisk
+Brai	punktskrift
+Bugi	buginesisk
+Buhd	buhid
+CA	Canada
+CC	Cocosøerne
+CD	Congo-Kinshasa
+CF	Den Centralafrikanske Republik
+CG	Congo-Brazzaville
+CH	Schweiz
+CI	Elfenbenskysten
+CK	Cookøerne
+CL	Chile
+CM	Cameroun
+CN	Kina
+CO	Colombia
+CP	Clippertonøen
+CQ	Sark
+CR	Costa Rica
+CU	Cuba
+CV	Kap Verde
+CW	Curaçao
+CX	Juleøen
+CY	Cypern
+CZ	Tjekkiet
+Cakm	chakma
+Cans	oprindelige canadiske symboler
+Cari	kariansk
+Cham	cham
+Cher	cherokee
+Cirt	cirt
+Copt	koptisk
+Cprt	cypriotisk
+Cyrl	kyrillisk
+Cyrs	kyrillisk - oldkirkeslavisk variant
+DE	Tyskland
+DG	Diego Garcia
+DJ	Djibouti
+DK	Danmark
+DM	Dominica
+DO	Den Dominikanske Republik
+DZ	Algeriet
+Deva	devanagari
+Dsrt	deseret
+Dupl	Duploya-stenografi
+EA	Ceuta og Melilla
+EC	Ecuador
+EE	Estland
+EG	Egypten
+EH	Vestsahara
+ER	Eritrea
+ES	Spanien
+ET	Etiopien
+EU	Den Europæiske Union
+EZ	eurozonen
+Egyd	egyptisk demotisk
+Egyh	egyptisk hieratisk
+Egyp	egyptiske hieroglyffer
+Ethi	etiopisk
+FI	Finland
+FJ	Fiji
+FK	Falklandsøerne
+FM	Mikronesien
+FO	Færøerne
+FR	Frankrig
+GA	Gabon
+GB	Storbritannien
+GD	Grenada
+GE	Georgien
+GF	Fransk Guyana
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Grønland
+GM	Gambia
+GN	Guinea
+GP	Guadeloupe
+GQ	Ækvatorialguinea
+GR	Grækenland
+GS	South Georgia og De Sydlige Sandwichøer
+GT	Guatemala
+GU	Guam
+GW	Guinea-Bissau
+GY	Guyana
+Geok	georgisk kutsuri
+Geor	georgisk
+Glag	glagolitisk
+Goth	gotisk
+Gran	grantha
+Grek	græsk
+Gujr	gujarati
+Guru	gurmukhi
+HK	SAR Hongkong
+HM	Heard Island og McDonald Islands
+HN	Honduras
+HR	Kroatien
+HT	Haiti
+HU	Ungarn
+Hanb	han med bopomofo
+Hang	hangul
+Hani	han
+Hano	hanunoo
+Hans	forenklet
+Hant	traditionelt
+Hebr	hebraisk
+Hira	hiragana
+Hluw	anatolske hieroglyffer
+Hmng	pahawh hmong
+Hrkt	japanske skrifttegn
+Hung	oldungarsk
+IC	Kanariske øer
+ID	Indonesien
+IE	Irland
+IL	Israel
+IM	Isle of Man
+IN	Indien
+IO	Det Britiske Territorium i Det Indiske Ocean
+IQ	Irak
+IR	Iran
+IS	Island
+IT	Italien
+Inds	indus
+Ital	Olditalisk
+JE	Jersey
+JM	Jamaica
+JO	Jordan
+JP	Japan
+Jamo	jamo
+Java	javanesisk
+Jpan	japansk
+Jurc	jurchen
+KE	Kenya
+KG	Kirgisistan
+KH	Cambodja
+KI	Kiribati
+KM	Comorerne
+KN	Saint Kitts og Nevis
+KP	Nordkorea
+KR	Sydkorea
+KW	Kuwait
+KY	Caymanøerne
+KZ	Kasakhstan
+Kali	kaya li
+Kana	katakana
+Khar	kharoshti
+Khmr	khmer
+Khoj	khojki
+Knda	kannada
+Kore	koreansk
+Kpel	kpelle
+Kthi	kthi
+LA	Laos
+LB	Libanon
+LC	Saint Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Litauen
+LU	Luxembourg
+LV	Letland
+LY	Libyen
+Lana	lanna
+Laoo	lao
+Latf	latinsk - frakturvariant
+Latg	latinsk - gælisk variant
+Latn	latinsk
+Lepc	lepcha
+Limb	limbu
+Lina	lineær A
+Linb	lineær B
+Lisu	lisu
+Loma	loma
+Lyci	lykisk
+Lydi	lydisk
+MA	Marokko
+MC	Monaco
+MD	Moldova
+ME	Montenegro
+MF	Saint Martin
+MG	Madagaskar
+MH	Marshalløerne
+MK	Nordmakedonien
+ML	Mali
+MM	Myanmar (Burma)
+MN	Mongoliet
+MO	SAR Macao
+MP	Nordmarianerne
+MQ	Martinique
+MR	Mauretanien
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Maldiverne
+MW	Malawi
+MX	Mexico
+MY	Malaysia
+MZ	Mozambique
+Mand	mandaisk
+Mani	manikæisk
+Maya	mayahieroglyffer
+Mend	mende
+Merc	metroitisk sammenhængende
+Mero	meroitisk
+Mlym	malayalam
+Mong	mongolsk
+Moon	moon
+Mroo	mroo
+Mtei	meitei-mayek
+Mymr	burmesisk
+NA	Namibia
+NC	Ny Kaledonien
+NE	Niger
+NF	Norfolk Island
+NG	Nigeria
+NI	Nicaragua
+NL	Nederlandene
+NO	Norge
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	New Zealand
+Narb	gammelt nordarabisk
+Nbat	nabateisk
+Nkgb	nakhi geba
+Nkoo	n’ko
+Nshu	nüshu
+OM	Oman
+Ogam	ogham
+Olck	ol-chiki
+Orkh	orkhon
+Orya	oriya
+Osma	osmannisk
+PA	Panama
+PE	Peru
+PF	Fransk Polynesien
+PG	Papua Ny Guinea
+PH	Filippinerne
+PK	Pakistan
+PL	Polen
+PM	Saint Pierre og Miquelon
+PN	Pitcairn
+PR	Puerto Rico
+PS	De palæstinensiske områder
+PT	Portugal
+PW	Palau
+PY	Paraguay
+Palm	palmyrensk
+Perm	oldpermisk
+Phag	phags-pa
+Phli	phli
+Phlp	phlp
+Phlv	pahlavi
+Phnx	fønikisk
+Plrd	pollardtegn
+Prti	prti
+QA	Qatar
+QO	Ydre Oceanien
+Qaag	zawgyi
+RE	Réunion
+RO	Rumænien
+RS	Serbien
+RU	Rusland
+RW	Rwanda
+Rjng	rejang
+Rohg	hanifi
+Roro	rongo-rongo
+Runr	runer
+SA	Saudi-Arabien
+SB	Salomonøerne
+SC	Seychellerne
+SD	Sudan
+SE	Sverige
+SG	Singapore
+SH	St. Helena
+SI	Slovenien
+SJ	Svalbard og Jan Mayen
+SK	Slovakiet
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalia
+SR	Surinam
+SS	Sydsudan
+ST	São Tomé og Príncipe
+SV	El Salvador
+SX	Sint Maarten
+SY	Syrien
+SZ	Eswatini
+Samr	samaritansk
+Sara	sarati
+Sarb	oldsørarabisk
+Saur	saurashtra
+Sgnw	tegnskrift
+Shaw	shavisk
+Shrd	sharada
+Sind	khudawadi
+Sinh	singalesisk
+Sora	sora
+Sund	sundanesisk
+Sylo	syloti nagri
+Syrc	syrisk
+Syre	syrisk - estrangelovariant
+Syrj	vestsyrisk
+Syrn	østsyriakisk
+TA	Tristan da Cunha
+TC	Turks- og Caicosøerne
+TD	Tchad
+TF	De Franske Besiddelser i Det Sydlige Indiske Ocean og Antarktis
+TG	Togo
+TH	Thailand
+TJ	Tadsjikistan
+TK	Tokelau
+TL	Timor-Leste
+TM	Turkmenistan
+TN	Tunesien
+TO	Tonga
+TR	Tyrkiet
+TT	Trinidad og Tobago
+TV	Tuvalu
+TW	Taiwan
+TZ	Tanzania
+Tagb	tagbanwa
+Takr	takri
+Tale	tai le
+Talu	tai lue
+Taml	tamilsk
+Tang	tangut
+Tavt	tavt
+Telu	telugu
+Teng	tengwar
+Tfng	tifinagh
+Tglg	tagalog
+Thaa	thaana
+Thai	thailandsk
+Tibt	tibetansk
+Tirh	tirhuta
+UA	Ukraine
+UG	Uganda
+UM	Amerikanske oversøiske øer
+UN	De Forenede Nationer
+US	USA
+UY	Uruguay
+UZ	Usbekistan
+Ugar	ugaritisk
+VA	Vatikanstaten
+VC	Saint Vincent og Grenadinerne
+VE	Venezuela
+VG	De Britiske Jomfruøer
+VI	De Amerikanske Jomfruøer
+VN	Vietnam
+VU	Vanuatu
+Vaii	vai
+Visp	synlig tale
+WF	Wallis og Futuna
+WS	Samoa
+Wara	varang kshiti
+Wole	woleai
+XA	pseudo-accenter
+XB	pseudo-bidi
+XK	Kosovo
+Xpeo	oldpersisk
+Xsux	sumero-akkadisk cuneiform
+YE	Yemen
+YT	Mayotte
+Yiii	yi
+ZA	Sydafrika
+ZM	Zambia
+ZW	Zimbabwe
+ZZ	Ukendt område
+Zinh	arvet
+Zmth	matematisk notation
+Zsye	emoji
+Zsym	symboler
+Zxxx	uden skriftsprog
+Zyyy	fælles
+Zzzz	ukendt skriftsprog
 aa	afar
 ab	abkhasisk
 ace	achinesisk
@@ -15,6 +475,7 @@ ak	akan
 akk	akkadisk
 ale	aleutisk
 alt	sydaltaisk
+alz	Alur
 am	amharisk
 an	aragonsk
 ang	oldengelsk
@@ -40,10 +501,14 @@ bal	baluchi
 ban	balinesisk
 bas	basaa
 bax	bamun
+bbc	Batak Toba
 bbj	ghomala
+bci	Baoulé
 be	belarusisk
 bej	beja
 bem	bemba
+ber	berbisk
+bew	Betawi
 bez	bena
 bfd	bafut
 bg	bulgarsk
@@ -64,6 +529,8 @@ bra	braj
 brx	bodo
 bs	bosnisk
 bss	bakossi
+bts	Batak Simalungun
+btx	Batak Karo
 bua	buriatisk
 bug	buginesisk
 bum	bulu
@@ -90,6 +557,7 @@ chr	cherokee
 chy	cheyenne
 ckb	sorani
 clc	chilcotin
+cnh	hakha chin
 co	korsikansk
 cop	koptisk
 cr	cree
@@ -117,9 +585,11 @@ de-ch	schweizerhøjtysk
 del	delaware
 den	athapaskisk
 dgr	dogrib
+dik	sydvestdinka
 din	dinka
 dje	zarma
 doi	dogri
+dov	Dombe
 dsb	nedersorbisk
 dua	duala
 dum	middelhollandsk
@@ -182,6 +652,7 @@ gl	galicisk
 gmh	middelhøjtysk
 gn	guarani
 goh	oldhøjtysk
+gom	goansk konkani
 gon	gondi
 gor	gorontalo
 got	gotisk
@@ -204,6 +675,7 @@ hit	hittitisk
 hmn	hmong
 ho	hirimotu
 hr	kroatisk
+hrx	Hunsrik
 hsb	øvresorbisk
 hsn	xiang-kinesisk
 ht	haitisk
@@ -228,6 +700,7 @@ is	islandsk
 it	italiensk
 iu	inuktitut
 ja	japansk
+jam	jamaicansk kreolsk engelsk
 jbo	lojban
 jgo	ngomba
 jmc	machame
@@ -246,6 +719,7 @@ kbl	kanembu
 kcg	tyap
 kde	makonde
 kea	kapverdisk
+kek	Qʼeqchiʼ
 kfo	koro
 kg	kongo
 kgp	kaingang
@@ -268,12 +742,14 @@ kos	kosraean
 kpe	kpelle
 kr	kanuri
 krc	karatjai-balkar
+kri	Krio
 krl	karelsk
 kru	kurukh
 ks	kashmiri
 ksb	shambala
 ksf	bafia
 ksh	kölsch
+ktu	Kituba
 ku	kurdisk
 ku-menu-core	kurdisk
 ku-menu-extension	kurmanji
@@ -305,10 +781,12 @@ loz	lozi
 lrc	nordluri
 lsm	saamia
 lt	litauisk
+ltg	latgalsk
 lu	luba-Katanga
 lua	luba-Lulua
 lui	luiseno
 lun	lunda
+luo	Luo
 lus	lushai
 luy	luyana
 lv	lettisk
@@ -317,6 +795,7 @@ maf	mafa
 mag	magahi
 mai	maithili
 mak	makasar
+mam	Mam
 man	mandingo
 mas	masai
 mde	maba
@@ -363,6 +842,7 @@ nds	nedertysk
 ne	nepalesisk
 new	newari
 ng	ndonga
+nhe	østlig huasteca-nahuatl
 nia	nias
 niu	niueansk
 nl	nederlandsk
@@ -493,6 +973,7 @@ syr	syrisk
 szl	schlesisk
 ta	tamil
 tce	sydtutchone
+tcy	Tulu
 te	telugu
 tem	temne
 teo	teso
@@ -517,6 +998,7 @@ tog	nyasa tongansk
 tok	toki pona
 tpi	tok pisin
 tr	tyrkisk
+trp	Kokborok
 trv	taroko
 ts	tsonga
 tsi	tsimshisk
@@ -563,6 +1045,7 @@ ybb	yemba
 yi	jiddisch
 yo	yoruba
 yrl	nheengatu
+yua	yukatekmaya
 yue	kantonesisk
 za	zhuang
 zap	zapotec
@@ -576,463 +1059,3 @@ zu	zulu
 zun	zuni
 zxx	intet sprogligt indhold
 zza	zaza
-Adlm	adlam
-Afak	afaka
-Arab	arabisk
-Aran	nastaliq
-Armi	armi
-Armn	armensk
-Avst	avestansk
-Bali	balinesisk
-Bamu	bamum
-Bass	bassa
-Batk	batak
-Beng	bengali
-Blis	blissymboler
-Bopo	bopomofo
-Brah	bramisk
-Brai	punktskrift
-Bugi	buginesisk
-Buhd	buhid
-Cakm	chakma
-Cans	oprindelige canadiske symboler
-Cari	kariansk
-Cham	cham
-Cher	cherokee
-Cirt	cirt
-Copt	koptisk
-Cprt	cypriotisk
-Cyrl	kyrillisk
-Cyrs	kyrillisk - oldkirkeslavisk variant
-Deva	devanagari
-Dsrt	deseret
-Dupl	Duploya-stenografi
-Egyd	egyptisk demotisk
-Egyh	egyptisk hieratisk
-Egyp	egyptiske hieroglyffer
-Ethi	etiopisk
-Geok	georgisk kutsuri
-Geor	georgisk
-Glag	glagolitisk
-Goth	gotisk
-Gran	grantha
-Grek	græsk
-Gujr	gujarati
-Guru	gurmukhi
-Hanb	han med bopomofo
-Hang	hangul
-Hani	han
-Hano	hanunoo
-Hans	forenklet
-Hant	traditionelt
-Hebr	hebraisk
-Hira	hiragana
-Hluw	anatolske hieroglyffer
-Hmng	pahawh hmong
-Hrkt	japanske skrifttegn
-Hung	oldungarsk
-Inds	indus
-Ital	Olditalisk
-Jamo	jamo
-Java	javanesisk
-Jpan	japansk
-Jurc	jurchen
-Kali	kaya li
-Kana	katakana
-Khar	kharoshti
-Khmr	khmer
-Khoj	khojki
-Knda	kannada
-Kore	koreansk
-Kpel	kpelle
-Kthi	kthi
-Lana	lanna
-Laoo	lao
-Latf	latinsk - frakturvariant
-Latg	latinsk - gælisk variant
-Latn	latinsk
-Lepc	lepcha
-Limb	limbu
-Lina	lineær A
-Linb	lineær B
-Lisu	lisu
-Loma	loma
-Lyci	lykisk
-Lydi	lydisk
-Mand	mandaisk
-Mani	manikæisk
-Maya	mayahieroglyffer
-Mend	mende
-Merc	metroitisk sammenhængende
-Mero	meroitisk
-Mlym	malayalam
-Mong	mongolsk
-Moon	moon
-Mroo	mroo
-Mtei	meitei-mayek
-Mymr	burmesisk
-Narb	gammelt nordarabisk
-Nbat	nabateisk
-Nkgb	nakhi geba
-Nkoo	n’ko
-Nshu	nüshu
-Ogam	ogham
-Olck	ol-chiki
-Orkh	orkhon
-Orya	oriya
-Osma	osmannisk
-Palm	palmyrensk
-Perm	oldpermisk
-Phag	phags-pa
-Phli	phli
-Phlp	phlp
-Phlv	pahlavi
-Phnx	fønikisk
-Plrd	pollardtegn
-Prti	prti
-Qaag	zawgyi
-Rjng	rejang
-Rohg	hanifi
-Roro	rongo-rongo
-Runr	runer
-Samr	samaritansk
-Sara	sarati
-Sarb	oldsørarabisk
-Saur	saurashtra
-Sgnw	tegnskrift
-Shaw	shavisk
-Shrd	sharada
-Sind	khudawadi
-Sinh	singalesisk
-Sora	sora
-Sund	sundanesisk
-Sylo	syloti nagri
-Syrc	syrisk
-Syre	syrisk - estrangelovariant
-Syrj	vestsyrisk
-Syrn	østsyriakisk
-Tagb	tagbanwa
-Takr	takri
-Tale	tai le
-Talu	tai lue
-Taml	tamilsk
-Tang	tangut
-Tavt	tavt
-Telu	telugu
-Teng	tengwar
-Tfng	tifinagh
-Tglg	tagalog
-Thaa	thaana
-Thai	thailandsk
-Tibt	tibetansk
-Tirh	tirhuta
-Ugar	ugaritisk
-Vaii	vai
-Visp	synlig tale
-Wara	varang kshiti
-Wole	woleai
-Xpeo	oldpersisk
-Xsux	sumero-akkadisk cuneiform
-Yiii	yi
-Zinh	arvet
-Zmth	matematisk notation
-Zsye	emoji
-Zsym	symboler
-Zxxx	uden skriftsprog
-Zyyy	fælles
-Zzzz	ukendt skriftsprog
-001	Verden
-002	Afrika
-003	Nordamerika
-005	Sydamerika
-009	Oceanien
-011	Vestafrika
-013	Mellemamerika
-014	Østafrika
-015	Nordafrika
-017	Centralafrika
-018	Det sydlige Afrika
-019	Nord-, Mellem- og Sydamerika
-021	Det nordlige Amerika
-029	Caribien
-030	Østasien
-034	Sydasien
-035	Sydøstasien
-039	Sydeuropa
-053	Australasien
-054	Melanesien
-057	Mikronesiske område
-061	Polynesien
-142	Asien
-143	Centralasien
-145	Vestasien
-150	Europa
-151	Østeuropa
-154	Nordeuropa
-155	Vesteuropa
-202	Subsaharisk Afrika
-419	Latinamerika
-AC	Ascensionøen
-AD	Andorra
-AE	De Forenede Arabiske Emirater
-AF	Afghanistan
-AG	Antigua og Barbuda
-AI	Anguilla
-AL	Albanien
-AM	Armenien
-AO	Angola
-AQ	Antarktis
-AR	Argentina
-AS	Amerikansk Samoa
-AT	Østrig
-AU	Australien
-AW	Aruba
-AX	Åland
-AZ	Aserbajdsjan
-BA	Bosnien-Hercegovina
-BB	Barbados
-BD	Bangladesh
-BE	Belgien
-BF	Burkina Faso
-BG	Bulgarien
-BH	Bahrain
-BI	Burundi
-BJ	Benin
-BL	Saint Barthélemy
-BM	Bermuda
-BN	Brunei
-BO	Bolivia
-BQ	De tidligere Nederlandske Antiller
-BR	Brasilien
-BS	Bahamas
-BT	Bhutan
-BV	Bouvetøen
-BW	Botswana
-BY	Belarus
-BZ	Belize
-CA	Canada
-CC	Cocosøerne
-CD	Congo-Kinshasa
-CF	Den Centralafrikanske Republik
-CG	Congo-Brazzaville
-CH	Schweiz
-CI	Elfenbenskysten
-CK	Cookøerne
-CL	Chile
-CM	Cameroun
-CN	Kina
-CO	Colombia
-CP	Clippertonøen
-CQ	Sark
-CR	Costa Rica
-CU	Cuba
-CV	Kap Verde
-CW	Curaçao
-CX	Juleøen
-CY	Cypern
-CZ	Tjekkiet
-DE	Tyskland
-DG	Diego Garcia
-DJ	Djibouti
-DK	Danmark
-DM	Dominica
-DO	Den Dominikanske Republik
-DZ	Algeriet
-EA	Ceuta og Melilla
-EC	Ecuador
-EE	Estland
-EG	Egypten
-EH	Vestsahara
-ER	Eritrea
-ES	Spanien
-ET	Etiopien
-EU	Den Europæiske Union
-EZ	eurozonen
-FI	Finland
-FJ	Fiji
-FK	Falklandsøerne
-FM	Mikronesien
-FO	Færøerne
-FR	Frankrig
-GA	Gabon
-GB	Storbritannien
-GD	Grenada
-GE	Georgien
-GF	Fransk Guyana
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Grønland
-GM	Gambia
-GN	Guinea
-GP	Guadeloupe
-GQ	Ækvatorialguinea
-GR	Grækenland
-GS	South Georgia og De Sydlige Sandwichøer
-GT	Guatemala
-GU	Guam
-GW	Guinea-Bissau
-GY	Guyana
-HK	SAR Hongkong
-HM	Heard Island og McDonald Islands
-HN	Honduras
-HR	Kroatien
-HT	Haiti
-HU	Ungarn
-IC	Kanariske øer
-ID	Indonesien
-IE	Irland
-IL	Israel
-IM	Isle of Man
-IN	Indien
-IO	Det Britiske Territorium i Det Indiske Ocean
-IQ	Irak
-IR	Iran
-IS	Island
-IT	Italien
-JE	Jersey
-JM	Jamaica
-JO	Jordan
-JP	Japan
-KE	Kenya
-KG	Kirgisistan
-KH	Cambodja
-KI	Kiribati
-KM	Comorerne
-KN	Saint Kitts og Nevis
-KP	Nordkorea
-KR	Sydkorea
-KW	Kuwait
-KY	Caymanøerne
-KZ	Kasakhstan
-LA	Laos
-LB	Libanon
-LC	Saint Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Litauen
-LU	Luxembourg
-LV	Letland
-LY	Libyen
-MA	Marokko
-MC	Monaco
-MD	Moldova
-ME	Montenegro
-MF	Saint Martin
-MG	Madagaskar
-MH	Marshalløerne
-MK	Nordmakedonien
-ML	Mali
-MM	Myanmar (Burma)
-MN	Mongoliet
-MO	SAR Macao
-MP	Nordmarianerne
-MQ	Martinique
-MR	Mauretanien
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Maldiverne
-MW	Malawi
-MX	Mexico
-MY	Malaysia
-MZ	Mozambique
-NA	Namibia
-NC	Ny Kaledonien
-NE	Niger
-NF	Norfolk Island
-NG	Nigeria
-NI	Nicaragua
-NL	Nederlandene
-NO	Norge
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	New Zealand
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Fransk Polynesien
-PG	Papua Ny Guinea
-PH	Filippinerne
-PK	Pakistan
-PL	Polen
-PM	Saint Pierre og Miquelon
-PN	Pitcairn
-PR	Puerto Rico
-PS	De palæstinensiske områder
-PT	Portugal
-PW	Palau
-PY	Paraguay
-QA	Qatar
-QO	Ydre Oceanien
-RE	Réunion
-RO	Rumænien
-RS	Serbien
-RU	Rusland
-RW	Rwanda
-SA	Saudi-Arabien
-SB	Salomonøerne
-SC	Seychellerne
-SD	Sudan
-SE	Sverige
-SG	Singapore
-SH	St. Helena
-SI	Slovenien
-SJ	Svalbard og Jan Mayen
-SK	Slovakiet
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalia
-SR	Surinam
-SS	Sydsudan
-ST	São Tomé og Príncipe
-SV	El Salvador
-SX	Sint Maarten
-SY	Syrien
-SZ	Eswatini
-TA	Tristan da Cunha
-TC	Turks- og Caicosøerne
-TD	Tchad
-TF	De Franske Besiddelser i Det Sydlige Indiske Ocean og Antarktis
-TG	Togo
-TH	Thailand
-TJ	Tadsjikistan
-TK	Tokelau
-TL	Timor-Leste
-TM	Turkmenistan
-TN	Tunesien
-TO	Tonga
-TR	Tyrkiet
-TT	Trinidad og Tobago
-TV	Tuvalu
-TW	Taiwan
-TZ	Tanzania
-UA	Ukraine
-UG	Uganda
-UM	Amerikanske oversøiske øer
-UN	De Forenede Nationer
-US	USA
-UY	Uruguay
-UZ	Usbekistan
-VA	Vatikanstaten
-VC	Saint Vincent og Grenadinerne
-VE	Venezuela
-VG	De Britiske Jomfruøer
-VI	De Amerikanske Jomfruøer
-VN	Vietnam
-VU	Vanuatu
-WF	Wallis og Futuna
-WS	Samoa
-XA	pseudo-accenter
-XB	pseudo-bidi
-XK	Kosovo
-YE	Yemen
-YT	Mayotte
-ZA	Sydafrika
-ZM	Zambia
-ZW	Zimbabwe
-ZZ	Ukendt område

@@ -1,5 +1,438 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	świat
+002	Afryka
+003	Ameryka Północna
+005	Ameryka Południowa
+009	Oceania
+011	Afryka Zachodnia
+013	Ameryka Środkowa
+014	Afryka Wschodnia
+015	Afryka Północna
+017	Afryka Środkowa
+018	Afryka Południowa
+019	Ameryka
+021	Ameryka Północna (USA, Kanada)
+029	Karaiby
+030	Azja Wschodnia
+034	Azja Południowa
+035	Azja Południowo-Wschodnia
+039	Europa Południowa
+053	Australazja
+054	Melanezja
+057	Region Mikronezji
+061	Polinezja
+142	Azja
+143	Azja Środkowa
+145	Azja Zachodnia
+150	Europa
+151	Europa Wschodnia
+154	Europa Północna
+155	Europa Zachodnia
+202	Afryka Subsaharyjska
+419	Ameryka Łacińska
+AC	Wyspa Wniebowstąpienia
+AD	Andora
+AE	Zjednoczone Emiraty Arabskie
+AF	Afganistan
+AG	Antigua i Barbuda
+AI	Anguilla
+AL	Albania
+AM	Armenia
+AO	Angola
+AQ	Antarktyda
+AR	Argentyna
+AS	Samoa Amerykańskie
+AT	Austria
+AU	Australia
+AW	Aruba
+AX	Wyspy Alandzkie
+AZ	Azerbejdżan
+Adlm	adlam
+Arab	arabskie
+Aran	nastaliq
+Armi	armi
+Armn	ormiańskie
+Avst	awestyjskie
+BA	Bośnia i Hercegowina
+BB	Barbados
+BD	Bangladesz
+BE	Belgia
+BF	Burkina Faso
+BG	Bułgaria
+BH	Bahrajn
+BI	Burundi
+BJ	Benin
+BL	Saint-Barthélemy
+BM	Bermudy
+BN	Brunei
+BO	Boliwia
+BQ	Niderlandy Karaibskie
+BR	Brazylia
+BS	Bahamy
+BT	Bhutan
+BV	Wyspa Bouveta
+BW	Botswana
+BY	Białoruś
+BZ	Belize
+Bali	balijskie
+Bamu	bamun
+Batk	batak
+Beng	bengalskie
+Blis	symbole Blissa
+Bopo	bopomofo
+Brah	brahmi
+Brai	Braille’a
+Bugi	bugińskie
+Buhd	buhid
+CA	Kanada
+CC	Wyspy Kokosowe
+CD	Demokratyczna Republika Konga
+CF	Republika Środkowoafrykańska
+CG	Kongo
+CH	Szwajcaria
+CI	Côte d’Ivoire
+CK	Wyspy Cooka
+CL	Chile
+CM	Kamerun
+CN	Chiny
+CO	Kolumbia
+CP	Wyspa Clippertona
+CQ	Sark
+CR	Kostaryka
+CU	Kuba
+CV	Republika Zielonego Przylądka
+CW	Curaçao
+CX	Wyspa Bożego Narodzenia
+CY	Cypr
+CZ	Czechy
+Cakm	chakma
+Cans	zunifikowane symbole kanadyjskich autochtonów
+Cari	karyjskie
+Cham	czamskie
+Cher	czirokeskie
+Cirt	cirth
+Copt	koptyjskie
+Cprt	cypryjskie
+Cyrl	cyrylica
+Cyrs	cyrylica staro-cerkiewno-słowiańska
+DE	Niemcy
+DG	Diego Garcia
+DJ	Dżibuti
+DK	Dania
+DM	Dominika
+DO	Dominikana
+DZ	Algieria
+Deva	dewanagari
+Dsrt	deseret
+EA	Ceuta i Melilla
+EC	Ekwador
+EE	Estonia
+EG	Egipt
+EH	Sahara Zachodnia
+ER	Erytrea
+ES	Hiszpania
+ET	Etiopia
+EU	Unia Europejska
+EZ	strefa euro
+Egyd	egipskie demotyczne
+Egyh	egipskie hieratyczne
+Egyp	hieroglify egipskie
+Ethi	etiopskie
+FI	Finlandia
+FJ	Fidżi
+FK	Falklandy
+FM	Mikronezja
+FO	Wyspy Owcze
+FR	Francja
+GA	Gabon
+GB	Wielka Brytania
+GD	Grenada
+GE	Gruzja
+GF	Gujana Francuska
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Grenlandia
+GM	Gambia
+GN	Gwinea
+GP	Gwadelupa
+GQ	Gwinea Równikowa
+GR	Grecja
+GS	Georgia Południowa i Sandwich Południowy
+GT	Gwatemala
+GU	Guam
+GW	Gwinea Bissau
+GY	Gujana
+Geok	gruzińskie chucuri
+Geor	gruzińskie
+Glag	głagolica
+Goth	gotyckie
+Grek	greckie
+Gujr	gudżarati
+Guru	gurmukhi
+HK	SRA Hongkong (Chiny)
+HM	Wyspy Heard i McDonalda
+HN	Honduras
+HR	Chorwacja
+HT	Haiti
+HU	Węgry
+Hanb	chińskie z bopomofo
+Hang	hangul
+Hani	chińskie
+Hano	hanunoo
+Hans	uproszczone
+Hant	tradycyjne
+Hebr	hebrajskie
+Hira	hiragana
+Hmng	pahawh hmong
+Hrkt	sylabariusze japońskie
+Hung	starowęgierskie
+IC	Wyspy Kanaryjskie
+ID	Indonezja
+IE	Irlandia
+IL	Izrael
+IM	Wyspa Man
+IN	Indie
+IO	Brytyjskie Terytorium Oceanu Indyjskiego
+IQ	Irak
+IR	Iran
+IS	Islandia
+IT	Włochy
+Inds	indus
+Ital	starowłoskie
+JE	Jersey
+JM	Jamajka
+JO	Jordania
+JP	Japonia
+Jamo	jamo
+Java	jawajskie
+Jpan	japońskie
+KE	Kenia
+KG	Kirgistan
+KH	Kambodża
+KI	Kiribati
+KM	Komory
+KN	Saint Kitts i Nevis
+KP	Korea Północna
+KR	Korea Południowa
+KW	Kuwejt
+KY	Kajmany
+KZ	Kazachstan
+Kali	kayah li
+Kana	katakana
+Khar	charosti
+Khmr	khmerskie
+Knda	kannada
+Kore	koreańskie
+Kthi	kaithi
+LA	Laos
+LB	Liban
+LC	Saint Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Litwa
+LU	Luksemburg
+LV	Łotwa
+LY	Libia
+Lana	lanna
+Laoo	laotańskie
+Latf	łaciński - fraktura
+Latg	łaciński - odmiana gaelicka
+Latn	łacińskie
+Lepc	lepcha
+Limb	limbu
+Lina	linearne A
+Linb	linearne B
+Lyci	likijskie
+Lydi	lidyjskie
+MA	Maroko
+MC	Monako
+MD	Mołdawia
+ME	Czarnogóra
+MF	Saint-Martin
+MG	Madagaskar
+MH	Wyspy Marshalla
+MK	Macedonia Północna
+ML	Mali
+MM	Mjanma (Birma)
+MN	Mongolia
+MO	SRA Makau (Chiny)
+MP	Mariany Północne
+MQ	Martynika
+MR	Mauretania
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Malediwy
+MW	Malawi
+MX	Meksyk
+MY	Malezja
+MZ	Mozambik
+Mand	mandejskie
+Mani	manichejskie
+Maya	hieroglify Majów
+Mero	meroickie
+Mlym	malajalam
+Mong	mongolskie
+Moon	Moon’a
+Mtei	meitei mayek
+Mymr	birmańskie
+NA	Namibia
+NC	Nowa Kaledonia
+NE	Niger
+NF	Norfolk
+NG	Nigeria
+NI	Nikaragua
+NL	Holandia
+NO	Norwegia
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Nowa Zelandia
+Nkoo	n’ko
+OM	Oman
+Ogam	ogham
+Olck	ol ciki
+Orkh	orchońskie
+Orya	orija
+Osma	osmanya
+PA	Panama
+PE	Peru
+PF	Polinezja Francuska
+PG	Papua-Nowa Gwinea
+PH	Filipiny
+PK	Pakistan
+PL	Polska
+PM	Saint-Pierre i Miquelon
+PN	Pitcairn
+PR	Portoryko
+PS	Terytoria Palestyńskie
+PT	Portugalia
+PW	Palau
+PY	Paragwaj
+Perm	staropermskie
+Phag	phags-pa
+Phli	inskrypcyjne pahlawi
+Phlp	pahlawi psałterzowy
+Phlv	pahlawi książkowy
+Phnx	fenicki
+Plrd	fonetyczny Pollard’a
+Prti	partyjski inskrypcyjny
+QA	Katar
+QO	Oceania — wyspy dalekie
+Qaag	zawgyi
+RE	Reunion
+RO	Rumunia
+RS	Serbia
+RU	Rosja
+RW	Rwanda
+Rjng	rejang
+Rohg	hanifi
+Roro	rongorongo
+Runr	runiczne
+SA	Arabia Saudyjska
+SB	Wyspy Salomona
+SC	Seszele
+SD	Sudan
+SE	Szwecja
+SG	Singapur
+SH	Wyspa Świętej Heleny
+SI	Słowenia
+SJ	Svalbard i Jan Mayen
+SK	Słowacja
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalia
+SR	Surinam
+SS	Sudan Południowy
+ST	Wyspy Świętego Tomasza i Książęca
+SV	Salwador
+SX	Sint Maarten
+SY	Syria
+SZ	Eswatini
+Samr	samarytański
+Sara	sarati
+Saur	saurashtra
+Sgnw	pismo znakowe
+Shaw	shawa
+Sinh	syngaleskie
+Sund	sundajskie
+Sylo	syloti nagri
+Syrc	syryjskie
+Syre	syriacki estrangelo
+Syrj	syryjski (odmiana zachodnia)
+Syrn	syryjski (odmiana wschodnia)
+TA	Tristan da Cunha
+TC	Turks i Caicos
+TD	Czad
+TF	Francuskie Terytoria Południowe i Antarktyczne
+TG	Togo
+TH	Tajlandia
+TJ	Tadżykistan
+TK	Tokelau
+TL	Timor Wschodni
+TM	Turkmenistan
+TN	Tunezja
+TO	Tonga
+TR	Turcja
+TT	Trynidad i Tobago
+TV	Tuvalu
+TW	Tajwan
+TZ	Tanzania
+Tagb	tagbanwa
+Tale	tai le
+Talu	nowy tai lue
+Taml	tamilskie
+Tavt	tai viet
+Telu	telugu
+Teng	tengwar
+Tfng	tifinagh (berberski)
+Tglg	tagalog
+Thaa	taana
+Thai	tajskie
+Tibt	tybetańskie
+UA	Ukraina
+UG	Uganda
+UM	Dalekie Wyspy Mniejsze Stanów Zjednoczonych
+UN	Organizacja Narodów Zjednoczonych
+US	Stany Zjednoczone
+UY	Urugwaj
+UZ	Uzbekistan
+Ugar	ugaryckie
+VA	Watykan
+VC	Saint Vincent i Grenadyny
+VE	Wenezuela
+VG	Brytyjskie Wyspy Dziewicze
+VI	Wyspy Dziewicze Stanów Zjednoczonych
+VN	Wietnam
+VU	Vanuatu
+Vaii	vai
+Visp	Visible Speech
+WF	Wallis i Futuna
+WS	Samoa
+XA	Pseudoakcenty
+XB	Pseudodwukierunkowe
+XK	Kosowo
+Xpeo	staroperskie
+Xsux	klinowe sumero-akadyjskie
+YE	Jemen
+YT	Majotta
+Yiii	yi
+ZA	Republika Południowej Afryki
+ZM	Zambia
+ZW	Zimbabwe
+ZZ	Nieznany region
+Zinh	dziedziczone
+Zmth	notacja matematyczna
+Zsye	emoji
+Zsym	symbole
+Zxxx	język bez systemu pisma
+Zyyy	wspólne
+Zzzz	nieznane pismo
 aa	afar
 ab	abchaski
 ace	aceh
@@ -18,6 +451,7 @@ akz	alabama
 ale	aleucki
 aln	albański gegijski
 alt	południowoałtajski
+alz	alur
 am	amharski
 an	aragoński
 ang	staroangielski
@@ -52,9 +486,11 @@ bas	basaa
 bax	bamum
 bbc	batak toba
 bbj	ghomala
+bci	baoulé
 be	białoruski
 bej	bedża
 bem	bemba
+ber	berberyjski
 bew	betawi
 bez	bena
 bfd	bafut
@@ -81,6 +517,8 @@ brh	brahui
 brx	bodo
 bs	bośniacki
 bss	akoose
+bts	batak simalungun
+btx	batak karo
 bua	buriacki
 bug	bugijski
 bum	bulu
@@ -107,6 +545,7 @@ chr	czirokeski
 chy	czejeński
 ckb	sorani
 clc	chilcotin
+cnh	hakha chin
 co	korsykański
 cop	koptyjski
 cps	capiznon
@@ -135,9 +574,11 @@ de-ch	wysokoniemiecki szwajcarski
 del	delaware
 den	slave
 dgr	dogrib
+dik	południowo-zachodni dinka
 din	dinka
 dje	dżerma
 doi	dogri
+dov	dombe
 dsb	dolnołużycki
 dtp	dusun centralny
 dua	duala
@@ -208,6 +649,7 @@ glk	giliański
 gmh	średnio-wysoko-niemiecki
 gn	guarani
 goh	staro-wysoko-niemiecki
+gom	konkani goański
 gon	gondi
 gor	gorontalo
 got	gocki
@@ -234,6 +676,7 @@ hit	hetycki
 hmn	hmong
 ho	hiri motu
 hr	chorwacki
+hrx	hunsrik
 hsb	górnołużycki
 hsn	xiang
 ht	kreolski haitański
@@ -279,6 +722,7 @@ kbl	kanembu
 kcg	tyap
 kde	makonde
 kea	kreolski Wysp Zielonego Przylądka
+kek	kekczi
 ken	kenyang
 kfo	koro
 kg	kongo
@@ -312,6 +756,7 @@ ks	kaszmirski
 ksb	sambala
 ksf	bafia
 ksh	gwara kolońska
+ktu	kituba
 ku	kurdyjski
 ku-menu-core	kurdyjski
 ku-menu-extension	kurmandżi
@@ -350,6 +795,7 @@ lu	luba-katanga
 lua	luba-lulua
 lui	luiseno
 lun	lunda
+luo	luo
 lus	mizo
 luy	luhya
 lv	łotewski
@@ -360,6 +806,7 @@ maf	mafa
 mag	magahi
 mai	maithili
 mak	makasar
+mam	mam
 man	mandingo
 mas	masajski
 mde	maba
@@ -409,6 +856,7 @@ nds-nl	dolnosaksoński
 ne	nepalski
 new	newarski
 ng	ndonga
+nhe	wschodni nahuatl huasteca
 nia	nias
 niu	niue
 njo	ao
@@ -586,6 +1034,7 @@ tog	tonga (Niasa)
 tok	toki pona
 tpi	tok pisin
 tr	turecki
+trp	kokborok
 tru	turoyo
 trv	taroko
 ts	tsonga
@@ -641,6 +1090,7 @@ ybb	yemba
 yi	jidysz
 yo	joruba
 yrl	nheengatu
+yua	jukatecki maya
 yue	kantoński
 za	czuang
 zap	zapotecki
@@ -655,436 +1105,3 @@ zu	zulu
 zun	zuni
 zxx	brak treści o charakterze językowym
 zza	zazaki
-Adlm	adlam
-Arab	arabskie
-Aran	nastaliq
-Armi	armi
-Armn	ormiańskie
-Avst	awestyjskie
-Bali	balijskie
-Bamu	bamun
-Batk	batak
-Beng	bengalskie
-Blis	symbole Blissa
-Bopo	bopomofo
-Brah	brahmi
-Brai	Braille’a
-Bugi	bugińskie
-Buhd	buhid
-Cakm	chakma
-Cans	zunifikowane symbole kanadyjskich autochtonów
-Cari	karyjskie
-Cham	czamskie
-Cher	czirokeskie
-Cirt	cirth
-Copt	koptyjskie
-Cprt	cypryjskie
-Cyrl	cyrylica
-Cyrs	cyrylica staro-cerkiewno-słowiańska
-Deva	dewanagari
-Dsrt	deseret
-Egyd	egipskie demotyczne
-Egyh	egipskie hieratyczne
-Egyp	hieroglify egipskie
-Ethi	etiopskie
-Geok	gruzińskie chucuri
-Geor	gruzińskie
-Glag	głagolica
-Goth	gotyckie
-Grek	greckie
-Gujr	gudżarati
-Guru	gurmukhi
-Hanb	chińskie z bopomofo
-Hang	hangul
-Hani	chińskie
-Hano	hanunoo
-Hans	uproszczone
-Hant	tradycyjne
-Hebr	hebrajskie
-Hira	hiragana
-Hmng	pahawh hmong
-Hrkt	sylabariusze japońskie
-Hung	starowęgierskie
-Inds	indus
-Ital	starowłoskie
-Jamo	jamo
-Java	jawajskie
-Jpan	japońskie
-Kali	kayah li
-Kana	katakana
-Khar	charosti
-Khmr	khmerskie
-Knda	kannada
-Kore	koreańskie
-Kthi	kaithi
-Lana	lanna
-Laoo	laotańskie
-Latf	łaciński - fraktura
-Latg	łaciński - odmiana gaelicka
-Latn	łacińskie
-Lepc	lepcha
-Limb	limbu
-Lina	linearne A
-Linb	linearne B
-Lyci	likijskie
-Lydi	lidyjskie
-Mand	mandejskie
-Mani	manichejskie
-Maya	hieroglify Majów
-Mero	meroickie
-Mlym	malajalam
-Mong	mongolskie
-Moon	Moon’a
-Mtei	meitei mayek
-Mymr	birmańskie
-Nkoo	n’ko
-Ogam	ogham
-Olck	ol ciki
-Orkh	orchońskie
-Orya	orija
-Osma	osmanya
-Perm	staropermskie
-Phag	phags-pa
-Phli	inskrypcyjne pahlawi
-Phlp	pahlawi psałterzowy
-Phlv	pahlawi książkowy
-Phnx	fenicki
-Plrd	fonetyczny Pollard’a
-Prti	partyjski inskrypcyjny
-Qaag	zawgyi
-Rjng	rejang
-Rohg	hanifi
-Roro	rongorongo
-Runr	runiczne
-Samr	samarytański
-Sara	sarati
-Saur	saurashtra
-Sgnw	pismo znakowe
-Shaw	shawa
-Sinh	syngaleskie
-Sund	sundajskie
-Sylo	syloti nagri
-Syrc	syryjskie
-Syre	syriacki estrangelo
-Syrj	syryjski (odmiana zachodnia)
-Syrn	syryjski (odmiana wschodnia)
-Tagb	tagbanwa
-Tale	tai le
-Talu	nowy tai lue
-Taml	tamilskie
-Tavt	tai viet
-Telu	telugu
-Teng	tengwar
-Tfng	tifinagh (berberski)
-Tglg	tagalog
-Thaa	taana
-Thai	tajskie
-Tibt	tybetańskie
-Ugar	ugaryckie
-Vaii	vai
-Visp	Visible Speech
-Xpeo	staroperskie
-Xsux	klinowe sumero-akadyjskie
-Yiii	yi
-Zinh	dziedziczone
-Zmth	notacja matematyczna
-Zsye	emoji
-Zsym	symbole
-Zxxx	język bez systemu pisma
-Zyyy	wspólne
-Zzzz	nieznane pismo
-001	świat
-002	Afryka
-003	Ameryka Północna
-005	Ameryka Południowa
-009	Oceania
-011	Afryka Zachodnia
-013	Ameryka Środkowa
-014	Afryka Wschodnia
-015	Afryka Północna
-017	Afryka Środkowa
-018	Afryka Południowa
-019	Ameryka
-021	Ameryka Północna (USA, Kanada)
-029	Karaiby
-030	Azja Wschodnia
-034	Azja Południowa
-035	Azja Południowo-Wschodnia
-039	Europa Południowa
-053	Australazja
-054	Melanezja
-057	Region Mikronezji
-061	Polinezja
-142	Azja
-143	Azja Środkowa
-145	Azja Zachodnia
-150	Europa
-151	Europa Wschodnia
-154	Europa Północna
-155	Europa Zachodnia
-202	Afryka Subsaharyjska
-419	Ameryka Łacińska
-AC	Wyspa Wniebowstąpienia
-AD	Andora
-AE	Zjednoczone Emiraty Arabskie
-AF	Afganistan
-AG	Antigua i Barbuda
-AI	Anguilla
-AL	Albania
-AM	Armenia
-AO	Angola
-AQ	Antarktyda
-AR	Argentyna
-AS	Samoa Amerykańskie
-AT	Austria
-AU	Australia
-AW	Aruba
-AX	Wyspy Alandzkie
-AZ	Azerbejdżan
-BA	Bośnia i Hercegowina
-BB	Barbados
-BD	Bangladesz
-BE	Belgia
-BF	Burkina Faso
-BG	Bułgaria
-BH	Bahrajn
-BI	Burundi
-BJ	Benin
-BL	Saint-Barthélemy
-BM	Bermudy
-BN	Brunei
-BO	Boliwia
-BQ	Niderlandy Karaibskie
-BR	Brazylia
-BS	Bahamy
-BT	Bhutan
-BV	Wyspa Bouveta
-BW	Botswana
-BY	Białoruś
-BZ	Belize
-CA	Kanada
-CC	Wyspy Kokosowe
-CD	Demokratyczna Republika Konga
-CF	Republika Środkowoafrykańska
-CG	Kongo
-CH	Szwajcaria
-CI	Côte d’Ivoire
-CK	Wyspy Cooka
-CL	Chile
-CM	Kamerun
-CN	Chiny
-CO	Kolumbia
-CP	Wyspa Clippertona
-CQ	Sark
-CR	Kostaryka
-CU	Kuba
-CV	Republika Zielonego Przylądka
-CW	Curaçao
-CX	Wyspa Bożego Narodzenia
-CY	Cypr
-CZ	Czechy
-DE	Niemcy
-DG	Diego Garcia
-DJ	Dżibuti
-DK	Dania
-DM	Dominika
-DO	Dominikana
-DZ	Algieria
-EA	Ceuta i Melilla
-EC	Ekwador
-EE	Estonia
-EG	Egipt
-EH	Sahara Zachodnia
-ER	Erytrea
-ES	Hiszpania
-ET	Etiopia
-EU	Unia Europejska
-EZ	strefa euro
-FI	Finlandia
-FJ	Fidżi
-FK	Falklandy
-FM	Mikronezja
-FO	Wyspy Owcze
-FR	Francja
-GA	Gabon
-GB	Wielka Brytania
-GD	Grenada
-GE	Gruzja
-GF	Gujana Francuska
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Grenlandia
-GM	Gambia
-GN	Gwinea
-GP	Gwadelupa
-GQ	Gwinea Równikowa
-GR	Grecja
-GS	Georgia Południowa i Sandwich Południowy
-GT	Gwatemala
-GU	Guam
-GW	Gwinea Bissau
-GY	Gujana
-HK	SRA Hongkong (Chiny)
-HM	Wyspy Heard i McDonalda
-HN	Honduras
-HR	Chorwacja
-HT	Haiti
-HU	Węgry
-IC	Wyspy Kanaryjskie
-ID	Indonezja
-IE	Irlandia
-IL	Izrael
-IM	Wyspa Man
-IN	Indie
-IO	Brytyjskie Terytorium Oceanu Indyjskiego
-IQ	Irak
-IR	Iran
-IS	Islandia
-IT	Włochy
-JE	Jersey
-JM	Jamajka
-JO	Jordania
-JP	Japonia
-KE	Kenia
-KG	Kirgistan
-KH	Kambodża
-KI	Kiribati
-KM	Komory
-KN	Saint Kitts i Nevis
-KP	Korea Północna
-KR	Korea Południowa
-KW	Kuwejt
-KY	Kajmany
-KZ	Kazachstan
-LA	Laos
-LB	Liban
-LC	Saint Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Litwa
-LU	Luksemburg
-LV	Łotwa
-LY	Libia
-MA	Maroko
-MC	Monako
-MD	Mołdawia
-ME	Czarnogóra
-MF	Saint-Martin
-MG	Madagaskar
-MH	Wyspy Marshalla
-MK	Macedonia Północna
-ML	Mali
-MM	Mjanma (Birma)
-MN	Mongolia
-MO	SRA Makau (Chiny)
-MP	Mariany Północne
-MQ	Martynika
-MR	Mauretania
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Malediwy
-MW	Malawi
-MX	Meksyk
-MY	Malezja
-MZ	Mozambik
-NA	Namibia
-NC	Nowa Kaledonia
-NE	Niger
-NF	Norfolk
-NG	Nigeria
-NI	Nikaragua
-NL	Holandia
-NO	Norwegia
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Nowa Zelandia
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Polinezja Francuska
-PG	Papua-Nowa Gwinea
-PH	Filipiny
-PK	Pakistan
-PL	Polska
-PM	Saint-Pierre i Miquelon
-PN	Pitcairn
-PR	Portoryko
-PS	Terytoria Palestyńskie
-PT	Portugalia
-PW	Palau
-PY	Paragwaj
-QA	Katar
-QO	Oceania — wyspy dalekie
-RE	Reunion
-RO	Rumunia
-RS	Serbia
-RU	Rosja
-RW	Rwanda
-SA	Arabia Saudyjska
-SB	Wyspy Salomona
-SC	Seszele
-SD	Sudan
-SE	Szwecja
-SG	Singapur
-SH	Wyspa Świętej Heleny
-SI	Słowenia
-SJ	Svalbard i Jan Mayen
-SK	Słowacja
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalia
-SR	Surinam
-SS	Sudan Południowy
-ST	Wyspy Świętego Tomasza i Książęca
-SV	Salwador
-SX	Sint Maarten
-SY	Syria
-SZ	Eswatini
-TA	Tristan da Cunha
-TC	Turks i Caicos
-TD	Czad
-TF	Francuskie Terytoria Południowe i Antarktyczne
-TG	Togo
-TH	Tajlandia
-TJ	Tadżykistan
-TK	Tokelau
-TL	Timor Wschodni
-TM	Turkmenistan
-TN	Tunezja
-TO	Tonga
-TR	Turcja
-TT	Trynidad i Tobago
-TV	Tuvalu
-TW	Tajwan
-TZ	Tanzania
-UA	Ukraina
-UG	Uganda
-UM	Dalekie Wyspy Mniejsze Stanów Zjednoczonych
-UN	Organizacja Narodów Zjednoczonych
-US	Stany Zjednoczone
-UY	Urugwaj
-UZ	Uzbekistan
-VA	Watykan
-VC	Saint Vincent i Grenadyny
-VE	Wenezuela
-VG	Brytyjskie Wyspy Dziewicze
-VI	Wyspy Dziewicze Stanów Zjednoczonych
-VN	Wietnam
-VU	Vanuatu
-WF	Wallis i Futuna
-WS	Samoa
-XA	Pseudoakcenty
-XB	Pseudodwukierunkowe
-XK	Kosowo
-YE	Jemen
-YT	Majotta
-ZA	Republika Południowej Afryki
-ZM	Zambia
-ZW	Zimbabwe
-ZZ	Nieznany region

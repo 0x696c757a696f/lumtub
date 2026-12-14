@@ -9,6 +9,11 @@ Each <tag>.tsv starts with the locale's display pattern and separator
 (`@pattern`, `@separator`); then one `code<TAB>name` per line: languages in
 lower case (`fr`, `es-419`), scripts in title case (`Latn`) and regions in
 upper case or digits (`CA`, `419`). LICENSE is CLDR's licence.
+
+extra/<tag>.tsv holds Lumtub's own names (same format) for what CLDR lacks:
+every language Google Translate and YouTube translate into, in every
+interface language, and whole tables for Latin and Sundanese. They fill
+only codes CLDR has no name for.
 """
 
 import json
@@ -28,19 +33,30 @@ def names(main, locale, kind):
     return {k: v for k, v in table.items() if "-alt-" not in k}
 
 
+def extra(tag):
+    path = HERE / "extra" / f"{tag}.tsv"
+    if not path.exists():
+        return {}
+    return dict(line.split("\t", 1) for line in path.read_text("utf-8").splitlines() if line)
+
+
 def write(main, tag):
     locale = CLDR_LOCALE.get(tag, tag)
-    if not (main / locale).is_dir():
+    known = {}
+    patterns = {"localePattern": "{0} ({1})", "localeSeparator": "{0}, {1}"}
+    if (main / locale).is_dir():
+        shown = json.loads((main / locale / "localeDisplayNames.json").read_text("utf-8"))
+        patterns = shown["main"][locale]["localeDisplayNames"]["localeDisplayPattern"]
+        for kind in ("languages", "scripts", "territories"):
+            for code, name in names(main, locale, kind).items():
+                known[code.lower() if kind == "languages" else code] = name
+    own = extra(tag)
+    if not known and not own:
         return False
-    shown = json.loads((main / locale / "localeDisplayNames.json").read_text("utf-8"))
-    patterns = shown["main"][locale]["localeDisplayNames"]["localeDisplayPattern"]
+    for code, name in own.items():
+        known.setdefault(code, name)
     lines = [f"@pattern\t{patterns['localePattern']}", f"@separator\t{patterns['localeSeparator']}"]
-    for code, name in sorted(names(main, locale, "languages").items()):
-        lines.append(f"{code.lower()}\t{name}")
-    for code, name in sorted(names(main, locale, "scripts").items()):
-        lines.append(f"{code}\t{name}")
-    for code, name in sorted(names(main, locale, "territories").items()):
-        lines.append(f"{code}\t{name}")
+    lines += [f"{code}\t{name}" for code, name in sorted(known.items())]
     for line in lines:
         assert line.count("\t") == 1 and "\n" not in line, line
     (HERE / f"{tag}.tsv").write_text("\n".join(lines) + "\n", "utf-8")

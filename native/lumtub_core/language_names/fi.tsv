@@ -1,5 +1,508 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	maailma
+002	Afrikka
+003	Pohjois-Amerikka
+005	Etelä-Amerikka
+009	Oseania
+011	Länsi-Afrikka
+013	Väli-Amerikka
+014	Itä-Afrikka
+015	Pohjois-Afrikka
+017	Keski-Afrikka
+018	eteläinen Afrikka
+019	Amerikka
+021	pohjoinen Amerikka
+029	Karibia
+030	Itä-Aasia
+034	Etelä-Aasia
+035	Kaakkois-Aasia
+039	Etelä-Eurooppa
+053	Australaasia
+054	Melanesia
+057	Mikronesian alue
+061	Polynesia
+142	Aasia
+143	Keski-Aasia
+145	Länsi-Aasia
+150	Eurooppa
+151	Itä-Eurooppa
+154	Pohjois-Eurooppa
+155	Länsi-Eurooppa
+202	Saharan eteläpuolinen Afrikka
+419	Latinalainen Amerikka
+AC	Ascension-saari
+AD	Andorra
+AE	Arabiemiirikunnat
+AF	Afganistan
+AG	Antigua ja Barbuda
+AI	Anguilla
+AL	Albania
+AM	Armenia
+AO	Angola
+AQ	Antarktis
+AR	Argentiina
+AS	Amerikan Samoa
+AT	Itävalta
+AU	Australia
+AW	Aruba
+AX	Ahvenanmaa
+AZ	Azerbaidžan
+Adlm	fulanin adlam-aakkosto
+Afak	afaka
+Aghb	kaukasianalbanialainen
+Ahom	ahom
+Arab	arabialainen
+Aran	nastaliq
+Armi	valtakunnanaramealainen
+Armn	armenialainen
+Avst	avestalainen
+BA	Bosnia ja Hertsegovina
+BB	Barbados
+BD	Bangladesh
+BE	Belgia
+BF	Burkina Faso
+BG	Bulgaria
+BH	Bahrain
+BI	Burundi
+BJ	Benin
+BL	Saint-Barthélemy
+BM	Bermuda
+BN	Brunei
+BO	Bolivia
+BQ	Karibian Alankomaat
+BR	Brasilia
+BS	Bahama
+BT	Bhutan
+BV	Bouvet’nsaari
+BW	Botswana
+BY	Valko-Venäjä
+BZ	Belize
+Bali	balilainen
+Bamu	bamum
+Bass	bassa
+Batk	batakilainen
+Beng	bengalilainen
+Berf	beria-aakkosto
+Bhks	sanskritin bhaiksuki-aakkosto
+Blis	bliss-symbolit
+Bopo	bopomofo
+Brah	brahmi
+Brai	braille-pistekirjoitus
+Bugi	bugilainen
+Buhd	buhidilainen
+CA	Kanada
+CC	Kookossaaret (Keelingsaaret)
+CD	Kongon demokraattinen tasavalta
+CF	Keski-Afrikan tasavalta
+CG	Kongon tasavalta
+CH	Sveitsi
+CI	Norsunluurannikko
+CK	Cookinsaaret
+CL	Chile
+CM	Kamerun
+CN	Kiina
+CO	Kolumbia
+CP	Clippertoninsaari
+CQ	Sark
+CR	Costa Rica
+CU	Kuuba
+CV	Kap Verde
+CW	Curaçao
+CX	Joulusaari
+CY	Kypros
+CZ	Tšekki
+Cakm	chakmalainen
+Cans	kanadalaisten alkuperäiskansojen yhtenäistetty tavukirjoitus
+Cari	kaarialainen
+Cham	tšamilainen
+Cher	cherokeelainen
+Chrs	horemzi
+Cirt	cirth
+Copt	koptilainen
+Cpmn	kypro-minolainen
+Cprt	muinaiskyproslainen
+Cyrl	kyrillinen
+Cyrs	kyrillinen muinaiskirkkoslaavimuunnelma
+DE	Saksa
+DG	Diego Garcia
+DJ	Djibouti
+DK	Tanska
+DM	Dominica
+DO	Dominikaaninen tasavalta
+DZ	Algeria
+Deva	devanagari
+Diak	dives akuru
+Dogr	dogri
+Dsrt	deseret
+Dupl	Duployén pikakirjoitus
+EA	Ceuta ja Melilla
+EC	Ecuador
+EE	Viro
+EG	Egypti
+EH	Länsi-Sahara
+ER	Eritrea
+ES	Espanja
+ET	Etiopia
+EU	Euroopan unioni
+EZ	euroalue
+Egyd	egyptiläinen demoottinen
+Egyh	egyptiläinen hieraattinen
+Egyp	egyptiläiset hieroglyfit
+Elba	elbasanilainen
+Elym	elymealainen
+Ethi	etiopialainen
+FI	Suomi
+FJ	Fidži
+FK	Falklandinsaaret
+FM	Mikronesia
+FO	Färsaaret
+FR	Ranska
+GA	Gabon
+GB	Iso-Britannia
+GD	Grenada
+GE	Georgia
+GF	Ranskan Guayana
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Grönlanti
+GM	Gambia
+GN	Guinea
+GP	Guadeloupe
+GQ	Päiväntasaajan Guinea
+GR	Kreikka
+GS	Etelä-Georgia ja Eteläiset Sandwichinsaaret
+GT	Guatemala
+GU	Guam
+GW	Guinea-Bissau
+GY	Guyana
+Gara	garay
+Geok	muinaisgeorgialainen
+Geor	georgialainen
+Glag	glagoliittinen
+Gong	gondin gunjala
+Gonm	masaram-gondi
+Goth	goottilainen
+Gran	grantha
+Grek	kreikkalainen
+Gujr	gudžaratilainen
+Gukh	gurung khema -aakkosto
+Guru	gurmukhi
+HK	Hongkong – Kiinan erityishallintoalue
+HM	Heard ja McDonaldinsaaret
+HN	Honduras
+HR	Kroatia
+HT	Haiti
+HU	Unkari
+Hanb	kiinan han ja bopomofo
+Hang	hangul
+Hani	kiinalainen han
+Hano	hanunoolainen
+Hans	yksinkertaistettu
+Hant	perinteinen
+Hatr	hatralainen
+Hebr	heprealainen
+Hira	hiragana
+Hluw	anatolialaiset hieroglyfit
+Hmng	pahawh hmong
+Hmnp	hmongin nyiakeng puachue
+Hrkt	japanin tavumerkistöt
+Hung	muinaisunkarilainen
+IC	Kanariansaaret
+ID	Indonesia
+IE	Irlanti
+IL	Israel
+IM	Mansaari
+IN	Intia
+IO	Brittiläinen Intian valtameren alue
+IQ	Irak
+IR	Iran
+IS	Islanti
+IT	Italia
+Inds	induslainen
+Ital	muinaisitalialainen
+JE	Jersey
+JM	Jamaika
+JO	Jordania
+JP	Japani
+Jamo	korean hangulin jamo-elementit
+Java	jaavalainen
+Jpan	japanilainen
+Jurc	džurtšen
+KE	Kenia
+KG	Kirgisia
+KH	Kambodža
+KI	Kiribati
+KM	Komorit
+KN	Saint Kitts ja Nevis
+KP	Pohjois-Korea
+KR	Etelä-Korea
+KW	Kuwait
+KY	Caymansaaret
+KZ	Kazakstan
+Kali	kayah li
+Kana	katakana
+Kawi	kawi
+Khar	kharosthi
+Khmr	khmeriläinen
+Khoj	khojki
+Kits	kitaanin pieni merkistö
+Knda	kannadalainen
+Kore	korealainen
+Kpel	kpelle
+Krai	kirat rai
+Kthi	kaithi
+LA	Laos
+LB	Libanon
+LC	Saint Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Liettua
+LU	Luxemburg
+LV	Latvia
+LY	Libya
+Lana	lanna
+Laoo	laolainen
+Latf	latinalainen fraktuuramuunnelma
+Latg	latinalainen gaelimuunnelma
+Latn	latinalainen
+Lepc	lepchalainen
+Limb	limbulainen
+Lina	lineaari-A
+Linb	lineaari-B
+Lisu	Fraserin aakkoset
+Loma	loma
+Lyci	lyykialainen
+Lydi	lyydialainen
+MA	Marokko
+MC	Monaco
+MD	Moldova
+ME	Montenegro
+MF	Saint-Martin
+MG	Madagaskar
+MH	Marshallinsaaret
+MK	Pohjois-Makedonia
+ML	Mali
+MM	Myanmar (Burma)
+MN	Mongolia
+MO	Macao – Kiinan erityishallintoalue
+MP	Pohjois-Mariaanit
+MQ	Martinique
+MR	Mauritania
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Malediivit
+MW	Malawi
+MX	Meksiko
+MY	Malesia
+MZ	Mosambik
+Mahj	mahajanilainen
+Maka	makassar
+Mand	mandealainen
+Mani	manikealainen
+Marc	tiibetiläinen marchan-kirjoitus
+Maya	maya-hieroglyfit
+Medf	medefaidrin
+Mend	mende
+Merc	meroiittinen kursiivikirjoitus
+Mero	meroiittinen
+Mlym	malajalamilainen
+Modi	modi-aakkoset
+Mong	mongolilainen
+Moon	moon-kohokirjoitus
+Mroo	mro
+Mtei	meitei
+Mult	multanilainen
+Mymr	burmalainen
+NA	Namibia
+NC	Uusi-Kaledonia
+NE	Niger
+NF	Norfolkinsaari
+NG	Nigeria
+NI	Nicaragua
+NL	Alankomaat
+NO	Norja
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Uusi-Seelanti
+Nagm	Nagin mundariaakkoset
+Nand	nandinagari
+Narb	muinaispohjoisarabialainen
+Nbat	nabatealainen
+Newa	newarin newa-tavukirjoitus
+Nkgb	naxi geba
+Nkoo	n’ko
+Nshu	nüshu
+OM	Oman
+Ogam	ogam
+Olck	ol chiki
+Onao	ol onal
+Orkh	orkhon
+Orya	orijalainen
+Osge	osagen aakkosto
+Osma	osmanjalainen
+Ougr	vanha uiguurilainen
+PA	Panama
+PE	Peru
+PF	Ranskan Polynesia
+PG	Papua-Uusi-Guinea
+PH	Filippiinit
+PK	Pakistan
+PL	Puola
+PM	Saint-Pierre ja Miquelon
+PN	Pitcairn
+PR	Puerto Rico
+PS	Palestiinalaisalue
+PT	Portugali
+PW	Palau
+PY	Paraguay
+Palm	palmyralainen
+Pauc	zotuallai
+Pcun	protonuolenpääkirjoitus
+Perm	muinaispermiläinen
+Phag	phags-pa
+Phli	piirtokirjoituspahlavilainen
+Phlp	psalttaripahlavilainen
+Phlv	kirjapahlavilainen
+Phnx	foinikialainen
+Plrd	Pollardin foneettinen
+Prti	piirtokirjoitusparthialainen
+QA	Qatar
+QO	Oseanian erillissaaret
+Qaag	burmalainen zawgyi-toteutus
+RE	Réunion
+RO	Romania
+RS	Serbia
+RU	Venäjä
+RW	Ruanda
+Rjng	rejang
+Rohg	rohingalainen hanifi
+Roro	rongorongo
+Runr	riimukirjoitus
+SA	Saudi-Arabia
+SB	Salomonsaaret
+SC	Seychellit
+SD	Sudan
+SE	Ruotsi
+SG	Singapore
+SH	Saint Helena, Ascension ja Tristan da Cunha
+SI	Slovenia
+SJ	Huippuvuoret ja Jan Mayen
+SK	Slovakia
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalia
+SR	Suriname
+SS	Etelä-Sudan
+ST	São Tomé ja Príncipe
+SV	El Salvador
+SX	Sint Maarten
+SY	Syyria
+SZ	Eswatini
+Samr	samarianaramealainen
+Sara	sarati
+Sarb	muinaiseteläarabialainen
+Saur	saurashtra
+Sgnw	SignWriting
+Shaw	shaw’lainen
+Shrd	šarada
+Sidd	siddham-tavukirjoitus
+Sind	khudabadi
+Sinh	sinhalilainen
+Sogd	sogdialainen
+Sogo	muinaissogdialainen
+Sora	sorang sompeng
+Soyo	soyombo-kirjaimisto
+Sund	sundalainen
+Sylo	syloti nagri
+Syrc	syyrialainen
+Syre	syyrialainen estrangelo-muunnelma
+Syrj	syyrialainen läntinen muunnelma
+Syrn	syyrialainen itäinen muunnelma
+TA	Tristan da Cunha
+TC	Turks- ja Caicossaaret
+TD	Tšad
+TF	Ranskan eteläiset ja antarktiset alueet
+TG	Togo
+TH	Thaimaa
+TJ	Tadžikistan
+TK	Tokelau
+TL	Itä-Timor
+TM	Turkmenistan
+TN	Tunisia
+TO	Tonga
+TR	Turkki
+TT	Trinidad ja Tobago
+TV	Tuvalu
+TW	Taiwan
+TZ	Tansania
+Tagb	tagbanwalainen
+Takr	takri
+Tale	tailelainen
+Talu	uusi tailuelainen
+Taml	tamililainen
+Tang	tangut
+Tavt	tai viet
+Telu	telugulainen
+Teng	tengwar
+Tfng	tifinagh
+Tglg	tagalogilainen
+Thaa	thaana
+Thai	thailainen
+Tibt	tiibetiläinen
+Tirh	tirhuta
+Tnsa	tangsa
+Toto	toto
+UA	Ukraina
+UG	Uganda
+UM	Yhdysvaltain erillissaaret
+UN	Yhdistyneet kansakunnat
+US	Yhdysvallat
+UY	Uruguay
+UZ	Uzbekistan
+Ugar	ugaritilainen
+VA	Vatikaani
+VC	Saint Vincent ja Grenadiinit
+VE	Venezuela
+VG	Brittiläiset Neitsytsaaret
+VI	Yhdysvaltain Neitsytsaaret
+VN	Vietnam
+VU	Vanuatu
+Vaii	vailainen
+Visp	näkyvä puhe
+Vith	vithkuqi
+WF	Wallis ja Futuna
+WS	Samoa
+Wara	varang kshiti
+Wcho	wancholainen
+Wole	woleai
+XA	pseudoaksentit
+XB	kaksisuuntainen pseudo
+XK	Kosovo
+Xpeo	muinaispersialainen
+Xsux	sumerilais-akkadilainen nuolenpääkirjoitus
+YE	Jemen
+YT	Mayotte
+Yezi	jesidi
+Yiii	yiläinen
+ZA	Etelä-Afrikka
+ZM	Sambia
+ZW	Zimbabwe
+ZZ	tuntematon alue
+Zanb	zanabazar-neliökirjaimisto
+Zinh	peritty
+Zmth	matemaattinen
+Zsye	emoji-symbolit
+Zsym	symbolit
+Zxxx	kirjoittamaton
+Zyyy	määrittämätön
+Zzzz	tuntematon kirjoitusjärjestelmä
 aa	afar
 ab	abhaasi
 ace	atšeh
@@ -18,6 +521,7 @@ akz	alabama
 ale	aleutti
 aln	gegi
 alt	altai
+alz	Alur
 am	amhara
 an	aragonia
 ang	muinaisenglanti
@@ -53,9 +557,11 @@ bas	basaa
 bax	bamum
 bbc	batak-toba
 bbj	ghomala
+bci	Baoulé
 be	valkovenäjä
 bej	bedža
 bem	bemba
+ber	berberikielet
 bew	betawi
 bez	bena
 bfd	fut
@@ -83,6 +589,8 @@ brh	brahui
 brx	bodo
 bs	bosnia
 bss	koose
+bts	Batak Simalungun
+btx	Batak Karo
 bua	burjaatti
 bug	bugi
 bum	bulu
@@ -110,6 +618,7 @@ chy	cheyenne
 cic	chickasaw
 ckb	soranî
 clc	chilcotin
+cnh	hakha-chin
 co	korsika
 cop	kopti
 cps	capiznon
@@ -138,9 +647,11 @@ de-ch	sveitsinyläsaksa
 del	delaware
 den	slevi
 dgr	dogrib
+dik	lounaisdinka
 din	dinka
 dje	djerma
 doi	dogri
+dov	Dombe
 dsb	alasorbi
 dtp	dusun
 dua	duala
@@ -211,6 +722,7 @@ glk	gilaki
 gmh	keskiyläsaksa
 gn	guarani
 goh	muinaisyläsaksa
+gom	goankonkani
 gon	gondi
 gor	gorontalo
 got	gootti
@@ -237,6 +749,7 @@ hmn	hmong
 hnj	hmong njua
 ho	hiri-motu
 hr	kroatia
+hrx	Hunsrik
 hsb	yläsorbi
 hsn	xiang-kiina
 ht	haiti
@@ -316,6 +829,7 @@ ks	kašmiri
 ksb	shambala
 ksf	bafia
 ksh	kölsch
+ktu	Kituba
 ku	kurdi
 ku-menu-core	kurdi
 ku-menu-extension	kurmandži
@@ -355,6 +869,7 @@ lu	katanganluba
 lua	luluanluba
 lui	luiseño
 lun	lunda
+luo	Luo
 lus	lusai
 luy	luhya
 lv	latvia
@@ -365,6 +880,7 @@ maf	mafa
 mag	magahi
 mai	maithili
 mak	makassar
+mam	Mam
 man	mandingo
 mas	maasai
 mde	maba
@@ -415,6 +931,7 @@ nds-nl	alankomaidenalasaksa
 ne	nepali
 new	newari
 ng	ndonga
+nhe	itäinen huasteca-nahuatl
 nia	nias
 niu	niue
 njo	ao naga
@@ -597,6 +1114,7 @@ tog	malawintonga
 tok	toki pona
 tpi	tok-pisin
 tr	turkki
+trp	Kokborok
 tru	turojo
 trv	taroko
 trw	torwali
@@ -653,6 +1171,7 @@ ybb	yemba
 yi	jiddiš
 yo	joruba
 yrl	ñeengatú
+yua	jukatekinmaya
 yue	kantoninkiina
 za	zhuang
 zap	zapoteekki
@@ -665,506 +1184,3 @@ zu	zulu
 zun	zuni
 zxx	ei kielellistä sisältöä
 zza	zaza
-Adlm	fulanin adlam-aakkosto
-Afak	afaka
-Aghb	kaukasianalbanialainen
-Ahom	ahom
-Arab	arabialainen
-Aran	nastaliq
-Armi	valtakunnanaramealainen
-Armn	armenialainen
-Avst	avestalainen
-Bali	balilainen
-Bamu	bamum
-Bass	bassa
-Batk	batakilainen
-Beng	bengalilainen
-Berf	beria-aakkosto
-Bhks	sanskritin bhaiksuki-aakkosto
-Blis	bliss-symbolit
-Bopo	bopomofo
-Brah	brahmi
-Brai	braille-pistekirjoitus
-Bugi	bugilainen
-Buhd	buhidilainen
-Cakm	chakmalainen
-Cans	kanadalaisten alkuperäiskansojen yhtenäistetty tavukirjoitus
-Cari	kaarialainen
-Cham	tšamilainen
-Cher	cherokeelainen
-Chrs	horemzi
-Cirt	cirth
-Copt	koptilainen
-Cpmn	kypro-minolainen
-Cprt	muinaiskyproslainen
-Cyrl	kyrillinen
-Cyrs	kyrillinen muinaiskirkkoslaavimuunnelma
-Deva	devanagari
-Diak	dives akuru
-Dogr	dogri
-Dsrt	deseret
-Dupl	Duployén pikakirjoitus
-Egyd	egyptiläinen demoottinen
-Egyh	egyptiläinen hieraattinen
-Egyp	egyptiläiset hieroglyfit
-Elba	elbasanilainen
-Elym	elymealainen
-Ethi	etiopialainen
-Gara	garay
-Geok	muinaisgeorgialainen
-Geor	georgialainen
-Glag	glagoliittinen
-Gong	gondin gunjala
-Gonm	masaram-gondi
-Goth	goottilainen
-Gran	grantha
-Grek	kreikkalainen
-Gujr	gudžaratilainen
-Gukh	gurung khema -aakkosto
-Guru	gurmukhi
-Hanb	kiinan han ja bopomofo
-Hang	hangul
-Hani	kiinalainen han
-Hano	hanunoolainen
-Hans	yksinkertaistettu
-Hant	perinteinen
-Hatr	hatralainen
-Hebr	heprealainen
-Hira	hiragana
-Hluw	anatolialaiset hieroglyfit
-Hmng	pahawh hmong
-Hmnp	hmongin nyiakeng puachue
-Hrkt	japanin tavumerkistöt
-Hung	muinaisunkarilainen
-Inds	induslainen
-Ital	muinaisitalialainen
-Jamo	korean hangulin jamo-elementit
-Java	jaavalainen
-Jpan	japanilainen
-Jurc	džurtšen
-Kali	kayah li
-Kana	katakana
-Kawi	kawi
-Khar	kharosthi
-Khmr	khmeriläinen
-Khoj	khojki
-Kits	kitaanin pieni merkistö
-Knda	kannadalainen
-Kore	korealainen
-Kpel	kpelle
-Krai	kirat rai
-Kthi	kaithi
-Lana	lanna
-Laoo	laolainen
-Latf	latinalainen fraktuuramuunnelma
-Latg	latinalainen gaelimuunnelma
-Latn	latinalainen
-Lepc	lepchalainen
-Limb	limbulainen
-Lina	lineaari-A
-Linb	lineaari-B
-Lisu	Fraserin aakkoset
-Loma	loma
-Lyci	lyykialainen
-Lydi	lyydialainen
-Mahj	mahajanilainen
-Maka	makassar
-Mand	mandealainen
-Mani	manikealainen
-Marc	tiibetiläinen marchan-kirjoitus
-Maya	maya-hieroglyfit
-Medf	medefaidrin
-Mend	mende
-Merc	meroiittinen kursiivikirjoitus
-Mero	meroiittinen
-Mlym	malajalamilainen
-Modi	modi-aakkoset
-Mong	mongolilainen
-Moon	moon-kohokirjoitus
-Mroo	mro
-Mtei	meitei
-Mult	multanilainen
-Mymr	burmalainen
-Nagm	Nagin mundariaakkoset
-Nand	nandinagari
-Narb	muinaispohjoisarabialainen
-Nbat	nabatealainen
-Newa	newarin newa-tavukirjoitus
-Nkgb	naxi geba
-Nkoo	n’ko
-Nshu	nüshu
-Ogam	ogam
-Olck	ol chiki
-Onao	ol onal
-Orkh	orkhon
-Orya	orijalainen
-Osge	osagen aakkosto
-Osma	osmanjalainen
-Ougr	vanha uiguurilainen
-Palm	palmyralainen
-Pauc	zotuallai
-Pcun	protonuolenpääkirjoitus
-Perm	muinaispermiläinen
-Phag	phags-pa
-Phli	piirtokirjoituspahlavilainen
-Phlp	psalttaripahlavilainen
-Phlv	kirjapahlavilainen
-Phnx	foinikialainen
-Plrd	Pollardin foneettinen
-Prti	piirtokirjoitusparthialainen
-Qaag	burmalainen zawgyi-toteutus
-Rjng	rejang
-Rohg	rohingalainen hanifi
-Roro	rongorongo
-Runr	riimukirjoitus
-Samr	samarianaramealainen
-Sara	sarati
-Sarb	muinaiseteläarabialainen
-Saur	saurashtra
-Sgnw	SignWriting
-Shaw	shaw’lainen
-Shrd	šarada
-Sidd	siddham-tavukirjoitus
-Sind	khudabadi
-Sinh	sinhalilainen
-Sogd	sogdialainen
-Sogo	muinaissogdialainen
-Sora	sorang sompeng
-Soyo	soyombo-kirjaimisto
-Sund	sundalainen
-Sylo	syloti nagri
-Syrc	syyrialainen
-Syre	syyrialainen estrangelo-muunnelma
-Syrj	syyrialainen läntinen muunnelma
-Syrn	syyrialainen itäinen muunnelma
-Tagb	tagbanwalainen
-Takr	takri
-Tale	tailelainen
-Talu	uusi tailuelainen
-Taml	tamililainen
-Tang	tangut
-Tavt	tai viet
-Telu	telugulainen
-Teng	tengwar
-Tfng	tifinagh
-Tglg	tagalogilainen
-Thaa	thaana
-Thai	thailainen
-Tibt	tiibetiläinen
-Tirh	tirhuta
-Tnsa	tangsa
-Toto	toto
-Ugar	ugaritilainen
-Vaii	vailainen
-Visp	näkyvä puhe
-Vith	vithkuqi
-Wara	varang kshiti
-Wcho	wancholainen
-Wole	woleai
-Xpeo	muinaispersialainen
-Xsux	sumerilais-akkadilainen nuolenpääkirjoitus
-Yezi	jesidi
-Yiii	yiläinen
-Zanb	zanabazar-neliökirjaimisto
-Zinh	peritty
-Zmth	matemaattinen
-Zsye	emoji-symbolit
-Zsym	symbolit
-Zxxx	kirjoittamaton
-Zyyy	määrittämätön
-Zzzz	tuntematon kirjoitusjärjestelmä
-001	maailma
-002	Afrikka
-003	Pohjois-Amerikka
-005	Etelä-Amerikka
-009	Oseania
-011	Länsi-Afrikka
-013	Väli-Amerikka
-014	Itä-Afrikka
-015	Pohjois-Afrikka
-017	Keski-Afrikka
-018	eteläinen Afrikka
-019	Amerikka
-021	pohjoinen Amerikka
-029	Karibia
-030	Itä-Aasia
-034	Etelä-Aasia
-035	Kaakkois-Aasia
-039	Etelä-Eurooppa
-053	Australaasia
-054	Melanesia
-057	Mikronesian alue
-061	Polynesia
-142	Aasia
-143	Keski-Aasia
-145	Länsi-Aasia
-150	Eurooppa
-151	Itä-Eurooppa
-154	Pohjois-Eurooppa
-155	Länsi-Eurooppa
-202	Saharan eteläpuolinen Afrikka
-419	Latinalainen Amerikka
-AC	Ascension-saari
-AD	Andorra
-AE	Arabiemiirikunnat
-AF	Afganistan
-AG	Antigua ja Barbuda
-AI	Anguilla
-AL	Albania
-AM	Armenia
-AO	Angola
-AQ	Antarktis
-AR	Argentiina
-AS	Amerikan Samoa
-AT	Itävalta
-AU	Australia
-AW	Aruba
-AX	Ahvenanmaa
-AZ	Azerbaidžan
-BA	Bosnia ja Hertsegovina
-BB	Barbados
-BD	Bangladesh
-BE	Belgia
-BF	Burkina Faso
-BG	Bulgaria
-BH	Bahrain
-BI	Burundi
-BJ	Benin
-BL	Saint-Barthélemy
-BM	Bermuda
-BN	Brunei
-BO	Bolivia
-BQ	Karibian Alankomaat
-BR	Brasilia
-BS	Bahama
-BT	Bhutan
-BV	Bouvet’nsaari
-BW	Botswana
-BY	Valko-Venäjä
-BZ	Belize
-CA	Kanada
-CC	Kookossaaret (Keelingsaaret)
-CD	Kongon demokraattinen tasavalta
-CF	Keski-Afrikan tasavalta
-CG	Kongon tasavalta
-CH	Sveitsi
-CI	Norsunluurannikko
-CK	Cookinsaaret
-CL	Chile
-CM	Kamerun
-CN	Kiina
-CO	Kolumbia
-CP	Clippertoninsaari
-CQ	Sark
-CR	Costa Rica
-CU	Kuuba
-CV	Kap Verde
-CW	Curaçao
-CX	Joulusaari
-CY	Kypros
-CZ	Tšekki
-DE	Saksa
-DG	Diego Garcia
-DJ	Djibouti
-DK	Tanska
-DM	Dominica
-DO	Dominikaaninen tasavalta
-DZ	Algeria
-EA	Ceuta ja Melilla
-EC	Ecuador
-EE	Viro
-EG	Egypti
-EH	Länsi-Sahara
-ER	Eritrea
-ES	Espanja
-ET	Etiopia
-EU	Euroopan unioni
-EZ	euroalue
-FI	Suomi
-FJ	Fidži
-FK	Falklandinsaaret
-FM	Mikronesia
-FO	Färsaaret
-FR	Ranska
-GA	Gabon
-GB	Iso-Britannia
-GD	Grenada
-GE	Georgia
-GF	Ranskan Guayana
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Grönlanti
-GM	Gambia
-GN	Guinea
-GP	Guadeloupe
-GQ	Päiväntasaajan Guinea
-GR	Kreikka
-GS	Etelä-Georgia ja Eteläiset Sandwichinsaaret
-GT	Guatemala
-GU	Guam
-GW	Guinea-Bissau
-GY	Guyana
-HK	Hongkong – Kiinan erityishallintoalue
-HM	Heard ja McDonaldinsaaret
-HN	Honduras
-HR	Kroatia
-HT	Haiti
-HU	Unkari
-IC	Kanariansaaret
-ID	Indonesia
-IE	Irlanti
-IL	Israel
-IM	Mansaari
-IN	Intia
-IO	Brittiläinen Intian valtameren alue
-IQ	Irak
-IR	Iran
-IS	Islanti
-IT	Italia
-JE	Jersey
-JM	Jamaika
-JO	Jordania
-JP	Japani
-KE	Kenia
-KG	Kirgisia
-KH	Kambodža
-KI	Kiribati
-KM	Komorit
-KN	Saint Kitts ja Nevis
-KP	Pohjois-Korea
-KR	Etelä-Korea
-KW	Kuwait
-KY	Caymansaaret
-KZ	Kazakstan
-LA	Laos
-LB	Libanon
-LC	Saint Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Liettua
-LU	Luxemburg
-LV	Latvia
-LY	Libya
-MA	Marokko
-MC	Monaco
-MD	Moldova
-ME	Montenegro
-MF	Saint-Martin
-MG	Madagaskar
-MH	Marshallinsaaret
-MK	Pohjois-Makedonia
-ML	Mali
-MM	Myanmar (Burma)
-MN	Mongolia
-MO	Macao – Kiinan erityishallintoalue
-MP	Pohjois-Mariaanit
-MQ	Martinique
-MR	Mauritania
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Malediivit
-MW	Malawi
-MX	Meksiko
-MY	Malesia
-MZ	Mosambik
-NA	Namibia
-NC	Uusi-Kaledonia
-NE	Niger
-NF	Norfolkinsaari
-NG	Nigeria
-NI	Nicaragua
-NL	Alankomaat
-NO	Norja
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Uusi-Seelanti
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Ranskan Polynesia
-PG	Papua-Uusi-Guinea
-PH	Filippiinit
-PK	Pakistan
-PL	Puola
-PM	Saint-Pierre ja Miquelon
-PN	Pitcairn
-PR	Puerto Rico
-PS	Palestiinalaisalue
-PT	Portugali
-PW	Palau
-PY	Paraguay
-QA	Qatar
-QO	Oseanian erillissaaret
-RE	Réunion
-RO	Romania
-RS	Serbia
-RU	Venäjä
-RW	Ruanda
-SA	Saudi-Arabia
-SB	Salomonsaaret
-SC	Seychellit
-SD	Sudan
-SE	Ruotsi
-SG	Singapore
-SH	Saint Helena, Ascension ja Tristan da Cunha
-SI	Slovenia
-SJ	Huippuvuoret ja Jan Mayen
-SK	Slovakia
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalia
-SR	Suriname
-SS	Etelä-Sudan
-ST	São Tomé ja Príncipe
-SV	El Salvador
-SX	Sint Maarten
-SY	Syyria
-SZ	Eswatini
-TA	Tristan da Cunha
-TC	Turks- ja Caicossaaret
-TD	Tšad
-TF	Ranskan eteläiset ja antarktiset alueet
-TG	Togo
-TH	Thaimaa
-TJ	Tadžikistan
-TK	Tokelau
-TL	Itä-Timor
-TM	Turkmenistan
-TN	Tunisia
-TO	Tonga
-TR	Turkki
-TT	Trinidad ja Tobago
-TV	Tuvalu
-TW	Taiwan
-TZ	Tansania
-UA	Ukraina
-UG	Uganda
-UM	Yhdysvaltain erillissaaret
-UN	Yhdistyneet kansakunnat
-US	Yhdysvallat
-UY	Uruguay
-UZ	Uzbekistan
-VA	Vatikaani
-VC	Saint Vincent ja Grenadiinit
-VE	Venezuela
-VG	Brittiläiset Neitsytsaaret
-VI	Yhdysvaltain Neitsytsaaret
-VN	Vietnam
-VU	Vanuatu
-WF	Wallis ja Futuna
-WS	Samoa
-XA	pseudoaksentit
-XB	kaksisuuntainen pseudo
-XK	Kosovo
-YE	Jemen
-YT	Mayotte
-ZA	Etelä-Afrikka
-ZM	Sambia
-ZW	Zimbabwe
-ZZ	tuntematon alue

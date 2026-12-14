@@ -324,7 +324,7 @@ void main() {
     // side; then the interface's language and Windows' (English here),
     // the video's own English subtitle standing for it.
     expect(find.text('原语言：日语（自动生成）'), findsNWidgets(2));
-    expect(find.text('界面语言：简体中文（YouTube 翻译）'), findsNWidgets(2));
+    expect(find.text('界面语言：中文（简体）（YouTube 翻译）'), findsNWidgets(2));
     expect(find.textContaining('系统语言：'), findsNWidgets(2));
     expect(find.text('视频自带'), findsNothing);
     expect(find.text('自动生成'), findsNothing);

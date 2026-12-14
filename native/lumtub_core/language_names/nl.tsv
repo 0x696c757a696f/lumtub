@@ -1,5 +1,508 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	wereld
+002	Afrika
+003	Noord-Amerika
+005	Zuid-Amerika
+009	Oceanië
+011	West-Afrika
+013	Midden-Amerika
+014	Oost-Afrika
+015	Noord-Afrika
+017	Centraal-Afrika
+018	Zuidelijk Afrika
+019	Amerika
+021	Noordelijk Amerika
+029	Caribisch gebied
+030	Oost-Azië
+034	Zuid-Azië
+035	Zuidoost-Azië
+039	Zuid-Europa
+053	Australazië
+054	Melanesië
+057	Micronesische regio
+061	Polynesië
+142	Azië
+143	Centraal-Azië
+145	West-Azië
+150	Europa
+151	Oost-Europa
+154	Noord-Europa
+155	West-Europa
+202	Sub-Saharaans Afrika
+419	Latijns-Amerika
+AC	Ascension
+AD	Andorra
+AE	Verenigde Arabische Emiraten
+AF	Afghanistan
+AG	Antigua en Barbuda
+AI	Anguilla
+AL	Albanië
+AM	Armenië
+AO	Angola
+AQ	Antarctica
+AR	Argentinië
+AS	Amerikaans-Samoa
+AT	Oostenrijk
+AU	Australië
+AW	Aruba
+AX	Åland
+AZ	Azerbeidzjan
+Adlm	Adlam
+Afak	Defaka
+Aghb	Kaukasisch Albanees
+Arab	Arabisch
+Aran	Nastaliq
+Armi	Keizerlijk Aramees
+Armn	Armeens
+Avst	Avestaans
+BA	Bosnië en Herzegovina
+BB	Barbados
+BD	Bangladesh
+BE	België
+BF	Burkina Faso
+BG	Bulgarije
+BH	Bahrein
+BI	Burundi
+BJ	Benin
+BL	Saint-Barthélemy
+BM	Bermuda
+BN	Brunei
+BO	Bolivia
+BQ	Caribisch Nederland
+BR	Brazilië
+BS	Bahama’s
+BT	Bhutan
+BV	Bouveteiland
+BW	Botswana
+BY	Belarus
+BZ	Belize
+Bali	Balinees
+Bamu	Bamoun
+Bass	Bassa Vah
+Batk	Batak
+Beng	Bengaals
+Berf	Beria Erfe
+Bhks	Bhaiksuki
+Blis	Blissymbolen
+Bopo	Bopomofo
+Brah	Brahmi
+Brai	braille
+Bugi	Buginees
+Buhd	Buhid
+CA	Canada
+CC	Cocoseilanden
+CD	Congo-Kinshasa
+CF	Centraal-Afrikaanse Republiek
+CG	Congo-Brazzaville
+CH	Zwitserland
+CI	Ivoorkust
+CK	Cookeilanden
+CL	Chili
+CM	Kameroen
+CN	China
+CO	Colombia
+CP	Clipperton
+CQ	Sark
+CR	Costa Rica
+CU	Cuba
+CV	Kaapverdië
+CW	Curaçao
+CX	Christmaseiland
+CY	Cyprus
+CZ	Tsjechië
+Cakm	Chakma
+Cans	Verenigde Canadese Aboriginal-symbolen
+Cari	Carisch
+Cher	Cherokee
+Chrs	Chorasmisch
+Cirt	Cirth
+Copt	Koptisch
+Cpmn	Cypro-Minoïsch
+Cprt	Cyprisch
+Cyrl	Cyrillisch
+Cyrs	Oudkerkslavisch Cyrillisch
+DE	Duitsland
+DG	Diego Garcia
+DJ	Djibouti
+DK	Denemarken
+DM	Dominica
+DO	Dominicaanse Republiek
+DZ	Algerije
+Deva	Devanagari
+Diak	Dives Akuru
+Dogr	Dogra
+Dsrt	Deseret
+Dupl	Duployan snelschrift
+EA	Ceuta en Melilla
+EC	Ecuador
+EE	Estland
+EG	Egypte
+EH	Westelijke Sahara
+ER	Eritrea
+ES	Spanje
+ET	Ethiopië
+EU	Europese Unie
+EZ	eurozone
+Egyd	Egyptisch demotisch
+Egyh	Egyptisch hiëratisch
+Egyp	Egyptische hiërogliefen
+Elba	Elbasan
+Elym	Elymaisch
+Ethi	Ethiopisch
+FI	Finland
+FJ	Fiji
+FK	Falklandeilanden
+FM	Micronesia
+FO	Faeröer
+FR	Frankrijk
+GA	Gabon
+GB	Verenigd Koninkrijk
+GD	Grenada
+GE	Georgië
+GF	Frans-Guyana
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Groenland
+GM	Gambia
+GN	Guinee
+GP	Guadeloupe
+GQ	Equatoriaal-Guinea
+GR	Griekenland
+GS	Zuid-Georgia en Zuidelijke Sandwicheilanden
+GT	Guatemala
+GU	Guam
+GW	Guinee-Bissau
+GY	Guyana
+Gara	Garay
+Geok	Georgisch Khutsuri
+Geor	Georgisch
+Glag	Glagolitisch
+Gong	Gunjala Gondi
+Gonm	Masaram Gondi
+Goth	Gothisch
+Gran	Grantha
+Grek	Grieks
+Gujr	Gujarati
+Gukh	Gurung Khema
+Guru	Gurmukhi
+HK	Hongkong SAR van China
+HM	Heard en McDonaldeilanden
+HN	Honduras
+HR	Kroatië
+HT	Haïti
+HU	Hongarije
+Hanb	Han met Bopomofo
+Hang	Hangul
+Hani	Han
+Hano	Hanunoo
+Hans	vereenvoudigd
+Hant	traditioneel
+Hatr	Hatran
+Hebr	Hebreeuws
+Hira	Hiragana
+Hluw	Anatolische hiërogliefen
+Hmng	Pahawh Hmong
+Hmnp	Nyiakeng Puachue Hmong
+Hrkt	Katakana of Hiragana
+Hung	Oudhongaars
+IC	Canarische Eilanden
+ID	Indonesië
+IE	Ierland
+IL	Israël
+IM	Isle of Man
+IN	India
+IO	Brits Indische Oceaanterritorium
+IQ	Irak
+IR	Iran
+IS	IJsland
+IT	Italië
+Inds	Indus
+Ital	Oud-italisch
+JE	Jersey
+JM	Jamaica
+JO	Jordanië
+JP	Japan
+Java	Javaans
+Jpan	Japans
+Jurc	Jurchen
+KE	Kenia
+KG	Kirgizië
+KH	Cambodja
+KI	Kiribati
+KM	Comoren
+KN	Saint Kitts en Nevis
+KP	Noord-Korea
+KR	Zuid-Korea
+KW	Koeweit
+KY	Kaaimaneilanden
+KZ	Kazachstan
+Kali	Kayah Li
+Kana	Katakana
+Kawi	Kawi-taal
+Khar	Kharoshthi
+Khmr	Khmer
+Khoj	Khojki
+Kits	Kitaans kleinschrift
+Knda	Kannada
+Kore	Koreaans
+Kpel	Kpelle
+Krai	Kirat Rai
+Kthi	Kaithi
+LA	Laos
+LB	Libanon
+LC	Saint Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Litouwen
+LU	Luxemburg
+LV	Letland
+LY	Libië
+Lana	Lanna
+Laoo	Laotiaans
+Latf	Gotisch Latijns
+Latg	Gaelisch Latijns
+Latn	Latijns
+Lepc	Lepcha
+Limb	Limbu
+Lina	Lineair A
+Linb	Lineair B
+Lisu	Fraser
+Loma	Loma
+Lyci	Lycisch
+Lydi	Lydisch
+MA	Marokko
+MC	Monaco
+MD	Moldavië
+ME	Montenegro
+MF	Saint-Martin
+MG	Madagaskar
+MH	Marshalleilanden
+MK	Noord-Macedonië
+ML	Mali
+MM	Myanmar (Birma)
+MN	Mongolië
+MO	Macau SAR van China
+MP	Noordelijke Marianen
+MQ	Martinique
+MR	Mauritanië
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Maldiven
+MW	Malawi
+MX	Mexico
+MY	Maleisië
+MZ	Mozambique
+Mahj	Mahajani
+Maka	Makasar
+Mand	Mandaeans
+Mani	Manicheaans
+Marc	Marchen
+Maya	Mayahiërogliefen
+Medf	Medefaidrin
+Mend	Mende
+Merc	Meroitisch cursief
+Mero	Meroïtisch
+Mlym	Malayalam
+Mong	Mongools
+Moon	Moon
+Mroo	Mro
+Mtei	Meitei
+Mult	Multani
+Mymr	Birmaans
+NA	Namibië
+NC	Nieuw-Caledonië
+NE	Niger
+NF	Norfolk
+NG	Nigeria
+NI	Nicaragua
+NL	Nederland
+NO	Noorwegen
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Nieuw-Zeeland
+Nagm	Nag Mundari
+Nand	Nandinagari
+Narb	Oud Noord-Arabisch
+Nbat	Nabateaans
+Newa	Newari
+Nkgb	Naxi Geba
+Nkoo	N’Ko
+Nshu	Nüshu
+OM	Oman
+Ogam	Ogham
+Olck	Ol Chiki
+Onao	Ol Onal
+Orkh	Orkhon
+Orya	Odia
+Osge	Osage
+Osma	Osmanya
+Ougr	Oud Oeigoers
+PA	Panama
+PE	Peru
+PF	Frans-Polynesië
+PG	Papoea-Nieuw-Guinea
+PH	Filipijnen
+PK	Pakistan
+PL	Polen
+PM	Saint-Pierre en Miquelon
+PN	Pitcairneilanden
+PR	Puerto Rico
+PS	Palestijnse gebieden
+PT	Portugal
+PW	Palau
+PY	Paraguay
+Palm	Palmyreens
+Pauc	Pau Cin Hau
+Perm	Oudpermisch
+Phag	Phags-pa
+Phli	Inscriptioneel Pahlavi
+Phlp	Psalmen Pahlavi
+Phlv	Boek Pahlavi
+Phnx	Foenicisch
+Plrd	Pollard-fonetisch
+Prti	Inscriptioneel Parthisch
+QA	Qatar
+QO	overig Oceanië
+Qaag	Zawgyi
+RE	Réunion
+RO	Roemenië
+RS	Servië
+RU	Rusland
+RW	Rwanda
+Rjng	Rejang
+Rohg	Hanifi Rohingya
+Roro	Rongorongo
+Runr	Runic
+SA	Saoedi-Arabië
+SB	Salomonseilanden
+SC	Seychellen
+SD	Soedan
+SE	Zweden
+SG	Singapore
+SH	Sint-Helena
+SI	Slovenië
+SJ	Spitsbergen en Jan Mayen
+SK	Slowakije
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalië
+SR	Suriname
+SS	Zuid-Soedan
+ST	Sao Tomé en Principe
+SV	El Salvador
+SX	Sint-Maarten
+SY	Syrië
+SZ	Eswatini
+Samr	Samaritaans
+Sara	Sarati
+Sarb	Oud Zuid-Arabisch
+Saur	Saurashtra
+Sgnw	SignWriting
+Shaw	Shavian
+Shrd	Sharada
+Sidd	Siddham
+Sidt	Sidetisch
+Sind	Sindhi
+Sinh	Singalees
+Sogd	Sogdisch
+Sogo	Oud Sogdisch
+Sora	Sora Sompeng
+Soyo	Soyombo
+Sund	Soendanees
+Sunu	Sunuwar
+Sylo	Syloti Nagri
+Syrc	Syriac
+Syre	Estrangelo Aramees
+Syrj	West-Aramees
+Syrn	Oost-Aramees
+TA	Tristan da Cunha
+TC	Turks- en Caicoseilanden
+TD	Tsjaad
+TF	Franse Gebieden in de zuidelijke Indische Oceaan
+TG	Togo
+TH	Thailand
+TJ	Tadzjikistan
+TK	Tokelau
+TL	Oost-Timor
+TM	Turkmenistan
+TN	Tunesië
+TO	Tonga
+TR	Turkije
+TT	Trinidad en Tobago
+TV	Tuvalu
+TW	Taiwan
+TZ	Tanzania
+Tagb	Tagbanwa
+Takr	Takri
+Tale	Tai Le
+Talu	Nieuw Tai Lue
+Taml	Tamil
+Tang	Tangut
+Tavt	Tai Viet
+Tayo	Tai Yo
+Telu	Telugu
+Teng	Tengwar
+Tfng	Tifinagh
+Tglg	Tagalog
+Thaa	Thaana
+Tibt	Tibetaans
+Tirh	Tirhuta
+Tnsa	Tangsa
+Todr	Todhri
+Tols	Tolong Siki
+Toto	Totoschrift
+Tutg	Tulu-Tigalari
+UA	Oekraïne
+UG	Oeganda
+UM	Kleine afgelegen eilanden van de Verenigde Staten
+UN	Verenigde Naties
+US	Verenigde Staten
+UY	Uruguay
+UZ	Oezbekistan
+Ugar	Ugaritisch
+VA	Vaticaanstad
+VC	Saint Vincent en de Grenadines
+VE	Venezuela
+VG	Britse Maagdeneilanden
+VI	Amerikaanse Maagdeneilanden
+VN	Vietnam
+VU	Vanuatu
+Vaii	Vai
+Visp	Zichtbare spraak
+Vith	Vithkuqi
+WF	Wallis en Futuna
+WS	Samoa
+Wara	Varang Kshiti
+Wcho	Wancho
+Wole	Woleai
+XA	Pseudo-Accenten
+XB	Pseudo-Bidi
+XK	Kosovo
+Xpeo	Oudperzisch
+Xsux	Sumero-Akkadian Cuneiform
+YE	Jemen
+YT	Mayotte
+Yezi	Jezidi
+Yiii	Yi
+ZA	Zuid-Afrika
+ZM	Zambia
+ZW	Zimbabwe
+ZZ	onbekend gebied
+Zanb	vierkant Zanabazar
+Zinh	Overgeërfd
+Zmth	wiskundige notatie
+Zsye	emoji
+Zsym	symbolen
+Zxxx	ongeschreven
+Zyyy	algemeen
+Zzzz	onbekend schriftsysteem
 aa	Afar
 ab	Abchazisch
 ace	Atjehs
@@ -18,6 +521,7 @@ akz	Alabama
 ale	Aleoetisch
 aln	Gegisch
 alt	Zuid-Altaïsch
+alz	alur
 am	Amhaars
 an	Aragonees
 ang	Oudengels
@@ -53,9 +557,11 @@ bas	Basa
 bax	Bamoun
 bbc	Batak Toba
 bbj	Ghomala’
+bci	baoulé
 be	Belarussisch
 bej	Beja
 bem	Bemba
+ber	Berbers
 bew	Bataviaans
 bez	Bena
 bfd	Bafut
@@ -83,6 +589,8 @@ brh	Brahui
 brx	Bodo
 bs	Bosnisch
 bss	Akoose
+bts	Batak Simalungun
+btx	Batak Karo
 bua	Boerjatisch
 bug	Buginees
 bum	Bulu
@@ -110,6 +618,7 @@ chy	Cheyenne
 cic	Chickasaw
 ckb	Soranî
 clc	Chilcotin
+cnh	Hakha Chin
 co	Corsicaans
 cop	Koptisch
 cps	Capiznon
@@ -136,9 +645,11 @@ de	Duits
 del	Delaware
 den	Slavey
 dgr	Dogrib
+dik	Zuidwestelijk Dinka
 din	Dinka
 dje	Zarma
 doi	Dogri
+dov	dombe
 dsb	Nedersorbisch
 dtp	Dusun
 dua	Duala
@@ -200,6 +711,7 @@ glk	Gilaki
 gmh	Middelhoogduits
 gn	Guaraní
 goh	Oudhoogduits
+gom	Goa-Konkani
 gon	Gondi
 gor	Gorontalo
 got	Gothisch
@@ -226,6 +738,7 @@ hmn	Hmong
 hnj	Hmong Njua
 ho	Hiri Motu
 hr	Kroatisch
+hrx	Hunsrik
 hsb	Oppersorbisch
 hsn	Xiangyu
 ht	Haïtiaans Creools
@@ -305,6 +818,7 @@ ks	Kasjmiri
 ksb	Shambala
 ksf	Bafia
 ksh	Kölsch
+ktu	Kituba
 ku	Koerdisch
 ku-menu-core	Koerdisch
 ku-menu-extension	Kurmanci
@@ -354,6 +868,7 @@ maf	Mafa
 mag	Magahi
 mai	Maithili
 mak	Makassaars
+mam	mam
 man	Mandingo
 mas	Maa
 mde	Maba
@@ -403,6 +918,7 @@ nds-nl	Nederduits
 ne	Nepalees
 new	Newari
 ng	Ndonga
+nhe	Oostelijk Huasteca-Nahuatl
 nia	Nias
 niu	Niueaans
 njo	Ao Naga
@@ -576,6 +1092,7 @@ tog	Nyasa Tonga
 tok	Toki Pona
 tpi	Tok Pisin
 tr	Turks
+trp	Kokborok
 tru	Turoyo
 trv	Taroko
 trw	Torwali
@@ -632,6 +1149,7 @@ ybb	Yemba
 yi	Jiddisch
 yo	Yoruba
 yrl	Nheengatu
+yua	Yucateeks Maya
 yue	Kantonees
 za	Zhuang
 zap	Zapotec
@@ -644,506 +1162,3 @@ zu	Zoeloe
 zun	Zuni
 zxx	geen linguïstische inhoud
 zza	Zaza
-Adlm	Adlam
-Afak	Defaka
-Aghb	Kaukasisch Albanees
-Arab	Arabisch
-Aran	Nastaliq
-Armi	Keizerlijk Aramees
-Armn	Armeens
-Avst	Avestaans
-Bali	Balinees
-Bamu	Bamoun
-Bass	Bassa Vah
-Batk	Batak
-Beng	Bengaals
-Berf	Beria Erfe
-Bhks	Bhaiksuki
-Blis	Blissymbolen
-Bopo	Bopomofo
-Brah	Brahmi
-Brai	braille
-Bugi	Buginees
-Buhd	Buhid
-Cakm	Chakma
-Cans	Verenigde Canadese Aboriginal-symbolen
-Cari	Carisch
-Cher	Cherokee
-Chrs	Chorasmisch
-Cirt	Cirth
-Copt	Koptisch
-Cpmn	Cypro-Minoïsch
-Cprt	Cyprisch
-Cyrl	Cyrillisch
-Cyrs	Oudkerkslavisch Cyrillisch
-Deva	Devanagari
-Diak	Dives Akuru
-Dogr	Dogra
-Dsrt	Deseret
-Dupl	Duployan snelschrift
-Egyd	Egyptisch demotisch
-Egyh	Egyptisch hiëratisch
-Egyp	Egyptische hiërogliefen
-Elba	Elbasan
-Elym	Elymaisch
-Ethi	Ethiopisch
-Gara	Garay
-Geok	Georgisch Khutsuri
-Geor	Georgisch
-Glag	Glagolitisch
-Gong	Gunjala Gondi
-Gonm	Masaram Gondi
-Goth	Gothisch
-Gran	Grantha
-Grek	Grieks
-Gujr	Gujarati
-Gukh	Gurung Khema
-Guru	Gurmukhi
-Hanb	Han met Bopomofo
-Hang	Hangul
-Hani	Han
-Hano	Hanunoo
-Hans	vereenvoudigd
-Hant	traditioneel
-Hatr	Hatran
-Hebr	Hebreeuws
-Hira	Hiragana
-Hluw	Anatolische hiërogliefen
-Hmng	Pahawh Hmong
-Hmnp	Nyiakeng Puachue Hmong
-Hrkt	Katakana of Hiragana
-Hung	Oudhongaars
-Inds	Indus
-Ital	Oud-italisch
-Java	Javaans
-Jpan	Japans
-Jurc	Jurchen
-Kali	Kayah Li
-Kana	Katakana
-Kawi	Kawi-taal
-Khar	Kharoshthi
-Khmr	Khmer
-Khoj	Khojki
-Kits	Kitaans kleinschrift
-Knda	Kannada
-Kore	Koreaans
-Kpel	Kpelle
-Krai	Kirat Rai
-Kthi	Kaithi
-Lana	Lanna
-Laoo	Laotiaans
-Latf	Gotisch Latijns
-Latg	Gaelisch Latijns
-Latn	Latijns
-Lepc	Lepcha
-Limb	Limbu
-Lina	Lineair A
-Linb	Lineair B
-Lisu	Fraser
-Loma	Loma
-Lyci	Lycisch
-Lydi	Lydisch
-Mahj	Mahajani
-Maka	Makasar
-Mand	Mandaeans
-Mani	Manicheaans
-Marc	Marchen
-Maya	Mayahiërogliefen
-Medf	Medefaidrin
-Mend	Mende
-Merc	Meroitisch cursief
-Mero	Meroïtisch
-Mlym	Malayalam
-Mong	Mongools
-Moon	Moon
-Mroo	Mro
-Mtei	Meitei
-Mult	Multani
-Mymr	Birmaans
-Nagm	Nag Mundari
-Nand	Nandinagari
-Narb	Oud Noord-Arabisch
-Nbat	Nabateaans
-Newa	Newari
-Nkgb	Naxi Geba
-Nkoo	N’Ko
-Nshu	Nüshu
-Ogam	Ogham
-Olck	Ol Chiki
-Onao	Ol Onal
-Orkh	Orkhon
-Orya	Odia
-Osge	Osage
-Osma	Osmanya
-Ougr	Oud Oeigoers
-Palm	Palmyreens
-Pauc	Pau Cin Hau
-Perm	Oudpermisch
-Phag	Phags-pa
-Phli	Inscriptioneel Pahlavi
-Phlp	Psalmen Pahlavi
-Phlv	Boek Pahlavi
-Phnx	Foenicisch
-Plrd	Pollard-fonetisch
-Prti	Inscriptioneel Parthisch
-Qaag	Zawgyi
-Rjng	Rejang
-Rohg	Hanifi Rohingya
-Roro	Rongorongo
-Runr	Runic
-Samr	Samaritaans
-Sara	Sarati
-Sarb	Oud Zuid-Arabisch
-Saur	Saurashtra
-Sgnw	SignWriting
-Shaw	Shavian
-Shrd	Sharada
-Sidd	Siddham
-Sidt	Sidetisch
-Sind	Sindhi
-Sinh	Singalees
-Sogd	Sogdisch
-Sogo	Oud Sogdisch
-Sora	Sora Sompeng
-Soyo	Soyombo
-Sund	Soendanees
-Sunu	Sunuwar
-Sylo	Syloti Nagri
-Syrc	Syriac
-Syre	Estrangelo Aramees
-Syrj	West-Aramees
-Syrn	Oost-Aramees
-Tagb	Tagbanwa
-Takr	Takri
-Tale	Tai Le
-Talu	Nieuw Tai Lue
-Taml	Tamil
-Tang	Tangut
-Tavt	Tai Viet
-Tayo	Tai Yo
-Telu	Telugu
-Teng	Tengwar
-Tfng	Tifinagh
-Tglg	Tagalog
-Thaa	Thaana
-Tibt	Tibetaans
-Tirh	Tirhuta
-Tnsa	Tangsa
-Todr	Todhri
-Tols	Tolong Siki
-Toto	Totoschrift
-Tutg	Tulu-Tigalari
-Ugar	Ugaritisch
-Vaii	Vai
-Visp	Zichtbare spraak
-Vith	Vithkuqi
-Wara	Varang Kshiti
-Wcho	Wancho
-Wole	Woleai
-Xpeo	Oudperzisch
-Xsux	Sumero-Akkadian Cuneiform
-Yezi	Jezidi
-Yiii	Yi
-Zanb	vierkant Zanabazar
-Zinh	Overgeërfd
-Zmth	wiskundige notatie
-Zsye	emoji
-Zsym	symbolen
-Zxxx	ongeschreven
-Zyyy	algemeen
-Zzzz	onbekend schriftsysteem
-001	wereld
-002	Afrika
-003	Noord-Amerika
-005	Zuid-Amerika
-009	Oceanië
-011	West-Afrika
-013	Midden-Amerika
-014	Oost-Afrika
-015	Noord-Afrika
-017	Centraal-Afrika
-018	Zuidelijk Afrika
-019	Amerika
-021	Noordelijk Amerika
-029	Caribisch gebied
-030	Oost-Azië
-034	Zuid-Azië
-035	Zuidoost-Azië
-039	Zuid-Europa
-053	Australazië
-054	Melanesië
-057	Micronesische regio
-061	Polynesië
-142	Azië
-143	Centraal-Azië
-145	West-Azië
-150	Europa
-151	Oost-Europa
-154	Noord-Europa
-155	West-Europa
-202	Sub-Saharaans Afrika
-419	Latijns-Amerika
-AC	Ascension
-AD	Andorra
-AE	Verenigde Arabische Emiraten
-AF	Afghanistan
-AG	Antigua en Barbuda
-AI	Anguilla
-AL	Albanië
-AM	Armenië
-AO	Angola
-AQ	Antarctica
-AR	Argentinië
-AS	Amerikaans-Samoa
-AT	Oostenrijk
-AU	Australië
-AW	Aruba
-AX	Åland
-AZ	Azerbeidzjan
-BA	Bosnië en Herzegovina
-BB	Barbados
-BD	Bangladesh
-BE	België
-BF	Burkina Faso
-BG	Bulgarije
-BH	Bahrein
-BI	Burundi
-BJ	Benin
-BL	Saint-Barthélemy
-BM	Bermuda
-BN	Brunei
-BO	Bolivia
-BQ	Caribisch Nederland
-BR	Brazilië
-BS	Bahama’s
-BT	Bhutan
-BV	Bouveteiland
-BW	Botswana
-BY	Belarus
-BZ	Belize
-CA	Canada
-CC	Cocoseilanden
-CD	Congo-Kinshasa
-CF	Centraal-Afrikaanse Republiek
-CG	Congo-Brazzaville
-CH	Zwitserland
-CI	Ivoorkust
-CK	Cookeilanden
-CL	Chili
-CM	Kameroen
-CN	China
-CO	Colombia
-CP	Clipperton
-CQ	Sark
-CR	Costa Rica
-CU	Cuba
-CV	Kaapverdië
-CW	Curaçao
-CX	Christmaseiland
-CY	Cyprus
-CZ	Tsjechië
-DE	Duitsland
-DG	Diego Garcia
-DJ	Djibouti
-DK	Denemarken
-DM	Dominica
-DO	Dominicaanse Republiek
-DZ	Algerije
-EA	Ceuta en Melilla
-EC	Ecuador
-EE	Estland
-EG	Egypte
-EH	Westelijke Sahara
-ER	Eritrea
-ES	Spanje
-ET	Ethiopië
-EU	Europese Unie
-EZ	eurozone
-FI	Finland
-FJ	Fiji
-FK	Falklandeilanden
-FM	Micronesia
-FO	Faeröer
-FR	Frankrijk
-GA	Gabon
-GB	Verenigd Koninkrijk
-GD	Grenada
-GE	Georgië
-GF	Frans-Guyana
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Groenland
-GM	Gambia
-GN	Guinee
-GP	Guadeloupe
-GQ	Equatoriaal-Guinea
-GR	Griekenland
-GS	Zuid-Georgia en Zuidelijke Sandwicheilanden
-GT	Guatemala
-GU	Guam
-GW	Guinee-Bissau
-GY	Guyana
-HK	Hongkong SAR van China
-HM	Heard en McDonaldeilanden
-HN	Honduras
-HR	Kroatië
-HT	Haïti
-HU	Hongarije
-IC	Canarische Eilanden
-ID	Indonesië
-IE	Ierland
-IL	Israël
-IM	Isle of Man
-IN	India
-IO	Brits Indische Oceaanterritorium
-IQ	Irak
-IR	Iran
-IS	IJsland
-IT	Italië
-JE	Jersey
-JM	Jamaica
-JO	Jordanië
-JP	Japan
-KE	Kenia
-KG	Kirgizië
-KH	Cambodja
-KI	Kiribati
-KM	Comoren
-KN	Saint Kitts en Nevis
-KP	Noord-Korea
-KR	Zuid-Korea
-KW	Koeweit
-KY	Kaaimaneilanden
-KZ	Kazachstan
-LA	Laos
-LB	Libanon
-LC	Saint Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Litouwen
-LU	Luxemburg
-LV	Letland
-LY	Libië
-MA	Marokko
-MC	Monaco
-MD	Moldavië
-ME	Montenegro
-MF	Saint-Martin
-MG	Madagaskar
-MH	Marshalleilanden
-MK	Noord-Macedonië
-ML	Mali
-MM	Myanmar (Birma)
-MN	Mongolië
-MO	Macau SAR van China
-MP	Noordelijke Marianen
-MQ	Martinique
-MR	Mauritanië
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Maldiven
-MW	Malawi
-MX	Mexico
-MY	Maleisië
-MZ	Mozambique
-NA	Namibië
-NC	Nieuw-Caledonië
-NE	Niger
-NF	Norfolk
-NG	Nigeria
-NI	Nicaragua
-NL	Nederland
-NO	Noorwegen
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Nieuw-Zeeland
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Frans-Polynesië
-PG	Papoea-Nieuw-Guinea
-PH	Filipijnen
-PK	Pakistan
-PL	Polen
-PM	Saint-Pierre en Miquelon
-PN	Pitcairneilanden
-PR	Puerto Rico
-PS	Palestijnse gebieden
-PT	Portugal
-PW	Palau
-PY	Paraguay
-QA	Qatar
-QO	overig Oceanië
-RE	Réunion
-RO	Roemenië
-RS	Servië
-RU	Rusland
-RW	Rwanda
-SA	Saoedi-Arabië
-SB	Salomonseilanden
-SC	Seychellen
-SD	Soedan
-SE	Zweden
-SG	Singapore
-SH	Sint-Helena
-SI	Slovenië
-SJ	Spitsbergen en Jan Mayen
-SK	Slowakije
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalië
-SR	Suriname
-SS	Zuid-Soedan
-ST	Sao Tomé en Principe
-SV	El Salvador
-SX	Sint-Maarten
-SY	Syrië
-SZ	Eswatini
-TA	Tristan da Cunha
-TC	Turks- en Caicoseilanden
-TD	Tsjaad
-TF	Franse Gebieden in de zuidelijke Indische Oceaan
-TG	Togo
-TH	Thailand
-TJ	Tadzjikistan
-TK	Tokelau
-TL	Oost-Timor
-TM	Turkmenistan
-TN	Tunesië
-TO	Tonga
-TR	Turkije
-TT	Trinidad en Tobago
-TV	Tuvalu
-TW	Taiwan
-TZ	Tanzania
-UA	Oekraïne
-UG	Oeganda
-UM	Kleine afgelegen eilanden van de Verenigde Staten
-UN	Verenigde Naties
-US	Verenigde Staten
-UY	Uruguay
-UZ	Oezbekistan
-VA	Vaticaanstad
-VC	Saint Vincent en de Grenadines
-VE	Venezuela
-VG	Britse Maagdeneilanden
-VI	Amerikaanse Maagdeneilanden
-VN	Vietnam
-VU	Vanuatu
-WF	Wallis en Futuna
-WS	Samoa
-XA	Pseudo-Accenten
-XB	Pseudo-Bidi
-XK	Kosovo
-YE	Jemen
-YT	Mayotte
-ZA	Zuid-Afrika
-ZM	Zambia
-ZW	Zimbabwe
-ZZ	onbekend gebied

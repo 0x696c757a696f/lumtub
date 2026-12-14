@@ -1,5 +1,6 @@
-//! Names of languages in each interface language, from CLDR: one table per
-//! interface language under language_names/ (see language_names/make.py),
+//! Names of languages in each interface language, from CLDR and Lumtub's
+//! own additions: one table per interface language under language_names/
+//! (see language_names/make.py),
 //! stored deflated by build.rs and opened when first asked for.
 //!
 //! A tag is named the way CLDR's standard display names do: the language's
@@ -213,6 +214,8 @@ mod tests {
             ("ne", "尼泊尔语"),
             ("iw", "希伯来语"),
             ("jw", "爪哇语"),
+            ("kri", "克里奥语"),
+            ("jam", "牙买加克里奥尔英语"),
         ] {
             assert_eq!(name("zh-Hans", tag).as_deref(), Some(chinese), "{tag}");
         }
@@ -263,12 +266,11 @@ mod tests {
         assert_eq!(name("zh-Hans", "xyz"), None);
         assert_eq!(name("zh-Hans", "en-orig"), None);
         assert_eq!(name("zh-Hans", ""), None);
-        assert_eq!(name("la", "en"), None);
         assert_eq!(name("not-a-ui", "en"), None);
     }
 
     #[test]
-    fn every_interface_language_has_a_table_but_latin() {
+    fn every_interface_language_has_a_table() {
         let tags = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/l10n"))
             .expect("assets/l10n")
             .filter_map(Result::ok)
@@ -279,8 +281,10 @@ mod tests {
                     .map(str::to_owned)
             });
         for tag in tags {
-            let named = name(&tag, "fr").is_some();
-            assert_eq!(named, tag != "la", "{tag}");
+            // Google Translate's newer languages too, which CLDR lacks.
+            for asked in ["fr", "kri", "jam", "yua", "es-419"] {
+                assert!(name(&tag, asked).is_some(), "{asked} in {tag}");
+            }
         }
     }
 

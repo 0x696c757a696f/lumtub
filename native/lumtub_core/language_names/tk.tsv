@@ -1,8 +1,362 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	Dünýä
+002	Afrika
+003	Demirgazyk Amerika
+005	Günorta Amerika
+009	Okeaniýa
+011	Günbatar Afrika
+013	Orta Amerika
+014	Gündogar Afrika
+015	Demirgazyk Afrika
+017	Orta Afrika
+018	Afrikanyň günorta sebitleri
+019	Amerika
+021	Amerikanyň demirgazyk ýurtlary
+029	Karib basseýni
+030	Gündogar Aziýa
+034	Günorta Aziýa
+035	Günorta-gündogar Aziýa
+039	Günorta Ýewropa
+053	Awstralaziýa
+054	Melaneziýa
+057	Mikroneziýa sebti
+061	Polineziýa
+142	Aziýa
+143	Merkezi Aziýa
+145	Günbatar Aziýa
+150	Ýewropa
+151	Gündogar Ýewropa
+154	Demirgazyk Ýewropa
+155	Günbatar Ýewropa
+202	Saharadan aşakdaky Afrika
+419	Latyn Amerikasy
+AC	Beýgeliş adasy
+AD	Andorra
+AE	Birleşen Arap Emirlikleri
+AF	Owganystan
+AG	Antigua we Barbuda
+AI	Angilýa
+AL	Albaniýa
+AM	Ermenistan
+AO	Angola
+AQ	Antarktika
+AR	Argentina
+AS	Amerikan Samoasy
+AT	Awstriýa
+AU	Awstraliýa
+AW	Aruba
+AX	Aland adalary
+AZ	Azerbaýjan
+Adlm	adlam
+Arab	Arap elipbiýi
+Aran	Nastalik ýazuwy
+Armn	Ermeni elipbiýi
+BA	Bosniýa we Gersegowina
+BB	Barbados
+BD	Bangladeş
+BE	Belgiýa
+BF	Burkina-Faso
+BG	Bolgariýa
+BH	Bahreýn
+BI	Burundi
+BJ	Benin
+BL	Sen-Bartelemi
+BM	Bermuda
+BN	Bruneý
+BO	Boliwiýa
+BQ	Karib Niderlandlary
+BR	Braziliýa
+BS	Bagama adalary
+BT	Butan
+BV	Buwe adasy
+BW	Botswana
+BY	Belarus
+BZ	Beliz
+Beng	Bengal elipbiýi
+Bopo	Bopomofo elipbiýi
+Brai	Braýl elipbiýi
+CA	Kanada
+CC	Kokos (Kiling) adalary
+CD	Kongo - Kinşasa
+CF	Merkezi Afrika Respublikasy
+CG	Kongo - Brazzawil
+CH	Şweýsariýa
+CI	Kot-d’Iwuar
+CK	Kuk adalary
+CL	Çili
+CM	Kamerun
+CN	Hytaý
+CO	Kolumbiýa
+CP	Klipperton adasy
+CQ	Sark
+CR	Kosta-Rika
+CU	Kuba
+CV	Kabo-Werde
+CW	Kýurasao
+CX	Roždestwo adasy
+CY	Kipr
+CZ	Çehiýa
+Cakm	çakma
+Cans	Kanadanyň ýerlileriniň bogunlarynyň bitewileşdirilen ulgamy
+Cher	çeroki
+Cyrl	Kiril elipbiýi
+DE	Germaniýa
+DG	Diýego-Garsiýa
+DJ	Jibuti
+DK	Daniýa
+DM	Dominika
+DO	Dominikan Respublikasy
+DZ	Alžir
+Deva	Dewanagari elipbiýi
+EA	Seuta we Melilýa
+EC	Ekwador
+EE	Estoniýa
+EG	Müsür
+EH	Günbatar Sahara
+ER	Eritreýa
+ES	Ispaniýa
+ET	Efiopiýa
+EU	Ýewropa Bileleşigi
+EZ	Ýewro sebiti
+Ethi	Efiop elipbiýi
+FI	Finlýandiýa
+FJ	Fiji
+FK	Folklend adalary
+FM	Mikroneziýa
+FO	Farer adalary
+FR	Fransiýa
+GA	Gabon
+GB	Birleşen Patyşalyk
+GD	Grenada
+GE	Gruziýa
+GF	Fransuz Gwianasy
+GG	Gernsi
+GH	Gana
+GI	Gibraltar
+GL	Grenlandiýa
+GM	Gambiýa
+GN	Gwineýa
+GP	Gwadelupa
+GQ	Ekwatorial Gwineýa
+GR	Gresiýa
+GS	Günorta Georgiýa we Günorta Sendwiç adasy
+GT	Gwatemala
+GU	Guam
+GW	Gwineýa-Bisau
+GY	Gaýana
+Geor	Gruzin elipbiýi
+Grek	Grek elipbiýi
+Gujr	Gujarati elipbiýi
+Guru	Gurmuhi elipbiýi
+HK	Gonkong AAS Hytaý
+HM	Herd we Makdonald adalary
+HN	Gonduras
+HR	Horwatiýa
+HT	Gaiti
+HU	Wengriýa
+Hanb	Bopomofo han elipbiýi
+Hang	Hangyl elipbiýi
+Hani	Han elipbiýi
+Hans	Ýönekeýleşdirilen
+Hant	Adaty
+Hebr	Ýewreý elipbiýi
+Hira	Hiragana elipbiýi
+Hrkt	Ýapon bogun elipbiýleri
+IC	Kanar adalary
+ID	Indoneziýa
+IE	Irlandiýa
+IL	Ysraýyl
+IM	Men adasy
+IN	Hindistan
+IO	Britaniýanyň Hindi okeanyndaky territoriýalary
+IQ	Yrak
+IR	Eýran
+IS	Islandiýa
+IT	Italiýa
+JE	Jersi
+JM	Ýamaýka
+JO	Iordaniýa
+JP	Ýaponiýa
+Jamo	Jamo elipbiýi
+Jpan	Ýapon elipbiýi
+KE	Keniýa
+KG	Gyrgyzystan
+KH	Kamboja
+KI	Kiribati
+KM	Komor adalary
+KN	Sent-Kits we Newis
+KP	Demirgazyk Koreýa
+KR	Günorta Koreýa
+KW	Kuweýt
+KY	Kaýman adalary
+KZ	Gazagystan
+Kana	Katakana elipbiýi
+Khmr	Khmer elipbiýi
+Knda	Kannada elipbiýi
+Kore	Koreý elipbiýi
+LA	Laos
+LB	Liwan
+LC	Sent-Lýusiýa
+LI	Lihtenşteýn
+LK	Şri-Lanka
+LR	Liberiýa
+LS	Lesoto
+LT	Litwa
+LU	Lýuksemburg
+LV	Latwiýa
+LY	Liwiýa
+Laoo	Laos elipbiýi
+Latn	Latyn elipbiýi
+MA	Marokko
+MC	Monako
+MD	Moldowa
+ME	Çernogoriýa
+MF	Sen-Marten
+MG	Madagaskar
+MH	Marşall adalary
+MK	Demirgazyk Makedoniýa
+ML	Mali
+MM	Mýanma (Birma)
+MN	Mongoliýa
+MO	Makao AAS Hytaý
+MP	Demirgazyk Mariana adalary
+MQ	Martinika
+MR	Mawritaniýa
+MS	Monserrat
+MT	Malta
+MU	Mawrikiý
+MV	Maldiwler
+MW	Malawi
+MX	Meksika
+MY	Malaýziýa
+MZ	Mozambik
+Mlym	Malaýalam elipbiýi
+Mong	Mongol elipbiýi
+Mtei	meýteý-maýek
+Mymr	Mýanma elipbiýi
+NA	Namibiýa
+NC	Täze Kaledoniýa
+NE	Niger
+NF	Norfolk adasy
+NG	Nigeriýa
+NI	Nikaragua
+NL	Niderlandlar
+NO	Norwegiýa
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Täze Zelandiýa
+Nkoo	nko
+OM	Oman
+Olck	ol-çiki
+Orya	Oriýa elipbiýi
+PA	Panama
+PE	Peru
+PF	Fransuz Polineziýasy
+PG	Papua - Täze Gwineýa
+PH	Filippinler
+PK	Pakistan
+PL	Polşa
+PM	Sen-Pýer we Mikelon
+PN	Pitkern adalary
+PR	Puerto-Riko
+PS	Palestina territoriýasy
+PT	Portugaliýa
+PW	Palau
+PY	Paragwaý
+QA	Katar
+QO	Daşky Okeaniýa
+RE	Reýunýon
+RO	Rumyniýa
+RS	Serbiýa
+RU	Russiýa
+RW	Ruanda
+Rohg	hanifi
+SA	Saud Arabystany
+SB	Solomon adalary
+SC	Seýşel adalary
+SD	Sudan
+SE	Şwesiýa
+SG	Singapur
+SH	Keramatly Ýelena adasy
+SI	Sloweniýa
+SJ	Şpisbergen we Ýan-Maýen
+SK	Slowakiýa
+SL	Sýerra-Leone
+SM	San-Marino
+SN	Senegal
+SO	Somali
+SR	Surinam
+SS	Günorta Sudan
+ST	San-Tome we Prinsipi
+SV	Salwador
+SX	Sint-Marten
+SY	Siriýa
+SZ	Eswatini
+Sinh	Singal elipbiýi
+Sund	Sundanez ýazuwy
+Syrc	Siriýa ýazuwy
+TA	Tristan-da-Kunýa
+TC	Terks we Kaýkos adalary
+TD	Çad
+TF	Fransuz günorta territoriýalary
+TG	Togo
+TH	Taýland
+TJ	Täjigistan
+TK	Tokelau
+TL	Timor-Leste
+TM	Türkmenistan
+TN	Tunis
+TO	Tonga
+TR	Türkiýe
+TT	Trinidad we Tobago
+TV	Tuwalu
+TW	Taýwan
+TZ	Tanzaniýa
+Taml	Tamil elipbiýi
+Telu	Telugu elipbiýi
+Tfng	Tifinag ýazuwy
+Thaa	Taana elipbiýi
+Thai	Taý elipbiýi
+Tibt	Tibet elipbiýi
+UA	Ukraina
+UG	Uganda
+UM	ABŞ-nyň daşarky adalary
+UN	Birleşen Milletler Guramasy
+US	Amerikanyň Birleşen Ştatlary
+UY	Urugwaý
+UZ	Özbegistan
+VA	Watikan
+VC	Sent-Winsent we Grenadinler
+VE	Wenesuela
+VG	Britan Wirgin adalary
+VI	ABŞ-nyň Wirgin adalary
+VN	Wýetnam
+VU	Wanuatu
+Vaii	Waý ýazuwy
+WF	Uollis we Futuna
+WS	Samoa
+XA	psewdo-şiweler
+XB	psewdo-bidi
+XK	Kosowo
+YE	Ýemen
+YT	Maýotta
+Yiii	Ýi ýazuwy
+ZA	Günorta Afrika
+ZM	Zambiýa
+ZW	Zimbabwe
+ZZ	Näbelli sebit
+Zmth	Matematiki belgiler
+Zsye	Emoji
+Zsym	Nyşanlar
+Zxxx	Ýazuwsyz
+Zyyy	Umumy
+Zzzz	Näbelli elipbiý
 aa	afar dili
 ab	abhaz dili
 ace	açeh dili
+ach	açoli
 ada	adangme dili
 ady	adygeý dili
 af	afrikaans dili
@@ -11,6 +365,7 @@ ain	aýn dili
 ak	akan dili
 ale	aleut dili
 alt	günorta Altaý dili
+alz	alur
 am	amhar dili
 an	aragon dili
 ann	obolo dili
@@ -32,13 +387,18 @@ ba	başgyrt dili
 bal	buluç dili
 ban	baliý dili
 bas	basaa dili
+bbc	batak toba
+bci	baule
 be	belarus dili
 bem	bemba dili
+ber	berber
+bew	betawi
 bez	bena dili
 bg	bolgar dili
 bgc	harýanwi dili
 bho	bhojpuri dili
 bi	bislama dili
+bik	bikol
 bin	bini dili
 bla	siksika dili
 blo	blo dili
@@ -48,6 +408,9 @@ bo	tibet dili
 br	breton dili
 brx	bodo dili
 bs	bosniýa dili
+bts	batak simalungun
+btx	batak karo
+bua	buryat
 bug	bugiý dili
 byn	blin dili
 ca	katalan dili
@@ -65,8 +428,10 @@ chr	çeroki
 chy	şaýenn dili
 ckb	merkezi kürt dili
 clc	çilkotin dili
+cnh	hakha çin
 co	korsikan dili
 crg	miçif dili
+crh	krym tatar
 crj	günorta-gündogar kri dili
 crk	düzdeçi kri dili
 crl	demirgazyk-gündogar kri dili
@@ -85,12 +450,16 @@ dav	taita dili
 de	nemes dili
 de-ch	ýokarky nemes dili (Şweýsariýa)
 dgr	dogrib dili
+dik	günorta-günbatar dinka
+din	dinka
 dje	zarma dili
 doi	dogri
+dov	dombe
 dsb	aşaky lužits dili
 dua	duala dili
 dv	diwehi dili
 dyo	ýola-fonýi dili
+dyu	dýula
 dz	dzong-ke dili
 dzg	daza dili
 ebu	embu dili
@@ -127,6 +496,7 @@ gez	geez dili
 gil	gilbert dili
 gl	galisiý dili
 gn	guarani dili
+gom	goa konkani
 gor	gorontalo dili
 gsw	nemes dili (Şweýsariýa)
 gu	gujarati dili
@@ -142,6 +512,7 @@ hi	hindi dili
 hil	hiligaýnon dili
 hmn	hmong dili
 hr	horwat dili
+hrx	hunsrik
 hsb	ýokarky lužisa dili
 ht	gaiti kreol dili
 hu	wenger dili
@@ -164,6 +535,7 @@ is	island dili
 it	italýan dili
 iu	inuktitut dili
 ja	ýapon dili
+jam	Ýamaýka kreol
 jbo	lojban dili
 jgo	ngomba dili
 jmc	maçame dili
@@ -177,7 +549,9 @@ kbd	kabardin dili
 kcg	tiap dili
 kde	makonde dili
 kea	kabuwerdianu dili
+kek	kekçi
 kfo	koro dili
+kg	kongo
 kgp	kaýngang dili
 kha	khasi dili
 khq	koýra-çini dili
@@ -195,12 +569,14 @@ kok	konkani dili
 kpe	kpelle dili
 kr	kanuri
 krc	karaçaý-balkar dili
+kri	krio
 krl	karel dili
 kru	kuruh dili
 ks	kaşmiri dili
 ksb	şambala dili
 ksf	bafia dili
 ksh	keln dili
+ktu	kituba
 ku	kürt dili
 ku-menu-core	kürt dili
 ku-menu-extension	kurmanji dili
@@ -228,6 +604,7 @@ loz	lozi dili
 lrc	demirgazyk luri dili
 lsm	samiýa dili
 lt	litwa dili
+ltg	latgal
 lu	luba-katanga dili
 lua	luba-Lulua dili
 lun	lunda dili
@@ -239,6 +616,7 @@ mad	madur dili
 mag	magahi dili
 mai	maýthili dili
 mak	makasar dili
+mam	mam
 mas	masai dili
 mdf	mokşa dili
 men	mende dili
@@ -265,6 +643,7 @@ mua	mundang dili
 mul	birnäçe dil
 mus	krik dili
 mwl	mirand dili
+mwr	marwari
 my	birma dili
 myv	erzýan dili
 mzn	mazanderan dili
@@ -277,6 +656,7 @@ nds	aşaky nemes dili
 ne	nepal dili
 new	newari dili
 ng	ndonga dili
+nhe	gündogar huasteka nahuatl
 nia	nias dili
 niu	niue dili
 nl	niderland dili
@@ -327,6 +707,7 @@ rn	rundi dili
 ro	rumyn dili
 ro-md	moldaw dili
 rof	rombo dili
+rom	roman
 ru	rus dili
 rup	arumyn dili
 rw	kinýaruanda dili
@@ -369,6 +750,7 @@ st	günorta soto dili
 str	demirgazyk bogaz saliş dili
 su	sundan dili
 suk	sukuma dili
+sus	susu
 sv	şwed dili
 sw	suahili dili
 sw-cd	kongo suahili dili
@@ -377,6 +759,7 @@ syr	siriýa dili
 szl	silez dili
 ta	tamil dili
 tce	günorta tutçone dili
+tcy	tulu
 te	telugu dili
 tem	temne dili
 teo	teso dili
@@ -387,7 +770,9 @@ th	taý dili
 tht	taltan dili
 ti	tigrinýa dili
 tig	tigre dili
+tiv	tiv
 tk	türkmen dili
+tl	tagalog
 tlh	klingon dili
 tli	tlinkit dili
 tn	tswana dili
@@ -395,6 +780,7 @@ to	tongan dili
 tok	toki pona dili
 tpi	tok-pisin dili
 tr	türk dili
+trp	kokborok
 trv	taroko dili
 ts	tsonga dili
 tt	tatar dili
@@ -434,8 +820,10 @@ ybb	ýemba dili
 yi	idiş dili
 yo	ýoruba dili
 yrl	nhengatu dili
+yua	ýukatan maýa
 yue	kanton dili
 za	çžuan dili
+zap	sapotek
 zgh	standart Marokko tamazight dili
 zh	hytaý dili
 zh-hans	ýönekeýleşdirilen hytaý dili
@@ -444,356 +832,3 @@ zu	zulu dili
 zun	zuni dili
 zxx	dilçilige degişli mazmun ýok
 zza	zazaki dili
-Adlm	adlam
-Arab	Arap elipbiýi
-Aran	Nastalik ýazuwy
-Armn	Ermeni elipbiýi
-Beng	Bengal elipbiýi
-Bopo	Bopomofo elipbiýi
-Brai	Braýl elipbiýi
-Cakm	çakma
-Cans	Kanadanyň ýerlileriniň bogunlarynyň bitewileşdirilen ulgamy
-Cher	çeroki
-Cyrl	Kiril elipbiýi
-Deva	Dewanagari elipbiýi
-Ethi	Efiop elipbiýi
-Geor	Gruzin elipbiýi
-Grek	Grek elipbiýi
-Gujr	Gujarati elipbiýi
-Guru	Gurmuhi elipbiýi
-Hanb	Bopomofo han elipbiýi
-Hang	Hangyl elipbiýi
-Hani	Han elipbiýi
-Hans	Ýönekeýleşdirilen
-Hant	Adaty
-Hebr	Ýewreý elipbiýi
-Hira	Hiragana elipbiýi
-Hrkt	Ýapon bogun elipbiýleri
-Jamo	Jamo elipbiýi
-Jpan	Ýapon elipbiýi
-Kana	Katakana elipbiýi
-Khmr	Khmer elipbiýi
-Knda	Kannada elipbiýi
-Kore	Koreý elipbiýi
-Laoo	Laos elipbiýi
-Latn	Latyn elipbiýi
-Mlym	Malaýalam elipbiýi
-Mong	Mongol elipbiýi
-Mtei	meýteý-maýek
-Mymr	Mýanma elipbiýi
-Nkoo	nko
-Olck	ol-çiki
-Orya	Oriýa elipbiýi
-Rohg	hanifi
-Sinh	Singal elipbiýi
-Sund	Sundanez ýazuwy
-Syrc	Siriýa ýazuwy
-Taml	Tamil elipbiýi
-Telu	Telugu elipbiýi
-Tfng	Tifinag ýazuwy
-Thaa	Taana elipbiýi
-Thai	Taý elipbiýi
-Tibt	Tibet elipbiýi
-Vaii	Waý ýazuwy
-Yiii	Ýi ýazuwy
-Zmth	Matematiki belgiler
-Zsye	Emoji
-Zsym	Nyşanlar
-Zxxx	Ýazuwsyz
-Zyyy	Umumy
-Zzzz	Näbelli elipbiý
-001	Dünýä
-002	Afrika
-003	Demirgazyk Amerika
-005	Günorta Amerika
-009	Okeaniýa
-011	Günbatar Afrika
-013	Orta Amerika
-014	Gündogar Afrika
-015	Demirgazyk Afrika
-017	Orta Afrika
-018	Afrikanyň günorta sebitleri
-019	Amerika
-021	Amerikanyň demirgazyk ýurtlary
-029	Karib basseýni
-030	Gündogar Aziýa
-034	Günorta Aziýa
-035	Günorta-gündogar Aziýa
-039	Günorta Ýewropa
-053	Awstralaziýa
-054	Melaneziýa
-057	Mikroneziýa sebti
-061	Polineziýa
-142	Aziýa
-143	Merkezi Aziýa
-145	Günbatar Aziýa
-150	Ýewropa
-151	Gündogar Ýewropa
-154	Demirgazyk Ýewropa
-155	Günbatar Ýewropa
-202	Saharadan aşakdaky Afrika
-419	Latyn Amerikasy
-AC	Beýgeliş adasy
-AD	Andorra
-AE	Birleşen Arap Emirlikleri
-AF	Owganystan
-AG	Antigua we Barbuda
-AI	Angilýa
-AL	Albaniýa
-AM	Ermenistan
-AO	Angola
-AQ	Antarktika
-AR	Argentina
-AS	Amerikan Samoasy
-AT	Awstriýa
-AU	Awstraliýa
-AW	Aruba
-AX	Aland adalary
-AZ	Azerbaýjan
-BA	Bosniýa we Gersegowina
-BB	Barbados
-BD	Bangladeş
-BE	Belgiýa
-BF	Burkina-Faso
-BG	Bolgariýa
-BH	Bahreýn
-BI	Burundi
-BJ	Benin
-BL	Sen-Bartelemi
-BM	Bermuda
-BN	Bruneý
-BO	Boliwiýa
-BQ	Karib Niderlandlary
-BR	Braziliýa
-BS	Bagama adalary
-BT	Butan
-BV	Buwe adasy
-BW	Botswana
-BY	Belarus
-BZ	Beliz
-CA	Kanada
-CC	Kokos (Kiling) adalary
-CD	Kongo - Kinşasa
-CF	Merkezi Afrika Respublikasy
-CG	Kongo - Brazzawil
-CH	Şweýsariýa
-CI	Kot-d’Iwuar
-CK	Kuk adalary
-CL	Çili
-CM	Kamerun
-CN	Hytaý
-CO	Kolumbiýa
-CP	Klipperton adasy
-CQ	Sark
-CR	Kosta-Rika
-CU	Kuba
-CV	Kabo-Werde
-CW	Kýurasao
-CX	Roždestwo adasy
-CY	Kipr
-CZ	Çehiýa
-DE	Germaniýa
-DG	Diýego-Garsiýa
-DJ	Jibuti
-DK	Daniýa
-DM	Dominika
-DO	Dominikan Respublikasy
-DZ	Alžir
-EA	Seuta we Melilýa
-EC	Ekwador
-EE	Estoniýa
-EG	Müsür
-EH	Günbatar Sahara
-ER	Eritreýa
-ES	Ispaniýa
-ET	Efiopiýa
-EU	Ýewropa Bileleşigi
-EZ	Ýewro sebiti
-FI	Finlýandiýa
-FJ	Fiji
-FK	Folklend adalary
-FM	Mikroneziýa
-FO	Farer adalary
-FR	Fransiýa
-GA	Gabon
-GB	Birleşen Patyşalyk
-GD	Grenada
-GE	Gruziýa
-GF	Fransuz Gwianasy
-GG	Gernsi
-GH	Gana
-GI	Gibraltar
-GL	Grenlandiýa
-GM	Gambiýa
-GN	Gwineýa
-GP	Gwadelupa
-GQ	Ekwatorial Gwineýa
-GR	Gresiýa
-GS	Günorta Georgiýa we Günorta Sendwiç adasy
-GT	Gwatemala
-GU	Guam
-GW	Gwineýa-Bisau
-GY	Gaýana
-HK	Gonkong AAS Hytaý
-HM	Herd we Makdonald adalary
-HN	Gonduras
-HR	Horwatiýa
-HT	Gaiti
-HU	Wengriýa
-IC	Kanar adalary
-ID	Indoneziýa
-IE	Irlandiýa
-IL	Ysraýyl
-IM	Men adasy
-IN	Hindistan
-IO	Britaniýanyň Hindi okeanyndaky territoriýalary
-IQ	Yrak
-IR	Eýran
-IS	Islandiýa
-IT	Italiýa
-JE	Jersi
-JM	Ýamaýka
-JO	Iordaniýa
-JP	Ýaponiýa
-KE	Keniýa
-KG	Gyrgyzystan
-KH	Kamboja
-KI	Kiribati
-KM	Komor adalary
-KN	Sent-Kits we Newis
-KP	Demirgazyk Koreýa
-KR	Günorta Koreýa
-KW	Kuweýt
-KY	Kaýman adalary
-KZ	Gazagystan
-LA	Laos
-LB	Liwan
-LC	Sent-Lýusiýa
-LI	Lihtenşteýn
-LK	Şri-Lanka
-LR	Liberiýa
-LS	Lesoto
-LT	Litwa
-LU	Lýuksemburg
-LV	Latwiýa
-LY	Liwiýa
-MA	Marokko
-MC	Monako
-MD	Moldowa
-ME	Çernogoriýa
-MF	Sen-Marten
-MG	Madagaskar
-MH	Marşall adalary
-MK	Demirgazyk Makedoniýa
-ML	Mali
-MM	Mýanma (Birma)
-MN	Mongoliýa
-MO	Makao AAS Hytaý
-MP	Demirgazyk Mariana adalary
-MQ	Martinika
-MR	Mawritaniýa
-MS	Monserrat
-MT	Malta
-MU	Mawrikiý
-MV	Maldiwler
-MW	Malawi
-MX	Meksika
-MY	Malaýziýa
-MZ	Mozambik
-NA	Namibiýa
-NC	Täze Kaledoniýa
-NE	Niger
-NF	Norfolk adasy
-NG	Nigeriýa
-NI	Nikaragua
-NL	Niderlandlar
-NO	Norwegiýa
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Täze Zelandiýa
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Fransuz Polineziýasy
-PG	Papua - Täze Gwineýa
-PH	Filippinler
-PK	Pakistan
-PL	Polşa
-PM	Sen-Pýer we Mikelon
-PN	Pitkern adalary
-PR	Puerto-Riko
-PS	Palestina territoriýasy
-PT	Portugaliýa
-PW	Palau
-PY	Paragwaý
-QA	Katar
-QO	Daşky Okeaniýa
-RE	Reýunýon
-RO	Rumyniýa
-RS	Serbiýa
-RU	Russiýa
-RW	Ruanda
-SA	Saud Arabystany
-SB	Solomon adalary
-SC	Seýşel adalary
-SD	Sudan
-SE	Şwesiýa
-SG	Singapur
-SH	Keramatly Ýelena adasy
-SI	Sloweniýa
-SJ	Şpisbergen we Ýan-Maýen
-SK	Slowakiýa
-SL	Sýerra-Leone
-SM	San-Marino
-SN	Senegal
-SO	Somali
-SR	Surinam
-SS	Günorta Sudan
-ST	San-Tome we Prinsipi
-SV	Salwador
-SX	Sint-Marten
-SY	Siriýa
-SZ	Eswatini
-TA	Tristan-da-Kunýa
-TC	Terks we Kaýkos adalary
-TD	Çad
-TF	Fransuz günorta territoriýalary
-TG	Togo
-TH	Taýland
-TJ	Täjigistan
-TK	Tokelau
-TL	Timor-Leste
-TM	Türkmenistan
-TN	Tunis
-TO	Tonga
-TR	Türkiýe
-TT	Trinidad we Tobago
-TV	Tuwalu
-TW	Taýwan
-TZ	Tanzaniýa
-UA	Ukraina
-UG	Uganda
-UM	ABŞ-nyň daşarky adalary
-UN	Birleşen Milletler Guramasy
-US	Amerikanyň Birleşen Ştatlary
-UY	Urugwaý
-UZ	Özbegistan
-VA	Watikan
-VC	Sent-Winsent we Grenadinler
-VE	Wenesuela
-VG	Britan Wirgin adalary
-VI	ABŞ-nyň Wirgin adalary
-VN	Wýetnam
-VU	Wanuatu
-WF	Uollis we Futuna
-WS	Samoa
-XA	psewdo-şiweler
-XB	psewdo-bidi
-XK	Kosowo
-YE	Ýemen
-YT	Maýotta
-ZA	Günorta Afrika
-ZM	Zambiýa
-ZW	Zimbabwe
-ZZ	Näbelli sebit

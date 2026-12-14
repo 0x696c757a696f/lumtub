@@ -1,5 +1,428 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	svet
+002	Afrika
+003	Severna Amerika
+005	Južna Amerika
+009	Oceanija
+011	Zahodna Afrika
+013	Srednja Amerika
+014	Vzhodna Afrika
+015	Severna Afrika
+017	Srednja Afrika
+018	Južna Afrika
+019	Amerike
+021	severnoameriška celina
+029	Karibi
+030	Vzhodna Azija
+034	Južna Azija
+035	Jugovzhodna Azija
+039	Južna Evropa
+053	Avstralija in Nova Zelandija
+054	Melanezija
+057	mikronezijska regija
+061	Polinezija
+142	Azija
+143	Osrednja Azija
+145	Zahodna Azija
+150	Evropa
+151	Vzhodna Evropa
+154	Severna Evropa
+155	Zahodna Evropa
+202	podsaharska Afrika
+419	Latinska Amerika
+AC	Otok Ascension
+AD	Andora
+AE	Združeni arabski emirati
+AF	Afganistan
+AG	Antigva in Barbuda
+AI	Angvila
+AL	Albanija
+AM	Armenija
+AO	Angola
+AQ	Antarktika
+AR	Argentina
+AS	Ameriška Samoa
+AT	Avstrija
+AU	Avstralija
+AW	Aruba
+AX	Alandski otoki
+AZ	Azerbajdžan
+Adlm	adlam
+Arab	arabska
+Aran	nastalik
+Armi	imperialno-aramejski
+Armn	armenska
+Avst	avestanski
+BA	Bosna in Hercegovina
+BB	Barbados
+BD	Bangladeš
+BE	Belgija
+BF	Burkina Faso
+BG	Bolgarija
+BH	Bahrajn
+BI	Burundi
+BJ	Benin
+BL	Sveti Bartolomej
+BM	Bermudi
+BN	Brunej
+BO	Bolivija
+BQ	Nizozemski Karibi
+BR	Brazilija
+BS	Bahami
+BT	Butan
+BV	Bouvetov otok
+BW	Bocvana
+BY	Belorusija
+BZ	Belize
+Bali	balijski
+Batk	bataški
+Beng	bengalska
+Blis	znakovna pisava Bliss
+Bopo	bopomofo
+Brah	bramanski
+Brai	braillova pisava
+Bugi	buginski
+Buhd	buhidski
+CA	Kanada
+CC	Kokosovi otoki
+CD	Demokratična republika Kongo
+CF	Srednjeafriška republika
+CG	Kongo - Brazzaville
+CH	Švica
+CI	Slonokoščena obala
+CK	Cookovi otoki
+CL	Čile
+CM	Kamerun
+CN	Kitajska
+CO	Kolumbija
+CP	Otok Clipperton
+CQ	Sark
+CR	Kostarika
+CU	Kuba
+CV	Zelenortski otoki
+CW	Curaçao
+CX	Božični otok
+CY	Ciper
+CZ	Češka
+Cakm	čakma
+Cans	poenotena zlogovna pisava kanadskih staroselcev
+Cher	čerokeška
+Cirt	kirt
+Copt	koptski
+Cprt	ciprski
+Cyrl	cirilica
+Cyrs	starocerkvenoslovanska cirilica
+DE	Nemčija
+DG	Diego Garcia
+DJ	Džibuti
+DK	Danska
+DM	Dominika
+DO	Dominikanska republika
+DZ	Alžirija
+Deva	devanagarščica
+Dsrt	fonetska pisava deseret
+EA	Ceuta in Melilla
+EC	Ekvador
+EE	Estonija
+EG	Egipt
+EH	Zahodna Sahara
+ER	Eritreja
+ES	Španija
+ET	Etiopija
+EU	Evropska unija
+EZ	evroobmočje
+Egyd	demotska egipčanska pisava
+Egyh	hieratska egipčanska pisava
+Egyp	egipčanska slikovna pisava
+Ethi	etiopska
+FI	Finska
+FJ	Fidži
+FK	Falklandski otoki
+FM	Mikronezija
+FO	Ferski otoki
+FR	Francija
+GA	Gabon
+GB	Združeno kraljestvo
+GD	Grenada
+GE	Gruzija
+GF	Francoska Gvajana
+GG	Guernsey
+GH	Gana
+GI	Gibraltar
+GL	Grenlandija
+GM	Gambija
+GN	Gvineja
+GP	Gvadelup
+GQ	Ekvatorialna Gvineja
+GR	Grčija
+GS	Južna Georgia in Južni Sandwichevi otoki
+GT	Gvatemala
+GU	Gvam
+GW	Gvineja Bissau
+GY	Gvajana
+Geok	cerkvenogruzijski
+Geor	gruzijska
+Glag	glagoliški
+Goth	gotski
+Grek	grška
+Gujr	gudžaratska
+Guru	gurmuki
+HK	Posebno upravno območje Ljudske republike Kitajske Hongkong
+HM	Heardov otok in McDonaldovi otoki
+HN	Honduras
+HR	Hrvaška
+HT	Haiti
+HU	Madžarska
+Hanb	han + bopomofo
+Hang	hangul
+Hani	kanji
+Hano	hanunski
+Hans	poenostavljena pisava
+Hant	tradicionalna pisava
+Hebr	hebrejska
+Hira	hiragana
+Hmng	pahavhmonska zlogovna pisava
+Hrkt	japonska zlogovnica
+Hung	staroogrski
+IC	Kanarski otoki
+ID	Indonezija
+IE	Irska
+IL	Izrael
+IM	Otok Man
+IN	Indija
+IO	Britansko ozemlje v Indijskem oceanu
+IQ	Irak
+IR	Iran
+IS	Islandija
+IT	Italija
+Inds	induški
+Ital	staroitalski
+JE	Jersey
+JM	Jamajka
+JO	Jordanija
+JP	Japonska
+Jamo	jamo
+Java	javanski
+Jpan	japonska
+KE	Kenija
+KG	Kirgizistan
+KH	Kambodža
+KI	Kiribati
+KM	Komori
+KN	Sveti Krištof in Nevis
+KP	Severna Koreja
+KR	Južna Koreja
+KW	Kuvajt
+KY	Kajmanji otoki
+KZ	Kazahstan
+Kali	karenski
+Kana	katakana
+Khar	gandarski
+Khmr	kmerska
+Knda	kanareška
+Kore	korejska
+Kthi	kajatski
+LA	Laos
+LB	Libanon
+LC	Sveta Lucija
+LI	Lihtenštajn
+LK	Šrilanka
+LR	Liberija
+LS	Lesoto
+LT	Litva
+LU	Luksemburg
+LV	Latvija
+LY	Libija
+Laoo	laoška
+Latf	fraktura
+Latg	gelski latinični
+Latn	latinica
+Lepc	lepški
+Limb	limbuški
+Lina	linearna pisava A
+Linb	linearna pisava B
+Lyci	licijski
+Lydi	lidijski
+MA	Maroko
+MC	Monako
+MD	Moldavija
+ME	Črna gora
+MF	Francoski Sveti Martin
+MG	Madagaskar
+MH	Marshallovi otoki
+MK	Severna Makedonija
+ML	Mali
+MM	Mjanmar (Burma)
+MN	Mongolija
+MO	Posebno upravno območje Kitajske Makav
+MP	Severni Marianski otoki
+MQ	Martinik
+MR	Mavretanija
+MS	Montserrat
+MT	Malta
+MU	Mavricij
+MV	Maldivi
+MW	Malavi
+MX	Mehika
+MY	Malezija
+MZ	Mozambik
+Mand	mandanski
+Mani	manihejski
+Maya	majevska slikovna pisava
+Mero	meroitski
+Mlym	malajalamska
+Mong	mongolska
+Moon	Moonova pisava za slepe
+Mtei	meiteiska
+Mymr	mjanmarska
+NA	Namibija
+NC	Nova Kaledonija
+NE	Niger
+NF	Norfolški otok
+NG	Nigerija
+NI	Nikaragva
+NL	Nizozemska
+NO	Norveška
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Nova Zelandija
+Nkoo	nkojska
+OM	Oman
+Ogam	ogamski
+Olck	santalska
+Orkh	orkonski
+Orya	orijska
+Osma	osmanski
+PA	Panama
+PE	Peru
+PF	Francoska Polinezija
+PG	Papua Nova Gvineja
+PH	Filipini
+PK	Pakistan
+PL	Poljska
+PM	Sveta Peter in Mihael
+PN	Pitcairn
+PR	Portoriko
+PS	Palestinsko ozemlje
+PT	Portugalska
+PW	Palav
+PY	Paragvaj
+Perm	staropermijski
+Phag	pagpajski
+Phli	vrezani napisi pahlavi
+Phlp	psalmski pahlavi
+Phlv	knjižno palavanski
+Phnx	feničanski
+Plrd	Pollardova fonetska pisava
+QA	Katar
+QO	Ostala oceanija
+RE	Reunion
+RO	Romunija
+RS	Srbija
+RU	Rusija
+RW	Ruanda
+Rohg	hanifi
+Roro	rongorongo
+Runr	runski
+SA	Saudova Arabija
+SB	Salomonovi otoki
+SC	Sejšeli
+SD	Sudan
+SE	Švedska
+SG	Singapur
+SH	Sveta Helena
+SI	Slovenija
+SJ	Svalbard in Jan Mayen
+SK	Slovaška
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalija
+SR	Surinam
+SS	Južni Sudan
+ST	Sveti Tomaž in Princ
+SV	Salvador
+SX	Nizozemski Sveti Martin
+SY	Sirija
+SZ	Esvatini
+Samr	samaritanski
+Sara	saratski
+Sgnw	znakovna pisava
+Shaw	šojevski
+Sinh	sinhalska
+Sund	sundanska
+Sylo	siletsko-nagarijski
+Syrc	sirska
+Syre	sirska abeceda estrangelo
+Syrj	zahodnosirijski
+Syrn	vzhodnosirijski
+TA	Tristan da Cunha
+TC	Otoki Turks in Caicos
+TD	Čad
+TF	Francosko južno ozemlje
+TG	Togo
+TH	Tajska
+TJ	Tadžikistan
+TK	Tokelav
+TL	Timor-Leste
+TM	Turkmenistan
+TN	Tunizija
+TO	Tonga
+TR	Turčija
+TT	Trinidad in Tobago
+TV	Tuvalu
+TW	Tajvan
+TZ	Tanzanija
+Tagb	tagbanski
+Taml	tamilska
+Tavt	tajsko-vietnamski
+Telu	teluška
+Teng	tengvarski
+Tfng	tifinajski
+Tglg	tagaloški
+Thaa	tanajska
+Thai	tajska
+Tibt	tibetanska
+UA	Ukrajina
+UG	Uganda
+UM	Stranski zunanji otoki Združenih držav
+UN	Združeni narodi
+US	Združene države Amerike
+UY	Urugvaj
+UZ	Uzbekistan
+Ugar	ugaritski
+VA	Vatikan
+VC	Sveti Vincencij in Grenadine
+VE	Venezuela
+VG	Britanski Deviški otoki
+VI	Ameriški Deviški otoki
+VN	Vietnam
+VU	Vanuatu
+Vaii	zlogovna pisava vai
+Visp	vidni govor
+WF	Wallis in Futuna
+WS	Samoa
+XA	psevdonaglasi
+XB	psevdobidi
+XK	Kosovo
+Xpeo	staroperzijski
+Xsux	sumersko-akadski klinopis
+YE	Jemen
+YT	Mayotte
+Yiii	jiška
+ZA	Južnoafriška republika
+ZM	Zambija
+ZW	Zimbabve
+ZZ	Neznano ali neveljavno območje
+Zinh	podedovan
+Zmth	matematična znamenja
+Zsye	čustvenček
+Zsym	simboli
+Zxxx	nenapisano
+Zyyy	splošno
+Zzzz	neznan ali neveljaven zapis
 aa	afarščina
 ab	abhaščina
 ace	ačejščina
@@ -15,6 +438,7 @@ ak	akanščina
 akk	akadščina
 ale	aleutščina
 alt	južna altajščina
+alz	alurščina
 am	amharščina
 an	aragonščina
 ang	stara angleščina
@@ -39,9 +463,13 @@ ba	baškirščina
 bal	beludžijščina
 ban	balijščina
 bas	basa
+bbc	batak toba
+bci	baule
 be	beloruščina
 bej	bedža
 bem	bemba
+ber	berberščina
+bew	betavi
 bez	benajščina
 bg	bolgarščina
 bgc	harjanščina
@@ -59,6 +487,8 @@ br	bretonščina
 bra	bradžbakanščina
 brx	bodojščina
 bs	bosanščina
+bts	batak simalungun
+btx	batak karo
 bua	burjatščina
 bug	buginščina
 byn	blinščina
@@ -82,6 +512,7 @@ chr	čerokeščina
 chy	čejenščina
 ckb	osrednja kurdščina
 clc	čilkotinščina
+cnh	hakha chin
 co	korziščina
 cop	koptščina
 cr	krijščina
@@ -109,9 +540,11 @@ de-ch	visoka nemščina (Švica)
 del	delavarščina
 den	slavejščina
 dgr	dogrib
+dik	jugozahodna dinka
 din	dinka
 dje	zarmajščina
 doi	dogri
+dov	dombe
 dsb	dolnja lužiška srbščina
 dua	duala
 dum	srednja nizozemščina
@@ -173,6 +606,7 @@ gl	galicijščina
 gmh	srednja visoka nemščina
 gn	gvaranijščina
 goh	stara visoka nemščina
+gom	goanska konkanščina
 gon	gondi
 gor	gorontalščina
 got	gotščina
@@ -194,6 +628,7 @@ hit	hetitščina
 hmn	hmonščina
 ho	hiri motu
 hr	hrvaščina
+hrx	hunsrik
 hsb	gornja lužiška srbščina
 ht	haitijska kreolščina
 hu	madžarščina
@@ -217,6 +652,7 @@ is	islandščina
 it	italijanščina
 iu	inuktitutščina
 ja	japonščina
+jam	jamajška kreolščina
 jbo	lojban
 jgo	ngomba
 jmc	mačamejščina
@@ -234,6 +670,7 @@ kbd	kabardinščina
 kcg	tjapska nigerijščina
 kde	makondščina
 kea	zelenortskootoška kreolščina
+kek	kekči
 kfo	koro
 kg	kongovščina
 kgp	kaingangščina
@@ -256,12 +693,14 @@ kos	kosrajščina
 kpe	kpelejščina
 kr	kanurščina
 krc	karačaj-balkarščina
+kri	krio
 krl	karelščina
 kru	kuruk
 ks	kašmirščina
 ksb	šambala
 ksf	bafia
 ksh	kölnsko narečje
+ktu	kituba
 ku	kurdščina
 ku-menu-core	kurdščina
 ku-menu-extension	kurmanščina
@@ -293,10 +732,12 @@ loz	lozi
 lrc	severna lurijščina
 lsm	saamijščina
 lt	litovščina
+ltg	latgalščina
 lu	luba-katanga
 lua	luba-lulua
 lui	luisenščina
 lun	lunda
+luo	luo
 lus	mizojščina
 luy	luhijščina
 lv	latvijščina
@@ -304,6 +745,7 @@ mad	madurščina
 mag	magadščina
 mai	maitili
 mak	makasarščina
+mam	mam
 man	mandingo
 mas	masajščina
 mdf	mokšavščina
@@ -349,6 +791,7 @@ nds-nl	nizka saščina
 ne	nepalščina
 new	nevarščina
 ng	ndonga
+nhe	vzhodna huasteška nahuatlščina
 nia	niaščina
 niu	niuejščina
 nl	nizozemščina
@@ -475,6 +918,7 @@ syr	sirščina
 szl	šlezijščina
 ta	tamilščina
 tce	južna tučonščina
+tcy	tulu
 te	telugijščina
 tem	temnejščina
 teo	teso
@@ -498,6 +942,7 @@ tog	malavijska tongščina
 tok	toki pona
 tpi	tok pisin
 tr	turščina
+trp	kokborok
 trv	taroko
 ts	congščina
 tsi	tsimščina
@@ -545,6 +990,7 @@ ybb	jembajščina
 yi	jidiš
 yo	jorubščina
 yrl	nheengatu
+yua	jukatanska majevščina
 yue	kantonščina
 za	džuangščina
 zap	zapoteščina
@@ -558,426 +1004,3 @@ zu	zulujščina
 zun	zunijščina
 zxx	brez jezikoslovne vsebine
 zza	zazajščina
-Adlm	adlam
-Arab	arabska
-Aran	nastalik
-Armi	imperialno-aramejski
-Armn	armenska
-Avst	avestanski
-Bali	balijski
-Batk	bataški
-Beng	bengalska
-Blis	znakovna pisava Bliss
-Bopo	bopomofo
-Brah	bramanski
-Brai	braillova pisava
-Bugi	buginski
-Buhd	buhidski
-Cakm	čakma
-Cans	poenotena zlogovna pisava kanadskih staroselcev
-Cher	čerokeška
-Cirt	kirt
-Copt	koptski
-Cprt	ciprski
-Cyrl	cirilica
-Cyrs	starocerkvenoslovanska cirilica
-Deva	devanagarščica
-Dsrt	fonetska pisava deseret
-Egyd	demotska egipčanska pisava
-Egyh	hieratska egipčanska pisava
-Egyp	egipčanska slikovna pisava
-Ethi	etiopska
-Geok	cerkvenogruzijski
-Geor	gruzijska
-Glag	glagoliški
-Goth	gotski
-Grek	grška
-Gujr	gudžaratska
-Guru	gurmuki
-Hanb	han + bopomofo
-Hang	hangul
-Hani	kanji
-Hano	hanunski
-Hans	poenostavljena pisava
-Hant	tradicionalna pisava
-Hebr	hebrejska
-Hira	hiragana
-Hmng	pahavhmonska zlogovna pisava
-Hrkt	japonska zlogovnica
-Hung	staroogrski
-Inds	induški
-Ital	staroitalski
-Jamo	jamo
-Java	javanski
-Jpan	japonska
-Kali	karenski
-Kana	katakana
-Khar	gandarski
-Khmr	kmerska
-Knda	kanareška
-Kore	korejska
-Kthi	kajatski
-Laoo	laoška
-Latf	fraktura
-Latg	gelski latinični
-Latn	latinica
-Lepc	lepški
-Limb	limbuški
-Lina	linearna pisava A
-Linb	linearna pisava B
-Lyci	licijski
-Lydi	lidijski
-Mand	mandanski
-Mani	manihejski
-Maya	majevska slikovna pisava
-Mero	meroitski
-Mlym	malajalamska
-Mong	mongolska
-Moon	Moonova pisava za slepe
-Mtei	meiteiska
-Mymr	mjanmarska
-Nkoo	nkojska
-Ogam	ogamski
-Olck	santalska
-Orkh	orkonski
-Orya	orijska
-Osma	osmanski
-Perm	staropermijski
-Phag	pagpajski
-Phli	vrezani napisi pahlavi
-Phlp	psalmski pahlavi
-Phlv	knjižno palavanski
-Phnx	feničanski
-Plrd	Pollardova fonetska pisava
-Rohg	hanifi
-Roro	rongorongo
-Runr	runski
-Samr	samaritanski
-Sara	saratski
-Sgnw	znakovna pisava
-Shaw	šojevski
-Sinh	sinhalska
-Sund	sundanska
-Sylo	siletsko-nagarijski
-Syrc	sirska
-Syre	sirska abeceda estrangelo
-Syrj	zahodnosirijski
-Syrn	vzhodnosirijski
-Tagb	tagbanski
-Taml	tamilska
-Tavt	tajsko-vietnamski
-Telu	teluška
-Teng	tengvarski
-Tfng	tifinajski
-Tglg	tagaloški
-Thaa	tanajska
-Thai	tajska
-Tibt	tibetanska
-Ugar	ugaritski
-Vaii	zlogovna pisava vai
-Visp	vidni govor
-Xpeo	staroperzijski
-Xsux	sumersko-akadski klinopis
-Yiii	jiška
-Zinh	podedovan
-Zmth	matematična znamenja
-Zsye	čustvenček
-Zsym	simboli
-Zxxx	nenapisano
-Zyyy	splošno
-Zzzz	neznan ali neveljaven zapis
-001	svet
-002	Afrika
-003	Severna Amerika
-005	Južna Amerika
-009	Oceanija
-011	Zahodna Afrika
-013	Srednja Amerika
-014	Vzhodna Afrika
-015	Severna Afrika
-017	Srednja Afrika
-018	Južna Afrika
-019	Amerike
-021	severnoameriška celina
-029	Karibi
-030	Vzhodna Azija
-034	Južna Azija
-035	Jugovzhodna Azija
-039	Južna Evropa
-053	Avstralija in Nova Zelandija
-054	Melanezija
-057	mikronezijska regija
-061	Polinezija
-142	Azija
-143	Osrednja Azija
-145	Zahodna Azija
-150	Evropa
-151	Vzhodna Evropa
-154	Severna Evropa
-155	Zahodna Evropa
-202	podsaharska Afrika
-419	Latinska Amerika
-AC	Otok Ascension
-AD	Andora
-AE	Združeni arabski emirati
-AF	Afganistan
-AG	Antigva in Barbuda
-AI	Angvila
-AL	Albanija
-AM	Armenija
-AO	Angola
-AQ	Antarktika
-AR	Argentina
-AS	Ameriška Samoa
-AT	Avstrija
-AU	Avstralija
-AW	Aruba
-AX	Alandski otoki
-AZ	Azerbajdžan
-BA	Bosna in Hercegovina
-BB	Barbados
-BD	Bangladeš
-BE	Belgija
-BF	Burkina Faso
-BG	Bolgarija
-BH	Bahrajn
-BI	Burundi
-BJ	Benin
-BL	Sveti Bartolomej
-BM	Bermudi
-BN	Brunej
-BO	Bolivija
-BQ	Nizozemski Karibi
-BR	Brazilija
-BS	Bahami
-BT	Butan
-BV	Bouvetov otok
-BW	Bocvana
-BY	Belorusija
-BZ	Belize
-CA	Kanada
-CC	Kokosovi otoki
-CD	Demokratična republika Kongo
-CF	Srednjeafriška republika
-CG	Kongo - Brazzaville
-CH	Švica
-CI	Slonokoščena obala
-CK	Cookovi otoki
-CL	Čile
-CM	Kamerun
-CN	Kitajska
-CO	Kolumbija
-CP	Otok Clipperton
-CQ	Sark
-CR	Kostarika
-CU	Kuba
-CV	Zelenortski otoki
-CW	Curaçao
-CX	Božični otok
-CY	Ciper
-CZ	Češka
-DE	Nemčija
-DG	Diego Garcia
-DJ	Džibuti
-DK	Danska
-DM	Dominika
-DO	Dominikanska republika
-DZ	Alžirija
-EA	Ceuta in Melilla
-EC	Ekvador
-EE	Estonija
-EG	Egipt
-EH	Zahodna Sahara
-ER	Eritreja
-ES	Španija
-ET	Etiopija
-EU	Evropska unija
-EZ	evroobmočje
-FI	Finska
-FJ	Fidži
-FK	Falklandski otoki
-FM	Mikronezija
-FO	Ferski otoki
-FR	Francija
-GA	Gabon
-GB	Združeno kraljestvo
-GD	Grenada
-GE	Gruzija
-GF	Francoska Gvajana
-GG	Guernsey
-GH	Gana
-GI	Gibraltar
-GL	Grenlandija
-GM	Gambija
-GN	Gvineja
-GP	Gvadelup
-GQ	Ekvatorialna Gvineja
-GR	Grčija
-GS	Južna Georgia in Južni Sandwichevi otoki
-GT	Gvatemala
-GU	Gvam
-GW	Gvineja Bissau
-GY	Gvajana
-HK	Posebno upravno območje Ljudske republike Kitajske Hongkong
-HM	Heardov otok in McDonaldovi otoki
-HN	Honduras
-HR	Hrvaška
-HT	Haiti
-HU	Madžarska
-IC	Kanarski otoki
-ID	Indonezija
-IE	Irska
-IL	Izrael
-IM	Otok Man
-IN	Indija
-IO	Britansko ozemlje v Indijskem oceanu
-IQ	Irak
-IR	Iran
-IS	Islandija
-IT	Italija
-JE	Jersey
-JM	Jamajka
-JO	Jordanija
-JP	Japonska
-KE	Kenija
-KG	Kirgizistan
-KH	Kambodža
-KI	Kiribati
-KM	Komori
-KN	Sveti Krištof in Nevis
-KP	Severna Koreja
-KR	Južna Koreja
-KW	Kuvajt
-KY	Kajmanji otoki
-KZ	Kazahstan
-LA	Laos
-LB	Libanon
-LC	Sveta Lucija
-LI	Lihtenštajn
-LK	Šrilanka
-LR	Liberija
-LS	Lesoto
-LT	Litva
-LU	Luksemburg
-LV	Latvija
-LY	Libija
-MA	Maroko
-MC	Monako
-MD	Moldavija
-ME	Črna gora
-MF	Francoski Sveti Martin
-MG	Madagaskar
-MH	Marshallovi otoki
-MK	Severna Makedonija
-ML	Mali
-MM	Mjanmar (Burma)
-MN	Mongolija
-MO	Posebno upravno območje Kitajske Makav
-MP	Severni Marianski otoki
-MQ	Martinik
-MR	Mavretanija
-MS	Montserrat
-MT	Malta
-MU	Mavricij
-MV	Maldivi
-MW	Malavi
-MX	Mehika
-MY	Malezija
-MZ	Mozambik
-NA	Namibija
-NC	Nova Kaledonija
-NE	Niger
-NF	Norfolški otok
-NG	Nigerija
-NI	Nikaragva
-NL	Nizozemska
-NO	Norveška
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Nova Zelandija
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Francoska Polinezija
-PG	Papua Nova Gvineja
-PH	Filipini
-PK	Pakistan
-PL	Poljska
-PM	Sveta Peter in Mihael
-PN	Pitcairn
-PR	Portoriko
-PS	Palestinsko ozemlje
-PT	Portugalska
-PW	Palav
-PY	Paragvaj
-QA	Katar
-QO	Ostala oceanija
-RE	Reunion
-RO	Romunija
-RS	Srbija
-RU	Rusija
-RW	Ruanda
-SA	Saudova Arabija
-SB	Salomonovi otoki
-SC	Sejšeli
-SD	Sudan
-SE	Švedska
-SG	Singapur
-SH	Sveta Helena
-SI	Slovenija
-SJ	Svalbard in Jan Mayen
-SK	Slovaška
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalija
-SR	Surinam
-SS	Južni Sudan
-ST	Sveti Tomaž in Princ
-SV	Salvador
-SX	Nizozemski Sveti Martin
-SY	Sirija
-SZ	Esvatini
-TA	Tristan da Cunha
-TC	Otoki Turks in Caicos
-TD	Čad
-TF	Francosko južno ozemlje
-TG	Togo
-TH	Tajska
-TJ	Tadžikistan
-TK	Tokelav
-TL	Timor-Leste
-TM	Turkmenistan
-TN	Tunizija
-TO	Tonga
-TR	Turčija
-TT	Trinidad in Tobago
-TV	Tuvalu
-TW	Tajvan
-TZ	Tanzanija
-UA	Ukrajina
-UG	Uganda
-UM	Stranski zunanji otoki Združenih držav
-UN	Združeni narodi
-US	Združene države Amerike
-UY	Urugvaj
-UZ	Uzbekistan
-VA	Vatikan
-VC	Sveti Vincencij in Grenadine
-VE	Venezuela
-VG	Britanski Deviški otoki
-VI	Ameriški Deviški otoki
-VN	Vietnam
-VU	Vanuatu
-WF	Wallis in Futuna
-WS	Samoa
-XA	psevdonaglasi
-XB	psevdobidi
-XK	Kosovo
-YE	Jemen
-YT	Mayotte
-ZA	Južnoafriška republika
-ZM	Zambija
-ZW	Zimbabve
-ZZ	Neznano ali neveljavno območje

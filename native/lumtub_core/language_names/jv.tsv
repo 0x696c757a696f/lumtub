@@ -1,7 +1,360 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	Donya
+002	Afrika
+003	Amerika Lor
+005	Amerika Kidul
+009	Oseania
+011	Afrika Kulon
+013	Amerika Tengah
+014	Afrika Wetan
+015	Afrika Lor
+017	Afrika Tengah
+018	Afrika Sisih Kidul
+019	Amerika
+021	Amerika Sisih Lor
+029	Karibia
+030	Asia Wetan
+034	Asia Kidul
+035	Asia Kidul-wetan
+039	Eropa Sisih Kidul
+053	Australasia
+054	Melanesia
+057	Daerah Mikronesia
+061	Polinesia
+142	Asia
+143	Asia Tengah
+145	Asia Kulon
+150	Eropah
+151	Eropa Sisih Wetan
+154	Eropa Sisih Lor
+155	Eropa Sisih Kulon
+202	Afrika Sub-Sahara
+419	Amerika Latin
+AC	Pulo Ascension
+AD	Andorra
+AE	Uni Emirat Arab
+AF	Afganistan
+AG	Antigua lan Barbuda
+AI	Anguilla
+AL	Albania
+AM	Armenia
+AO	Angola
+AQ	Antartika
+AR	Argentina
+AS	Samoa Amerika
+AT	Austria
+AU	Australia
+AW	Aruba
+AX	Kapuloan Aland
+AZ	Azerbaijan
+Adlm	Adlam
+Arab	Hijaiyah
+Aran	Nastaliq
+Armn	Armenia
+BA	Bosnia & Herzegovina
+BB	Barbados
+BD	Bangladesh
+BE	Belgia
+BF	Burkina Faso
+BG	Bulgaria
+BH	Bahrain
+BI	Burundi
+BJ	Benin
+BL	Santo Bartlemi
+BM	Bermuda
+BN	Brunei
+BO	Bolivia
+BQ	Karibia Walanda
+BR	Brasil
+BS	Bahama
+BT	Bhutan
+BV	Pulo Bouvet
+BW	Botswana
+BY	Belarusia
+BZ	Belize
+Beng	Bangla
+Bopo	Bopomofo
+Brai	Braille
+CA	Kanada
+CC	Kapuloan Cocos (Keeling)
+CD	Kongo - Kinshasa
+CF	Republik Afrika Tengah
+CG	Kongo - Brazzaville
+CH	Swiss
+CI	Pante Gadhing
+CK	Kapuloan Cook
+CL	Chili
+CM	Kamerun
+CN	Tyongkok
+CO	Kolombia
+CP	Pulo Clipperton
+CQ	Sark
+CR	Kosta Rika
+CU	Kuba
+CV	Tanjung Verde
+CW	Curaçao
+CX	Pulo Natal
+CY	Siprus
+CZ	Ceko
+Cakm	Chakma
+Cans	Aksara Suku Aborigin Kanada Terpadu
+Cher	Cherokee
+Cyrl	Kiril
+DE	Jerman
+DG	Diego Garcia
+DJ	Djibouti
+DK	Denmark
+DM	Dominika
+DO	Republik Dominika
+DZ	Aljazair
+Deva	Devanagari
+EA	Ceuta & Melilla
+EC	Ekuador
+EE	Estonia
+EG	Mesir
+EH	Sahara Kulon
+ER	Eritrea
+ES	Spanyol
+ET	Ethiopia
+EU	Uni Eropah
+EZ	Zona Euro
+Ethi	Ge’ez
+FI	Finlandia
+FJ	Fiji
+FK	Kapuloan Falkland
+FM	Mikronesia
+FO	Kapuloan Faro
+FR	Prancis
+GA	Gabon
+GB	Britania Raya
+GD	Grenada
+GE	Georgia
+GF	Guyana Prancis
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Greenland
+GM	Gambia
+GN	Guinea
+GP	Guadeloupe
+GQ	Guinea Khatulistiwa
+GR	Yunani
+GS	Georgia Kidul lan Kapuloan Sandwich Kidul
+GT	Guatemala
+GU	Guam
+GW	Guinea-Bissau
+GY	Guyana
+Geor	Georgia
+Grek	Yunani
+Gujr	Gujarati
+Guru	Gurmukhi
+HK	Hong Kong Daerah Administratif Khusus Tyongkok
+HM	Kapuloan Heard lan McDonald
+HN	Honduras
+HR	Kroasia
+HT	Haiti
+HU	Hungaria
+Hanb	Han nganggo Bopomofo
+Hang	Hangul
+Hani	Han
+Hans	Prasaja
+Hant	Tradhisional
+Hebr	Ibrani
+Hira	Hiragana
+Hrkt	Aksara Silabis Jepang
+IC	Kapuloan Kanaria
+ID	Indonesia
+IE	Republik Irlandia
+IL	Israel
+IM	Isle of Man
+IN	India
+IO	Wilayah Inggris ing Segara Hindia
+IQ	Irak
+IR	Iran
+IS	Islandia
+IT	Italia
+JE	Jersey
+JM	Jamaika
+JO	Yordania
+JP	Jepang
+Jpan	Jepang
+KE	Kenya
+KG	Kirgistan
+KH	Kamboja
+KI	Kiribati
+KM	Komoro
+KN	St. Kitts & Nevis
+KP	Korea Lor
+KR	Korea Kidul
+KW	Kuwait
+KY	Kapuloan Cayman
+KZ	Kazakhstan
+Kana	Katakana
+Khmr	Khmer
+Knda	Kannada
+Kore	Korea
+LA	Laos
+LB	Lebanon
+LC	Santa Lusia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Lithuania
+LU	Luksemburg
+LV	Latvia
+LY	Libya
+Laoo	Lao
+Latn	Latin
+MA	Maroko
+MC	Monako
+MD	Moldova
+ME	Montenegro
+MF	Santa Martin
+MG	Madagaskar
+MH	Kapuloan Marshall
+MK	Makedonia Lor
+ML	Mali
+MM	Myanmar (Burma)
+MN	Mongolia
+MO	Makau Daerah Administratif Khusus Tyongkok
+MP	Kapuloan Mariana Lor
+MQ	Martinik
+MR	Mauritania
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Maladewa
+MW	Malawi
+MX	Meksiko
+MY	Malaysia
+MZ	Mozambik
+Mlym	Malayalam
+Mong	Mongolia
+Mtei	Meitei Mayek
+Mymr	Myanmar
+NA	Namibia
+NC	Kaledonia Anyar
+NE	Niger
+NF	Pulo Norfolk
+NG	Nigeria
+NI	Nikaragua
+NL	Walanda
+NO	Norwegia
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Selandia Anyar
+Nkoo	N’Ko
+OM	Oman
+Olck	Ol Chiki
+Orya	Odia
+PA	Panama
+PE	Peru
+PF	Polinesia Prancis
+PG	Papua Nugini
+PH	Filipina
+PK	Pakistan
+PL	Polandia
+PM	Saint Pierre lan Miquelon
+PN	Kapuloan Pitcairn
+PR	Puerto Riko
+PS	Tlatah Palestina
+PT	Portugal
+PW	Palau
+PY	Paraguay
+QA	Qatar
+QO	Oseania Paling Njaba
+RE	Réunion
+RO	Rumania
+RS	Serbia
+RU	Rusia
+RW	Rwanda
+Rohg	Hanifi
+SA	Arab Saudi
+SB	Kapuloan Solomon
+SC	Seychelles
+SD	Sudan
+SE	Swedia
+SG	Singapura
+SH	Saint Helena, Ascension, lan Tristan da Cunha
+SI	Slovenia
+SJ	Svalbard lan Jan Mayen
+SK	Slowakia
+SL	Siera Leone
+SM	San Marino
+SN	Senegal
+SO	Somalia
+SR	Suriname
+SS	Sudan Kidul
+ST	Sao Tomé lan Principé
+SV	El Salvador
+SX	Sint Maarten
+SY	Suriah
+SZ	Eswatini
+Sinh	Sinhala
+Sund	Sunda
+Syrc	Suryani
+TA	Tristan da Cunha
+TC	Kapuloan Turks lan Caicos
+TD	Chad
+TF	Wilayah Prancis nang Kutub Kidul
+TG	Togo
+TH	Thailand
+TJ	Tajikistan
+TK	Tokelau
+TL	Timor Leste
+TM	Turkmenistan
+TN	Tunisia
+TO	Tonga
+TR	Turki
+TT	Trinidad lan Tobago
+TV	Tuvalu
+TW	Taiwan
+TZ	Tanzania
+Taml	Tamil
+Telu	Telugu
+Tfng	Tifinagh
+Thaa	Thaana
+Thai	Thailand
+Tibt	Tibet
+UA	Ukraina
+UG	Uganda
+UM	Kapuloan AS Paling Njaba
+UN	Sarekat Bangsa-Bangsa
+US	Amerika Serikat
+UY	Uruguay
+UZ	Uzbekistan
+VA	Kutha Vatikan
+VC	Saint Vincent & Grenadines
+VE	Venezuela
+VG	Kapuloan Virgin Britania Raya
+VI	Kapuloan Virgin Amerika Serikat
+VN	Vietnam
+VU	Vanuatu
+Vaii	Vai
+WF	Wallis lan Futuna
+WS	Samoa
+XA	Logat Semu
+XB	Bidi Semu
+XK	Kosovo
+YE	Yaman
+YT	Mayotte
+Yiii	Yi
+ZA	Afrika Kidul
+ZM	Zambia
+ZW	Zimbabwe
+ZZ	Daerah Ora Dikenali
+Zmth	Notasi Matematika
+Zsye	Emoji
+Zsym	Simbol
+Zxxx	Ora Ketulis
+Zyyy	Umum
+Zzzz	Skrip Ora Dikenali
 ab	Abkhazian
 ace	Achinese
+ach	Acoli
 ada	Adangme
 ady	Adyghe
 af	Afrikaans
@@ -10,6 +363,7 @@ ain	Ainu
 ak	Akan
 ale	Aleut
 alt	Altai Sisih Kidul
+alz	Alur
 am	Amharik
 an	Aragonese
 ann	Obolo
@@ -31,13 +385,18 @@ ba	Bashkir
 bal	Baluchi
 ban	Bali
 bas	Basaa
+bbc	Batak Toba
+bci	Baoulé
 be	Belarus
 bem	Bemba
+ber	Berber
+bew	Betawi
 bez	Bena
 bg	Bulgaria
 bgc	Haryanvi
 bho	Bhojpuri
 bi	Bislama
+bik	Bikol
 bin	Bini
 bla	Siksiká
 blo	Anii
@@ -47,6 +406,9 @@ bo	Tibet
 br	Breton
 brx	Bodo
 bs	Bosnia
+bts	Batak Simalungun
+btx	Batak Karo
+bua	Buryat
 bug	Bugis
 byn	Blin
 ca	Katalan
@@ -64,13 +426,16 @@ chr	Cherokee
 chy	Cheyenne
 ckb	Kurdi Tengah
 clc	Chilcotin
+cnh	Chin Hakha
 co	Korsika
 crg	Michif
+crh	Tatar Krimea
 crj	Kree Kidul Wetan
 crk	Kree Polos
 crl	Kree Lor Segara
 crm	Moose Cree
 crr	Karolina Algonquian
+crs	Kréol Prancis Seselwa
 cs	Ceko
 csw	Kree Rawa
 cu	Slavia Gerejani
@@ -84,12 +449,16 @@ de	Jerman
 de-at	Jerman Austria
 de-ch	Swiss Standar Jerman
 dgr	Dogrib
+dik	Dinka Kidul-kulon
+din	Dinka
 dje	Zarma
 doi	Dogri
+dov	Dombe
 dsb	Sorbia Hilir
 dua	Duala
 dv	Divehi
 dyo	Jola-Fonyi
+dyu	Dyula
 dz	Dzongkha
 dzg	Dazaga
 ebu	Embu
@@ -131,6 +500,7 @@ gez	Gees
 gil	Gilbertese
 gl	Galisia
 gn	Guarani
+gom	Konkani Goa
 gor	Gorontalo
 gsw	Jerman Swiss
 gu	Gujarat
@@ -146,6 +516,7 @@ hi	India
 hil	Hiligainon
 hmn	Hmong
 hr	Kroasia
+hrx	Hunsrik
 hsb	Sorbia Hulu
 ht	Kreol Haiti
 hu	Hungaria
@@ -168,6 +539,7 @@ is	Islandia
 it	Italia
 iu	Inuktitut
 ja	Jepang
+jam	Kréol Jamaika
 jbo	Lojban
 jgo	Ngomba
 jmc	Machame
@@ -181,7 +553,9 @@ kbd	Kabardian
 kcg	Tyap
 kde	Makonde
 kea	Kabuverdianu
+kek	Qʼeqchiʼ
 kfo	Koro
+kg	Kongo
 kgp	Kaingang
 kha	Khasi
 khq	Koyra Chiini
@@ -199,12 +573,14 @@ kok	Konkani
 kpe	Kpelle
 kr	Kanuri
 krc	Karachai-Balkar
+kri	Krio
 krl	Karelian
 kru	Kuruk
 ks	Kashmiri
 ksb	Shambala
 ksf	Bafia
 ksh	Colonia
+ktu	Kituba
 ku	Kurdis
 ku-menu-core	Kurdi
 ku-menu-extension	Kurmanji
@@ -232,6 +608,7 @@ loz	Losi
 lrc	Luri Sisih Lor
 lsm	Saamia
 lt	Lithuania
+ltg	Latgalia
 lu	Luba-Katanga
 lua	Luba-Lulua
 lun	Lunda
@@ -243,6 +620,7 @@ mad	Madura
 mag	Magahi
 mai	Maithili
 mak	Makasar
+mam	Mam
 mas	Masai
 mdf	Moksha
 men	Mende
@@ -269,6 +647,7 @@ mua	Mundang
 mul	Multibasa
 mus	Muskogee
 mwl	Mirandese
+mwr	Marwari
 my	Myanmar
 myv	Ersia
 mzn	Mazanderani
@@ -281,6 +660,7 @@ nds	Jerman Dataran Cendhek
 ne	Nepal
 new	Newari
 ng	Ndonga
+nhe	Nahuatl Huasteca Wétan
 nia	Nias
 niu	Niuean
 nl	Walanda
@@ -330,6 +710,7 @@ rm	Roman
 rn	Rundi
 ro	Rumania
 rof	Rombo
+rom	Romani
 ru	Rusia
 rup	Aromanian
 rw	Kinyarwanda
@@ -369,6 +750,7 @@ st	Sotho Sisih Kidul
 str	Selat Salish
 su	Sunda
 suk	Sukuma
+sus	Susu
 sv	Swedia
 sw	Swahili
 swb	Komorian
@@ -376,6 +758,7 @@ syr	Suryani
 szl	Silesia
 ta	Tamil
 tce	Tutkhone Sisih Kidul
+tcy	Tulu
 te	Telugu
 tem	Timne
 teo	Teso
@@ -386,7 +769,9 @@ th	Thailand
 tht	Tahltan
 ti	Tigrinya
 tig	Tigre
+tiv	Tiv
 tk	Turkmen
+tl	Tagalog
 tlh	Klingon
 tli	Tlingit
 tn	Tswana
@@ -394,6 +779,7 @@ to	Tonga
 tok	Toki Pona
 tpi	Tok Pisin
 tr	Turki
+trp	Kokborok
 trv	Taroko
 ts	Tsonga
 tt	Tatar
@@ -433,8 +819,10 @@ ybb	Yemba
 yi	Yiddish
 yo	Yoruba
 yrl	Nheengatu
+yua	Maya Yucatec
 yue	Kanton
 za	Zhuang
+zap	Zapotek
 zgh	Tamazight Moroko Standar
 zh	Tyonghwa
 zh-hans	Tyonghwa (Ringkes)
@@ -442,355 +830,3 @@ zu	Zulu
 zun	Zuni
 zxx	Konten tanpa linguistik
 zza	Zaza
-Adlm	Adlam
-Arab	Hijaiyah
-Aran	Nastaliq
-Armn	Armenia
-Beng	Bangla
-Bopo	Bopomofo
-Brai	Braille
-Cakm	Chakma
-Cans	Aksara Suku Aborigin Kanada Terpadu
-Cher	Cherokee
-Cyrl	Kiril
-Deva	Devanagari
-Ethi	Ge’ez
-Geor	Georgia
-Grek	Yunani
-Gujr	Gujarati
-Guru	Gurmukhi
-Hanb	Han nganggo Bopomofo
-Hang	Hangul
-Hani	Han
-Hans	Prasaja
-Hant	Tradhisional
-Hebr	Ibrani
-Hira	Hiragana
-Hrkt	Aksara Silabis Jepang
-Jpan	Jepang
-Kana	Katakana
-Khmr	Khmer
-Knda	Kannada
-Kore	Korea
-Laoo	Lao
-Latn	Latin
-Mlym	Malayalam
-Mong	Mongolia
-Mtei	Meitei Mayek
-Mymr	Myanmar
-Nkoo	N’Ko
-Olck	Ol Chiki
-Orya	Odia
-Rohg	Hanifi
-Sinh	Sinhala
-Sund	Sunda
-Syrc	Suryani
-Taml	Tamil
-Telu	Telugu
-Tfng	Tifinagh
-Thaa	Thaana
-Thai	Thailand
-Tibt	Tibet
-Vaii	Vai
-Yiii	Yi
-Zmth	Notasi Matematika
-Zsye	Emoji
-Zsym	Simbol
-Zxxx	Ora Ketulis
-Zyyy	Umum
-Zzzz	Skrip Ora Dikenali
-001	Donya
-002	Afrika
-003	Amerika Lor
-005	Amerika Kidul
-009	Oseania
-011	Afrika Kulon
-013	Amerika Tengah
-014	Afrika Wetan
-015	Afrika Lor
-017	Afrika Tengah
-018	Afrika Sisih Kidul
-019	Amerika
-021	Amerika Sisih Lor
-029	Karibia
-030	Asia Wetan
-034	Asia Kidul
-035	Asia Kidul-wetan
-039	Eropa Sisih Kidul
-053	Australasia
-054	Melanesia
-057	Daerah Mikronesia
-061	Polinesia
-142	Asia
-143	Asia Tengah
-145	Asia Kulon
-150	Eropah
-151	Eropa Sisih Wetan
-154	Eropa Sisih Lor
-155	Eropa Sisih Kulon
-202	Afrika Sub-Sahara
-419	Amerika Latin
-AC	Pulo Ascension
-AD	Andorra
-AE	Uni Emirat Arab
-AF	Afganistan
-AG	Antigua lan Barbuda
-AI	Anguilla
-AL	Albania
-AM	Armenia
-AO	Angola
-AQ	Antartika
-AR	Argentina
-AS	Samoa Amerika
-AT	Austria
-AU	Australia
-AW	Aruba
-AX	Kapuloan Aland
-AZ	Azerbaijan
-BA	Bosnia & Herzegovina
-BB	Barbados
-BD	Bangladesh
-BE	Belgia
-BF	Burkina Faso
-BG	Bulgaria
-BH	Bahrain
-BI	Burundi
-BJ	Benin
-BL	Santo Bartlemi
-BM	Bermuda
-BN	Brunei
-BO	Bolivia
-BQ	Karibia Walanda
-BR	Brasil
-BS	Bahama
-BT	Bhutan
-BV	Pulo Bouvet
-BW	Botswana
-BY	Belarusia
-BZ	Belize
-CA	Kanada
-CC	Kapuloan Cocos (Keeling)
-CD	Kongo - Kinshasa
-CF	Republik Afrika Tengah
-CG	Kongo - Brazzaville
-CH	Swiss
-CI	Pante Gadhing
-CK	Kapuloan Cook
-CL	Chili
-CM	Kamerun
-CN	Tyongkok
-CO	Kolombia
-CP	Pulo Clipperton
-CQ	Sark
-CR	Kosta Rika
-CU	Kuba
-CV	Tanjung Verde
-CW	Curaçao
-CX	Pulo Natal
-CY	Siprus
-CZ	Ceko
-DE	Jerman
-DG	Diego Garcia
-DJ	Djibouti
-DK	Denmark
-DM	Dominika
-DO	Republik Dominika
-DZ	Aljazair
-EA	Ceuta & Melilla
-EC	Ekuador
-EE	Estonia
-EG	Mesir
-EH	Sahara Kulon
-ER	Eritrea
-ES	Spanyol
-ET	Ethiopia
-EU	Uni Eropah
-EZ	Zona Euro
-FI	Finlandia
-FJ	Fiji
-FK	Kapuloan Falkland
-FM	Mikronesia
-FO	Kapuloan Faro
-FR	Prancis
-GA	Gabon
-GB	Britania Raya
-GD	Grenada
-GE	Georgia
-GF	Guyana Prancis
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Greenland
-GM	Gambia
-GN	Guinea
-GP	Guadeloupe
-GQ	Guinea Khatulistiwa
-GR	Yunani
-GS	Georgia Kidul lan Kapuloan Sandwich Kidul
-GT	Guatemala
-GU	Guam
-GW	Guinea-Bissau
-GY	Guyana
-HK	Hong Kong Daerah Administratif Khusus Tyongkok
-HM	Kapuloan Heard lan McDonald
-HN	Honduras
-HR	Kroasia
-HT	Haiti
-HU	Hungaria
-IC	Kapuloan Kanaria
-ID	Indonesia
-IE	Republik Irlandia
-IL	Israel
-IM	Isle of Man
-IN	India
-IO	Wilayah Inggris ing Segara Hindia
-IQ	Irak
-IR	Iran
-IS	Islandia
-IT	Italia
-JE	Jersey
-JM	Jamaika
-JO	Yordania
-JP	Jepang
-KE	Kenya
-KG	Kirgistan
-KH	Kamboja
-KI	Kiribati
-KM	Komoro
-KN	St. Kitts & Nevis
-KP	Korea Lor
-KR	Korea Kidul
-KW	Kuwait
-KY	Kapuloan Cayman
-KZ	Kazakhstan
-LA	Laos
-LB	Lebanon
-LC	Santa Lusia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Lithuania
-LU	Luksemburg
-LV	Latvia
-LY	Libya
-MA	Maroko
-MC	Monako
-MD	Moldova
-ME	Montenegro
-MF	Santa Martin
-MG	Madagaskar
-MH	Kapuloan Marshall
-MK	Makedonia Lor
-ML	Mali
-MM	Myanmar (Burma)
-MN	Mongolia
-MO	Makau Daerah Administratif Khusus Tyongkok
-MP	Kapuloan Mariana Lor
-MQ	Martinik
-MR	Mauritania
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Maladewa
-MW	Malawi
-MX	Meksiko
-MY	Malaysia
-MZ	Mozambik
-NA	Namibia
-NC	Kaledonia Anyar
-NE	Niger
-NF	Pulo Norfolk
-NG	Nigeria
-NI	Nikaragua
-NL	Walanda
-NO	Norwegia
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Selandia Anyar
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Polinesia Prancis
-PG	Papua Nugini
-PH	Filipina
-PK	Pakistan
-PL	Polandia
-PM	Saint Pierre lan Miquelon
-PN	Kapuloan Pitcairn
-PR	Puerto Riko
-PS	Tlatah Palestina
-PT	Portugal
-PW	Palau
-PY	Paraguay
-QA	Qatar
-QO	Oseania Paling Njaba
-RE	Réunion
-RO	Rumania
-RS	Serbia
-RU	Rusia
-RW	Rwanda
-SA	Arab Saudi
-SB	Kapuloan Solomon
-SC	Seychelles
-SD	Sudan
-SE	Swedia
-SG	Singapura
-SH	Saint Helena, Ascension, lan Tristan da Cunha
-SI	Slovenia
-SJ	Svalbard lan Jan Mayen
-SK	Slowakia
-SL	Siera Leone
-SM	San Marino
-SN	Senegal
-SO	Somalia
-SR	Suriname
-SS	Sudan Kidul
-ST	Sao Tomé lan Principé
-SV	El Salvador
-SX	Sint Maarten
-SY	Suriah
-SZ	Eswatini
-TA	Tristan da Cunha
-TC	Kapuloan Turks lan Caicos
-TD	Chad
-TF	Wilayah Prancis nang Kutub Kidul
-TG	Togo
-TH	Thailand
-TJ	Tajikistan
-TK	Tokelau
-TL	Timor Leste
-TM	Turkmenistan
-TN	Tunisia
-TO	Tonga
-TR	Turki
-TT	Trinidad lan Tobago
-TV	Tuvalu
-TW	Taiwan
-TZ	Tanzania
-UA	Ukraina
-UG	Uganda
-UM	Kapuloan AS Paling Njaba
-UN	Sarekat Bangsa-Bangsa
-US	Amerika Serikat
-UY	Uruguay
-UZ	Uzbekistan
-VA	Kutha Vatikan
-VC	Saint Vincent & Grenadines
-VE	Venezuela
-VG	Kapuloan Virgin Britania Raya
-VI	Kapuloan Virgin Amerika Serikat
-VN	Vietnam
-VU	Vanuatu
-WF	Wallis lan Futuna
-WS	Samoa
-XA	Logat Semu
-XB	Bidi Semu
-XK	Kosovo
-YE	Yaman
-YT	Mayotte
-ZA	Afrika Kidul
-ZM	Zambia
-ZW	Zimbabwe
-ZZ	Daerah Ora Dikenali

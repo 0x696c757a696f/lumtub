@@ -6,6 +6,7 @@ import 'app_log.dart';
 import 'explore_filters.dart' show ExploreLanguage;
 import 'l10n/l10n.dart';
 import 'language_guess.dart';
+import 'models.dart' show SubtitleOption;
 import 'native_core.dart';
 
 /// A language text can be translated into. [code] is Google Translate's;
@@ -18,7 +19,10 @@ class TranslationLanguage {
   final String youtube;
   final String _label;
   final List<String> _aliases;
-  String get label => tr(_label);
+
+  /// The language's name in the interface language, as every language
+  /// name is shown (SubtitleOption.languageName).
+  String get label => SubtitleOption.languageName(youtube);
 
   /// The language's name in English, for prompts.
   String get englishName => _label;

@@ -1,8 +1,362 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	Dunyo
+002	Afrika
+003	Shimoliy Amerika
+005	Janubiy Amerika
+009	Okeaniya
+011	G‘arbiy Afrika
+013	Markaziy Amerika
+014	Sharqiy Afrika
+015	Shimoliy Afrika
+017	Markaziy Afrika
+018	Janubiy Afrika
+019	Amerika
+021	Shimoliy Amerika – AQSH va Kanada
+029	Karib havzasi
+030	Sharqiy Osiyo
+034	Janubiy Osiyo
+035	Janubi-sharqiy Osiyo
+039	Janubiy Yevropa
+053	Avstralaziya
+054	Melaneziya
+057	Mikroneziya mintaqasi
+061	Polineziya
+142	Osiyo
+143	Markaziy Osiyo
+145	G‘arbiy Osiyo
+150	Yevropa
+151	Sharqiy Yevropa
+154	Shimoliy Yevropa
+155	G‘arbiy Yevropa
+202	Sahro janubidagi Afrika
+419	Lotin Amerikasi
+AC	Me’roj oroli
+AD	Andorra
+AE	Birlashgan Arab Amirliklari
+AF	Afgʻoniston
+AG	Antigua va Barbuda
+AI	Angilya
+AL	Albaniya
+AM	Armaniston
+AO	Angola
+AQ	Antarktida
+AR	Argentina
+AS	Amerika Samoasi
+AT	Avstriya
+AU	Avstraliya
+AW	Aruba
+AX	Aland orollari
+AZ	Ozarbayjon
+Adlm	adlam
+Arab	arab
+Aran	nastaʼliq
+Armn	arman
+BA	Bosniya va Gertsegovina
+BB	Barbados
+BD	Bangladesh
+BE	Belgiya
+BF	Burkina-Faso
+BG	Bolgariya
+BH	Bahrayn
+BI	Burundi
+BJ	Benin
+BL	Sen-Bartelemi
+BM	Bermuda orollari
+BN	Bruney
+BO	Boliviya
+BQ	Boneyr, Sint-Estatius va Saba
+BR	Braziliya
+BS	Bagama orollari
+BT	Butan
+BV	Buve oroli
+BW	Botsvana
+BY	Belarus
+BZ	Beliz
+Beng	bengal
+Bopo	bopomofo
+Brai	brayl
+CA	Kanada
+CC	Kokos (Kiling) orollari
+CD	Kongo – Kinshasa
+CF	Markaziy Afrika Respublikasi
+CG	Kongo – Brazzavil
+CH	Shveytsariya
+CI	Kot-d’Ivuar
+CK	Kuk orollari
+CL	Chili
+CM	Kamerun
+CN	Xitoy
+CO	Kolumbiya
+CP	Klipperton oroli
+CQ	Sark
+CR	Kosta-Rika
+CU	Kuba
+CV	Kabo-Verde
+CW	Kyurasao
+CX	Rojdestvo oroli
+CY	Kipr
+CZ	Chexiya
+Cakm	chakma
+Cans	kanada boʻgʻin yozuvi
+Cher	cheroki
+Cyrl	kirill
+DE	Germaniya
+DG	Diyego-Garsiya
+DJ	Jibuti
+DK	Daniya
+DM	Dominika
+DO	Dominikan Respublikasi
+DZ	Jazoir
+Deva	devanagari
+EA	Seuta va Melilya
+EC	Ekvador
+EE	Estoniya
+EG	Misr
+EH	G‘arbiy Sahroi Kabir
+ER	Eritreya
+ES	Ispaniya
+ET	Efiopiya
+EU	Yevropa Ittifoqi
+EZ	Yevrozona
+Ethi	habash
+FI	Finlandiya
+FJ	Fiji
+FK	Folklend orollari
+FM	Mikroneziya
+FO	Farer orollari
+FR	Fransiya
+GA	Gabon
+GB	Buyuk Britaniya
+GD	Grenada
+GE	Gruziya
+GF	Fransuz Gvianasi
+GG	Gernsi
+GH	Gana
+GI	Gibraltar
+GL	Grenlandiya
+GM	Gambiya
+GN	Gvineya
+GP	Gvadelupe
+GQ	Ekvatorial Gvineya
+GR	Gretsiya
+GS	Janubiy Georgiya va Janubiy Sendvich orollari
+GT	Gvatemala
+GU	Guam
+GW	Gvineya-Bisau
+GY	Gayana
+Geor	gruzin
+Grek	grek
+Gujr	gujarot
+Guru	gurmukxi
+HK	Gonkong (Xitoy MMH)
+HM	Xerd va Makdonald orollari
+HN	Gonduras
+HR	Xorvatiya
+HT	Gaiti
+HU	Vengriya
+Hanb	hanb
+Hang	hangul
+Hani	xitoy
+Hans	soddalashgan
+Hant	anʼanaviy
+Hebr	ivrit
+Hira	hiragana
+Hrkt	katakana yoki hiragana
+IC	Kanar orollari
+ID	Indoneziya
+IE	Irlandiya
+IL	Isroil
+IM	Men oroli
+IN	Hindiston
+IO	Britaniyaning Hind okeanidagi hududi
+IQ	Iroq
+IR	Eron
+IS	Islandiya
+IT	Italiya
+JE	Jersi
+JM	Yamayka
+JO	Iordaniya
+JP	Yaponiya
+Jamo	jamo
+Jpan	yapon
+KE	Keniya
+KG	Qirgʻiziston
+KH	Kambodja
+KI	Kiribati
+KM	Komor orollari
+KN	Sent-Kits va Nevis
+KP	Shimoliy Koreya
+KR	Janubiy Koreya
+KW	Quvayt
+KY	Kayman orollari
+KZ	Qozogʻiston
+Kana	katakana
+Khmr	kxmer
+Knda	kannada
+Kore	koreys
+LA	Laos
+LB	Livan
+LC	Sent-Lyusiya
+LI	Lixtenshteyn
+LK	Shri-Lanka
+LR	Liberiya
+LS	Lesoto
+LT	Litva
+LU	Lyuksemburg
+LV	Latviya
+LY	Liviya
+Laoo	laos
+Latn	lotin
+MA	Marokash
+MC	Monako
+MD	Moldova
+ME	Chernogoriya
+MF	Sent-Martin
+MG	Madagaskar
+MH	Marshall orollari
+MK	Shimoliy Makedoniya
+ML	Mali
+MM	Myanma (Birma)
+MN	Mongoliya
+MO	Makao (Xitoy MMH)
+MP	Shimoliy Mariana orollari
+MQ	Martinika
+MR	Mavritaniya
+MS	Montserrat
+MT	Malta
+MU	Mavrikiy
+MV	Maldiv orollari
+MW	Malavi
+MX	Meksika
+MY	Malayziya
+MZ	Mozambik
+Mlym	malayalam
+Mong	mongol
+Mtei	manipuri
+Mymr	myanma
+NA	Namibiya
+NC	Yangi Kaledoniya
+NE	Niger
+NF	Norfolk oroli
+NG	Nigeriya
+NI	Nikaragua
+NL	Niderlandiya
+NO	Norvegiya
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Yangi Zelandiya
+Nkoo	nko
+OM	Ummon
+Olck	ol chiki
+Orya	oriya
+PA	Panama
+PE	Peru
+PF	Fransuz Polineziyasi
+PG	Papua – Yangi Gvineya
+PH	Filippin
+PK	Pokiston
+PL	Polsha
+PM	Sen-Pyer va Mikelon
+PN	Pitkern orollari
+PR	Puerto-Riko
+PS	Falastin hududlari
+PT	Portugaliya
+PW	Palau
+PY	Paragvay
+QA	Qatar
+QO	Tashqi Okeaniya
+RE	Reyunion
+RO	Ruminiya
+RS	Serbiya
+RU	Rossiya
+RW	Ruanda
+Rohg	hanifi
+SA	Saudiya Arabistoni
+SB	Solomon orollari
+SC	Seyshel orollari
+SD	Sudan
+SE	Shvetsiya
+SG	Singapur
+SH	Muqaddas Yelena oroli
+SI	Sloveniya
+SJ	Shpitsbergen va Yan-Mayen
+SK	Slovakiya
+SL	Syerra-Leone
+SM	San-Marino
+SN	Senegal
+SO	Somali
+SR	Surinam
+SS	Janubiy Sudan
+ST	San-Tome va Prinsipi
+SV	Salvador
+SX	Sint-Marten
+SY	Suriya
+SZ	Svazilend
+Sinh	singal
+Sund	sundan
+Syrc	suryoniy
+TA	Tristan-da-Kunya
+TC	Turks va Kaykos orollari
+TD	Chad
+TF	Fransuz Janubiy hududlari
+TG	Togo
+TH	Tailand
+TJ	Tojikiston
+TK	Tokelau
+TL	Timor-Leste
+TM	Turkmaniston
+TN	Tunis
+TO	Tonga
+TR	Turkiya
+TT	Trinidad va Tobago
+TV	Tuvalu
+TW	Tayvan
+TZ	Tanzaniya
+Taml	tamil
+Telu	telugu
+Tfng	tifinag
+Thaa	taana
+Thai	tay
+Tibt	tibet
+UA	Ukraina
+UG	Uganda
+UM	AQSH yondosh orollari
+UN	Birlashgan Millatlar Tashkiloti
+US	Amerika Qo‘shma Shtatlari
+UY	Urugvay
+UZ	Oʻzbekiston
+VA	Vatikan
+VC	Sent-Vinsent va Grenadin
+VE	Venesuela
+VG	Britaniya Virgin orollari
+VI	AQSH Virgin orollari
+VN	Vyetnam
+VU	Vanuatu
+Vaii	vay
+WF	Uollis va Futuna
+WS	Samoa
+XA	Qalbaki urg‘u
+XB	Qalbaki Bidi
+XK	Kosovo
+YE	Yaman
+YT	Mayotta
+Yiii	i
+ZA	Janubiy Afrika Respublikasi
+ZM	Zambiya
+ZW	Zimbabve
+ZZ	Noma’lum mintaqa
+Zmth	matematik ifodalar
+Zsye	emoji
+Zsym	belgilar
+Zxxx	yozuvsiz
+Zyyy	umumiy
+Zzzz	noma’lum yozuv
 aa	afar
 ab	abxaz
 ace	achin
+ach	acholi
 ada	adangme
 ady	adigey
 af	afrikaans
@@ -11,6 +365,7 @@ ain	aynu
 ak	akan
 ale	aleut
 alt	janubiy oltoy
+alz	alur
 am	amxar
 an	aragon
 ann	obolo
@@ -32,14 +387,19 @@ ba	boshqird
 bal	baluj
 ban	bali
 bas	basa
+bbc	batak toba
+bci	baule
 be	belarus
 bem	bemba
+ber	berber
+bew	betawi
 bez	bena
 bg	bolgar
 bgc	harianvi
 bgn	g‘arbiy baluj
 bho	bxojpuri
 bi	bislama
+bik	bikol
 bin	bini
 bla	siksika
 blo	anii
@@ -49,6 +409,9 @@ bo	tibet
 br	breton
 brx	bodo
 bs	bosniy
+bts	batak simalungun
+btx	batak karo
+bua	buryat
 bug	bugi
 byn	blin
 ca	katalan
@@ -66,8 +429,10 @@ chr	cheroki
 chy	cheyenn
 ckb	sorani-kurd
 clc	chilkotin
+cnh	hakha chin
 co	korsikan
 crg	michif
+crh	qrim tatar
 crj	janubi-sharqiy kri
 crk	tekislik kri
 crl	shomoli-sharqiy kri
@@ -87,12 +452,16 @@ de	nemischa
 de-at	nemis (Avstriya)
 de-ch	yuqori nemis (Shveytsariya)
 dgr	dogrib
+dik	janubi-gʻarbiy dinka
+din	dinka
 dje	zarma
 doi	dogri
+dov	dombe
 dsb	quyi sorb
 dua	duala
 dv	divexi
 dyo	diola-fogni
+dyu	dyula
 dz	dzongka
 dzg	dazag
 ebu	embu
@@ -137,6 +506,7 @@ gez	geez
 gil	gilbert
 gl	galisiy
 gn	guarani
+gom	goa konkani
 gor	gorontalo
 gsw	nemis (Shveytsariya)
 gu	gujarot
@@ -152,6 +522,7 @@ hi	hind
 hil	hiligaynon
 hmn	xmong
 hr	xorvat
+hrx	hunsrik
 hsb	yuqori sorb
 ht	gaityan
 hu	venger
@@ -174,6 +545,7 @@ is	island
 it	italyan
 iu	inuktitut
 ja	yapon
+jam	Yamayka kreol
 jbo	lojban
 jgo	ngomba
 jmc	machame
@@ -187,7 +559,9 @@ kbd	kabardin
 kcg	tyap
 kde	makonde
 kea	kabuverdianu
+kek	kekchi
 kfo	koro
+kg	kongo
 kgp	kaingang
 kha	kxasi
 khq	koyra-chiini
@@ -206,12 +580,14 @@ kok	konkan
 kpe	kpelle
 kr	kanuri
 krc	qorachoy-bolqor
+kri	krio
 krl	karel
 kru	kurux
 ks	kashmircha
 ksb	shambala
 ksf	bafiya
 ksh	kyoln
+ktu	kituba
 ku	kurdcha
 ku-menu-core	kurd
 ku-menu-extension	kurmanji
@@ -239,9 +615,11 @@ loz	lozi
 lrc	shimoliy luri
 lsm	saamia
 lt	litva
+ltg	latgal
 lu	luba-katanga
 lua	luba-lulua
 lun	lunda
+luo	luo
 lus	lushay
 luy	luhya
 lv	latishcha
@@ -249,6 +627,7 @@ mad	madur
 mag	magahi
 mai	maythili
 mak	makasar
+mam	mam
 mas	masay
 mdf	moksha
 men	mende
@@ -275,6 +654,7 @@ mua	mundang
 mul	bir nechta til
 mus	krik
 mwl	miranda
+mwr	marvari
 my	birman
 myv	erzya
 mzn	mozandaron
@@ -288,6 +668,7 @@ nds-nl	quyi sakson
 ne	nepal
 new	nevar
 ng	ndonga
+nhe	sharqiy huasteka nauatl
 nia	nias
 niu	niue
 nl	niderland
@@ -339,6 +720,7 @@ rn	rundi
 ro	rumincha
 ro-md	moldovan
 rof	rombo
+rom	romani
 ru	ruscha
 rup	arumin
 rw	kinyaruanda
@@ -382,6 +764,7 @@ st	janubiy soto
 str	streyts salish
 su	sundan
 suk	sukuma
+sus	susu
 sv	shved
 sw	suaxili
 sw-cd	suaxili (Kongo)
@@ -390,6 +773,7 @@ syr	suryoniy
 szl	silez
 ta	tamil
 tce	janubiy tutchone
+tcy	tulu
 te	telugu
 tem	timne
 teo	teso
@@ -400,7 +784,9 @@ th	tay
 tht	taltan
 ti	tigrinya
 tig	tigre
+tiv	tiv
 tk	turkman
+tl	tagalog
 tlh	klingon
 tli	tlingit
 tn	tsvana
@@ -408,6 +794,7 @@ to	tongan
 tok	tokipona
 tpi	tok-piksin
 tr	turk
+trp	kokborok
 trv	taroko
 ts	tsonga
 tt	tatar
@@ -447,8 +834,10 @@ ybb	yemba
 yi	idish
 yo	yoruba
 yrl	nyengatu
+yua	yukatek maya
 yue	kanton
 za	chjuan
+zap	sapotek
 zgh	tamazigxt
 zh	xitoy
 zh-hant	xitoy (an’anaviy)
@@ -456,356 +845,3 @@ zu	zulu
 zun	zuni
 zxx	til tarkibi yo‘q
 zza	zaza
-Adlm	adlam
-Arab	arab
-Aran	nastaʼliq
-Armn	arman
-Beng	bengal
-Bopo	bopomofo
-Brai	brayl
-Cakm	chakma
-Cans	kanada boʻgʻin yozuvi
-Cher	cheroki
-Cyrl	kirill
-Deva	devanagari
-Ethi	habash
-Geor	gruzin
-Grek	grek
-Gujr	gujarot
-Guru	gurmukxi
-Hanb	hanb
-Hang	hangul
-Hani	xitoy
-Hans	soddalashgan
-Hant	anʼanaviy
-Hebr	ivrit
-Hira	hiragana
-Hrkt	katakana yoki hiragana
-Jamo	jamo
-Jpan	yapon
-Kana	katakana
-Khmr	kxmer
-Knda	kannada
-Kore	koreys
-Laoo	laos
-Latn	lotin
-Mlym	malayalam
-Mong	mongol
-Mtei	manipuri
-Mymr	myanma
-Nkoo	nko
-Olck	ol chiki
-Orya	oriya
-Rohg	hanifi
-Sinh	singal
-Sund	sundan
-Syrc	suryoniy
-Taml	tamil
-Telu	telugu
-Tfng	tifinag
-Thaa	taana
-Thai	tay
-Tibt	tibet
-Vaii	vay
-Yiii	i
-Zmth	matematik ifodalar
-Zsye	emoji
-Zsym	belgilar
-Zxxx	yozuvsiz
-Zyyy	umumiy
-Zzzz	noma’lum yozuv
-001	Dunyo
-002	Afrika
-003	Shimoliy Amerika
-005	Janubiy Amerika
-009	Okeaniya
-011	G‘arbiy Afrika
-013	Markaziy Amerika
-014	Sharqiy Afrika
-015	Shimoliy Afrika
-017	Markaziy Afrika
-018	Janubiy Afrika
-019	Amerika
-021	Shimoliy Amerika – AQSH va Kanada
-029	Karib havzasi
-030	Sharqiy Osiyo
-034	Janubiy Osiyo
-035	Janubi-sharqiy Osiyo
-039	Janubiy Yevropa
-053	Avstralaziya
-054	Melaneziya
-057	Mikroneziya mintaqasi
-061	Polineziya
-142	Osiyo
-143	Markaziy Osiyo
-145	G‘arbiy Osiyo
-150	Yevropa
-151	Sharqiy Yevropa
-154	Shimoliy Yevropa
-155	G‘arbiy Yevropa
-202	Sahro janubidagi Afrika
-419	Lotin Amerikasi
-AC	Me’roj oroli
-AD	Andorra
-AE	Birlashgan Arab Amirliklari
-AF	Afgʻoniston
-AG	Antigua va Barbuda
-AI	Angilya
-AL	Albaniya
-AM	Armaniston
-AO	Angola
-AQ	Antarktida
-AR	Argentina
-AS	Amerika Samoasi
-AT	Avstriya
-AU	Avstraliya
-AW	Aruba
-AX	Aland orollari
-AZ	Ozarbayjon
-BA	Bosniya va Gertsegovina
-BB	Barbados
-BD	Bangladesh
-BE	Belgiya
-BF	Burkina-Faso
-BG	Bolgariya
-BH	Bahrayn
-BI	Burundi
-BJ	Benin
-BL	Sen-Bartelemi
-BM	Bermuda orollari
-BN	Bruney
-BO	Boliviya
-BQ	Boneyr, Sint-Estatius va Saba
-BR	Braziliya
-BS	Bagama orollari
-BT	Butan
-BV	Buve oroli
-BW	Botsvana
-BY	Belarus
-BZ	Beliz
-CA	Kanada
-CC	Kokos (Kiling) orollari
-CD	Kongo – Kinshasa
-CF	Markaziy Afrika Respublikasi
-CG	Kongo – Brazzavil
-CH	Shveytsariya
-CI	Kot-d’Ivuar
-CK	Kuk orollari
-CL	Chili
-CM	Kamerun
-CN	Xitoy
-CO	Kolumbiya
-CP	Klipperton oroli
-CQ	Sark
-CR	Kosta-Rika
-CU	Kuba
-CV	Kabo-Verde
-CW	Kyurasao
-CX	Rojdestvo oroli
-CY	Kipr
-CZ	Chexiya
-DE	Germaniya
-DG	Diyego-Garsiya
-DJ	Jibuti
-DK	Daniya
-DM	Dominika
-DO	Dominikan Respublikasi
-DZ	Jazoir
-EA	Seuta va Melilya
-EC	Ekvador
-EE	Estoniya
-EG	Misr
-EH	G‘arbiy Sahroi Kabir
-ER	Eritreya
-ES	Ispaniya
-ET	Efiopiya
-EU	Yevropa Ittifoqi
-EZ	Yevrozona
-FI	Finlandiya
-FJ	Fiji
-FK	Folklend orollari
-FM	Mikroneziya
-FO	Farer orollari
-FR	Fransiya
-GA	Gabon
-GB	Buyuk Britaniya
-GD	Grenada
-GE	Gruziya
-GF	Fransuz Gvianasi
-GG	Gernsi
-GH	Gana
-GI	Gibraltar
-GL	Grenlandiya
-GM	Gambiya
-GN	Gvineya
-GP	Gvadelupe
-GQ	Ekvatorial Gvineya
-GR	Gretsiya
-GS	Janubiy Georgiya va Janubiy Sendvich orollari
-GT	Gvatemala
-GU	Guam
-GW	Gvineya-Bisau
-GY	Gayana
-HK	Gonkong (Xitoy MMH)
-HM	Xerd va Makdonald orollari
-HN	Gonduras
-HR	Xorvatiya
-HT	Gaiti
-HU	Vengriya
-IC	Kanar orollari
-ID	Indoneziya
-IE	Irlandiya
-IL	Isroil
-IM	Men oroli
-IN	Hindiston
-IO	Britaniyaning Hind okeanidagi hududi
-IQ	Iroq
-IR	Eron
-IS	Islandiya
-IT	Italiya
-JE	Jersi
-JM	Yamayka
-JO	Iordaniya
-JP	Yaponiya
-KE	Keniya
-KG	Qirgʻiziston
-KH	Kambodja
-KI	Kiribati
-KM	Komor orollari
-KN	Sent-Kits va Nevis
-KP	Shimoliy Koreya
-KR	Janubiy Koreya
-KW	Quvayt
-KY	Kayman orollari
-KZ	Qozogʻiston
-LA	Laos
-LB	Livan
-LC	Sent-Lyusiya
-LI	Lixtenshteyn
-LK	Shri-Lanka
-LR	Liberiya
-LS	Lesoto
-LT	Litva
-LU	Lyuksemburg
-LV	Latviya
-LY	Liviya
-MA	Marokash
-MC	Monako
-MD	Moldova
-ME	Chernogoriya
-MF	Sent-Martin
-MG	Madagaskar
-MH	Marshall orollari
-MK	Shimoliy Makedoniya
-ML	Mali
-MM	Myanma (Birma)
-MN	Mongoliya
-MO	Makao (Xitoy MMH)
-MP	Shimoliy Mariana orollari
-MQ	Martinika
-MR	Mavritaniya
-MS	Montserrat
-MT	Malta
-MU	Mavrikiy
-MV	Maldiv orollari
-MW	Malavi
-MX	Meksika
-MY	Malayziya
-MZ	Mozambik
-NA	Namibiya
-NC	Yangi Kaledoniya
-NE	Niger
-NF	Norfolk oroli
-NG	Nigeriya
-NI	Nikaragua
-NL	Niderlandiya
-NO	Norvegiya
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Yangi Zelandiya
-OM	Ummon
-PA	Panama
-PE	Peru
-PF	Fransuz Polineziyasi
-PG	Papua – Yangi Gvineya
-PH	Filippin
-PK	Pokiston
-PL	Polsha
-PM	Sen-Pyer va Mikelon
-PN	Pitkern orollari
-PR	Puerto-Riko
-PS	Falastin hududlari
-PT	Portugaliya
-PW	Palau
-PY	Paragvay
-QA	Qatar
-QO	Tashqi Okeaniya
-RE	Reyunion
-RO	Ruminiya
-RS	Serbiya
-RU	Rossiya
-RW	Ruanda
-SA	Saudiya Arabistoni
-SB	Solomon orollari
-SC	Seyshel orollari
-SD	Sudan
-SE	Shvetsiya
-SG	Singapur
-SH	Muqaddas Yelena oroli
-SI	Sloveniya
-SJ	Shpitsbergen va Yan-Mayen
-SK	Slovakiya
-SL	Syerra-Leone
-SM	San-Marino
-SN	Senegal
-SO	Somali
-SR	Surinam
-SS	Janubiy Sudan
-ST	San-Tome va Prinsipi
-SV	Salvador
-SX	Sint-Marten
-SY	Suriya
-SZ	Svazilend
-TA	Tristan-da-Kunya
-TC	Turks va Kaykos orollari
-TD	Chad
-TF	Fransuz Janubiy hududlari
-TG	Togo
-TH	Tailand
-TJ	Tojikiston
-TK	Tokelau
-TL	Timor-Leste
-TM	Turkmaniston
-TN	Tunis
-TO	Tonga
-TR	Turkiya
-TT	Trinidad va Tobago
-TV	Tuvalu
-TW	Tayvan
-TZ	Tanzaniya
-UA	Ukraina
-UG	Uganda
-UM	AQSH yondosh orollari
-UN	Birlashgan Millatlar Tashkiloti
-US	Amerika Qo‘shma Shtatlari
-UY	Urugvay
-UZ	Oʻzbekiston
-VA	Vatikan
-VC	Sent-Vinsent va Grenadin
-VE	Venesuela
-VG	Britaniya Virgin orollari
-VI	AQSH Virgin orollari
-VN	Vyetnam
-VU	Vanuatu
-WF	Uollis va Futuna
-WS	Samoa
-XA	Qalbaki urg‘u
-XB	Qalbaki Bidi
-XK	Kosovo
-YE	Yaman
-YT	Mayotta
-ZA	Janubiy Afrika Respublikasi
-ZM	Zambiya
-ZW	Zimbabve
-ZZ	Noma’lum mintaqa

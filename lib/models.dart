@@ -848,7 +848,10 @@ class SubtitleOption {
   /// with the code, else the code.
   static String languageName(String code, [String name = '']) {
     if (code.isEmpty) return code;
-    nameAll([code]);
+    // The first name asked for brings every translation language's with
+    // it, so a menu of them is one call to the core.
+    final fresh = _named.isEmpty || _namedIn != currentLanguage.tag;
+    nameAll([code, if (fresh) ...TranslationLanguage.all.map((l) => l.youtube)]);
     if (_named[code] case final known?) return known;
     final cleaned = name.replaceAll(RegExp(r'\s*\((Original|原始)\)'), '').trim();
     return cleaned.isEmpty ? code : '$cleaned · $code';
@@ -860,9 +863,10 @@ class SubtitleOption {
     final language = TranslationLanguage.ofTag(code);
     if (language == null) return null;
     final parts = code.replaceAll('_', '-').split('-');
-    if (parts.length == 1) return language.label;
+    final name = tr(language.englishName);
+    if (parts.length == 1) return name;
     final region = _regionName(parts.last);
-    return region == null ? null : tr('{0} ({1})', [language.label, region]);
+    return region == null ? null : tr('{0} ({1})', [name, region]);
   }
 
   /// The translated name of a region subtag: 419 (Latin America) or one of

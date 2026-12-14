@@ -1,5 +1,477 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	Mundua
+002	Afrika
+003	Ipar Amerika
+005	Hego Amerika
+009	Ozeania
+011	Mendebaldeko Afrika
+013	Erdialdeko Amerika
+014	Ekialdeko Afrika
+015	Ipar Afrika
+017	Erdialdeko Afrika
+018	Hegoaldeko Afrika
+019	Amerika
+021	Amerikako iparraldea
+029	Karibea
+030	Ekialdeko Asia
+034	Hego Asia
+035	Hego-ekialdeko Asia
+039	Hego Europa
+053	Australasia
+054	Melanesia
+057	Mikronesia eskualdea
+061	Polinesia
+142	Asia
+143	Erdialdeko Asia
+145	Mendebaldeko Asia
+150	Europa
+151	Ekialdeko Europa
+154	Ipar Europa
+155	Mendebaldeko Europa
+202	Saharaz hegoaldeko Afrika
+419	Latinoamerika
+AC	Ascension uhartea
+AD	Andorra
+AE	Arabiar Emirerri Batuak
+AF	Afganistan
+AG	Antigua eta Barbuda
+AI	Aingira
+AL	Albania
+AM	Armenia
+AO	Angola
+AQ	Antartika
+AR	Argentina
+AS	Samoa Estatubatuarra
+AT	Austria
+AU	Australia
+AW	Aruba
+AX	Åland
+AZ	Azerbaijan
+Adlm	adlama
+Aghb	Kaukasoko albaniera
+Ahom	ahomera
+Arab	arabiarra
+Aran	nastaliqa
+Armi	aramiera inperiarra
+Armn	armeniarra
+Avst	avestera
+BA	Bosnia-Herzegovina
+BB	Barbados
+BD	Bangladesh
+BE	Belgika
+BF	Burkina Faso
+BG	Bulgaria
+BH	Bahrain
+BI	Burundi
+BJ	Benin
+BL	Saint Barthélemy
+BM	Bermuda
+BN	Brunei
+BO	Bolivia
+BQ	Karibeko Herbehereak
+BR	Brasil
+BS	Bahamak
+BT	Bhutan
+BV	Bouvet uhartea
+BW	Botswana
+BY	Bielorrusia
+BZ	Belize
+Bali	baliera
+Bamu	bamum
+Bass	bassa vah
+Batk	batak
+Beng	bengalarra
+Bhks	bhaiksuki
+Bopo	bopomofoa
+Brah	brahmiera
+Brai	braillea
+Bugi	buginera
+Buhd	buhid
+CA	Kanada
+CC	Cocos (Keeling) uharteak
+CD	Kongoko Errepublika Demokratikoa
+CF	Afrika Erdiko Errepublika
+CG	Kongo
+CH	Suitza
+CI	Boli Kosta
+CK	Cook uharteak
+CL	Txile
+CM	Kamerun
+CN	Txina
+CO	Kolonbia
+CP	Clipperton uhartea
+CQ	Sark
+CR	Costa Rica
+CU	Kuba
+CV	Cabo Verde
+CW	Curaçao
+CX	Christmas uhartea
+CY	Zipre
+CZ	Txekia
+Cakm	txakma
+Cans	Kanadako aborigenen silabario bateratua
+Cari	kariera
+Cham	txamera
+Cher	txerokiarra
+Chrs	korasmiera
+Copt	koptikera
+Cpmn	zipro-minoera
+Cprt	ziprera
+Cyrl	zirilikoa
+DE	Alemania
+DG	Diego García
+DJ	Djibuti
+DK	Danimarka
+DM	Dominika
+DO	Dominikar Errepublika
+DZ	Aljeria
+Deva	devanagaria
+Diak	dives akuru
+Dogr	dogrera
+Dsrt	deseret
+Dupl	duployiar takigrafia
+EA	Ceuta eta Melilla
+EC	Ekuador
+EE	Estonia
+EG	Egipto
+EH	Mendebaldeko Sahara
+ER	Eritrea
+ES	Espainia
+ET	Etiopia
+EU	Europar Batasuna
+EZ	Eurogunea
+Egyp	egiptoar hieroglifikoak
+Elba	elbasanera
+Elym	elimaikera
+Ethi	etiopiarra
+FI	Finlandia
+FJ	Fiji
+FK	Falklandak
+FM	Mikronesia
+FO	Faroe uharteak
+FR	Frantzia
+GA	Gabon
+GB	Erresuma Batua
+GD	Grenada
+GE	Georgia
+GF	Guyana Frantsesa
+GG	Guernesey
+GH	Ghana
+GI	Gibraltar
+GL	Groenlandia
+GM	Gambia
+GN	Ginea
+GP	Guadalupe
+GQ	Ekuatore Ginea
+GR	Grezia
+GS	Hegoaldeko Georgia eta Hegoaldeko Sandwich uharteak
+GT	Guatemala
+GU	Guam
+GW	Ginea Bissau
+GY	Guyana
+Geor	georgiarra
+Glag	glagolitikera
+Gong	gunjala gondi
+Gonm	masaram gondiera
+Goth	gotikoa
+Gran	grantha
+Grek	grekoa
+Gujr	gujaratarra
+Guru	gurmukhia
+HK	Hong Kong Txinako AEB
+HM	Heard eta McDonald uharteak
+HN	Honduras
+HR	Kroazia
+HT	Haiti
+HU	Hungaria
+Hanb	idazkera txinatarra bopomofoarekin
+Hang	hangula
+Hani	idazkera txinatarra
+Hano	hanunuera
+Hans	sinplifikatua
+Hant	tradizionala
+Hatr	hatreoera
+Hebr	hebrearra
+Hira	hiragana
+Hluw	hieroglifiko anatoliarrak
+Hmng	pahawh hmongera
+Hmnp	nyiakeng puachue hmong
+Hrkt	silabario japoniarrak
+Hung	hungariera zaharra
+IC	Kanariak
+ID	Indonesia
+IE	Irlanda
+IL	Israel
+IM	Man uhartea
+IN	India
+IO	Indiako Ozeanoko lurralde britainiarra
+IQ	Irak
+IR	Iran
+IS	Islandia
+IT	Italia
+Ital	italiera zaharra
+JE	Jersey
+JM	Jamaika
+JO	Jordania
+JP	Japonia
+Jamo	jamoa
+Java	javaniera
+Jpan	japoniarra
+KE	Kenya
+KG	Kirgizistan
+KH	Kanbodia
+KI	Kiribati
+KM	Komoreak
+KN	Saint Kitts eta Nevis
+KP	Ipar Korea
+KR	Hego Korea
+KW	Kuwait
+KY	Kaiman uharteak
+KZ	Kazakhstan
+Kali	kayah li
+Kana	katakana
+Kawi	kawi
+Khar	kharoshthi
+Khmr	khmertarra
+Khoj	khojkiera
+Kits	khitanerako script txikiak
+Knda	kanadarra
+Kore	korearra
+Kthi	kaithiera
+LA	Laos
+LB	Libano
+LC	Santa Luzia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Lituania
+LU	Luxenburgo
+LV	Letonia
+LY	Libia
+Lana	lannera
+Laoo	laostarra
+Latn	latinoa
+Lepc	leptxa
+Limb	linbuera
+Lina	A linearra
+Linb	B linearra
+Lisu	fraserera
+Lyci	liziera
+Lydi	lidiera
+MA	Maroko
+MC	Monako
+MD	Moldavia
+ME	Montenegro
+MF	San Martin
+MG	Madagaskar
+MH	Marshall Uharteak
+MK	Ipar Mazedonia
+ML	Mali
+MM	Myanmar (Birmania)
+MN	Mongolia
+MO	Macau Txinako AEB
+MP	Ipar Mariana uharteak
+MQ	Martinika
+MR	Mauritania
+MS	Montserrat
+MT	Malta
+MU	Maurizio
+MV	Maldivak
+MW	Malawi
+MX	Mexiko
+MY	Malaysia
+MZ	Mozambike
+Mahj	mahajaniera
+Maka	makasarrera
+Mand	mandaera
+Mani	manikeoa
+Marc	martxenera
+Medf	medefaidrinera
+Mend	mende
+Merc	meroitiar etzana
+Mero	meroitirra
+Mlym	malabartarra
+Modi	modiera
+Mong	mongoliarra
+Mroo	mroera
+Mtei	meiteiarra
+Mult	multaniera
+Mymr	birmaniarra
+NA	Namibia
+NC	Kaledonia Berria
+NE	Niger
+NF	Norfolk uhartea
+NG	Nigeria
+NI	Nikaragua
+NL	Herbehereak
+NO	Norvegia
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Zeelanda Berria
+Nagm	nag mundariera
+Nand	nandinagariera
+Narb	iparraldeko arabiera zaharra
+Nbat	nabatera
+Newa	newaera
+Nkoo	n’koa
+Nshu	nushuera
+OM	Oman
+Ogam	oghamera
+Olck	ol chikia
+Orkh	orkhonera
+Orya	oriyarra
+Osge	osagera
+Osma	osmaiera
+Ougr	uigurrera zaharra
+PA	Panama
+PE	Peru
+PF	Polinesia Frantsesa
+PG	Papua Ginea Berria
+PH	Filipinak
+PK	Pakistan
+PL	Polonia
+PM	Saint-Pierre eta Mikelune
+PN	Pitcairn uharteak
+PR	Puerto Rico
+PS	Palestinar Lurralde Okupatuak
+PT	Portugal
+PW	Palau
+PY	Paraguai
+Palm	palmiera
+Pauc	pau cin hau
+Perm	permiera zaharra
+Phag	phags-pa
+Phli	pahlavi inskripzioak
+Phlp	Pahlavi salmo-liburua
+Phnx	feniziera
+Plrd	polardera fonetikoa
+Prti	Partiera inskripzioak
+QA	Qatar
+QO	Mugaz kanpoko Ozeania
+Qaag	zauagiera
+RE	Reunion
+RO	Errumania
+RS	Serbia
+RU	Errusia
+RW	Ruanda
+Rjng	Rejang
+Rohg	hanifia
+Runr	errunikoa
+SA	Saudi Arabia
+SB	Salomon Uharteak
+SC	Seychelleak
+SD	Sudan
+SE	Suedia
+SG	Singapur
+SH	Santa Helena
+SI	Eslovenia
+SJ	Svalbard eta Jan Mayen uharteak
+SK	Eslovakia
+SL	Sierra Leona
+SM	San Marino
+SN	Senegal
+SO	Somalia
+SR	Surinam
+SS	Hego Sudan
+ST	Sao Tome eta Principe
+SV	El Salvador
+SX	Sint Maarten
+SY	Siria
+SZ	Swazilandia
+Samr	samariera
+Sarb	hegoaldeko arabiera zaharra
+Saur	saurashtra
+Sgnw	zeinu-idazketa
+Shaw	shaviera
+Shrd	sharada
+Sidd	siddham
+Sind	khudawadi
+Sinh	sinhala
+Sogd	sogdiera
+Sogo	sogdiera zaharra
+Sora	sora sompeng
+Soyo	soyomboera
+Sund	sudandarra
+Sylo	syloti nagriera
+Syrc	asiriarra
+TA	Tristan da Cunha
+TC	Turk eta Caico uharteak
+TD	Txad
+TF	Hegoaldeko lurralde frantsesak
+TG	Togo
+TH	Thailandia
+TJ	Tajikistan
+TK	Tokelau
+TL	Ekialdeko Timor
+TM	Turkmenistan
+TN	Tunisia
+TO	Tonga
+TR	Turkia
+TT	Trinidad eta Tobago
+TV	Tuvalu
+TW	Taiwan
+TZ	Tanzania
+Tagb	tagbanwa
+Takr	takriera
+Tale	tai le
+Talu	tai lue berria
+Taml	tamildarra
+Tang	tangutera
+Tavt	tai viet
+Telu	teluguarra
+Tfng	tifinagha
+Tglg	tagaloa
+Thaa	thaana
+Thai	thailandiarra
+Tibt	tibetarra
+Tirh	tirhuta
+Tnsa	tangsa
+Toto	totoera
+UA	Ukraina
+UG	Uganda
+UM	Ameriketako Estatu Batuetako Kanpoaldeko Uharte Txikiak
+UN	Nazio Batuak
+US	Ameriketako Estatu Batuak
+UY	Uruguai
+UZ	Uzbekistan
+Ugar	ugaritiera
+VA	Vatikano Hiria
+VC	Saint Vincent eta Grenadinak
+VE	Venezuela
+VG	Birjina uharte britainiarrak
+VI	Birjina uharte amerikarrak
+VN	Vietnam
+VU	Vanuatu
+Vaii	vaiarra
+Vith	vithkuqi
+WF	Wallis eta Futuna
+WS	Samoa
+Wara	varang kshiti
+Wcho	wanchoera
+XA	Sasiazentuak
+XB	Pseudobidia
+XK	Kosovo
+Xpeo	pertsiera zaharra
+Xsux	sumero-akadiera kuneiformea
+YE	Yemen
+YT	Mayotte
+Yezi	yezidiera
+Yiii	yiarra
+ZA	Hegoafrika
+ZM	Zambia
+ZW	Zimbabwe
+ZZ	Eskualde ezezaguna
+Zanb	zanabazar koadroa
+Zinh	heredatua
+Zmth	matematikako notazioa
+Zsye	emojiak
+Zsym	ikurrak
+Zxxx	idatzi gabea
+Zyyy	ohikoa
+Zzzz	idazkera ezezaguna
 aa	afarera
 ab	abkhaziera
 ace	acehnera
@@ -12,6 +484,7 @@ ain	ainuera
 ak	akanera
 ale	aleutera
 alt	hegoaldeko altaiera
+alz	Alur
 am	amharera
 an	aragoiera
 ann	oboloera
@@ -33,13 +506,18 @@ ba	baxkirera
 bal	balutxera
 ban	baliera
 bas	basaa
+bbc	Batak Toba
+bci	Baoulé
 be	bielorrusiera
 bem	bembera
+ber	berbera
+bew	Betawi
 bez	benera
 bg	bulgariera
 bgc	haryanera
 bho	bhojpurera
 bi	bislama
+bik	bikolera
 bin	edoera
 bla	siksikera
 blo	aniiera
@@ -49,6 +527,9 @@ bo	tibetera
 br	bretoiera
 brx	bodoera
 bs	bosniera
+bts	Batak Simalungun
+btx	Batak Karo
+bua	buriatera
 bug	buginera
 byn	bilenera
 ca	katalana
@@ -66,8 +547,10 @@ chr	txerokiera
 chy	txeieneera
 ckb	erdialdeko kurduera
 clc	chilcotinera
+cnh	hakha chin
 co	korsikera
 crg	metisera
+crh	Krimeako tatarera
 crj	hego-ekialdeko creera
 crk	lautadetako creera
 crl	ipar-ekialdeko creera
@@ -87,12 +570,16 @@ de	alemana
 de-at	Austriako alemana
 de-ch	Suitzako aleman garaia
 dgr	dogribera
+dik	hego-mendebaldeko dinka
+din	Dinka
 dje	zarma
 doi	dogria
+dov	Dombe
 dsb	behe-sorabiera
 dua	dualera
 dv	dhivehia
 dyo	fonyi jolera
+dyu	dioula
 dz	dzongkha
 dzg	dazaera
 ebu	embuera
@@ -136,6 +623,7 @@ gez	ge’eza
 gil	kiribatiera
 gl	galiziera
 gn	guaraniera
+gom	goar konkaniera
 gor	gorontaloera
 gsw	Suitzako alemana
 gu	gujaratera
@@ -152,6 +640,7 @@ hi-latn	hindia (latindarra)
 hil	hiligaynonera
 hmn	hmonga
 hr	kroaziera
+hrx	Hunsrik
 hsb	goi-sorabiera
 ht	Haitiko kreolera
 hu	hungariera
@@ -174,6 +663,7 @@ is	islandiera
 it	italiera
 iu	inuitera
 ja	japoniera
+jam	jamaikar ingeles kreolera
 jbo	lojbana
 jgo	ngomba
 jmc	machamea
@@ -187,6 +677,7 @@ kbd	kabardiera
 kcg	tyapa
 kde	makondeera
 kea	Cabo Verdeko kreolera
+kek	Qʼeqchiʼ
 kfo	koroa
 kg	kikongoa
 kgp	kaingangera
@@ -207,12 +698,14 @@ kok	konkanera
 kpe	kpelleera
 kr	kanuriera
 krc	karachayera-balkarera
+kri	Krio
 krl	kareliera
 kru	kurukhera
 ks	kaxmirera
 ksb	shambalera
 ksf	bafiera
 ksh	koloniera
+ktu	Kituba
 ku	kurduera
 ku-menu-core	kurduera
 ku-menu-extension	kurmanjia
@@ -240,6 +733,7 @@ loz	loziera
 lrc	iparraldeko lurera
 lsm	saamia
 lt	lituaniera
+ltg	latgaliera
 lu	Katangako lubera
 lua	Kasai mendebaldeko lubera
 lun	lundera
@@ -251,6 +745,7 @@ mad	madurera
 mag	magadhera
 mai	maithilia
 mak	makassarera
+mam	Mam
 mas	masaiera
 mdf	mokxera
 men	mendeera
@@ -277,6 +772,7 @@ mua	mudangera
 mul	zenbait hizkuntza
 mus	muscogeera
 mwl	mirandesa
+mwr	marwariera
 my	birmaniera
 myv	erziera
 mzn	mazandarandera
@@ -290,6 +786,7 @@ nds-nl	behe-saxoiera
 ne	nepalera
 new	newarera
 ng	ndonga
+nhe	ekialdeko Huastecako nahuatla
 nia	niasera
 niu	niueera
 nl	nederlandera
@@ -341,6 +838,7 @@ rn	rundiera
 ro	errumaniera
 ro-md	moldaviera
 rof	romboa
+rom	erromaniera
 ru	errusiera
 rup	aromaniera
 rw	kinyaruanda
@@ -384,6 +882,7 @@ st	hegoaldeko sothoera
 str	itsasarteetako salishera
 su	sundanera
 suk	sukumera
+sus	susuera
 sv	suediera
 sw	swahilia
 sw-cd	Kongoko swahilia
@@ -392,6 +891,7 @@ syr	asiriera
 szl	silesiera
 ta	tamilera
 tce	hegoaldeko tutchoneera
+tcy	tuluera
 te	telugua
 tem	temneera
 teo	tesoera
@@ -402,6 +902,7 @@ th	thailandiera
 tht	tahltanera
 ti	tigrinyera
 tig	tigreera
+tiv	Tiv
 tk	turkmenera
 tl	tagaloa
 tlh	klingonera
@@ -411,6 +912,7 @@ to	tongera
 tok	toki pona
 tpi	tok pisin
 tr	turkiera
+trp	Kokborok
 trv	tarokoera
 ts	tsongera
 tt	tatarera
@@ -451,8 +953,10 @@ ybb	yemba
 yi	yiddisha
 yo	jorubera
 yrl	nheengatua
+yua	maia yukatekoa
 yue	kantonera
 za	zhuangera
+zap	zapotekoa
 zgh	amazigera estandarra
 zh	txinera
 zh-hans	txinera sinplifikatua
@@ -461,475 +965,3 @@ zu	zuluera
 zun	zuñiera
 zxx	ez dago eduki linguistikorik
 zza	zazera
-Adlm	adlama
-Aghb	Kaukasoko albaniera
-Ahom	ahomera
-Arab	arabiarra
-Aran	nastaliqa
-Armi	aramiera inperiarra
-Armn	armeniarra
-Avst	avestera
-Bali	baliera
-Bamu	bamum
-Bass	bassa vah
-Batk	batak
-Beng	bengalarra
-Bhks	bhaiksuki
-Bopo	bopomofoa
-Brah	brahmiera
-Brai	braillea
-Bugi	buginera
-Buhd	buhid
-Cakm	txakma
-Cans	Kanadako aborigenen silabario bateratua
-Cari	kariera
-Cham	txamera
-Cher	txerokiarra
-Chrs	korasmiera
-Copt	koptikera
-Cpmn	zipro-minoera
-Cprt	ziprera
-Cyrl	zirilikoa
-Deva	devanagaria
-Diak	dives akuru
-Dogr	dogrera
-Dsrt	deseret
-Dupl	duployiar takigrafia
-Egyp	egiptoar hieroglifikoak
-Elba	elbasanera
-Elym	elimaikera
-Ethi	etiopiarra
-Geor	georgiarra
-Glag	glagolitikera
-Gong	gunjala gondi
-Gonm	masaram gondiera
-Goth	gotikoa
-Gran	grantha
-Grek	grekoa
-Gujr	gujaratarra
-Guru	gurmukhia
-Hanb	idazkera txinatarra bopomofoarekin
-Hang	hangula
-Hani	idazkera txinatarra
-Hano	hanunuera
-Hans	sinplifikatua
-Hant	tradizionala
-Hatr	hatreoera
-Hebr	hebrearra
-Hira	hiragana
-Hluw	hieroglifiko anatoliarrak
-Hmng	pahawh hmongera
-Hmnp	nyiakeng puachue hmong
-Hrkt	silabario japoniarrak
-Hung	hungariera zaharra
-Ital	italiera zaharra
-Jamo	jamoa
-Java	javaniera
-Jpan	japoniarra
-Kali	kayah li
-Kana	katakana
-Kawi	kawi
-Khar	kharoshthi
-Khmr	khmertarra
-Khoj	khojkiera
-Kits	khitanerako script txikiak
-Knda	kanadarra
-Kore	korearra
-Kthi	kaithiera
-Lana	lannera
-Laoo	laostarra
-Latn	latinoa
-Lepc	leptxa
-Limb	linbuera
-Lina	A linearra
-Linb	B linearra
-Lisu	fraserera
-Lyci	liziera
-Lydi	lidiera
-Mahj	mahajaniera
-Maka	makasarrera
-Mand	mandaera
-Mani	manikeoa
-Marc	martxenera
-Medf	medefaidrinera
-Mend	mende
-Merc	meroitiar etzana
-Mero	meroitirra
-Mlym	malabartarra
-Modi	modiera
-Mong	mongoliarra
-Mroo	mroera
-Mtei	meiteiarra
-Mult	multaniera
-Mymr	birmaniarra
-Nagm	nag mundariera
-Nand	nandinagariera
-Narb	iparraldeko arabiera zaharra
-Nbat	nabatera
-Newa	newaera
-Nkoo	n’koa
-Nshu	nushuera
-Ogam	oghamera
-Olck	ol chikia
-Orkh	orkhonera
-Orya	oriyarra
-Osge	osagera
-Osma	osmaiera
-Ougr	uigurrera zaharra
-Palm	palmiera
-Pauc	pau cin hau
-Perm	permiera zaharra
-Phag	phags-pa
-Phli	pahlavi inskripzioak
-Phlp	Pahlavi salmo-liburua
-Phnx	feniziera
-Plrd	polardera fonetikoa
-Prti	Partiera inskripzioak
-Qaag	zauagiera
-Rjng	Rejang
-Rohg	hanifia
-Runr	errunikoa
-Samr	samariera
-Sarb	hegoaldeko arabiera zaharra
-Saur	saurashtra
-Sgnw	zeinu-idazketa
-Shaw	shaviera
-Shrd	sharada
-Sidd	siddham
-Sind	khudawadi
-Sinh	sinhala
-Sogd	sogdiera
-Sogo	sogdiera zaharra
-Sora	sora sompeng
-Soyo	soyomboera
-Sund	sudandarra
-Sylo	syloti nagriera
-Syrc	asiriarra
-Tagb	tagbanwa
-Takr	takriera
-Tale	tai le
-Talu	tai lue berria
-Taml	tamildarra
-Tang	tangutera
-Tavt	tai viet
-Telu	teluguarra
-Tfng	tifinagha
-Tglg	tagaloa
-Thaa	thaana
-Thai	thailandiarra
-Tibt	tibetarra
-Tirh	tirhuta
-Tnsa	tangsa
-Toto	totoera
-Ugar	ugaritiera
-Vaii	vaiarra
-Vith	vithkuqi
-Wara	varang kshiti
-Wcho	wanchoera
-Xpeo	pertsiera zaharra
-Xsux	sumero-akadiera kuneiformea
-Yezi	yezidiera
-Yiii	yiarra
-Zanb	zanabazar koadroa
-Zinh	heredatua
-Zmth	matematikako notazioa
-Zsye	emojiak
-Zsym	ikurrak
-Zxxx	idatzi gabea
-Zyyy	ohikoa
-Zzzz	idazkera ezezaguna
-001	Mundua
-002	Afrika
-003	Ipar Amerika
-005	Hego Amerika
-009	Ozeania
-011	Mendebaldeko Afrika
-013	Erdialdeko Amerika
-014	Ekialdeko Afrika
-015	Ipar Afrika
-017	Erdialdeko Afrika
-018	Hegoaldeko Afrika
-019	Amerika
-021	Amerikako iparraldea
-029	Karibea
-030	Ekialdeko Asia
-034	Hego Asia
-035	Hego-ekialdeko Asia
-039	Hego Europa
-053	Australasia
-054	Melanesia
-057	Mikronesia eskualdea
-061	Polinesia
-142	Asia
-143	Erdialdeko Asia
-145	Mendebaldeko Asia
-150	Europa
-151	Ekialdeko Europa
-154	Ipar Europa
-155	Mendebaldeko Europa
-202	Saharaz hegoaldeko Afrika
-419	Latinoamerika
-AC	Ascension uhartea
-AD	Andorra
-AE	Arabiar Emirerri Batuak
-AF	Afganistan
-AG	Antigua eta Barbuda
-AI	Aingira
-AL	Albania
-AM	Armenia
-AO	Angola
-AQ	Antartika
-AR	Argentina
-AS	Samoa Estatubatuarra
-AT	Austria
-AU	Australia
-AW	Aruba
-AX	Åland
-AZ	Azerbaijan
-BA	Bosnia-Herzegovina
-BB	Barbados
-BD	Bangladesh
-BE	Belgika
-BF	Burkina Faso
-BG	Bulgaria
-BH	Bahrain
-BI	Burundi
-BJ	Benin
-BL	Saint Barthélemy
-BM	Bermuda
-BN	Brunei
-BO	Bolivia
-BQ	Karibeko Herbehereak
-BR	Brasil
-BS	Bahamak
-BT	Bhutan
-BV	Bouvet uhartea
-BW	Botswana
-BY	Bielorrusia
-BZ	Belize
-CA	Kanada
-CC	Cocos (Keeling) uharteak
-CD	Kongoko Errepublika Demokratikoa
-CF	Afrika Erdiko Errepublika
-CG	Kongo
-CH	Suitza
-CI	Boli Kosta
-CK	Cook uharteak
-CL	Txile
-CM	Kamerun
-CN	Txina
-CO	Kolonbia
-CP	Clipperton uhartea
-CQ	Sark
-CR	Costa Rica
-CU	Kuba
-CV	Cabo Verde
-CW	Curaçao
-CX	Christmas uhartea
-CY	Zipre
-CZ	Txekia
-DE	Alemania
-DG	Diego García
-DJ	Djibuti
-DK	Danimarka
-DM	Dominika
-DO	Dominikar Errepublika
-DZ	Aljeria
-EA	Ceuta eta Melilla
-EC	Ekuador
-EE	Estonia
-EG	Egipto
-EH	Mendebaldeko Sahara
-ER	Eritrea
-ES	Espainia
-ET	Etiopia
-EU	Europar Batasuna
-EZ	Eurogunea
-FI	Finlandia
-FJ	Fiji
-FK	Falklandak
-FM	Mikronesia
-FO	Faroe uharteak
-FR	Frantzia
-GA	Gabon
-GB	Erresuma Batua
-GD	Grenada
-GE	Georgia
-GF	Guyana Frantsesa
-GG	Guernesey
-GH	Ghana
-GI	Gibraltar
-GL	Groenlandia
-GM	Gambia
-GN	Ginea
-GP	Guadalupe
-GQ	Ekuatore Ginea
-GR	Grezia
-GS	Hegoaldeko Georgia eta Hegoaldeko Sandwich uharteak
-GT	Guatemala
-GU	Guam
-GW	Ginea Bissau
-GY	Guyana
-HK	Hong Kong Txinako AEB
-HM	Heard eta McDonald uharteak
-HN	Honduras
-HR	Kroazia
-HT	Haiti
-HU	Hungaria
-IC	Kanariak
-ID	Indonesia
-IE	Irlanda
-IL	Israel
-IM	Man uhartea
-IN	India
-IO	Indiako Ozeanoko lurralde britainiarra
-IQ	Irak
-IR	Iran
-IS	Islandia
-IT	Italia
-JE	Jersey
-JM	Jamaika
-JO	Jordania
-JP	Japonia
-KE	Kenya
-KG	Kirgizistan
-KH	Kanbodia
-KI	Kiribati
-KM	Komoreak
-KN	Saint Kitts eta Nevis
-KP	Ipar Korea
-KR	Hego Korea
-KW	Kuwait
-KY	Kaiman uharteak
-KZ	Kazakhstan
-LA	Laos
-LB	Libano
-LC	Santa Luzia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Lituania
-LU	Luxenburgo
-LV	Letonia
-LY	Libia
-MA	Maroko
-MC	Monako
-MD	Moldavia
-ME	Montenegro
-MF	San Martin
-MG	Madagaskar
-MH	Marshall Uharteak
-MK	Ipar Mazedonia
-ML	Mali
-MM	Myanmar (Birmania)
-MN	Mongolia
-MO	Macau Txinako AEB
-MP	Ipar Mariana uharteak
-MQ	Martinika
-MR	Mauritania
-MS	Montserrat
-MT	Malta
-MU	Maurizio
-MV	Maldivak
-MW	Malawi
-MX	Mexiko
-MY	Malaysia
-MZ	Mozambike
-NA	Namibia
-NC	Kaledonia Berria
-NE	Niger
-NF	Norfolk uhartea
-NG	Nigeria
-NI	Nikaragua
-NL	Herbehereak
-NO	Norvegia
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Zeelanda Berria
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Polinesia Frantsesa
-PG	Papua Ginea Berria
-PH	Filipinak
-PK	Pakistan
-PL	Polonia
-PM	Saint-Pierre eta Mikelune
-PN	Pitcairn uharteak
-PR	Puerto Rico
-PS	Palestinar Lurralde Okupatuak
-PT	Portugal
-PW	Palau
-PY	Paraguai
-QA	Qatar
-QO	Mugaz kanpoko Ozeania
-RE	Reunion
-RO	Errumania
-RS	Serbia
-RU	Errusia
-RW	Ruanda
-SA	Saudi Arabia
-SB	Salomon Uharteak
-SC	Seychelleak
-SD	Sudan
-SE	Suedia
-SG	Singapur
-SH	Santa Helena
-SI	Eslovenia
-SJ	Svalbard eta Jan Mayen uharteak
-SK	Eslovakia
-SL	Sierra Leona
-SM	San Marino
-SN	Senegal
-SO	Somalia
-SR	Surinam
-SS	Hego Sudan
-ST	Sao Tome eta Principe
-SV	El Salvador
-SX	Sint Maarten
-SY	Siria
-SZ	Swazilandia
-TA	Tristan da Cunha
-TC	Turk eta Caico uharteak
-TD	Txad
-TF	Hegoaldeko lurralde frantsesak
-TG	Togo
-TH	Thailandia
-TJ	Tajikistan
-TK	Tokelau
-TL	Ekialdeko Timor
-TM	Turkmenistan
-TN	Tunisia
-TO	Tonga
-TR	Turkia
-TT	Trinidad eta Tobago
-TV	Tuvalu
-TW	Taiwan
-TZ	Tanzania
-UA	Ukraina
-UG	Uganda
-UM	Ameriketako Estatu Batuetako Kanpoaldeko Uharte Txikiak
-UN	Nazio Batuak
-US	Ameriketako Estatu Batuak
-UY	Uruguai
-UZ	Uzbekistan
-VA	Vatikano Hiria
-VC	Saint Vincent eta Grenadinak
-VE	Venezuela
-VG	Birjina uharte britainiarrak
-VI	Birjina uharte amerikarrak
-VN	Vietnam
-VU	Vanuatu
-WF	Wallis eta Futuna
-WS	Samoa
-XA	Sasiazentuak
-XB	Pseudobidia
-XK	Kosovo
-YE	Yemen
-YT	Mayotte
-ZA	Hegoafrika
-ZM	Zambia
-ZW	Zimbabwe
-ZZ	Eskualde ezezaguna

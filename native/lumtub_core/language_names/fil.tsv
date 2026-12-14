@@ -1,5 +1,356 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	mundo
+002	Africa
+003	Hilagang Amerika
+005	Timog Amerika
+009	Oceania
+011	Kanlurang Africa
+013	Gitnang Amerika
+014	Silangang Africa
+015	Hilagang Africa
+017	Gitnang Africa
+018	Katimugang Africa
+019	Americas
+021	Northern America
+029	Carribbean
+030	Silangang Asya
+034	Katimugang Asya
+035	Timog-Silangang Asya
+039	Katimugang Europe
+053	Australasia
+054	Melanesia
+057	Rehiyon ng Micronesia
+061	Polynesia
+142	Asya
+143	Gitnang Asya
+145	Kanlurang Asya
+150	Europe
+151	Silangang Europe
+154	Hilagang Europe
+155	Kanlurang Europe
+202	Sub-Saharan Africa
+419	Latin America
+AC	Acsencion island
+AD	Andorra
+AE	United Arab Emirates
+AF	Afghanistan
+AG	Antigua & Barbuda
+AI	Anguilla
+AL	Albania
+AM	Armenia
+AO	Angola
+AQ	Antarctica
+AR	Argentina
+AS	American Samoa
+AT	Austria
+AU	Australia
+AW	Aruba
+AX	Åland Islands
+AZ	Azerbaijan
+Adlm	Adlam
+Arab	Arabic
+Aran	Nastaliq
+Armn	Armenian
+BA	Bosnia and Herzegovina
+BB	Barbados
+BD	Bangladesh
+BE	Belgium
+BF	Burkina Faso
+BG	Bulgaria
+BH	Bahrain
+BI	Burundi
+BJ	Benin
+BL	St. Barthélemy
+BM	Bermuda
+BN	Brunei
+BO	Bolivia
+BQ	Caribbean Netherlands
+BR	Brazil
+BS	Bahamas
+BT	Bhutan
+BV	Bouvet Island
+BW	Botswana
+BY	Belarus
+BZ	Belize
+Beng	Bangla
+Bopo	Bopomofo
+Brai	Braille
+CA	Canada
+CC	Cocos (Keeling) Islands
+CD	Congo - Kinshasa
+CF	Central African Republic
+CG	Congo - Brazzaville
+CH	Switzerland
+CI	Côte d’Ivoire
+CK	Cook Islands
+CL	Chile
+CM	Cameroon
+CN	China
+CO	Colombia
+CP	Clipperton Island
+CQ	Sark
+CR	Costa Rica
+CU	Cuba
+CV	Cape Verde
+CW	Curaçao
+CX	Christmas Island
+CY	Cyprus
+CZ	Czechia
+Cakm	Chakma
+Cans	Unified Canadian Aboriginal Syllabics
+Cher	Cherokee
+Cyrl	Cyrillic
+DE	Germany
+DG	Diego Garcia
+DJ	Djibouti
+DK	Denmark
+DM	Dominica
+DO	Dominican Republic
+DZ	Algeria
+Deva	Devanagari
+EA	Ceuta & Melilla
+EC	Ecuador
+EE	Estonia
+EG	Egypt
+EH	Kanlurang Sahara
+ER	Eritrea
+ES	Spain
+ET	Ethiopia
+EU	European Union
+EZ	Eurozone
+Ethi	Ethiopic
+FI	Finland
+FJ	Fiji
+FK	Falkland Islands
+FM	Micronesia
+FO	Faroe Islands
+FR	France
+GA	Gabon
+GB	United Kingdom
+GD	Grenada
+GE	Georgia
+GF	French Guiana
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Greenland
+GM	Gambia
+GN	Guinea
+GP	Guadeloupe
+GQ	Equatorial Guinea
+GR	Greece
+GS	South Georgia & South Sandwich Islands
+GT	Guatemala
+GU	Guam
+GW	Guinea-Bissau
+GY	Guyana
+Geor	Georgian
+Grek	Greek
+Gujr	Gujarati
+Guru	Gurmukhi
+HK	Hong Kong SAR China
+HM	Heard & McDonald Islands
+HN	Honduras
+HR	Croatia
+HT	Haiti
+HU	Hungary
+Hanb	Han na may Bopomofo
+Hang	Hangul
+Hani	Han
+Hans	Pinasimple
+Hant	Tradisyonal
+Hebr	Hebrew
+Hira	Hiragana
+Hrkt	Japanese syllabaries
+IC	Canary Islands
+ID	Indonesia
+IE	Ireland
+IL	Israel
+IM	Isle of Man
+IN	India
+IO	British Indian Ocean Territory
+IQ	Iraq
+IR	Iran
+IS	Iceland
+IT	Italy
+JE	Jersey
+JM	Jamaica
+JO	Jordan
+JP	Japan
+Jpan	Japanese
+KE	Kenya
+KG	Kyrgyzstan
+KH	Cambodia
+KI	Kiribati
+KM	Comoros
+KN	St. Kitts & Nevis
+KP	Hilagang Korea
+KR	Timog Korea
+KW	Kuwait
+KY	Cayman Islands
+KZ	Kazakhstan
+Kana	Katakana
+Khmr	Khmer
+Knda	Kannada
+Kore	Korean
+LA	Laos
+LB	Lebanon
+LC	Saint Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Lithuania
+LU	Luxembourg
+LV	Latvia
+LY	Libya
+Laoo	Lao
+Latn	Latin
+MA	Morocco
+MC	Monaco
+MD	Moldova
+ME	Montenegro
+MF	Saint Martin
+MG	Madagascar
+MH	Marshall Islands
+MK	North Macedonia
+ML	Mali
+MM	Myanmar (Burma)
+MN	Mongolia
+MO	Macau SAR China
+MP	Northern Mariana Islands
+MQ	Martinique
+MR	Mauritania
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Maldives
+MW	Malawi
+MX	Mexico
+MY	Malaysia
+MZ	Mozambique
+Mlym	Malayalam
+Mong	Mongolian
+Mtei	Meitei Mayek
+Mymr	Myanmar
+NA	Namibia
+NC	New Caledonia
+NE	Niger
+NF	Norfolk Island
+NG	Nigeria
+NI	Nicaragua
+NL	Netherlands
+NO	Norway
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	New Zealand
+Nkoo	N’Ko
+OM	Oman
+Olck	Ol Chiki
+Orya	Odia
+PA	Panama
+PE	Peru
+PF	French Polynesia
+PG	Papua New Guinea
+PH	Pilipinas
+PK	Pakistan
+PL	Poland
+PM	St. Pierre & Miquelon
+PN	Pitcairn Islands
+PR	Puerto Rico
+PS	Palestinian Territories
+PT	Portugal
+PW	Palau
+PY	Paraguay
+QA	Qatar
+QO	Outlying Oceania
+RE	Réunion
+RO	Romania
+RS	Serbia
+RU	Russia
+RW	Rwanda
+Rohg	Hanifi
+SA	Saudi Arabia
+SB	Solomon Islands
+SC	Seychelles
+SD	Sudan
+SE	Sweden
+SG	Singapore
+SH	St. Helena
+SI	Slovenia
+SJ	Svalbard & Jan Mayen
+SK	Slovakia
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalia
+SR	Suriname
+SS	Timog Sudan
+ST	São Tomé & Príncipe
+SV	El Salvador
+SX	Sint Maarten
+SY	Syria
+SZ	Swaziland
+Sinh	Sinhala
+Sund	Sundanese
+Syrc	Syriac
+TA	Tristan de Cunha
+TC	Turks & Caicos Islands
+TD	Chad
+TF	French Southern Territories
+TG	Togo
+TH	Thailand
+TJ	Tajikistan
+TK	Tokelau
+TL	Timor-Leste
+TM	Turkmenistan
+TN	Tunisia
+TO	Tonga
+TR	Türkiye
+TT	Trinidad & Tobago
+TV	Tuvalu
+TW	Taiwan
+TZ	Tanzania
+Taml	Tamil
+Telu	Telugu
+Tfng	Tifinagh
+Thaa	Thaana
+Tibt	Tibetan
+UA	Ukraine
+UG	Uganda
+UM	U.S. Outlying Islands
+UN	United Nations
+US	Estados Unidos
+UY	Uruguay
+UZ	Uzbekistan
+VA	Vatican City
+VC	St. Vincent & Grenadines
+VE	Venezuela
+VG	British Virgin Islands
+VI	U.S. Virgin Islands
+VN	Vietnam
+VU	Vanuatu
+Vaii	Vai
+WF	Wallis & Futuna
+WS	Samoa
+XA	Mga Pseudo-Accent
+XB	Pseudo-Bidi
+XK	Kosovo
+YE	Yemen
+YT	Mayotte
+Yiii	Yi
+ZA	South Africa
+ZM	Zambia
+ZW	Zimbabwe
+ZZ	Hindi Kilalang Rehiyon
+Zmth	Mathematical Notation
+Zsye	Emoji
+Zsym	Mga Simbolo
+Zxxx	Hindi Nakasulat
+Zyyy	Karaniwan
+Zzzz	Hindi Kilalang Script
 aa	Afar
 ab	Abkhazian
 ace	Achinese
@@ -12,6 +363,7 @@ ain	Ainu
 ak	Akan
 ale	Aleut
 alt	Southern Altai
+alz	Alur
 am	Amharic
 an	Aragonese
 ann	Obolo
@@ -33,14 +385,19 @@ ba	Bashkir
 bal	Baluchi
 ban	Balinese
 bas	Basaa
+bbc	Batak Toba
+bci	Baoulé
 be	Belarusian
 bem	Bemba
+ber	Berber
+bew	Betawi
 bez	Bena
 bg	Bulgarian
 bgc	Haryanvi
 bgn	Kanlurang Balochi
 bho	Bhojpuri
 bi	Bislama
+bik	Bikol
 bin	Bini
 bla	Siksika
 blo	Anii
@@ -50,6 +407,9 @@ bo	Tibetan
 br	Breton
 brx	Bodo
 bs	Bosnian
+bts	Batak Simalungun
+btx	Batak Karo
+bua	Buriat
 bug	Buginese
 byn	Blin
 ca	Catalan
@@ -67,8 +427,10 @@ chr	Cherokee
 chy	Cheyenne
 ckb	Central Kurdish
 clc	Chilcotin
+cnh	Hakha Chin
 co	Corsican
 crg	Michif
+crh	Crimean Tatar
 crj	Southern East Cree
 crk	Plains Cree
 crl	Northern East Cree
@@ -88,12 +450,16 @@ de	German
 de-at	Austrian German
 de-ch	Swiss High German
 dgr	Dogrib
+dik	Timog-kanlurang Dinka
+din	Dinka
 dje	Zarma
 doi	Dogri
+dov	Dombe
 dsb	Lower Sorbian
 dua	Duala
 dv	Divehi
 dyo	Jola-Fonyi
+dyu	Dyula
 dz	Dzongkha
 dzg	Dazaga
 ebu	Embu
@@ -137,6 +503,7 @@ gez	Geez
 gil	Gilbertese
 gl	Galician
 gn	Guarani
+gom	Goan Konkani
 gor	Gorontalo
 gsw	Swiss German
 gu	Gujarati
@@ -152,6 +519,7 @@ hi	Hindi
 hil	Hiligaynon
 hmn	Hmong
 hr	Croatian
+hrx	Hunsrik
 hsb	Upper Sorbian
 ht	Haitian
 hu	Hungarian
@@ -174,6 +542,7 @@ is	Icelandic
 it	Italian
 iu	Inuktitut
 ja	Japanese
+jam	Jamaican Creole English
 jbo	Lojban
 jgo	Ngomba
 jmc	Machame
@@ -187,6 +556,7 @@ kbd	Kabardian
 kcg	Tyap
 kde	Makonde
 kea	Kabuverdianu
+kek	Q’eqchi’
 kfo	Koro
 kg	Kongo
 kgp	Kaingang
@@ -207,12 +577,14 @@ kok	Konkani
 kpe	Kpelle
 kr	Kanuri
 krc	Karachay-Balkar
+kri	Krio
 krl	Karelian
 kru	Kurukh
 ks	Kashmiri
 ksb	Shambala
 ksf	Bafia
 ksh	Colognian
+ktu	Kituba
 ku	Kurdish
 ku-menu-core	Kurdish
 ku-menu-extension	Kurmanji
@@ -240,6 +612,7 @@ loz	Lozi
 lrc	Hilagang Luri
 lsm	Saamia
 lt	Lithuanian
+ltg	Latgalian
 lu	Luba-Katanga
 lua	Luba-Lulua
 lun	Lunda
@@ -251,6 +624,7 @@ mad	Madurese
 mag	Magahi
 mai	Maithili
 mak	Makasar
+mam	Mam
 mas	Masai
 mdf	Moksha
 men	Mende
@@ -277,6 +651,7 @@ mua	Mundang
 mul	Maramihang wika
 mus	Creek
 mwl	Mirandese
+mwr	Marwari
 my	Burmese
 myv	Erzya
 mzn	Mazanderani
@@ -290,6 +665,7 @@ nds-nl	Low Saxon
 ne	Nepali
 new	Newari
 ng	Ndonga
+nhe	Silangang Huasteca Nahuatl
 nia	Nias
 niu	Niuean
 nl	Dutch
@@ -340,6 +716,7 @@ rn	Rundi
 ro	Romanian
 ro-md	Moldavian
 rof	Rombo
+rom	Romani
 ru	Russian
 rup	Aromanian
 rw	Kinyarwanda
@@ -384,6 +761,7 @@ st	Katimugang Sotho
 str	Straits Salish
 su	Sundanese
 suk	Sukuma
+sus	Susu
 sv	Swedish
 sw	Swahili
 sw-cd	Congo Swahili
@@ -392,6 +770,7 @@ syr	Syriac
 szl	Silesian
 ta	Tamil
 tce	Katimugang Tutchone
+tcy	Tulu
 te	Telugu
 tem	Timne
 teo	Teso
@@ -402,6 +781,7 @@ th	Thai
 tht	Tahltan
 ti	Tigrinya
 tig	Tigre
+tiv	Tiv
 tk	Turkmen
 tl	Tagalog
 tlh	Klingon
@@ -411,6 +791,7 @@ to	Tongan
 tok	Toki Pona
 tpi	Tok Pisin
 tr	Turkish
+trp	Kokborok
 trv	Taroko
 ts	Tsonga
 tt	Tatar
@@ -452,8 +833,10 @@ ybb	Yemba
 yi	Yiddish
 yo	Yoruba
 yrl	Nheengatu
+yua	Yucatec Maya
 yue	Cantonese
 za	Zhuang
+zap	Zapotec
 zgh	Standard Moroccan Tamazight
 zh	Chinese
 zh-hans	Simplified Chinese
@@ -462,354 +845,3 @@ zu	Zulu
 zun	Zuni
 zxx	Walang nilalaman na ukol sa wika
 zza	Zaza
-Adlm	Adlam
-Arab	Arabic
-Aran	Nastaliq
-Armn	Armenian
-Beng	Bangla
-Bopo	Bopomofo
-Brai	Braille
-Cakm	Chakma
-Cans	Unified Canadian Aboriginal Syllabics
-Cher	Cherokee
-Cyrl	Cyrillic
-Deva	Devanagari
-Ethi	Ethiopic
-Geor	Georgian
-Grek	Greek
-Gujr	Gujarati
-Guru	Gurmukhi
-Hanb	Han na may Bopomofo
-Hang	Hangul
-Hani	Han
-Hans	Pinasimple
-Hant	Tradisyonal
-Hebr	Hebrew
-Hira	Hiragana
-Hrkt	Japanese syllabaries
-Jpan	Japanese
-Kana	Katakana
-Khmr	Khmer
-Knda	Kannada
-Kore	Korean
-Laoo	Lao
-Latn	Latin
-Mlym	Malayalam
-Mong	Mongolian
-Mtei	Meitei Mayek
-Mymr	Myanmar
-Nkoo	N’Ko
-Olck	Ol Chiki
-Orya	Odia
-Rohg	Hanifi
-Sinh	Sinhala
-Sund	Sundanese
-Syrc	Syriac
-Taml	Tamil
-Telu	Telugu
-Tfng	Tifinagh
-Thaa	Thaana
-Tibt	Tibetan
-Vaii	Vai
-Yiii	Yi
-Zmth	Mathematical Notation
-Zsye	Emoji
-Zsym	Mga Simbolo
-Zxxx	Hindi Nakasulat
-Zyyy	Karaniwan
-Zzzz	Hindi Kilalang Script
-001	mundo
-002	Africa
-003	Hilagang Amerika
-005	Timog Amerika
-009	Oceania
-011	Kanlurang Africa
-013	Gitnang Amerika
-014	Silangang Africa
-015	Hilagang Africa
-017	Gitnang Africa
-018	Katimugang Africa
-019	Americas
-021	Northern America
-029	Carribbean
-030	Silangang Asya
-034	Katimugang Asya
-035	Timog-Silangang Asya
-039	Katimugang Europe
-053	Australasia
-054	Melanesia
-057	Rehiyon ng Micronesia
-061	Polynesia
-142	Asya
-143	Gitnang Asya
-145	Kanlurang Asya
-150	Europe
-151	Silangang Europe
-154	Hilagang Europe
-155	Kanlurang Europe
-202	Sub-Saharan Africa
-419	Latin America
-AC	Acsencion island
-AD	Andorra
-AE	United Arab Emirates
-AF	Afghanistan
-AG	Antigua & Barbuda
-AI	Anguilla
-AL	Albania
-AM	Armenia
-AO	Angola
-AQ	Antarctica
-AR	Argentina
-AS	American Samoa
-AT	Austria
-AU	Australia
-AW	Aruba
-AX	Åland Islands
-AZ	Azerbaijan
-BA	Bosnia and Herzegovina
-BB	Barbados
-BD	Bangladesh
-BE	Belgium
-BF	Burkina Faso
-BG	Bulgaria
-BH	Bahrain
-BI	Burundi
-BJ	Benin
-BL	St. Barthélemy
-BM	Bermuda
-BN	Brunei
-BO	Bolivia
-BQ	Caribbean Netherlands
-BR	Brazil
-BS	Bahamas
-BT	Bhutan
-BV	Bouvet Island
-BW	Botswana
-BY	Belarus
-BZ	Belize
-CA	Canada
-CC	Cocos (Keeling) Islands
-CD	Congo - Kinshasa
-CF	Central African Republic
-CG	Congo - Brazzaville
-CH	Switzerland
-CI	Côte d’Ivoire
-CK	Cook Islands
-CL	Chile
-CM	Cameroon
-CN	China
-CO	Colombia
-CP	Clipperton Island
-CQ	Sark
-CR	Costa Rica
-CU	Cuba
-CV	Cape Verde
-CW	Curaçao
-CX	Christmas Island
-CY	Cyprus
-CZ	Czechia
-DE	Germany
-DG	Diego Garcia
-DJ	Djibouti
-DK	Denmark
-DM	Dominica
-DO	Dominican Republic
-DZ	Algeria
-EA	Ceuta & Melilla
-EC	Ecuador
-EE	Estonia
-EG	Egypt
-EH	Kanlurang Sahara
-ER	Eritrea
-ES	Spain
-ET	Ethiopia
-EU	European Union
-EZ	Eurozone
-FI	Finland
-FJ	Fiji
-FK	Falkland Islands
-FM	Micronesia
-FO	Faroe Islands
-FR	France
-GA	Gabon
-GB	United Kingdom
-GD	Grenada
-GE	Georgia
-GF	French Guiana
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Greenland
-GM	Gambia
-GN	Guinea
-GP	Guadeloupe
-GQ	Equatorial Guinea
-GR	Greece
-GS	South Georgia & South Sandwich Islands
-GT	Guatemala
-GU	Guam
-GW	Guinea-Bissau
-GY	Guyana
-HK	Hong Kong SAR China
-HM	Heard & McDonald Islands
-HN	Honduras
-HR	Croatia
-HT	Haiti
-HU	Hungary
-IC	Canary Islands
-ID	Indonesia
-IE	Ireland
-IL	Israel
-IM	Isle of Man
-IN	India
-IO	British Indian Ocean Territory
-IQ	Iraq
-IR	Iran
-IS	Iceland
-IT	Italy
-JE	Jersey
-JM	Jamaica
-JO	Jordan
-JP	Japan
-KE	Kenya
-KG	Kyrgyzstan
-KH	Cambodia
-KI	Kiribati
-KM	Comoros
-KN	St. Kitts & Nevis
-KP	Hilagang Korea
-KR	Timog Korea
-KW	Kuwait
-KY	Cayman Islands
-KZ	Kazakhstan
-LA	Laos
-LB	Lebanon
-LC	Saint Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Lithuania
-LU	Luxembourg
-LV	Latvia
-LY	Libya
-MA	Morocco
-MC	Monaco
-MD	Moldova
-ME	Montenegro
-MF	Saint Martin
-MG	Madagascar
-MH	Marshall Islands
-MK	North Macedonia
-ML	Mali
-MM	Myanmar (Burma)
-MN	Mongolia
-MO	Macau SAR China
-MP	Northern Mariana Islands
-MQ	Martinique
-MR	Mauritania
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Maldives
-MW	Malawi
-MX	Mexico
-MY	Malaysia
-MZ	Mozambique
-NA	Namibia
-NC	New Caledonia
-NE	Niger
-NF	Norfolk Island
-NG	Nigeria
-NI	Nicaragua
-NL	Netherlands
-NO	Norway
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	New Zealand
-OM	Oman
-PA	Panama
-PE	Peru
-PF	French Polynesia
-PG	Papua New Guinea
-PH	Pilipinas
-PK	Pakistan
-PL	Poland
-PM	St. Pierre & Miquelon
-PN	Pitcairn Islands
-PR	Puerto Rico
-PS	Palestinian Territories
-PT	Portugal
-PW	Palau
-PY	Paraguay
-QA	Qatar
-QO	Outlying Oceania
-RE	Réunion
-RO	Romania
-RS	Serbia
-RU	Russia
-RW	Rwanda
-SA	Saudi Arabia
-SB	Solomon Islands
-SC	Seychelles
-SD	Sudan
-SE	Sweden
-SG	Singapore
-SH	St. Helena
-SI	Slovenia
-SJ	Svalbard & Jan Mayen
-SK	Slovakia
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalia
-SR	Suriname
-SS	Timog Sudan
-ST	São Tomé & Príncipe
-SV	El Salvador
-SX	Sint Maarten
-SY	Syria
-SZ	Swaziland
-TA	Tristan de Cunha
-TC	Turks & Caicos Islands
-TD	Chad
-TF	French Southern Territories
-TG	Togo
-TH	Thailand
-TJ	Tajikistan
-TK	Tokelau
-TL	Timor-Leste
-TM	Turkmenistan
-TN	Tunisia
-TO	Tonga
-TR	Türkiye
-TT	Trinidad & Tobago
-TV	Tuvalu
-TW	Taiwan
-TZ	Tanzania
-UA	Ukraine
-UG	Uganda
-UM	U.S. Outlying Islands
-UN	United Nations
-US	Estados Unidos
-UY	Uruguay
-UZ	Uzbekistan
-VA	Vatican City
-VC	St. Vincent & Grenadines
-VE	Venezuela
-VG	British Virgin Islands
-VI	U.S. Virgin Islands
-VN	Vietnam
-VU	Vanuatu
-WF	Wallis & Futuna
-WS	Samoa
-XA	Mga Pseudo-Accent
-XB	Pseudo-Bidi
-XK	Kosovo
-YE	Yemen
-YT	Mayotte
-ZA	South Africa
-ZM	Zambia
-ZW	Zimbabwe
-ZZ	Hindi Kilalang Rehiyon

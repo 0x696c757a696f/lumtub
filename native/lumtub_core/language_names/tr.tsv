@@ -1,5 +1,468 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	Dünya
+002	Afrika
+003	Kuzey Amerika
+005	Güney Amerika
+009	Okyanusya
+011	Batı Afrika
+013	Orta Amerika
+014	Doğu Afrika
+015	Kuzey Afrika
+017	Orta Afrika
+018	Afrika’nın Güneyi
+019	Amerika
+021	Amerika’nın Kuzeyi
+029	Karayipler
+030	Doğu Asya
+034	Güney Asya
+035	Güneydoğu Asya
+039	Güney Avrupa
+053	Avustralasya
+054	Melanezya
+057	Mikronezya Bölgesi
+061	Polinezya
+142	Asya
+143	Orta Asya
+145	Batı Asya
+150	Avrupa
+151	Doğu Avrupa
+154	Kuzey Avrupa
+155	Batı Avrupa
+202	Sahra Altı Afrika
+419	Latin Amerika
+AC	Ascension Adası
+AD	Andorra
+AE	Birleşik Arap Emirlikleri
+AF	Afganistan
+AG	Antigua ve Barbuda
+AI	Anguilla
+AL	Arnavutluk
+AM	Ermenistan
+AO	Angola
+AQ	Antarktika
+AR	Arjantin
+AS	Amerikan Samoası
+AT	Avusturya
+AU	Avustralya
+AW	Aruba
+AX	Åland Adaları
+AZ	Azerbaycan
+Adlm	Adlam
+Afak	Afaka
+Aghb	Kafkas Albanyası
+Arab	Arap
+Aran	Nestâlik
+Armi	İmparatorluk Aramicesi
+Armn	Ermeni
+Avst	Avesta
+BA	Bosna-Hersek
+BB	Barbados
+BD	Bangladeş
+BE	Belçika
+BF	Burkina Faso
+BG	Bulgaristan
+BH	Bahreyn
+BI	Burundi
+BJ	Benin
+BL	Saint Barthelemy
+BM	Bermuda
+BN	Brunei
+BO	Bolivya
+BQ	Karayip Hollandası
+BR	Brezilya
+BS	Bahamalar
+BT	Butan
+BV	Bouvet Adası
+BW	Botsvana
+BY	Belarus
+BZ	Belize
+Bali	Bali Dili
+Bamu	Bamum
+Bass	Bassa Vah
+Batk	Batak
+Beng	Bengal
+Blis	Blis Sembolleri
+Bopo	Bopomofo
+Brah	Brahmi
+Brai	Braille
+Bugi	Bugis
+Buhd	Buhid
+CA	Kanada
+CC	Cocos (Keeling) Adaları
+CD	Kongo - Kinşasa
+CF	Orta Afrika Cumhuriyeti
+CG	Kongo - Brazavil
+CH	İsviçre
+CI	Côte d’Ivoire
+CK	Cook Adaları
+CL	Şili
+CM	Kamerun
+CN	Çin
+CO	Kolombiya
+CP	Clipperton Adası
+CQ	Sark
+CR	Kosta Rika
+CU	Küba
+CV	Cabo Verde
+CW	Curaçao
+CX	Christmas Adası
+CY	Kıbrıs
+CZ	Çekya
+Cakm	Chakma
+Cans	UCAS
+Cari	Karya
+Cher	Çeroki
+Cirt	Cirth
+Copt	Kıpti
+Cprt	Kıbrıs
+Cyrl	Kiril
+Cyrs	Eski Kilise Slavcası Kiril
+DE	Almanya
+DG	Diego Garcia
+DJ	Cibuti
+DK	Danimarka
+DM	Dominika
+DO	Dominik Cumhuriyeti
+DZ	Cezayir
+Deva	Devanagari
+Dsrt	Deseret
+Dupl	Duployé Stenografi
+EA	Ceuta ve Melilla
+EC	Ekvador
+EE	Estonya
+EG	Mısır
+EH	Batı Sahra
+ER	Eritre
+ES	İspanya
+ET	Etiyopya
+EU	Avrupa Birliği
+EZ	Euro Bölgesi
+Egyd	Demotik Mısır
+Egyh	Hiyeratik Mısır
+Egyp	Mısır Hiyeroglifleri
+Elba	Elbasan
+Ethi	Etiyopya
+FI	Finlandiya
+FJ	Fiji
+FK	Falkland Adaları
+FM	Mikronezya
+FO	Faroe Adaları
+FR	Fransa
+GA	Gabon
+GB	Birleşik Krallık
+GD	Grenada
+GE	Gürcistan
+GF	Fransız Guyanası
+GG	Guernsey
+GH	Gana
+GI	Cebelitarık
+GL	Grönland
+GM	Gambiya
+GN	Gine
+GP	Guadeloupe
+GQ	Ekvator Ginesi
+GR	Yunanistan
+GS	Güney Georgia ve Güney Sandwich Adaları
+GT	Guatemala
+GU	Guam
+GW	Gine-Bissau
+GY	Guyana
+Geok	Hutsuri Gürcü
+Geor	Gürcü
+Glag	Glagolit
+Goth	Gotik
+Gran	Grantha
+Grek	Yunan
+Gujr	Gücerat
+Guru	Gurmukhi
+HK	Çin Hong Kong ÖİB
+HM	Heard Adası ve McDonald Adaları
+HN	Honduras
+HR	Hırvatistan
+HT	Haiti
+HU	Macaristan
+Hanb	Han - Bopomofo
+Hang	Hangıl
+Hani	Han
+Hano	Hanunoo
+Hans	Basitleştirilmiş
+Hant	Geleneksel
+Hebr	İbrani
+Hira	Hiragana
+Hluw	Anadolu Hiyeroglifleri
+Hmng	Pahavh Hmong
+Hrkt	Japon hece alfabeleri
+Hung	Eski Macar
+IC	Kanarya Adaları
+ID	Endonezya
+IE	İrlanda
+IL	İsrail
+IM	Man Adası
+IN	Hindistan
+IO	Britanya Hint Okyanusu Toprakları
+IQ	Irak
+IR	İran
+IS	İzlanda
+IT	İtalya
+Inds	Indus
+Ital	Eski İtalyan
+JE	Jersey
+JM	Jamaika
+JO	Ürdün
+JP	Japonya
+Java	Cava Dili
+Jpan	Japon
+Jurc	Jurchen
+KE	Kenya
+KG	Kırgızistan
+KH	Kamboçya
+KI	Kiribati
+KM	Komorlar
+KN	Saint Kitts ve Nevis
+KP	Kuzey Kore
+KR	Güney Kore
+KW	Kuveyt
+KY	Cayman Adaları
+KZ	Kazakistan
+Kali	Kayah Li
+Kana	Katakana
+Khar	Kharoshthi
+Khmr	Kmer
+Khoj	Khojki
+Knda	Kannada
+Kore	Korece
+Kpel	Kpelle
+Kthi	Kaithi
+LA	Laos
+LB	Lübnan
+LC	Saint Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberya
+LS	Lesotho
+LT	Litvanya
+LU	Lüksemburg
+LV	Letonya
+LY	Libya
+Lana	Lanna
+Laoo	Lao
+Latf	Fraktur Latin
+Latg	Gael Latin
+Latn	Latin
+Lepc	Lepcha
+Limb	Limbu
+Lina	Lineer A
+Linb	Lineer B
+Lisu	Fraser
+Loma	Loma
+Lyci	Likya
+Lydi	Lidya
+MA	Fas
+MC	Monako
+MD	Moldova
+ME	Karadağ
+MF	Saint Martin
+MG	Madagaskar
+MH	Marshall Adaları
+MK	Kuzey Makedonya
+ML	Mali
+MM	Myanmar (Burma)
+MN	Moğolistan
+MO	Çin Makao ÖİB
+MP	Kuzey Mariana Adaları
+MQ	Martinik
+MR	Moritanya
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Maldivler
+MW	Malavi
+MX	Meksika
+MY	Malezya
+MZ	Mozambik
+Mahj	Mahajani
+Mand	Manden
+Mani	Maniheist
+Maya	Maya Hiyeroglifleri
+Mend	Mende
+Merc	Meroitik El Yazısı
+Mero	Meroitik
+Mlym	Malayalam
+Mong	Moğol
+Moon	Moon
+Mroo	Mro
+Mtei	Meitei Mayek
+Mymr	Burma
+NA	Namibya
+NC	Yeni Kaledonya
+NE	Nijer
+NF	Norfolk Adası
+NG	Nijerya
+NI	Nikaragua
+NL	Hollanda
+NO	Norveç
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Yeni Zelanda
+Narb	Eski Kuzey Arap
+Nbat	Nebati
+Nkgb	Naksi Geba
+Nkoo	N’Ko
+Nshu	Nüshu
+OM	Umman
+Ogam	Ogham
+Olck	Ol Chiki
+Orkh	Orhun
+Orya	Oriya
+Osma	Osmanya
+PA	Panama
+PE	Peru
+PF	Fransız Polinezyası
+PG	Papua Yeni Gine
+PH	Filipinler
+PK	Pakistan
+PL	Polonya
+PM	Saint Pierre ve Miquelon
+PN	Pitcairn Adaları
+PR	Porto Riko
+PS	Filistin Bölgeleri
+PT	Portekiz
+PW	Palau
+PY	Paraguay
+Palm	Palmira
+Pauc	Pau Cin Hau
+Perm	Eski Permik
+Phag	Phags-pa
+Phli	Pehlevi Kitabe Dili
+Phlp	Psalter Pehlevi
+Phlv	Kitap Pehlevi Dili
+Phnx	Fenike
+Plrd	Pollard Fonetik
+Prti	Partça Kitabe Dili
+QA	Katar
+QO	Uzak Okyanusya
+Qaag	Zawgyi
+RE	Reunion
+RO	Romanya
+RS	Sırbistan
+RU	Rusya
+RW	Ruanda
+Rjng	Rejang
+Rohg	Hanifi
+Roro	Rongorongo
+Runr	Runik
+SA	Suudi Arabistan
+SB	Solomon Adaları
+SC	Seyşeller
+SD	Sudan
+SE	İsveç
+SG	Singapur
+SH	Saint Helena
+SI	Slovenya
+SJ	Svalbard ve Jan Mayen
+SK	Slovakya
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somali
+SR	Surinam
+SS	Güney Sudan
+ST	Sao Tome ve Principe
+SV	El Salvador
+SX	Sint Maarten
+SY	Suriye
+SZ	Esvatini
+Samr	Samarit
+Sara	Sarati
+Sarb	Eski Güney Arap
+Saur	Saurashtra
+Sgnw	İşaret Dili
+Shaw	Shavian
+Shrd	Sharada
+Sidd	Siddham
+Sind	Khudabadi
+Sinh	Seylan
+Sora	Sora Sompeng
+Sund	Sunda
+Sylo	Syloti Nagri
+Syrc	Süryani
+Syre	Estrangela Süryani
+Syrj	Batı Süryani
+Syrn	Doğu Süryani
+TA	Tristan da Cunha
+TC	Turks ve Caicos Adaları
+TD	Çad
+TF	Fransız Güney Toprakları
+TG	Togo
+TH	Tayland
+TJ	Tacikistan
+TK	Tokelau
+TL	Timor-Leste
+TM	Türkmenistan
+TN	Tunus
+TO	Tonga
+TR	Türkiye
+TT	Trinidad ve Tobago
+TV	Tuvalu
+TW	Tayvan
+TZ	Tanzanya
+Tagb	Tagbanva
+Takr	Takri
+Tale	Tai Le
+Talu	New Tai Lue
+Taml	Tamil
+Tang	Tangut
+Tavt	Tai Viet
+Telu	Telugu
+Teng	Tengvar
+Tfng	Tifinag
+Tglg	Takalot
+Thaa	Thaana
+Thai	Tay
+Tibt	Tibet
+Tirh	Tirhuta
+UA	Ukrayna
+UG	Uganda
+UM	ABD Küçük Harici Adaları
+UN	Birleşmiş Milletler
+US	Amerika Birleşik Devletleri
+UY	Uruguay
+UZ	Özbekistan
+Ugar	Ugarit Çivi Yazısı
+VA	Vatikan
+VC	Saint Vincent ve Grenadinler
+VE	Venezuela
+VG	Britanya Virjin Adaları
+VI	ABD Virjin Adaları
+VN	Vietnam
+VU	Vanuatu
+Vaii	Vai
+Visp	Konuşma Sesleri Çizimlemesi
+WF	Wallis ve Futuna
+WS	Samoa
+Wara	Varang Kshiti
+Wole	Woleai
+XA	Psödo Aksanlar
+XB	Psödo Bidi
+XK	Kosova
+Xpeo	Eski Fars
+Xsux	Sümer-Akad Çivi Yazısı
+YE	Yemen
+YT	Mayotte
+Yiii	Yi
+ZA	Güney Afrika
+ZM	Zambiya
+ZW	Zimbabve
+ZZ	Bilinmeyen Bölge
+Zinh	Kalıtsal
+Zmth	Matematiksel Gösterim
+Zsye	Emoji
+Zsym	Sembol
+Zxxx	Yazılı Olmayan
+Zyyy	Ortak
+Zzzz	Bilinmeyen Alfabe
 aa	Afar
 ab	Abhazca
 ace	Açece
@@ -18,6 +481,7 @@ akz	Alabamaca
 ale	Aleut dili
 aln	Gheg Arnavutçası
 alt	Güney Altayca
+alz	alurca
 am	Amharca
 an	Aragonca
 ang	Eski İngilizce
@@ -53,9 +517,11 @@ bas	Basa Dili
 bax	Bamun
 bbc	Batak Toba
 bbj	Ghomala
+bci	baule
 be	Belarusça
 bej	Beja dili
 bem	Bemba
+ber	berberice
 bew	Betawi
 bez	Bena
 bfd	Bafut
@@ -82,6 +548,8 @@ brh	Brohice
 brx	Bodo
 bs	Boşnakça
 bss	Akoose
+bts	batak simalungun
+btx	batak karo
 bua	Buryatça
 bug	Bugis
 bum	Bulu
@@ -108,6 +576,7 @@ chr	Çerokice
 chy	Şayence
 ckb	Orta Kürtçe
 clc	Çilkotince
+cnh	hakha çin dili
 co	Korsikaca
 cop	Kıptice
 cps	Capiznon
@@ -136,9 +605,11 @@ de-ch	İsviçre Yüksek Almancası
 del	Delaware
 den	Slavey dili
 dgr	Dogrib
+dik	güneybatı dinka dili
 din	Dinka dili
 dje	Zarma
 doi	Dogri
+dov	dombe
 dsb	Aşağı Sorbça
 dtp	Orta Kadazan
 dua	Duala
@@ -209,6 +680,7 @@ glk	Gilanice
 gmh	Ortaçağ Yüksek Almancası
 gn	Guarani dili
 goh	Eski Yüksek Almanca
+gom	Goa Konkanicesi
 gon	Gondi dili
 gor	Gorontalo dili
 got	Gotça
@@ -234,6 +706,7 @@ hit	Hititçe
 hmn	Hmong
 ho	Hiri Motu
 hr	Hırvatça
+hrx	hunsrikçe
 hsb	Yukarı Sorbça
 hsn	Xiang Çincesi
 ht	Haiti Kreyolu
@@ -279,6 +752,7 @@ kbl	Kanembu
 kcg	Tyap
 kde	Makonde
 kea	Kabuverdianu
+kek	kekçi
 ken	Kenyang
 kfo	Koro
 kg	Kongo dili
@@ -312,6 +786,7 @@ ks	Keşmir dili
 ksb	Şambala
 ksf	Bafia
 ksh	Köln lehçesi
+ktu	kituba
 ku	Kürtçe
 ku-menu-core	Kürtçe
 ku-menu-extension	Kurmanci
@@ -361,6 +836,7 @@ maf	Mafa
 mag	Magahi
 mai	Maithili
 mak	Makasar
+mam	mam
 man	Mandingo
 mas	Masai
 mde	Maba
@@ -410,6 +886,7 @@ nds-nl	Aşağı Saksonca
 ne	Nepalce
 new	Nevari
 ng	Ndonga
+nhe	doğu huasteca nahuatlı
 nia	Nias
 niu	Niue dili
 njo	Ao Naga
@@ -587,6 +1064,7 @@ tog	Nyasa Tonga
 tok	Toki Pona
 tpi	Tok Pisin
 tr	Türkçe
+trp	kokborok
 tru	Turoyo
 trv	Taroko
 ts	Tsonga
@@ -642,6 +1120,7 @@ ybb	Yemba
 yi	Yidiş
 yo	Yorubaca
 yrl	Nheengatu
+yua	Yucatan Mayacası
 yue	Kantonca
 za	Zhuangca
 zap	Zapotek dili
@@ -656,466 +1135,3 @@ zu	Zuluca
 zun	Zunice
 zxx	Dilbilim içeriği yok
 zza	Zazaca
-Adlm	Adlam
-Afak	Afaka
-Aghb	Kafkas Albanyası
-Arab	Arap
-Aran	Nestâlik
-Armi	İmparatorluk Aramicesi
-Armn	Ermeni
-Avst	Avesta
-Bali	Bali Dili
-Bamu	Bamum
-Bass	Bassa Vah
-Batk	Batak
-Beng	Bengal
-Blis	Blis Sembolleri
-Bopo	Bopomofo
-Brah	Brahmi
-Brai	Braille
-Bugi	Bugis
-Buhd	Buhid
-Cakm	Chakma
-Cans	UCAS
-Cari	Karya
-Cher	Çeroki
-Cirt	Cirth
-Copt	Kıpti
-Cprt	Kıbrıs
-Cyrl	Kiril
-Cyrs	Eski Kilise Slavcası Kiril
-Deva	Devanagari
-Dsrt	Deseret
-Dupl	Duployé Stenografi
-Egyd	Demotik Mısır
-Egyh	Hiyeratik Mısır
-Egyp	Mısır Hiyeroglifleri
-Elba	Elbasan
-Ethi	Etiyopya
-Geok	Hutsuri Gürcü
-Geor	Gürcü
-Glag	Glagolit
-Goth	Gotik
-Gran	Grantha
-Grek	Yunan
-Gujr	Gücerat
-Guru	Gurmukhi
-Hanb	Han - Bopomofo
-Hang	Hangıl
-Hani	Han
-Hano	Hanunoo
-Hans	Basitleştirilmiş
-Hant	Geleneksel
-Hebr	İbrani
-Hira	Hiragana
-Hluw	Anadolu Hiyeroglifleri
-Hmng	Pahavh Hmong
-Hrkt	Japon hece alfabeleri
-Hung	Eski Macar
-Inds	Indus
-Ital	Eski İtalyan
-Java	Cava Dili
-Jpan	Japon
-Jurc	Jurchen
-Kali	Kayah Li
-Kana	Katakana
-Khar	Kharoshthi
-Khmr	Kmer
-Khoj	Khojki
-Knda	Kannada
-Kore	Korece
-Kpel	Kpelle
-Kthi	Kaithi
-Lana	Lanna
-Laoo	Lao
-Latf	Fraktur Latin
-Latg	Gael Latin
-Latn	Latin
-Lepc	Lepcha
-Limb	Limbu
-Lina	Lineer A
-Linb	Lineer B
-Lisu	Fraser
-Loma	Loma
-Lyci	Likya
-Lydi	Lidya
-Mahj	Mahajani
-Mand	Manden
-Mani	Maniheist
-Maya	Maya Hiyeroglifleri
-Mend	Mende
-Merc	Meroitik El Yazısı
-Mero	Meroitik
-Mlym	Malayalam
-Mong	Moğol
-Moon	Moon
-Mroo	Mro
-Mtei	Meitei Mayek
-Mymr	Burma
-Narb	Eski Kuzey Arap
-Nbat	Nebati
-Nkgb	Naksi Geba
-Nkoo	N’Ko
-Nshu	Nüshu
-Ogam	Ogham
-Olck	Ol Chiki
-Orkh	Orhun
-Orya	Oriya
-Osma	Osmanya
-Palm	Palmira
-Pauc	Pau Cin Hau
-Perm	Eski Permik
-Phag	Phags-pa
-Phli	Pehlevi Kitabe Dili
-Phlp	Psalter Pehlevi
-Phlv	Kitap Pehlevi Dili
-Phnx	Fenike
-Plrd	Pollard Fonetik
-Prti	Partça Kitabe Dili
-Qaag	Zawgyi
-Rjng	Rejang
-Rohg	Hanifi
-Roro	Rongorongo
-Runr	Runik
-Samr	Samarit
-Sara	Sarati
-Sarb	Eski Güney Arap
-Saur	Saurashtra
-Sgnw	İşaret Dili
-Shaw	Shavian
-Shrd	Sharada
-Sidd	Siddham
-Sind	Khudabadi
-Sinh	Seylan
-Sora	Sora Sompeng
-Sund	Sunda
-Sylo	Syloti Nagri
-Syrc	Süryani
-Syre	Estrangela Süryani
-Syrj	Batı Süryani
-Syrn	Doğu Süryani
-Tagb	Tagbanva
-Takr	Takri
-Tale	Tai Le
-Talu	New Tai Lue
-Taml	Tamil
-Tang	Tangut
-Tavt	Tai Viet
-Telu	Telugu
-Teng	Tengvar
-Tfng	Tifinag
-Tglg	Takalot
-Thaa	Thaana
-Thai	Tay
-Tibt	Tibet
-Tirh	Tirhuta
-Ugar	Ugarit Çivi Yazısı
-Vaii	Vai
-Visp	Konuşma Sesleri Çizimlemesi
-Wara	Varang Kshiti
-Wole	Woleai
-Xpeo	Eski Fars
-Xsux	Sümer-Akad Çivi Yazısı
-Yiii	Yi
-Zinh	Kalıtsal
-Zmth	Matematiksel Gösterim
-Zsye	Emoji
-Zsym	Sembol
-Zxxx	Yazılı Olmayan
-Zyyy	Ortak
-Zzzz	Bilinmeyen Alfabe
-001	Dünya
-002	Afrika
-003	Kuzey Amerika
-005	Güney Amerika
-009	Okyanusya
-011	Batı Afrika
-013	Orta Amerika
-014	Doğu Afrika
-015	Kuzey Afrika
-017	Orta Afrika
-018	Afrika’nın Güneyi
-019	Amerika
-021	Amerika’nın Kuzeyi
-029	Karayipler
-030	Doğu Asya
-034	Güney Asya
-035	Güneydoğu Asya
-039	Güney Avrupa
-053	Avustralasya
-054	Melanezya
-057	Mikronezya Bölgesi
-061	Polinezya
-142	Asya
-143	Orta Asya
-145	Batı Asya
-150	Avrupa
-151	Doğu Avrupa
-154	Kuzey Avrupa
-155	Batı Avrupa
-202	Sahra Altı Afrika
-419	Latin Amerika
-AC	Ascension Adası
-AD	Andorra
-AE	Birleşik Arap Emirlikleri
-AF	Afganistan
-AG	Antigua ve Barbuda
-AI	Anguilla
-AL	Arnavutluk
-AM	Ermenistan
-AO	Angola
-AQ	Antarktika
-AR	Arjantin
-AS	Amerikan Samoası
-AT	Avusturya
-AU	Avustralya
-AW	Aruba
-AX	Åland Adaları
-AZ	Azerbaycan
-BA	Bosna-Hersek
-BB	Barbados
-BD	Bangladeş
-BE	Belçika
-BF	Burkina Faso
-BG	Bulgaristan
-BH	Bahreyn
-BI	Burundi
-BJ	Benin
-BL	Saint Barthelemy
-BM	Bermuda
-BN	Brunei
-BO	Bolivya
-BQ	Karayip Hollandası
-BR	Brezilya
-BS	Bahamalar
-BT	Butan
-BV	Bouvet Adası
-BW	Botsvana
-BY	Belarus
-BZ	Belize
-CA	Kanada
-CC	Cocos (Keeling) Adaları
-CD	Kongo - Kinşasa
-CF	Orta Afrika Cumhuriyeti
-CG	Kongo - Brazavil
-CH	İsviçre
-CI	Côte d’Ivoire
-CK	Cook Adaları
-CL	Şili
-CM	Kamerun
-CN	Çin
-CO	Kolombiya
-CP	Clipperton Adası
-CQ	Sark
-CR	Kosta Rika
-CU	Küba
-CV	Cabo Verde
-CW	Curaçao
-CX	Christmas Adası
-CY	Kıbrıs
-CZ	Çekya
-DE	Almanya
-DG	Diego Garcia
-DJ	Cibuti
-DK	Danimarka
-DM	Dominika
-DO	Dominik Cumhuriyeti
-DZ	Cezayir
-EA	Ceuta ve Melilla
-EC	Ekvador
-EE	Estonya
-EG	Mısır
-EH	Batı Sahra
-ER	Eritre
-ES	İspanya
-ET	Etiyopya
-EU	Avrupa Birliği
-EZ	Euro Bölgesi
-FI	Finlandiya
-FJ	Fiji
-FK	Falkland Adaları
-FM	Mikronezya
-FO	Faroe Adaları
-FR	Fransa
-GA	Gabon
-GB	Birleşik Krallık
-GD	Grenada
-GE	Gürcistan
-GF	Fransız Guyanası
-GG	Guernsey
-GH	Gana
-GI	Cebelitarık
-GL	Grönland
-GM	Gambiya
-GN	Gine
-GP	Guadeloupe
-GQ	Ekvator Ginesi
-GR	Yunanistan
-GS	Güney Georgia ve Güney Sandwich Adaları
-GT	Guatemala
-GU	Guam
-GW	Gine-Bissau
-GY	Guyana
-HK	Çin Hong Kong ÖİB
-HM	Heard Adası ve McDonald Adaları
-HN	Honduras
-HR	Hırvatistan
-HT	Haiti
-HU	Macaristan
-IC	Kanarya Adaları
-ID	Endonezya
-IE	İrlanda
-IL	İsrail
-IM	Man Adası
-IN	Hindistan
-IO	Britanya Hint Okyanusu Toprakları
-IQ	Irak
-IR	İran
-IS	İzlanda
-IT	İtalya
-JE	Jersey
-JM	Jamaika
-JO	Ürdün
-JP	Japonya
-KE	Kenya
-KG	Kırgızistan
-KH	Kamboçya
-KI	Kiribati
-KM	Komorlar
-KN	Saint Kitts ve Nevis
-KP	Kuzey Kore
-KR	Güney Kore
-KW	Kuveyt
-KY	Cayman Adaları
-KZ	Kazakistan
-LA	Laos
-LB	Lübnan
-LC	Saint Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberya
-LS	Lesotho
-LT	Litvanya
-LU	Lüksemburg
-LV	Letonya
-LY	Libya
-MA	Fas
-MC	Monako
-MD	Moldova
-ME	Karadağ
-MF	Saint Martin
-MG	Madagaskar
-MH	Marshall Adaları
-MK	Kuzey Makedonya
-ML	Mali
-MM	Myanmar (Burma)
-MN	Moğolistan
-MO	Çin Makao ÖİB
-MP	Kuzey Mariana Adaları
-MQ	Martinik
-MR	Moritanya
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Maldivler
-MW	Malavi
-MX	Meksika
-MY	Malezya
-MZ	Mozambik
-NA	Namibya
-NC	Yeni Kaledonya
-NE	Nijer
-NF	Norfolk Adası
-NG	Nijerya
-NI	Nikaragua
-NL	Hollanda
-NO	Norveç
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Yeni Zelanda
-OM	Umman
-PA	Panama
-PE	Peru
-PF	Fransız Polinezyası
-PG	Papua Yeni Gine
-PH	Filipinler
-PK	Pakistan
-PL	Polonya
-PM	Saint Pierre ve Miquelon
-PN	Pitcairn Adaları
-PR	Porto Riko
-PS	Filistin Bölgeleri
-PT	Portekiz
-PW	Palau
-PY	Paraguay
-QA	Katar
-QO	Uzak Okyanusya
-RE	Reunion
-RO	Romanya
-RS	Sırbistan
-RU	Rusya
-RW	Ruanda
-SA	Suudi Arabistan
-SB	Solomon Adaları
-SC	Seyşeller
-SD	Sudan
-SE	İsveç
-SG	Singapur
-SH	Saint Helena
-SI	Slovenya
-SJ	Svalbard ve Jan Mayen
-SK	Slovakya
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somali
-SR	Surinam
-SS	Güney Sudan
-ST	Sao Tome ve Principe
-SV	El Salvador
-SX	Sint Maarten
-SY	Suriye
-SZ	Esvatini
-TA	Tristan da Cunha
-TC	Turks ve Caicos Adaları
-TD	Çad
-TF	Fransız Güney Toprakları
-TG	Togo
-TH	Tayland
-TJ	Tacikistan
-TK	Tokelau
-TL	Timor-Leste
-TM	Türkmenistan
-TN	Tunus
-TO	Tonga
-TR	Türkiye
-TT	Trinidad ve Tobago
-TV	Tuvalu
-TW	Tayvan
-TZ	Tanzanya
-UA	Ukrayna
-UG	Uganda
-UM	ABD Küçük Harici Adaları
-UN	Birleşmiş Milletler
-US	Amerika Birleşik Devletleri
-UY	Uruguay
-UZ	Özbekistan
-VA	Vatikan
-VC	Saint Vincent ve Grenadinler
-VE	Venezuela
-VG	Britanya Virjin Adaları
-VI	ABD Virjin Adaları
-VN	Vietnam
-VU	Vanuatu
-WF	Wallis ve Futuna
-WS	Samoa
-XA	Psödo Aksanlar
-XB	Psödo Bidi
-XK	Kosova
-YE	Yemen
-YT	Mayotte
-ZA	Güney Afrika
-ZM	Zambiya
-ZW	Zimbabve
-ZZ	Bilinmeyen Bölge

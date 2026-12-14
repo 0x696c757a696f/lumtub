@@ -128,9 +128,9 @@ void main() {
     expect(SubtitleOption.languageName('os', 'Ossetic'), '奥塞梯语');
     expect(SubtitleOption.languageName('sr-Latn'), '塞尔维亚语（拉丁文）');
     expect(SubtitleOption.languageName('iw'), '希伯来语');
-    // Latin has no CLDR names: Lumtub's own translation, else English.
+    // Latin has no CLDR names: Lumtub's own table names them.
     setLanguage(const AppLanguage('la'));
-    expect(SubtitleOption.languageName('pam'), 'Pampanga');
+    expect(SubtitleOption.languageName('pam'), 'Pampangica');
     // A tag no language list knows keeps YouTube's name with its code.
     expect(SubtitleOption.languageName('xyz', 'Something'), 'Something · xyz');
   });

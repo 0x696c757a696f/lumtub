@@ -1,5 +1,515 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	world
+002	Africa
+003	North America
+005	South America
+009	Oceania
+011	Western Africa
+013	Central America
+014	Eastern Africa
+015	Northern Africa
+017	Middle Africa
+018	Southern Africa
+019	Americas
+021	Northern America
+029	Caribbean
+030	Eastern Asia
+034	Southern Asia
+035	Southeast Asia
+039	Southern Europe
+053	Australasia
+054	Melanesia
+057	Micronesian Region
+061	Polynesia
+142	Asia
+143	Central Asia
+145	Western Asia
+150	Europe
+151	Eastern Europe
+154	Northern Europe
+155	Western Europe
+202	Sub-Saharan Africa
+419	Latin America
+AC	Ascension Island
+AD	Andorra
+AE	United Arab Emirates
+AF	Afghanistan
+AG	Antigua & Barbuda
+AI	Anguilla
+AL	Albania
+AM	Armenia
+AO	Angola
+AQ	Antarctica
+AR	Argentina
+AS	American Samoa
+AT	Austria
+AU	Australia
+AW	Aruba
+AX	Åland Islands
+AZ	Azerbaijan
+Adlm	Adlam
+Afak	Afaka
+Aghb	Caucasian Albanian
+Ahom	Ahom
+Arab	Arabic
+Aran	Nastaliq
+Armi	Imperial Aramaic
+Armn	Armenian
+Avst	Avestan
+BA	Bosnia & Herzegovina
+BB	Barbados
+BD	Bangladesh
+BE	Belgium
+BF	Burkina Faso
+BG	Bulgaria
+BH	Bahrain
+BI	Burundi
+BJ	Benin
+BL	St. Barthélemy
+BM	Bermuda
+BN	Brunei
+BO	Bolivia
+BQ	Caribbean Netherlands
+BR	Brazil
+BS	Bahamas
+BT	Bhutan
+BV	Bouvet Island
+BW	Botswana
+BY	Belarus
+BZ	Belize
+Bali	Balinese
+Bamu	Bamum
+Bass	Bassa Vah
+Batk	Batak
+Beng	Bangla
+Berf	Beria Erfe
+Bhks	Bhaiksuki
+Blis	Blissymbols
+Bopo	Bopomofo
+Brah	Brahmi
+Brai	Braille
+Bugi	Buginese
+Buhd	Buhid
+CA	Canada
+CC	Cocos (Keeling) Islands
+CD	Congo - Kinshasa
+CF	Central African Republic
+CG	Congo - Brazzaville
+CH	Switzerland
+CI	Côte d’Ivoire
+CK	Cook Islands
+CL	Chile
+CM	Cameroon
+CN	China
+CO	Colombia
+CP	Clipperton Island
+CQ	Sark
+CR	Costa Rica
+CU	Cuba
+CV	Cape Verde
+CW	Curaçao
+CX	Christmas Island
+CY	Cyprus
+CZ	Czechia
+Cakm	Chakma
+Cans	Unified Canadian Aboriginal Syllabics
+Cari	Carian
+Cham	Cham
+Cher	Cherokee
+Chrs	Chorasmian
+Cirt	Cirth
+Copt	Coptic
+Cpmn	Cypro-Minoan
+Cprt	Cypriot
+Cyrl	Cyrillic
+Cyrs	Old Church Slavonic Cyrillic
+DE	Germany
+DG	Diego Garcia
+DJ	Djibouti
+DK	Denmark
+DM	Dominica
+DO	Dominican Republic
+DZ	Algeria
+Deva	Devanagari
+Diak	Dives Akuru
+Dogr	Dogra
+Dsrt	Deseret
+Dupl	Duployan shorthand
+EA	Ceuta & Melilla
+EC	Ecuador
+EE	Estonia
+EG	Egypt
+EH	Western Sahara
+ER	Eritrea
+ES	Spain
+ET	Ethiopia
+EU	European Union
+EZ	Eurozone
+Egyd	Egyptian demotic
+Egyh	Egyptian hieratic
+Egyp	Egyptian hieroglyphs
+Elba	Elbasan
+Elym	Elymaic
+Ethi	Ethiopic
+FI	Finland
+FJ	Fiji
+FK	Falkland Islands
+FM	Micronesia
+FO	Faroe Islands
+FR	France
+GA	Gabon
+GB	United Kingdom
+GD	Grenada
+GE	Georgia
+GF	French Guiana
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Greenland
+GM	Gambia
+GN	Guinea
+GP	Guadeloupe
+GQ	Equatorial Guinea
+GR	Greece
+GS	South Georgia & South Sandwich Islands
+GT	Guatemala
+GU	Guam
+GW	Guinea-Bissau
+GY	Guyana
+Gara	Garay
+Geok	Georgian Khutsuri
+Geor	Georgian
+Glag	Glagolitic
+Gong	Gunjala Gondi
+Gonm	Masaram Gondi
+Goth	Gothic
+Gran	Grantha
+Grek	Greek
+Gujr	Gujarati
+Gukh	Gurung Khema
+Guru	Gurmukhi
+HK	Hong Kong SAR China
+HM	Heard Island & McDonald Islands
+HN	Honduras
+HR	Croatia
+HT	Haiti
+HU	Hungary
+Hanb	Han with Bopomofo
+Hang	Hangul
+Hani	Han
+Hano	Hanunoo
+Hans	Simplified
+Hant	Traditional
+Hatr	Hatran
+Hebr	Hebrew
+Hira	Hiragana
+Hluw	Anatolian Hieroglyphs
+Hmng	Pahawh Hmong
+Hmnp	Nyiakeng Puachue Hmong
+Hrkt	Japanese syllabaries
+Hung	Old Hungarian
+IC	Canary Islands
+ID	Indonesia
+IE	Ireland
+IL	Israel
+IM	Isle of Man
+IN	India
+IO	British Indian Ocean Territory
+IQ	Iraq
+IR	Iran
+IS	Iceland
+IT	Italy
+Inds	Indus
+Ital	Old Italic
+JE	Jersey
+JM	Jamaica
+JO	Jordan
+JP	Japan
+Jamo	Jamo
+Java	Javanese
+Jpan	Japanese
+Jurc	Jurchen
+KE	Kenya
+KG	Kyrgyzstan
+KH	Cambodia
+KI	Kiribati
+KM	Comoros
+KN	St. Kitts & Nevis
+KP	North Korea
+KR	South Korea
+KW	Kuwait
+KY	Cayman Islands
+KZ	Kazakhstan
+Kali	Kayah Li
+Kana	Katakana
+Kawi	Kawi
+Khar	Kharoshthi
+Khmr	Khmer
+Khoj	Khojki
+Kits	Khitan small script
+Knda	Kannada
+Kore	Korean
+Kpel	Kpelle
+Krai	Kirat Rai
+Kthi	Kaithi
+LA	Laos
+LB	Lebanon
+LC	St. Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Lithuania
+LU	Luxembourg
+LV	Latvia
+LY	Libya
+Lana	Lanna
+Laoo	Lao
+Latf	Fraktur Latin
+Latg	Gaelic Latin
+Latn	Latin
+Lepc	Lepcha
+Limb	Limbu
+Lina	Linear A
+Linb	Linear B
+Lisu	Fraser
+Loma	Loma
+Lyci	Lycian
+Lydi	Lydian
+MA	Morocco
+MC	Monaco
+MD	Moldova
+ME	Montenegro
+MF	St. Martin
+MG	Madagascar
+MH	Marshall Islands
+MK	North Macedonia
+ML	Mali
+MM	Myanmar (Burma)
+MN	Mongolia
+MO	Macao SAR China
+MP	Northern Mariana Islands
+MQ	Martinique
+MR	Mauritania
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Maldives
+MW	Malawi
+MX	Mexico
+MY	Malaysia
+MZ	Mozambique
+Mahj	Mahajani
+Maka	Makasar
+Mand	Mandaean
+Mani	Manichaean
+Marc	Marchen
+Maya	Mayan hieroglyphs
+Medf	Medefaidrin
+Mend	Mende
+Merc	Meroitic Cursive
+Mero	Meroitic
+Mlym	Malayalam
+Modi	Modi
+Mong	Mongolian
+Moon	Moon
+Mroo	Mro
+Mtei	Meitei Mayek
+Mult	Multani
+Mymr	Myanmar
+NA	Namibia
+NC	New Caledonia
+NE	Niger
+NF	Norfolk Island
+NG	Nigeria
+NI	Nicaragua
+NL	Netherlands
+NO	Norway
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	New Zealand
+Nagm	Nag Mundari
+Nand	Nandinagari
+Narb	Old North Arabian
+Nbat	Nabataean
+Newa	Newa
+Nkgb	Naxi Geba
+Nkoo	N’Ko
+Nshu	Nüshu
+OM	Oman
+Ogam	Ogham
+Olck	Ol Chiki
+Onao	Ol Onal
+Orkh	Orkhon
+Orya	Odia
+Osge	Osage
+Osma	Osmanya
+Ougr	Old Uyghur
+PA	Panama
+PE	Peru
+PF	French Polynesia
+PG	Papua New Guinea
+PH	Philippines
+PK	Pakistan
+PL	Poland
+PM	St. Pierre & Miquelon
+PN	Pitcairn Islands
+PR	Puerto Rico
+PS	Palestinian Territories
+PT	Portugal
+PW	Palau
+PY	Paraguay
+Palm	Palmyrene
+Pauc	Pau Cin Hau
+Pcun	Proto-Cuneiform
+Perm	Old Permic
+Phag	Phags-pa
+Phli	Inscriptional Pahlavi
+Phlp	Psalter Pahlavi
+Phlv	Book Pahlavi
+Phnx	Phoenician
+Plrd	Pollard Phonetic
+Prti	Inscriptional Parthian
+QA	Qatar
+QO	Outlying Oceania
+Qaag	Zawgyi
+RE	Réunion
+RO	Romania
+RS	Serbia
+RU	Russia
+RW	Rwanda
+Rjng	Rejang
+Rohg	Hanifi
+Roro	Rongorongo
+Runr	Runic
+SA	Saudi Arabia
+SB	Solomon Islands
+SC	Seychelles
+SD	Sudan
+SE	Sweden
+SG	Singapore
+SH	St. Helena, Ascension & Tristan da Cunha
+SI	Slovenia
+SJ	Svalbard & Jan Mayen
+SK	Slovakia
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalia
+SR	Suriname
+SS	South Sudan
+ST	São Tomé & Príncipe
+SV	El Salvador
+SX	Sint Maarten
+SY	Syria
+SZ	Eswatini
+Samr	Samaritan
+Sara	Sarati
+Sarb	Old South Arabian
+Saur	Sourashtra
+Seal	Seal
+Sgnw	SignWriting
+Shaw	Shavian
+Shrd	Sharada
+Sidd	Siddham
+Sidt	Sidetic
+Sind	Khudawadi
+Sinh	Sinhala
+Sogd	Sogdian
+Sogo	Old Sogdian
+Sora	Sora Sompeng
+Soyo	Soyombo
+Sund	Sundanese
+Sunu	Sunuwar
+Sylo	Syloti Nagri
+Syrc	Syriac
+Syre	Estrangelo Syriac
+Syrj	Western Syriac
+Syrn	Eastern Syriac
+TA	Tristan da Cunha
+TC	Turks & Caicos Islands
+TD	Chad
+TF	French Southern and Antarctic Lands
+TG	Togo
+TH	Thailand
+TJ	Tajikistan
+TK	Tokelau
+TL	Timor-Leste
+TM	Turkmenistan
+TN	Tunisia
+TO	Tonga
+TR	Türkiye
+TT	Trinidad & Tobago
+TV	Tuvalu
+TW	Taiwan
+TZ	Tanzania
+Tagb	Tagbanwa
+Takr	Takri
+Tale	Tai Le
+Talu	New Tai Lue
+Taml	Tamil
+Tang	Tangut
+Tavt	Tai Viet
+Tayo	Tai Yo
+Telu	Telugu
+Teng	Tengwar
+Tfng	Tifinagh
+Tglg	Tagalog
+Thaa	Thaana
+Thai	Thai
+Tibt	Tibetan
+Tirh	Tirhuta
+Tnsa	Tangsa
+Todr	Todhri
+Tols	Tolong Siki
+Toto	Toto
+Tutg	Tulu-Tigalari
+UA	Ukraine
+UG	Uganda
+UM	U.S. Outlying Islands
+UN	United Nations
+US	United States
+UY	Uruguay
+UZ	Uzbekistan
+Ugar	Ugaritic
+VA	Vatican City
+VC	St. Vincent & Grenadines
+VE	Venezuela
+VG	British Virgin Islands
+VI	U.S. Virgin Islands
+VN	Vietnam
+VU	Vanuatu
+Vaii	Vai
+Visp	Visible Speech
+Vith	Vithkuqi
+WF	Wallis & Futuna
+WS	Samoa
+Wara	Varang Kshiti
+Wcho	Wancho
+Wole	Woleai
+XA	Pseudo-Accents
+XB	Pseudo-Bidi
+XK	Kosovo
+Xpeo	Old Persian
+Xsux	Sumero-Akkadian Cuneiform
+YE	Yemen
+YT	Mayotte
+Yezi	Yezidi
+Yiii	Yi
+ZA	South Africa
+ZM	Zambia
+ZW	Zimbabwe
+ZZ	Unknown Region
+Zanb	Zanabazar Square
+Zinh	Inherited
+Zmth	Mathematical Notation
+Zsye	Emoji
+Zsym	Symbols
+Zxxx	Unwritten
+Zyyy	Common
+Zzzz	Unknown Script
 aa	Afar
 ab	Abkhazian
 ace	Acehnese
@@ -18,6 +528,7 @@ akz	Alabama
 ale	Aleut
 aln	Gheg Albanian
 alt	Southern Altai
+alz	Alur
 am	Amharic
 an	Aragonese
 ang	Old English
@@ -53,9 +564,11 @@ bas	Basaa
 bax	Bamun
 bbc	Batak Toba
 bbj	Ghomala
+bci	Baoulé
 be	Belarusian
 bej	Beja
 bem	Bemba
+ber	Berber
 bew	Betawi
 bez	Bena
 bfd	Bafut
@@ -83,6 +596,8 @@ brh	Brahui
 brx	Bodo
 bs	Bosnian
 bss	Akoose
+bts	Batak Simalungun
+btx	Batak Karo
 bua	Buriat
 bug	Buginese
 bum	Bulu
@@ -112,6 +627,7 @@ ckb	Central Kurdish
 ckb-menu-core	Kurdish
 ckb-menu-extension	Central
 clc	Chilcotin
+cnh	Hakha Chin
 co	Corsican
 cop	Coptic
 cps	Capiznon
@@ -140,9 +656,11 @@ de-ch	Swiss High German
 del	Delaware
 den	Slave
 dgr	Dogrib
+dik	Southwestern Dinka
 din	Dinka
 dje	Zarma
 doi	Dogri
+dov	Dombe
 dsb	Lower Sorbian
 dtp	Central Dusun
 dua	Duala
@@ -213,6 +731,7 @@ glk	Gilaki
 gmh	Middle High German
 gn	Guarani
 goh	Old High German
+gom	Goan Konkani
 gon	Gondi
 gor	Gorontalo
 got	Gothic
@@ -240,6 +759,7 @@ hmn	Hmong
 hnj	Hmong Njua
 ho	Hiri Motu
 hr	Croatian
+hrx	Hunsrik
 hsb	Upper Sorbian
 hsn	Xiang Chinese
 ht	Haitian Creole
@@ -319,6 +839,7 @@ ks	Kashmiri
 ksb	Shambala
 ksf	Bafia
 ksh	Colognian
+ktu	Kituba
 ku	Kurdish
 ku-menu-core	Kurdish
 ku-menu-extension	Kurmanji
@@ -369,6 +890,7 @@ maf	Mafa
 mag	Magahi
 mai	Maithili
 mak	Makasar
+mam	Mam
 man	Mandingo
 mas	Masai
 mde	Maba
@@ -419,6 +941,7 @@ nds-nl	Low Saxon
 ne	Nepali
 new	Newari
 ng	Ndonga
+nhe	Eastern Huasteca Nahuatl
 nia	Nias
 niu	Niuean
 njo	Ao Naga
@@ -604,6 +1127,7 @@ tog	Nyasa Tonga
 tok	Toki Pona
 tpi	Tok Pisin
 tr	Turkish
+trp	Kokborok
 tru	Turoyo
 trv	Taroko
 trw	Torwali
@@ -660,6 +1184,7 @@ ybb	Yemba
 yi	Yiddish
 yo	Yoruba
 yrl	Nheengatu
+yua	Yucatec Maya
 yue	Cantonese
 za	Zhuang
 zap	Zapotec
@@ -674,513 +1199,3 @@ zu	Zulu
 zun	Zuni
 zxx	No linguistic content
 zza	Zaza
-Adlm	Adlam
-Afak	Afaka
-Aghb	Caucasian Albanian
-Ahom	Ahom
-Arab	Arabic
-Aran	Nastaliq
-Armi	Imperial Aramaic
-Armn	Armenian
-Avst	Avestan
-Bali	Balinese
-Bamu	Bamum
-Bass	Bassa Vah
-Batk	Batak
-Beng	Bangla
-Berf	Beria Erfe
-Bhks	Bhaiksuki
-Blis	Blissymbols
-Bopo	Bopomofo
-Brah	Brahmi
-Brai	Braille
-Bugi	Buginese
-Buhd	Buhid
-Cakm	Chakma
-Cans	Unified Canadian Aboriginal Syllabics
-Cari	Carian
-Cham	Cham
-Cher	Cherokee
-Chrs	Chorasmian
-Cirt	Cirth
-Copt	Coptic
-Cpmn	Cypro-Minoan
-Cprt	Cypriot
-Cyrl	Cyrillic
-Cyrs	Old Church Slavonic Cyrillic
-Deva	Devanagari
-Diak	Dives Akuru
-Dogr	Dogra
-Dsrt	Deseret
-Dupl	Duployan shorthand
-Egyd	Egyptian demotic
-Egyh	Egyptian hieratic
-Egyp	Egyptian hieroglyphs
-Elba	Elbasan
-Elym	Elymaic
-Ethi	Ethiopic
-Gara	Garay
-Geok	Georgian Khutsuri
-Geor	Georgian
-Glag	Glagolitic
-Gong	Gunjala Gondi
-Gonm	Masaram Gondi
-Goth	Gothic
-Gran	Grantha
-Grek	Greek
-Gujr	Gujarati
-Gukh	Gurung Khema
-Guru	Gurmukhi
-Hanb	Han with Bopomofo
-Hang	Hangul
-Hani	Han
-Hano	Hanunoo
-Hans	Simplified
-Hant	Traditional
-Hatr	Hatran
-Hebr	Hebrew
-Hira	Hiragana
-Hluw	Anatolian Hieroglyphs
-Hmng	Pahawh Hmong
-Hmnp	Nyiakeng Puachue Hmong
-Hrkt	Japanese syllabaries
-Hung	Old Hungarian
-Inds	Indus
-Ital	Old Italic
-Jamo	Jamo
-Java	Javanese
-Jpan	Japanese
-Jurc	Jurchen
-Kali	Kayah Li
-Kana	Katakana
-Kawi	Kawi
-Khar	Kharoshthi
-Khmr	Khmer
-Khoj	Khojki
-Kits	Khitan small script
-Knda	Kannada
-Kore	Korean
-Kpel	Kpelle
-Krai	Kirat Rai
-Kthi	Kaithi
-Lana	Lanna
-Laoo	Lao
-Latf	Fraktur Latin
-Latg	Gaelic Latin
-Latn	Latin
-Lepc	Lepcha
-Limb	Limbu
-Lina	Linear A
-Linb	Linear B
-Lisu	Fraser
-Loma	Loma
-Lyci	Lycian
-Lydi	Lydian
-Mahj	Mahajani
-Maka	Makasar
-Mand	Mandaean
-Mani	Manichaean
-Marc	Marchen
-Maya	Mayan hieroglyphs
-Medf	Medefaidrin
-Mend	Mende
-Merc	Meroitic Cursive
-Mero	Meroitic
-Mlym	Malayalam
-Modi	Modi
-Mong	Mongolian
-Moon	Moon
-Mroo	Mro
-Mtei	Meitei Mayek
-Mult	Multani
-Mymr	Myanmar
-Nagm	Nag Mundari
-Nand	Nandinagari
-Narb	Old North Arabian
-Nbat	Nabataean
-Newa	Newa
-Nkgb	Naxi Geba
-Nkoo	N’Ko
-Nshu	Nüshu
-Ogam	Ogham
-Olck	Ol Chiki
-Onao	Ol Onal
-Orkh	Orkhon
-Orya	Odia
-Osge	Osage
-Osma	Osmanya
-Ougr	Old Uyghur
-Palm	Palmyrene
-Pauc	Pau Cin Hau
-Pcun	Proto-Cuneiform
-Perm	Old Permic
-Phag	Phags-pa
-Phli	Inscriptional Pahlavi
-Phlp	Psalter Pahlavi
-Phlv	Book Pahlavi
-Phnx	Phoenician
-Plrd	Pollard Phonetic
-Prti	Inscriptional Parthian
-Qaag	Zawgyi
-Rjng	Rejang
-Rohg	Hanifi
-Roro	Rongorongo
-Runr	Runic
-Samr	Samaritan
-Sara	Sarati
-Sarb	Old South Arabian
-Saur	Sourashtra
-Seal	Seal
-Sgnw	SignWriting
-Shaw	Shavian
-Shrd	Sharada
-Sidd	Siddham
-Sidt	Sidetic
-Sind	Khudawadi
-Sinh	Sinhala
-Sogd	Sogdian
-Sogo	Old Sogdian
-Sora	Sora Sompeng
-Soyo	Soyombo
-Sund	Sundanese
-Sunu	Sunuwar
-Sylo	Syloti Nagri
-Syrc	Syriac
-Syre	Estrangelo Syriac
-Syrj	Western Syriac
-Syrn	Eastern Syriac
-Tagb	Tagbanwa
-Takr	Takri
-Tale	Tai Le
-Talu	New Tai Lue
-Taml	Tamil
-Tang	Tangut
-Tavt	Tai Viet
-Tayo	Tai Yo
-Telu	Telugu
-Teng	Tengwar
-Tfng	Tifinagh
-Tglg	Tagalog
-Thaa	Thaana
-Thai	Thai
-Tibt	Tibetan
-Tirh	Tirhuta
-Tnsa	Tangsa
-Todr	Todhri
-Tols	Tolong Siki
-Toto	Toto
-Tutg	Tulu-Tigalari
-Ugar	Ugaritic
-Vaii	Vai
-Visp	Visible Speech
-Vith	Vithkuqi
-Wara	Varang Kshiti
-Wcho	Wancho
-Wole	Woleai
-Xpeo	Old Persian
-Xsux	Sumero-Akkadian Cuneiform
-Yezi	Yezidi
-Yiii	Yi
-Zanb	Zanabazar Square
-Zinh	Inherited
-Zmth	Mathematical Notation
-Zsye	Emoji
-Zsym	Symbols
-Zxxx	Unwritten
-Zyyy	Common
-Zzzz	Unknown Script
-001	world
-002	Africa
-003	North America
-005	South America
-009	Oceania
-011	Western Africa
-013	Central America
-014	Eastern Africa
-015	Northern Africa
-017	Middle Africa
-018	Southern Africa
-019	Americas
-021	Northern America
-029	Caribbean
-030	Eastern Asia
-034	Southern Asia
-035	Southeast Asia
-039	Southern Europe
-053	Australasia
-054	Melanesia
-057	Micronesian Region
-061	Polynesia
-142	Asia
-143	Central Asia
-145	Western Asia
-150	Europe
-151	Eastern Europe
-154	Northern Europe
-155	Western Europe
-202	Sub-Saharan Africa
-419	Latin America
-AC	Ascension Island
-AD	Andorra
-AE	United Arab Emirates
-AF	Afghanistan
-AG	Antigua & Barbuda
-AI	Anguilla
-AL	Albania
-AM	Armenia
-AO	Angola
-AQ	Antarctica
-AR	Argentina
-AS	American Samoa
-AT	Austria
-AU	Australia
-AW	Aruba
-AX	Åland Islands
-AZ	Azerbaijan
-BA	Bosnia & Herzegovina
-BB	Barbados
-BD	Bangladesh
-BE	Belgium
-BF	Burkina Faso
-BG	Bulgaria
-BH	Bahrain
-BI	Burundi
-BJ	Benin
-BL	St. Barthélemy
-BM	Bermuda
-BN	Brunei
-BO	Bolivia
-BQ	Caribbean Netherlands
-BR	Brazil
-BS	Bahamas
-BT	Bhutan
-BV	Bouvet Island
-BW	Botswana
-BY	Belarus
-BZ	Belize
-CA	Canada
-CC	Cocos (Keeling) Islands
-CD	Congo - Kinshasa
-CF	Central African Republic
-CG	Congo - Brazzaville
-CH	Switzerland
-CI	Côte d’Ivoire
-CK	Cook Islands
-CL	Chile
-CM	Cameroon
-CN	China
-CO	Colombia
-CP	Clipperton Island
-CQ	Sark
-CR	Costa Rica
-CU	Cuba
-CV	Cape Verde
-CW	Curaçao
-CX	Christmas Island
-CY	Cyprus
-CZ	Czechia
-DE	Germany
-DG	Diego Garcia
-DJ	Djibouti
-DK	Denmark
-DM	Dominica
-DO	Dominican Republic
-DZ	Algeria
-EA	Ceuta & Melilla
-EC	Ecuador
-EE	Estonia
-EG	Egypt
-EH	Western Sahara
-ER	Eritrea
-ES	Spain
-ET	Ethiopia
-EU	European Union
-EZ	Eurozone
-FI	Finland
-FJ	Fiji
-FK	Falkland Islands
-FM	Micronesia
-FO	Faroe Islands
-FR	France
-GA	Gabon
-GB	United Kingdom
-GD	Grenada
-GE	Georgia
-GF	French Guiana
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Greenland
-GM	Gambia
-GN	Guinea
-GP	Guadeloupe
-GQ	Equatorial Guinea
-GR	Greece
-GS	South Georgia & South Sandwich Islands
-GT	Guatemala
-GU	Guam
-GW	Guinea-Bissau
-GY	Guyana
-HK	Hong Kong SAR China
-HM	Heard Island & McDonald Islands
-HN	Honduras
-HR	Croatia
-HT	Haiti
-HU	Hungary
-IC	Canary Islands
-ID	Indonesia
-IE	Ireland
-IL	Israel
-IM	Isle of Man
-IN	India
-IO	British Indian Ocean Territory
-IQ	Iraq
-IR	Iran
-IS	Iceland
-IT	Italy
-JE	Jersey
-JM	Jamaica
-JO	Jordan
-JP	Japan
-KE	Kenya
-KG	Kyrgyzstan
-KH	Cambodia
-KI	Kiribati
-KM	Comoros
-KN	St. Kitts & Nevis
-KP	North Korea
-KR	South Korea
-KW	Kuwait
-KY	Cayman Islands
-KZ	Kazakhstan
-LA	Laos
-LB	Lebanon
-LC	St. Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Lithuania
-LU	Luxembourg
-LV	Latvia
-LY	Libya
-MA	Morocco
-MC	Monaco
-MD	Moldova
-ME	Montenegro
-MF	St. Martin
-MG	Madagascar
-MH	Marshall Islands
-MK	North Macedonia
-ML	Mali
-MM	Myanmar (Burma)
-MN	Mongolia
-MO	Macao SAR China
-MP	Northern Mariana Islands
-MQ	Martinique
-MR	Mauritania
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Maldives
-MW	Malawi
-MX	Mexico
-MY	Malaysia
-MZ	Mozambique
-NA	Namibia
-NC	New Caledonia
-NE	Niger
-NF	Norfolk Island
-NG	Nigeria
-NI	Nicaragua
-NL	Netherlands
-NO	Norway
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	New Zealand
-OM	Oman
-PA	Panama
-PE	Peru
-PF	French Polynesia
-PG	Papua New Guinea
-PH	Philippines
-PK	Pakistan
-PL	Poland
-PM	St. Pierre & Miquelon
-PN	Pitcairn Islands
-PR	Puerto Rico
-PS	Palestinian Territories
-PT	Portugal
-PW	Palau
-PY	Paraguay
-QA	Qatar
-QO	Outlying Oceania
-RE	Réunion
-RO	Romania
-RS	Serbia
-RU	Russia
-RW	Rwanda
-SA	Saudi Arabia
-SB	Solomon Islands
-SC	Seychelles
-SD	Sudan
-SE	Sweden
-SG	Singapore
-SH	St. Helena, Ascension & Tristan da Cunha
-SI	Slovenia
-SJ	Svalbard & Jan Mayen
-SK	Slovakia
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalia
-SR	Suriname
-SS	South Sudan
-ST	São Tomé & Príncipe
-SV	El Salvador
-SX	Sint Maarten
-SY	Syria
-SZ	Eswatini
-TA	Tristan da Cunha
-TC	Turks & Caicos Islands
-TD	Chad
-TF	French Southern and Antarctic Lands
-TG	Togo
-TH	Thailand
-TJ	Tajikistan
-TK	Tokelau
-TL	Timor-Leste
-TM	Turkmenistan
-TN	Tunisia
-TO	Tonga
-TR	Türkiye
-TT	Trinidad & Tobago
-TV	Tuvalu
-TW	Taiwan
-TZ	Tanzania
-UA	Ukraine
-UG	Uganda
-UM	U.S. Outlying Islands
-UN	United Nations
-US	United States
-UY	Uruguay
-UZ	Uzbekistan
-VA	Vatican City
-VC	St. Vincent & Grenadines
-VE	Venezuela
-VG	British Virgin Islands
-VI	U.S. Virgin Islands
-VN	Vietnam
-VU	Vanuatu
-WF	Wallis & Futuna
-WS	Samoa
-XA	Pseudo-Accents
-XB	Pseudo-Bidi
-XK	Kosovo
-YE	Yemen
-YT	Mayotte
-ZA	South Africa
-ZM	Zambia
-ZW	Zimbabwe
-ZZ	Unknown Region

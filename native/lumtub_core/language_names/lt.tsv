@@ -1,5 +1,469 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	pasaulis
+002	Afrika
+003	Šiaurės Amerika
+005	Pietų Amerika
+009	Okeanija
+011	Vakarų Afrika
+013	Centrinė Amerika
+014	Rytų Afrika
+015	Šiaurės Afrika
+017	Vidurio Afrika
+018	Pietinė Afrika
+019	Amerika
+021	Šiaurinė Amerika
+029	Karibai
+030	Rytų Azija
+034	Pietų Azija
+035	Pietryčių Azija
+039	Pietų Europa
+053	Australazija
+054	Melanezija
+057	Mikronezijos regionas
+061	Polinezija
+142	Azija
+143	Centrinė Azija
+145	Vakarų Azija
+150	Europa
+151	Rytų Europa
+154	Šiaurės Europa
+155	Vakarų Europa
+202	Užsachario Afrika
+419	Lotynų Amerika
+AC	Dangun Žengimo sala
+AD	Andora
+AE	Jungtiniai Arabų Emyratai
+AF	Afganistanas
+AG	Antigva ir Barbuda
+AI	Angilija
+AL	Albanija
+AM	Armėnija
+AO	Angola
+AQ	Antarktida
+AR	Argentina
+AS	Amerikos Samoa
+AT	Austrija
+AU	Australija
+AW	Aruba
+AX	Alandų Salos
+AZ	Azerbaidžanas
+Adlm	ADLAM
+Afak	Afaka
+Aghb	Kaukazo Albanijos
+Arab	arabų
+Aran	Nastalik
+Armi	imperinė aramaikų
+Armn	armėnų
+Avst	avestano
+BA	Bosnija ir Hercegovina
+BB	Barbadosas
+BD	Bangladešas
+BE	Belgija
+BF	Burkina Fasas
+BG	Bulgarija
+BH	Bahreinas
+BI	Burundis
+BJ	Beninas
+BL	Sen Bartelemi
+BM	Bermuda
+BN	Brunėjus
+BO	Bolivija
+BQ	Karibų Nyderlandai
+BR	Brazilija
+BS	Bahamos
+BT	Butanas
+BV	Buvė Sala
+BW	Botsvana
+BY	Baltarusija
+BZ	Belizas
+Bali	Baliečių
+Bamu	Bamum
+Bass	Bassa Vah
+Batk	batak
+Beng	bengalų
+Blis	„Bliss“ simboliai
+Bopo	bopomofo
+Brah	brahmi
+Brai	brailio
+Bugi	buginezų
+Buhd	buhid
+CA	Kanada
+CC	Kokosų (Kilingo) Salos
+CD	Kongas-Kinšasa
+CF	Centrinės Afrikos Respublika
+CG	Kongas-Brazavilis
+CH	Šveicarija
+CI	Dramblio Kaulo Krantas
+CK	Kuko Salos
+CL	Čilė
+CM	Kamerūnas
+CN	Kinija
+CO	Kolumbija
+CP	Klipertono sala
+CQ	Sarkas
+CR	Kosta Rika
+CU	Kuba
+CV	Žaliasis Kyšulys
+CW	Kiurasao
+CX	Kalėdų Sala
+CY	Kipras
+CZ	Čekija
+Cakm	čakma
+Cans	suvienodinti Kanados aborigenų silabiniai
+Cari	karių
+Cham	čam
+Cher	čerokių
+Cirt	kirt
+Copt	koptų
+Cprt	kipro
+Cyrl	kirilica
+Cyrs	senoji bažnytinė slavų kirilica
+DE	Vokietija
+DG	Diego Garsija
+DJ	Džibutis
+DK	Danija
+DM	Dominika
+DO	Dominikos Respublika
+DZ	Alžyras
+Deva	devanagari
+Dsrt	deseretas
+Dupl	Duplojė stenografija
+EA	Seuta ir Melila
+EC	Ekvadoras
+EE	Estija
+EG	Egiptas
+EH	Vakarų Sachara
+ER	Eritrėja
+ES	Ispanija
+ET	Etiopija
+EU	Europos Sąjunga
+EZ	euro zona
+Egyd	Egipto liaudies
+Egyh	Egipto žynių
+Egyp	egipto hieroglifai
+Elba	Elbasano
+Ethi	etiopų
+FI	Suomija
+FJ	Fidžis
+FK	Folklando salos
+FM	Mikronezija
+FO	Farerų Salos
+FR	Prancūzija
+GA	Gabonas
+GB	Jungtinė Karalystė
+GD	Grenada
+GE	Gruzija
+GF	Prancūzijos Gviana
+GG	Gernsis
+GH	Gana
+GI	Gibraltaras
+GL	Grenlandija
+GM	Gambija
+GN	Gvinėja
+GP	Gvadelupa
+GQ	Pusiaujo Gvinėja
+GR	Graikija
+GS	Pietų Džordžija ir Pietų Sandvičo salos
+GT	Gvatemala
+GU	Guamas
+GW	Bisau Gvinėja
+GY	Gajana
+Geok	gruzinų kutsuri
+Geor	gruzinų
+Glag	glagolitik
+Goth	gotų
+Gran	Granta
+Grek	graikų
+Gujr	gudžaratų
+Guru	gurmuki
+HK	Ypatingasis Administracinis Kinijos Regionas Honkongas
+HM	Herdo ir Makdonaldo Salos
+HN	Hondūras
+HR	Kroatija
+HT	Haitis
+HU	Vengrija
+Hanb	hanbų
+Hang	hangul
+Hani	han
+Hano	hanuno
+Hans	supaprastinti
+Hant	tradiciniai
+Hebr	hebrajų
+Hira	hiragana
+Hluw	Anatolijaus hieroglifai
+Hmng	pahav hmong
+Hrkt	katakana / hiragana
+Hung	senasis vengrų
+IC	Kanarų salos
+ID	Indonezija
+IE	Airija
+IL	Izraelis
+IM	Meno Sala
+IN	Indija
+IO	Indijos Vandenyno Britų Sritis
+IQ	Irakas
+IR	Iranas
+IS	Islandija
+IT	Italija
+Inds	indus
+Ital	senasis italų
+JE	Džersis
+JM	Jamaika
+JO	Jordanija
+JP	Japonija
+Jamo	Jamo simboliai
+Java	javiečių
+Jpan	japonų
+Jurc	Jurchen
+KE	Kenija
+KG	Kirgizija
+KH	Kambodža
+KI	Kiribatis
+KM	Komorai
+KN	Sent Kitsas ir Nevis
+KP	Šiaurės Korėja
+KR	Pietų Korėja
+KW	Kuveitas
+KY	Kaimanų Salos
+KZ	Kazachstanas
+Kali	kajah li
+Kana	katakana
+Khar	karošti
+Khmr	khmerų
+Khoj	Khojki
+Knda	kanadų
+Kore	korėjiečių
+Kpel	Kpelų
+Kthi	kaithi
+LA	Laosas
+LB	Libanas
+LC	Sent Lusija
+LI	Lichtenšteinas
+LK	Šri Lanka
+LR	Liberija
+LS	Lesotas
+LT	Lietuva
+LU	Liuksemburgas
+LV	Latvija
+LY	Libija
+Lana	lana
+Laoo	laosiečių
+Latf	fraktur lotynų
+Latg	gėlų lotynų
+Latn	lotynų
+Lepc	lepča
+Limb	limbu
+Lina	linijiniai A
+Linb	linijiniai B
+Lisu	Fraser
+Loma	Loma
+Lyci	lician
+Lydi	lidian
+MA	Marokas
+MC	Monakas
+MD	Moldova
+ME	Juodkalnija
+MF	Sen Martenas
+MG	Madagaskaras
+MH	Maršalo Salos
+MK	Šiaurės Makedonija
+ML	Malis
+MM	Mianmaras (Birma)
+MN	Mongolija
+MO	Ypatingasis Administracinis Kinijos Regionas Makao
+MP	Marianos Šiaurinės Salos
+MQ	Martinika
+MR	Mauritanija
+MS	Montseratas
+MT	Malta
+MU	Mauricijus
+MV	Maldyvai
+MW	Malavis
+MX	Meksika
+MY	Malaizija
+MZ	Mozambikas
+Mahj	Mahadžani
+Mand	mandėjų
+Mani	maničų
+Maya	malų hieroglifai
+Mend	Mende
+Merc	Merojitų rankraštinis
+Mero	meroitik
+Mlym	malajalių
+Mong	mongolų
+Moon	mūn
+Mroo	Mro
+Mtei	meitei majek
+Mymr	birmiečių
+NA	Namibija
+NC	Naujoji Kaledonija
+NE	Nigeris
+NF	Norfolko sala
+NG	Nigerija
+NI	Nikaragva
+NL	Nyderlandai
+NO	Norvegija
+NP	Nepalas
+NR	Nauru
+NU	Niujė
+NZ	Naujoji Zelandija
+Narb	Senasis šiaurės arabų
+Nbat	Nabatėjų
+Nkgb	Naxi Geba
+Nkoo	enko
+Nshu	Nüshu
+OM	Omanas
+Ogam	ogham
+Olck	ol čiki
+Orkh	orkon
+Orya	orijų
+Osma	osmanų
+PA	Panama
+PE	Peru
+PF	Prancūzijos Polinezija
+PG	Papua Naujoji Gvinėja
+PH	Filipinai
+PK	Pakistanas
+PL	Lenkija
+PM	Sen Pjeras ir Mikelonas
+PN	Pitkerno salos
+PR	Puerto Rikas
+PS	Palestinos teritorija
+PT	Portugalija
+PW	Palau
+PY	Paragvajus
+Palm	Palmiros
+Pauc	Pau Cin Hau
+Perm	senieji permės
+Phag	pagsa pa
+Phli	rašytiniai pahlavi
+Phlp	pselter pahlavi
+Phlv	buk pahvali
+Phnx	foenikų
+Plrd	polard fonetinė
+Prti	rašytiniai partų
+QA	Kataras
+QO	Nuošali Okeanija
+RE	Reunjonas
+RO	Rumunija
+RS	Serbija
+RU	Rusija
+RW	Ruanda
+Rjng	rejang
+Rohg	Hanifi
+Roro	rongorongo
+Runr	runų
+SA	Saudo Arabija
+SB	Saliamono Salos
+SC	Seišeliai
+SD	Sudanas
+SE	Švedija
+SG	Singapūras
+SH	Šv. Elenos Sala
+SI	Slovėnija
+SJ	Svalbardas ir Janas Majenas
+SK	Slovakija
+SL	Siera Leonė
+SM	San Marinas
+SN	Senegalas
+SO	Somalis
+SR	Surinamas
+SS	Pietų Sudanas
+ST	San Tomė ir Prinsipė
+SV	Salvadoras
+SX	Sint Martenas
+SY	Sirija
+SZ	Svazilandas
+Samr	samariečių
+Sara	sarati
+Sarb	senoji pietų Arabijos
+Saur	sauraštra
+Sgnw	ženklų raštas
+Shaw	šavių
+Shrd	Šarados
+Sidd	Siddham
+Sind	Khudawadi
+Sinh	sinhalų
+Sora	Sora Sompeng
+Sund	sundų
+Sylo	syloti nagri
+Syrc	sirų
+Syre	estrangelo siriečių
+Syrj	vakarų sirų
+Syrn	rytų sirų
+TA	Tristano da Kunjos
+TC	Terkso ir Kaikoso Salos
+TD	Čadas
+TF	Prancūzijos Pietų sritys
+TG	Togas
+TH	Tailandas
+TJ	Tadžikija
+TK	Tokelau
+TL	Rytų Timoras
+TM	Turkmėnistanas
+TN	Tunisas
+TO	Tonga
+TR	Turkija
+TT	Trinidadas ir Tobagas
+TV	Tuvalu
+TW	Taivanas
+TZ	Tanzanija
+Tagb	tagbanva
+Takr	Takri
+Tale	tai le
+Talu	naujasis Tailando lue
+Taml	tamilų
+Tang	Tangut
+Tavt	tai vet
+Telu	telugų
+Teng	tengvar
+Tfng	tifinag
+Tglg	tagalogų
+Thaa	hana
+Thai	tajų
+Tibt	tibetiečių
+Tirh	Tirhuta
+UA	Ukraina
+UG	Uganda
+UM	Jungtinių Valstijų Mažosios Tolimosios Salos
+UN	Jungtinės Tautos
+US	Jungtinės Valstijos
+UY	Urugvajus
+UZ	Uzbekistanas
+Ugar	ugaritik
+VA	Vatikano Miesto Valstybė
+VC	Šventasis Vincentas ir Grenadinai
+VE	Venesuela
+VG	Didžiosios Britanijos Mergelių Salos
+VI	Jungtinių Valstijų Mergelių Salos
+VN	Vietnamas
+VU	Vanuatu
+Vaii	vai
+Visp	matoma kalba
+WF	Volisas ir Futūna
+WS	Samoa
+Wara	Varang Kshiti
+Wole	Woleai
+XA	pseudo A
+XB	pseudo B
+XK	Kosovas
+Xpeo	senieji persų
+Xsux	Šumero Akado dantiraštis
+YE	Jemenas
+YT	Majotas
+Yiii	ji
+ZA	Pietų Afrika
+ZM	Zambija
+ZW	Zimbabvė
+ZZ	nežinoma sritis
+Zinh	paveldėtas
+Zmth	matematiniai simboliai
+Zsye	jaustukai
+Zsym	simbolių
+Zxxx	neparašyta
+Zyyy	bendri
+Zzzz	nežinomi rašmenys
 aa	afarų
 ab	abchazų
 ace	ačinezų
@@ -18,6 +482,7 @@ akz	alabamiečių
 ale	aleutų
 aln	albanų kalbos gegų tarmė
 alt	pietų Altajaus
+alz	alurų
 am	amharų
 an	aragonesų
 ang	senoji anglų
@@ -52,9 +517,11 @@ bas	basų
 bax	bamunų
 bbc	batak toba
 bbj	ghomalų
+bci	baulė
 be	baltarusių
 bej	bėjų
 bem	bembų
+ber	berberų
 bew	betavi
 bez	benų
 bfd	bafutų
@@ -81,6 +548,8 @@ brh	brahujų
 brx	bodo
 bs	bosnių
 bss	akūsų
+bts	simalungun batakų
+btx	karo batakų
 bua	buriatų
 bug	buginezų
 bum	bulu
@@ -107,6 +576,7 @@ chr	čerokių
 chy	čajenų
 ckb	soranių kurdų
 clc	čilkotinų
+cnh	hakha činų
 co	korsikiečių
 cop	koptų
 cps	capiznon
@@ -135,9 +605,11 @@ de-ch	Šveicarijos aukštutinė vokiečių
 del	delavero
 den	slave
 dgr	dogribų
+dik	pietvakarių dinka
 din	dinkų
 dje	zarmų
 doi	dogri
+dov	dombe
 dsb	žemutinių sorbų
 dtp	centrinio Dusuno
 dua	dualų
@@ -204,6 +676,7 @@ glk	gilaki
 gmh	Vidurio Aukštosios Vokietijos
 gn	gvaranių
 goh	senoji Aukštosios Vokietijos
+gom	Goa konkanių
 gon	gondi
 gor	gorontalo
 got	gotų
@@ -229,6 +702,7 @@ hit	hititų
 hmn	hmong
 ho	hiri motu
 hr	kroatų
+hrx	hunsrikų
 hsb	aukštutinių sorbų
 hsn	kinų kalbos hunano tarmė
 ht	Haičio
@@ -274,6 +748,7 @@ kbl	kanembų
 kcg	tyap
 kde	makondų
 kea	Žaliojo Kyšulio kreolų
+kek	kekčių
 ken	kenyang
 kfo	koro
 kg	Kongo
@@ -307,6 +782,7 @@ ks	kašmyrų
 ksb	šambalų
 ksf	bafų
 ksh	kolognų
+ktu	kitubų
 ku	kurdų
 ku-menu-core	kurdų
 ku-menu-extension	šiaurės kurdų
@@ -345,6 +821,7 @@ lu	luba katanga
 lua	luba lulua
 lui	luiseno
 lun	Lundos
+luo	luo
 lus	mizo
 luy	luja
 lv	latvių
@@ -355,6 +832,7 @@ maf	mafų
 mag	magahi
 mai	maithili
 mak	Makasaro
+mam	mamų
 man	mandingų
 mas	masajų
 mde	mabų
@@ -404,6 +882,7 @@ nds-nl	Žemutinės Saksonijos (Nyderlandai)
 ne	nepaliečių
 new	nevari
 ng	ndongų
+nhe	rytų Huastekos nahuatl
 nia	nias
 niu	niujiečių
 njo	ao naga
@@ -579,6 +1058,7 @@ tog	niasa tongų
 tok	Toki Pona
 tpi	Papua pidžinų
 tr	turkų
+trp	kokborokų
 tru	turoyo
 trv	Taroko
 ts	tsongų
@@ -633,6 +1113,7 @@ ybb	jembų
 yi	jidiš
 yo	jorubų
 yrl	njengatu
+yua	jukatekų majų
 yue	kinų kalbos Kantono tarmė
 za	chuang
 zap	zapotekų
@@ -647,467 +1128,3 @@ zu	zulų
 zun	Zuni
 zxx	nėra kalbinio turinio
 zza	zaza
-Adlm	ADLAM
-Afak	Afaka
-Aghb	Kaukazo Albanijos
-Arab	arabų
-Aran	Nastalik
-Armi	imperinė aramaikų
-Armn	armėnų
-Avst	avestano
-Bali	Baliečių
-Bamu	Bamum
-Bass	Bassa Vah
-Batk	batak
-Beng	bengalų
-Blis	„Bliss“ simboliai
-Bopo	bopomofo
-Brah	brahmi
-Brai	brailio
-Bugi	buginezų
-Buhd	buhid
-Cakm	čakma
-Cans	suvienodinti Kanados aborigenų silabiniai
-Cari	karių
-Cham	čam
-Cher	čerokių
-Cirt	kirt
-Copt	koptų
-Cprt	kipro
-Cyrl	kirilica
-Cyrs	senoji bažnytinė slavų kirilica
-Deva	devanagari
-Dsrt	deseretas
-Dupl	Duplojė stenografija
-Egyd	Egipto liaudies
-Egyh	Egipto žynių
-Egyp	egipto hieroglifai
-Elba	Elbasano
-Ethi	etiopų
-Geok	gruzinų kutsuri
-Geor	gruzinų
-Glag	glagolitik
-Goth	gotų
-Gran	Granta
-Grek	graikų
-Gujr	gudžaratų
-Guru	gurmuki
-Hanb	hanbų
-Hang	hangul
-Hani	han
-Hano	hanuno
-Hans	supaprastinti
-Hant	tradiciniai
-Hebr	hebrajų
-Hira	hiragana
-Hluw	Anatolijaus hieroglifai
-Hmng	pahav hmong
-Hrkt	katakana / hiragana
-Hung	senasis vengrų
-Inds	indus
-Ital	senasis italų
-Jamo	Jamo simboliai
-Java	javiečių
-Jpan	japonų
-Jurc	Jurchen
-Kali	kajah li
-Kana	katakana
-Khar	karošti
-Khmr	khmerų
-Khoj	Khojki
-Knda	kanadų
-Kore	korėjiečių
-Kpel	Kpelų
-Kthi	kaithi
-Lana	lana
-Laoo	laosiečių
-Latf	fraktur lotynų
-Latg	gėlų lotynų
-Latn	lotynų
-Lepc	lepča
-Limb	limbu
-Lina	linijiniai A
-Linb	linijiniai B
-Lisu	Fraser
-Loma	Loma
-Lyci	lician
-Lydi	lidian
-Mahj	Mahadžani
-Mand	mandėjų
-Mani	maničų
-Maya	malų hieroglifai
-Mend	Mende
-Merc	Merojitų rankraštinis
-Mero	meroitik
-Mlym	malajalių
-Mong	mongolų
-Moon	mūn
-Mroo	Mro
-Mtei	meitei majek
-Mymr	birmiečių
-Narb	Senasis šiaurės arabų
-Nbat	Nabatėjų
-Nkgb	Naxi Geba
-Nkoo	enko
-Nshu	Nüshu
-Ogam	ogham
-Olck	ol čiki
-Orkh	orkon
-Orya	orijų
-Osma	osmanų
-Palm	Palmiros
-Pauc	Pau Cin Hau
-Perm	senieji permės
-Phag	pagsa pa
-Phli	rašytiniai pahlavi
-Phlp	pselter pahlavi
-Phlv	buk pahvali
-Phnx	foenikų
-Plrd	polard fonetinė
-Prti	rašytiniai partų
-Rjng	rejang
-Rohg	Hanifi
-Roro	rongorongo
-Runr	runų
-Samr	samariečių
-Sara	sarati
-Sarb	senoji pietų Arabijos
-Saur	sauraštra
-Sgnw	ženklų raštas
-Shaw	šavių
-Shrd	Šarados
-Sidd	Siddham
-Sind	Khudawadi
-Sinh	sinhalų
-Sora	Sora Sompeng
-Sund	sundų
-Sylo	syloti nagri
-Syrc	sirų
-Syre	estrangelo siriečių
-Syrj	vakarų sirų
-Syrn	rytų sirų
-Tagb	tagbanva
-Takr	Takri
-Tale	tai le
-Talu	naujasis Tailando lue
-Taml	tamilų
-Tang	Tangut
-Tavt	tai vet
-Telu	telugų
-Teng	tengvar
-Tfng	tifinag
-Tglg	tagalogų
-Thaa	hana
-Thai	tajų
-Tibt	tibetiečių
-Tirh	Tirhuta
-Ugar	ugaritik
-Vaii	vai
-Visp	matoma kalba
-Wara	Varang Kshiti
-Wole	Woleai
-Xpeo	senieji persų
-Xsux	Šumero Akado dantiraštis
-Yiii	ji
-Zinh	paveldėtas
-Zmth	matematiniai simboliai
-Zsye	jaustukai
-Zsym	simbolių
-Zxxx	neparašyta
-Zyyy	bendri
-Zzzz	nežinomi rašmenys
-001	pasaulis
-002	Afrika
-003	Šiaurės Amerika
-005	Pietų Amerika
-009	Okeanija
-011	Vakarų Afrika
-013	Centrinė Amerika
-014	Rytų Afrika
-015	Šiaurės Afrika
-017	Vidurio Afrika
-018	Pietinė Afrika
-019	Amerika
-021	Šiaurinė Amerika
-029	Karibai
-030	Rytų Azija
-034	Pietų Azija
-035	Pietryčių Azija
-039	Pietų Europa
-053	Australazija
-054	Melanezija
-057	Mikronezijos regionas
-061	Polinezija
-142	Azija
-143	Centrinė Azija
-145	Vakarų Azija
-150	Europa
-151	Rytų Europa
-154	Šiaurės Europa
-155	Vakarų Europa
-202	Užsachario Afrika
-419	Lotynų Amerika
-AC	Dangun Žengimo sala
-AD	Andora
-AE	Jungtiniai Arabų Emyratai
-AF	Afganistanas
-AG	Antigva ir Barbuda
-AI	Angilija
-AL	Albanija
-AM	Armėnija
-AO	Angola
-AQ	Antarktida
-AR	Argentina
-AS	Amerikos Samoa
-AT	Austrija
-AU	Australija
-AW	Aruba
-AX	Alandų Salos
-AZ	Azerbaidžanas
-BA	Bosnija ir Hercegovina
-BB	Barbadosas
-BD	Bangladešas
-BE	Belgija
-BF	Burkina Fasas
-BG	Bulgarija
-BH	Bahreinas
-BI	Burundis
-BJ	Beninas
-BL	Sen Bartelemi
-BM	Bermuda
-BN	Brunėjus
-BO	Bolivija
-BQ	Karibų Nyderlandai
-BR	Brazilija
-BS	Bahamos
-BT	Butanas
-BV	Buvė Sala
-BW	Botsvana
-BY	Baltarusija
-BZ	Belizas
-CA	Kanada
-CC	Kokosų (Kilingo) Salos
-CD	Kongas-Kinšasa
-CF	Centrinės Afrikos Respublika
-CG	Kongas-Brazavilis
-CH	Šveicarija
-CI	Dramblio Kaulo Krantas
-CK	Kuko Salos
-CL	Čilė
-CM	Kamerūnas
-CN	Kinija
-CO	Kolumbija
-CP	Klipertono sala
-CQ	Sarkas
-CR	Kosta Rika
-CU	Kuba
-CV	Žaliasis Kyšulys
-CW	Kiurasao
-CX	Kalėdų Sala
-CY	Kipras
-CZ	Čekija
-DE	Vokietija
-DG	Diego Garsija
-DJ	Džibutis
-DK	Danija
-DM	Dominika
-DO	Dominikos Respublika
-DZ	Alžyras
-EA	Seuta ir Melila
-EC	Ekvadoras
-EE	Estija
-EG	Egiptas
-EH	Vakarų Sachara
-ER	Eritrėja
-ES	Ispanija
-ET	Etiopija
-EU	Europos Sąjunga
-EZ	euro zona
-FI	Suomija
-FJ	Fidžis
-FK	Folklando salos
-FM	Mikronezija
-FO	Farerų Salos
-FR	Prancūzija
-GA	Gabonas
-GB	Jungtinė Karalystė
-GD	Grenada
-GE	Gruzija
-GF	Prancūzijos Gviana
-GG	Gernsis
-GH	Gana
-GI	Gibraltaras
-GL	Grenlandija
-GM	Gambija
-GN	Gvinėja
-GP	Gvadelupa
-GQ	Pusiaujo Gvinėja
-GR	Graikija
-GS	Pietų Džordžija ir Pietų Sandvičo salos
-GT	Gvatemala
-GU	Guamas
-GW	Bisau Gvinėja
-GY	Gajana
-HK	Ypatingasis Administracinis Kinijos Regionas Honkongas
-HM	Herdo ir Makdonaldo Salos
-HN	Hondūras
-HR	Kroatija
-HT	Haitis
-HU	Vengrija
-IC	Kanarų salos
-ID	Indonezija
-IE	Airija
-IL	Izraelis
-IM	Meno Sala
-IN	Indija
-IO	Indijos Vandenyno Britų Sritis
-IQ	Irakas
-IR	Iranas
-IS	Islandija
-IT	Italija
-JE	Džersis
-JM	Jamaika
-JO	Jordanija
-JP	Japonija
-KE	Kenija
-KG	Kirgizija
-KH	Kambodža
-KI	Kiribatis
-KM	Komorai
-KN	Sent Kitsas ir Nevis
-KP	Šiaurės Korėja
-KR	Pietų Korėja
-KW	Kuveitas
-KY	Kaimanų Salos
-KZ	Kazachstanas
-LA	Laosas
-LB	Libanas
-LC	Sent Lusija
-LI	Lichtenšteinas
-LK	Šri Lanka
-LR	Liberija
-LS	Lesotas
-LT	Lietuva
-LU	Liuksemburgas
-LV	Latvija
-LY	Libija
-MA	Marokas
-MC	Monakas
-MD	Moldova
-ME	Juodkalnija
-MF	Sen Martenas
-MG	Madagaskaras
-MH	Maršalo Salos
-MK	Šiaurės Makedonija
-ML	Malis
-MM	Mianmaras (Birma)
-MN	Mongolija
-MO	Ypatingasis Administracinis Kinijos Regionas Makao
-MP	Marianos Šiaurinės Salos
-MQ	Martinika
-MR	Mauritanija
-MS	Montseratas
-MT	Malta
-MU	Mauricijus
-MV	Maldyvai
-MW	Malavis
-MX	Meksika
-MY	Malaizija
-MZ	Mozambikas
-NA	Namibija
-NC	Naujoji Kaledonija
-NE	Nigeris
-NF	Norfolko sala
-NG	Nigerija
-NI	Nikaragva
-NL	Nyderlandai
-NO	Norvegija
-NP	Nepalas
-NR	Nauru
-NU	Niujė
-NZ	Naujoji Zelandija
-OM	Omanas
-PA	Panama
-PE	Peru
-PF	Prancūzijos Polinezija
-PG	Papua Naujoji Gvinėja
-PH	Filipinai
-PK	Pakistanas
-PL	Lenkija
-PM	Sen Pjeras ir Mikelonas
-PN	Pitkerno salos
-PR	Puerto Rikas
-PS	Palestinos teritorija
-PT	Portugalija
-PW	Palau
-PY	Paragvajus
-QA	Kataras
-QO	Nuošali Okeanija
-RE	Reunjonas
-RO	Rumunija
-RS	Serbija
-RU	Rusija
-RW	Ruanda
-SA	Saudo Arabija
-SB	Saliamono Salos
-SC	Seišeliai
-SD	Sudanas
-SE	Švedija
-SG	Singapūras
-SH	Šv. Elenos Sala
-SI	Slovėnija
-SJ	Svalbardas ir Janas Majenas
-SK	Slovakija
-SL	Siera Leonė
-SM	San Marinas
-SN	Senegalas
-SO	Somalis
-SR	Surinamas
-SS	Pietų Sudanas
-ST	San Tomė ir Prinsipė
-SV	Salvadoras
-SX	Sint Martenas
-SY	Sirija
-SZ	Svazilandas
-TA	Tristano da Kunjos
-TC	Terkso ir Kaikoso Salos
-TD	Čadas
-TF	Prancūzijos Pietų sritys
-TG	Togas
-TH	Tailandas
-TJ	Tadžikija
-TK	Tokelau
-TL	Rytų Timoras
-TM	Turkmėnistanas
-TN	Tunisas
-TO	Tonga
-TR	Turkija
-TT	Trinidadas ir Tobagas
-TV	Tuvalu
-TW	Taivanas
-TZ	Tanzanija
-UA	Ukraina
-UG	Uganda
-UM	Jungtinių Valstijų Mažosios Tolimosios Salos
-UN	Jungtinės Tautos
-US	Jungtinės Valstijos
-UY	Urugvajus
-UZ	Uzbekistanas
-VA	Vatikano Miesto Valstybė
-VC	Šventasis Vincentas ir Grenadinai
-VE	Venesuela
-VG	Didžiosios Britanijos Mergelių Salos
-VI	Jungtinių Valstijų Mergelių Salos
-VN	Vietnamas
-VU	Vanuatu
-WF	Volisas ir Futūna
-WS	Samoa
-XA	pseudo A
-XB	pseudo B
-XK	Kosovas
-YE	Jemenas
-YT	Majotas
-ZA	Pietų Afrika
-ZM	Zambija
-ZW	Zimbabvė
-ZZ	nežinoma sritis

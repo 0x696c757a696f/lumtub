@@ -1,5 +1,465 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	Thế giới
+002	Châu Phi
+003	Bắc Mỹ
+005	Nam Mỹ
+009	Châu Đại Dương
+011	Tây Phi
+013	Trung Mỹ
+014	Đông Phi
+015	Bắc Phi
+017	Trung Phi
+018	Miền Nam Châu Phi
+019	Châu Mỹ
+021	Miền Bắc Châu Mỹ
+029	Ca-ri-bê
+030	Đông Á
+034	Nam Á
+035	Đông Nam Á
+039	Nam Âu
+053	Australasia
+054	Melanesia
+057	Vùng Micronesia
+061	Polynesia
+142	Châu Á
+143	Trung Á
+145	Tây Á
+150	Châu Âu
+151	Đông Âu
+154	Bắc Âu
+155	Tây Âu
+202	Châu Phi hạ Sahara
+419	Châu Mỹ La-tinh
+AC	Đảo Ascension
+AD	Andorra
+AE	Các Tiểu Vương quốc Ả Rập Thống nhất
+AF	Afghanistan
+AG	Antigua và Barbuda
+AI	Anguilla
+AL	Albania
+AM	Armenia
+AO	Angola
+AQ	Nam Cực
+AR	Argentina
+AS	Samoa thuộc Mỹ
+AT	Áo
+AU	Úc
+AW	Aruba
+AX	Quần đảo Åland
+AZ	Azerbaijan
+Adlm	Chữ Adlam
+Afak	Chữ Afaka
+Arab	Chữ Ả Rập
+Aran	Chữ Nastaliq
+Armi	Chữ Imperial Aramaic
+Armn	Chữ Armenia
+Avst	Chữ Avestan
+BA	Bosnia và Herzegovina
+BB	Barbados
+BD	Bangladesh
+BE	Bỉ
+BF	Burkina Faso
+BG	Bulgaria
+BH	Bahrain
+BI	Burundi
+BJ	Benin
+BL	St. Barthélemy
+BM	Bermuda
+BN	Brunei
+BO	Bolivia
+BQ	Ca-ri-bê Hà Lan
+BR	Brazil
+BS	Bahamas
+BT	Bhutan
+BV	Đảo Bouvet
+BW	Botswana
+BY	Belarus
+BZ	Belize
+Bali	Chữ Bali
+Bamu	Chữ Bamum
+Bass	Chữ Bassa Vah
+Batk	Chữ Batak
+Beng	Chữ Bangla
+Blis	Chữ Blissymbols
+Bopo	Chữ Bopomofo
+Brah	Chữ Brahmi
+Brai	Chữ nổi Braille
+Bugi	Chữ Bugin
+Buhd	Chữ Buhid
+CA	Canada
+CC	Quần đảo Cocos (Keeling)
+CD	Congo - Kinshasa
+CF	Cộng hòa Trung Phi
+CG	Congo - Brazzaville
+CH	Thụy Sĩ
+CI	Côte d’Ivoire
+CK	Quần đảo Cook
+CL	Chile
+CM	Cameroon
+CN	Trung Quốc
+CO	Colombia
+CP	Đảo Clipperton
+CQ	Sark
+CR	Costa Rica
+CU	Cuba
+CV	Cape Verde
+CW	Curaçao
+CX	Đảo Giáng Sinh
+CY	Síp
+CZ	Séc
+Cakm	Chữ Chakma
+Cans	Âm tiết Thổ dân Canada Hợp nhất
+Cari	Chữ Caria
+Cham	Chữ Chăm
+Cher	Chữ Cherokee
+Cirt	Chữ Cirth
+Copt	Chữ Coptic
+Cprt	Chứ Síp
+Cyrl	Chữ Kirin
+Cyrs	Chữ Kirin Slavơ Nhà thờ cổ
+DE	Đức
+DG	Diego Garcia
+DJ	Djibouti
+DK	Đan Mạch
+DM	Dominica
+DO	Cộng hòa Dominica
+DZ	Algeria
+Deva	Chữ Devanagari
+Dsrt	Chữ Deseret
+Dupl	Chữ tốc ký Duployan
+EA	Ceuta và Melilla
+EC	Ecuador
+EE	Estonia
+EG	Ai Cập
+EH	Tây Sahara
+ER	Eritrea
+ES	Tây Ban Nha
+ET	Ethiopia
+EU	Liên Minh Châu Âu
+EZ	Khu vực đồng Euro
+Egyd	Chữ Ai Cập bình dân
+Egyh	Chữ Ai Cập thày tu
+Egyp	Chữ tượng hình Ai Cập
+Ethi	Chữ Ethiopia
+FI	Phần Lan
+FJ	Fiji
+FK	Quần đảo Falkland
+FM	Micronesia
+FO	Quần đảo Faroe
+FR	Pháp
+GA	Gabon
+GB	Vương quốc Anh
+GD	Grenada
+GE	Georgia
+GF	Guiana thuộc Pháp
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Greenland
+GM	Gambia
+GN	Guinea
+GP	Guadeloupe
+GQ	Guinea Xích Đạo
+GR	Hy Lạp
+GS	Nam Georgia & Quần đảo Nam Sandwich
+GT	Guatemala
+GU	Guam
+GW	Guinea-Bissau
+GY	Guyana
+Geok	Chữ Khutsuri Georgia
+Geor	Chữ Georgia
+Glag	Chữ Glagolitic
+Goth	Chữ Gô-tích
+Gran	Chữ Grantha
+Grek	Chữ Hy Lạp
+Gujr	Chữ Gujarati
+Guru	Chữ Gurmukhi
+HK	Đặc khu Hành chính Hồng Kông, Trung Quốc
+HM	Quần đảo Heard và McDonald
+HN	Honduras
+HR	Croatia
+HT	Haiti
+HU	Hungary
+Hanb	Chữ Hán có chú âm
+Hang	Chữ Hàn
+Hani	Chữ Hán
+Hano	Chữ Hanunoo
+Hans	Giản thể
+Hant	Phồn thể
+Hebr	Chữ Do Thái
+Hira	Chữ Hiragana
+Hluw	Chữ tượng hình Anatolia
+Hmng	Chữ Pahawh Hmong
+Hrkt	Bảng ký hiệu âm tiết Tiếng Nhật
+Hung	Chữ Hungary cổ
+IC	Quần đảo Canary
+ID	Indonesia
+IE	Ireland
+IL	Israel
+IM	Đảo Man
+IN	Ấn Độ
+IO	Lãnh thổ Ấn Độ Dương thuộc Anh
+IQ	Iraq
+IR	Iran
+IS	Iceland
+IT	Italy
+Inds	Chữ Indus
+Ital	Chữ Italic cổ
+JE	Jersey
+JM	Jamaica
+JO	Jordan
+JP	Nhật Bản
+Jamo	Chữ Jamo
+Java	Chữ Java
+Jpan	Chữ Nhật Bản
+Jurc	Chữ Jurchen
+KE	Kenya
+KG	Kyrgyzstan
+KH	Campuchia
+KI	Kiribati
+KM	Comoros
+KN	St. Kitts và Nevis
+KP	Triều Tiên
+KR	Hàn Quốc
+KW	Kuwait
+KY	Quần đảo Cayman
+KZ	Kazakhstan
+Kali	Chữ Kayah Li
+Kana	Chữ Katakana
+Khar	Chữ Kharoshthi
+Khmr	Chữ Khơ-me
+Khoj	Chữ Khojki
+Knda	Chữ Kannada
+Kore	Chữ Hàn Quốc
+Kpel	Chữ Kpelle
+Kthi	Chữ Kaithi
+LA	Lào
+LB	Li-băng
+LC	St. Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberia
+LS	Lesotho
+LT	Litva
+LU	Luxembourg
+LV	Latvia
+LY	Libya
+Lana	Chữ Lanna
+Laoo	Chữ Lào
+Latf	Chữ La-tinh Fraktur
+Latg	Chữ La-tinh Xcốt-len
+Latn	Chữ La tinh
+Lepc	Chữ Lepcha
+Limb	Chữ Limbu
+Lina	Chữ Linear A
+Linb	Chữ Linear B
+Lisu	Chữ Fraser
+Loma	Chữ Loma
+Lyci	Chữ Lycia
+Lydi	Chữ Lydia
+MA	Ma-rốc
+MC	Monaco
+MD	Moldova
+ME	Montenegro
+MF	St. Martin
+MG	Madagascar
+MH	Quần đảo Marshall
+MK	Bắc Macedonia
+ML	Mali
+MM	Myanmar (Miến Điện)
+MN	Mông Cổ
+MO	Đặc khu Hành chính Macao, Trung Quốc
+MP	Quần đảo Bắc Mariana
+MQ	Martinique
+MR	Mauritania
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Maldives
+MW	Malawi
+MX	Mexico
+MY	Malaysia
+MZ	Mozambique
+Mand	Chữ Mandaean
+Mani	Chữ Manichaean
+Maya	Chữ tượng hình Maya
+Mend	Chữ Mende
+Merc	Chữ Meroitic Nét thảo
+Mero	Chữ Meroitic
+Mlym	Chữ Malayalam
+Mong	Chữ Mông Cổ
+Moon	Chữ nổi Moon
+Mroo	Chữ Mro
+Mtei	Chữ Meitei Mayek
+Mymr	Chữ Myanmar
+NA	Namibia
+NC	New Caledonia
+NE	Niger
+NF	Đảo Norfolk
+NG	Nigeria
+NI	Nicaragua
+NL	Hà Lan
+NO	Na Uy
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	New Zealand
+Narb	Chữ Bắc Ả Rập cổ
+Nbat	Chữ Nabataean
+Nkgb	Chữ Naxi Geba
+Nkoo	Chữ N’Ko
+Nshu	Chữ Nüshu
+OM	Oman
+Ogam	Chữ Ogham
+Olck	Chữ Ol Chiki
+Orkh	Chữ Orkhon
+Orya	Chữ Odia
+Osma	Chữ Osmanya
+PA	Panama
+PE	Peru
+PF	Polynesia thuộc Pháp
+PG	Papua New Guinea
+PH	Philippines
+PK	Pakistan
+PL	Ba Lan
+PM	Saint Pierre và Miquelon
+PN	Quần đảo Pitcairn
+PR	Puerto Rico
+PS	Lãnh thổ Palestine
+PT	Bồ Đào Nha
+PW	Palau
+PY	Paraguay
+Palm	Chữ Palmyrene
+Perm	Chữ Permic cổ
+Phag	Chữ Phags-pa
+Phli	Chữ Pahlavi Văn bia
+Phlp	Chữ Pahlavi Thánh ca
+Phlv	Chữ Pahlavi Sách
+Phnx	Chữ Phoenicia
+Plrd	Ngữ âm Pollard
+Prti	Chữ Parthia Văn bia
+QA	Qatar
+QO	Vùng xa xôi thuộc Châu Đại Dương
+Qaag	Chữ Zawgyi
+RE	Réunion
+RO	Romania
+RS	Serbia
+RU	Nga
+RW	Rwanda
+Rjng	Chữ Rejang
+Rohg	Chữ Hanifi
+Roro	Chữ Rongorongo
+Runr	Chữ Runic
+SA	Ả Rập Xê-út
+SB	Quần đảo Solomon
+SC	Seychelles
+SD	Sudan
+SE	Thụy Điển
+SG	Singapore
+SH	St. Helena
+SI	Slovenia
+SJ	Svalbard và Jan Mayen
+SK	Slovakia
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalia
+SR	Suriname
+SS	Nam Sudan
+ST	São Tomé và Príncipe
+SV	El Salvador
+SX	Sint Maarten
+SY	Syria
+SZ	Eswatini
+Samr	Chữ Samaritan
+Sara	Chữ Sarati
+Sarb	Chữ Nam Ả Rập cổ
+Saur	Chữ Saurashtra
+Sgnw	Chữ viết Ký hiệu
+Shaw	Chữ Shavian
+Shrd	Chữ Sharada
+Sind	Chữ Khudawadi
+Sinh	Chữ Sinhala
+Sora	Chữ Sora Sompeng
+Sund	Chữ Xu-đăng
+Sylo	Chữ Syloti Nagri
+Syrc	Chữ Syria
+Syre	Chữ Estrangelo Syriac
+Syrj	Chữ Tây Syria
+Syrn	Chữ Đông Syria
+TA	Tristan da Cunha
+TC	Quần đảo Turks và Caicos
+TD	Chad
+TF	Lãnh thổ phía Nam Thuộc Pháp
+TG	Togo
+TH	Thái Lan
+TJ	Tajikistan
+TK	Tokelau
+TL	Timor-Leste
+TM	Turkmenistan
+TN	Tunisia
+TO	Tonga
+TR	Thổ Nhĩ Kỳ
+TT	Trinidad và Tobago
+TV	Tuvalu
+TW	Đài Loan
+TZ	Tanzania
+Tagb	Chữ Tagbanwa
+Takr	Chữ Takri
+Tale	Chữ Thái Na
+Talu	Chữ Thái Lặc mới
+Taml	Chữ Tamil
+Tang	Chữ Tangut
+Tavt	Chữ Thái Việt
+Telu	Chữ Telugu
+Teng	Chữ Tengwar
+Tfng	Chữ Tifinagh
+Tglg	Chữ Tagalog
+Thaa	Chữ Thaana
+Thai	Chữ Thái
+Tibt	Chữ Tây Tạng
+Tirh	Chữ Tirhuta
+UA	Ukraina
+UG	Uganda
+UM	Các tiểu đảo xa của Hoa Kỳ
+UN	Liên hợp quốc
+US	Hoa Kỳ
+UY	Uruguay
+UZ	Uzbekistan
+Ugar	Chữ Ugarit
+VA	Thành Vatican
+VC	St. Vincent và Grenadines
+VE	Venezuela
+VG	Quần đảo Virgin thuộc Anh
+VI	Quần đảo Virgin thuộc Hoa Kỳ
+VN	Việt Nam
+VU	Vanuatu
+Vaii	Chữ Vai
+Visp	Tiếng nói Nhìn thấy được
+WF	Wallis và Futuna
+WS	Samoa
+Wara	Chữ Varang Kshiti
+Wole	Chữ Woleai
+XA	Pseudo-Accents
+XB	Pseudo-Bidi
+XK	Kosovo
+Xpeo	Chữ Ba Tư cổ
+Xsux	Chữ hình nêm Sumero-Akkadian
+YE	Yemen
+YT	Mayotte
+Yiii	Chữ Di
+ZA	Nam Phi
+ZM	Zambia
+ZW	Zimbabwe
+ZZ	Vùng không xác định
+Zinh	Chữ Kế thừa
+Zmth	Ký hiệu Toán học
+Zsye	Biểu tượng cảm xúc
+Zsym	Biểu tượng | Ký hiệu
+Zxxx	Chưa có chữ viết
+Zyyy	Chung
+Zzzz	Chữ viết không xác định
 aa	Tiếng Afar
 ab	Tiếng Abkhazia
 ace	Tiếng Achinese
@@ -17,6 +477,7 @@ akz	Tiếng Alabama
 ale	Tiếng Aleut
 aln	Tiếng Gheg Albani
 alt	Tiếng Altai Miền Nam
+alz	tiếng Alur
 am	Tiếng Amharic
 an	Tiếng Aragon
 ang	Tiếng Anh cổ
@@ -49,9 +510,11 @@ bas	Tiếng Basaa
 bax	Tiếng Bamun
 bbc	Tiếng Batak Toba
 bbj	Tiếng Ghomala
+bci	tiếng Baoulé
 be	Tiếng Belarus
 bej	Tiếng Beja
 bem	Tiếng Bemba
+ber	tiếng Berber
 bew	Tiếng Betawi
 bez	Tiếng Bena
 bfd	Tiếng Bafut
@@ -78,6 +541,8 @@ brh	Tiếng Brahui
 brx	Tiếng Bodo
 bs	Tiếng Bosnia
 bss	Tiếng Akoose
+bts	tiếng Batak Simalungun
+btx	tiếng Batak Karo
 bua	Tiếng Buriat
 bug	Tiếng Bugin
 bum	Tiếng Bulu
@@ -104,6 +569,7 @@ chr	Tiếng Cherokee
 chy	Tiếng Cheyenne
 ckb	Tiếng Kurd Miền Trung
 clc	Tiếng Chilcotin
+cnh	tiếng Hakha Chin
 co	Tiếng Corsica
 cop	Tiếng Coptic
 cps	Tiếng Capiznon
@@ -131,9 +597,11 @@ de-ch	Tiếng Thượng Giéc-man (Thụy Sĩ)
 del	Tiếng Delaware
 den	Tiếng Slave
 dgr	Tiếng Dogrib
+dik	tiếng Dinka Tây Nam
 din	Tiếng Dinka
 dje	Tiếng Zarma
 doi	Tiếng Dogri
+dov	tiếng Dombe
 dsb	Tiếng Hạ Sorbia
 dtp	Tiếng Dusun Miền Trung
 dua	Tiếng Duala
@@ -197,6 +665,7 @@ glk	Tiếng Gilaki
 gmh	Tiếng Thượng Giéc-man Trung cổ
 gn	Tiếng Guarani
 goh	Tiếng Thượng Giéc-man cổ
+gom	tiếng Konkani Goa
 gon	Tiếng Gondi
 gor	Tiếng Gorontalo
 got	Tiếng Gô-tích
@@ -221,6 +690,7 @@ hit	Tiếng Hittite
 hmn	Tiếng H’Mông
 ho	Tiếng Hiri Motu
 hr	Tiếng Croatia
+hrx	tiếng Hunsrik
 hsb	Tiếng Thượng Sorbia
 hsn	Tiếng Tương
 ht	Tiếng Haiti
@@ -266,6 +736,7 @@ kbl	Tiếng Kanembu
 kcg	Tiếng Tyap
 kde	Tiếng Makonde
 kea	Tiếng Kabuverdianu
+kek	tiếng Q’eqchi’
 kfo	Tiếng Koro
 kg	Tiếng Kongo
 kgp	Tiếng Kaingang
@@ -288,12 +759,14 @@ kos	Tiếng Kosrae
 kpe	Tiếng Kpelle
 kr	Tiếng Kanuri
 krc	Tiếng Karachay-Balkar
+kri	tiếng Krio
 krl	Tiếng Karelian
 kru	Tiếng Kurukh
 ks	Tiếng Kashmir
 ksb	Tiếng Shambala
 ksf	Tiếng Bafia
 ksh	Tiếng Cologne
+ktu	tiếng Kituba
 ku	Tiếng Kurd
 ku-menu-core	Tiếng Kurd
 ku-menu-extension	Tiếng Kurmanji
@@ -325,6 +798,7 @@ loz	Tiếng Lozi
 lrc	Tiếng Bắc Luri
 lsm	Tiếng Saamia
 lt	Tiếng Litva
+ltg	tiếng Latgale
 lu	Tiếng Luba-Katanga
 lua	Tiếng Luba-Lulua
 lui	Tiếng Luiseno
@@ -338,6 +812,7 @@ maf	Tiếng Mafa
 mag	Tiếng Magahi
 mai	Tiếng Maithili
 mak	Tiếng Makasar
+mam	tiếng Mam
 man	Tiếng Mandingo
 mas	Tiếng Masai
 mde	Tiếng Maba
@@ -385,6 +860,7 @@ nds-nl	Tiếng Hạ Saxon
 ne	Tiếng Nepal
 new	Tiếng Newari
 ng	Tiếng Ndonga
+nhe	tiếng Nahuatl Huasteca Đông
 nia	Tiếng Nias
 niu	Tiếng Niuean
 njo	Tiếng Ao Naga
@@ -515,6 +991,7 @@ syr	Tiếng Syriac
 szl	Tiếng Silesia
 ta	Tiếng Tamil
 tce	Tiếng Tutchone miền Nam
+tcy	tiếng Tulu
 te	Tiếng Telugu
 tem	Tiếng Timne
 teo	Tiếng Teso
@@ -539,6 +1016,7 @@ tog	Tiếng Nyasa Tonga
 tok	Tiếng Toki Pona
 tpi	Tiếng Tok Pisin
 tr	Tiếng Thổ Nhĩ Kỳ
+trp	tiếng Kokborok
 trv	Tiếng Taroko
 ts	Tiếng Tsonga
 tsi	Tiếng Tsimshian
@@ -586,6 +1064,7 @@ ybb	Tiếng Yemba
 yi	Tiếng Yiddish
 yo	Tiếng Yoruba
 yrl	Tiếng Nheengatu
+yua	tiếng Maya Yucatán
 yue	Tiếng Quảng Đông
 za	Tiếng Choang
 zap	Tiếng Zapotec
@@ -597,463 +1076,3 @@ zu	Tiếng Zulu
 zun	Tiếng Zuni
 zxx	Không có nội dung ngôn ngữ
 zza	Tiếng Zaza
-Adlm	Chữ Adlam
-Afak	Chữ Afaka
-Arab	Chữ Ả Rập
-Aran	Chữ Nastaliq
-Armi	Chữ Imperial Aramaic
-Armn	Chữ Armenia
-Avst	Chữ Avestan
-Bali	Chữ Bali
-Bamu	Chữ Bamum
-Bass	Chữ Bassa Vah
-Batk	Chữ Batak
-Beng	Chữ Bangla
-Blis	Chữ Blissymbols
-Bopo	Chữ Bopomofo
-Brah	Chữ Brahmi
-Brai	Chữ nổi Braille
-Bugi	Chữ Bugin
-Buhd	Chữ Buhid
-Cakm	Chữ Chakma
-Cans	Âm tiết Thổ dân Canada Hợp nhất
-Cari	Chữ Caria
-Cham	Chữ Chăm
-Cher	Chữ Cherokee
-Cirt	Chữ Cirth
-Copt	Chữ Coptic
-Cprt	Chứ Síp
-Cyrl	Chữ Kirin
-Cyrs	Chữ Kirin Slavơ Nhà thờ cổ
-Deva	Chữ Devanagari
-Dsrt	Chữ Deseret
-Dupl	Chữ tốc ký Duployan
-Egyd	Chữ Ai Cập bình dân
-Egyh	Chữ Ai Cập thày tu
-Egyp	Chữ tượng hình Ai Cập
-Ethi	Chữ Ethiopia
-Geok	Chữ Khutsuri Georgia
-Geor	Chữ Georgia
-Glag	Chữ Glagolitic
-Goth	Chữ Gô-tích
-Gran	Chữ Grantha
-Grek	Chữ Hy Lạp
-Gujr	Chữ Gujarati
-Guru	Chữ Gurmukhi
-Hanb	Chữ Hán có chú âm
-Hang	Chữ Hàn
-Hani	Chữ Hán
-Hano	Chữ Hanunoo
-Hans	Giản thể
-Hant	Phồn thể
-Hebr	Chữ Do Thái
-Hira	Chữ Hiragana
-Hluw	Chữ tượng hình Anatolia
-Hmng	Chữ Pahawh Hmong
-Hrkt	Bảng ký hiệu âm tiết Tiếng Nhật
-Hung	Chữ Hungary cổ
-Inds	Chữ Indus
-Ital	Chữ Italic cổ
-Jamo	Chữ Jamo
-Java	Chữ Java
-Jpan	Chữ Nhật Bản
-Jurc	Chữ Jurchen
-Kali	Chữ Kayah Li
-Kana	Chữ Katakana
-Khar	Chữ Kharoshthi
-Khmr	Chữ Khơ-me
-Khoj	Chữ Khojki
-Knda	Chữ Kannada
-Kore	Chữ Hàn Quốc
-Kpel	Chữ Kpelle
-Kthi	Chữ Kaithi
-Lana	Chữ Lanna
-Laoo	Chữ Lào
-Latf	Chữ La-tinh Fraktur
-Latg	Chữ La-tinh Xcốt-len
-Latn	Chữ La tinh
-Lepc	Chữ Lepcha
-Limb	Chữ Limbu
-Lina	Chữ Linear A
-Linb	Chữ Linear B
-Lisu	Chữ Fraser
-Loma	Chữ Loma
-Lyci	Chữ Lycia
-Lydi	Chữ Lydia
-Mand	Chữ Mandaean
-Mani	Chữ Manichaean
-Maya	Chữ tượng hình Maya
-Mend	Chữ Mende
-Merc	Chữ Meroitic Nét thảo
-Mero	Chữ Meroitic
-Mlym	Chữ Malayalam
-Mong	Chữ Mông Cổ
-Moon	Chữ nổi Moon
-Mroo	Chữ Mro
-Mtei	Chữ Meitei Mayek
-Mymr	Chữ Myanmar
-Narb	Chữ Bắc Ả Rập cổ
-Nbat	Chữ Nabataean
-Nkgb	Chữ Naxi Geba
-Nkoo	Chữ N’Ko
-Nshu	Chữ Nüshu
-Ogam	Chữ Ogham
-Olck	Chữ Ol Chiki
-Orkh	Chữ Orkhon
-Orya	Chữ Odia
-Osma	Chữ Osmanya
-Palm	Chữ Palmyrene
-Perm	Chữ Permic cổ
-Phag	Chữ Phags-pa
-Phli	Chữ Pahlavi Văn bia
-Phlp	Chữ Pahlavi Thánh ca
-Phlv	Chữ Pahlavi Sách
-Phnx	Chữ Phoenicia
-Plrd	Ngữ âm Pollard
-Prti	Chữ Parthia Văn bia
-Qaag	Chữ Zawgyi
-Rjng	Chữ Rejang
-Rohg	Chữ Hanifi
-Roro	Chữ Rongorongo
-Runr	Chữ Runic
-Samr	Chữ Samaritan
-Sara	Chữ Sarati
-Sarb	Chữ Nam Ả Rập cổ
-Saur	Chữ Saurashtra
-Sgnw	Chữ viết Ký hiệu
-Shaw	Chữ Shavian
-Shrd	Chữ Sharada
-Sind	Chữ Khudawadi
-Sinh	Chữ Sinhala
-Sora	Chữ Sora Sompeng
-Sund	Chữ Xu-đăng
-Sylo	Chữ Syloti Nagri
-Syrc	Chữ Syria
-Syre	Chữ Estrangelo Syriac
-Syrj	Chữ Tây Syria
-Syrn	Chữ Đông Syria
-Tagb	Chữ Tagbanwa
-Takr	Chữ Takri
-Tale	Chữ Thái Na
-Talu	Chữ Thái Lặc mới
-Taml	Chữ Tamil
-Tang	Chữ Tangut
-Tavt	Chữ Thái Việt
-Telu	Chữ Telugu
-Teng	Chữ Tengwar
-Tfng	Chữ Tifinagh
-Tglg	Chữ Tagalog
-Thaa	Chữ Thaana
-Thai	Chữ Thái
-Tibt	Chữ Tây Tạng
-Tirh	Chữ Tirhuta
-Ugar	Chữ Ugarit
-Vaii	Chữ Vai
-Visp	Tiếng nói Nhìn thấy được
-Wara	Chữ Varang Kshiti
-Wole	Chữ Woleai
-Xpeo	Chữ Ba Tư cổ
-Xsux	Chữ hình nêm Sumero-Akkadian
-Yiii	Chữ Di
-Zinh	Chữ Kế thừa
-Zmth	Ký hiệu Toán học
-Zsye	Biểu tượng cảm xúc
-Zsym	Biểu tượng | Ký hiệu
-Zxxx	Chưa có chữ viết
-Zyyy	Chung
-Zzzz	Chữ viết không xác định
-001	Thế giới
-002	Châu Phi
-003	Bắc Mỹ
-005	Nam Mỹ
-009	Châu Đại Dương
-011	Tây Phi
-013	Trung Mỹ
-014	Đông Phi
-015	Bắc Phi
-017	Trung Phi
-018	Miền Nam Châu Phi
-019	Châu Mỹ
-021	Miền Bắc Châu Mỹ
-029	Ca-ri-bê
-030	Đông Á
-034	Nam Á
-035	Đông Nam Á
-039	Nam Âu
-053	Australasia
-054	Melanesia
-057	Vùng Micronesia
-061	Polynesia
-142	Châu Á
-143	Trung Á
-145	Tây Á
-150	Châu Âu
-151	Đông Âu
-154	Bắc Âu
-155	Tây Âu
-202	Châu Phi hạ Sahara
-419	Châu Mỹ La-tinh
-AC	Đảo Ascension
-AD	Andorra
-AE	Các Tiểu Vương quốc Ả Rập Thống nhất
-AF	Afghanistan
-AG	Antigua và Barbuda
-AI	Anguilla
-AL	Albania
-AM	Armenia
-AO	Angola
-AQ	Nam Cực
-AR	Argentina
-AS	Samoa thuộc Mỹ
-AT	Áo
-AU	Úc
-AW	Aruba
-AX	Quần đảo Åland
-AZ	Azerbaijan
-BA	Bosnia và Herzegovina
-BB	Barbados
-BD	Bangladesh
-BE	Bỉ
-BF	Burkina Faso
-BG	Bulgaria
-BH	Bahrain
-BI	Burundi
-BJ	Benin
-BL	St. Barthélemy
-BM	Bermuda
-BN	Brunei
-BO	Bolivia
-BQ	Ca-ri-bê Hà Lan
-BR	Brazil
-BS	Bahamas
-BT	Bhutan
-BV	Đảo Bouvet
-BW	Botswana
-BY	Belarus
-BZ	Belize
-CA	Canada
-CC	Quần đảo Cocos (Keeling)
-CD	Congo - Kinshasa
-CF	Cộng hòa Trung Phi
-CG	Congo - Brazzaville
-CH	Thụy Sĩ
-CI	Côte d’Ivoire
-CK	Quần đảo Cook
-CL	Chile
-CM	Cameroon
-CN	Trung Quốc
-CO	Colombia
-CP	Đảo Clipperton
-CQ	Sark
-CR	Costa Rica
-CU	Cuba
-CV	Cape Verde
-CW	Curaçao
-CX	Đảo Giáng Sinh
-CY	Síp
-CZ	Séc
-DE	Đức
-DG	Diego Garcia
-DJ	Djibouti
-DK	Đan Mạch
-DM	Dominica
-DO	Cộng hòa Dominica
-DZ	Algeria
-EA	Ceuta và Melilla
-EC	Ecuador
-EE	Estonia
-EG	Ai Cập
-EH	Tây Sahara
-ER	Eritrea
-ES	Tây Ban Nha
-ET	Ethiopia
-EU	Liên Minh Châu Âu
-EZ	Khu vực đồng Euro
-FI	Phần Lan
-FJ	Fiji
-FK	Quần đảo Falkland
-FM	Micronesia
-FO	Quần đảo Faroe
-FR	Pháp
-GA	Gabon
-GB	Vương quốc Anh
-GD	Grenada
-GE	Georgia
-GF	Guiana thuộc Pháp
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Greenland
-GM	Gambia
-GN	Guinea
-GP	Guadeloupe
-GQ	Guinea Xích Đạo
-GR	Hy Lạp
-GS	Nam Georgia & Quần đảo Nam Sandwich
-GT	Guatemala
-GU	Guam
-GW	Guinea-Bissau
-GY	Guyana
-HK	Đặc khu Hành chính Hồng Kông, Trung Quốc
-HM	Quần đảo Heard và McDonald
-HN	Honduras
-HR	Croatia
-HT	Haiti
-HU	Hungary
-IC	Quần đảo Canary
-ID	Indonesia
-IE	Ireland
-IL	Israel
-IM	Đảo Man
-IN	Ấn Độ
-IO	Lãnh thổ Ấn Độ Dương thuộc Anh
-IQ	Iraq
-IR	Iran
-IS	Iceland
-IT	Italy
-JE	Jersey
-JM	Jamaica
-JO	Jordan
-JP	Nhật Bản
-KE	Kenya
-KG	Kyrgyzstan
-KH	Campuchia
-KI	Kiribati
-KM	Comoros
-KN	St. Kitts và Nevis
-KP	Triều Tiên
-KR	Hàn Quốc
-KW	Kuwait
-KY	Quần đảo Cayman
-KZ	Kazakhstan
-LA	Lào
-LB	Li-băng
-LC	St. Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberia
-LS	Lesotho
-LT	Litva
-LU	Luxembourg
-LV	Latvia
-LY	Libya
-MA	Ma-rốc
-MC	Monaco
-MD	Moldova
-ME	Montenegro
-MF	St. Martin
-MG	Madagascar
-MH	Quần đảo Marshall
-MK	Bắc Macedonia
-ML	Mali
-MM	Myanmar (Miến Điện)
-MN	Mông Cổ
-MO	Đặc khu Hành chính Macao, Trung Quốc
-MP	Quần đảo Bắc Mariana
-MQ	Martinique
-MR	Mauritania
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Maldives
-MW	Malawi
-MX	Mexico
-MY	Malaysia
-MZ	Mozambique
-NA	Namibia
-NC	New Caledonia
-NE	Niger
-NF	Đảo Norfolk
-NG	Nigeria
-NI	Nicaragua
-NL	Hà Lan
-NO	Na Uy
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	New Zealand
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Polynesia thuộc Pháp
-PG	Papua New Guinea
-PH	Philippines
-PK	Pakistan
-PL	Ba Lan
-PM	Saint Pierre và Miquelon
-PN	Quần đảo Pitcairn
-PR	Puerto Rico
-PS	Lãnh thổ Palestine
-PT	Bồ Đào Nha
-PW	Palau
-PY	Paraguay
-QA	Qatar
-QO	Vùng xa xôi thuộc Châu Đại Dương
-RE	Réunion
-RO	Romania
-RS	Serbia
-RU	Nga
-RW	Rwanda
-SA	Ả Rập Xê-út
-SB	Quần đảo Solomon
-SC	Seychelles
-SD	Sudan
-SE	Thụy Điển
-SG	Singapore
-SH	St. Helena
-SI	Slovenia
-SJ	Svalbard và Jan Mayen
-SK	Slovakia
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalia
-SR	Suriname
-SS	Nam Sudan
-ST	São Tomé và Príncipe
-SV	El Salvador
-SX	Sint Maarten
-SY	Syria
-SZ	Eswatini
-TA	Tristan da Cunha
-TC	Quần đảo Turks và Caicos
-TD	Chad
-TF	Lãnh thổ phía Nam Thuộc Pháp
-TG	Togo
-TH	Thái Lan
-TJ	Tajikistan
-TK	Tokelau
-TL	Timor-Leste
-TM	Turkmenistan
-TN	Tunisia
-TO	Tonga
-TR	Thổ Nhĩ Kỳ
-TT	Trinidad và Tobago
-TV	Tuvalu
-TW	Đài Loan
-TZ	Tanzania
-UA	Ukraina
-UG	Uganda
-UM	Các tiểu đảo xa của Hoa Kỳ
-UN	Liên hợp quốc
-US	Hoa Kỳ
-UY	Uruguay
-UZ	Uzbekistan
-VA	Thành Vatican
-VC	St. Vincent và Grenadines
-VE	Venezuela
-VG	Quần đảo Virgin thuộc Anh
-VI	Quần đảo Virgin thuộc Hoa Kỳ
-VN	Việt Nam
-VU	Vanuatu
-WF	Wallis và Futuna
-WS	Samoa
-XA	Pseudo-Accents
-XB	Pseudo-Bidi
-XK	Kosovo
-YE	Yemen
-YT	Mayotte
-ZA	Nam Phi
-ZM	Zambia
-ZW	Zimbabwe
-ZZ	Vùng không xác định

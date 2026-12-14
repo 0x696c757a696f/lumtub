@@ -1,5 +1,356 @@
 @pattern	{0} ({1})
 @separator	{0}, {1}
+001	wêreld
+002	Afrika
+003	Noord-Amerika
+005	Suid-Amerika
+009	Oseanië
+011	Wes-Afrika
+013	Sentraal-Amerika
+014	Oos-Afrika
+015	Noord-Afrika
+017	Midde-Afrika
+018	Suider-Afrika
+019	Amerikas
+021	Noordelike Amerika
+029	Karibiese streek
+030	Oos-Asië
+034	Suid-Asië
+035	Suidoos-Asië
+039	Suid-Europa
+053	Australasië
+054	Melanesië
+057	Mikronesiese streek
+061	Polinesië
+142	Asië
+143	Sentraal-Asië
+145	Wes-Asië
+150	Europa
+151	Oos-Europa
+154	Noord-Europa
+155	Wes-Europa
+202	Afrika suid van die Sahara
+419	Latyns-Amerika
+AC	Ascensioneiland
+AD	Andorra
+AE	Verenigde Arabiese Emirate
+AF	Afganistan
+AG	Antigua en Barbuda
+AI	Anguilla
+AL	Albanië
+AM	Armenië
+AO	Angola
+AQ	Antarktika
+AR	Argentinië
+AS	Amerikaanse Samoa
+AT	Oostenryk
+AU	Australië
+AW	Aruba
+AX	Ålandeilande
+AZ	Azerbeidjan
+Adlm	Adlam
+Arab	Arabies
+Aran	Nastaliq
+Armn	Armeens
+BA	Bosnië en Herzegowina
+BB	Barbados
+BD	Bangladesj
+BE	België
+BF	Burkina Faso
+BG	Bulgarye
+BH	Bahrein
+BI	Burundi
+BJ	Benin
+BL	Sint Barthélemy
+BM	Bermuda
+BN	Broenei
+BO	Bolivië
+BQ	Karibiese Nederland
+BR	Brasilië
+BS	Bahamas
+BT	Bhoetan
+BV	Bouvet-eiland
+BW	Botswana
+BY	Belarus
+BZ	Belize
+Beng	Bengaals
+Bopo	Bopomofo
+Brai	Braille
+CA	Kanada
+CC	Kokoseilande
+CD	Demokratiese Republiek van die Kongo
+CF	Sentraal-Afrikaanse Republiek
+CG	Kongo-Brazzaville
+CH	Switserland
+CI	Ivoorkus
+CK	Cookeilande
+CL	Chili
+CM	Kameroen
+CN	China
+CO	Colombië
+CP	Clippertoneiland
+CQ	Sark
+CR	Costa Rica
+CU	Kuba
+CV	Kaap Verde
+CW	Curaçao
+CX	Kerseiland
+CY	Siprus
+CZ	Tsjeggië
+Cakm	Chakma
+Cans	Verenigde Kanadese Inheemse Lettergreepskrif
+Cher	Cherokee
+Cyrl	Cyrillies
+DE	Duitsland
+DG	Diego Garcia
+DJ	Djiboeti
+DK	Denemarke
+DM	Dominica
+DO	Dominikaanse Republiek
+DZ	Algerië
+Deva	Devanagari
+EA	Ceuta en Melilla
+EC	Ecuador
+EE	Estland
+EG	Egipte
+EH	Wes-Sahara
+ER	Eritrea
+ES	Spanje
+ET	Ethiopië
+EU	Europese Unie
+EZ	Eurosone
+Ethi	Etiopies
+FI	Finland
+FJ	Fidji
+FK	Falklandeilande
+FM	Mikronesië
+FO	Faroëreilande
+FR	Frankryk
+GA	Gaboen
+GB	Verenigde Koninkryk
+GD	Grenada
+GE	Georgië
+GF	Frans-Guyana
+GG	Guernsey
+GH	Ghana
+GI	Gibraltar
+GL	Groenland
+GM	Gambië
+GN	Guinee
+GP	Guadeloupe
+GQ	Ekwatoriaal-Guinee
+GR	Griekeland
+GS	Suid-Georgië en die Suidelike Sandwicheilande
+GT	Guatemala
+GU	Guam
+GW	Guinee-Bissau
+GY	Guyana
+Geor	Georgies
+Grek	Grieks
+Gujr	Goedjarati
+Guru	Gurmukhi
+HK	Hongkong SAS China
+HM	Heardeiland en McDonaldeilande
+HN	Honduras
+HR	Kroasië
+HT	Haïti
+HU	Hongarye
+Hanb	Han met Bopomofo
+Hang	Hangul
+Hani	Han
+Hans	Vereenvoudig
+Hant	Tradisioneel
+Hebr	Hebreeus
+Hira	Hiragana
+Hrkt	Japannese lettergreepskrif
+IC	Kanariese Eilande
+ID	Indonesië
+IE	Ierland
+IL	Israel
+IM	Eiland Man
+IN	Indië
+IO	Brits-Indiese Oseaangebied
+IQ	Irak
+IR	Iran
+IS	Ysland
+IT	Italië
+JE	Jersey
+JM	Jamaika
+JO	Jordanië
+JP	Japan
+Jpan	Japannees
+KE	Kenia
+KG	Kirgistan
+KH	Kambodja
+KI	Kiribati
+KM	Comore
+KN	Sint Kitts en Nevis
+KP	Noord-Korea
+KR	Suid-Korea
+KW	Koeweit
+KY	Kaaimanseilande
+KZ	Kazakstan
+Kana	Katakana
+Khmr	Khmer
+Knda	Kannada
+Kore	Koreaans
+LA	Laos
+LB	Libanon
+LC	Sint Lucia
+LI	Liechtenstein
+LK	Sri Lanka
+LR	Liberië
+LS	Lesotho
+LT	Litaue
+LU	Luxemburg
+LV	Letland
+LY	Libië
+Laoo	Lao
+Latn	Latyn
+MA	Marokko
+MC	Monaco
+MD	Moldowa
+ME	Montenegro
+MF	Sint Martin
+MG	Madagaskar
+MH	Marshalleilande
+MK	Noord-Macedonië
+ML	Mali
+MM	Mianmar (Birma)
+MN	Mongolië
+MO	Macau SAS China
+MP	Noord-Mariane-eilande
+MQ	Martinique
+MR	Mauritanië
+MS	Montserrat
+MT	Malta
+MU	Mauritius
+MV	Maledive
+MW	Malawi
+MX	Meksiko
+MY	Maleisië
+MZ	Mosambiek
+Mlym	Malabaars
+Mong	Mongools
+Mtei	Meitei-Majek
+Mymr	Mianmar
+NA	Namibië
+NC	Nieu-Kaledonië
+NE	Niger
+NF	Norfolkeiland
+NG	Nigerië
+NI	Nicaragua
+NL	Nederland
+NO	Noorweë
+NP	Nepal
+NR	Nauru
+NU	Niue
+NZ	Nieu-Seeland
+Nkoo	N’Ko
+OM	Oman
+Olck	Ol Chiki
+Orya	Odia
+PA	Panama
+PE	Peru
+PF	Frans-Polinesië
+PG	Papoea-Nieu-Guinee
+PH	Filippyne
+PK	Pakistan
+PL	Pole
+PM	Sint Pierre en Miquelon
+PN	Pitcairneilande
+PR	Puerto Rico
+PS	Palestynse Grondgebiede
+PT	Portugal
+PW	Palau
+PY	Paraguay
+QA	Katar
+QO	Afgeleë Oseanië
+RE	Réunion
+RO	Roemenië
+RS	Serwië
+RU	Rusland
+RW	Rwanda
+Rohg	Hanifi
+SA	Saoedi-Arabië
+SB	Salomonseilande
+SC	Seychelle
+SD	Soedan
+SE	Swede
+SG	Singapoer
+SH	Sint Helena
+SI	Slowenië
+SJ	Spitsbergen en Jan Mayen
+SK	Slowakye
+SL	Sierra Leone
+SM	San Marino
+SN	Senegal
+SO	Somalië
+SR	Suriname
+SS	Suid-Soedan
+ST	São Tomé en Príncipe
+SV	El Salvador
+SX	Sint Maarten
+SY	Sirië
+SZ	Eswatini
+Sinh	Sinhala
+Sund	Soendanees
+Syrc	Siries
+TA	Tristan da Cunha
+TC	Turks- en Caicoseilande
+TD	Tsjad
+TF	Franse Suidelike Gebiede
+TG	Togo
+TH	Thailand
+TJ	Tadjikistan
+TK	Tokelau
+TL	Oos-Timor
+TM	Turkmenistan
+TN	Tunisië
+TO	Tonga
+TR	Turkye
+TT	Trinidad en Tobago
+TV	Tuvalu
+TW	Taiwan
+TZ	Tanzanië
+Taml	Tamil
+Telu	Teloegoe
+Tfng	Tifinagh
+Thaa	Thaana
+Tibt	Tibettaans
+UA	Oekraïne
+UG	Uganda
+UM	Klein afgeleë eilande van die VSA
+UN	Verenigde Nasies
+US	Verenigde State van Amerika
+UY	Uruguay
+UZ	Oesbekistan
+VA	Vatikaanstad
+VC	Sint Vincent en die Grenadine
+VE	Venezuela
+VG	Britse Maagde-eilande
+VI	VSA se Maagde-eilande
+VN	Viëtnam
+VU	Vanuatu
+Vaii	Vai
+WF	Wallis en Futuna
+WS	Samoa
+XA	Pseudoaksente
+XB	Pseudotweerigting
+XK	Kosovo
+YE	Jemen
+YT	Mayotte
+Yiii	Yi
+ZA	Suid-Afrika
+ZM	Zambië
+ZW	Zimbabwe
+ZZ	Onbekende gebied
+Zmth	Wiskundige notasie
+Zsye	Emoji
+Zsym	Simbole
+Zxxx	Ongeskrewe
+Zyyy	Algemeen
+Zzzz	Onbekende skryfstelsel
 aa	Afar
 ab	Abkasies
 ace	Atsjenees
@@ -12,6 +363,7 @@ ain	Ainu
 ak	Akan
 ale	Aleut
 alt	Suid-Altai
+alz	Alur
 am	Amharies
 an	Aragonees
 ann	Obolo
@@ -34,14 +386,19 @@ ba	Baskir
 bal	Baloetsji
 ban	Balinees
 bas	Basaa
+bbc	Batak Toba
+bci	Baoulé
 be	Belarussies
 bem	Bemba
+ber	Berbers
+bew	Betawi
 bez	Bena
 bg	Bulgaars
 bgc	Haryanvi
 bgn	Wes-Balochi
 bho	Bhojpuri
 bi	Bislama
+bik	Bikol
 bin	Bini
 bla	Siksika
 blo	Anii
@@ -51,6 +408,9 @@ bo	Tibettaans
 br	Bretons
 brx	Bodo
 bs	Bosnies
+bts	Batak Simalungun
+btx	Batak Karo
+bua	Boerjaats
 bug	Buginees
 byn	Blin
 ca	Katalaans
@@ -68,9 +428,11 @@ chr	Cherokees
 chy	Cheyennees
 ckb	Sorani
 clc	Tzilkotin
+cnh	Hakha-Chin
 co	Korsikaans
 cop	Kopties
 crg	Michif
+crh	Krim-Tataars
 crj	Suidoos-Cree
 crk	Laagvlakte-Cree
 crl	Noordoos-Cree
@@ -88,12 +450,16 @@ dar	Dakota
 dav	Taita
 de	Duits
 dgr	Dogrib
+dik	Suidwestelike Dinka
+din	Dinka
 dje	Zarma
 doi	Dogri
+dov	Dombe
 dsb	Nedersorbies
 dua	Duala
 dv	Divehi
 dyo	Jola-Fonyi
+dyu	Dyoela
 dz	Dzongkha
 dzg	Dazaga
 ebu	Embu
@@ -130,6 +496,7 @@ gez	Geez
 gil	Gilbertees
 gl	Galisies
 gn	Guarani
+gom	Goanese Konkani
 gor	Gorontalo
 got	Goties
 grc	Antieke Grieks
@@ -150,6 +517,7 @@ hil	Hiligaynon
 hit	Hetities
 hmn	Hmong
 hr	Kroaties
+hrx	Hunsrik
 hsb	Oppersorbies
 hsn	Xiang-Sjinees
 ht	Haïtiaans
@@ -173,6 +541,7 @@ is	Yslands
 it	Italiaans
 iu	Inoektitoet
 ja	Japannees
+jam	Jamaikaanse Kreoolse Engels
 jbo	Lojban
 jgo	Ngomba
 jmc	Machame
@@ -186,6 +555,7 @@ kbd	Kabardiaans
 kcg	Tyap
 kde	Makonde
 kea	Kabuverdianu
+kek	Qʼeqchiʼ
 kfo	Koro
 kg	Kongolees
 kgp	Kaingang
@@ -206,12 +576,14 @@ kok	Konkani
 kpe	Kpellees
 kr	Kanuri
 krc	Karachay-Balkar
+kri	Krio
 krl	Karelies
 kru	Kurukh
 ks	Kasjmiri
 ksb	Shambala
 ksf	Bafia
 ksh	Keuls
+ktu	Kituba
 ku	Koerdies
 ku-menu-core	Koerdies
 ku-menu-extension	Koermandji
@@ -239,6 +611,7 @@ loz	Lozi
 lrc	Noord-Luri
 lsm	Saamia
 lt	Litaus
+ltg	Letgaals
 lu	Luba-Katanga
 lua	Luba-Lulua
 lun	Lunda
@@ -250,6 +623,7 @@ mad	Madurees
 mag	Magahi
 mai	Maithili
 mak	Makasar
+mam	Mam
 mas	Masai
 mdf	Moksha
 men	Mende
@@ -276,6 +650,7 @@ mua	Mundang
 mul	Verskeie tale
 mus	Kreek
 mwl	Mirandees
+mwr	Marwari
 my	Birmaans
 myv	Erzya
 mzn	Masanderani
@@ -290,6 +665,7 @@ nds-nl	Nedersaksies
 ne	Nepalees
 new	Newari
 ng	Ndonga
+nhe	Oos-Huasteca-Nahuatl
 nia	Nias
 niu	Niueaans
 nl	Nederlands
@@ -339,6 +715,7 @@ rm	Reto-Romaans
 rn	Rundi
 ro	Roemeens
 rof	Rombo
+rom	Romani
 ru	Russies
 rup	Aromanies
 rw	Rwandees
@@ -383,6 +760,7 @@ st	Suid-Sotho
 str	Straits Salish
 su	Sundanees
 suk	Sukuma
+sus	Soesoe
 sv	Sweeds
 sw	Swahili
 swb	Comoraans
@@ -390,6 +768,7 @@ syr	Siries
 szl	Silesies
 ta	Tamil
 tce	Suid-Tutchone
+tcy	Toeloe
 te	Teloegoe
 tem	Timne
 teo	Teso
@@ -400,7 +779,9 @@ th	Thai
 tht	Tahltan
 ti	Tigrinja
 tig	Tigre
+tiv	Tiv
 tk	Turkmeens
+tl	Tagalog
 tlh	Klingon
 tli	Tlingit
 tn	Tswana
@@ -408,6 +789,7 @@ to	Tongaans
 tok	Toki Pona
 tpi	Tok Pisin
 tr	Turks
+trp	Kokborok
 trv	Taroko
 ts	Tsonga
 tt	Tataars
@@ -449,362 +831,13 @@ ybb	Yemba
 yi	Jiddisj
 yo	Joroeba
 yrl	Nheengatu
+yua	Yukatekmaya
 yue	Kantonees
 za	Zhuang
+zap	Zapoteeks
 zgh	Standaard Marokkaanse Tamazight
 zh	Chinees
 zu	Zoeloe
 zun	Zuni
 zxx	Geen taalinhoud nie
 zza	Zaza
-Adlm	Adlam
-Arab	Arabies
-Aran	Nastaliq
-Armn	Armeens
-Beng	Bengaals
-Bopo	Bopomofo
-Brai	Braille
-Cakm	Chakma
-Cans	Verenigde Kanadese Inheemse Lettergreepskrif
-Cher	Cherokee
-Cyrl	Cyrillies
-Deva	Devanagari
-Ethi	Etiopies
-Geor	Georgies
-Grek	Grieks
-Gujr	Goedjarati
-Guru	Gurmukhi
-Hanb	Han met Bopomofo
-Hang	Hangul
-Hani	Han
-Hans	Vereenvoudig
-Hant	Tradisioneel
-Hebr	Hebreeus
-Hira	Hiragana
-Hrkt	Japannese lettergreepskrif
-Jpan	Japannees
-Kana	Katakana
-Khmr	Khmer
-Knda	Kannada
-Kore	Koreaans
-Laoo	Lao
-Latn	Latyn
-Mlym	Malabaars
-Mong	Mongools
-Mtei	Meitei-Majek
-Mymr	Mianmar
-Nkoo	N’Ko
-Olck	Ol Chiki
-Orya	Odia
-Rohg	Hanifi
-Sinh	Sinhala
-Sund	Soendanees
-Syrc	Siries
-Taml	Tamil
-Telu	Teloegoe
-Tfng	Tifinagh
-Thaa	Thaana
-Tibt	Tibettaans
-Vaii	Vai
-Yiii	Yi
-Zmth	Wiskundige notasie
-Zsye	Emoji
-Zsym	Simbole
-Zxxx	Ongeskrewe
-Zyyy	Algemeen
-Zzzz	Onbekende skryfstelsel
-001	wêreld
-002	Afrika
-003	Noord-Amerika
-005	Suid-Amerika
-009	Oseanië
-011	Wes-Afrika
-013	Sentraal-Amerika
-014	Oos-Afrika
-015	Noord-Afrika
-017	Midde-Afrika
-018	Suider-Afrika
-019	Amerikas
-021	Noordelike Amerika
-029	Karibiese streek
-030	Oos-Asië
-034	Suid-Asië
-035	Suidoos-Asië
-039	Suid-Europa
-053	Australasië
-054	Melanesië
-057	Mikronesiese streek
-061	Polinesië
-142	Asië
-143	Sentraal-Asië
-145	Wes-Asië
-150	Europa
-151	Oos-Europa
-154	Noord-Europa
-155	Wes-Europa
-202	Afrika suid van die Sahara
-419	Latyns-Amerika
-AC	Ascensioneiland
-AD	Andorra
-AE	Verenigde Arabiese Emirate
-AF	Afganistan
-AG	Antigua en Barbuda
-AI	Anguilla
-AL	Albanië
-AM	Armenië
-AO	Angola
-AQ	Antarktika
-AR	Argentinië
-AS	Amerikaanse Samoa
-AT	Oostenryk
-AU	Australië
-AW	Aruba
-AX	Ålandeilande
-AZ	Azerbeidjan
-BA	Bosnië en Herzegowina
-BB	Barbados
-BD	Bangladesj
-BE	België
-BF	Burkina Faso
-BG	Bulgarye
-BH	Bahrein
-BI	Burundi
-BJ	Benin
-BL	Sint Barthélemy
-BM	Bermuda
-BN	Broenei
-BO	Bolivië
-BQ	Karibiese Nederland
-BR	Brasilië
-BS	Bahamas
-BT	Bhoetan
-BV	Bouvet-eiland
-BW	Botswana
-BY	Belarus
-BZ	Belize
-CA	Kanada
-CC	Kokoseilande
-CD	Demokratiese Republiek van die Kongo
-CF	Sentraal-Afrikaanse Republiek
-CG	Kongo-Brazzaville
-CH	Switserland
-CI	Ivoorkus
-CK	Cookeilande
-CL	Chili
-CM	Kameroen
-CN	China
-CO	Colombië
-CP	Clippertoneiland
-CQ	Sark
-CR	Costa Rica
-CU	Kuba
-CV	Kaap Verde
-CW	Curaçao
-CX	Kerseiland
-CY	Siprus
-CZ	Tsjeggië
-DE	Duitsland
-DG	Diego Garcia
-DJ	Djiboeti
-DK	Denemarke
-DM	Dominica
-DO	Dominikaanse Republiek
-DZ	Algerië
-EA	Ceuta en Melilla
-EC	Ecuador
-EE	Estland
-EG	Egipte
-EH	Wes-Sahara
-ER	Eritrea
-ES	Spanje
-ET	Ethiopië
-EU	Europese Unie
-EZ	Eurosone
-FI	Finland
-FJ	Fidji
-FK	Falklandeilande
-FM	Mikronesië
-FO	Faroëreilande
-FR	Frankryk
-GA	Gaboen
-GB	Verenigde Koninkryk
-GD	Grenada
-GE	Georgië
-GF	Frans-Guyana
-GG	Guernsey
-GH	Ghana
-GI	Gibraltar
-GL	Groenland
-GM	Gambië
-GN	Guinee
-GP	Guadeloupe
-GQ	Ekwatoriaal-Guinee
-GR	Griekeland
-GS	Suid-Georgië en die Suidelike Sandwicheilande
-GT	Guatemala
-GU	Guam
-GW	Guinee-Bissau
-GY	Guyana
-HK	Hongkong SAS China
-HM	Heardeiland en McDonaldeilande
-HN	Honduras
-HR	Kroasië
-HT	Haïti
-HU	Hongarye
-IC	Kanariese Eilande
-ID	Indonesië
-IE	Ierland
-IL	Israel
-IM	Eiland Man
-IN	Indië
-IO	Brits-Indiese Oseaangebied
-IQ	Irak
-IR	Iran
-IS	Ysland
-IT	Italië
-JE	Jersey
-JM	Jamaika
-JO	Jordanië
-JP	Japan
-KE	Kenia
-KG	Kirgistan
-KH	Kambodja
-KI	Kiribati
-KM	Comore
-KN	Sint Kitts en Nevis
-KP	Noord-Korea
-KR	Suid-Korea
-KW	Koeweit
-KY	Kaaimanseilande
-KZ	Kazakstan
-LA	Laos
-LB	Libanon
-LC	Sint Lucia
-LI	Liechtenstein
-LK	Sri Lanka
-LR	Liberië
-LS	Lesotho
-LT	Litaue
-LU	Luxemburg
-LV	Letland
-LY	Libië
-MA	Marokko
-MC	Monaco
-MD	Moldowa
-ME	Montenegro
-MF	Sint Martin
-MG	Madagaskar
-MH	Marshalleilande
-MK	Noord-Macedonië
-ML	Mali
-MM	Mianmar (Birma)
-MN	Mongolië
-MO	Macau SAS China
-MP	Noord-Mariane-eilande
-MQ	Martinique
-MR	Mauritanië
-MS	Montserrat
-MT	Malta
-MU	Mauritius
-MV	Maledive
-MW	Malawi
-MX	Meksiko
-MY	Maleisië
-MZ	Mosambiek
-NA	Namibië
-NC	Nieu-Kaledonië
-NE	Niger
-NF	Norfolkeiland
-NG	Nigerië
-NI	Nicaragua
-NL	Nederland
-NO	Noorweë
-NP	Nepal
-NR	Nauru
-NU	Niue
-NZ	Nieu-Seeland
-OM	Oman
-PA	Panama
-PE	Peru
-PF	Frans-Polinesië
-PG	Papoea-Nieu-Guinee
-PH	Filippyne
-PK	Pakistan
-PL	Pole
-PM	Sint Pierre en Miquelon
-PN	Pitcairneilande
-PR	Puerto Rico
-PS	Palestynse Grondgebiede
-PT	Portugal
-PW	Palau
-PY	Paraguay
-QA	Katar
-QO	Afgeleë Oseanië
-RE	Réunion
-RO	Roemenië
-RS	Serwië
-RU	Rusland
-RW	Rwanda
-SA	Saoedi-Arabië
-SB	Salomonseilande
-SC	Seychelle
-SD	Soedan
-SE	Swede
-SG	Singapoer
-SH	Sint Helena
-SI	Slowenië
-SJ	Spitsbergen en Jan Mayen
-SK	Slowakye
-SL	Sierra Leone
-SM	San Marino
-SN	Senegal
-SO	Somalië
-SR	Suriname
-SS	Suid-Soedan
-ST	São Tomé en Príncipe
-SV	El Salvador
-SX	Sint Maarten
-SY	Sirië
-SZ	Eswatini
-TA	Tristan da Cunha
-TC	Turks- en Caicoseilande
-TD	Tsjad
-TF	Franse Suidelike Gebiede
-TG	Togo
-TH	Thailand
-TJ	Tadjikistan
-TK	Tokelau
-TL	Oos-Timor
-TM	Turkmenistan
-TN	Tunisië
-TO	Tonga
-TR	Turkye
-TT	Trinidad en Tobago
-TV	Tuvalu
-TW	Taiwan
-TZ	Tanzanië
-UA	Oekraïne
-UG	Uganda
-UM	Klein afgeleë eilande van die VSA
-UN	Verenigde Nasies
-US	Verenigde State van Amerika
-UY	Uruguay
-UZ	Oesbekistan
-VA	Vatikaanstad
-VC	Sint Vincent en die Grenadine
-VE	Venezuela
-VG	Britse Maagde-eilande
-VI	VSA se Maagde-eilande
-VN	Viëtnam
-VU	Vanuatu
-WF	Wallis en Futuna
-WS	Samoa
-XA	Pseudoaksente
-XB	Pseudotweerigting
-XK	Kosovo
-YE	Jemen
-YT	Mayotte
-ZA	Suid-Afrika
-ZM	Zambië
-ZW	Zimbabwe
-ZZ	Onbekende gebied

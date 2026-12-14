@@ -4814,5 +4814,9 @@
   "Local news": "Actualités locales",
   "Releases": "Sorties",
   "Last video added": "Dernière vidéo ajoutée",
-  "Reading all videos to sort them: {0} so far": "Lecture de toutes les vidéos pour les trier : {0} pour l'instant"
+  "Reading all videos to sort them: {0} so far": "Lecture de toutes les vidéos pour les trier : {0} pour l'instant",
+  "Space bar": "Espace",
+  "Keyboard and voice": "Clavier et voix",
+  "Recent searches": "Recherches récentes",
+  "Suggestions": "Suggestions"
 }

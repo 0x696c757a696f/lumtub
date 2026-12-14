@@ -4814,5 +4814,9 @@
   "Local news": "ადგილობრივი ამბები",
   "Releases": "გამოშვებები",
   "Last video added": "ბოლოს დამატებული ვიდეო",
-  "Reading all videos to sort them: {0} so far": "ყველა ვიდეოს კითხვა დასალაგებლად: ჯერჯერობით {0}"
+  "Reading all videos to sort them: {0} so far": "ყველა ვიდეოს კითხვა დასალაგებლად: ჯერჯერობით {0}",
+  "Space bar": "ჰარი",
+  "Keyboard and voice": "კლავიატურა და ხმა",
+  "Recent searches": "ბოლო ძიებები",
+  "Suggestions": "შემოთავაზებები"
 }

@@ -4814,5 +4814,9 @@
   "Local news": "국내 뉴스",
   "Releases": "발매 앨범",
   "Last video added": "최근 동영상 추가순",
-  "Reading all videos to sort them: {0} so far": "정렬하기 위해 모든 동영상을 읽는 중: 지금까지 {0}개"
+  "Reading all videos to sort them: {0} so far": "정렬하기 위해 모든 동영상을 읽는 중: 지금까지 {0}개",
+  "Space bar": "스페이스",
+  "Keyboard and voice": "키보드 및 음성",
+  "Recent searches": "최근 검색어",
+  "Suggestions": "추천 검색어"
 }

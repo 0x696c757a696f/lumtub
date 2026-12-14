@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_controller.dart';
+import '../../device.dart';
 import '../../l10n/l10n.dart';
 import '../app_icons.dart';
 import '../common.dart';
@@ -129,10 +130,17 @@ class _SettingsPageState extends State<SettingsPage> {
     final theme = Theme.of(context);
     final highlighted = wide && _query.isEmpty && category == _selected;
     return ListTile(
+      // On a TV the remote moves through the groups, and the group in focus
+      // shows its rows beside it, so OK is only needed to step into them.
+      onFocusChange: Device.tv && wide
+          ? (focused) {
+              if (focused && category != _selected) _choose(category, wide);
+            }
+          : null,
       tileColor: highlighted ? theme.colorScheme.onInverseSurface : null,
       leading: leading ?? Icon(category.icon),
       title: Text(category.title, style: theme.textTheme.titleMedium),
-      subtitle: withSubtitle
+      subtitle: withSubtitle && !Device.tv
           ? Text(category.subtitle,
               style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.outline))
           : null,
@@ -145,7 +153,9 @@ class _SettingsPageState extends State<SettingsPage> {
         builder: (context, _) {
           final searching = _query.isNotEmpty;
           return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-            _searchBox(),
+            // Typing with a remote is slow, and the groups are few enough
+            // to walk through, so a TV has no search box here.
+            if (!Device.tv) _searchBox(),
             if (searching && !wide)
               ..._matchingRows(context)
             else ...[
@@ -186,10 +196,10 @@ class _SettingsPageState extends State<SettingsPage> {
           final wide = constraints.maxWidth >= SettingsPage.wideWidth;
           if (!wide) return _categoryList(false);
           return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(flex: 4, child: _categoryList(true)),
+            Expanded(flex: Device.tv ? 3 : 4, child: _categoryList(true)),
             VerticalDivider(
                 width: 1, thickness: 1, color: context.colors.outline.withValues(alpha: 0.1)),
-            Expanded(flex: 6, child: _rightPane()),
+            Expanded(flex: Device.tv ? 7 : 6, child: _rightPane()),
           ]);
         },
       );

@@ -4814,5 +4814,9 @@
   "Local news": "Lajme vendore",
   "Releases": "Botimet",
   "Last video added": "Videoja e shtuar së fundi",
-  "Reading all videos to sort them: {0} so far": "Po lexohen të gjitha videot për t'i renditur: deri tani {0}"
+  "Reading all videos to sort them: {0} so far": "Po lexohen të gjitha videot për t'i renditur: deri tani {0}",
+  "Space bar": "Hapësirë",
+  "Keyboard and voice": "Tastiera dhe zëri",
+  "Recent searches": "Kërkimet e fundit",
+  "Suggestions": "Sugjerime"
 }

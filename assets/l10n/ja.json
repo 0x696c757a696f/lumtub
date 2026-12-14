@@ -4814,5 +4814,9 @@
   "Local news": "国内ニュース",
   "Releases": "リリース",
   "Last video added": "最後に動画が追加された順",
-  "Reading all videos to sort them: {0} so far": "並べ替えるため、すべての動画を読み込み中：現在 {0} 件"
+  "Reading all videos to sort them: {0} so far": "並べ替えるため、すべての動画を読み込み中：現在 {0} 件",
+  "Space bar": "スペース",
+  "Keyboard and voice": "キーボードと音声",
+  "Recent searches": "最近の検索",
+  "Suggestions": "候補"
 }

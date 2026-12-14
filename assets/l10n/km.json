@@ -4814,5 +4814,9 @@
   "Local news": "ព័ត៌មានក្នុងស្រុក",
   "Releases": "ការចេញផ្សាយ",
   "Last video added": "វីដេអូដែលបានបញ្ចូលចុងក្រោយ",
-  "Reading all videos to sort them: {0} so far": "កំពុងអានវីដេអូទាំងអស់ដើម្បីតម្រៀប៖ រហូតមកដល់ពេលនេះ {0}"
+  "Reading all videos to sort them: {0} so far": "កំពុងអានវីដេអូទាំងអស់ដើម្បីតម្រៀប៖ រហូតមកដល់ពេលនេះ {0}",
+  "Space bar": "ដកឃ្លា",
+  "Keyboard and voice": "ក្ដារចុច និងសំឡេង",
+  "Recent searches": "ការស្វែងរកថ្មីៗ",
+  "Suggestions": "សំណើ"
 }

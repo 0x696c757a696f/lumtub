@@ -58,12 +58,14 @@ import 'subtitle_panel.dart';
 import 'subtitle_style_panel.dart';
 import 'theater_mode.dart';
 import 'theme.dart';
+import 'tv/tv_layout.dart';
 import 'video_aspect.dart';
 import 'video_box.dart';
 import 'window_chrome.dart';
 
 part 'player_controls_bottom.dart';
 part 'player_controls_panel.dart';
+part 'player_controls_tv.dart';
 part 'player_controls_widgets.dart';
 
 /// How the picture is fitted into the player.
@@ -922,15 +924,20 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
                         right: 0,
                         top: 0,
                         child: _bar(
-                            top: true, child: _topBar(context, fullscreen, phone, extra, box))),
+                            top: true,
+                            child: Device.tv
+                                ? _tvTopBar(context)
+                                : _topBar(context, fullscreen, phone, extra, box))),
                     Positioned(
                         left: 0,
                         right: 0,
                         bottom: 0,
                         child: _bar(
                             top: false,
-                            child: _bottomBar(
-                                context, fullscreen, phone, extra, color, gradient, box))),
+                            child: Device.tv
+                                ? _tvBottomBar(context, color, gradient)
+                                : _bottomBar(
+                                    context, fullscreen, phone, extra, color, gradient, box))),
                   ],
                   if (!locked && _c.playing != null)
                     PositionedDirectional(
@@ -1381,7 +1388,9 @@ class _PlayerControlsState extends State<PlayerControls> with SingleTickerProvid
     _menuOpened();
     try {
       T? picked;
-      if (isPhone(anchor)) {
+      // A TV's remote walks a sheet of large rows more easily than a small
+      // menu beside the button.
+      if (isPhone(anchor) || Device.tv) {
         picked = await pickFromSheet<T>(
           anchor,
           [

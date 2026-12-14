@@ -4814,5 +4814,9 @@
   "Local news": "Tokiko albisteak",
   "Releases": "Argitalpenak",
   "Last video added": "Azkena gehitutako bideoa",
-  "Reading all videos to sort them: {0} so far": "Bideo guztiak irakurtzen ordenatzeko: orain arte {0}"
+  "Reading all videos to sort them: {0} so far": "Bideo guztiak irakurtzen ordenatzeko: orain arte {0}",
+  "Space bar": "Zuriunea",
+  "Keyboard and voice": "Teklatua eta ahotsa",
+  "Recent searches": "Azken bilaketak",
+  "Suggestions": "Iradokizunak"
 }

@@ -4814,5 +4814,9 @@
   "Local news": "දේශීය පුවත්",
   "Releases": "නිකුතු",
   "Last video added": "අවසන් වරට එක් කළ වීඩියෝව",
-  "Reading all videos to sort them: {0} so far": "පිළිවෙළට සැකසීමට සියලු වීඩියෝ කියවමින්: මේ දක්වා {0}"
+  "Reading all videos to sort them: {0} so far": "පිළිවෙළට සැකසීමට සියලු වීඩියෝ කියවමින්: මේ දක්වා {0}",
+  "Space bar": "හිස්තැන් තීරුව",
+  "Keyboard and voice": "යතුරු පුවරුව සහ හඬ",
+  "Recent searches": "මෑත සෙවීම්",
+  "Suggestions": "යෝජනා"
 }

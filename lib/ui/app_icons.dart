@@ -62,6 +62,9 @@ abstract final class AppIcons {
   static IconData get arrowsOutSimple => filled
       ? const IconData(0xe0a6, fontFamily: 'Phosphor Fill')
       : const IconData(0xe0a6, fontFamily: 'Phosphor');
+  static IconData get backspace => filled
+      ? const IconData(0xe0ae, fontFamily: 'Phosphor Fill')
+      : const IconData(0xe0ae, fontFamily: 'Phosphor');
   static IconData get bank => filled
       ? const IconData(0xe0b4, fontFamily: 'Phosphor Fill')
       : const IconData(0xe0b4, fontFamily: 'Phosphor');
@@ -486,6 +489,9 @@ abstract final class AppIcons {
       ? const IconData(0xe324, fontFamily: 'Phosphor Fill')
       : const IconData(0xe324, fontFamily: 'Phosphor');
   static const microphoneFill = IconData(0xe326, fontFamily: 'Phosphor Fill');
+  static IconData get microphone => filled
+      ? const IconData(0xe326, fontFamily: 'Phosphor Fill')
+      : const IconData(0xe326, fontFamily: 'Phosphor');
   static IconData get microphoneStage => filled
       ? const IconData(0xe75c, fontFamily: 'Phosphor Fill')
       : const IconData(0xe75c, fontFamily: 'Phosphor');

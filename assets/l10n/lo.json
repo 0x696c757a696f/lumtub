@@ -4814,5 +4814,9 @@
   "Local news": "ຂ່າວທ້ອງຖິ່ນ",
   "Releases": "ການເຜີຍແຜ່",
   "Last video added": "ວິດີໂອທີ່ເພີ່ມຫຼ້າສຸດ",
-  "Reading all videos to sort them: {0} so far": "ກຳລັງອ່ານວິດີໂອທັງໝົດເພື່ອຈັດລຽງ: ຮອດປັດຈຸບັນ {0}"
+  "Reading all videos to sort them: {0} so far": "ກຳລັງອ່ານວິດີໂອທັງໝົດເພື່ອຈັດລຽງ: ຮອດປັດຈຸບັນ {0}",
+  "Space bar": "ຍະຫວ່າງ",
+  "Keyboard and voice": "ແປ້ນພິມ ແລະ ສຽງ",
+  "Recent searches": "ການຊອກຫາຫຼ້າສຸດ",
+  "Suggestions": "ຄຳແນະນຳ"
 }

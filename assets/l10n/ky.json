@@ -4814,5 +4814,9 @@
   "Local news": "Жергиликтүү жаңылыктар",
   "Releases": "Чыгарылыштар",
   "Last video added": "Акыркы кошулган видео",
-  "Reading all videos to sort them: {0} so far": "Иреттөө үчүн бардык видеолор окулууда: азырынча {0}"
+  "Reading all videos to sort them: {0} so far": "Иреттөө үчүн бардык видеолор окулууда: азырынча {0}",
+  "Space bar": "Боштук",
+  "Keyboard and voice": "Баскычтоп жана үн",
+  "Recent searches": "Акыркы издөөлөр",
+  "Suggestions": "Сунуштар"
 }

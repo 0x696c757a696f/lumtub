@@ -4814,5 +4814,9 @@
   "Local news": "Орон нутгийн мэдээ",
   "Releases": "Гаргалтууд",
   "Last video added": "Сүүлд нэмэгдсэн видео",
-  "Reading all videos to sort them: {0} so far": "Эрэмбэлэхийн тулд бүх видеог уншиж байна: одоогоор {0}"
+  "Reading all videos to sort them: {0} so far": "Эрэмбэлэхийн тулд бүх видеог уншиж байна: одоогоор {0}",
+  "Space bar": "Зай",
+  "Keyboard and voice": "Гар ба дуу хоолой",
+  "Recent searches": "Сүүлийн хайлтууд",
+  "Suggestions": "Санал болголт"
 }

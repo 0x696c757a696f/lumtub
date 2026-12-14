@@ -18,6 +18,7 @@ import 'learning/learning_style.dart';
 import 'learning/shadow_parts.dart';
 import 'motion.dart';
 import 'player_panel.dart';
+import 'select_builder.dart';
 import 'study_bar.dart';
 import 'theme.dart';
 
@@ -1284,9 +1285,15 @@ class LearningDrawerHandle extends StatelessWidget {
 
   final AppController controller;
 
+  /// Built again when learning mode is turned on or off, also from
+  /// Settings opened over the player, which does not rebuild the controls.
   @override
-  Widget build(BuildContext context) {
-    if (!controller.learningOn) return const SizedBox.shrink();
+  Widget build(BuildContext context) => SelectBuilder(
+      listenable: controller,
+      select: () => controller.learningOn,
+      builder: (context, on, _) => on ? _handle(context) : const SizedBox.shrink());
+
+  Widget _handle(BuildContext context) {
     final tv = Device.tv;
     final radius = const BorderRadiusDirectional.horizontal(
       start: Radius.circular(Radii.xl),

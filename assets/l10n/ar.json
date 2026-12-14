@@ -4814,5 +4814,9 @@
   "Local news": "أخبار محلية",
   "Releases": "الإصدارات",
   "Last video added": "آخر فيديو تمت إضافته",
-  "Reading all videos to sort them: {0} so far": "جارٍ قراءة كل الفيديوهات لترتيبها: {0} حتى الآن"
+  "Reading all videos to sort them: {0} so far": "جارٍ قراءة كل الفيديوهات لترتيبها: {0} حتى الآن",
+  "Space bar": "مسافة",
+  "Keyboard and voice": "لوحة المفاتيح والصوت",
+  "Recent searches": "عمليات البحث الأخيرة",
+  "Suggestions": "اقتراحات"
 }

@@ -55,9 +55,10 @@ enum SubtitleListMode {
 }
 
 class AppPreferences {
-  factory AppPreferences.fromJson(Object? raw) {
-    if (raw is! Map) return const AppPreferences();
-    const d = AppPreferences();
+  /// [d] holds what each missing field takes, the device's own defaults
+  /// ([AppPreferences.tv] on a TV).
+  factory AppPreferences.fromJson(Object? raw, {AppPreferences d = const AppPreferences()}) {
+    if (raw is! Map) return d;
     bool flag(String key, bool fallback) => raw[key] is bool ? raw[key] as bool : fallback;
     int number(String key, int fallback, int min, int max) {
       final value = raw[key];
@@ -364,6 +365,11 @@ class AppPreferences {
     this.chineseAsOne = true,
     this.neverTranslate = const [],
   });
+
+  /// A TV's defaults: learning mode off, and with it every learning
+  /// control hidden, as words and dictionaries are read up close, not from
+  /// a sofa with a remote. It can still be turned on in Settings.
+  static const tv = AppPreferences(learningMode: false);
 
   final bool recordHistory;
   final bool recordProgress;
@@ -1195,17 +1201,20 @@ class AppPreferences {
 }
 
 class AppPreferencesStore {
-  AppPreferencesStore(AppDirectories directories)
+  AppPreferencesStore(AppDirectories directories, {this.defaults = const AppPreferences()})
       : file = File('${directories.config.path}${Platform.pathSeparator}preferences.json');
   final File file;
 
+  /// What a fresh install, a missing field or a broken file starts with.
+  final AppPreferences defaults;
+
   Future<AppPreferences> load() async {
-    if (!await file.exists()) return const AppPreferences();
+    if (!await file.exists()) return defaults;
     try {
-      return AppPreferences.fromJson(jsonDecode(await file.readAsString()));
+      return AppPreferences.fromJson(jsonDecode(await file.readAsString()), d: defaults);
     } catch (e) {
       await setBrokenFileAside(file, e);
-      return const AppPreferences();
+      return defaults;
     }
   }
 

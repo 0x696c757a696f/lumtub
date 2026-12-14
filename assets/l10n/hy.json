@@ -4814,5 +4814,9 @@
   "Local news": "Տեղական լուրեր",
   "Releases": "Թողարկումներ",
   "Last video added": "Վերջին ավելացված տեսանյութը",
-  "Reading all videos to sort them: {0} so far": "Բոլոր տեսանյութերը կարդացվում են դասավորելու համար՝ առայժմ {0}"
+  "Reading all videos to sort them: {0} so far": "Բոլոր տեսանյութերը կարդացվում են դասավորելու համար՝ առայժմ {0}",
+  "Space bar": "Բացատ",
+  "Keyboard and voice": "Ստեղնաշար և ձայն",
+  "Recent searches": "Վերջին որոնումներ",
+  "Suggestions": "Առաջարկներ"
 }

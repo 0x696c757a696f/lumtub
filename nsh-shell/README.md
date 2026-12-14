@@ -28,4 +28,5 @@ nsh package --target windows   # then put libmpv-2.dll beside Lumtub.exe
 
 - No yt-dlp fallback: videos the core's quick start cannot open fail.
 - The player is Windows only; mpv does not use the app's proxy setting yet.
-- No media keys (SMTC), no translations, no fonts of the app's own.
+- No media keys (SMTC). Settings has only the skin, the interface language
+  and the font so far.

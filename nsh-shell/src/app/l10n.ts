@@ -1,0 +1,79 @@
+// The interface language, as the Flutter app's (lib/l10n/l10n.dart): every
+// string is written in English and wrapped in `tr`, and each other
+// language is assets/l10n/<tag>.json mapping the English to its
+// translation, with `{0}`, `{1}` for what is filled in. Only the file of
+// the language shown is read. Which language "Follow system" means, and
+// each one's own name, come from the Rust side (`Languages`).
+import { locale, signal, Storage } from "nsh";
+import { setLocale } from "nsh/i18n";
+import { Languages, type LanguageName } from "lumtub-native";
+import { translationFiles } from "./l10n-files";
+
+const STORAGE_KEY = "language";
+const offered = Object.keys(translationFiles);
+
+const strings = signal<Record<string, string>>({});
+/** The tag of the language shown. */
+export const language = signal("en");
+/** What Settings has chosen: a tag, or `"system"`. */
+export const languageChoice = signal("system");
+
+/** The languages Settings offers, simplified Chinese and English first. */
+export function languages(): LanguageName[] {
+  return Languages.list(offered);
+}
+
+/** `text` in the language shown, with `{0}`, `{1}` filled from `args`. */
+export function tr(text: string, ...args: (string | number)[]): string {
+  return fill(strings()[text] ?? text, args);
+}
+
+function fill(text: string, args: (string | number)[]): string {
+  if (args.length === 0) return text;
+  return text.replace(/\{(\d+)\}/g, (whole, index: string) => {
+    const i = Number(index);
+    return i < args.length ? String(args[i]) : whole;
+  });
+}
+
+async function read(tag: string): Promise<Record<string, string>> {
+  const url = translationFiles[tag];
+  if (!url) return {};
+  const response = await fetch(url);
+  const data: unknown = await response.json();
+  if (typeof data !== "object" || data === null) return {};
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value === "string" && value.length > 0) out[key] = value;
+  }
+  return out;
+}
+
+/** Shows the interface in `choice` (a tag, or `"system"`) and keeps it. */
+export async function useLanguage(choice: string, keep = true): Promise<void> {
+  const tag = Languages.resolve(choice, locale(), offered);
+  try {
+    strings.set(tag === "en" ? {} : await read(tag));
+  } catch (error) {
+    console.warn(`translation ${tag} was not read: ${String(error)}`);
+    strings.set({});
+  }
+  languageChoice.set(choice);
+  language.set(tag);
+  setLocale(tag);
+  if (keep) await Storage.setItem(STORAGE_KEY, choice);
+}
+
+/** The language kept from the last run, else the system's. */
+export async function startLanguage(): Promise<void> {
+  const kept = await Storage.getItem(STORAGE_KEY).catch(() => null);
+  await useLanguage(kept ?? "system", false);
+}
+
+/** A message from the Rust side (`message` in ext/lumtub-native/src/youtube.rs):
+ * its English text, then what fills its `{0}`, `{1}`, each after U+001F,
+ * shown in the language shown. */
+export function trMessage(error: unknown): string {
+  const [text, ...args] = String(error instanceof Error ? error.message : error).split("\u001f");
+  return tr(text ?? "", ...args);
+}

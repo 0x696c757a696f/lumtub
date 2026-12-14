@@ -8,7 +8,8 @@ const sample = {
   seconds: 634,
   views: 1_234_567,
   live: false,
-  details: "10:34 · 1.2M views",
+  length: "10:34",
+  count: "1.2M",
   thumbnail: "https://i.ytimg.com/vi/aqz-KE-bpKQ/mqdefault.jpg",
 };
 
@@ -28,14 +29,14 @@ export function GalleryPage() {
           <Button label="Busy" variant="primary" busy />
         </ButtonRow>
         <ButtonRow>
-          <Button label="Search" icon="search" size="sm" />
-          <Button label="Play" icon="play" iconOnly variant="primary" />
-          <Button label="Pause" icon="pause" iconOnly />
+          <Button label="Search" icon="magnifyingGlass" size="sm" />
+          <Button label="Play" icon="playFill" iconOnly variant="primary" />
+          <Button label="Pause" icon="pauseFill" iconOnly />
           <Button label="Close" icon="x" iconOnly variant="ghost" size="sm" />
         </ButtonRow>
       </Section>
       <Section title="Search field">
-        <SearchField value={query()} placeholder="Search YouTube" onChange={(v) => query.set(v)} onSubmit={() => {}} />
+        <SearchField value={query()} placeholder="Search the gallery" onChange={(v) => query.set(v)} onSubmit={() => {}} />
       </Section>
       <Section title="Seek bar">
         <SeekBar position={position()} length={634} onSeek={(s) => position.set(s)} />
@@ -45,11 +46,11 @@ export function GalleryPage() {
       </Section>
       <Section title="Video row">
         <VideoRow video={sample} onOpen={() => {}} />
-        <VideoRow video={{ ...sample, id: "live0000000", live: true, details: "Live · 532 watching" }} onOpen={() => {}} />
+        <VideoRow video={{ ...sample, id: "live0000000", live: true, length: "", count: "532" }} onOpen={() => {}} />
       </Section>
       <Section title="Notice">
         <View class="bg-card border border-border rounded-(--radius-lg)" style={{ height: 260 }}>
-          <Notice icon="circle-alert" title="Something went wrong" detail="A sentence that says what to do." action={{ label: "Try again", icon: "rotate-cw", onPress: () => {} }} />
+          <Notice icon="warningCircle" title="Something went wrong" detail="A sentence that says what to do." action={{ label: "Try again", icon: "arrowClockwise", onPress: () => {} }} />
         </View>
       </Section>
     </Scroll>

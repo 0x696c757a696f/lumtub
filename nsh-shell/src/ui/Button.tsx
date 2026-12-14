@@ -62,7 +62,7 @@ export function Button(props: ButtonProps) {
       }}
     >
       <If when={props.busy}>
-        <Spinner size={iconSize()} tone={ink[variant()].icon} />
+        <Spinner size={iconSize()} onPrimary={variant() === "primary"} />
       </If>
       <If when={!props.busy && props.icon}>
         {(name) => <Icon name={name() as IconName} size={iconSize()} tone={ink[variant()].icon} />}

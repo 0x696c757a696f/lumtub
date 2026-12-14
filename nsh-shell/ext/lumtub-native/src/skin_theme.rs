@@ -2,8 +2,8 @@
 //! radii of each side of a skin turned into the theme tokens the shell's
 //! `ui` layer draws with (`nsh.json` `"theme"`), derived the way
 //! lib/ui/palettes.dart derives the Flutter app's colour scheme, so a skin
-//! looks the same in both. Pictures, patterns, glass and fonts are not
-//! carried over yet.
+//! looks the same in both, with its fonts (`fonts.rs`). Pictures, patterns
+//! and glass are not carried over yet.
 //!
 //! `cargo test` checks that the committed theme of the default skin
 //! (`themes/mint.json`) is what this makes, and that every skin in the
@@ -11,6 +11,8 @@
 
 use lumtub_core::skin_tsx;
 use serde_json::{Map, Value, json};
+
+use crate::fonts;
 
 /// An sRGB colour with alpha, each 0..=1.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -218,10 +220,32 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     Some(out)
 }
 
+/// What a skin says about type (skin.jsonc `text`).
+fn skin_fonts(skin: &Value) -> fonts::SkinFonts {
+    let name = |key: &str| {
+        skin.get("text")
+            .and_then(|t| t.get(key))
+            .and_then(Value::as_str)
+            .map(|s| s.chars().take(64).collect::<String>())
+    };
+    fonts::SkinFonts {
+        font: name("font"),
+        display: name("displayFont"),
+        mono: name("monoFont"),
+    }
+}
+
 /// The NSH theme file of the skin whose skin.jsonc text is [source]:
 /// `cssVars.light` and `cssVars.dark` from the skin's two sides (both from
-/// its one side when the skin has a fixed brightness), on desktop.
-pub(crate) fn theme(source: &str) -> Result<Value, String> {
+/// its one side when the skin has a fixed brightness), on desktop, and the
+/// font stacks for the font chosen in Settings and the interface language
+/// (`fonts.rs`).
+pub(crate) fn theme(
+    source: &str,
+    font: &str,
+    language: &str,
+    downloaded: &fonts::Downloaded,
+) -> Result<Value, String> {
     let skin = skin_tsx::read(source)?;
     let fixed = skin
         .get("brightness")
@@ -233,7 +257,15 @@ pub(crate) fn theme(source: &str) -> Result<Value, String> {
         tokens(&side, mode == "dark")
             .ok_or_else(|| "the skin has no page, text or accent colour".to_owned())
     };
-    Ok(json!({"cssVars": {"light": side_of("light")?, "dark": side_of("dark")?}}))
+    let mut type_faces = Map::new();
+    for (name, stack) in fonts::stacks(&skin_fonts(&skin), font, language, downloaded) {
+        type_faces.insert(name.to_owned(), Value::String(stack));
+    }
+    Ok(json!({"cssVars": {
+        "theme": type_faces,
+        "light": side_of("light")?,
+        "dark": side_of("dark")?
+    }}))
 }
 
 #[cfg(test)]
@@ -256,7 +288,10 @@ mod tests {
     fn the_mint_theme_is_current() {
         let source =
             std::fs::read_to_string(repository().join("skins/mint/skin.jsonc")).expect("mint skin");
-        let made = pretty(&theme(&source).expect("mint converts"));
+        let made = pretty(
+            &theme(&source, fonts::AUTO, "en", &fonts::Downloaded::default())
+                .expect("mint converts"),
+        );
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../themes/mint.json");
         if std::env::var("LUMTUB_WRITE_THEMES").as_deref() == Ok("1") {
             std::fs::write(&path, &made).expect("write theme");
@@ -276,7 +311,8 @@ mod tests {
             let Ok(source) = std::fs::read_to_string(&file) else {
                 continue;
             };
-            let made = theme(&source).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+            let made = theme(&source, fonts::AUTO, "en", &fonts::Downloaded::default())
+                .unwrap_or_else(|e| panic!("{}: {e}", file.display()));
             for mode in ["light", "dark"] {
                 let side = &made["cssVars"][mode];
                 let get =
@@ -323,7 +359,8 @@ mod tests {
             let Ok(source) = std::fs::read_to_string(&file) else {
                 continue;
             };
-            let made = theme(&source).expect("converts");
+            let made =
+                theme(&source, fonts::AUTO, "en", &fonts::Downloaded::default()).expect("converts");
             for mode in ["light", "dark"] {
                 for role in ROLES {
                     assert!(

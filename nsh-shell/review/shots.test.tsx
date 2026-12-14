@@ -3,20 +3,39 @@
 // `nsh test review/shots.test.tsx --target windows` (a headless run draws nothing).
 import { open, test } from "nsh/test";
 
-const desktop = { platform: "windows", width: 1100, height: 720 } as const;
+const desktop = { platform: "windows", width: 1280, height: 800 } as const;
 
 for (const scheme of ["light", "dark"] as const) {
   test(`pictures in ${scheme}`, async () => {
     const app = await open("../App.tsx", { ...desktop, colorScheme: scheme });
-    await app.screenshot(`shots/search-${scheme}.png`);
+    await app.wait(4000);
+    await app.screenshot(`shots/home-${scheme}.png`);
     await app.type("label:Search YouTube", "lofi");
-    await app.screenshot(`shots/search-typed-${scheme}.png`);
+    await app.submit("label:Search YouTube");
+    await app.wait(4000);
+    await app.screenshot(`shots/search-${scheme}.png`);
     await app.keyboard.press("ctrl+shift+g");
     await app.screenshot(`shots/gallery-mint-${scheme}.png`);
-    await app.press("role:combobox[Skin]");
+    await app.press("label:Settings");
+    await app.press("role:combobox[Skins]");
     await app.waitFor("role:option[Night Voyage]");
     await app.screenshot(`shots/skin-picker-${scheme}.png`);
     await app.press("role:option[Night Voyage]");
-    await app.screenshot(`shots/gallery-night-voyage-${scheme}.png`);
+    await app.press("role:tab[Home]");
+    await app.wait(2000);
+    await app.screenshot(`shots/home-night-voyage-${scheme}.png`);
+    await app.press("label:Settings");
+    await app.press("role:combobox[Skins]");
+    await app.waitFor("role:option[Mint]");
+    await app.press("role:option[Mint]");
+    let picker = "Interface language";
+    for (const [tag, name, next] of [["zh-Hans", "简体中文", "界面语言"], ["ja", "日本語", "表示言語"]]) {
+      await app.press(`role:combobox[${picker}]`);
+      await app.waitFor(`role:option[${name}]`);
+      await app.press(`role:option[${name}]`);
+      await app.wait(500);
+      await app.screenshot(`shots/settings-${tag}-${scheme}.png`);
+      picker = next;
+    }
   });
 }

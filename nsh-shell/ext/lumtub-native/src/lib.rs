@@ -4,6 +4,8 @@
 //! component. `App.tsx` imports it as `lumtub-native`.
 
 mod bench;
+mod fonts;
+mod languages;
 #[cfg(windows)]
 mod mpv;
 #[cfg(windows)]
@@ -17,6 +19,7 @@ mod youtube;
 use nsh_core::prelude::*;
 
 pub use crate::bench::Bench;
+pub use crate::languages::{LanguageName, Languages};
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::skins::{SkinName, Skins};
 pub use crate::stream::Playable;
@@ -28,6 +31,7 @@ fn native(registry: &mut Registry) {
     registry
         .module::<YouTube>()
         .module::<Skins>()
+        .module::<Languages>()
         .module::<Bench>();
 }
 

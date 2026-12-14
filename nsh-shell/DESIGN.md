@@ -44,9 +44,35 @@ embedded at build time and converted on request (`Skins.theme`).
 | Where | What moves | Duration |
 | --- | --- | --- |
 | Buttons, rows | Background colour on hover and press | `transition-colors` (NSH default), none with reduced motion |
-| Spinner | Indeterminate bar | Platform progress bar |
+| Spinner | Ring turning | `animate-spin`, still with reduced motion |
 
 ## Icons
 
-Lucide (ISC), drawn as SVG data URIs and tinted with theme roles
-(`src/ui/icons.ts`). No text characters or emoji as icons.
+The Flutter app's Phosphor icon fonts (MIT, assets/fonts/phosphor), the
+same glyphs by the same names: `tools/icons.py` writes `src/ui/icons.ts`
+from lib/ui/app_icons.dart, and `Icon` draws a glyph tinted with a theme
+role. No emoji as icons.
+
+## Type
+
+The Flutter app's fonts and their order, worked out on the Rust side
+(`ext/lumtub-native/src/fonts.rs`) and put in the theme as `font-sans`,
+`font-display` (headings, the logo) and `font-mono` (lengths, times):
+Inter for Latin, Cyrillic and Greek, the bundled Noto Sans SC for Chinese,
+the blank face for invisible characters, then the system's. In Japanese,
+Korean and traditional Chinese the bundled face is left out, so the system
+picks a face with that language's character forms: the app sets its
+locale to the interface language (`setLocale`), which the platform's text
+engine shapes with. A skin's own faces (skin.jsonc `text`) go first.
+Numbers that change in place use tabular figures.
+
+On Windows NSH draws text with DirectWrite, grayscale antialiased with the
+monitor's ClearType gamma and contrast raised to Chromium's, so text looks
+like other Windows programs' rather than Skia's.
+
+## Words
+
+Every string is the Flutter app's English, wrapped in `tr` (src/app/l10n.ts),
+so the 82 translations in assets/l10n apply unchanged; only the file of the
+language shown is read. A message from the Rust side is its English text
+and its arguments (`trMessage`).

@@ -1,0 +1,53 @@
+// Where the app is: the page shown and the way back, as the Flutter app's
+// `PageMode` and its back stack (lib/app/navigation_actions.dart).
+
+import { signal } from "nsh";
+import type { Playable, VideoSummary } from "lumtub-native";
+
+/** The rail's pages, in the Flutter app's order. */
+export type Section = "home" | "explore" | "subscriptions" | "history" | "playlists" | "downloads";
+
+export type Page =
+  | { name: Section }
+  | { name: "search"; query: string }
+  | { name: "settings" }
+  | { name: "watch"; video?: VideoSummary; playable?: Playable }
+  | { name: "gallery" };
+
+/** The longest way back kept. */
+const MAX_BACK = 50;
+
+export const page = signal<Page>({ name: "home" });
+const backStack: Page[] = [];
+
+/** Shows [next], keeping where the app was for `back`. */
+export function navigate(next: Page) {
+  const current = page();
+  if (JSON.stringify(current) === JSON.stringify(next)) return;
+  backStack.push(current);
+  if (backStack.length > MAX_BACK) backStack.shift();
+  page.set(next);
+}
+
+/** Goes back a page; false when there is nowhere to go. */
+export function back(): boolean {
+  const previous = backStack.pop();
+  if (!previous) return false;
+  page.set(previous);
+  return true;
+}
+
+/** The rail entry [p] belongs to, none for pages outside the rail. */
+export function sectionOf(p: Page): Section | null {
+  switch (p.name) {
+    case "home":
+    case "explore":
+    case "subscriptions":
+    case "history":
+    case "playlists":
+    case "downloads":
+      return p.name;
+    default:
+      return null;
+  }
+}

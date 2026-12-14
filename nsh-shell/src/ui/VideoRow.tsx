@@ -2,6 +2,8 @@ import { Image, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { space, type } from "./tokens";
+import { tr } from "../app/l10n";
+import { audience } from "./VideoCard";
 
 /** The width of a row's picture, in points (16:9). */
 const PICTURE = 168;
@@ -9,9 +11,11 @@ const PICTURE = 168;
 /** A video in a list: picture, title, channel and details; pressing it
  * opens the video. */
 export function VideoRow(props: { video: VideoSummary; onOpen: (video: VideoSummary) => void }) {
+  const details = () =>
+    [props.video.live ? tr("Live now") : props.video.length, audience(props.video)].filter((part) => part).join(" · ");
   return (
     <BaseButton
-      accessibilityLabel={`${props.video.title}, ${props.video.channel}, ${props.video.details}`}
+      accessibilityLabel={[props.video.title, props.video.channel, details()].filter((part) => part).join(", ")}
       onPress={() => props.onOpen(props.video)}
       class="rounded-(--radius-lg) hover:bg-accent active:bg-accent/80 focus-visible:ring-2 focus-visible:ring-ring"
       style={{ flexDirection: "row", gap: space.md, padding: space.sm, alignItems: "flex-start" }}
@@ -30,7 +34,7 @@ export function VideoRow(props: { video: VideoSummary; onOpen: (video: VideoSumm
           {props.video.channel}
         </Text>
         <Text class={props.video.live ? "text-primary" : "text-muted-foreground"} style={{ fontSize: type.caption }}>
-          {props.video.details}
+          {details()}
         </Text>
       </View>
     </BaseButton>

@@ -1,11 +1,12 @@
 import { Slider } from "nsh/base";
+import { tr } from "../app/l10n";
 
 /** The playing position over [length] seconds; dragging it seeks when let
  * go. */
 export function SeekBar(props: { position: number; length: number; onSeek: (seconds: number) => void }) {
   return (
     <Slider
-      accessibilityLabel="Position"
+      accessibilityLabel={tr("Position")}
       value={Math.min(props.position, props.length)}
       min={0}
       max={Math.max(props.length, 1)}

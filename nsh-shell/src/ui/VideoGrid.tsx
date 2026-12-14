@@ -1,0 +1,49 @@
+import { type JSX, List, signal, View } from "nsh";
+import type { VideoSummary } from "lumtub-native";
+import { VideoCard } from "./VideoCard";
+import { space } from "./tokens";
+
+/** The narrowest card, in points, and the gap between cards: the Flutter
+ * app's grid (lib/ui/video_card.dart `VideoGrid`). */
+const MIN_CARD = 240;
+const GAP = 16;
+
+/** Cards in rows as wide as the page allows; rows load as they scroll in,
+ * and [onEnd] asks for more near the end. */
+export function VideoGrid(props: {
+  videos: VideoSummary[];
+  onOpen: (video: VideoSummary) => void;
+  onEnd?: () => void;
+  header?: JSX.Element;
+  footer?: JSX.Element;
+}) {
+  const width = signal(0);
+  const columns = () => Math.max(1, Math.floor((width() + GAP) / (MIN_CARD + GAP)));
+  const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
+  const rows = () => {
+    const out: VideoSummary[][] = [];
+    for (let i = 0; i < props.videos.length; i += columns()) out.push(props.videos.slice(i, i + columns()));
+    return out;
+  };
+  return (
+    <View style={{ flex: 1 }} onLayout={(e) => width.set(Math.max(0, e.bounds.size.width - space.xl * 2))}>
+      <List
+        each={rows()}
+        keyExtractor={(row) => row.map((v) => v.id).join()}
+        onLoadMore={props.onEnd}
+        header={props.header}
+        footer={props.footer}
+        style={{ flex: 1 }}
+        contentClass="px-6 pb-6"
+      >
+        {(row) => (
+          <View style={{ flexDirection: "row", gap: GAP, paddingBottom: space.lg }}>
+            <Each of={row()} key={(v: VideoSummary) => v.id}>
+              {(video) => <VideoCard video={video()} width={cardWidth()} onOpen={props.onOpen} />}
+            </Each>
+          </View>
+        )}
+      </List>
+    </View>
+  );
+}

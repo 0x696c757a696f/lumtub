@@ -3,6 +3,7 @@ import { Input } from "nsh/base";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { control, space, type } from "./tokens";
+import { tr } from "../app/l10n";
 
 export interface SearchFieldProps {
   value: string;
@@ -20,7 +21,7 @@ export function SearchField(props: SearchFieldProps) {
       class="bg-card border border-input rounded-(--radius) focus-within:border-ring"
       style={{ height: control.md, flexDirection: "row", alignItems: "center", paddingLeft: space.sm, gap: space.xs }}
     >
-      <Icon name="search" size={16} tone="muted-foreground" />
+      <Icon name="magnifyingGlass" size={16} tone="muted-foreground" />
       <Input
         value={props.value}
         placeholder={props.placeholder}
@@ -34,7 +35,7 @@ export function SearchField(props: SearchFieldProps) {
         style={{ flex: 1, fontSize: type.body, borderWidth: 0 }}
       />
       <If when={props.value.length > 0}>
-        <Button label="Clear the search" icon="x" iconOnly variant="ghost" size="sm" onPress={() => props.onChange("")} />
+        <Button label={tr("Clear")} icon="x" iconOnly variant="ghost" size="sm" onPress={() => props.onChange("")} />
       </If>
     </View>
   );

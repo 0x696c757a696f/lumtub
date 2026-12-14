@@ -105,7 +105,3 @@ The Sec-MS-GEC token for Edge's online voices
 (https://github.com/hs-CN/msedge-tts, MIT License, Copyright (c) 2024
 shuai.huang), a port of edge-tts's drm.py; the license text is kept in that
 file. The WebSocket is the tungstenite crate (MIT or Apache-2.0).
-
-The NSH test shell (nsh-shell/, not part of the released app) draws icons
-from Lucide (https://lucide.dev, ISC License, Copyright (c) Lucide
-Contributors), in nsh-shell/src/ui/icons.ts.

@@ -1,0 +1,51 @@
+import { Text, View } from "nsh";
+import { Button as BaseButton } from "nsh/base";
+import { navigate, page, sectionOf, type Section } from "../app/nav";
+import { Icon, type IconName, space } from "../ui";
+import { tr } from "../app/l10n";
+
+/** The rail's entries: the Flutter app's `_destinations` (lib/ui/app_shell.dart). */
+const entries: { section: Section; icon: IconName; label: string }[] = [
+  { section: "home", icon: "house", label: "Home" },
+  { section: "explore", icon: "compass", label: "Explore" },
+  { section: "subscriptions", icon: "stack", label: "Subscriptions" },
+  { section: "history", icon: "clockCounterClockwise", label: "History" },
+  { section: "playlists", icon: "filmReel", label: "Playlist" },
+  { section: "downloads", icon: "arrowCircleDown", label: "Downloads" },
+];
+
+/** The width of the rail, in points. */
+export const RAIL_WIDTH = 94;
+
+/** The navigation rail at the window's left. */
+export function Rail() {
+  return (
+    <View role="tablist" style={{ width: RAIL_WIDTH, paddingTop: space.md, gap: space.sm, alignItems: "center" }}>
+      <Each of={entries}>
+        {(entry) => {
+        const selected = () => sectionOf(page()) === entry().section;
+        return (
+          <BaseButton
+            role="tab"
+            accessibilityLabel={tr(entry().label)}
+            selected={selected()}
+            onPress={() => navigate({ name: entry().section })}
+            class="group focus-visible:ring-2 focus-visible:ring-ring rounded-(--radius-lg)"
+            style={{ width: 86, paddingVertical: space.xs, alignItems: "center", gap: 4 }}
+          >
+            <View
+              class={`rounded-full transition-colors motion-reduce:transition-none ${selected() ? "bg-selected" : "group-hover:bg-accent"}`}
+              style={{ width: 56, height: 32, alignItems: "center", justifyContent: "center" }}
+            >
+              <Icon name={entry().icon} size={24} fill={selected()} tone="foreground" />
+            </View>
+            <Text class={selected() ? "text-foreground" : "text-muted-foreground"} style={{ fontSize: 12, fontWeight: selected() ? "600" : "400", numberOfLines: 1 }}>
+              {tr(entry().label)}
+            </Text>
+          </BaseButton>
+        );
+        }}
+      </Each>
+    </View>
+  );
+}

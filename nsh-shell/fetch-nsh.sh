@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Checks out NSH at the commit NSH_COMMIT names into .nsh-src (the crates
 # ext/lumtub-native builds against) and, with --cli, installs its `nsh` CLI
-# from the same source, as the CLI requires.
+# from the same source, as the CLI requires. Also copies the Flutter app's
+# fonts and translations into fonts/ and l10n/, since an NSH app ships only
+# files inside its folder.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 commit="$(tr -d '[:space:]' < "$here/NSH_COMMIT")"
@@ -17,6 +19,10 @@ if [ "$(git -C "$src" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$comm
   git -C "$src" fetch -q --depth 1 origin "$commit"
   git -C "$src" checkout -q --detach FETCH_HEAD
 fi
+mkdir -p "$here/fonts"
+cp "$here"/../assets/fonts/*.ttf "$here"/../assets/fonts/phosphor/*.ttf "$here"/../skins/fonts/*.ttf "$here/fonts/"
+mkdir -p "$here/l10n"
+cp "$here"/../assets/l10n/*.json "$here/l10n/"
 if [ "${1:-}" = "--cli" ]; then
   cargo install --locked --path "$src/crates/nsh-cli" --root "${NSH_CLI_ROOT:-$here/.nsh-cli}"
 fi

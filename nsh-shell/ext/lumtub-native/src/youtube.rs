@@ -25,6 +25,21 @@ impl Drop for Abort {
     }
 }
 
+/// The separator between a message and what fills its `{0}`, `{1}`.
+const ARGUMENT: char = '\u{1f}';
+
+/// A message to show, as the TSX side reads a rejection (`trMessage` in
+/// src/app/l10n.ts): the English text, which is its key in assets/l10n,
+/// then the values of its `{0}`, `{1}`, each after [ARGUMENT].
+pub(crate) fn message(text: &str, args: &[&str]) -> String {
+    let mut out = text.to_owned();
+    for arg in args {
+        out.push(ARGUMENT);
+        out.extend(arg.chars().filter(|c| *c != ARGUMENT));
+    }
+    out
+}
+
 /// Runs [work] on the core's runtime (its HTTP client needs it) and waits
 /// for it.
 async fn on_core<T: Send + 'static>(
@@ -53,16 +68,21 @@ async fn innertube(
     for (key, value) in headers {
         request = request.header(key.as_str(), value.as_str());
     }
-    let response = request.send().await.map_err(|_| {
-        "YouTube could not be reached. Check the connection and try again.".to_owned()
-    })?;
+    let response = request
+        .send()
+        .await
+        .map_err(|_| message("Couldn't connect. Check your network or proxy.", &[]))?;
     let status = response.status().as_u16();
     if status == 429 {
-        return Err("YouTube asked to slow down. Wait a minute and try again.".to_owned());
+        return Err(message(
+            "Too many requests; YouTube is limiting access for now, try again later",
+            &[],
+        ));
     }
     if !(200..300).contains(&status) {
-        return Err(format!(
-            "YouTube answered with an error ({status}). Try again later."
+        return Err(message(
+            "YouTube API request failed (HTTP {0}{1})",
+            &[&status.to_string(), ""],
         ));
     }
     let bytes = http::read_capped(response)
@@ -85,6 +105,48 @@ fn web_headers() -> Vec<(String, String)> {
     .collect()
 }
 
+/// The cold-start topics of the Flutter app's home feed (lib/app/home_feed.dart
+/// reads the same file before there is any history to learn from).
+static PHRASES: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
+    let file: Value = serde_json::from_str(include_str!("../../../../assets/search_phrases.json"))
+        .unwrap_or_default();
+    file.get("phrases")
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .filter_map(|p| p.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
+});
+
+/// How many topics one page of the home feed mixes.
+const HOME_TOPICS: usize = 4;
+
+/// The topics of home page [page] in a run started with [seed]: spread
+/// over the list, none twice on one page.
+fn home_topics(seed: u64, page: u64) -> Vec<String> {
+    let count = PHRASES.len() as u64;
+    if count == 0 {
+        return Vec::new();
+    }
+    let step = (count / HOME_TOPICS as u64).max(1);
+    (0..HOME_TOPICS as u64)
+        .map(|i| {
+            let at = seed
+                .wrapping_mul(2_654_435_761)
+                .wrapping_add(page * 7 + i * step)
+                % count;
+            PHRASES[at as usize].clone()
+        })
+        .collect()
+}
+
+/// A language tag as the app passes it, cut to a tag's longest.
+fn short_tag(language: String) -> String {
+    language.chars().take(35).collect()
+}
+
 /// YouTube: search and resolve videos.
 #[module]
 pub struct YouTube;
@@ -92,9 +154,15 @@ pub struct YouTube;
 #[module]
 impl YouTube {
     /// The first page of results for `query`, or the page after
-    /// `continuation`. Rejects with a sentence to show when YouTube cannot
+    /// `continuation`, its counts written for `language` (the interface
+    /// language's tag). Rejects with a sentence to show when YouTube cannot
     /// be reached or answers with an error.
-    pub async fn search(query: String, continuation: Option<String>) -> Result<SearchPage, String> {
+    pub async fn search(
+        query: String,
+        continuation: Option<String>,
+        language: String,
+    ) -> Result<SearchPage, String> {
+        let language = short_tag(language);
         let query: String = query.trim().chars().take(MAX_QUERY).collect();
         if query.is_empty() && continuation.is_none() {
             return Ok(SearchPage {
@@ -105,7 +173,41 @@ impl YouTube {
         on_core(async move {
             let body = search::request(&query, continuation.as_deref());
             let answer = innertube("search", &web_headers(), &body).await?;
-            Ok(search::page(&answer))
+            Ok(search::page(&answer, &language))
+        })
+        .await
+    }
+
+    /// Page `page` (from 0) of the home feed before there is any history:
+    /// the first results of a few of the Flutter app's start topics, taken
+    /// in turn, for a run that started with `seed`, its counts written for
+    /// `language`.
+    pub async fn home(seed: f64, page: f64, language: String) -> Result<SearchPage, String> {
+        let language = short_tag(language);
+        let topics = home_topics(seed.max(0.0) as u64, page.clamp(0.0, 10_000.0) as u64);
+        on_core(async move {
+            let mut asks = Vec::new();
+            for topic in topics {
+                asks.push(tokio::spawn(async move {
+                    innertube("search", &web_headers(), &search::request(&topic, None)).await
+                }));
+            }
+            let mut pages = Vec::new();
+            let mut failure = None;
+            for ask in asks {
+                match ask.await {
+                    Ok(Ok(answer)) => pages.push(search::page(&answer, &language).videos),
+                    Ok(Err(e)) => failure = Some(e),
+                    Err(_) => {}
+                }
+            }
+            if pages.iter().all(Vec::is_empty) {
+                return Err(failure.unwrap_or_else(|| "Nothing came back.".to_owned()));
+            }
+            Ok(SearchPage {
+                videos: search::interleave(pages),
+                continuation: None,
+            })
         })
         .await
     }
@@ -137,5 +239,19 @@ impl YouTube {
         .await?;
         playable.source = stream::keep(addresses) as f64;
         Ok(playable)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_message_carries_its_arguments() {
+        assert_eq!(message("Plain", &[]), "Plain");
+        assert_eq!(
+            message("HTTP {0}{1}", &["500", "a\u{1f}b"]),
+            "HTTP {0}{1}\u{1f}500\u{1f}ab"
+        );
     }
 }

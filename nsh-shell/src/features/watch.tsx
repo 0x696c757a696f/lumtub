@@ -1,7 +1,7 @@
 import { keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, View } from "nsh";
 import { YouTube, type Playable, type VideoSummary } from "lumtub-native";
 import { Button, Notice, SeekBar, Spinner, space, type } from "../ui";
-import { message } from "./search";
+import { tr, trMessage } from "../app/l10n";
 
 /** The player's states (REQUIREMENTS.md section 2). */
 type PlayerState = "idle" | "loading" | "buffering" | "playing" | "paused" | "seeking" | "ended" | "error";
@@ -34,19 +34,18 @@ export function WatchPage(props: { target: WatchTarget }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <If when={platform.os === "windows"} else={<Notice icon="circle-alert" title="No player here yet" detail="This test build plays videos on Windows only." />}>
+      <If when={platform.os === "windows"} else={<Notice icon="warningCircle" title={tr("Playback failed: {0}", platform.os)} />}>
         <If
           when={!playable.error()}
           else={
             <Notice
-              icon="circle-alert"
-              title="This video did not start"
-              detail={message(playable.error())}
-              action={{ label: "Try again", icon: "rotate-cw", onPress: () => playable.refetch() }}
+              icon="warningCircle"
+              title={tr("Playback failed: {0}", trMessage(playable.error()))}
+              action={{ label: tr("Retry"), icon: "arrowClockwise", onPress: () => playable.refetch() }}
             />
           }
         >
-          <If when={playable()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Spinner label="Opening the video" /></View>}>
+          <If when={playable()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Spinner label={tr("Loading…")} /></View>}>
             {(ready) => <Playing playable={ready()} title={title()} />}
           </If>
         </If>
@@ -82,7 +81,7 @@ function Playing(props: { playable: Playable; title: string }) {
         <Player
           ref={(node) => (player = node)}
           source={props.playable.source}
-          accessibilityLabel={`Video: ${props.title}`}
+          accessibilityLabel={props.title}
           onState={(e) => {
             state.set(e.state);
             failure.set(e.message ?? "");
@@ -99,8 +98,8 @@ function Playing(props: { playable: Playable; title: string }) {
       <View class="bg-card border-t border-border" style={{ padding: space.md, gap: space.sm }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <Button
-            label={state() === "playing" || state() === "buffering" ? "Pause" : "Play"}
-            icon={state() === "playing" || state() === "buffering" ? "pause" : "play"}
+            label={state() === "playing" || state() === "buffering" ? tr("Pause") : tr("Play")}
+            icon={state() === "playing" || state() === "buffering" ? "pauseFill" : "playFill"}
             iconOnly
             variant="primary"
             busy={state() === "loading"}

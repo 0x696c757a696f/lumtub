@@ -38,9 +38,13 @@ pub struct VideoSummary {
     pub views: Option<f64>,
     /// Live now.
     pub live: bool,
-    /// The line under the title: length and views ("4:05 · 1.2K views"),
-    /// or "Live · 532 watching".
-    pub details: String,
+    /// The length as a clock ("4:05"); empty for a live stream or when not
+    /// given.
+    pub length: String,
+    /// Views, or people watching a live stream, in short in the interface
+    /// language ("1.2K", "1.2万"), for `{0} views` and `{0} watching`;
+    /// empty when not given.
+    pub count: String,
     /// The picture to show for it (320x180).
     pub thumbnail: String,
 }
@@ -90,38 +94,46 @@ pub(crate) fn clock(seconds: f64) -> String {
     }
 }
 
-/// [count] in at most four characters and a unit: "999", "1.2K", "34M".
-pub(crate) fn short_count(count: f64) -> String {
-    let count = count.max(0.0);
-    for (unit, size) in [("B", 1e9), ("M", 1e6), ("K", 1e3)] {
-        if count >= size {
-            let value = count / size;
-            let text = if value < 10.0 {
-                format!("{:.1}", (value * 10.0).floor() / 10.0)
-            } else {
-                format!("{}", value.floor())
-            };
-            return format!("{}{unit}", text.trim_end_matches(".0"));
-        }
+/// [value] in short as the interface language writes it
+/// (lib/models.dart `formatCount`): "999", "1.2K", "34M", "2B"; in
+/// Chinese, Japanese and Korean by ten thousands: "1.2万", "3億".
+pub(crate) fn format_count(value: f64, language: &str) -> String {
+    let value = value.max(0.0).floor();
+    let (ten_thousand, hundred_million) = match language {
+        "zh-Hans" => ("万", "亿"),
+        "zh-Hant" | "zh-HK" => ("萬", "億"),
+        "ja" => ("万", "億"),
+        "ko" => ("만", "억"),
+        _ => ("", ""),
+    };
+    if !ten_thousand.is_empty() {
+        return if value < 1e4 {
+            format!("{value}")
+        } else if value < 1e8 {
+            format!("{}{ten_thousand}", trim(value / 1e4))
+        } else {
+            format!("{}{hundred_million}", trim(value / 1e8))
+        };
     }
-    format!("{}", count.floor())
+    if value < 1e3 {
+        format!("{value}")
+    } else if value < 1e6 {
+        format!("{}K", trim(value / 1e3))
+    } else if value < 1e9 {
+        format!("{}M", trim(value / 1e6))
+    } else {
+        format!("{}B", trim(value / 1e9))
+    }
 }
 
-fn details(seconds: Option<f64>, views: Option<f64>, live: bool) -> String {
-    let mut parts = Vec::new();
-    if live {
-        parts.push("Live".to_owned());
-    } else if let Some(seconds) = seconds {
-        parts.push(clock(seconds));
+/// Whole from 100 up, else one decimal without a trailing ".0".
+fn trim(value: f64) -> String {
+    if value >= 100.0 {
+        format!("{value:.0}")
+    } else {
+        let text = format!("{value:.1}");
+        text.strip_suffix(".0").map(str::to_owned).unwrap_or(text)
     }
-    if let Some(views) = views {
-        parts.push(format!(
-            "{} {}",
-            short_count(views),
-            if live { "watching" } else { "views" }
-        ));
-    }
-    parts.join(" · ")
 }
 
 fn cut(text: &str) -> String {
@@ -130,7 +142,7 @@ fn cut(text: &str) -> String {
 
 /// The row for one entry of the core's listing, none for what is not a
 /// playable video (a channel, a playlist, an entry without a valid id).
-fn summary(entry: &Value) -> Option<VideoSummary> {
+fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
     let id = entry.get("id")?.as_str()?;
     if !is_video_id(id) || entry.get("ie_key").and_then(Value::as_str) != Some("Youtube") {
         return None;
@@ -158,22 +170,23 @@ fn summary(entry: &Value) -> Option<VideoSummary> {
         seconds,
         views,
         live,
-        details: details(seconds, views, live),
+        length: seconds.map(clock).unwrap_or_default(),
+        count: views.map(|v| format_count(v, language)).unwrap_or_default(),
         thumbnail: format!("https://i.ytimg.com/vi/{id}/mqdefault.jpg"),
     })
 }
 
 /// The page of results in YouTube's answer [answer]. Linear in the answer
 /// (the core's parser walks it once with its own limits); keeps at most
-/// [MAX_ROWS] rows, each id once.
-pub(crate) fn page(answer: &Value) -> SearchPage {
+/// [MAX_ROWS] rows, each id once; counts are written for `language`.
+pub(crate) fn page(answer: &Value, language: &str) -> SearchPage {
     let read = listing::page(answer);
     let mut videos: Vec<VideoSummary> = Vec::new();
     for entry in &read.entries {
         if videos.len() >= MAX_ROWS {
             break;
         }
-        let Some(video) = summary(entry) else {
+        let Some(video) = summary(entry, language) else {
             continue;
         };
         if videos.iter().all(|v| v.id != video.id) {
@@ -186,6 +199,27 @@ pub(crate) fn page(answer: &Value) -> SearchPage {
     }
 }
 
+/// [lists] taken in turn, one from each, each video once.
+pub(crate) fn interleave(lists: Vec<Vec<VideoSummary>>) -> Vec<VideoSummary> {
+    let mut out: Vec<VideoSummary> = Vec::new();
+    let mut lists: Vec<std::vec::IntoIter<VideoSummary>> =
+        lists.into_iter().map(Vec::into_iter).collect();
+    loop {
+        let mut any = false;
+        for list in &mut lists {
+            if let Some(video) = list.next() {
+                any = true;
+                if out.iter().all(|v| v.id != video.id) {
+                    out.push(video);
+                }
+            }
+        }
+        if !any {
+            return out;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -194,17 +228,17 @@ mod tests {
     fn lengths_and_counts_read_short() {
         assert_eq!(clock(245.0), "4:05");
         assert_eq!(clock(3723.0), "1:02:03");
-        assert_eq!(short_count(999.0), "999");
-        assert_eq!(short_count(1234.0), "1.2K");
-        assert_eq!(short_count(1999.0), "1.9K");
-        assert_eq!(short_count(2000.0), "2K");
-        assert_eq!(short_count(34_500_000.0), "34M");
-        assert_eq!(
-            details(Some(245.0), Some(1234.0), false),
-            "4:05 · 1.2K views"
-        );
-        assert_eq!(details(None, Some(532.0), true), "Live · 532 watching");
-        assert_eq!(details(None, None, false), "");
+        assert_eq!(format_count(999.0, "en"), "999");
+        assert_eq!(format_count(1234.0, "en"), "1.2K");
+        assert_eq!(format_count(1960.0, "de"), "2K");
+        assert_eq!(format_count(123_456.0, "en"), "123K");
+        assert_eq!(format_count(34_500_000.0, "en"), "34.5M");
+        assert_eq!(format_count(2_100_000_000.0, "en"), "2.1B");
+        assert_eq!(format_count(9999.0, "zh-Hans"), "9999");
+        assert_eq!(format_count(12_000.0, "zh-Hans"), "1.2万");
+        assert_eq!(format_count(350_000_000.0, "ja"), "3.5億");
+        assert_eq!(format_count(15_000.0, "ko"), "1.5만");
+        assert_eq!(format_count(20_000.0, "zh-Hant"), "2萬");
     }
 
     fn renderer(id: &str, title: &str) -> Value {
@@ -228,7 +262,7 @@ mod tests {
 
     #[test]
     fn a_search_answer_becomes_rows() {
-        let read = page(&answer(vec![renderer("dQw4w9WgXcQ", "First")]));
+        let read = page(&answer(vec![renderer("dQw4w9WgXcQ", "First")]), "en");
         assert_eq!(read.videos.len(), 1);
         let video = &read.videos[0];
         assert_eq!(video.id, "dQw4w9WgXcQ");
@@ -237,6 +271,8 @@ mod tests {
         assert_eq!(video.seconds, Some(245.0));
         assert_eq!(video.views, Some(1234.0));
         assert!(!video.live);
+        assert_eq!(video.length, "4:05");
+        assert_eq!(video.count, "1.2K");
         assert_eq!(
             video.thumbnail,
             "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg"
@@ -246,13 +282,16 @@ mod tests {
 
     #[test]
     fn repeated_and_malformed_entries_are_dropped() {
-        let read = page(&answer(vec![
-            renderer("dQw4w9WgXcQ", "First"),
-            renderer("dQw4w9WgXcQ", "Again"),
-            renderer("not-an-id", "Broken"),
-            json!({"videoRenderer": {"title": "no id"}}),
-            json!("not an object"),
-        ]));
+        let read = page(
+            &answer(vec![
+                renderer("dQw4w9WgXcQ", "First"),
+                renderer("dQw4w9WgXcQ", "Again"),
+                renderer("not-an-id", "Broken"),
+                json!({"videoRenderer": {"title": "no id"}}),
+                json!("not an object"),
+            ]),
+            "en",
+        );
         assert_eq!(read.videos.len(), 1);
         assert_eq!(read.videos[0].title, "First");
     }
@@ -261,7 +300,21 @@ mod tests {
     fn rows_are_capped() {
         let ids: Vec<String> = (0..100).map(|n| format!("abcdefgh{n:03}")).collect();
         let items = ids.iter().map(|id| renderer(id, "t")).collect();
-        assert_eq!(page(&answer(items)).videos.len(), MAX_ROWS);
+        assert_eq!(page(&answer(items), "en").videos.len(), MAX_ROWS);
+    }
+
+    #[test]
+    fn lists_are_taken_in_turn_each_video_once() {
+        let row = |id: &str| page(&answer(vec![renderer(id, id)]), "en").videos.remove(0);
+        let mixed = interleave(vec![
+            vec![row("aaaaaaaaaaa"), row("bbbbbbbbbbb")],
+            vec![row("ccccccccccc"), row("aaaaaaaaaaa"), row("ddddddddddd")],
+        ]);
+        let ids: Vec<&str> = mixed.iter().map(|v| v.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            ["aaaaaaaaaaa", "ccccccccccc", "bbbbbbbbbbb", "ddddddddddd"]
+        );
     }
 
     #[test]

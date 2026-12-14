@@ -6,7 +6,7 @@ use lumtub_core::skin_tsx;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
-use crate::skin_theme;
+use crate::{fonts, skin_theme};
 
 include!(concat!(env!("OUT_DIR"), "/skins.rs"));
 
@@ -55,12 +55,17 @@ impl Skins {
         names
     }
 
-    /// Skin `id` as a theme for `setTheme`, as JSON text. Rejects when no
-    /// skin has that id or it cannot be read.
-    pub fn theme(id: String) -> Result<String, String> {
+    /// Skin `id` as a theme for `setTheme`, as JSON text, with the font
+    /// chosen in Settings (`"auto"`, `"Inter"`, `"Noto Sans CJK SC"`,
+    /// `"system"` or an installed family) for text in `language` (the
+    /// interface language's tag). Rejects when no skin has that id or it
+    /// cannot be read.
+    pub fn theme(id: String, font: String, language: String) -> Result<String, String> {
         let source = source(&id).ok_or_else(|| format!("No skin is called {id}."))?;
-        let theme =
-            skin_theme::theme(source).map_err(|e| format!("Skin {id} could not be read: {e}"))?;
+        let font: String = font.chars().take(64).collect();
+        let language: String = language.chars().take(35).collect();
+        let theme = skin_theme::theme(source, &font, &language, &fonts::Downloaded::default())
+            .map_err(|e| format!("Skin {id} could not be read: {e}"))?;
         Ok(theme.to_string())
     }
 }
@@ -78,7 +83,8 @@ mod tests {
 
     #[test]
     fn an_unknown_skin_is_refused() {
-        assert!(Skins::theme("no-such-skin".to_owned()).is_err());
-        assert!(Skins::theme(DEFAULT_SKIN.to_owned()).is_ok());
+        let theme = |id: &str| Skins::theme(id.to_owned(), "auto".to_owned(), "en".to_owned());
+        assert!(theme("no-such-skin").is_err());
+        assert!(theme(DEFAULT_SKIN).is_ok());
     }
 }

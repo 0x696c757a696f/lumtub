@@ -24,11 +24,13 @@ test("the gallery shows every component and Escape leaves it", async () => {
 test("a skin recolours the window in place", async () => {
   const app = await open("./App.tsx", desktop);
   await app.type("label:Search YouTube", "kept");
-  const before = app.viewStyle("label:Search YouTube")?.backgroundColor;
-  await app.press("label:Skin");
-  await app.press("text:Night Voyage");
+  const before = app.viewStyle("id:search-box")?.backgroundColor;
+  await app.press("role:combobox[Skin]");
+  await app.waitFor("role:option[Night Voyage]");
+  await app.press("role:option[Night Voyage]");
+  expect(before).toBeDefined();
   expect(app.value("label:Search YouTube")).toBe("kept");
-  expect(app.viewStyle("label:Search YouTube")?.backgroundColor).not.toBe(before);
+  expect(app.viewStyle("id:search-box")?.backgroundColor).not.toBe(before);
 });
 
 test("the clear button empties the search box", async () => {

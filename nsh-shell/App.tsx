@@ -3,7 +3,6 @@
 // Pages compose the ui layer (`src/ui`); colours come from the skins.
 
 import { keymap, mount, setTheme, signal, View } from "nsh";
-import { Window } from "nsh/desktop";
 import { Bench, Skins, type VideoSummary } from "lumtub-native";
 import { GalleryPage } from "./src/features/gallery";
 import { SearchPage } from "./src/features/search";
@@ -65,4 +64,4 @@ function App() {
   );
 }
 
-mount(() => <Window id="main">{App}</Window>);
+mount(App);

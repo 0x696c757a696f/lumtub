@@ -13,9 +13,10 @@ for (const scheme of ["light", "dark"] as const) {
     await app.screenshot(`shots/search-typed-${scheme}.png`);
     await app.keyboard.press("ctrl+shift+g");
     await app.screenshot(`shots/gallery-mint-${scheme}.png`);
-    await app.press("label:Skin");
+    await app.press("role:combobox[Skin]");
+    await app.waitFor("role:option[Night Voyage]");
     await app.screenshot(`shots/skin-picker-${scheme}.png`);
-    await app.press("text:Night Voyage");
+    await app.press("role:option[Night Voyage]");
     await app.screenshot(`shots/gallery-night-voyage-${scheme}.png`);
   });
 }

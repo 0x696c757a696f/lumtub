@@ -16,6 +16,7 @@ export interface SearchFieldProps {
 export function SearchField(props: SearchFieldProps) {
   return (
     <View
+      testID="search-box"
       class="bg-card border border-input rounded-(--radius) focus-within:border-ring"
       style={{ height: control.md, flexDirection: "row", alignItems: "center", paddingLeft: space.sm, gap: space.xs }}
     >

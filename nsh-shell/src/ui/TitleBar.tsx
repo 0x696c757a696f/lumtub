@@ -10,6 +10,7 @@ export function TitleBar(props: { title: string; children?: JSX.Element }) {
     <WindowTitleBar class="bg-background border-b border-border">
       <View
         style={{
+          flex: 1,
           height: titleBar().height || 44,
           flexDirection: "row",
           alignItems: "center",

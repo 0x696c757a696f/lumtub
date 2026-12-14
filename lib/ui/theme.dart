@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBui
 import 'package:material_ui/material_ui.dart';
 
 import '../appearance_settings.dart';
+import '../device.dart';
 import '../skins/skin.dart';
 import 'flat_press.dart';
 import 'motion.dart';
@@ -397,9 +398,13 @@ ThemeData buildAppTheme(
         : Color.alphaBlend(
             scheme.primary.withValues(alpha: 0.10), scheme.onSurface.withValues(alpha: 0.04)),
     highlightColor: Colors.transparent,
-    focusColor: skin == null
-        ? scheme.onSurface.withValues(alpha: 0.10)
-        : scheme.primary.withValues(alpha: 0.16),
+    // From across the room a faint wash is lost, so a TV's rows take a
+    // stronger one (docs/TV.md section 2).
+    focusColor: Device.tv
+        ? scheme.onSurface.withValues(alpha: 0.2)
+        : skin == null
+            ? scheme.onSurface.withValues(alpha: 0.10)
+            : scheme.primary.withValues(alpha: 0.16),
     appBarTheme: AppBarTheme(
       elevation: 0,
       scrolledUnderElevation: 0,

@@ -380,7 +380,7 @@ pub static ES: Text = Text {
         ),
         (
             "¿Funciona en una TV?",
-            "El APK de Android funciona en Android TV y Google TV con un diseño para el mando: OK reproduce, izquierda y derecha avanzan o retroceden, y las flechas recorren los botones del reproductor.",
+            "El APK de Android funciona en Android TV y Google TV con su propio diseño para el mando: menú lateral, filas de tarjetas grandes, un teclado en pantalla con la entrada de voz del televisor y botones grandes en el reproductor. OK reproduce, mantener OK abre el menú de un vídeo, izquierda y derecha avanzan o retroceden. Todos los skins funcionan, y el modo de aprendizaje queda apagado hasta que lo actives.",
         ),
         (
             "¿En qué sistemas Linux funciona?",

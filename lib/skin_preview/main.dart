@@ -522,7 +522,12 @@ class _Preview extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: MediaQuery(
-                  data: MediaQuery.of(context).copyWith(size: size),
+                  // A TV's text is 1.15 times larger, as Lumtub sets it there.
+                  data: MediaQuery.of(context).copyWith(
+                      size: size,
+                      textScaler: device == PreviewDevice.tv
+                          ? TextScaler.linear(MediaQuery.textScalerOf(context).scale(1.15))
+                          : null),
                   child: Theme(
                     data: theme,
                     child: Material(

@@ -4,7 +4,7 @@ What every change to Lumtub has to meet, beyond working. Each section is
 short and points to the detailed page where there is one
 ([SECURE-CODING.md](SECURE-CODING.md), [PERFORMANCE.md](PERFORMANCE.md),
 [ACCESSIBILITY.md](ACCESSIBILITY.md), [CODE-STYLE.md](CODE-STYLE.md),
-[RUST-STYLE.md](RUST-STYLE.md)).
+[RUST-STYLE.md](RUST-STYLE.md), [TV.md](TV.md)).
 
 ## How to read this page
 
@@ -399,7 +399,8 @@ Lumtub's look is flat and calm: content first, chrome quiet.
   progress bar (or an indeterminate one when the remaining time is unknown,
   never a made-up percentage) and a way to cancel.
 - **DEFAULT — choices by component**: a phone's bottom bar 3–5
-  destinations; the TV rail 3–7; action menus in groups of about 3–5 by
+  destinations; the TV side menu 3–7 pages, with Search, Notifications and
+  Settings apart from them ([TV.md](TV.md) section 4); action menus in groups of about 3–5 by
   meaning. Long lists of like items (subtitle languages, qualities) scroll
   and can be searched instead of being split.
 - **DEFAULT — type sizes** in logical pixels, before the system's text
@@ -407,15 +408,21 @@ Lumtub's look is flat and calm: content first, chrome quiet.
 
   | Use | Desktop | Phone | TV (about 3 m away) |
   | --- | --- | --- | --- |
-  | Body | 14–16 | 16 | 20–24 |
-  | Secondary | 12–13 | 12–14 | 18 |
+  | Body | 14–16 | 16 | 16–18 |
+  | Secondary | 12–13 | 12–14 | 14–16 |
+
+  TV sizes are on the TV's 960 × 540 canvas (a 1080p picture at a pixel
+  ratio of 2), where they are the theme's sizes times the TV text factor
+  1.15, as Android TV's type scale on the same canvas; see
+  [TV.md](TV.md) section 3.
 
   Prose lines are no longer than about 80 characters (40 for CJK).
 - **SHOULD — the TV layout** is for a remote and a sofa: one clear focus,
   large type, no hover-only actions, content inside the overscan-safe area
   (5 % of each edge). Closing a dialog or drawer returns the focus to what
   opened it; a held direction key repeats at a steady rate the list can
-  follow.
+  follow. The rules in detail, with the remote's keys, each page and what
+  a TV takes from a skin, are in [TV.md](TV.md); a TV change meets them.
 - **SHOULD — attention**: the app does not steal focus, notify or make sound
   except for what the user asked (a finished download, a live that starts).
 - **MUST — errors of habit**: two look-alike actions are never side by side
@@ -625,6 +632,8 @@ a phone) is said in the FAQ, with how to back up.
 - [ ] Animations through `Motion.of`, interruptible.
 - [ ] Accessible: names, focus, contrast, text ×2.
 - [ ] All platforms and all languages, or the gap is in an issue.
+- [ ] A change that shows on a TV meets [TV.md](TV.md), with shots in
+      more than one skin.
 - [ ] Saved data from the support window still opens.
 - [ ] Tests, including one for each bug fixed.
 - [ ] Code style checks pass (Checks › Analyze and Scripts).

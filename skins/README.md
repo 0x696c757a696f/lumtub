@@ -165,7 +165,7 @@ each one as 2 physical pixels). Values outside a range are pulled into it.
 | Window buttons 窗口按钮 | `buttons.size` [width, height] | 40 × 24 |
 | Menu bar height 菜单栏高度 | 18–40 | 26 |
 | Phone tabs height 手机标签栏高度 | 32–80 | 56 at the bottom, 44 at the top 底部 56，顶部 44 |
-| Side rail width 侧栏宽度 | fixed 固定 | 84 (TV 108); icons only 56 (TV 72) 只显示图标时 56（电视 72） |
+| Side rail width 侧栏宽度 | fixed 固定 | 84; icons only 56 只显示图标时 56. TV: menu 64, opened 232 电视：菜单 64，展开 232 |
 | Rail icons 侧栏图标 | fixed 固定 | 22–24 |
 | Card padding 卡片内边距 | `cards.padding` | 8 |
 | Corner radius 圆角 | `shape.cardRadius`, `controlRadius`, `thumbnailRadius`, or `radius` on a surface | Lumtub's: 8 cards, 6 controls 卡片 8，控件 6 |
@@ -467,16 +467,37 @@ below are what the check cannot see.
 
 **TVs 电视**
 
+A TV has its own layout for the remote (see
+[docs/TV.md](../docs/TV.md)): a side menu of icons that opens with names,
+rows of large cards, an on-screen keyboard and a player with large round
+buttons. It takes from the skin:
+
+电视有专为遥控器设计的布局（见 [docs/TV.md](../docs/TV.md)）：只显示图标、获得焦点时展开名字的侧边菜单，
+大卡片横排，屏幕键盘，以及大圆按钮的播放器。它从皮肤里取：
+
+| Part of the TV layout 电视界面部分 | Skin keys 皮肤字段 |
+| --- | --- |
+| Page 页面 | `window.background`, `veil`, decorations 装饰 |
+| Side menu panel 侧边菜单面板 | `window.sideBar` |
+| Menu rows 菜单行 | `controls.navText`; the page shown 当前页：`controls.navSelected`, `navSelectedText` |
+| Video cards 视频卡片 | `cards.video` with its `focused` state 及其 `focused` 状态, `cards.padding`, `shape.cardRadius`, `thumbnailRadius` |
+| Lengths on pictures 时长角标 | `cards.durationBadge`, `cards.durationText` |
+| Text 文字 | `colors`, fonts 字体, palette 配色 |
+
 - There is no pointer, only a remote, so the focused item is the only
-  thing that says where you are. Give cards, buttons, chips and the rail
-  a clear `"focused"` look: a 3 to 4 pixel border or a glow in the accent.
-  Where a skin gives none, Lumtub adds an accent ring.
-  电视没有鼠标只有遥控器，焦点是唯一的位置提示。给卡片、按钮、标签、侧边栏写明显的 `"focused"` 样式：
-  3 到 4 像素的边框或强调色光晕。皮肤没写的，Lumtub 会自动加一圈强调色。
+  thing that says where you are. Lumtub always marks it itself (the card
+  grows and gets a ring, a row or button is filled with the text colour);
+  a skin's `"focused"` look on `cards.video` is drawn under that mark and
+  can add to it, a glow or a 3 to 4 pixel border, but not replace it.
+  电视没有鼠标只有遥控器，焦点是唯一的位置提示。Lumtub 总会自己标出焦点（卡片放大加一圈描边，菜单行和按钮用文字色填满）；
+  皮肤给 `cards.video` 写的 `"focused"` 样式画在下面，可以再加光晕或 3 到 4 像素边框，但不能替代它。
 - TVs are watched from a sofa. Lines of 1 pixel and small grey text
   disappear; use `overrides.tv` for thicker borders, larger radii and
   stronger contrast.
   电视是坐在沙发上看的，1 像素的线和小号灰字会看不见；用 `overrides.tv` 加粗边框、加大圆角、提高对比度。
+- `titleBar`, `menuBar`, `window.tabs` and window edges are not drawn on a
+  TV, and the player's bars are Lumtub's own.
+  电视上不画 `titleBar`、`menuBar`、`window.tabs` 和窗口边缘，播放器控制条也是 Lumtub 自己的。
 - Lumtub keeps the edges of the screen clear itself, for TVs that crop
   them. Don't add your own margin.
   Lumtub 会自己在屏幕四周留出安全边距（有些电视会裁掉边缘），不用再自己加。

@@ -593,7 +593,7 @@ pub static EN: Text = Text {
         ),
         (
             "Does it work on a TV?",
-            "The Android APK runs on Android TV and Google TV boxes with a layout for the remote: OK plays, left and right seek, and the arrows walk the player's buttons.",
+            "The Android APK runs on Android TV and Google TV with its own layout for the remote: a side menu, rows of large cards, an on-screen keyboard with the TV's voice input, and large player buttons. OK plays, holding OK opens a video's menu, left and right seek. Every skin works there, and learning mode stays off until you turn it on.",
         ),
         (
             "Which Linux systems does it run on?",
@@ -972,7 +972,7 @@ pub static ZH: Text = Text {
         ),
         (
             "能在电视上用吗？",
-            "Android 版 APK 可以装在 Android TV 和 Google TV 盒子上，界面专为遥控器设计：OK 键播放，左右键快进快退，方向键在播放器按钮间移动。",
+            "Android 版 APK 可以装在 Android TV 和 Google TV 上，有专为遥控器设计的电视界面：侧边菜单、大卡片横排、可用电视语音输入的屏幕键盘，以及大按钮的播放器。OK 键播放，长按 OK 打开视频菜单，左右键快进快退。所有皮肤都能用，学习模式默认关闭，需要时再打开。",
         ),
         (
             "支持哪些 Linux 发行版？",

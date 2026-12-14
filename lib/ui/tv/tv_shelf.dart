@@ -75,7 +75,8 @@ class _TvShelfState extends State<TvShelf> {
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    final height = TvVideoCard.heightFor(TvLayout.cardWidth, scaler);
+    final height =
+        TvVideoCard.heightFor(TvLayout.cardWidth, scaler, padding: TvVideoCard.paddingOf(context));
     // Room above and below for a focused card to grow into.
     const grow = TvLayout.gap;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

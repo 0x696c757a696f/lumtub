@@ -390,7 +390,7 @@ pub static DE: Text = Text {
         ),
         (
             "Läuft es auf dem Fernseher?",
-            "Die Android-APK läuft auf Android-TV- und Google-TV-Boxen, mit einem Layout für die Fernbedienung: OK startet, links und rechts spulen, und die Pfeile führen durch die Tasten des Players.",
+            "Die Android-APK läuft auf Android TV und Google TV mit einem eigenen Layout für die Fernbedienung: Seitenmenü, Reihen großer Karten, eine Bildschirmtastatur mit der Spracheingabe des Fernsehers und große Player-Tasten. OK startet, OK halten öffnet das Menü eines Videos, links und rechts spulen. Jeder Skin funktioniert dort, und der Lernmodus bleibt aus, bis du ihn einschaltest.",
         ),
         (
             "Auf welchen Linux-Systemen läuft es?",

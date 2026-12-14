@@ -7,13 +7,16 @@ import '../ui/app_icons.dart';
 import '../ui/skin_chrome.dart';
 import '../ui/skin_paint.dart';
 import '../ui/theme.dart';
+import 'mock_tv.dart';
 
 /// Where the preview window is shown: its size and how Lumtub lays it out.
 enum PreviewDevice {
   desktop('Desktop', 'desktop', Size(1280, 800)),
   tablet('Tablet', 'tablet', Size(1180, 820)),
   phone('Phone', 'mobile', Size(390, 844)),
-  tv('TV', 'tv', Size(1920, 1080));
+  // A TV lays out 960 × 540 logical pixels, a 1080p picture at a pixel
+  // ratio of 2 (docs/TV.md).
+  tv('TV', 'tv', Size(960, 540));
 
   const PreviewDevice(this.label, this.formFactor, this.size);
   final String label;
@@ -71,6 +74,9 @@ class _MockWindowState extends State<MockWindow> {
   @override
   Widget build(BuildContext context) {
     final skin = widget.skin;
+    if (widget.device == PreviewDevice.tv) {
+      return MockTv(skin: skin, videos: _videos, watching: _page == PreviewPage.watch);
+    }
     final phone = widget.device == PreviewDevice.phone;
     final desktop = widget.device == PreviewDevice.desktop;
     final page = ColoredBox(

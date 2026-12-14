@@ -4818,5 +4818,11 @@
   "Space bar": "Hapësirë",
   "Keyboard and voice": "Tastiera dhe zëri",
   "Recent searches": "Kërkimet e fundit",
-  "Suggestions": "Sugjerime"
+  "Suggestions": "Sugjerime",
+  "Notifications": "Njoftimet",
+  "Notifications, {0} new": "Njoftimet, {0} të reja",
+  "Unread": "I palexuar",
+  "Sign in to YouTube to see your notifications": "Identifikohu në YouTube për të parë njoftimet e tua",
+  "Couldn't load your notifications. Try again.": "Njoftimet nuk u ngarkuan. Provo përsëri.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Ende nuk ka njoftime. Videot e reja dhe përgjigjet nga YouTube do të shfaqen këtu."
 }

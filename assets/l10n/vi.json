@@ -4818,5 +4818,11 @@
   "Space bar": "Dấu cách",
   "Keyboard and voice": "Bàn phím và giọng nói",
   "Recent searches": "Tìm kiếm gần đây",
-  "Suggestions": "Gợi ý"
+  "Suggestions": "Gợi ý",
+  "Notifications": "Thông báo",
+  "Notifications, {0} new": "Thông báo, {0} mới",
+  "Unread": "Chưa đọc",
+  "Sign in to YouTube to see your notifications": "Đăng nhập YouTube để xem thông báo của bạn",
+  "Couldn't load your notifications. Try again.": "Không tải được thông báo. Hãy thử lại.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Chưa có thông báo nào. Video mới và câu trả lời từ YouTube sẽ hiện ở đây."
 }

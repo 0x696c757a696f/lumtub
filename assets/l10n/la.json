@@ -4818,5 +4818,11 @@
   "Space bar": "Spatium",
   "Keyboard and voice": "Claviatura et vox",
   "Recent searches": "Quaesita recentia",
-  "Suggestions": "Suggestiones"
+  "Suggestions": "Suggestiones",
+  "Notifications": "Nuntii",
+  "Notifications, {0} new": "Nuntii, {0} novi",
+  "Unread": "Non lectum",
+  "Sign in to YouTube to see your notifications": "Inscribe te in YouTube ut nuntios tuos videas",
+  "Couldn't load your notifications. Try again.": "Nuntii tui onerari non potuerunt. Iterum conare.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Nondum nuntii. Nova pellicula et responsa ex YouTube hic apparebunt."
 }

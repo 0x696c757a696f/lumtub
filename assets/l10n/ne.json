@@ -4818,5 +4818,11 @@
   "Space bar": "स्पेस बार",
   "Keyboard and voice": "किबोर्ड र आवाज",
   "Recent searches": "हालैका खोजहरू",
-  "Suggestions": "सुझावहरू"
+  "Suggestions": "सुझावहरू",
+  "Notifications": "सूचनाहरू",
+  "Notifications, {0} new": "सूचनाहरू, {0} नयाँ",
+  "Unread": "नपढिएको",
+  "Sign in to YouTube to see your notifications": "आफ्ना सूचनाहरू हेर्न YouTube मा साइन इन गर्नुहोस्",
+  "Couldn't load your notifications. Try again.": "तपाईंका सूचनाहरू लोड गर्न सकिएन। फेरि प्रयास गर्नुहोस्।",
+  "No notifications yet. New videos and replies from YouTube show up here.": "अहिलेसम्म कुनै सूचना छैन। YouTube का नयाँ भिडियो र जवाफहरू यहाँ देखिनेछन्।"
 }

@@ -4818,5 +4818,11 @@
   "Space bar": "空格",
   "Keyboard and voice": "鍵盤和語音",
   "Recent searches": "最近搜尋",
-  "Suggestions": "建議"
+  "Suggestions": "建議",
+  "Notifications": "通知",
+  "Notifications, {0} new": "通知，{0} 則新通知",
+  "Unread": "未讀",
+  "Sign in to YouTube to see your notifications": "登入 YouTube 後才能看到通知",
+  "Couldn't load your notifications. Try again.": "無法載入通知，請重試。",
+  "No notifications yet. New videos and replies from YouTube show up here.": "仲未有通知。YouTube 上嘅新影片同回覆會喺度顯示。"
 }

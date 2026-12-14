@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::browser_sign_in;
-use crate::http::{Item, client, post, runtime};
+use crate::http::{Item, client, post, read_capped, runtime};
 use crate::taste::{give_json, text};
 use crate::vault::{self, Failure, Guard, Sealer, Secret};
 
@@ -323,22 +323,22 @@ fn renew(answer: &reqwest::Response) {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Request {
-    endpoint: String,
+pub(crate) struct Request {
+    pub(crate) endpoint: String,
     #[serde(default)]
-    body: Value,
+    pub(crate) body: Value,
     #[serde(default)]
-    hl: String,
+    pub(crate) hl: String,
     #[serde(default)]
-    language: String,
-    client_version: String,
+    pub(crate) language: String,
+    pub(crate) client_version: String,
     /// Made for something the user did: Windows Hello may ask again.
     #[serde(default)]
-    ask: bool,
+    pub(crate) ask: bool,
 }
 
 /// Endpoints Dart may call through the sign-in; anything else is refused.
-const ENDPOINTS: [&str; 16] = [
+const ENDPOINTS: [&str; 19] = [
     "next",
     "live_chat/get_live_chat",
     "live_chat/send_message",
@@ -355,6 +355,9 @@ const ENDPOINTS: [&str; 16] = [
     "subscription/unsubscribe",
     "browse/edit_playlist",
     "playlist/create",
+    "notification/get_notification_menu",
+    "notification/get_unseen_count",
+    "notification/record_interactions",
 ];
 
 /// The website's InnerTube request body: its client and [body]'s fields.
@@ -402,37 +405,47 @@ fn signed_headers() -> Option<(HeaderValue, HeaderValue, String, Option<String>)
     ))
 }
 
-/// Answers on [port]: `[status, body_bytes]`, `[-1]` signed out, `[-4]`
-/// Windows Hello was closed, or `[-3, why]`.
-async fn innertube(port: i64, request: Request) {
+/// Why a signed request was not answered.
+pub(crate) enum Unsent {
+    /// No sign-in, or it could not be opened.
+    SignedOut,
+    /// The user closed the system's prompt (Windows Hello).
+    Declined,
+    /// The request failed; the reason, without addresses or cookies.
+    Broken(String),
+}
+
+impl Unsent {
+    /// What Dart gets on its port: `[-1]`, `[-4]` or `[-3, why]`.
+    pub(crate) fn items(self) -> Vec<Item> {
+        match self {
+            Unsent::SignedOut => vec![Item::Int(-1)],
+            Unsent::Declined => vec![Item::Int(-4)],
+            Unsent::Broken(why) => vec![Item::Int(-3), Item::Text(why)],
+        }
+    }
+}
+
+/// Posts [request] to InnerTube as the signed-in website: the HTTP status
+/// and the body, read up to [crate::taste::MAX_BODY]. Only [ENDPOINTS] are
+/// sent.
+pub(crate) async fn signed(request: Request) -> Result<(u16, Vec<u8>), Unsent> {
     if !ENDPOINTS.contains(&request.endpoint.as_str()) {
-        post(
-            port,
-            vec![
-                Item::Int(-3),
-                Item::Text(format!("endpoint {} is not allowed", request.endpoint)),
-            ],
-        );
-        return;
+        return Err(Unsent::Broken(format!(
+            "endpoint {} is not allowed",
+            request.endpoint
+        )));
     }
     let ask = request.ask;
-    let fail = |code: i64, why: Option<String>| {
-        post(
-            port,
-            std::iter::once(Item::Int(code))
-                .chain(why.map(Item::Text))
-                .collect(),
-        );
-    };
     match runtime().spawn_blocking(move || unlock(ask)).await {
         Ok(Ok(())) => {}
-        Ok(Err(Shut::SignedOut)) => return fail(-1, None),
-        Ok(Err(Shut::Declined)) => return fail(-4, None),
-        Ok(Err(Shut::Broken(why))) => return fail(-3, Some(why)),
-        Err(e) => return fail(-3, Some(e.to_string())),
+        Ok(Err(Shut::SignedOut)) => return Err(Unsent::SignedOut),
+        Ok(Err(Shut::Declined)) => return Err(Unsent::Declined),
+        Ok(Err(Shut::Broken(why))) => return Err(Unsent::Broken(why)),
+        Err(e) => return Err(Unsent::Broken(e.to_string())),
     }
     let Some((cookie, authorization, base, page_id)) = signed_headers() else {
-        return fail(-1, None);
+        return Err(Unsent::SignedOut);
     };
     let mut body = web_body(&request.body, &request.hl, &request.client_version);
     act_as(&mut body, page_id.as_deref());
@@ -464,16 +477,26 @@ async fn innertube(port: i64, request: Request) {
         .await;
     let response = match sent {
         Ok(response) => response,
-        Err(e) => return fail(-3, Some(e.without_url().to_string())),
+        Err(e) => return Err(Unsent::Broken(e.without_url().to_string())),
     };
     renew(&response);
-    let status = response.status().as_u16() as i64;
-    match response.bytes().await {
-        Ok(bytes) => {
-            post(port, vec![Item::Int(status), Item::Bytes(bytes.to_vec())]);
-        }
-        Err(e) => fail(-3, Some(e.without_url().to_string())),
+    let status = response.status().as_u16();
+    match read_capped(response).await {
+        Some(bytes) => Ok((status, bytes)),
+        None => Err(Unsent::Broken(
+            "the answer could not be read or was too large".into(),
+        )),
     }
+}
+
+/// Answers on [port]: `[status, body_bytes]`, `[-1]` signed out, `[-4]`
+/// Windows Hello was closed, or `[-3, why]`.
+async fn innertube(port: i64, request: Request) {
+    let items = match signed(request).await {
+        Ok((status, bytes)) => vec![Item::Int(i64::from(status)), Item::Bytes(bytes)],
+        Err(unsent) => unsent.items(),
+    };
+    post(port, items);
 }
 
 fn status() -> Value {

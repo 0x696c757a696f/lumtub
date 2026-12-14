@@ -4818,5 +4818,11 @@
   "Space bar": "Бос орын",
   "Keyboard and voice": "Пернетақта және дауыс",
   "Recent searches": "Соңғы іздеулер",
-  "Suggestions": "Ұсыныстар"
+  "Suggestions": "Ұсыныстар",
+  "Notifications": "Хабарландырулар",
+  "Notifications, {0} new": "Хабарландырулар, {0} жаңа",
+  "Unread": "Оқылмаған",
+  "Sign in to YouTube to see your notifications": "Хабарландыруларды көру үшін YouTube-қа кіріңіз",
+  "Couldn't load your notifications. Try again.": "Хабарландыруларды жүктеу мүмкін болмады. Қайталап көріңіз.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Әзірге хабарландыру жоқ. YouTube-тағы жаңа бейнелер мен жауаптар осында көрсетіледі."
 }

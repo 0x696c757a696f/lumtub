@@ -4818,5 +4818,11 @@
   "Space bar": "ಸ್ಪೇಸ್ ಬಾರ್",
   "Keyboard and voice": "ಕೀಬೋರ್ಡ್ ಮತ್ತು ಧ್ವನಿ",
   "Recent searches": "ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳು",
-  "Suggestions": "ಸಲಹೆಗಳು"
+  "Suggestions": "ಸಲಹೆಗಳು",
+  "Notifications": "ಅಧಿಸೂಚನೆಗಳು",
+  "Notifications, {0} new": "ಅಧಿಸೂಚನೆಗಳು, {0} ಹೊಸವು",
+  "Unread": "ಓದಿಲ್ಲ",
+  "Sign in to YouTube to see your notifications": "ನಿಮ್ಮ ಅಧಿಸೂಚನೆಗಳನ್ನು ನೋಡಲು YouTube ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+  "Couldn't load your notifications. Try again.": "ನಿಮ್ಮ ಅಧಿಸೂಚನೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ಇನ್ನೂ ಯಾವುದೇ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ. YouTube ನ ಹೊಸ ವೀಡಿಯೊಗಳು ಮತ್ತು ಉತ್ತರಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ."
 }

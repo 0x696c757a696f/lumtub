@@ -4818,5 +4818,11 @@
   "Space bar": "اسپیس بار",
   "Keyboard and voice": "کی بورڈ اور آواز",
   "Recent searches": "حالیہ تلاشیں",
-  "Suggestions": "تجاویز"
+  "Suggestions": "تجاویز",
+  "Notifications": "اطلاعات",
+  "Notifications, {0} new": "اطلاعات، {0} نئی",
+  "Unread": "غیر پڑھی ہوئی",
+  "Sign in to YouTube to see your notifications": "اپنی اطلاعات دیکھنے کے لیے YouTube میں سائن ان کریں",
+  "Couldn't load your notifications. Try again.": "آپ کی اطلاعات لوڈ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ابھی کوئی اطلاع نہیں۔ YouTube کی نئی ویڈیوز اور جوابات یہاں دکھائی دیں گے۔"
 }

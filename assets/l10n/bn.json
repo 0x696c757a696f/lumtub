@@ -4818,5 +4818,11 @@
   "Space bar": "স্পেস বার",
   "Keyboard and voice": "কীবোর্ড ও ভয়েস",
   "Recent searches": "সাম্প্রতিক অনুসন্ধান",
-  "Suggestions": "প্রস্তাবনা"
+  "Suggestions": "প্রস্তাবনা",
+  "Notifications": "বিজ্ঞপ্তি",
+  "Notifications, {0} new": "বিজ্ঞপ্তি, {0}টি নতুন",
+  "Unread": "অপঠিত",
+  "Sign in to YouTube to see your notifications": "আপনার বিজ্ঞপ্তি দেখতে YouTube-এ সাইন ইন করুন",
+  "Couldn't load your notifications. Try again.": "আপনার বিজ্ঞপ্তি লোড করা যায়নি। আবার চেষ্টা করুন।",
+  "No notifications yet. New videos and replies from YouTube show up here.": "এখনও কোনো বিজ্ঞপ্তি নেই। YouTube-এর নতুন ভিডিও ও উত্তর এখানে দেখা যাবে।"
 }

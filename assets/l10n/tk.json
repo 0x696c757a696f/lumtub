@@ -4818,5 +4818,11 @@
   "Space bar": "Boşluk",
   "Keyboard and voice": "Klawiatura we ses",
   "Recent searches": "Soňky gözlegler",
-  "Suggestions": "Teklipler"
+  "Suggestions": "Teklipler",
+  "Notifications": "Bildirişler",
+  "Notifications, {0} new": "Bildirişler, {0} täze",
+  "Unread": "Okalmadyk",
+  "Sign in to YouTube to see your notifications": "Bildirişleriňizi görmek üçin YouTube-a giriň",
+  "Couldn't load your notifications. Try again.": "Bildirişleriňizi ýükläp bolmady. Gaýtadan synanyşyň.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Entek bildiriş ýok. YouTube-dan täze wideolar we jogaplar şu ýerde görüner."
 }

@@ -4818,5 +4818,11 @@
   "Space bar": "스페이스",
   "Keyboard and voice": "키보드 및 음성",
   "Recent searches": "최근 검색어",
-  "Suggestions": "추천 검색어"
+  "Suggestions": "추천 검색어",
+  "Notifications": "알림",
+  "Notifications, {0} new": "알림, 새 알림 {0}개",
+  "Unread": "읽지 않음",
+  "Sign in to YouTube to see your notifications": "알림을 보려면 YouTube에 로그인하세요",
+  "Couldn't load your notifications. Try again.": "알림을 불러오지 못했습니다. 다시 시도하세요.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "아직 알림이 없습니다. YouTube의 새 동영상과 답글이 여기에 표시됩니다."
 }

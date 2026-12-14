@@ -4818,5 +4818,11 @@
   "Space bar": "Razmak",
   "Keyboard and voice": "Tastatura i glas",
   "Recent searches": "Nedavne pretrage",
-  "Suggestions": "Predlozi"
+  "Suggestions": "Predlozi",
+  "Notifications": "Obaveštenja",
+  "Notifications, {0} new": "Obaveštenja, novih: {0}",
+  "Unread": "Nepročitano",
+  "Sign in to YouTube to see your notifications": "Prijavite se na YouTube da biste videli obaveštenja",
+  "Couldn't load your notifications. Try again.": "Učitavanje obaveštenja nije uspelo. Pokušajte ponovo.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Još nema obaveštenja. Novi video snimci i odgovori sa YouTube-a pojaviće se ovde."
 }

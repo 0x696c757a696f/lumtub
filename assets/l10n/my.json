@@ -4818,5 +4818,11 @@
   "Space bar": "စပေ့စ်ဘား",
   "Keyboard and voice": "ကီးဘုတ်နှင့် အသံ",
   "Recent searches": "မကြာသေးမီ ရှာဖွေမှုများ",
-  "Suggestions": "အကြံပြုချက်များ"
+  "Suggestions": "အကြံပြုချက်များ",
+  "Notifications": "အသိပေးချက်များ",
+  "Notifications, {0} new": "အသိပေးချက်များ၊ အသစ် {0} ခု",
+  "Unread": "မဖတ်ရသေး",
+  "Sign in to YouTube to see your notifications": "သင့်အသိပေးချက်များကို ကြည့်ရန် YouTube သို့ ဝင်ပါ",
+  "Couldn't load your notifications. Try again.": "သင့်အသိပေးချက်များကို ဖွင့်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။",
+  "No notifications yet. New videos and replies from YouTube show up here.": "အသိပေးချက် မရှိသေးပါ။ YouTube မှ ဗီဒီယိုအသစ်များနှင့် အကြောင်းပြန်ချက်များ ဤနေရာတွင် ပေါ်လာပါမည်။"
 }

@@ -4818,5 +4818,11 @@
   "Space bar": "Espazo",
   "Keyboard and voice": "Teclado e voz",
   "Recent searches": "Buscas recentes",
-  "Suggestions": "Suxestións"
+  "Suggestions": "Suxestións",
+  "Notifications": "Notificacións",
+  "Notifications, {0} new": "Notificacións, {0} novas",
+  "Unread": "Sen ler",
+  "Sign in to YouTube to see your notifications": "Inicia sesión en YouTube para ver as túas notificacións",
+  "Couldn't load your notifications. Try again.": "Non se puideron cargar as notificacións. Téntao de novo.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Aínda non hai notificacións. Os vídeos novos e as respostas de YouTube aparecerán aquí."
 }

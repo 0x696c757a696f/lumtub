@@ -4818,5 +4818,11 @@
   "Space bar": "స్పేస్ బార్",
   "Keyboard and voice": "కీబోర్డ్ మరియు వాయిస్",
   "Recent searches": "ఇటీవలి శోధనలు",
-  "Suggestions": "సూచనలు"
+  "Suggestions": "సూచనలు",
+  "Notifications": "నోటిఫికేషన్‌లు",
+  "Notifications, {0} new": "నోటిఫికేషన్‌లు, {0} కొత్తవి",
+  "Unread": "చదవనిది",
+  "Sign in to YouTube to see your notifications": "మీ నోటిఫికేషన్‌లను చూడటానికి YouTubeకు సైన్ ఇన్ చేయండి",
+  "Couldn't load your notifications. Try again.": "మీ నోటిఫికేషన్‌లను లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ఇంకా నోటిఫికేషన్‌లు లేవు. YouTube నుండి కొత్త వీడియోలు, ప్రత్యుత్తరాలు ఇక్కడ కనిపిస్తాయి."
 }

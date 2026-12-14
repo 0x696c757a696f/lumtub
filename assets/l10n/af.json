@@ -4818,5 +4818,11 @@
   "Space bar": "Spasiebalk",
   "Keyboard and voice": "Sleutelbord en stem",
   "Recent searches": "Onlangse soektogte",
-  "Suggestions": "Voorstelle"
+  "Suggestions": "Voorstelle",
+  "Notifications": "Kennisgewings",
+  "Notifications, {0} new": "Kennisgewings, {0} nuut",
+  "Unread": "Ongelees",
+  "Sign in to YouTube to see your notifications": "Meld by YouTube aan om jou kennisgewings te sien",
+  "Couldn't load your notifications. Try again.": "Kon nie jou kennisgewings laai nie. Probeer weer.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Nog geen kennisgewings nie. Nuwe video's en antwoorde van YouTube verskyn hier."
 }

@@ -4818,5 +4818,11 @@
   "Space bar": "スペース",
   "Keyboard and voice": "キーボードと音声",
   "Recent searches": "最近の検索",
-  "Suggestions": "候補"
+  "Suggestions": "候補",
+  "Notifications": "通知",
+  "Notifications, {0} new": "通知、新着 {0} 件",
+  "Unread": "未読",
+  "Sign in to YouTube to see your notifications": "通知を見るには YouTube にログインしてください",
+  "Couldn't load your notifications. Try again.": "通知を読み込めませんでした。もう一度お試しください。",
+  "No notifications yet. New videos and replies from YouTube show up here.": "まだ通知はありません。YouTube の新しい動画や返信がここに表示されます。"
 }

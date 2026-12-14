@@ -4818,5 +4818,11 @@
   "Space bar": "Tarpas",
   "Keyboard and voice": "Klaviatūra ir balsas",
   "Recent searches": "Naujausios paieškos",
-  "Suggestions": "Pasiūlymai"
+  "Suggestions": "Pasiūlymai",
+  "Notifications": "Pranešimai",
+  "Notifications, {0} new": "Pranešimai, naujų: {0}",
+  "Unread": "Neperskaityta",
+  "Sign in to YouTube to see your notifications": "Prisijunkite prie „YouTube“, kad matytumėte pranešimus",
+  "Couldn't load your notifications. Try again.": "Nepavyko įkelti pranešimų. Bandykite dar kartą.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Pranešimų dar nėra. Čia bus rodomi nauji „YouTube“ vaizdo įrašai ir atsakymai."
 }

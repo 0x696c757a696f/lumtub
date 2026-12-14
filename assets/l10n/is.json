@@ -4818,5 +4818,11 @@
   "Space bar": "Bilslá",
   "Keyboard and voice": "Lyklaborð og rödd",
   "Recent searches": "Nýlegar leitir",
-  "Suggestions": "Tillögur"
+  "Suggestions": "Tillögur",
+  "Notifications": "Tilkynningar",
+  "Notifications, {0} new": "Tilkynningar, {0} nýjar",
+  "Unread": "Ólesið",
+  "Sign in to YouTube to see your notifications": "Skráðu þig inn á YouTube til að sjá tilkynningarnar þínar",
+  "Couldn't load your notifications. Try again.": "Ekki tókst að hlaða tilkynningunum. Reyndu aftur.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Engar tilkynningar enn. Ný myndskeið og svör frá YouTube birtast hér."
 }

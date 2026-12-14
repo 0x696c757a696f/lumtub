@@ -4818,5 +4818,11 @@
   "Space bar": "સ્પેસ બાર",
   "Keyboard and voice": "કીબોર્ડ અને અવાજ",
   "Recent searches": "તાજેતરની શોધો",
-  "Suggestions": "સૂચનો"
+  "Suggestions": "સૂચનો",
+  "Notifications": "સૂચનાઓ",
+  "Notifications, {0} new": "સૂચનાઓ, {0} નવી",
+  "Unread": "ન વાંચેલી",
+  "Sign in to YouTube to see your notifications": "તમારી સૂચનાઓ જોવા માટે YouTubeમાં સાઇન ઇન કરો",
+  "Couldn't load your notifications. Try again.": "તમારી સૂચનાઓ લોડ કરી શકાઈ નહીં. ફરી પ્રયાસ કરો.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "હજી કોઈ સૂચના નથી. YouTubeના નવા વીડિયો અને જવાબો અહીં દેખાશે."
 }

@@ -4818,5 +4818,11 @@
   "Space bar": "Spasi",
   "Keyboard and voice": "Keyboard lan swara",
   "Recent searches": "Panelusuran anyar",
-  "Suggestions": "Saran"
+  "Suggestions": "Saran",
+  "Notifications": "Kabar",
+  "Notifications, {0} new": "Kabar, {0} anyar",
+  "Unread": "Durung diwaca",
+  "Sign in to YouTube to see your notifications": "Mlebu menyang YouTube kanggo ndeleng kabar sampeyan",
+  "Couldn't load your notifications. Try again.": "Ora bisa ngemot kabar sampeyan. Coba maneh.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Durung ana kabar. Video anyar lan wangsulan saka YouTube bakal katon ing kene."
 }

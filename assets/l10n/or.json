@@ -4818,5 +4818,11 @@
   "Space bar": "ସ୍ପେସ୍ ବାର୍",
   "Keyboard and voice": "କୀବୋର୍ଡ ଓ ସ୍ୱର",
   "Recent searches": "ସାମ୍ପ୍ରତିକ ସନ୍ଧାନ",
-  "Suggestions": "ପରାମର୍ଶ"
+  "Suggestions": "ପରାମର୍ଶ",
+  "Notifications": "ବିଜ୍ଞପ୍ତି",
+  "Notifications, {0} new": "ବିଜ୍ଞପ୍ତି, {0}ଟି ନୂଆ",
+  "Unread": "ପଢ଼ାଯାଇନାହିଁ",
+  "Sign in to YouTube to see your notifications": "ଆପଣଙ୍କ ବିଜ୍ଞପ୍ତି ଦେଖିବା ପାଇଁ YouTubeରେ ସାଇନ ଇନ କରନ୍ତୁ",
+  "Couldn't load your notifications. Try again.": "ଆପଣଙ୍କ ବିଜ୍ଞପ୍ତି ଲୋଡ କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବିଜ୍ଞପ୍ତି ନାହିଁ। YouTubeର ନୂଆ ଭିଡିଓ ଓ ଉତ୍ତର ଏଠାରେ ଦେଖାଯିବ।"
 }

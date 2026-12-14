@@ -4818,5 +4818,11 @@
   "Space bar": "Szóköz",
   "Keyboard and voice": "Billentyűzet és hang",
   "Recent searches": "Legutóbbi keresések",
-  "Suggestions": "Javaslatok"
+  "Suggestions": "Javaslatok",
+  "Notifications": "Értesítések",
+  "Notifications, {0} new": "Értesítések, {0} új",
+  "Unread": "Olvasatlan",
+  "Sign in to YouTube to see your notifications": "Jelentkezz be a YouTube-ra az értesítéseid megtekintéséhez",
+  "Couldn't load your notifications. Try again.": "Nem sikerült betölteni az értesítéseidet. Próbáld újra.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Még nincsenek értesítések. A YouTube új videói és válaszai itt jelennek meg."
 }

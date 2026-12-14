@@ -143,6 +143,7 @@ Combined with two subtitles at once and Explore by spoken language, this turns a
 - 🆕 **Wander** picks one video at a time from human-made collections, at random on your device. Three public rules: Pure chance (every video equally likely), Diverse wander (a language first, every language equally likely, then a topic, a channel and a video) and Free wander (balance the dimensions you choose). Anyone can publish a collection as a small JSON file and anyone can subscribe to it; no account, no server. Block rules and the AI filter apply to every pick.
 - **Channel pages** with videos, Shorts, live, albums and singles, playlists, podcasts and community posts, each in the orders YouTube offers (newest, popular, oldest, last video added) plus longest and shortest, and search inside the channel.
 - **Subscription groups**, playlists with total and remaining length, watch later and a play queue.
+- 🆕 **YouTube's notifications** under a bell with the unread count, on computers, phones and TVs, when you use the browser sign-in; open one to play the video, post or channel it is about.
 - 🆕 **Bring your subscriptions along** from NewPipe, FreeTube, Google Takeout or OPML without signing in, and export them again, or back up your whole library with your settings.
 - **Focus mode** hides the home feed, comments and related videos. **Watch statistics** stay on your computer.
 

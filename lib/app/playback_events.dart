@@ -651,6 +651,7 @@ extension PlaybackEvents on AppController {
   Future<void> setBackgroundAudioOnly(bool hidden) async {
     _outputSize?.hidden = hidden;
     _windowHidden = hidden;
+    bell?.visible = !hidden;
     _noteBackgroundPlay(hidden);
     _updateEfficiency();
     final platform = player?.platform;

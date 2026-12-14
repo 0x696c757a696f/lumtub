@@ -4818,5 +4818,11 @@
   "Space bar": "ባዶ ቦታ",
   "Keyboard and voice": "ሰሌዳ መጽሓፊ ከምኡውን ድምጺ",
   "Recent searches": "ናይ ቀረባ እዋን ምድላያት",
-  "Suggestions": "ሓሳባት"
+  "Suggestions": "ሓሳባት",
+  "Notifications": "መፍለጢታት",
+  "Notifications, {0} new": "መፍለጢታት፣ {0} ሓደሽቲ",
+  "Unread": "ዘይተነበ",
+  "Sign in to YouTube to see your notifications": "መፍለጢታትካ ንምርኣይ ናብ YouTube እቶ",
+  "Couldn't load your notifications. Try again.": "መፍለጢታትካ ክጽዕን ኣይከኣለን። ደጊምካ ፈትን።",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ገና መፍለጢ የለን። ካብ YouTube ሓደሽቲ ቪድዮታትን መልስታትን ኣብዚ ክርአዩ እዮም።"
 }

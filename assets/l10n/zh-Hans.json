@@ -4818,5 +4818,11 @@
   "Space bar": "空格",
   "Keyboard and voice": "键盘和语音",
   "Recent searches": "最近搜索",
-  "Suggestions": "建议"
+  "Suggestions": "建议",
+  "Notifications": "通知",
+  "Notifications, {0} new": "通知，{0} 条新通知",
+  "Unread": "未读",
+  "Sign in to YouTube to see your notifications": "登录 YouTube 后才能看到通知",
+  "Couldn't load your notifications. Try again.": "通知加载失败，请重试。",
+  "No notifications yet. New videos and replies from YouTube show up here.": "还没有通知。YouTube 上的新视频和回复会显示在这里。"
 }

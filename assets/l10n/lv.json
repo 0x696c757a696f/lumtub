@@ -4818,5 +4818,11 @@
   "Space bar": "Atstarpe",
   "Keyboard and voice": "Tastatūra un balss",
   "Recent searches": "Nesenie meklējumi",
-  "Suggestions": "Ieteikumi"
+  "Suggestions": "Ieteikumi",
+  "Notifications": "Paziņojumi",
+  "Notifications, {0} new": "Paziņojumi, jauni: {0}",
+  "Unread": "Nelasīts",
+  "Sign in to YouTube to see your notifications": "Piesakieties YouTube, lai redzētu savus paziņojumus",
+  "Couldn't load your notifications. Try again.": "Neizdevās ielādēt paziņojumus. Mēģiniet vēlreiz.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Paziņojumu vēl nav. Šeit parādīsies jauni YouTube videoklipi un atbildes."
 }

@@ -4818,5 +4818,11 @@
   "Space bar": "Пробіл",
   "Keyboard and voice": "Клавіатура й голос",
   "Recent searches": "Нещодавні пошуки",
-  "Suggestions": "Пропозиції"
+  "Suggestions": "Пропозиції",
+  "Notifications": "Сповіщення",
+  "Notifications, {0} new": "Сповіщення, нових: {0}",
+  "Unread": "Не прочитано",
+  "Sign in to YouTube to see your notifications": "Увійдіть у YouTube, щоб бачити свої сповіщення",
+  "Couldn't load your notifications. Try again.": "Не вдалося завантажити сповіщення. Спробуйте ще раз.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Сповіщень поки немає. Тут з'являтимуться нові відео й відповіді з YouTube."
 }

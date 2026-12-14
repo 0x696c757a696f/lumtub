@@ -4818,5 +4818,11 @@
   "Space bar": "فاصله",
   "Keyboard and voice": "صفحه‌کلید و صدا",
   "Recent searches": "جست‌وجوهای اخیر",
-  "Suggestions": "پیشنهادها"
+  "Suggestions": "پیشنهادها",
+  "Notifications": "اعلان‌ها",
+  "Notifications, {0} new": "اعلان‌ها، {0} مورد جدید",
+  "Unread": "خوانده‌نشده",
+  "Sign in to YouTube to see your notifications": "برای دیدن اعلان‌هایتان وارد YouTube شوید",
+  "Couldn't load your notifications. Try again.": "اعلان‌هایتان بارگیری نشد. دوباره امتحان کنید.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "هنوز اعلانی نیست. ویدیوها و پاسخ‌های تازه از YouTube اینجا نشان داده می‌شوند."
 }

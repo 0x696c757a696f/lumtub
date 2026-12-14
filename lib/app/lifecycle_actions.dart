@@ -309,6 +309,8 @@ extension LifecycleActions on AppController {
         account!.web = web;
         web.load();
         accountFeed = YoutubeAccountFeed(web);
+        // The bell's own widgets listen to it; the app is not rebuilt.
+        bell = NotificationBell(web)..update();
         _webWasSignedIn = web.signedIn;
         _webSignIns = web.signIns;
         _webChannelSwitches = web.channelSwitches;

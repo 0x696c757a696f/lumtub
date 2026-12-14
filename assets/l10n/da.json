@@ -4818,5 +4818,11 @@
   "Space bar": "Mellemrum",
   "Keyboard and voice": "Tastatur og stemme",
   "Recent searches": "Seneste søgninger",
-  "Suggestions": "Forslag"
+  "Suggestions": "Forslag",
+  "Notifications": "Notifikationer",
+  "Notifications, {0} new": "Notifikationer, {0} nye",
+  "Unread": "Ulæst",
+  "Sign in to YouTube to see your notifications": "Log ind på YouTube for at se dine notifikationer",
+  "Couldn't load your notifications. Try again.": "Dine notifikationer kunne ikke indlæses. Prøv igen.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Ingen notifikationer endnu. Nye videoer og svar fra YouTube vises her."
 }

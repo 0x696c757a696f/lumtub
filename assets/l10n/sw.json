@@ -4818,5 +4818,11 @@
   "Space bar": "Nafasi",
   "Keyboard and voice": "Kibodi na sauti",
   "Recent searches": "Utafutaji wa hivi karibuni",
-  "Suggestions": "Mapendekezo"
+  "Suggestions": "Mapendekezo",
+  "Notifications": "Arifa",
+  "Notifications, {0} new": "Arifa, {0} mpya",
+  "Unread": "Haijasomwa",
+  "Sign in to YouTube to see your notifications": "Ingia kwenye YouTube ili uone arifa zako",
+  "Couldn't load your notifications. Try again.": "Imeshindwa kupakia arifa zako. Jaribu tena.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Bado hakuna arifa. Video mpya na majibu kutoka YouTube yataonekana hapa."
 }

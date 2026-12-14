@@ -4818,5 +4818,11 @@
   "Space bar": "เว้นวรรค",
   "Keyboard and voice": "แป้นพิมพ์และเสียง",
   "Recent searches": "การค้นหาล่าสุด",
-  "Suggestions": "คำแนะนำ"
+  "Suggestions": "คำแนะนำ",
+  "Notifications": "การแจ้งเตือน",
+  "Notifications, {0} new": "การแจ้งเตือน, ใหม่ {0} รายการ",
+  "Unread": "ยังไม่ได้อ่าน",
+  "Sign in to YouTube to see your notifications": "ลงชื่อเข้าใช้ YouTube เพื่อดูการแจ้งเตือนของคุณ",
+  "Couldn't load your notifications. Try again.": "โหลดการแจ้งเตือนไม่ได้ ลองอีกครั้ง",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ยังไม่มีการแจ้งเตือน วิดีโอใหม่และการตอบกลับจาก YouTube จะแสดงที่นี่"
 }

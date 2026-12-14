@@ -4818,5 +4818,11 @@
   "Space bar": "Espai",
   "Keyboard and voice": "Teclat i veu",
   "Recent searches": "Cerques recents",
-  "Suggestions": "Suggeriments"
+  "Suggestions": "Suggeriments",
+  "Notifications": "Notificacions",
+  "Notifications, {0} new": "Notificacions, {0} de noves",
+  "Unread": "No llegida",
+  "Sign in to YouTube to see your notifications": "Inicia la sessió a YouTube per veure les teves notificacions",
+  "Couldn't load your notifications. Try again.": "No s'han pogut carregar les notificacions. Torna-ho a provar.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Encara no hi ha notificacions. Els vídeos nous i les respostes de YouTube apareixeran aquí."
 }

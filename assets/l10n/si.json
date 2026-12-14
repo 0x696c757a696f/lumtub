@@ -4818,5 +4818,11 @@
   "Space bar": "හිස්තැන් තීරුව",
   "Keyboard and voice": "යතුරු පුවරුව සහ හඬ",
   "Recent searches": "මෑත සෙවීම්",
-  "Suggestions": "යෝජනා"
+  "Suggestions": "යෝජනා",
+  "Notifications": "දැනුම්දීම්",
+  "Notifications, {0} new": "දැනුම්දීම්, නව {0}",
+  "Unread": "නොකියවූ",
+  "Sign in to YouTube to see your notifications": "ඔබගේ දැනුම්දීම් බැලීමට YouTube වෙත පුරනය වන්න",
+  "Couldn't load your notifications. Try again.": "ඔබගේ දැනුම්දීම් පූරණය කළ නොහැකි විය. නැවත උත්සාහ කරන්න.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "තවම දැනුම්දීම් නැත. YouTube හි නව වීඩියෝ සහ පිළිතුරු මෙහි දිස් වේ."
 }

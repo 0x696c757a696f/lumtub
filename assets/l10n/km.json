@@ -4818,5 +4818,11 @@
   "Space bar": "ដកឃ្លា",
   "Keyboard and voice": "ក្ដារចុច និងសំឡេង",
   "Recent searches": "ការស្វែងរកថ្មីៗ",
-  "Suggestions": "សំណើ"
+  "Suggestions": "សំណើ",
+  "Notifications": "ការជូនដំណឹង",
+  "Notifications, {0} new": "ការជូនដំណឹង {0} ថ្មី",
+  "Unread": "មិនទាន់អាន",
+  "Sign in to YouTube to see your notifications": "ចូល YouTube ដើម្បីមើលការជូនដំណឹងរបស់អ្នក",
+  "Couldn't load your notifications. Try again.": "មិនអាចផ្ទុកការជូនដំណឹងរបស់អ្នកបានទេ។ សូមព្យាយាមម្ដងទៀត។",
+  "No notifications yet. New videos and replies from YouTube show up here.": "មិនទាន់មានការជូនដំណឹងនៅឡើយទេ។ វីដេអូថ្មី និងការឆ្លើយតបពី YouTube នឹងបង្ហាញនៅទីនេះ។"
 }

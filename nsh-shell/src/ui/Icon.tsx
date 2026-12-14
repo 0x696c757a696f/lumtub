@@ -2,7 +2,11 @@ import { Text, token } from "nsh";
 import { fillOnly, icons, type IconName } from "./icons";
 
 /** The theme roles an icon is drawn in. */
-export type IconTone = "foreground" | "muted-foreground" | "primary" | "primary-foreground" | "destructive";
+export type IconTone = "foreground" | "muted-foreground" | "primary" | "primary-foreground" | "destructive" | "on-video";
+
+/** Over a video the controls are white, whatever the skin, as the Flutter
+ * app's are (lib/ui/player_controls_widgets.dart). */
+const ON_VIDEO = "#ffffff";
 
 export interface IconProps {
   name: IconName;
@@ -32,7 +36,7 @@ export function Icon(props: IconProps) {
         height: size(),
         textAlign: "center",
         pointerEvents: "none",
-        color: token(props.tone ?? "foreground"),
+        color: props.tone === "on-video" ? ON_VIDEO : token(props.tone ?? "foreground"),
       }}
     >
       {String.fromCodePoint(code())}

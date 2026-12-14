@@ -58,6 +58,36 @@ function Get-Memory([int] $RootId) {
     }
 }
 
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
+
+# The whole primary screen as DWM shows it (composition layers included,
+# which the app's own pictures leave out), saved as PNG at [Path].
+function Save-Screen([string] $Path) {
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bitmap = [System.Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    try {
+        $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+        $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        $graphics.Dispose()
+        $bitmap.Dispose()
+    }
+}
+
+# Pictures of the playing window: as it plays, then with the mouse moved
+# over it, which shows the controls.
+function Save-Playing([string] $Prefix) {
+    Save-Screen "$Prefix-playing.png"
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    [System.Windows.Forms.Cursor]::Position = [System.Drawing.Point]::new([int]($bounds.Width / 2), [int]($bounds.Height / 3))
+    Start-Sleep -Milliseconds 150
+    [System.Windows.Forms.Cursor]::Position = [System.Drawing.Point]::new([int]($bounds.Width / 2) + 20, [int]($bounds.Height / 3) + 10)
+    Start-Sleep -Milliseconds 600
+    Save-Screen "$Prefix-controls.png"
+}
+
 function Stop-Tree([int] $RootId) {
     & taskkill.exe /PID $RootId /T /F 2>$null | Out-Null
     Start-Sleep -Seconds 2
@@ -65,7 +95,7 @@ function Stop-Tree([int] $RootId) {
 
 # One run: start [Exe] with [Environment], wait for its window, then sample
 # at [Samples] seconds after start. Repeated [Runs] times; the median start.
-function Measure-App([string] $Name, [string] $Exe, [hashtable] $Environment, [int[]] $Samples, [int] $Runs) {
+function Measure-App([string] $Name, [string] $Exe, [hashtable] $Environment, [int[]] $Samples, [int] $Runs, [string] $Shots = '') {
     $starts = @()
     $last = $null
     for ($run = 1; $run -le $Runs; $run++) {
@@ -88,6 +118,9 @@ function Measure-App([string] $Name, [string] $Exe, [hashtable] $Environment, [i
             if ($wait -gt 0) { Start-Sleep -Milliseconds $wait }
             if ($process.HasExited) { $sampled["at${at}s"] = 'exited'; continue }
             $sampled["at${at}s"] = Get-Memory $process.Id
+            if ($Shots -and $at -eq $Samples[0]) {
+                try { Save-Playing $Shots } catch { Write-Host "No pictures: $_" }
+            }
         }
         if (-not $process.HasExited) { Stop-Tree $process.Id }
         $last = $sampled
@@ -121,10 +154,10 @@ $result = [ordered]@{
         flutter = Measure-App 'Flutter idle' $FlutterExe @{} @(10) 3
     }
     playing = [ordered]@{
-        nsh = Measure-App 'NSH playing' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video } @(15, 25) 1
+        nsh = Measure-App 'NSH playing' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video } @(15, 25) 1 (Join-Path (Split-Path $Out) 'nsh')
         flutter = Measure-App 'Flutter playing' $FlutterExe @{
             LUMTUB_SMOKE = $smoke; LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '30'
-        } @(15, 25) 1
+        } @(15, 25) 1 (Join-Path (Split-Path $Out) 'flutter')
     }
 }
 $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Out -Encoding utf8

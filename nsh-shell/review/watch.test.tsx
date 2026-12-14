@@ -1,0 +1,52 @@
+// The watch page's controls over the picture, headless: run with
+// LUMTUB_NSH_BENCH_VIDEO naming any file, which opens it at start
+// (ext/lumtub-native/src/bench.rs), as the CI does.
+import { expect, open, test } from "nsh/test";
+
+const desktop = { platform: "windows", width: 1100, height: 720 } as const;
+
+test("the controls lie over the picture and hide nothing of the page", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Play (Space)");
+  const picture = app.layout("id:picture");
+  const play = app.layout("label:Play (Space)");
+  expect(picture).not.toBeNull();
+  expect(play).not.toBeNull();
+  const inside = (b: NonNullable<typeof play>) =>
+    b.y >= picture!.y && b.y + b.height <= picture!.y + picture!.height + 0.5;
+  expect(inside(play!)).toBe(true);
+  for (const label of ["Mute (M)", "Fill the window (W)", "Fullscreen (F)", "Theater mode (T)", "Speed"]) {
+    const box = app.layout(`label:${label}`);
+    expect(box).not.toBeNull();
+    expect(inside(box!)).toBe(true);
+  }
+});
+
+test("filling the window drops the frame and Escape brings it back", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Fill the window (W)");
+  expect(app.shows("role:tab[Home]")).toBe(true);
+  await app.press("label:Fill the window (W)");
+  expect(app.shows("role:tab[Home]")).toBe(false);
+  expect(app.shows("label:Search YouTube")).toBe(false);
+  await app.keyboard.press("escape");
+  expect(app.shows("role:tab[Home]")).toBe(true);
+});
+
+test("theater mode hides the rail and keeps the top bar", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Theater mode (T)");
+  await app.press("label:Theater mode (T)");
+  expect(app.shows("role:tab[Home]")).toBe(false);
+  expect(app.shows("label:Search YouTube")).toBe(true);
+  expect(app.shows("label:Exit theater mode (T)")).toBe(true);
+});
+
+test("the speed menu offers the app's speeds", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Speed");
+  await app.press("label:Speed");
+  for (const s of ["0.5X", "1X", "1.5X", "3X"]) await app.waitFor(`role:option[${s}]`);
+  await app.press("role:option[1.5X]");
+  expect(app.texts()).toContain("1.5X");
+});

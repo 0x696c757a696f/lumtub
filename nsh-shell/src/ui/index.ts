@@ -14,3 +14,4 @@ export { control, duration, motion, pressTarget, slopFor, space, type } from "./
 export { VideoCard } from "./VideoCard";
 export { VideoGrid } from "./VideoGrid";
 export { VideoRow } from "./VideoRow";
+export { VideoSeekBar } from "./VideoSeekBar";

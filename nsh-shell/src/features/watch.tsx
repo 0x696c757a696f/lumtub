@@ -1,21 +1,24 @@
 import { keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, View } from "nsh";
+import { Select, Slider } from "nsh/base";
+import { currentWindow } from "nsh/desktop";
 import { YouTube, type Playable, type VideoSummary } from "lumtub-native";
-import { Button, Notice, SeekBar, Spinner, space, type } from "../ui";
 import { tr, trMessage } from "../app/l10n";
+import { playerLayout } from "../app/nav";
+import { Button, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
 
 /** The player's states (REQUIREMENTS.md section 2). */
 type PlayerState = "idle" | "loading" | "buffering" | "playing" | "paused" | "seeking" | "ended" | "error";
 
-/** libmpv in a window of its own (`ext/lumtub-native/src/player.rs`):
+/** libmpv as a layer of the window (`ext/lumtub-native/src/player.rs`):
+ * what is drawn after it, the controls here, lies over the picture.
  * Windows only for now. */
 const Player = nativeComponent<
   { source: number | null },
   {
     state: { state: PlayerState; message?: string };
-    progress: { position: number; duration: number; time: string };
-    press: null;
+    progress: { position: number; duration: number; buffered: number; time: string; length: string };
   }
->("lumtub.player", { props: ["source"], events: ["state", "progress", "press"] });
+>("lumtub.player", { props: ["source"], events: ["state", "progress"] });
 
 /** What the watch page plays: a video to resolve, or one resolved already
  * (the measured run's local file). */
@@ -23,14 +26,22 @@ export type WatchTarget = { video: VideoSummary } | { playable: Playable };
 
 /** How far the arrow keys seek, in seconds. */
 const STEP = 5;
+/** How long the controls stay after the mouse stops, in milliseconds
+ * (Settings' "Playback controls display time", 3 s by default). */
+const HIDE_AFTER = 3000;
+/** The speeds the speed menu offers (lib/player_settings.dart `defaultSpeeds`). */
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
+/** The controls' gradient, transparent to 75 % black. */
+const SHADE = "rgba(0, 0, 0, 0.75)";
 
-/** The watch page: the picture, then its controls and title. */
+/** The watch page: the picture with its controls over it, then the title. */
 export function WatchPage(props: { target: WatchTarget }) {
   const playable = resource(
     () => props.target,
     async (target): Promise<Playable> => ("playable" in target ? target.playable : YouTube.resolve(target.video.id)),
   );
   const title = () => ("video" in props.target ? props.target.video.title : (playable()?.title ?? ""));
+  const channel = () => ("video" in props.target ? props.target.video.channel : "");
 
   return (
     <View style={{ flex: 1 }}>
@@ -46,7 +57,7 @@ export function WatchPage(props: { target: WatchTarget }) {
           }
         >
           <If when={playable()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Spinner label={tr("Loading…")} /></View>}>
-            {(ready) => <Playing playable={ready()} title={title()} />}
+            {(ready) => <Playing playable={ready()} title={title()} channel={channel()} />}
           </If>
         </If>
       </If>
@@ -54,30 +65,89 @@ export function WatchPage(props: { target: WatchTarget }) {
   );
 }
 
-function Playing(props: { playable: Playable; title: string }) {
+function Playing(props: { playable: Playable; title: string; channel: string }) {
+  const win = currentWindow();
   let player: NativeComponentRef | undefined;
+  let hideTimer: ReturnType<typeof setTimeout> | undefined;
   const state = signal<PlayerState>("loading");
   const failure = signal("");
   const position = signal(0);
+  const buffered = signal(0);
   const length = signal(props.playable.seconds ?? 0);
-  const time = signal("");
+  const time = signal("0:00");
+  const total = signal("0:00");
+  const volume = signal(100);
+  const muted = signal(false);
+  const speed = signal(1);
+  const shown = signal(true);
+  const overBar = signal(false);
+  const box = signal({ width: 0, height: 0 });
 
+  const playing = () => state() === "playing" || state() === "buffering";
   const toggle = () => player?.command("toggle");
   const seek = (seconds: number) => player?.command("seek", { seconds: Math.max(0, seconds) });
 
+  function showBars() {
+    shown.set(true);
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (playing() && !overBar()) shown.set(false);
+    }, HIDE_AFTER);
+  }
+
+  function setVolume(value: number) {
+    volume.set(value);
+    player?.command("volume", { value });
+    if (muted() && value > 0) setMuted(false);
+  }
+  function setMuted(on: boolean) {
+    muted.set(on);
+    player?.command("mute", { on });
+  }
+  function setSpeed(value: number) {
+    speed.set(value);
+    player?.command("speed", { value });
+  }
+  function fill() {
+    playerLayout.set(playerLayout() === "fill" ? "normal" : "fill");
+    if (playerLayout() !== "fill") win.setMode("normal");
+  }
+  function fullScreen() {
+    const on = win.state()?.mode !== "fullScreen";
+    win.setMode(on ? "fullScreen" : "normal");
+    playerLayout.set(on ? "fill" : "normal");
+  }
+
   keymap.bind(
     {
-      space: toggle,
-      k: toggle,
-      left: () => seek(position() - STEP),
-      right: () => seek(position() + STEP),
+      space: () => (toggle(), showBars()),
+      k: () => (toggle(), showBars()),
+      left: () => (seek(position() - STEP), showBars()),
+      right: () => (seek(position() + STEP), showBars()),
+      m: () => setMuted(!muted()),
+      f: fullScreen,
+      w: fill,
+      t: () => playerLayout.set(playerLayout() === "theater" ? "normal" : "theater"),
     },
     { when: "notEditing", overFocused: "pointer" },
   );
 
+  const filling = () => playerLayout() === "fill";
+  /** The picture's height: 16:9 of the page's width, at most most of the
+   * window, unless it fills the window. */
+  const pictureStyle = () =>
+    filling()
+      ? { flex: 1 }
+      : { height: Math.min((box().width * 9) / 16, Math.max(240, box().height * 0.72)) };
+
   return (
-    <View style={{ flex: 1 }}>
-      <View style={{ flex: 1, backgroundColor: "#000000" }}>
+    <View style={{ flex: 1 }} onLayout={(e) => box.set({ width: e.bounds.size.width, height: e.bounds.size.height })}>
+      <View
+        testID="picture"
+        style={{ ...pictureStyle(), backgroundColor: "#000000", cursor: shown() ? "auto" : "none" }}
+        onMouseMove={showBars}
+        onMouseLeave={() => playing() && shown.set(false)}
+      >
         <Player
           ref={(node) => (player = node)}
           source={props.playable.source}
@@ -85,40 +155,186 @@ function Playing(props: { playable: Playable; title: string }) {
           onState={(e) => {
             state.set(e.state);
             failure.set(e.message ?? "");
+            if (e.state !== "playing") shown.set(true);
+            else showBars();
           }}
           onProgress={(e) => {
             position.set(e.position);
+            buffered.set(e.buffered);
             if (e.duration > 0) length.set(e.duration);
             time.set(e.time);
+            total.set(e.length);
           }}
-          onPress={toggle}
-          style={{ flex: 1 }}
+          style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
         />
+        <View
+          accessible={false}
+          style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
+          onPress={() => (toggle(), showBars())}
+        />
+        <If when={state() === "loading" || state() === "buffering"}>
+          <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+            <Spinner size={40} onPrimary />
+          </View>
+        </If>
+        <If when={state() === "error"}>
+          <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+            <Text role="alert" style={{ color: "#ffffff", fontSize: type.body, textAlign: "center", maxWidth: 480 }}>
+              {tr("Playback failed: {0}", trMessage(failure()))}
+            </Text>
+          </View>
+        </If>
+        <View
+          class="transition-all duration-200 motion-reduce:transition-none"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: 0,
+            opacity: shown() ? 1 : 0,
+            transform: [{ translateY: shown() ? 0 : -24 }],
+            backgroundImage: `linear-gradient(to top, transparent, ${SHADE})`,
+            paddingHorizontal: space.lg,
+            paddingTop: space.md,
+            paddingBottom: space.xl,
+            pointerEvents: "none",
+          }}
+        >
+          <Text style={{ color: "#ffffff", fontSize: type.title, fontWeight: "600", numberOfLines: 1 }}>{props.title}</Text>
+        </View>
+        <View
+          class="transition-all duration-200 motion-reduce:transition-none"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            opacity: shown() ? 1 : 0,
+            transform: [{ translateY: shown() ? 0 : 24 }],
+            backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE})`,
+            paddingTop: space.lg,
+            paddingBottom: filling() ? 12 : 8,
+            paddingHorizontal: filling() ? 16 : 8,
+            pointerEvents: shown() ? "auto" : "none",
+          }}
+          onMouseEnter={() => overBar.set(true)}
+          onMouseLeave={() => (overBar.set(false), showBars())}
+        >
+          <View style={{ paddingHorizontal: space.sm }}>
+            <VideoSeekBar label={tr("Position")} position={position()} buffered={buffered()} length={length()} onSeek={(s) => (seek(s), showBars())} />
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
+            <Button
+              label={playing() ? tr("Pause (Space)") : tr("Play (Space)")}
+              icon={playing() ? "pauseFill" : "playFill"}
+              iconOnly
+              variant="video"
+              width={42}
+              iconSize={26}
+              onPress={() => (toggle(), showBars())}
+            />
+            <Button
+              label={muted() || volume() === 0 ? tr("Unmute (M)") : tr("Mute (M)")}
+              icon={muted() || volume() === 0 ? "speakerSlash" : volume() < 50 ? "speakerLow" : "speakerHigh"}
+              iconOnly
+              fill
+              variant="video"
+              width={filling() ? 42 : 35}
+              iconSize={22}
+              onPress={() => setMuted(!muted())}
+            />
+            <VolumeSlider value={muted() ? 0 : volume()} onChange={setVolume} />
+            <Text style={{ color: "#ffffff", fontSize: 13, fontVariant: ["tabular-nums"], marginLeft: space.sm }} class="font-mono">
+              {`${time()} / ${total()}`}
+            </Text>
+            <View style={{ flex: 1 }} />
+            <SpeedMenu value={speed()} onChange={setSpeed} />
+            <If when={!filling()}>
+              <Button
+                label={playerLayout() === "theater" ? tr("Exit theater mode (T)") : tr("Theater mode (T)")}
+                icon="frameCorners"
+                iconOnly
+                variant="video"
+                active={playerLayout() === "theater"}
+                width={35}
+                iconSize={22}
+                onPress={() => playerLayout.set(playerLayout() === "theater" ? "normal" : "theater")}
+              />
+            </If>
+            <Button label={tr("Fill the window (W)")} icon="arrowsOutSimple" iconOnly variant="video" active={filling()} width={filling() ? 42 : 35} iconSize={22} onPress={fill} />
+            <Button
+              label={win.state()?.mode === "fullScreen" ? tr("Exit fullscreen (F)") : tr("Fullscreen (F)")}
+              icon={win.state()?.mode === "fullScreen" ? "cornersIn" : "cornersOut"}
+              iconOnly
+              variant="video"
+              width={filling() ? 42 : 35}
+              iconSize={24}
+              onPress={fullScreen}
+            />
+          </View>
+        </View>
       </View>
-      <View class="bg-card border-t border-border" style={{ padding: space.md, gap: space.sm }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-          <Button
-            label={state() === "playing" || state() === "buffering" ? tr("Pause") : tr("Play")}
-            icon={state() === "playing" || state() === "buffering" ? "pauseFill" : "playFill"}
-            iconOnly
-            variant="primary"
-            busy={state() === "loading"}
-            onPress={toggle}
-          />
-          <SeekBar position={position()} length={length()} onSeek={seek} />
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption, fontVariant: ["tabular-nums"], minWidth: 96, textAlign: "right" }}>
-            {time()}
+      <If when={!filling()}>
+        <View style={{ padding: space.lg, gap: space.xs }}>
+          <Text class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 2 }}>
+            {props.title}
+          </Text>
+          <Text class="text-muted-foreground" style={{ fontSize: type.body }}>
+            {props.channel}
           </Text>
         </View>
-        <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", numberOfLines: 2 }}>
-          {props.title}
-        </Text>
-        <If when={state() === "error"}>
-          <Text role="alert" class="text-destructive" style={{ fontSize: type.body }}>
-            {failure()}
-          </Text>
-        </If>
-      </View>
+      </If>
     </View>
+  );
+}
+
+/** The volume beside the mute button (lib/ui/player_controls_bottom.dart
+ * `_VolumeControl`), white over the video. */
+function VolumeSlider(props: { value: number; onChange: (value: number) => void }) {
+  return (
+    <View style={{ width: 84, height: 20, justifyContent: "center" }}>
+      <SliderOnVideo label={tr("Player volume")} value={props.value} onChange={props.onChange} />
+    </View>
+  );
+}
+
+function SliderOnVideo(props: { label: string; value: number; onChange: (value: number) => void }) {
+  return (
+    <Slider
+      accessibilityLabel={props.label}
+      value={props.value}
+      min={0}
+      max={100}
+      step={1}
+      onChange={(e) => props.onChange(Array.isArray(e.value) ? e.value[0] : e.value)}
+      style={{ height: 20 }}
+      trackClass="h-5 justify-center px-[6px]"
+      indicatorClass="h-1 rounded-full bg-white/30"
+      rangeClass="rounded-full bg-white"
+      thumbClass="w-3 h-3 rounded-full bg-white focus-visible:outline-2 focus-visible:outline-white"
+    />
+  );
+}
+
+/** The speed menu: "1X", "1.5X" (lib/ui/player_controls_bottom.dart `_speedMenu`). */
+function SpeedMenu(props: { value: number; onChange: (value: number) => void }) {
+  const label = (speed: number) => `${Number(speed.toFixed(2))}X`;
+  return (
+    <Select
+      accessibilityLabel={tr("Speed")}
+      tooltip={tr("Speed")}
+      items={SPEEDS.map((s) => ({ value: String(s), title: label(s) }))}
+      value={String(props.value)}
+      onChange={(e) => e.value && props.onChange(Number(e.value))}
+      offset={6}
+      placement="top"
+      popupClass="bg-popover border border-border rounded-(--radius-lg)"
+      itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
+      trigger={
+        <View class="rounded-(--radius) hover:bg-white/15" style={{ height: 36, minWidth: 44, paddingHorizontal: space.sm, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: "#ffffff", fontSize: 14, fontWeight: "600" }}>{label(props.value)}</Text>
+        </View>
+      }
+    />
   );
 }

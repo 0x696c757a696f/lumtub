@@ -1,0 +1,42 @@
+import { View } from "nsh";
+import { Slider } from "nsh/base";
+
+/** The inset of the slider's rail in its track, in points: half its thumb. */
+const INSET = 7;
+
+/** The progress bar over a video (lib/ui/player_controls.dart
+ * `_ProgressSection`): a faint rail, what is buffered lighter, what is
+ * played in the skin's accent; dragging seeks when let go. */
+export function VideoSeekBar(props: {
+  label: string;
+  position: number;
+  buffered: number;
+  length: number;
+  onSeek: (seconds: number) => void;
+}) {
+  const share = (value: number) => (props.length > 0 ? Math.min(1, Math.max(0, value / props.length)) : 0);
+  return (
+    <View class="group" style={{ height: 20, justifyContent: "center" }}>
+      <View
+        accessible={false}
+        style={{ position: "absolute", left: INSET, right: INSET, height: 4, borderRadius: 2, overflow: "hidden", pointerEvents: "none" }}
+      >
+        <View class="bg-white/45" style={{ width: `${share(props.buffered) * 100}%`, height: "100%" }} />
+      </View>
+      <Slider
+        accessibilityLabel={props.label}
+        value={Math.min(props.position, props.length)}
+        min={0}
+        max={Math.max(props.length, 1)}
+        step={1}
+        disabled={props.length <= 0}
+        onChangeEnd={(e) => props.onSeek(Array.isArray(e.value) ? e.value[0] : e.value)}
+        style={{ height: 20 }}
+        trackClass="h-5 justify-center px-[7px]"
+        indicatorClass="h-1 rounded-full bg-white/25 group-hover:h-1.5 transition-all motion-reduce:transition-none"
+        rangeClass="rounded-full bg-primary"
+        thumbClass="w-3.5 h-3.5 rounded-full bg-primary scale-0 group-hover:scale-100 focus-visible:scale-100 transition-transform motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-white"
+      />
+    </View>
+  );
+}

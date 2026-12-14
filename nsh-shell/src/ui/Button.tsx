@@ -6,8 +6,9 @@ import type { IconName } from "./icons";
 import { control, slopFor, space, type } from "./tokens";
 
 /** How a button looks: `primary` for the one main action of a view,
- * `secondary` for the others, `ghost` inside toolbars and rows. */
-export type ButtonVariant = "primary" | "secondary" | "ghost";
+ * `secondary` for the others, `ghost` inside toolbars and rows, `video`
+ * over a playing video (white, named by a tooltip). */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "video";
 
 /** How large a button is. */
 export type ButtonSize = "sm" | "md";
@@ -22,6 +23,13 @@ export interface ButtonProps {
   size?: ButtonSize;
   disabled?: boolean;
   busy?: boolean;
+  /** Draws the icon filled (a selected state, a player control). */
+  fill?: boolean;
+  /** Marks it on, as a toggle (theater mode). */
+  active?: boolean;
+  /** Its size in points, over the size's own (player controls). */
+  width?: number;
+  iconSize?: number;
   onPress?: () => void;
 }
 
@@ -29,12 +37,14 @@ const surface: Record<ButtonVariant, string> = {
   primary: "bg-primary hover:bg-primary/90 active:bg-primary/80",
   secondary: "bg-secondary border border-border hover:bg-accent active:bg-accent/80",
   ghost: "bg-transparent hover:bg-accent active:bg-accent/80",
+  video: "bg-transparent hover:bg-white/15 active:bg-white/25",
 };
 
 const ink: Record<ButtonVariant, { text: string; icon: IconTone }> = {
   primary: { text: "text-primary-foreground", icon: "primary-foreground" },
   secondary: { text: "text-secondary-foreground", icon: "foreground" },
   ghost: { text: "text-foreground", icon: "foreground" },
+  video: { text: "text-white", icon: "on-video" },
 };
 
 /** The app's button: the platform's button (focus, keys, screen readers)
@@ -42,10 +52,12 @@ const ink: Record<ButtonVariant, { text: string; icon: IconTone }> = {
 export function Button(props: ButtonProps) {
   const variant = () => props.variant ?? "secondary";
   const height = () => control[props.size ?? "md"];
-  const iconSize = () => (props.size === "sm" ? 16 : 18);
+  const iconSize = () => props.iconSize ?? (props.size === "sm" ? 16 : 18);
   return (
     <BaseButton
       accessibilityLabel={props.label}
+      tooltip={props.iconOnly ? props.label : undefined}
+      accessibilityState={props.active === undefined ? undefined : { selected: props.active }}
       disabled={props.disabled}
       busy={props.busy}
       hitSlop={slopFor(height())}
@@ -53,7 +65,7 @@ export function Button(props: ButtonProps) {
       class={`${surface[variant()]} rounded-(--radius) transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring`}
       style={{
         height: height(),
-        minWidth: height(),
+        minWidth: props.width ?? height(),
         paddingHorizontal: props.iconOnly ? 0 : space.md,
         flexDirection: "row",
         alignItems: "center",
@@ -65,7 +77,7 @@ export function Button(props: ButtonProps) {
         <Spinner size={iconSize()} onPrimary={variant() === "primary"} />
       </If>
       <If when={!props.busy && props.icon}>
-        {(name) => <Icon name={name() as IconName} size={iconSize()} tone={ink[variant()].icon} />}
+        {(name) => <Icon name={name() as IconName} size={iconSize()} fill={props.fill} tone={props.active && variant() === "video" ? "primary" : ink[variant()].icon} />}
       </If>
       <If when={!props.iconOnly}>
         <Text class={ink[variant()].text} style={{ fontSize: type.body, fontWeight: "600", numberOfLines: 1 }}>

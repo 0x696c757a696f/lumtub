@@ -8,8 +8,10 @@ time and memory with the Flutter app.
 - `App.tsx`, `src/features`: the pages. `src/ui`: the app's ui layer
   (DESIGN.md).
 - `ext/lumtub-native`: the Rust the TSX imports: YouTube search and stream
-  resolving on the core's HTTP client, the skins as themes, and libmpv as a
-  native component (Windows only for now).
+  resolving on the core's HTTP client, the skins as themes, the fonts and
+  interface languages, and libmpv as a native component (Windows only for
+  now) that draws into a composition swap chain, so the TSX controls lie
+  over the picture.
 - `NSH_COMMIT`: the NSH commit it builds against; `fetch-nsh.sh` checks it
   out into `.nsh-src` (and with `--cli` builds the `nsh` CLI from it).
 - `.github/workflows/nsh-shell.yml`: tests, the Windows package, pictures

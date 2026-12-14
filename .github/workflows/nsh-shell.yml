@@ -168,6 +168,14 @@ jobs:
         working-directory: nsh-shell
         run: nsh test App.test.tsx
 
+      - name: Watch page tests (headless)
+        if: ${{ !cancelled() }}
+        working-directory: nsh-shell
+        shell: pwsh
+        run: |
+          $env:LUMTUB_NSH_BENCH_VIDEO = Join-Path $env:RUNNER_TEMP 'video/test.mp4'
+          nsh test review/watch.test.tsx
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-windows-x64

@@ -3,11 +3,12 @@
 // Pages compose the ui layer (`src/ui`); colours come from the skins.
 
 import "./src/fonts";
-import { keymap, mount, View } from "nsh";
+import { effect, keymap, mount, untracked, View } from "nsh";
+import { currentWindow } from "nsh/desktop";
 import { Bench, type VideoSummary } from "lumtub-native";
 import { startAppearance } from "./src/app/appearance";
 import { startLanguage, tr } from "./src/app/l10n";
-import { back, navigate, page, type Page } from "./src/app/nav";
+import { back, navigate, page, playerLayout, type Page } from "./src/app/nav";
 import { GalleryPage } from "./src/features/gallery";
 import { HomePage } from "./src/features/home";
 import { LaterPage } from "./src/features/later";
@@ -19,6 +20,7 @@ import { TopBar } from "./src/shell/TopBar";
 import { SettingsPage } from "./src/features/settings";
 
 function App() {
+  const win = currentWindow();
   const bench = Bench.video();
   if (bench) page.set({ name: "watch", playable: bench });
   void startLanguage().then(startAppearance);
@@ -26,7 +28,12 @@ function App() {
   const open = (video: VideoSummary) => navigate({ name: "watch", video });
 
   keymap.bind({
-    escape: () => back(),
+    escape: () => {
+      if (is("watch") && playerLayout() === "fill") {
+        playerLayout.set("normal");
+        if (win.state()?.mode === "fullScreen") win.setMode("normal");
+      } else back();
+    },
     "alt+left": () => back(),
     "ctrl+shift+g": () => navigate(page().name === "gallery" ? { name: "home" } : { name: "gallery" }),
   });
@@ -38,6 +45,14 @@ function App() {
     return current.video ? { video: current.video } : undefined;
   };
   const is = (name: Page["name"]) => page().name === name;
+  /** The player fills the window (W, full screen): no frame around it. */
+  const filling = () => is("watch") && playerLayout() === "fill";
+  effect(() => {
+    if (!is("watch") && untracked(playerLayout) !== "normal") {
+      playerLayout.set("normal");
+      if (win.state()?.mode === "fullScreen") win.setMode("normal");
+    }
+  });
   const query = () => {
     const current = page();
     return current.name === "search" ? current.query : "";
@@ -45,9 +60,13 @@ function App() {
 
   return (
     <View class="bg-background" style={{ flex: 1 }}>
-      <TopBar />
+      <If when={!filling()}>
+        <TopBar />
+      </If>
       <View style={{ flex: 1, flexDirection: "row" }}>
-        <Rail />
+        <If when={!filling() && !(is("watch") && playerLayout() === "theater")}>
+          <Rail />
+        </If>
         <View style={{ flex: 1 }}>
           <If when={is("home")}>
             <HomePage onOpen={open} />
@@ -79,7 +98,9 @@ function App() {
           </If>
         </View>
       </View>
-      <StatusBar text={tr("Ready")} />
+      <If when={!filling()}>
+        <StatusBar text={tr("Ready")} />
+      </If>
     </View>
   );
 }

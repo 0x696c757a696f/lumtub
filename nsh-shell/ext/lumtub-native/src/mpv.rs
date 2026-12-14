@@ -4,7 +4,7 @@
 //! owns the handle: it is destroyed once, after the event thread that
 //! reads it has stopped (see `player.rs`).
 
-use std::ffi::{CStr, CString, c_char, c_int, c_void};
+use std::ffi::{CString, c_char, c_int, c_void};
 use std::sync::OnceLock;
 
 use windows_sys::Win32::System::LibraryLoader::{
@@ -14,12 +14,14 @@ use windows_sys::Win32::System::LibraryLoader::{
 
 /// `mpv_format` values used here.
 pub(crate) const FORMAT_FLAG: c_int = 3;
+pub(crate) const FORMAT_INT64: c_int = 4;
 pub(crate) const FORMAT_DOUBLE: c_int = 5;
 
 /// `mpv_event_id` values used here.
 pub(crate) const EVENT_SHUTDOWN: c_int = 1;
 pub(crate) const EVENT_END_FILE: c_int = 7;
 pub(crate) const EVENT_FILE_LOADED: c_int = 8;
+pub(crate) const EVENT_VIDEO_RECONFIG: c_int = 17;
 pub(crate) const EVENT_PROPERTY_CHANGE: c_int = 22;
 
 /// `mpv_end_file_reason` of a file that failed.
@@ -53,15 +55,31 @@ pub(crate) struct EventEndFile {
 #[allow(non_camel_case_types)]
 type mpv_handle = c_void;
 
+type CreateFn = unsafe extern "C" fn() -> *mut mpv_handle;
+type InitializeFn = unsafe extern "C" fn(*mut mpv_handle) -> c_int;
+type SetOptionStringFn =
+    unsafe extern "C" fn(*mut mpv_handle, *const c_char, *const c_char) -> c_int;
+type SetPropertyStringFn =
+    unsafe extern "C" fn(*mut mpv_handle, *const c_char, *const c_char) -> c_int;
+type GetPropertyFn =
+    unsafe extern "C" fn(*mut mpv_handle, *const c_char, c_int, *mut c_void) -> c_int;
+type CommandFn = unsafe extern "C" fn(*mut mpv_handle, *mut *const c_char) -> c_int;
+type ObservePropertyFn = unsafe extern "C" fn(*mut mpv_handle, u64, *const c_char, c_int) -> c_int;
+type WaitEventFn = unsafe extern "C" fn(*mut mpv_handle, f64) -> *mut Event;
+type WakeupFn = unsafe extern "C" fn(*mut mpv_handle);
+type TerminateDestroyFn = unsafe extern "C" fn(*mut mpv_handle);
+
 struct Api {
-    create: unsafe extern "C" fn() -> *mut mpv_handle,
-    initialize: unsafe extern "C" fn(*mut mpv_handle) -> c_int,
-    set_option_string: unsafe extern "C" fn(*mut mpv_handle, *const c_char, *const c_char) -> c_int,
-    command: unsafe extern "C" fn(*mut mpv_handle, *mut *const c_char) -> c_int,
-    observe_property: unsafe extern "C" fn(*mut mpv_handle, u64, *const c_char, c_int) -> c_int,
-    wait_event: unsafe extern "C" fn(*mut mpv_handle, f64) -> *mut Event,
-    wakeup: unsafe extern "C" fn(*mut mpv_handle),
-    terminate_destroy: unsafe extern "C" fn(*mut mpv_handle),
+    create: CreateFn,
+    initialize: InitializeFn,
+    set_option_string: SetOptionStringFn,
+    set_property_string: SetPropertyStringFn,
+    get_property: GetPropertyFn,
+    command: CommandFn,
+    observe_property: ObservePropertyFn,
+    wait_event: WaitEventFn,
+    wakeup: WakeupFn,
+    terminate_destroy: TerminateDestroyFn,
 }
 
 // SAFETY: plain function pointers into a library that stays loaded for the
@@ -92,23 +110,25 @@ fn load() -> Option<Api> {
         return None;
     }
     macro_rules! symbol {
-        ($name:literal) => {{
+        ($name:literal, $ty:ty) => {{
             // SAFETY: a NUL-terminated name of a function libmpv exports
             // with the signature it is cast to (libmpv's client.h, API 2.x).
             let address = unsafe { GetProcAddress(module, concat!($name, "\0").as_ptr()) }?;
             // SAFETY: as above.
-            unsafe { std::mem::transmute::<unsafe extern "system" fn() -> isize, _>(address) }
+            unsafe { std::mem::transmute::<unsafe extern "system" fn() -> isize, $ty>(address) }
         }};
     }
     Some(Api {
-        create: symbol!("mpv_create"),
-        initialize: symbol!("mpv_initialize"),
-        set_option_string: symbol!("mpv_set_option_string"),
-        command: symbol!("mpv_command"),
-        observe_property: symbol!("mpv_observe_property"),
-        wait_event: symbol!("mpv_wait_event"),
-        wakeup: symbol!("mpv_wakeup"),
-        terminate_destroy: symbol!("mpv_terminate_destroy"),
+        create: symbol!("mpv_create", CreateFn),
+        initialize: symbol!("mpv_initialize", InitializeFn),
+        set_option_string: symbol!("mpv_set_option_string", SetOptionStringFn),
+        set_property_string: symbol!("mpv_set_property_string", SetPropertyStringFn),
+        get_property: symbol!("mpv_get_property", GetPropertyFn),
+        command: symbol!("mpv_command", CommandFn),
+        observe_property: symbol!("mpv_observe_property", ObservePropertyFn),
+        wait_event: symbol!("mpv_wait_event", WaitEventFn),
+        wakeup: symbol!("mpv_wakeup", WakeupFn),
+        terminate_destroy: symbol!("mpv_terminate_destroy", TerminateDestroyFn),
     })
 }
 
@@ -145,6 +165,32 @@ impl Mpv {
         };
         // SAFETY: a live handle and two NUL-terminated strings libmpv copies.
         unsafe { (self.api.set_option_string)(self.handle, name.as_ptr(), value.as_ptr()) >= 0 }
+    }
+
+    /// Sets property [name] while playing; false when refused.
+    pub(crate) fn set_property(&self, name: &str, value: &str) -> bool {
+        let (Ok(name), Ok(value)) = (CString::new(name), CString::new(value)) else {
+            return false;
+        };
+        // SAFETY: a live handle and two NUL-terminated strings libmpv copies.
+        unsafe { (self.api.set_property_string)(self.handle, name.as_ptr(), value.as_ptr()) >= 0 }
+    }
+
+    /// Property [name] as a 64-bit integer; none when it has no value.
+    pub(crate) fn int64(&self, name: &str) -> Option<i64> {
+        let name = CString::new(name).ok()?;
+        let mut value: i64 = 0;
+        // SAFETY: a live handle, a NUL-terminated name and an i64 to write,
+        // as MPV_FORMAT_INT64 asks.
+        let status = unsafe {
+            (self.api.get_property)(
+                self.handle,
+                name.as_ptr(),
+                FORMAT_INT64,
+                (&mut value as *mut i64).cast(),
+            )
+        };
+        (status >= 0).then_some(value)
     }
 
     pub(crate) fn initialize(&self) -> bool {
@@ -199,15 +245,6 @@ impl Mpv {
         // consumed, so it cannot be used or destroyed again.
         unsafe { (self.api.terminate_destroy)(self.handle) };
     }
-}
-
-/// The name of property event [property], when it is UTF-8.
-pub(crate) fn property_name(property: &EventProperty) -> Option<&str> {
-    if property.name.is_null() {
-        return None;
-    }
-    // SAFETY: libmpv's NUL-terminated name, valid while the event is.
-    unsafe { CStr::from_ptr(property.name) }.to_str().ok()
 }
 
 /// The value of property event [property] read as a flag.

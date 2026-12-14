@@ -1,13 +1,21 @@
-//! `lumtub.player`, the video player as a native component on Windows: a
-//! child window that libmpv draws into (`wid`), with the options the
-//! Flutter app plays with (gpu-next on Direct3D 11, hardware decoding with
-//! software fallback, the buffer of PERFORMANCE.md).
+//! `lumtub.player`, the video player as a native component on Windows,
+//! with the options the Flutter app plays with (gpu-next on Direct3D 11,
+//! hardware decoding with software fallback, the buffer of PERFORMANCE.md).
+//!
+//! libmpv draws into a swap chain made for composition
+//! (`d3d11-output-mode=composition`, its `display-swapchain`), which the
+//! component shows as its composition visual: NSH stacks it in order with
+//! what it draws, so the player's controls and anything else drawn after
+//! the view (menus, dialogs) lie over the picture, as in the Flutter app,
+//! where a child window would cover them. The swap chain is sized to the
+//! view in pixels (`d3d11-composition-size`).
 //!
 //! Props: `source`, the number of a video resolved by `YouTube.resolve` or
-//! `Bench.video` (null stops). Commands: `toggle`, `seek` (`{seconds}`).
-//! Events: `state` (`{state, message?}`), `progress` (`{position,
-//! duration, time}`, `time` as "1:02 / 4:05", at most four times a
-//! second) and `press` (the picture was clicked).
+//! `Bench.video` (null stops). Commands: `toggle`, `seek` (`{seconds}`),
+//! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `speed` (`{value}`).
+//! Events: `state` (`{state, message?}`) and `progress` (`{position,
+//! duration, buffered, time, length}`, `time` and `length` as clocks,
+//! "1:02", at most four times a second).
 //!
 //! States follow REQUIREMENTS.md section 2: idle, loading, buffering,
 //! playing, paused, seeking, ended, error. Each `loadfile` starts a new
@@ -16,26 +24,24 @@
 //!
 //! Release order (REQUIREMENTS.md section 1): the event thread is told to
 //! stop and waited for (at most [STOP_WAIT]), then libmpv is destroyed with
-//! its video output, then the window.
+//! its video output, then the visuals and the swap chain the component
+//! still holds.
 
 use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use nsh_core::JsonValue;
-use nsh_platform_windows::{ComponentContext, Components, NativeComponent};
-use serde_json::json;
-use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows_sys::Win32::Graphics::Gdi::{BLACK_BRUSH, GetStockObject, HBRUSH};
-use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetWindowLongPtrW,
-    RegisterClassW, SetWindowLongPtrW, WM_LBUTTONUP, WM_NCDESTROY, WNDCLASSW, WS_CLIPCHILDREN,
-    WS_POPUP,
+use nsh_platform_windows::windows::Win32::Graphics::DirectComposition::{
+    IDCompositionDesktopDevice, IDCompositionRectangleClip, IDCompositionVisual2,
+    IDCompositionVisual3,
 };
+use nsh_platform_windows::windows::Win32::Graphics::Dxgi::IDXGISwapChain1;
+use nsh_platform_windows::windows::core::{IUnknown, Interface};
+use nsh_platform_windows::{ComponentContext, Components, NativeComponent, Placement};
+use serde_json::json;
 
 use crate::mpv::{self, Mpv};
 use crate::search::clock;
@@ -54,6 +60,11 @@ const DURATION: u64 = 3;
 const CACHE_WAIT: u64 = 4;
 const SEEKING: u64 = 5;
 const EOF: u64 = 6;
+const CACHE_TIME: u64 = 7;
+
+/// The swap chain's size before the view is placed: mpv needs one to
+/// start its video output.
+const FIRST_SIZE: (i32, i32) = (64, 36);
 
 /// Registers `lumtub.player` on [components].
 pub(crate) fn register(components: &Components) {
@@ -65,58 +76,50 @@ pub(crate) fn register(components: &Components) {
     );
 }
 
-fn wide(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain(std::iter::once(0)).collect()
-}
+/// A swap chain mpv made, handed from the event thread to the UI thread:
+/// the address of an `IUnknown` reference this side owns (0: none waiting).
+#[derive(Default)]
+struct Handoff(AtomicUsize);
 
-/// The window class, registered once.
-fn class() -> &'static [u16] {
-    static CLASS: std::sync::OnceLock<Vec<u16>> = std::sync::OnceLock::new();
-    CLASS.get_or_init(|| {
-        let name = wide("LumtubNshVideo");
-        let class = WNDCLASSW {
-            lpfnWndProc: Some(window_proc),
-            // SAFETY: the module of this process.
-            hInstance: unsafe { GetModuleHandleW(std::ptr::null()) },
-            // SAFETY: a stock object, never freed.
-            hbrBackground: unsafe { GetStockObject(BLACK_BRUSH) } as HBRUSH,
-            lpszClassName: name.as_ptr(),
-            // SAFETY: the rest of the structure is zero, as Win32 allows.
-            ..unsafe { std::mem::zeroed() }
+impl Handoff {
+    /// Keeps a reference to the swap chain at `address` (mpv's
+    /// `display-swapchain`) for the UI thread, dropping one not taken yet.
+    fn offer(&self, address: usize) {
+        if address == 0 {
+            return;
+        }
+        let raw = address as *mut std::ffi::c_void;
+        // SAFETY: mpv's live swap chain, an IUnknown; borrowed for the
+        // AddRef that makes the reference kept here.
+        let Some(owned) = (unsafe { IUnknown::from_raw_borrowed(&raw) }).cloned() else {
+            return;
         };
-        // SAFETY: a filled class whose name lives for the process.
-        unsafe { RegisterClassW(&class) };
-        name
-    })
+        let old = self.0.swap(owned.into_raw() as usize, Ordering::AcqRel);
+        Self::release(old);
+    }
+
+    /// The swap chain offered last, if one is waiting.
+    fn take(&self) -> Option<IDXGISwapChain1> {
+        let address = self.0.swap(0, Ordering::AcqRel);
+        if address == 0 {
+            return None;
+        }
+        // SAFETY: the reference `offer` made, owned from here on.
+        let unknown = unsafe { IUnknown::from_raw(address as *mut std::ffi::c_void) };
+        unknown.cast::<IDXGISwapChain1>().ok()
+    }
+
+    fn release(address: usize) {
+        if address != 0 {
+            // SAFETY: a reference `offer` made and nobody took.
+            drop(unsafe { IUnknown::from_raw(address as *mut std::ffi::c_void) });
+        }
+    }
 }
 
-/// The window's procedure: a click on the picture becomes a `press` event
-/// (the context is kept in the window's user data and freed with it);
-/// everything else is Windows' default.
-unsafe extern "system" fn window_proc(
-    hwnd: HWND,
-    message: u32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> LRESULT {
-    // SAFETY: Windows calls this with a live window of this class.
-    let data = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut ComponentContext;
-    match message {
-        WM_LBUTTONUP if !data.is_null() => {
-            // SAFETY: set from a Box in Player::new, freed only below.
-            unsafe { &*data }.emit("press", JsonValue::Null);
-            0
-        }
-        WM_NCDESTROY if !data.is_null() => {
-            // SAFETY: the last message of the window; the Box is freed once.
-            unsafe {
-                SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
-                drop(Box::from_raw(data));
-                DefWindowProcW(hwnd, message, wparam, lparam)
-            }
-        }
-        // SAFETY: Windows' default handling.
-        _ => unsafe { DefWindowProcW(hwnd, message, wparam, lparam) },
+impl Drop for Handoff {
+    fn drop(&mut self) {
+        Self::release(*self.0.get_mut());
     }
 }
 
@@ -128,45 +131,38 @@ struct Running {
     /// The generation of the file playing; events of earlier ones are
     /// dropped.
     generation: Arc<AtomicU64>,
+    handoff: Arc<Handoff>,
+}
+
+/// The visuals the picture shows in: `outer` clips to what the view's
+/// ancestors leave visible, `inner` holds the swap chain, placed and
+/// clipped to the view's rounded corners.
+struct Visuals {
+    outer: IDCompositionVisual2,
+    inner: IDCompositionVisual2,
+    corners: IDCompositionRectangleClip,
 }
 
 struct Player {
     context: ComponentContext,
-    hwnd: HWND,
     running: Option<Running>,
+    visuals: Option<Visuals>,
+    swap: Option<IDXGISwapChain1>,
+    /// The size last asked of mpv, in pixels.
+    asked: (i32, i32),
+    placed: Option<Placement>,
 }
 
 impl Player {
     fn new(context: ComponentContext) -> Player {
-        let title = wide("");
-        // SAFETY: a registered class; a top-level popup that nsh makes a
-        // child of the window its view shows in.
-        let hwnd = unsafe {
-            CreateWindowExW(
-                0,
-                class().as_ptr(),
-                title.as_ptr(),
-                WS_POPUP | WS_CLIPCHILDREN,
-                0,
-                0,
-                1,
-                1,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                GetModuleHandleW(std::ptr::null()),
-                std::ptr::null(),
-            )
-        };
-        if !hwnd.is_null() {
-            let data = Box::into_raw(Box::new(context.clone()));
-            // SAFETY: our own window; freed at WM_NCDESTROY.
-            unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, data as isize) };
-        }
-        let running = start(&context, hwnd);
+        let running = start(&context);
         Player {
             context,
-            hwnd,
             running,
+            visuals: None,
+            swap: None,
+            asked: FIRST_SIZE,
+            placed: None,
         }
     }
 
@@ -177,10 +173,7 @@ impl Player {
 
     fn play(&mut self, source: Option<u64>) {
         let Some(running) = &self.running else {
-            self.state(
-                "error",
-                Some("The player could not start: libmpv is missing."),
-            );
+            self.state("error", Some("libmpv-2.dll"));
             return;
         };
         running.generation.fetch_add(1, Ordering::SeqCst);
@@ -205,6 +198,79 @@ impl Player {
             self.state("error", Some("The video could not be opened."));
         }
     }
+
+    /// Shows the swap chain mpv made last, when there is a new one.
+    fn adopt_swap_chain(&mut self) {
+        let Some(running) = &self.running else { return };
+        let Some(swap) = running.handoff.take() else {
+            return;
+        };
+        if let Some(visuals) = &self.visuals {
+            // SAFETY: plain calls on live visuals, on their thread.
+            if let Err(err) = unsafe { visuals.inner.SetContent(&swap) } {
+                log::warn!("player: the picture could not be shown: {err}");
+            }
+        }
+        self.swap = Some(swap);
+    }
+
+    /// Asks mpv for a swap chain of the view's size in pixels.
+    fn resize(&mut self, size: (i32, i32)) {
+        let size = (size.0.clamp(1, 16_384), size.1.clamp(1, 16_384));
+        if size == self.asked {
+            return;
+        }
+        self.asked = size;
+        if let Some(running) = &self.running {
+            running
+                .mpv
+                .set_property("d3d11-composition-size", &format!("{}x{}", size.0, size.1));
+        }
+    }
+
+    /// Puts the picture where the view was drawn: the swap chain scaled
+    /// from its buffers to the view while mpv resizes them.
+    fn arrange(&self, at: &Placement) {
+        let Some(visuals) = &self.visuals else { return };
+        let (w, h) = (at.size.0 as f32, at.size.1 as f32);
+        let mut matrix = at.matrix;
+        if let Some(swap) = &self.swap {
+            // SAFETY: a plain call on a live swap chain.
+            if let Ok(desc) = unsafe { swap.GetDesc1() }
+                && desc.Width > 0
+                && desc.Height > 0
+            {
+                let (sx, sy) = (w / desc.Width as f32, h / desc.Height as f32);
+                matrix.M11 *= sx;
+                matrix.M12 *= sx;
+                matrix.M21 *= sy;
+                matrix.M22 *= sy;
+            }
+        }
+        // SAFETY: plain calls on live visuals, on their thread; the window
+        // commits after `placed`.
+        unsafe {
+            let _ = visuals.inner.SetTransform2(&matrix);
+            let c = &visuals.corners;
+            let _ = c.SetLeft2(0.0);
+            let _ = c.SetTop2(0.0);
+            let _ = c.SetRight2(w);
+            let _ = c.SetBottom2(h);
+            let [tl, tr, br, bl] = at.radii;
+            let _ = c.SetTopLeftRadiusX2(tl);
+            let _ = c.SetTopLeftRadiusY2(tl);
+            let _ = c.SetTopRightRadiusX2(tr);
+            let _ = c.SetTopRightRadiusY2(tr);
+            let _ = c.SetBottomRightRadiusX2(br);
+            let _ = c.SetBottomRightRadiusY2(br);
+            let _ = c.SetBottomLeftRadiusX2(bl);
+            let _ = c.SetBottomLeftRadiusY2(bl);
+            let _ = visuals.outer.SetClip2(&at.clip);
+            if let Ok(v) = visuals.outer.cast::<IDCompositionVisual3>() {
+                let _ = v.SetOpacity2(at.alpha.clamp(0.0, 1.0));
+            }
+        }
+    }
 }
 
 /// [value] as one value of an mpv option list: `%length%` quoting keeps
@@ -213,14 +279,19 @@ fn quoted(value: &str) -> String {
     format!("%{}%{value}", value.len())
 }
 
-/// Creates libmpv on [hwnd] and its event thread; none when libmpv is
-/// missing or refuses to start.
-fn start(context: &ComponentContext, hwnd: HWND) -> Option<Running> {
+/// Creates libmpv and its event thread; none when libmpv is missing or
+/// refuses to start.
+fn start(context: &ComponentContext) -> Option<Running> {
     let mpv = Mpv::new()?;
-    let options: [(&str, String); 20] = [
-        ("wid", (hwnd as isize).to_string()),
+    let options: [(&str, String); 22] = [
         ("vo", "gpu-next".into()),
         ("gpu-api", "d3d11".into()),
+        ("gpu-context", "d3d11".into()),
+        ("d3d11-output-mode", "composition".into()),
+        (
+            "d3d11-composition-size",
+            format!("{}x{}", FIRST_SIZE.0, FIRST_SIZE.1),
+        ),
         ("hwdec", "auto-safe".into()),
         ("keep-open", "yes".into()),
         ("cache", "yes".into()),
@@ -255,21 +326,24 @@ fn start(context: &ComponentContext, hwnd: HWND) -> Option<Running> {
     mpv.observe(CACHE_WAIT, "paused-for-cache", mpv::FORMAT_FLAG);
     mpv.observe(SEEKING, "seeking", mpv::FORMAT_FLAG);
     mpv.observe(EOF, "eof-reached", mpv::FORMAT_FLAG);
+    mpv.observe(CACHE_TIME, "demuxer-cache-time", mpv::FORMAT_DOUBLE);
     let mpv = Arc::new(mpv);
     let stop = Arc::new(AtomicBool::new(false));
     let generation = Arc::new(AtomicU64::new(0));
+    let handoff = Arc::new(Handoff::default());
     let (done, finished) = mpsc::channel();
     let thread = {
-        let (mpv, stop, generation, context) = (
+        let (mpv, stop, generation, handoff, context) = (
             Arc::clone(&mpv),
             Arc::clone(&stop),
             Arc::clone(&generation),
+            Arc::clone(&handoff),
             context.clone(),
         );
         std::thread::Builder::new()
             .name("lumtub-mpv-events".into())
             .spawn(move || {
-                events(&mpv, &stop, &generation, &context);
+                events(&mpv, &stop, &generation, &handoff, &context);
                 let _ = done.send(());
             })
             .ok()?
@@ -280,6 +354,7 @@ fn start(context: &ComponentContext, hwnd: HWND) -> Option<Running> {
         thread,
         finished,
         generation,
+        handoff,
     })
 }
 
@@ -294,6 +369,7 @@ struct Seen {
     loaded: bool,
     position: f64,
     duration: f64,
+    buffered: f64,
     last_state: &'static str,
     last_progress: Option<Instant>,
 }
@@ -312,9 +388,16 @@ impl Seen {
 }
 
 /// Reads libmpv's events until told to stop, turning them into the
-/// component's events.
-fn events(mpv: &Mpv, stop: &AtomicBool, generation: &AtomicU64, context: &ComponentContext) {
+/// component's events, and hands each new swap chain to the UI thread.
+fn events(
+    mpv: &Mpv,
+    stop: &AtomicBool,
+    generation: &AtomicU64,
+    handoff: &Handoff,
+    context: &ComponentContext,
+) {
     let mut seen = Seen::default();
+    let mut swap_chain = 0;
     while !stop.load(Ordering::SeqCst) {
         let Some(event) = mpv.wait(0.5) else { continue };
         let now = generation.load(Ordering::SeqCst);
@@ -326,6 +409,15 @@ fn events(mpv: &Mpv, stop: &AtomicBool, generation: &AtomicU64, context: &Compon
         }
         match event.event_id {
             mpv::EVENT_SHUTDOWN => break,
+            mpv::EVENT_VIDEO_RECONFIG => {
+                let address = mpv.int64("display-swapchain").unwrap_or(0) as usize;
+                if address != 0 && address != swap_chain {
+                    swap_chain = address;
+                    handoff.offer(address);
+                    context.redraw();
+                }
+                continue;
+            }
             mpv::EVENT_FILE_LOADED => seen.loaded = true,
             mpv::EVENT_END_FILE if !event.data.is_null() => {
                 // SAFETY: an END_FILE event carries an mpv_event_end_file.
@@ -345,13 +437,14 @@ fn events(mpv: &Mpv, stop: &AtomicBool, generation: &AtomicU64, context: &Compon
                 let property = unsafe { &*(event.data as *const mpv::EventProperty) };
                 let flag = mpv::property_flag(property);
                 let number = mpv::property_double(property);
-                match (event.reply_userdata, mpv::property_name(property)) {
-                    (PAUSE, _) => seen.paused = flag.unwrap_or(false),
-                    (CACHE_WAIT, _) => seen.waiting = flag.unwrap_or(false),
-                    (SEEKING, _) => seen.seeking = flag.unwrap_or(false),
-                    (EOF, _) => seen.ended = flag.unwrap_or(false),
-                    (TIME, _) => seen.position = number.unwrap_or(0.0),
-                    (DURATION, _) => seen.duration = number.unwrap_or(0.0),
+                match event.reply_userdata {
+                    PAUSE => seen.paused = flag.unwrap_or(false),
+                    CACHE_WAIT => seen.waiting = flag.unwrap_or(false),
+                    SEEKING => seen.seeking = flag.unwrap_or(false),
+                    EOF => seen.ended = flag.unwrap_or(false),
+                    TIME => seen.position = number.unwrap_or(0.0),
+                    DURATION => seen.duration = number.unwrap_or(0.0),
+                    CACHE_TIME => seen.buffered = number.unwrap_or(0.0),
                     _ => {}
                 }
             }
@@ -370,19 +463,67 @@ fn events(mpv: &Mpv, stop: &AtomicBool, generation: &AtomicU64, context: &Compon
             .is_none_or(|at| at.elapsed() >= PROGRESS_EVERY);
         if due && seen.loaded {
             seen.last_progress = Some(Instant::now());
-            let time = format!("{} / {}", clock(seen.position), clock(seen.duration));
             context.emit(
                 "progress",
-                json!({"position": seen.position, "duration": seen.duration, "time": time}),
+                json!({
+                    "position": seen.position,
+                    "duration": seen.duration,
+                    "buffered": seen.buffered.max(seen.position),
+                    "time": clock(seen.position),
+                    "length": clock(seen.duration),
+                }),
             );
         }
     }
 }
 
 impl NativeComponent for Player {
-    fn window(&self) -> Option<nsh_platform_windows::windows::Win32::Foundation::HWND> {
-        (!self.hwnd.is_null())
-            .then(|| nsh_platform_windows::windows::Win32::Foundation::HWND(self.hwnd))
+    fn composed(&self) -> bool {
+        true
+    }
+
+    fn visual(&mut self, device: &IDCompositionDesktopDevice) -> Option<IDCompositionVisual2> {
+        // SAFETY: plain calls on the window's live composition device.
+        let made = unsafe {
+            (|| -> nsh_platform_windows::windows::core::Result<Visuals> {
+                let outer = device.CreateVisual()?;
+                let inner = device.CreateVisual()?;
+                let corners = device.CreateRectangleClip()?;
+                inner.SetClip(&corners)?;
+                outer.AddVisual(&inner, true, None)?;
+                Ok(Visuals {
+                    outer,
+                    inner,
+                    corners,
+                })
+            })()
+        };
+        let visuals = match made {
+            Ok(visuals) => visuals,
+            Err(err) => {
+                log::warn!("player: no visual for the picture: {err}");
+                return None;
+            }
+        };
+        if let Some(swap) = &self.swap {
+            // SAFETY: plain calls on live objects, on the UI thread.
+            let _ = unsafe { visuals.inner.SetContent(swap) };
+        }
+        let outer = visuals.outer.clone();
+        self.visuals = Some(visuals);
+        if let Some(at) = self.placed {
+            self.arrange(&at);
+        }
+        Some(outer)
+    }
+
+    fn placed(&mut self, at: Option<Placement>) {
+        self.adopt_swap_chain();
+        self.placed = at;
+        if let Some(at) = at {
+            self.resize(at.size);
+            self.arrange(&at);
+        }
     }
 
     fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {
@@ -397,19 +538,41 @@ impl NativeComponent for Player {
 
     fn command(&mut self, name: &str, args: &JsonValue) {
         let Some(running) = &self.running else { return };
+        let number = |key: &str| {
+            args.get(key)
+                .and_then(JsonValue::as_f64)
+                .filter(|n| n.is_finite())
+        };
         match name {
             "toggle" => {
                 running.mpv.command(&["cycle", "pause"]);
             }
             "seek" => {
-                let Some(seconds) = args.get("seconds").and_then(JsonValue::as_f64) else {
-                    return;
-                };
-                if seconds.is_finite() && seconds >= 0.0 {
+                if let Some(seconds) = number("seconds").filter(|s| *s >= 0.0) {
                     // A new seek replaces a pending one inside mpv.
                     running
                         .mpv
                         .command(&["seek", &format!("{seconds:.3}"), "absolute"]);
+                }
+            }
+            "volume" => {
+                if let Some(value) = number("value") {
+                    running
+                        .mpv
+                        .set_property("volume", &format!("{:.0}", value.clamp(0.0, 100.0)));
+                }
+            }
+            "mute" => {
+                let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
+                running
+                    .mpv
+                    .set_property("mute", if on { "yes" } else { "no" });
+            }
+            "speed" => {
+                if let Some(value) = number("value") {
+                    running
+                        .mpv
+                        .set_property("speed", &format!("{:.2}", value.clamp(0.25, 4.0)));
                 }
             }
             _ => log::debug!("player: unknown command {name}"),
@@ -434,9 +597,10 @@ impl Drop for Player {
                 log::warn!("player: the event thread did not stop in time");
             }
         }
-        if !self.hwnd.is_null() {
-            // SAFETY: our own window, destroyed once.
-            unsafe { DestroyWindow(self.hwnd) };
+        if let Some(visuals) = self.visuals.take() {
+            // SAFETY: a plain call on a live visual, on its thread.
+            let _ = unsafe { visuals.inner.SetContent(None::<&IUnknown>) };
         }
+        self.swap = None;
     }
 }

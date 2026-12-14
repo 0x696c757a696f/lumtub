@@ -380,7 +380,7 @@ pub static IT: Text = Text {
         ),
         (
             "Funziona su una TV?",
-            "L'APK Android funziona su box Android TV e Google TV con un layout pensato per il telecomando: OK riproduce, sinistra e destra spostano, e le frecce scorrono i pulsanti del player.",
+            "L'APK Android funziona su Android TV e Google TV con un layout tutto suo pensato per il telecomando: menu laterale, file di schede grandi, una tastiera a schermo con la ricerca vocale del televisore e grandi pulsanti nel player. OK riproduce, tenendo premuto OK si apre il menu di un video, sinistra e destra spostano. Ogni tema funziona, e la modalità studio resta spenta finché non la attivi.",
         ),
         (
             "Su quali sistemi Linux funziona?",

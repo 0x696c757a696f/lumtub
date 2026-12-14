@@ -9,6 +9,7 @@ import '../../models.dart';
 import '../accessibility.dart';
 import '../app_icons.dart';
 import '../motion.dart';
+import '../skin_paint.dart';
 import '../theme.dart';
 import '../video_card.dart';
 import '../video_morph.dart';
@@ -47,7 +48,14 @@ class TvVideoCard extends StatefulWidget {
 
   /// The height of a card [width] wide: the picture, two lines of title
   /// and one of channel, at [scaler]'s text size.
-  static double heightFor(double width, TextScaler scaler) =>
+  /// The room round each card the current skin asks for.
+  static double paddingOf(BuildContext context) =>
+      context.skin?.videoCard == null ? 0 : context.skin!.videoCardPadding;
+
+  static double heightFor(double width, TextScaler scaler, {double padding = 0}) =>
+      _contentHeight(width - 2 * padding, scaler) + 2 * padding;
+
+  static double _contentHeight(double width, TextScaler scaler) =>
       width * 9 / 16 +
       Space.s +
       scaler.scale(_titleSize) * _titleLine * 2 +
@@ -134,6 +142,20 @@ class _TvVideoCardState extends State<TvVideoCard> {
     }
   }
 
+  /// A skin that puts video cards on a surface gets it here too, lit in
+  /// its own focused look.
+  Widget _onSkin(BuildContext context, Widget card) {
+    final skin = context.skin;
+    final surface = skin?.videoCard;
+    if (skin == null || surface == null) return card;
+    return SkinBox(
+      surface: surface.forState(focused: _focused),
+      radius: context.cardRadius.topLeft.x,
+      padding: EdgeInsets.all(skin.videoCardPadding),
+      child: card,
+    );
+  }
+
   static bool _isOk(LogicalKeyboardKey key) =>
       key == LogicalKeyboardKey.select ||
       key == LogicalKeyboardKey.enter ||
@@ -210,44 +232,47 @@ class _TvVideoCardState extends State<TvVideoCard> {
             scale: _focused ? TvLayout.focusScale : 1,
             duration: Motion.of(Ease.press),
             curve: Ease.out,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(
-                    borderRadius: radius,
-                    border: _focused
-                        ? Border.all(color: colors.onSurface, width: TvLayout.focusBorder)
-                        : null,
+            child: _onSkin(
+                context,
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        borderRadius: radius,
+                        border: _focused
+                            ? Border.all(color: colors.onSurface, width: TvLayout.focusBorder)
+                            : null,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: radius,
+                        child: Stack(fit: StackFit.expand, children: [
+                          RepaintBoundary(child: picture),
+                          if (item.isLive || item.isUpcoming)
+                            PositionedDirectional(
+                                end: Space.s,
+                                bottom: Space.s,
+                                child: DurationBadge(
+                                    item.isLive ? tr('Live now') : tr('Upcoming live'),
+                                    color: item.isLive ? const Color(0xFFCC0000) : null))
+                          else if (item.durationLabel.isNotEmpty)
+                            PositionedDirectional(
+                                end: Space.s,
+                                bottom: Space.s,
+                                child: DurationBadge(item.durationLabel)),
+                          if (item.membersOnly)
+                            const PositionedDirectional(
+                                start: Space.s, top: Space.s, child: MembersOnlyBadge()),
+                          WatchProgressBar(item: item),
+                        ]),
+                      ),
+                    ),
                   ),
-                  child: ClipRRect(
-                    borderRadius: radius,
-                    child: Stack(fit: StackFit.expand, children: [
-                      RepaintBoundary(child: picture),
-                      if (item.isLive || item.isUpcoming)
-                        PositionedDirectional(
-                            end: Space.s,
-                            bottom: Space.s,
-                            child: DurationBadge(item.isLive ? tr('Live now') : tr('Upcoming live'),
-                                color: item.isLive ? const Color(0xFFCC0000) : null))
-                      else if (item.durationLabel.isNotEmpty)
-                        PositionedDirectional(
-                            end: Space.s,
-                            bottom: Space.s,
-                            child: DurationBadge(item.durationLabel)),
-                      if (item.membersOnly)
-                        const PositionedDirectional(
-                            start: Space.s, top: Space.s, child: MembersOnlyBadge()),
-                      WatchProgressBar(item: item),
-                    ]),
-                  ),
-                ),
-              ),
-              const SizedBox(height: Space.s),
-              title,
-              channel,
-            ]),
+                  const SizedBox(height: Space.s),
+                  title,
+                  channel,
+                ])),
           ),
         ),
       ),

@@ -393,7 +393,7 @@ pub static FR: Text = Text {
         ),
         (
             "Ça marche sur une TV\u{a0}?",
-            "L'APK Android fonctionne sur les boîtiers Android TV et Google TV avec une disposition pour la télécommande\u{a0}: OK lance la lecture, gauche et droite avancent ou reculent, et les flèches parcourent les boutons du lecteur.",
+            "L'APK Android fonctionne sur Android TV et Google TV avec sa propre disposition pour la télécommande\u{a0}: un menu latéral, des rangées de grandes cartes, un clavier à l'écran avec la saisie vocale du téléviseur et de grands boutons de lecture. OK lance la lecture, OK maintenu ouvre le menu d'une vidéo, gauche et droite avancent ou reculent. Tous les thèmes y fonctionnent, et le mode apprentissage reste désactivé tant que vous ne l'activez pas.",
         ),
         (
             "Sur quels systèmes Linux ça tourne\u{a0}?",

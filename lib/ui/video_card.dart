@@ -309,7 +309,8 @@ class SliverVideoGrid extends StatelessWidget {
                 )
               : Device.tv
                   ? SliverGrid(
-                      gridDelegate: TvGridDelegate(MediaQuery.textScalerOf(context)),
+                      gridDelegate: TvGridDelegate(MediaQuery.textScalerOf(context),
+                          padding: TvVideoCard.paddingOf(context)),
                       delegate: SliverChildBuilderDelegate(
                         (context, i) => TvVideoCard(
                           key: ValueKey(items[i].id),
@@ -1799,8 +1800,10 @@ Future<void> showVideoMenu(BuildContext context, VideoItem item, Offset position
   final favorite = library?.isFavorite(item.id) ?? false;
   final later = library?.isWatchLater(item.id) ?? false;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-  // On a phone the same rows come up from the bottom, a finger's height each.
-  final phone = isPhone(context);
+  // On a phone the same rows come up from the bottom, a finger's height
+  // each; on a TV too, where the remote walks large rows more easily than
+  // a small menu.
+  final phone = isPhone(context) || Device.tv;
   final rows = <SheetChoice<String>>[];
   PopupMenuEntry<String> entry(String value, IconData icon, String label) {
     rows.add((value: value, icon: icon, label: label, selected: false));

@@ -16,6 +16,7 @@ import 'motion.dart';
 import 'reveal.dart';
 import 'side_sheet.dart';
 import 'theme.dart';
+import 'tv/tv_layout.dart';
 
 export '../models.dart' show formatBytes;
 
@@ -665,7 +666,7 @@ Future<T?> pickFromSheet<T>(BuildContext context, List<SheetChoice<T>> choices, 
             const Divider(height: 8)
           else
             ListTile(
-              minTileHeight: 52,
+              minTileHeight: Device.tv ? TvLayout.focusMin : 52,
               leading: c.icon != null
                   ? Icon(c.icon)
                   : c.selected

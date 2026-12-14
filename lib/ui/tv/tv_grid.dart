@@ -9,8 +9,11 @@ import 'tv_video_card.dart';
 /// four on a TV with the side menu closed. The gap leaves room for a
 /// focused card to grow without covering its neighbours.
 class TvGridDelegate extends SliverGridDelegate {
-  const TvGridDelegate(this.scaler);
+  const TvGridDelegate(this.scaler, {this.padding = 0});
   final TextScaler scaler;
+
+  /// The room a skin leaves round each card.
+  final double padding;
 
   @override
   SliverGridLayout getLayout(SliverConstraints constraints) {
@@ -18,7 +21,7 @@ class TvGridDelegate extends SliverGridDelegate {
     final width = constraints.crossAxisExtent;
     final columns = max(1, ((width + gap) / (TvLayout.cardWidth + gap)).floor());
     final itemWidth = (width - gap * (columns - 1)) / columns;
-    final itemHeight = TvVideoCard.heightFor(itemWidth, scaler);
+    final itemHeight = TvVideoCard.heightFor(itemWidth, scaler, padding: padding);
     return SliverGridRegularTileLayout(
       crossAxisCount: columns,
       mainAxisStride: itemHeight + gap * 1.5,
@@ -30,5 +33,6 @@ class TvGridDelegate extends SliverGridDelegate {
   }
 
   @override
-  bool shouldRelayout(TvGridDelegate oldDelegate) => oldDelegate.scaler != scaler;
+  bool shouldRelayout(TvGridDelegate oldDelegate) =>
+      oldDelegate.scaler != scaler || oldDelegate.padding != padding;
 }

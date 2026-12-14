@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/models.dart';
+import 'package:lumtub/skins/jsonc.dart';
+import 'package:lumtub/skins/skin.dart';
 import 'package:lumtub/ui/app_icons.dart';
+import 'package:lumtub/ui/theme.dart';
 import 'package:lumtub/ui/tv/tv_grid.dart';
 import 'package:lumtub/ui/tv/tv_layout.dart';
 import 'package:lumtub/ui/tv/tv_nav.dart';
@@ -111,4 +116,59 @@ void main() {
     expect(chosen, 'Explore');
     expect(tester.takeException(), isNull);
   });
+
+  // The focused row is filled with the skin's menu text colour, which some
+  // skins make see-through or close to their side bar's: its words must
+  // still read on that fill in every skin.
+  final skins = Directory('skins')
+      .listSync()
+      .whereType<Directory>()
+      .where((d) => File('${d.path}/skin.jsonc').existsSync() && !d.path.endsWith('template'));
+  for (final dir in skins) {
+    testWidgets('${dir.path}: the focused menu row reads on its fill', (tester) async {
+      final skin = Skin.parse(decodeJsonc(File('${dir.path}/skin.jsonc').readAsStringSync()),
+          folder: dir.path, builtIn: true);
+      for (final mode in Brightness.values) {
+        final side = skin.forBrightness(mode);
+        final menu = FocusNode();
+        await tester.pumpWidget(MaterialApp(
+          theme: buildAppTheme(const Color(0xFF3366FF), side.brightness, skin: side),
+          home: Scaffold(
+            body: TvNav(
+              focusNode: menu,
+              top: const [],
+              pages: [
+                for (final (label, selected) in [('Home', true), ('Explore', false)])
+                  TvNavEntry(
+                      icon: AppIcons.house,
+                      selectedIcon: AppIcons.houseFill,
+                      label: label,
+                      selected: selected,
+                      onSelect: () {})
+              ],
+              bottom: const [],
+            ),
+          ),
+        ));
+        menu.requestFocus();
+        await tester.pumpAndSettle();
+        for (final label in ['Home', 'Explore']) {
+          tester
+              .widget<InkWell>(find.ancestor(of: find.text(label), matching: find.byType(InkWell)))
+              .focusNode!
+              .requestFocus();
+          await tester.pumpAndSettle();
+          final words = tester.widget<Text>(find.text(label)).style!.color!;
+          final fill = tester
+              .widget<Material>(
+                  find.ancestor(of: find.text(label), matching: find.byType(Material)).first)
+              .color!;
+          expect(contrastRatio(words, Color.alphaBlend(fill, side.colors.page)),
+              greaterThanOrEqualTo(4.5),
+              reason: '${dir.path} ${mode.name} $label');
+        }
+        menu.dispose();
+      }
+    });
+  }
 }

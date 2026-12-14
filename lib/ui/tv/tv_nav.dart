@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../skins/skin.dart' show contrastRatio;
 import '../motion.dart';
+import '../skin_paint.dart';
 import '../theme.dart';
 import 'tv_layout.dart';
 
@@ -133,19 +135,23 @@ class _TvNavState extends State<TvNav> {
               decoration: BoxDecoration(color: _open ? menu : Colors.transparent),
               // Every row keeps the TV focus minimum; when more pages are
               // listed than fit, the rows scroll instead of shrinking.
-              child: LayoutBuilder(builder: (context, box) {
-                final rows = _all.length * (TvLayout.focusMin + 2 * Space.xxs);
-                if (rows > box.maxHeight) {
-                  return ListView(children: [for (final entry in _all) _row(entry)]);
-                }
-                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  for (final entry in widget.top) _row(entry),
-                  const Spacer(),
-                  for (final entry in widget.pages) _row(entry),
-                  const Spacer(flex: 3),
-                  for (final entry in widget.bottom) _row(entry),
-                ]);
-              }),
+              // The skin's side bar, as its rail looks on a computer.
+              child: SkinBox(
+                surface: context.skin?.sideBar,
+                child: LayoutBuilder(builder: (context, box) {
+                  final rows = _all.length * (TvLayout.focusMin + 2 * Space.xxs);
+                  if (rows > box.maxHeight) {
+                    return ListView(children: [for (final entry in _all) _row(entry)]);
+                  }
+                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    for (final entry in widget.top) _row(entry),
+                    const Spacer(),
+                    for (final entry in widget.pages) _row(entry),
+                    const Spacer(flex: 3),
+                    for (final entry in widget.bottom) _row(entry),
+                  ]);
+                }),
+              ),
             ),
           ),
         ),
@@ -171,18 +177,29 @@ class _TvNavRowState extends State<_TvNavRow> {
   Widget build(BuildContext context) {
     final entry = widget.entry;
     final colors = context.colors;
-    // Focus is the text colour filled, the strongest mark on any palette;
-    // the page shown keeps a quieter fill when the remote is elsewhere.
+    final skin = context.skin;
+    // The skin's colours for the rail where it has them; the skin check
+    // keeps its words readable on its side bar and its chosen item.
+    final words = skin?.navText ?? colors.onSurfaceVariant;
+    final strong = (skin?.navText ?? colors.onSurface).withValues(alpha: 1);
+    final plate = skin?.navSelected;
+    // Focus is the rail's text colour filled, the strongest mark on any
+    // palette or skin; the page shown keeps the skin's chosen look, or a
+    // quieter fill, when the remote is elsewhere.
     final background = _focused
-        ? colors.onSurface
-        : entry.selected
-            ? colors.onSurface.withValues(alpha: 0.12)
+        ? strong
+        : entry.selected && plate == null
+            ? strong.withValues(alpha: 0.12)
             : Colors.transparent;
+    // On the filled row the words take black or white, whichever reads on
+    // the fill: a skin's side bar colour may be see-through or close to it.
     final foreground = _focused
-        ? colors.surface
+        ? (contrastRatio(Colors.white, strong) >= contrastRatio(Colors.black, strong)
+            ? Colors.white
+            : Colors.black)
         : entry.selected
-            ? colors.onSurface
-            : colors.onSurfaceVariant;
+            ? (plate != null ? skin?.navSelectedText : null) ?? strong
+            : words;
     Widget icon = Icon(entry.selected || _focused ? entry.selectedIcon : entry.icon,
         size: 24, color: foreground);
     if (entry.badge case final badge?) icon = badge(icon);
@@ -194,38 +211,42 @@ class _TvNavRowState extends State<_TvNavRow> {
         label: entry.label,
         onTap: entry.onSelect,
         excludeSemantics: true,
-        child: Material(
-          color: background,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            focusNode: widget.focusNode,
-            onFocusChange: (focused) => setState(() => _focused = focused),
-            focusColor: Colors.transparent,
-            onTap: entry.onSelect,
-            child: SizedBox(
-              height: TvLayout.focusMin,
-              child: Row(children: [
-                const SizedBox(width: (TvLayout.navClosed - 2 * Space.s - 24) / 2),
-                icon,
-                Expanded(
-                  child: AnimatedOpacity(
-                    opacity: widget.open ? 1 : 0,
-                    duration: Motion.fade(Ease.fade),
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(start: Space.m, end: Space.s),
-                      child: Text(entry.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.fade,
-                          softWrap: false,
-                          style: context.text.bodyLarge?.copyWith(
-                              fontWeight:
-                                  entry.selected || _focused ? FontWeight.w600 : FontWeight.w500,
-                              color: foreground)),
+        child: SkinBox(
+          surface: entry.selected && !_focused ? plate : null,
+          radius: TvLayout.focusMin / 2,
+          child: Material(
+            color: background,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              focusNode: widget.focusNode,
+              onFocusChange: (focused) => setState(() => _focused = focused),
+              focusColor: Colors.transparent,
+              onTap: entry.onSelect,
+              child: SizedBox(
+                height: TvLayout.focusMin,
+                child: Row(children: [
+                  const SizedBox(width: (TvLayout.navClosed - 2 * Space.s - 24) / 2),
+                  icon,
+                  Expanded(
+                    child: AnimatedOpacity(
+                      opacity: widget.open ? 1 : 0,
+                      duration: Motion.fade(Ease.fade),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: Space.m, end: Space.s),
+                        child: Text(entry.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.fade,
+                            softWrap: false,
+                            style: context.text.bodyLarge?.copyWith(
+                                fontWeight:
+                                    entry.selected || _focused ? FontWeight.w600 : FontWeight.w500,
+                                color: foreground)),
+                      ),
                     ),
                   ),
-                ),
-              ]),
+                ]),
+              ),
             ),
           ),
         ),

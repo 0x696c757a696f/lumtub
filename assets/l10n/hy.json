@@ -4818,5 +4818,13 @@
   "Space bar": "Բացատ",
   "Keyboard and voice": "Ստեղնաշար և ձայն",
   "Recent searches": "Վերջին որոնումներ",
-  "Suggestions": "Առաջարկներ"
+  "Suggestions": "Առաջարկներ",
+  "Notifications": "Ծանուցումներ",
+  "Notifications, {0} new": "Ծանուցումներ, {0} նոր",
+  "Unread": "Չկարդացված",
+  "Sign in to YouTube to see your notifications": "Մուտք գործեք YouTube՝ ծանուցումները տեսնելու համար",
+  "Couldn't load your notifications. Try again.": "Չհաջողվեց բեռնել ծանուցումները։ Կրկին փորձեք։",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Ծանուցումներ դեռ չկան։ YouTube-ի նոր տեսանյութերն ու պատասխաններն այստեղ կհայտնվեն։",
+  "Show the number of new notifications": "Ցույց տալ նոր ծանուցումների քանակը",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Դիտարկիչով մուտքի դեպքում զանգակը ցույց է տալիս, թե YouTube-ի քանի ծանուցում է նոր, հարցումը՝ 15 րոպեն մեկ։ Անջատված լինելու դեպքում ոչինչ չի հարցվում, և թիվ չի ցուցադրվում. զանգակը դեռ բացում է ցանկը"
 }

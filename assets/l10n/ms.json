@@ -4818,5 +4818,13 @@
   "Space bar": "Jarak",
   "Keyboard and voice": "Papan kekunci dan suara",
   "Recent searches": "Carian terkini",
-  "Suggestions": "Cadangan"
+  "Suggestions": "Cadangan",
+  "Notifications": "Pemberitahuan",
+  "Notifications, {0} new": "Pemberitahuan, {0} baharu",
+  "Unread": "Belum dibaca",
+  "Sign in to YouTube to see your notifications": "Log masuk ke YouTube untuk melihat pemberitahuan anda",
+  "Couldn't load your notifications. Try again.": "Tidak dapat memuatkan pemberitahuan anda. Cuba lagi.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Belum ada pemberitahuan. Video baharu dan balasan daripada YouTube akan dipaparkan di sini.",
+  "Show the number of new notifications": "Tunjukkan bilangan pemberitahuan baharu",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Dengan log masuk pelayar, loceng menunjukkan berapa banyak pemberitahuan YouTube yang baharu, ditanya setiap 15 minit. Jika dimatikan, tiada apa yang ditanya dan tiada nombor ditunjukkan; loceng masih membuka senarai"
 }

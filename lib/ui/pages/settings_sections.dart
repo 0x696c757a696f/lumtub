@@ -2653,6 +2653,16 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                   value: prefs.syncHistoryToYoutube,
                   onChanged: (v) => savePrefs(prefs.copyWith(syncHistoryToYoutube: v)),
                 )),
+        SettingEntry(
+            tr('Show the number of new notifications'),
+            (context) => SwitchItem(
+                  title: tr('Show the number of new notifications'),
+                  subtitle: tr(
+                      'With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list'),
+                  leading: _icon(AppIcons.bell),
+                  value: prefs.bellCount,
+                  onChanged: (v) => savePrefs(prefs.copyWith(bellCount: v)),
+                )),
         SettingEntry(tr('Scrobble songs to ListenBrainz'),
             (context) => ScrobbleSettings(scrobbler: controller.scrobbler),
             subtitle: tr('Listening history, scrobbling, music')),

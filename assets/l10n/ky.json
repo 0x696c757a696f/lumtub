@@ -4818,5 +4818,13 @@
   "Space bar": "Боштук",
   "Keyboard and voice": "Баскычтоп жана үн",
   "Recent searches": "Акыркы издөөлөр",
-  "Suggestions": "Сунуштар"
+  "Suggestions": "Сунуштар",
+  "Notifications": "Билдирмелер",
+  "Notifications, {0} new": "Билдирмелер, {0} жаңы",
+  "Unread": "Окулган эмес",
+  "Sign in to YouTube to see your notifications": "Билдирмелериңизди көрүү үчүн YouTube'га кириңиз",
+  "Couldn't load your notifications. Try again.": "Билдирмелер жүктөлгөн жок. Кайра аракет кылыңыз.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Азырынча билдирме жок. YouTube'дагы жаңы видеолор жана жооптор ушул жерде көрүнөт.",
+  "Show the number of new notifications": "Жаңы билдирмелердин санын көрсөтүү",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Браузер аркылуу киргенде коңгуроо YouTube'дагы канча билдирме жаңы экенин көрсөтөт, ар 15 мүнөт сайын суралат. Өчүк болсо, эч нерсе суралбайт жана сан көрүнбөйт; коңгуроо тизмени баары бир ачат"
 }

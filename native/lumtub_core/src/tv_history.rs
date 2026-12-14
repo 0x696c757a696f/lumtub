@@ -9,7 +9,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::http::{Item, client, post, runtime};
+use crate::http::{Item, client, post, read_capped, runtime};
 use crate::innertube::at;
 use crate::taste::text;
 use crate::tv_account::{NoToken, access_token, base, forget_access};
@@ -174,23 +174,6 @@ pub fn stats(base: &str, watched: &Watched, tracking: &Tracking, cpn: &str) -> [
             "{base}/api/stats/watchtime?ns=yt&ver=2&{common}&st={from:.3}&et={to:.3}&cmt={to:.3}{last}"
         ),
     ]
-}
-
-/// The body of [response], or None when it fails or passes
-/// [crate::taste::MAX_BODY].
-async fn read_capped(mut response: reqwest::Response) -> Option<Vec<u8>> {
-    let most = crate::taste::MAX_BODY;
-    if response.content_length().is_some_and(|n| n > most as u64) {
-        return None;
-    }
-    let mut body = Vec::new();
-    while let Some(piece) = response.chunk().await.ok()? {
-        if piece.len() > most - body.len() {
-            return None;
-        }
-        body.extend_from_slice(&piece);
-    }
-    Some(body)
 }
 
 async fn report(port: i64, watched: Watched) {

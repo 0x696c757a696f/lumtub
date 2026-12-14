@@ -4818,5 +4818,13 @@
   "Space bar": "Διάστημα",
   "Keyboard and voice": "Πληκτρολόγιο και φωνή",
   "Recent searches": "Πρόσφατες αναζητήσεις",
-  "Suggestions": "Προτάσεις"
+  "Suggestions": "Προτάσεις",
+  "Notifications": "Ειδοποιήσεις",
+  "Notifications, {0} new": "Ειδοποιήσεις, {0} νέες",
+  "Unread": "Μη αναγνωσμένη",
+  "Sign in to YouTube to see your notifications": "Συνδεθείτε στο YouTube για να βλέπετε τις ειδοποιήσεις σας",
+  "Couldn't load your notifications. Try again.": "Δεν ήταν δυνατή η φόρτωση των ειδοποιήσεων. Δοκιμάστε ξανά.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Δεν υπάρχουν ακόμη ειδοποιήσεις. Νέα βίντεο και απαντήσεις από το YouTube θα εμφανίζονται εδώ.",
+  "Show the number of new notifications": "Εμφάνιση αριθμού νέων ειδοποιήσεων",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Με τη σύνδεση μέσω προγράμματος περιήγησης, το καμπανάκι δείχνει πόσες ειδοποιήσεις του YouTube είναι νέες, με έλεγχο κάθε 15 λεπτά. Απενεργοποιημένο: δεν γίνεται έλεγχος και δεν εμφανίζεται αριθμός· το καμπανάκι ανοίγει ακόμη τη λίστα"
 }

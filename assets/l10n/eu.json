@@ -4818,5 +4818,13 @@
   "Space bar": "Zuriunea",
   "Keyboard and voice": "Teklatua eta ahotsa",
   "Recent searches": "Azken bilaketak",
-  "Suggestions": "Iradokizunak"
+  "Suggestions": "Iradokizunak",
+  "Notifications": "Jakinarazpenak",
+  "Notifications, {0} new": "Jakinarazpenak, {0} berri",
+  "Unread": "Irakurri gabe",
+  "Sign in to YouTube to see your notifications": "Hasi saioa YouTube-n zure jakinarazpenak ikusteko",
+  "Couldn't load your notifications. Try again.": "Ezin izan dira jakinarazpenak kargatu. Saiatu berriro.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Oraindik ez dago jakinarazpenik. YouTube-ko bideo eta erantzun berriak hemen agertuko dira.",
+  "Show the number of new notifications": "Erakutsi jakinarazpen berrien kopurua",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Nabigatzailearen bidezko saioarekin, kanpaiak YouTube-ko zenbat jakinarazpen berri dauden erakusten du, 15 minuturo galdetuta. Desaktibatuta, ez da ezer galdetzen eta ez da zenbakirik agertzen; kanpaiak zerrenda irekitzen jarraitzen du"
 }

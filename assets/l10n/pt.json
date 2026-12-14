@@ -4818,5 +4818,13 @@
   "Space bar": "Espaço",
   "Keyboard and voice": "Teclado e voz",
   "Recent searches": "Pesquisas recentes",
-  "Suggestions": "Sugestões"
+  "Suggestions": "Sugestões",
+  "Notifications": "Notificações",
+  "Notifications, {0} new": "Notificações, {0} novas",
+  "Unread": "Não lida",
+  "Sign in to YouTube to see your notifications": "Faça login no YouTube para ver suas notificações",
+  "Couldn't load your notifications. Try again.": "Não foi possível carregar suas notificações. Tente novamente.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Ainda não há notificações. Vídeos novos e respostas do YouTube aparecerão aqui.",
+  "Show the number of new notifications": "Mostrar o número de notificações novas",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Com o login pelo navegador, o sino mostra quantas notificações do YouTube são novas, consultadas a cada 15 minutos. Desativado, nada é consultado e nenhum número aparece; o sino continua abrindo a lista"
 }

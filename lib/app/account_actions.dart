@@ -82,7 +82,22 @@ extension AccountActions on AppController {
       if (signedIn && homeFeed != null) unawaited(refreshHomeFeed(force: true, keep: true));
     }
     account?.webChanged(fresh: fresh);
+    bell?.update();
     notifyListeners();
+  }
+
+  /// Opens what the notification [notice] is about (a video, a post, a
+  /// channel or a playlist) and marks it read; false when Lumtub has no
+  /// page for its address, which then opens in the browser.
+  Future<bool> openNotice(YoutubeNotice notice) async {
+    bell?.opened(notice);
+    final link = notice.link;
+    if (link == null) return true;
+    if (AppController.parseYoutubeId(link) == null && YoutubeLink.parse(link) == null) {
+      return false;
+    }
+    await search(link);
+    return true;
   }
 
   /// Reads the account's YouTube playlists the first time 播放列表 shows.

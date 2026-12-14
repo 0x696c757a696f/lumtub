@@ -4818,5 +4818,13 @@
   "Space bar": "اسپیس بار",
   "Keyboard and voice": "کی بورڈ اور آواز",
   "Recent searches": "حالیہ تلاشیں",
-  "Suggestions": "تجاویز"
+  "Suggestions": "تجاویز",
+  "Notifications": "اطلاعات",
+  "Notifications, {0} new": "اطلاعات، {0} نئی",
+  "Unread": "غیر پڑھی ہوئی",
+  "Sign in to YouTube to see your notifications": "اپنی اطلاعات دیکھنے کے لیے YouTube میں سائن ان کریں",
+  "Couldn't load your notifications. Try again.": "آپ کی اطلاعات لوڈ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ابھی کوئی اطلاع نہیں۔ YouTube کی نئی ویڈیوز اور جوابات یہاں دکھائی دیں گے۔",
+  "Show the number of new notifications": "نئی اطلاعات کی تعداد دکھائیں",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "براؤزر سائن اِن کے ساتھ گھنٹی دکھاتی ہے کہ YouTube کی کتنی اطلاعات نئی ہیں، ہر 15 منٹ بعد پوچھا جاتا ہے۔ بند ہونے پر کچھ نہیں پوچھا جاتا اور کوئی تعداد نہیں دکھتی؛ گھنٹی پھر بھی فہرست کھولتی ہے"
 }

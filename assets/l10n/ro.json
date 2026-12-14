@@ -4818,5 +4818,13 @@
   "Space bar": "Spațiu",
   "Keyboard and voice": "Tastatură și voce",
   "Recent searches": "Căutări recente",
-  "Suggestions": "Sugestii"
+  "Suggestions": "Sugestii",
+  "Notifications": "Notificări",
+  "Notifications, {0} new": "Notificări, {0} noi",
+  "Unread": "Necitită",
+  "Sign in to YouTube to see your notifications": "Conectează-te la YouTube ca să vezi notificările",
+  "Couldn't load your notifications. Try again.": "Notificările nu s-au putut încărca. Încearcă din nou.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Încă nu ai notificări. Videoclipurile noi și răspunsurile de pe YouTube vor apărea aici.",
+  "Show the number of new notifications": "Afișează numărul de notificări noi",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Cu conectarea prin browser, clopoțelul arată câte notificări YouTube sunt noi, verificate la fiecare 15 minute. Dezactivat, nu se verifică nimic și nu apare niciun număr; clopoțelul deschide în continuare lista"
 }

@@ -4818,5 +4818,13 @@
   "Space bar": "Atstarpe",
   "Keyboard and voice": "Tastatūra un balss",
   "Recent searches": "Nesenie meklējumi",
-  "Suggestions": "Ieteikumi"
+  "Suggestions": "Ieteikumi",
+  "Notifications": "Paziņojumi",
+  "Notifications, {0} new": "Paziņojumi, jauni: {0}",
+  "Unread": "Nelasīts",
+  "Sign in to YouTube to see your notifications": "Piesakieties YouTube, lai redzētu savus paziņojumus",
+  "Couldn't load your notifications. Try again.": "Neizdevās ielādēt paziņojumus. Mēģiniet vēlreiz.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Paziņojumu vēl nav. Šeit parādīsies jauni YouTube videoklipi un atbildes.",
+  "Show the number of new notifications": "Rādīt jauno paziņojumu skaitu",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Ar pieteikšanos pārlūkā zvaniņš rāda, cik YouTube paziņojumu ir jauni, vaicājot ik pēc 15 minūtēm. Izslēgts: nekas netiek vaicāts un skaitlis netiek rādīts; zvaniņš joprojām atver sarakstu"
 }

@@ -33,6 +33,7 @@ import 'learning/learning_page.dart' show LearningHome;
 import 'lights_off.dart';
 import 'mini_player.dart';
 import 'motion.dart';
+import 'notifications_panel.dart';
 import 'page_switcher.dart';
 import 'pages/account_settings.dart';
 import 'pages/channel_page.dart';
@@ -531,6 +532,14 @@ class _AppShellState extends State<AppShell> {
             selectedIcon: AppIcons.magnifyingGlass,
             label: tr('Search'),
             onSelect: _tvSearch),
+        if (c.bell case final bell? when bell.available)
+          TvNavEntry(
+            icon: AppIcons.bell,
+            selectedIcon: AppIcons.bell,
+            label: tr('Notifications'),
+            badge: (icon) => BellBadge(bell: bell, icon: icon),
+            onSelect: () => unawaited(showNotifications(context, c)),
+          ),
       ],
       pages: [
         for (final (i, d) in _destinations.indexed)
@@ -1237,6 +1246,7 @@ class _TopBar extends StatelessWidget {
       account?.accountName,
       account?.accountAvatar,
       account?.syncing,
+      controller.bell?.available,
       currentLanguage,
     );
   }
@@ -1358,6 +1368,7 @@ class _TopBar extends StatelessWidget {
                                     child: CircularProgressIndicator(strokeWidth: 2))
                                 : Icon(AppIcons.arrowLineDown),
                           ),
+                        BellButton(controller: controller),
                         IconButton(
                           tooltip: tr('Settings'),
                           isSelected:

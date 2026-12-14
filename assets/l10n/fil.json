@@ -4818,5 +4818,13 @@
   "Space bar": "Space bar",
   "Keyboard and voice": "Keyboard at boses",
   "Recent searches": "Mga kamakailang paghahanap",
-  "Suggestions": "Mga mungkahi"
+  "Suggestions": "Mga mungkahi",
+  "Notifications": "Mga notification",
+  "Notifications, {0} new": "Mga notification, {0} bago",
+  "Unread": "Hindi pa nababasa",
+  "Sign in to YouTube to see your notifications": "Mag-sign in sa YouTube para makita ang iyong mga notification",
+  "Couldn't load your notifications. Try again.": "Hindi ma-load ang iyong mga notification. Subukang muli.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Wala pang notification. Lalabas dito ang mga bagong video at sagot mula sa YouTube.",
+  "Show the number of new notifications": "Ipakita ang bilang ng mga bagong notification",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Sa pag-sign in sa browser, ipinapakita ng kampana kung ilang notification sa YouTube ang bago, tinatanong tuwing 15 minuto. Kapag naka-off, walang tinatanong at walang numerong lumalabas; binubuksan pa rin ng kampana ang listahan"
 }

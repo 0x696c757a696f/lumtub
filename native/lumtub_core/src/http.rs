@@ -277,6 +277,23 @@ pub(crate) fn runtime() -> &'static Runtime {
     &RUNTIME
 }
 
+/// The body of [response], or None when it fails or passes
+/// [crate::taste::MAX_BODY].
+pub(crate) async fn read_capped(mut response: reqwest::Response) -> Option<Vec<u8>> {
+    let most = crate::taste::MAX_BODY;
+    if response.content_length().is_some_and(|n| n > most as u64) {
+        return None;
+    }
+    let mut body = Vec::new();
+    while let Some(piece) = response.chunk().await.ok()? {
+        if piece.len() > most - body.len() {
+            return None;
+        }
+        body.extend_from_slice(&piece);
+    }
+    Some(body)
+}
+
 /// The client every request goes through, on the app's proxy and DNS.
 pub(crate) fn client() -> reqwest::Client {
     CLIENT.read().expect("lock poisoned by a panic").clone()

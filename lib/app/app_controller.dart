@@ -160,6 +160,7 @@ import '../windows_video_info.dart';
 import '../youtube_account_feed.dart';
 import '../youtube_comments.dart';
 import '../youtube_listing.dart' show MissingChannelSort;
+import '../youtube_notifications.dart';
 import '../youtube_player_probe.dart';
 import '../youtube_related.dart';
 import '../youtube_web_sign_in.dart';
@@ -305,6 +306,9 @@ class AppController extends ChangeNotifier with _ExploreState {
 
   /// The account's own YouTube pages, read with [webSignIn].
   YoutubeAccountFeed? accountFeed;
+
+  /// The account's YouTube notifications, read with [webSignIn].
+  NotificationBell? bell;
 
   /// The account's YouTube playlists, once read; empty when signed out.
   List<PlaylistResult> youtubePlaylists = const [];
@@ -1931,6 +1935,7 @@ class AppController extends ChangeNotifier with _ExploreState {
     unawaited(_bridge?.close());
     cast.dispose();
     account?.dispose();
+    bell?.dispose();
     webSignIn?.cancel();
     downloads?.dispose();
     homeFeed?.dispose();

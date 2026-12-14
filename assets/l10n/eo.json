@@ -4818,5 +4818,13 @@
   "Space bar": "Spacoklavo",
   "Keyboard and voice": "Klavaro kaj voĉo",
   "Recent searches": "Lastatempaj serĉoj",
-  "Suggestions": "Sugestoj"
+  "Suggestions": "Sugestoj",
+  "Notifications": "Sciigoj",
+  "Notifications, {0} new": "Sciigoj, {0} novaj",
+  "Unread": "Nelegita",
+  "Sign in to YouTube to see your notifications": "Ensalutu al YouTube por vidi viajn sciigojn",
+  "Couldn't load your notifications. Try again.": "Ne eblis ŝargi viajn sciigojn. Reprovu.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Ankoraŭ neniuj sciigoj. Novaj videoj kaj respondoj de YouTube aperos ĉi tie.",
+  "Show the number of new notifications": "Montri la nombron de novaj sciigoj",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Kun la retumila ensaluto la sonorilo montras kiom da YouTube-sciigoj estas novaj, demandite ĉiujn 15 minutojn. Malŝaltite, nenio estas demandata kaj neniu nombro aperas; la sonorilo ankoraŭ malfermas la liston"
 }

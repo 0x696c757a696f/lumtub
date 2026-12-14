@@ -4818,5 +4818,13 @@
   "Space bar": "Прабел",
   "Keyboard and voice": "Клавіятура і голас",
   "Recent searches": "Нядаўнія пошукі",
-  "Suggestions": "Прапановы"
+  "Suggestions": "Прапановы",
+  "Notifications": "Апавяшчэнні",
+  "Notifications, {0} new": "Апавяшчэнні, новых: {0}",
+  "Unread": "Не прачытана",
+  "Sign in to YouTube to see your notifications": "Увайдзіце ў YouTube, каб бачыць апавяшчэнні",
+  "Couldn't load your notifications. Try again.": "Не ўдалося загрузіць апавяшчэнні. Паспрабуйце яшчэ раз.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Апавяшчэнняў пакуль няма. Тут з'явяцца новыя відэа і адказы з YouTube.",
+  "Show the number of new notifications": "Паказваць колькасць новых апавяшчэнняў",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Пры ўваходзе праз браўзер званок паказвае, колькі новых апавяшчэнняў YouTube, запыт кожныя 15 хвілін. Калі выключана, нічога не запытваецца і лічба не паказваецца; званок усё роўна адкрывае спіс"
 }

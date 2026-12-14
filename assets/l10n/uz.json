@@ -4818,5 +4818,13 @@
   "Space bar": "Boʻshliq",
   "Keyboard and voice": "Klaviatura va ovoz",
   "Recent searches": "Oxirgi qidiruvlar",
-  "Suggestions": "Takliflar"
+  "Suggestions": "Takliflar",
+  "Notifications": "Bildirishnomalar",
+  "Notifications, {0} new": "Bildirishnomalar, {0} ta yangi",
+  "Unread": "O‘qilmagan",
+  "Sign in to YouTube to see your notifications": "Bildirishnomalarni ko‘rish uchun YouTube’ga kiring",
+  "Couldn't load your notifications. Try again.": "Bildirishnomalarni yuklab bo‘lmadi. Qayta urinib ko‘ring.",
+  "No notifications yet. New videos and replies from YouTube show up here.": "Hozircha bildirishnoma yo‘q. YouTube’dagi yangi videolar va javoblar shu yerda chiqadi.",
+  "Show the number of new notifications": "Yangi bildirishnomalar sonini ko‘rsatish",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Brauzer orqali kirilganda qo‘ng‘iroqcha YouTube’dagi nechta bildirishnoma yangi ekanini ko‘rsatadi, har 15 daqiqada so‘raladi. O‘chirilganda hech narsa so‘ralmaydi va son ko‘rsatilmaydi; qo‘ng‘iroqcha baribir ro‘yxatni ochadi"
 }

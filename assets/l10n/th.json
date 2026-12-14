@@ -4818,5 +4818,13 @@
   "Space bar": "เว้นวรรค",
   "Keyboard and voice": "แป้นพิมพ์และเสียง",
   "Recent searches": "การค้นหาล่าสุด",
-  "Suggestions": "คำแนะนำ"
+  "Suggestions": "คำแนะนำ",
+  "Notifications": "การแจ้งเตือน",
+  "Notifications, {0} new": "การแจ้งเตือน, ใหม่ {0} รายการ",
+  "Unread": "ยังไม่ได้อ่าน",
+  "Sign in to YouTube to see your notifications": "ลงชื่อเข้าใช้ YouTube เพื่อดูการแจ้งเตือนของคุณ",
+  "Couldn't load your notifications. Try again.": "โหลดการแจ้งเตือนไม่ได้ ลองอีกครั้ง",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ยังไม่มีการแจ้งเตือน วิดีโอใหม่และการตอบกลับจาก YouTube จะแสดงที่นี่",
+  "Show the number of new notifications": "แสดงจำนวนการแจ้งเตือนใหม่",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "เมื่อลงชื่อเข้าใช้ผ่านเบราว์เซอร์ กระดิ่งจะแสดงจำนวนการแจ้งเตือน YouTube ที่ยังใหม่ โดยถามทุก 15 นาที เมื่อปิด จะไม่ถามอะไรและไม่แสดงตัวเลข แต่กระดิ่งยังเปิดรายการได้"
 }

@@ -4818,5 +4818,13 @@
   "Space bar": "ਸਪੇਸ ਬਾਰ",
   "Keyboard and voice": "ਕੀਬੋਰਡ ਅਤੇ ਅਵਾਜ਼",
   "Recent searches": "ਹਾਲੀਆ ਖੋਜਾਂ",
-  "Suggestions": "ਸੁਝਾਅ"
+  "Suggestions": "ਸੁਝਾਅ",
+  "Notifications": "ਸੂਚਨਾਵਾਂ",
+  "Notifications, {0} new": "ਸੂਚਨਾਵਾਂ, {0} ਨਵੀਆਂ",
+  "Unread": "ਅਣਪੜ੍ਹੀ",
+  "Sign in to YouTube to see your notifications": "ਆਪਣੀਆਂ ਸੂਚਨਾਵਾਂ ਦੇਖਣ ਲਈ YouTube ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰੋ",
+  "Couldn't load your notifications. Try again.": "ਤੁਹਾਡੀਆਂ ਸੂਚਨਾਵਾਂ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀਆਂ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  "No notifications yet. New videos and replies from YouTube show up here.": "ਹਾਲੇ ਕੋਈ ਸੂਚਨਾ ਨਹੀਂ। YouTube ਦੀਆਂ ਨਵੀਆਂ ਵੀਡੀਓ ਅਤੇ ਜਵਾਬ ਇੱਥੇ ਦਿਖਾਈ ਦੇਣਗੇ।",
+  "Show the number of new notifications": "ਨਵੀਆਂ ਸੂਚਨਾਵਾਂ ਦੀ ਗਿਣਤੀ ਦਿਖਾਓ",
+  "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ਬ੍ਰਾਊਜ਼ਰ ਸਾਈਨ-ਇਨ ਨਾਲ ਘੰਟੀ ਦਿਖਾਉਂਦੀ ਹੈ ਕਿ YouTube ਦੀਆਂ ਕਿੰਨੀਆਂ ਸੂਚਨਾਵਾਂ ਨਵੀਆਂ ਹਨ, ਹਰ 15 ਮਿੰਟ ਬਾਅਦ ਪੁੱਛਿਆ ਜਾਂਦਾ ਹੈ। ਬੰਦ ਹੋਣ ਤੇ ਕੁਝ ਨਹੀਂ ਪੁੱਛਿਆ ਜਾਂਦਾ ਅਤੇ ਕੋਈ ਗਿਣਤੀ ਨਹੀਂ ਦਿਸਦੀ; ਘੰਟੀ ਫਿਰ ਵੀ ਸੂਚੀ ਖੋਲ੍ਹਦੀ ਹੈ"
 }

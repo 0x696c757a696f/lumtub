@@ -171,6 +171,7 @@ class AppPreferences {
       feedVertical: FeedLevel.parse(raw['feedVertical'], d.feedVertical),
       syncFollowToYoutube: flag('syncFollowToYoutube', d.syncFollowToYoutube),
       syncHistoryToYoutube: flag('syncHistoryToYoutube', d.syncHistoryToYoutube),
+      bellCount: flag('bellCount', d.bellCount),
       startPage: startPages.any((p) => p.$1 == start) ? start! : 'home',
       feedAutoRefresh: flag('feedAutoRefresh', d.feedAutoRefresh),
       feedRefreshMinutes: number('feedRefreshMinutes', 10, 1, 1440),
@@ -302,6 +303,7 @@ class AppPreferences {
     this.feedVertical = FeedLevel.reduce,
     this.syncFollowToYoutube = true,
     this.syncHistoryToYoutube = false,
+    this.bellCount = true,
     this.startPage = 'home',
     this.feedAutoRefresh = true,
     this.feedRefreshMinutes = 10,
@@ -504,6 +506,10 @@ class AppPreferences {
   /// Videos watched here are added to the YouTube account's history, with
   /// the browser sign-in. Off unless turned on.
   final bool syncHistoryToYoutube;
+
+  /// The bell shows how many YouTube notifications are new, asked every
+  /// 15 minutes; off, the count is never asked and the bell shows none.
+  final bool bellCount;
   final String startPage;
   final bool feedAutoRefresh;
   final int feedRefreshMinutes;
@@ -912,6 +918,7 @@ class AppPreferences {
     FeedLevel? feedVertical,
     bool? syncFollowToYoutube,
     bool? syncHistoryToYoutube,
+    bool? bellCount,
     String? startPage,
     bool? feedAutoRefresh,
     int? feedRefreshMinutes,
@@ -1020,6 +1027,7 @@ class AppPreferences {
         feedVertical: feedVertical ?? this.feedVertical,
         syncFollowToYoutube: syncFollowToYoutube ?? this.syncFollowToYoutube,
         syncHistoryToYoutube: syncHistoryToYoutube ?? this.syncHistoryToYoutube,
+        bellCount: bellCount ?? this.bellCount,
         startPage: startPage ?? this.startPage,
         feedAutoRefresh: feedAutoRefresh ?? this.feedAutoRefresh,
         feedRefreshMinutes: feedRefreshMinutes ?? this.feedRefreshMinutes,
@@ -1135,6 +1143,7 @@ class AppPreferences {
         'feedVertical': feedVertical.name,
         'syncFollowToYoutube': syncFollowToYoutube,
         'syncHistoryToYoutube': syncHistoryToYoutube,
+        'bellCount': bellCount,
         'startPage': startPage,
         'feedAutoRefresh': feedAutoRefresh,
         'feedRefreshMinutes': feedRefreshMinutes,

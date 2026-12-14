@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:media_kit/media_kit.dart';
 
 import 'models.dart';
+import 'native_core.dart';
 import 'translation.dart';
 
 /// Translated and bilingual subtitles. YouTube translates captions itself
@@ -61,6 +62,32 @@ SubtitleOption? translationOf(List<SubtitleOption> options, TranslationLanguage 
   final source =
       sources.where((o) => sameLanguage(o.language, 'en')).firstOrNull ?? sources.firstOrNull;
   return source == null ? null : translatedOption(source, target);
+}
+
+/// The translations to offer for [options]: YouTube's own list first, then
+/// one into every other language Lumtub translates into, made from the
+/// track [translationOf] picks ([language] is the video's tag). Which
+/// languages are missing is decided in the core
+/// (native/lumtub_core/src/subtitle_offer.rs); without it, YouTube's list.
+List<SubtitleOption> translationsToOffer(List<SubtitleOption> options, {String? language}) {
+  final listed = [
+    for (final o in options)
+      if (o.kind == SubtitleKind.translated) o,
+  ];
+  if (options.isEmpty) return listed;
+  const targets = TranslationLanguage.all;
+  final missing = NativeCore.translationTargets(
+    [for (final o in options) o.language],
+    [for (final t in targets) (code: t.code, tags: t.tags)],
+  );
+  return [
+    ...listed,
+    for (final i in missing ?? const <int>[])
+      if (i >= 0 && i < targets.length)
+        if (translationOf(options, targets[i], language: language) case final option?
+            when option.kind == SubtitleKind.translated)
+          option,
+  ];
 }
 
 /// What a YouTube translation was made from: its address without `tlang`,

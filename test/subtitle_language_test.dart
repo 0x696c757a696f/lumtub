@@ -3,6 +3,7 @@ import 'package:lumtub/l10n/l10n.dart';
 import 'package:lumtub/models.dart';
 import 'package:lumtub/native_core.dart';
 import 'package:lumtub/subtitle_translation.dart';
+import 'package:lumtub/translation.dart' show TranslationLanguage;
 
 /// yt-dlp's answer for a video with only uploaded subtitles, as for the
 /// music video in the report: YouTube made no automatic captions, so yt-dlp
@@ -53,6 +54,60 @@ void main() {
     // The captions say French; the uploader's French subtitle comes first.
     expect(originalSubtitle(captioned.subtitles)?.language, 'fr');
   });
+
+  test('every language Lumtub translates into is offered, not only the few YouTube lists', () {
+    SubtitleOption own(String code) => SubtitleOption(
+        language: code, name: '', url: 'https://yt.example/api/timedtext?lang=$code');
+    final youtube = translatedOption(own('en'), TranslationLanguage.byCode('ja'));
+    final options = [own('ar'), own('en'), own('fr'), youtube];
+    final offered = translationsToOffer(options, language: 'en');
+    // YouTube's own come first and are not repeated.
+    expect(offered.first, same(youtube));
+    expect(offered.where((o) => o.language == 'ja'), hasLength(1));
+    // Languages the video has a subtitle in are listed with the video's.
+    expect(offered.where((o) => ['ar', 'en', 'fr'].contains(o.language)), isEmpty);
+    // The rest come from the original, as YouTube translations.
+    expect(offered, hasLength(TranslationLanguage.all.length - 3));
+    final chinese = offered.firstWhere((o) => o.language == 'zh-Hans');
+    expect(Uri.parse(chinese.url).queryParameters, {'lang': 'en', 'tlang': 'zh-Hans'});
+    expect(offered.every((o) => o.kind == SubtitleKind.translated), isTrue);
+    expect(translationsToOffer(const []), isEmpty);
+  }, skip: NativeCore.instance == null ? 'needs LUMTUB_CORE_DLL' : null);
+
+  test("the core's language match is the same as speaks", () {
+    final tags = [
+      'en',
+      'en-GB',
+      'EN_us',
+      'eo',
+      'zh',
+      'zh-Hans',
+      'zh-Hant',
+      'zh-HK',
+      'zh-CN',
+      'chi',
+      'he',
+      'iw',
+      'jv',
+      'fil',
+      'tl',
+      'nb',
+      'no',
+      'pt-BR',
+      'es-419',
+      'sr-Latn',
+      'und',
+      '',
+    ];
+    const targets = TranslationLanguage.all;
+    for (final tag in tags) {
+      final missing = NativeCore.translationTargets(
+          [tag], [for (final t in targets) (code: t.code, tags: t.tags)])!;
+      for (final (i, target) in targets.indexed) {
+        expect(missing.contains(i), !speaks(tag, target), reason: '$tag in ${target.code}');
+      }
+    }
+  }, skip: NativeCore.instance == null ? 'needs LUMTUB_CORE_DLL' : null);
 
   test('every subtitle language has a translated name, regions too', () async {
     await loadTranslations();

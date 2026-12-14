@@ -3,13 +3,14 @@
 //! and the parts a line is said back in. Any text, cut into lines with
 //! made-up times, and the raw bytes as each JSON request; with the level
 //! a video is read at and the lesson titles that name one, and the
-//! subtitle taken for the original language by the text's language.
+//! subtitle taken for the original language by the text's language, and
+//! the translations offered beside them.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
 use lumtub_core::study_flow::{self, Line};
 use lumtub_core::subtitle_fonts::{self, Fonts, LinesMode};
 use lumtub_core::subtitle_rows::{self, Cue, Row};
-use lumtub_core::{level, subtitle_language, word_chance};
+use lumtub_core::{level, subtitle_language, subtitle_offer, word_chance};
 use std::collections::HashMap;
 
 fuzz_target!(|data: &[u8]| {
@@ -62,6 +63,16 @@ fuzz_target!(|data: &[u8]| {
     if let Some(code) = subtitle_language::spoken_by_text(&codes, &text, &text) {
         assert!(codes.contains(&code.as_str()));
     }
+    // The same lines as subtitle tags and as target languages.
+    let targets: Vec<subtitle_offer::Target> = codes
+        .iter()
+        .map(|code| subtitle_offer::Target {
+            code: *code,
+            tags: vec![*code],
+        })
+        .collect();
+    let missing = subtitle_offer::missing(&codes[..codes.len() / 2], &targets);
+    assert!(missing.iter().all(|i| *i < targets.len()));
     let fonts = Fonts {
         families: HashMap::from([("Arabic".to_owned(), "Noto Naskh Arabic".to_owned())]),
         cjk: true,

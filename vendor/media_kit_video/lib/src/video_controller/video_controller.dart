@@ -201,14 +201,18 @@ class VideoController {
   }
 
   /// Lumtub: how much brighter than standard white the screen shows now
-  /// (Android 14 and later): above 1 while HDR is on screen; null where
-  /// the system does not say.
+  /// (Android 14 and later, macOS, iOS 16 and later): above 1 while HDR is
+  /// on screen; null where the system does not say.
   static Future<double?> displayHdrSdrRatio() async {
-    if (Platform.isMacOS) return NativeVideoController.edrNow();
+    if (Platform.isMacOS || Platform.isIOS) return NativeVideoController.edrNow();
     if (Platform.isLinux || Platform.isWindows) return NativeVideoController.edrHeadroom();
     if (!AndroidVideoController.supported) return null;
     return AndroidVideoController.displayHdrSdrRatio();
   }
+
+  /// Lumtub: whether iOS shows HDR video in standard range for Low Power
+  /// Mode; false elsewhere.
+  static Future<bool> lowPower() => NativeVideoController.lowPower();
 
   /// Lumtub: hands the warm light's colour (0xAARRGGBB, white for none)
   /// to Android's direct surfaces; true where they carry it.

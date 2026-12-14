@@ -423,6 +423,9 @@ class AppController extends ChangeNotifier with _ExploreState {
   bool _directOutput = false;
   bool _hdrNative = false;
 
+  /// What the log last said iOS shows of an HDR picture.
+  DynamicRangeOutput? _rangeLogged;
+
   /// Whether this video already left the direct surface (or never got
   /// there), so it does not go back to it within the video.
   bool _directLeft = false;

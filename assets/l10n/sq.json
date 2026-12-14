@@ -4818,5 +4818,7 @@
   "Space bar": "Hapësirë",
   "Keyboard and voice": "Tastiera dhe zëri",
   "Recent searches": "Kërkimet e fundit",
-  "Suggestions": "Sugjerime"
+  "Suggestions": "Sugjerime",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Amerika Latine"
 }

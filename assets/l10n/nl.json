@@ -4818,5 +4818,7 @@
   "Space bar": "Spatie",
   "Keyboard and voice": "Toetsenbord en spraak",
   "Recent searches": "Recente zoekopdrachten",
-  "Suggestions": "Suggesties"
+  "Suggestions": "Suggesties",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latijns-Amerika"
 }

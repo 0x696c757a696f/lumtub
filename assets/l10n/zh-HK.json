@@ -4818,5 +4818,7 @@
   "Space bar": "空格",
   "Keyboard and voice": "鍵盤和語音",
   "Recent searches": "最近搜尋",
-  "Suggestions": "建議"
+  "Suggestions": "建議",
+  "{0} ({1})": "{0}（{1}）",
+  "Latin America": "拉丁美洲"
 }

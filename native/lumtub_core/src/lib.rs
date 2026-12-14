@@ -107,6 +107,7 @@ pub mod stream_pick;
 pub mod study_flow;
 pub mod subscription_import;
 pub mod subtitle_fonts;
+pub mod subtitle_language;
 pub mod subtitle_rows;
 pub mod subtitles;
 pub mod suggestions;
@@ -137,5 +138,5 @@ pub mod ytdlp_signature;
 /// The version of this library's exports, bumped when one changes.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_core_version() -> u32 {
-    87
+    88
 }

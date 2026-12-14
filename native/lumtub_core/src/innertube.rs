@@ -671,7 +671,7 @@ pub unsafe extern "C" fn lumtub_youtube_next(body: *const u8, length: usize) -> 
 
 /// [code], a YouTube language code such as `zh-Hant` or `en-US`, as one of
 /// explore's languages; [Language::Any] for one explore does not offer.
-fn language_of_code(code: &str) -> Option<Language> {
+pub(crate) fn language_of_code(code: &str) -> Option<Language> {
     let base = code
         .split(['-', '_', '.'])
         .next()
@@ -876,7 +876,7 @@ fn captions_mislabelled(captions: Language, text: Option<Language>, sure: bool) 
 
 /// The language a video's [title] and [description] read as, and
 /// whether surely; None when neither gives anything to go by.
-fn text_language(title: &str, description: &str) -> (Option<Language>, bool) {
+pub(crate) fn text_language(title: &str, description: &str) -> (Option<Language>, bool) {
     let (by_title, title_sure) = reading(title);
     let (by_description, description_sure) = reading(description);
     match (by_title, by_description) {

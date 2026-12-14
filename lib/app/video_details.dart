@@ -92,8 +92,9 @@ extension VideoDetailsActions on AppController {
   Future<String> _summarize(VideoItem item, VideoDetails? details, Intelligence intelligence,
       void Function(int done, int total)? onProgress) async {
     final subtitles = details?.subtitles ?? const <SubtitleOption>[];
-    final option =
-        originalSubtitle(subtitles, language: details?.language) ?? subtitles.firstOrNull;
+    final option = originalSubtitle(subtitles, language: details?.language) ??
+        subtitles.where((s) => sameLanguage(s.language, 'en')).firstOrNull ??
+        subtitles.firstOrNull;
     final title = details?.title.isNotEmpty ?? false ? details!.title : item.title;
     Future<String> complete(String system, String user) => intelligence.complete(system, user);
     if (option == null) {

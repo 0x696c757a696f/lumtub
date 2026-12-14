@@ -4818,5 +4818,7 @@
   "Space bar": "Зай",
   "Keyboard and voice": "Гар ба дуу хоолой",
   "Recent searches": "Сүүлийн хайлтууд",
-  "Suggestions": "Санал болголт"
+  "Suggestions": "Санал болголт",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Латин Америк"
 }

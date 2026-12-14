@@ -4818,5 +4818,7 @@
   "Space bar": "Spazio",
   "Keyboard and voice": "Tastiera e voce",
   "Recent searches": "Ricerche recenti",
-  "Suggestions": "Suggerimenti"
+  "Suggestions": "Suggerimenti",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "America Latina"
 }

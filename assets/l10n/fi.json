@@ -4818,5 +4818,7 @@
   "Space bar": "Välilyönti",
   "Keyboard and voice": "Näppäimistö ja puhe",
   "Recent searches": "Viimeisimmät haut",
-  "Suggestions": "Ehdotukset"
+  "Suggestions": "Ehdotukset",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latinalainen Amerikka"
 }

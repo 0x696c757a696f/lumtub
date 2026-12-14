@@ -4818,5 +4818,7 @@
   "Space bar": "Isikhala",
   "Keyboard and voice": "Ikhibhodi nezwi",
   "Recent searches": "Ukusesha kwakamuva",
-  "Suggestions": "Iziphakamiso"
+  "Suggestions": "Iziphakamiso",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "ILatin America"
 }

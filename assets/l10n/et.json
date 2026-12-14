@@ -4818,5 +4818,7 @@
   "Space bar": "Tühik",
   "Keyboard and voice": "Klaviatuur ja hääl",
   "Recent searches": "Hiljutised otsingud",
-  "Suggestions": "Soovitused"
+  "Suggestions": "Soovitused",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Ladina-Ameerika"
 }

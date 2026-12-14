@@ -4818,5 +4818,7 @@
   "Space bar": "Spasi",
   "Keyboard and voice": "Keyboard lan swara",
   "Recent searches": "Panelusuran anyar",
-  "Suggestions": "Saran"
+  "Suggestions": "Saran",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Amérika Latin"
 }

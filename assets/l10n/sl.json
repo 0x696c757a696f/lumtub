@@ -4818,5 +4818,7 @@
   "Space bar": "Preslednica",
   "Keyboard and voice": "Tipkovnica in glas",
   "Recent searches": "Nedavna iskanja",
-  "Suggestions": "Predlogi"
+  "Suggestions": "Predlogi",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latinska Amerika"
 }

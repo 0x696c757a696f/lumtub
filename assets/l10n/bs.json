@@ -4818,5 +4818,7 @@
   "Space bar": "Razmak",
   "Keyboard and voice": "Tastatura i glas",
   "Recent searches": "Nedavne pretrage",
-  "Suggestions": "Prijedlozi"
+  "Suggestions": "Prijedlozi",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latinska Amerika"
 }

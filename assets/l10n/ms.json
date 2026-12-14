@@ -4818,5 +4818,7 @@
   "Space bar": "Jarak",
   "Keyboard and voice": "Papan kekunci dan suara",
   "Recent searches": "Carian terkini",
-  "Suggestions": "Cadangan"
+  "Suggestions": "Cadangan",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Amerika Latin"
 }

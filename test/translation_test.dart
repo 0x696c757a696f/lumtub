@@ -190,6 +190,22 @@ void main() {
     expect(translationOf(const [], target), isNull);
   });
 
+  test('a music video with only uploaded subtitles is not given the first one as original', () {
+    // YouTube lists uploaded subtitles by name, so Arabic came first on an
+    // English concert with no automatic captions and was shown as 原语言.
+    SubtitleOption own(String code) =>
+        SubtitleOption(language: code, name: '', url: 'https://yt.example/$code.vtt');
+    final concert = [
+      for (final code in ['ar', 'cs', 'nl', 'en', 'fr', 'de', 'el', 'hi']) own(code)
+    ];
+    expect(originalSubtitle(concert), isNull);
+    expect(originalSubtitle(concert, language: 'en')!.language, 'en');
+    // Not knowing the original, a translation is made from English.
+    final target = TranslationLanguage.byCode('zh-CN');
+    expect(Uri.parse(translationOf(concert, target)!.url).path, '/en.vtt');
+    expect(Uri.parse(translationOf([own('ar'), own('cs')], target)!.url).path, '/ar.vtt');
+  });
+
   test('a second subtitle translates the first one shown, so their lines match', () {
     const en = SubtitleOption(
         language: 'en', name: '', url: 'https://yt.example/api/timedtext?v=1&lang=en');
@@ -261,7 +277,9 @@ void main() {
     const enOwn = SubtitleOption(language: 'en', name: '', url: 'https://yt.example/en.vtt');
     expect(originalSubtitle([enOwn, jaAuto, jaOwn]), jaOwn);
     expect(originalSubtitle([enOwn, jaAuto]), jaAuto);
-    expect(originalSubtitle([enOwn]), enOwn);
+    // Uploaded subtitles alone do not say which is the original.
+    expect(originalSubtitle([enOwn]), isNull);
+    expect(originalSubtitle([enOwn], language: 'en'), enOwn);
     expect(originalSubtitle(const []), isNull);
     // yt-dlp's tag for the video wins over the automatic captions' language.
     expect(originalSubtitle([enOwn, jaAuto, jaOwn], language: 'en'), enOwn);

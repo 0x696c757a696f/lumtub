@@ -66,6 +66,8 @@ class NativeCore {
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_redact'),
         subtitleCues = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_cues'),
+        _subtitleLanguage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+            Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_language'),
         _captionLines = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_caption_lines'),
         _searchSuggestions = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
@@ -245,6 +247,26 @@ class NativeCore {
   /// A WebVTT or SRT file's lines as JSON `[[start_ms, end_ms, "text"], …]`.
   final Pointer<Utf8> Function(Pointer<Uint8> source, int length) subtitleCues;
   final Pointer<Utf8> Function(Pointer<Uint8> source, int length) _captionLines;
+
+  final Pointer<Utf8> Function(Pointer<Uint8> request, int length) _subtitleLanguage;
+
+  /// The code among [uploaded], the uploader's subtitle languages, of the
+  /// language [title] and [description] surely read as; null when the text
+  /// is not sure or no subtitle is in it, and without the core
+  /// (native/lumtub_core/src/subtitle_language.rs).
+  static String? subtitleLanguage(List<String> uploaded, String title, String description) {
+    final core = instance;
+    if (core == null || uploaded.isEmpty) return null;
+    final request = jsonEncode({
+      'uploaded': uploaded.take(400).toList(),
+      // Cut by character, so no half of a surrogate pair is sent.
+      'title': String.fromCharCodes(title.runes.take(300)),
+      'description': String.fromCharCodes(description.runes.take(500)),
+    });
+    final answer = jsonDecode(core.take(core.withText(request, core._subtitleLanguage)) ?? 'null');
+    return answer is String && answer.isNotEmpty ? answer : null;
+  }
+
   final Pointer<Utf8> Function(
           Pointer<Uint8> original, int length, Pointer<Uint8> translated, int translatedLength)
       _captionTranslationLines;

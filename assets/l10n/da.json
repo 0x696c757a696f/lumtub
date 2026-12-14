@@ -4818,5 +4818,7 @@
   "Space bar": "Mellemrum",
   "Keyboard and voice": "Tastatur og stemme",
   "Recent searches": "Seneste søgninger",
-  "Suggestions": "Forslag"
+  "Suggestions": "Forslag",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latinamerika"
 }

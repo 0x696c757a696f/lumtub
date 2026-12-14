@@ -4818,5 +4818,7 @@
   "Space bar": "Boşluq",
   "Keyboard and voice": "Klaviatura və səs",
   "Recent searches": "Son axtarışlar",
-  "Suggestions": "Təkliflər"
+  "Suggestions": "Təkliflər",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latın Amerikası"
 }

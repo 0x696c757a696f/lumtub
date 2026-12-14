@@ -4818,5 +4818,7 @@
   "Space bar": "Пробел",
   "Keyboard and voice": "Клавиатура и голос",
   "Recent searches": "Недавние запросы",
-  "Suggestions": "Подсказки"
+  "Suggestions": "Подсказки",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Латинская Америка"
 }

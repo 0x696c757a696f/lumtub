@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import 'explore_filters.dart' show ExploreRegion;
 import 'l10n/l10n.dart';
+import 'native_core.dart';
+import 'translation.dart' show TranslationLanguage;
 
 class VideoItem {
   const VideoItem({
@@ -517,8 +520,11 @@ class VideoDetails {
     int? number(String key) => map[key] is num ? (map[key] as num).toInt() : null;
     final date = map['upload_date']?.toString() ?? '';
     final match = RegExp(r'^(\d{4})(\d{2})(\d{2})$').firstMatch(date);
+    final title = map['title']?.toString() ?? '';
+    final description = map['description']?.toString() ?? '';
+    final subtitles = SubtitleOption.listFrom(map['subtitles'], map['automatic_captions']);
     return VideoDetails(
-      title: map['title']?.toString() ?? '',
+      title: title,
       channel: (map['channel'] ?? map['uploader'] ?? '').toString(),
       channelUrl: map['channel_url']?.toString(),
       channelId: ChannelRef.isValidId(map['channel_id']?.toString() ?? '')
@@ -529,17 +535,31 @@ class VideoDetails {
           : DateTime(int.parse(match[1]!), int.parse(match[2]!), int.parse(match[3]!)),
       viewCount: number('view_count'),
       likeCount: number('like_count'),
-      description: map['description']?.toString() ?? '',
+      description: description,
       chapters: Chapter.listFrom(map['chapters']),
-      subtitles: SubtitleOption.listFrom(map['subtitles'], map['automatic_captions']),
+      subtitles: subtitles,
       scheduledStart: map['live_status'] == 'is_upcoming' && map['release_timestamp'] is num
           ? DateTime.fromMillisecondsSinceEpoch((map['release_timestamp'] as num).toInt() * 1000)
           : null,
       language: map['language'] is String && (map['language'] as String).isNotEmpty
           ? map['language'] as String
-          : null,
+          : _spokenBySubtitles(subtitles, title, description),
       music: MusicTags.fromJson(map),
     );
+  }
+
+  /// The language of a video yt-dlp gave no `language` for, when only the
+  /// uploader's subtitles are listed (no automatic captions, as on music):
+  /// the one of them the title and description surely read as, decided in
+  /// the core. Their order says nothing, so none is taken without that.
+  static String? _spokenBySubtitles(
+      List<SubtitleOption> subtitles, String title, String description) {
+    if (subtitles.any((s) => s.kind == SubtitleKind.automatic)) return null;
+    final uploaded = [
+      for (final s in subtitles)
+        if (s.kind == SubtitleKind.uploaded) s.language,
+    ];
+    return NativeCore.subtitleLanguage(uploaded, title, description);
   }
 
   final String title;
@@ -559,7 +579,9 @@ class VideoDetails {
   /// When a live stream or premiere that has not started is scheduled to.
   final DateTime? scheduledStart;
 
-  /// The language the video is in, as yt-dlp tags it, when known.
+  /// The language the video is in, as yt-dlp tags it, when known; for a
+  /// video with only uploaded subtitles, the one its text surely reads as
+  /// ([_spokenBySubtitles]).
   final String? language;
 
   /// What yt-dlp knows of it as music: its category and song tags.
@@ -809,8 +831,26 @@ class SubtitleOption {
   static String languageName(String code, [String name = '']) {
     final known = _names[code];
     if (known != null) return known;
+    // Every language a subtitle can be in has a translated name in
+    // TranslationLanguage; a region (es-419, fr-CA) is named after it.
+    if (TranslationLanguage.ofTag(code) case final language?) {
+      final parts = code.replaceAll('_', '-').split('-');
+      if (parts.length == 1) return language.label;
+      final region = _regionName(parts.last);
+      return region == null
+          ? '${language.label} · $code'
+          : tr('{0} ({1})', [language.label, region]);
+    }
     final cleaned = name.replaceAll(RegExp(r'\s*\((Original|原始)\)'), '').trim();
     return cleaned.isEmpty ? code : '$cleaned · $code';
+  }
+
+  /// The translated name of a region subtag: 419 (Latin America) or one of
+  /// explore's countries; null for a script or another subtag.
+  static String? _regionName(String subtag) {
+    if (subtag == '419') return tr('Latin America');
+    final gl = subtag.toUpperCase();
+    return ExploreRegion.values.where((r) => r.gl.isNotEmpty && r.gl == gl).firstOrNull?.label;
   }
 }
 

@@ -4818,5 +4818,7 @@
   "Space bar": "Tarpas",
   "Keyboard and voice": "Klaviatūra ir balsas",
   "Recent searches": "Naujausios paieškos",
-  "Suggestions": "Pasiūlymai"
+  "Suggestions": "Pasiūlymai",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Lotynų Amerika"
 }

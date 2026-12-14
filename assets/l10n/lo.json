@@ -4818,5 +4818,7 @@
   "Space bar": "ຍະຫວ່າງ",
   "Keyboard and voice": "ແປ້ນພິມ ແລະ ສຽງ",
   "Recent searches": "ການຊອກຫາຫຼ້າສຸດ",
-  "Suggestions": "ຄຳແນະນຳ"
+  "Suggestions": "ຄຳແນະນຳ",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "ລາຕິນອາເມລິກາ"
 }

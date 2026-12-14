@@ -4818,5 +4818,7 @@
   "Space bar": "Szóköz",
   "Keyboard and voice": "Billentyűzet és hang",
   "Recent searches": "Legutóbbi keresések",
-  "Suggestions": "Javaslatok"
+  "Suggestions": "Javaslatok",
+  "{0} ({1})": "{0} ({1})",
+  "Latin America": "Latin-Amerika"
 }

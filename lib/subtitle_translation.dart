@@ -36,7 +36,9 @@ SubtitleOption translatedOption(SubtitleOption source, TranslationLanguage targe
 /// 2. else the video's own subtitle in the language it is spoken in
 ///    ([language], yt-dlp's tag), the creator's before YouTube's automatic
 ///    one, as a translation of a translation loses more;
-/// 3. else any subtitle of the video's in another language.
+/// 3. else any subtitle of the video's in another language, English first,
+///    since the language it is spoken in is not known and most subtitles
+///    are made from English.
 /// Null when the video has no subtitle in another language to translate.
 SubtitleOption? translationOf(List<SubtitleOption> options, TranslationLanguage target,
     {SubtitleOption? from, String? language}) {
@@ -54,9 +56,10 @@ SubtitleOption? translationOf(List<SubtitleOption> options, TranslationLanguage 
       .where((o) => o.kind == SubtitleKind.translated && speaks(o.language, target))
       .firstOrNull;
   if (listed != null) return listed;
-  final source = options
-      .where((o) => o.kind != SubtitleKind.translated && !speaks(o.language, target))
-      .firstOrNull;
+  final sources =
+      options.where((o) => o.kind != SubtitleKind.translated && !speaks(o.language, target));
+  final source =
+      sources.where((o) => sameLanguage(o.language, 'en')).firstOrNull ?? sources.firstOrNull;
   return source == null ? null : translatedOption(source, target);
 }
 
@@ -105,8 +108,12 @@ bool hasOwnSubtitle(List<SubtitleOption> options, TranslationLanguage target) =>
 
 /// The video's subtitle in the language it is spoken in: YouTube generates
 /// automatic subtitles in that language, so an uploaded one in the same
-/// language comes first, then the automatic one, then any uploaded one.
-/// [language], yt-dlp's tag for the video, wins when a subtitle has it.
+/// language comes first, then the automatic one, then Lumtub's own speech
+/// recognition. [language], yt-dlp's tag for the video (or the language
+/// its text surely reads as, see [VideoDetails.language]), wins when a
+/// subtitle has it. Uploaded subtitles alone do not tell: YouTube lists
+/// them by name, so the first is no more the original than any other, and
+/// then there is none.
 SubtitleOption? originalSubtitle(List<SubtitleOption> options, {String? language}) {
   if (language != null && language.isNotEmpty) {
     for (final kind in [SubtitleKind.uploaded, SubtitleKind.automatic, SubtitleKind.speech]) {
@@ -116,11 +123,11 @@ SubtitleOption? originalSubtitle(List<SubtitleOption> options, {String? language
     }
   }
   final automatic = options.where((o) => o.kind == SubtitleKind.automatic).firstOrNull;
-  final uploaded = options.where((o) => o.kind == SubtitleKind.uploaded);
-  if (automatic == null) {
-    return uploaded.firstOrNull ?? options.where((o) => o.kind == SubtitleKind.speech).firstOrNull;
-  }
-  return uploaded.where((o) => sameLanguage(o.language, automatic.language)).firstOrNull ??
+  if (automatic == null) return options.where((o) => o.kind == SubtitleKind.speech).firstOrNull;
+  return options
+          .where((o) =>
+              o.kind == SubtitleKind.uploaded && sameLanguage(o.language, automatic.language))
+          .firstOrNull ??
       automatic;
 }
 

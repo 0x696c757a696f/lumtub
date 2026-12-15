@@ -24,6 +24,7 @@ mod gpu;
 mod home;
 mod ip_family;
 mod languages;
+mod local_files;
 #[cfg(target_os = "linux")]
 mod mpris;
 #[cfg(any(windows, target_os = "linux"))]
@@ -88,6 +89,7 @@ pub use crate::formats::Formats;
 pub use crate::glass::{Glass, GlassState};
 pub use crate::gpu::GraphicsCard;
 pub use crate::languages::{LanguageName, Languages};
+pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
 pub use crate::playback::Playback;
 pub use crate::relay::{RelayList, RelayServer, Relays};
@@ -123,6 +125,7 @@ fn native(registry: &mut Registry) {
         .module::<Filters>()
         .module::<BlockLists>()
         .module::<AiFilter>()
+        .module::<LocalFiles>()
         .module::<Formats>()
         .module::<GraphicsCard>()
         .module::<Extras>()

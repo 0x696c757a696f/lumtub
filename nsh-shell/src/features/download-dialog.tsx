@@ -6,7 +6,8 @@ import { say } from "../app/say";
 import { MenuItem } from "nsh/base";
 import { Button, Chips, Choice, Icon, MENU_ITEM, Modal, Spinner, space, type } from "../ui";
 import { SwitchRow } from "./settings";
-import { download, formatBytes, QUALITIES, recordLive } from "./downloads";
+import { download, QUALITIES, recordLive } from "./downloads";
+import { formatBytes } from "../app/local-data";
 
 /** The codecs' names (`VideoCodec.label`). */
 const CODEC_LABELS: Record<string, string> = { av1: "AV1", vp9: "VP9", h264: "H.264", vp8: "VP8" };

@@ -218,6 +218,12 @@ pub(crate) fn directory() -> String {
     state.directory.clone()
 }
 
+/// Whether a download or recording runs now.
+pub(crate) fn working() -> bool {
+    let state = state().lock().expect("lock poisoned by a panic");
+    state.tasks.iter().any(|t| t.stop.is_some())
+}
+
 /// Reads the list once; a task left downloading by the last run is queued.
 fn load(state: &mut State) {
     if state.loaded {

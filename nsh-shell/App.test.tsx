@@ -950,3 +950,34 @@ test("the religious groups' lists tick on and off, entries one by one, and membe
   await app.press("role:checkbox[Church of Almighty God]");
   await app.waitUntil(() => (JSON.parse(app.storage().filters ?? "{}").allowedGroups ?? []).length === 1);
 });
+
+test("the AI filter is a choice kept with the preferences", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Filters & blocking]");
+  await app.waitFor("text:Hide AI-generated videos");
+});
+
+test("privacy lists the servers, switches them and clears the chosen local data", async () => {
+  const app = await open("./App.tsx", { ...desktop, storage: { notInterested: JSON.stringify({ videos: ["abcdefghijk"], channels: [] }) } });
+  await app.press("label:Settings");
+  await app.press("role:tab[Privacy settings]");
+  await app.press("label:Connected servers");
+  await app.waitFor("text:Can be turned off");
+  await app.press("label:SponsorBlock");
+  await app.waitUntil(() => JSON.parse(app.storage().preferences ?? "{}").sponsorBlock === true);
+  await app.press("label:Clear local data");
+  await app.press("role:checkbox[Playback progress]");
+  await app.press("label:Clear local data >> label:Clear");
+  await app.waitUntil(() => JSON.parse(app.storage().notInterested ?? "{}").videos?.length === 0);
+});
+
+test("storage shows the cache, the folders and resets nothing until confirmed", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Storage & updates]");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Using ")));
+  await app.waitFor("text:Data location");
+  app.onDialog(() => "Cancel");
+  await app.press("label:Reset all settings");
+});

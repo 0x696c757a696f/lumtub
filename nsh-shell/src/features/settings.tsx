@@ -1,11 +1,12 @@
 import { appInfo, cleanup, openUrl, type Signal, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Application } from "nsh/desktop";
-import { AudioOutput, type AudioDevice, type BlockEntry, type BlockGroup, BlockLists, Downloads, Formats, type FormatStatus, Diagnostics, GraphicsCard, Network, type NetworkCheck, Playback, type RelayList, Relays, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { AudioOutput, type AudioDevice, type BlockEntry, type BlockGroup, BlockLists, Downloads, LocalFiles, Formats, type FormatStatus, Diagnostics, GraphicsCard, Network, type NetworkCheck, Playback, type RelayList, Relays, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
 import { allowedEntries, blockChoices, blockedChannels, blockedKeywords, blockGroups, blockListVersion, blockStateMedia, filterFollowed, hideMembers, hideShorts, hideWatched, MIN_LENGTHS, minLength, updateBlockLists, useEntries, useFilterFollowed, useFilterSwitch, useGroup, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
+import { cacheUsage, clearCache, clearLocalData, LOCAL_DATA, type LocalData, resetSettings } from "../app/local-data";
 import { forgetSearches } from "../app/searches";
 import { language, languageChoice, languages, tr, trMessage, useLanguage } from "../app/l10n";
 import { clearNotInterested, notInterested } from "../app/not-interested";
@@ -196,7 +197,7 @@ import {
   useRelay,
   useRelayFallback,
 } from "../app/preferences";
-import { Button, compact, Icon, type IconName, minCardWidth, moving, Picker, rowHeight, SearchField, space, Tick, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
+import { Button, compact, Modal, Icon, type IconName, minCardWidth, moving, Picker, rowHeight, SearchField, space, Tick, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { exportFollows, importFollows } from "./follow-import";
 import { LaterPage } from "./later";
@@ -1592,6 +1593,18 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Watch statistics"),
+          words: tr("Watch time"),
+          row: () => (
+            <SettingRow
+              icon="chartLineUp"
+              title={tr("Watch statistics")}
+              subtitle={tr("How long you watched each day and your most watched channels, kept on this computer only")}
+              onPress={() => navigate({ name: "watchStats" })}
+            />
+          ),
+        },
+        {
           title: tr("Save playback position"),
           row: () => (
             <SwitchRow icon="hourglassMedium" title={tr("Save playback position")} subtitle={tr("Used for resuming playback and progress bars on cards")} checked={recordProgress()} onChange={useRecordProgress} />
@@ -1623,6 +1636,15 @@ function entries(id: string): Entry[] {
               <Button label={tr("Clear")} onPress={() => void confirmClear(tr("Clear playback progress?"), tr('"Continue watching" and the progress bars on cards will also be cleared.'), forgetAllProgress)} />
             </SettingRow>
           ),
+        },        {
+          title: tr("Connected servers"),
+          words: tr("privacy servers network connections telemetry third party"),
+          row: () => <ConnectedServers />,
+        },
+        {
+          title: tr("Clear local data"),
+          words: tr("clear delete data privacy reset uninstall"),
+          row: () => <ClearLocalDataRow />,
         },
       ];
     case "recommend":
@@ -2015,8 +2037,41 @@ function entries(id: string): Entry[] {
     case "storage":
       return [
         {
+          title: tr("Clear cache"),
+          words: tr("Cache usage"),
+          row: () => <ClearCacheRow />,
+        },
+        {
+          title: tr("Download location"),
+          words: tr("downloads save location folder"),
+          row: () => <SettingRow icon="arrowCircleDown" title={tr("Download location")} subtitle={tr("Saved in: {0}", Downloads.list().directory)} onPress={() => void Downloads.reveal(null)} />,
+        },
+        {
           title: tr("Simultaneous downloads"),
+          words: tr("downloads at the same time parallel concurrent"),
           row: () => <ConcurrentRow />,
+        },
+        {
+          title: tr("Data location"),
+          row: () => (
+            <SettingRow
+              icon="archive"
+              title={tr("Data location")}
+              subtitle={tr("{0}\nSettings, watch history, favorites and downloaded components are stored here and kept when you uninstall.", LocalFiles.dataRoot())}
+              onPress={() => void LocalFiles.revealData()}
+            />
+          ),
+        },
+        {
+          title: tr("Reset all settings"),
+          row: () => (
+            <SettingRow
+              icon="clockCounterClockwise"
+              title={tr("Reset all settings")}
+              subtitle={tr("Restores defaults; watch history, favorites, playlists and account are not affected")}
+              onPress={() => void confirmReset()}
+            />
+          ),
         },
       ];
     case "about":
@@ -2664,6 +2719,180 @@ function entries(id: string): Entry[] {
 }
 
 /** Asks [title] with [description], then runs [clear] on Clear. */
+/** Which servers Lumtub connects to and what each learns, opened in place
+ * (`openPrivacyConnections`). */
+function ConnectedServers() {
+  const open = signal(false);
+  const notInUse = tr("Not in use");
+  const relay = () => PLAYBACK_SOURCES.find((p) => p.id === playbackSource() && p.id !== "youtube");
+  const dns = () => DNS_SERVERS.find((d) => d.id === dnsServer() && d.id !== "");
+  const heading = (text: string) => (
+    <Text role="header" class="text-muted-foreground" style={{ fontSize: type.caption, fontWeight: "600", paddingHorizontal: space.lg, paddingTop: space.md }}>
+      {text}
+    </Text>
+  );
+  const fixed = (icon: IconName, title: string, hosts: string, detail: string, state: string) => (
+    <SettingRow icon={icon} title={title} subtitle={`${hosts}\n${detail}`}>
+      <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+        {state}
+      </Text>
+    </SettingRow>
+  );
+  return (
+    <View>
+      <SettingRow
+        icon="network"
+        title={tr("Connected servers")}
+        subtitle={tr("Which servers Lumtub connects to and what each learns; whatever can be turned off can be turned off here")}
+        onPress={() => open.set(!open())}
+      >
+        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      </SettingRow>
+      <If when={open()}>
+        <View style={{ paddingLeft: space.xl, paddingBottom: space.md }}>
+          <Text class="text-muted-foreground" style={{ fontSize: type.caption, paddingHorizontal: space.lg }}>
+            {tr("Lumtub has no analytics, telemetry or crash reporting, and never uploads watch history, cookies or account data. These are all the servers it connects to; with a proxy on, all go through it.")}
+          </Text>
+          {heading(tr("Required"))}
+          {fixed(
+            "monitorPlay",
+            "YouTube",
+            "www.youtube.com · *.googlevideo.com · i.ytimg.com · jnn-pa.googleapis.com",
+            tr("Search, lists, playback and thumbnails. YouTube sees your IP and what you watch, as in a browser"),
+            tr("Required"),
+          )}
+          {heading(tr("Can be turned off"))}
+          <SwitchRow
+            icon="fastForward"
+            title={tr("SponsorBlock")}
+            subtitle={`sponsor.ajay.app\n${tr("Sponsor segments are looked up by a prefix of the video ID's hash, so the server doesn't learn which video")}`}
+            checked={sponsorBlock()}
+            onChange={(on) => useSwitch(sponsorBlock, on)}
+          />
+          <SwitchRow
+            icon="textT"
+            title="DeArrow"
+            subtitle={`sponsor.ajay.app · dearrow-thumb.ajay.app\n${tr("Replaces clickbait with community titles and thumbnails; titles are looked up by a prefix of the video ID's hash, replacement thumbnails are downloaded by video ID")}`}
+            checked={deArrowTitles() || deArrowThumbnails()}
+            onChange={(on) => {
+              deArrowTitles.set(on);
+              useSwitch(deArrowThumbnails, on);
+            }}
+          />
+          <SwitchRow
+            icon="thumbsDown"
+            title="Return YouTube Dislike"
+            subtitle={`returnyoutubedislikeapi.com\n${tr("Shows estimated dislikes on the watch page; sends it the ID of the video you watch")}`}
+            checked={showDislikes()}
+            onChange={(on) => useSwitch(showDislikes, on)}
+          />
+          {fixed(
+            "graph",
+            tr("Piped / Invidious"),
+            relay() ? tr(relay()?.name ?? "") : notInUse,
+            tr("Fetch videos from YouTube for you; they learn which video you watch. Also tried briefly when YouTube answers 429"),
+            relay() ? tr("In use") : tr("Fallback only"),
+          )}
+          {fixed(
+            "hardDrives",
+            tr("Encrypted DNS"),
+            dns()?.name ?? notInUse,
+            tr("Looks up host names on a direct connection; the DNS server learns which sites you visit, not what you do there"),
+            dns() ? tr("In use") : tr("Close"),
+          )}
+        </View>
+      </If>
+    </View>
+  );
+}
+
+/** Clear local data (`_ClearDataDialog`): what to remove, the kinds that
+ * leave no settings to redo chosen to start with. */
+function ClearLocalDataRow() {
+  const open = signal(false);
+  const chosen = signal<LocalData[]>([]);
+  const said = signal("");
+  const show = () => {
+    chosen.set(["history", "progress", "recommendations", "cache"]);
+    open.set(true);
+  };
+  const clear = async () => {
+    const kinds = chosen();
+    open.set(false);
+    said.set(await clearLocalData(kinds));
+  };
+  return (
+    <>
+      <SettingRow
+        icon="broom"
+        title={tr("Clear local data")}
+        subtitle={said() || tr("Choose what to remove from this computer; favorites, playlists and followed channels are kept")}
+        onPress={show}
+      />
+      <Modal
+        open={open()}
+        title={tr("Clear local data")}
+        onClose={() => open.set(false)}
+        actions={
+          <>
+            <Button label={tr("Cancel")} variant="ghost" onPress={() => open.set(false)} />
+            <Button label={tr("Clear")} disabled={chosen().length === 0} onPress={() => void clear()} />
+          </>
+        }
+      >
+        <View>
+          <Each of={LOCAL_DATA} key={(kind: (typeof LOCAL_DATA)[number]) => kind.id}>
+            {(kind) => (
+              <Tick checked={chosen().includes(kind().id)} label={tr(kind().name)} onChange={(on) => chosen.set(on ? [...chosen(), kind().id] : chosen().filter((k) => k !== kind().id))}>
+                <Text class="text-popover-foreground" style={{ fontSize: type.body }}>
+                  {tr(kind().name)}
+                </Text>
+              </Tick>
+            )}
+          </Each>
+        </View>
+        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+          {tr("Only data on this computer is removed; your YouTube account isn't affected. Favorites, playlists and followed channels are kept.")}
+        </Text>
+      </Modal>
+    </>
+  );
+}
+
+/** Clear cache, with what the cache holds now. */
+function ClearCacheRow() {
+  const usage = signal("");
+  const said = signal("");
+  const measure = () => void cacheUsage().then((u) => usage.set(u));
+  measure();
+  return (
+    <SettingRow icon="broom" title={tr("Clear cache")} subtitle={said() || tr("Using {0}. Only thumbnails and temporary files created by Lumtub are cleared", usage())}>
+      <Button
+        label={tr("Clear")}
+        onPress={() =>
+          void clearCache().then((s) => {
+            said.set(s);
+            measure();
+          })
+        }
+      />
+    </SettingRow>
+  );
+}
+
+async function confirmReset(): Promise<void> {
+  const answer = await AlertDialog.show({
+    title: tr("Reset all settings?"),
+    description: tr("Playback, appearance and privacy settings will all be reset to defaults."),
+    actions: [
+      { id: "cancel", label: tr("Cancel"), role: "cancel" },
+      { id: "reset", label: tr("Reset"), role: "destructive" },
+    ],
+    closeOnEscape: true,
+  });
+  if (answer.action === "reset") await resetSettings();
+}
+
 async function confirmClear(title: string, description: string, clear: () => void): Promise<void> {
   const answer = await AlertDialog.show({
     title,

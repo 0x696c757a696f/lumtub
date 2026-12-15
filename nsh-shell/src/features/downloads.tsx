@@ -4,6 +4,7 @@ import { Downloads, type DownloadItem, type DownloadList, type VideoSummary } fr
 import { tr } from "../app/l10n";
 import { say } from "../app/say";
 import { clock } from "../app/clock";
+import { formatBytes } from "../app/local-data";
 import { Button, Icon, MENU_ITEM, Notice, space, type } from "../ui";
 
 /** How often the list is read while the page is open, in milliseconds. */
@@ -15,13 +16,6 @@ export const QUALITIES = [
   { value: "p720", label: "720p" },
   { value: "audio", label: "Audio only (m4a)" },
 ] as const;
-
-/** "1.2 MB" (lib/models.dart `formatBytes`). */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}
 
 
 function qualityLabel(value: string): string {

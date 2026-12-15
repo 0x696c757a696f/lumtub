@@ -11,7 +11,11 @@ time and memory with the Flutter app.
   resolving on the core's HTTP client, the skins as themes, the fonts and
   interface languages, and libmpv as a native component that the TSX
   controls lie over: on Windows it draws into a composition swap chain, on
-  Linux into a GTK GL area through libmpv's render API. The core is built
+  Linux into a GTK GL area through libmpv's render API. The media keys and
+  the desktop's media panel control it (SMTC on Windows, MPRIS on Linux).
+  Traffic follows the system's proxy as the Flutter app's default does
+  (`proxy.rs`): the core's client and yt-dlp take it as it is, libmpv an
+  HTTP one or the core's local SOCKS bridge. The core is built
   without its own QuickJS (`default-features = false`): NSH links one, and
   two QuickJS builds in one program bind each other's C symbols.
 - `NSH_COMMIT`: the NSH commit it builds against; `fetch-nsh.sh` checks it
@@ -36,8 +40,8 @@ drawing; the picture itself shows only in a screenshot of the screen.
 ## Not done yet
 
 - yt-dlp is the Flutter app's copy (its components folder): open Lumtub once
-  to install it. No proxy is passed to it or to mpv yet.
+  to install it. The proxy is always the system's; there is no setting to
+  turn it off or enter one yet.
 - The player is Windows and Linux only (Linux takes the system's
   `libmpv.so.2`); no macOS yet.
-- Media keys are Windows only (SMTC); no MPRIS on Linux yet. Settings has
-  only the skin, the interface language and the font so far.
+- Settings has only the skin, the interface language and the font so far.

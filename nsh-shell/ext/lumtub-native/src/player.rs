@@ -62,7 +62,6 @@ pub(crate) type Reconfigured = Box<dyn Fn(&Mpv) + Send>;
 /// The system's media controls, as the event thread updates them.
 pub(crate) trait Controls: Send + Sync {
     /// Shows [shown], when it changed.
-    #[cfg_attr(not(windows), allow(dead_code, reason = "Linux has no media controls yet"))]
     fn show(&self, shown: &Shown);
     /// The player's state changed to [state].
     fn state(&self, state: &str);
@@ -222,6 +221,9 @@ impl Running {
         if !addresses.user_agent.is_empty() {
             options.push(format!("user-agent={}", quoted(&addresses.user_agent)));
         }
+        if let Some(proxy) = &addresses.proxy {
+            options.push(format!("http-proxy={}", quoted(proxy)));
+        }
         if let Some(audio) = &addresses.audio {
             options.push(format!("audio-files-append={}", quoted(audio)));
         }
@@ -289,10 +291,7 @@ impl Running {
         }
         let _ = self.thread.join();
         // The controls' handlers hold libmpv: they go before it.
-        self.media
-            .lock()
-            .expect("lock poisoned by a panic")
-            .take();
+        self.media.lock().expect("lock poisoned by a panic").take();
         match Arc::try_unwrap(self.mpv) {
             Ok(mpv) => mpv.destroy(),
             Err(_) => log::warn!("player: libmpv still in use; left running"),

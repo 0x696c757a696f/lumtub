@@ -20,11 +20,12 @@ use nsh_core::JsonValue;
 use nsh_platform_linux::gtk4::{self as gtk, glib, prelude::*};
 use nsh_platform_linux::{ComponentContext, Components, NativeComponent};
 
+use crate::mpris::MediaControls;
 use crate::mpv::{self, Mpv, Render};
-use crate::player::{self, Emit, Running, Shown};
+use crate::player::{self, Controls, Emit, Running, Shown};
 
 /// `GL_DRAW_FRAMEBUFFER_BINDING`: the framebuffer GTK draws the area into.
-const DRAW_FRAMEBUFFER_BINDING: u32 = 0x8CA6;
+const DRAW_FRAMEBUFFER_BINDING: u32 = 0x8ca6;
 /// `GL_COLOR_BUFFER_BIT`.
 const COLOR_BUFFER_BIT: u32 = 0x4000;
 
@@ -163,9 +164,15 @@ fn native_display(area: &gtk::GLArea) -> Option<(c_int, *mut c_void)> {
     let display = WidgetExt::display(area);
     let kind = display.type_().name();
     let (param, symbol) = if kind.contains("Wayland") {
-        (mpv::RENDER_PARAM_WL_DISPLAY, c"gdk_wayland_display_get_wl_display")
+        (
+            mpv::RENDER_PARAM_WL_DISPLAY,
+            c"gdk_wayland_display_get_wl_display",
+        )
     } else if kind.contains("X11") {
-        (mpv::RENDER_PARAM_X11_DISPLAY, c"gdk_x11_display_get_xdisplay")
+        (
+            mpv::RENDER_PARAM_X11_DISPLAY,
+            c"gdk_x11_display_get_xdisplay",
+        )
     } else {
         return None;
     };
@@ -200,8 +207,7 @@ impl Player {
     fn new(context: ComponentContext) -> Player {
         let emit: Emit = Arc::new(move |name: &str, data: JsonValue| context.emit(name, data));
         let video = [("vo", "libmpv".to_owned())];
-        let running =
-            player::start(&video, Arc::clone(&emit), Box::new(|_: &Mpv| {})).map(Rc::new);
+        let running = player::start(&video, Arc::clone(&emit), Box::new(|_: &Mpv| {})).map(Rc::new);
         let area = gtk::GLArea::new();
         area.set_has_depth_buffer(false);
         area.set_has_stencil_buffer(false);
@@ -210,6 +216,9 @@ impl Player {
         let gl: Rc<RefCell<Option<Gl>>> = Rc::default();
         let waiting: Rc<Cell<Option<Option<u64>>>> = Rc::default();
         if let Some(running) = &running {
+            let controls = MediaControls::new(Arc::clone(&running.mpv));
+            *running.media.lock().expect("lock poisoned by a panic") =
+                Some(Arc::new(controls) as Arc<dyn Controls>);
             let (mpv, cell) = (Arc::clone(&running.mpv), Rc::clone(&gl));
             let (weak, queued): (Weak<Running>, _) = (Rc::downgrade(running), Rc::clone(&waiting));
             area.connect_realize(move |area| {
@@ -288,7 +297,19 @@ impl NativeComponent for Player {
     }
 
     fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {
-        if self.shown.set(name, value) || name != "source" {
+        if self.shown.set(name, value) {
+            if let Some(running) = &self.running
+                && let Some(controls) = running
+                    .media
+                    .lock()
+                    .expect("lock poisoned by a panic")
+                    .as_ref()
+            {
+                controls.show(&self.shown);
+            }
+            return;
+        }
+        if name != "source" {
             return;
         }
         let source = value

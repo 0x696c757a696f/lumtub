@@ -27,6 +27,7 @@ impl Bench {
             video: path,
             audio: None,
             user_agent: String::new(),
+            proxy: None,
         });
         Some(Playable {
             source: source as f64,

@@ -18,6 +18,8 @@ use lumtub_core::process_tree;
 use serde_json::Value;
 use tokio::io::AsyncReadExt;
 
+use crate::proxy;
+
 use crate::youtube::message;
 
 /// The longest a run may take: yt-dlp retries its extractor three times.
@@ -180,7 +182,11 @@ impl Drop for Tree {
 }
 
 /// Video `id` as yt-dlp's JSON answer. `id` was checked to be a video id.
-pub(crate) async fn info(id: &str, settings: &Settings) -> Result<Value, String> {
+pub(crate) async fn info(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+) -> Result<Value, String> {
     let missing = || {
         message(
             "yt-dlp is not installed. Open Lumtub once to install it.",
@@ -195,9 +201,12 @@ pub(crate) async fn info(id: &str, settings: &Settings) -> Result<Value, String>
     let temp = root.join("cache").join("temp");
     let _ = std::fs::create_dir_all(&temp);
 
+    let (proxy_args, proxy_env) = proxy::for_ytdlp(proxy);
     let mut command = tokio::process::Command::new(&program);
     command
+        .args(proxy_args)
         .args(arguments(id, settings, deno.as_deref(), &cache))
+        .envs(proxy_env)
         .env("PYTHONUTF8", "1")
         .env("PYTHONIOENCODING", "utf-8")
         .env("TMP", &temp)

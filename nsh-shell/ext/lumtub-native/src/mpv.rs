@@ -22,7 +22,10 @@ pub(crate) const LIBRARY: &str = "libmpv.so.2";
 
 /// `mpv_format` values used here.
 pub(crate) const FORMAT_FLAG: c_int = 3;
-#[cfg_attr(not(windows), allow(dead_code, reason = "Windows reads the swap chain"))]
+#[cfg_attr(
+    not(windows),
+    allow(dead_code, reason = "Windows reads the swap chain")
+)]
 pub(crate) const FORMAT_INT64: c_int = 4;
 pub(crate) const FORMAT_DOUBLE: c_int = 5;
 
@@ -139,7 +142,10 @@ struct Api {
     initialize: InitializeFn,
     set_option_string: SetOptionStringFn,
     set_property_string: SetPropertyStringFn,
-    #[cfg_attr(not(windows), allow(dead_code, reason = "Windows reads the swap chain"))]
+    #[cfg_attr(
+        not(windows),
+        allow(dead_code, reason = "Windows reads the swap chain")
+    )]
     get_property: GetPropertyFn,
     command: CommandFn,
     observe_property: ObservePropertyFn,
@@ -292,7 +298,10 @@ impl Mpv {
     }
 
     /// Property [name] as a 64-bit integer; none when it has no value.
-    #[cfg_attr(not(windows), allow(dead_code, reason = "Windows reads the swap chain"))]
+    #[cfg_attr(
+        not(windows),
+        allow(dead_code, reason = "Windows reads the swap chain")
+    )]
     pub(crate) fn int64(&self, name: &str) -> Option<i64> {
         let name = CString::new(name).ok()?;
         let mut value: i64 = 0;

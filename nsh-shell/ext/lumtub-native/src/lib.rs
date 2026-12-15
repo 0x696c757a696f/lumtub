@@ -6,6 +6,8 @@
 mod bench;
 mod fonts;
 mod languages;
+#[cfg(target_os = "linux")]
+mod mpris;
 #[cfg(any(windows, target_os = "linux"))]
 mod mpv;
 #[cfg(any(windows, target_os = "linux"))]
@@ -14,6 +16,7 @@ mod player;
 mod player_linux;
 #[cfg(windows)]
 mod player_windows;
+mod proxy;
 mod search;
 mod skin_theme;
 mod skins;

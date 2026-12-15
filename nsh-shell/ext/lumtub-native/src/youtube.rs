@@ -13,7 +13,7 @@ use tokio::task::AbortHandle;
 
 use crate::search::{self, MAX_QUERY, SearchPage};
 use crate::stream::{self, Playable};
-use crate::ytdlp;
+use crate::{proxy, ytdlp};
 
 /// Aborts the core's task when the call that waits for it goes away (a
 /// newer search replaced it, or its page closed), so nothing keeps running
@@ -223,6 +223,7 @@ impl YouTube {
         let (width, height) = stream::screen();
         let settings = stream::settings(width, height);
         let (mut playable, addresses) = on_core(async move {
+            let route = proxy::route().await;
             let headers: Vec<(String, String)> = quick::headers()
                 .as_object()
                 .map(|h| {
@@ -238,13 +239,19 @@ impl YouTube {
                     None
                 }
             };
-            if let Some(found) = quick {
-                return Ok(found);
-            }
-            log::info!("quick start of {id} left to yt-dlp");
-            let info = ytdlp::info(&id, &settings).await?;
-            stream::pick(&info)
-                .ok_or_else(|| message("This video has no format this player can play.", &[]))
+            let found = match quick {
+                Some(found) => found,
+                None => {
+                    log::info!("quick start of {id} left to yt-dlp");
+                    let info = ytdlp::info(&id, &settings, route.ytdlp.as_deref()).await?;
+                    stream::pick(&info).ok_or_else(|| {
+                        message("This video has no format this player can play.", &[])
+                    })?
+                }
+            };
+            let (playable, mut addresses) = found;
+            addresses.proxy = route.mpv;
+            Ok((playable, addresses))
         })
         .await?;
         playable.source = stream::keep(addresses) as f64;

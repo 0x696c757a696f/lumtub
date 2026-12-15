@@ -49,6 +49,8 @@ pub(crate) struct Addresses {
     /// None for a single file that holds both (a local test video).
     pub(crate) audio: Option<String>,
     pub(crate) user_agent: String,
+    /// libmpv's `http-proxy` for these addresses; none goes directly.
+    pub(crate) proxy: Option<String>,
 }
 
 // Read by the player, which is Windows-only so far.
@@ -160,6 +162,7 @@ pub(crate) fn pick(info: &Value) -> Option<(Playable, Addresses)> {
         video: url(video)?.to_owned(),
         audio: Some(url(audio)?.to_owned()),
         user_agent: user_agent.to_owned(),
+        proxy: None,
     };
     Some((playable, addresses))
 }
@@ -238,12 +241,14 @@ mod tests {
             video: "https://v.example/0".into(),
             audio: None,
             user_agent: String::new(),
+            proxy: None,
         });
         for n in 1..=KEPT {
             keep(Addresses {
                 video: format!("https://v.example/{n}"),
                 audio: None,
                 user_agent: String::new(),
+                proxy: None,
             });
         }
         assert!(addresses(first).is_none());

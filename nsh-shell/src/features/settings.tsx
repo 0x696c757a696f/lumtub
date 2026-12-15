@@ -171,6 +171,7 @@ import {
   useWindowBar,
   watchHidesRail,
 } from "../app/looks";
+import { glassBlur, glassClarity, glassOn, glassState, glassWhole, useGlass } from "../app/glass";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
@@ -210,6 +211,56 @@ interface Entry {
  * at the left, the chosen group's settings at the right; in a narrow
  * window the groups alone, a group opening in their place. The settings
  * this build applies have rows; the rest of a group's are still to come. */
+/** 窗口透明 (the Skins page's "Window transparency"): the switch, then
+ * while on, how clear, where, and whether to blur. */
+function GlassRows() {
+  const note = () =>
+    !glassOn()
+      ? tr("The desktop shows through the frame round the pages, as through Windows 7 glass, in the colors of any skin.")
+      : !glassState().shown
+        ? tr("This desktop cannot show what is behind a window: it needs a compositor.")
+        : glassBlur() && !glassState().blurred
+          ? tr("This desktop cannot blur what is behind; the window is only see-through.")
+          : tr("The desktop shows through the window.");
+  return (
+    <View>
+      <SwitchRow icon="browsers" title={tr("See the desktop through the window")} subtitle={note()} checked={glassOn()} onChange={(on) => useGlass({ on })} />
+      <If when={glassOn()}>
+        <SettingRow icon="drop" title={tr("Transparency")}>
+          <Picker
+            label={tr("Transparency")}
+            searchLabel={tr("Search")}
+            icon="drop"
+            items={Array.from({ length: 11 }, (_, i) => ({ value: String(i * 10), title: `${i * 10}%` }))}
+            value={String(Math.round(glassClarity() * 10) * 10)}
+            onChange={(v) => useGlass({ clarity: Number(v) / 100 })}
+          />
+        </SettingRow>
+        <SettingRow icon="frameCorners" title={tr("Where it is see-through")}>
+          <Picker
+            label={tr("Where it is see-through")}
+            searchLabel={tr("Search")}
+            icon="frameCorners"
+            items={[
+              { value: "frame", title: tr("Frame only") },
+              { value: "whole", title: tr("Whole window") },
+            ]}
+            value={glassWhole() ? "whole" : "frame"}
+            onChange={(v) => useGlass({ whole: v === "whole" })}
+          />
+        </SettingRow>
+        <SwitchRow
+          icon="sparkle"
+          title={tr("Blur what is behind")}
+          subtitle={tr("Frosted like Windows 7; where the desktop cannot blur, the window is only see-through.")}
+          checked={glassBlur()}
+          onChange={(blur) => useGlass({ blur })}
+        />
+      </If>
+    </View>
+  );
+}
+
 export function SettingsPage(props: { category?: string }) {
   const width = signal(0);
   const chosen = signal("style");
@@ -1349,6 +1400,11 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Skins")} searchLabel={tr("Search")} icon="palette" items={Skins.list().map((s) => ({ value: s.id, title: s.name }))} value={skin()} onChange={useSkin} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("See the desktop through the window"),
+          words: tr("transparent translucent glass aero acrylic mica blur frosted desktop wallpaper see-through"),
+          row: () => <GlassRows />,
         },
         {
           title: tr("Warm light"),

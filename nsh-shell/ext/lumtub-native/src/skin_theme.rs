@@ -313,10 +313,50 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         });
     out.insert("card-padding".into(), json!(card_padding));
     out.insert(
+        "glass-floor".into(),
+        json!(glass_floor(page, &[text, muted_text])),
+    );
+    out.insert(
         "veil".into(),
         json!(reading_veil(side, page, &[text, muted_text])),
     );
     Some(out)
+}
+
+/// The clearest the window's glass (窗口透明) may be, from 0.3 to 1: the
+/// lowest alpha of the page colour at which [texts] read over anything
+/// the desktop may show behind it (`glassFloor`: black to white in steps
+/// and the brightest colours).
+fn glass_floor(page: Color, texts: &[Color]) -> f64 {
+    let grey = |v: f64| Color {
+        r: v,
+        g: v,
+        b: v,
+        a: 1.0,
+    };
+    let rgb = |r: f64, g: f64, b: f64| Color { r, g, b, a: 1.0 };
+    let desktop: Vec<Color> = (0..=17)
+        .map(|i| grey(f64::from(i) * 15.0 / 255.0))
+        .chain([
+            rgb(1.0, 0.0, 0.0),
+            rgb(0.0, 1.0, 0.0),
+            rgb(0.0, 0.0, 1.0),
+            rgb(1.0, 1.0, 0.0),
+            rgb(0.0, 1.0, 1.0),
+            rgb(1.0, 0.0, 1.0),
+        ])
+        .collect();
+    (30..100)
+        .map(|step| f64::from(step) / 100.0)
+        .find(|&alpha| {
+            desktop.iter().all(|&desk| {
+                let behind = page.over(alpha, desk);
+                texts
+                    .iter()
+                    .all(|&t| contrast(t.over(1.0, behind), behind) >= TEXT_CONTRAST)
+            })
+        })
+        .unwrap_or(1.0)
 }
 
 /// How much of the page colour lies over the window's backdrop under the
@@ -754,6 +794,7 @@ mod tests {
             "topbar",
             "veil",
             "card-padding",
+            "glass-floor",
             "button-foreground",
             "primary-button-foreground",
             "chip-foreground",

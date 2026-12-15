@@ -13,6 +13,7 @@ mod extras;
 mod filters;
 mod fonts;
 mod formats;
+mod glass;
 mod home;
 mod languages;
 #[cfg(target_os = "linux")]
@@ -58,12 +59,13 @@ pub use crate::downloads::{DownloadItem, DownloadList, Downloads};
 pub use crate::extras::{Extras, SkipSegment};
 pub use crate::filters::Filters;
 pub use crate::formats::Formats;
+pub use crate::glass::{Glass, GlassState};
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::network::Network;
 pub use crate::playback::Playback;
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::shortcuts::Shortcuts;
-pub use crate::skins::{SkinName, Skins};
+pub use crate::skins::{SkinName, Skins, SurfaceEdges};
 pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitles::Subtitles;
@@ -78,6 +80,7 @@ fn native(registry: &mut Registry) {
     registry
         .module::<YouTube>()
         .module::<Skins>()
+        .module::<Glass>()
         .module::<Languages>()
         .module::<Network>()
         .module::<Downloads>()

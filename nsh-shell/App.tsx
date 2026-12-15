@@ -34,6 +34,7 @@ import { startChannelPlayback } from "./src/app/channel-playback";
 import { startExploreZones } from "./src/app/explore-zones";
 import { said } from "./src/app/say";
 import { showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
+import { glassAlpha, glassWhole, pageAt, startGlass } from "./src/app/glass";
 import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
@@ -53,6 +54,7 @@ function App() {
   void startPlaylists();
   void startNotInterested();
   void startSearches();
+  void startGlass();
   void startProgress();
   void startChannelPlayback();
   void startFilters();
@@ -136,8 +138,10 @@ function App() {
     const current = page();
     return current.name === "youtubePlaylist" ? current.playlist : undefined;
   };
-  /** The page colour over the skin's backdrop under the pages. */
-  const veiled = () => `${token("background").slice(0, 7)}${Math.round(token("veil") * 255).toString(16).padStart(2, "0")}`;
+  /** The page colour over the skin's backdrop under the pages: solid
+   * while the desktop shows through the frame only, at the glass's alpha
+   * while through the whole window. */
+  const veiled = () => (glassAlpha() < 1 ? pageAt(glassWhole() ? glassAlpha() : 1) : pageAt(token("veil")));
   const settingsGroup = () => {
     const current = page();
     return current.name === "settings" ? current.category : undefined;

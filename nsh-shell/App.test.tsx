@@ -685,3 +685,15 @@ test("the skin's title bar and menu bar open pages, and the settings hide them",
   await app.waitUntil(() => !app.shows("label:Show the menu bar"));
   expect(JSON.parse(app.storage().looks ?? "{}")).toMatchObject({ systemTitleBar: true, hideMenuBar: true });
 });
+
+test("the desktop shows through the window when asked, and the choice is kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("text:Appearance");
+  await app.press("label:See the desktop through the window");
+  await app.waitFor("text:This desktop cannot blur what is behind; the window is only see-through.");
+  await app.press("role:combobox[Where it is see-through]");
+  await app.press("role:option[Whole window]");
+  await app.waitUntil(() => JSON.parse(app.storage().glass ?? "{}").whole === true);
+  expect(JSON.parse(app.storage().glass ?? "{}")).toMatchObject({ on: true, whole: true, blur: true });
+});

@@ -47,6 +47,7 @@
       "chip-foreground": "#132a26",
       "chip-selected-foreground": "#0b1311",
       "card-padding": 8.0,
+      "glass-floor": 0.81,
       "veil": 0.25
     },
     "dark": {
@@ -91,6 +92,7 @@
       "chip-foreground": "#daf2eb",
       "chip-selected-foreground": "#0b1311",
       "card-padding": 8.0,
+      "glass-floor": 0.78,
       "veil": 0.25
     }
   }

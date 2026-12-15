@@ -1,12 +1,15 @@
 import { colorScheme, Image, type JSX, signal, type ViewStyle, View } from "nsh";
 import { Skins, type SurfaceEdges } from "lumtub-native";
 import { skin, warmNow } from "../app/appearance";
+import { glassAlpha } from "../app/glass";
 
 /** Fills drawn so far, by skin, part, appearance, warmth and size, the
  * latest used last: a page shows many boxes alike, each drawn once. */
 const fills = new Map<string, string>();
 const MAX_FILLS = 160;
 const edgeCache = new Map<string, SurfaceEdges | null>();
+/** The window's frame, which the desktop shows through with 窗口透明. */
+const FRAME_PARTS = new Set(["window", "titleBar", "menuBar", "topBar", "sideBar", "statusBar"]);
 /** How long a box keeps its old fill, stretched, while it is resized. */
 const RESIZE_SETTLE_MS = 150;
 
@@ -57,7 +60,9 @@ export function skinSurface(part: () => string) {
   let settle: ReturnType<typeof setTimeout> | undefined;
   const dark = () => colorScheme() === "dark";
   const fill = () => (part() && size().width > 0 ? fillOf(part(), dark(), size().width, size().height) : "");
-  const style = () => edgeStyle(edgesOf(part(), dark()));
+  /** How much of the frame's colour stays over the desktop behind. */
+  const see = () => (FRAME_PARTS.has(part().split(":")[0]) ? glassAlpha() : 1);
+  const style = (): ViewStyle => ({ ...edgeStyle(edgesOf(part(), dark())), ...(see() < 1 ? { backgroundColor: "transparent" } : {}) });
   const measure = (width: number, height: number) => {
     const next = { width: Math.round(width), height: Math.round(height) };
     if (next.width === size().width && next.height === size().height) return;
@@ -71,7 +76,7 @@ export function skinSurface(part: () => string) {
         <Image
           src={src()}
           accessible={false}
-          style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: "fill", borderRadius: style().borderRadius ?? radius }}
+          style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: "fill", opacity: see(), borderRadius: style().borderRadius ?? radius }}
         />
       )}
     </If>

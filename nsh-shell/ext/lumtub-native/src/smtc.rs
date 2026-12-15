@@ -36,7 +36,7 @@ pub(crate) struct MediaControls {
 }
 
 /// The largest visible window of this thread without an owner: the app's.
-fn app_window() -> Option<HWND> {
+pub(crate) fn app_window() -> Option<HWND> {
     struct Found(Option<(HWND, i64)>);
     unsafe extern "system" fn each(hwnd: HWND, data: LPARAM) -> BOOL {
         // SAFETY: `data` is the `Found` below, alive for the enumeration.

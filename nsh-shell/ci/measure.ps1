@@ -48,6 +48,32 @@ function Get-Tree([int] $RootId) {
     $ids | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }
 }
 
+# GPU use of [Ids] as Task Manager shows it: per engine type the summed
+# utilisation over one second (the busiest type is the GPU figure), and the
+# dedicated and shared GPU memory. Null where Windows has no GPU counters.
+function Get-Gpu([int[]] $Ids) {
+    try {
+        $samples = (Get-Counter -Counter '\GPU Engine(*)\Utilization Percentage', '\GPU Process Memory(*)\Dedicated Usage', '\GPU Process Memory(*)\Shared Usage' -SampleInterval 1 -MaxSamples 1 -ErrorAction Stop).CounterSamples
+    } catch {
+        return $null
+    }
+    $mine = @($samples | Where-Object { $_.InstanceName -match '^pid_(\d+)_' -and $Ids -contains [int]$Matches[1] })
+    $engines = @{}
+    foreach ($s in $mine | Where-Object { $_.Path -like '*utilization percentage' }) {
+        $type = if ($s.InstanceName -match 'engtype_(.+)$') { $Matches[1] } else { 'other' }
+        $engines[$type] = [double]($engines[$type]) + $s.CookedValue
+    }
+    $busiest = ($engines.Values | Measure-Object -Maximum).Maximum
+    $byType = [ordered]@{}
+    foreach ($name in $engines.Keys | Sort-Object) { $byType[$name] = [math]::Round($engines[$name], 1) }
+    [ordered]@{
+        percent = [math]::Round([double]$busiest, 1)
+        engines = $byType
+        dedicatedMiB = [math]::Round((($mine | Where-Object { $_.Path -like '*dedicated usage' } | Measure-Object CookedValue -Sum).Sum) / 1MB, 1)
+        sharedMiB = [math]::Round((($mine | Where-Object { $_.Path -like '*shared usage' } | Measure-Object CookedValue -Sum).Sum) / 1MB, 1)
+    }
+}
+
 function Get-Memory([int] $RootId) {
     $tree = @(Get-Tree $RootId)
     [ordered]@{
@@ -55,6 +81,7 @@ function Get-Memory([int] $RootId) {
         workingSetMiB = [math]::Round((($tree | Measure-Object WorkingSet64 -Sum).Sum) / 1MB, 1)
         privateMiB = [math]::Round((($tree | Measure-Object PrivateMemorySize64 -Sum).Sum) / 1MB, 1)
         cpuSeconds = [math]::Round((($tree | ForEach-Object { $_.TotalProcessorTime.TotalSeconds } | Measure-Object -Sum).Sum), 2)
+        gpu = Get-Gpu @($tree | ForEach-Object { $_.Id })
     }
 }
 
@@ -187,16 +214,31 @@ $result = [ordered]@{
 $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Out -Encoding utf8
 
 $i = $result.idle; $p = $result.playing
+
+# NSH's figure against Flutter's as a signed percentage; empty when either
+# is missing.
+function Get-Change($Nsh, $Flutter) {
+    if ($null -eq $Nsh -or $null -eq $Flutter -or [double]$Flutter -eq 0) { return '' }
+    $change = [math]::Round(([double]$Nsh - [double]$Flutter) / [double]$Flutter * 100, 0)
+    if ($change -gt 0) { "+$change%" } else { "$change%" }
+}
+function Get-Row([string] $Label, $Nsh, $Flutter) {
+    "| $Label | $Nsh | $Flutter | $(Get-Change $Nsh $Flutter) |"
+}
+$cpu = { param($app) if ($null -ne $app.samples.at25s -and $null -ne $app.samples.at15s) { [math]::Round($app.samples.at25s.cpuSeconds - $app.samples.at15s.cpuSeconds, 2) } }
 $rows = @(
-    "| | NSH shell | Flutter app |",
-    "|---|---|---|",
-    "| Window shown, median of 3 (ms) | $($i.nsh.windowMedianMs) | $($i.flutter.windowMedianMs) |",
-    "| Idle at 10 s, working set (MiB) | $($i.nsh.samples.at10s.workingSetMiB) | $($i.flutter.samples.at10s.workingSetMiB) |",
-    "| Idle at 10 s, private (MiB) | $($i.nsh.samples.at10s.privateMiB) | $($i.flutter.samples.at10s.privateMiB) |",
-    "| Playing at 25 s, working set (MiB) | $($p.nsh.samples.at25s.workingSetMiB) | $($p.flutter.samples.at25s.workingSetMiB) |",
-    "| Playing at 25 s, private (MiB) | $($p.nsh.samples.at25s.privateMiB) | $($p.flutter.samples.at25s.privateMiB) |",
-    "| CPU seconds from 15 s to 25 s of playing | $([math]::Round($p.nsh.samples.at25s.cpuSeconds - $p.nsh.samples.at15s.cpuSeconds, 2)) | $([math]::Round($p.flutter.samples.at25s.cpuSeconds - $p.flutter.samples.at15s.cpuSeconds, 2)) |",
-    "| App folder (MiB) | $($result.size.nshMiB) | $($result.size.flutterMiB) |"
+    "| | NSH shell | Flutter app | Change |",
+    "|---|---|---|---|",
+    (Get-Row 'Window shown, median of 3 (ms)' $i.nsh.windowMedianMs $i.flutter.windowMedianMs),
+    (Get-Row 'Idle at 10 s, working set (MiB)' $i.nsh.samples.at10s.workingSetMiB $i.flutter.samples.at10s.workingSetMiB),
+    (Get-Row 'Idle at 10 s, private (MiB)' $i.nsh.samples.at10s.privateMiB $i.flutter.samples.at10s.privateMiB),
+    (Get-Row 'Playing at 25 s, working set (MiB)' $p.nsh.samples.at25s.workingSetMiB $p.flutter.samples.at25s.workingSetMiB),
+    (Get-Row 'Playing at 25 s, private (MiB)' $p.nsh.samples.at25s.privateMiB $p.flutter.samples.at25s.privateMiB),
+    (Get-Row 'CPU seconds from 15 s to 25 s of playing' (& $cpu $p.nsh) (& $cpu $p.flutter)),
+    (Get-Row 'GPU at 25 s of playing (%, busiest engine)' $p.nsh.samples.at25s.gpu.percent $p.flutter.samples.at25s.gpu.percent),
+    (Get-Row 'GPU memory at 25 s, dedicated (MiB)' $p.nsh.samples.at25s.gpu.dedicatedMiB $p.flutter.samples.at25s.gpu.dedicatedMiB),
+    (Get-Row 'GPU memory at 25 s, shared (MiB)' $p.nsh.samples.at25s.gpu.sharedMiB $p.flutter.samples.at25s.gpu.sharedMiB),
+    (Get-Row 'App folder (MiB)' $result.size.nshMiB $result.size.flutterMiB)
 )
 $table = $rows -join "`n"
 Write-Host $table

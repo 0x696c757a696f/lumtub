@@ -31,6 +31,7 @@ mod player;
 mod player_linux;
 #[cfg(windows)]
 mod player_windows;
+mod power;
 mod proxy;
 mod recording;
 #[cfg(any(windows, target_os = "linux"))]

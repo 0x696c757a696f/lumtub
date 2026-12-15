@@ -4,7 +4,7 @@
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { platform, type Signal, signal, Storage } from "nsh";
 import { loadShortcuts, resetShortcut, savedShortcuts, setShortcut } from "./shortcuts";
-import { AudioOutput, type ConfCheck, Formats, Network, Playback, PlayerTuning, SubtitleStyle } from "lumtub-native";
+import { AudioOutput, type ConfCheck, Formats, type FormatStatus, Network, Playback, PlayerTuning, SubtitleStyle } from "lumtub-native";
 
 /** The speeds offered at first (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -29,6 +29,11 @@ export const STRATEGIES = [
   { id: "auto", name: "Smart auto (recommended)", detail: "Chosen automatically from hardware decoding support and video quality" },
   { id: "quality", name: "Quality first", detail: "Prefers resolution, frame rate and quality; software decoding allowed" },
   { id: "lowResource", name: "Low resource use first", detail: "Uses hardware decoding wherever possible to lower CPU use" },
+] as const;
+/** The playback strategies on battery (`BatteryStrategy`). */
+export const BATTERY_STRATEGIES = [
+  { id: "same", name: "Same as when plugged in", detail: "Uses the playback strategy chosen for mains power" },
+  ...STRATEGIES,
 ] as const;
 /** The codecs that may be turned off, with their names (`VideoCodec`);
  * H.264 stays on, as nothing here verified VP9 or AV1 in hardware. */
@@ -231,7 +236,13 @@ export const dnsServer = signal<string>("");
 export const certificateRoots = signal<string>("mozilla");
 export const postQuantum = signal<string>("prefer");
 export const strategy = signal<string>("auto");
+export const batteryStrategy = signal<string>("same");
+/** The codecs the user turned off; Lumtub's own choice until then
+ * (`chosenCodecs` null: VP9 and AV1 off unless decoded in hardware). */
 export const disabledCodecs = signal<string[]>([]);
+export const codecsChosen = signal(false);
+/** What decides the formats now, read again after each change. */
+export const formatStatus = signal<FormatStatus>(Formats.status());
 export const audioQuality = signal<string>("best");
 export const hdr = signal<string>("auto");
 /** mpv's `--hwdec`: "no" for software decoding. */
@@ -394,6 +405,7 @@ interface Kept {
   caRestrictCustom?: string;
   strategy?: string;
   disabledCodecs?: unknown;
+  batteryStrategy?: string;
   audioQuality?: string;
   hdr?: string;
   hwdec?: string;
@@ -481,7 +493,8 @@ function save(): void {
     caRestrict: caRestrict(),
     caRestrictCustom: caRestrictCustom(),
     strategy: strategy(),
-    disabledCodecs: disabledCodecs(),
+    disabledCodecs: codecsChosen() ? disabledCodecs() : undefined,
+    batteryStrategy: batteryStrategy(),
     audioQuality: audioQuality(),
     hdr: hdr(),
     hwdec: hwdec(),
@@ -578,7 +591,11 @@ export async function startPreferences(): Promise<void> {
   if (ids(ROOTS).includes(kept.certificateRoots ?? "")) certificateRoots.set(kept.certificateRoots!);
   if (ids(QUANTUM).includes(kept.postQuantum ?? "")) postQuantum.set(kept.postQuantum!);
   if (ids(STRATEGIES).includes(kept.strategy ?? "")) strategy.set(kept.strategy!);
-  if (Array.isArray(kept.disabledCodecs)) disabledCodecs.set(ids(CODECS).filter((c) => (kept.disabledCodecs as unknown[]).includes(c)));
+  if (Array.isArray(kept.disabledCodecs)) {
+    disabledCodecs.set(ids(CODECS).filter((c) => (kept.disabledCodecs as unknown[]).includes(c)));
+    codecsChosen.set(true);
+  }
+  if (ids(BATTERY_STRATEGIES).includes(kept.batteryStrategy ?? "")) batteryStrategy.set(kept.batteryStrategy!);
   if (ids(AUDIO_QUALITIES).includes(kept.audioQuality ?? "")) audioQuality.set(kept.audioQuality!);
   if (ids(HDR_CHOICES).includes(kept.hdr ?? "")) hdr.set(kept.hdr!);
   if (ids(DECODERS).includes(kept.hwdec ?? "")) hwdec.set(kept.hwdec!);
@@ -666,7 +683,8 @@ export async function startPreferences(): Promise<void> {
   restrictedCountries.set(Network.setRestrict(caRestrict(), caRestrictCustom()) ?? []);
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(hwdec(), scale(), deband(), normalization());
-  Formats.set(strategy(), disabledCodecs(), audioQuality(), hdr());
+  Formats.set(strategy(), batteryStrategy(), !codecsChosen(), disabledCodecs(), audioQuality(), hdr());
+  formatStatus.set(Formats.status());
   Playback.setMore(interpolation(), videoSync(), volumeMax(), cacheSeconds(), cacheMemoryMb());
   applyTuning();
   if (!PlayerTuning.adjust(picture(), audioDelayMs())) picture.set(PICTURE_KEYS.map(() => 0));
@@ -853,14 +871,26 @@ export function useSecondScale(scale: number): void {
   save();
 }
 
-/** Uses the format choices from the next video on. */
-export function useFormats(change: { strategy?: string; disabled?: string[]; audio?: string; hdr?: string }): void {
-  const next = { strategy: change.strategy ?? strategy(), disabled: change.disabled ?? disabledCodecs(), audio: change.audio ?? audioQuality(), hdr: change.hdr ?? hdr() };
-  if (!Formats.set(next.strategy, next.disabled, next.audio, next.hdr)) return;
+/** Uses the format choices from the next video on. Codecs turned off as
+ * Lumtub would go back to its own choice (`withDisabledCodecs`). */
+export function useFormats(change: { strategy?: string; battery?: string; disabled?: string[]; audio?: string; hdr?: string }): void {
+  const same = (a: string[], b: string[]) => a.length === b.length && a.every((c) => b.includes(c));
+  const chosen = change.disabled ? !same(change.disabled, Formats.automatic()) : codecsChosen();
+  const next = {
+    strategy: change.strategy ?? strategy(),
+    battery: change.battery ?? batteryStrategy(),
+    disabled: change.disabled ?? disabledCodecs(),
+    audio: change.audio ?? audioQuality(),
+    hdr: change.hdr ?? hdr(),
+  };
+  if (!Formats.set(next.strategy, next.battery, !chosen, chosen ? next.disabled : [], next.audio, next.hdr)) return;
   strategy.set(next.strategy);
-  disabledCodecs.set(next.disabled);
+  batteryStrategy.set(next.battery);
+  codecsChosen.set(chosen);
+  disabledCodecs.set(chosen ? next.disabled : []);
   audioQuality.set(next.audio);
   hdr.set(next.hdr);
+  formatStatus.set(Formats.status());
   save();
 }
 

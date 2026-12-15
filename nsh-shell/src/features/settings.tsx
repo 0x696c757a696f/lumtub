@@ -1,6 +1,6 @@
 import { appInfo, cleanup, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
-import { AudioOutput, type AudioDevice, Downloads, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
@@ -43,7 +43,9 @@ import {
   audioQuality,
   CODECS,
   DECODERS,
-  disabledCodecs,
+  formatStatus,
+  batteryStrategy,
+  BATTERY_STRATEGIES,
   HDR_CHOICES,
   hdr,
   hwdec,
@@ -440,6 +442,57 @@ function Rows(props: { entries: Entry[] }) {
 /** A setting's row (lib/widgets/settings_tiles.dart `NormalItem`): its
  * icon, name and current value or help, and its control at the right;
  * with [onPress], the whole row is a button. */
+const CODEC_NAMES: Record<string, string> = { av1: "AV1", vp9: "VP9", h264: "H.264", vp8: "VP8" };
+
+/** The rule the formats follow now (`FormatPolicy.summary`). */
+function formatRule(status: FormatStatus): string {
+  const strategyName = tr(STRATEGIES.find((s) => s.id === status.strategy)?.name ?? "");
+  const order = status.strategy === "quality" ? tr("best resolution and frame rate first") : status.order.map((c) => CODEC_NAMES[c] ?? c).join(" › ");
+  const rule = tr("Current rule: {0}, codec order {1}", strategyName, order || tr("None"));
+  return status.disabled.length === 0 ? rule : rule + tr(", disabled: {0}", status.disabled.map((c) => CODEC_NAMES[c] ?? c).join(", "));
+}
+
+/** How this device decodes AV1 and what automatic playback does about it. */
+function av1Note(status: FormatStatus): string {
+  if (status.disabled.includes("av1")) return tr("AV1 is disabled");
+  if (status.av1 > 0) return tr("Hardware decoding. Smart auto prefers AV1: the same picture in less data");
+  if (hwdec() === "no" || status.adapter) return tr("Software decoding. Smart auto avoids AV1, which costs much power on the CPU");
+  return tr("Not verified yet. Smart auto prefers other codecs until an AV1 video has played in hardware");
+}
+
+/** What the GPU decodes in hardware, codec by codec (`_DecoderStatus`). */
+function DecodingStatus() {
+  const open = signal(false);
+  const status = formatStatus;
+  const label = (height: number) => (status().adapter === null ? tr("Not verified yet") : height > 0 ? status().decoder : tr("Software decoding verified"));
+  return (
+    <View>
+      <SettingRow icon="gauge" title={tr("Decoding status")} subtitle={status().adapter ?? tr("Not detected or unreadable")} onPress={() => (formatStatus.set(Formats.status()), open.set(!open()))}>
+        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      </SettingRow>
+      <If when={open()}>
+        <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.xs }}>
+          <Each of={[["H.264", status().h264], ["VP9", status().vp9], ["AV1", status().av1]] as const}>
+            {(row) => (
+              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                <Text class="text-foreground" style={{ fontSize: type.caption }}>
+                  {tr("{0} hardware decoding", row()[0])}
+                </Text>
+                <Text class={status().adapter !== null && row()[1] > 0 ? "text-primary" : "text-muted-foreground"} style={{ fontSize: type.caption }}>
+                  {label(row()[1])}
+                </Text>
+              </View>
+            )}
+          </Each>
+          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+            {tr("The status updates only after a video in that format has played.")}
+          </Text>
+        </View>
+      </If>
+    </View>
+  );
+}
+
 export function SettingRow(props: { icon: IconName; leading?: JSX.Element; title: string; subtitle?: string; disabled?: boolean; onPress?: () => void; children?: JSX.Element }) {
   const style = () => ({ flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: compact() ? space.xs : space.sm, minHeight: rowHeight(), opacity: props.disabled ? 0.5 : 1 }) as const;
   const body = () => (
@@ -1262,18 +1315,45 @@ function entries(id: string): Entry[] {
             );
           },
         },
-        ...CODECS.map((codec) => ({
+        ...(untracked(formatStatus).hasBattery
+          ? [
+              {
+                title: tr("Playback strategy on battery"),
+                words: tr("battery power saving laptop unplugged playback strategy"),
+                row: () => {
+                  const now = () => BATTERY_STRATEGIES.find((b) => b.id === batteryStrategy()) ?? BATTERY_STRATEGIES[0];
+                  return (
+                    <SettingRow icon="lightning" title={tr("Playback strategy on battery")} subtitle={tr("{0}. Also with battery saver on; the picture follows at once, streams from the next video", tr(now().name))}>
+                      <Picker label={tr("Playback strategy on battery")} searchLabel={tr("Search")} icon="lightning" items={BATTERY_STRATEGIES.map((b) => ({ value: b.id, title: tr(b.name) }))} value={batteryStrategy()} onChange={(v) => useFormats({ battery: v })} />
+                    </SettingRow>
+                  );
+                },
+              },
+            ]
+          : []),
+        ...CODECS.map((codec, i) => ({
           title: tr("Disable {0}", codec.name),
           words: tr("video format disable video codecs"),
           row: () => (
             <SwitchRow
               icon="prohibit"
               title={tr("Disable {0}", codec.name)}
-              checked={disabledCodecs().includes(codec.id)}
-              onChange={(on) => useFormats({ disabled: on ? [...disabledCodecs(), codec.id] : disabledCodecs().filter((c) => c !== codec.id) })}
+              subtitle={i === 0 ? tr("Once disabled, no playback strategy picks that codec.") : undefined}
+              checked={formatStatus().disabled.includes(codec.id)}
+              onChange={(on) => useFormats({ disabled: on ? [...formatStatus().disabled, codec.id] : formatStatus().disabled.filter((c) => c !== codec.id) })}
             />
           ),
         })),
+        {
+          title: tr("Current rule"),
+          words: tr("Video format"),
+          row: () => <SettingRow icon="checkSquare" title={tr("Current rule")} subtitle={formatRule(formatStatus())} />,
+        },
+        {
+          title: tr("AV1 on this device"),
+          words: tr("AV1 hardware decoding"),
+          row: () => <SettingRow icon="cpu" title={tr("AV1 on this device")} subtitle={av1Note(formatStatus())} />,
+        },
         {
           title: tr("HDR videos"),
           words: tr("HDR tone mapping standard range SDR"),
@@ -1327,6 +1407,11 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Decode directly to video memory (vd-lavc-dr)")} searchLabel={tr("Search")} icon="cpu" items={DIRECT_RENDERING.map((d) => ({ value: d, title: directLabel(d) }))} value={directRendering()} onChange={(v) => useTuning({ directRendering: v as DirectRendering })} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Decoding status"),
+          words: tr("GPU current decoding mode VP9 AV1 video extensions"),
+          row: () => <DecodingStatus />,
         },
       ];
     case "subtitles":

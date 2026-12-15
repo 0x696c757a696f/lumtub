@@ -1,7 +1,7 @@
 import { cleanup, type JSX, keymap, Scroll, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { tr } from "../app/l10n";
-import { AUDIO_QUALITIES, audioQuality, CODECS, disabledCodecs, PLAY_ORDERS, type PlayOrder, playOrder, sponsorBlock, STRATEGIES, strategy, useFormats, usePlayOrder, useSwitch } from "../app/preferences";
+import { AUDIO_QUALITIES, audioQuality, CODECS, formatStatus, PLAY_ORDERS, type PlayOrder, playOrder, sponsorBlock, STRATEGIES, strategy, useFormats, usePlayOrder, useSwitch } from "../app/preferences";
 import { Button, Choice, Icon, type IconName, space, type } from "../ui";
 
 /** How the picture fills its box (lib/ui/player_controls.dart `VideoFit`),
@@ -107,7 +107,7 @@ export function MorePanel(props: { state: PanelState; actions: PanelActions; onR
   const a = props.actions;
   cleanup(keymap.bind({ escape: a.close }));
   const loopLabel = () => (s().loopA !== null && s().loopB !== null ? tr("A-B looping") : s().loopA !== null ? tr("Set point B") : tr("A-B loop"));
-  const codecs = () => disabledCodecs().map((id) => CODECS.find((c) => c.id === id)?.name ?? id).join(", ");
+  const codecs = () => formatStatus().disabled.map((id) => CODECS.find((c) => c.id === id)?.name ?? id).join(", ");
   const sleepLabel = () => (s().sleep > 0 ? tr("Sleep timer (pauses in {0} min)", s().sleep) : tr("Sleep timer"));
   const sleepValue = () => (s().sleep > 0 ? "minutes" : String(s().sleep));
   return (

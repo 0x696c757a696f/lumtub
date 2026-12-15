@@ -193,7 +193,7 @@ pub(crate) fn settings(width: u32, height: u32, chosen: u32) -> Settings {
         },
         ..Settings::default()
     };
-    crate::formats::apply(&mut settings);
+    crate::formats::apply(&mut settings, chosen);
     settings.max_height = if chosen > 0 {
         chosen
     } else {
@@ -353,7 +353,29 @@ mod tests {
 
     #[test]
     fn a_1440p_screen_is_capped_at_1080p_without_modern_hardware_decoding() {
+        let _held = crate::formats::TESTS.lock();
+        let set = |automatic| {
+            crate::formats::Formats::set(
+                "auto".into(),
+                "same".into(),
+                automatic,
+                vec![],
+                "best".into(),
+                "auto".into(),
+            )
+        };
+        assert!(set(false));
         assert_eq!(settings(2560, 1440, 0).max_height, 1080);
         assert_eq!(settings(1280, 720, 0).max_height, 720);
+        assert!(set(true));
+        let automatic = settings(2560, 1440, 0);
+        assert!(
+            automatic
+                .hardware
+                .contains(&lumtub_core::format_policy::Codec::Vp9)
+                || automatic
+                    .disabled
+                    .contains(&lumtub_core::format_policy::Codec::Vp9)
+        );
     }
 }

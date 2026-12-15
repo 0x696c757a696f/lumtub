@@ -1,15 +1,19 @@
 //! Which formats play, as the Flutter app's quality settings
 //! (lib/player_settings.dart): the playback strategy, the codecs turned
 //! off, the audio quality and the HDR choice, handed to the core's playback
-//! rules (lumtub_core::format_policy) for every video resolved after.
+//! rules (lumtub_core::format_policy) for every video resolved after, with
+//! what the GPU decodes in hardware and the strategy on battery.
 
-use lumtub_core::format_policy::Settings;
+use lumtub_core::format_policy::{Codec, Settings, Strategy};
+use lumtub_core::hw_decode::Decoders;
 use nsh_core::prelude::*;
 use serde_json::json;
 use std::sync::{OnceLock, RwLock};
 
 /// The strategies offered (`PlaybackStrategy`), the first the default.
 const STRATEGIES: [&str; 3] = ["auto", "quality", "lowResource"];
+/// The strategies on battery (`BatteryStrategy`), `same` following mains.
+const BATTERY: [&str; 4] = ["same", "auto", "quality", "lowResource"];
 /// The codecs that may be turned off. H.264 stays on: nothing verified
 /// here that VP9 or AV1 decode in hardware (`canDisableH264`).
 const CODECS: [&str; 3] = ["av1", "vp9", "vp8"];
@@ -19,6 +23,10 @@ const HDR: [&str; 3] = ["auto", "sdr", "hdr"];
 #[derive(Debug, Clone, PartialEq)]
 struct Chosen {
     strategy: &'static str,
+    battery: &'static str,
+    /// Left to Lumtub (`automaticCodecs`): VP9 and AV1 off unless decoded
+    /// in hardware; else [Chosen::disabled].
+    automatic: bool,
     disabled: Vec<&'static str>,
     audio: &'static str,
     hdr: &'static str,
@@ -28,6 +36,8 @@ impl Default for Chosen {
     fn default() -> Self {
         Self {
             strategy: STRATEGIES[0],
+            battery: BATTERY[0],
+            automatic: true,
             disabled: Vec::new(),
             audio: AUDIO[0],
             hdr: HDR[0],
@@ -40,7 +50,14 @@ fn offered(list: &[&'static str], value: &str) -> Option<&'static str> {
 }
 
 impl Chosen {
-    fn of(strategy: &str, disabled: &[String], audio: &str, hdr: &str) -> Option<Self> {
+    fn of(
+        strategy: &str,
+        battery: &str,
+        automatic: bool,
+        disabled: &[String],
+        audio: &str,
+        hdr: &str,
+    ) -> Option<Self> {
         let mut codecs = Vec::new();
         for codec in disabled {
             let codec = offered(&CODECS, codec)?;
@@ -50,6 +67,8 @@ impl Chosen {
         }
         Some(Self {
             strategy: offered(&STRATEGIES, strategy)?,
+            battery: offered(&BATTERY, battery)?,
+            automatic,
             disabled: codecs,
             audio: offered(&AUDIO, audio)?,
             hdr: offered(&HDR, hdr)?,
@@ -62,21 +81,132 @@ fn kept() -> &'static RwLock<Chosen> {
     KEPT.get_or_init(|| RwLock::new(Chosen::default()))
 }
 
-/// [settings] with the choices made in Settings.
-pub(crate) fn apply(settings: &mut Settings) {
-    let chosen = kept().read().expect("lock poisoned by a panic").clone();
+/// Held by tests that change or read the choices kept.
+#[cfg(test)]
+pub(crate) static TESTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// What the GPU decodes in hardware, asked once in the background (the
+/// driver's answer stands while the app runs); none until it answers.
+fn decoders() -> Option<&'static Decoders> {
+    static PROBED: OnceLock<Option<Decoders>> = OnceLock::new();
+    static ASKED: std::sync::Once = std::sync::Once::new();
+    ASKED.call_once(|| {
+        std::thread::spawn(|| {
+            let found = lumtub_core::hw_decode::probe().filter(|d| !d.adapter.is_empty());
+            if let Some(d) = &found {
+                log::info!(
+                    "Hardware decoding on {}: H.264 {}p, VP9 {}p, AV1 {}p",
+                    d.adapter,
+                    d.h264,
+                    d.vp9,
+                    d.av1
+                );
+            }
+            let _ = PROBED.set(found);
+        });
+    });
+    PROBED.get().and_then(Option::as_ref)
+}
+
+fn codec_name(codec: &Codec) -> String {
+    serde_json::to_value(codec)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .unwrap_or_default()
+}
+
+/// mpv's name for the hardware decoder on [adapter] (`DecoderStatus.hardware`).
+fn decoder_name(adapter: &str) -> &'static str {
+    if cfg!(windows) {
+        "d3d11va"
+    } else if cfg!(target_os = "macos") {
+        "videotoolbox"
+    } else if adapter.contains("NVDEC") {
+        "nvdec"
+    } else {
+        "vaapi"
+    }
+}
+
+/// The tallest picture each codec decodes in hardware with hardware
+/// decoding on, 1080p at least to count (`DecoderStatus.hardware`).
+fn hardware() -> Vec<(Codec, u32)> {
+    if crate::playback::settings().hwdec == "no" {
+        return Vec::new();
+    }
+    let Some(d) = decoders() else {
+        return Vec::new();
+    };
+    [
+        (Codec::H264, d.h264),
+        (Codec::Vp9, d.vp9),
+        (Codec::Av1, d.av1),
+    ]
+    .into_iter()
+    .filter(|&(_, h)| h >= 1080)
+    .collect()
+}
+
+/// The codecs Lumtub turns off (`automaticCodecs`): VP9 and AV1 unless
+/// decoded in hardware; above a chosen 1080p, which H.264 cannot reach,
+/// VP9 stays on even in software.
+fn automatic(hardware: &[Codec], chosen: u32) -> Vec<Codec> {
+    let mut off: Vec<Codec> = [Codec::Av1, Codec::Vp9]
+        .into_iter()
+        .filter(|c| !hardware.contains(c))
+        .collect();
+    if chosen > 1080 && off.len() == 2 {
+        off.retain(|&c| c != Codec::Vp9);
+    }
+    off
+}
+
+/// [settings] with the choices made in Settings, for a [chosen] cap (0
+/// for automatic quality).
+pub(crate) fn apply(settings: &mut Settings, chosen: u32) {
+    let chosen_now = kept().read().expect("lock poisoned by a panic").clone();
+    let battery = chosen_now.battery != "same" && crate::power::saving();
     let Ok(read) = serde_json::from_value::<Settings>(json!({
-        "strategy": chosen.strategy,
-        "disabled": chosen.disabled,
-        "audio": chosen.audio,
-        "hdr": chosen.hdr,
+        "strategy": if battery { chosen_now.battery } else { chosen_now.strategy },
+        "disabled": chosen_now.disabled,
+        "audio": chosen_now.audio,
+        "hdr": chosen_now.hdr,
     })) else {
         return;
     };
+    let hardware = hardware();
+    settings.hardware = hardware.iter().map(|&(c, _)| c).collect();
+    settings.hardware_heights = hardware.into_iter().collect();
     settings.strategy = read.strategy;
-    settings.disabled = read.disabled;
+    settings.battery = battery;
+    settings.disabled = if chosen_now.automatic {
+        automatic(&settings.hardware, chosen)
+    } else {
+        read.disabled
+    };
     settings.audio = read.audio;
     settings.hdr = read.hdr;
+}
+
+/// What decides the formats now ([Formats::status]).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct FormatStatus {
+    /// The strategy followed: the battery's on battery.
+    pub strategy: String,
+    /// The codecs allowed, most preferred first.
+    pub order: Vec<String>,
+    pub disabled: Vec<String>,
+    pub has_battery: bool,
+    pub on_battery: bool,
+    /// The graphics adapter, none until the GPU has answered.
+    pub adapter: Option<String>,
+    /// mpv's name for the hardware decoder used here (`d3d11va`, `vaapi`).
+    pub decoder: String,
+    /// The tallest picture each decodes in hardware, 0 for none (also with
+    /// hardware decoding off).
+    pub h264: f64,
+    pub vp9: f64,
+    pub av1: f64,
 }
 
 /// The format choices handed over from Settings.
@@ -88,47 +218,119 @@ impl Formats {
     /// Uses playback [strategy], with the [disabled] codecs left out, audio
     /// of [audio] quality and the [hdr] choice from the next video on;
     /// false, and nothing changed, when one is not offered.
-    pub fn set(strategy: String, disabled: Vec<String>, audio: String, hdr: String) -> bool {
-        let Some(chosen) = Chosen::of(&strategy, &disabled, &audio, &hdr) else {
+    pub fn set(
+        strategy: String,
+        battery: String,
+        automatic: bool,
+        disabled: Vec<String>,
+        audio: String,
+        hdr: String,
+    ) -> bool {
+        let Some(chosen) = Chosen::of(&strategy, &battery, automatic, &disabled, &audio, &hdr)
+        else {
             return false;
         };
         *kept().write().expect("lock poisoned by a panic") = chosen;
         true
+    }
+
+    /// The codecs Lumtub turns off on its own now (`automaticCodecs`).
+    pub fn automatic() -> Vec<String> {
+        let hardware: Vec<Codec> = hardware().into_iter().map(|(c, _)| c).collect();
+        automatic(&hardware, 0).iter().map(codec_name).collect()
+    }
+
+    /// What decides the formats now: the strategy followed (the battery's
+    /// on battery), the codecs allowed in order, those turned off, whether
+    /// the device has a battery and runs on it, the graphics adapter and
+    /// the tallest picture H.264, VP9 and AV1 decode in hardware (0 for
+    /// none, also with hardware decoding off), and whether the GPU has
+    /// answered yet.
+    pub fn status() -> FormatStatus {
+        let mut settings = Settings::default();
+        apply(&mut settings, 0);
+        let height =
+            |codec: Codec| f64::from(settings.hardware_heights.get(&codec).copied().unwrap_or(0));
+        FormatStatus {
+            strategy: match settings.strategy {
+                Strategy::Auto => "auto",
+                Strategy::Quality => "quality",
+                Strategy::LowResource => "lowResource",
+            }
+            .to_owned(),
+            order: settings
+                .policy()
+                .order
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
+            disabled: settings.disabled.iter().map(codec_name).collect(),
+            has_battery: crate::power::has_battery(),
+            on_battery: crate::power::saving(),
+            adapter: decoders().map(|d| d.adapter.clone()),
+            decoder: decoder_name(decoders().map_or("", |d| &d.adapter)).to_owned(),
+            h264: height(Codec::H264),
+            vp9: height(Codec::Vp9),
+            av1: height(Codec::Av1),
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lumtub_core::format_policy::{Audio, Codec, Hdr, Strategy};
+    use lumtub_core::format_policy::{Audio, Hdr};
 
     #[test]
     fn only_offered_choices_are_taken() {
-        assert!(Chosen::of("quality", &["av1".into()], "low", "sdr").is_some());
-        assert!(Chosen::of("fastest", &[], "best", "auto").is_none());
-        assert!(Chosen::of("auto", &["h264".into()], "best", "auto").is_none());
-        assert!(Chosen::of("auto", &[], "loudest", "auto").is_none());
+        let of = |strategy, battery, disabled: &[String], audio| {
+            Chosen::of(strategy, battery, false, disabled, audio, "auto")
+        };
+        assert!(of("quality", "lowResource", &["av1".into()], "low").is_some());
+        assert!(of("fastest", "same", &[], "best").is_none());
+        assert!(of("auto", "slowest", &[], "best").is_none());
+        assert!(of("auto", "same", &["h264".into()], "best").is_none());
+        assert!(of("auto", "same", &[], "loudest").is_none());
+    }
+
+    #[test]
+    fn lumtub_turns_off_what_the_gpu_does_not_decode() {
+        assert_eq!(automatic(&[], 0), vec![Codec::Av1, Codec::Vp9]);
+        assert_eq!(automatic(&[Codec::Vp9], 0), vec![Codec::Av1]);
+        assert_eq!(automatic(&[Codec::Vp9, Codec::Av1], 2160), vec![]);
+        assert_eq!(automatic(&[], 1440), vec![Codec::Av1]);
     }
 
     #[test]
     fn the_choices_reach_the_playback_rules() {
-        assert!(Formats::set(
-            "lowResource".into(),
+        let _held = TESTS.lock();
+        let set = |strategy: &str, automatic, disabled: Vec<String>, audio: &str, hdr: &str| {
+            Formats::set(
+                strategy.into(),
+                "same".into(),
+                automatic,
+                disabled,
+                audio.into(),
+                hdr.into(),
+            )
+        };
+        assert!(set(
+            "lowResource",
+            false,
             vec!["av1".into(), "vp9".into(), "av1".into()],
-            "medium".into(),
-            "hdr".into(),
+            "medium",
+            "hdr"
         ));
         let mut settings = Settings::default();
-        apply(&mut settings);
+        apply(&mut settings, 0);
         assert!(settings.strategy == Strategy::LowResource);
+        assert!(!settings.battery);
         assert_eq!(settings.disabled, vec![Codec::Av1, Codec::Vp9]);
         assert!(settings.audio == Audio::Medium);
         assert!(settings.hdr == Hdr::Hdr);
-        assert!(Formats::set(
-            "auto".into(),
-            vec![],
-            "best".into(),
-            "auto".into()
-        ));
+        assert!(set("auto", false, vec![], "best", "auto"));
+        apply(&mut settings, 0);
+        assert!(settings.disabled.is_empty());
+        assert!(set("auto", true, vec![], "best", "auto"));
     }
 }

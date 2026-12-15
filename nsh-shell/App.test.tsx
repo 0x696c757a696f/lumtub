@@ -402,7 +402,13 @@ test("quality and decoding settings reach the playback rules and are kept", asyn
   await app.waitFor("role:option[Low resource use first]");
   await app.press("role:option[Low resource use first]");
   await app.waitFor("text:Low resource use first: Uses hardware decoding wherever possible to lower CPU use");
+  await app.waitFor("text:Current rule: Low resource use first, codec order H.264 › VP8, disabled: AV1, VP9");
+  await app.waitFor("text:AV1 is disabled");
   await app.press("role:switch[Disable AV1]");
+  await app.waitFor("text:Current rule: Low resource use first, codec order H.264 › AV1 › VP8, disabled: VP9");
+  await app.waitFor("text:Not verified yet. Smart auto prefers other codecs until an AV1 video has played in hardware");
+  await app.press("label:Decoding status");
+  await app.waitFor("text:AV1 hardware decoding");
   await app.press("role:switch[Enable hardware decoding]");
   await app.waitFor("text:Hardware decoding off");
   await app.press("role:tab[Sound]");
@@ -412,7 +418,7 @@ test("quality and decoding settings reach the playback rules and are kept", asyn
   await app.waitFor("text:Current: Data saver (≤64 kbps)");
   const kept = JSON.parse(app.storage().preferences ?? "{}");
   expect(kept.strategy).toBe("lowResource");
-  expect(kept.disabledCodecs).toEqual(["av1"]);
+  expect(kept.disabledCodecs).toEqual(["vp9"]);
   expect(kept.hwdec).toBe("no");
   expect(kept.audioQuality).toBe("low");
 });

@@ -126,6 +126,7 @@ fn summary(entry: &Value) -> VideoSummary {
             .to_owned()
     };
     VideoSummary {
+        members: false,
         id: text("video_id"),
         kind: "video".to_owned(),
         title: text("title"),

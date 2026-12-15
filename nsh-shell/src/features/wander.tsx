@@ -60,6 +60,7 @@ function asVideo(pick: WanderPick): VideoSummary {
   return {
     id: pick.id,
     kind: "video",
+    members: false,
     title: pick.title,
     channel: pick.channel,
     channelId: pick.channelId,

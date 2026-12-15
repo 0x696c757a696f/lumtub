@@ -935,3 +935,18 @@ test("For you's source, refresh and Shorts are kept, and Not interested can be c
   expect([kept.feedShorts, kept.homeAutoRefresh, kept.feedSource]).toEqual(["drop", false, "local"]);
   expect(JSON.parse(app.storage().notInterested ?? "{}").videos).toEqual([]);
 });
+
+test("the religious groups' lists tick on and off, entries one by one, and members-only is kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Filters & blocking]");
+  await app.press("label:Block controversial religious groups");
+  await app.waitFor("text:Groups to block");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("On, ") && t.includes("groups blocked")));
+  await app.press("label:Hide members-only videos");
+  await app.waitUntil(() => JSON.parse(app.storage().filters ?? "{}").hideMembersOnly === true);
+  const before = JSON.parse(app.storage().filters ?? "{}");
+  expect(before.blockGroups).toBe(true);
+  await app.press("role:checkbox[Church of Almighty God]");
+  await app.waitUntil(() => (JSON.parse(app.storage().filters ?? "{}").allowedGroups ?? []).length === 1);
+});

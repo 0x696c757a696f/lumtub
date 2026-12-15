@@ -5,6 +5,7 @@
 
 mod audio_output;
 mod bench;
+mod block_lists;
 mod channel;
 mod channel_order;
 mod comments;
@@ -70,6 +71,7 @@ use nsh_core::prelude::*;
 
 pub use crate::audio_output::AudioOutput;
 pub use crate::bench::Bench;
+pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::comments::{CommentPage, CommentRow};
 pub use crate::details::WatchDetails;
@@ -117,6 +119,7 @@ fn native(registry: &mut Registry) {
         .module::<DownloadFormats>()
         .module::<Playback>()
         .module::<Filters>()
+        .module::<BlockLists>()
         .module::<Formats>()
         .module::<GraphicsCard>()
         .module::<Extras>()

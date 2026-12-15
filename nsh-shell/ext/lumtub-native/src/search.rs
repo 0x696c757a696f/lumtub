@@ -45,6 +45,8 @@ pub struct VideoSummary {
     pub views: Option<f64>,
     /// Live now.
     pub live: bool,
+    /// Only the channel's members can watch it.
+    pub members: bool,
     /// The length as a clock ("4:05"); empty for a live stream or when not
     /// given.
     pub length: String,
@@ -303,6 +305,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         Some("YoutubeTab") if crate::channel::is_channel_id(id) => {
             let followers = entry.get("channel_follower_count").and_then(Value::as_f64);
             return Some(VideoSummary {
+                members: false,
                 id: id.to_owned(),
                 kind: "channel".to_owned(),
                 title: text("title"),
@@ -320,6 +323,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         }
         Some("YoutubeTab") if is_playlist_id(id) => {
             return Some(VideoSummary {
+                members: false,
                 id: id.to_owned(),
                 kind: "playlist".to_owned(),
                 title: text("title"),
@@ -349,6 +353,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         .and_then(Value::as_f64)
         .filter(|_| !live);
     Some(VideoSummary {
+        members: entry.get("availability").and_then(Value::as_str) == Some("subscriber_only"),
         id: id.to_owned(),
         kind: "video".to_owned(),
         title: text("title"),
@@ -395,6 +400,13 @@ pub(crate) fn page(answer: &Value, language: &str) -> SearchPage {
 /// ([crate::filters]), for lists that were not opened for one channel.
 pub(crate) fn filtered(mut page: SearchPage) -> SearchPage {
     page.videos.retain(crate::filters::keep);
+    page
+}
+
+/// [filtered] for a search for [query] (`filters::keep_searched`).
+pub(crate) fn searched(mut page: SearchPage, query: &str) -> SearchPage {
+    page.videos
+        .retain(|v| crate::filters::keep_searched(v, query));
     page
 }
 

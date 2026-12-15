@@ -149,6 +149,7 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         })
         .and_then(Value::as_f64);
     Some(VideoSummary {
+        members: false,
         thumbnail: format!("https://i.ytimg.com/vi/{id}/mqdefault.jpg"),
         id,
         kind: "video".to_owned(),
@@ -237,6 +238,7 @@ mod tests {
     #[test]
     fn a_saved_entry_comes_back_as_the_video_it_was() {
         let video = VideoSummary {
+            members: false,
             id: "abcdefghijk".to_owned(),
             kind: "video".to_owned(),
             title: "t".to_owned(),
@@ -255,6 +257,7 @@ mod tests {
     #[test]
     fn longest_orders_without_a_cache_folder() {
         let video = |id: &str, seconds: f64| VideoSummary {
+            members: false,
             id: id.to_owned(),
             kind: "video".to_owned(),
             title: String::new(),

@@ -310,7 +310,7 @@ impl YouTube {
         on_core(async move {
             let body = search::request(&query, continuation.as_deref());
             let answer = innertube("search", &web_headers(), &body).await?;
-            Ok(search::filtered(search::page(&answer, &language)))
+            Ok(search::searched(search::page(&answer, &language), &query))
         })
         .await
     }
@@ -364,7 +364,7 @@ impl YouTube {
         on_core(async move {
             let body = search::request_with(&query, continuation.as_deref(), params.as_deref());
             let answer = innertube("search", &web_headers(), &body).await?;
-            Ok(search::filtered(search::page(&answer, &language)))
+            Ok(search::searched(search::page(&answer, &language), &query))
         })
         .await
     }

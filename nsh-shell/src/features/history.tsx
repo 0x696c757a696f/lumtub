@@ -1,12 +1,12 @@
 import { Image, List, signal, Text, View } from "nsh";
-import { AlertDialog, Checkbox } from "nsh/base";
+import { AlertDialog } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { formatAgo } from "../app/ago";
 import { thumbnailFor, titleFor } from "../app/dearrow";
 import { forget, forgetAll, history, HISTORY_LIMIT } from "../app/history";
 import { tr } from "../app/l10n";
 import { navigate } from "../app/nav";
-import { Button, Icon, Notice, SearchField, space, type, VideoGrid } from "../ui";
+import { Button, Icon, Notice, SearchField, space, Tick, type, VideoGrid } from "../ui";
 
 /** The width of a picture in 选择 mode, in points (16:9). */
 const PICTURE = 152;
@@ -127,19 +127,7 @@ export function HistoryPage(props: { onOpen: (video: VideoSummary) => void }) {
  * (`_SelectRow`); pressing anywhere on it ticks it. */
 function SelectRow(props: { video: VideoSummary; selected: boolean; onToggle: () => void }) {
   return (
-    <Checkbox
-      checked={props.selected}
-      accessibilityLabel={titleFor(props.video)}
-      onChange={props.onToggle}
-      class="rounded-(--radius-lg) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-      style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.xs, paddingLeft: space.sm }}
-      indicatorClass="w-[18px] h-[18px] rounded-sm border-2 border-muted-foreground checked:bg-primary checked:border-primary items-center justify-center"
-      indicator={
-        <If when={props.selected}>
-          <Icon name="check" size={14} tone="primary-foreground" />
-        </If>
-      }
-    >
+    <Tick checked={props.selected} label={titleFor(props.video)} onChange={props.onToggle}>
       <View class="bg-muted" style={{ width: PICTURE, height: (PICTURE * 9) / 16, borderRadius: 8, overflow: "hidden" }}>
         <Image src={thumbnailFor(props.video)} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </View>
@@ -151,6 +139,6 @@ function SelectRow(props: { video: VideoSummary; selected: boolean; onToggle: ()
           {props.video.channel || tr("YouTube")}
         </Text>
       </View>
-    </Checkbox>
+    </Tick>
   );
 }

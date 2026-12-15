@@ -116,6 +116,7 @@ fn summary(video: &Video, language: &str) -> Option<VideoSummary> {
     let seconds = video.duration.filter(|_| !video.live).map(f64::from);
     let views = video.view_count.map(|v| v as f64);
     Some(VideoSummary {
+        members: false,
         id: video.id.clone(),
         kind: "video".to_owned(),
         title: cut(&video.title, MAX_TEXT),

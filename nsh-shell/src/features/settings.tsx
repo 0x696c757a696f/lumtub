@@ -1,9 +1,9 @@
-import { appInfo, cleanup, type Signal, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { appInfo, cleanup, openUrl, type Signal, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Application } from "nsh/desktop";
-import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, Diagnostics, GraphicsCard, Network, type NetworkCheck, Playback, type RelayList, Relays, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { AudioOutput, type AudioDevice, type BlockEntry, type BlockGroup, BlockLists, Downloads, Formats, type FormatStatus, Diagnostics, GraphicsCard, Network, type NetworkCheck, Playback, type RelayList, Relays, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
-import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
+import { allowedEntries, blockChoices, blockedChannels, blockedKeywords, blockGroups, blockListVersion, blockStateMedia, filterFollowed, hideMembers, hideShorts, hideWatched, MIN_LENGTHS, minLength, updateBlockLists, useEntries, useFilterFollowed, useFilterSwitch, useGroup, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { forgetSearches } from "../app/searches";
@@ -194,7 +194,7 @@ import {
   useRelay,
   useRelayFallback,
 } from "../app/preferences";
-import { Button, compact, Icon, type IconName, minCardWidth, moving, Picker, rowHeight, SearchField, space, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
+import { Button, compact, Icon, type IconName, minCardWidth, moving, Picker, rowHeight, SearchField, space, Tick, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { exportFollows, importFollows } from "./follow-import";
 import { LaterPage } from "./later";
@@ -831,6 +831,150 @@ function NetworkCheckRow() {
       </If>
     </View>
   );
+}
+
+/** 屏蔽争议宗教团体 / 屏蔽国家宣传媒体 (lib/ui/pages/settings_subpages.dart
+ * `_openBlockList`): the switch, each list ticked or not, and a list's
+ * entries ticked one by one. */
+function BlockListRows(props: { media: boolean }) {
+  const open = signal(false);
+  const shown = signal("");
+  const master = () => (props.media ? blockStateMedia() : blockGroups());
+  const groups = () => (blockChoices(), BlockLists.groups(props.media ? "state-media" : "religion", language()));
+  const title = props.media ? tr("Block state propaganda media") : tr("Block controversial religious groups");
+  const onCount = () => groups().filter((g) => g.on).length;
+  const kinds = [
+    ["channel", "Channel names"],
+    ["exact", "Whole channel name"],
+    ["handle", "@handles"],
+    ["id", "Channel ids"],
+  ] as const;
+  const tip = (text: string) => (
+    <Text class="text-muted-foreground" style={{ fontSize: type.caption, paddingHorizontal: space.lg, paddingVertical: space.xs }}>
+      {text}
+    </Text>
+  );
+  return (
+    <View>
+      <SettingRow
+        icon={props.media ? "megaphone" : "prohibit"}
+        title={title}
+        subtitle={!master() ? tr("Off") : props.media ? tr("On, blocking {0} kinds of media", onCount()) : tr("On, {0} groups blocked; a search for a channel's exact name still finds it", onCount())}
+        onPress={() => open.set(!open())}
+      >
+        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      </SettingRow>
+      <If when={open()}>
+        <View style={{ paddingLeft: space.xl, paddingBottom: space.md }}>
+          <SwitchRow
+            icon={props.media ? "megaphone" : "prohibit"}
+            title={title}
+            subtitle={
+              props.media
+                ? `${tr("Channels and videos of the government propaganda outlets below are hidden from recommendations, Explore, related videos and search")}. ${tr("Only the channel name counts, so videos from other channels that repost or report on them still show. Editorially independent public broadcasters such as the BBC, NHK and PBS are not included. Searching for the exact channel name (case-sensitive) still finds them.")}`
+                : `${tr("Channels and videos of the groups below are left out of recommendations, Explore, related videos and search; other channels' reports about them, and searches for their names, are not affected")}. ${tr("Searching for a channel's exact name (letter case included; not one character more or less) still finds that channel and its videos. Followed channels still show in subscriptions.")}`
+            }
+            checked={master()}
+            onChange={(on) => useFilterSwitch(props.media ? blockStateMedia : blockGroups, on)}
+          />
+          {tip(
+            props.media
+              ? tr("The list stays on this computer. Add any channel it misses under Privacy › Blocked channels.")
+              : tr("Tap a group to see its whole list and untick entries one by one. Only channel names, @handles and channel IDs are matched, never titles or descriptions, and the list stays on this computer. To block more, use Home & search › Title keyword filter, or Privacy › Blocked channels."),
+          )}
+          <Text class="text-primary" style={{ fontSize: type.caption, paddingHorizontal: space.lg, paddingTop: space.sm }}>
+            {tr("Groups to block")}
+          </Text>
+          <Each of={groups()} key={(g: BlockGroup) => g.id}>
+            {(group) => {
+              const unticked = () => group().entries.filter((e) => allowedEntries().includes(e.key)).length;
+              const parts = () =>
+                [
+                  tr("{0} entries", group().entries.length),
+                  ...(unticked() > 0 ? [tr("{0} unticked", unticked())] : []),
+                  ...(group().notByDefault ? [tr("Not blocked by default")] : []),
+                  group()
+                    .entries.slice(0, 4)
+                    .map((e) => e.forms[0] ?? "")
+                    .join(tr(", ")),
+                ].join(" · ");
+              return (
+                <View>
+                  <View style={{ flexDirection: "row", alignItems: "center", opacity: master() ? 1 : 0.5 }}>
+                    <Tick checked={group().on} label={group().label} disabled={!master()} onChange={(on) => useGroup(group().id, on, props.media)} />
+                    <View style={{ flex: 1 }}>
+                      <SettingRow icon="caretRight" leading={<View />} title={group().label} subtitle={[...(group().note ? [tr(group().note ?? "")] : []), parts()].join("\n")} onPress={() => shown.set(shown() === group().id ? "" : group().id)}>
+                        <Icon name={shown() === group().id ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+                      </SettingRow>
+                    </View>
+                  </View>
+                  <If when={shown() === group().id}>
+                    <View style={{ paddingLeft: space.xl, paddingBottom: space.sm }}>
+                      <SwitchRow
+                        icon="prohibit"
+                        title={tr("Block this group")}
+                        subtitle={props.media ? tr('Needs "Block state propaganda media" on') : tr('Needs "Block controversial religious groups" on')}
+                        checked={group().on}
+                        onChange={(on) => useGroup(group().id, on, props.media)}
+                      />
+                      <View style={{ flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg }}>
+                        <Button label={tr("Tick all")} onPress={() => useEntries(group().entries.map((e) => e.key), true)} />
+                        <Button label={tr("Untick all")} onPress={() => useEntries(group().entries.map((e) => e.key), false)} />
+                      </View>
+                      <Each of={kinds.filter(([kind]) => group().entries.some((e) => e.kind === kind))}>
+                        {(kind) => (
+                          <View>
+                            <Text class="text-primary" style={{ fontSize: type.caption, paddingHorizontal: space.lg, paddingTop: space.sm }}>
+                              {`${tr(kind()[1])} · ${group().entries.filter((e) => e.kind === kind()[0]).length}`}
+                            </Text>
+                            <Each of={group().entries.filter((e) => e.kind === kind()[0])} key={(e: BlockEntry) => e.key}>
+                              {(entry) => (
+                                <Tick checked={!allowedEntries().includes(entry().key)} label={entry().forms[0] ?? ""} disabled={!(group().on && master())} onChange={(on) => useEntries([entry().key], on)}>
+                                  <View style={{ flexShrink: 1 }}>
+                                    <Text class="text-foreground" style={{ fontSize: type.body }}>
+                                      {entry().forms[0] ?? ""}
+                                    </Text>
+                                    <If when={entry().forms.length > 1}>
+                                      <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+                                        {entry().forms.slice(1).join(tr(", "))}
+                                      </Text>
+                                    </If>
+                                  </View>
+                                </Tick>
+                              )}
+                            </Each>
+                          </View>
+                        )}
+                      </Each>
+                      {tip(tr('"Words in titles and channel names" block wherever they appear in a title or channel name; "Channel names" only count the channel name, which must be the name or start with it; @handles and channel ids must match exactly.'))}
+                    </View>
+                  </If>
+                </View>
+              );
+            }}
+          </Each>
+          {tip(tr("A channel is blocked when its name is one of these or starts with one, followed by a space or sign."))}
+          <SettingRow
+            icon="arrowSquareOut"
+            title={tr("Suggest a channel or report a mistake")}
+            subtitle={tr("The lists are public on GitHub, and anyone can add to them. Every entry needs a public source")}
+            onPress={() => void openUrl("https://github.com/0x696c757a696f/lumtub/issues/new?template=block_list.yml")}
+          />
+        </View>
+      </If>
+    </View>
+  );
+}
+
+/** "Lists of …" for the block lists in use and one waiting (`_blockListsVersion`). */
+function blockListsVersion(): string {
+  const day = (seconds: number) => {
+    const t = new Date(seconds * 1000);
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  };
+  const { version, waiting } = blockListVersion();
+  const current = version > 0 ? day(version) : "?";
+  return waiting != null ? tr("Lists of {0}; those of {1} are used after a restart", current, day(waiting)) : tr("Lists of {0}", current);
 }
 
 /** A row whose picker sets [setting] to one of [list] (`pickFromDialog`). */
@@ -1728,6 +1872,20 @@ function entries(id: string): Entry[] {
           row: () => <SwitchRow icon="deviceMobile" title={tr("Hide all Shorts")} subtitle={tr("No Shorts in search, channels, Home or Explore")} checked={hideShorts()} onChange={useHideShorts} />,
         },
         {
+          title: tr("Block controversial religious groups"),
+          words: tr("Falun Gong Almighty God Shincheonji Unification cult heresy 法轮功 全能神 新天地 统一教"),
+          row: () => <BlockListRows media={false} />,
+        },
+        {
+          title: tr("Block state propaganda media"),
+          words: tr("CGTN CCTV RT government propaganda state media"),
+          row: () => <BlockListRows media={true} />,
+        },
+        {
+          title: tr("Update block lists automatically"),
+          row: () => <SwitchRow icon="arrowsClockwise" title={tr("Update block lists automatically")} subtitle={blockListsVersion()} checked={updateBlockLists()} onChange={(on) => useFilterSwitch(updateBlockLists, on)} />,
+        },
+        {
           title: tr("Title keyword filter"),
           words: tr("Block keywords"),
           row: () => (
@@ -1749,6 +1907,11 @@ function entries(id: string): Entry[] {
         {
           title: tr("Hide watched videos"),
           row: () => <SwitchRow icon="eyeSlash" title={tr("Hide watched videos")} subtitle={tr("Based on playback progress on this device")} checked={hideWatched()} onChange={useHideWatched} />,
+        },
+        {
+          title: tr("Hide members-only videos"),
+          words: tr("members only membership"),
+          row: () => <SwitchRow icon="eyeSlash" title={tr("Hide members-only videos")} subtitle={tr("Videos only channel members can watch are left out of lists")} checked={hideMembers()} onChange={(on) => useFilterSwitch(hideMembers, on)} />,
         },
       ];
     case "subscriptions":

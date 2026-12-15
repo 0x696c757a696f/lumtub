@@ -267,6 +267,7 @@ fn post(post: posts::Post) -> PostSummary {
         video: post.video.filter(|v| search::is_video_id(&v.id)).map(|v| {
             let seconds = v.duration.map(f64::from);
             VideoSummary {
+                members: false,
                 thumbnail: format!("https://i.ytimg.com/vi/{}/mqdefault.jpg", v.id),
                 id: v.id,
                 kind: "video".to_owned(),
@@ -404,6 +405,7 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
             }
             let views = video.views.map(|v| v as f64);
             let summary = VideoSummary {
+                members: false,
                 id: video.id.clone(),
                 kind: "video".to_owned(),
                 title: cut(&video.title),

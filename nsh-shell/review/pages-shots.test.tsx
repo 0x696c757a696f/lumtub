@@ -78,7 +78,7 @@ test("pictures of a channel's videos, posts, playlists and a playlist", async ()
 
 test("pictures of the home page with For you", async () => {
   const video = (id: string, title: string, channel: string, channelId: string) => ({
-    video: { id, kind: "video", title, channel, channelId, seconds: 600, views: 1000, live: false, length: "10:00", count: "", thumbnail: "" },
+    video: { id, kind: "video", title, channel, channelId, seconds: 600, views: 1000, live: false, members: false, length: "10:00", count: "", thumbnail: "" },
     at: Date.now(),
   });
   const history = [

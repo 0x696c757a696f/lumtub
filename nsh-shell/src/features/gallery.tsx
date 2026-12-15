@@ -4,6 +4,7 @@ import { Button, ButtonRow, Notice, SearchField, SeekBar, Spinner, VideoRow, spa
 const sample = {
   id: "aqz-KE-bpKQ",
   kind: "video",
+  members: false,
   title: "A sample video with a title long enough to wrap onto a second line in a narrow window",
   channel: "Sample channel",
   channelId: "",

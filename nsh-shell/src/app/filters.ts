@@ -2,8 +2,8 @@
 // (lib/app_preferences.dart): blocked channels, title keywords, Shorts and a
 // shortest length. The rules are applied on the Rust side (Filters.set), to
 // each list read after a change.
-import { signal, Storage } from "nsh";
-import { Filters } from "lumtub-native";
+import { type Signal, signal, Storage } from "nsh";
+import { BlockLists, type BlockListVersion, Filters } from "lumtub-native";
 
 /** The most channels blocked and keywords kept. */
 export const MAX_ITEMS = 5000;
@@ -29,6 +29,27 @@ export const hideWatched = signal(false);
 /** The Subscriptions feed goes through the rules too; blocked channels are
  * left out of it either way. */
 export const filterFollowed = signal(true);
+/** Members-only videos are left out of lists (`hideMembersOnly`). */
+export const hideMembers = signal(false);
+/** The block lists (lib/blocked_groups.dart): religious groups, state
+ * media and the other lists switched on; lists ticked or unticked against
+ * their default; entries unticked one by one (`list/slug`). */
+export const blockGroups = signal(true);
+export const blockStateMedia = signal(false);
+export const blockOtherLists = signal(true);
+export const enabledGroups = signal<string[]>([]);
+export const allowedGroups = signal<string[]>([]);
+export const allowedMedia = signal<string[]>([]);
+export const allowedEntries = signal<string[]>([]);
+/** Newer signed lists are fetched once a day (`updateBlockLists`). */
+export const updateBlockLists = signal(true);
+/** The lists in use, and a newer version waiting for a restart. */
+export const blockListVersion = signal<BlockListVersion>({ version: 0, waiting: null });
+/** How long after the start the lists are first checked, and how often after. */
+const LISTS_FIRST_MS = 8000;
+const LISTS_EVERY_MS = 3 * 60 * 60_000;
+/** Changes each time the block choices do, for views of the lists. */
+export const blockChoices = signal(0);
 
 interface Kept {
   blockedChannels?: unknown;
@@ -37,6 +58,15 @@ interface Kept {
   minDurationMinutes?: unknown;
   hideWatched?: unknown;
   filterSubscriptions?: unknown;
+  hideMembersOnly?: unknown;
+  blockGroups?: unknown;
+  blockStateMedia?: unknown;
+  blockOtherLists?: unknown;
+  enabledGroups?: unknown;
+  allowedGroups?: unknown;
+  allowedMedia?: unknown;
+  allowedEntries?: unknown;
+  updateBlockLists?: unknown;
 }
 
 /** Hands the rules to the Rust side and keeps them. */
@@ -47,9 +77,12 @@ function apply(write = true): void {
     channels.map((c) => c.name),
     blockedKeywords(),
     hideShorts(),
+    hideMembers(),
     minLength(),
     filterFollowed(),
   );
+  BlockLists.set(blockGroups(), blockStateMedia(), blockOtherLists(), enabledGroups(), allowedGroups(), allowedMedia(), allowedEntries());
+  blockChoices.set(blockChoices() + 1);
   if (!write) return;
   const kept: Kept = {
     blockedChannels: channels,
@@ -58,6 +91,15 @@ function apply(write = true): void {
     minDurationMinutes: minLength(),
     hideWatched: hideWatched(),
     filterSubscriptions: filterFollowed(),
+    hideMembersOnly: hideMembers(),
+    blockGroups: blockGroups(),
+    blockStateMedia: blockStateMedia(),
+    blockOtherLists: blockOtherLists(),
+    enabledGroups: enabledGroups(),
+    allowedGroups: allowedGroups(),
+    allowedMedia: allowedMedia(),
+    allowedEntries: allowedEntries(),
+    updateBlockLists: updateBlockLists(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -85,7 +127,30 @@ export async function startFilters(): Promise<void> {
   if (typeof kept.minDurationMinutes === "number" && MIN_LENGTHS.includes(kept.minDurationMinutes)) minLength.set(kept.minDurationMinutes);
   if (typeof kept.hideWatched === "boolean") hideWatched.set(kept.hideWatched);
   if (typeof kept.filterSubscriptions === "boolean") filterFollowed.set(kept.filterSubscriptions);
+  for (const [setting, value] of [
+    [hideMembers, kept.hideMembersOnly],
+    [blockGroups, kept.blockGroups],
+    [blockStateMedia, kept.blockStateMedia],
+    [blockOtherLists, kept.blockOtherLists],
+    [updateBlockLists, kept.updateBlockLists],
+  ] as const) {
+    if (typeof value === "boolean") setting.set(value);
+  }
+  for (const [setting, value] of [
+    [enabledGroups, kept.enabledGroups],
+    [allowedGroups, kept.allowedGroups],
+    [allowedMedia, kept.allowedMedia],
+    [allowedEntries, kept.allowedEntries],
+  ] as const) {
+    if (Array.isArray(value)) setting.set(value.filter((k): k is string => typeof k === "string" && k.length <= MAX_KEYWORD).slice(0, MAX_ITEMS));
+  }
   apply(false);
+  blockListVersion.set(BlockLists.version());
+  const check = () => {
+    if (updateBlockLists()) void BlockLists.update(false).then((v) => blockListVersion.set(v));
+  };
+  setTimeout(check, LISTS_FIRST_MS);
+  setInterval(check, LISTS_EVERY_MS);
 }
 
 export function isBlocked(id: string): boolean {
@@ -139,5 +204,27 @@ export function useHideWatched(on: boolean): void {
 
 export function useFilterFollowed(on: boolean): void {
   filterFollowed.set(on);
+  apply();
+}
+
+/** Sets one of the switches kept with the filters. */
+export function useFilterSwitch(setting: Signal<boolean>, on: boolean): void {
+  setting.set(on);
+  apply();
+}
+
+/** Ticks list [id] or not, kept as the user's own choice (`withGroup`). */
+export function useGroup(id: string, on: boolean, media: boolean): void {
+  const toggled = (list: string[], add: boolean) => (add ? [...list.filter((n) => n !== id), id] : list.filter((n) => n !== id));
+  enabledGroups.set(toggled(enabledGroups(), on));
+  const unticked = media ? allowedMedia : allowedGroups;
+  unticked.set(toggled(unticked(), !on));
+  apply();
+}
+
+/** Ticks the entries [keys] or not. */
+export function useEntries(keys: string[], ticked: boolean): void {
+  const rest = allowedEntries().filter((k) => !keys.includes(k));
+  allowedEntries.set(ticked ? rest : [...rest, ...keys].slice(0, MAX_ITEMS));
   apply();
 }

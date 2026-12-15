@@ -33,9 +33,10 @@ function valid(entry: unknown): entry is Watched {
   return typeof e?.at === "number" && typeof e.video?.id === "string" && typeof e.video.title === "string";
 }
 
-/** [video] as kept before videos had a kind, which were all videos. */
+/** [video] as kept before videos had a kind (all were videos) or said
+ * whether only members can watch them. */
 export function stored(video: VideoSummary): VideoSummary {
-  return video.kind ? video : { ...video, kind: "video" };
+  return { ...video, kind: video.kind || "video", members: video.members === true };
 }
 
 /** Reads the kept history; entries of the wrong shape are dropped. */

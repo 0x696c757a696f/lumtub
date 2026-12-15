@@ -26,6 +26,7 @@ struct Rules {
     /// Lower case.
     keywords: Vec<String>,
     hide_shorts: bool,
+    hide_members: bool,
     min_seconds: f64,
     /// The Subscriptions feed goes through the rules too; blocked channels
     /// are left out of it either way.
@@ -40,13 +41,24 @@ fn rules() -> &'static RwLock<Rules> {
 /// Whether [video] may be listed under the rules now.
 pub(crate) fn keep(video: &VideoSummary) -> bool {
     allowed(&rules().read().expect("lock poisoned by a panic"), video)
+        && !crate::block_lists::blocks(video)
+}
+
+/// [keep] for a search for [query]: a search for a channel's exact name
+/// (letter case included) still finds it and its videos.
+pub(crate) fn keep_searched(video: &VideoSummary, query: &str) -> bool {
+    allowed(&rules().read().expect("lock poisoned by a panic"), video)
+        && (!crate::block_lists::blocks(video) || {
+            let typed = query.trim();
+            !typed.is_empty() && typed == video.channel.trim()
+        })
 }
 
 /// Whether [video] of a followed channel may be in the Subscriptions feed.
 pub(crate) fn keep_followed(video: &VideoSummary) -> bool {
     let rules = rules().read().expect("lock poisoned by a panic");
     if rules.followed_too {
-        allowed(&rules, video)
+        allowed(&rules, video) && !crate::block_lists::blocks(video)
     } else {
         !blocked(&rules, video)
     }
@@ -66,6 +78,9 @@ fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
         if rules.keywords.iter().any(|k| title.contains(k.as_str())) {
             return false;
         }
+    }
+    if rules.hide_members && video.members {
+        return false;
     }
     let seconds = video.seconds.filter(|s| *s > 0.0);
     if rules.hide_shorts && !video.live {
@@ -99,14 +114,16 @@ pub struct Filters;
 impl Filters {
     /// Uses these rules from the next list on: channels blocked by
     /// [channel_ids] and, for results without an id, [channel_names];
-    /// [keywords] in titles; Shorts with [hide_shorts]; videos shorter than
-    /// [min_minutes]; the Subscriptions feed too with [followed_too]. False,
+    /// [keywords] in titles; Shorts with [hide_shorts]; members-only videos
+    /// with [hide_members]; videos shorter than [min_minutes]; the
+    /// Subscriptions feed too with [followed_too]. False,
     /// and nothing changed, for a length not offered.
     pub fn set(
         channel_ids: Vec<String>,
         channel_names: Vec<String>,
         keywords: Vec<String>,
         hide_shorts: bool,
+        hide_members: bool,
         min_minutes: f64,
         followed_too: bool,
     ) -> bool {
@@ -118,6 +135,7 @@ impl Filters {
             channel_names: texts(channel_names).collect(),
             keywords: texts(keywords).map(|k| k.to_lowercase()).collect(),
             hide_shorts,
+            hide_members,
             min_seconds: min_minutes * 60.0,
             followed_too,
         };
@@ -138,6 +156,7 @@ mod tests {
 
     fn video(title: &str, channel: &str, channel_id: &str, seconds: Option<f64>) -> VideoSummary {
         VideoSummary {
+            members: false,
             id: "dQw4w9WgXcQ".into(),
             kind: "video".into(),
             title: title.into(),
@@ -183,6 +202,16 @@ mod tests {
         assert!(!allowed(&rules, &video("Talk", "c", "UC1", Some(200.0))));
         assert!(allowed(&rules, &video("Talk", "c", "UC1", Some(900.0))));
         assert!(allowed(&rules, &video("Unknown length", "c", "UC1", None)));
+        let members = VideoSummary {
+            members: true,
+            ..video("Talk", "c", "UC1", Some(900.0))
+        };
+        assert!(allowed(&rules, &members));
+        let rules = Rules {
+            hide_members: true,
+            ..rules
+        };
+        assert!(!allowed(&rules, &members));
     }
 
     #[test]
@@ -200,7 +229,23 @@ mod tests {
 
     #[test]
     fn a_length_not_offered_is_refused() {
-        assert!(!Filters::set(vec![], vec![], vec![], false, 500.0, true));
-        assert!(!Filters::set(vec![], vec![], vec![], false, -1.0, true));
+        assert!(!Filters::set(
+            vec![],
+            vec![],
+            vec![],
+            false,
+            false,
+            500.0,
+            true
+        ));
+        assert!(!Filters::set(
+            vec![],
+            vec![],
+            vec![],
+            false,
+            false,
+            -1.0,
+            true
+        ));
     }
 }

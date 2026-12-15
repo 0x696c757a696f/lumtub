@@ -93,7 +93,7 @@ test("a channel ordered by length reads the whole tab once, then only what is ne
 
 test("for you picks from the history, says why, shuffles and hides", async () => {
   const video = (id: string, title: string, channel: string, channelId: string) => ({
-    video: { id, kind: "video", title, channel, channelId, seconds: 600, views: 1000, live: false, length: "10:00", count: "", thumbnail: "" },
+    video: { id, kind: "video", title, channel, channelId, seconds: 600, views: 1000, live: false, members: false, length: "10:00", count: "", thumbnail: "" },
     at: Date.now(),
   });
   const history = [

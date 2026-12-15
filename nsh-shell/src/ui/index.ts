@@ -10,6 +10,7 @@ export { SearchField } from "./SearchField";
 export { SeekBar } from "./SeekBar";
 export { Picker, type PickerItem } from "./Picker";
 export { Spinner } from "./Spinner";
+export { Tick } from "./Tick";
 export { forgetSkinDrawings, glassThinning, plainSkin, SKIN_GLASS_MIN, skinBackdrop, SkinDecorations, skinGlass, skinRevision, skinSurface, Surface } from "./Surface";
 export { compact, control, duration, motion, motionChoice, motionReduced, moving, pressTarget, rowHeight, slopFor, space, type } from "./tokens";
 export { VideoCard } from "./VideoCard";

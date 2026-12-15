@@ -9,9 +9,11 @@ time and memory with the Flutter app.
   (DESIGN.md).
 - `ext/lumtub-native`: the Rust the TSX imports: YouTube search and stream
   resolving on the core's HTTP client, the skins as themes, the fonts and
-  interface languages, and libmpv as a native component (Windows only for
-  now) that draws into a composition swap chain, so the TSX controls lie
-  over the picture.
+  interface languages, and libmpv as a native component that the TSX
+  controls lie over: on Windows it draws into a composition swap chain, on
+  Linux into a GTK GL area through libmpv's render API. The core is built
+  without its own QuickJS (`default-features = false`): NSH links one, and
+  two QuickJS builds in one program bind each other's C symbols.
 - `NSH_COMMIT`: the NSH commit it builds against; `fetch-nsh.sh` checks it
   out into `.nsh-src` (and with `--cli` builds the `nsh` CLI from it).
 - `.github/workflows/nsh-shell.yml`: tests, the Windows package, pictures
@@ -21,15 +23,21 @@ time and memory with the Flutter app.
 
 ```sh
 ./fetch-nsh.sh --cli
-export PATH="$PWD/.nsh-cli/bin:$PATH"
+export PATH="$PWD/.nsh-src/target/release:$PATH"
 nsh check && nsh test App.test.tsx
 nsh package --target windows   # then put libmpv-2.dll beside Lumtub.exe
 ```
+
+The pictures of a playing video need a real window and a video file:
+`LUMTUB_NSH_BENCH_VIDEO=<file> nsh test review/playing.test.tsx --target linux`
+(under `xvfb-run` without a display). Its screenshots show NSH's own
+drawing; the picture itself shows only in a screenshot of the screen.
 
 ## Not done yet
 
 - yt-dlp is the Flutter app's copy (its components folder): open Lumtub once
   to install it. No proxy is passed to it or to mpv yet.
-- The player is Windows only.
-- Media keys (SMTC) are Windows only, like the player. Settings has only the
-  skin, the interface language and the font so far.
+- The player is Windows and Linux only (Linux takes the system's
+  `libmpv.so.2`); no macOS yet.
+- Media keys are Windows only (SMTC); no MPRIS on Linux yet. Settings has
+  only the skin, the interface language and the font so far.

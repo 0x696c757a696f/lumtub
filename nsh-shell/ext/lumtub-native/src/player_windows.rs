@@ -1,38 +1,19 @@
-//! `lumtub.player`, the video player as a native component on Windows,
-//! with the options the Flutter app plays with (gpu-next on Direct3D 11,
-//! hardware decoding with software fallback, the buffer of PERFORMANCE.md).
+//! The player's picture on Windows: libmpv draws into a swap chain made
+//! for composition (`d3d11-output-mode=composition`, its
+//! `display-swapchain`), which the component shows as its composition
+//! visual. NSH stacks it in order with what it draws, so the player's
+//! controls and anything else drawn after the view (menus, dialogs) lie
+//! over the picture, as in the Flutter app, where a child window would
+//! cover them. The swap chain is sized to the view in pixels
+//! (`d3d11-composition-size`). The system's media controls are SMTC
+//! (`smtc.rs`).
 //!
-//! libmpv draws into a swap chain made for composition
-//! (`d3d11-output-mode=composition`, its `display-swapchain`), which the
-//! component shows as its composition visual: NSH stacks it in order with
-//! what it draws, so the player's controls and anything else drawn after
-//! the view (menus, dialogs) lie over the picture, as in the Flutter app,
-//! where a child window would cover them. The swap chain is sized to the
-//! view in pixels (`d3d11-composition-size`).
-//!
-//! Props: `source`, the number of a video resolved by `YouTube.resolve` or
-//! `Bench.video` (null stops); `title`, `channel` and `thumbnail`, what the
-//! system's media controls show (`smtc.rs`). Commands: `toggle`, `seek` (`{seconds}`),
-//! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `speed` (`{value}`).
-//! Events: `state` (`{state, message?}`) and `progress` (`{position,
-//! duration, buffered, time, length}`, `time` and `length` as clocks,
-//! "1:02", at most four times a second).
-//!
-//! States follow REQUIREMENTS.md section 2: idle, loading, buffering,
-//! playing, paused, seeking, ended, error. Each `loadfile` starts a new
-//! generation; the end of an earlier file (mpv reports the one it replaced
-//! as stopped) never changes the state of the current one.
-//!
-//! Release order (REQUIREMENTS.md section 1): the event thread is told to
-//! stop and waited for (at most [STOP_WAIT]), then libmpv is destroyed with
-//! its video output, then the visuals and the swap chain the component
-//! still holds.
+//! Release order: libmpv (see `player.rs`), with its video output, then the
+//! visuals and the swap chain the component still holds.
 
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
-use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use nsh_core::JsonValue;
 use nsh_platform_windows::windows::Win32::Graphics::DirectComposition::{
@@ -42,34 +23,9 @@ use nsh_platform_windows::windows::Win32::Graphics::DirectComposition::{
 use nsh_platform_windows::windows::Win32::Graphics::Dxgi::IDXGISwapChain1;
 use nsh_platform_windows::windows::core::{IUnknown, Interface};
 use nsh_platform_windows::{ComponentContext, Components, NativeComponent, Placement};
-use serde_json::json;
 
-use crate::mpv::{self, Mpv};
-use crate::search::clock;
-use crate::smtc::{MediaControls, Shown};
-use crate::stream;
-
-/// How long dropping the player waits for its event thread.
-const STOP_WAIT: Duration = Duration::from_secs(3);
-
-/// The shortest time between two `progress` events.
-const PROGRESS_EVERY: Duration = Duration::from_millis(250);
-
-/// Tags of the observed properties.
-const PAUSE: u64 = 1;
-const TIME: u64 = 2;
-const DURATION: u64 = 3;
-const CACHE_WAIT: u64 = 4;
-const SEEKING: u64 = 5;
-const EOF: u64 = 6;
-const CACHE_TIME: u64 = 7;
-
-/// How often the media controls' timeline moves.
-const TIMELINE_EVERY: Duration = Duration::from_secs(1);
-
-/// The system's media controls, made on the UI thread once the window
-/// shows, updated from the event thread.
-type Media = Arc<Mutex<Option<Arc<MediaControls>>>>;
+use crate::player::{self, Controls, Emit, Running, Shown};
+use crate::smtc::MediaControls;
 
 /// The swap chain's size before the view is placed: mpv needs one to
 /// start its video output.
@@ -132,18 +88,6 @@ impl Drop for Handoff {
     }
 }
 
-struct Running {
-    mpv: Arc<Mpv>,
-    stop: Arc<AtomicBool>,
-    thread: JoinHandle<()>,
-    finished: mpsc::Receiver<()>,
-    /// The generation of the file playing; events of earlier ones are
-    /// dropped.
-    generation: Arc<AtomicU64>,
-    handoff: Arc<Handoff>,
-    media: Media,
-}
-
 /// The visuals the picture shows in: `outer` clips to what the view's
 /// ancestors leave visible, `inner` holds the swap chain, placed and
 /// clipped to the view's rounded corners.
@@ -154,8 +98,9 @@ struct Visuals {
 }
 
 struct Player {
-    context: ComponentContext,
+    emit: Emit,
     running: Option<Running>,
+    handoff: Arc<Handoff>,
     visuals: Option<Visuals>,
     swap: Option<IDXGISwapChain1>,
     /// The size last asked of mpv, in pixels.
@@ -166,10 +111,37 @@ struct Player {
 
 impl Player {
     fn new(context: ComponentContext) -> Player {
-        let running = start(&context);
+        let emit: Emit = {
+            let context = context.clone();
+            Arc::new(move |name: &str, data: JsonValue| context.emit(name, data))
+        };
+        let handoff = Arc::new(Handoff::default());
+        let reconfigured = {
+            let handoff = Arc::clone(&handoff);
+            let last = AtomicUsize::new(0);
+            Box::new(move |mpv: &crate::mpv::Mpv| {
+                let address = mpv.int64("display-swapchain").unwrap_or(0) as usize;
+                if address != 0 && last.swap(address, Ordering::Relaxed) != address {
+                    handoff.offer(address);
+                    context.redraw();
+                }
+            })
+        };
+        let video = [
+            ("vo", "gpu-next".to_owned()),
+            ("gpu-api", "d3d11".to_owned()),
+            ("gpu-context", "d3d11".to_owned()),
+            ("d3d11-output-mode", "composition".to_owned()),
+            (
+                "d3d11-composition-size",
+                format!("{}x{}", FIRST_SIZE.0, FIRST_SIZE.1),
+            ),
+        ];
+        let running = player::start(&video, Arc::clone(&emit), reconfigured);
         Player {
-            context,
+            emit,
             running,
+            handoff,
             visuals: None,
             swap: None,
             asked: FIRST_SIZE,
@@ -178,36 +150,10 @@ impl Player {
         }
     }
 
-    fn state(&self, state: &str, message: Option<&str>) {
-        self.context
-            .emit("state", json!({"state": state, "message": message}));
-    }
-
     fn play(&mut self, source: Option<u64>) {
-        let Some(running) = &self.running else {
-            self.state("error", Some("libmpv-2.dll"));
-            return;
-        };
-        running.generation.fetch_add(1, Ordering::SeqCst);
-        let Some(number) = source else {
-            running.mpv.command(&["stop"]);
-            self.state("idle", None);
-            return;
-        };
-        let Some(addresses) = stream::addresses(number) else {
-            self.state("error", Some("This video has to be opened again."));
-            return;
-        };
-        let mut options = format!("user-agent={}", quoted(&addresses.user_agent));
-        if let Some(audio) = &addresses.audio {
-            options.push_str(&format!(",audio-files-append={}", quoted(audio)));
-        }
-        self.state("loading", None);
-        if !running
-            .mpv
-            .command(&["loadfile", &addresses.video, "replace", "-1", &options])
-        {
-            self.state("error", Some("The video could not be opened."));
+        match &self.running {
+            Some(running) => running.play(source),
+            None => player::missing(&self.emit),
         }
     }
 
@@ -216,7 +162,8 @@ impl Player {
         let Some(running) = &self.running else { return };
         let mut media = running.media.lock().expect("lock poisoned by a panic");
         if media.is_none() {
-            *media = MediaControls::new(Arc::clone(&running.mpv)).map(Arc::new);
+            *media = MediaControls::new(Arc::clone(&running.mpv))
+                .map(|controls| Arc::new(controls) as Arc<dyn Controls>);
         }
         if let Some(controls) = media.as_ref() {
             controls.show(&self.shown);
@@ -225,8 +172,7 @@ impl Player {
 
     /// Shows the swap chain mpv made last, when there is a new one.
     fn adopt_swap_chain(&mut self) {
-        let Some(running) = &self.running else { return };
-        let Some(swap) = running.handoff.take() else {
+        let Some(swap) = self.handoff.take() else {
             return;
         };
         if let Some(visuals) = &self.visuals {
@@ -297,230 +243,6 @@ impl Player {
     }
 }
 
-/// [value] as one value of an mpv option list: `%length%` quoting keeps
-/// commas and equals signs in addresses from splitting it.
-fn quoted(value: &str) -> String {
-    format!("%{}%{value}", value.len())
-}
-
-/// Creates libmpv and its event thread; none when libmpv is missing or
-/// refuses to start.
-fn start(context: &ComponentContext) -> Option<Running> {
-    let mpv = Mpv::new()?;
-    let options: [(&str, String); 22] = [
-        ("vo", "gpu-next".into()),
-        ("gpu-api", "d3d11".into()),
-        ("gpu-context", "d3d11".into()),
-        ("d3d11-output-mode", "composition".into()),
-        (
-            "d3d11-composition-size",
-            format!("{}x{}", FIRST_SIZE.0, FIRST_SIZE.1),
-        ),
-        ("hwdec", "auto-safe".into()),
-        ("keep-open", "yes".into()),
-        ("cache", "yes".into()),
-        ("cache-secs", "60".into()),
-        ("demuxer-max-bytes", "100MiB".into()),
-        ("cache-on-disk", "no".into()),
-        ("ytdl", "no".into()),
-        ("config", "no".into()),
-        ("load-scripts", "no".into()),
-        ("osc", "no".into()),
-        ("osd-level", "0".into()),
-        ("input-default-bindings", "no".into()),
-        ("input-vo-keyboard", "no".into()),
-        ("input-cursor", "no".into()),
-        ("cursor-autohide", "no".into()),
-        ("terminal", "no".into()),
-        ("network-timeout", "20".into()),
-    ];
-    for (name, value) in &options {
-        if !mpv.option(name, value) {
-            log::warn!("player: mpv refused option {name}");
-        }
-    }
-    if !mpv.initialize() {
-        log::warn!("player: mpv did not initialise");
-        mpv.destroy();
-        return None;
-    }
-    mpv.observe(PAUSE, "pause", mpv::FORMAT_FLAG);
-    mpv.observe(TIME, "time-pos", mpv::FORMAT_DOUBLE);
-    mpv.observe(DURATION, "duration", mpv::FORMAT_DOUBLE);
-    mpv.observe(CACHE_WAIT, "paused-for-cache", mpv::FORMAT_FLAG);
-    mpv.observe(SEEKING, "seeking", mpv::FORMAT_FLAG);
-    mpv.observe(EOF, "eof-reached", mpv::FORMAT_FLAG);
-    mpv.observe(CACHE_TIME, "demuxer-cache-time", mpv::FORMAT_DOUBLE);
-    let mpv = Arc::new(mpv);
-    let stop = Arc::new(AtomicBool::new(false));
-    let generation = Arc::new(AtomicU64::new(0));
-    let handoff = Arc::new(Handoff::default());
-    let media: Media = Arc::new(Mutex::new(None));
-    let (done, finished) = mpsc::channel();
-    let thread = {
-        let (mpv, stop, generation, handoff, media, context) = (
-            Arc::clone(&mpv),
-            Arc::clone(&stop),
-            Arc::clone(&generation),
-            Arc::clone(&handoff),
-            Arc::clone(&media),
-            context.clone(),
-        );
-        std::thread::Builder::new()
-            .name("lumtub-mpv-events".into())
-            .spawn(move || {
-                events(&mpv, &stop, &generation, &handoff, &media, &context);
-                let _ = done.send(());
-            })
-            .ok()?
-    };
-    Some(Running {
-        mpv,
-        stop,
-        thread,
-        finished,
-        generation,
-        handoff,
-        media,
-    })
-}
-
-/// What the event thread knows of the current file.
-#[derive(Default)]
-struct Seen {
-    generation: u64,
-    paused: bool,
-    waiting: bool,
-    seeking: bool,
-    ended: bool,
-    loaded: bool,
-    position: f64,
-    duration: f64,
-    buffered: f64,
-    last_state: &'static str,
-    last_progress: Option<Instant>,
-    last_timeline: Option<Instant>,
-}
-
-impl Seen {
-    fn state(&self) -> &'static str {
-        match () {
-            _ if !self.loaded => "loading",
-            _ if self.ended => "ended",
-            _ if self.seeking => "seeking",
-            _ if self.waiting => "buffering",
-            _ if self.paused => "paused",
-            _ => "playing",
-        }
-    }
-}
-
-/// Reads libmpv's events until told to stop, turning them into the
-/// component's events, and hands each new swap chain to the UI thread.
-fn events(
-    mpv: &Mpv,
-    stop: &AtomicBool,
-    generation: &AtomicU64,
-    handoff: &Handoff,
-    media: &Media,
-    context: &ComponentContext,
-) {
-    let controls = || media.lock().expect("lock poisoned by a panic").clone();
-    let mut seen = Seen::default();
-    let mut swap_chain = 0;
-    while !stop.load(Ordering::SeqCst) {
-        let Some(event) = mpv.wait(0.5) else { continue };
-        let now = generation.load(Ordering::SeqCst);
-        if now != seen.generation {
-            seen = Seen {
-                generation: now,
-                ..Seen::default()
-            };
-        }
-        match event.event_id {
-            mpv::EVENT_SHUTDOWN => break,
-            mpv::EVENT_VIDEO_RECONFIG => {
-                let address = mpv.int64("display-swapchain").unwrap_or(0) as usize;
-                if address != 0 && address != swap_chain {
-                    swap_chain = address;
-                    handoff.offer(address);
-                    context.redraw();
-                }
-                continue;
-            }
-            mpv::EVENT_FILE_LOADED => seen.loaded = true,
-            mpv::EVENT_END_FILE if !event.data.is_null() => {
-                // SAFETY: an END_FILE event carries an mpv_event_end_file.
-                let end = unsafe { &*(event.data as *const mpv::EventEndFile) };
-                if end.reason == mpv::END_FILE_ERROR {
-                    context.emit(
-                        "state",
-                        json!({"state": "error", "message": "The video stopped with an error. Try again."}),
-                    );
-                    seen.last_state = "error";
-                }
-                // Other ends are the file a new one replaced: stale.
-                continue;
-            }
-            mpv::EVENT_PROPERTY_CHANGE if !event.data.is_null() => {
-                // SAFETY: a PROPERTY_CHANGE event carries an mpv_event_property.
-                let property = unsafe { &*(event.data as *const mpv::EventProperty) };
-                let flag = mpv::property_flag(property);
-                let number = mpv::property_double(property);
-                match event.reply_userdata {
-                    PAUSE => seen.paused = flag.unwrap_or(false),
-                    CACHE_WAIT => seen.waiting = flag.unwrap_or(false),
-                    SEEKING => seen.seeking = flag.unwrap_or(false),
-                    EOF => seen.ended = flag.unwrap_or(false),
-                    TIME => seen.position = number.unwrap_or(0.0),
-                    DURATION => seen.duration = number.unwrap_or(0.0),
-                    CACHE_TIME => seen.buffered = number.unwrap_or(0.0),
-                    _ => {}
-                }
-            }
-            _ => continue,
-        }
-        if seen.last_state == "error" {
-            continue;
-        }
-        let state = seen.state();
-        if state != seen.last_state {
-            seen.last_state = state;
-            context.emit("state", json!({"state": state}));
-            if let Some(controls) = controls() {
-                controls.state(state);
-            }
-        }
-        let due = seen
-            .last_progress
-            .is_none_or(|at| at.elapsed() >= PROGRESS_EVERY);
-        let timeline_due = seen
-            .last_timeline
-            .is_none_or(|at| at.elapsed() >= TIMELINE_EVERY);
-        if timeline_due
-            && seen.loaded
-            && seen.duration > 0.0
-            && let Some(controls) = controls()
-        {
-            seen.last_timeline = Some(Instant::now());
-            controls.timeline(seen.position, seen.duration);
-        }
-        if due && seen.loaded {
-            seen.last_progress = Some(Instant::now());
-            context.emit(
-                "progress",
-                json!({
-                    "position": seen.position,
-                    "duration": seen.duration,
-                    "buffered": seen.buffered.max(seen.position),
-                    "time": clock(seen.position),
-                    "length": clock(seen.duration),
-                }),
-            );
-        }
-    }
-}
-
 impl NativeComponent for Player {
     fn composed(&self) -> bool {
         true
@@ -572,19 +294,7 @@ impl NativeComponent for Player {
     }
 
     fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {
-        let text = || {
-            value
-                .and_then(JsonValue::as_str)
-                .map(|t| t.chars().take(300).collect::<String>())
-                .unwrap_or_default()
-        };
-        match name {
-            "title" => self.shown.title = text(),
-            "channel" => self.shown.channel = text(),
-            "thumbnail" => self.shown.thumbnail = text(),
-            _ => {}
-        }
-        if name == "source" {
+        if !self.shown.set(name, value) && name == "source" {
             let source = value
                 .and_then(JsonValue::as_f64)
                 .filter(|n| n.is_finite() && *n >= 1.0 && n.fract() == 0.0)
@@ -594,45 +304,8 @@ impl NativeComponent for Player {
     }
 
     fn command(&mut self, name: &str, args: &JsonValue) {
-        let Some(running) = &self.running else { return };
-        let number = |key: &str| {
-            args.get(key)
-                .and_then(JsonValue::as_f64)
-                .filter(|n| n.is_finite())
-        };
-        match name {
-            "toggle" => {
-                running.mpv.command(&["cycle", "pause"]);
-            }
-            "seek" => {
-                if let Some(seconds) = number("seconds").filter(|s| *s >= 0.0) {
-                    // A new seek replaces a pending one inside mpv.
-                    running
-                        .mpv
-                        .command(&["seek", &format!("{seconds:.3}"), "absolute"]);
-                }
-            }
-            "volume" => {
-                if let Some(value) = number("value") {
-                    running
-                        .mpv
-                        .set_property("volume", &format!("{:.0}", value.clamp(0.0, 100.0)));
-                }
-            }
-            "mute" => {
-                let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
-                running
-                    .mpv
-                    .set_property("mute", if on { "yes" } else { "no" });
-            }
-            "speed" => {
-                if let Some(value) = number("value") {
-                    running
-                        .mpv
-                        .set_property("speed", &format!("{:.2}", value.clamp(0.25, 4.0)));
-                }
-            }
-            _ => log::debug!("player: unknown command {name}"),
+        if let Some(running) = &self.running {
+            running.command(name, args);
         }
     }
 }
@@ -640,25 +313,7 @@ impl NativeComponent for Player {
 impl Drop for Player {
     fn drop(&mut self) {
         if let Some(running) = self.running.take() {
-            running.stop.store(true, Ordering::SeqCst);
-            running.mpv.wakeup();
-            if running.finished.recv_timeout(STOP_WAIT).is_ok() {
-                let _ = running.thread.join();
-                // The controls' handlers hold libmpv: they go before it.
-                running
-                    .media
-                    .lock()
-                    .expect("lock poisoned by a panic")
-                    .take();
-                match Arc::try_unwrap(running.mpv) {
-                    Ok(mpv) => mpv.destroy(),
-                    Err(_) => log::warn!("player: libmpv still in use; left running"),
-                }
-            } else {
-                // The thread is stuck inside libmpv: leave the handle to it
-                // rather than destroy what it is using.
-                log::warn!("player: the event thread did not stop in time");
-            }
+            running.stop();
         }
         if let Some(visuals) = self.visuals.take() {
             // SAFETY: a plain call on a live visual, on its thread.

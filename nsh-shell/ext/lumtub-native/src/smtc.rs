@@ -23,17 +23,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, HSTRING, factory};
 
 use crate::mpv::Mpv;
+use crate::player::{Controls, Shown};
 
 /// 100-nanosecond ticks in a second, WinRT's `TimeSpan` unit.
 const TICKS: f64 = 10_000_000.0;
-
-/// What the controls show of the video.
-#[derive(Debug, Default, Clone, PartialEq)]
-pub(crate) struct Shown {
-    pub(crate) title: String,
-    pub(crate) channel: String,
-    pub(crate) thumbnail: String,
-}
 
 /// The system's media controls for one player.
 pub(crate) struct MediaControls {
@@ -139,9 +132,11 @@ impl MediaControls {
             shown: Mutex::new(Shown::default()),
         })
     }
+}
 
+impl Controls for MediaControls {
     /// Shows `shown`, when it changed.
-    pub(crate) fn show(&self, shown: &Shown) {
+    fn show(&self, shown: &Shown) {
         let mut last = self.shown.lock().expect("lock poisoned by a panic");
         if *last == *shown {
             return;
@@ -165,7 +160,7 @@ impl MediaControls {
     }
 
     /// The player's state (REQUIREMENTS.md section 2) as the controls'.
-    pub(crate) fn state(&self, state: &str) {
+    fn state(&self, state: &str) {
         let status = match state {
             "playing" | "buffering" | "seeking" => MediaPlaybackStatus::Playing,
             "paused" => MediaPlaybackStatus::Paused,
@@ -177,7 +172,7 @@ impl MediaControls {
     }
 
     /// Where the video is, for the flyout's timeline.
-    pub(crate) fn timeline(&self, position: f64, duration: f64) {
+    fn timeline(&self, position: f64, duration: f64) {
         let update = || -> windows::core::Result<()> {
             let timeline = SystemMediaTransportControlsTimelineProperties::new()?;
             timeline.SetStartTime(span(0.0))?;

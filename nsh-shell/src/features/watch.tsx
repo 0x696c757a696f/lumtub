@@ -11,7 +11,7 @@ type PlayerState = "idle" | "loading" | "buffering" | "playing" | "paused" | "se
 
 /** libmpv as a layer of the window (`ext/lumtub-native/src/player.rs`):
  * what is drawn after it, the controls here, lies over the picture.
- * Windows only for now. */
+ * Windows and Linux for now. */
 const Player = nativeComponent<
   { source: number | null; title: string; channel: string; thumbnail: string },
   {
@@ -46,7 +46,7 @@ export function WatchPage(props: { target: WatchTarget }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <If when={platform.os === "windows"} else={<Notice icon="warningCircle" title={tr("Playback failed: {0}", platform.os)} />}>
+      <If when={platform.os === "windows" || platform.os === "linux"} else={<Notice icon="warningCircle" title={tr("Playback failed: {0}", platform.os)} />}>
         <If
           when={!playable.error()}
           else={

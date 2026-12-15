@@ -1,19 +1,28 @@
-//! libmpv, loaded at run time from the app's own folder (`libmpv-2.dll`
-//! beside the executable, the LGPL build Lumtub ships), with the few
-//! client API calls the player uses. Every call goes through [Mpv], which
-//! owns the handle: it is destroyed once, after the event thread that
-//! reads it has stopped (see `player.rs`).
+//! libmpv, loaded at run time, with the few client and render API calls the
+//! player uses. On Windows it is `libmpv-2.dll` beside the executable (the
+//! LGPL build Lumtub ships); on Linux `libmpv.so.2` from the package's own
+//! libraries or the system. Every call goes through [Mpv], which owns the
+//! handle: it is destroyed once, after the event thread that reads it has
+//! stopped (see `player.rs`).
 
 use std::ffi::{CString, c_char, c_int, c_void};
 use std::sync::OnceLock;
 
+#[cfg(windows)]
 use windows_sys::Win32::System::LibraryLoader::{
     GetProcAddress, LOAD_LIBRARY_SEARCH_APPLICATION_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
     LoadLibraryExW,
 };
 
+/// The library's file name, as the player's error names it.
+#[cfg(windows)]
+pub(crate) const LIBRARY: &str = "libmpv-2.dll";
+#[cfg(not(windows))]
+pub(crate) const LIBRARY: &str = "libmpv.so.2";
+
 /// `mpv_format` values used here.
 pub(crate) const FORMAT_FLAG: c_int = 3;
+#[cfg_attr(not(windows), allow(dead_code, reason = "Windows reads the swap chain"))]
 pub(crate) const FORMAT_INT64: c_int = 4;
 pub(crate) const FORMAT_DOUBLE: c_int = 5;
 
@@ -52,6 +61,52 @@ pub(crate) struct EventEndFile {
     pub(crate) playlist_entry_id: i64,
 }
 
+#[cfg(not(windows))]
+/// `mpv_render_param`: a parameter of the render API.
+#[repr(C)]
+pub(crate) struct RenderParam {
+    pub(crate) kind: c_int,
+    pub(crate) data: *mut c_void,
+}
+
+/// `mpv_render_param_type` values used here.
+#[cfg(not(windows))]
+pub(crate) const RENDER_PARAM_INVALID: c_int = 0;
+#[cfg(not(windows))]
+pub(crate) const RENDER_PARAM_API_TYPE: c_int = 1;
+#[cfg(not(windows))]
+pub(crate) const RENDER_PARAM_OPENGL_INIT_PARAMS: c_int = 2;
+#[cfg(not(windows))]
+pub(crate) const RENDER_PARAM_OPENGL_FBO: c_int = 3;
+#[cfg(not(windows))]
+pub(crate) const RENDER_PARAM_FLIP_Y: c_int = 4;
+#[cfg(not(windows))]
+pub(crate) const RENDER_PARAM_X11_DISPLAY: c_int = 8;
+#[cfg(not(windows))]
+pub(crate) const RENDER_PARAM_WL_DISPLAY: c_int = 9;
+
+#[cfg(not(windows))]
+/// The address of OpenGL function `name` for libmpv's render API.
+pub(crate) type GlProcAddress = unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_void;
+
+#[cfg(not(windows))]
+/// `mpv_opengl_init_params`.
+#[repr(C)]
+pub(crate) struct OpenGlInit {
+    pub(crate) get_proc_address: Option<GlProcAddress>,
+    pub(crate) get_proc_address_ctx: *mut c_void,
+}
+
+#[cfg(not(windows))]
+/// `mpv_opengl_fbo`.
+#[repr(C)]
+pub(crate) struct OpenGlFbo {
+    pub(crate) fbo: c_int,
+    pub(crate) w: c_int,
+    pub(crate) h: c_int,
+    pub(crate) internal_format: c_int,
+}
+
 #[allow(non_camel_case_types)]
 type mpv_handle = c_void;
 
@@ -68,18 +123,37 @@ type ObservePropertyFn = unsafe extern "C" fn(*mut mpv_handle, u64, *const c_cha
 type WaitEventFn = unsafe extern "C" fn(*mut mpv_handle, f64) -> *mut Event;
 type WakeupFn = unsafe extern "C" fn(*mut mpv_handle);
 type TerminateDestroyFn = unsafe extern "C" fn(*mut mpv_handle);
+#[cfg(not(windows))]
+type RenderCreateFn =
+    unsafe extern "C" fn(*mut *mut c_void, *mut mpv_handle, *mut RenderParam) -> c_int;
+#[cfg(not(windows))]
+type RenderSetUpdateCallbackFn =
+    unsafe extern "C" fn(*mut c_void, Option<unsafe extern "C" fn(*mut c_void)>, *mut c_void);
+#[cfg(not(windows))]
+type RenderRenderFn = unsafe extern "C" fn(*mut c_void, *mut RenderParam) -> c_int;
+#[cfg(not(windows))]
+type RenderFreeFn = unsafe extern "C" fn(*mut c_void);
 
 struct Api {
     create: CreateFn,
     initialize: InitializeFn,
     set_option_string: SetOptionStringFn,
     set_property_string: SetPropertyStringFn,
+    #[cfg_attr(not(windows), allow(dead_code, reason = "Windows reads the swap chain"))]
     get_property: GetPropertyFn,
     command: CommandFn,
     observe_property: ObservePropertyFn,
     wait_event: WaitEventFn,
     wakeup: WakeupFn,
     terminate_destroy: TerminateDestroyFn,
+    #[cfg(not(windows))]
+    render_create: RenderCreateFn,
+    #[cfg(not(windows))]
+    render_set_update_callback: RenderSetUpdateCallbackFn,
+    #[cfg(not(windows))]
+    render_render: RenderRenderFn,
+    #[cfg(not(windows))]
+    render_free: RenderFreeFn,
 }
 
 // SAFETY: plain function pointers into a library that stays loaded for the
@@ -90,12 +164,15 @@ unsafe impl Sync for Api {}
 
 static API: OnceLock<Option<Api>> = OnceLock::new();
 
+#[cfg(windows)]
 fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
-fn load() -> Option<Api> {
-    let name = wide("libmpv-2.dll");
+/// The address of exported function [name] (NUL-terminated) of libmpv.
+#[cfg(windows)]
+fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
+    let name = wide(LIBRARY);
     // SAFETY: a NUL-terminated wide string; the search is limited to the
     // app's folder and System32, never the current folder.
     let module = unsafe {
@@ -106,16 +183,43 @@ fn load() -> Option<Api> {
         )
     };
     if module.is_null() {
-        log::warn!("player: libmpv-2.dll is not beside the app");
+        log::warn!("player: {LIBRARY} is not beside the app");
         return None;
     }
+    Some(move |name: &[u8]| {
+        // SAFETY: a NUL-terminated name; the module stays loaded.
+        unsafe { GetProcAddress(module, name.as_ptr()) }.map(|f| f as *const c_void)
+    })
+}
+
+/// The address of exported function [name] (NUL-terminated) of libmpv.
+#[cfg(not(windows))]
+fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
+    let name = CString::new(LIBRARY).ok()?;
+    // SAFETY: a NUL-terminated file name; the library is never closed. A
+    // bare name searches the package's run path and the system's
+    // libraries, never the current folder.
+    let module = unsafe { libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
+    if module.is_null() {
+        log::warn!("player: {LIBRARY} is not installed");
+        return None;
+    }
+    let module = module as usize;
+    Some(move |name: &[u8]| {
+        // SAFETY: a NUL-terminated name in a library that stays loaded.
+        let address = unsafe { libc::dlsym(module as *mut c_void, name.as_ptr().cast()) };
+        (!address.is_null()).then_some(address as *const c_void)
+    })
+}
+
+fn load() -> Option<Api> {
+    let find = library()?;
     macro_rules! symbol {
         ($name:literal, $ty:ty) => {{
-            // SAFETY: a NUL-terminated name of a function libmpv exports
-            // with the signature it is cast to (libmpv's client.h, API 2.x).
-            let address = unsafe { GetProcAddress(module, concat!($name, "\0").as_ptr()) }?;
-            // SAFETY: as above.
-            unsafe { std::mem::transmute::<unsafe extern "system" fn() -> isize, $ty>(address) }
+            let address = find(concat!($name, "\0").as_bytes())?;
+            // SAFETY: a function libmpv exports with the signature it is
+            // cast to (libmpv's client.h and render.h, API 2.x).
+            unsafe { std::mem::transmute::<*const c_void, $ty>(address) }
         }};
     }
     Some(Api {
@@ -129,6 +233,17 @@ fn load() -> Option<Api> {
         wait_event: symbol!("mpv_wait_event", WaitEventFn),
         wakeup: symbol!("mpv_wakeup", WakeupFn),
         terminate_destroy: symbol!("mpv_terminate_destroy", TerminateDestroyFn),
+        #[cfg(not(windows))]
+        render_create: symbol!("mpv_render_context_create", RenderCreateFn),
+        #[cfg(not(windows))]
+        render_set_update_callback: symbol!(
+            "mpv_render_context_set_update_callback",
+            RenderSetUpdateCallbackFn
+        ),
+        #[cfg(not(windows))]
+        render_render: symbol!("mpv_render_context_render", RenderRenderFn),
+        #[cfg(not(windows))]
+        render_free: symbol!("mpv_render_context_free", RenderFreeFn),
     })
 }
 
@@ -177,6 +292,7 @@ impl Mpv {
     }
 
     /// Property [name] as a 64-bit integer; none when it has no value.
+    #[cfg_attr(not(windows), allow(dead_code, reason = "Windows reads the swap chain"))]
     pub(crate) fn int64(&self, name: &str) -> Option<i64> {
         let name = CString::new(name).ok()?;
         let mut value: i64 = 0;
@@ -244,6 +360,134 @@ impl Mpv {
         // SAFETY: a live handle no other thread uses any more; it is
         // consumed, so it cannot be used or destroyed again.
         unsafe { (self.api.terminate_destroy)(self.handle) };
+    }
+}
+
+#[cfg(not(windows))]
+impl Mpv {
+    /// libmpv's OpenGL renderer for this player, drawing with the GL
+    /// context current on this thread; none when libmpv refuses.
+    ///
+    /// # Safety
+    ///
+    /// A GL context must be current, and stay the one the renderer is used
+    /// and freed with; [get] must return that context's functions.
+    /// [display] is the window system's display (`RENDER_PARAM_X11_DISPLAY`
+    /// or `RENDER_PARAM_WL_DISPLAY` and its pointer), for hardware decoding
+    /// straight into GL textures.
+    pub(crate) unsafe fn opengl(
+        &self,
+        get: GlProcAddress,
+        data: *mut c_void,
+        display: Option<(c_int, *mut c_void)>,
+    ) -> Option<Render> {
+        let mut init = OpenGlInit {
+            get_proc_address: Some(get),
+            get_proc_address_ctx: data,
+        };
+        let mut params = [
+            RenderParam {
+                kind: RENDER_PARAM_API_TYPE,
+                data: c"opengl".as_ptr().cast_mut().cast(),
+            },
+            RenderParam {
+                kind: RENDER_PARAM_OPENGL_INIT_PARAMS,
+                data: (&mut init as *mut OpenGlInit).cast(),
+            },
+            RenderParam {
+                kind: display.map_or(RENDER_PARAM_INVALID, |(kind, _)| kind),
+                data: display.map_or(std::ptr::null_mut(), |(_, pointer)| pointer),
+            },
+            RenderParam {
+                kind: RENDER_PARAM_INVALID,
+                data: std::ptr::null_mut(),
+            },
+        ];
+        let mut context = std::ptr::null_mut();
+        // SAFETY: a live handle and a parameter list ended by INVALID whose
+        // data outlives the call (libmpv copies it); a GL context is
+        // current, as the caller promised.
+        let status =
+            unsafe { (self.api.render_create)(&mut context, self.handle, params.as_mut_ptr()) };
+        (status >= 0 && !context.is_null()).then_some(Render {
+            api: self.api,
+            context,
+        })
+    }
+}
+
+#[cfg(not(windows))]
+/// libmpv's OpenGL renderer of one player. Used on the thread that made
+/// it, with its GL context current; freed before the player is destroyed.
+pub(crate) struct Render {
+    api: &'static Api,
+    context: *mut c_void,
+}
+
+#[cfg(not(windows))]
+impl Render {
+    /// Calls [callback] with [data], from any of libmpv's threads, when a
+    /// new frame is ready to draw (None: never).
+    ///
+    /// # Safety
+    ///
+    /// [data] must stay valid for [callback] until [Render::free] returns
+    /// or another callback replaces it; [callback] must not call libmpv.
+    pub(crate) unsafe fn on_update(
+        &self,
+        callback: Option<unsafe extern "C" fn(*mut c_void)>,
+        data: *mut c_void,
+    ) {
+        // SAFETY: a live renderer; the caller keeps [data] valid.
+        unsafe { (self.api.render_set_update_callback)(self.context, callback, data) };
+    }
+
+    /// Draws the current frame into framebuffer [fbo] of [width] by
+    /// [height] pixels, upside down for GL's bottom-up framebuffers when
+    /// [flip_y].
+    ///
+    /// # Safety
+    ///
+    /// The renderer's GL context must be current, with [fbo] in it.
+    pub(crate) unsafe fn draw(&self, fbo: c_int, width: c_int, height: c_int, flip_y: bool) {
+        let mut target = OpenGlFbo {
+            fbo,
+            w: width,
+            h: height,
+            internal_format: 0,
+        };
+        let mut flip: c_int = flip_y.into();
+        let mut params = [
+            RenderParam {
+                kind: RENDER_PARAM_OPENGL_FBO,
+                data: (&mut target as *mut OpenGlFbo).cast(),
+            },
+            RenderParam {
+                kind: RENDER_PARAM_FLIP_Y,
+                data: (&mut flip as *mut c_int).cast(),
+            },
+            RenderParam {
+                kind: RENDER_PARAM_INVALID,
+                data: std::ptr::null_mut(),
+            },
+        ];
+        // SAFETY: a live renderer, its context current (the caller's
+        // promise), and parameters that outlive the call.
+        unsafe { (self.api.render_render)(self.context, params.as_mut_ptr()) };
+    }
+
+    /// Frees the renderer and its GL objects.
+    ///
+    /// # Safety
+    ///
+    /// The renderer's GL context must be current.
+    pub(crate) unsafe fn free(self) {
+        // SAFETY: a live renderer, consumed so it is freed once; the
+        // update callback is cleared first so it never runs afterwards.
+        unsafe {
+            (self.api.render_set_update_callback)(self.context, None, std::ptr::null_mut());
+            (self.api.render_free)(self.context);
+        }
     }
 }
 

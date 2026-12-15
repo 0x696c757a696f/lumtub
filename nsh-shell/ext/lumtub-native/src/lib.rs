@@ -6,10 +6,14 @@
 mod bench;
 mod fonts;
 mod languages;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod mpv;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod player;
+#[cfg(target_os = "linux")]
+mod player_linux;
+#[cfg(windows)]
+mod player_windows;
 mod search;
 mod skin_theme;
 mod skins;
@@ -38,9 +42,15 @@ fn native(registry: &mut Registry) {
         .module::<Bench>();
 }
 
-/// The player on Windows. Other platforms have no `lumtub.player` yet: the
-/// watch page says so instead of showing an empty box.
+/// The player on Windows. macOS has no `lumtub.player` yet: the watch page
+/// says so instead of showing an empty box.
 #[native_components(windows)]
 fn components(components: &nsh_platform_windows::Components) {
-    player::register(components);
+    player_windows::register(components);
+}
+
+/// The player on Linux.
+#[native_components(linux)]
+fn components(components: &nsh_platform_linux::Components) {
+    player_linux::register(components);
 }

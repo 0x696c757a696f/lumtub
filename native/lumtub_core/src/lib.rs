@@ -47,6 +47,7 @@ pub mod hw_decode;
 pub mod innertube;
 pub mod insights;
 pub mod join;
+#[cfg(feature = "quickjs")]
 pub mod js;
 pub mod jsonc;
 pub mod key_lines;

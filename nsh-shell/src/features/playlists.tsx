@@ -17,10 +17,10 @@ import {
   WATCH_LATER,
   type Playlist,
 } from "../app/playlists";
-import { Button, Icon, type IconName, MENU_ITEM, Notice, space, type, VideoGrid } from "../ui";
+import { Button, Icon, type IconName, MENU_ITEM, minCardWidth, Notice, space, type, VideoGrid } from "../ui";
 
-/** The narrowest playlist card and the gap between cards, as the video grid's. */
-const MIN_CARD = 240;
+/** The gap between playlist cards, as the video grid's; they are as narrow
+ * as its cards may get. */
 const GAP = 16;
 
 /** A list's name as shown: Favorites and Watch later in the language shown. */
@@ -72,7 +72,7 @@ export function PlaylistsPage() {
   const make = () => {
     if (create(naming())) naming.set("");
   };
-  const columns = () => Math.max(1, Math.floor((width() + GAP) / (MIN_CARD + GAP)));
+  const columns = () => Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
   const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
   const rows = () => {
     const out: Playlist[][] = [];

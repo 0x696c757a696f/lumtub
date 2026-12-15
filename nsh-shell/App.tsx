@@ -26,6 +26,7 @@ import { startFilters } from "./src/app/filters";
 import { startFollows } from "./src/app/follows";
 import { startPlaylists } from "./src/app/playlists";
 import { startProgress } from "./src/app/progress";
+import { startLooks, watchHidesRail } from "./src/app/looks";
 import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
@@ -43,6 +44,7 @@ function App() {
   void startPlaylists();
   void startProgress();
   void startFilters();
+  if (!bench) void startLooks();
   videoMenu.set((video: VideoSummary) => (
     <>
       <SaveItems video={video} />
@@ -103,7 +105,7 @@ function App() {
         <TopBar />
       </If>
       <View style={{ flex: 1, flexDirection: "row" }}>
-        <If when={!filling() && !(is("watch") && playerLayout() === "theater")}>
+        <If when={!filling() && !(is("watch") && (playerLayout() === "theater" || watchHidesRail()))}>
           <Rail />
         </If>
         <View style={{ flex: 1 }}>

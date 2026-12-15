@@ -3,9 +3,9 @@ import type { VideoSummary } from "lumtub-native";
 import { VideoCard } from "./VideoCard";
 import { space, type } from "./tokens";
 
-/** The narrowest card, in points, and the gap between cards: the Flutter
- * app's grid (lib/ui/video_card.dart `VideoGrid`). */
-const MIN_CARD = 240;
+/** The narrowest card, in points (the Flutter app's `cardWidth`), and the
+ * gap between cards: its grid (lib/ui/video_card.dart `VideoGrid`). */
+export const minCardWidth = signal(250);
 const GAP = 16;
 
 /** Cards in rows as wide as the page allows; rows load as they scroll in,
@@ -20,7 +20,7 @@ export function VideoGrid(props: {
   footer?: JSX.Element;
 }) {
   const width = signal(0);
-  const columns = () => Math.max(1, Math.floor((width() + GAP) / (MIN_CARD + GAP)));
+  const columns = () => Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
   const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
   const rows = () => {
     const out: VideoSummary[][] = [];
@@ -63,7 +63,7 @@ export function VideoShelf(props: {
   action?: JSX.Element;
 }) {
   const width = signal(0);
-  const columns = () => Math.max(1, Math.floor((width() + GAP) / (MIN_CARD + GAP)));
+  const columns = () => Math.max(1, Math.floor((width() + GAP) / (minCardWidth() + GAP)));
   const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
   return (
     <View style={{ paddingTop: space.lg, gap: space.md }} onLayout={(e) => width.set(e.bounds.size.width)}>

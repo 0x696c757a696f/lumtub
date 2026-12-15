@@ -163,6 +163,25 @@ test("frame interpolation, video sync, volume boost and buffering are kept", asy
   expect(kept.cacheMemoryMb).toBe(200);
 });
 
+test("the rail, the card width and the start page are set and kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Appearance]");
+  await app.press("role:switch[Side rail icons only]");
+  expect(app.shows("text:Subscriptions")).toBe(false);
+  await app.press("role:combobox[Default start page]");
+  await app.waitFor("role:option[Explore]");
+  await app.press("role:option[Explore]");
+  await app.press("role:combobox[Minimum video card width]");
+  await app.waitFor("role:option[300 px]");
+  await app.press("role:option[300 px]");
+  await app.waitFor("text:Current: 300 px. Smaller fits more videos per row");
+  const looks = app.storage().looks ?? "{}";
+  expect(JSON.parse(looks)).toEqual({ railIconsOnly: true, watchHidesRail: false, cardWidth: 300, startPage: "explore" });
+  const again = await open("./App.tsx", { ...desktop, storage: { looks } });
+  await again.waitUntil(() => again.accessibility("role:tab[Explore]")?.selected === true);
+});
+
 test("picture, sound and download settings are chosen and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

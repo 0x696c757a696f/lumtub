@@ -3,6 +3,7 @@ import { Button as BaseButton } from "nsh/base";
 import { navigate, page, sectionOf, type Section } from "../app/nav";
 import { Icon, type IconName, space } from "../ui";
 import { tr } from "../app/l10n";
+import { railIconsOnly } from "../app/looks";
 
 /** The rail's entries: the Flutter app's `_destinations` (lib/ui/app_shell.dart). */
 const entries: { section: Section; icon: IconName; label: string }[] = [
@@ -14,13 +15,14 @@ const entries: { section: Section; icon: IconName; label: string }[] = [
   { section: "downloads", icon: "arrowCircleDown", label: "Downloads" },
 ];
 
-/** The width of the rail, in points. */
+/** The width of the rail, in points, with the page names and without. */
 export const RAIL_WIDTH = 94;
+const NARROW_RAIL_WIDTH = 72;
 
 /** The navigation rail at the window's left. */
 export function Rail() {
   return (
-    <View role="tablist" style={{ width: RAIL_WIDTH, paddingTop: space.md, gap: space.sm, alignItems: "center" }}>
+    <View role="tablist" style={{ width: railIconsOnly() ? NARROW_RAIL_WIDTH : RAIL_WIDTH, paddingTop: space.md, gap: space.sm, alignItems: "center" }}>
       <Each of={entries}>
         {(entry) => {
         const selected = () => sectionOf(page()) === entry().section;
@@ -28,10 +30,11 @@ export function Rail() {
           <BaseButton
             role="tab"
             accessibilityLabel={tr(entry().label)}
+            tooltip={railIconsOnly() ? tr(entry().label) : undefined}
             selected={selected()}
             onPress={() => navigate({ name: entry().section })}
             class="group focus-visible:ring-2 focus-visible:ring-ring rounded-(--radius-lg)"
-            style={{ width: 86, paddingVertical: space.xs, alignItems: "center", gap: 4 }}
+            style={{ width: railIconsOnly() ? 64 : 86, paddingVertical: space.xs, alignItems: "center", gap: 4 }}
           >
             <View
               class={`rounded-full transition-colors motion-reduce:transition-none ${selected() ? "bg-selected" : "group-hover:bg-accent"}`}
@@ -39,9 +42,11 @@ export function Rail() {
             >
               <Icon name={entry().icon} size={24} fill={selected()} tone="foreground" />
             </View>
-            <Text class={selected() ? "text-foreground" : "text-muted-foreground"} style={{ fontSize: 12, fontWeight: selected() ? "600" : "400", numberOfLines: 1 }}>
-              {tr(entry().label)}
-            </Text>
+            <If when={!railIconsOnly()}>
+              <Text class={selected() ? "text-foreground" : "text-muted-foreground"} style={{ fontSize: 12, fontWeight: selected() ? "600" : "400", numberOfLines: 1 }}>
+                {tr(entry().label)}
+              </Text>
+            </If>
           </BaseButton>
         );
         }}

@@ -1,0 +1,80 @@
+// How the shell is laid out, kept across runs as the Flutter app keeps
+// them (lib/appearance_settings.dart, lib/app_preferences.dart): the rail's
+// labels, the rail on the watch page, the narrowest video card and the
+// page the app opens on.
+import { signal, Storage } from "nsh";
+import { minCardWidth } from "../ui";
+import { navigate, type Section } from "./nav";
+
+/** The pages the app may open on (`startPages`). */
+export const START_PAGES: { id: Section; name: string }[] = [
+  { id: "home", name: "Home" },
+  { id: "explore", name: "Explore" },
+  { id: "subscriptions", name: "Subscriptions" },
+  { id: "history", name: "History" },
+  { id: "playlists", name: "Playlist" },
+];
+/** The narrowest card offered, in points (`cardWidth`, 180 to 420). */
+export const CARD_WIDTHS = Array.from({ length: 13 }, (_, i) => 180 + i * 20);
+
+/** The rail shows icons only; pointing at one shows its name. */
+export const railIconsOnly = signal(false);
+/** The watch page hides the rail, as theater mode always does. */
+export const watchHidesRail = signal(false);
+export const startPage = signal<Section>("home");
+
+const KEY = "looks";
+
+interface Kept {
+  railIconsOnly?: boolean;
+  watchHidesRail?: boolean;
+  cardWidth?: number;
+  startPage?: string;
+}
+
+function save(): void {
+  const kept: Kept = { railIconsOnly: railIconsOnly(), watchHidesRail: watchHidesRail(), cardWidth: minCardWidth(), startPage: startPage() };
+  void Storage.setItem(KEY, JSON.stringify(kept));
+}
+
+/** Reads the kept looks and opens the start page. */
+export async function startLooks(): Promise<void> {
+  const raw = await Storage.getItem(KEY).catch(() => null);
+  let kept: Kept = {};
+  try {
+    kept = raw ? (JSON.parse(raw) as Kept) : {};
+  } catch {
+    kept = {};
+  }
+  if (typeof kept.railIconsOnly === "boolean") railIconsOnly.set(kept.railIconsOnly);
+  if (typeof kept.watchHidesRail === "boolean") watchHidesRail.set(kept.watchHidesRail);
+  if (CARD_WIDTHS.includes(kept.cardWidth ?? -1)) minCardWidth.set(kept.cardWidth!);
+  const start = START_PAGES.find((p) => p.id === kept.startPage);
+  if (start) {
+    startPage.set(start.id);
+    if (start.id !== "home") navigate({ name: start.id });
+  }
+}
+
+export function useRailIconsOnly(on: boolean): void {
+  railIconsOnly.set(on);
+  save();
+}
+
+export function useWatchHidesRail(on: boolean): void {
+  watchHidesRail.set(on);
+  save();
+}
+
+export function useCardWidth(width: number): void {
+  if (!CARD_WIDTHS.includes(width)) return;
+  minCardWidth.set(width);
+  save();
+}
+
+export function useStartPage(id: string): void {
+  const page = START_PAGES.find((p) => p.id === id);
+  if (!page) return;
+  startPage.set(page.id);
+  save();
+}

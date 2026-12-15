@@ -88,10 +88,11 @@ import {
   useSubtitleLanguage,
   useSubtitlesOn,
 } from "../app/preferences";
-import { Button, Icon, type IconName, Picker, SearchField, space, type } from "../ui";
+import { Button, Icon, type IconName, minCardWidth, Picker, SearchField, space, type } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { importFollows } from "./follow-import";
 import { LaterPage } from "./later";
+import { CARD_WIDTHS, railIconsOnly, START_PAGES, startPage, useCardWidth, useRailIconsOnly, useStartPage, useWatchHidesRail, watchHidesRail } from "../app/looks";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
@@ -932,6 +933,49 @@ function entries(id: string): Entry[] {
           row: () => (
             <SettingRow icon="textAa" title={tr("Font")}>
               <Picker label={tr("Font")} searchLabel={tr("Search")} icon="textAa" items={fontChoices()} value={font()} onChange={useFont} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Hide the side rail while watching"),
+          words: tr("sidebar bottom bar"),
+          row: () => (
+            <SwitchRow
+              icon="sidebar"
+              title={tr("Hide the side rail while watching")}
+              subtitle={tr("The video gets its room, as on YouTube; theater mode always hides it")}
+              checked={watchHidesRail()}
+              onChange={useWatchHidesRail}
+            />
+          ),
+        },
+        {
+          title: tr("Side rail icons only"),
+          words: tr("sidebar bottom bar"),
+          row: () => (
+            <SwitchRow
+              icon="sidebar"
+              title={tr("Side rail icons only")}
+              subtitle={tr("Hides the page names so the rail is narrower; pointing at an icon shows its name")}
+              checked={railIconsOnly()}
+              onChange={useRailIconsOnly}
+            />
+          ),
+        },
+        {
+          title: tr("Default start page"),
+          row: () => (
+            <SettingRow icon="house" title={tr("Default start page")}>
+              <Picker label={tr("Default start page")} searchLabel={tr("Search")} icon="house" items={START_PAGES.map((p) => ({ value: p.id, title: tr(p.name) }))} value={startPage()} onChange={useStartPage} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Minimum video card width"),
+          words: tr("column width columns"),
+          row: () => (
+            <SettingRow icon="gridFour" title={tr("Minimum video card width")} subtitle={tr("Current: {0} px. Smaller fits more videos per row", minCardWidth())}>
+              <Picker label={tr("Minimum video card width")} searchLabel={tr("Search")} icon="gridFour" items={CARD_WIDTHS.map((w) => ({ value: String(w), title: `${w}${tr(" px")}` }))} value={String(minCardWidth())} onChange={(v) => useCardWidth(Number(v))} />
             </SettingRow>
           ),
         },

@@ -12,7 +12,7 @@ export { Spinner } from "./Spinner";
 export { TitleBar } from "./TitleBar";
 export { control, duration, motion, pressTarget, slopFor, space, type } from "./tokens";
 export { VideoCard } from "./VideoCard";
-export { VideoGrid, VideoShelf } from "./VideoGrid";
+export { minCardWidth, VideoGrid, VideoShelf } from "./VideoGrid";
 export { VideoRow } from "./VideoRow";
 export { VideoSeekBar } from "./VideoSeekBar";
 export { MENU_ITEM, MENU_POPUP, videoMenu, WithVideoMenu } from "./VideoMenu";

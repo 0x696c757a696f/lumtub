@@ -193,6 +193,9 @@ import {
   watchHidesRail,
   pureBlack,
   darkWatchPage,
+  PAGE_TRANSITIONS,
+  pageTransition,
+  usePageTransition,
 } from "../app/looks";
 import { glassBlur, glassClarity, glassOn, glassState, glassWhole, useGlass } from "../app/glass";
 
@@ -1596,6 +1599,14 @@ function entries(id: string): Entry[] {
           title: tr("Pure black theme"),
           words: "AMOLED",
           row: () => <SwitchRow icon="moon" title={tr("Pure black theme")} subtitle={tr("Pure black background in dark mode")} checked={pureBlack()} onChange={(on) => useLookSwitch(pureBlack, on)} />,
+        },
+        {
+          title: tr("Page transitions"),
+          row: () => (
+            <SettingRow icon="spiral" title={tr("Page transitions")} subtitle={tr("Current: {0}", tr(PAGE_TRANSITIONS.find((t) => t.id === pageTransition())?.name ?? ""))}>
+              <Picker label={tr("Page transitions")} searchLabel={tr("Search")} icon="spiral" items={PAGE_TRANSITIONS.map((t) => ({ value: t.id, title: tr(t.name) }))} value={pageTransition()} onChange={usePageTransition} />
+            </SettingRow>
+          ),
         },
         {
           title: tr("Reduce animations"),

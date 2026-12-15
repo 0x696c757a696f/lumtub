@@ -38,6 +38,17 @@ export const hideTitleBar = signal(false);
 export const hideMenuBar = signal(false);
 export const showStatusBar = signal(true);
 
+/** 页面过渡动画 (`PageTransition`). */
+export const PAGE_TRANSITIONS = [
+  { id: "fade", name: "Fade (default)" },
+  { id: "zoom", name: "Scale" },
+  { id: "slide", name: "Swipe up" },
+  { id: "cupertino", name: "Swipe left or right" },
+  { id: "none", name: "No animation" },
+] as const;
+export type PageTransition = (typeof PAGE_TRANSITIONS)[number]["id"];
+export const pageTransition = signal<PageTransition>("fade");
+
 /** 减少动画 (`MotionPreference`). */
 export const MOTIONS = [
   { id: "system", name: "Follow system" },
@@ -95,6 +106,7 @@ interface Kept {
   darkWatchPage?: boolean;
   compact?: boolean;
   textScale?: number;
+  transition?: string;
 }
 
 function save(): void {
@@ -117,6 +129,7 @@ function save(): void {
     darkWatchPage: darkWatchPage(),
     compact: compact(),
     textScale: textScale(),
+    transition: pageTransition(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -149,6 +162,8 @@ export async function startLooks(): Promise<void> {
   effect(() => setFontScale(textScale() === 1 ? "system" : textScale()));
   const layout = VIDEO_LAYOUTS.find((l) => l.id === kept.layout);
   if (layout) videoLayout.set(layout.id);
+  const transition = PAGE_TRANSITIONS.find((t) => t.id === kept.transition);
+  if (transition) pageTransition.set(transition.id);
   const motion = MOTIONS.find((m) => m.id === kept.motion);
   if (motion) motionPreference.set(motion.id);
   const quality = THUMBNAIL_QUALITIES.find((q) => q.id === kept.thumbnailQuality);
@@ -172,6 +187,13 @@ export function useLookSwitch(setting: Signal<boolean>, on: boolean): void {
 export function useTextScale(scale: number): void {
   if (!TEXT_SCALES.includes(scale)) return;
   textScale.set(scale);
+  save();
+}
+
+export function usePageTransition(id: string): void {
+  const transition = PAGE_TRANSITIONS.find((t) => t.id === id);
+  if (!transition) return;
+  pageTransition.set(transition.id);
   save();
 }
 

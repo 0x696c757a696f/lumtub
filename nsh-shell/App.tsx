@@ -9,6 +9,7 @@ import { MenuSeparator } from "nsh/base";
 import { Bench, type VideoSummary } from "lumtub-native";
 import { forcedDark, startAppearance } from "./src/app/appearance";
 import { useTray } from "./src/app/tray";
+import { usePageMotion } from "./src/app/page-motion";
 import { remember, startHistory } from "./src/app/history";
 import { miniPlayer, startPreferences } from "./src/app/preferences";
 import { lightsOff } from "./src/app/lights";
@@ -128,6 +129,7 @@ function App() {
    * frame around it. */
   const filling = () => is("watch") && (playerLayout() === "fill" || playerLayout() === "pip");
   effect(() => forcedDark.set(is("watch") && darkWatchPage()));
+  const pageMotion = usePageMotion();
   effect(() => {
     if (!is("watch") && untracked(playerLayout) !== "normal") {
       playerLayout.set("normal");
@@ -181,7 +183,7 @@ function App() {
             </If>
           </View>
         </If>
-        <View style={{ flex: 1, backgroundColor: veiled() }}>
+        <View style={{ flex: 1, backgroundColor: veiled(), ...pageMotion }}>
           <If when={is("home")}>
             <HomePage onOpen={open} />
           </If>

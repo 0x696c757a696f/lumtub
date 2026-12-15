@@ -78,22 +78,35 @@ jobs:
         run: nsh-shell/fetch-nsh.sh
 
       # The CLI is built from the same checkout, at the same path, as the
-      # crates the app builds against: the CLI requires that.
-      - name: Cache the nsh CLI
+      # crates the app builds against, and runs from that checkout's target
+      # directory: the CLI requires both. Saved even when a later step
+      # fails, so a failed run does not build it again.
+      - name: Restore the nsh CLI
         id: cli
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: nsh-shell/.nsh-cli
-          key: nsh-cli-windows-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh.exe
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
         shell: bash
         run: nsh-shell/fetch-nsh.sh --cli
 
+      - name: Save the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh.exe
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+
       - name: Put the CLI on the path
-        shell: bash
-        run: echo "$GITHUB_WORKSPACE/nsh-shell/.nsh-cli/bin" >> "$GITHUB_PATH"
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "$env:GITHUB_WORKSPACE\nsh-shell\.nsh-src\target\release"
 
       - name: Type check
         working-directory: nsh-shell

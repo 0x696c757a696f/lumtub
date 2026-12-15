@@ -119,6 +119,25 @@ test("a proxy address that is not one is refused", async () => {
   expect(app.shows("text:Enter host:port, optionally prefixed with http:// or socks5://")).toBe(false);
 });
 
+test("restricted CA trust takes a level or an own list", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Network]");
+  await app.press("role:combobox[Restricted CA trust]");
+  await app.waitFor("role:option[Core: 25 countries and regions]");
+  await app.press("role:option[Core: 25 countries and regions]");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Now: Core: 25 countries and regions (CN HK MO")));
+  await app.press("role:combobox[Restricted CA trust]");
+  await app.waitFor("role:option[My own list]");
+  await app.press("role:option[My own list]");
+  await app.clear("label:My own list");
+  await app.type("label:My own list", "ru, cn x usa");
+  await app.press("role:button[Save]");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Now: My own list (RU CN)")));
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.caRestrict, kept.caRestrictCustom]).toEqual(["custom", "RU CN"]);
+});
+
 test("encrypted DNS, certificate authorities and post-quantum choices are kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

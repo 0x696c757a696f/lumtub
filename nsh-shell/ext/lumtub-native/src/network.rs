@@ -26,6 +26,54 @@ const DNS_SERVERS: [(&str, &str, [&str; 3]); 3] = [
 const ROOTS: [&str; 3] = ["mozilla", "google", "system"];
 const QUANTUM: [&str; 3] = ["prefer", "off", "require"];
 
+/// 限制 CA 信任范围's levels, in the order offered (lib/ca_restrict.dart
+/// `CaRestrict`): the groups follow a threat model (state censorship,
+/// arrests over circumvention and known HTTPS interception); they say
+/// where an authority is, not that it misbehaved.
+const RESTRICT_LEVELS: [&str; 5] = ["off", "core", "extended", "all", "custom"];
+const RESTRICT_CORE: [&str; 25] = [
+    "CN", "HK", "MO", "KP", "MM", "VN", "AF", "KZ", "TM", "TJ", "UZ", "RU", "BY", "AZ", "IR", "SA",
+    "AE", "SY", "EG", "LY", "SD", "ER", "GQ", "CU", "VE",
+];
+const RESTRICT_EXTENDED: [&str; 38] = [
+    "LA", "KH", "TH", "BN", "PK", "KG", "TR", "BH", "QA", "OM", "KW", "IQ", "YE", "DZ", "ET", "RW",
+    "DJ", "SO", "SS", "TD", "BI", "CM", "CF", "CG", "CD", "UG", "ZW", "ML", "NE", "BF", "GN", "GA",
+    "AO", "SZ", "TZ", "TG", "NI", "HT",
+];
+/// Reviewed separately: regulation or a state-run public CA, not by
+/// themselves a reason to distrust their authorities.
+const RESTRICT_REVIEW: [&str; 8] = ["IN", "ID", "SG", "MY", "TN", "HU", "JO", "MA"];
+
+/// The two-letter codes in [text], upper case, each once, in order.
+fn countries_in(text: &str) -> Vec<String> {
+    let mut seen: Vec<String> = Vec::new();
+    for word in text.split(|c: char| !c.is_ascii_alphabetic()) {
+        let code = word.to_ascii_uppercase();
+        if code.len() == 2 && !seen.contains(&code) {
+            seen.push(code);
+        }
+    }
+    seen
+}
+
+/// The countries [level] restricts; `custom` takes them from [custom].
+fn restricted(level: &str, custom: &str) -> Option<Vec<String>> {
+    let lists: &[&[&str]] = match level {
+        "off" => &[],
+        "core" => &[&RESTRICT_CORE],
+        "extended" => &[&RESTRICT_CORE, &RESTRICT_EXTENDED],
+        "all" => &[&RESTRICT_CORE, &RESTRICT_EXTENDED, &RESTRICT_REVIEW],
+        "custom" => return Some(countries_in(custom)),
+        _ => return None,
+    };
+    Some(
+        lists
+            .iter()
+            .flat_map(|l| l.iter().map(|c| (*c).to_owned()))
+            .collect(),
+    )
+}
+
 /// Network settings.
 #[module]
 pub struct Network;
@@ -87,6 +135,22 @@ impl Network {
         });
         true
     }
+
+    /// Refuses, for every connection from now on, any site whose verified
+    /// certificate chain holds a certificate authority of the countries
+    /// [level] names (`off`, `core`, `extended`, `all`, or `custom` with
+    /// the two-letter codes in [custom]); gives those countries, none when
+    /// the level is not offered.
+    pub fn set_restrict(level: String, custom: String) -> Option<Vec<String>> {
+        let countries = restricted(&level, &custom)?;
+        proxy::restrict(countries.clone());
+        Some(countries)
+    }
+
+    /// The levels of 限制 CA 信任范围, in the order offered.
+    pub fn restrict_levels() -> Vec<String> {
+        RESTRICT_LEVELS.iter().map(|l| (*l).to_owned()).collect()
+    }
 }
 
 #[cfg(test)]
@@ -102,6 +166,23 @@ mod tests {
             Network::proxy_address("127.0.0.1:7890".into()).as_deref(),
             Some("http://127.0.0.1:7890")
         );
+    }
+
+    #[test]
+    fn restricted_countries_follow_the_level() {
+        assert_eq!(
+            restricted("off", "CN").expect("offered"),
+            Vec::<String>::new()
+        );
+        assert_eq!(restricted("core", "").expect("offered").len(), 25);
+        let all = restricted("all", "").expect("offered");
+        assert_eq!(all.len(), 71);
+        assert!(all.contains(&"HU".to_owned()));
+        assert_eq!(
+            restricted("custom", "cn, ru;cn x usa TR").expect("offered"),
+            ["CN", "RU", "TR"]
+        );
+        assert!(restricted("most", "").is_none());
     }
 
     #[test]

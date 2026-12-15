@@ -235,6 +235,11 @@ export const cacheMemoryMb = signal(100);
 export const scale = signal<string>(SCALES[0]);
 export const deband = signal(false);
 export const normalization = signal<string>(NORMALIZATIONS[0]);
+/** 限制 CA 信任范围: the level (`off`, `core`, `extended`, `all`,
+ * `custom`), the person's own list and the countries refused now. */
+export const caRestrict = signal("off");
+export const caRestrictCustom = signal("");
+export const restrictedCountries = signal<string[]>([]);
 /** The person's own audio filter, used in place of a preset; empty for none. */
 export const customAudioFilter = signal("");
 /** The person's own libmpv options in mpv.conf form. */
@@ -323,6 +328,8 @@ interface Kept {
   dnsServer?: string;
   certificateRoots?: string;
   postQuantum?: string;
+  caRestrict?: string;
+  caRestrictCustom?: string;
   strategy?: string;
   disabledCodecs?: unknown;
   audioQuality?: string;
@@ -383,6 +390,8 @@ function save(): void {
     dnsServer: dnsServer(),
     certificateRoots: certificateRoots(),
     postQuantum: postQuantum(),
+    caRestrict: caRestrict(),
+    caRestrictCustom: caRestrictCustom(),
     strategy: strategy(),
     disabledCodecs: disabledCodecs(),
     audioQuality: audioQuality(),
@@ -512,12 +521,26 @@ export async function startPreferences(): Promise<void> {
   }
   if (typeof kept.returnDislike === "boolean") showDislikes.set(kept.returnDislike);
   Network.setSecurity(dnsServer(), certificateRoots(), postQuantum());
+  if (typeof kept.caRestrictCustom === "string" && kept.caRestrictCustom.length <= 2000) caRestrictCustom.set(kept.caRestrictCustom);
+  if (Network.restrictLevels().includes(kept.caRestrict ?? "")) caRestrict.set(kept.caRestrict!);
+  restrictedCountries.set(Network.setRestrict(caRestrict(), caRestrictCustom()) ?? []);
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(hwdec(), scale(), deband(), normalization());
   Formats.set(strategy(), disabledCodecs(), audioQuality(), hdr());
   Playback.setMore(interpolation(), videoSync(), volumeMax(), cacheSeconds(), cacheMemoryMb());
   applyTuning();
   if (!PlayerTuning.adjust(picture(), audioDelayMs())) picture.set(PICTURE_KEYS.map(() => 0));
+}
+
+/** Refuses the certificate authorities of the countries [level] names
+ * (`custom`: the codes in [custom]) from now on. */
+export function useRestrict(level: string, custom: string = caRestrictCustom()): void {
+  const countries = Network.setRestrict(level, custom);
+  if (countries == null) return;
+  caRestrict.set(level);
+  if (level === "custom") caRestrictCustom.set(countries.join(" "));
+  restrictedCountries.set(countries);
+  save();
 }
 
 /** Hands the finer player settings to the Rust side and keeps what it

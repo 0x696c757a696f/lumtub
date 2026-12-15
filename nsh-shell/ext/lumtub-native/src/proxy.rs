@@ -161,6 +161,21 @@ pub(crate) struct Security {
     pub(crate) quantum: &'static str,
 }
 
+/// The two-letter countries whose certificate authorities are refused
+/// anywhere in a site's chain (限制 CA 信任范围); empty for none.
+static RESTRICT: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+
+/// Refuses the certificate authorities of [countries] for every
+/// connection from now on.
+pub(crate) fn restrict(countries: Vec<String>) {
+    *RESTRICT.lock().expect("lock poisoned by a panic") = countries;
+    let (address, system) = {
+        let http = HTTP.lock().expect("lock poisoned by a panic");
+        (http.1.clone(), http.2)
+    };
+    configure_http(address.as_deref(), system);
+}
+
 /// The security settings, and the proxy the client was last set up with.
 static HTTP: LazyLock<Mutex<(Security, Option<String>, bool)>> = LazyLock::new(|| {
     Mutex::new((
@@ -203,6 +218,7 @@ fn configure_http(address: Option<&str>, system: bool) {
         "dns": dns.unwrap_or_else(|| serde_json::json!({})),
         "roots": security.roots,
         "quantum": security.quantum,
+        "restrict": *RESTRICT.lock().expect("lock poisoned by a panic"),
     })
     .to_string();
     // SAFETY: `settings` is a live String; its pointer and length describe

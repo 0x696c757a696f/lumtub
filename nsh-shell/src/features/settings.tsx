@@ -57,6 +57,10 @@ import {
   incognito,
   keyboardControls,
   NORMALIZATIONS,
+  caRestrict,
+  caRestrictCustom,
+  restrictedCountries,
+  useRestrict,
   customAudioFilter,
   mpvConf,
   confCheck,
@@ -1021,6 +1025,11 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Restricted CA trust"),
+          words: tr("restricted CA trust jurisdiction country certificate authority China MITM"),
+          row: () => <RestrictRow />,
+        },
+        {
           title: tr("Certificate authorities"),
           words: tr("certificate CA root TLS HTTPS Mozilla Google Chrome Firefox"),
           row: () => (
@@ -1423,6 +1432,67 @@ function MpvConfRow() {
           </Text>
         )}
       </Each>
+    </View>
+  );
+}
+
+/** The levels of 限制 CA 信任范围 with their names (`CaRestrict`). */
+const restrictLevels = (): { value: string; title: string }[] => [
+  { value: "off", title: tr("Off (default)") },
+  { value: "core", title: tr("Core: {0} countries and regions", 25) },
+  { value: "extended", title: tr("Extended: {0} countries and regions", 63) },
+  { value: "all", title: tr("Extended and under review: {0}", 71) },
+  { value: "custom", title: tr("My own list") },
+];
+
+/** 限制 CA 信任范围: a level, or the person's own list of countries. */
+function RestrictRow() {
+  const editing = signal(false);
+  const typed = signal("");
+  const now = () => {
+    const name = restrictLevels().find((l) => l.value === caRestrict())?.title ?? "";
+    return restrictedCountries().length === 0 ? name : `${name} (${restrictedCountries().join(" ")})`;
+  };
+  const choose = (level: string) => {
+    if (level !== "custom") {
+      editing.set(false);
+      useRestrict(level);
+      return;
+    }
+    typed.set(caRestrictCustom() || "CN HK MO KP MM VN AF KZ TM TJ UZ RU BY AZ IR SA AE SY EG LY SD ER GQ CU VE");
+    editing.set(true);
+  };
+  const save = () => {
+    useRestrict("custom", typed());
+    editing.set(false);
+  };
+  return (
+    <View>
+      <SettingRow
+        icon="shield"
+        title={tr("Restricted CA trust")}
+        subtitle={tr(
+          "Now: {0}. Refuses any site whose verified certificate chain holds a certificate authority of these jurisdictions, cross-signed ones included, for example a state that could order a forged certificate. Grouped by censorship and known HTTPS interception, not by any authority's own record; sites certified there will not open. Applies to every list, System too",
+          now(),
+        )}
+      >
+        <Picker label={tr("Restricted CA trust")} searchLabel={tr("Search")} icon="shield" items={restrictLevels()} value={editing() ? "custom" : caRestrict()} onChange={choose} />
+      </SettingRow>
+      <If when={editing()}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.sm }}>
+          <Input
+            value={typed()}
+            placeholder={tr("Country codes, such as CN HK RU")}
+            accessibilityLabel={tr("My own list")}
+            maxLength={2000}
+            onChange={(e) => typed.set(e.value)}
+            onSubmit={save}
+            class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
+            style={{ flex: 1, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+          />
+          <Button label={tr("Save")} onPress={save} />
+        </View>
+      </If>
     </View>
   );
 }

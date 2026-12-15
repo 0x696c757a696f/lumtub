@@ -126,6 +126,18 @@ class _SubtitlePanelState extends State<_SubtitlePanel> {
 
   static bool _real(SubtitleTrack t) => t.id != 'auto' && t.id != 'no';
 
+  /// [translationsToOffer] for the video's subtitles, kept while they and
+  /// its language stay the same, as the panel rebuilds often.
+  List<SubtitleOption> _translationsOf(List<SubtitleOption> offered, String? language) {
+    final kept = _translations;
+    if (kept != null && identical(kept.$1, offered) && kept.$2 == language) return kept.$3;
+    final made = translationsToOffer(offered, language: language);
+    _translations = (offered, language, made);
+    return made;
+  }
+
+  (List<SubtitleOption>, String?, List<SubtitleOption>)? _translations;
+
   _Choice _ofOption(SubtitleOption o) =>
       (key: 'o:${o.label}', label: o.label, detail: o.language, option: o, track: null);
 
@@ -222,9 +234,8 @@ class _SubtitlePanelState extends State<_SubtitlePanel> {
         ],
       ),
     ];
-    final translated = <_Choice>[
-      for (final o in offered)
-        if (o.kind == SubtitleKind.translated) _ofOption(o),
+    final translated = [
+      for (final o in _translationsOf(offered, controller.details?.language)) _ofOption(o),
     ];
 
     Widget buildColumn({

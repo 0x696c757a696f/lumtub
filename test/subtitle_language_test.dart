@@ -3,6 +3,7 @@ import 'package:lumtub/l10n/l10n.dart';
 import 'package:lumtub/models.dart';
 import 'package:lumtub/native_core.dart';
 import 'package:lumtub/subtitle_translation.dart';
+import 'package:lumtub/translation.dart' show TranslationLanguage;
 
 /// yt-dlp's answer for a video with only uploaded subtitles, as for the
 /// music video in the report: YouTube made no automatic captions, so yt-dlp
@@ -54,6 +55,60 @@ void main() {
     expect(originalSubtitle(captioned.subtitles)?.language, 'fr');
   });
 
+  test('every language Lumtub translates into is offered, not only the few YouTube lists', () {
+    SubtitleOption own(String code) => SubtitleOption(
+        language: code, name: '', url: 'https://yt.example/api/timedtext?lang=$code');
+    final youtube = translatedOption(own('en'), TranslationLanguage.byCode('ja'));
+    final options = [own('ar'), own('en'), own('fr'), youtube];
+    final offered = translationsToOffer(options, language: 'en');
+    // YouTube's own come first and are not repeated.
+    expect(offered.first, same(youtube));
+    expect(offered.where((o) => o.language == 'ja'), hasLength(1));
+    // Languages the video has a subtitle in are listed with the video's.
+    expect(offered.where((o) => ['ar', 'en', 'fr'].contains(o.language)), isEmpty);
+    // The rest come from the original, as YouTube translations.
+    expect(offered, hasLength(TranslationLanguage.all.length - 3));
+    final chinese = offered.firstWhere((o) => o.language == 'zh-Hans');
+    expect(Uri.parse(chinese.url).queryParameters, {'lang': 'en', 'tlang': 'zh-Hans'});
+    expect(offered.every((o) => o.kind == SubtitleKind.translated), isTrue);
+    expect(translationsToOffer(const []), isEmpty);
+  }, skip: NativeCore.instance == null ? 'needs LUMTUB_CORE_DLL' : null);
+
+  test("the core's language match is the same as speaks", () {
+    final tags = [
+      'en',
+      'en-GB',
+      'EN_us',
+      'eo',
+      'zh',
+      'zh-Hans',
+      'zh-Hant',
+      'zh-HK',
+      'zh-CN',
+      'chi',
+      'he',
+      'iw',
+      'jv',
+      'fil',
+      'tl',
+      'nb',
+      'no',
+      'pt-BR',
+      'es-419',
+      'sr-Latn',
+      'und',
+      '',
+    ];
+    const targets = TranslationLanguage.all;
+    for (final tag in tags) {
+      final missing = NativeCore.translationTargets(
+          [tag], [for (final t in targets) (code: t.code, tags: t.tags)])!;
+      for (final (i, target) in targets.indexed) {
+        expect(missing.contains(i), !speaks(tag, target), reason: '$tag in ${target.code}');
+      }
+    }
+  }, skip: NativeCore.instance == null ? 'needs LUMTUB_CORE_DLL' : null);
+
   test('every subtitle language has a translated name, regions too', () async {
     await loadTranslations();
     addTearDown(() => setLanguage(AppLanguage.en));
@@ -65,9 +120,91 @@ void main() {
     expect(SubtitleOption.languageName('fr-CA'), '法语（加拿大）');
     setLanguage(const AppLanguage('it'));
     expect(SubtitleOption.languageName('es-419'), 'Spagnolo (America Latina)');
-    // A script subtag is no region: the name keeps the code beside it.
-    expect(SubtitleOption.languageName('sr-Latn').endsWith(' · sr-Latn'), isTrue);
+    setLanguage(AppLanguage.zhHans);
+    // YouTube's auto-translate list goes far beyond the languages Lumtub
+    // translates into; CLDR names them all.
+    expect(SubtitleOption.languageName('mfe', 'Morisyen'), '毛里求斯克里奥尔语');
+    expect(SubtitleOption.languageName('pam', 'Pampanga'), '邦板牙语');
+    expect(SubtitleOption.languageName('os', 'Ossetic'), '奥塞梯语');
+    expect(SubtitleOption.languageName('sr-Latn'), '塞尔维亚语（拉丁文）');
+    expect(SubtitleOption.languageName('iw'), '希伯来语');
+    // Latin has no CLDR names: Lumtub's own table names them.
+    setLanguage(const AppLanguage('la'));
+    expect(SubtitleOption.languageName('pam'), 'Pampangica');
     // A tag no language list knows keeps YouTube's name with its code.
     expect(SubtitleOption.languageName('xyz', 'Something'), 'Something · xyz');
   });
+
+  test('every interface language names the languages YouTube translates into', () async {
+    await loadTranslations();
+    addTearDown(() => setLanguage(AppLanguage.en));
+    // Tags of YouTube's auto-translate list beyond Lumtub's own languages.
+    const youtube = [
+      'ab',
+      'ak',
+      'ay',
+      'ba',
+      'bho',
+      'ceb',
+      'co',
+      'dv',
+      'ee',
+      'fo',
+      'ff',
+      'gn',
+      'ha',
+      'haw',
+      'hmn',
+      'ht',
+      'ig',
+      'iu',
+      'ku',
+      'lb',
+      'lg',
+      'ln',
+      'mfe',
+      'mg',
+      'mi',
+      'mt',
+      'new',
+      'nso',
+      'ny',
+      'oc',
+      'om',
+      'os',
+      'pam',
+      'ps',
+      'qu',
+      'rw',
+      'sa',
+      'sd',
+      'sg',
+      'sm',
+      'sn',
+      'so',
+      'st',
+      'tg',
+      'tn',
+      'to',
+      'ts',
+      'tt',
+      'ug',
+      've',
+      'wo',
+      'xh',
+      'yi',
+      'yo',
+      'zh-Hans',
+      'zh-Hant',
+      'iw',
+      'jw'
+    ];
+    for (final language in AppLanguage.selectable.skip(1)) {
+      setLanguage(language);
+      for (final tag in youtube) {
+        final name = SubtitleOption.languageName(tag, 'Name from YouTube');
+        expect(name.contains(' · '), isFalse, reason: '$tag in ${language.tag}: $name');
+      }
+    }
+  }, skip: NativeCore.instance == null ? 'needs lumtub_core' : null);
 }

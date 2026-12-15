@@ -100,6 +100,11 @@ core-js (https://github.com/zloirock/core-js, MIT License, Copyright (c)
 2013-2025 Denis Pushkarev and core-js contributors), in
 native/lumtub_core/src/js_polyfills.js.
 
+The names of languages, scripts and regions in native/lumtub_core/language_names
+come from the Unicode Common Locale Data Repository (CLDR 49, the
+cldr-localenames-full package), Copyright © 2001-2026 Unicode, Inc., under
+the Unicode License v3 (native/lumtub_core/language_names/LICENSE).
+
 The Sec-MS-GEC token for Edge's online voices
 (native/lumtub_core/src/edge_drm.rs) is taken from msedge-tts 0.4.1
 (https://github.com/hs-CN/msedge-tts, MIT License, Copyright (c) 2024

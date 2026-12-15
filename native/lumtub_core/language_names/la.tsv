@@ -1,0 +1,256 @@
+@pattern	{0} ({1})
+@separator	{0}, {1}
+419	America Latina
+AU	Australia
+Arab	Arabica
+BR	Brasilia
+CA	Canada
+CN	Sinae
+Cyrl	Cyrillica
+DE	Germania
+Deva	Devanagarica
+ES	Hispania
+FR	Gallia
+GB	Britannia Magna
+HK	Hong Kong, Regio Administrativa Specialis Sinarum
+Hans	Sinica simplificata
+Hant	Sinica traditionalis
+IN	India
+Latn	Latina
+MX	Mexicum
+PT	Lusitania
+TW	Taiuania
+US	Civitates Foederatae Americae
+ab	Abchasica
+ace	Acehnensis
+ach	Acolica
+af	Africana Batava
+ak	Akanica
+alz	Alurica
+am	Amharica
+ar	Arabica
+as	Assamica
+av	Avarica
+awa	Awadhica
+ay	Aymarica
+az	Atropatenica
+ba	Bashkirica
+bal	Balochica
+ban	Balinesica
+bbc	Batakica Tobaica
+bci	Baulica
+be	Ruthenica Alba
+bem	Bembica
+ber	Berberica
+bew	Betawica
+bg	Bulgarica
+bho	Bhojpurica
+bik	Bikolica
+bm	Bambarica
+bn	Bengalica
+bo	Tibetana
+br	Britannica Armoricana
+bs	Bosniaca
+bts	Batakica Simalungunica
+btx	Batakica Karonica
+bua	Buriatica
+ca	Catalaunica
+ce	Chechenica
+ceb	Cebuanica
+cgg	Chigica
+ch	Chamorrica
+chk	Chuukesica
+chm	Marica
+ckb	Curdica Media
+cnh	Chinica Hakhana
+co	Corsica
+crh	Tatarica Crimaeana
+crs	Creolica Gallica Seselwa
+cs	Bohemica
+cv	Chuvashica
+cy	Cambrica
+da	Danica
+de	Germanica
+dik	Dinkica Austro-occidentalis
+din	Dinkica
+doi	Dogrica
+dov	Dombica
+dv	Dhivehica
+dyu	Dyulica
+dz	Dzongkhica
+ee	Eveica
+el	Graeca
+en	Anglica
+eo	Esperantica
+es	Hispanica
+et	Estonica
+eu	Vasconica
+fa	Persica
+ff	Fulfuldica
+fi	Finnica
+fil	Filipina
+fj	Fisiana
+fo	Faroensis
+fon	Fonica
+fr	Gallica
+fur	Foroiuliensis
+fy	Frisica Occidentalis
+ga	Hibernica
+gaa	Gaica
+gd	Gaelica Scotica
+gl	Gallaeca
+gn	Guaranica
+gom	Concanica Goana
+gu	Gujaratica
+gv	Monensis
+ha	Hausaica
+haw	Hawaiiana
+he	Hebraica
+hi	Hindica
+hil	Hiligaynonica
+hmn	Hmongica
+hr	Croatica
+hrx	Hunsrikica
+ht	Creolica Haitiana
+hu	Hungarica
+hy	Armeniaca
+iba	Ibanica
+id	Indonesiana
+ig	Igbonica
+ilo	Ilocana
+is	Islandica
+it	Italica
+ja	Iaponica
+jam	Creolica Anglica Iamaicensis
+jv	Iavanica
+ka	Georgiana
+kac	Kachinica
+kek	Qʼeqchiʼica
+kg	Congensis
+kha	Khasica
+kk	Cazachica
+kl	Groenlandica
+km	Chmerica
+kn	Kannadica
+ko	Coreana
+kr	Kanurica
+kri	Krioica
+ktu	Kitubica
+ku	Curdica
+ky	Kirgisica
+la	Latina
+lb	Luxemburgensis
+lg	Gandica
+li	Limburgica
+lij	Ligustica
+lmo	Langobardica
+ln	Lingalica
+lo	Laotiana
+lt	Lithuanica
+ltg	Latgalica
+luo	Luoica
+lus	Mizoica
+lv	Lettonica
+mad	Madurensis
+mai	Maithilica
+mak	Makasarica
+mam	Mamica
+mfe	Creolica Mauritiana
+mg	Malagasica
+mh	Marsallensis
+mi	Maorica
+min	Minangkabauica
+mk	Macedonica
+ml	Malayalamica
+mn	Mongolica
+mni	Manipurica
+mr	Marathica
+ms	Malaica
+mt	Melitensis
+mwr	Marwarica
+my	Birmanica
+ne	Nepalensis
+new	Newarica
+nhe	Nahuatlica Huastecae Orientalis
+nl	Batava
+no	Norvegica
+nr	Ndebelica Australis
+nso	Sothica Septentrionalis
+nus	Nuerica
+ny	Nyanjica
+oc	Occitanica
+om	Oromica
+or	Odiaica
+os	Ossetica
+pa	Panjabica
+pag	Pangasinanica
+pam	Pampangica
+pap	Papiamentica
+ps	Pashtunica
+pt	Lusitana
+qu	Quechuica
+rn	Rundica
+ro	Dacoromanica
+rom	Romanica
+ru	Russica
+rw	Kinyarwandica
+sa	Sanscrita
+sah	Sachaica
+sat	Santalica
+scn	Siciliana
+sd	Sindhica
+se	Samica Septentrionalis
+sg	Sangoica
+shn	Shanica
+si	Singhalensis
+sk	Slovaca
+sl	Slovenica
+sm	Samoana
+sn	Shonica
+so	Somalica
+sq	Albanica
+sr	Serbica
+ss	Swatica
+st	Sothica Australis
+su	Sundanica
+sus	Susuica
+sv	Suecica
+sw	Suahilica
+szl	Silesiaca
+ta	Tamilica
+tcy	Tuluvica
+te	Teluguica
+tet	Tetunica
+tg	Tadzhica
+th	Thaica
+ti	Tigrinica
+tiv	Tivica
+tk	Turcomannica
+tl	Tagalica
+tn	Tswanica
+to	Tongana
+tpi	Tok Pisin
+tr	Turcica
+trp	Kokborokica
+ts	Tsongica
+tt	Tatarica
+tum	Tumbukica
+ty	Tahitiana
+tyv	Tuvinica
+udm	Udmurtica
+ug	Uigurica
+uk	Ucrainica
+ur	Urdica
+uz	Uzbecica
+ve	Vendica
+vec	Veneta
+vi	Vietnamensis
+war	Waraica
+wo	Wolofica
+xh	Xhosica
+yi	Iudaeogermanica
+yo	Iorubica
+yua	Mayana Yucatecensis
+yue	Cantonensis
+zap	Zapotecica
+zu	Zuluica

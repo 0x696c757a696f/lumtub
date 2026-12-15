@@ -66,6 +66,8 @@ class NativeCore {
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_redact'),
         subtitleCues = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_cues'),
+        _translationTargets = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
+            Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_translation_targets'),
         _subtitleLanguage = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
             Pointer<Utf8> Function(Pointer<Uint8>, int)>('lumtub_subtitle_language'),
         _captionLines = library.lookupFunction<Pointer<Utf8> Function(Pointer<Uint8>, Size),
@@ -250,6 +252,32 @@ class NativeCore {
 
   final Pointer<Utf8> Function(Pointer<Uint8> request, int length) _subtitleLanguage;
 
+  final Pointer<Utf8> Function(Pointer<Uint8> request, int length) _translationTargets;
+
+  /// The indexes of [targets] (`{code, tags}` of each language subtitles
+  /// can be translated into) that none of [languages], the tags of every
+  /// subtitle a video lists, is in; null without the core
+  /// (native/lumtub_core/src/subtitle_offer.rs).
+  static List<int>? translationTargets(
+      List<String> languages, List<({String code, Iterable<String> tags})> targets) {
+    final core = instance;
+    if (core == null) return null;
+    final request = jsonEncode({
+      'languages': languages,
+      'targets': [
+        for (final t in targets) {'code': t.code, 'tags': t.tags.toList()},
+      ],
+    });
+    final answer =
+        jsonDecode(core.take(core.withText(request, core._translationTargets)) ?? 'null');
+    return answer is List
+        ? [
+            for (final i in answer)
+              if (i is int) i
+          ]
+        : null;
+  }
+
   /// The code among [uploaded], the uploader's subtitle languages, of the
   /// language [title] and [description] surely read as; null when the text
   /// is not sure or no subtitle is in it, and without the core
@@ -266,6 +294,31 @@ class NativeCore {
     final answer = jsonDecode(core.take(core.withText(request, core._subtitleLanguage)) ?? 'null');
     return answer is String && answer.isNotEmpty ? answer : null;
   }
+
+  /// The CLDR name of each of [tags] in interface language [ui], in the
+  /// same order: null for a tag it cannot name, and all null without a core
+  /// that has them (native/lumtub_core/src/language_names.rs).
+  static List<String?> languageNames(String ui, List<String> tags) {
+    final none = List<String?>.filled(tags.length, null);
+    final core = instance;
+    if (core == null || tags.isEmpty) return none;
+    try {
+      final call = core._languageNames ??= core.library.lookupFunction<
+          Pointer<Utf8> Function(Pointer<Uint8>, Size, Pointer<Uint8>, Size),
+          Pointer<Utf8> Function(
+              Pointer<Uint8>, int, Pointer<Uint8>, int)>('lumtub_language_names');
+      final asked = [for (final t in tags) t.replaceAll('\n', ' ')].join('\n');
+      final answer = core
+          .take(core.withText(ui, (u, ul) => core.withText(asked, (t, tl) => call(u, ul, t, tl))));
+      final names = answer?.split('\n');
+      if (names == null || names.length != tags.length) return none;
+      return [for (final n in names) n.isEmpty ? null : n];
+    } on ArgumentError {
+      return none;
+    }
+  }
+
+  Pointer<Utf8> Function(Pointer<Uint8>, int, Pointer<Uint8>, int)? _languageNames;
 
   final Pointer<Utf8> Function(
           Pointer<Uint8> original, int length, Pointer<Uint8> translated, int translatedLength)

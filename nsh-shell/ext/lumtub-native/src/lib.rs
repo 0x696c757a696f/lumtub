@@ -40,6 +40,7 @@ mod sub_style;
 mod subtitles;
 mod tuning;
 mod wander;
+mod warm;
 mod youtube;
 mod ytdlp;
 
@@ -64,6 +65,7 @@ pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitles::Subtitles;
 pub use crate::tuning::PlayerTuning;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
+pub use crate::warm::WarmLight;
 pub use crate::youtube::YouTube;
 
 /// What the nshm exports to TSX, imported from `lumtub-native`.
@@ -84,6 +86,7 @@ fn native(registry: &mut Registry) {
         .module::<SubtitleStyle>()
         .module::<PlayerTuning>()
         .module::<AudioOutput>()
+        .module::<WarmLight>()
         .module::<Bench>();
 }
 

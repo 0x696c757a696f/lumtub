@@ -33,6 +33,7 @@ import {
   volumeStep,
 } from "../app/preferences";
 import { flush, record, resumeAt } from "../app/progress";
+import { warmNow } from "../app/appearance";
 import { Button, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 
@@ -219,6 +220,7 @@ function Playing(props: {
     picture();
     audioDelayMs();
     audioDevice();
+    warmNow();
     untracked(() => player?.command("tune"));
   });
   const box = signal({ width: 0, height: 0 });

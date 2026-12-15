@@ -58,14 +58,21 @@ impl Skins {
     /// Skin `id` as a theme for `setTheme`, as JSON text, with the font
     /// chosen in Settings (`"auto"`, `"Inter"`, `"Noto Sans CJK SC"`,
     /// `"system"` or an installed family) for text in `language` (the
-    /// interface language's tag). Rejects when no skin has that id or it
+    /// interface language's tag), under the warm light as `WarmLight.apply`
+    /// last set it. Rejects when no skin has that id or it
     /// cannot be read.
     pub fn theme(id: String, font: String, language: String) -> Result<String, String> {
         let source = source(&id).ok_or_else(|| format!("No skin is called {id}."))?;
         let font: String = font.chars().take(64).collect();
         let language: String = language.chars().take(35).collect();
-        let theme = skin_theme::theme(source, &font, &language, &fonts::Downloaded::default())
-            .map_err(|e| format!("Skin {id} could not be read: {e}"))?;
+        let theme = skin_theme::theme(
+            source,
+            &font,
+            &language,
+            &fonts::Downloaded::default(),
+            crate::warm::warmth(),
+        )
+        .map_err(|e| format!("Skin {id} could not be read: {e}"))?;
         Ok(theme.to_string())
     }
 }

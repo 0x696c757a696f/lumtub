@@ -17,10 +17,10 @@ use crate::fonts;
 /// An sRGB colour with alpha, each 0..=1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Color {
-    r: f64,
-    g: f64,
-    b: f64,
-    a: f64,
+    pub(crate) r: f64,
+    pub(crate) g: f64,
+    pub(crate) b: f64,
+    pub(crate) a: f64,
 }
 
 impl Color {
@@ -69,7 +69,7 @@ impl Color {
     }
 
     /// `#rrggbb`, or `#rrggbbaa` when not opaque.
-    fn hex(self) -> String {
+    pub(crate) fn hex(self) -> String {
         let byte = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
         if byte(self.a) == 255 {
             format!(
@@ -90,7 +90,7 @@ impl Color {
     }
 
     /// The colour [t] of the way from self to [other], as Color.lerp.
-    fn lerp(self, other: Color, t: f64) -> Color {
+    pub(crate) fn lerp(self, other: Color, t: f64) -> Color {
         let mix = |a: f64, b: f64| a + (b - a) * t;
         Color {
             r: mix(self.r, other.r),
@@ -251,6 +251,35 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     Some(out)
 }
 
+/// The roles the warm light reaches only a quarter of the way, so the
+/// accent and what is chosen stay clean (`warmScheme`).
+const LIGHTLY_WARMED: [&str; 5] = [
+    "primary",
+    "primary-foreground",
+    "selected",
+    "selected-foreground",
+    "ring",
+];
+
+/// [tokens] under the warm light of [warmth] (`warm::warm_color`).
+fn warmed(mut tokens: Map<String, Value>, warmth: f64) -> Map<String, Value> {
+    if warmth <= 0.0 {
+        return tokens;
+    }
+    for (role, value) in tokens.iter_mut() {
+        let Some(color) = value.as_str().and_then(Color::parse) else {
+            continue;
+        };
+        let w = if LIGHTLY_WARMED.contains(&role.as_str()) {
+            warmth / 4.0
+        } else {
+            warmth
+        };
+        *value = Value::String(crate::warm::warm_color(color, w).hex());
+    }
+    tokens
+}
+
 /// What a skin says about type (skin.jsonc `text`).
 fn skin_fonts(skin: &Value) -> fonts::SkinFonts {
     let name = |key: &str| {
@@ -276,6 +305,7 @@ pub(crate) fn theme(
     font: &str,
     language: &str,
     downloaded: &fonts::Downloaded,
+    warmth: f64,
 ) -> Result<Value, String> {
     let skin = skin_tsx::read(source)?;
     let fixed = skin
@@ -286,6 +316,7 @@ pub(crate) fn theme(
         let mode = fixed.unwrap_or(mode);
         let side = skin_tsx::side(&skin, "desktop", mode);
         tokens(&side, mode == "dark")
+            .map(|t| warmed(t, warmth))
             .ok_or_else(|| "the skin has no page, text or accent colour".to_owned())
     };
     let mut type_faces = Map::new();
@@ -320,8 +351,14 @@ mod tests {
         let source =
             std::fs::read_to_string(repository().join("skins/mint/skin.jsonc")).expect("mint skin");
         let made = pretty(
-            &theme(&source, fonts::AUTO, "en", &fonts::Downloaded::default())
-                .expect("mint converts"),
+            &theme(
+                &source,
+                fonts::AUTO,
+                "en",
+                &fonts::Downloaded::default(),
+                0.0,
+            )
+            .expect("mint converts"),
         );
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../themes/mint.json");
         if std::env::var("LUMTUB_WRITE_THEMES").as_deref() == Ok("1") {
@@ -342,8 +379,14 @@ mod tests {
             let Ok(source) = std::fs::read_to_string(&file) else {
                 continue;
             };
-            let made = theme(&source, fonts::AUTO, "en", &fonts::Downloaded::default())
-                .unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+            let made = theme(
+                &source,
+                fonts::AUTO,
+                "en",
+                &fonts::Downloaded::default(),
+                0.0,
+            )
+            .unwrap_or_else(|e| panic!("{}: {e}", file.display()));
             for mode in ["light", "dark"] {
                 let side = &made["cssVars"][mode];
                 let get =
@@ -409,8 +452,14 @@ mod tests {
             let Ok(source) = std::fs::read_to_string(&file) else {
                 continue;
             };
-            let made =
-                theme(&source, fonts::AUTO, "en", &fonts::Downloaded::default()).expect("converts");
+            let made = theme(
+                &source,
+                fonts::AUTO,
+                "en",
+                &fonts::Downloaded::default(),
+                0.0,
+            )
+            .expect("converts");
             for mode in ["light", "dark"] {
                 for role in ROLES {
                     assert!(

@@ -271,6 +271,25 @@ test("the audio output device and skipping silence are kept", async () => {
   expect([kept.audioDevice, kept.skipSilence]).toEqual(["auto", true]);
 });
 
+test("the warm light is chosen with its hours and colour temperature, and kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Appearance]");
+  await app.press("role:combobox[Warm light]");
+  await app.waitFor("role:option[Set hours]");
+  await app.press("role:option[Set hours]");
+  await app.waitFor("text:20:00 to 7:00");
+  await app.press("role:combobox[Warm light hours · From]");
+  await app.waitFor("role:option[21:00]");
+  await app.press("role:option[21:00]");
+  await app.press("role:combobox[Color temperature]");
+  await app.waitFor("role:option[3740 K]");
+  await app.press("role:option[3740 K]");
+  await app.waitFor("text:3740 K, lower is warmer; on a schedule it changes over an hour");
+  const kept = JSON.parse(app.storage().warmLight ?? "{}");
+  expect(kept).toEqual({ eyeCare: "hours", warmth: 0.6, eyeCareStart: 21, eyeCareEnd: 7 });
+});
+
 test("picture, sound and download settings are chosen and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

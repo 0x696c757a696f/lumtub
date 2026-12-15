@@ -1,7 +1,7 @@
 import { appInfo, Clipboard, type JSX, Scroll, signal, Text, untracked, View } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
-import { AudioOutput, type AudioDevice, Downloads, Languages, PlayerTuning, type Rejected, Skins } from "lumtub-native";
-import { font, fontChoices, skin, useFont, useSkin } from "../app/appearance";
+import { AudioOutput, type AudioDevice, Downloads, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { EYE_CARE, type EyeCare, font, fontChoices, skin, useFont, useSkin, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
@@ -1099,6 +1099,11 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Warm light"),
+          words: tr("eye care warm blue light night mode night light color temperature"),
+          row: () => <WarmRows />,
+        },
+        {
           title: tr("Interface language"),
           row: () => (
             <SettingRow icon="globe" title={tr("Interface language")}>
@@ -1536,5 +1541,50 @@ function AudioDeviceRow() {
     <SettingRow icon="speakerHigh" title={tr("Audio output device")} subtitle={tr("Current: {0}", describe(audioDevice()))}>
       <Picker label={tr("Audio output device")} searchLabel={tr("Search")} icon="speakerHigh" items={items()} value={audioDevice()} onChange={useAudioDevice} />
     </SettingRow>
+  );
+}
+
+/** 护眼暖色's choices with their names (`EyeCare`). */
+const eyeCareNames = (): Record<EyeCare, string> => ({ off: tr("Close"), always: tr("Always on"), hours: tr("Set hours") });
+/** Hours as the Flutter app shows a span of them (`_hoursLabel`). */
+const hoursLabel = (start: number, end: number) => tr("{0}:00 to {1}:00", start, end);
+/** The warmths offered, as colour temperatures. */
+const WARMTHS = steps(0.1, 1, 0.1).map((w) => Math.round(w * 10) / 10);
+
+/** The warm light: when, on which hours, and how warm. */
+function WarmRows() {
+  const now = () => warmChoice();
+  const label = () => (now().eyeCare === "hours" ? hoursLabel(now().eyeCareStart, now().eyeCareEnd) : eyeCareNames()[now().eyeCare]);
+  const hours = steps(0, 23, 1).map((h) => ({ value: String(h), title: `${h}:00` }));
+  return (
+    <View>
+      <SettingRow
+        icon="eye"
+        title={tr("Warm light")}
+        subtitle={tr("Now: {0}. Lays a warm light over the whole window, video included, with less blue; black stays black and white turns warm like paper", label())}
+      >
+        <Picker label={tr("Warm light")} searchLabel={tr("Search")} icon="eye" items={EYE_CARE.map((e) => ({ value: e, title: eyeCareNames()[e] }))} value={now().eyeCare} onChange={(v) => useWarm({ eyeCare: v as EyeCare })} />
+      </SettingRow>
+      <If when={now().eyeCare === "hours"}>
+        <SettingRow icon="clock" title={tr("Warm light hours")} subtitle={hoursLabel(now().eyeCareStart, now().eyeCareEnd)}>
+          <View style={{ flexDirection: "row", gap: space.sm }}>
+            <Picker label={`${tr("Warm light hours")} · ${tr("From")}`} searchLabel={tr("Search")} icon="clock" items={hours} value={String(now().eyeCareStart)} onChange={(v) => useWarm({ eyeCareStart: Number(v) })} />
+            <Picker label={`${tr("Warm light hours")} · ${tr("to")}`} searchLabel={tr("Search")} icon="clock" items={hours} value={String(now().eyeCareEnd)} onChange={(v) => useWarm({ eyeCareEnd: Number(v) })} />
+          </View>
+        </SettingRow>
+      </If>
+      <If when={now().eyeCare !== "off"}>
+        <SettingRow icon="thermometer" title={tr("Color temperature")} subtitle={tr("{0} K, lower is warmer; on a schedule it changes over an hour", WarmLight.kelvin(now().warmth))}>
+          <Picker
+            label={tr("Color temperature")}
+            searchLabel={tr("Search")}
+            icon="thermometer"
+            items={WARMTHS.map((w) => ({ value: w.toFixed(1), title: `${WarmLight.kelvin(w)} K` }))}
+            value={(Math.round(now().warmth * 10) / 10).toFixed(1)}
+            onChange={(v) => useWarm({ warmth: Number(v) })}
+          />
+        </SettingRow>
+      </If>
+    </View>
   );
 }

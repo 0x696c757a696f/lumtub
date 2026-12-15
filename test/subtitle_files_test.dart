@@ -266,6 +266,74 @@ void main() {
     }
   });
 
+  group('broadcast captions that roll up half a sentence a line', () {
+    final original = File('native/lumtub_core/testdata/rollup-captions.vtt').readAsStringSync();
+    const url = 'https://www.youtube.com/api/timedtext?v=h&lang=en&name=CC1';
+    MockClient serving(String Function(Uri) translated) =>
+        MockClient((request) async => request.url.queryParameters['kind'] == 'asr'
+            ? http.Response('', 404)
+            : request.url.queryParameters.containsKey('tlang')
+                ? http.Response.bytes(utf8.encode(translated(request.url)), 200)
+                : http.Response(original, 200));
+    final lines = WebVtt.cues(WebVtt.asLines(original));
+
+    test('are told from the cues of other tracks', () {
+      expect(WebVtt.rolls(original), isTrue);
+      expect(WebVtt.dartRolls(original), isTrue);
+      expect(WebVtt.dartRolls(_auto), isFalse, reason: 'too short to tell');
+      const uploaded =
+          'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nWhat we have seen\nis a soft bigotry\n\n'
+          '00:00:03.000 --> 00:00:05.000\nof low expectations\nin our communities.\n\n'
+          '00:00:05.000 --> 00:00:07.000\nOne in which everyone\nshould be outraged.\n\n'
+          '00:00:07.000 --> 00:00:09.000\nI follow you\non social media.\n';
+      expect(WebVtt.dartRolls(uploaded), isFalse);
+      if (NativeCore.instance != null) {
+        for (final vtt in [original, _auto, uploaded, '']) {
+          expect(WebVtt.rolls(vtt), WebVtt.dartRolls(vtt));
+        }
+      }
+    });
+
+    test('show in whole lines, not the half sentences of their cues', () async {
+      final files = SubtitleFiles(serving((_) => ''), folder, _Upper.new);
+      final path = await files.pathFor(const SubtitleOption(language: 'en', name: '', url: url));
+      final shown = WebVtt.cues(await File(path).readAsString());
+      expect([for (final c in shown) c.text], contains('DEATH OF JACKY LIANG.'));
+      expect([for (final c in shown) c.text],
+          contains('WHAT WE REALLY HAVE SEEN IS A SOFT BIGOTRY OF LOW EXPECTATIONS'));
+      expect([for (final c in shown) c.timing], [for (final l in lines) l.timing]);
+    });
+
+    test('are translated line by line, each translation at its own line', () async {
+      final translator = _Upper();
+      final files =
+          SubtitleFiles(serving((_) => ''), folder, () => translator, byTranslator: () => true);
+      final path = await files.pathFor(const SubtitleOption(
+          language: 'zh-Hans', name: '', url: '$url&tlang=zh-Hans', kind: SubtitleKind.translated));
+      final shown = WebVtt.cues(await File(path).readAsString());
+      // Every line asked as itself, so its translation says what it says.
+      expect(translator.asked.expand((a) => a.split('\n')), [for (final l in lines) l.text]);
+      expect([for (final c in shown) c.timing], [for (final l in lines) l.timing]);
+      expect([for (final c in shown) c.text], [for (final l in lines) l.text.toUpperCase()]);
+    });
+
+    test('get YouTube\'s translation in their own lines', () async {
+      // A translation cut like the cues, its words in another order:
+      // joined in whole lines, the pieces of each line go together.
+      final cues = WebVtt.dartCues(original);
+      final translated = WebVtt.write([
+        for (final (n, c) in cues.indexed) (timing: c.timing, text: '译$n'),
+      ]);
+      final files = SubtitleFiles(serving((_) => translated), folder, _Upper.new);
+      final path = await files.pathFor(const SubtitleOption(
+          language: 'zh-Hans', name: '', url: '$url&tlang=zh-Hans', kind: SubtitleKind.translated));
+      final shown = WebVtt.cues(await File(path).readAsString());
+      expect([for (final c in shown) c.timing], [for (final l in lines) l.timing]);
+      expect(shown.map((c) => c.text).join().replaceAll(' ', ''),
+          [for (var n = 0; n < cues.length; n++) '译$n'].join());
+    });
+  });
+
   test('translates the original itself when YouTube refuses the translation', () async {
     final asked = <Uri>[];
     final client = MockClient((request) async {

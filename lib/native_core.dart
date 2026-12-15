@@ -328,6 +328,21 @@ class NativeCore {
   /// `[[start_ms, end_ms, sentence, "text"], …]` (native/lumtub_core/src/caption_lines.rs).
   String? captionLines(String vtt) => take(withText(vtt, _captionLines));
 
+  /// Whether a WebVTT file rolls up line by line like broadcast and
+  /// automatic captions (native/lumtub_core/src/subtitles.rs); null with a
+  /// core without it.
+  bool? subtitleRolls(String vtt) {
+    try {
+      final call = _subtitleRolls ??= library.lookupFunction<Bool Function(Pointer<Uint8>, Size),
+          bool Function(Pointer<Uint8>, int)>('lumtub_subtitle_rolls');
+      return withText(vtt, call);
+    } on ArgumentError {
+      return null;
+    }
+  }
+
+  bool Function(Pointer<Uint8>, int)? _subtitleRolls;
+
   /// YouTube's translation [translated] of automatic captions [original] in
   /// the original's lines, as [captionLines] gives.
   String? captionTranslationLines(String original, String translated) => take(withText(original,

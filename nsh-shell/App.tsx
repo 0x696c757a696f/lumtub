@@ -39,7 +39,7 @@ import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./s
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
 import { BlockItem } from "./src/features/filters";
-import { Dark, Surface } from "./src/ui";
+import { Dark, SkinDecorations, Surface } from "./src/ui";
 import { bindShortcuts, recordingKey } from "./src/app/shortcuts";
 import { videoMenu } from "./src/ui";
 
@@ -154,6 +154,7 @@ function App() {
   return (
     <View style={{ flex: 1 }} {...menuBarKeys}>
       <Surface part="window" class="bg-background" style={{ flex: 1 }}>
+      <SkinDecorations above={false} />
       <If when={!filling()}>
         <View>
           <WindowBars />
@@ -219,6 +220,7 @@ function App() {
         </View>
       </If>
       </Surface>
+      <SkinDecorations above />
       <ResizeEdges />
     </View>
   );

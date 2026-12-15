@@ -223,31 +223,7 @@ fn pattern(
     match kind {
         "noise" => {
             // Grains of four strengths in a 128-point tile (`noiseShader`).
-            const TILE: f64 = 128.0;
-            let count = ((TILE * TILE) / (step * step)).round().clamp(1.0, 20000.0) as usize;
-            let mut random = Seeded(0x2545_f491_4f6c_dd1d);
-            let _ = write!(
-                defs,
-                r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{TILE}" height="{TILE}">"#
-            );
-            for strength in 0..4 {
-                let _ = write!(
-                    defs,
-                    r#"<g fill="{hex}" fill-opacity="{}">"#,
-                    (alpha * (0.25 + f64::from(strength) * 0.25) * 1000.0).round() / 1000.0
-                );
-                for _ in 0..count / 4 {
-                    let _ = write!(
-                        defs,
-                        r#"<circle cx="{:.1}" cy="{:.1}" r="{}"/>"#,
-                        random.next() * TILE,
-                        random.next() * TILE,
-                        size / 2.0
-                    );
-                }
-                defs.push_str("</g>");
-            }
-            defs.push_str("</pattern>");
+            crate::skin_scene::noise_tile(defs, &format!("p{id}"), color, step, size, warmth);
         }
         "grain" => {
             let mut random = Seeded(7);

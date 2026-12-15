@@ -142,7 +142,10 @@ impl Skins {
 
     /// The fill of skin `id`'s `part` (`window`, `titleBar`, `menuBar`,
     /// `menu`, `topBar`, `sideBar`, `statusBar`, `button`, `primaryButton`,
-    /// `chip`, `chipSelected`, `card`, `titleBarInactive`, the window buttons `windowButton`, `closeButton`, `minimizeButton`, `maximizeButton`, and any of them `:hover` or `:pressed`) in the light or the dark appearance,
+    /// `chip`, `chipSelected`, `card`, `titleBarInactive`, the window
+    /// buttons `windowButton`, `closeButton`, `minimizeButton`,
+    /// `maximizeButton`, and any of them `:hover` or `:pressed`) in the
+    /// light or the dark appearance,
     /// drawn for a box `width` × `height` points under the warm light, as
     /// an SVG document; "" when the skin fills nothing there. `plain`
     /// leaves its patterns out.
@@ -182,6 +185,19 @@ impl Skins {
                 })
             })
             .collect()
+    }
+
+    /// The ornaments of skin `id` (`window.decorations`: bubbles,
+    /// sparkles, a perspective grid, a beam, waves, a pattern, a painted
+    /// landscape) over a window `width` × `height` points under the warm
+    /// light, those over the content (`above`) or under it, as an SVG
+    /// document; "" when it has none there.
+    pub fn decorations(id: String, dark: bool, width: f64, height: f64, above: bool) -> String {
+        side_of(&id, dark)
+            .and_then(|side| {
+                crate::skin_scene::decorations(&side, width, height, above, crate::warm::warmth())
+            })
+            .unwrap_or_default()
     }
 
     /// The shadows, border and radius of skin `id`'s `part`, as

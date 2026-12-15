@@ -46,7 +46,7 @@ import { channelChoice, channelKey, rememberChannel } from "../app/channel-playb
 import { lightsOff } from "../app/lights";
 import { bindShortcuts } from "../app/shortcuts";
 import { contains, remove, WATCH_LATER } from "../app/playlists";
-import { Button, Dark, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
+import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 
 /** The player's states (REQUIREMENTS.md section 2). */
@@ -528,7 +528,7 @@ function Playing(props: {
         </If>
         <If when={!props.mini} else={<MiniControls shown={shown()} playing={playing()} title={props.title} onToggle={() => (toggle(), showBars())} onExpand={props.onExpand} onClose={props.onClose} />}>
         <View
-          class="transition-all duration-200 motion-reduce:transition-none"
+          class={moving("transition-all duration-200")}
           style={{
             position: "absolute",
             left: 0,
@@ -546,7 +546,7 @@ function Playing(props: {
           <Text style={{ color: "#ffffff", fontSize: type.title, fontWeight: "600", numberOfLines: 1 }}>{props.title}</Text>
         </View>
         <View
-          class="transition-all duration-200 motion-reduce:transition-none"
+          class={moving("transition-all duration-200")}
           style={{
             position: "absolute",
             left: 0,
@@ -650,7 +650,7 @@ function Playing(props: {
 function MiniControls(props: { shown: boolean; playing: boolean; title: string; onToggle: () => void; onExpand: () => void; onClose: () => void }) {
   return (
     <View
-      class="transition-opacity duration-200 motion-reduce:transition-none"
+      class={moving("transition-opacity duration-200")}
       style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: props.shown ? 1 : 0, backgroundColor: "rgba(0, 0, 0, 0.35)", pointerEvents: props.shown ? "auto" : "none" }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", padding: space.xs, gap: space.xs }}>

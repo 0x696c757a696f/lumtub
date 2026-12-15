@@ -699,3 +699,13 @@ test("the desktop shows through the window when asked, and the choice is kept", 
   await app.waitUntil(() => JSON.parse(app.storage().glass ?? "{}").whole === true);
   expect(JSON.parse(app.storage().glass ?? "{}")).toMatchObject({ on: true, whole: true, blur: true });
 });
+
+test("low resource mode asks for the smallest thumbnails and takes over the animations", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("text:Appearance");
+  await app.press("label:Low resource mode");
+  await app.waitFor("text:Set by Low resource mode >> nth=1");
+  await app.waitUntil(() => JSON.parse(app.storage().looks ?? "{}").lowResource === true);
+  expect(JSON.parse(app.storage().looks ?? "{}")).toMatchObject({ lowResource: true, motion: "system", thumbnailQuality: "hqdefault" });
+});

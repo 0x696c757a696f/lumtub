@@ -3,7 +3,7 @@
 // labels, the rail on the watch page, the narrowest video card and the
 // page the app opens on.
 import { signal, Storage } from "nsh";
-import { minCardWidth } from "../ui";
+import { minCardWidth, motionChoice, plainSkin } from "../ui";
 import { navigate, type Section } from "./nav";
 
 /** The pages the app may open on (`startPages`). */
@@ -31,6 +31,42 @@ export const hideTitleBar = signal(false);
 export const hideMenuBar = signal(false);
 export const showStatusBar = signal(true);
 
+/** 减少动画 (`MotionPreference`). */
+export const MOTIONS = [
+  { id: "system", name: "Follow system" },
+  { id: "reduced", name: "Reduce animations" },
+  { id: "full", name: "Keep animations" },
+] as const;
+export type MotionPreference = (typeof MOTIONS)[number]["id"];
+export const motionPreference = signal<MotionPreference>("system");
+
+/** 缩略图画质 (`ThumbnailQuality`): the picture YouTube serves per video. */
+export const THUMBNAIL_QUALITIES = [
+  { id: "mqdefault", name: "Standard (320×180, uses the least data)" },
+  { id: "hqdefault", name: "High (480×360, default)" },
+  { id: "sddefault", name: "Higher (640×480)" },
+  { id: "maxresdefault", name: "Highest (1280×720, not available for some videos)" },
+] as const;
+export type ThumbnailQuality = (typeof THUMBNAIL_QUALITIES)[number]["id"];
+export const thumbnailQuality = signal<ThumbnailQuality>("hqdefault");
+
+/** 低占用模式: no animations, the smallest thumbnails, nothing loaded
+ * while the pointer rests on a video, and the skin drawn plainly (no
+ * patterns, pictures or ornaments). */
+export const lowResource = signal(false);
+
+/** The thumbnail file asked for now: the smallest in 低占用模式. */
+export function thumbnailFile(): ThumbnailQuality {
+  return lowResource() ? "mqdefault" : thumbnailQuality();
+}
+
+/** Applies 低占用模式 and 减少动画 to the ui layer's motion. */
+function applyMotion(): void {
+  const choice = motionPreference();
+  motionChoice.set(lowResource() || choice === "reduced" ? true : choice === "full" ? false : null);
+  plainSkin.set(lowResource());
+}
+
 const KEY = "looks";
 
 interface Kept {
@@ -42,6 +78,9 @@ interface Kept {
   hideTitleBar?: boolean;
   hideMenuBar?: boolean;
   showStatusBar?: boolean;
+  lowResource?: boolean;
+  motion?: string;
+  thumbnailQuality?: string;
 }
 
 function save(): void {
@@ -54,6 +93,9 @@ function save(): void {
     hideTitleBar: hideTitleBar(),
     hideMenuBar: hideMenuBar(),
     showStatusBar: showStatusBar(),
+    lowResource: lowResource(),
+    motion: motionPreference(),
+    thumbnailQuality: thumbnailQuality(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -74,9 +116,15 @@ export async function startLooks(): Promise<void> {
     [hideTitleBar, kept.hideTitleBar],
     [hideMenuBar, kept.hideMenuBar],
     [showStatusBar, kept.showStatusBar],
+    [lowResource, kept.lowResource],
   ] as const) {
     if (typeof value === "boolean") setting.set(value);
   }
+  const motion = MOTIONS.find((m) => m.id === kept.motion);
+  if (motion) motionPreference.set(motion.id);
+  const quality = THUMBNAIL_QUALITIES.find((q) => q.id === kept.thumbnailQuality);
+  if (quality) thumbnailQuality.set(quality.id);
+  applyMotion();
   if (CARD_WIDTHS.includes(kept.cardWidth ?? -1)) minCardWidth.set(kept.cardWidth!);
   const start = START_PAGES.find((p) => p.id === kept.startPage);
   if (start) {
@@ -121,5 +169,26 @@ export function useWindowBar(which: "system" | "title" | "menu" | "status", on: 
     hideMenuBar.set(on);
     if (on) hideTitleBar.set(false);
   }
+  save();
+}
+
+export function useLowResource(on: boolean): void {
+  lowResource.set(on);
+  applyMotion();
+  save();
+}
+
+export function useMotion(id: string): void {
+  const motion = MOTIONS.find((m) => m.id === id);
+  if (!motion) return;
+  motionPreference.set(motion.id);
+  applyMotion();
+  save();
+}
+
+export function useThumbnailQuality(id: string): void {
+  const quality = THUMBNAIL_QUALITIES.find((q) => q.id === id);
+  if (!quality) return;
+  thumbnailQuality.set(quality.id);
   save();
 }

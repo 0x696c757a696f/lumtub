@@ -1,7 +1,7 @@
 import { Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { navigate, page, sectionOf, type Section } from "../app/nav";
-import { Icon, type IconName, space, Surface } from "../ui";
+import { Icon, type IconName, moving, space, Surface } from "../ui";
 import { tr } from "../app/l10n";
 import { railIconsOnly } from "../app/looks";
 
@@ -38,7 +38,7 @@ export function Rail() {
             style={{ width: railIconsOnly() ? 64 : 86, paddingVertical: space.xs, alignItems: "center", gap: 4 }}
           >
             <View
-              class={`rounded-full transition-colors motion-reduce:transition-none ${selected() ? "bg-selected" : "group-hover:bg-accent"}`}
+              class={`rounded-full ${moving("transition-colors")} ${selected() ? "bg-selected" : "group-hover:bg-accent"}`}
               style={{ width: 56, height: 32, alignItems: "center", justifyContent: "center" }}
             >
               <Icon name={entry().icon} size={24} fill={selected()} tone={selected() ? "selected-foreground" : "foreground"} />

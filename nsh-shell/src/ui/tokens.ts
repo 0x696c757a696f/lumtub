@@ -4,7 +4,7 @@
 // (`setTheme`) recolours every view in place. Where each value comes from:
 // DESIGN.md.
 
-import { reduceMotion } from "nsh";
+import { reduceMotion, signal } from "nsh";
 
 /** Spacing steps, in points (the Flutter app's 4-point grid). */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
@@ -22,9 +22,23 @@ export const pressTarget = 40;
 /** Durations, in milliseconds (the Flutter app's `Motion` tokens). */
 export const motion = { fast: 120, normal: 200, slow: 320 } as const;
 
-/** A duration of [motion], 0 while the system asks for less motion. */
+/** The app's own 减少动画 (`Motion.update`): true reduces, false keeps
+ * animations, null follows the system. */
+export const motionChoice = signal<boolean | null>(null);
+
+/** Whether animations are reduced, by the app or the system. */
+export function motionReduced(): boolean {
+  return motionChoice() ?? reduceMotion();
+}
+
+/** [classes] (transitions), none while animations are reduced. */
+export function moving(classes: string): string {
+  return motionReduced() ? "" : classes;
+}
+
+/** A duration of [motion], 0 while animations are reduced. */
 export function duration(name: keyof typeof motion): number {
-  return reduceMotion() ? 0 : motion[name];
+  return motionReduced() ? 0 : motion[name];
 }
 
 /** The `hitSlop` that grows a control of [size] points to [pressTarget]. */

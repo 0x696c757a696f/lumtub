@@ -1,6 +1,7 @@
 // DeArrow's titles and thumbnails in place of YouTube's (lib/dearrow.dart):
 // looked up a few at a time as cards show, by the hash prefix of the id, and
 // kept for the session. Off unless Settings turns either part on.
+import { thumbnailFile } from "./looks";
 import { signal } from "nsh";
 import { Extras, type VideoBranding } from "lumtub-native";
 import { deArrowThumbnails, deArrowTitles } from "./preferences";
@@ -63,8 +64,9 @@ export function titleFor(video: { id: string; title: string; kind?: string }): s
 
 /** The thumbnail to show for video [id]. */
 export function thumbnailFor(video: { id: string; thumbnail: string; kind?: string }): string {
-  if (!deArrowThumbnails() || !video.id || video.kind === "playlist") return video.thumbnail;
-  return brandingOf(video.id)?.thumbnail || video.thumbnail;
+  const own = video.thumbnail.replace(/\/(mq|hq|sd|maxres)default\.jpg$/, `/${thumbnailFile()}.jpg`);
+  if (!deArrowThumbnails() || !video.id || video.kind === "playlist") return own;
+  return brandingOf(video.id)?.thumbnail || own;
 }
 
 /** Forgets what was looked up, as the parts asked for changed. */

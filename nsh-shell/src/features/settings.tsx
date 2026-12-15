@@ -1,4 +1,4 @@
-import { appInfo, cleanup, Clipboard, effect, token, type JSX, type KeyEvent, keymap, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { appInfo, cleanup, Clipboard, effect, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { AudioOutput, type AudioDevice, Downloads, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, useFont, useSkin, useWarm, warmChoice } from "../app/appearance";
@@ -146,7 +146,7 @@ import {
   useSubtitleLanguage,
   useSubtitlesOn,
 } from "../app/preferences";
-import { Button, Icon, type IconName, minCardWidth, Picker, SearchField, space, type } from "../ui";
+import { Button, Icon, type IconName, minCardWidth, moving, Picker, SearchField, space, type } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { exportFollows, importFollows } from "./follow-import";
 import { LaterPage } from "./later";
@@ -164,8 +164,16 @@ import {
   START_PAGES,
   startPage,
   systemTitleBar,
+  lowResource,
+  MOTIONS,
+  motionPreference,
+  THUMBNAIL_QUALITIES,
+  thumbnailQuality,
   useCardWidth,
+  useLowResource,
+  useMotion,
   useRailIconsOnly,
+  useThumbnailQuality,
   useStartPage,
   useWatchHidesRail,
   useWindowBar,
@@ -436,8 +444,8 @@ function SwitchRow(props: { icon: IconName; title: string; subtitle?: string; ch
         disabled={props.disabled}
         accessibilityLabel={props.title}
         onChange={(e) => props.onChange(e.checked)}
-        trackClass="w-10 h-6 rounded-full bg-input checked:bg-primary justify-center px-[2px] transition-colors motion-reduce:transition-none"
-        thumbClass="w-5 h-5 rounded-full bg-background checked:translate-x-4 transition-transform motion-reduce:transition-none"
+        trackClass={`w-10 h-6 rounded-full bg-input checked:bg-primary justify-center px-[2px] ${moving("transition-colors")}`}
+        thumbClass={`w-5 h-5 rounded-full bg-background checked:translate-x-4 ${moving("transition-transform")}`}
       />
     </SettingRow>
   );
@@ -1490,6 +1498,48 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Low resource mode"),
+          words: tr("battery performance low end memory smooth"),
+          row: () => (
+            <SwitchRow
+              icon="gauge"
+              title={tr("Low resource mode")}
+              subtitle={tr("No animations, the smallest thumbnails, nothing loaded while the pointer rests on a video, and a smaller image cache. For older computers or to save laptop battery")}
+              checked={lowResource()}
+              onChange={useLowResource}
+            />
+          ),
+        },
+        {
+          title: tr("Reduce animations"),
+          words: tr("animation motion reduce motion accessibility"),
+          row: () => (
+            <SettingRow
+              icon="videoCameraSlash"
+              title={tr("Reduce animations")}
+              subtitle={
+                lowResource()
+                  ? tr("Set by Low resource mode")
+                  : tr(
+                      "Current: {0}{1}. With fewer animations, page changes, expanding sections and hover effects finish at once",
+                      tr(MOTIONS.find((m) => m.id === motionPreference())?.name ?? ""),
+                      motionPreference() === "system" ? (reduceMotion() ? tr(" (animations are off in the system)") : tr(" (animations are on in the system)")) : "",
+                    )
+              }
+            >
+              <Picker
+                label={tr("Reduce animations")}
+                searchLabel={tr("Search")}
+                icon="videoCameraSlash"
+                disabled={lowResource()}
+                items={MOTIONS.map((m) => ({ value: m.id, title: tr(m.name) }))}
+                value={motionPreference()}
+                onChange={useMotion}
+              />
+            </SettingRow>
+          ),
+        },
+        {
           title: tr("Hide the side rail while watching"),
           words: tr("sidebar bottom bar"),
           row: () => (
@@ -1520,6 +1570,27 @@ function entries(id: string): Entry[] {
           row: () => (
             <SettingRow icon="house" title={tr("Default start page")}>
               <Picker label={tr("Default start page")} searchLabel={tr("Search")} icon="house" items={START_PAGES.map((p) => ({ value: p.id, title: tr(p.name) }))} value={startPage()} onChange={useStartPage} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Thumbnail quality"),
+          words: tr("Thumbnail"),
+          row: () => (
+            <SettingRow
+              icon="image"
+              title={tr("Thumbnail quality")}
+              subtitle={lowResource() ? tr("Set by Low resource mode") : tr("Current: {0}", tr(THUMBNAIL_QUALITIES.find((q) => q.id === thumbnailQuality())?.name ?? ""))}
+            >
+              <Picker
+                label={tr("Thumbnail quality")}
+                searchLabel={tr("Search")}
+                icon="image"
+                disabled={lowResource()}
+                items={THUMBNAIL_QUALITIES.map((q) => ({ value: q.id, title: tr(q.name) }))}
+                value={thumbnailQuality()}
+                onChange={useThumbnailQuality}
+              />
             </SettingRow>
           ),
         },

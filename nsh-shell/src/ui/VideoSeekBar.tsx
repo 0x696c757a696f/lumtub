@@ -1,5 +1,6 @@
 import { View } from "nsh";
 import { Slider } from "nsh/base";
+import { moving } from "./tokens";
 
 /** The inset of the slider's rail in its track, in points: half its thumb. */
 const INSET = 7;
@@ -33,9 +34,9 @@ export function VideoSeekBar(props: {
         onChangeEnd={(e) => props.onSeek(Array.isArray(e.value) ? e.value[0] : e.value)}
         style={{ height: 20 }}
         trackClass="h-5 justify-center px-[7px]"
-        indicatorClass="h-1 rounded-full bg-white/25 group-hover:h-1.5 transition-all motion-reduce:transition-none"
+        indicatorClass={`h-1 rounded-full bg-white/25 group-hover:h-1.5 ${moving("transition-all")}`}
         rangeClass="rounded-full bg-primary"
-        thumbClass="w-3.5 h-3.5 rounded-full bg-primary scale-0 group-hover:scale-100 focus-visible:scale-100 transition-transform motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-white"
+        thumbClass={`w-3.5 h-3.5 rounded-full bg-primary scale-0 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-white ${moving("transition-transform")}`}
       />
     </View>
   );

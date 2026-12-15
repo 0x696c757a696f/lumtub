@@ -4,7 +4,7 @@ import { Icon, type IconTone } from "./Icon";
 import { Spinner } from "./Spinner";
 import { skinSurface } from "./Surface";
 import type { IconName } from "./icons";
-import { control, slopFor, space, type } from "./tokens";
+import { control, moving, slopFor, space, type } from "./tokens";
 
 /** How a button looks: `primary` for the one main action of a view,
  * `secondary` for the others, `ghost` inside toolbars and rows, `video`
@@ -85,7 +85,7 @@ export function Button(props: ButtonProps) {
       onLayout={(e) => look.measure(e.bounds.size.width, e.bounds.size.height)}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
-      class={`${surface[variant()]} rounded-(--radius) transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring`}
+      class={`${surface[variant()]} rounded-(--radius) ${moving("transition-colors")} disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring`}
       style={{
         height: height(),
         minWidth: props.width ?? height(),

@@ -1,10 +1,10 @@
-import { Image, Text, token, View } from "nsh";
+import { Image, signal, Text, token, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { Surface } from "./Surface";
-import { space } from "./tokens";
+import { moving, space } from "./tokens";
 import { WithVideoMenu } from "./VideoMenu";
 import { WatchedBar } from "./WatchedBar";
 import { tr, trMessage } from "../app/l10n";
@@ -76,6 +76,8 @@ export function VideoCard(props: {
   const badge = () => (props.video.live ? tr("Live now") : props.video.length);
   /** The skin's card surface round the card leaves this much room. */
   const pad = () => token("card-padding");
+  /** The larger thumbnail sizes exist only for some videos; hqdefault always does. */
+  const missing = signal(false);
   const inner = () => Math.max(0, props.width - pad() * 2);
   return (
     <WithVideoMenu video={props.video} width={props.width} disabled={playlist()}>
@@ -88,9 +90,10 @@ export function VideoCard(props: {
     >
       <View class="bg-muted rounded-(--radius-thumbnail)" style={{ width: inner(), height: (inner() * 9) / 16, overflow: "hidden" }}>
         <Image
-          src={thumbnailFor(props.video)}
+          src={missing() ? thumbnailFor(props.video).replace(/\/(maxres|sd)default\.jpg$/, "/hqdefault.jpg") : thumbnailFor(props.video)}
+          onError={() => missing.set(true)}
           accessible={false}
-          class="transition-transform duration-200 motion-reduce:transition-none group-hover:scale-105"
+          class={`group-hover:scale-105 ${moving("transition-transform duration-200")}`}
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
         <If when={playlist()} else={<WatchedBar id={props.video.id} />}>

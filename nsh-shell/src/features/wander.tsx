@@ -2,7 +2,7 @@ import { cleanup, Image, type JSX, resource, Scroll, signal, Text, View } from "
 import { Button as BaseButton } from "nsh/base";
 import { Languages, Wander, type VideoSummary, type WanderPick } from "lumtub-native";
 import { language, tr } from "../app/l10n";
-import { Button, Icon, type IconName, Picker, Spinner, space, type } from "../ui";
+import { Button, Icon, type IconName, moving, Picker, Spinner, space, type } from "../ui";
 
 /** The ways to set out (lib/wander/wander_models.dart `WanderWay`). */
 type Way = "surprise" | "daily" | "time_capsule" | "window" | "radio" | "cinema" | "bottles";
@@ -124,7 +124,7 @@ function Postcard(props: {
           <Image
             src={props.pick.thumbnail}
             accessible={false}
-            class="transition-transform duration-200 motion-reduce:transition-none group-hover:scale-105"
+            class={`group-hover:scale-105 ${moving("transition-transform duration-200")}`}
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         </View>

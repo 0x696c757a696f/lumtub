@@ -113,6 +113,14 @@ test("pictures of each skin's own window buttons", async () => {
   }
 });
 
+test("pictures of the skins' ornaments and landscapes", async () => {
+  for (const skin of ["dunes", "disc", "chrome", "night-voyage", "holo"]) {
+    const app = await open("../App.tsx", { ...desktop, storage: { skin } });
+    await app.wait(2500);
+    await app.screenshot(`shots/ornaments-${skin}.png`);
+  }
+});
+
 test("pictures of skins with pictures and tiles under the window", async () => {
   for (const skin of ["aero", "hexatron", "onebit"]) {
     const app = await open("../App.tsx", { ...desktop, storage: { skin } });

@@ -9,6 +9,15 @@ test("pictures of settings", async () => {
   await app.press("label:Settings");
   await app.wait(500);
   await app.screenshot("shots/settings-appearance.png");
+  await app.press("role:tab[Picture]");
+  await app.press("role:button[Edit]");
+  await app.type("label:Custom mpv options", "demuxer-readahead-secs=20\nscript=x.lua");
+  await app.press("role:button[Save]");
+  await app.wait(300);
+  await app.screenshot("shots/settings-picture.png");
+  await app.press("role:tab[Sound]");
+  await app.wait(500);
+  await app.screenshot("shots/settings-sound.png");
   await app.press("role:tab[Network]");
   await app.press("role:combobox[Network proxy]");
   await app.waitFor("role:option[Enter manually]");

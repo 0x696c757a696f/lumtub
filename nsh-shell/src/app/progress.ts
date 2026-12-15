@@ -53,6 +53,11 @@ export function watched(id: string): number | undefined {
   return entry && entry[1] > 0 ? Math.min(1, entry[0] / entry[1]) : undefined;
 }
 
+/** Whether video [id] was watched to the end. */
+export function finished(id: string): boolean {
+  return (watched(id) ?? 0) >= FINISHED;
+}
+
 /** Where video [id] resumes, in seconds; 0 for the beginning. */
 export function resumeAt(id: string): number {
   const entry = progress().get(id);

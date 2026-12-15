@@ -2,7 +2,7 @@ import { appInfo, Clipboard, type JSX, Scroll, signal, Text, untracked, View } f
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Downloads, Languages, Skins } from "lumtub-native";
 import { font, fontChoices, skin, useFont, useSkin } from "../app/appearance";
-import { blockedChannels, blockedKeywords, hideShorts, MIN_LENGTHS, minLength, useHideShorts, useMinLength } from "../app/filters";
+import { blockedChannels, blockedKeywords, hideShorts, hideWatched, MIN_LENGTHS, minLength, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
@@ -447,6 +447,10 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Minimum video length")} searchLabel={tr("Search")} icon="timer" items={MIN_LENGTHS.map((m) => ({ value: String(m), title: minLengthName(m) }))} value={String(minLength())} onChange={(v) => useMinLength(Number(v))} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Hide watched videos"),
+          row: () => <SwitchRow icon="eyeSlash" title={tr("Hide watched videos")} subtitle={tr("Based on playback progress on this device")} checked={hideWatched()} onChange={useHideWatched} />,
         },
       ];
     case "storage":

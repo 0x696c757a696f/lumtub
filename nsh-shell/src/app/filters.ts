@@ -23,12 +23,16 @@ export const blockedKeywords = signal<string[]>([]);
 export const hideShorts = signal(false);
 /** Videos shorter than this many minutes are hidden; 0 for none. */
 export const minLength = signal(0);
+/** Videos watched to the end are left out of lists (by this device's
+ * playback progress, so on this side rather than the Rust one). */
+export const hideWatched = signal(false);
 
 interface Kept {
   blockedChannels?: unknown;
   blockedKeywords?: unknown;
   hideShorts?: unknown;
   minDurationMinutes?: unknown;
+  hideWatched?: unknown;
 }
 
 /** Hands the rules to the Rust side and keeps them. */
@@ -47,6 +51,7 @@ function apply(write = true): void {
     blockedKeywords: blockedKeywords(),
     hideShorts: hideShorts(),
     minDurationMinutes: minLength(),
+    hideWatched: hideWatched(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -72,6 +77,7 @@ export async function startFilters(): Promise<void> {
   }
   if (typeof kept.hideShorts === "boolean") hideShorts.set(kept.hideShorts);
   if (typeof kept.minDurationMinutes === "number" && MIN_LENGTHS.includes(kept.minDurationMinutes)) minLength.set(kept.minDurationMinutes);
+  if (typeof kept.hideWatched === "boolean") hideWatched.set(kept.hideWatched);
   apply(false);
 }
 
@@ -116,5 +122,10 @@ export function useHideShorts(on: boolean): void {
 export function useMinLength(minutes: number): void {
   if (!MIN_LENGTHS.includes(minutes)) return;
   minLength.set(minutes);
+  apply();
+}
+
+export function useHideWatched(on: boolean): void {
+  hideWatched.set(on);
   apply();
 }

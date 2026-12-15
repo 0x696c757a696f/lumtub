@@ -1,7 +1,9 @@
 import { type JSX, resource, signal, View } from "nsh";
 import type { SearchPage, VideoSummary } from "lumtub-native";
 import { Notice, Spinner, VideoGrid, space } from "../ui";
+import { hideWatched } from "../app/filters";
 import { tr, trMessage } from "../app/l10n";
+import { finished } from "../app/progress";
 
 /** A grid of videos loaded a page at a time: [first] gives the first page,
  * [next] the page after a continuation or the next numbered page. Pages
@@ -33,7 +35,10 @@ export function Feed(props: {
     },
   );
 
-  const videos = () => [...(first()?.videos ?? []), ...more()];
+  const loaded = () => [...(first()?.videos ?? []), ...more()];
+  /** What is shown: the loaded videos, those watched to the end left out
+   * with Settings' "Hide watched videos". */
+  const videos = () => (hideWatched() ? loaded().filter((v) => !finished(v.id)) : loaded());
 
   async function loadMore() {
     const asked = props.key;
@@ -44,7 +49,7 @@ export function Feed(props: {
     try {
       const page = await call;
       if (props.key !== asked) return;
-      const seen = new Set(videos().map((v) => v.id));
+      const seen = new Set(loaded().map((v) => v.id));
       const fresh = page.videos.filter((v) => !seen.has(v.id));
       more.set([...more(), ...fresh]);
       continuation.set(page.continuation ?? null);

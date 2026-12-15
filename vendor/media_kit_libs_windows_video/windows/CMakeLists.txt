@@ -66,7 +66,7 @@ endfunction()
 
 # Lumtub: media_kit only publishes x64 libmpv and ANGLE. An ARM64 build
 # expects both already unpacked by the build workflow (libmpv from
-# zhongfly/mpv-winbuild aarch64, ANGLE built from source for arm64) in the
+# lumtub-media-builds aarch64, ANGLE built from source for arm64) in the
 # same folders the x64 archives would be extracted to.
 if(CMAKE_GENERATOR_PLATFORM MATCHES "^[Aa][Rr][Mm]64$" OR CMAKE_VS_PLATFORM_NAME MATCHES "^[Aa][Rr][Mm]64$")
   set(LUMTUB_ARM64 TRUE)

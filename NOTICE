@@ -63,8 +63,9 @@ Every package includes an LGPL build of libmpv (https://mpv.io), licensed
 under the GNU Lesser General Public License version 2.1 or later, with an
 LGPL FFmpeg and the other libraries linked into it:
 
-- Windows: the mpv-dev-lgpl build of https://github.com/zhongfly/mpv-winbuild
-  (release named in libmpv-version.txt beside libmpv-2.dll).
+- Windows: built by https://github.com/0x696c757a696f/lumtub-media-builds with
+  mpv's gpl option off (release named in libmpv-version.txt beside
+  libmpv-2.dll; sources, manifest and licences in licenses\libmpv).
 - Linux: built by https://github.com/0x696c757a696f/lumtub-media-builds with
   mpv's gpl option off (release and sources in
   usr/share/doc/libmpv/manifest.txt; licences in usr/share/doc/libmpv/licenses).

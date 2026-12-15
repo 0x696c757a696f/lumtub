@@ -155,6 +155,15 @@ test("the controls group sets how long the controls stay and how far keys seek",
   await app.waitFor("text:← →: 10 s");
 });
 
+test("focus mode leaves the home page without videos", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Home & recommendations]");
+  await app.press("role:switch[Focus mode: hide the home page]");
+  await app.press("role:tab[Home]");
+  await app.waitFor("text:Focus mode");
+});
+
 test("filters keep keywords and a shortest length", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

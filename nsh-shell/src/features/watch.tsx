@@ -13,6 +13,8 @@ import {
   playOrder,
   resumePlayback,
   seekSeconds,
+  showComments,
+  showRelated,
   SPEEDS,
   subtitleLanguage,
   subtitlesOn,
@@ -141,7 +143,7 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
           </If>
         </If>
       </View>
-      <If when={wide()}>
+      <If when={wide() && (showRelated() || showComments())}>
         <View class="border-l border-border" style={{ width: SIDE_PANEL }}>
           {upNext()}
         </View>

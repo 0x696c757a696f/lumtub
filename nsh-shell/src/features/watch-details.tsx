@@ -1,6 +1,7 @@
-import { Image, type JSX, List, signal, Text, View } from "nsh";
+import { Image, type JSX, List, Scroll, signal, Text, View } from "nsh";
 import type { VideoSummary, WatchDetails } from "lumtub-native";
 import { tr, trMessage } from "../app/l10n";
+import { showComments, showRelated } from "../app/preferences";
 import { Button as BaseButton, Menu } from "nsh/base";
 import { Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow } from "../ui";
 import { SaveItems } from "./playlists";
@@ -195,10 +196,12 @@ export function WatchPanel(props: {
 }) {
   type Tab = { id: "next" | "comments"; label: string };
   const tab = signal<Tab["id"]>("next");
+  // Focus mode leaves out what plays next, the comments, or both.
   const tabs = (): Tab[] => [
-    { id: "next", label: tr("Up next") },
-    ...(props.id ? [{ id: "comments" as const, label: tr("Comments") }] : []),
+    ...(showRelated() ? [{ id: "next" as const, label: tr("Up next") }] : []),
+    ...(props.id && showComments() ? [{ id: "comments" as const, label: tr("Comments") }] : []),
   ];
+  const shown = () => (tabs().some((t) => t.id === tab()) ? tab() : tabs()[0]?.id);
   const bar = (
     <View>
       {props.header}
@@ -208,12 +211,12 @@ export function WatchPanel(props: {
             <BaseButton
               role="tab"
               accessibilityLabel={entry().label}
-              selected={tab() === entry().id}
+              selected={shown() === entry().id}
               onPress={() => tab.set(entry().id)}
               class="rounded-(--radius) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               style={{ paddingHorizontal: space.md, paddingVertical: space.sm }}
             >
-              <Text class={tab() === entry().id ? "text-foreground" : "text-muted-foreground"} style={{ fontSize: type.body, fontWeight: tab() === entry().id ? "600" : "400" }}>
+              <Text class={shown() === entry().id ? "text-foreground" : "text-muted-foreground"} style={{ fontSize: type.body, fontWeight: shown() === entry().id ? "600" : "400" }}>
                 {entry().label}
               </Text>
             </BaseButton>
@@ -223,8 +226,10 @@ export function WatchPanel(props: {
     </View>
   );
   return (
-    <If when={tab() === "comments" && props.id} else={<UpNext related={props.related} loading={props.loading} error={props.error} onOpen={props.onOpen} onRetry={props.onRetry} header={bar} />}>
-      <Comments id={props.id} header={bar} />
+    <If when={shown() !== undefined} else={<Scroll style={{ flex: 1 }}>{props.header}</Scroll>}>
+      <If when={shown() === "comments" && props.id} else={<UpNext related={props.related} loading={props.loading} error={props.error} onOpen={props.onOpen} onRetry={props.onRetry} header={bar} />}>
+        <Comments id={props.id} header={bar} />
+      </If>
     </If>
   );
 }

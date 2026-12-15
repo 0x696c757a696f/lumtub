@@ -10,9 +10,13 @@ import {
   controlsHide,
   deband,
   defaultQuality,
+  focusHome,
   defaultSpeed,
   defaultVolume,
   HIDE_TIMES,
+  homeContinue,
+  homeFeed,
+  homeRecent,
   incognito,
   keyboardControls,
   NORMALIZATIONS,
@@ -29,6 +33,8 @@ import {
   SCALES,
   scale,
   seekSeconds,
+  showComments,
+  showRelated,
   SPEEDS,
   subtitleLanguage,
   subtitlesOn,
@@ -43,6 +49,7 @@ import {
   useRecordProgress,
   useResumePlayback,
   useSeekSeconds,
+  useSwitch,
   useVolumeStep,
   volumeStep,
   useSubtitleLanguage,
@@ -420,6 +427,36 @@ function entries(id: string): Entry[] {
               <Button label={tr("Clear")} onPress={() => void clearProgress()} />
             </SettingRow>
           ),
+        },
+      ];
+    case "recommend":
+      return [
+        {
+          title: tr("Show For you on Home"),
+          row: () => <SwitchRow icon="sparkle" title={tr('Show "For you" on Home')} checked={homeFeed()} onChange={(on) => useSwitch(homeFeed, on)} />,
+        },
+        {
+          title: tr("Show Continue watching on Home"),
+          row: () => <SwitchRow icon="playCircle" title={tr('Show "Continue watching" on Home')} subtitle={tr("Unfinished videos")} checked={homeContinue()} onChange={(on) => useSwitch(homeContinue, on)} />,
+        },
+        {
+          title: tr("Show Recently watched on Home"),
+          row: () => <SwitchRow icon="clockCountdown" title={tr('Show "Recently watched" on Home')} checked={homeRecent()} onChange={(on) => useSwitch(homeRecent, on)} />,
+        },
+        {
+          title: tr("Focus mode: hide the home page"),
+          words: tr("Focus mode"),
+          row: () => <SwitchRow icon="personSimpleTaiChi" title={tr("Focus mode: hide the home page")} subtitle={tr("The home page shows no videos, only search")} checked={focusHome()} onChange={(on) => useSwitch(focusHome, on)} />,
+        },
+        {
+          title: tr("Focus mode: hide related videos"),
+          words: tr("Focus mode"),
+          row: () => <SwitchRow icon="filmReel" title={tr("Focus mode: hide related videos")} checked={!showRelated()} onChange={(on) => useSwitch(showRelated, !on)} />,
+        },
+        {
+          title: tr("Focus mode: hide comments"),
+          words: tr("Focus mode"),
+          row: () => <SwitchRow icon="chatCircleSlash" title={tr("Focus mode: hide comments")} subtitle={tr("The watch page neither shows nor loads comments")} checked={!showComments()} onChange={(on) => useSwitch(showComments, !on)} />,
         },
       ];
     case "controls":

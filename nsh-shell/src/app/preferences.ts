@@ -2,7 +2,7 @@
 // keeps them (lib/player_settings.dart): the default speed and quality, the
 // subtitles turned on at start and their language, and the proxy. The proxy
 // is handed to the Rust side (Network.setProxy) at start and on each change.
-import { signal, Storage } from "nsh";
+import { type Signal, signal, Storage } from "nsh";
 import { Network, Playback } from "lumtub-native";
 
 /** Speeds offered (lib/player_settings.dart `defaultSpeeds`). */
@@ -51,6 +51,15 @@ export const keyboardControls = signal(true);
 export const seekSeconds = signal(5);
 /** How much the arrow keys change the volume, 1 to 20 %. */
 export const volumeStep = signal(5);
+/** Home shows "For you", "Continue watching", "Recently watched". */
+export const homeFeed = signal(true);
+export const homeContinue = signal(true);
+export const homeRecent = signal(true);
+/** Focus mode: no videos on Home, only search. */
+export const focusHome = signal(false);
+/** The watch page shows what plays next and the comments. */
+export const showRelated = signal(true);
+export const showComments = signal(true);
 /** Where each video stopped is remembered (Privacy settings). */
 export const recordProgress = signal(true);
 /** An unfinished video opens where it stopped. */
@@ -76,6 +85,12 @@ interface Kept {
   keyboardShortcuts?: boolean;
   seekSeconds?: number;
   volumeStep?: number;
+  homeShowRecommended?: boolean;
+  homeShowContinue?: boolean;
+  homeShowRecent?: boolean;
+  focusHideHome?: boolean;
+  showRelated?: boolean;
+  focusHideComments?: boolean;
 }
 
 function save(): void {
@@ -97,6 +112,12 @@ function save(): void {
     keyboardShortcuts: keyboardControls(),
     seekSeconds: seekSeconds(),
     volumeStep: volumeStep(),
+    homeShowRecommended: homeFeed(),
+    homeShowContinue: homeContinue(),
+    homeShowRecent: homeRecent(),
+    focusHideHome: focusHome(),
+    showRelated: showRelated(),
+    focusHideComments: !showComments(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -128,6 +149,12 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.keyboardShortcuts === "boolean") keyboardControls.set(kept.keyboardShortcuts);
   if (whole(kept.seekSeconds, 1, 30)) seekSeconds.set(kept.seekSeconds);
   if (whole(kept.volumeStep, 1, 20)) volumeStep.set(kept.volumeStep);
+  if (typeof kept.homeShowRecommended === "boolean") homeFeed.set(kept.homeShowRecommended);
+  if (typeof kept.homeShowContinue === "boolean") homeContinue.set(kept.homeShowContinue);
+  if (typeof kept.homeShowRecent === "boolean") homeRecent.set(kept.homeShowRecent);
+  if (typeof kept.focusHideHome === "boolean") focusHome.set(kept.focusHideHome);
+  if (typeof kept.showRelated === "boolean") showRelated.set(kept.showRelated);
+  if (typeof kept.focusHideComments === "boolean") showComments.set(!kept.focusHideComments);
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(scale(), deband(), normalization());
 }
@@ -140,6 +167,12 @@ function whole(value: unknown, min: number, max: number): value is number {
 export function useControlsHide(seconds: number): void {
   if (!HIDE_TIMES.includes(seconds)) return;
   controlsHide.set(seconds);
+  save();
+}
+
+/** Turns one of Home's and the watch page's switches [on]. */
+export function useSwitch(which: Signal<boolean>, on: boolean): void {
+  which.set(on);
   save();
 }
 

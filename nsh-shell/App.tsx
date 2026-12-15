@@ -12,7 +12,7 @@ import { remember, startHistory } from "./src/app/history";
 import { miniPlayer, startPreferences } from "./src/app/preferences";
 import { lightsOff } from "./src/app/lights";
 import { startLanguage, tr } from "./src/app/l10n";
-import { back, navigate, page, playerLayout, type Page } from "./src/app/nav";
+import { back, navigate, page, playerLayout, playing, type Page } from "./src/app/nav";
 import { GalleryPage } from "./src/features/gallery";
 import { HomePage } from "./src/features/home";
 import { SearchResults } from "./src/features/search";
@@ -99,7 +99,6 @@ function App() {
   };
   /** The video the watch page plays: kept playing in the mini player over
    * the other pages when Settings' "In-app mini player" is on. */
-  const playing = signal<WatchTarget | undefined>(undefined);
   const sameVideo = (a: WatchTarget, b: WatchTarget) =>
     "video" in a && "video" in b ? a.video.id === b.video.id : "playable" in a && "playable" in b && a.playable.source === b.playable.source;
   effect(() => {

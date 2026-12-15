@@ -98,6 +98,13 @@ test("pictures of the window bars and the skin's surfaces", async () => {
   await app.press("text:File");
   await app.wait(400);
   await app.screenshot("shots/chrome-menu.png");
+  for (const skin of ["onebit", "platinum", "aero"]) {
+    const other = await open("../App.tsx", { ...desktop, storage: { skin } });
+    await other.wait(1500);
+    await other.press(skin === "aero" ? "text:File" : "text:Lumtub >> nth=0");
+    await other.wait(400);
+    await other.screenshot(`shots/menu-${skin}.png`);
+  }
   await app.keyboard.press("escape");
   await app.press("role:tab[Explore]");
   await app.waitFor("role:button[Education]");

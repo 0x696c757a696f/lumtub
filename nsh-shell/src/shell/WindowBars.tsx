@@ -1,35 +1,90 @@
-import { effect, type JSX, type KeyEvent, keymap, openUrl, platform, signal, Text, token, View, type ViewStyle } from "nsh";
+import { cleanup, Clipboard, effect, type JSX, type KeyEvent, keymap, openUrl, platform, signal, Text, token, View, type ViewStyle } from "nsh";
+import type { VideoSummary } from "lumtub-native";
 import { Button as BaseButton, Menu, MenuItem, MenuSeparator, TitleBar as WindowTitleBar, Toolbar } from "nsh/base";
 import { Application, currentWindow, type ResizeEdge, titleBar } from "nsh/desktop";
 import { tr } from "../app/l10n";
 import { hideMenuBar, hideTitleBar, showStatusBar, systemTitleBar } from "../app/looks";
-import { back, navigate, page, sectionOf, type Page } from "../app/nav";
+import { back, navigate, page, playing, playingAt, sectionOf, type Page } from "../app/nav";
+import { contains, toggle, WATCH_LATER } from "../app/playlists";
 import { incognito } from "../app/preferences";
+import { say } from "../app/say";
 import { actionOf, keysOf } from "../app/shortcuts";
-import { Icon, MENU_ITEM, MENU_POPUP, space, Surface, type } from "../ui";
+import { openChannel } from "../features/channel";
+import { Icon, space, Surface, type } from "../ui";
 import { RAIL_ENTRIES } from "./Rail";
 import { focusSearch } from "./TopBar";
 import { WindowButtons } from "./WindowButtons";
 
 /** One entry of a menu: a label with its `&` key, what it does (none:
- * greyed), the action whose keys it shows, and whether it is ticked. */
+ * greyed), the action whose keys it shows (or its own keys), and whether
+ * it is ticked. */
 interface Entry {
   label: string;
   run?: () => void;
   keys?: string;
+  key?: string;
   checked?: boolean;
 }
 type Item = Entry | "divider";
+interface SkinMenu {
+  label: string;
+  items: Item[];
+  bold?: boolean;
+}
+
+/** A youtu.be link that starts at [seconds] (lib/timestamp_link.dart);
+ * none for a live stream or at the very start. */
+function timestampLink(id: string, seconds: number, live: boolean): string | undefined {
+  const whole = Math.floor(seconds);
+  if (live || whole <= 0 || !/^[A-Za-z0-9_-]{11}$/.test(id)) return undefined;
+  return `https://youtu.be/${id}?t=${whole}`;
+}
+
+function copy(text: string): void {
+  void Clipboard.writeText(text).then(() => say(tr("Link copied")));
+}
+
+/** The Play menu for the video playing (`_playMenu`). Entries for what this
+ * version cannot do yet stay greyed. */
+function playMenu(video: VideoSummary | undefined): Item[] {
+  const action = (label: string, name: string): Entry => ({ label, run: actionOf(name), keys: name });
+  const url = video ? `https://www.youtube.com/watch?v=${video.id}` : undefined;
+  return [
+    action("&Play or pause", "playPause"),
+    action("P&revious video", "previous"),
+    action("&Next video", "next"),
+    "divider",
+    action("&Mute", "mute"),
+    { label: "&Audio only" },
+    { label: "Picture in p&icture" },
+    { label: "Screenshot" },
+    "divider",
+    ...(url && video
+      ? [
+          { label: "Copy link", run: () => copy(url) },
+          ...(video.live ? [] : [{ label: "Copy link at current time", run: () => copy(timestampLink(video.id, playingAt(), video.live) ?? url) }]),
+          { label: "Watch later", run: () => toggle(WATCH_LATER, video), checked: contains(WATCH_LATER, video.id) },
+          { label: video.live ? "Record the live stream" : "Downloads" },
+          { label: "Cast" },
+          ...(video.channelId ? [{ label: "View channel", run: () => openChannel({ id: video.channelId, name: video.channel, avatar: "", subscribers: "" }) }] : []),
+        ]
+      : []),
+  ];
+}
 
 /** The menus of the menu bar (lib/ui/app_shell.dart `_menus`): what the
  * window's buttons and keys already do, under File, View, Play (while a
- * video is open), Tools and Help. */
-function menus(): { label: string; items: Item[] }[] {
+ * video plays), Tools and Help; with [appMenu] (skins after macOS), an
+ * app menu first holds About, Settings and Exit. */
+function menus(appMenu: boolean): SkinMenu[] {
   const go = (to: Page) => () => navigate(to);
-  const action = (label: string, name: string): Entry => ({ label, run: actionOf(name), keys: name });
-  const settings: Entry = { label: "S&ettings", run: go({ name: "settings" }) };
-  const exit: Entry = { label: "E&xit", run: () => Application.quit() };
+  const primary = platform.os === "macos" ? "cmd" : "ctrl";
+  const settings: Entry = { label: "S&ettings", run: go({ name: "settings" }), key: `${primary}+,` };
+  const exit: Entry = { label: "E&xit", run: () => Application.quit(), key: appMenu ? `${primary}+q` : undefined };
+  const about: Entry = { label: "&About Lumtub", run: go({ name: "settings", category: "about" }) };
+  const now = playing();
   return [
+    ...(appMenu ? [{ label: "Lumtub", items: [about, "divider", settings, "divider", exit] as Item[], bold: true }] : []),
     {
       label: "&File",
       items: [
@@ -40,28 +95,30 @@ function menus(): { label: string; items: Item[] }[] {
         { label: "Playlist", run: go({ name: "playlists" }) },
         "divider",
         { label: "&Incognito mode", run: () => incognito.set(!incognito()), keys: "incognito", checked: incognito() },
-        "divider",
-        settings,
-        "divider",
-        exit,
+        ...(appMenu ? [] : ["divider" as const, settings, "divider" as const, exit]),
       ],
     },
     {
       label: "&View",
       items: [
-        ...RAIL_ENTRIES.map((e): Entry => ({ label: e.label, run: go({ name: e.section }), checked: sectionOf(page()) === e.section })),
+        ...RAIL_ENTRIES.map((e): Entry => ({ label: e.label, run: go({ name: e.section }), checked: sectionOf(page()) === e.section && page().name !== "watch" })),
         "divider",
         { label: "&Back", run: () => back(), keys: "back" },
         "divider",
+        { label: "&Compact mode" },
         { label: "&Status bar", run: () => showStatusBar.set(!showStatusBar()), checked: showStatusBar() },
       ],
     },
-    ...(page().name === "watch"
-      ? [{ label: "&Play", items: [action("&Play or pause", "playPause"), action("P&revious video", "previous"), action("&Next video", "next"), "divider" as const, action("&Mute", "mute")] }]
-      : []),
+    ...(now ? [{ label: "&Play", items: playMenu("video" in now ? now.video : undefined) }] : []),
     {
       label: "Tools",
-      items: [{ label: "Clear cache", run: go({ name: "settings", category: "storage" }) }],
+      items: [
+        { label: "Check for component updates" },
+        { label: "Clear cache", run: go({ name: "settings", category: "storage" }) },
+        { label: "Error log" },
+        "divider",
+        { label: "&Skins folder" },
+      ],
     },
     {
       label: "&Help",
@@ -69,25 +126,39 @@ function menus(): { label: string; items: Item[] }[] {
         { label: "Keyboard shortcuts", run: go({ name: "settings", category: "controls" }), keys: "help" },
         { label: "How to &make a skin", run: () => void openUrl("https://github.com/0x696c757a696f/lumtub/blob/main/skins/README.md") },
         { label: "Report a bug or suggest an idea", run: () => void openUrl("https://github.com/0x696c757a696f/lumtub/issues/new/choose") },
-        "divider",
-        { label: "&About Lumtub", run: go({ name: "settings", category: "about" }) },
+        ...(appMenu ? [] : ["divider" as const, about]),
       ],
     },
   ];
 }
 
-/** [label] without its `&`, the letter after it underlined. */
-function Keyed(props: { label: string; class: string }) {
+/** [label] without its `&`, the letter after it underlined where the skin
+ * underlines access keys (`underlineKeys`). */
+function Keyed(props: { label: string; class: string; bold?: boolean }) {
   const parts = () => {
     const text = tr(props.label);
     const at = text.indexOf("&");
     return at < 0 ? [text, "", ""] : [text.slice(0, at), text.slice(at + 1, at + 2), text.slice(at + 2)];
   };
   return (
-    <Text class={props.class} style={{ fontSize: 13, numberOfLines: 1 }}>
+    <Text class={props.class} style={{ fontSize: 13, fontWeight: props.bold ? "700" : "400", numberOfLines: 1 }}>
       {parts()[0]}
-      <Text style={{ textDecorationLine: "underline" }}>{parts()[1]}</Text>
+      <Text style={{ textDecorationLine: token("menubar-underline-keys") ? "underline" : "none" }}>{parts()[1]}</Text>
       {parts()[2]}
+    </Text>
+  );
+}
+
+/** The time of day at the end of the bar (`clock`), as the desktops of the
+ * 1990s showed it, every 15 seconds. */
+function Clock() {
+  const format = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const now = signal(format());
+  const timer = setInterval(() => now.set(format()), 15_000);
+  cleanup(() => clearInterval(timer));
+  return (
+    <Text class="text-menubar-foreground" style={{ fontSize: 13, fontVariant: ["tabular-nums"], marginRight: 10 }}>
+      {now()}
     </Text>
   );
 }
@@ -110,53 +181,62 @@ export const menuBarKeys = {
   },
 };
 
-/** The skin's menu bar: its menus' titles in a row, as a desktop's. */
+/** The skin's menu bar: its menus' titles in a row, as a desktop's, its
+ * clock at the end where the skin has one. */
 function MenuRow() {
   const open = signal("");
+  const round = () => token("menu-radius") > 0;
   return (
-    <Toolbar accessibilityLabel={tr("Show the menu bar")} style={{ flexDirection: "row", alignItems: "center", height: "100%", paddingHorizontal: space.xs }}>
-      <Each of={menus()}>
-        {(menu) => (
-          <Menu
-            offset={2}
-            popupClass={MENU_POPUP}
-            onOpenChange={(e) => open.set(e.open ? menu().label : "")}
-            trigger={
-              <View
-                class={`rounded-(--radius) ${open() === menu().label ? "bg-menubar-highlight" : "hover:bg-menubar-highlight"}`}
-                style={{ height: Math.min(24, token("menubar-height")), justifyContent: "center", paddingHorizontal: 10 }}
-              >
-                <Keyed label={menu().label} class={open() === menu().label ? "text-menubar-highlight-foreground" : "text-menubar-foreground"} />
-              </View>
-            }
-          >
-            <Each of={menu().items}>{(item) => <MenuEntry item={item()} />}</Each>
-          </Menu>
-        )}
-      </Each>
-    </Toolbar>
+    <View style={{ flexDirection: "row", alignItems: "center", height: "100%" }}>
+      <Toolbar accessibilityLabel={tr("Show the menu bar")} style={{ flex: 1, flexDirection: "row", alignItems: "center", height: "100%", paddingHorizontal: space.xs }}>
+        <Each of={menus(token("menubar-app-menu") === 1)}>
+          {(menu) => (
+            <Menu
+              offset={0}
+              popupClass={`bg-menu border border-menu-border min-w-[180px] ${round() ? "rounded-b-(--menu-radius) p-1" : "p-0.5"}`}
+              onOpenChange={(e) => open.set(e.open ? menu().label : "")}
+              trigger={
+                <View
+                  class={open() === menu().label ? "bg-menubar-highlight" : "hover:bg-menubar-highlight"}
+                  style={{ height: token("menubar-height") - 2, justifyContent: "center", paddingHorizontal: 10 }}
+                >
+                  <Keyed label={menu().label} bold={menu().bold} class={open() === menu().label ? "text-menubar-highlight-foreground" : "text-menubar-foreground"} />
+                </View>
+              }
+            >
+              <Each of={menu().items}>{(item) => <MenuEntry item={item()} />}</Each>
+            </Menu>
+          )}
+        </Each>
+      </Toolbar>
+      <If when={token("menubar-clock")}>
+        <Clock />
+      </If>
+    </View>
   );
 }
 
 function MenuEntry(props: { item: Item }): JSX.Element {
+  const round = () => token("menu-radius") > 0;
+  const keys = (entry: Entry) => entry.key ?? (entry.keys ? keysOf(entry.keys)[0] : undefined);
   return (
-    <If when={props.item !== "divider" ? props.item : null} else={<MenuSeparator class="bg-border h-px my-1" />}>
+    <If when={props.item !== "divider" ? props.item : null} else={<MenuSeparator class="bg-menu-foreground/30 h-px my-[3px] mx-1" />}>
       {(entry) => (
         <MenuItem
-          class={`${MENU_ITEM} disabled:opacity-50`}
+          class={`group h-[30px] px-2 flex-row items-center gap-2 hover:bg-menubar-highlight focus:bg-menubar-highlight disabled:hover:bg-transparent ${round() ? "rounded-[4px]" : ""}`}
           disabled={!entry().run}
           checked={entry().checked}
           onSelect={() => {
             peek.set(false);
             entry().run?.();
           }}
-          indicator={<Icon name="check" size={16} />}
-          indicatorClass={entry().checked === undefined ? "hidden" : "opacity-0 checked:opacity-100"}
+          indicator={<Icon name="check" size={16} tone="menu-foreground" />}
+          indicatorClass={entry().checked === undefined ? "w-4 opacity-0" : "w-4 opacity-0 checked:opacity-100"}
         >
-          <Keyed label={entry().label} class="text-popover-foreground flex-1" />
-          <If when={entry().keys ? keysOf(entry().keys!)[0] : undefined}>
+          <Keyed label={entry().label} class="text-menu-foreground group-hover:text-menubar-highlight-foreground group-focus:text-menubar-highlight-foreground group-disabled:opacity-40 flex-1" />
+          <If when={keys(entry())}>
             {(key) => (
-              <Text class="text-muted-foreground" style={{ fontSize: type.caption, marginLeft: space.lg }}>
+              <Text class="text-menu-foreground group-hover:text-menubar-highlight-foreground group-disabled:opacity-40" style={{ fontSize: type.caption, marginLeft: space.lg, opacity: 0.7 }}>
                 {keymap.label(key())}
               </Text>
             )}

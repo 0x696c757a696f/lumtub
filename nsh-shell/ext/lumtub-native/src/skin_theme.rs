@@ -574,6 +574,58 @@ fn window_bars(
         flag(title, "/buttons/placement", "left"),
     );
     out.insert("menubar-top".into(), flag(menu, "/position", "top"));
+    // The menus the bar opens (`SkinMenuBarView`): the skin's menu colour
+    // or the popover's, black or white words by its brightness, its border
+    // and corners (square at the top, where they hang from the bar).
+    let menu_surface = menu.and_then(|b| b.get("menu")).filter(|m| m.is_object());
+    let menu_popup = menu_surface
+        .and_then(|m| m.get("fill"))
+        .and_then(fill_color)
+        .map_or(card, |c| c.over(1.0, card));
+    let menu_words = if contrast(Color::WHITE, menu_popup) >= contrast(Color::BLACK, menu_popup) {
+        Color::WHITE
+    } else {
+        Color::BLACK
+    };
+    let menu_border = menu_surface
+        .and_then(|m| m.get("border"))
+        .and_then(|b| match b {
+            Value::String(c) => Color::parse(c),
+            _ => b
+                .get("color")
+                .and_then(Value::as_str)
+                .and_then(Color::parse),
+        })
+        .unwrap_or(title_border);
+    for (key, value) in [
+        ("menu", menu_popup),
+        ("menu-foreground", menu_words),
+        ("menu-border", menu_border),
+    ] {
+        out.insert(key.to_owned(), json!(value.hex()));
+    }
+    out.insert(
+        "menu-radius".into(),
+        json!(
+            menu_surface
+                .and_then(|m| m.get("radius"))
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0)
+        ),
+    );
+    let switch = |bar: Option<&Value>, key: &str, default: bool| {
+        json!(u8::from(
+            bar.and_then(|b| b.get(key))
+                .and_then(Value::as_bool)
+                .unwrap_or(default)
+        ))
+    };
+    out.insert(
+        "menubar-underline-keys".into(),
+        switch(menu, "underlineKeys", true),
+    );
+    out.insert("menubar-clock".into(), switch(menu, "clock", false));
+    out.insert("menubar-app-menu".into(), switch(menu, "appMenu", false));
     // The window buttons (`SkinTitleBar.buttons`): their signs readable on
     // their own look or the bar at 3:1, their size, where they stand and
     // how their signs are drawn.
@@ -814,6 +866,7 @@ mod tests {
                     ("titlebar-foreground", "titlebar", TEXT_CONTRAST),
                     ("menubar-foreground", "menubar", TEXT_CONTRAST),
                     ("titlebar-foreground", "titlebar-plate", TEXT_CONTRAST),
+                    ("menu-foreground", "menu", TEXT_CONTRAST),
                     (
                         "menubar-highlight-foreground",
                         "menubar-highlight",
@@ -887,6 +940,13 @@ mod tests {
             "menubar-highlight-foreground",
             "menubar-height",
             "menubar-top",
+            "menu",
+            "menu-foreground",
+            "menu-border",
+            "menu-radius",
+            "menubar-underline-keys",
+            "menubar-clock",
+            "menubar-app-menu",
             "topbar",
             "veil",
             "card-padding",

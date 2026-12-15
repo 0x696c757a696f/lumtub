@@ -4,6 +4,15 @@
 import { signal } from "nsh";
 import type { ChannelSummary, Playable, VideoSummary } from "lumtub-native";
 
+/** What the player plays: a video, or a downloaded or local file. */
+export type WatchTarget = { video: VideoSummary } | { playable: Playable };
+
+/** The video playing now, on the watch page or in the mini player over
+ * the other pages. */
+export const playing = signal<WatchTarget | undefined>(undefined);
+/** Where the playing video is, in seconds. */
+export const playingAt = signal(0);
+
 /** The rail's pages, in the Flutter app's order. */
 export type Section = "home" | "explore" | "subscriptions" | "history" | "playlists" | "downloads";
 

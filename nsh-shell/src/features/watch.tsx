@@ -3,7 +3,7 @@ import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
 import { Extras, Languages, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
-import { playerLayout } from "../app/nav";
+import { playerLayout, playingAt, type WatchTarget } from "../app/nav";
 import {
   autoFullscreen,
   autoPlay,
@@ -49,6 +49,8 @@ import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 
+export type { WatchTarget };
+
 /** The player's states (REQUIREMENTS.md section 2). */
 type PlayerState = "idle" | "loading" | "buffering" | "playing" | "paused" | "seeking" | "ended" | "error";
 
@@ -66,7 +68,6 @@ const Player = nativeComponent<
 
 /** What the watch page plays: a video to resolve, or one resolved already
  * (the measured run's local file). */
-export type WatchTarget = { video: VideoSummary } | { playable: Playable };
 
 /** How long "Skipped …" stays over the picture, in milliseconds. */
 const SKIPPED_SHOWN = 3000;
@@ -496,6 +497,7 @@ function Playing(props: {
           }}
           onProgress={(e) => {
             position.set(e.position);
+            playingAt.set(e.position);
             buffered.set(e.buffered);
             if (e.duration > 0) length.set(e.duration);
             if (e.duration > 0 && state() === "playing") props.onProgress(e.position, e.duration);
@@ -749,7 +751,7 @@ function SubtitleMenu(props: { subtitles: Subtitle[]; value: number; onChange: (
       onChange={(e) => e.value !== undefined && e.value !== null && props.onChange(Number(e.value))}
       offset={6}
       placement="top"
-      popupClass="bg-popover border border-border rounded-(--radius-lg) max-h-[60vh]"
+      popupClass="bg-popover border border-border rounded-(--radius-lg) max-h-[520px]"
       itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
       trigger={
         <View class="rounded-(--radius) hover:bg-white/15" style={{ height: 36, width: 40, alignItems: "center", justifyContent: "center" }}>

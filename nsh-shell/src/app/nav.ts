@@ -25,6 +25,7 @@ export type Page =
   | { name: "playlist"; id: string }
   | { name: "youtubePlaylist"; playlist: VideoSummary }
   | { name: "skins" }
+  | { name: "watchStats" }
   | { name: "gallery" };
 
 /** The longest way back kept. */

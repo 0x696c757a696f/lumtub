@@ -18,6 +18,8 @@ export function VideoGrid(props: {
   removeLabel?: string;
   /** Why each video is there, by id (the home feed's reasons). */
   reasons?: Map<string, string>;
+  /** When each video was watched, by id, on a line under its card. */
+  watched?: Map<string, string>;
   header?: JSX.Element;
   footer?: JSX.Element;
 }) {
@@ -51,6 +53,7 @@ export function VideoGrid(props: {
                   onRemove={props.onRemove}
                   removeLabel={props.removeLabel}
                   reason={props.reasons?.get(video().id)}
+                  watched={props.watched?.get(video().id)}
                 />
               )}
             </Each>

@@ -47,6 +47,7 @@ mod sun;
 mod tuning;
 mod wander;
 mod warm;
+mod watch_time;
 mod youtube;
 mod ytdlp;
 
@@ -75,6 +76,7 @@ pub use crate::sun::{Sun, SunToday};
 pub use crate::tuning::PlayerTuning;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::warm::WarmLight;
+pub use crate::watch_time::{ChannelWatched, DayWatched, WatchStats, WatchTime};
 pub use crate::youtube::YouTube;
 
 /// What the nshm exports to TSX, imported from `lumtub-native`.
@@ -98,6 +100,7 @@ fn native(registry: &mut Registry) {
         .module::<AudioOutput>()
         .module::<WarmLight>()
         .module::<Sun>()
+        .module::<WatchTime>()
         .module::<Shortcuts>()
         .module::<Bench>();
 }

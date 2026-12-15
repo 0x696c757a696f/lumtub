@@ -24,6 +24,7 @@ import { menuBarKeys, ResizeEdges, WindowBars } from "./src/shell/WindowBars";
 import { HistoryPage } from "./src/features/history";
 import { SettingsPage } from "./src/features/settings";
 import { SkinsPage } from "./src/features/skins";
+import { WatchStatsPage } from "./src/features/watch-stats";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
 import { startFilters } from "./src/app/filters";
 import { startFollows } from "./src/app/follows";
@@ -191,6 +192,9 @@ function App() {
           </If>
           <If when={is("skins")}>
             <SkinsPage />
+          </If>
+          <If when={is("watchStats")}>
+            <WatchStatsPage />
           </If>
           <If when={is("explore")}>
             <ExplorePage onOpen={open} />

@@ -64,6 +64,9 @@ export function VideoCard(props: {
   removeLabel?: string;
   /** Why the home feed shows it: its kind, U+001F, then a message. */
   reason?: string;
+  /** When it was watched ("3 days ago"), on a line of its own
+   * (`WatchedLine`), in the watch history. */
+  watched?: string;
 }) {
   const why = () => readReason(props.reason);
   const playlist = () => isPlaylist(props.video);
@@ -83,7 +86,7 @@ export function VideoCard(props: {
     <WithVideoMenu video={props.video} width={props.width} disabled={playlist()}>
     <Surface part="card" hover class="group rounded-(--radius-lg)" style={{ width: props.width, padding: pad() }}>
     <BaseButton
-      accessibilityLabel={[titleFor(props.video), why()?.text ?? "", playlist() ? tr("Playlist") : "", props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
+      accessibilityLabel={[titleFor(props.video), why()?.text ?? "", playlist() ? tr("Playlist") : "", props.video.channel, badge(), audience(props.video), props.watched ? tr("Watched {0}", props.watched) : ""].filter((part) => part).join(", ")}
       onPress={() => props.onOpen(props.video)}
       class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
       style={{ width: inner(), gap: space.sm, paddingBottom: pad() > 0 ? 0 : space.sm }}
@@ -136,6 +139,16 @@ export function VideoCard(props: {
             {meta()}
           </Text>
         </View>
+        <If when={props.watched}>
+          {(when) => (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+              <Icon name="clockCounterClockwise" size={12} tone="muted-foreground" />
+              <Text class="text-muted-foreground" style={{ flex: 1, fontSize: 12, numberOfLines: 1 }}>
+                {tr("Watched {0}", when())}
+              </Text>
+            </View>
+          )}
+        </If>
       </View>
     </BaseButton>
     <If when={props.onRemove}>

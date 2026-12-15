@@ -737,3 +737,32 @@ test("the Skins page sets the theme mode, a glass skin's glass and its backgroun
   expect(app.texts()).toContain("Light and dark");
   expect(app.texts()).toContain("Make your own");
 });
+
+test("the watch history says when each video was watched, deletes the ones ticked and shows the statistics", async () => {
+  const video = (id: string, title: string) => ({ id, title, channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" });
+  const now = Date.now();
+  const app = await open("./App.tsx", {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([
+        { video: video("aaaaaaaaaaa", "First seen"), at: now - 3 * 3_600_000 },
+        { video: video("bbbbbbbbbbb", "Second seen"), at: now - 2 * 86_400_000 },
+        { video: video("ccccccccccc", "Third seen"), at: now - 2 * 86_400_000 },
+      ]),
+    },
+  });
+  await app.press("role:tab[History]");
+  await app.waitFor("text:Watched 3 hours ago");
+  expect(app.shows("text:Watched 2 days ago >> nth=1")).toBe(true);
+  await app.press("label:Select");
+  await app.press("label:First seen");
+  await app.press("label:Third seen");
+  await app.waitFor("text:2 selected");
+  await app.press("label:Delete selected");
+  await app.waitFor("text:Watch statistics");
+  await app.waitUntil(() => JSON.parse(app.storage().history ?? "[]").length === 1);
+  expect(JSON.parse(app.storage().history ?? "[]")[0].video.title).toBe("Second seen");
+  await app.press("label:Watch statistics");
+  await app.waitFor("text:Most watched channels, last 30 days");
+  expect(app.texts()).toContain("Daily average");
+});

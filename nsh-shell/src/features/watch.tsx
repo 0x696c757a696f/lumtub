@@ -41,6 +41,7 @@ import {
   volumeStep,
 } from "../app/preferences";
 import { flush, record, resumeAt } from "../app/progress";
+import { countWatching, flushWatchTime } from "../app/watch-time";
 import { warmNow } from "../app/appearance";
 import { channelChoice, channelKey, rememberChannel } from "../app/channel-playback";
 import { lightsOff } from "../app/lights";
@@ -115,11 +116,15 @@ export function WatchPage(props: {
   });
   let recorded = 0;
   const playedTo = (position: number, duration: number) => {
+    if ("video" in props.target) countWatching(channelKey(props.target.video.channelId, props.target.video.channel), props.target.video.channel);
     if (Date.now() - recorded < RECORD_EVERY) return;
     recorded = Date.now();
     record(id(), position, duration);
   };
-  cleanup(flush);
+  cleanup(() => {
+    flush();
+    flushWatchTime();
+  });
   const details = resource(
     () => `${id()} ${language()}`,
     async () => (id() ? YouTube.details(id(), language()) : undefined),

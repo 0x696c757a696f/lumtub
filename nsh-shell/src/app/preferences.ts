@@ -294,6 +294,21 @@ export const PICTURE_LIMITS = [50, 100, 100, 100, 100] as const;
 export const picture = signal<number[]>(PICTURE_KEYS.map(() => 0));
 /** 跳过静音: silent stretches play at 4×; takes effect on the next video. */
 export const skipSilence = signal(false);
+/** Whether yt-dlp keeps to IPv4 (`ipVersion`). */
+export const IP_VERSIONS = [
+  { id: "auto", name: "Automatic (default)" },
+  { id: "ipv4", name: "Always IPv4" },
+  { id: "any", name: "IPv4 and IPv6" },
+] as const;
+export const ipVersion = signal<string>("auto");
+/** mpv's buffering (`cacheMode`). */
+export const CACHE_MODES = [
+  { id: "auto", name: "Auto (recommended)" },
+  { id: "yes", name: "Enable" },
+  { id: "no", name: "Disable" },
+] as const;
+export const cacheMode = signal<string>("auto");
+
 /** The mouse over the video (`WheelGesture`, `RightClick`, `MiddleClick`). */
 export const WHEEL_GESTURES = [
   { id: "off", name: "Off" },
@@ -488,6 +503,8 @@ interface Kept {
   skipSilence?: boolean;
   volumeBalance?: number;
   wheelGesture?: string;
+  ipVersion?: string;
+  cacheMode?: string;
   rightClick?: string;
   middleClick?: string;
   progressLine?: string;
@@ -590,6 +607,8 @@ function keptNow(): Kept {
     skipSilence: skipSilence(),
     volumeBalance: volumeBalance(),
     wheelGesture: wheelGesture(),
+    ipVersion: ipVersion(),
+    cacheMode: cacheMode(),
     rightClick: rightClick(),
     middleClick: middleClick(),
     progressLine: progressLine(),
@@ -714,6 +733,8 @@ function applyKept(kept: Kept): void {
     [rightClick, RIGHT_CLICKS, kept.rightClick],
     [middleClick, MIDDLE_CLICKS, kept.middleClick],
     [progressLine, PROGRESS_LINES, kept.progressLine],
+    [ipVersion, IP_VERSIONS, kept.ipVersion],
+    [cacheMode, CACHE_MODES, kept.cacheMode],
   ] as const) {
     if (ids(list).includes(value ?? "")) setting.set(value!);
   }
@@ -771,6 +792,8 @@ function applyKept(kept: Kept): void {
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(hwdec(), scale(), deband(), normalization());
   Playback.setUpscaling(upscaling());
+  Playback.setCacheMode(cacheMode());
+  Network.setIpVersion(ipVersion());
   Formats.set(strategy(), batteryStrategy(), !codecsChosen(), disabledCodecs(), audioQuality(), hdr());
   formatStatus.set(Formats.status());
   Playback.setMore(interpolation(), videoSync(), volumeMax(), cacheSeconds(), cacheMemoryMb());
@@ -798,7 +821,7 @@ const PLAYER_KEYS: (keyof Kept)[] = [
   "pipSubtitles", "miniPlayerSubtitles", "sponsorBlock", "returnDislike", "deArrowTitles", "deArrowThumbnails", "sponsorCategories", "sponsorNotice",
   "sponsorCut", "mpvConf", "proxyMode", "proxyAddress", "dnsServer", "certificateRoots", "caRestrict", "caRestrictCustom", "postQuantum", "skipSilence",
   "volumeBalance", "directRendering", "autosync", "audioFilter", "picture", "audioDelayMs", "hwdec", "scale", "deband", "interpolation", "cacheSeconds",
-  "cacheMemoryMb",
+  "cacheMemoryMb", "ipVersion", "cacheMode",
 ];
 
 /** Puts every player setting back as it was at first (the cache folder
@@ -1000,6 +1023,8 @@ export function useUpscaling(tier: string): void {
 export function useChoice(setting: Signal<string>, list: readonly { id: string }[], id: string): void {
   if (!list.some((item) => item.id === id)) return;
   setting.set(id);
+  Playback.setCacheMode(cacheMode());
+  Network.setIpVersion(ipVersion());
   save();
 }
 

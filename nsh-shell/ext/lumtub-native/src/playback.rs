@@ -99,7 +99,12 @@ pub(crate) struct Settings {
     pub(crate) filter: &'static str,
     /// 画质增强 (`upscale::TIERS`).
     pub(crate) upscaling: &'static str,
+    /// mpv's `--cache` ([CACHE_MODES]).
+    pub(crate) cache: &'static str,
 }
+
+/// The buffering modes (`_cacheModes`), automatic first.
+const CACHE_MODES: [&str; 3] = ["auto", "yes", "no"];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -114,6 +119,7 @@ impl Default for Settings {
             deband: false,
             filter: FILTERS[0],
             upscaling: crate::upscale::TIERS[0],
+            cache: CACHE_MODES[0],
         }
     }
 }
@@ -178,6 +184,7 @@ impl Settings {
             ),
             ("video-sync", sync.into()),
             ("volume-max", self.volume_max.to_string()),
+            ("cache", self.cache.into()),
             ("cache-secs", self.cache_seconds.to_string()),
             ("demuxer-max-bytes", format!("{}MiB", self.cache_mib)),
         ]
@@ -251,6 +258,16 @@ impl Playback {
             });
         }
         out
+    }
+
+    /// Buffers as [mode] says (`auto`, `yes`, `no`: mpv's `--cache`) from
+    /// the next video on; false, and nothing changed, for another.
+    pub fn set_cache_mode(mode: String) -> bool {
+        let Some(mode) = CACHE_MODES.iter().copied().find(|m| *m == mode) else {
+            return false;
+        };
+        kept().write().expect("lock poisoned by a panic").cache = mode;
+        true
     }
 
     /// Uses 画质增强 [tier] (`off`, `light`, `strong`, `anime`) from the

@@ -19,6 +19,7 @@ mod formats;
 mod glass;
 mod gpu;
 mod home;
+mod ip_family;
 mod languages;
 #[cfg(target_os = "linux")]
 mod mpris;

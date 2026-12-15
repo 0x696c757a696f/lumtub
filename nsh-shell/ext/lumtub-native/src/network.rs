@@ -74,6 +74,15 @@ fn restricted(level: &str, custom: &str) -> Option<Vec<String>> {
     )
 }
 
+/// The key exchange a site agreed on ([Network::key_exchanges]).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct KeyExchange {
+    pub host: String,
+    /// `X25519MLKEM768`, `X25519`, or `TLS 1.2`.
+    pub group: String,
+    pub post_quantum: bool,
+}
+
 /// Network settings.
 #[module]
 pub struct Network;
@@ -85,6 +94,24 @@ impl Network {
     /// one.
     pub fn proxy_address(address: String) -> Option<String> {
         proxy::normalize(&address)
+    }
+
+    /// What each site agreed on the last time the app connected to it.
+    pub fn key_exchanges() -> Vec<KeyExchange> {
+        lumtub_core::tls::seen()
+            .into_iter()
+            .map(|seen| KeyExchange {
+                host: seen.host,
+                group: seen.group,
+                post_quantum: seen.quantum,
+            })
+            .collect()
+    }
+
+    /// Keeps yt-dlp to IPv4 as [choice] says (`auto`, `ipv4`, `any`) from
+    /// the next run on; false for a choice not offered.
+    pub fn set_ip_version(choice: String) -> bool {
+        crate::ip_family::set(&choice)
     }
 
     /// Sends traffic as `mode` says: `"system"` (the system's proxy),

@@ -1,7 +1,7 @@
 import { appInfo, cleanup, type Signal, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Application } from "nsh/desktop";
-import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, GraphicsCard, Playback, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, GraphicsCard, Network, Playback, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
@@ -48,6 +48,10 @@ import {
   DUBBED_AUDIO,
   dubbedAudio,
   restorePlayerDefaults,
+  CACHE_MODES,
+  cacheMode,
+  IP_VERSIONS,
+  ipVersion,
   MIDDLE_CLICKS,
   middleClick,
   PROGRESS_LINES,
@@ -524,6 +528,7 @@ const MPV_OPTIONS: Record<string, [string, string]> = {
   "cache-secs": ["Cache read-ahead time", "Immediately"],
   "demuxer-max-bytes": ["Cache memory limit", "Immediately"],
   "volume-max": ["Max volume", "Immediately"],
+  cache: ["Network cache mode", "Immediately"],
   "audio-device": ["Audio output device", "Immediately"],
 };
 
@@ -618,6 +623,20 @@ async function showHelp(title: string, rows: [string, string][]): Promise<void> 
     title,
     description: rows.map(([what, does]) => `${what}: ${does}`).join("\n"),
     actions: [{ id: "ok", label: tr("OK"), role: "cancel" }],
+    closeOnEscape: true,
+  });
+}
+
+/** What each site agreed on (`_showTlsSeen`). */
+async function showKeyExchanges(): Promise<void> {
+  const seen = Network.keyExchanges();
+  await AlertDialog.show({
+    title: tr("Key exchange by site"),
+    description:
+      seen.length === 0
+        ? tr("No HTTPS connection yet since Lumtub started")
+        : seen.map((site) => `${site.host}: ${site.postQuantum ? tr("{0}, post-quantum", site.group) : tr("{0}, not post-quantum", site.group)}`).join("\n"),
+    actions: [{ id: "close", label: tr("Close"), role: "cancel" }],
     closeOnEscape: true,
   });
 }
@@ -1702,6 +1721,29 @@ function entries(id: string): Entry[] {
           row: () => <ProxyRow />,
         },
         {
+          title: tr("IPv4 only"),
+          words: tr("IPv4 IPv6 force-ipv4 slow start network"),
+          row: () => (
+            <ChoiceRow
+              icon="globe"
+              title={tr("IPv4 only")}
+              list={IP_VERSIONS}
+              setting={ipVersion}
+              subtitle={(name) =>
+                tr(
+                  "Now: {0}. Whether yt-dlp connects over IPv4 only. Automatic checks at start whether IPv6 reaches YouTube and keeps to IPv4 when it doesn't, so a network with IPv6 addresses that don't work doesn't slow every video down; behind a proxy the proxy decides",
+                  name,
+                )
+              }
+            />
+          ),
+        },
+        {
+          title: tr("Buffering mode"),
+          words: tr("Network cache"),
+          row: () => <ChoiceRow icon="database" title={tr("Buffering mode")} list={CACHE_MODES} setting={cacheMode} subtitle={(name) => tr("Current: {0}. Memory only, nothing written to disk", name)} />,
+        },
+        {
           title: tr("Buffer size"),
           words: tr("Memory limit"),
           row: () => (
@@ -1775,6 +1817,13 @@ function entries(id: string): Entry[] {
             >
               <Picker label={tr("Post-quantum encryption")} searchLabel={tr("Search")} icon="lockSimple" items={QUANTUM.map((q) => ({ value: q.id, title: tr(q.name) }))} value={postQuantum()} onChange={(v) => useSecurity({ quantum: v })} />
             </SettingRow>
+          ),
+        },
+        {
+          title: tr("Key exchange by site"),
+          words: tr("post-quantum TLS key exchange X25519MLKEM768 sites hosts"),
+          row: () => (
+            <SettingRow icon="key" title={tr("Key exchange by site")} subtitle={tr("What each site agreed on the last time Lumtub connected to it")} onPress={() => void showKeyExchanges()} />
           ),
         },
       ];

@@ -231,6 +231,9 @@ impl Tools {
     pub(crate) fn command(&self, proxy: Option<&str>) -> tokio::process::Command {
         let (proxy_args, proxy_env) = proxy::for_ytdlp(proxy);
         let mut command = tokio::process::Command::new(&self.program);
+        if crate::ip_family::force_ipv4(proxy.is_some()) {
+            command.arg("--force-ipv4");
+        }
         command
             .args(proxy_args)
             .envs(proxy_env)

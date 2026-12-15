@@ -76,6 +76,15 @@ export function record(id: string, position: number, duration: number): void {
   write();
 }
 
+/** Takes video [id] off Continue watching. */
+export function forget(id: string): void {
+  if (!progress().has(id)) return;
+  const next = new Map(progress());
+  next.delete(id);
+  progress.set(next);
+  write();
+}
+
 export function forgetAllProgress(): void {
   progress.set(new Map());
   flush();

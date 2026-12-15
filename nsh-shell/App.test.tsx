@@ -156,6 +156,28 @@ test("filters keep keywords and a shortest length", async () => {
   await app.waitFor("text:Current: 5 minutes. Shorter videos are hidden");
 });
 
+test("home shows unfinished and recent videos above the feed", async () => {
+  const video = (id: string, title: string) => ({ id, title, channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" });
+  const app = await open("./App.tsx", {
+    ...desktop,
+    storage: {
+      history: JSON.stringify([
+        { video: video("aaaaaaaaaaa", "Half seen"), at: 2 },
+        { video: video("bbbbbbbbbbb", "Seen to the end"), at: 1 },
+      ]),
+      progress: JSON.stringify([
+        ["aaaaaaaaaaa", [300, 600]],
+        ["bbbbbbbbbbb", [600, 600]],
+      ]),
+    },
+  });
+  await app.waitFor("text:Continue watching");
+  expect(app.shows("text:Recently watched")).toBe(true);
+  expect(app.shows("text:Seen to the end")).toBe(true);
+  await app.press("label:View all");
+  await app.waitFor("text:Watch history");
+});
+
 test("an empty watch history says where it is kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("role:tab[History]");

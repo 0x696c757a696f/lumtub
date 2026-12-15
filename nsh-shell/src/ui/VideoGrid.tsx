@@ -1,7 +1,7 @@
-import { type JSX, List, signal, View } from "nsh";
+import { type JSX, List, signal, Text, View } from "nsh";
 import type { VideoSummary } from "lumtub-native";
 import { VideoCard } from "./VideoCard";
-import { space } from "./tokens";
+import { space, type } from "./tokens";
 
 /** The narrowest card, in points, and the gap between cards: the Flutter
  * app's grid (lib/ui/video_card.dart `VideoGrid`). */
@@ -46,6 +46,45 @@ export function VideoGrid(props: {
           </View>
         )}
       </List>
+    </View>
+  );
+}
+
+/** A titled row of cards above a grid, as many as fit in one row (the
+ * Flutter app's home `PageHeader` + `SliverVideoGrid`): Continue watching,
+ * Recently watched. [action] sits at the title's end. */
+export function VideoShelf(props: {
+  title: string;
+  subtitle?: string;
+  videos: VideoSummary[];
+  onOpen: (video: VideoSummary) => void;
+  onRemove?: (video: VideoSummary) => void;
+  removeLabel?: string;
+  action?: JSX.Element;
+}) {
+  const width = signal(0);
+  const columns = () => Math.max(1, Math.floor((width() + GAP) / (MIN_CARD + GAP)));
+  const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
+  return (
+    <View style={{ paddingTop: space.lg, gap: space.md }} onLayout={(e) => width.set(e.bounds.size.width)}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text role="header" class="text-foreground font-display" style={{ fontSize: type.title, fontWeight: "700" }}>
+            {props.title}
+          </Text>
+          <If when={props.subtitle}>
+            <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+              {props.subtitle}
+            </Text>
+          </If>
+        </View>
+        {props.action}
+      </View>
+      <View style={{ flexDirection: "row", gap: GAP, paddingBottom: space.sm }}>
+        <Each of={props.videos.slice(0, columns())} key={(v: VideoSummary) => v.id}>
+          {(video) => <VideoCard video={video()} width={cardWidth()} onOpen={props.onOpen} onRemove={props.onRemove} removeLabel={props.removeLabel} />}
+        </Each>
+      </View>
     </View>
   );
 }

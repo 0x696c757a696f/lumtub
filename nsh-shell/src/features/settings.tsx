@@ -94,7 +94,18 @@ import {
   showComments,
   showDislikes,
   showRelated,
-  SPEEDS,
+  speeds,
+  addSpeed,
+  removeSpeed,
+  resetSpeeds,
+  autoLightsOff,
+  lightsOffDim,
+  LIGHTS_OFF_DIMS,
+  useLightsOffDim,
+  pauseOnMinimize,
+  audioOnlyInBackground,
+  rememberChannelPlayback,
+  watchLaterAutoRemove,
   SPONSOR_CATEGORIES,
   sponsorBlock,
   sponsorCategories,
@@ -126,6 +137,7 @@ import { Button, Icon, type IconName, minCardWidth, Picker, SearchField, space, 
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { importFollows } from "./follow-import";
 import { LaterPage } from "./later";
+import { forgetChannels } from "../app/channel-playback";
 import { CARD_WIDTHS, railIconsOnly, START_PAGES, startPage, useCardWidth, useRailIconsOnly, useStartPage, useWatchHidesRail, watchHidesRail } from "../app/looks";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
@@ -328,11 +340,12 @@ function SettingRow(props: { icon: IconName; title: string; subtitle?: string; c
   );
 }
 
-function SwitchRow(props: { icon: IconName; title: string; subtitle?: string; checked: boolean; onChange: (on: boolean) => void }) {
+function SwitchRow(props: { icon: IconName; title: string; subtitle?: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
     <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle}>
       <Switch
         checked={props.checked}
+        disabled={props.disabled}
         accessibilityLabel={props.title}
         onChange={(e) => props.onChange(e.checked)}
         trackClass="w-10 h-6 rounded-full bg-input checked:bg-primary justify-center px-[2px] transition-colors motion-reduce:transition-none"
@@ -342,7 +355,6 @@ function SwitchRow(props: { icon: IconName; title: string; subtitle?: string; ch
   );
 }
 
-const speedLabel = (s: number) => `${Number(s.toFixed(2))}x`;
 const qualityLabel = (h: number) => (h === 0 ? tr("Auto (up to screen resolution)") : `${h}P`);
 
 /** The scaling kinds' names (`_scaleModes`). */
@@ -483,13 +495,9 @@ function entries(id: string): Entry[] {
     case "play":
       return [
         {
-          title: tr("Default speed"),
+          title: tr("Speed settings"),
           words: tr("Playback speed"),
-          row: () => (
-            <SettingRow icon="gauge" title={tr("Default speed")} subtitle={tr("Current: {0}", speedLabel(defaultSpeed()))}>
-              <Picker label={tr("Default speed")} searchLabel={tr("Search")} icon="gauge" items={SPEEDS.map((s) => ({ value: String(s), title: speedLabel(s) }))} value={String(defaultSpeed())} onChange={(v) => useDefaultSpeed(Number(v))} />
-            </SettingRow>
-          ),
+          row: () => <SpeedSettings />,
         },
         {
           title: tr("Resume from last position"),
@@ -525,6 +533,60 @@ function entries(id: string): Entry[] {
           title: tr("Exit fullscreen automatically"),
           row: () => (
             <SwitchRow icon="cornersIn" title={tr("Exit fullscreen automatically")} subtitle={tr("Exit fullscreen when a video ends and nothing is next")} checked={exitFullscreenOnEnd()} onChange={(on) => useSwitch(exitFullscreenOnEnd, on)} />
+          ),
+        },
+        {
+          title: tr("Lights off while playing"),
+          words: tr("Cinema mode"),
+          row: () => <SwitchRow icon="lightbulb" title={tr("Lights off while playing")} subtitle={tr("Dims everything but the video while it plays, back when paused")} checked={autoLightsOff()} onChange={(on) => useSwitch(autoLightsOff, on)} />,
+        },
+        {
+          title: tr("Lights-off darkness"),
+          words: tr("Cinema mode"),
+          row: () => (
+            <SettingRow icon="moon" title={tr("Lights-off darkness")} subtitle={tr("Everything but the video goes {0}% dark", lightsOffDim())}>
+              <Picker label={tr("Lights-off darkness")} searchLabel={tr("Search")} icon="moon" items={LIGHTS_OFF_DIMS.map((d) => ({ value: String(d), title: `${d}%` }))} value={String(lightsOffDim())} onChange={(v) => useLightsOffDim(Number(v))} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Remove from Watch later when finished"),
+          words: tr("watch later auto remove"),
+          row: () => <SwitchRow icon="clock" title={tr("Remove from Watch later when finished")} subtitle={tr("Videos in Watch later leave the list once played to the end")} checked={watchLaterAutoRemove()} onChange={(on) => useSwitch(watchLaterAutoRemove, on)} />,
+        },
+        {
+          title: tr("Remember speed and volume per channel"),
+          words: tr("channel speed volume"),
+          row: () => (
+            <SwitchRow
+              icon="slidersHorizontal"
+              title={tr("Remember speed and volume per channel")}
+              subtitle={tr("The speed and volume you set on a channel's videos are used again the next time that channel plays")}
+              checked={rememberChannelPlayback()}
+              onChange={(on) => {
+                if (!on) forgetChannels();
+                useSwitch(rememberChannelPlayback, on);
+              }}
+            />
+          ),
+        },
+        {
+          title: tr("Pause when minimized"),
+          words: tr("Background playback"),
+          row: () => <SwitchRow icon="minus" title={tr("Pause when minimized / play when restored")} checked={pauseOnMinimize()} onChange={(on) => useSwitch(pauseOnMinimize, on)} />,
+        },
+        {
+          title: tr("Audio only when minimized"),
+          words: tr("Background playback"),
+          row: () => (
+            <SwitchRow
+              icon="headphones"
+              title={tr("Audio only when minimized")}
+              subtitle={pauseOnMinimize() ? tr("Not needed while Pause when minimized is on") : tr("Decode no picture while the window is minimized or in the tray; restored with the window")}
+              checked={audioOnlyInBackground()}
+              disabled={pauseOnMinimize()}
+              onChange={(on) => useSwitch(audioOnlyInBackground, on)}
+            />
           ),
         },
         {
@@ -1253,6 +1315,65 @@ function SubtitleLanguageRow() {
     <SettingRow icon="subtitles" title={tr("First subtitle language")} subtitle={tr("Current: {0}", shown())}>
       <Picker label={tr("First subtitle language")} searchLabel={tr("Search")} icon="subtitles" items={items()} value={subtitleLanguage()} onChange={useSubtitleLanguage} />
     </SettingRow>
+  );
+}
+
+/** The speed list and the default speed (lib/ui/pages/settings_subpages.dart
+ * `openPlaySpeed`): a speed's button makes it the default; the others can
+ * be deleted. The player's speed menu offers this list. */
+function SpeedSettings() {
+  const typed = signal("");
+  const refused = signal(false);
+  const label = (speed: number) => `${Number(speed.toFixed(2))}x`;
+  const add = () => {
+    const ok = typed().trim() !== "" && addSpeed(Number(typed().trim()));
+    refused.set(!ok);
+    if (ok) typed.set("");
+  };
+  return (
+    <View>
+      <SettingRow icon="gauge" title={tr("Speed settings")} subtitle={tr("Default {0}x, {1} presets available", Number(defaultSpeed().toFixed(2)), speeds().length)}>
+        <Button label={tr("Reset")} onPress={resetSpeeds} />
+      </SettingRow>
+      <View style={{ paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.sm, gap: space.sm }}>
+        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+          {tr("Tap the buttons below to set the default (preferred) speed or delete it")}
+        </Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+          <Each of={speeds()} key={(s: number) => String(s)}>
+            {(speed) => (
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Button label={label(speed())} variant={speed() === defaultSpeed() ? "primary" : "secondary"} onPress={() => useDefaultSpeed(speed())} />
+                <If when={speed() !== defaultSpeed() && speeds().length > 1}>
+                  <Button label={`${tr("Delete this item")} ${label(speed())}`} icon="x" iconOnly variant="ghost" onPress={() => removeSpeed(speed())} />
+                </If>
+              </View>
+            )}
+          </Each>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <Input
+            value={typed()}
+            placeholder={tr("Between 0.1 and 5")}
+            accessibilityLabel={tr("Custom speed")}
+            maxLength={8}
+            onChange={(e) => (typed.set(e.value), refused.set(false))}
+            onSubmit={add}
+            class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
+            style={{ width: 160, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+          />
+          <Button label={tr("Add speed")} onPress={add} />
+          <If when={refused()}>
+            <Text class="text-destructive" style={{ fontSize: type.caption }}>
+              {tr("Speed must be between 0.1 and 5")}
+            </Text>
+          </If>
+        </View>
+        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+          {tr("The speed menu in the player's bottom bar uses this list.")}
+        </Text>
+      </View>
+    </View>
   );
 }
 

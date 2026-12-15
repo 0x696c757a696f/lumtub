@@ -9,7 +9,8 @@
 //! Props: `source`, the number of a video resolved by `YouTube.resolve` or
 //! `Bench.video` (null stops); `title`, `channel` and `thumbnail`, what the
 //! system's media controls show. Commands: `toggle`, `seek` (`{seconds}`),
-//! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `speed` (`{value}`),
+//! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `pause` (`{on}`),
+//! `audioOnly` (`{on}`, no picture decoded), `speed` (`{value}`),
 //! `subtitle` (`{source, index}`, a place in `Playable.subtitles`; -1 hides),
 //! `second` (the same, for the second subtitle above it).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
@@ -422,6 +423,17 @@ impl Running {
                         .set_property("volume", &format!("{:.0}", value.clamp(0.0, loudest)));
                 }
             }
+            "pause" => {
+                let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
+                self.mpv
+                    .set_property("pause", if on { "yes" } else { "no" });
+            }
+            "audioOnly" => {
+                // No picture is decoded while the window is hidden; the
+                // video track comes back as it was.
+                let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
+                self.mpv.set_property("vid", if on { "no" } else { "auto" });
+            }
             "mute" => {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
                 self.mpv.set_property("mute", if on { "yes" } else { "no" });
@@ -434,7 +446,7 @@ impl Running {
             "speed" => {
                 if let Some(value) = number("value") {
                     self.mpv
-                        .set_property("speed", &format!("{:.2}", value.clamp(0.25, 4.0)));
+                        .set_property("speed", &format!("{:.2}", value.clamp(0.1, 5.0)));
                 }
             }
             "subtitle" => self.subtitle(number("source"), number("index")),

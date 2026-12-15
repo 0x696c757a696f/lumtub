@@ -18,7 +18,11 @@ import {
   seekSeconds,
   showComments,
   showRelated,
-  SPEEDS,
+  speeds,
+  audioOnlyInBackground,
+  autoLightsOff,
+  pauseOnMinimize,
+  watchLaterAutoRemove,
   SPONSOR_CATEGORIES,
   sponsorBlock,
   sponsorCategories,
@@ -36,7 +40,10 @@ import {
 } from "../app/preferences";
 import { flush, record, resumeAt } from "../app/progress";
 import { warmNow } from "../app/appearance";
-import { Button, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
+import { channelChoice, channelKey, rememberChannel } from "../app/channel-playback";
+import { lightsOff } from "../app/lights";
+import { contains, remove, WATCH_LATER } from "../app/playlists";
+import { Button, Dark, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 
 /** The player's states (REQUIREMENTS.md section 2). */
@@ -144,6 +151,7 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
                   playable={ready()}
                   title={title()}
                   channel={channel()}
+                  channelKey={"video" in props.target ? channelKey(props.target.video.channelId, props.target.video.channel) : ""}
                   thumbnail={thumbnail()}
                   live={live()}
                   below={below()}
@@ -155,6 +163,7 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
                   onEnded={(duration) => {
                     record(id(), duration, duration);
                     flush();
+                    if (watchLaterAutoRemove() && contains(WATCH_LATER, id())) remove(WATCH_LATER, id());
                     const next = details()?.related[0];
                     if (playOrder() === "autoPlayRelated" && next) props.onOpen(next);
                   }}
@@ -167,6 +176,7 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
       <If when={wide() && (showRelated() || showComments())}>
         <View class="border-l border-border" style={{ width: SIDE_PANEL }}>
           {upNext()}
+          <Dark />
         </View>
       </If>
     </View>
@@ -179,6 +189,8 @@ function Playing(props: {
   playable: Playable;
   title: string;
   channel: string;
+  /** Where the channel's speed and volume are remembered; empty for none. */
+  channelKey: string;
   thumbnail: string;
   /** A livestream: silence is never skipped. */
   live: boolean;
@@ -204,9 +216,11 @@ function Playing(props: {
   const length = signal(props.playable.seconds ?? 0);
   const time = signal("0:00");
   const total = signal("0:00");
-  const volume = signal(defaultVolume());
+  // Settings' "Remember speed and volume per channel".
+  const chosen = channelChoice(props.channelKey);
+  const volume = signal(chosen?.volume ?? defaultVolume());
   const muted = signal(false);
-  const speed = signal(defaultSpeed());
+  const speed = signal(chosen?.rate ?? defaultSpeed());
   /** The first start of this video, when Settings' speed and subtitles
    * are applied. */
   let started = false;
@@ -258,6 +272,7 @@ function Playing(props: {
 
   function setVolume(value: number) {
     volume.set(value);
+    rememberChannel(props.channelKey, { volume: value });
     player?.command("volume", { value });
     if (muted() && value > 0) setMuted(false);
   }
@@ -292,6 +307,7 @@ function Playing(props: {
   }
   function setSpeed(value: number) {
     speed.set(value);
+    rememberChannel(props.channelKey, { rate: value });
     player?.command("speed", { value });
   }
   function fill() {
@@ -303,6 +319,29 @@ function Playing(props: {
     win.setMode(on ? "fullScreen" : "normal");
     playerLayout.set(on ? "fill" : "normal");
   }
+
+  // Settings' "Pause when minimized / play when restored", else "Audio
+  // only when minimized": no picture is decoded while it cannot be seen.
+  let pausedByMinimize = false;
+  let audioOnly = false;
+  cleanup(
+    win.on("modeChange", (e) => {
+      if (e.minimized && pauseOnMinimize()) {
+        if (playing()) {
+          pausedByMinimize = true;
+          player?.command("pause", { on: true });
+        }
+      } else if (e.minimized && audioOnlyInBackground()) {
+        audioOnly = true;
+        player?.command("audioOnly", { on: true });
+      } else if (!e.minimized) {
+        if (pausedByMinimize) player?.command("pause", { on: false });
+        if (audioOnly) player?.command("audioOnly", { on: false });
+        pausedByMinimize = false;
+        audioOnly = false;
+      }
+    }),
+  );
 
   /** [action], unless Settings turned the keyboard controls off. */
   const key = (action: () => void) => () => {
@@ -321,6 +360,7 @@ function Playing(props: {
       f: key(fullScreen),
       w: key(fill),
       t: key(() => playerLayout.set(playerLayout() === "theater" ? "normal" : "theater")),
+      b: key(() => !filling() && (lightsOff.set(!lightsOff()), showBars())),
     },
     { when: "notEditing", overFocused: "pointer" },
   );
@@ -355,6 +395,8 @@ function Playing(props: {
               props.onEnded(length());
             }
             state.set(e.state);
+            // Settings' "Lights off while playing".
+            if (autoLightsOff() && (e.state === "playing" || e.state === "paused")) lightsOff.set(e.state === "playing");
             if (e.state === "playing" && !started) {
               started = true;
               // Settings' Autoplay off: the video opens paused on its
@@ -502,6 +544,17 @@ function Playing(props: {
             <SpeedMenu value={speed()} onChange={setSpeed} />
             <If when={!filling()}>
               <Button
+                label={lightsOff() ? tr("Lights on (B)") : tr("Lights off (B)")}
+                icon="lightbulb"
+                iconOnly
+                fill={lightsOff()}
+                variant="video"
+                active={lightsOff()}
+                width={35}
+                iconSize={20}
+                onPress={() => (lightsOff.set(!lightsOff()), showBars())}
+              />
+              <Button
                 label={playerLayout() === "theater" ? tr("Exit theater mode (T)") : tr("Theater mode (T)")}
                 icon="frameCorners"
                 iconOnly
@@ -525,7 +578,12 @@ function Playing(props: {
           </View>
         </View>
       </View>
-      <If when={!filling()}>{props.below}</If>
+      <If when={!filling()}>
+        <View style={{ flex: 1 }}>
+          {props.below}
+          <Dark />
+        </View>
+      </If>
     </View>
   );
 }
@@ -632,7 +690,7 @@ function SpeedMenu(props: { value: number; onChange: (value: number) => void }) 
     <Select
       accessibilityLabel={tr("Speed")}
       tooltip={tr("Speed")}
-      items={SPEEDS.map((s) => ({ value: String(s), title: label(s) }))}
+      items={(speeds().includes(props.value) ? speeds() : [...speeds(), props.value].sort((a, b) => a - b)).map((s) => ({ value: String(s), title: label(s) }))}
       value={String(props.value)}
       onChange={(e) => e.value && props.onChange(Number(e.value))}
       offset={6}

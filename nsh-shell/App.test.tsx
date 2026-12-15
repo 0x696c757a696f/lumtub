@@ -249,6 +249,34 @@ test("the second subtitle's language and size are chosen and kept", async () => 
   expect(kept.secondarySubtitleLanguageV2).toBe("");
 });
 
+test("speeds are added, made the default and deleted, and playback switches kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Playback settings]");
+  await app.waitFor("text:Default 1x, 8 presets available");
+  await app.type("label:Custom speed", "7");
+  await app.press("role:button[Add speed]");
+  await app.waitFor("text:Speed must be between 0.1 and 5");
+  await app.clear("label:Custom speed");
+  await app.type("label:Custom speed", "1.1");
+  await app.press("role:button[Add speed]");
+  await app.waitFor("text:Default 1x, 9 presets available");
+  await app.press("role:button[1.1x]");
+  await app.waitFor("text:Default 1.1x, 9 presets available");
+  await app.press("role:button[Delete this item 3x]");
+  await app.waitFor("text:Default 1.1x, 8 presets available");
+  await app.press("role:switch[Lights off while playing]");
+  await app.press("role:switch[Remember speed and volume per channel]");
+  await app.press("role:switch[Pause when minimized / play when restored]");
+  await app.press("role:combobox[Lights-off darkness]");
+  await app.waitFor("role:option[95%]");
+  await app.press("role:option[95%]");
+  await app.waitFor("text:Everything but the video goes 95% dark");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.speeds).toEqual([0.5, 0.75, 1, 1.1, 1.25, 1.5, 1.75, 2]);
+  expect([kept.defaultSpeed, kept.autoLightsOff, kept.rememberChannelPlayback, kept.pauseOnMinimize, kept.lightsOffDim]).toEqual([1.1, true, true, true, 95]);
+});
+
 test("custom mpv options, audio filter and picture adjustments are checked and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

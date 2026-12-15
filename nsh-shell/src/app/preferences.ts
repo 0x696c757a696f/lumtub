@@ -5,7 +5,7 @@
 import { platform, type Signal, signal, Storage } from "nsh";
 import { AudioOutput, type ConfCheck, Formats, Network, Playback, PlayerTuning, SubtitleStyle } from "lumtub-native";
 
-/** Speeds offered (lib/player_settings.dart `defaultSpeeds`). */
+/** The speeds offered at first (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
 /** Heights offered as the default quality, 0 for Auto (`qualityHeights`). */
 export const QUALITY_HEIGHTS = [0, 2160, 1440, 1080, 720, 480, 360];
@@ -324,6 +324,22 @@ export const expandDescription = signal(false);
 export const recordProgress = signal(true);
 /** An unfinished video opens where it stopped. */
 export const resumePlayback = signal(true);
+/** The speeds the player's speed menu offers, lowest first. */
+export const speeds = signal<number[]>([...SPEEDS]);
+/** Lights off while the video plays, on again when it pauses. */
+export const autoLightsOff = signal(false);
+/** How dark lights off makes the rest of the window, in percent. */
+export const lightsOffDim = signal(85);
+/** Darkness steps offered, in percent (50 to 98, as the Flutter app). */
+export const LIGHTS_OFF_DIMS = [50, 60, 70, 75, 80, 85, 90, 95, 98];
+/** Pauses on minimize and plays again when the window comes back. */
+export const pauseOnMinimize = signal(false);
+/** Decodes no picture while the window is minimized. */
+export const audioOnlyInBackground = signal(false);
+/** Each channel plays at the speed and volume last chosen on it. */
+export const rememberChannelPlayback = signal(false);
+/** Watch later loses a video once it played to its end. */
+export const watchLaterAutoRemove = signal(true);
 
 const KEY = "preferences";
 
@@ -372,6 +388,13 @@ interface Kept {
   defaultVolume?: number;
   playOrder?: string;
   autoPlay?: boolean;
+  speeds?: unknown;
+  autoLightsOff?: boolean;
+  lightsOffDim?: number;
+  pauseOnMinimize?: boolean;
+  audioOnlyInBackground?: boolean;
+  rememberChannelPlayback?: boolean;
+  watchLaterAutoRemove?: boolean;
   autoFullscreen?: boolean;
   exitFullscreenOnEnd?: boolean;
   expandDescription?: boolean;
@@ -438,6 +461,13 @@ function save(): void {
     defaultVolume: defaultVolume(),
     playOrder: playOrder(),
     autoPlay: autoPlay(),
+    speeds: speeds(),
+    autoLightsOff: autoLightsOff(),
+    lightsOffDim: lightsOffDim(),
+    pauseOnMinimize: pauseOnMinimize(),
+    audioOnlyInBackground: audioOnlyInBackground(),
+    rememberChannelPlayback: rememberChannelPlayback(),
+    watchLaterAutoRemove: watchLaterAutoRemove(),
     autoFullscreen: autoFullscreen(),
     exitFullscreenOnEnd: exitFullscreenOnEnd(),
     expandDescription: expandDescription(),
@@ -470,7 +500,7 @@ export async function startPreferences(): Promise<void> {
   } catch {
     kept = {};
   }
-  if (typeof kept.defaultSpeed === "number" && SPEEDS.includes(kept.defaultSpeed)) defaultSpeed.set(kept.defaultSpeed);
+  if (typeof kept.defaultSpeed === "number" && usableSpeed(kept.defaultSpeed)) defaultSpeed.set(kept.defaultSpeed);
   if (typeof kept.defaultQuality === "number" && QUALITY_HEIGHTS.includes(kept.defaultQuality)) defaultQuality.set(kept.defaultQuality);
   if (typeof kept.subtitlesOn === "boolean") subtitlesOn.set(kept.subtitlesOn);
   if (typeof kept.subtitleLanguage === "string" && kept.subtitleLanguage.length <= 16) subtitleLanguage.set(kept.subtitleLanguage);
@@ -523,6 +553,14 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.recordProgress === "boolean") recordProgress.set(kept.recordProgress);
   if (typeof kept.resumePlayback === "boolean") resumePlayback.set(kept.resumePlayback);
   if (typeof kept.autoPlay === "boolean") autoPlay.set(kept.autoPlay);
+  const keptSpeeds = speedList(kept.speeds);
+  if (keptSpeeds.length > 0) speeds.set(keptSpeeds);
+  if (typeof kept.autoLightsOff === "boolean") autoLightsOff.set(kept.autoLightsOff);
+  if (typeof kept.lightsOffDim === "number" && Number.isInteger(kept.lightsOffDim) && kept.lightsOffDim >= 50 && kept.lightsOffDim <= 98) lightsOffDim.set(kept.lightsOffDim);
+  if (typeof kept.pauseOnMinimize === "boolean") pauseOnMinimize.set(kept.pauseOnMinimize);
+  if (typeof kept.audioOnlyInBackground === "boolean") audioOnlyInBackground.set(kept.audioOnlyInBackground);
+  if (typeof kept.rememberChannelPlayback === "boolean") rememberChannelPlayback.set(kept.rememberChannelPlayback);
+  if (typeof kept.watchLaterAutoRemove === "boolean") watchLaterAutoRemove.set(kept.watchLaterAutoRemove);
   if (typeof kept.autoFullscreen === "boolean") autoFullscreen.set(kept.autoFullscreen);
   if (typeof kept.exitFullscreenOnEnd === "boolean") exitFullscreenOnEnd.set(kept.exitFullscreenOnEnd);
   if (typeof kept.expandDescription === "boolean") expandDescription.set(kept.expandDescription);
@@ -746,7 +784,51 @@ export function usePlayOrder(order: PlayOrder): void {
   save();
 }
 
+/** A speed the player takes: 0.1 to 5, in hundredths. */
+export function usableSpeed(value: number): boolean {
+  return Number.isFinite(value) && value >= 0.1 && value <= 5 && Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+}
+
+/** [raw] as a speed list: usable speeds, each once, lowest first, at most
+ * 30. */
+function speedList(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  const usable = raw.filter((v): v is number => typeof v === "number" && usableSpeed(v));
+  return [...new Set(usable)].sort((a, b) => a - b).slice(0, 30);
+}
+
+/** Adds [value] to the speed list; false when it is not a usable speed. */
+export function addSpeed(value: number): boolean {
+  const speed = Math.round(value * 100) / 100;
+  if (!usableSpeed(speed)) return false;
+  if (!speeds().includes(speed)) speeds.set(speedList([...speeds(), speed]));
+  save();
+  return true;
+}
+
+/** Takes [value] off the speed list, unless it is the default or the last. */
+export function removeSpeed(value: number): void {
+  if (value === defaultSpeed() || speeds().length <= 1) return;
+  speeds.set(speeds().filter((s) => s !== value));
+  save();
+}
+
+/** The Flutter app's speed list again, with 1x the default. */
+export function resetSpeeds(): void {
+  speeds.set([...SPEEDS]);
+  defaultSpeed.set(1);
+  save();
+}
+
+/** Lights-off darkness [percent], one of [LIGHTS_OFF_DIMS]. */
+export function useLightsOffDim(percent: number): void {
+  if (!LIGHTS_OFF_DIMS.includes(percent)) return;
+  lightsOffDim.set(percent);
+  save();
+}
+
 export function useDefaultSpeed(value: number): void {
+  if (!speeds().includes(value)) return;
   defaultSpeed.set(value);
   save();
 }

@@ -26,11 +26,13 @@ import { startFilters } from "./src/app/filters";
 import { startFollows } from "./src/app/follows";
 import { startPlaylists } from "./src/app/playlists";
 import { startProgress } from "./src/app/progress";
+import { startChannelPlayback } from "./src/app/channel-playback";
 import { startLooks, watchHidesRail } from "./src/app/looks";
 import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
 import { BlockItem } from "./src/features/filters";
+import { Dark } from "./src/ui";
 import { videoMenu } from "./src/ui";
 
 function App() {
@@ -43,6 +45,7 @@ function App() {
   void startFollows();
   void startPlaylists();
   void startProgress();
+  void startChannelPlayback();
   void startFilters();
   if (!bench) void startLooks();
   videoMenu.set((video: VideoSummary) => (
@@ -102,11 +105,21 @@ function App() {
   return (
     <View class="bg-background" style={{ flex: 1 }}>
       <If when={!filling()}>
-        <TopBar />
+        <View>
+          <TopBar />
+          <If when={is("watch")}>
+            <Dark />
+          </If>
+        </View>
       </If>
       <View style={{ flex: 1, flexDirection: "row" }}>
         <If when={!filling() && !(is("watch") && (playerLayout() === "theater" || watchHidesRail()))}>
-          <Rail />
+          <View>
+            <Rail />
+            <If when={is("watch")}>
+              <Dark />
+            </If>
+          </View>
         </If>
         <View style={{ flex: 1 }}>
           <If when={is("home")}>
@@ -142,7 +155,12 @@ function App() {
         </View>
       </View>
       <If when={!filling()}>
-        <StatusBar text={tr("Ready")} />
+        <View>
+          <StatusBar text={tr("Ready")} />
+          <If when={is("watch")}>
+            <Dark />
+          </If>
+        </View>
       </If>
     </View>
   );

@@ -2,7 +2,7 @@ import { appInfo, Clipboard, type JSX, Scroll, signal, Text, untracked, View } f
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Downloads, Languages, Skins } from "lumtub-native";
 import { font, fontChoices, skin, useFont, useSkin } from "../app/appearance";
-import { blockedChannels, blockedKeywords, hideShorts, hideWatched, MIN_LENGTHS, minLength, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
+import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
@@ -57,6 +57,7 @@ import {
 } from "../app/preferences";
 import { Button, Icon, type IconName, Picker, SearchField, space, type } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
+import { importFollows } from "./follow-import";
 import { LaterPage } from "./later";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
@@ -305,6 +306,8 @@ const VOLUME_STEPS = Array.from({ length: 20 }, (_, i) => i + 1);
 const VOLUMES = Array.from({ length: 21 }, (_, i) => i * 5);
 /** How many videos may download at a time (`maxConcurrentLimit`). */
 const CONCURRENT = [1, 2, 3, 4, 5];
+/** What the last import of a follow list came to. */
+const imported = signal("");
 /** The downloads at a time, read from the shared list when the row shows. */
 const concurrent = signal(0);
 
@@ -544,6 +547,40 @@ function entries(id: string): Entry[] {
         {
           title: tr("Hide watched videos"),
           row: () => <SwitchRow icon="eyeSlash" title={tr("Hide watched videos")} subtitle={tr("Based on playback progress on this device")} checked={hideWatched()} onChange={useHideWatched} />,
+        },
+      ];
+    case "subscriptions":
+      return [
+        {
+          title: tr("Apply filters to subscription feed too"),
+          row: () => (
+            <SwitchRow
+              icon="funnel"
+              title={tr("Apply filters to subscription feed too")}
+              subtitle={tr("Keywords, Shorts, duration and watched videos; blocked channels are always hidden")}
+              checked={filterFollowed()}
+              onChange={useFilterFollowed}
+            />
+          ),
+        },
+        {
+          title: tr("Import from file"),
+          row: () => (
+            <SettingRow
+              icon="downloadSimple"
+              title={tr("Import from file")}
+              subtitle={imported() || tr("Import subscriptions from a NewPipe, FreeTube or Google Takeout file; nothing is uploaded")}
+            >
+              <Button
+                label={tr("Import")}
+                onPress={() =>
+                  void importFollows().then((said) => {
+                    if (said) imported.set(said);
+                  })
+                }
+              />
+            </SettingRow>
+          ),
         },
       ];
     case "storage":

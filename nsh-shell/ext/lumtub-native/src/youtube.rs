@@ -174,6 +174,12 @@ pub struct YouTube;
 
 #[module]
 impl YouTube {
+    /// The channels in follow list export [file] (NewPipe, FreeTube,
+    /// Google Takeout, OPML), at most as many as can be followed.
+    pub fn import_follows(file: Vec<u8>) -> channel::FollowImport {
+        channel::import(&file, MAX_FOLLOWED)
+    }
+
     /// The first page of results for `query`, or the page after
     /// `continuation`, its counts written for `language` (the interface
     /// language's tag). Rejects with a sentence to show when YouTube cannot

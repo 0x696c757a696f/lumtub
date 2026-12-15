@@ -27,6 +27,9 @@ struct Rules {
     keywords: Vec<String>,
     hide_shorts: bool,
     min_seconds: f64,
+    /// The Subscriptions feed goes through the rules too; blocked channels
+    /// are left out of it either way.
+    followed_too: bool,
 }
 
 fn rules() -> &'static RwLock<Rules> {
@@ -39,10 +42,23 @@ pub(crate) fn keep(video: &VideoSummary) -> bool {
     allowed(&rules().read().expect("lock poisoned by a panic"), video)
 }
 
-fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
-    if rules.channel_ids.contains(&video.channel_id)
+/// Whether [video] of a followed channel may be in the Subscriptions feed.
+pub(crate) fn keep_followed(video: &VideoSummary) -> bool {
+    let rules = rules().read().expect("lock poisoned by a panic");
+    if rules.followed_too {
+        allowed(&rules, video)
+    } else {
+        !blocked(&rules, video)
+    }
+}
+
+fn blocked(rules: &Rules, video: &VideoSummary) -> bool {
+    rules.channel_ids.contains(&video.channel_id)
         || (video.channel_id.is_empty() && rules.channel_names.contains(&video.channel))
-    {
+}
+
+fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
+    if blocked(rules, video) {
         return false;
     }
     if !rules.keywords.is_empty() {
@@ -84,13 +100,15 @@ impl Filters {
     /// Uses these rules from the next list on: channels blocked by
     /// [channel_ids] and, for results without an id, [channel_names];
     /// [keywords] in titles; Shorts with [hide_shorts]; videos shorter than
-    /// [min_minutes]. False, and nothing changed, for a length not offered.
+    /// [min_minutes]; the Subscriptions feed too with [followed_too]. False,
+    /// and nothing changed, for a length not offered.
     pub fn set(
         channel_ids: Vec<String>,
         channel_names: Vec<String>,
         keywords: Vec<String>,
         hide_shorts: bool,
         min_minutes: f64,
+        followed_too: bool,
     ) -> bool {
         if !(0.0..=MAX_MINUTES).contains(&min_minutes) {
             return false;
@@ -101,6 +119,7 @@ impl Filters {
             keywords: texts(keywords).map(|k| k.to_lowercase()).collect(),
             hide_shorts,
             min_seconds: min_minutes * 60.0,
+            followed_too,
         };
         *rules().write().expect("lock poisoned by a panic") = next;
         true
@@ -160,8 +179,21 @@ mod tests {
     }
 
     #[test]
+    fn the_followed_feed_keeps_blocking_without_the_rest() {
+        let rules = Rules {
+            channel_ids: HashSet::from(["UCblocked".to_owned()]),
+            hide_shorts: true,
+            ..Rules::default()
+        };
+        let short = video("Quick", "c", "UC1", Some(30.0));
+        assert!(!allowed(&rules, &short));
+        assert!(!blocked(&rules, &short));
+        assert!(blocked(&rules, &video("a", "c", "UCblocked", None)));
+    }
+
+    #[test]
     fn a_length_not_offered_is_refused() {
-        assert!(!Filters::set(vec![], vec![], vec![], false, 500.0));
-        assert!(!Filters::set(vec![], vec![], vec![], false, -1.0));
+        assert!(!Filters::set(vec![], vec![], vec![], false, 500.0, true));
+        assert!(!Filters::set(vec![], vec![], vec![], false, -1.0, true));
     }
 }

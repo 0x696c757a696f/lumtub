@@ -36,6 +36,36 @@ pub struct ChannelSummary {
     pub subscribers: String,
 }
 
+/// The channels found in a follow list exported by another app.
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct FollowImport {
+    /// Each once, in the file's order, without pictures.
+    pub channels: Vec<ChannelSummary>,
+    /// Entries that named no channel.
+    pub skipped: f64,
+}
+
+/// The channels in a NewPipe, FreeTube, Google Takeout, OPML or Lumtub
+/// export [file], at most [max] of them (the core's
+/// `subscription_import::parse`, linear in the file).
+pub(crate) fn import(file: &[u8], max: usize) -> FollowImport {
+    let read = lumtub_core::subscription_import::parse(file);
+    let over = read.channels.len().saturating_sub(max);
+    FollowImport {
+        channels: read
+            .channels
+            .into_iter()
+            .take(max)
+            .map(|(id, name)| ChannelSummary {
+                id,
+                name: cut(&name),
+                ..ChannelSummary::default()
+            })
+            .collect(),
+        skipped: (read.skipped + over) as f64,
+    }
+}
+
 /// A page of a channel's uploads.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct ChannelPage {
@@ -199,7 +229,7 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
                 count: views.map(|v| format_count(v, language)).unwrap_or_default(),
                 thumbnail: format!("https://i.ytimg.com/vi/{}/mqdefault.jpg", video.id),
             };
-            if crate::filters::keep(&summary) {
+            if crate::filters::keep_followed(&summary) {
                 found.push((video.published.unwrap_or_default(), summary));
             }
         }
@@ -221,6 +251,20 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_opml_export_gives_its_channels_up_to_the_most() {
+        let opml = r#"<opml><body><outline text="YouTube">
+            <outline text="One" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCaaaaaaaaaaaaaaaaaaaaaa"/>
+            <outline text="Two" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCbbbbbbbbbbbbbbbbbbbbbb"/>
+        </outline></body></opml>"#;
+        let all = import(opml.as_bytes(), 10);
+        assert_eq!(all.channels.len(), 2);
+        assert_eq!(all.channels[0].name, "One");
+        let one = import(opml.as_bytes(), 1);
+        assert_eq!(one.channels.len(), 1);
+        assert_eq!(one.skipped, 1.0);
+    }
 
     const ID: &str = "UCuAXFkgsw1L7xaCfnd5JJOw";
 

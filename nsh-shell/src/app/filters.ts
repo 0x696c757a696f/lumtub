@@ -26,6 +26,9 @@ export const minLength = signal(0);
 /** Videos watched to the end are left out of lists (by this device's
  * playback progress, so on this side rather than the Rust one). */
 export const hideWatched = signal(false);
+/** The Subscriptions feed goes through the rules too; blocked channels are
+ * left out of it either way. */
+export const filterFollowed = signal(true);
 
 interface Kept {
   blockedChannels?: unknown;
@@ -33,6 +36,7 @@ interface Kept {
   hideShorts?: unknown;
   minDurationMinutes?: unknown;
   hideWatched?: unknown;
+  filterSubscriptions?: unknown;
 }
 
 /** Hands the rules to the Rust side and keeps them. */
@@ -44,6 +48,7 @@ function apply(write = true): void {
     blockedKeywords(),
     hideShorts(),
     minLength(),
+    filterFollowed(),
   );
   if (!write) return;
   const kept: Kept = {
@@ -52,6 +57,7 @@ function apply(write = true): void {
     hideShorts: hideShorts(),
     minDurationMinutes: minLength(),
     hideWatched: hideWatched(),
+    filterSubscriptions: filterFollowed(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -78,6 +84,7 @@ export async function startFilters(): Promise<void> {
   if (typeof kept.hideShorts === "boolean") hideShorts.set(kept.hideShorts);
   if (typeof kept.minDurationMinutes === "number" && MIN_LENGTHS.includes(kept.minDurationMinutes)) minLength.set(kept.minDurationMinutes);
   if (typeof kept.hideWatched === "boolean") hideWatched.set(kept.hideWatched);
+  if (typeof kept.filterSubscriptions === "boolean") filterFollowed.set(kept.filterSubscriptions);
   apply(false);
 }
 
@@ -127,5 +134,10 @@ export function useMinLength(minutes: number): void {
 
 export function useHideWatched(on: boolean): void {
   hideWatched.set(on);
+  apply();
+}
+
+export function useFilterFollowed(on: boolean): void {
+  filterFollowed.set(on);
   apply();
 }

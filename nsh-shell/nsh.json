@@ -17,6 +17,8 @@
     "titleBar": { "style": "hidden", "height": 64 }
   },
   "capabilities": {
+    "picker": true,
+    "clipboard": true,
     "network": {
       "hosts": ["i.ytimg.com"]
     }

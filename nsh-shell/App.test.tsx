@@ -164,6 +164,21 @@ test("focus mode leaves the home page without videos", async () => {
   await app.waitFor("text:Focus mode");
 });
 
+test("a follow list exported by another app is imported", async () => {
+  const app = await open("./App.tsx", desktop);
+  const opml =
+    '<opml><body><outline text="YouTube">' +
+    '<outline text="One" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCaaaaaaaaaaaaaaaaaaaaaa"/>' +
+    '<outline text="Two" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCbbbbbbbbbbbbbbbbbbbbbb"/>' +
+    "</outline></body></opml>";
+  app.onPick(() => [{ name: "subscriptions.opml", data: new TextEncoder().encode(opml) }]);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subscription settings]");
+  await app.press("label:Import");
+  await app.waitFor("text:Imported: 2 added, 0 already followed, 0 skipped");
+  expect(JSON.parse(app.storage().follows ?? "[]").length).toBe(2);
+});
+
 test("filters keep keywords and a shortest length", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

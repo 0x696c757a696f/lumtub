@@ -44,3 +44,17 @@ export function unfollow(id: string): void {
   follows.set(follows().filter((c) => c.id !== id));
   write();
 }
+
+/** Follows [channels] after the ones followed already, as many as fit;
+ * how many were added and how many were followed before. */
+export function followAll(channels: ChannelSummary[]): { added: number; already: number } {
+  const have = new Set(follows().map((c) => c.id));
+  const fresh = channels.filter((c) => !have.has(c.id));
+  const room = Math.max(0, MAX_FOLLOWS - follows().length);
+  const added = fresh.slice(0, room);
+  if (added.length > 0) {
+    follows.set([...follows(), ...added.map((c) => ({ ...c, subscribers: "" }))]);
+    write();
+  }
+  return { added: added.length, already: channels.length - fresh.length };
+}

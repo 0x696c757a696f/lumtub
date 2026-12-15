@@ -1,9 +1,10 @@
-import { cleanup, effect, type JSX, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
+import { cleanup, Clipboard, effect, type JSX, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
-import { Extras, Languages, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
+import { Extras, Languages, Screenshots, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
-import { playerLayout, playingAt, type WatchTarget } from "../app/nav";
+import { back, navigate, playerLayout, playingAt, type WatchTarget } from "../app/nav";
+import { say } from "../app/say";
 import {
   autoFullscreen,
   autoPlay,
@@ -46,9 +47,11 @@ import { warmNow } from "../app/appearance";
 import { channelChoice, channelKey, rememberChannel } from "../app/channel-playback";
 import { lightsOff } from "../app/lights";
 import { bindShortcuts } from "../app/shortcuts";
+import { clock } from "../app/clock";
 import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
+import { type AudioTrack, MorePanel, type PanelState, SLEEP_AFTER, SLEEP_OFF } from "./player-panel";
 
 export type { WatchTarget };
 
@@ -64,8 +67,17 @@ const Player = nativeComponent<
     state: { state: PlayerState; message?: string };
     progress: { position: number; duration: number; buffered: number; time: string; length: string };
     skipped: { category: string; to: number };
+    tracks: { audio: AudioTrack[] };
+    subText: { text: string };
   }
->("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped"] });
+>("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped", "tracks", "subText"] });
+
+/** How long a screenshot is waited for before it counts as failed, and how
+ * often its file is looked for, in milliseconds. */
+const SCREENSHOT_WAIT = 3000;
+const SCREENSHOT_POLL = 100;
+/** A loop shorter than this, in seconds, is not set (`markLoop`). */
+const SHORTEST_LOOP = 0.5;
 
 /** What the watch page plays: a video to resolve, or one resolved already
  * (the measured run's local file). */
@@ -350,6 +362,118 @@ function Playing(props: {
     rememberChannel(props.channelKey, { rate: value });
     player?.command("speed", { value });
   }
+  /** The More settings panel (lib/ui/player_controls_panel.dart) and what
+   * it shows. */
+  const panelOpen = signal(false);
+  const panel = signal<PanelState>({
+    pinned: false,
+    audioOnly: false,
+    mirrored: false,
+    loopA: null,
+    loopB: null,
+    fit: "contain",
+    rotation: 0,
+    zoom: 1,
+    audioTracks: [],
+    sleep: SLEEP_OFF,
+    subtitleText: "",
+  });
+  const change = (part: Partial<PanelState>) => panel.set({ ...panel(), ...part });
+  const applyPicture = () => player?.command("picture", { mirror: panel().mirrored, rotate: panel().rotation, zoom: panel().zoom });
+  const applyFit = () => player?.command("fit", { fit: panel().fit, boxAspect: box().width / Math.max(1, pictureHeight()) });
+  /** Marks point A, then B, then clears (`markLoop`); B before A swaps
+   * them, so the loop still runs forwards. */
+  function markLoop() {
+    const now = position();
+    const { loopA, loopB } = panel();
+    if (loopA === null || loopB !== null) {
+      const clearing = loopB !== null;
+      change({ loopA: clearing ? null : now, loopB: null });
+      player?.command("abLoop", {});
+      say(clearing ? tr("A-B loop off") : tr("Point A {0}; press again to set point B", clock(now)));
+      return;
+    }
+    const [a, b] = now < loopA ? [now, loopA] : [loopA, now];
+    if (b - a < SHORTEST_LOOP) return;
+    change({ loopA: a, loopB: b });
+    player?.command("abLoop", { a, b });
+    seek(a);
+    say(tr("Looping {0} – {1}", clock(a), clock(b)));
+  }
+  /** The sleep timer (`setSleepTimer`): pauses after some minutes, or
+   * when this video ends. */
+  let sleepTimer: ReturnType<typeof setInterval> | undefined;
+  function setSleep(choice: number) {
+    if (sleepTimer) clearInterval(sleepTimer);
+    sleepTimer = undefined;
+    change({ sleep: choice });
+    if (choice <= 0) return;
+    const at = Date.now() + choice * 60_000;
+    sleepTimer = setInterval(() => {
+      const left = Math.ceil((at - Date.now()) / 60_000);
+      if (left > 0) return change({ sleep: left });
+      clearInterval(sleepTimer);
+      sleepTimer = undefined;
+      change({ sleep: SLEEP_OFF });
+      player?.command("pause", { on: true });
+    }, 30_000);
+  }
+  cleanup(() => sleepTimer && clearInterval(sleepTimer));
+  /** Saves the frame without subtitles in Pictures/Lumtub and puts it on
+   * the clipboard (`captureScreenshot`). */
+  async function screenshot() {
+    const path = Screenshots.path(props.title, position(), Date.now() - new Date().getTimezoneOffset() * 60_000);
+    if (!path) return say(tr("Screenshot failed"));
+    player?.command("screenshot", { path });
+    for (let waited = 0; waited < SCREENSHOT_WAIT; waited += SCREENSHOT_POLL) {
+      await new Promise((done) => setTimeout(done, SCREENSHOT_POLL));
+      const image = Screenshots.image(path);
+      if (!image) continue;
+      await Clipboard.writeImage(image).catch(() => undefined);
+      return say(tr("Screenshot saved: {0}", path));
+    }
+    say(tr("Screenshot failed"));
+  }
+  function copySubtitle() {
+    const text = panel().subtitleText;
+    if (!text) return;
+    void Clipboard.writeText(text).then(() => say(tr("Subtitle copied")));
+  }
+  function toggleListenOnly() {
+    const on = !panel().audioOnly;
+    change({ audioOnly: on });
+    player?.command("audioOnly", { on });
+  }
+  function togglePinned() {
+    const on = !panel().pinned;
+    change({ pinned: on });
+    win.set({ level: on ? "floating" : "normal" });
+  }
+  cleanup(() => untracked(panel).pinned && win.set({ level: "normal" }));
+  const panelActions = {
+    togglePinned,
+    toggleAudioOnly: toggleListenOnly,
+    toggleMirror: () => (change({ mirrored: !panel().mirrored }), applyPicture()),
+    markLoop,
+    enterMini: () => {
+      panelOpen.set(false);
+      if (win.state()?.mode === "fullScreen") fullScreen();
+      back();
+    },
+    setFit: (fit: string) => (change({ fit }), applyFit()),
+    setRotation: (rotation: number) => (change({ rotation }), applyPicture()),
+    setZoom: (zoom: number) => (change({ zoom }), applyPicture()),
+    openPictureSettings: () => (panelOpen.set(false), navigate({ name: "settings", category: "picture" })),
+    setAudioTrack: (id: number) => player?.command("audioTrack", { id }),
+    setSleep,
+    openSubtitleSettings: () => (panelOpen.set(false), navigate({ name: "settings", category: "subtitles" })),
+    screenshot: () => (panelOpen.set(false), void screenshot()),
+    openSubtitleList: () => (panelOpen.set(false), navigate({ name: "settings", category: "subtitles" })),
+    copySubtitle: () => (panelOpen.set(false), copySubtitle()),
+    reload: () => (panelOpen.set(false), props.onQuality(props.maxHeight, position())),
+    openShortcuts: () => (panelOpen.set(false), navigate({ name: "settings", category: "controls" })),
+    close: () => panelOpen.set(false),
+  };
   function fill() {
     playerLayout.set(playerLayout() === "fill" ? "normal" : "fill");
     if (playerLayout() !== "fill") win.setMode("normal");
@@ -376,7 +500,7 @@ function Playing(props: {
         player?.command("audioOnly", { on: true });
       } else if (!e.minimized) {
         if (pausedByMinimize) player?.command("pause", { on: false });
-        if (audioOnly) player?.command("audioOnly", { on: false });
+        if (audioOnly && !panel().audioOnly) player?.command("audioOnly", { on: false });
         pausedByMinimize = false;
         audioOnly = false;
       }
@@ -422,6 +546,9 @@ function Playing(props: {
       captions: key(() => (toggleSubtitles(), showBars())),
       captionsBigger: key(() => scaleSubtitles(0.1)),
       captionsSmaller: key(() => scaleSubtitles(-0.1)),
+      screenshot: key(() => void screenshot()),
+      copySubtitle: key(copySubtitle),
+      miniPlayer: key(panelActions.enterMini),
     },
     { when: "notEditing", overFocused: "pointer" },
   );
@@ -429,10 +556,14 @@ function Playing(props: {
   const filling = () => playerLayout() === "fill";
   /** The picture's height: 16:9 of the page's width, at most most of the
    * window, unless it fills the window. */
-  const pictureStyle = () =>
-    filling() || props.mini
-      ? { flex: 1 }
-      : { height: Math.min((box().width * 9) / 16, Math.max(240, box().height * 0.72)) };
+  const pictureHeight = () => (filling() || props.mini ? box().height : Math.min((box().width * 9) / 16, Math.max(240, box().height * 0.72)));
+  const pictureStyle = () => (filling() || props.mini ? { flex: 1 } : { height: pictureHeight() });
+  // A fit that depends on the box's shape follows it.
+  effect(() => {
+    box();
+    filling();
+    if (untracked(panel).fit.startsWith("fit")) untracked(applyFit);
+  });
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => box.set({ width: e.bounds.size.width, height: e.bounds.size.height })}>
@@ -453,7 +584,11 @@ function Playing(props: {
             if (e.state === "ended" && state() !== "ended") {
               const goesOn = playOrder() === "singleCycle" || playOrder() === "autoPlayRelated";
               if (exitFullscreenOnEnd() && !goesOn && win.state()?.mode === "fullScreen") fullScreen();
-              props.onEnded(length());
+              if (panel().sleep === SLEEP_AFTER) {
+                change({ sleep: SLEEP_OFF });
+              } else {
+                props.onEnded(length());
+              }
             }
             state.set(e.state);
             // Settings' "Lights off while playing".
@@ -476,6 +611,10 @@ function Playing(props: {
               if (skipSilence() && !props.live) player?.command("silence", { on: true });
               if (volume() !== 100) player?.command("volume", { value: volume() });
               if (playOrder() === "singleCycle") player?.command("loop", { on: true });
+              const look = panel();
+              if (look.mirrored || look.rotation !== 0 || look.zoom !== 1) applyPicture();
+              if (look.fit !== "contain") applyFit();
+              if (look.audioOnly) player?.command("audioOnly", { on: true });
               if (subtitlesOn() && subtitle() < 0) {
                 const list = props.playable.subtitles;
                 const want = subtitleLanguage() === "interface" ? language() : subtitleLanguage();
@@ -500,6 +639,8 @@ function Playing(props: {
             if (skippedTimer) clearTimeout(skippedTimer);
             skippedTimer = setTimeout(() => skipped.set(""), SKIPPED_SHOWN);
           }}
+          onTracks={(e) => change({ audioTracks: e.audio })}
+          onSubText={(e) => change({ subtitleText: e.text })}
           onProgress={(e) => {
             position.set(e.position);
             playingAt.set(e.position);
@@ -605,6 +746,16 @@ function Playing(props: {
               <QualityMenu playable={props.playable} value={props.maxHeight} onChange={(h) => props.onQuality(h, position())} />
             </If>
             <SpeedMenu value={speed()} onChange={setSpeed} />
+            <Button
+              label={tr("More settings")}
+              icon="slidersHorizontal"
+              iconOnly
+              variant="video"
+              active={panelOpen()}
+              width={filling() ? 42 : 35}
+              iconSize={20}
+              onPress={() => (panelOpen.set(!panelOpen()), showBars())}
+            />
             <If when={!filling()}>
               <Button
                 label={lightsOff() ? tr("Lights on (B)") : tr("Lights off (B)")}
@@ -640,6 +791,9 @@ function Playing(props: {
             />
           </View>
         </View>
+        </If>
+        <If when={panelOpen() && !props.mini}>
+          <MorePanel state={panel()} actions={panelActions} onReloadWith={panelActions.reload} />
         </If>
       </View>
       <If when={!filling() && !props.mini}>

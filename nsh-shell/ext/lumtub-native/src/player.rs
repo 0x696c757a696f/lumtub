@@ -13,10 +13,15 @@
 //! `audioOnly` (`{on}`, no picture decoded), `frame` (`{back}`, one
 //! frame), `speed` (`{value}`),
 //! `subtitle` (`{source, index}`, a place in `Playable.subtitles`; -1 hides),
-//! `second` (the same, for the second subtitle above it).
+//! `second` (the same, for the second subtitle above it), `abLoop`
+//! (`{a, b}` seconds; anything else stops looping), `picture` (`{mirror,
+//! rotate, zoom}`), `fit` (`{fit, boxAspect}`), `audioTrack` (`{id}` of the `tracks` event),
+//! `screenshot` (`{path}`, a .png Screenshots.path named).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
-//! "1:02", at most four times a second).
+//! "1:02", at most four times a second), `tracks` (`{audio: [{id, title,
+//! language, selected}]}`) when the track list changes, `subText`
+//! (`{text}`) when the subtitle shown changes.
 //!
 //! States follow REQUIREMENTS.md section 2: idle, loading, buffering,
 //! playing, paused, seeking, ended, error. Each `loadfile` starts a new
@@ -63,6 +68,45 @@ const CACHE_TIME: u64 = 7;
 const SPEED: u64 = 8;
 const SILENCE: u64 = 9;
 const SUB_TEXT: u64 = 10;
+const TRACKS: u64 = 11;
+
+/// The most of mpv's track list read, in bytes.
+const MAX_TRACK_LIST: usize = 256 * 1024;
+/// The longest subtitle line told to the page, in bytes.
+const MAX_SUB_TEXT: usize = 4096;
+/// The most audio tracks told to the page.
+const MAX_AUDIO_TRACKS: usize = 32;
+/// The zoom levels and turns the picture takes (lib/picture_transform.dart).
+const MAX_ZOOM: f64 = 4.0;
+
+/// The audio tracks of mpv's track list as the page lists them: id,
+/// title, language and whether it plays.
+fn audio_tracks(mpv: &Mpv) -> Vec<serde_json::Value> {
+    let list = mpv
+        .string("track-list", MAX_TRACK_LIST)
+        .and_then(|text| serde_json::from_str::<Vec<serde_json::Value>>(&text).ok())
+        .unwrap_or_default();
+    list.iter()
+        .filter(|t| t.get("type").and_then(serde_json::Value::as_str) == Some("audio"))
+        .take(MAX_AUDIO_TRACKS)
+        .map(|t| {
+            let text = |key: &str| {
+                t.get(key)
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default()
+                    .chars()
+                    .take(120)
+                    .collect::<String>()
+            };
+            json!({
+                "id": t.get("id").and_then(serde_json::Value::as_i64).unwrap_or(0),
+                "title": text("title"),
+                "language": text("lang"),
+                "selected": t.get("selected").and_then(serde_json::Value::as_bool).unwrap_or(false),
+            })
+        })
+        .collect()
+}
 
 /// Sends one of the component's events (any thread).
 pub(crate) type Emit = Arc<dyn Fn(&str, JsonValue) + Send + Sync>;
@@ -210,6 +254,7 @@ pub(crate) fn start(
     mpv.observe(SPEED, "speed", mpv::FORMAT_DOUBLE);
     mpv.observe(SILENCE, crate::silence::PROPERTY, mpv::FORMAT_NONE);
     mpv.observe(SUB_TEXT, "sub-text", mpv::FORMAT_NONE);
+    mpv.observe(TRACKS, "track-list", mpv::FORMAT_NONE);
     let mpv = Arc::new(mpv);
     let lighten = measured.is_empty() && chosen.lightenable();
     let stop = Arc::new(AtomicBool::new(false));
@@ -503,6 +548,82 @@ impl Running {
                 kept.sort_by(|a, b| a.0.total_cmp(&b.0));
                 *self.skips.lock().expect("lock poisoned by a panic") = kept;
             }
+            "abLoop" => {
+                // Both points, or neither: mpv loops from A to B.
+                let point = |key: &str| number(key).filter(|n| *n >= 0.0);
+                let (a, b) = match (point("a"), point("b")) {
+                    (Some(a), Some(b)) if b > a => (format!("{a:.3}"), format!("{b:.3}")),
+                    _ => ("no".to_owned(), "no".to_owned()),
+                };
+                self.mpv.set_property("ab-loop-a", &a);
+                self.mpv.set_property("ab-loop-b", &b);
+            }
+            "picture" => {
+                // Mirrored, turned and zoomed by the renderer
+                // (PictureTransform): hflip, video-rotate, video-zoom (log2).
+                let mirror = args
+                    .get("mirror")
+                    .and_then(JsonValue::as_bool)
+                    .unwrap_or(false);
+                self.mpv
+                    .set_property("vf", if mirror { "hflip" } else { "" });
+                let turn = number("rotate").map_or(0, |r| (r.round() as i64).rem_euclid(360));
+                let turn = if turn % 90 == 0 { turn } else { 0 };
+                self.mpv.set_property("video-rotate", &turn.to_string());
+                let zoom = number("zoom").map_or(1.0, |z| z.clamp(1.0, MAX_ZOOM));
+                self.mpv
+                    .set_property("video-zoom", &format!("{:.4}", zoom.log2()));
+            }
+            "fit" => {
+                // How the picture fills its box (VideoFit): `contain`,
+                // `fill` (stretched), `cover` (cropped), `fitWidth` and
+                // `fitHeight` (one side meets the box's, the other cropped
+                // or bordered), `none` (its own pixels), `4:3`, `16:9`.
+                let fit = args
+                    .get("fit")
+                    .and_then(JsonValue::as_str)
+                    .unwrap_or("contain");
+                let box_aspect = number("boxAspect").filter(|a| *a > 0.0);
+                let video_aspect = self.mpv.double("video-params/aspect").filter(|a| *a > 0.0);
+                let wider = match (box_aspect, video_aspect) {
+                    (Some(b), Some(v)) => Some(b > v),
+                    _ => None,
+                };
+                let crop = match fit {
+                    "cover" => true,
+                    "fitWidth" => wider == Some(true),
+                    "fitHeight" => wider == Some(false),
+                    _ => false,
+                };
+                self.mpv
+                    .set_property("keepaspect", if fit == "fill" { "no" } else { "yes" });
+                self.mpv
+                    .set_property("panscan", if crop { "1.0" } else { "0.0" });
+                self.mpv
+                    .set_property("video-unscaled", if fit == "none" { "yes" } else { "no" });
+                let ratio = match fit {
+                    "4:3" => "4:3",
+                    "16:9" => "16:9",
+                    _ => "-1",
+                };
+                // A ratio stretches the picture to it, bordered in the box.
+                self.mpv.set_property("video-aspect-override", ratio);
+            }
+            "audioTrack" => {
+                if let Some(id) = number("id").filter(|id| *id >= 1.0) {
+                    self.mpv.set_property("aid", &format!("{id:.0}"));
+                }
+            }
+            "screenshot" => {
+                // The frame without subtitles or the interface, to a file
+                // the page named (Screenshots.path).
+                if let Some(path) = args.get("path").and_then(JsonValue::as_str)
+                    && path.ends_with(".png")
+                    && std::path::Path::new(path).is_absolute()
+                {
+                    self.mpv.command(&["screenshot-to-file", path, "video"]);
+                }
+            }
             _ => log::debug!("player: unknown command {name}"),
         }
     }
@@ -721,6 +842,12 @@ fn events(
                     }
                     SUB_TEXT => {
                         place_second(mpv);
+                        let text = mpv.string("sub-text", MAX_SUB_TEXT).unwrap_or_default();
+                        emit("subText", json!({"text": text}));
+                        continue;
+                    }
+                    TRACKS => {
+                        emit("tracks", json!({"audio": audio_tracks(mpv)}));
                         continue;
                     }
                     CACHE_TIME => seen.buffered = number.unwrap_or(0.0),

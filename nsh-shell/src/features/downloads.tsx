@@ -2,6 +2,7 @@ import { effect, Image, List, signal, Text, View } from "nsh";
 import { AlertDialog, MenuItem, Progress } from "nsh/base";
 import { Downloads, type DownloadItem, type DownloadList, type VideoSummary } from "lumtub-native";
 import { tr } from "../app/l10n";
+import { clock } from "../app/clock";
 import { Button, Icon, MENU_ITEM, Notice, space, type } from "../ui";
 
 /** How often the list is read while the page is open, in milliseconds. */
@@ -21,13 +22,6 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-function formatEta(seconds: number): string {
-  const s = Math.round(seconds);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const rest = String(s % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${rest}` : `${m}:${rest}`;
-}
 
 function qualityLabel(value: string): string {
   return tr(QUALITIES.find((q) => q.value === value)?.label ?? "Best quality");
@@ -44,7 +38,7 @@ function status(item: DownloadItem): string {
         fraction != null ? `${(fraction * 100).toFixed(1)}%` : "",
         item.total ? `${formatBytes(item.downloaded)} / ${formatBytes(item.total)}` : "",
         item.speed != null ? `${formatBytes(Math.round(item.speed))}/s` : "",
-        item.eta != null ? tr("{0} left", formatEta(item.eta)) : "",
+        item.eta != null ? tr("{0} left", clock(item.eta)) : "",
       ].filter((p) => p);
       return parts.length ? parts.join(" · ") : tr("Downloading…");
     }

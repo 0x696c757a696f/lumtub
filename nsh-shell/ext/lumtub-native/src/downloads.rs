@@ -161,19 +161,7 @@ fn list_file() -> Option<PathBuf> {
 /// Videos/Lumtub in the user's folders (lib/user_folders.dart), else the
 /// data folder's downloads.
 fn default_directory() -> String {
-    let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
-    let videos = if cfg!(windows) {
-        var("USERPROFILE").map(|home| format!("{home}\\Videos"))
-    } else {
-        var("HOME").map(|home| {
-            let config = var("XDG_CONFIG_HOME").unwrap_or_else(|| format!("{home}/.config"));
-            std::fs::read_to_string(format!("{config}/user-dirs.dirs"))
-                .ok()
-                .and_then(|file| xdg_videos(&file, &home))
-                .unwrap_or_else(|| format!("{home}/Videos"))
-        })
-    };
-    match videos {
+    match user_folder("VIDEOS", "Videos") {
         Some(videos) => Path::new(&videos)
             .join("Lumtub")
             .to_string_lossy()
@@ -184,12 +172,28 @@ fn default_directory() -> String {
     }
 }
 
-/// XDG_VIDEOS_DIR from user-dirs.dirs, `$HOME` filled in; none when it is
+/// The user's folder of [kind] (`VIDEOS`, `PICTURES`): on Windows
+/// [name] in the profile, elsewhere XDG_[kind]_DIR from user-dirs.dirs,
+/// else [name] in the home folder (lib/user_folders.dart).
+pub(crate) fn user_folder(kind: &str, name: &str) -> Option<String> {
+    let var = |key: &str| std::env::var(key).ok().filter(|v| !v.trim().is_empty());
+    if cfg!(windows) {
+        return var("USERPROFILE").map(|home| format!("{home}\\{name}"));
+    }
+    var("HOME").map(|home| {
+        let config = var("XDG_CONFIG_HOME").unwrap_or_else(|| format!("{home}/.config"));
+        std::fs::read_to_string(format!("{config}/user-dirs.dirs"))
+            .ok()
+            .and_then(|file| xdg_dir(&file, kind, &home))
+            .unwrap_or_else(|| format!("{home}/{name}"))
+    })
+}
+
+/// XDG_[kind]_DIR from user-dirs.dirs, `$HOME` filled in; none when it is
 /// not there, not absolute or the home folder itself.
-fn xdg_videos(file: &str, home: &str) -> Option<String> {
-    let line = file
-        .lines()
-        .find_map(|l| l.strip_prefix("XDG_VIDEOS_DIR=\""))?;
+fn xdg_dir(file: &str, kind: &str, home: &str) -> Option<String> {
+    let key = format!("XDG_{kind}_DIR=\"");
+    let line = file.lines().find_map(|l| l.strip_prefix(key.as_str()))?;
     let path = line.split('"').next()?.replacen("$HOME", home, 1);
     let path = path.trim_end_matches('/');
     (path.starts_with('/') && path != home).then(|| path.to_owned())
@@ -791,10 +795,13 @@ mod tests {
     fn finds_the_videos_folder() {
         let file = "# comment\nXDG_VIDEOS_DIR=\"$HOME/Vidéos\"\n";
         assert_eq!(
-            xdg_videos(file, "/home/a"),
+            xdg_dir(file, "VIDEOS", "/home/a"),
             Some("/home/a/Vidéos".to_owned())
         );
-        assert_eq!(xdg_videos("XDG_VIDEOS_DIR=\"$HOME/\"", "/home/a"), None);
+        assert_eq!(
+            xdg_dir("XDG_VIDEOS_DIR=\"$HOME/\"", "VIDEOS", "/home/a"),
+            None
+        );
     }
 
     #[test]

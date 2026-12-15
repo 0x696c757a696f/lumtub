@@ -1,4 +1,4 @@
-import { Image, List, openUrl, Scroll, Text, View } from "nsh";
+import { cleanup, Image, keymap, List, openUrl, Scroll, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import type { ChannelSummary, PostSummary, VideoSummary } from "lumtub-native";
 import { tr } from "../app/l10n";
@@ -94,6 +94,7 @@ export function postList(
  * window (`PostCommentsPanel`): the title, Close, the post's text, then its
  * comments, scrolling on their own. */
 export function PostComments(props: { post: PostSummary; onClose: () => void }) {
+  cleanup(keymap.bind({ escape: props.onClose }));
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: space.lg, paddingRight: space.sm, paddingTop: space.md, paddingBottom: space.xs }}>

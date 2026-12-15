@@ -94,3 +94,18 @@ test("with the mini player off, leaving the watch page stops the video", async (
   await app.press("role:tab[Home]");
   expect(app.shows("label:Back to the watch page")).toBe(false);
 });
+
+test("More settings opens beside the picture, sets its choices and closes on Escape", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:More settings");
+  await app.press("label:More settings");
+  for (const label of ["Keep window on top", "Listen only", "Mirror", "A-B loop", "Aspect ratio", "Rotate", "Zoom", "Sleep timer", "Screenshot (S)", "Reload video"]) {
+    await app.waitFor(`label:${label}`);
+  }
+  await app.press("label:Mirror");
+  await app.press("label:A-B loop");
+  await app.waitFor("label:Set point B");
+  await app.keyboard.press("escape");
+  expect(app.shows("label:Keep window on top")).toBe(false);
+  expect(app.shows("label:Play (Space)")).toBe(true);
+});

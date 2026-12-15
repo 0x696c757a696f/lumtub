@@ -32,6 +32,7 @@ mod player_windows;
 mod proxy;
 #[cfg(any(windows, target_os = "linux"))]
 mod rendering;
+mod screenshots;
 mod search;
 mod shortcuts;
 mod silence;
@@ -67,6 +68,7 @@ pub use crate::glass::{Glass, GlassState};
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::network::Network;
 pub use crate::playback::Playback;
+pub use crate::screenshots::Screenshots;
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::shortcuts::Shortcuts;
 pub use crate::skins::{SkinName, SkinPicture, SkinProblem, Skins, SurfaceEdges};
@@ -102,6 +104,7 @@ fn native(registry: &mut Registry) {
         .module::<WarmLight>()
         .module::<Sun>()
         .module::<WatchTime>()
+        .module::<Screenshots>()
         .module::<Shortcuts>()
         .module::<Bench>();
 }

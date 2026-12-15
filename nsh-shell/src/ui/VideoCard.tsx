@@ -6,6 +6,7 @@ import { space } from "./tokens";
 import { WithVideoMenu } from "./VideoMenu";
 import { WatchedBar } from "./WatchedBar";
 import { tr } from "../app/l10n";
+import { thumbnailFor, titleFor } from "../app/dearrow";
 
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
 const LIVE_RED = "#cc0000";
@@ -34,14 +35,14 @@ export function VideoCard(props: {
     <WithVideoMenu video={props.video} width={props.width}>
     <View class="group" style={{ width: props.width }}>
     <BaseButton
-      accessibilityLabel={[props.video.title, props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
+      accessibilityLabel={[titleFor(props.video), props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
       onPress={() => props.onOpen(props.video)}
       class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
       style={{ width: props.width, gap: space.sm, paddingBottom: space.sm }}
     >
       <View class="bg-muted rounded-(--radius-thumbnail)" style={{ width: props.width, height: (props.width * 9) / 16, overflow: "hidden" }}>
         <Image
-          src={props.video.thumbnail}
+          src={thumbnailFor(props.video)}
           accessible={false}
           class="transition-transform duration-200 motion-reduce:transition-none group-hover:scale-105"
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
@@ -65,7 +66,7 @@ export function VideoCard(props: {
       </View>
       <View style={{ paddingHorizontal: 2, gap: space.xs }}>
         <Text class="text-foreground" style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", numberOfLines: 2 }}>
-          {props.video.title}
+          {titleFor(props.video)}
         </Text>
         <Text class="text-muted-foreground" style={{ fontSize: 12, numberOfLines: 1 }}>
           {meta()}

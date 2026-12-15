@@ -106,6 +106,8 @@ import {
   audioOnlyInBackground,
   rememberChannelPlayback,
   watchLaterAutoRemove,
+  deArrowTitles,
+  deArrowThumbnails,
   SPONSOR_CATEGORIES,
   sponsorBlock,
   sponsorCategories,
@@ -142,6 +144,7 @@ import { BlockedChannelList, KeywordEditor } from "./filters";
 import { importFollows } from "./follow-import";
 import { LaterPage } from "./later";
 import { forgetChannels } from "../app/channel-playback";
+import { forgetBrandings } from "../app/dearrow";
 import { keysOf, recordingKey, shortcutKeys } from "../app/shortcuts";
 import { CARD_WIDTHS, railIconsOnly, START_PAGES, startPage, useCardWidth, useRailIconsOnly, useStartPage, useWatchHidesRail, watchHidesRail } from "../app/looks";
 
@@ -758,6 +761,32 @@ function entries(id: string): Entry[] {
               subtitle={tr("Return YouTube Dislike's estimated dislikes, shown on the watch page; when on, the id of the video you watch is sent to its server")}
               checked={showDislikes()}
               onChange={(on) => useSwitch(showDislikes, on)}
+            />
+          ),
+        },
+        {
+          title: tr("DeArrow titles"),
+          words: tr("DeArrow clickbait titles thumbnails"),
+          row: () => (
+            <SwitchRow
+              icon="textT"
+              title={tr("DeArrow titles")}
+              subtitle={tr("Replace clickbait titles with ones DeArrow's users submitted. Like SponsorBlock, only the first digits of a hash of the video id are sent, so the server cannot tell what you watch")}
+              checked={deArrowTitles()}
+              onChange={(on) => (forgetBrandings(), useSwitch(deArrowTitles, on))}
+            />
+          ),
+        },
+        {
+          title: tr("DeArrow thumbnails"),
+          words: tr("DeArrow cover thumbnail"),
+          row: () => (
+            <SwitchRow
+              icon="image"
+              title={tr("DeArrow thumbnails")}
+              subtitle={tr("Replace exaggerated thumbnails with a frame DeArrow's users picked. Its server renders the frame, so when on, the ids of videos with a replacement are sent to it")}
+              checked={deArrowThumbnails()}
+              onChange={(on) => (forgetBrandings(), useSwitch(deArrowThumbnails, on))}
             />
           ),
         },

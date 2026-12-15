@@ -8,6 +8,7 @@ import { SaveItems } from "./playlists";
 import { DownloadItems } from "./downloads";
 import { FollowButton, openChannel } from "./channel";
 import { Comments } from "./comments";
+import { titleFor } from "../app/dearrow";
 
 /** The side panel's width beside the video in a wide window
  * (lib/ui/pages/watch_page.dart `_sidePanelWidth`). */
@@ -33,7 +34,8 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
     () => (showDislikes() && props.video ? `${props.video.id} ${language()}` : ""),
     async (key) => (key ? Extras.dislikes(key.split(" ")[0], language()) : null),
   );
-  const title = () => props.details?.title || props.title;
+  // DeArrow's title, when Settings turned it on, as the cards show it.
+  const title = () => titleFor({ id: props.video?.id ?? "", title: props.details?.title || props.title });
   const facts = () =>
     [
       props.details?.views ? tr("{0} views", props.details.views) : "",

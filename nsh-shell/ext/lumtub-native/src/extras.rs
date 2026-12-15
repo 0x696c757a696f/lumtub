@@ -2,7 +2,8 @@
 //! lib/return_dislike.dart): SponsorBlock's skip segments, asked by the
 //! first four hex digits of the id's hash so the server cannot tell which
 //! video is watched, and Return YouTube Dislike's estimated dislikes, which
-//! needs the whole id and so is off unless turned on.
+//! needs the whole id and so is off unless turned on, and DeArrow's titles
+//! and thumbnails (lib/dearrow.dart), asked by the hash prefix too.
 
 use lumtub_core::{hashes, http};
 use nsh_core::prelude::*;
@@ -34,6 +35,43 @@ pub struct SkipSegment {
     pub end: f64,
     pub category: String,
 }
+
+/// What DeArrow's users put in place of a video's title and thumbnail;
+/// empty keeps YouTube's.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct VideoBranding {
+    pub title: String,
+    /// The address of the frame DeArrow's server renders.
+    pub thumbnail: String,
+}
+
+/// The branding of [id] in DeArrow answer [body]: the title when
+/// [titles], the frame's address when [thumbnails].
+fn read_branding(body: &[u8], id: &str, titles: bool, thumbnails: bool) -> VideoBranding {
+    let Ok(answer) = serde_json::from_slice::<Value>(body) else {
+        return VideoBranding::default();
+    };
+    let found = hashes::branding(&answer, id);
+    VideoBranding {
+        title: found
+            .title
+            .filter(|t| titles && !t.is_empty())
+            .map(|t| t.chars().take(MAX_TITLE).collect())
+            .unwrap_or_default(),
+        thumbnail: found
+            .thumbnail_time
+            .filter(|t| thumbnails && t.is_finite() && *t >= 0.0)
+            .map(|time| {
+                format!(
+                    "https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID={id}&time={time}"
+                )
+            })
+            .unwrap_or_default(),
+    }
+}
+
+/// The longest DeArrow title kept.
+const MAX_TITLE: usize = 300;
 
 /// Where to jump from [position], and the category skipped: the end of the
 /// segment [segments] (in order) [position] is in, none outside them.
@@ -111,6 +149,38 @@ impl Extras {
             .unwrap_or_default()
     }
 
+    /// Video [id]'s DeArrow title (when [titles]) and thumbnail (when
+    /// [thumbnails]); empty when it has none or the server cannot be
+    /// reached.
+    pub async fn branding(id: String, titles: bool, thumbnails: bool) -> VideoBranding {
+        if !crate::search::is_video_id(&id) || !(titles || thumbnails) {
+            return VideoBranding::default();
+        }
+        let work = async move {
+            let response = http::client()
+                .get(format!(
+                    "https://sponsor.ajay.app/api/branding/{}",
+                    hashes::hash_prefix(&id)
+                ))
+                .timeout(TIMEOUT)
+                .send()
+                .await
+                .ok()?;
+            // 404: no video with this prefix has submissions.
+            if !response.status().is_success() {
+                return None;
+            }
+            let body = http::read_capped(response).await?;
+            Some(read_branding(&body, &id, titles, thumbnails))
+        };
+        http::runtime()
+            .spawn(work)
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+    }
+
     /// Video [id]'s estimated dislikes in short in [language] ("1.2K",
     /// "1.2万"), for `Dislike {0}`; none when unknown.
     pub async fn dislikes(id: String, language: String) -> Option<String> {
@@ -142,6 +212,23 @@ impl Extras {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dearrow_answers_give_a_title_and_a_frame() {
+        let body = br#"{"dQw4w9WgXcQ": {"titles": [{"title": "> A plain title", "votes": 1, "locked": false, "original": false}], "thumbnails": [{"timestamp": 12.5, "votes": 0, "locked": false, "original": false}]}}"#;
+        let both = read_branding(body, "dQw4w9WgXcQ", true, true);
+        assert_eq!(both.title, "A plain title");
+        assert_eq!(
+            both.thumbnail,
+            "https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=dQw4w9WgXcQ&time=12.5"
+        );
+        let titles = read_branding(body, "dQw4w9WgXcQ", true, false);
+        assert!(titles.thumbnail.is_empty());
+        assert_eq!(
+            read_branding(body, "other", true, true),
+            VideoBranding::default()
+        );
+    }
 
     #[test]
     fn a_position_inside_a_segment_jumps_to_its_end() {

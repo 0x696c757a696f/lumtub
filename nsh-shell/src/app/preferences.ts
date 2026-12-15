@@ -341,6 +341,9 @@ export const pauseOnMinimize = signal(false);
 export const audioOnlyInBackground = signal(false);
 /** Each channel plays at the speed and volume last chosen on it. */
 export const rememberChannelPlayback = signal(false);
+/** DeArrow's titles and thumbnails in place of YouTube's. */
+export const deArrowTitles = signal(false);
+export const deArrowThumbnails = signal(false);
 /** Watch later loses a video once it played to its end. */
 export const watchLaterAutoRemove = signal(true);
 
@@ -398,6 +401,8 @@ interface Kept {
   audioOnlyInBackground?: boolean;
   rememberChannelPlayback?: boolean;
   watchLaterAutoRemove?: boolean;
+  deArrowTitles?: boolean;
+  deArrowThumbnails?: boolean;
   autoFullscreen?: boolean;
   exitFullscreenOnEnd?: boolean;
   expandDescription?: boolean;
@@ -473,6 +478,8 @@ function save(): void {
     audioOnlyInBackground: audioOnlyInBackground(),
     rememberChannelPlayback: rememberChannelPlayback(),
     watchLaterAutoRemove: watchLaterAutoRemove(),
+    deArrowTitles: deArrowTitles(),
+    deArrowThumbnails: deArrowThumbnails(),
     autoFullscreen: autoFullscreen(),
     exitFullscreenOnEnd: exitFullscreenOnEnd(),
     expandDescription: expandDescription(),
@@ -568,6 +575,8 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.audioOnlyInBackground === "boolean") audioOnlyInBackground.set(kept.audioOnlyInBackground);
   if (typeof kept.rememberChannelPlayback === "boolean") rememberChannelPlayback.set(kept.rememberChannelPlayback);
   if (typeof kept.watchLaterAutoRemove === "boolean") watchLaterAutoRemove.set(kept.watchLaterAutoRemove);
+  if (typeof kept.deArrowTitles === "boolean") deArrowTitles.set(kept.deArrowTitles);
+  if (typeof kept.deArrowThumbnails === "boolean") deArrowThumbnails.set(kept.deArrowThumbnails);
   if (typeof kept.autoFullscreen === "boolean") autoFullscreen.set(kept.autoFullscreen);
   if (typeof kept.exitFullscreenOnEnd === "boolean") exitFullscreenOnEnd.set(kept.exitFullscreenOnEnd);
   if (typeof kept.expandDescription === "boolean") expandDescription.set(kept.expandDescription);

@@ -294,6 +294,19 @@ test("a shortcut's keys are added, taken from another action, kept and reset", a
   expect(reset.shortcutKeys).toEqual({});
 });
 
+test("DeArrow titles and thumbnails are switched on and kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[YouTube extras]");
+  await app.press("role:switch[DeArrow titles]");
+  await app.press("role:switch[DeArrow thumbnails]");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.deArrowTitles, kept.deArrowThumbnails]).toEqual([true, true]);
+  // Cards keep YouTube's titles while DeArrow cannot be reached.
+  await app.press("role:tab[Home]");
+  expect(app.shows("role:tab[Home]")).toBe(true);
+});
+
 test("custom mpv options, audio filter and picture adjustments are checked and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

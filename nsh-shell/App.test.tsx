@@ -277,6 +277,23 @@ test("speeds are added, made the default and deleted, and playback switches kept
   expect([kept.defaultSpeed, kept.autoLightsOff, kept.rememberChannelPlayback, kept.pauseOnMinimize, kept.lightsOffDim]).toEqual([1.1, true, true, true, 95]);
 });
 
+test("a shortcut's keys are added, taken from another action, kept and reset", async () => {
+  // Headless, only Linux hands raw keys to the focused view.
+  const app = await open("./App.tsx", { ...desktop, platform: "linux" });
+  await app.press("label:Settings");
+  await app.press("role:tab[Controls & shortcuts]");
+  await app.press("label:Add a key: Mute");
+  await app.waitFor("label:Press a key: Mute");
+  await app.keyboard.press("t");
+  await app.waitFor('text:T was taken from "Theater mode"');
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.shortcutKeys).toEqual({ mute: ["109", "116"] });
+  expect(app.shows("text:Theater mode")).toBe(true);
+  await app.press("label:Reset: Theater mode");
+  const reset = JSON.parse(app.storage().preferences ?? "{}");
+  expect(reset.shortcutKeys).toEqual({});
+});
+
 test("custom mpv options, audio filter and picture adjustments are checked and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

@@ -16,6 +16,9 @@ export type ButtonSize = "sm" | "md";
 export interface ButtonProps {
   /** The words on it; for an icon-only button, its accessibility label. */
   label: string;
+  /** What a screen reader says, when the words alone do not tell which
+   * one it is ("Reset: Mute"); it starts with [label]. */
+  accessibilityLabel?: string;
   icon?: IconName;
   /** Shows the icon alone (`label` is still read out). */
   iconOnly?: boolean;
@@ -55,7 +58,7 @@ export function Button(props: ButtonProps) {
   const iconSize = () => props.iconSize ?? (props.size === "sm" ? 16 : 18);
   return (
     <BaseButton
-      accessibilityLabel={props.label}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
       tooltip={props.iconOnly ? props.label : undefined}
       accessibilityState={props.active === undefined ? undefined : { selected: props.active }}
       disabled={props.disabled}

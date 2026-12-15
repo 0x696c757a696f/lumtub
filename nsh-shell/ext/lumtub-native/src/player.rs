@@ -10,7 +10,8 @@
 //! `Bench.video` (null stops); `title`, `channel` and `thumbnail`, what the
 //! system's media controls show. Commands: `toggle`, `seek` (`{seconds}`),
 //! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `pause` (`{on}`),
-//! `audioOnly` (`{on}`, no picture decoded), `speed` (`{value}`),
+//! `audioOnly` (`{on}`, no picture decoded), `frame` (`{back}`, one
+//! frame), `speed` (`{value}`),
 //! `subtitle` (`{source, index}`, a place in `Playable.subtitles`; -1 hides),
 //! `second` (the same, for the second subtitle above it).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
@@ -427,6 +428,18 @@ impl Running {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
                 self.mpv
                     .set_property("pause", if on { "yes" } else { "no" });
+            }
+            "frame" => {
+                // One frame back or on; mpv pauses on it.
+                let back = args
+                    .get("back")
+                    .and_then(JsonValue::as_bool)
+                    .unwrap_or(false);
+                self.mpv.command(&[if back {
+                    "frame-back-step"
+                } else {
+                    "frame-step"
+                }]);
             }
             "audioOnly" => {
                 // No picture is decoded while the window is hidden; the

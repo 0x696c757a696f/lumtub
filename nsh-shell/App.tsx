@@ -33,6 +33,7 @@ import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
 import { BlockItem } from "./src/features/filters";
 import { Dark } from "./src/ui";
+import { bindShortcuts, recordingKey } from "./src/app/shortcuts";
 import { videoMenu } from "./src/ui";
 
 function App() {
@@ -65,14 +66,15 @@ function App() {
 
   keymap.bind({
     escape: () => {
+      if (recordingKey()) return;
       if (is("watch") && playerLayout() === "fill") {
         playerLayout.set("normal");
         if (win.state()?.mode === "fullScreen") win.setMode("normal");
       } else back();
     },
-    "alt+left": () => back(),
     "ctrl+shift+g": () => navigate(page().name === "gallery" ? { name: "home" } : { name: "gallery" }),
   });
+  bindShortcuts({ back: () => back() });
 
   const watching = (): WatchTarget | undefined => {
     const current = page();

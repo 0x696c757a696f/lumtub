@@ -1,6 +1,6 @@
-import { appInfo, Clipboard, type JSX, Scroll, signal, Text, untracked, View } from "nsh";
+import { appInfo, cleanup, Clipboard, type JSX, type KeyEvent, keymap, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
-import { AudioOutput, type AudioDevice, Downloads, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { AudioOutput, type AudioDevice, Downloads, Shortcuts, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, useFont, useSkin, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
@@ -129,6 +129,10 @@ import {
   useVolumeStep,
   volumeStep,
   useSecondLanguage,
+  longSeekSeconds,
+  useLongSeekSeconds,
+  useShortcut,
+  useShortcutReset,
   useSecondScale,
   useSubtitleLanguage,
   useSubtitlesOn,
@@ -138,6 +142,7 @@ import { BlockedChannelList, KeywordEditor } from "./filters";
 import { importFollows } from "./follow-import";
 import { LaterPage } from "./later";
 import { forgetChannels } from "../app/channel-playback";
+import { keysOf, recordingKey, shortcutKeys } from "../app/shortcuts";
 import { CARD_WIDTHS, railIconsOnly, START_PAGES, startPage, useCardWidth, useRailIconsOnly, useStartPage, useWatchHidesRail, watchHidesRail } from "../app/looks";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
@@ -380,6 +385,7 @@ const hideTimeName = (seconds: number) =>
   ({ 0: tr("Never hide"), 2: tr("2 seconds"), 3: tr("3 seconds (default)"), 5: tr("5 seconds"), 10: tr("10 seconds"), 30: tr("30 seconds (for screen readers)") })[seconds] ?? String(seconds);
 /** The seek durations offered, 1 to 30 seconds. */
 const SEEKS = Array.from({ length: 30 }, (_, i) => i + 1);
+const LONG_SEEKS = [5, 10, 15, 20, 30, 45, 60, 90, 120];
 /** The volume steps offered, 1 to 20 %. */
 const VOLUME_STEPS = Array.from({ length: 20 }, (_, i) => i + 1);
 /** The startup volumes offered, in steps of 5 as the Flutter app's slider. */
@@ -856,6 +862,14 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Long seek duration"),
+          row: () => (
+            <SettingRow icon="caretDoubleRight" title={tr("Long seek duration")} subtitle={tr("{0}: {1} s", [...keysOf("longSeekBack"), ...keysOf("longSeekForward")].map((k) => keymap.label(k)).join(" "), longSeekSeconds())}>
+              <Picker label={tr("Long seek duration")} searchLabel={tr("Search")} icon="caretDoubleRight" items={LONG_SEEKS.map((n) => ({ value: String(n), title: tr("{0} s", n) }))} value={String(longSeekSeconds())} onChange={(v) => useLongSeekSeconds(Number(v))} />
+            </SettingRow>
+          ),
+        },
+        {
           title: tr("Volume step"),
           row: () => (
             <SettingRow icon="speakerLow" title={tr("Volume step")} subtitle={tr("Current: {0}", `↑ ↓ ${volumeStep()}%`)}>
@@ -863,6 +877,20 @@ function entries(id: string): Entry[] {
             </SettingRow>
           ),
         },
+        {
+          title: tr("Customize shortcuts"),
+          words: tr("Keyboard shortcuts"),
+          row: () => (
+            <SettingRow icon="keyboard" title={tr("Customize shortcuts")} subtitle={`${tr("Choose the keys for seeking, volume, fullscreen and more")}\n${tr("0-9 and the media keys stay as they are.")}`}>
+              <Button label={tr("Reset all")} onPress={() => useShortcutReset()} />
+            </SettingRow>
+          ),
+        },
+        ...shortcutNames().map((entry) => ({
+          title: entry.title,
+          words: `${tr("Keyboard shortcuts")} ${entry.page ? tr("Every page") : tr("Player")}`,
+          row: () => <ShortcutRow action={entry.action} title={entry.title} />,
+        })),
       ];
     case "filters":
       return [
@@ -1315,6 +1343,120 @@ function SubtitleLanguageRow() {
     <SettingRow icon="subtitles" title={tr("First subtitle language")} subtitle={tr("Current: {0}", shown())}>
       <Picker label={tr("First subtitle language")} searchLabel={tr("Search")} icon="subtitles" items={items()} value={subtitleLanguage()} onChange={useSubtitleLanguage} />
     </SettingRow>
+  );
+}
+
+/** The actions whose keys can be changed here, as the Flutter app names
+ * them (lib/ui/player_shortcuts.dart `shortcutActionLabel`): those this
+ * build does. */
+function shortcutNames(): { action: string; title: string; page: boolean }[] {
+  const player: [string, string][] = [
+    ["playPause", tr("Play or pause")],
+    ["seekBack", tr("Back {0} s", seekSeconds())],
+    ["seekForward", tr("Forward {0} s", seekSeconds())],
+    ["longSeekBack", tr("Back {0} s", longSeekSeconds())],
+    ["longSeekForward", tr("Forward {0} s", longSeekSeconds())],
+    ["volumeUp", tr("Volume up {0}%", volumeStep())],
+    ["volumeDown", tr("Volume down {0}%", volumeStep())],
+    ["mute", tr("Mute")],
+    ["slower", tr("Slow down playback")],
+    ["faster", tr("Speed up playback")],
+    ["fullscreen", tr("Fullscreen")],
+    ["next", tr("Next video")],
+    ["frameBack", tr("Previous frame")],
+    ["frameForward", tr("Next frame")],
+    ["start", tr("Start")],
+    ["end", tr("End")],
+    ["theater", tr("Theater mode")],
+    ["fillWindow", tr("Fill the window")],
+    ["lightsOff", tr("Lights off")],
+    ["captions", tr("Subtitles on or off")],
+    ["captionsBigger", tr("Larger subtitles")],
+    ["captionsSmaller", tr("Smaller subtitles")],
+  ];
+  const pages: [string, string][] = [
+    ["search", tr("Search")],
+    ["incognito", tr("Incognito mode")],
+    ["back", tr("Go back")],
+  ];
+  return [
+    ...player.map(([action, title]) => ({ action, title, page: false })),
+    ...pages.map(([action, title]) => ({ action, title, page: true })),
+  ];
+}
+
+/** One action's keys: each can be removed, a key pressed is added, and
+ * the defaults come back with Reset (lib/ui/shortcut_settings.dart). */
+function ShortcutRow(props: { action: string; title: string }) {
+  const listening = signal(false);
+  const note = signal("");
+  let catcher: ViewRef | undefined;
+  const keys = () => keysOf(props.action);
+  const owner = (key: string) => shortcutKeys().find((a) => a.action !== props.action && a.keys.includes(key) && a.page === shortcutKeys().find((b) => b.action === props.action)?.page);
+  const take = (e: KeyEvent) => {
+    const key = Shortcuts.pressed(e.key, e.code, e.modifiers.control, e.modifiers.alt, e.modifiers.shift, e.modifiers.platform);
+    if (!key) {
+      if (!["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock"].includes(e.key)) note.set(tr("0-9 and the media keys stay as they are; press another key."));
+      return;
+    }
+    const from = owner(key);
+    const name = from ? shortcutNames().find((n) => n.action === from.action)?.title ?? from.action : "";
+    listening.set(false);
+    recordingKey.set(false);
+    if (!keys().includes(key)) useShortcut(props.action, [...keys(), key]);
+    note.set(from ? tr('{0} was taken from "{1}"', keymap.label(key), name) : "");
+  };
+  const listen = () => {
+    note.set("");
+    listening.set(true);
+    recordingKey.set(true);
+    queueMicrotask(() => catcher?.focus());
+  };
+  const stop = () => {
+    listening.set(false);
+    recordingKey.set(false);
+  };
+  cleanup(stop);
+  return (
+    <View>
+      <SettingRow icon="keyboard" title={props.title} subtitle={note() || undefined}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs, flexWrap: "wrap", justifyContent: "flex-end", maxWidth: 420 }}>
+          <Each of={keys()} key={(k: string) => k}>
+            {(key) => (
+              <View class="bg-muted rounded-(--radius)" style={{ flexDirection: "row", alignItems: "center", paddingLeft: space.sm, height: 28 }}>
+                <Text class="text-foreground" style={{ fontSize: type.caption }}>
+                  {keymap.label(key())}
+                </Text>
+                <Button label={`${tr("Remove")} ${keymap.label(key())}`} icon="x" iconOnly variant="ghost" size="sm" onPress={() => useShortcut(props.action, keys().filter((k) => k !== key()))} />
+              </View>
+            )}
+          </Each>
+          <If
+            when={listening()}
+            else={<Button label={tr("Add a key")} accessibilityLabel={`${tr("Add a key")}: ${props.title}`} size="sm" onPress={listen} />}
+          >
+            <View
+              ref={(node) => (catcher = node)}
+              focusable
+              captureKeys="all"
+              role="button"
+              accessibilityLabel={`${tr("Press a key")}: ${props.title}`}
+              class="border border-ring rounded-(--radius)"
+              style={{ height: 28, paddingHorizontal: space.sm, justifyContent: "center" }}
+              onKeyDown={take}
+              onBlur={stop}
+              onPress={() => catcher?.focus()}
+            >
+              <Text class="text-foreground" style={{ fontSize: type.caption }}>
+                {tr("Press a key")}
+              </Text>
+            </View>
+            <Button label={tr("Cancel")} size="sm" variant="ghost" onPress={stop} />
+          </If>
+          <Button label={tr("Reset")} accessibilityLabel={`${tr("Reset")}: ${props.title}`} size="sm" variant="ghost" onPress={() => (note.set(""), useShortcutReset(props.action))} />
+        </View>
+      </SettingRow>
+    </View>
   );
 }
 

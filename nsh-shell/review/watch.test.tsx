@@ -57,3 +57,16 @@ test("what plays next has its place on the page", async () => {
   expect(app.shows("role:tab[Up next]")).toBe(true);
   expect(app.shows("role:tab[Comments]")).toBe(false);
 });
+
+test("keys changed in Settings drive the player, and lights off dims the page", async () => {
+  const storage = { preferences: JSON.stringify({ shortcutKeys: { lightsOff: ["116"] } }) };
+  const app = await open("../App.tsx", { ...desktop, storage });
+  await app.waitFor("label:Lights off (B)");
+  await app.keyboard.press("t");
+  await app.waitFor("label:Lights on (B)");
+  expect(app.shows("label:Exit theater mode (T)")).toBe(false);
+  await app.keyboard.press("b");
+  expect(app.shows("label:Lights on (B)")).toBe(true);
+  await app.press("label:Lights on (B)");
+  expect(app.shows("label:Lights off (B)")).toBe(true);
+});

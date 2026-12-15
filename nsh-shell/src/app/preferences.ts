@@ -3,6 +3,7 @@
 // subtitles turned on at start and their language, and the proxy. The proxy
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { platform, type Signal, signal, Storage } from "nsh";
+import { loadShortcuts, resetShortcut, savedShortcuts, setShortcut } from "./shortcuts";
 import { AudioOutput, type ConfCheck, Formats, Network, Playback, PlayerTuning, SubtitleStyle } from "lumtub-native";
 
 /** The speeds offered at first (lib/player_settings.dart `defaultSpeeds`). */
@@ -282,6 +283,8 @@ export const controlsHide = signal(3);
 export const keyboardControls = signal(true);
 /** How far the arrow keys seek, 1 to 30 seconds. */
 export const seekSeconds = signal(5);
+/** How far J and L seek, 5 to 120 seconds. */
+export const longSeekSeconds = signal(10);
 /** How much the arrow keys change the volume, 1 to 20 %. */
 export const volumeStep = signal(5);
 /** SponsorBlock's categories, with their names and what they are
@@ -403,6 +406,8 @@ interface Kept {
   controlsHideSeconds?: number;
   keyboardShortcuts?: boolean;
   seekSeconds?: number;
+  longSeekSeconds?: number;
+  shortcutKeys?: unknown;
   volumeStep?: number;
   homeShowRecommended?: boolean;
   homeShowContinue?: boolean;
@@ -476,6 +481,8 @@ function save(): void {
     controlsHideSeconds: controlsHide(),
     keyboardShortcuts: keyboardControls(),
     seekSeconds: seekSeconds(),
+    longSeekSeconds: longSeekSeconds(),
+    shortcutKeys: JSON.parse(savedShortcuts() || "{}") as unknown,
     volumeStep: volumeStep(),
     homeShowRecommended: homeFeed(),
     homeShowContinue: homeContinue(),
@@ -567,6 +574,8 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.controlsHideSeconds === "number" && HIDE_TIMES.includes(kept.controlsHideSeconds)) controlsHide.set(kept.controlsHideSeconds);
   if (typeof kept.keyboardShortcuts === "boolean") keyboardControls.set(kept.keyboardShortcuts);
   if (whole(kept.seekSeconds, 1, 30)) seekSeconds.set(kept.seekSeconds);
+  if (whole(kept.longSeekSeconds, 1, 120)) longSeekSeconds.set(kept.longSeekSeconds);
+  if (typeof kept.shortcutKeys === "object" && kept.shortcutKeys !== null && !Array.isArray(kept.shortcutKeys)) loadShortcuts(JSON.stringify(kept.shortcutKeys));
   if (whole(kept.volumeStep, 1, 20)) volumeStep.set(kept.volumeStep);
   if (typeof kept.homeShowRecommended === "boolean") homeFeed.set(kept.homeShowRecommended);
   if (typeof kept.homeShowContinue === "boolean") homeContinue.set(kept.homeShowContinue);
@@ -684,6 +693,25 @@ export function useKeyboardControls(on: boolean): void {
 export function useSeekSeconds(seconds: number): void {
   if (!whole(seconds, 1, 30)) return;
   seekSeconds.set(seconds);
+  save();
+}
+
+export function useLongSeekSeconds(seconds: number): void {
+  if (!whole(seconds, 5, 120)) return;
+  longSeekSeconds.set(seconds);
+  save();
+}
+
+/** Gives shortcut [action] [keys], taking them from other actions. */
+export function useShortcut(action: string, keys: string[]): void {
+  setShortcut(action, keys);
+  save();
+}
+
+/** Puts shortcut [action], or every one with none, back on its keys. */
+export function useShortcutReset(action?: string): void {
+  if (action) resetShortcut(action);
+  else loadShortcuts("");
   save();
 }
 

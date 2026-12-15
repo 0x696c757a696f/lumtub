@@ -1,10 +1,11 @@
-import { keymap, signal, Text, View } from "nsh";
+import { signal, Text, View } from "nsh";
 import { Input, TitleBar as WindowTitleBar } from "nsh/base";
 import { titleBar } from "nsh/desktop";
 import { navigate, page } from "../app/nav";
 import { Button, Icon, space, type } from "../ui";
 import { Button as BaseButton } from "nsh/base";
 import { tr } from "../app/l10n";
+import { bindShortcuts } from "../app/shortcuts";
 
 /** The bar's height: the Flutter app's top bar. */
 export const TOP_BAR_HEIGHT = 64;
@@ -15,8 +16,8 @@ export function TopBar() {
   let field: { focus(): void } | undefined;
   const text = signal("");
   const incognito = signal(false);
-  keymap.bind("ctrl+k", () => field?.focus());
-  keymap.bind("ctrl+shift+n", () => incognito.set(!incognito()));
+  // Settings' keys for Search and Incognito mode (Controls & shortcuts).
+  bindShortcuts({ search: () => field?.focus(), incognito: () => incognito.set(!incognito()) });
 
   function submit(value: string) {
     const query = value.trim();

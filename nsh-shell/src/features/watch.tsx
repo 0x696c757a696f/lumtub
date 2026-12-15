@@ -1,4 +1,4 @@
-import { cleanup, effect, type JSX, keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
+import { cleanup, effect, type JSX, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
 import { Extras, Languages, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
@@ -16,6 +16,8 @@ import {
   playOrder,
   resumePlayback,
   seekSeconds,
+  longSeekSeconds,
+  useSubtitleLook,
   showComments,
   showRelated,
   speeds,
@@ -42,6 +44,7 @@ import { flush, record, resumeAt } from "../app/progress";
 import { warmNow } from "../app/appearance";
 import { channelChoice, channelKey, rememberChannel } from "../app/channel-playback";
 import { lightsOff } from "../app/lights";
+import { bindShortcuts } from "../app/shortcuts";
 import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
@@ -160,6 +163,10 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
                   onResumed={() => resume.set(0)}
                   onQuality={chooseQuality}
                   onProgress={playedTo}
+                  onNext={() => {
+                    const next = details()?.related[0];
+                    if (next) props.onOpen(next);
+                  }}
                   onEnded={(duration) => {
                     record(id(), duration, duration);
                     flush();
@@ -205,6 +212,8 @@ function Playing(props: {
   onProgress: (position: number, duration: number) => void;
   /** The video, [duration] seconds long, played to its end. */
   onEnded: (duration: number) => void;
+  /** Opens what plays next. */
+  onNext: () => void;
 }) {
   const win = currentWindow();
   let player: NativeComponentRef | undefined;
@@ -347,20 +356,41 @@ function Playing(props: {
   const key = (action: () => void) => () => {
     if (keyboardControls()) action();
   };
-  keymap.bind(
+  /** The next speed of the list above or below the one now. */
+  const stepSpeed = (up: boolean) => {
+    const list = speeds();
+    const next = up ? list.find((s) => s > speed() + 1e-9) : [...list].reverse().find((s) => s < speed() - 1e-9);
+    if (next !== undefined) setSpeed(next);
+  };
+  const scaleSubtitles = (by: number) => {
+    const scale = Math.round((subtitleLook().scale + by) * 10) / 10;
+    if (scale >= 0.5 && scale <= 3) useSubtitleLook({ scale });
+  };
+  // Settings' keys for each action (Controls & shortcuts).
+  bindShortcuts(
     {
-      space: key(() => (toggle(), showBars())),
-      k: key(() => (toggle(), showBars())),
-      left: key(() => (seek(position() - seekSeconds()), showBars())),
-      right: key(() => (seek(position() + seekSeconds()), showBars())),
-      up: key(() => (setVolume(Math.min(volumeMax(), volume() + volumeStep())), showBars())),
-      down: key(() => (setVolume(Math.max(0, volume() - volumeStep())), showBars())),
-      m: key(() => setMuted(!muted())),
-      c: key(() => (toggleSubtitles(), showBars())),
-      f: key(fullScreen),
-      w: key(fill),
-      t: key(() => playerLayout.set(playerLayout() === "theater" ? "normal" : "theater")),
-      b: key(() => !filling() && (lightsOff.set(!lightsOff()), showBars())),
+      playPause: key(() => (toggle(), showBars())),
+      seekBack: key(() => (seek(position() - seekSeconds()), showBars())),
+      seekForward: key(() => (seek(position() + seekSeconds()), showBars())),
+      longSeekBack: key(() => (seek(position() - longSeekSeconds()), showBars())),
+      longSeekForward: key(() => (seek(position() + longSeekSeconds()), showBars())),
+      volumeUp: key(() => (setVolume(Math.min(volumeMax(), volume() + volumeStep())), showBars())),
+      volumeDown: key(() => (setVolume(Math.max(0, volume() - volumeStep())), showBars())),
+      mute: key(() => setMuted(!muted())),
+      slower: key(() => (stepSpeed(false), showBars())),
+      faster: key(() => (stepSpeed(true), showBars())),
+      fullscreen: key(fullScreen),
+      next: key(() => props.onNext()),
+      frameBack: key(() => player?.command("frame", { back: true })),
+      frameForward: key(() => player?.command("frame", { back: false })),
+      start: key(() => (seek(0), showBars())),
+      end: key(() => (seek(Math.max(0, length() - 1)), showBars())),
+      theater: key(() => playerLayout.set(playerLayout() === "theater" ? "normal" : "theater")),
+      fillWindow: key(fill),
+      lightsOff: key(() => !filling() && (lightsOff.set(!lightsOff()), showBars())),
+      captions: key(() => (toggleSubtitles(), showBars())),
+      captionsBigger: key(() => scaleSubtitles(0.1)),
+      captionsSmaller: key(() => scaleSubtitles(-0.1)),
     },
     { when: "notEditing", overFocused: "pointer" },
   );

@@ -30,6 +30,7 @@ mod proxy;
 #[cfg(any(windows, target_os = "linux"))]
 mod rendering;
 mod search;
+mod shortcuts;
 mod silence;
 mod skin_theme;
 mod skins;
@@ -59,6 +60,7 @@ pub use crate::languages::{LanguageName, Languages};
 pub use crate::network::Network;
 pub use crate::playback::Playback;
 pub use crate::search::{SearchPage, VideoSummary};
+pub use crate::shortcuts::Shortcuts;
 pub use crate::skins::{SkinName, Skins};
 pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::sub_style::SubtitleStyle;
@@ -87,6 +89,7 @@ fn native(registry: &mut Registry) {
         .module::<PlayerTuning>()
         .module::<AudioOutput>()
         .module::<WarmLight>()
+        .module::<Shortcuts>()
         .module::<Bench>();
 }
 

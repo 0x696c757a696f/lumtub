@@ -14,6 +14,7 @@ import { Icon, space, Surface, type } from "../ui";
 import { RAIL_ENTRIES } from "./Rail";
 import { focusSearch } from "./TopBar";
 import { WindowButtons } from "./WindowButtons";
+import { askDownload } from "../features/download-dialog";
 
 /** One entry of a menu: a label with its `&` key, what it does (none:
  * greyed), the action whose keys it shows (or its own keys), and whether
@@ -64,7 +65,7 @@ function playMenu(video: VideoSummary | undefined): Item[] {
           { label: "Copy link", run: () => copy(url) },
           ...(video.live ? [] : [{ label: "Copy link at current time", run: () => copy(timestampLink(video.id, playingAt(), video.live) ?? url) }]),
           { label: "Watch later", run: () => toggle(WATCH_LATER, video), checked: contains(WATCH_LATER, video.id) },
-          { label: video.live ? "Record the live stream" : "Downloads" },
+          video.live ? { label: "Record the live stream" } : { label: "Downloads", run: () => askDownload(video) },
           { label: "Cast" },
           ...(video.channelId ? [{ label: "View channel", run: () => openChannel({ id: video.channelId, name: video.channel, avatar: "", subscribers: "" }) }] : []),
         ]

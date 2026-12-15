@@ -766,3 +766,16 @@ test("the watch history says when each video was watched, deletes the ones ticke
   await app.waitFor("text:Most watched channels, last 30 days");
   expect(app.texts()).toContain("Daily average");
 });
+
+test("the download dialog offers the simple choices when the formats cannot be read", async () => {
+  const video = { id: "not-a-video", title: "Odd one", channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" };
+  const app = await open("./App.tsx", { ...desktop, storage: { history: JSON.stringify([{ video, at: Date.now() }]) } });
+  await app.press("role:tab[History]");
+  await app.waitFor("text:Odd one");
+  await app.rightClick("text:Odd one");
+  await app.press("text:Downloads >> nth=1");
+  await app.waitFor("text:You can download with the simple options instead.");
+  for (const label of ["Best quality", "1080p", "720p", "Audio only (m4a)"]) expect(app.shows(`label:${label}`)).toBe(true);
+  await app.press("label:Cancel");
+  expect(app.shows("text:Download video")).toBe(false);
+});

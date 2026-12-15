@@ -39,7 +39,8 @@ import { said } from "./src/app/say";
 import { showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
 import { glassAlpha, glassWhole, pageAt, startGlass } from "./src/app/glass";
 import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./src/features/playlists";
-import { DownloadItems, DownloadsPage } from "./src/features/downloads";
+import { DownloadsPage } from "./src/features/downloads";
+import { DownloadDialogHost, DownloadItems } from "./src/features/download-dialog";
 import { ExplorePage } from "./src/features/explore";
 import { BlockItem } from "./src/features/filters";
 import { Dark, glassThinning, SkinDecorations, Surface } from "./src/ui";
@@ -232,6 +233,7 @@ function App() {
       </Surface>
       <SkinDecorations above />
       <ResizeEdges />
+      <DownloadDialogHost />
     </View>
   );
 }

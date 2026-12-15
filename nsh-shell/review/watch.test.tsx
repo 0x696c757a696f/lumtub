@@ -149,3 +149,4 @@ test("picture in picture makes the window a small picture and Escape puts it bac
   await app.waitUntil(() => app.window("main").state()!.bounds.size.width === before.size.width);
   expect(app.window("main").state()!.bounds.size).toEqual(before.size);
 });
+

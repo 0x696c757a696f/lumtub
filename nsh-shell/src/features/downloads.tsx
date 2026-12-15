@@ -1,7 +1,8 @@
 import { effect, Image, List, signal, Text, View } from "nsh";
-import { AlertDialog, MenuItem, Progress } from "nsh/base";
+import { AlertDialog, Progress } from "nsh/base";
 import { Downloads, type DownloadItem, type DownloadList, type VideoSummary } from "lumtub-native";
 import { tr } from "../app/l10n";
+import { say } from "../app/say";
 import { clock } from "../app/clock";
 import { Button, Icon, MENU_ITEM, Notice, space, type } from "../ui";
 
@@ -55,21 +56,9 @@ function status(item: DownloadItem): string {
 
 /** Adds [video] at [quality]; the Downloads page shows how it goes. */
 export function download(video: VideoSummary, quality: string): boolean {
-  return Downloads.add(video.id, video.title, video.channel, quality);
-}
-
-/** The video menu's Download items, one per quality. */
-export function DownloadItems(props: { video: VideoSummary }) {
-  return (
-    <Each of={[...QUALITIES]} key={(q: (typeof QUALITIES)[number]) => q.value}>
-      {(quality) => (
-        <MenuItem class={MENU_ITEM} onSelect={() => download(props.video, quality().value)}>
-          <Icon name="downloadSimple" size={16} />
-          <Text style={{ fontSize: type.body }}>{`${tr("Download")} · ${tr(quality().label)}`}</Text>
-        </MenuItem>
-      )}
-    </Each>
-  );
+  const added = Downloads.add(video.id, video.title, video.channel, quality);
+  say(added ? tr("Added to downloads") : tr("Already in the download list"));
+  return added;
 }
 
 /** Downloads (lib/ui/pages/downloads_page.dart): the list shared with the

@@ -5,7 +5,7 @@ import { expandDescription, showComments, showDislikes, showRelated } from "../a
 import { Button as BaseButton, Menu } from "nsh/base";
 import { Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow } from "../ui";
 import { SaveItems } from "./playlists";
-import { DownloadItems } from "./downloads";
+import { askDownload } from "./download-dialog";
 import { FollowButton, openChannel } from "./channel";
 import { Comments } from "./comments";
 import { titleFor } from "../app/dearrow";
@@ -106,23 +106,17 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
             </Menu>
           )}
         </If>
-        <If when={props.video}>
+        <If when={props.video && !props.video.live ? props.video : undefined}>
           {(video) => (
-            <Menu
-              accessibilityLabel={tr("Download")}
-              placement="bottom"
-              align="end"
-              offset={6}
-              popupClass={MENU_POPUP}
-              trigger={
-                <View class="bg-muted hover:bg-accent rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
-                  <Icon name="downloadSimple" size={16} />
-                  <Text class="text-foreground" style={{ fontSize: type.body }}>{tr("Download")}</Text>
-                </View>
-              }
+            <BaseButton
+              accessibilityLabel={tr("Downloads")}
+              class="bg-muted hover:bg-accent rounded-full focus-visible:ring-2 focus-visible:ring-ring"
+              style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}
+              onPress={() => askDownload(video())}
             >
-              <DownloadItems video={video()} />
-            </Menu>
+              <Icon name="downloadSimple" size={16} />
+              <Text class="text-foreground" style={{ fontSize: type.body }}>{tr("Download")}</Text>
+            </BaseButton>
           )}
         </If>
         <If when={props.details?.likes}>

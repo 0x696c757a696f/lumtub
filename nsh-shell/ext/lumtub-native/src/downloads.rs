@@ -2,9 +2,10 @@
 //! (`downloads.json` in its data folder, lib/downloads/download_manager.dart)
 //! so both apps show and continue the same downloads. Picture and sound
 //! come as two files that the core joins (`lumtub_core::join`), as the
-//! Flutter app does; audio alone is one file. Live recordings and the
-//! download dialog's own format choices are the Flutter app's for now: such
-//! tasks are listed but not started here.
+//! Flutter app does; audio alone is one file. The download dialog's
+//! choices lock the streams and the container (`selection`). Live
+//! recordings and subtitles picked in the dialog are the Flutter app's for
+//! now: such tasks are listed but not started here.
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -19,7 +20,7 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 
 use crate::search::is_video_id;
 use crate::youtube::{message, plain};
-use crate::{proxy, ytdlp};
+use crate::{download_choice, proxy, ytdlp};
 
 /// At most this many run at once (`DownloadManager.maxConcurrentLimit`).
 const MAX_CONCURRENT: usize = 5;
@@ -111,9 +112,13 @@ impl Task {
         };
     }
 
-    /// Whether this app can run it: a plain quality, no live recording.
+    /// Whether this app can run it: no live recording, no subtitles to
+    /// put inside.
     fn runnable(&self) -> bool {
-        self.saved.get("selection").is_none()
+        self.saved
+            .get("selection")
+            .and_then(|s| s.get("subtitles"))
+            .is_none()
             && self.saved["item"]
                 .get("live_status")
                 .and_then(Value::as_str)
@@ -381,9 +386,32 @@ fn format(quality: &str) -> (String, bool) {
     )
 }
 
+/// yt-dlp's `--format` for the streams a dialog locked
+/// (`DownloadSelection.format`, `joinFormat`), and whether two are joined.
+fn chosen(selection: &Value) -> Option<(String, bool)> {
+    let field = |key: &str| {
+        selection
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    };
+    let (video, audio) = (field("video"), field("audio"));
+    if selection.get("audioOnly").and_then(Value::as_bool) == Some(true) {
+        return Some((audio.unwrap_or_else(|| "ba".to_owned()), false));
+    }
+    match (video?, audio) {
+        (video, Some(audio)) => Some((format!("{video},{audio}"), true)),
+        (video, None) => Some((video, false)),
+    }
+}
+
 /// yt-dlp's arguments for a task (`DownloadManager.arguments`).
-fn arguments(id: &str, quality: &str, directory: &str, tools: &ytdlp::Tools) -> Vec<String> {
-    let (format, joins) = format(quality);
+fn arguments(
+    id: &str,
+    (format, joins): (String, bool),
+    directory: &str,
+    tools: &ytdlp::Tools,
+) -> Vec<String> {
     let mut args: Vec<String> = [
         "--no-warnings",
         "--newline",
@@ -452,9 +480,19 @@ async fn run(id: &str, saved: &Map<String, Value>, stop: &AtomicBool) -> Result<
     std::fs::create_dir_all(directory).map_err(|e| format!("Could not save: {e}"))?;
     let tools = ytdlp::tools()?;
     let route = proxy::route().await;
+    let selection = saved.get("selection");
+    let picked = selection
+        .and_then(chosen)
+        .unwrap_or_else(|| format(quality));
+    let joins = picked.1;
+    let container = selection
+        .and_then(|s| s.get("container"))
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
     let mut command = tools.command(route.ytdlp.as_deref());
     command
-        .args(arguments(id, quality, directory, &tools))
+        .args(arguments(id, picked, directory, &tools))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -531,13 +569,13 @@ async fn run(id: &str, saved: &Map<String, Value>, stop: &AtomicBool) -> Result<
         return Err(ytdlp::reason(&errors));
     }
     match files.as_slice() {
-        [single] if quality == "audio" => Ok(single.clone()),
+        [single] if !joins => Ok(single.clone()),
         [video, audio, ..] => {
             let (video, audio) = (video.clone(), audio.clone());
             let stem = stem(&video).unwrap_or(&video).to_owned();
             let joined = tokio::task::spawn_blocking(move || {
                 let joined =
-                    lumtub_core::join::join(&video, &audio, &stem, "", &Default::default());
+                    lumtub_core::join::join(&video, &audio, &stem, &container, &Default::default());
                 if joined.is_ok() {
                     let _ = std::fs::remove_file(&video);
                     let _ = std::fs::remove_file(&audio);
@@ -587,40 +625,59 @@ impl Downloads {
     /// Adds video [id] at [quality] (`best`, `p1080`, `p720`, `audio`);
     /// false when it is listed already or is not a video.
     pub fn add(id: String, title: String, channel: String, quality: String) -> bool {
-        if !is_video_id(&id) || !matches!(quality.as_str(), "best" | "p1080" | "p720" | "audio") {
+        if !matches!(quality.as_str(), "best" | "p1080" | "p720" | "audio") {
             return false;
         }
+        queue(&id, &title, &channel, &quality, None)
+    }
+
+    /// Adds video [id] as the download dialog chose it: [codec] (`auto`,
+    /// `audio` or a codec), [height] and [container] from the streams
+    /// `DownloadFormats.read` read, remembered for next time with the
+    /// [height] picked; false when they were not read or give nothing.
+    pub fn add_chosen(
+        id: String,
+        title: String,
+        channel: String,
+        codec: String,
+        height: Option<f64>,
+        container: String,
+    ) -> bool {
+        let Some(selection) = download_choice::plan_of(&id, &codec, height, &container)
+            .as_ref()
+            .and_then(download_choice::selection_json)
+        else {
+            return false;
+        };
+        {
+            let mut state = state().lock().expect("lock poisoned by a panic");
+            load(&mut state);
+            let mut defaults = state
+                .rest
+                .get("defaults")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            defaults.insert("codec".into(), json!(codec));
+            defaults.insert("container".into(), json!(container));
+            match height.filter(|h| h.is_finite() && *h > 0.0) {
+                Some(h) => defaults.insert("height".into(), json!(h as u64)),
+                None => defaults.remove("height"),
+            };
+            state
+                .rest
+                .insert("defaults".into(), Value::Object(defaults));
+            save(&state);
+        }
+        let quality = if codec == "audio" { "audio" } else { "best" };
+        queue(&id, &title, &channel, quality, Some(selection))
+    }
+
+    /// The download dialog's last choices.
+    pub fn defaults() -> download_choice::DownloadDefaults {
         let mut state = state().lock().expect("lock poisoned by a panic");
         load(&mut state);
-        if state.tasks.iter().any(|t| t.id() == id) {
-            return false;
-        }
-        let title: String = title.chars().take(300).collect();
-        let channel: String = channel.chars().take(200).collect();
-        let mut saved = Map::new();
-        saved.insert(
-            "item".into(),
-            json!({"id": id, "title": title, "channel": channel, "duration": "", "url": format!("https://www.youtube.com/watch?v={id}")}),
-        );
-        saved.insert("quality".into(), json!(quality));
-        saved.insert("directory".into(), json!(state.directory));
-        saved.insert("status".into(), json!("queued"));
-        saved.insert("added".into(), json!(iso_now()));
-        state.tasks.insert(
-            0,
-            Task {
-                saved,
-                downloaded: 0.0,
-                total: None,
-                speed: None,
-                eta: None,
-                stop: None,
-            },
-        );
-        state.tasks.truncate(MAX_TASKS);
-        pump(&mut state);
-        save(&state);
-        true
+        download_choice::defaults_of(state.rest.get("defaults"))
     }
 
     /// Lets up to [count] videos download at a time (1 to 5); false for
@@ -691,6 +748,48 @@ impl Downloads {
         let target = file.filter(|f| Path::new(f).is_file());
         reveal(target.as_deref(), &folder)
     }
+}
+
+/// Lists video [id] at [quality], as [selection] locked it when given.
+fn queue(id: &str, title: &str, channel: &str, quality: &str, selection: Option<Value>) -> bool {
+    if !is_video_id(id) {
+        return false;
+    }
+    let id = id.to_owned();
+    let mut state = state().lock().expect("lock poisoned by a panic");
+    load(&mut state);
+    if state.tasks.iter().any(|t| t.id() == id) {
+        return false;
+    }
+    let title: String = title.chars().take(300).collect();
+    let channel: String = channel.chars().take(200).collect();
+    let mut saved = Map::new();
+    saved.insert(
+        "item".into(),
+        json!({"id": id, "title": title, "channel": channel, "duration": "", "url": format!("https://www.youtube.com/watch?v={id}")}),
+    );
+    saved.insert("quality".into(), json!(quality));
+    if let Some(selection) = selection {
+        saved.insert("selection".into(), selection);
+    }
+    saved.insert("directory".into(), json!(state.directory));
+    saved.insert("status".into(), json!("queued"));
+    saved.insert("added".into(), json!(iso_now()));
+    state.tasks.insert(
+        0,
+        Task {
+            saved,
+            downloaded: 0.0,
+            total: None,
+            speed: None,
+            eta: None,
+            stop: None,
+        },
+    );
+    state.tasks.truncate(MAX_TASKS);
+    pump(&mut state);
+    save(&state);
+    true
 }
 
 fn list() -> DownloadList {
@@ -775,6 +874,15 @@ mod tests {
             Some((10.0, Some(200.0), None, None))
         );
         assert_eq!(parse_progress("[download] 5%"), None);
+    }
+
+    #[test]
+    fn a_selection_locks_its_streams() {
+        let pair = json!({"video": "248", "audio": "251", "container": "webm"});
+        assert_eq!(chosen(&pair), Some(("248,251".to_owned(), true)));
+        let audio = json!({"audioOnly": true, "audio": "140", "container": "mkv"});
+        assert_eq!(chosen(&audio), Some(("140".to_owned(), false)));
+        assert_eq!(chosen(&json!({"container": "mkv"})), None);
     }
 
     #[test]

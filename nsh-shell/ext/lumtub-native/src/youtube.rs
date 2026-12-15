@@ -76,7 +76,7 @@ pub(crate) fn plain(message: &str) -> String {
 
 /// Runs [work] on the core's runtime (its HTTP client needs it) and waits
 /// for it.
-async fn on_core<T: Send + 'static>(
+pub(crate) async fn on_core<T: Send + 'static>(
     work: impl Future<Output = Result<T, String>> + Send + 'static,
 ) -> Result<T, String> {
     let handle = http::runtime().spawn(work);

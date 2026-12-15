@@ -11,6 +11,8 @@ export function Chips<T>(props: {
   selected: (item: T) => boolean;
   onPick: (item: T) => void;
   icon?: (item: T) => IconName | undefined;
+  /** Chips that cannot be picked now. */
+  disabled?: (item: T) => boolean;
   trailing?: JSX.Element;
 }) {
   return (
@@ -24,6 +26,7 @@ export function Chips<T>(props: {
             variant={props.selected(item()) ? "primary" : "secondary"}
             part={props.selected(item()) ? "chipSelected" : "chip"}
             active={props.selected(item())}
+            disabled={props.disabled?.(item())}
             onPress={() => props.onPick(item())}
           />
         )}

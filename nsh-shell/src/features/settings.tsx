@@ -1,13 +1,13 @@
 import { appInfo, cleanup, type Signal, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Application } from "nsh/desktop";
-import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, GraphicsCard, Network, Playback, type RelayList, Relays, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, Diagnostics, GraphicsCard, Network, type NetworkCheck, Playback, type RelayList, Relays, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { forgetSearches } from "../app/searches";
-import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
+import { language, languageChoice, languages, tr, trMessage, useLanguage } from "../app/l10n";
 import {
   DEFAULT_SUBTITLE_LOOK,
   FEED_INTERVALS,
@@ -754,6 +754,75 @@ function PlaybackSourceRow(props: { open: (kind: "piped" | "invidious") => void 
     >
       <Picker label={tr("Playback source")} searchLabel={tr("Search")} icon="hardDrives" items={PLAYBACK_SOURCES.map((s) => ({ value: s.id, title: tr(s.name) }))} value={playbackSource()} onChange={choose} />
     </SettingRow>
+  );
+}
+
+/** 网络检查 (lib/ui/diagnostics_dialog.dart): each kind of request tried
+ * on its own; copied results hide the last part of each address. */
+function NetworkCheckRow() {
+  const open = signal(false);
+  const checking = signal(false);
+  const checks = signal<NetworkCheck[]>([]);
+  const check = async () => {
+    if (checking()) return;
+    checking.set(true);
+    checks.set([]);
+    try {
+      checks.set(await Diagnostics.network());
+    } finally {
+      checking.set(false);
+    }
+  };
+  const state = (c: NetworkCheck) => (c.skipped ? "–" : c.ok ? "OK" : tr("Failed"));
+  const masked = (text: string) =>
+    text.replace(/\b\d{1,3}(\.\d{1,3}){3}\b|\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){4,7}\b/gi, (ip) => (ip.includes(".") ? ip.replace(/\.\d+$/, ".x") : `${ip.split(":").slice(0, 4).join(":")}:…`));
+  const report = () =>
+    [
+      `Lumtub ${appInfo().version ?? ""} · ${platform.os}`,
+      "",
+      tr("Network"),
+      ...checks().map((c) => `${trMessage(c.name)}: ${state(c)}${c.ms == null ? "" : ` · ${c.ms} ms`}${c.route === "" ? "" : ` · ${trMessage(c.route)}`}${c.detail === "" ? "" : ` · ${masked(trMessage(c.detail))}`}`),
+    ].join("\n");
+  return (
+    <View>
+      <SettingRow
+        icon="globe"
+        title={tr("Network check")}
+        subtitle={tr("Tries the YouTube API, stream extraction, video servers, subtitles and thumbnails one by one, and shows whether each went through the proxy and where it came out")}
+        onPress={() => {
+          open.set(!open());
+          if (open() && checks().length === 0) void check();
+        }}
+      >
+        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      </SettingRow>
+      <If when={open()}>
+        <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm }}>
+          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+            {tr("Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.")}
+          </Text>
+          <View style={{ flexDirection: "row", gap: space.sm }}>
+            <Button label={checking() ? tr("Checking…") : tr("Check again")} disabled={checking()} onPress={() => void check()} />
+            <Button label={tr("Copy results")} icon="copy" disabled={checks().length === 0} onPress={() => void Clipboard.writeText(report())} />
+          </View>
+          <Each of={checks()}>
+            {(c) => (
+              <View style={{ flexDirection: "row", gap: space.md }}>
+                <Icon name={c().skipped ? "minus" : c().ok ? "checkCircle" : "warningCircle"} size={18} tone={c().skipped ? "muted-foreground" : c().ok ? "primary" : "destructive"} />
+                <View style={{ flexShrink: 1 }}>
+                  <Text class="text-foreground" style={{ fontSize: type.body }}>
+                    {`${trMessage(c().name)}${c().ms == null ? "" : `  ·  ${c().ms} ms`}`}
+                  </Text>
+                  <Text class="text-muted-foreground select-text" style={{ fontSize: type.caption }}>
+                    {[c().route, c().detail].filter((t) => t !== "").map(trMessage).join("\n")}
+                  </Text>
+                </View>
+              </View>
+            )}
+          </Each>
+        </View>
+      </If>
+    </View>
   );
 }
 
@@ -1938,6 +2007,11 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Buffer duration")} searchLabel={tr("Search")} icon="timer" items={CACHE_TIMES.map((t) => ({ value: String(t), title: `${t}${tr(" s")}` }))} value={String(cacheSeconds())} onChange={(v) => usePlaybackMore({ cacheSeconds: Number(v) })} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Network check"),
+          words: tr("diagnostics network test proxy exit address connection"),
+          row: () => <NetworkCheckRow />,
         },
         {
           title: tr("Encrypted DNS"),

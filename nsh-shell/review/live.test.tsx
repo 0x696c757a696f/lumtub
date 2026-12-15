@@ -148,3 +148,12 @@ test("the subtitle list shows every line, searches them and closes on Escape", a
   await app.keyboard.press("escape");
   expect(app.shows("label:Search subtitles")).toBe(false);
 });
+
+test("the network check reaches YouTube's API and yt-dlp", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Network]");
+  await app.press("label:Network check");
+  await app.waitFor("label:Check again", { timeout: 180_000 });
+  expect(app.texts().some((t) => t.includes("Streams found without yt-dlp") || t.includes("Left to yt-dlp"))).toBe(true);
+});

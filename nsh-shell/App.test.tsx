@@ -907,3 +907,12 @@ test("a named Piped server is asked for when none is kept, and the fallback swit
   expect(kept.playbackSourceV2).toBe("pipedCustom");
   expect(kept.pipedServer).toBe("https://pipedapi.example.org");
 });
+
+test("the network check starts when opened", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Network]");
+  await app.press("label:Network check");
+  await app.waitFor("text:Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.");
+  await app.waitFor("label:Checking…");
+});

@@ -9,6 +9,7 @@ mod channel;
 mod channel_order;
 mod comments;
 mod details;
+mod diagnostics;
 mod download_choice;
 mod download_extras;
 mod downloads;
@@ -71,6 +72,7 @@ pub use crate::bench::Bench;
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::comments::{CommentPage, CommentRow};
 pub use crate::details::WatchDetails;
+pub use crate::diagnostics::{Diagnostics, NetworkCheck};
 pub use crate::download_choice::{
     ContainerChoice, DownloadChoices, DownloadDefaults, DownloadFormats, HeightChoice,
 };
@@ -109,6 +111,7 @@ fn native(registry: &mut Registry) {
         .module::<Languages>()
         .module::<Network>()
         .module::<Relays>()
+        .module::<Diagnostics>()
         .module::<Downloads>()
         .module::<DownloadFormats>()
         .module::<Playback>()

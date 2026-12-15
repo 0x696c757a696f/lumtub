@@ -164,7 +164,7 @@ async fn read_source(
 
 /// POSTs [body] to InnerTube's [name] endpoint with [headers] and reads the
 /// answer as JSON, within the core's size cap.
-async fn innertube(
+pub(crate) async fn innertube(
     name: &str,
     headers: &[(String, String)],
     body: &Value,
@@ -927,7 +927,7 @@ impl YouTube {
 }
 
 /// [id] from YouTube: the core's quick start, else yt-dlp.
-async fn from_youtube(
+pub(crate) async fn from_youtube(
     id: &str,
     settings: &lumtub_core::format_policy::Settings,
     proxy: Option<&str>,

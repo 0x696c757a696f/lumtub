@@ -226,8 +226,23 @@ fn configure_http(address: Option<&str>, system: bool) {
     unsafe { lumtub_core::http::lumtub_http_configure(settings.as_ptr(), settings.len()) };
 }
 
+/// The proxy the last [route] found, if any.
+pub(crate) fn address() -> Option<String> {
+    STATE
+        .lock()
+        .expect("lock poisoned by a panic")
+        .address
+        .clone()
+}
+
+/// The DNS-over-HTTPS address names are looked up at, if any.
+pub(crate) fn dns_url() -> Option<String> {
+    let http = HTTP.lock().expect("lock poisoned by a panic");
+    http.0.dns.as_ref().map(|(url, _)| url.clone())
+}
+
 /// [address] without its password, for the log.
-fn redacted(address: &str) -> String {
+pub(crate) fn redacted(address: &str) -> String {
     match (address.find("://"), address.rfind('@')) {
         (Some(scheme), Some(at)) if at > scheme => {
             format!("{}{}", &address[..scheme + 3], &address[at + 1..])

@@ -14,6 +14,7 @@ use serde_json::Value;
 use tokio::task::AbortHandle;
 
 use crate::channel::{self, ChannelPage};
+use crate::channel_order;
 use crate::comments::{self, CommentPage};
 use crate::details::{self, WatchDetails};
 use crate::home;
@@ -436,13 +437,16 @@ impl YouTube {
     /// counts written for `language`. With `query` on another tab, only
     /// its videos or posts with every word of it are kept (as
     /// `searchChannel` filters a tab), reading on up to
-    /// [MAX_EMPTY_PAGES] pages for one. Rejects with a sentence to show
-    /// when YouTube cannot be reached or `id` is not a channel id.
+    /// [MAX_EMPTY_PAGES] pages for one; so are only the videos of
+    /// `length` (`short`, `medium`, `long`; `any` or none keeps all).
+    /// Rejects with a sentence to show when YouTube cannot be reached or
+    /// `id` is not a channel id.
     pub async fn channel(
         id: String,
         tab: String,
         sort: Option<String>,
         query: Option<String>,
+        length: Option<String>,
         continuation: Option<String>,
         language: String,
     ) -> Result<ChannelPage, String> {
@@ -472,7 +476,11 @@ impl YouTube {
                     page.videos = again.videos;
                     page.continuation = again.continuation;
                 }
-                page.videos.retain(|v| channel::matches(&v.title, &words));
+                page.videos.retain(|v| {
+                    channel::matches(&v.title, &words)
+                        && (v.kind != "video"
+                            || channel_order::admits(length.as_deref().unwrap_or("any"), v.seconds))
+                });
                 page.posts.retain(|p| channel::matches(&p.text, &words));
                 let next = page.continuation.clone();
                 let page = match read.take() {
@@ -494,6 +502,105 @@ impl YouTube {
             read.ok_or_else(|| message("Nothing found in this channel", &[]))
         })
         .await
+    }
+
+    /// Channel `id`'s `tab` (`videos`, `shorts`, `live`) in an order
+    /// YouTube does not offer for it (`Longest`, `Shortest`, or `Popular`
+    /// and `Oldest` on a tab without their chips), only the videos of
+    /// `length`: the tab is read newest first, up to 2000 videos, and kept
+    /// in the cache folder shared with the Flutter app, so the next time
+    /// only the uploads since are read (lib/channel_lengths.dart). The
+    /// first call reads; `part`, a continuation it gave, reads the next
+    /// part of the same order. [YouTube::channel_read] counts the videos
+    /// read meanwhile. Rejects with a sentence to show when nothing could
+    /// be read.
+    pub async fn channel_ordered(
+        id: String,
+        tab: String,
+        sort: String,
+        length: String,
+        part: Option<String>,
+        language: String,
+    ) -> Result<ChannelPage, String> {
+        if !channel::is_channel_id(&id) {
+            return Err(message("No channel open", &[]));
+        }
+        let Some(order) = channel_order::core_order(&sort) else {
+            return Err(message("Nothing found in this channel", &[]));
+        };
+        let language = short_tag(language);
+        let key = format!("{id}:{tab}:{order}:{length}:{language}");
+        if let Some(from) = part.and_then(|p| p.parse::<usize>().ok()) {
+            let (videos, continuation) = channel_order::part(&key, from).unwrap_or_default();
+            return Ok(ChannelPage {
+                videos,
+                continuation,
+                ..ChannelPage::default()
+            });
+        }
+        channel_order::reset_read();
+        on_core(async move {
+            let (dir_id, dir_tab) = (id.clone(), tab.clone());
+            let known =
+                tokio::task::spawn_blocking(move || channel_order::known(&dir_id, &dir_tab))
+                    .await
+                    .unwrap_or_default();
+            let headers = web_headers();
+            let mut first = None::<ChannelPage>;
+            let mut found = Vec::new();
+            let mut continuation = None::<String>;
+            let mut run = 0;
+            let mut whole = false;
+            'reading: while found.len() < channel_order::WHOLE_TAB {
+                let body = channel::request(&id, &tab, "", continuation.as_deref());
+                let answer = match innertube("browse", &headers, &body).await {
+                    Ok(answer) => answer,
+                    Err(error) if found.is_empty() && known.is_empty() => return Err(error),
+                    Err(_) => break,
+                };
+                let mut page = channel::page(&answer, &id, &tab, &language);
+                channel_order::add_read(page.videos.len());
+                for video in page.videos.drain(..).filter(|v| v.kind == "video") {
+                    if known.contains(&video.id) {
+                        run += 1;
+                        if run >= channel_order::KNOWN_RUN {
+                            break 'reading;
+                        }
+                        continue;
+                    }
+                    run = 0;
+                    found.push(video);
+                }
+                continuation = page.continuation.take();
+                first.get_or_insert(page);
+                if continuation.is_none() {
+                    whole = true;
+                    break;
+                }
+            }
+            let whole = whole && known.is_empty();
+            let key_kept = key.clone();
+            let ordered = tokio::task::spawn_blocking(move || {
+                let mut ordered = channel_order::order(&id, &tab, order, &found, whole, &language);
+                ordered.retain(|v| channel_order::admits(&length, v.seconds));
+                channel_order::keep(key_kept, ordered);
+            })
+            .await;
+            if ordered.is_err() {
+                return Err(message("Nothing found in this channel", &[]));
+            }
+            let (videos, continuation) = channel_order::part(&key, 0).unwrap_or_default();
+            let mut page = first.unwrap_or_default();
+            page.videos = videos;
+            page.continuation = continuation;
+            Ok(page)
+        })
+        .await
+    }
+
+    /// How many videos [YouTube::channel_ordered] has read so far.
+    pub fn channel_read() -> f64 {
+        channel_order::read() as f64
     }
 
     /// The videos of YouTube playlist or album `id`, or those after

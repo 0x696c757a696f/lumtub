@@ -1,12 +1,14 @@
-import { effect, Image, type JSX, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
+import { batch, effect, Image, type JSX, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { YouTube, type ChannelSummary, type VideoSummary } from "lumtub-native";
+import { channelSort, keepChannelSort } from "../app/channel-sorts";
+import { DURATIONS } from "../app/durations";
 import { follow, follows, isFollowing, unfollow } from "../app/follows";
 import { language, tr, trMessage } from "../app/l10n";
 import { navigate } from "../app/nav";
 import { feedError, feedLoading, feedVideos, openFeed, refreshFeed } from "../app/feed";
 import { say } from "../app/say";
-import { Button, Chips, Icon, Modal, Notice, SearchField, SideRail, Spinner, space, type, VideoGrid } from "../ui";
+import { Button, Choice, Chips, Icon, Modal, Notice, SearchField, SideRail, Spinner, space, type, VideoGrid } from "../ui";
 import { WIDE_LAYOUT } from "./explore";
 import { exportFollows, importFollows } from "./follow-import";
 import { Feed, PagedList } from "./feed";
@@ -63,14 +65,29 @@ type ChannelTab = keyof typeof TAB_LABELS;
 const TABS = Object.keys(TAB_LABELS) as ChannelTab[];
 
 /** The orders that fit each tab (`ChannelSort.fits`), newest first being
- * the default; only those YouTube offers are shown. */
+ * the default. Shorts are not ordered by length: every Short is about as
+ * short as the next. */
 const SORTS: Partial<Record<ChannelTab, string[]>> = {
-  videos: ["Latest", "Popular", "Oldest"],
-  live: ["Latest", "Popular", "Oldest"],
+  videos: ["Latest", "Popular", "Oldest", "Longest", "Shortest"],
+  live: ["Latest", "Popular", "Oldest", "Longest", "Shortest"],
   shorts: ["Latest", "Popular", "Oldest"],
   playlists: ["Latest", "Last video added"],
 };
 const LATEST = "Latest";
+/** Orders YouTube never offers, made here from the whole tab
+ * (`ChannelSort.madeHere`). */
+const BY_LENGTH = ["Longest", "Shortest"];
+/** Orders made here too when YouTube leaves their chip out
+ * (`ChannelSort.canBeMadeHere`). */
+const MADE_WHEN_MISSING = ["Popular", "Oldest"];
+/** How often the count of videos read is shown anew while a tab is read
+ * whole, in milliseconds. */
+const READ_POLL = 400;
+
+/** The tabs each channel was found to have, so it opens on one it has
+ * (`_tabsByChannel`): the newest [TABS_KEPT] channels. */
+const tabsByChannel = new Map<string, ChannelTab[]>();
+const TABS_KEPT = 200;
 
 /** The search field's widest, in points, and its share of a narrow page. */
 const SEARCH_WIDTH = 240;
@@ -79,11 +96,20 @@ const SEARCH_WIDTH = 240;
  * subscribers, Follow, its tabs (only those it has) with their orders, and
  * a search of the channel: YouTube's (All) or one tab's titles. */
 export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: VideoSummary) => void }) {
+  const id = props.channel.id;
+  const sortFor = (t: ChannelTab) => {
+    const kept = channelSort(id);
+    return kept && SORTS[t]?.includes(kept) ? kept : LATEST;
+  };
+  const had = tabsByChannel.get(id) ?? null;
   const known = signal<ChannelSummary>(props.channel);
-  const tab = signal<ChannelTab>("videos");
-  const tabs = signal<ChannelTab[] | null>(null);
-  const sort = signal(LATEST);
-  const offered = signal<string[]>([]);
+  const tab = signal<ChannelTab>(!had || had.includes("videos") ? "videos" : (had[0] ?? "videos"));
+  const tabs = signal<ChannelTab[] | null>(had);
+  const sort = signal(sortFor(tab()));
+  const length = signal("any");
+  /** The tab shown is ordered here, read whole, with the videos read so far. */
+  const ordered = signal(false);
+  const read = signal(0);
   const typed = signal("");
   /** The search shown, and the tab it filters (none: YouTube's). */
   const query = signal<string | null>(null);
@@ -91,7 +117,8 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
   const width = signal(0);
 
   const shownTabs = () => TABS.filter((t) => tabs()?.includes(t) ?? true);
-  const sorts = () => (query() === null ? (SORTS[tab()] ?? []).filter((s) => s === LATEST || offered().includes(s)) : []);
+  const sorts = () => (query() === null ? (SORTS[tab()] ?? []) : []);
+  const byLength = () => query() === null && SORTS[tab()]?.includes("Longest") === true;
   const posts = () => (query() === null ? tab() : within()) === "posts";
   const search = (text: string, into: ChannelTab | null) => {
     const words = text.trim();
@@ -102,16 +129,49 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
     const q = query();
     const asked = q === null ? tab() : (within() ?? "search");
     const order = sort() === LATEST || q !== null ? null : sort();
-    return YouTube.channel(props.channel.id, asked, order, q, continuation, language());
+    return YouTube.channel(id, asked, order, q, byLength() ? length() : null, continuation, language());
+  };
+  const orderedPart = (part: string | null) => YouTube.channelOrdered(id, tab(), sort(), byLength() ? length() : "any", part, language());
+  /** The tab read whole and ordered here, the count read shown meanwhile. */
+  const readWhole = async () => {
+    ordered.set(true);
+    read.set(0);
+    const counting = setInterval(() => read.set(YouTube.channelRead()), READ_POLL);
+    try {
+      return await orderedPart(null);
+    } finally {
+      clearInterval(counting);
+    }
   };
   const first = async () => {
-    const page = await load(null);
+    ordered.set(false);
+    const madeHere = query() === null && BY_LENGTH.includes(sort());
+    let page = madeHere ? await readWhole() : await load(null);
+    if (!madeHere && query() === null && MADE_WHEN_MISSING.includes(sort()) && !page.missing && !page.sorts.includes(sort())) {
+      page = { ...(await readWhole()), channel: page.channel, tabs: page.tabs, sorts: page.sorts };
+    }
     known.set({ ...page.channel, name: page.channel.name || props.channel.name, avatar: page.channel.avatar || props.channel.avatar });
-    if (page.tabs.length > 0) tabs.set(TABS.filter((t) => page.tabs.includes(t) || t === tab()));
-    if (query() === null) offered.set(page.sorts);
+    if (page.tabs.length > 0) {
+      const has = TABS.filter((t) => page.tabs.includes(t));
+      tabsByChannel.delete(id);
+      tabsByChannel.set(id, has);
+      while (tabsByChannel.size > TABS_KEPT) tabsByChannel.delete(tabsByChannel.keys().next().value as string);
+      tabs.set(has.includes(tab()) || query() !== null ? TABS.filter((t) => has.includes(t) || t === tab()) : has);
+      const firstHad = has[0];
+      if (query() === null && !has.includes(tab()) && firstHad) pickTab(firstHad);
+    }
     return page;
   };
-  const header = () => (
+  const pickTab = (t: ChannelTab) =>
+    batch(() => {
+      tab.set(t);
+      sort.set(sortFor(t));
+    });
+  const pickSort = (s: string) => {
+    sort.set(s);
+    keepChannelSort(id, s, LATEST);
+  };
+  const header = (shown: () => unknown[], loading: () => boolean) => (
     <View style={{ paddingTop: space.lg, paddingBottom: space.md, gap: space.md }} onLayout={(e) => width.set(e.bounds.size.width)}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
         <View class="bg-muted rounded-full" style={{ width: AVATAR, height: AVATAR, overflow: "hidden" }}>
@@ -147,10 +207,7 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
                 items={shownTabs()}
                 label={(t) => tr(TAB_LABELS[t])}
                 selected={(t) => t === tab()}
-                onPick={(t) => {
-                  tab.set(t);
-                  sort.set(LATEST);
-                }}
+                onPick={pickTab}
               />
             }
           >
@@ -182,7 +239,17 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
         </View>
       </View>
       <If when={sorts().length > 1}>
-        <Chips items={sorts()} label={(s) => tr(s)} selected={(s) => s === sort()} onPick={(s) => sort.set(s)} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
+          <Chips items={sorts()} label={(s) => tr(s)} selected={(s) => s === sort()} onPick={pickSort} />
+          <If when={byLength()}>
+            <Choice label={tr("Duration")} items={DURATIONS.map((d) => ({ value: d.value, title: tr(d.label) }))} value={length()} onChange={(v) => length.set(v)} />
+          </If>
+        </View>
+      </If>
+      <If when={ordered() && loading() && shown().length === 0 && read() > 0}>
+        <Text class="text-muted-foreground" style={{ fontSize: type.body }}>
+          {BY_LENGTH.includes(sort()) ? tr("Reading all videos to sort them by length: {0} so far", read()) : tr("Reading all videos to sort them: {0} so far", read())}
+        </Text>
       </If>
     </View>
   );
@@ -200,8 +267,8 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
       <Notice icon="filmReel" title={tr("This channel has no {0}", tr(TAB_LABELS[tab()]))} />
     );
   };
-  const key = () => `channel:${props.channel.id}:${tab()}:${sort()}:${query()}:${within()}:${language()}`;
-  const next = (_: number, continuation: string | null) => (continuation ? load(continuation) : null);
+  const key = () => `channel:${id}:${tab()}:${sort()}:${length()}:${query()}:${within()}:${language()}`;
+  const next = (_: number, continuation: string | null) => (continuation ? (ordered() ? orderedPart(continuation) : load(continuation)) : null);
   return (
     <If
       when={posts()}

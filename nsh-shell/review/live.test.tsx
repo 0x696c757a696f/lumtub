@@ -59,6 +59,31 @@ test("a channel's tabs, orders, search, posts and playlists", async () => {
   console.log(app.texts().slice(0, 60).join(" | "));
 }, 180_000);
 
+test("a channel ordered by length reads the whole tab once, then only what is new", async () => {
+  const channel = { id: "UCSMOQeBJ2RAnuFungnQOxLg", name: "Blender", avatar: "", subscribers: "", handle: "" };
+  const app = await open("../App.tsx", { ...desktop, storage: { follows: JSON.stringify([channel]) } });
+  await app.press("role:tab[Subscriptions]");
+  await app.press("label:Blender");
+  await app.press("text:Open channel");
+  await app.waitUntil(() => app.texts().some((t) => VIEWS.test(t)), LONG);
+  const CLOCK = /^(\d+:)?\d+:\d\d$/;
+  const seconds = (t: string) => t.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+  const lengths = () => app.texts().filter((t) => CLOCK.test(t)).map(seconds);
+  await app.press("label:Longest");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Reading all videos to sort them by length")), LONG);
+  let started = Date.now();
+  await app.waitUntil(() => lengths().length > 3, { timeout: 170_000 });
+  console.log("longest in", Date.now() - started, "ms:", lengths().slice(0, 6).join(", "));
+  expect(lengths().slice(0, 6)).toEqual([...lengths().slice(0, 6)].sort((a, b) => b - a));
+  started = Date.now();
+  await app.press("label:Shortest");
+  await app.waitUntil(() => lengths().length > 3 && lengths()[0]! <= lengths()[1]!, LONG);
+  console.log("shortest again in", Date.now() - started, "ms:", lengths().slice(0, 6).join(", "));
+  await app.press("label:Duration");
+  await app.press("text:Over 20 minutes");
+  await app.waitUntil(() => lengths().length > 0 && lengths().every((s) => s >= 1200), LONG);
+}, 400_000);
+
 test("for you picks from the history, says why, shuffles and hides", async () => {
   const video = (id: string, title: string, channel: string, channelId: string) => ({
     video: { id, kind: "video", title, channel, channelId, seconds: 600, views: 1000, live: false, length: "10:00", count: "", thumbnail: "" },

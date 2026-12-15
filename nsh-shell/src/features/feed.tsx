@@ -1,6 +1,6 @@
-import { type JSX, resource, signal, untracked, View } from "nsh";
+import { type JSX, resource, signal, Text, untracked, View } from "nsh";
 import type { SearchPage, VideoSummary } from "lumtub-native";
-import { Notice, Spinner, VideoGrid, space } from "../ui";
+import { Button, Notice, Spinner, VideoGrid, space, type } from "../ui";
 import { hideWatched } from "../app/filters";
 import { tr, trMessage } from "../app/l10n";
 import { finished } from "../app/progress";
@@ -21,7 +21,7 @@ export function Feed<P extends SearchPage>(props: {
   next?: (page: number, continuation: string | null) => Promise<P> | null;
   onOpen: (video: VideoSummary) => void;
   empty: JSX.Element;
-  header?: () => JSX.Element;
+  header?: (shown: () => VideoSummary[], loading: () => boolean) => JSX.Element;
 }) {
   return (
     <PagedList
@@ -55,6 +55,8 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
   const pages = signal(1);
   const loadingMore = signal(false);
   const done = signal(false);
+  /** Why the page after the last shown did not load, until a retry. */
+  const moreError = signal<unknown>(null);
   /** The key the first page shown was loaded for: a page of another key
    * is not shown while the new one loads. */
   const shownKey = signal<string | null>(null);
@@ -65,8 +67,11 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
       more.set([]);
       pages.set(1);
       done.set(false);
+      moreError.set(null);
       const asked = props.key;
       const page = await props.first();
+      // A load that another key replaced meanwhile shows nothing.
+      if (props.key !== asked) return page;
       continuation.set(page.continuation ?? null);
       shownKey.set(asked);
       return page;
@@ -83,7 +88,7 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
 
   async function loadMore() {
     const asked = props.key;
-    if (!props.next || loadingMore() || done() || first.loading()) return;
+    if (!props.next || loadingMore() || done() || moreError() !== null || first.loading()) return;
     const call = props.next(pages(), continuation());
     if (!call) return done.set(true);
     loadingMore.set(true);
@@ -96,8 +101,8 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
       continuation.set(page.continuation ?? null);
       pages.set(pages() + 1);
       if (fresh.length === 0) done.set(true);
-    } catch {
-      done.set(true);
+    } catch (error) {
+      if (props.key === asked) moreError.set(error);
     } finally {
       loadingMore.set(false);
     }
@@ -132,9 +137,27 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
               videos,
               () => void loadMore(),
               props.header?.(videos, first.loading),
-              <If when={loadingMore()}>
-                <Centered><Spinner label={tr("Loading…")} /></Centered>
-              </If>,
+              <View>
+                <If when={loadingMore()}>
+                  <Centered><Spinner label={tr("Loading…")} /></Centered>
+                </If>
+                <If when={moreError() !== null}>
+                  <View role="alert" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.md, padding: space.lg }}>
+                    <Text class="text-destructive" style={{ fontSize: type.body, flexShrink: 1 }}>
+                      {tr("Couldn't load more: {0}", trMessage(moreError()))}
+                    </Text>
+                    <Button
+                      label={tr("Retry")}
+                      icon="arrowClockwise"
+                      variant="secondary"
+                      onPress={() => {
+                        moreError.set(null);
+                        void loadMore();
+                      }}
+                    />
+                  </View>
+                </If>
+              </View>,
             ),
           )}
         </If>

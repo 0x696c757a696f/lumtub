@@ -46,11 +46,11 @@ const TODAY_KINDS: [&str; 4] = ["poem", "music", "curiosity", "cinema"];
 /// The longest topic, language or collection id taken from the page.
 const MAX_CHOICE: usize = 64;
 
-type CoreCall = unsafe extern "C" fn(*const u8, usize) -> *mut c_char;
+pub(crate) type CoreCall = unsafe extern "C" fn(*const u8, usize) -> *mut c_char;
 
 /// Calls the core's JSON function [call] with [ask] and reads its answer;
 /// Null when it gave none or it does not parse.
-fn core(call: CoreCall, ask: &Value) -> Value {
+pub(crate) fn core(call: CoreCall, ask: &Value) -> Value {
     let text = ask.to_string();
     // SAFETY: `text` is UTF-8 and outlives the call, which reads exactly
     // `text.len()` bytes from its start, as every core JSON function's

@@ -6,6 +6,7 @@
 mod audio_output;
 mod bench;
 mod channel;
+mod channel_order;
 mod comments;
 mod details;
 mod downloads;

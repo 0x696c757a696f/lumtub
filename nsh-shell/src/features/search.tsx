@@ -3,6 +3,7 @@ import { YouTube, type VideoSummary } from "lumtub-native";
 import { Button, Choice, Notice, space, type, VideoGrid } from "../ui";
 import { ChannelRow } from "./channel";
 import { PagedList } from "./feed";
+import { DURATIONS } from "../app/durations";
 import { language, tr } from "../app/l10n";
 import { back } from "../app/nav";
 
@@ -28,12 +29,6 @@ const DATES = [
   { value: "week", label: "This week" },
   { value: "month", label: "This month" },
   { value: "year", label: "This year" },
-];
-const DURATIONS = [
-  { value: "any", label: "Any duration" },
-  { value: "short", label: "Under 4 minutes" },
-  { value: "medium", label: "4–20 minutes" },
-  { value: "long", label: "Over 20 minutes" },
 ];
 
 /** What was found, as the page's header counts it. */

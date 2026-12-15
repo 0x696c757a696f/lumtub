@@ -33,6 +33,7 @@ import { startNotInterested } from "./src/app/not-interested";
 import { startSearches } from "./src/app/searches";
 import { startProgress } from "./src/app/progress";
 import { startChannelPlayback } from "./src/app/channel-playback";
+import { startChannelSorts } from "./src/app/channel-sorts";
 import { startExploreZones } from "./src/app/explore-zones";
 import { said } from "./src/app/say";
 import { showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
@@ -59,6 +60,7 @@ function App() {
   void startGlass();
   void startProgress();
   void startChannelPlayback();
+  void startChannelSorts();
   void startFilters();
   if (!bench) void startLooks();
   void startExploreZones();

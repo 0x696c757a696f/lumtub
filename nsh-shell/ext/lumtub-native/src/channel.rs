@@ -127,7 +127,7 @@ pub struct PostSummary {
 }
 
 /// A page of one of a channel's tabs.
-#[derive(Debug, Clone, PartialEq, JsObject)]
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
 pub struct ChannelPage {
     pub channel: ChannelSummary,
     /// The videos, Shorts, live streams, or the playlists and albums.

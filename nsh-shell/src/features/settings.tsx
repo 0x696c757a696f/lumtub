@@ -1,6 +1,7 @@
-import { appInfo, cleanup, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { appInfo, cleanup, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
-import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { Application } from "nsh/desktop";
+import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, GraphicsCard, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
@@ -458,6 +459,36 @@ function av1Note(status: FormatStatus): string {
   if (status.av1 > 0) return tr("Hardware decoding. Smart auto prefers AV1: the same picture in less data");
   if (hwdec() === "no" || status.adapter) return tr("Software decoding. Smart auto avoids AV1, which costs much power on the CPU");
   return tr("Not verified yet. Smart auto prefers other codecs until an AV1 video has played in hardware");
+}
+
+const GRAPHICS_CARDS = [
+  { id: "system", name: "As Windows decides (default)" },
+  { id: "low-power", name: "Power saving (integrated graphics)" },
+  { id: "high-performance", name: "High performance (dedicated graphics)" },
+] as const;
+
+/** 显卡: the card used from the next start, with a restart offered. */
+function GraphicsCardRow() {
+  const chosen = signal(GraphicsCard.preference());
+  const pick = async (id: string) => {
+    if (id === chosen() || !GraphicsCard.set(id)) return;
+    chosen.set(id);
+    const answer = await AlertDialog.show({
+      title: tr("Graphics card"),
+      description: tr("Lumtub uses the new graphics card after a restart. Restart now?"),
+      actions: [
+        { id: "cancel", label: tr("Cancel"), role: "cancel" },
+        { id: "restart", label: tr("Restart now") },
+      ],
+      closeOnEscape: true,
+    });
+    if (answer.action === "restart") Application.restart();
+  };
+  return (
+    <SettingRow icon="monitorPlay" title={tr("Graphics card")}>
+      <Picker label={tr("Graphics card")} searchLabel={tr("Search")} icon="monitorPlay" items={GRAPHICS_CARDS.map((g) => ({ value: g.id, title: tr(g.name) }))} value={chosen()} onChange={(v) => void pick(v)} />
+    </SettingRow>
+  );
 }
 
 /** What the GPU decodes in hardware, codec by codec (`_DecoderStatus`). */
@@ -1413,6 +1444,15 @@ function entries(id: string): Entry[] {
           words: tr("GPU current decoding mode VP9 AV1 video extensions"),
           row: () => <DecodingStatus />,
         },
+        ...(platform.os === "windows"
+          ? [
+              {
+                title: tr("Graphics card"),
+                words: tr("GPU integrated dedicated battery power saving laptop"),
+                row: () => <GraphicsCardRow />,
+              },
+            ]
+          : []),
       ];
     case "subtitles":
       return [

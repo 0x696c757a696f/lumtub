@@ -17,6 +17,7 @@ mod filters;
 mod fonts;
 mod formats;
 mod glass;
+mod gpu;
 mod home;
 mod languages;
 #[cfg(target_os = "linux")]
@@ -74,6 +75,7 @@ pub use crate::extras::{Extras, SkipSegment};
 pub use crate::filters::Filters;
 pub use crate::formats::Formats;
 pub use crate::glass::{Glass, GlassState};
+pub use crate::gpu::GraphicsCard;
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::network::Network;
 pub use crate::playback::Playback;
@@ -106,6 +108,7 @@ fn native(registry: &mut Registry) {
         .module::<Playback>()
         .module::<Filters>()
         .module::<Formats>()
+        .module::<GraphicsCard>()
         .module::<Extras>()
         .module::<Wander>()
         .module::<Subtitles>()

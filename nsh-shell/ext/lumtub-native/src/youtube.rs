@@ -20,7 +20,7 @@ use crate::details::{self, WatchDetails};
 use crate::home;
 use crate::search::{self, MAX_QUERY, SearchPage, VideoSummary};
 use crate::stream::{self, Playable};
-use crate::{proxy, relay, ytdlp};
+use crate::{portrait, proxy, relay, ytdlp};
 
 /// Aborts the core's task when the call that waits for it goes away (a
 /// newer search replaced it, or its page closed), so nothing keeps running
@@ -396,7 +396,9 @@ impl YouTube {
             if let [query] = queries.as_slice() {
                 let body = search::request_with(query, continuation.as_deref(), params.as_deref());
                 let answer = innertube("search", &web_headers(), &body).await?;
-                return Ok(search::filtered(search::page(&answer, &language)));
+                let mut page = search::filtered(search::page(&answer, &language));
+                page.videos = portrait::without_portraits(page.videos).await;
+                return Ok(page);
             }
             let mut per_channel: HashMap<String, usize> = HashMap::new();
             let mut videos = search::interleave(search_all(queries, params, &language).await?);
@@ -406,7 +408,7 @@ impl YouTube {
                 *seen <= MIX_PER_CHANNEL
             });
             Ok(SearchPage {
-                videos,
+                videos: portrait::without_portraits(videos).await,
                 continuation: None,
             })
         })

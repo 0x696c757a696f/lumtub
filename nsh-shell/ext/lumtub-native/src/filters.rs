@@ -124,6 +124,12 @@ impl Filters {
         *rules().write().expect("lock poisoned by a panic") = next;
         true
     }
+
+    /// Vertical videos in For You (`FeedLevel`): with `drop`, Explore leaves
+    /// out videos whose thumbnails show a vertical frame.
+    pub fn set_vertical(level: String) {
+        crate::portrait::DROP.store(level == "drop", std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 #[cfg(test)]

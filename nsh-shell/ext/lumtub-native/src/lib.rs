@@ -34,6 +34,7 @@ mod player;
 mod player_linux;
 #[cfg(windows)]
 mod player_windows;
+mod portrait;
 mod power;
 mod proxy;
 mod recording;

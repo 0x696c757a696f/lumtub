@@ -56,6 +56,29 @@ pub struct ForYouAsk {
     /// "Popular" in the interface language, searched for this week's
     /// popular videos.
     pub popular: String,
+    /// Shorts in For you (`FeedLevel`): `off` (any), `reduce` (fewer) or
+    /// `drop` (don't recommend).
+    pub shorts: String,
+}
+
+/// What a Short of a `reduce` level loses in rank (`FeedMix.reducePenalty`).
+const REDUCE_PENALTY: f64 = 2.5;
+
+/// The rank [video] loses for being a Short at [level]; none drops it.
+fn shorts_penalty(level: &str, video: &VideoSummary) -> Option<f64> {
+    if level == "off" || video.live {
+        return Some(0.0);
+    }
+    let info = lumtub_core::filter::ShortInfo {
+        text: video.title.clone(),
+        duration: video.seconds.filter(|s| *s > 0.0).map(|s| s as i64),
+        ..Default::default()
+    };
+    match (lumtub_core::filter::is_short(&info), level) {
+        (false, _) => Some(0.0),
+        (true, "drop") => None,
+        (true, _) => Some(REDUCE_PENALTY),
+    }
 }
 
 /// The feed: the videos in order and, for each, why it is there: its kind
@@ -323,17 +346,19 @@ pub(crate) fn rank(
     // core chose to explain it (the same video from another source).
     let mut lanes: Vec<Vec<(&Candidate, &str)>> = vec![Vec::new(); LANES.len()];
     for (lane, (_, weights)) in LANES.iter().enumerate() {
-        let kept: Vec<&Candidate> = candidates
+        let (kept, penalties): (Vec<&Candidate>, Vec<f64>) = candidates
             .iter()
             .filter(|c| c.lane == lane && !taken.contains(c.video.id.as_str()))
-            .collect();
+            .filter_map(|c| Some((c, shorts_penalty(&ask.shorts, &c.video)?)))
+            .unzip();
         let rows: Vec<Value> = kept
             .iter()
-            .map(|c| {
+            .zip(&penalties)
+            .map(|(c, penalty)| {
                 let key = channel_key(&c.video);
                 let hidden = ask.hidden_channels.iter().filter(|k| **k == key).count();
                 json!({"id": c.video.id, "k": key, "t": c.video.title, "s": c.weight,
-                    "p": 0.6 * hidden as f64, "v": c.video.views, "d": c.video.seconds})
+                    "p": 0.6 * hidden as f64 + penalty, "v": c.video.views, "d": c.video.seconds})
             })
             .collect();
         let taste = if lane == RECENT { &tastes.1 } else { &tastes.0 };
@@ -414,6 +439,7 @@ mod tests {
                 .collect(),
             searches: vec!["byzantine liturgy".into()],
             popular: "Popular".into(),
+            shorts: "reduce".into(),
             ..ForYouAsk::default()
         }
     }
@@ -464,6 +490,17 @@ mod tests {
         let ids: Vec<_> = feed.videos.iter().map(|v| v.id.as_str()).collect();
         assert_eq!(ids, ["fresh000001"]);
         assert!(feed.reasons[0].starts_with("related\u{1f}Viewers of"));
+    }
+
+    #[test]
+    fn shorts_rank_lower_or_go_by_the_level() {
+        let mut short = video("s", "Quick tip #shorts", "c");
+        short.seconds = Some(40.0);
+        let long = video("l", "A whole lecture", "c");
+        assert_eq!(shorts_penalty("reduce", &short), Some(REDUCE_PENALTY));
+        assert_eq!(shorts_penalty("drop", &short), None);
+        assert_eq!(shorts_penalty("off", &short), Some(0.0));
+        assert_eq!(shorts_penalty("drop", &long), Some(0.0));
     }
 
     #[test]

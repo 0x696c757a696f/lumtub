@@ -1,4 +1,4 @@
-import { type JSX, Scroll, signal, untracked, View } from "nsh";
+import { type JSX, Scroll, signal, Storage, untracked, View } from "nsh";
 import { YouTube, type ForYou, type VideoSummary } from "lumtub-native";
 import { feedVideos } from "../app/feed";
 import { follows } from "../app/follows";
@@ -8,7 +8,7 @@ import { navigate } from "../app/nav";
 import { dismiss, notInterested } from "../app/not-interested";
 import { FAVORITES, playlist } from "../app/playlists";
 import { searches } from "../app/searches";
-import { focusHome, homeContinue, homeFeed, homeRecent } from "../app/preferences";
+import { feedShorts, focusHome, homeAutoRefresh, homeContinue, homeFeed, homeRecent } from "../app/preferences";
 import { forget as forgetProgress, resumeAt, watched } from "../app/progress";
 import { Button, ButtonRow, Notice, space, VideoGrid, VideoShelf } from "../ui";
 import { Feed, PagedList } from "./feed";
@@ -21,6 +21,21 @@ const LOOK_BACK = 200;
 const TASTE_HISTORY = 600;
 /** Videos a page of "For you" shows (`HomeFeed.pageSize`). */
 const PAGE = 24;
+/** How old "For you" may get before Auto-refresh gathers it again. */
+const STALE_MS = 30 * 60_000;
+/** Where the last "For you" is kept, shown at launch without Auto-refresh. */
+const KEPT_FEED = "forYou";
+/** When "For you" was last gathered this run; 0 for not yet. */
+let gatheredAt = 0;
+
+async function keptFeed(): Promise<ForYou | null> {
+  try {
+    const kept = JSON.parse((await Storage.getItem(KEPT_FEED)) ?? "null") as ForYou | null;
+    return kept && Array.isArray(kept.videos) && Array.isArray(kept.reasons) && kept.videos.length > 0 ? kept : null;
+  } catch {
+    return null;
+  }
+}
 
 /** A page of "For you", cut from the whole feed. */
 interface ForYouPage {
@@ -35,7 +50,7 @@ interface ForYouPage {
 function ForYouFeed(props: { onOpen: (video: VideoSummary) => void; header: () => JSX.Element }) {
   const round = signal(0);
   const shuffles = signal(0);
-  let gatheredRound = -1;
+  let gatheredRound = 0;
   const feed = signal<ForYou>({ videos: [], reasons: [] });
   const reasons = () => new Map(feed().videos.map((v, i) => [v.id, feed().reasons[i] ?? ""]));
   const pageOf = (start: number): ForYouPage => {
@@ -55,10 +70,19 @@ function ForYouFeed(props: { onOpen: (video: VideoSummary) => void; header: () =
       hidden: hidden.videos,
       hiddenChannels: hidden.channels,
       popular: tr("Popular"),
+      shorts: feedShorts(),
     };
-    const again = untracked(round) !== gatheredRound;
+    const asked = untracked(round) !== gatheredRound;
+    const kept = !asked && gatheredAt === 0 && untracked(shuffles) === 0 && !homeAutoRefresh() ? await keptFeed() : null;
+    if (kept) {
+      feed.set(kept);
+      return pageOf(0);
+    }
+    const again = asked || gatheredAt === 0 || (homeAutoRefresh() && Date.now() - gatheredAt > STALE_MS);
     feed.set(await YouTube.forYou(ask, untracked(shuffles), again, language()));
+    if (again) gatheredAt = Date.now();
     gatheredRound = untracked(round);
+    void Storage.setItem(KEPT_FEED, JSON.stringify(feed()));
     return pageOf(0);
   };
   const heading = () => (

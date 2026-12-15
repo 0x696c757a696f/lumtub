@@ -35,3 +35,9 @@ export function dismiss(video: VideoSummary): void {
   notInterested.set({ videos: [...now.videos, video.id].slice(-MAX_KEPT), channels: [...now.channels, channel].slice(-MAX_KEPT) });
   void Storage.setItem(KEY, JSON.stringify(notInterested()));
 }
+
+/** Clears every mark: the videos and channels show up again. */
+export function clearNotInterested(): void {
+  notInterested.set({ videos: [], channels: [] });
+  void Storage.setItem(KEY, JSON.stringify(notInterested()));
+}

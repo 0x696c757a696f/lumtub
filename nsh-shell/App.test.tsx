@@ -916,3 +916,22 @@ test("the network check starts when opened", async () => {
   await app.waitFor("text:Each kind of request is tried on its own. The exit address is asked from Cloudflare; copied results hide its last part.");
   await app.waitFor("label:Checking…");
 });
+
+test("For you's source, refresh and Shorts are kept, and Not interested can be cleared", async () => {
+  const app = await open("./App.tsx", { ...desktop, storage: { notInterested: JSON.stringify({ videos: ["a", "b"], channels: ["c"] }) } });
+  await app.press("label:Settings");
+  await app.press("role:tab[Home & recommendations]");
+  await app.press("role:combobox[Shorts in For You]");
+  await app.press("role:option[Don't recommend]");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Now: Don't recommend. Shorts")));
+  await app.press('label:Auto-refresh "For you"');
+  await app.press("role:combobox[Source of For you]");
+  await app.press("role:option[Lumtub only]");
+  await app.waitFor("text:2 videos");
+  app.onDialog(() => "Clear");
+  await app.press('label:Clear "Not interested" list');
+  await app.waitFor("text:0 videos");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.feedShorts, kept.homeAutoRefresh, kept.feedSource]).toEqual(["drop", false, "local"]);
+  expect(JSON.parse(app.storage().notInterested ?? "{}").videos).toEqual([]);
+});

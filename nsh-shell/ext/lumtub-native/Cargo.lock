@@ -2920,6 +2920,7 @@ name = "lumtub-native"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "image",
  "libc",
  "log",
  "lumtub_core",

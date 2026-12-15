@@ -4,7 +4,7 @@
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { platform, type Signal, signal, Storage } from "nsh";
 import { loadShortcuts, resetShortcut, savedShortcuts, setShortcut } from "./shortcuts";
-import { AudioOutput, type ConfCheck, Formats, type FormatStatus, Network, Playback, PlayerTuning, Relays, SubtitleStyle } from "lumtub-native";
+import { AudioOutput, type ConfCheck, Filters, Formats, type FormatStatus, Network, Playback, PlayerTuning, Relays, SubtitleStyle } from "lumtub-native";
 
 /** The speeds offered at first (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -418,6 +418,27 @@ export const sponsorCategories = signal<string[]>(["sponsor", "selfpromo", "inte
 export const showDislikes = signal(false);
 /** Home shows "For you", "Continue watching", "Recently watched". */
 export const homeFeed = signal(true);
+/** Where "For you" comes from (`FeedSource`); signed out it is always
+ * picked on this device. */
+export const FEED_SOURCES = [
+  { id: "mixed", name: "Lumtub and YouTube" },
+  { id: "youtube", name: "YouTube only" },
+  { id: "local", name: "Lumtub only" },
+] as const;
+export const feedSource = signal<string>("mixed");
+/** How much "For you" shows Shorts (`FeedLevel`). */
+export const FEED_LEVELS = [
+  { id: "off", name: "Any" },
+  { id: "reduce", name: "Fewer" },
+  { id: "drop", name: "Don't recommend" },
+] as const;
+export const feedShorts = signal<string>("reduce");
+/** How much "For you" shows vertical videos; Don't recommend also takes
+ * them out of Explore, told by their thumbnails. */
+export const feedVertical = signal<string>("reduce");
+/** Whether "For you" is gathered again at launch and once it is half an
+ * hour old (`homeAutoRefresh`). */
+export const homeAutoRefresh = signal(true);
 export const homeContinue = signal(true);
 export const homeRecent = signal(true);
 /** Focus mode: no videos on Home, only search. */
@@ -556,6 +577,10 @@ interface Kept {
   shortcutKeys?: unknown;
   volumeStep?: number;
   homeShowRecommended?: boolean;
+  feedSource?: string;
+  feedShorts?: string;
+  feedVertical?: string;
+  homeAutoRefresh?: boolean;
   homeShowContinue?: boolean;
   homeShowRecent?: boolean;
   focusHideHome?: boolean;
@@ -664,6 +689,10 @@ function keptNow(): Kept {
     shortcutKeys: JSON.parse(savedShortcuts() || "{}") as unknown,
     volumeStep: volumeStep(),
     homeShowRecommended: homeFeed(),
+    feedSource: feedSource(),
+    feedShorts: feedShorts(),
+    feedVertical: feedVertical(),
+    homeAutoRefresh: homeAutoRefresh(),
     homeShowContinue: homeContinue(),
     homeShowRecent: homeRecent(),
     focusHideHome: focusHome(),
@@ -758,6 +787,9 @@ function applyKept(kept: Kept): void {
     [ipVersion, IP_VERSIONS, kept.ipVersion],
     [cacheMode, CACHE_MODES, kept.cacheMode],
     [playbackSource, PLAYBACK_SOURCES, kept.playbackSourceV2],
+    [feedSource, FEED_SOURCES, kept.feedSource],
+    [feedShorts, FEED_LEVELS, kept.feedShorts],
+    [feedVertical, FEED_LEVELS, kept.feedVertical],
   ] as const) {
     if (ids(list).includes(value ?? "")) setting.set(value!);
   }
@@ -797,6 +829,7 @@ function applyKept(kept: Kept): void {
   if (typeof kept.shortcutKeys === "object" && kept.shortcutKeys !== null && !Array.isArray(kept.shortcutKeys)) loadShortcuts(JSON.stringify(kept.shortcutKeys));
   if (whole(kept.volumeStep, 1, 20)) volumeStep.set(kept.volumeStep);
   if (typeof kept.homeShowRecommended === "boolean") homeFeed.set(kept.homeShowRecommended);
+  if (typeof kept.homeAutoRefresh === "boolean") homeAutoRefresh.set(kept.homeAutoRefresh);
   if (typeof kept.homeShowContinue === "boolean") homeContinue.set(kept.homeShowContinue);
   if (typeof kept.homeShowRecent === "boolean") homeRecent.set(kept.homeShowRecent);
   if (typeof kept.focusHideHome === "boolean") focusHome.set(kept.focusHideHome);
@@ -821,6 +854,7 @@ function applyKept(kept: Kept): void {
   Playback.setCacheMode(cacheMode());
   Network.setIpVersion(ipVersion());
   applyRelays();
+  Filters.setVertical(feedVertical());
   Formats.set(strategy(), batteryStrategy(), !codecsChosen(), disabledCodecs(), audioQuality(), hdr());
   formatStatus.set(Formats.status());
   Playback.setMore(interpolation(), videoSync(), volumeMax(), cacheSeconds(), cacheMemoryMb());
@@ -1053,6 +1087,7 @@ export function useChoice(setting: Signal<string>, list: readonly { id: string }
   Playback.setCacheMode(cacheMode());
   Network.setIpVersion(ipVersion());
   applyRelays();
+  Filters.setVertical(feedVertical());
   save();
 }
 

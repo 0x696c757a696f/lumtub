@@ -8,6 +8,7 @@ import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { forgetSearches } from "../app/searches";
 import { language, languageChoice, languages, tr, trMessage, useLanguage } from "../app/l10n";
+import { clearNotInterested, notInterested } from "../app/not-interested";
 import {
   DEFAULT_SUBTITLE_LOOK,
   FEED_INTERVALS,
@@ -181,6 +182,12 @@ import {
   useSubtitlesOn,
   PLAYBACK_SOURCES,
   playbackSource,
+  FEED_SOURCES,
+  feedSource,
+  FEED_LEVELS,
+  feedShorts,
+  feedVertical,
+  homeAutoRefresh,
   pipedServer,
   invidiousServer,
   relayFallback,
@@ -827,11 +834,11 @@ function NetworkCheckRow() {
 }
 
 /** A row whose picker sets [setting] to one of [list] (`pickFromDialog`). */
-function ChoiceRow(props: { icon: IconName; title: string; list: readonly { id: string; name: string }[]; setting: Signal<string>; subtitle: (name: string) => string }) {
+function ChoiceRow(props: { icon: IconName; title: string; list: readonly { id: string; name: string }[]; setting: Signal<string>; subtitle: (name: string) => string; disabled?: boolean }) {
   const name = () => tr(props.list.find((item) => item.id === props.setting())?.name ?? "");
   return (
-    <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle(name())}>
-      <Picker label={props.title} searchLabel={tr("Search")} icon={props.icon} items={props.list.map((item) => ({ value: item.id, title: tr(item.name) }))} value={props.setting()} onChange={(v) => useChoice(props.setting, props.list, v)} />
+    <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle(name())} disabled={props.disabled}>
+      <Picker label={props.title} searchLabel={tr("Search")} icon={props.icon} disabled={props.disabled} items={props.list.map((item) => ({ value: item.id, title: tr(item.name) }))} value={props.setting()} onChange={(v) => useChoice(props.setting, props.list, v)} />
     </SettingRow>
   );
 }
@@ -1476,7 +1483,68 @@ function entries(id: string): Entry[] {
       return [
         {
           title: tr("Show For you on Home"),
-          row: () => <SwitchRow icon="sparkle" title={tr('Show "For you" on Home')} checked={homeFeed()} onChange={(on) => useSwitch(homeFeed, on)} />,
+          row: () => <SwitchRow icon="sparkle" title={tr('Show "For you" on Home')} subtitle={tr("Calculated on this device from your watch history, favorites and follows. Nothing is uploaded")} checked={homeFeed()} onChange={(on) => useSwitch(homeFeed, on)} />,
+        },
+        {
+          title: tr("Source of For you"),
+          words: tr("youtube recommendations local only mix"),
+          row: () => (
+            <ChoiceRow
+              icon="funnelSimple"
+              title={tr("Source of For you")}
+              list={FEED_SOURCES}
+              setting={feedSource}
+              disabled={!homeFeed()}
+              subtitle={(name) => tr("Now: {0}. YouTube's picks come from your signed-in YouTube account; signed out, For you is always picked on this device", name)}
+            />
+          ),
+        },
+        {
+          title: tr("Auto-refresh For you"),
+          words: tr("startup refresh"),
+          row: () => (
+            <SwitchRow
+              icon="arrowClockwise"
+              title={tr('Auto-refresh "For you"')}
+              subtitle={tr("Gathers it again at launch and once the list is over 30 minutes old; when off, the last list stays until you press Refresh")}
+              checked={homeAutoRefresh()}
+              disabled={!homeFeed()}
+              onChange={(on) => useSwitch(homeAutoRefresh, on)}
+            />
+          ),
+        },
+        {
+          title: tr("Shorts in For You"),
+          words: tr("shorts fewer don't recommend"),
+          row: () => (
+            <ChoiceRow
+              icon="deviceMobile"
+              title={tr("Shorts in For You")}
+              list={FEED_LEVELS}
+              setting={feedShorts}
+              disabled={hideShorts()}
+              subtitle={(name) =>
+                hideShorts()
+                  ? tr("All Shorts are hidden")
+                  : tr("Now: {0}. Shorts use YouTube Shorts metadata or short duration. They are separate from ordinary vertical videos and affect For You on Home and Explore only", name)
+              }
+            />
+          ),
+        },
+        {
+          title: tr("Vertical videos in For You"),
+          words: tr("vertical fewer don't recommend"),
+          row: () => (
+            <ChoiceRow
+              icon="deviceMobileSpeaker"
+              title={tr("Vertical videos in For You")}
+              list={FEED_LEVELS}
+              setting={feedVertical}
+              subtitle={(name) =>
+                tr("Now: {0}. Told by a frame taller than wide, or by the bars at the sides of the thumbnail. Separate from Shorts. Fewer applies to For You; Don't recommend also removes them from every Explore list", name)
+              }
+            />
+          ),
         },
         {
           title: tr("Show Continue watching on Home"),
@@ -1485,6 +1553,28 @@ function entries(id: string): Entry[] {
         {
           title: tr("Show Recently watched on Home"),
           row: () => <SwitchRow icon="clockCountdown" title={tr('Show "Recently watched" on Home')} checked={homeRecent()} onChange={(on) => useSwitch(homeRecent, on)} />,
+        },
+        {
+          title: tr("Clear Not interested"),
+          row: () => (
+            <SettingRow
+              icon="thumbsDown"
+              title={tr('Clear "Not interested" list')}
+              subtitle={tr("{0} videos", notInterested().videos.length)}
+              onPress={async () => {
+                const answer = await AlertDialog.show({
+                  title: tr('Clear "Not interested" list?'),
+                  description: tr("Marked videos and channels will show up in recommendations again."),
+                  actions: [
+                    { id: "cancel", label: tr("Cancel"), role: "cancel" },
+                    { id: "clear", label: tr("Clear"), role: "destructive" },
+                  ],
+                  closeOnEscape: true,
+                });
+                if (answer.action === "clear") clearNotInterested();
+              }}
+            />
+          ),
         },
         {
           title: tr("Focus mode: hide the home page"),

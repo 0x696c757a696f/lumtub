@@ -1,6 +1,6 @@
-import { effect, type JSX, type KeyEvent, keymap, openUrl, signal, Text, token, View } from "nsh";
+import { effect, type JSX, type KeyEvent, keymap, openUrl, platform, signal, Text, token, View, type ViewStyle } from "nsh";
 import { Button as BaseButton, Menu, MenuItem, MenuSeparator, TitleBar as WindowTitleBar, Toolbar } from "nsh/base";
-import { Application, currentWindow, titleBar } from "nsh/desktop";
+import { Application, currentWindow, type ResizeEdge, titleBar } from "nsh/desktop";
 import { tr } from "../app/l10n";
 import { hideMenuBar, hideTitleBar, showStatusBar, systemTitleBar } from "../app/looks";
 import { back, navigate, page, sectionOf, type Page } from "../app/nav";
@@ -9,6 +9,7 @@ import { actionOf, keysOf } from "../app/shortcuts";
 import { Icon, MENU_ITEM, MENU_POPUP, space, Surface, type } from "../ui";
 import { RAIL_ENTRIES } from "./Rail";
 import { focusSearch } from "./TopBar";
+import { WindowButtons } from "./WindowButtons";
 
 /** One entry of a menu: a label with its `&` key, what it does (none:
  * greyed), the action whose keys it shows, and whether it is ticked. */
@@ -179,34 +180,101 @@ export function WindowBars() {
   const menuBar = () => ownTitle() && token("menubar-height") > 0;
   const menuShown = () => menuBar() && (!hideMenuBar() || peek());
   const merged = () => menuShown() && hideTitleBar();
-  const height = () => (merged() ? Math.max(token("menubar-height"), 30) : token("titlebar-height"));
-  effect(() => win.set({ titleBar: ownTitle() ? { style: "hidden", height: height() } : { style: "default" } }));
-
+  /** macOS keeps its red, amber and green buttons unless the skin copies a
+   * Windows desktop (`buttons.onMac: own`). */
+  const systemButtons = () => platform.os === "macos" && !token("titlebar-own-buttons-on-mac");
+  const height = () => (merged() ? Math.max(token("menubar-height"), token("window-button-height") + 4) : token("titlebar-height"));
+  effect(() =>
+    win.set(
+      ownTitle()
+        ? systemButtons()
+          ? { frame: "default", titleBar: { style: "hidden", height: height() } }
+          : { frame: "none", titleBar: { style: "default" } }
+        : { frame: "default", titleBar: { style: "default" } },
+    ),
+  );
+  const active = () => win.state()?.focused !== false;
+  const split = () => token("titlebar-buttons-split") === 1;
+  const left = () => !split() && token("titlebar-buttons-left") === 1;
+  const ink = () => (active() || merged() ? "text-titlebar-foreground" : "text-titlebar-inactive-foreground");
+  const showMenus = () => (
+    <If when={menuBar() && hideMenuBar()}>
+      <BaseButton
+        accessibilityLabel={tr("Show the menu bar")}
+        tooltip={tr("Show the menu bar")}
+        onPress={() => peek.set(!peek())}
+        class="rounded-(--radius) hover:bg-menubar-highlight"
+        style={{ width: Math.max(token("window-button-width"), 24), height: Math.max(token("window-button-height"), 24), alignItems: "center", justifyContent: "center" }}
+      >
+        <Icon name="listFill" size={16} tone="titlebar-foreground" />
+      </BaseButton>
+    </If>
+  );
   const title = () => (
-    <Surface
-      part={merged() ? "menuBar" : "titleBar"}
-      class="border-b border-titlebar-border bg-titlebar"
-      style={{ flex: 1, height: titleBar().height || height(), flexDirection: "row", alignItems: "center", paddingLeft: titleBar().left + 6, paddingRight: titleBar().right + space.sm, gap: space.sm }}
-    >
-      <If when={merged()} else={<Icon name="playFill" size={16} tone="titlebar-foreground" />}>
-        <MenuRow />
-      </If>
-      <If when={!merged()}>
-        <Text class="text-titlebar-foreground" style={{ flex: 1, fontSize: 13, fontWeight: "700", numberOfLines: 1, textAlign: token("titlebar-center") ? "center" : "left" }}>
+    <View style={{ flex: 1, flexDirection: "row", justifyContent: token("titlebar-center") ? "center" : "flex-start" }}>
+      <View class={token("titlebar-plate-shown") ? "bg-titlebar-plate" : undefined} style={{ paddingHorizontal: token("titlebar-plate-shown") ? 8 : 0, flexShrink: 1 }}>
+        <Text class={ink()} style={{ fontSize: 13, fontWeight: "700", numberOfLines: 1 }}>
           Lumtub
         </Text>
+      </View>
+    </View>
+  );
+  const middle = () => (merged() ? <View style={{ flex: 1, height: "100%" }}><MenuRow /></View> : title());
+  const icon = () => (
+    <If when={!merged() && token("titlebar-icon")}>
+      <View style={{ marginLeft: 6 }}>
+        <Icon name="playFill" size={16} tone="titlebar-foreground" />
+      </View>
+    </If>
+  );
+  const layout = () => (systemButtons() ? "system" : split() ? "split" : left() ? "left" : "right");
+  const row = () => (
+    <>
+      <If when={layout() === "system"}>
+        {icon()}
+        <View style={{ width: 8 }} />
+        {middle()}
+        {showMenus()}
       </If>
-      <If when={menuBar() && hideMenuBar()}>
-        <BaseButton
-          accessibilityLabel={tr("Show the menu bar")}
-          tooltip={tr("Show the menu bar")}
-          onPress={() => peek.set(!peek())}
-          class="rounded-(--radius) hover:bg-menubar-highlight"
-          style={{ width: 28, height: 24, alignItems: "center", justifyContent: "center" }}
-        >
-          <Icon name="listFill" size={16} tone="titlebar-foreground" />
-        </BaseButton>
+      <If when={layout() === "split"}>
+        <View style={{ width: 8 }} />
+        <WindowButtons only="close" />
+        <View style={{ width: merged() ? 8 : 4 }} />
+        {middle()}
+        <View style={{ width: 4 }} />
+        {showMenus()}
+        <WindowButtons only="others" />
+        <View style={{ width: 8 }} />
       </If>
+      <If when={layout() === "left"}>
+        <View style={{ width: 9 }} />
+        <WindowButtons />
+        <View style={{ width: 6 }} />
+        <If when={!merged()}>{showMenus()}</If>
+        {icon()}
+        <View style={{ width: merged() ? 0 : 8 }} />
+        {middle()}
+        <If when={!merged() && token("titlebar-center")}>
+          <View style={{ width: token("window-button-width") * 3 + 23 }} />
+        </If>
+      </If>
+      <If when={layout() === "right"}>
+        {icon()}
+        <View style={{ width: merged() ? 0 : 8 }} />
+        {middle()}
+        <If when={!merged()}>{showMenus()}</If>
+        <WindowButtons />
+        <View style={{ width: 3 }} />
+      </If>
+    </>
+  );
+  const bar = () => (
+    <Surface
+      part={merged() ? "menuBar" : active() || !token("titlebar-inactive-shown") ? "titleBar" : "titleBarInactive"}
+      class="border-b border-titlebar-border bg-titlebar"
+      style={{ flex: 1, height: titleBar().height || height(), flexDirection: "row", alignItems: "center", paddingLeft: systemButtons() ? titleBar().left : 0 }}
+    >
+      {row()}
     </Surface>
   );
   const menuRow = () => (
@@ -219,9 +287,32 @@ export function WindowBars() {
     <If when={ownTitle()}>
       <View>
         <If when={menuShown() && !merged() && token("menubar-top")}>{menuRow()}</If>
-        <WindowTitleBar>{title()}</WindowTitleBar>
+        <WindowTitleBar>{bar()}</WindowTitleBar>
         <If when={menuShown() && !merged() && !token("menubar-top")}>{menuRow()}</If>
       </View>
+    </If>
+  );
+}
+
+/** Frameless windows (a skin drawing its own title bar off Windows, where
+ * the system keeps its invisible borders) resize by thin edges and corners
+ * the app lays over the window's sides. */
+export function ResizeEdges() {
+  const shown = () => token("titlebar-height") > 0 && !systemTitleBar() && platform.os === "linux" && currentWindow().state()?.mode === "normal";
+  const EDGE = 4;
+  const edges: { edge: ResizeEdge; style: ViewStyle }[] = [
+    { edge: "top", style: { top: 0, left: EDGE, right: EDGE, height: EDGE } },
+    { edge: "bottom", style: { bottom: 0, left: EDGE, right: EDGE, height: EDGE } },
+    { edge: "left", style: { left: 0, top: EDGE, bottom: EDGE, width: EDGE } },
+    { edge: "right", style: { right: 0, top: EDGE, bottom: EDGE, width: EDGE } },
+    { edge: "topLeft", style: { left: 0, top: 0, width: EDGE * 2, height: EDGE * 2 } },
+    { edge: "topRight", style: { right: 0, top: 0, width: EDGE * 2, height: EDGE * 2 } },
+    { edge: "bottomLeft", style: { left: 0, bottom: 0, width: EDGE * 2, height: EDGE * 2 } },
+    { edge: "bottomRight", style: { right: 0, bottom: 0, width: EDGE * 2, height: EDGE * 2 } },
+  ];
+  return (
+    <If when={shown()}>
+      <Each of={edges}>{(e) => <View accessible={false} desktop={{ windowResize: e().edge }} style={{ position: "absolute", ...e().style }} />}</Each>
     </If>
   );
 }

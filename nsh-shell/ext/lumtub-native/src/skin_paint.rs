@@ -17,6 +17,19 @@ fn surface_at<'a>(side: &'a Value, part: &str) -> Option<&'a Value> {
     let path = match part {
         "window" => "/window/background",
         "titleBar" => "/window/titleBar/surface",
+        "titleBarInactive" => "/window/titleBar/inactive",
+        "windowButton" => "/window/titleBar/buttons/surface",
+        "closeButton" | "minimizeButton" | "maximizeButton" => {
+            let own = match part {
+                "closeButton" => "/window/titleBar/buttons/close",
+                "minimizeButton" => "/window/titleBar/buttons/minimize",
+                _ => "/window/titleBar/buttons/maximize",
+            };
+            return side
+                .pointer(own)
+                .filter(|v| !v.is_null())
+                .or_else(|| surface_at(side, "windowButton"));
+        }
         "menuBar" => "/window/menuBar/surface",
         "menu" => "/window/menuBar/menu",
         "topBar" => "/window/topBar",
@@ -32,23 +45,37 @@ fn surface_at<'a>(side: &'a Value, part: &str) -> Option<&'a Value> {
     side.pointer(path).filter(|v| !v.is_null())
 }
 
-/// The surface of [part], or of `part:hover` with its hover look merged
-/// over it field by field (`SkinSurface.merge`): a fill, an edge or
-/// shadows the hover look has take the place of the surface's.
+/// The surface of [part], or of `part:hover` / `part:pressed` as
+/// `SkinSurface.forState` makes them: the state's look merged over it field
+/// by field (a fill, an edge or shadows it has take the place of the
+/// surface's); pressed without a look of its own sinks a bevel, else takes
+/// the hover look.
 pub(crate) fn surface(side: &Value, part: &str) -> Option<Map<String, Value>> {
-    let (name, hover) = match part.split_once(':') {
-        Some((name, "hover")) => (name, true),
+    let (name, state) = match part.split_once(':') {
+        Some((name, state @ ("hover" | "pressed"))) => (name, Some(state)),
         Some(_) => return None,
-        None => (part, false),
+        None => (part, None),
     };
     let mut base = match surface_at(side, name)? {
         Value::Object(map) if name != "window" => map.clone(),
         fill => Map::from_iter([("fill".to_owned(), fill.clone())]),
     };
-    if hover && let Some(Value::Object(over)) = base.get("hover").cloned() {
-        for (key, value) in over {
-            base.insert(key, value);
-        }
+    let look = match state {
+        Some("pressed") => match (base.get("pressed"), base.get("bevel")) {
+            (Some(Value::Object(pressed)), _) => Some(pressed.clone()),
+            (_, Some(Value::Object(bevel))) => {
+                let mut sunk = bevel.clone();
+                let was = sunk.get("sunken") == Some(&Value::Bool(true));
+                sunk.insert("sunken".into(), Value::Bool(!was));
+                Some(Map::from_iter([("bevel".to_owned(), Value::Object(sunk))]))
+            }
+            _ => base.get("hover").and_then(Value::as_object).cloned(),
+        },
+        Some(_) => base.get("hover").and_then(Value::as_object).cloned(),
+        None => None,
+    };
+    for (key, value) in look.into_iter().flatten() {
+        base.insert(key, value);
     }
     Some(base)
 }
@@ -677,8 +704,28 @@ mod tests {
         assert_eq!(e.shadow, "0px 12px 28px 0px #00000040");
         assert_eq!(e.border.as_deref(), Some("#d5e8e4"));
         assert!(e.sides.is_empty());
-        assert!(surface(&side, "card:pressed").is_none());
+        assert_eq!(
+            surface(&side, "card:pressed").expect("pressed")["fill"],
+            "#ffffff"
+        );
+        assert!(surface(&side, "card:focused").is_none());
         assert!(surface(&side, "nothing").is_none());
+    }
+
+    #[test]
+    fn a_pressed_bevel_sinks_and_window_buttons_fall_back_to_the_shared_look() {
+        let side = json!({"window": {"titleBar": {"buttons": {
+            "surface": {"fill": "#c0c0c0", "bevel": {"light": "#ffffff", "dark": "#000000"}},
+            "close": {"fill": "#e81123"}
+        }}}});
+        let pressed = surface(&side, "minimizeButton:pressed").expect("pressed");
+        assert_eq!(pressed["fill"], "#c0c0c0");
+        assert_eq!(pressed["bevel"]["sunken"], true);
+        assert_eq!(
+            surface(&side, "closeButton").expect("close")["fill"],
+            "#e81123"
+        );
+        assert!(surface(&side, "titleBarInactive").is_none());
     }
 
     #[test]
@@ -700,6 +747,8 @@ mod tests {
                 "topBar",
                 "card",
                 "button:hover",
+                "closeButton:pressed",
+                "titleBarInactive",
             ] {
                 if let Some(s) = surface(&side, part)
                     && let Some(svg) = svg(&s, 300.0, 200.0, false, 0.5, &|_| None)

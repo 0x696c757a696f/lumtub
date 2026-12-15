@@ -9,7 +9,7 @@ export { SearchField } from "./SearchField";
 export { SeekBar } from "./SeekBar";
 export { Picker, type PickerItem } from "./Picker";
 export { Spinner } from "./Spinner";
-export { Surface } from "./Surface";
+export { skinSurface, Surface } from "./Surface";
 export { control, duration, motion, pressTarget, slopFor, space, type } from "./tokens";
 export { VideoCard } from "./VideoCard";
 export { minCardWidth, VideoGrid, VideoShelf } from "./VideoGrid";

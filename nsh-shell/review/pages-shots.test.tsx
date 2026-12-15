@@ -105,6 +105,14 @@ test("pictures of the window bars and the skin's surfaces", async () => {
   await app.screenshot("shots/chrome-explore.png");
 });
 
+test("pictures of each skin's own window buttons", async () => {
+  for (const skin of ["mint", "aero", "onebit", "platinum", "silver", "pinstripe", "chrome"]) {
+    const app = await open("../App.tsx", { ...desktop, storage: { skin } });
+    await app.wait(1500);
+    await app.screenshot(`shots/buttons-${skin}.png`);
+  }
+});
+
 test("pictures of skins with pictures and tiles under the window", async () => {
   for (const skin of ["aero", "hexatron", "onebit"]) {
     const app = await open("../App.tsx", { ...desktop, storage: { skin } });

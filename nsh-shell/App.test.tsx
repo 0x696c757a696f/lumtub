@@ -58,7 +58,7 @@ test("the clear button empties a search field", async () => {
 test("controls are big enough to press and named", async () => {
   const app = await open("./App.tsx", desktop);
   await app.keyboard.press("ctrl+shift+g");
-  for (const label of ["Play", "Pause", "Close"]) {
+  for (const label of ["Play", "Pause", "Close >> nth=1"]) {
     const box = app.layout(`label:${label}`);
     expect(box).not.toBeNull();
     expect((box?.height ?? 0) >= 28).toBe(true);
@@ -670,6 +670,7 @@ test("the search box offers recent searches, picks one and deletes one", async (
 
 test("the skin's title bar and menu bar open pages, and the settings hide them", async () => {
   const app = await open("./App.tsx", desktop);
+  for (const name of ["Minimize", "Maximize", "Close"]) expect(app.shows(`role:button[${name}]`)).toBe(true);
   await app.press("text:File");
   await app.press("label:History");
   await app.waitFor("text:History >> nth=0");
@@ -683,6 +684,7 @@ test("the skin's title bar and menu bar open pages, and the settings hide them",
   await app.waitFor("text:View");
   await app.press("label:Use the system title bar");
   await app.waitUntil(() => !app.shows("label:Show the menu bar"));
+  expect(app.shows("role:button[Close]")).toBe(false);
   expect(JSON.parse(app.storage().looks ?? "{}")).toMatchObject({ systemTitleBar: true, hideMenuBar: true });
 });
 

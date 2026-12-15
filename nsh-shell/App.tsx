@@ -20,7 +20,7 @@ import { WatchPage, type WatchTarget } from "./src/features/watch";
 import { Rail } from "./src/shell/Rail";
 import { StatusBar } from "./src/shell/StatusBar";
 import { TopBar } from "./src/shell/TopBar";
-import { menuBarKeys, WindowBars } from "./src/shell/WindowBars";
+import { menuBarKeys, ResizeEdges, WindowBars } from "./src/shell/WindowBars";
 import { HistoryPage } from "./src/features/history";
 import { SettingsPage } from "./src/features/settings";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
@@ -219,6 +219,7 @@ function App() {
         </View>
       </If>
       </Surface>
+      <ResizeEdges />
     </View>
   );
 }

@@ -76,7 +76,7 @@ export function VideoCard(props: {
   const badge = () => (props.video.live ? tr("Live now") : props.video.length);
   /** The skin's card surface round the card leaves this much room. */
   const pad = () => token("card-padding");
-  const inner = () => props.width - pad() * 2;
+  const inner = () => Math.max(0, props.width - pad() * 2);
   return (
     <WithVideoMenu video={props.video} width={props.width} disabled={playlist()}>
     <Surface part="card" hover class="group rounded-(--radius-lg)" style={{ width: props.width, padding: pad() }}>

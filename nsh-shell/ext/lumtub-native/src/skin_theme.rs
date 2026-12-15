@@ -574,6 +574,90 @@ fn window_bars(
         flag(title, "/buttons/placement", "left"),
     );
     out.insert("menubar-top".into(), flag(menu, "/position", "top"));
+    // The window buttons (`SkinTitleBar.buttons`): their signs readable on
+    // their own look or the bar at 3:1, their size, where they stand and
+    // how their signs are drawn.
+    let button_fill = title
+        .and_then(|b| b.pointer("/buttons/surface/fill"))
+        .and_then(fill_color)
+        .filter(|c| c.a > 0.0)
+        .map_or(title_fill, |c| c.over(1.0, title_fill));
+    let toward = if contrast(Color::WHITE, button_fill) >= contrast(Color::BLACK, button_fill) {
+        Color::WHITE
+    } else {
+        Color::BLACK
+    };
+    let button_icon = readable(
+        color_of(title.and_then(|b| b.get("buttons")), "icon").unwrap_or(text),
+        toward,
+        BORDER_CONTRAST,
+        &[button_fill],
+    );
+    let inactive_fill = title
+        .and_then(|b| b.pointer("/inactive/fill"))
+        .and_then(fill_color)
+        .map_or(title_fill, |c| c.over(1.0, card));
+    let inactive_text = readable(
+        color_of(title, "inactiveText").unwrap_or(title_text),
+        title_text,
+        BORDER_CONTRAST,
+        &[inactive_fill],
+    );
+    let plate = color_of(title, "titlePlate");
+    for (key, value) in [
+        ("window-button-icon", button_icon),
+        ("titlebar-inactive-foreground", inactive_text),
+        ("titlebar-plate", plate.unwrap_or(title_fill)),
+    ] {
+        out.insert(key.to_owned(), json!(value.hex()));
+    }
+    let size = title
+        .and_then(|b| b.pointer("/buttons/size"))
+        .and_then(Value::as_array);
+    let side_of = |i: usize, fallback: f64| {
+        size.and_then(|s| s.get(i))
+            .and_then(Value::as_f64)
+            .unwrap_or(fallback)
+    };
+    out.insert("window-button-width".into(), json!(side_of(0, 40.0)));
+    out.insert("window-button-height".into(), json!(side_of(1, 24.0)));
+    out.insert(
+        "titlebar-buttons-split".into(),
+        flag(title, "/buttons/placement", "split"),
+    );
+    let glyphs = title
+        .and_then(|b| b.pointer("/buttons/glyphs"))
+        .and_then(Value::as_str);
+    out.insert(
+        "window-button-glyphs".into(),
+        json!(match glyphs {
+            Some("hover") => 1,
+            Some("classic") => 2,
+            _ => 0,
+        }),
+    );
+    out.insert(
+        "titlebar-icon".into(),
+        json!(u8::from(
+            title.and_then(|b| b.get("icon")) != Some(&Value::Bool(false))
+        )),
+    );
+    out.insert(
+        "titlebar-plate-shown".into(),
+        json!(u8::from(plate.is_some())),
+    );
+    out.insert(
+        "titlebar-inactive-shown".into(),
+        json!(u8::from(
+            title
+                .and_then(|b| b.get("inactive"))
+                .is_some_and(Value::is_object)
+        )),
+    );
+    out.insert(
+        "titlebar-own-buttons-on-mac".into(),
+        flag(title, "/buttons/onMac", "own"),
+    );
 }
 
 /// The roles the warm light reaches only a quarter of the way, so the
@@ -729,6 +813,7 @@ mod tests {
                     ("muted-foreground", "muted", TEXT_CONTRAST),
                     ("titlebar-foreground", "titlebar", TEXT_CONTRAST),
                     ("menubar-foreground", "menubar", TEXT_CONTRAST),
+                    ("titlebar-foreground", "titlebar-plate", TEXT_CONTRAST),
                     (
                         "menubar-highlight-foreground",
                         "menubar-highlight",
@@ -785,6 +870,17 @@ mod tests {
             "titlebar-height",
             "titlebar-center",
             "titlebar-buttons-left",
+            "titlebar-buttons-split",
+            "titlebar-icon",
+            "titlebar-inactive-foreground",
+            "titlebar-plate",
+            "titlebar-plate-shown",
+            "titlebar-inactive-shown",
+            "titlebar-own-buttons-on-mac",
+            "window-button-icon",
+            "window-button-width",
+            "window-button-height",
+            "window-button-glyphs",
             "menubar",
             "menubar-foreground",
             "menubar-highlight",

@@ -9,7 +9,7 @@ const fills = new Map<string, string>();
 const MAX_FILLS = 160;
 const edgeCache = new Map<string, SurfaceEdges | null>();
 /** The window's frame, which the desktop shows through with 窗口透明. */
-const FRAME_PARTS = new Set(["window", "titleBar", "menuBar", "topBar", "sideBar", "statusBar"]);
+const FRAME_PARTS = new Set(["window", "titleBar", "titleBarInactive", "menuBar", "topBar", "sideBar", "statusBar"]);
 /** How long a box keeps its old fill, stretched, while it is resized. */
 const RESIZE_SETTLE_MS = 150;
 

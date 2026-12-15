@@ -36,3 +36,23 @@ test("pictures of a narrow explore page and all its zones", async () => {
   await app.wait(400);
   await app.screenshot("shots/explore-all.png");
 });
+
+test("pictures of subscriptions with the channel column", async () => {
+  const channel = (id: string, name: string) => ({ id, name, avatar: "", subscribers: "", handle: "" });
+  const app = await open("../App.tsx", {
+    ...desktop,
+    storage: {
+      follows: JSON.stringify([
+        channel("UCYO_jab_esuFRV4b17AJtAw", "3Blue1Brown"),
+        channel("UCsXVk37bltHxD1rDPwtNM8Q", "Kurzgesagt – In a Nutshell"),
+        channel("UCHnyfMqiRRG1u-2MsSQLbXA", "Veritasium"),
+      ]),
+    },
+  });
+  await app.press("role:tab[Subscriptions]");
+  await app.wait(6000);
+  await app.screenshot("shots/subscriptions.png");
+  await app.press("role:button[Veritasium]");
+  await app.wait(500);
+  await app.screenshot("shots/subscriptions-one.png");
+});

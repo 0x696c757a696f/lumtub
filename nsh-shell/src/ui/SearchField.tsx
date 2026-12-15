@@ -9,7 +9,7 @@ export interface SearchFieldProps {
   value: string;
   placeholder: string;
   onChange: (value: string) => void;
-  onSubmit: (value: string) => void;
+  onSubmit?: (value: string) => void;
   autoFocus?: boolean;
 }
 
@@ -30,7 +30,7 @@ export function SearchField(props: SearchFieldProps) {
         autoFocus={props.autoFocus}
         maxLength={500}
         onChange={(e) => props.onChange(e.value)}
-        onSubmit={(e) => props.onSubmit(e.text)}
+        onSubmit={(e) => props.onSubmit?.(e.text)}
         class="text-foreground placeholder:text-muted-foreground bg-transparent"
         style={{ flex: 1, fontSize: type.body, borderWidth: 0 }}
       />

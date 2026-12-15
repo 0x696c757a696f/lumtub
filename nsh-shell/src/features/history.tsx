@@ -41,7 +41,7 @@ export function HistoryPage(props: { onOpen: (video: VideoSummary) => void }) {
         <Button label={tr("Clear all")} icon="trashSimple" variant="ghost" disabled={history().length === 0} onPress={() => void clear()} />
       </View>
       <View style={{ maxWidth: 420 }}>
-        <SearchField value={query()} placeholder={tr("Search history by title or channel")} onChange={(v) => query.set(v)} onSubmit={() => {}} />
+        <SearchField value={query()} placeholder={tr("Search history by title or channel")} onChange={(v) => query.set(v)} />
       </View>
     </View>
   );

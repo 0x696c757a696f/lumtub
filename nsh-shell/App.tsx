@@ -29,6 +29,7 @@ import { startPlaylists } from "./src/app/playlists";
 import { startProgress } from "./src/app/progress";
 import { startChannelPlayback } from "./src/app/channel-playback";
 import { startExploreZones } from "./src/app/explore-zones";
+import { said } from "./src/app/say";
 import { startLooks, watchHidesRail } from "./src/app/looks";
 import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
@@ -185,7 +186,7 @@ function App() {
       </View>
       <If when={!filling()}>
         <View>
-          <StatusBar text={tr("Ready")} />
+          <StatusBar text={said() || tr("Ready")} />
           <If when={is("watch")}>
             <Dark />
           </If>

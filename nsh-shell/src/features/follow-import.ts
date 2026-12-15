@@ -1,6 +1,6 @@
 import { Picker } from "nsh";
 import { YouTube } from "lumtub-native";
-import { followAll } from "../app/follows";
+import { followAll, follows } from "../app/follows";
 import { tr } from "../app/l10n";
 
 /** The largest file taken as a follow list export, as the core reads it. */
@@ -34,4 +34,20 @@ export async function importFollows(): Promise<string | null> {
   }
   const outcome = followAll(found.channels);
   return tr("Imported: {0} added, {1} already followed, {2} skipped", outcome.added, outcome.already, found.skipped + found.channels.length - outcome.added - outcome.already);
+}
+
+/** Saves the followed channels as a NewPipe file in the download folder
+ * and says where, or why not. */
+export async function exportFollows(): Promise<string> {
+  const channels = follows();
+  if (channels.length === 0) return tr("No followed channels to export");
+  try {
+    const path = await YouTube.exportFollows(
+      channels.map((c) => c.id),
+      channels.map((c) => c.name),
+    );
+    return `${tr("Exported {0} channels", channels.length)}\n${path}`;
+  } catch (e) {
+    return tr("Export failed: {0}", String(e));
+  }
 }

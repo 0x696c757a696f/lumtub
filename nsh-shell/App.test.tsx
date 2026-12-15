@@ -535,6 +535,27 @@ test("subscriptions without followed channels say how to follow one", async () =
   await app.waitFor("text:No followed channels yet");
 });
 
+test("subscriptions list the channels down the left and narrow the videos to one", async () => {
+  const channel = (id: string, name: string) => ({ id, name, avatar: "", subscribers: "", handle: "" });
+  const app = await open("./App.tsx", {
+    ...desktop,
+    width: 1500,
+    height: 900,
+    storage: { follows: JSON.stringify([channel("UCaaaaaaaaaaaaaaaaaaaaaa", "One"), channel("UCbbbbbbbbbbbbbbbbbbbbbb", "Two")]) },
+  });
+  await app.press("role:tab[Subscriptions]");
+  await app.waitFor("role:button[Two]");
+  await app.press("role:button[Two]");
+  await app.waitFor("text:New from Two");
+  await app.press("role:button[Show all]");
+  expect(app.shows("text:New from Two")).toBe(false);
+  await app.press("label:Show all 2");
+  await app.type("text:Search 2 followed channels", "one");
+  expect(app.shows("label:Two >> nth=0") && app.count("label:Two") === 1).toBe(true);
+  await app.press("label:One >> nth=0");
+  await app.waitFor("text:New from One");
+});
+
 test("a new playlist is made, opened and deleted", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("role:tab[Playlist]");

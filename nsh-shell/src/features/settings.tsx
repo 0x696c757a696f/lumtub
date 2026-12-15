@@ -147,7 +147,7 @@ import {
 } from "../app/preferences";
 import { Button, Icon, type IconName, minCardWidth, Picker, SearchField, space, type } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
-import { importFollows } from "./follow-import";
+import { exportFollows, importFollows } from "./follow-import";
 import { LaterPage } from "./later";
 import { forgetChannels } from "../app/channel-playback";
 import { forgetBrandings } from "../app/dearrow";
@@ -505,21 +505,6 @@ function feedIntervalName(minutes: number): string {
   return tr(names[minutes] ?? "10 minutes");
 }
 
-/** Saves the followed channels as a NewPipe file in the download folder
- * and says where, or why not. */
-async function exportFollows(): Promise<string> {
-  const channels = follows();
-  if (channels.length === 0) return tr("No followed channels to export");
-  try {
-    const path = await YouTube.exportFollows(
-      channels.map((c) => c.id),
-      channels.map((c) => c.name),
-    );
-    return `${tr("Exported {0} channels", channels.length)}\n${path}`;
-  } catch (e) {
-    return tr("Export failed: {0}", String(e));
-  }
-}
 /** The downloads at a time, read from the shared list when the row shows. */
 const concurrent = signal(0);
 

@@ -28,8 +28,10 @@ const MAX_TEXT: usize = 300;
 pub struct VideoSummary {
     /// YouTube's 11-character id, or a playlist's id.
     pub id: String,
-    /// `video`, or `playlist` for a YouTube playlist or album, which opens
-    /// its own page instead of playing.
+    /// `video`; `playlist` for a YouTube playlist or album, which opens
+    /// its own page instead of playing; `channel` for a channel, its name
+    /// the title, its handle the channel, its picture the thumbnail and its
+    /// subscribers the count.
     pub kind: String,
     /// The title as YouTube shows it.
     pub title: String,
@@ -102,7 +104,8 @@ pub(crate) fn period_code(period: &str) -> u8 {
 }
 
 /// What a search is narrowed to and ordered by (lib/search_options.dart):
-/// [kind] 0 all, 1 videos, 2 live; [sort] 0 relevance, 1 rating, 2 upload
+/// [kind] 0 all, 1 videos, 2 live, 3 Shorts, 4 channels, 5 playlists;
+/// [sort] 0 relevance, 1 rating, 2 upload
 /// date, 3 views; [date] a [period_code]; [duration] 0 any, 1 under 4
 /// minutes, 2 over 20, 3 4–20.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -144,6 +147,9 @@ impl Filters {
         match self.kind {
             1 => filters.extend([0x10, 1]),
             2 => filters.extend([0x40, 1]),
+            3 => filters.extend([0x10, 9]),
+            4 => filters.extend([0x10, 2]),
+            5 => filters.extend([0x10, 3]),
             _ => {}
         }
         if self.duration != 0 {
@@ -281,9 +287,8 @@ pub(crate) fn is_playlist_id(id: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
-/// The row for one entry of the core's listing, none for what is neither
-/// a playable video nor a playlist (a channel, an entry without a valid
-/// id).
+/// The row for one entry of the core's listing, none for what is not a
+/// playable video, a playlist or a channel (an entry without a valid id).
 fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
     let id = entry.get("id")?.as_str()?;
     let text = |key: &str| {
@@ -295,6 +300,24 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
     };
     match entry.get("ie_key").and_then(Value::as_str) {
         Some("Youtube") if is_video_id(id) => {}
+        Some("YoutubeTab") if crate::channel::is_channel_id(id) => {
+            let followers = entry.get("channel_follower_count").and_then(Value::as_f64);
+            return Some(VideoSummary {
+                id: id.to_owned(),
+                kind: "channel".to_owned(),
+                title: text("title"),
+                channel: text("uploader_id"),
+                channel_id: id.to_owned(),
+                seconds: None,
+                views: followers,
+                live: false,
+                length: String::new(),
+                count: followers
+                    .map(|n| format_count(n, language))
+                    .unwrap_or_default(),
+                thumbnail: crate::channel::picture(entry.get("thumbnails")),
+            });
+        }
         Some("YoutubeTab") if is_playlist_id(id) => {
             return Some(VideoSummary {
                 id: id.to_owned(),
@@ -512,16 +535,20 @@ mod tests {
     }
 
     #[test]
-    fn playlists_are_rows_that_open_their_page() {
+    fn playlists_and_channels_are_rows_that_open_their_page() {
         let entry = json!({"_type": "url", "ie_key": "YoutubeTab", "id": "PLrowrowrow1", "title": "Genesis",
             "channel": "Bible", "playlist_count": 12, "thumbnails": [{"url": "https://i.ytimg.com/vi/x/hq.jpg"}]});
         let row = summary(&entry, "en").expect("a playlist row");
         assert_eq!(row.kind, "playlist");
         assert_eq!(row.count, "12");
         assert_eq!(row.thumbnail, "https://i.ytimg.com/vi/x/hq.jpg");
-        let channel =
-            json!({"_type": "url", "ie_key": "YoutubeTab", "id": "UCuAXFkgsw1L7xaCfnd5JJOw"});
-        assert!(summary(&channel, "en").is_none());
+        let channel = json!({"_type": "url", "ie_key": "YoutubeTab", "id": "UCuAXFkgsw1L7xaCfnd5JJOw",
+            "title": "Rick", "uploader_id": "@rick", "channel_follower_count": 4_200_000});
+        let row = summary(&channel, "en").expect("a channel row");
+        assert_eq!(
+            (row.kind.as_str(), row.channel.as_str(), row.count.as_str()),
+            ("channel", "@rick", "4.2M")
+        );
         assert!(!is_playlist_id("PL/../x"));
     }
 

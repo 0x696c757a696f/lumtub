@@ -27,6 +27,7 @@ import { startFilters } from "./src/app/filters";
 import { startFollows } from "./src/app/follows";
 import { startPlaylists } from "./src/app/playlists";
 import { startNotInterested } from "./src/app/not-interested";
+import { startSearches } from "./src/app/searches";
 import { startProgress } from "./src/app/progress";
 import { startChannelPlayback } from "./src/app/channel-playback";
 import { startExploreZones } from "./src/app/explore-zones";
@@ -50,6 +51,7 @@ function App() {
   void startFollows();
   void startPlaylists();
   void startNotInterested();
+  void startSearches();
   void startProgress();
   void startChannelPlayback();
   void startFilters();

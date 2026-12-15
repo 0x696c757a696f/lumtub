@@ -7,6 +7,7 @@ import { language, tr } from "../app/l10n";
 import { navigate } from "../app/nav";
 import { dismiss, notInterested } from "../app/not-interested";
 import { FAVORITES, playlist } from "../app/playlists";
+import { searches } from "../app/searches";
 import { focusHome, homeContinue, homeFeed, homeRecent } from "../app/preferences";
 import { forget as forgetProgress, resumeAt, watched } from "../app/progress";
 import { Button, ButtonRow, Notice, space, VideoGrid, VideoShelf } from "../ui";
@@ -50,7 +51,7 @@ function ForYouFeed(props: { onOpen: (video: VideoSummary) => void; header: () =
       favorites: playlist(FAVORITES)?.items ?? [],
       followed: follows().map((c) => c.id),
       subscriptions: feedVideos(),
-      searches: [],
+      searches: searches(),
       hidden: hidden.videos,
       hiddenChannels: hidden.channels,
       popular: tr("Popular"),

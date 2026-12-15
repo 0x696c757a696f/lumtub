@@ -77,3 +77,14 @@ test("for you picks from the history, says why, shuffles and hides", async () =>
   await app.waitUntil(() => app.texts().some((t) => VIEWS.test(t)) && app.texts()[app.texts().findIndex((t) => t.endsWith(" views")) - 2] !== first, LONG);
   console.log(app.texts().slice(0, 80).join(" | "));
 }, 120_000);
+
+test("search lists the channels it finds first, and only channels with that filter", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.type("label:Search YouTube", "mkbhd");
+  await app.submit("label:Search YouTube");
+  await app.waitFor("text:Marques Brownlee >> nth=0", LONG);
+  await app.press("label:Channel");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("subscribers")), LONG);
+  console.log(app.texts().slice(20, 60).join(" | "));
+  expect(JSON.parse(app.storage().searches ?? "[]")).toEqual(["mkbhd"]);
+}, 90_000);

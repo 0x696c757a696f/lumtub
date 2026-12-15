@@ -5,6 +5,8 @@ import { navigate, page } from "../app/nav";
 import { Button, Icon, space, type } from "../ui";
 import { Button as BaseButton } from "nsh/base";
 import { tr } from "../app/l10n";
+import { incognito } from "../app/preferences";
+import { rememberSearch } from "../app/searches";
 import { bindShortcuts } from "../app/shortcuts";
 
 /** The bar's height: the Flutter app's top bar. */
@@ -15,13 +17,14 @@ export const TOP_BAR_HEIGHT = 64;
 export function TopBar() {
   let field: { focus(): void } | undefined;
   const text = signal("");
-  const incognito = signal(false);
   // Settings' keys for Search and Incognito mode (Controls & shortcuts).
   bindShortcuts({ search: () => field?.focus(), incognito: () => incognito.set(!incognito()) });
 
   function submit(value: string) {
     const query = value.trim();
-    if (query) navigate({ name: "search", query });
+    if (!query) return;
+    rememberSearch(query);
+    navigate({ name: "search", query });
   }
 
   return (

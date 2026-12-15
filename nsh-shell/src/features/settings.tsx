@@ -5,6 +5,7 @@ import { EYE_CARE, type EyeCare, font, fontChoices, skin, useFont, useSkin, useW
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
+import { forgetSearches } from "../app/searches";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
   DEFAULT_SUBTITLE_LOOK,
@@ -850,7 +851,18 @@ function entries(id: string): Entry[] {
           title: tr("Clear watch history"),
           row: () => (
             <SettingRow icon="trashSimple" title={tr("Clear watch history")} subtitle={tr("{0} entries", history().length)}>
-              <Button label={tr("Clear")} onPress={() => void clearHistory()} />
+              <Button label={tr("Clear")} onPress={() => void confirmClear(tr("Clear watch history?"), tr("Only deletes records on this device. Your YouTube account is not affected."), forgetAll)} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Clear search history"),
+          row: () => (
+            <SettingRow icon="listMagnifyingGlass" title={tr("Clear search history")} subtitle={tr("Recent searches shown below the search box")}>
+              <Button
+                label={tr("Clear")}
+                onPress={() => void confirmClear(tr("Clear search history?"), tr("Only deletes search terms saved on this device."), forgetSearches)}
+              />
             </SettingRow>
           ),
         },
@@ -858,7 +870,7 @@ function entries(id: string): Entry[] {
           title: tr("Clear playback progress"),
           row: () => (
             <SettingRow icon="arrowCounterClockwise" title={tr("Clear playback progress")} subtitle={tr("Start all videos from the beginning")}>
-              <Button label={tr("Clear")} onPress={() => void clearProgress()} />
+              <Button label={tr("Clear")} onPress={() => void confirmClear(tr("Clear playback progress?"), tr('"Continue watching" and the progress bars on cards will also be cleared.'), forgetAllProgress)} />
             </SettingRow>
           ),
         },
@@ -1395,32 +1407,18 @@ function entries(id: string): Entry[] {
   }
 }
 
-/** Asks, then empties the watch history on this device. */
-async function clearHistory(): Promise<void> {
+/** Asks [title] with [description], then runs [clear] on Clear. */
+async function confirmClear(title: string, description: string, clear: () => void): Promise<void> {
   const answer = await AlertDialog.show({
-    title: tr("Clear watch history?"),
-    description: tr("Only deletes records on this device. Your YouTube account is not affected."),
+    title,
+    description,
     actions: [
       { id: "cancel", label: tr("Cancel"), role: "cancel" },
       { id: "clear", label: tr("Clear"), role: "destructive" },
     ],
     closeOnEscape: true,
   });
-  if (answer.action === "clear") forgetAll();
-}
-
-/** Asks, then forgets where every video stopped. */
-async function clearProgress(): Promise<void> {
-  const answer = await AlertDialog.show({
-    title: tr("Clear playback progress?"),
-    description: tr('"Continue watching" and the progress bars on cards will also be cleared.'),
-    actions: [
-      { id: "cancel", label: tr("Cancel"), role: "cancel" },
-      { id: "clear", label: tr("Clear"), role: "destructive" },
-    ],
-    closeOnEscape: true,
-  });
-  if (answer.action === "clear") forgetAllProgress();
+  if (answer.action === "clear") clear();
 }
 
 /** How many videos download at a time, kept in the download list the

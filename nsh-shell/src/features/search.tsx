@@ -1,14 +1,18 @@
 import { signal, View } from "nsh";
 import { YouTube, type VideoSummary } from "lumtub-native";
-import { Button, Choice, Notice, space } from "../ui";
-import { Feed } from "./feed";
+import { Button, Choice, Notice, space, VideoGrid } from "../ui";
+import { ChannelRow } from "./channel";
+import { PagedList } from "./feed";
 import { language, tr } from "../app/l10n";
 
 /** The search filters (lib/search_options.dart), each with "any" first. */
 const KINDS = [
   { value: "all", label: "All" },
   { value: "videos", label: "Videos" },
+  { value: "shorts", label: "Shorts" },
   { value: "live", label: "Live" },
+  { value: "channels", label: "Channel" },
+  { value: "playlists", label: "Playlist" },
 ];
 const SORTS = [
   { value: "relevance", label: "Relevance" },
@@ -33,8 +37,9 @@ const DURATIONS = [
 
 const translated = (items: { value: string; label: string }[]) => items.map((i) => ({ value: i.value, title: tr(i.label) }));
 
-/** The results of [query], as a grid under the search filters
- * (lib/ui/pages/video_pages.dart `SearchPage`); more load at the end. */
+/** The results of [query] under the search filters
+ * (lib/ui/pages/video_pages.dart `SearchResultsPage`): the channels found
+ * first, then the playlists and videos in a grid; more load at the end. */
 export function SearchResults(props: { query: string; onOpen: (video: VideoSummary) => void }) {
   const kind = signal("all");
   const sort = signal("relevance");
@@ -55,11 +60,27 @@ export function SearchResults(props: { query: string; onOpen: (video: VideoSumma
     </View>
   );
   return (
-    <Feed
+    <PagedList
       key={`search:${language()}:${props.query}:${kind()}:${sort()}:${date()}:${duration()}`}
       first={() => ask(null)}
       next={(_, token) => (token ? ask(token) : null)}
-      onOpen={props.onOpen}
+      items={(page) => page.videos}
+      list={(found, onEnd, top, footer) => (
+        <VideoGrid
+          videos={found().filter((v) => v.kind !== "channel")}
+          onOpen={props.onOpen}
+          onEnd={onEnd}
+          header={
+            <View>
+              {top}
+              <Each of={found().filter((v) => v.kind === "channel")} key={(c: VideoSummary) => c.id}>
+                {(c) => <ChannelRow result={c()} />}
+              </Each>
+            </View>
+          }
+          footer={footer}
+        />
+      )}
       header={header}
       empty={<Notice icon="magnifyingGlass" title={tr("Nothing found")} detail={tr("Try other keywords.")} />}
     />

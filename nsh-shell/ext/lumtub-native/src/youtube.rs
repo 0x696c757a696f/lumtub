@@ -314,7 +314,7 @@ impl YouTube {
         .await
     }
 
-    /// Results for `query` narrowed to `kind` (`videos`, `live`, else all)
+    /// Results for `query` narrowed to `kind` (`videos`, `live`, `shorts`, `channels`, `playlists`, else all)
     /// from `date` (`hour`, `today`, `week`, `month`, `year`, else any
     /// time), `duration` (`short`, `medium`, `long`, else any) and ordered
     /// by `sort` (`date`, `views`, `rating`, else relevance), or the page
@@ -340,6 +340,9 @@ impl YouTube {
             kind: match kind.as_str() {
                 "videos" => 1,
                 "live" => 2,
+                "shorts" => 3,
+                "channels" => 4,
+                "playlists" => 5,
                 _ => 0,
             },
             sort: match sort.as_str() {

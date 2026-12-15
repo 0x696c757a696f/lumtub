@@ -235,6 +235,40 @@ function Avatar(props: { channel: ChannelSummary; size: number }) {
   );
 }
 
+/** A channel in search results (`ChannelResultTile`): its picture, name,
+ * handle and subscribers, and Follow. */
+export function ChannelRow(props: { result: VideoSummary }) {
+  const channel = (): ChannelSummary => ({
+    id: props.result.channelId,
+    name: props.result.title,
+    avatar: props.result.thumbnail,
+    subscribers: props.result.count,
+  });
+  const meta = () => [props.result.channel, props.result.count ? tr("{0} subscribers", props.result.count) : ""].filter((part) => part).join(" · ");
+  return (
+    <View class="bg-card border border-border rounded-(--radius-lg)" style={{ flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.md, marginBottom: space.sm }}>
+      <BaseButton
+        accessibilityLabel={[props.result.title, meta()].filter((part) => part).join(", ")}
+        onPress={() => openChannel(channel())}
+        style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.lg }}
+      >
+        <Avatar channel={channel()} size={60} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", numberOfLines: 1 }}>
+            {props.result.title || tr("YouTube channels")}
+          </Text>
+          <If when={meta()}>
+            <Text class="text-muted-foreground" style={{ fontSize: type.caption, numberOfLines: 1 }}>
+              {meta()}
+            </Text>
+          </If>
+        </View>
+      </BaseButton>
+      <FollowButton channel={channel()} />
+    </View>
+  );
+}
+
 /** One channel in the rail or the row: its picture ringed when chosen, or
  * red with a Live tag while it streams (`_StripItem`). */
 function StripItem(props: { label: string; width: number; selected: boolean; live?: boolean; picture: JSX.Element; onPress: () => void }) {

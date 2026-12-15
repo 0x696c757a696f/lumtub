@@ -140,6 +140,29 @@ test("picture, sound and download settings are chosen and kept", async () => {
   expect(app.shows("text:Start all videos from the beginning")).toBe(true);
 });
 
+test("quality and decoding settings reach the playback rules and are kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Quality & decoding]");
+  await app.press("role:combobox[Playback strategy]");
+  await app.waitFor("role:option[Low resource use first]");
+  await app.press("role:option[Low resource use first]");
+  await app.waitFor("text:Low resource use first: Uses hardware decoding wherever possible to lower CPU use");
+  await app.press("role:switch[Disable AV1]");
+  await app.press("role:switch[Enable hardware decoding]");
+  await app.waitFor("text:Hardware decoding off");
+  await app.press("role:tab[Sound]");
+  await app.press("role:combobox[Default audio quality]");
+  await app.waitFor("role:option[Data saver (≤64 kbps)]");
+  await app.press("role:option[Data saver (≤64 kbps)]");
+  await app.waitFor("text:Current: Data saver (≤64 kbps)");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.strategy).toBe("lowResource");
+  expect(kept.disabledCodecs).toEqual(["av1"]);
+  expect(kept.hwdec).toBe("no");
+  expect(kept.audioQuality).toBe("low");
+});
+
 test("the controls group sets how long the controls stay and how far keys seek", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

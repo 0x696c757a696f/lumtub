@@ -193,6 +193,7 @@ pub(crate) fn settings(width: u32, height: u32, chosen: u32) -> Settings {
         },
         ..Settings::default()
     };
+    crate::formats::apply(&mut settings);
     settings.max_height = if chosen > 0 {
         chosen
     } else {

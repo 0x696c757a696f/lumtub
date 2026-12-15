@@ -7,6 +7,17 @@ import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
+  AUDIO_QUALITIES,
+  audioQuality,
+  CODECS,
+  DECODERS,
+  disabledCodecs,
+  HDR_CHOICES,
+  hdr,
+  hwdec,
+  STRATEGIES,
+  strategy,
+  useFormats,
   controlsHide,
   deband,
   defaultQuality,
@@ -379,6 +390,15 @@ function entries(id: string): Entry[] {
             </SettingRow>
           ),
         },
+        {
+          title: tr("Default audio quality"),
+          words: tr("audio bitrate data saver"),
+          row: () => (
+            <SettingRow icon="musicNotes" title={tr("Default audio quality")} subtitle={tr("Current: {0}", tr(AUDIO_QUALITIES.find((a) => a.id === audioQuality())?.name ?? "Highest"))}>
+              <Picker label={tr("Default audio quality")} searchLabel={tr("Search")} icon="musicNotes" items={AUDIO_QUALITIES.map((a) => ({ value: a.id, title: tr(a.name) }))} value={audioQuality()} onChange={(v) => useFormats({ audio: v })} />
+            </SettingRow>
+          ),
+        },
       ];
     case "picture":
       return [
@@ -664,6 +684,75 @@ function entries(id: string): Entry[] {
           row: () => (
             <SettingRow icon="sealCheck" title={tr("Default quality")} subtitle={tr("Current: {0}", qualityLabel(defaultQuality()))}>
               <Picker label={tr("Default quality")} searchLabel={tr("Search")} icon="sealCheck" items={QUALITY_HEIGHTS.map((h) => ({ value: String(h), title: qualityLabel(h) }))} value={String(defaultQuality())} onChange={(v) => useDefaultQuality(Number(v))} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Playback strategy"),
+          words: tr("video format codec H.264 VP9 AV1 smart auto quality first low resource"),
+          row: () => {
+            const now = () => STRATEGIES.find((s) => s.id === strategy()) ?? STRATEGIES[0];
+            return (
+              <SettingRow icon="filmStrip" title={tr("Playback strategy")} subtitle={tr("{0}: {1}", tr(now().name), tr(now().detail))}>
+                <Picker label={tr("Playback strategy")} searchLabel={tr("Search")} icon="filmStrip" items={STRATEGIES.map((s) => ({ value: s.id, title: tr(s.name) }))} value={strategy()} onChange={(v) => useFormats({ strategy: v })} />
+              </SettingRow>
+            );
+          },
+        },
+        ...CODECS.map((codec) => ({
+          title: tr("Disable {0}", codec.name),
+          words: tr("video format disable video codecs"),
+          row: () => (
+            <SwitchRow
+              icon="prohibit"
+              title={tr("Disable {0}", codec.name)}
+              checked={disabledCodecs().includes(codec.id)}
+              onChange={(on) => useFormats({ disabled: on ? [...disabledCodecs(), codec.id] : disabledCodecs().filter((c) => c !== codec.id) })}
+            />
+          ),
+        })),
+        {
+          title: tr("HDR videos"),
+          words: tr("HDR tone mapping standard range SDR"),
+          row: () => {
+            const now = () => HDR_CHOICES.find((h) => h.id === hdr()) ?? HDR_CHOICES[0];
+            return (
+              <SettingRow icon="sun" title={tr("HDR videos")} subtitle={tr("{0}: {1}", tr(now().name), tr(now().detail))}>
+                <Picker label={tr("HDR videos")} searchLabel={tr("Search")} icon="sun" items={HDR_CHOICES.map((h) => ({ value: h.id, title: tr(h.name) }))} value={hdr()} onChange={(v) => useFormats({ hdr: v })} />
+              </SettingRow>
+            );
+          },
+        },
+        {
+          title: tr("Enable hardware decoding"),
+          words: tr("Hardware decoding hwdec"),
+          row: () => (
+            <SwitchRow
+              icon="cpu"
+              title={tr("Enable hardware decoding")}
+              subtitle={tr("Plays video with lower power use. Turn off if playback freezes.")}
+              checked={hwdec() !== "no"}
+              onChange={(on) => usePlayback({ hwdec: on ? "auto-safe" : "no" })}
+            />
+          ),
+        },
+        {
+          title: tr("Hardware decoding mode"),
+          words: "hwdec D3D11VA D3D12VA DXVA2 NVDEC Vulkan AMF QSV VA-API VideoToolbox",
+          row: () => (
+            <SettingRow
+              icon="circuitry"
+              title={tr("Hardware decoding mode")}
+              subtitle={hwdec() === "no" ? tr("Hardware decoding off") : tr("Current: {0} (this is mpv's --hwdec, tried in order)", hwdec())}
+            >
+              <Picker
+                label={tr("Hardware decoding mode")}
+                searchLabel={tr("Search")}
+                icon="circuitry"
+                items={DECODERS.filter((d) => d.id !== "no").map((d) => ({ value: d.id, title: tr(d.name) }))}
+                value={hwdec() === "no" ? "auto-safe" : hwdec()}
+                onChange={(v) => usePlayback({ hwdec: v })}
+              />
             </SettingRow>
           ),
         },

@@ -2,8 +2,8 @@
 // keeps them (lib/player_settings.dart): the default speed and quality, the
 // subtitles turned on at start and their language, and the proxy. The proxy
 // is handed to the Rust side (Network.setProxy) at start and on each change.
-import { type Signal, signal, Storage } from "nsh";
-import { Network, Playback } from "lumtub-native";
+import { platform, type Signal, signal, Storage } from "nsh";
+import { Formats, Network, Playback } from "lumtub-native";
 
 /** Speeds offered (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -23,6 +23,78 @@ export const NORMALIZATIONS = ["", "dynaudnorm=g=5:f=250:r=0.9:p=0.5", "loudnorm
 export const PLAY_ORDERS = ["pause", "singleCycle", "autoPlayRelated"] as const;
 export type PlayOrder = (typeof PLAY_ORDERS)[number];
 
+/** The playback strategies (`PlaybackStrategy`), with what each does. */
+export const STRATEGIES = [
+  { id: "auto", name: "Smart auto (recommended)", detail: "Chosen automatically from hardware decoding support and video quality" },
+  { id: "quality", name: "Quality first", detail: "Prefers resolution, frame rate and quality; software decoding allowed" },
+  { id: "lowResource", name: "Low resource use first", detail: "Uses hardware decoding wherever possible to lower CPU use" },
+] as const;
+/** The codecs that may be turned off, with their names (`VideoCodec`);
+ * H.264 stays on, as nothing here verified VP9 or AV1 in hardware. */
+export const CODECS = [
+  { id: "av1", name: "AV1" },
+  { id: "vp9", name: "VP9" },
+  { id: "vp8", name: "VP8" },
+] as const;
+/** Audio qualities (`AudioQuality`). */
+export const AUDIO_QUALITIES = [
+  { id: "best", name: "Highest" },
+  { id: "medium", name: "Medium (≤128 kbps)" },
+  { id: "low", name: "Data saver (≤64 kbps)" },
+] as const;
+/** HDR choices (`HdrPreference`). */
+export const HDR_CHOICES = [
+  { id: "auto", name: "Automatic", detail: "Standard range version; HDR with Quality first or on a screen that shows HDR" },
+  { id: "sdr", name: "Standard range version", detail: "Plays the version YouTube made for normal screens; less decoding work" },
+  { id: "hdr", name: "HDR version", detail: "Tone mapped to this screen; 10-bit decoding uses more power" },
+] as const;
+/** mpv's hardware decoders offered here (`hwdecChoicesFor`), software
+ * first and the default second; names as the Flutter app gives them. */
+export const DECODERS: { id: string; name: string }[] = (() => {
+  const common = [
+    { id: "no", name: "Software decoding" },
+    { id: "auto-safe", name: "Best stable hardware decoder (default)" },
+    { id: "auto", name: "Any available hardware decoder" },
+    { id: "auto-copy", name: "Best hardware decoder with copy-back" },
+  ];
+  const os = platform.os;
+  if (os === "windows") {
+    return [
+      ...common,
+      { id: "d3d12va", name: "DirectX 12 (Windows 10 and later, zero-copy)" },
+      { id: "d3d12va-copy", name: "DirectX 12 (copy-back)" },
+      { id: "d3d11va", name: "DirectX 11 (Windows 8 and later, zero-copy)" },
+      { id: "d3d11va-copy", name: "DirectX 11 (copy-back)" },
+      { id: "dxva2", name: "DXVA2 (Windows 7 and later, zero-copy)" },
+      { id: "dxva2-copy", name: "DXVA2 (copy-back)" },
+      { id: "nvdec", name: "NVDEC (NVIDIA only, zero-copy)" },
+      { id: "nvdec-copy", name: "NVDEC (NVIDIA only, copy-back)" },
+      { id: "vulkan", name: "Vulkan (experimental, zero-copy)" },
+      { id: "vulkan-copy", name: "Vulkan (experimental, copy-back)" },
+      { id: "cuda", name: "CUDA (NVIDIA only, legacy, zero-copy)" },
+      { id: "cuda-copy", name: "CUDA (NVIDIA only, legacy, copy-back)" },
+      { id: "amf", name: "AMF (AMD only, zero-copy)" },
+      { id: "amf-copy", name: "AMF (AMD only, copy-back)" },
+      { id: "qsv", name: "Quick Sync Video (Intel only, zero-copy)" },
+      { id: "qsv-copy", name: "Quick Sync Video (Intel only, copy-back)" },
+    ];
+  }
+  if (os === "macos") {
+    return [...common, { id: "videotoolbox", name: "VideoToolbox (zero-copy)" }, { id: "videotoolbox-copy", name: "VideoToolbox (copy-back)" }];
+  }
+  return [
+    ...common,
+    { id: "vaapi", name: "VA-API (Intel, AMD, zero-copy)" },
+    { id: "vaapi-copy", name: "VA-API (copy-back)" },
+    { id: "nvdec", name: "NVDEC (NVIDIA only, zero-copy)" },
+    { id: "nvdec-copy", name: "NVDEC (NVIDIA only, copy-back)" },
+    { id: "vulkan", name: "Vulkan (experimental, zero-copy)" },
+    { id: "vulkan-copy", name: "Vulkan (experimental, copy-back)" },
+    { id: "cuda", name: "CUDA (NVIDIA only, legacy, zero-copy)" },
+    { id: "cuda-copy", name: "CUDA (NVIDIA only, legacy, copy-back)" },
+  ];
+})();
+
 export const defaultSpeed = signal(1);
 export const defaultQuality = signal(0);
 /** Subtitles turned on when a video starts. */
@@ -32,6 +104,12 @@ export const subtitleLanguage = signal("interface");
 export const proxyMode = signal<ProxyMode>("system");
 /** The address typed in for the manual proxy. */
 export const proxyAddress = signal("");
+export const strategy = signal<string>("auto");
+export const disabledCodecs = signal<string[]>([]);
+export const audioQuality = signal<string>("best");
+export const hdr = signal<string>("auto");
+/** mpv's `--hwdec`: "no" for software decoding. */
+export const hwdec = signal("auto-safe");
 export const scale = signal<string>(SCALES[0]);
 export const deband = signal(false);
 export const normalization = signal<string>(NORMALIZATIONS[0]);
@@ -93,6 +171,11 @@ interface Kept {
   subtitleLanguage?: string;
   proxyMode?: ProxyMode;
   proxyAddress?: string;
+  strategy?: string;
+  disabledCodecs?: unknown;
+  audioQuality?: string;
+  hdr?: string;
+  hwdec?: string;
   scale?: string;
   deband?: boolean;
   audioFilter?: string;
@@ -123,6 +206,11 @@ function save(): void {
     subtitleLanguage: subtitleLanguage(),
     proxyMode: proxyMode(),
     proxyAddress: proxyAddress(),
+    strategy: strategy(),
+    disabledCodecs: disabledCodecs(),
+    audioQuality: audioQuality(),
+    hdr: hdr(),
+    hwdec: hwdec(),
     scale: scale(),
     deband: deband(),
     audioFilter: normalization(),
@@ -163,6 +251,12 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.subtitleLanguage === "string" && kept.subtitleLanguage.length <= 16) subtitleLanguage.set(kept.subtitleLanguage);
   if (kept.proxyMode === "system" || kept.proxyMode === "none" || kept.proxyMode === "manual") proxyMode.set(kept.proxyMode);
   if (typeof kept.proxyAddress === "string" && kept.proxyAddress.length <= 300) proxyAddress.set(kept.proxyAddress);
+  const ids = (list: readonly { id: string }[]) => list.map((item) => item.id);
+  if (ids(STRATEGIES).includes(kept.strategy ?? "")) strategy.set(kept.strategy!);
+  if (Array.isArray(kept.disabledCodecs)) disabledCodecs.set(ids(CODECS).filter((c) => (kept.disabledCodecs as unknown[]).includes(c)));
+  if (ids(AUDIO_QUALITIES).includes(kept.audioQuality ?? "")) audioQuality.set(kept.audioQuality!);
+  if (ids(HDR_CHOICES).includes(kept.hdr ?? "")) hdr.set(kept.hdr!);
+  if (ids(DECODERS).includes(kept.hwdec ?? "")) hwdec.set(kept.hwdec!);
   if ((SCALES as readonly string[]).includes(kept.scale ?? "")) scale.set(kept.scale!);
   if (typeof kept.deband === "boolean") deband.set(kept.deband);
   if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? "-")) normalization.set(kept.audioFilter!);
@@ -186,7 +280,8 @@ export async function startPreferences(): Promise<void> {
   }
   if (typeof kept.returnDislike === "boolean") showDislikes.set(kept.returnDislike);
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
-  Playback.set(scale(), deband(), normalization());
+  Playback.set(hwdec(), scale(), deband(), normalization());
+  Formats.set(strategy(), disabledCodecs(), audioQuality(), hdr());
 }
 
 /** Whether [value] is a whole number from [min] to [max]. */
@@ -232,12 +327,24 @@ export function useVolumeStep(percent: number): void {
 }
 
 /** Uses the picture and sound settings from the next video on. */
-export function usePlayback(change: { scale?: string; deband?: boolean; normalization?: string }): void {
-  const next = { scale: change.scale ?? scale(), deband: change.deband ?? deband(), normalization: change.normalization ?? normalization() };
-  if (!Playback.set(next.scale, next.deband, next.normalization)) return;
+export function usePlayback(change: { hwdec?: string; scale?: string; deband?: boolean; normalization?: string }): void {
+  const next = { hwdec: change.hwdec ?? hwdec(), scale: change.scale ?? scale(), deband: change.deband ?? deband(), normalization: change.normalization ?? normalization() };
+  if (!Playback.set(next.hwdec, next.scale, next.deband, next.normalization)) return;
+  hwdec.set(next.hwdec);
   scale.set(next.scale);
   deband.set(next.deband);
   normalization.set(next.normalization);
+  save();
+}
+
+/** Uses the format choices from the next video on. */
+export function useFormats(change: { strategy?: string; disabled?: string[]; audio?: string; hdr?: string }): void {
+  const next = { strategy: change.strategy ?? strategy(), disabled: change.disabled ?? disabledCodecs(), audio: change.audio ?? audioQuality(), hdr: change.hdr ?? hdr() };
+  if (!Formats.set(next.strategy, next.disabled, next.audio, next.hdr)) return;
+  strategy.set(next.strategy);
+  disabledCodecs.set(next.disabled);
+  audioQuality.set(next.audio);
+  hdr.set(next.hdr);
   save();
 }
 

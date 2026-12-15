@@ -5,7 +5,7 @@ import { YouTube, type Playable, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { playerLayout } from "../app/nav";
 import { Button, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
-import { SIDE_PANEL, UpNext, VideoDetails, WIDE } from "./watch-details";
+import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 
 /** The player's states (REQUIREMENTS.md section 2). */
 type PlayerState = "idle" | "loading" | "buffering" | "playing" | "paused" | "seeking" | "ended" | "error";
@@ -54,7 +54,8 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
   const thumbnail = () => ("video" in props.target ? props.target.video.thumbnail : "");
   const wide = () => width() >= WIDE && playerLayout() === "normal";
   const upNext = (header?: JSX.Element) => (
-    <UpNext
+    <WatchPanel
+      id={id()}
       related={details()?.related ?? []}
       loading={details.loading()}
       error={details.error()}

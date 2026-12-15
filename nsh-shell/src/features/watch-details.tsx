@@ -1,7 +1,9 @@
 import { type JSX, List, signal, Text, View } from "nsh";
 import type { VideoSummary, WatchDetails } from "lumtub-native";
 import { tr, trMessage } from "../app/l10n";
+import { Button as BaseButton } from "nsh/base";
 import { Button, Spinner, space, type, VideoRow } from "../ui";
+import { Comments } from "./comments";
 
 /** The side panel's width beside the video in a wide window
  * (lib/ui/pages/watch_page.dart `_sidePanelWidth`). */
@@ -109,5 +111,53 @@ export function UpNext(props: {
     >
       {(video) => <VideoRow video={video()} onOpen={props.onOpen} />}
     </List>
+  );
+}
+
+/** The tabs beside or under the video (lib/ui/pages/watch_page.dart
+ * `_SidePanel`): what plays next, and the comments when the video is one
+ * of YouTube's. [header] goes above the tabs in the same scrolling list. */
+export function WatchPanel(props: {
+  id: string;
+  related: VideoSummary[];
+  loading: boolean;
+  error?: unknown;
+  onOpen: (video: VideoSummary) => void;
+  onRetry: () => void;
+  header?: JSX.Element;
+}) {
+  type Tab = { id: "next" | "comments"; label: string };
+  const tab = signal<Tab["id"]>("next");
+  const tabs = (): Tab[] => [
+    { id: "next", label: tr("Up next") },
+    ...(props.id ? [{ id: "comments" as const, label: tr("Comments") }] : []),
+  ];
+  const bar = (
+    <View>
+      {props.header}
+      <View role="tablist" class="border-b border-border" style={{ flexDirection: "row", paddingHorizontal: space.md, gap: space.xs }}>
+        <Each of={tabs()} key={(t: Tab) => t.id}>
+          {(entry) => (
+            <BaseButton
+              role="tab"
+              accessibilityLabel={entry().label}
+              selected={tab() === entry().id}
+              onPress={() => tab.set(entry().id)}
+              class="rounded-(--radius) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              style={{ paddingHorizontal: space.md, paddingVertical: space.sm }}
+            >
+              <Text class={tab() === entry().id ? "text-foreground" : "text-muted-foreground"} style={{ fontSize: type.body, fontWeight: tab() === entry().id ? "600" : "400" }}>
+                {entry().label}
+              </Text>
+            </BaseButton>
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+  return (
+    <If when={tab() === "comments" && props.id} else={<UpNext related={props.related} loading={props.loading} error={props.error} onOpen={props.onOpen} onRetry={props.onRetry} header={bar} />}>
+      <Comments id={props.id} header={bar} />
+    </If>
   );
 }

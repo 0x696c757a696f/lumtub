@@ -54,5 +54,6 @@ test("the speed menu offers the app's speeds", async () => {
 test("what plays next has its place on the page", async () => {
   const app = await open("../App.tsx", desktop);
   await app.waitFor("label:Play (Space)");
-  expect(app.shows("text:Up next")).toBe(true);
+  expect(app.shows("role:tab[Up next]")).toBe(true);
+  expect(app.shows("role:tab[Comments]")).toBe(false);
 });

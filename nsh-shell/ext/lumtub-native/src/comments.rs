@@ -1,0 +1,194 @@
+//! The comments under a video, as the website loads them (and as
+//! lib/youtube_comments.dart asks for them, signed out): the comment
+//! section's token, the page of its header with the sort orders' tokens,
+//! then pages of comments, read by the core (`lumtub_core::comments::page`).
+
+use lumtub_core::comments;
+use nsh_core::prelude::*;
+use serde_json::{Value, json};
+
+use crate::search;
+
+/// The most comments one page keeps (YouTube sends about 20).
+const MAX_COMMENTS: usize = 100;
+/// The longest comment kept, in characters; YouTube's own limit is 10 000.
+const MAX_TEXT: usize = 10_000;
+/// The longest name, date or count kept, in characters.
+const MAX_SHORT: usize = 300;
+/// The longest continuation token taken from the page.
+pub(crate) const MAX_TOKEN: usize = 4096;
+
+/// A comment as the list shows it.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct CommentRow {
+    pub id: String,
+    pub author: String,
+    pub text: String,
+    /// The author's picture; empty when the answer has none.
+    pub avatar: String,
+    /// When it was written, as YouTube wrote it ("3 days ago").
+    pub published: String,
+    /// Likes in short ("1.2K"); empty for none.
+    pub likes: String,
+    pub replies: f64,
+    /// The token for its replies; none without replies.
+    pub replies_token: Option<String>,
+    pub pinned: bool,
+    /// Hearted by the video's creator.
+    pub hearted: bool,
+    /// Written by the video's creator.
+    pub by_uploader: bool,
+}
+
+/// One page of comments.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct CommentPage {
+    pub comments: Vec<CommentRow>,
+    /// The token for the next page; none on the last.
+    pub continuation: Option<String>,
+    /// How many comments the video has, as YouTube wrote it; empty when
+    /// unsaid.
+    pub count: String,
+}
+
+/// [data] in standard base64 with padding.
+fn base64(data: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    for chunk in data.chunks(3) {
+        let bytes = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
+        let n = (u32::from(bytes[0]) << 16) | (u32::from(bytes[1]) << 8) | u32::from(bytes[2]);
+        for (i, shift) in [18, 12, 6, 0].into_iter().enumerate() {
+            out.push(if i <= chunk.len() {
+                char::from(ALPHABET[(n >> shift & 63) as usize])
+            } else {
+                '='
+            });
+        }
+    }
+    out
+}
+
+/// The token of video [id]'s comment section, built as yt-dlp's
+/// `_generate_comment_continuation` does (`videoSectionToken` in
+/// lib/youtube_comments.dart). [id] was checked to be a video id.
+pub(crate) fn section_token(id: &str) -> String {
+    let text =
+        format!("\x12\r\x12\x0b{id}\x18\x062'\"\x11\"\x0b{id}0\x00x\x020\x00B\x10comments-section");
+    base64(text.as_bytes())
+}
+
+/// The `/next` request for the page after [token], in the interface
+/// language [hl].
+pub(crate) fn request(token: &str, hl: &str) -> Value {
+    json!({
+        "context": {"client": {
+            "clientName": "WEB",
+            "clientVersion": search::CLIENT_VERSION,
+            "hl": hl,
+        }},
+        "continuation": token,
+    })
+}
+
+fn cut(text: &str, most: usize) -> String {
+    text.chars().take(most).collect()
+}
+
+fn token(token: Option<String>) -> Option<String> {
+    token.filter(|t| !t.is_empty() && t.len() <= MAX_TOKEN)
+}
+
+/// The rows in a read page.
+fn rows(page: comments::Page) -> CommentPage {
+    let comments = page
+        .comments
+        .into_iter()
+        .take(MAX_COMMENTS)
+        .map(|c| CommentRow {
+            id: cut(&c.id, MAX_SHORT),
+            author: cut(&c.author, MAX_SHORT),
+            text: cut(&c.text, MAX_TEXT),
+            avatar: c
+                .avatar
+                .filter(|a| a.starts_with("https://") && a.len() <= MAX_TOKEN)
+                .unwrap_or_default(),
+            published: cut(&c.published, MAX_SHORT),
+            likes: cut(&c.likes, MAX_SHORT),
+            replies: c.reply_count.max(0) as f64,
+            replies_token: token(c.replies_token),
+            pinned: c.pinned,
+            hearted: c.hearted,
+            by_uploader: c.by_uploader,
+        })
+        .collect();
+    CommentPage {
+        comments,
+        continuation: token(page.continuation),
+        count: cut(&page.count, MAX_SHORT),
+    }
+}
+
+/// The section's header page [header] read: its sort order's token
+/// (newest first when [newest], else top comments) and its count.
+pub(crate) fn sorted(header: &Value, newest: bool) -> (Option<String>, String) {
+    let page = comments::page(header);
+    let pick = if newest {
+        page.newest_token.or(page.top_token)
+    } else {
+        page.top_token
+    };
+    (token(pick), cut(&page.count, MAX_SHORT))
+}
+
+/// The comments in YouTube's answer [answer]; [count] stands in for a page
+/// that does not say its own.
+pub(crate) fn read(answer: &Value, count: &str) -> CommentPage {
+    let mut page = rows(comments::page(answer));
+    if page.count.is_empty() {
+        page.count = count.to_owned();
+    }
+    page
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base64_matches_the_standard() {
+        assert_eq!(base64(b""), "");
+        assert_eq!(base64(b"f"), "Zg==");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"foo"), "Zm9v");
+        assert_eq!(base64(b"foobar"), "Zm9vYmFy");
+    }
+
+    #[test]
+    fn the_section_token_is_the_websites() {
+        assert_eq!(
+            section_token("dQw4w9WgXcQ"),
+            "Eg0SC2RRdzR3OVdnWGNRGAYyJyIRIgtkUXc0dzlXZ1hjUTAAeAIwAEIQY29tbWVudHMtc2VjdGlvbg=="
+        );
+    }
+
+    #[test]
+    fn an_empty_answer_has_no_comments() {
+        let page = read(&json!({}), "12");
+        assert!(page.comments.is_empty());
+        assert_eq!(page.continuation, None);
+        assert_eq!(page.count, "12");
+        assert_eq!(sorted(&json!({}), true), (None, String::new()));
+    }
+
+    #[test]
+    fn a_long_token_is_dropped() {
+        assert_eq!(token(Some("x".repeat(MAX_TOKEN + 1))), None);
+        assert_eq!(token(Some(String::new())), None);
+        assert_eq!(token(Some("abc".into())).as_deref(), Some("abc"));
+    }
+}

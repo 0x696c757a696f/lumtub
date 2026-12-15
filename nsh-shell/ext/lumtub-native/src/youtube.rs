@@ -11,6 +11,7 @@ use nsh_core::prelude::*;
 use serde_json::Value;
 use tokio::task::AbortHandle;
 
+use crate::comments::{self, CommentPage};
 use crate::details::{self, WatchDetails};
 use crate::search::{self, MAX_QUERY, SearchPage};
 use crate::stream::{self, Playable};
@@ -229,6 +230,54 @@ impl YouTube {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs());
             Ok(details::read(&answer, &id, &language, now))
+        })
+        .await
+    }
+
+    /// The first page of comments under video `id`, top comments first or
+    /// the newest when `newest`, in the interface language `language`.
+    pub async fn comments(
+        id: String,
+        newest: bool,
+        language: String,
+    ) -> Result<CommentPage, String> {
+        if !search::is_video_id(&id) {
+            return Err(message("That is not a YouTube video.", &[]));
+        }
+        let language = short_tag(language);
+        on_core(async move {
+            let section = comments::request(&comments::section_token(&id), &language);
+            let header = innertube("next", &web_headers(), &section).await?;
+            let (token, count) = comments::sorted(&header, newest);
+            let Some(token) = token else {
+                return Ok(comments::read(&header, &count));
+            };
+            let page = innertube(
+                "next",
+                &web_headers(),
+                &comments::request(&token, &language),
+            )
+            .await?;
+            Ok(comments::read(&page, &count))
+        })
+        .await
+    }
+
+    /// The page of comments after `token`, or the replies a comment's
+    /// `repliesToken` names.
+    pub async fn more_comments(token: String, language: String) -> Result<CommentPage, String> {
+        if token.is_empty() || token.len() > comments::MAX_TOKEN {
+            return Err(message("Nothing came back.", &[]));
+        }
+        let language = short_tag(language);
+        on_core(async move {
+            let page = innertube(
+                "next",
+                &web_headers(),
+                &comments::request(&token, &language),
+            )
+            .await?;
+            Ok(comments::read(&page, ""))
         })
         .await
     }

@@ -203,6 +203,14 @@ export const focusHome = signal(false);
 /** The watch page shows what plays next and the comments. */
 export const showRelated = signal(true);
 export const showComments = signal(true);
+/** A video starts playing as soon as it opens. */
+export const autoPlay = signal(true);
+/** Full screen when a video starts playing, and left when it ends with
+ * nothing next. */
+export const autoFullscreen = signal(false);
+export const exitFullscreenOnEnd = signal(false);
+/** The watch page shows the whole description at first. */
+export const expandDescription = signal(false);
 /** Where each video stopped is remembered (Privacy settings). */
 export const recordProgress = signal(true);
 /** An unfinished video opens where it stopped. */
@@ -235,6 +243,10 @@ interface Kept {
   audioFilter?: string;
   defaultVolume?: number;
   playOrder?: string;
+  autoPlay?: boolean;
+  autoFullscreen?: boolean;
+  exitFullscreenOnEnd?: boolean;
+  expandDescription?: boolean;
   recordProgress?: boolean;
   resumePlayback?: boolean;
   controlsHideSeconds?: number;
@@ -278,6 +290,10 @@ function save(): void {
     audioFilter: normalization(),
     defaultVolume: defaultVolume(),
     playOrder: playOrder(),
+    autoPlay: autoPlay(),
+    autoFullscreen: autoFullscreen(),
+    exitFullscreenOnEnd: exitFullscreenOnEnd(),
+    expandDescription: expandDescription(),
     recordProgress: recordProgress(),
     resumePlayback: resumePlayback(),
     controlsHideSeconds: controlsHide(),
@@ -334,6 +350,10 @@ export async function startPreferences(): Promise<void> {
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
   if (typeof kept.recordProgress === "boolean") recordProgress.set(kept.recordProgress);
   if (typeof kept.resumePlayback === "boolean") resumePlayback.set(kept.resumePlayback);
+  if (typeof kept.autoPlay === "boolean") autoPlay.set(kept.autoPlay);
+  if (typeof kept.autoFullscreen === "boolean") autoFullscreen.set(kept.autoFullscreen);
+  if (typeof kept.exitFullscreenOnEnd === "boolean") exitFullscreenOnEnd.set(kept.exitFullscreenOnEnd);
+  if (typeof kept.expandDescription === "boolean") expandDescription.set(kept.expandDescription);
   if (typeof kept.controlsHideSeconds === "number" && HIDE_TIMES.includes(kept.controlsHideSeconds)) controlsHide.set(kept.controlsHideSeconds);
   if (typeof kept.keyboardShortcuts === "boolean") keyboardControls.set(kept.keyboardShortcuts);
   if (whole(kept.seekSeconds, 1, 30)) seekSeconds.set(kept.seekSeconds);

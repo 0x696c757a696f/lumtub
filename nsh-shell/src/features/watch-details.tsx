@@ -1,7 +1,7 @@
 import { Image, type JSX, List, resource, Scroll, signal, Text, View } from "nsh";
 import { Extras, type VideoSummary, type WatchDetails } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
-import { showComments, showDislikes, showRelated } from "../app/preferences";
+import { expandDescription, showComments, showDislikes, showRelated } from "../app/preferences";
 import { Button as BaseButton, Menu } from "nsh/base";
 import { Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow } from "../ui";
 import { SaveItems } from "./playlists";
@@ -27,7 +27,7 @@ function day(seconds: number): string {
 /** Under the picture: the title, the channel, views, likes and day, and the
  * description folded to a few lines (lib/ui/pages/watch_page.dart `_Details`). */
 export function VideoDetails(props: { title: string; channel: string; details?: WatchDetails; video?: VideoSummary }) {
-  const open = signal(false);
+  const open = signal(expandDescription());
   // Return YouTube Dislike's estimate, asked only with Settings' switch on.
   const dislikes = resource(
     () => (showDislikes() && props.video ? `${props.video.id} ${language()}` : ""),

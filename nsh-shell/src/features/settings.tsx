@@ -7,6 +7,10 @@ import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
+  autoFullscreen,
+  autoPlay,
+  exitFullscreenOnEnd,
+  expandDescription,
   CACHE_SIZES,
   CACHE_TIMES,
   cacheMemoryMb,
@@ -389,6 +393,24 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Playback order")} searchLabel={tr("Search")} icon="repeat" items={PLAY_ORDERS.map((o) => ({ value: o, title: playOrderNames()[o] }))} value={playOrder()} onChange={(v) => usePlayOrder(v as PlayOrder)} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Autoplay"),
+          row: () => <SwitchRow icon="playCircle" title={tr("Autoplay")} subtitle={tr("Start playing as soon as a video opens")} checked={autoPlay()} onChange={(on) => useSwitch(autoPlay, on)} />,
+        },
+        {
+          title: tr("Auto fullscreen"),
+          row: () => <SwitchRow icon="cornersOut" title={tr("Auto fullscreen")} subtitle={tr("Go fullscreen when a video starts playing")} checked={autoFullscreen()} onChange={(on) => useSwitch(autoFullscreen, on)} />,
+        },
+        {
+          title: tr("Exit fullscreen automatically"),
+          row: () => (
+            <SwitchRow icon="cornersIn" title={tr("Exit fullscreen automatically")} subtitle={tr("Exit fullscreen when a video ends and nothing is next")} checked={exitFullscreenOnEnd()} onChange={(on) => useSwitch(exitFullscreenOnEnd, on)} />
+          ),
+        },
+        {
+          title: tr("Expand video description by default"),
+          row: () => <SwitchRow icon="textAlignLeft" title={tr("Expand video description by default")} checked={expandDescription()} onChange={(on) => useSwitch(expandDescription, on)} />,
         },
       ];
     case "sound":

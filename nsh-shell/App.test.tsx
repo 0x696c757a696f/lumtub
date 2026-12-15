@@ -182,6 +182,18 @@ test("the rail, the card width and the start page are set and kept", async () =>
   await again.waitUntil(() => again.accessibility("role:tab[Explore]")?.selected === true);
 });
 
+test("autoplay, fullscreen and description switches are kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Playback settings]");
+  await app.press("role:switch[Autoplay]");
+  await app.press("role:switch[Auto fullscreen]");
+  await app.press("role:switch[Exit fullscreen automatically]");
+  await app.press("role:switch[Expand video description by default]");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.autoPlay, kept.autoFullscreen, kept.exitFullscreenOnEnd, kept.expandDescription]).toEqual([false, true, true, true]);
+});
+
 test("picture, sound and download settings are chosen and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

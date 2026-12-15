@@ -5,6 +5,9 @@ import { Extras, Languages, Subtitles, YouTube, type Playable, type Subtitle, ty
 import { language, tr, trMessage } from "../app/l10n";
 import { playerLayout } from "../app/nav";
 import {
+  autoFullscreen,
+  autoPlay,
+  exitFullscreenOnEnd,
   controlsHide,
   defaultQuality,
   defaultSpeed,
@@ -304,10 +307,18 @@ function Playing(props: {
           thumbnail={props.thumbnail}
           accessibilityLabel={props.title}
           onState={(e) => {
-            if (e.state === "ended" && state() !== "ended") props.onEnded(length());
+            if (e.state === "ended" && state() !== "ended") {
+              const goesOn = playOrder() === "singleCycle" || playOrder() === "autoPlayRelated";
+              if (exitFullscreenOnEnd() && !goesOn && win.state()?.mode === "fullScreen") fullScreen();
+              props.onEnded(length());
+            }
             state.set(e.state);
             if (e.state === "playing" && !started) {
               started = true;
+              // Settings' Autoplay off: the video opens paused on its
+              // first picture.
+              if (!autoPlay()) player?.command("toggle");
+              if (autoFullscreen() && win.state()?.mode !== "fullScreen") fullScreen();
               // Settings' SponsorBlock: the marked parts are skipped by the
               // player as it reaches them.
               if (sponsorBlock() && props.id) {

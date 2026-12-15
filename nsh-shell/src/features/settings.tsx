@@ -1,6 +1,6 @@
 import { appInfo, Clipboard, type JSX, Scroll, signal, Text, untracked, View } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
-import { Downloads, Languages, PlayerTuning, type Rejected, Skins } from "lumtub-native";
+import { AudioOutput, type AudioDevice, Downloads, Languages, PlayerTuning, type Rejected, Skins } from "lumtub-native";
 import { font, fontChoices, skin, useFont, useSkin } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
@@ -73,6 +73,8 @@ import {
   picture,
   audioDelayMs,
   useTuning,
+  audioDevice,
+  useAudioDevice,
   useAdjustment,
   resetAdjustments,
   normalization,
@@ -534,6 +536,11 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Player volume")} searchLabel={tr("Search")} icon="speakerHigh" items={VOLUMES.map((v) => ({ value: String(v), title: `${v}%` }))} value={String(defaultVolume())} onChange={(v) => useDefaultVolume(Number(v))} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Audio output device"),
+          words: tr("Sound card headphones speakers"),
+          row: () => <AudioDeviceRow />,
         },
         {
           title: tr("Max volume"),
@@ -1494,5 +1501,26 @@ function RestrictRow() {
         </View>
       </If>
     </View>
+  );
+}
+
+/** The audio output devices libmpv found, asked once per settings visit. */
+function AudioDeviceRow() {
+  const devices = signal<AudioDevice[]>([]);
+  void AudioOutput.devices().then((found) => devices.set(found));
+  const describe = (name: string) => (name === "auto" ? tr("Auto (system default)") : devices().find((d) => d.name === name)?.description ?? name);
+  const items = () => {
+    const listed = devices().filter((d) => d.name !== "auto");
+    const known = audioDevice() === "auto" || listed.some((d) => d.name === audioDevice());
+    return [
+      { value: "auto", title: tr("Auto (system default)") },
+      ...listed.map((d) => ({ value: d.name, title: d.description })),
+      ...(known ? [] : [{ value: audioDevice(), title: audioDevice() }]),
+    ];
+  };
+  return (
+    <SettingRow icon="speakerHigh" title={tr("Audio output device")} subtitle={tr("Current: {0}", describe(audioDevice()))}>
+      <Picker label={tr("Audio output device")} searchLabel={tr("Search")} icon="speakerHigh" items={items()} value={audioDevice()} onChange={useAudioDevice} />
+    </SettingRow>
   );
 }

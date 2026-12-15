@@ -26,6 +26,7 @@ import {
   subtitleLook,
   picture,
   audioDelayMs,
+  audioDevice,
   subtitlesOn,
   volumeMax,
   volumeStep,
@@ -212,6 +213,7 @@ function Playing(props: {
   effect(() => {
     picture();
     audioDelayMs();
+    audioDevice();
     untracked(() => player?.command("tune"));
   });
   const box = signal({ width: 0, height: 0 });

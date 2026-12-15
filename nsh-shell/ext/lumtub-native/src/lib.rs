@@ -3,6 +3,7 @@
 //! (`lumtub_core`), the skins as themes, and the libmpv player as a native
 //! component. `App.tsx` imports it as `lumtub-native`.
 
+mod audio_output;
 mod bench;
 mod channel;
 mod comments;
@@ -43,6 +44,7 @@ mod ytdlp;
 
 use nsh_core::prelude::*;
 
+pub use crate::audio_output::AudioOutput;
 pub use crate::bench::Bench;
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::comments::{CommentPage, CommentRow};
@@ -80,6 +82,7 @@ fn native(registry: &mut Registry) {
         .module::<Subtitles>()
         .module::<SubtitleStyle>()
         .module::<PlayerTuning>()
+        .module::<AudioOutput>()
         .module::<Bench>();
 }
 

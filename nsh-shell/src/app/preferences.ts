@@ -3,7 +3,7 @@
 // subtitles turned on at start and their language, and the proxy. The proxy
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { platform, type Signal, signal, Storage } from "nsh";
-import { type ConfCheck, Formats, Network, Playback, PlayerTuning, SubtitleStyle } from "lumtub-native";
+import { AudioOutput, type ConfCheck, Formats, Network, Playback, PlayerTuning, SubtitleStyle } from "lumtub-native";
 
 /** Speeds offered (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -257,6 +257,8 @@ export const PICTURE_KEYS = ["brightness", "contrast", "saturation", "gamma", "h
 /** How far each may go either way (`pictureLimit`). */
 export const PICTURE_LIMITS = [50, 100, 100, 100, 100] as const;
 export const picture = signal<number[]>(PICTURE_KEYS.map(() => 0));
+/** The audio output device, mpv's `audio-device`; `auto` for the system's. */
+export const audioDevice = signal("auto");
 /** How far the sound is moved against the picture, in milliseconds. */
 export const audioDelayMs = signal(0);
 /** The volume a video starts at, 0 to 100. */
@@ -356,6 +358,7 @@ interface Kept {
   directRendering?: string;
   picture?: unknown;
   audioDelayMs?: number;
+  audioDevice?: string;
   defaultVolume?: number;
   playOrder?: string;
   autoPlay?: boolean;
@@ -418,6 +421,7 @@ function save(): void {
     directRendering: directRendering(),
     picture: Object.fromEntries(PICTURE_KEYS.map((key, i) => [key, picture()[i]]).filter(([, v]) => v !== 0)),
     audioDelayMs: audioDelayMs(),
+    audioDevice: audioDevice(),
     defaultVolume: defaultVolume(),
     playOrder: playOrder(),
     autoPlay: autoPlay(),
@@ -497,6 +501,7 @@ export async function startPreferences(): Promise<void> {
     picture.set(PICTURE_KEYS.map((key, i) => (whole(saved[key], -PICTURE_LIMITS[i], PICTURE_LIMITS[i]) ? (saved[key] as number) : 0)));
   }
   if (whole(kept.audioDelayMs, -5000, 5000)) audioDelayMs.set(kept.audioDelayMs);
+  if (typeof kept.audioDevice === "string" && AudioOutput.set(kept.audioDevice)) audioDevice.set(kept.audioDevice);
   if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
   if (typeof kept.recordProgress === "boolean") recordProgress.set(kept.recordProgress);
@@ -573,6 +578,14 @@ export function useAdjustment(change: { index?: number; value?: number; audioDel
   if (!PlayerTuning.adjust(next, delay)) return;
   picture.set(next);
   audioDelayMs.set(delay);
+  save();
+}
+
+/** Plays to audio device [name] (`auto` for the system's default); a
+ * playing video moves to it at once. */
+export function useAudioDevice(name: string): void {
+  if (!AudioOutput.set(name)) return;
+  audioDevice.set(name);
   save();
 }
 

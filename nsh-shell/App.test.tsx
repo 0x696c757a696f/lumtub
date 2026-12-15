@@ -257,6 +257,18 @@ test("custom mpv options, audio filter and picture adjustments are checked and k
   expect([kept.mpvConf.startsWith("demuxer-readahead-secs=20"), kept.picture, kept.audioFilter]).toEqual([true, { brightness: 10 }, "loudnorm=I=-14"]);
 });
 
+test("the audio output device is kept and can go back to the system's", async () => {
+  const app = await open("./App.tsx", { ...desktop, storage: { preferences: JSON.stringify({ audioDevice: "pulse/usb-headset" }) } });
+  await app.press("label:Settings");
+  await app.press("role:tab[Sound]");
+  await app.waitFor("text:Current: pulse/usb-headset");
+  await app.press("role:combobox[Audio output device]");
+  await app.waitFor("role:option[Auto (system default)]");
+  await app.press("role:option[Auto (system default)]");
+  await app.waitFor("text:Current: Auto (system default)");
+  expect(JSON.parse(app.storage().preferences ?? "{}").audioDevice).toBe("auto");
+});
+
 test("picture, sound and download settings are chosen and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

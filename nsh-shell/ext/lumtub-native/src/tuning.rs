@@ -259,6 +259,7 @@ impl Tuning {
             "audio-delay",
             format!("{:.3}", f64::from(self.audio_delay_ms) / 1000.0),
         ));
+        out.push(("audio-device", crate::audio_output::device()));
         out
     }
 

@@ -1,7 +1,7 @@
 name: NSH shell
 
 # The NSH test shell (nsh-shell/, never merged into main): its Rust tests,
-# then on Windows its TypeScript check, its headless app tests, its package,
+# on Linux a playing video drawn with gpu-next, then on Windows its TypeScript check, its headless app tests, its package,
 # and a measurement against the Flutter app's latest release on the same
 # machine (nsh-shell/ci/measure.ps1). Runs only for the test branch.
 on:
@@ -67,6 +67,81 @@ jobs:
           name: nsh-test-video
           path: ${{ runner.temp }}/test.mp4
           retention-days: 3
+
+  linux:
+    name: Linux playback with gpu-next
+    needs: rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: NSH source
+        run: nsh-shell/fetch-nsh.sh
+
+      - name: Restore the nsh CLI
+        id: cli
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+
+      - name: GTK 4 and a virtual screen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev xvfb
+
+      - name: Build the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: nsh-shell/fetch-nsh.sh --cli
+
+      - name: Save the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nsh-test-video
+          path: ${{ runner.temp }}
+
+      # The Flutter app's libmpv (mpv master), whose render API draws with
+      # libplacebo (gpu-next); the system's libmpv draws with the old gpu
+      # renderer.
+      - name: libmpv
+        run: nsh-shell/ci/linux-libmpv.sh "$RUNNER_TEMP/libmpv"
+
+      - name: Play with gpu-next
+        working-directory: nsh-shell
+        run: |
+          export PATH="$PWD/.nsh-src/target/release:$PATH"
+          mkdir -p shots
+          LD_LIBRARY_PATH="$RUNNER_TEMP/libmpv" LUMTUB_NSH_BENCH_VIDEO="$RUNNER_TEMP/test.mp4" \
+            LUMTUB_NSH_BENCH_MPV="log-file=$RUNNER_TEMP/mpv.log" \
+            xvfb-run -a -s "-screen 0 1600x1000x24" nsh test review/playing.test.tsx --target linux
+          grep -m1 'cplayer\] mpv' "$RUNNER_TEMP/mpv.log"
+          if ! grep -q 'libmpv_render/libplacebo\] Initialized libplacebo' "$RUNNER_TEMP/mpv.log"; then
+            echo "::error::libmpv's render API did not draw with libplacebo (gpu-next)"
+            exit 1
+          fi
+          echo "Drawn with gpu-next (libplacebo through the render API)"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nsh-shell-linux-playing
+          path: |
+            nsh-shell/shots
+            ${{ runner.temp }}/mpv.log
+          if-no-files-found: ignore
 
   windows:
     name: Windows package and measurement

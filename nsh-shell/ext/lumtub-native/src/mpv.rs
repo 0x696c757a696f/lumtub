@@ -201,12 +201,34 @@ fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
 #[cfg(not(windows))]
 fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
     let name = CString::new(LIBRARY).ok()?;
-    // SAFETY: a NUL-terminated file name; the library is never closed. A
-    // bare name searches the package's run path and the system's
+    // libmpv built from mpv master (lumtub-media-builds) holds libplacebo's
+    // C++ parts, which use the C++ library without naming it; the gpu-next
+    // renderer needs them, so the C++ library is loaded for every library
+    // first. A libmpv that names it, or has none, is not affected.
+    // SAFETY: NUL-terminated file names; neither library is ever closed.
+    // A bare name searches the package's run path and the system's
     // libraries, never the current folder.
+    unsafe {
+        libc::dlopen(
+            c"libstdc++.so.6".as_ptr(),
+            libc::RTLD_NOW | libc::RTLD_GLOBAL,
+        )
+    };
+    // SAFETY: as above.
     let module = unsafe { libc::dlopen(name.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
     if module.is_null() {
-        log::warn!("player: {LIBRARY} is not installed");
+        // SAFETY: dlerror gives a NUL-terminated message, or null, owned
+        // by the C library and read before the next dl call.
+        let why = unsafe { libc::dlerror() };
+        let why = if why.is_null() {
+            String::new()
+        } else {
+            // SAFETY: non-null and NUL-terminated, as above.
+            unsafe { std::ffi::CStr::from_ptr(why) }
+                .to_string_lossy()
+                .into_owned()
+        };
+        log::warn!("player: {LIBRARY} could not be loaded: {why}");
         return None;
     }
     let module = module as usize;

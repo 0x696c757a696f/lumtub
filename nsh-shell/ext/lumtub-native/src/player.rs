@@ -185,6 +185,10 @@ pub(crate) fn start(
         mpv.destroy();
         return None;
     }
+    log::info!(
+        "player: {}",
+        mpv.string("mpv-version", 200).unwrap_or_default()
+    );
     mpv.observe(PAUSE, "pause", mpv::FORMAT_FLAG);
     mpv.observe(TIME, "time-pos", mpv::FORMAT_DOUBLE);
     mpv.observe(DURATION, "duration", mpv::FORMAT_DOUBLE);

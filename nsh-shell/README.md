@@ -37,6 +37,11 @@ The pictures of a playing video need a real window and a video file:
 (under `xvfb-run` without a display). Its screenshots show NSH's own
 drawing; the picture itself shows only in a screenshot of the screen.
 
+On Linux the picture is drawn with gpu-next (libplacebo) only by a libmpv
+built from mpv master; released mpv, up to 0.42, draws the render API with
+the old gpu renderer. `ci/linux-libmpv.sh <folder>` puts the Flutter app's
+libmpv there; run with `LD_LIBRARY_PATH=<folder>`.
+
 ## Not done yet
 
 - yt-dlp is the Flutter app's copy (its components folder): open Lumtub once

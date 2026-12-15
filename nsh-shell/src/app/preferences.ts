@@ -214,6 +214,9 @@ export const defaultSpeed = signal(1);
 export const defaultQuality = signal(0);
 /** Subtitles turned on when a video starts. */
 export const subtitlesOn = signal(false);
+/** Subtitles show in picture in picture, and in the mini player. */
+export const pipSubtitles = signal(true);
+export const miniPlayerSubtitles = signal(true);
 /** Their language: a tag, or "interface" for the interface language's. */
 export const subtitleLanguage = signal("interface");
 /** The second subtitle's language, shown above the first: a tag,
@@ -372,6 +375,8 @@ interface Kept {
   defaultSpeed?: number;
   defaultQuality?: number;
   subtitlesOn?: boolean;
+  pipSubtitles?: boolean;
+  miniPlayerSubtitles?: boolean;
   subtitleLanguage?: string;
   proxyMode?: ProxyMode;
   proxyAddress?: string;
@@ -454,6 +459,8 @@ function save(): void {
     defaultSpeed: defaultSpeed(),
     defaultQuality: defaultQuality(),
     subtitlesOn: subtitlesOn(),
+    pipSubtitles: pipSubtitles(),
+    miniPlayerSubtitles: miniPlayerSubtitles(),
     subtitleLanguage: subtitleLanguage(),
     proxyMode: proxyMode(),
     proxyAddress: proxyAddress(),
@@ -546,6 +553,8 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.defaultSpeed === "number" && usableSpeed(kept.defaultSpeed)) defaultSpeed.set(kept.defaultSpeed);
   if (typeof kept.defaultQuality === "number" && QUALITY_HEIGHTS.includes(kept.defaultQuality)) defaultQuality.set(kept.defaultQuality);
   if (typeof kept.subtitlesOn === "boolean") subtitlesOn.set(kept.subtitlesOn);
+  if (typeof kept.pipSubtitles === "boolean") pipSubtitles.set(kept.pipSubtitles);
+  if (typeof kept.miniPlayerSubtitles === "boolean") miniPlayerSubtitles.set(kept.miniPlayerSubtitles);
   if (typeof kept.subtitleLanguage === "string" && kept.subtitleLanguage.length <= 16) subtitleLanguage.set(kept.subtitleLanguage);
   if (kept.proxyMode === "system" || kept.proxyMode === "none" || kept.proxyMode === "manual") proxyMode.set(kept.proxyMode);
   if (typeof kept.proxyAddress === "string" && kept.proxyAddress.length <= 300) proxyAddress.set(kept.proxyAddress);
@@ -923,6 +932,13 @@ export function useDefaultQuality(height: number): void {
 
 export function useSubtitlesOn(on: boolean): void {
   subtitlesOn.set(on);
+  save();
+}
+
+/** Settings' "Subtitles in picture in picture" and "… in the mini player". */
+export function useSmallSubtitles(change: { pip?: boolean; mini?: boolean }): void {
+  if (change.pip !== undefined) pipSubtitles.set(change.pip);
+  if (change.mini !== undefined) miniPlayerSubtitles.set(change.mini);
   save();
 }
 

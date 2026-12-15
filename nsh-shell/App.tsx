@@ -86,7 +86,7 @@ function App() {
   keymap.bind({
     escape: () => {
       if (recordingKey()) return;
-      if (is("watch") && playerLayout() === "fill") {
+      if (is("watch") && (playerLayout() === "fill" || playerLayout() === "pip")) {
         playerLayout.set("normal");
         if (win.state()?.mode === "fullScreen") win.setMode("normal");
       } else back();
@@ -121,8 +121,9 @@ function App() {
   });
   const expand = (target: WatchTarget) => navigate("video" in target ? { name: "watch", video: target.video } : { name: "watch", playable: target.playable });
   const is = (name: Page["name"]) => page().name === name;
-  /** The player fills the window (W, full screen): no frame around it. */
-  const filling = () => is("watch") && playerLayout() === "fill";
+  /** The player fills the window (W, full screen, picture in picture): no
+   * frame around it. */
+  const filling = () => is("watch") && (playerLayout() === "fill" || playerLayout() === "pip");
   effect(() => {
     if (!is("watch") && untracked(playerLayout) !== "normal") {
       playerLayout.set("normal");

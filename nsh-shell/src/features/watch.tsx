@@ -5,6 +5,7 @@ import { Extras, Languages, Screenshots, Subtitles, YouTube, type Chapter, type 
 import { language, tr, trMessage } from "../app/l10n";
 import { back, navigate, playerLayout, playingAt, type WatchTarget } from "../app/nav";
 import { say } from "../app/say";
+import { PipControls, usePipWindow } from "./pip";
 import {
   autoFullscreen,
   autoPlay,
@@ -38,6 +39,8 @@ import {
   audioDevice,
   skipSilence,
   subtitlesOn,
+  pipSubtitles,
+  miniPlayerSubtitles,
   volumeMax,
   volumeStep,
 } from "../app/preferences";
@@ -74,8 +77,9 @@ const Player = nativeComponent<
     subText: { text: string };
     loop: { a: number | null; b: number | null };
     stats: PlayerFigures;
+    aspect: { aspect: number };
   }
->("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped", "tracks", "subText", "loop", "stats"] });
+>("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped", "tracks", "subText", "loop", "stats", "aspect"] });
 
 /** How long a screenshot is waited for before it counts as failed, and how
  * often its file is looked for, in milliseconds. */
@@ -288,6 +292,8 @@ function Playing(props: {
   let started = false;
   const shown = signal(true);
   const overBar = signal(false);
+  /** The picture's width over its height, once mpv knows it. */
+  const aspect = signal(Number.NaN);
   // Settings' subtitle style reaches the playing video at once.
   effect(() => {
     subtitleLook();
@@ -603,11 +609,28 @@ function Playing(props: {
       stats: key(toggleStats),
       chapterBack: key(() => stepChapter(false)),
       chapterNext: key(() => stepChapter(true)),
+      pip: togglePip,
+      audioOnly: toggleListenOnly,
     },
     { when: "notEditing", overFocused: "pointer" },
   );
 
-  const filling = () => playerLayout() === "fill";
+  const pip = () => playerLayout() === "pip" && !props.mini;
+  const filling = () => playerLayout() === "fill" || pip();
+  usePipWindow(win, pip, aspect, () => panel().pinned);
+  /** Picture in picture (`setPip`): out of full screen first. */
+  function togglePip() {
+    if (pip()) return playerLayout.set("normal");
+    panelOpen.set(false);
+    listOpen.set(false);
+    playerLayout.set("pip");
+  }
+  // Settings' "Subtitles in picture in picture" and "… in the mini player".
+  const subtitlesShown = () => (pip() ? pipSubtitles() : props.mini ? miniPlayerSubtitles() : true);
+  effect(() => {
+    const on = subtitlesShown();
+    untracked(() => player?.command("subtitlesShown", { on }));
+  });
   /** The picture's height: 16:9 of the page's width, at most most of the
    * window, unless it fills the window. */
   const pictureHeight = () => (filling() || props.mini ? box().height : Math.min((box().width * 9) / 16, Math.max(240, box().height * 0.72)));
@@ -625,10 +648,14 @@ function Playing(props: {
         testID="picture"
         style={{ ...pictureStyle(), backgroundColor: "#000000", cursor: shown() ? "auto" : "none" }}
         onMouseMove={showBars}
-        onMouseLeave={() => playing() && shown.set(false)}
+        onMouseLeave={() => (playing() || pip()) && shown.set(false)}
       >
         <Player
-          ref={(node) => (player = node)}
+          ref={(node) => {
+            player = node;
+            if (!untracked(subtitlesShown)) node.command("subtitlesShown", { on: false });
+          }}
+          onAspect={(e) => aspect.set(e.aspect)}
           source={props.playable.source}
           title={props.title}
           channel={props.channel}
@@ -711,11 +738,13 @@ function Playing(props: {
           }}
           style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
         />
-        <View
-          accessible={false}
-          style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
-          onPress={() => (toggle(), showBars())}
-        />
+        <If when={!pip()}>
+          <View
+            accessible={false}
+            style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
+            onPress={() => (toggle(), showBars())}
+          />
+        </If>
         <If when={state() === "loading" || state() === "buffering"}>
           <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
             <Spinner size={40} onPrimary />
@@ -733,7 +762,21 @@ function Playing(props: {
             </Text>
           </View>
         </If>
-        <If when={!props.mini} else={<MiniControls shown={shown()} playing={playing()} title={props.title} onToggle={() => (toggle(), showBars())} onExpand={props.onExpand} onClose={props.onClose} />}>
+        <If when={pip()}>
+          <PipControls
+            shown={shown()}
+            title={props.title}
+            playing={playing()}
+            position={position()}
+            buffered={buffered()}
+            length={length()}
+            shortSide={Math.min(box().width, box().height)}
+            onToggle={() => (toggle(), showBars())}
+            onSeek={(s) => (seek(s), showBars())}
+            onLeave={togglePip}
+          />
+        </If>
+        <If when={!props.mini && !pip()} else={<If when={props.mini}><MiniControls shown={shown()} playing={playing()} title={props.title} onToggle={() => (toggle(), showBars())} onExpand={props.onExpand} onClose={props.onClose} /></If>}>
         <View
           class={moving("transition-all duration-200")}
           style={{
@@ -809,6 +852,7 @@ function Playing(props: {
               <QualityMenu playable={props.playable} value={props.maxHeight} onChange={(h) => props.onQuality(h, position())} />
             </If>
             <SpeedMenu value={speed()} onChange={setSpeed} />
+            <Button label={tr("Picture in picture")} icon="browsers" iconOnly variant="video" width={filling() ? 42 : 35} iconSize={19} onPress={togglePip} />
             <Button
               label={tr("More settings")}
               icon="slidersHorizontal"
@@ -855,10 +899,10 @@ function Playing(props: {
           </View>
         </View>
         </If>
-        <If when={panel().stats && !props.mini}>
+        <If when={panel().stats && !props.mini && !pip()}>
           <PlayerStats figures={figures()} top={filling() ? 64 : 52} />
         </If>
-        <If when={listOpen() && !props.mini}>
+        <If when={listOpen() && !props.mini && !pip()}>
           <SubtitleListPanel
             of={{ id: props.id, source: props.playable.source, first: subtitle(), second: secondShown() }}
             position={position()}
@@ -866,7 +910,7 @@ function Playing(props: {
             onClose={() => listOpen.set(false)}
           />
         </If>
-        <If when={panelOpen() && !props.mini}>
+        <If when={panelOpen() && !props.mini && !pip()}>
           <MorePanel state={panel()} actions={panelActions} onReloadWith={panelActions.reload} />
         </If>
       </View>

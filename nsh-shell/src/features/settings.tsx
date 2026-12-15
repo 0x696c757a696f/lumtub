@@ -122,6 +122,9 @@ import {
   secondScale,
   subtitleLanguage,
   subtitlesOn,
+  pipSubtitles,
+  miniPlayerSubtitles,
+  useSmallSubtitles,
   useDefaultQuality,
   useDefaultSpeed,
   useControlsHide,
@@ -1325,6 +1328,14 @@ function entries(id: string): Entry[] {
               <Picker label={`${tr("Second subtitle style")} · ${tr("Size")}`} searchLabel={tr("Search")} icon="textAa" items={steps(0.5, 3, 0.1).map((v) => ({ value: v.toFixed(1), title: `${v.toFixed(1)}×` }))} value={secondScale().toFixed(1)} onChange={(v) => useSecondScale(Number(v))} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Subtitles in picture in picture"),
+          row: () => <SwitchRow icon="pictureInpicture" title={tr("Subtitles in picture in picture")} checked={pipSubtitles()} onChange={(on) => useSmallSubtitles({ pip: on })} />,
+        },
+        {
+          title: tr("Subtitles in the mini player"),
+          row: () => <SwitchRow icon="closedCaptioning" title={tr("Subtitles in the mini player")} checked={miniPlayerSubtitles()} onChange={(on) => useSmallSubtitles({ mini: on })} />,
         },
       ];
     case "network":

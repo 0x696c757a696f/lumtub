@@ -20,6 +20,7 @@
     "picker": true,
     "clipboard": true,
     "openUrl": { "schemes": ["https"] },
+    "windows": { "kinds": ["normal"], "levels": ["floating"], "max": 0 },
     "network": {
       "hosts": ["*.ytimg.com", "yt3.ggpht.com", "yt3.googleusercontent.com"]
     }

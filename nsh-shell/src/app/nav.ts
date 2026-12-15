@@ -68,6 +68,7 @@ export function sectionOf(p: Page): Section | null {
 
 /** How the watch page uses the window (lib/ui/player_controls.dart):
  * with the frame, in theater mode (the rail hidden, the picture across the
- * page), or filling the window (W), which full screen (F) also does. */
-export type PlayerLayout = "normal" | "theater" | "fill";
+ * page), filling the window (W), which full screen (F) also does, or
+ * the window made a small picture in picture over the others. */
+export type PlayerLayout = "normal" | "theater" | "fill" | "pip";
 export const playerLayout = signal<PlayerLayout>("normal");

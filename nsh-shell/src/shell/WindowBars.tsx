@@ -55,9 +55,9 @@ function playMenu(video: VideoSummary | undefined): Item[] {
     action("&Next video", "next"),
     "divider",
     action("&Mute", "mute"),
-    { label: "&Audio only" },
-    { label: "Picture in p&icture" },
-    { label: "Screenshot" },
+    action("&Audio only", "audioOnly"),
+    action("Picture in p&icture", "pip"),
+    action("Screenshot", "screenshot"),
     "divider",
     ...(url && video
       ? [

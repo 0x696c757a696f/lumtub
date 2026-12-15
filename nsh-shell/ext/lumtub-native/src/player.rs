@@ -19,13 +19,14 @@
 //! `screenshot` (`{path}`, a .png Screenshots.path named), `subSeek`
 //! (`{skip}`: -1 the line before, 1 the next, 0 the line shown again),
 //! `lineLoop` (loops the line shown, or ends a loop), `stats` (the
-//! statistics once, as a `stats` event).
+//! statistics once, as a `stats` event), `subtitlesShown` (`{on}`).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
 //! "1:02", at most four times a second), `tracks` (`{audio: [{id, title,
 //! language, selected}]}`) when the track list changes, `subText`
 //! (`{text}`) when the subtitle shown changes, `loop` (`{a, b}` seconds,
-//! null when unset) when the A-B loop changes.
+//! null when unset) when the A-B loop changes, `aspect` (`{aspect}`, width
+//! over height) when the picture's shape is known or changes.
 //!
 //! States follow REQUIREMENTS.md section 2: idle, loading, buffering,
 //! playing, paused, seeking, ended, error. Each `loadfile` starts a new
@@ -75,6 +76,7 @@ const SUB_TEXT: u64 = 10;
 const TRACKS: u64 = 11;
 const LOOP_A: u64 = 12;
 const LOOP_B: u64 = 13;
+const ASPECT: u64 = 14;
 
 /// The most of mpv's track list read, in bytes.
 const MAX_TRACK_LIST: usize = 256 * 1024;
@@ -265,6 +267,7 @@ pub(crate) fn start(
     mpv.observe(TRACKS, "track-list", mpv::FORMAT_NONE);
     mpv.observe(LOOP_A, "ab-loop-a", mpv::FORMAT_NONE);
     mpv.observe(LOOP_B, "ab-loop-b", mpv::FORMAT_NONE);
+    mpv.observe(ASPECT, "video-params/aspect", mpv::FORMAT_DOUBLE);
     let mpv = Arc::new(mpv);
     let lighten = measured.is_empty() && chosen.lightenable();
     let stop = Arc::new(AtomicBool::new(false));
@@ -502,6 +505,14 @@ impl Running {
                 // video track comes back as it was.
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
                 self.mpv.set_property("vid", if on { "no" } else { "auto" });
+            }
+            "subtitlesShown" => {
+                // Picture in picture and the mini player may hide them; the
+                // tracks chosen stay as they are.
+                let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(true);
+                let value = if on { "yes" } else { "no" };
+                self.mpv.set_property("sub-visibility", value);
+                self.mpv.set_property("secondary-sub-visibility", value);
             }
             "mute" => {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
@@ -884,6 +895,12 @@ fn events(
                         let a = mpv.double("ab-loop-a");
                         let b = mpv.double("ab-loop-b");
                         emit("loop", json!({"a": a, "b": b}));
+                        continue;
+                    }
+                    ASPECT => {
+                        if let Some(aspect) = number.filter(|a| *a > 0.0) {
+                            emit("aspect", json!({"aspect": aspect}));
+                        }
                         continue;
                     }
                     CACHE_TIME => seen.buffered = number.unwrap_or(0.0),

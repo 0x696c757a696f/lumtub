@@ -131,3 +131,21 @@ test("playback info shows the player's figures and hides again", async () => {
   await app.press("label:Playback info");
   expect(app.shows("text:Resolution")).toBe(false);
 });
+
+test("picture in picture makes the window a small picture and Escape puts it back", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Picture in picture");
+  const before = app.window("main").state()!.bounds;
+  await app.press("label:Picture in picture");
+  await app.waitFor("label:Leave picture in picture");
+  const small = app.window("main").state()!.bounds;
+  // A window manager may round the size to the picture's ratio.
+  expect(Math.abs(Math.min(small.size.width, small.size.height) - 280) <= 4).toBe(true);
+  expect(app.shows("role:tab[Home]")).toBe(false);
+  expect(app.shows("label:More settings")).toBe(false);
+  for (const label of ["Back 10 s", "Forward 10 s", "Position"]) expect(app.shows(`label:${label}`)).toBe(true);
+  await app.keyboard.press("escape");
+  expect(app.shows("role:tab[Home]")).toBe(true);
+  await app.waitUntil(() => app.window("main").state()!.bounds.size.width === before.size.width);
+  expect(app.window("main").state()!.bounds.size).toEqual(before.size);
+});

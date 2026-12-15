@@ -135,3 +135,15 @@ test("pictures of skins with pictures and tiles under the window", async () => {
     await app.screenshot(`shots/skin-${skin}.png`);
   }
 });
+
+test("pictures of the Skins page and a glass skin made clearer", async () => {
+  const app = await open("../App.tsx", { ...desktop, storage: { skin: "aero", looks: JSON.stringify({ glassOpacity: 0.5 }) } });
+  await app.press("label:Settings");
+  await app.press("text:Appearance");
+  await app.press("label:Skins");
+  await app.wait(2500);
+  await app.screenshot("shots/skins-top.png");
+  await app.scroll("text:Color schemes", 520);
+  await app.wait(1500);
+  await app.screenshot("shots/skins-grid.png");
+});

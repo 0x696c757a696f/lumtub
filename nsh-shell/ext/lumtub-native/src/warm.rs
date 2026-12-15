@@ -140,6 +140,7 @@ fn warmth_at(mode: &str, warmth: f64, start: f64, end: f64, hour: f64) -> f64 {
     let warmth = warmth.clamp(0.1, 1.0);
     match mode {
         "always" => warmth,
+        "sun" => warmth * (crate::sun::nightness_now() * 12.0).round() / 12.0,
         "hours" => {
             let step = 5.0 / 60.0;
             let base = (hour / step).floor() * step;
@@ -162,7 +163,7 @@ pub struct WarmLight;
 #[module]
 impl WarmLight {
     /// How warm the window is with 护眼暖色 [mode] (`off`, `always`,
-    /// `hours`) at [warmth] (0.1 to 1), on from hour [start] until [end],
+    /// `sun`, `hours`) at [warmth] (0.1 to 1), on from hour [start] until [end],
     /// at local [hour] (minutes as a fraction); it is also what the video
     /// and the next theme use from now on.
     pub fn apply(mode: String, warmth: f64, start: f64, end: f64, hour: f64) -> f64 {

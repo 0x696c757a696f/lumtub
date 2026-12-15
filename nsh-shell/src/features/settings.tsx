@@ -1,7 +1,7 @@
 import { appInfo, cleanup, Clipboard, effect, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { AudioOutput, type AudioDevice, Downloads, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
-import { EYE_CARE, type EyeCare, font, fontChoices, skin, useFont, useSkin, useWarm, warmChoice } from "../app/appearance";
+import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
@@ -150,6 +150,7 @@ import { Button, Icon, type IconName, minCardWidth, moving, Picker, SearchField,
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { exportFollows, importFollows } from "./follow-import";
 import { LaterPage } from "./later";
+import { navigate } from "../app/nav";
 import { forgetChannels } from "../app/channel-playback";
 import { forgetBrandings } from "../app/dearrow";
 import { feedLoading, refreshFeed } from "../app/feed";
@@ -221,7 +222,7 @@ interface Entry {
  * this build applies have rows; the rest of a group's are still to come. */
 /** 窗口透明 (the Skins page's "Window transparency"): the switch, then
  * while on, how clear, where, and whether to blur. */
-function GlassRows() {
+export function GlassRows() {
   const note = () =>
     !glassOn()
       ? tr("The desktop shows through the frame round the pages, as through Windows 7 glass, in the colors of any skin.")
@@ -416,10 +417,12 @@ function Rows(props: { entries: Entry[] }) {
 }
 
 /** A setting's row (lib/widgets/settings_tiles.dart `NormalItem`): its
- * icon, name and current value or help, and its control at the right. */
-function SettingRow(props: { icon: IconName; title: string; subtitle?: string; children?: JSX.Element }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.sm, minHeight: 56 }}>
+ * icon, name and current value or help, and its control at the right;
+ * with [onPress], the whole row is a button. */
+export function SettingRow(props: { icon: IconName; title: string; subtitle?: string; disabled?: boolean; onPress?: () => void; children?: JSX.Element }) {
+  const style = { flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.sm, minHeight: 56, opacity: props.disabled ? 0.5 : 1 } as const;
+  const body = () => (
+    <>
       <Icon name={props.icon} size={24} tone="foreground" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "500" }}>
@@ -432,11 +435,20 @@ function SettingRow(props: { icon: IconName; title: string; subtitle?: string; c
         </If>
       </View>
       {props.children}
-    </View>
+    </>
+  );
+  return (
+    <If when={props.onPress} else={<View style={style}>{body()}</View>}>
+      {(onPress) => (
+        <BaseButton accessibilityLabel={props.title} disabled={props.disabled} onPress={onPress()} class="hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" style={style}>
+          {body()}
+        </BaseButton>
+      )}
+    </If>
   );
 }
 
-function SwitchRow(props: { icon: IconName; title: string; subtitle?: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+export function SwitchRow(props: { icon: IconName; title: string; subtitle?: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
     <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle}>
       <Switch
@@ -1404,15 +1416,28 @@ function entries(id: string): Entry[] {
         {
           title: tr("Skins"),
           row: () => (
-            <SettingRow icon="palette" title={tr("Skins")}>
-              <Picker label={tr("Skins")} searchLabel={tr("Search")} icon="palette" items={Skins.list().map((s) => ({ value: s.id, title: s.name }))} value={skin()} onChange={useSkin} />
+            <SettingRow
+              icon="paintBrush"
+              title={tr("Skins")}
+              subtitle={tr("Current: {0}", Skins.name(skin(), language()))}
+              onPress={() => navigate({ name: "skins" })}
+            >
+              <View class="bg-primary" style={{ width: 24, height: 24, borderRadius: 12 }} />
             </SettingRow>
           ),
         },
         {
-          title: tr("See the desktop through the window"),
+          title: tr("Window transparency"),
           words: tr("transparent translucent glass aero acrylic mica blur frosted desktop wallpaper see-through"),
-          row: () => <GlassRows />,
+          row: () => (
+            <SwitchRow
+              icon="browsers"
+              title={tr("See the desktop through the window")}
+              subtitle={tr("Glass like Windows 7 under any skin; how clear, where and blur are on the Skins page")}
+              checked={glassOn()}
+              onChange={(on) => useGlass({ on })}
+            />
+          ),
         },
         {
           title: tr("Warm light"),
@@ -2166,16 +2191,17 @@ function AudioDeviceRow() {
 }
 
 /** 护眼暖色's choices with their names (`EyeCare`). */
-const eyeCareNames = (): Record<EyeCare, string> => ({ off: tr("Close"), always: tr("Always on"), hours: tr("Set hours") });
+const eyeCareNames = (): Record<EyeCare, string> => ({ off: tr("Close"), always: tr("Always on"), sun: tr("Sunset to sunrise"), hours: tr("Set hours") });
 /** Hours as the Flutter app shows a span of them (`_hoursLabel`). */
-const hoursLabel = (start: number, end: number) => tr("{0}:00 to {1}:00", start, end);
+export const hoursLabel = (start: number, end: number) => tr("{0}:00 to {1}:00", start, end);
 /** The warmths offered, as colour temperatures. */
 const WARMTHS = steps(0.1, 1, 0.1).map((w) => Math.round(w * 10) / 10);
 
 /** The warm light: when, on which hours, and how warm. */
 function WarmRows() {
   const now = () => warmChoice();
-  const label = () => (now().eyeCare === "hours" ? hoursLabel(now().eyeCareStart, now().eyeCareEnd) : eyeCareNames()[now().eyeCare]);
+  const label = () =>
+    now().eyeCare === "hours" ? hoursLabel(now().eyeCareStart, now().eyeCareEnd) : now().eyeCare === "sun" ? tr("Sunset to sunrise ({0})", sunLabel()) : eyeCareNames()[now().eyeCare];
   const hours = steps(0, 23, 1).map((h) => ({ value: String(h), title: `${h}:00` }));
   return (
     <View>

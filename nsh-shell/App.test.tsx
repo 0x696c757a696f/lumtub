@@ -38,9 +38,11 @@ test("a skin recolours the window in place", async () => {
   await app.type("label:Search YouTube", "kept");
   const before = app.viewStyle("id:top-search")?.backgroundColor;
   await app.press("label:Settings");
-  await app.press("role:combobox[Skins]");
-  await app.waitFor("role:option[Night Voyage]");
-  await app.press("role:option[Night Voyage]");
+  await app.press("label:Skins");
+  await app.waitFor("text:Built-in skins");
+  await app.press("label:Night Voyage");
+  expect(app.accessibility("label:Night Voyage")?.selected).toBe(true);
+  await app.press("label:Back");
   expect(before).toBeDefined();
   expect(app.value("label:Search YouTube")).toBe("kept");
   expect(app.viewStyle("id:top-search")?.backgroundColor).not.toBe(before);
@@ -86,7 +88,7 @@ test("a font choice reaches the theme without losing the skin", async () => {
   await app.press("role:combobox[Font]");
   await app.waitFor("role:option[System default]");
   await app.press("role:option[System default]");
-  expect(app.shows("role:combobox[Skins]")).toBe(true);
+  expect(app.shows("label:Skins")).toBe(true);
 });
 
 test("settings list the app's groups and search finds a setting", async () => {
@@ -693,6 +695,7 @@ test("the desktop shows through the window when asked, and the choice is kept", 
   await app.press("label:Settings");
   await app.press("text:Appearance");
   await app.press("label:See the desktop through the window");
+  await app.press("label:Skins");
   await app.waitFor("text:This desktop cannot blur what is behind; the window is only see-through.");
   await app.press("role:combobox[Where it is see-through]");
   await app.press("role:option[Whole window]");
@@ -708,4 +711,29 @@ test("low resource mode asks for the smallest thumbnails and takes over the anim
   await app.waitFor("text:Set by Low resource mode >> nth=1");
   await app.waitUntil(() => JSON.parse(app.storage().looks ?? "{}").lowResource === true);
   expect(JSON.parse(app.storage().looks ?? "{}")).toMatchObject({ lowResource: true, motion: "system", thumbnailQuality: "hqdefault" });
+});
+
+test("the Skins page sets the theme mode, a glass skin's glass and its background, and keeps them", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("text:Appearance");
+  await app.press("label:Skins");
+  await app.press("role:combobox[Theme mode]");
+  await app.waitFor("role:option[Dark during set hours]");
+  await app.press("role:option[Dark during set hours]");
+  await app.waitFor("text:Dark from 19:00 to 7:00");
+  await app.press("role:combobox[Dark hours · From]");
+  await app.waitFor("role:option[22:00]");
+  await app.press("role:option[22:00]");
+  await app.waitUntil(() => JSON.parse(app.storage().themeMode ?? "{}").darkStart === 22);
+  expect(JSON.parse(app.storage().themeMode ?? "{}")).toEqual({ mode: "hours", darkStart: 22, darkEnd: 7 });
+  await app.press("label:Bubble Gel");
+  await app.press("label:Skin background");
+  await app.press("role:combobox[Glass]");
+  await app.waitFor("role:option[50% solid]");
+  await app.press("role:option[50% solid]");
+  await app.waitUntil(() => JSON.parse(app.storage().looks ?? "{}").glassOpacity === 0.5);
+  expect(JSON.parse(app.storage().looks ?? "{}")).toMatchObject({ skinBackground: false, glassOpacity: 0.5 });
+  expect(app.texts()).toContain("Light and dark");
+  expect(app.texts()).toContain("Make your own");
 });

@@ -3,7 +3,7 @@
 // labels, the rail on the watch page, the narrowest video card and the
 // page the app opens on.
 import { signal, Storage } from "nsh";
-import { minCardWidth, motionChoice, plainSkin } from "../ui";
+import { minCardWidth, motionChoice, plainSkin, SKIN_GLASS_MIN, skinBackdrop, skinGlass } from "../ui";
 import { navigate, type Section } from "./nav";
 
 /** The pages the app may open on (`startPages`). */
@@ -81,6 +81,8 @@ interface Kept {
   lowResource?: boolean;
   motion?: string;
   thumbnailQuality?: string;
+  skinBackground?: boolean;
+  glassOpacity?: number;
 }
 
 function save(): void {
@@ -96,6 +98,8 @@ function save(): void {
     lowResource: lowResource(),
     motion: motionPreference(),
     thumbnailQuality: thumbnailQuality(),
+    skinBackground: skinBackdrop(),
+    glassOpacity: skinGlass(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -117,6 +121,7 @@ export async function startLooks(): Promise<void> {
     [hideMenuBar, kept.hideMenuBar],
     [showStatusBar, kept.showStatusBar],
     [lowResource, kept.lowResource],
+    [skinBackdrop, kept.skinBackground],
   ] as const) {
     if (typeof value === "boolean") setting.set(value);
   }
@@ -124,6 +129,7 @@ export async function startLooks(): Promise<void> {
   if (motion) motionPreference.set(motion.id);
   const quality = THUMBNAIL_QUALITIES.find((q) => q.id === kept.thumbnailQuality);
   if (quality) thumbnailQuality.set(quality.id);
+  if (typeof kept.glassOpacity === "number") skinGlass.set(Math.min(1, Math.max(SKIN_GLASS_MIN, kept.glassOpacity)));
   applyMotion();
   if (CARD_WIDTHS.includes(kept.cardWidth ?? -1)) minCardWidth.set(kept.cardWidth!);
   const start = START_PAGES.find((p) => p.id === kept.startPage);
@@ -190,5 +196,17 @@ export function useThumbnailQuality(id: string): void {
   const quality = THUMBNAIL_QUALITIES.find((q) => q.id === id);
   if (!quality) return;
   thumbnailQuality.set(quality.id);
+  save();
+}
+
+/** 皮肤背景: the skin's pictures, landscape and ornaments behind the pages. */
+export function useSkinBackground(on: boolean): void {
+  skinBackdrop.set(on);
+  save();
+}
+
+/** How solid a glass skin's panes are, 0.3 to 1. */
+export function useSkinGlass(opacity: number): void {
+  skinGlass.set(Math.min(1, Math.max(SKIN_GLASS_MIN, opacity)));
   save();
 }

@@ -1,4 +1,4 @@
-import { colorScheme, Image, type JSX, signal, type ViewStyle, View } from "nsh";
+import { colorScheme, Image, type JSX, signal, token, type ViewStyle, View } from "nsh";
 import { type SkinPicture, Skins, type SurfaceEdges } from "lumtub-native";
 import { skin, warmNow } from "../app/appearance";
 import { glassAlpha, glassOn, glassState } from "../app/glass";
@@ -7,6 +7,41 @@ import { glassAlpha, glassOn, glassState } from "../app/glass";
  * patterns, the window's pictures or ornaments (`SurfaceDecoration.plain`,
  * `SkinBackdrop.plain`). Set by the app's looks. */
 export const plainSkin = signal(false);
+
+/** 皮肤背景 (`skinBackground`): the skin's pictures, landscape and
+ * ornaments behind the pages; off leaves the page colour. Set by the
+ * app's looks. */
+export const skinBackdrop = signal(true);
+
+/** How solid a glass skin's panes are drawn, 0.3 to 1 (`glassOpacity`,
+ * `SkinGlass.opacity`). Set by the app's looks. */
+export const skinGlass = signal(1);
+/** The clearest a glass skin's glass may be made. */
+export const SKIN_GLASS_MIN = 0.3;
+
+/** Counts the times the user's skins were read again: what was drawn of
+ * them before is drawn anew. */
+export const skinRevision = signal(0);
+
+/** The panes a glass skin lets the backdrop through (`Skin._glaze`). */
+const GLASS_PARTS = new Set(["titleBar", "titleBarInactive", "menuBar", "topBar", "sideBar", "statusBar", "card"]);
+
+/** How much of a glass skin's page colour stays over its backdrop: all
+ * of it down to the clearest its glass stays readable at, less below
+ * (`SkinGlass.thinning`). */
+export function glassThinning(): number {
+  const least = token("skin-glass-min");
+  return token("skin-glass") === 1 && skinGlass() < least ? skinGlass() / least : 1;
+}
+
+/** Forgets what was drawn of the skins, as after the user's skins were
+ * read again. */
+export function forgetSkinDrawings(): void {
+  fills.clear();
+  edgeCache.clear();
+  pictureCache.clear();
+  skinRevision.set(skinRevision() + 1);
+}
 
 /** The desktop shows through the window: the skin's pictures and
  * ornaments would cover it (`SkinBackdrop` under glass). */
@@ -25,7 +60,8 @@ const FRAME_PARTS = new Set(["window", "titleBar", "titleBarInactive", "menuBar"
 const RESIZE_SETTLE_MS = 150;
 
 function fillOf(part: string, dark: boolean, width: number, height: number): string {
-  const key = `${skin()}|${part}|${dark}|${warmNow()}|${plainSkin()}|${width}x${height}`;
+  if (part.startsWith("window") && !skinBackdrop()) return "";
+  const key = `${skin()}|${skinRevision()}|${part}|${dark}|${warmNow()}|${plainSkin()}|${width}x${height}`;
   let url = fills.get(key);
   if (url === undefined) {
     const svg = Skins.surface(skin(), part, dark, width, height, plainSkin());
@@ -40,7 +76,7 @@ function fillOf(part: string, dark: boolean, width: number, height: number): str
 
 function edgesOf(part: string, dark: boolean): SurfaceEdges | null {
   if (!part) return null;
-  const key = `${skin()}|${part}|${dark}|${warmNow()}`;
+  const key = `${skin()}|${skinRevision()}|${part}|${dark}|${warmNow()}`;
   if (!edgeCache.has(key)) edgeCache.set(key, Skins.edges(skin(), part, dark));
   return edgeCache.get(key) ?? null;
 }
@@ -51,8 +87,8 @@ const pictureCache = new Map<string, SkinPicture[]>();
 function picturesOf(part: string, dark: boolean): SkinPicture[] {
   // The window's pictures cost memory to decode: 低占用模式 leaves them
   // out, and the glass shows the desktop in their place.
-  if (!part || (part.startsWith("window") && (plainSkin() || glassShown()))) return [];
-  const key = `${skin()}|${part}|${dark}`;
+  if (!part || (part.startsWith("window") && (plainSkin() || glassShown() || !skinBackdrop()))) return [];
+  const key = `${skin()}|${skinRevision()}|${part}|${dark}`;
   let found = pictureCache.get(key);
   if (!found) {
     found = Skins.pictures(skin(), part, dark);
@@ -87,8 +123,14 @@ export function skinSurface(part: () => string) {
   let settle: ReturnType<typeof setTimeout> | undefined;
   const dark = () => colorScheme() === "dark";
   const fill = () => (part() && size().width > 0 ? fillOf(part(), dark(), size().width, size().height) : "");
-  /** How much of the frame's colour stays over the desktop behind. */
-  const see = () => (FRAME_PARTS.has(part().split(":")[0]) ? glassAlpha() : 1);
+  /** How much of the frame's colour stays over the desktop behind, or of
+   * a glass skin's pane over its backdrop. */
+  const see = () => {
+    const name = part().split(":")[0];
+    const desktop = FRAME_PARTS.has(name) ? glassAlpha() : 1;
+    if (desktop < 1) return desktop;
+    return GLASS_PARTS.has(name) && token("skin-glass") === 1 ? skinGlass() : 1;
+  };
   const style = (): ViewStyle => ({ ...edgeStyle(edgesOf(part(), dark())), ...(see() < 1 ? { backgroundColor: "transparent" } : {}) });
   const measure = (width: number, height: number) => {
     const next = { width: Math.round(width), height: Math.round(height) };
@@ -173,8 +215,8 @@ export function SkinDecorations(props: { above: boolean }) {
   const dark = () => colorScheme() === "dark";
   const src = () => {
     const { width, height } = size();
-    if (width === 0 || plainSkin() || glassShown()) return "";
-    const key = `${skin()}|decorations:${props.above}|${dark()}|${warmNow()}|${width}x${height}`;
+    if (width === 0 || plainSkin() || glassShown() || !skinBackdrop()) return "";
+    const key = `${skin()}|${skinRevision()}|decorations:${props.above}|${dark()}|${warmNow()}|${width}x${height}`;
     let url = fills.get(key);
     if (url === undefined) {
       const svg = Skins.decorations(skin(), dark(), width, height, props.above);

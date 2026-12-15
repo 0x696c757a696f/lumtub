@@ -292,7 +292,7 @@ pub(crate) fn svg(
     height: f64,
     plain: bool,
     warmth: f64,
-    picture: &dyn Fn(&str) -> Option<&'static [u8]>,
+    picture: &dyn Fn(&str) -> Option<std::borrow::Cow<'static, [u8]>>,
 ) -> Option<String> {
     if !(width >= 1.0 && height >= 1.0 && width <= 16384.0 && height <= 16384.0) {
         return None;
@@ -355,12 +355,12 @@ pub(crate) fn svg(
                     if !plain
                         && map.get("fit").and_then(Value::as_str) == Some("tile")
                         && let Some(bytes) = picture(name)
-                        && let Some((w, h)) = png_size(bytes)
+                        && let Some((w, h)) = png_size(&bytes)
                     {
                         let _ = write!(
                             defs,
                             r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{w}" height="{h}"><image width="{w}" height="{h}" href="{}"/></pattern>"#,
-                            data_url(name, bytes)
+                            data_url(name, &bytes)
                         );
                         let _ = write!(
                             body,
@@ -608,6 +608,228 @@ pub(crate) fn edges(surface: &Map<String, Value>, warmth: f64) -> Edges {
     }
 }
 
+/// [svg] (one of this module's documents) placed at `x`, `y` of another,
+/// its ids given [prefix] so they keep apart from the other's.
+fn nested(svg: &str, prefix: &str, x: f64, y: f64) -> String {
+    svg.replacen(
+        "<svg ",
+        &format!(r#"<svg x="{}" y="{}" "#, round(x), round(y)),
+        1,
+    )
+    .replace(r#"id=""#, &format!(r#"id="{prefix}"#))
+    .replace("url(#", &format!("url(#{prefix}"))
+    .replace(r##"href="#"##, &format!(r##"href="#{prefix}"##))
+}
+
+/// A side of a skin drawn as a tiny window [width] × [height] points
+/// (`SkinCard._drawn`): its background, menu bar and title bar with three
+/// window boxes, a video card and its two buttons, as an SVG document;
+/// none when the side lacks the colours every skin has.
+pub(crate) fn preview(
+    side: &Value,
+    dark: bool,
+    width: f64,
+    height: f64,
+    picture: &dyn Fn(&str) -> Option<std::borrow::Cow<'static, [u8]>>,
+) -> Option<String> {
+    if !(width >= 40.0 && height >= 40.0 && width <= 1024.0 && height <= 1024.0) {
+        return None;
+    }
+    let tokens = crate::skin_theme::tokens(side, dark)?;
+    let warmth = crate::warm::warmth();
+    let token = |key: &str| {
+        tokens
+            .get(key)
+            .and_then(Value::as_str)
+            .and_then(Color::parse)
+            .map(|c| paint(c, warmth))
+    };
+    let length = |key: &str, most: f64| {
+        tokens
+            .get(key)
+            .and_then(|v| {
+                v.as_f64()
+                    .or_else(|| v.as_str()?.trim_end_matches("px").parse().ok())
+            })
+            .unwrap_or(most)
+            .clamp(0.0, most)
+    };
+    let (page, _) = token("background")?;
+    let (text, _) = token("foreground")?;
+    let mut body = String::new();
+    let ids = std::cell::Cell::new(0);
+    // A part's surface in a box, clipped to its corners; [fallback] fills
+    // the box when the skin has no such surface.
+    let boxed = |body: &mut String,
+                 part: &str,
+                 fallback: &str,
+                 x: f64,
+                 y: f64,
+                 w: f64,
+                 h: f64,
+                 r: f64| {
+        ids.set(ids.get() + 1);
+        let clip = format!("c{}", ids.get());
+        let _ = write!(
+            body,
+            r#"<clipPath id="{clip}"><rect x="{}" y="{}" width="{}" height="{h}" rx="{r}"/></clipPath><g clip-path="url(#{clip})">"#,
+            round(x),
+            round(y),
+            round(w)
+        );
+        match surface(side, part).and_then(|s| svg(&s, w, h, true, warmth, picture)) {
+            Some(drawn) => body.push_str(&nested(&drawn, &format!("s{}", ids.get()), x, y)),
+            None => {
+                let _ = write!(
+                    body,
+                    r#"<rect x="{}" y="{}" width="{}" height="{h}" fill="{fallback}"/>"#,
+                    round(x),
+                    round(y),
+                    round(w)
+                );
+            }
+        }
+        body.push_str("</g>");
+    };
+    let _ = write!(
+        body,
+        r#"<rect width="{width}" height="{height}" fill="{page}"/>"#
+    );
+    if let Some(window) = surface(side, "window") {
+        for (i, p) in pictures(&window).into_iter().enumerate() {
+            let Some(bytes) = picture(&p.name) else {
+                continue;
+            };
+            let aspect = match p.fit.as_str() {
+                "contain" => "xMidYMid meet",
+                "fill" => "none",
+                _ => "xMidYMid slice",
+            };
+            let _ = write!(
+                body,
+                r#"<image id="w{i}" width="{width}" height="{height}" opacity="{}" preserveAspectRatio="{aspect}" href="{}"/>"#,
+                p.opacity,
+                data_url(&p.name, &bytes)
+            );
+        }
+        if let Some(drawn) = svg(&window, width, height, true, warmth, picture) {
+            body.push_str(&nested(&drawn, "w", 0.0, 0.0));
+        }
+    }
+    let mut y = 0.0;
+    let menu = length("menubar-height", 60.0) > 0.0;
+    let menu_top = tokens.get("menubar-top").and_then(Value::as_u64) == Some(1);
+    let menu_bar = |body: &mut String, y: f64| {
+        let fill = token("menubar").map_or(page.clone(), |c| c.0);
+        boxed(body, "menuBar", &fill, 0.0, y, width, 9.0, 0.0);
+        let (ink, _) = token("menubar-foreground").unwrap_or((text.clone(), 1.0));
+        for i in 0..3 {
+            let _ = write!(
+                body,
+                r#"<rect x="{}" y="{}" width="12" height="2" fill="{ink}"/>"#,
+                5.0 + 17.0 * f64::from(i),
+                y + 3.5
+            );
+        }
+    };
+    if menu && menu_top {
+        menu_bar(&mut body, y);
+        y += 9.0;
+    }
+    let titled = length("titlebar-height", 60.0) > 0.0;
+    let bar_fill = token(if titled { "titlebar" } else { "topbar" }).map_or(page.clone(), |c| c.0);
+    boxed(
+        &mut body,
+        if titled { "titleBar" } else { "topBar" },
+        &bar_fill,
+        0.0,
+        y,
+        width,
+        14.0,
+        0.0,
+    );
+    let (title_ink, _) = token(if titled {
+        "titlebar-foreground"
+    } else {
+        "foreground"
+    })?;
+    let (box_ink, _) = token(if titled {
+        "window-button-icon"
+    } else {
+        "foreground"
+    })?;
+    let _ = write!(
+        body,
+        r#"<rect x="5" y="{}" width="22" height="3" fill="{title_ink}"/>"#,
+        y + 5.5
+    );
+    for i in 1..=3 {
+        let _ = write!(
+            body,
+            r#"<rect x="{}" y="{}" width="5" height="5" fill="none" stroke="{box_ink}"/>"#,
+            width - 9.0 * f64::from(i) + 0.5,
+            y + 4.5
+        );
+    }
+    y += 14.0;
+    if menu && !menu_top {
+        menu_bar(&mut body, y);
+        y += 9.0;
+    }
+    let (card_x, card_y) = (8.0, y + 8.0);
+    let card_w = (width - 16.0 - 8.0 - 34.0).max(8.0);
+    let card_h = (height - card_y - 8.0).max(16.0);
+    let card_fill = token("card").map_or(page.clone(), |c| c.0);
+    boxed(
+        &mut body,
+        "card",
+        &card_fill,
+        card_x,
+        card_y,
+        card_w,
+        card_h,
+        length("radius-lg", 8.0),
+    );
+    let _ = write!(
+        body,
+        r#"<rect x="{}" y="{}" width="{}" height="{}" rx="{}" fill="{text}" fill-opacity="0.18"/><rect x="{}" y="{}" width="{}" height="3" fill="{text}"/>"#,
+        card_x + 4.0,
+        card_y + 4.0,
+        round(card_w - 8.0),
+        round((card_h - 15.0).max(1.0)),
+        length("radius-thumbnail", 4.0),
+        card_x + 4.0,
+        round(card_y + card_h - 7.0),
+        40f64.min(card_w - 8.0)
+    );
+    let radius = length("radius", 6.0);
+    let (accent, _) = token("accent")?;
+    let button_x = width - 8.0 - 34.0;
+    boxed(
+        &mut body,
+        "button",
+        &page,
+        button_x,
+        height - 36.0,
+        34.0,
+        12.0,
+        radius,
+    );
+    boxed(
+        &mut body,
+        "primaryButton",
+        &accent,
+        button_x,
+        height - 20.0,
+        34.0,
+        12.0,
+        radius,
+    );
+    Some(format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">{body}</svg>"#
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -657,7 +879,7 @@ mod tests {
         png.extend_from_slice(&[0, 0, 0, 24, 0, 0, 0, 12]);
         let png: &'static [u8] = Box::leak(png.into_boxed_slice());
         let drawn = svg(&s, 100.0, 50.0, false, 0.0, &|name| {
-            (name == "hex.png").then_some(png)
+            (name == "hex.png").then_some(std::borrow::Cow::Borrowed(png))
         })
         .expect("svg");
         assert!(

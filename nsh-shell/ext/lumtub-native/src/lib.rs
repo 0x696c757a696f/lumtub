@@ -43,6 +43,7 @@ mod smtc;
 mod stream;
 mod sub_style;
 mod subtitles;
+mod sun;
 mod tuning;
 mod wander;
 mod warm;
@@ -66,10 +67,11 @@ pub use crate::network::Network;
 pub use crate::playback::Playback;
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::shortcuts::Shortcuts;
-pub use crate::skins::{SkinName, SkinPicture, Skins, SurfaceEdges};
+pub use crate::skins::{SkinName, SkinPicture, SkinProblem, Skins, SurfaceEdges};
 pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitles::Subtitles;
+pub use crate::sun::{Sun, SunToday};
 pub use crate::tuning::PlayerTuning;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::warm::WarmLight;
@@ -95,6 +97,7 @@ fn native(registry: &mut Registry) {
         .module::<PlayerTuning>()
         .module::<AudioOutput>()
         .module::<WarmLight>()
+        .module::<Sun>()
         .module::<Shortcuts>()
         .module::<Bench>();
 }

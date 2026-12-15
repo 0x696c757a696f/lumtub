@@ -23,6 +23,7 @@ import { TopBar } from "./src/shell/TopBar";
 import { menuBarKeys, ResizeEdges, WindowBars } from "./src/shell/WindowBars";
 import { HistoryPage } from "./src/features/history";
 import { SettingsPage } from "./src/features/settings";
+import { SkinsPage } from "./src/features/skins";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
 import { startFilters } from "./src/app/filters";
 import { startFollows } from "./src/app/follows";
@@ -39,7 +40,7 @@ import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./s
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
 import { BlockItem } from "./src/features/filters";
-import { Dark, SkinDecorations, Surface } from "./src/ui";
+import { Dark, glassThinning, SkinDecorations, Surface } from "./src/ui";
 import { bindShortcuts, recordingKey } from "./src/app/shortcuts";
 import { videoMenu } from "./src/ui";
 
@@ -140,7 +141,7 @@ function App() {
   /** The page colour over the skin's backdrop under the pages: solid
    * while the desktop shows through the frame only, at the glass's alpha
    * while through the whole window. */
-  const veiled = () => (glassAlpha() < 1 ? pageAt(glassWhole() ? glassAlpha() : 1) : pageAt(token("veil")));
+  const veiled = () => (glassAlpha() < 1 ? pageAt(glassWhole() ? glassAlpha() : 1) : pageAt(token("veil") * glassThinning()));
   const settingsGroup = () => {
     const current = page();
     return current.name === "settings" ? current.category : undefined;
@@ -187,6 +188,9 @@ function App() {
           </If>
           <If when={is("settings")}>
             <SettingsPage category={settingsGroup()} />
+          </If>
+          <If when={is("skins")}>
+            <SkinsPage />
           </If>
           <If when={is("explore")}>
             <ExplorePage onOpen={open} />

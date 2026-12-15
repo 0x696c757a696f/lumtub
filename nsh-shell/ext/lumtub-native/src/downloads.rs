@@ -694,7 +694,7 @@ fn list() -> DownloadList {
 }
 
 #[cfg(windows)]
-fn reveal(file: Option<&str>, folder: &str) -> bool {
+pub(crate) fn reveal(file: Option<&str>, folder: &str) -> bool {
     let _ = std::fs::create_dir_all(folder);
     use std::os::windows::process::CommandExt;
     let mut command = std::process::Command::new("explorer.exe");
@@ -708,7 +708,7 @@ fn reveal(file: Option<&str>, folder: &str) -> bool {
 }
 
 #[cfg(not(windows))]
-fn reveal(file: Option<&str>, folder: &str) -> bool {
+pub(crate) fn reveal(file: Option<&str>, folder: &str) -> bool {
     let _ = std::fs::create_dir_all(folder);
     let target = file
         .and_then(|f| Path::new(f).parent())
@@ -744,7 +744,7 @@ pub(crate) fn today() -> String {
 }
 
 /// The calendar day [days] after 1970-01-01 (Howard Hinnant's algorithm).
-fn civil(days: i64) -> (i64, i64, i64) {
+pub(crate) fn civil(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;

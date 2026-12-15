@@ -320,7 +320,28 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         "veil".into(),
         json!(reading_veil(side, page, &[text, muted_text])),
     );
+    // A glass skin's panes, which Settings › Skins › Glass makes clearer
+    // (`Skin.glass`), and the clearest they stay readable at.
+    let glass = skin_glass(side);
+    out.insert("skin-glass".into(), json!(u8::from(glass.is_some())));
+    out.insert("skin-glass-min".into(), json!(glass.unwrap_or(1.0)));
     Some(out)
+}
+
+/// The clearest a glass skin's panes stay readable at, 0.3 to 1
+/// (`window.glass.min`, `Skin.glassMin`); none for a skin without glass.
+fn skin_glass(side: &Value) -> Option<f64> {
+    match side.pointer("/window/glass")? {
+        Value::Bool(true) => Some(0.3),
+        Value::Object(glass) => Some(
+            glass
+                .get("min")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.3)
+                .clamp(0.3, 1.0),
+        ),
+        _ => None,
+    }
 }
 
 /// The clearest the window's glass (窗口透明) may be, from 0.3 to 1: the
@@ -375,8 +396,7 @@ fn reading_veil(side: &Value, page: Color, texts: &[Color]) -> f64 {
         Some(one) => vec![one],
         None => vec![],
     };
-    let glass = side.get("glass").and_then(Value::as_bool) == Some(true);
-    if glass || layers.iter().any(|l| l.get("image").is_some()) {
+    if skin_glass(side).is_some() || layers.iter().any(|l| l.get("image").is_some()) {
         return asked;
     }
     let blend = |c: Color, under: Color| c.over(1.0, under);
@@ -951,6 +971,8 @@ mod tests {
             "veil",
             "card-padding",
             "glass-floor",
+            "skin-glass",
+            "skin-glass-min",
             "button-foreground",
             "primary-button-foreground",
             "chip-foreground",

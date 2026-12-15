@@ -228,6 +228,13 @@ function Measure-App([string] $Name, [string] $Exe, [hashtable] $Environment, [i
             Start-Sleep -Milliseconds 10
         }
         $starts += $shownMs
+        if ($null -eq $shownMs -and $started.HasExited) {
+            # Why it ended: its exit code, and the module Windows Error
+            # Reporting names when it crashed.
+            Write-Host ("$Name run ${run}: exited with code 0x{0:X8} before a window" -f $started.ExitCode)
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000; StartTime = $started.StartTime } -MaxEvents 3 -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host $_.Message }
+        }
         $sampled = [ordered]@{}
         $threads = $null
         foreach ($at in $Samples) {

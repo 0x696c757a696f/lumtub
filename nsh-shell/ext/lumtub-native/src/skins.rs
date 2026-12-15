@@ -6,7 +6,10 @@ use lumtub_core::skin_tsx;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
+use std::borrow::Cow;
+use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::SystemTime;
 
 use crate::{fonts, skin_paint, skin_theme};
 
@@ -15,34 +18,199 @@ use crate::{fonts, skin_paint, skin_theme};
 static SIDE: Mutex<Option<(String, bool, Value)>> = Mutex::new(None);
 
 fn side_of(id: &str, dark: bool) -> Option<Value> {
-    let mut kept = SIDE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((kept_id, kept_dark, side)) = kept.as_ref()
+    let lock = || {
+        SIDE.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    };
+    if let Some((kept_id, kept_dark, side)) = lock().as_ref()
         && kept_id == id
         && *kept_dark == dark
     {
         return Some(side.clone());
     }
-    let skin = skin_tsx::read(source(id)?).ok()?;
+    // Read without the lock: reading may read the user's skins again,
+    // which forgets the side kept.
+    let side = read_side(id, dark)?;
+    *lock() = Some((id.to_owned(), dark, side.clone()));
+    Some(side)
+}
+
+/// The light or the dark side of skin `id`, read anew.
+fn read_side(id: &str, dark: bool) -> Option<Value> {
+    let skin = skin_tsx::read(&source(id)?).ok()?;
     let mode = match skin.get("brightness").and_then(Value::as_str) {
         Some("light") => "light",
         Some("dark") => "dark",
         _ if dark => "dark",
         _ => "light",
     };
-    let side = skin_tsx::side(&skin, "desktop", mode);
-    *kept = Some((id.to_owned(), dark, side.clone()));
-    Some(side)
+    Some(skin_tsx::side(&skin, "desktop", mode))
 }
 
-/// A picture skin `id` keeps in its folder.
-fn picture(id: &str, name: &str) -> Option<&'static [u8]> {
+/// A picture skin `id` keeps in its folder: a user's skin's from its
+/// folder (a file name only, no path), a built-in one's from the app.
+fn picture(id: &str, name: &str) -> Option<Cow<'static, [u8]>> {
+    if let Some(folder) = user_folder_of(id) {
+        if name.contains(['/', '\\']) || name.starts_with('.') {
+            return None;
+        }
+        let path = folder.join(name);
+        let size = std::fs::metadata(&path).ok()?.len();
+        return (size <= MAX_PICTURE)
+            .then(|| std::fs::read(path).ok())
+            .flatten()
+            .map(Cow::Owned);
+    }
     let key = format!("{id}/{name}");
     SKIN_PICTURES
         .iter()
         .find(|(file, _)| *file == key)
-        .map(|(_, bytes)| *bytes)
+        .map(|(_, bytes)| Cow::Borrowed(*bytes))
+}
+
+/// The largest picture a user's skin may bring, and its skin file.
+const MAX_PICTURE: u64 = 16 << 20;
+const MAX_SKIN_FILE: u64 = 1 << 20;
+
+/// A skin in the user's skins folder (`<app data>/skins/<folder>`).
+struct UserSkin {
+    id: String,
+    source: String,
+    folder: PathBuf,
+}
+
+/// The user's skins as read last, the folders that could not be read
+/// (with why), and when the folder last changed.
+#[derive(Default)]
+struct UserSkins {
+    skins: Vec<UserSkin>,
+    errors: Vec<(String, String)>,
+    stamp: Option<SystemTime>,
+    revision: u64,
+}
+
+static USER: Mutex<Option<UserSkins>> = Mutex::new(None);
+
+/// `<app data>/skins`, where the user's own skins live (`SkinLibrary.folder`).
+fn skins_folder() -> Option<PathBuf> {
+    Some(crate::ytdlp::app_root()?.join("skins"))
+}
+
+/// The newest change in the skins folder: of any folder or file one deep.
+fn folder_stamp(folder: &std::path::Path) -> Option<SystemTime> {
+    let mut newest = std::fs::metadata(folder).ok()?.modified().ok()?;
+    for entry in std::fs::read_dir(folder).ok()?.flatten() {
+        let mut look = |path: &std::path::Path| {
+            if let Ok(t) = std::fs::metadata(path).and_then(|m| m.modified()) {
+                newest = newest.max(t);
+            }
+        };
+        look(&entry.path());
+        look(&entry.path().join("skin.jsonc"));
+    }
+    Some(newest)
+}
+
+fn read_user(folder: &std::path::Path) -> UserSkins {
+    let mut out = UserSkins::default();
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return out;
+    };
+    let mut dirs: Vec<PathBuf> = entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
+    dirs.sort();
+    for dir in dirs {
+        let file = dir.join("skin.jsonc");
+        let shown = dir.display().to_string();
+        let source = match std::fs::metadata(&file) {
+            Ok(m) if m.len() > MAX_SKIN_FILE => {
+                out.errors
+                    .push((shown, "skin.jsonc is larger than 1 MB".into()));
+                continue;
+            }
+            Ok(_) => match std::fs::read_to_string(&file) {
+                Ok(text) => text,
+                Err(e) => {
+                    out.errors.push((shown, e.to_string()));
+                    continue;
+                }
+            },
+            Err(_) => continue,
+        };
+        match skin_tsx::read(&source) {
+            Ok(json) => {
+                let folder_name = dir
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("")
+                    .to_owned();
+                let id = json
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .map_or(folder_name, str::to_owned);
+                out.skins.push(UserSkin {
+                    id,
+                    source,
+                    folder: dir,
+                });
+            }
+            Err(e) => out.errors.push((shown, e)),
+        }
+    }
+    out
+}
+
+/// Reads the user's skins again when the folder changed since; true when
+/// they did.
+fn refresh_user() -> bool {
+    let Some(folder) = skins_folder() else {
+        return false;
+    };
+    let stamp = folder_stamp(&folder);
+    let mut kept = USER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(user) = kept.as_ref()
+        && user.stamp == stamp
+    {
+        return false;
+    }
+    let revision = kept.as_ref().map_or(0, |u| u.revision) + 1;
+    let mut user = read_user(&folder);
+    user.stamp = stamp;
+    user.revision = revision;
+    *kept = Some(user);
+    drop(kept);
+    *SIDE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    true
+}
+
+fn with_user<T>(f: impl FnOnce(&UserSkins) -> T) -> T {
+    let mut kept = USER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if kept.is_none() {
+        drop(kept);
+        refresh_user();
+        kept = USER
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+    }
+    f(kept.as_ref().unwrap_or(&UserSkins::default()))
+}
+
+fn user_folder_of(id: &str) -> Option<PathBuf> {
+    with_user(|u| {
+        u.skins
+            .iter()
+            .find(|s| s.id == id)
+            .map(|s| s.folder.clone())
+    })
 }
 
 /// A picture a skin lays under a surface: what `Skins.pictures` answers.
@@ -74,23 +242,91 @@ pub struct SurfaceEdges {
 
 include!(concat!(env!("OUT_DIR"), "/skins.rs"));
 
-/// The skin the app starts with.
-pub const DEFAULT_SKIN: &str = "mint";
+/// The commented starting point for a skin of one's own.
+const TEMPLATE: &str = include_str!("../../../../skins/template/skin.jsonc");
 
-/// A skin in the picker.
+/// A skin on the Skins page (`SkinCard`).
 #[derive(Debug, Clone, JsObject)]
 pub struct SkinName {
-    /// Its folder name (`skins/<id>`), what `Skins.theme` takes.
+    /// Its id, what `Skins.theme` takes.
     pub id: String,
-    /// The name its author gave it.
+    /// Its name in the language asked for (`nameIn`).
     pub name: String,
+    /// What its author says of it, in that language (`descriptionIn`).
+    pub description: String,
+    /// "both" for a skin that follows the theme mode, else "light" or "dark".
+    pub sides: String,
+    /// One of Lumtub's colour schemes (`colorSchemeSkinIds`).
+    pub scheme: bool,
+    /// One of the user's own skins.
+    pub own: bool,
 }
 
-fn source(id: &str) -> Option<&'static str> {
+/// A skin folder that could not be read: what `Skins.problems` answers.
+#[derive(Debug, Clone, JsObject)]
+pub struct SkinProblem {
+    /// The folder.
+    pub name: String,
+    pub text: String,
+}
+
+fn localized(json: &Value, key: &str, language: &str) -> Option<String> {
+    let map = json.get(key)?;
+    let base = language.split('-').next().unwrap_or(language);
+    map.get(language)
+        .or_else(|| map.get(base))
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+}
+
+fn entry(id: &str, json: &Value, language: &str, own: bool) -> SkinName {
+    let text = |key: &str| {
+        json.get(key)
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned()
+    };
+    let name = localized(json, "names", language).unwrap_or_else(|| {
+        let plain = text("name");
+        if plain.is_empty() {
+            id.to_owned()
+        } else {
+            plain
+        }
+    });
+    SkinName {
+        id: id.to_owned(),
+        name: name.chars().take(60).collect(),
+        description: localized(json, "descriptions", language)
+            .unwrap_or_else(|| text("description"))
+            .chars()
+            .take(300)
+            .collect(),
+        sides: match json.get("brightness").and_then(Value::as_str) {
+            Some("auto") => "both",
+            Some("dark") => "dark",
+            _ => "light",
+        }
+        .to_owned(),
+        scheme: !own && COLOR_SCHEME_IDS.contains(&id),
+        own,
+    }
+}
+
+/// Skin `id`'s file: a user's skin wins over a built-in one of the same id.
+fn source(id: &str) -> Option<Cow<'static, str>> {
+    if let Some(own) = with_user(|u| {
+        u.skins
+            .iter()
+            .find(|s| s.id == id)
+            .map(|s| s.source.clone())
+    }) {
+        return Some(Cow::Owned(own));
+    }
     SKINS
         .iter()
         .find(|(skin, _)| *skin == id)
-        .map(|(_, source)| *source)
+        .map(|(_, source)| Cow::Borrowed(*source))
 }
 
 /// Lumtub's skins.
@@ -99,24 +335,150 @@ pub struct Skins;
 
 #[module]
 impl Skins {
-    /// Every skin, Mint first and the rest by name.
-    pub fn list() -> Vec<SkinName> {
+    /// Every skin, names in `language`: the colour schemes and the other
+    /// built-in skins in the order Settings shows them (those the order
+    /// does not name after them, by name), then the user's own.
+    pub fn list(language: String) -> Vec<SkinName> {
+        let language: String = language.chars().take(35).collect();
+        let order = |id: &str| {
+            COLOR_SCHEME_IDS
+                .iter()
+                .chain(OTHER_SKIN_IDS)
+                .position(|known| *known == id)
+                .unwrap_or(usize::MAX)
+        };
         let mut names: Vec<SkinName> = SKINS
             .iter()
             .filter_map(|(id, source)| {
-                let skin = skin_tsx::read(source).ok()?;
-                let name = skin.get("name").and_then(Value::as_str).unwrap_or(id);
-                Some(SkinName {
-                    id: (*id).to_owned(),
-                    name: name.chars().take(60).collect(),
-                })
+                Some(entry(id, &skin_tsx::read(source).ok()?, &language, false))
             })
             .collect();
         names.sort_by(|a, b| {
-            (a.id != DEFAULT_SKIN, a.name.to_lowercase())
-                .cmp(&(b.id != DEFAULT_SKIN, b.name.to_lowercase()))
+            (order(&a.id), a.name.to_lowercase()).cmp(&(order(&b.id), b.name.to_lowercase()))
         });
+        refresh_user();
+        let own: Vec<SkinName> = with_user(|u| {
+            u.skins
+                .iter()
+                .filter_map(|s| {
+                    Some(entry(
+                        &s.id,
+                        &skin_tsx::read(&s.source).ok()?,
+                        &language,
+                        true,
+                    ))
+                })
+                .collect()
+        });
+        names.retain(|n| !own.iter().any(|o| o.id == n.id));
+        names.extend(own);
         names
+    }
+
+    /// Skin `id`'s name in `language` (`nameIn`); its id when no skin has it.
+    pub fn name(id: String, language: String) -> String {
+        let language: String = language.chars().take(35).collect();
+        source(&id)
+            .and_then(|s| skin_tsx::read(&s).ok())
+            .map_or_else(
+                || id.clone(),
+                |json| entry(&id, &json, &language, false).name,
+            )
+    }
+
+    /// The ids of the user's own skins, as read last.
+    pub fn own() -> Vec<String> {
+        with_user(|u| u.skins.iter().map(|s| s.id.clone()).collect())
+    }
+
+    /// The user's skins folder (`<app data>/skins`), made when missing; ""
+    /// when there is none.
+    pub fn folder() -> String {
+        skins_folder()
+            .filter(|f| std::fs::create_dir_all(f).is_ok())
+            .map(|f| f.display().to_string())
+            .unwrap_or_default()
+    }
+
+    /// Copies the commented template into a new folder `my-skin`
+    /// (`my-skin-2`, …) of the skins folder, with that id; its folder.
+    pub fn new_skin() -> Result<String, String> {
+        let folder = skins_folder().ok_or("There is no skins folder.")?;
+        std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+        let mut n = 1;
+        let id = loop {
+            let id = if n == 1 {
+                "my-skin".to_owned()
+            } else {
+                format!("my-skin-{n}")
+            };
+            if !folder.join(&id).exists() {
+                break id;
+            }
+            n += 1;
+        };
+        let dir = folder.join(&id);
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let text = TEMPLATE.replacen(r#""id": "my-skin""#, &format!(r#""id": "{id}""#), 1);
+        std::fs::write(dir.join("skin.jsonc"), text).map_err(|e| e.to_string())?;
+        refresh_user();
+        Ok(dir.display().to_string())
+    }
+
+    /// Opens the skins folder, or `folder` in it, in the file manager.
+    pub fn reveal(folder: Option<String>) -> bool {
+        let Some(root) = skins_folder() else {
+            return false;
+        };
+        let target = folder
+            .map(PathBuf::from)
+            .filter(|f| f.parent() == Some(root.as_path()) && f.is_dir())
+            .unwrap_or(root);
+        crate::downloads::reveal(None, &target.display().to_string())
+    }
+
+    /// Reads the user's skins again when their folder changed; true when it
+    /// did, so the skin in use is drawn again.
+    pub fn reload() -> bool {
+        refresh_user()
+    }
+
+    /// The user's skin folders that could not be read, with why.
+    pub fn problems() -> Vec<SkinProblem> {
+        refresh_user();
+        with_user(|u| {
+            u.errors
+                .iter()
+                .map(|(name, text)| SkinProblem {
+                    name: name.clone(),
+                    text: text.clone(),
+                })
+                .collect()
+        })
+    }
+
+    /// Whether skin `id` has a background to turn off: pictures or a
+    /// landscape behind the pages, or ornaments (`Skin background`).
+    pub fn has_background(id: String, dark: bool) -> bool {
+        side_of(&id, dark).is_some_and(|side| {
+            side.pointer("/window/decorations")
+                .and_then(Value::as_array)
+                .is_some_and(|d| !d.is_empty())
+                || side
+                    .pointer("/window/background")
+                    .is_some_and(|b| !b.is_null())
+        })
+    }
+
+    /// Skin `id` drawn as a tiny window `width` × `height` points (its
+    /// background, bars, a card and two buttons: `SkinCard`), in the light
+    /// or the dark appearance, as an SVG document.
+    pub fn preview(id: String, dark: bool, width: f64, height: f64) -> String {
+        read_side(&id, dark)
+            .and_then(|side| {
+                skin_paint::preview(&side, dark, width, height, &|name| picture(&id, name))
+            })
+            .unwrap_or_default()
     }
 
     /// Skin `id` as a theme for `setTheme`, as JSON text, with the font
@@ -130,7 +492,7 @@ impl Skins {
         let font: String = font.chars().take(64).collect();
         let language: String = language.chars().take(35).collect();
         let theme = skin_theme::theme(
-            source,
+            &source,
             &font,
             &language,
             &fonts::Downloaded::default(),
@@ -177,7 +539,7 @@ impl Skins {
             .into_iter()
             .filter_map(|p| {
                 Some(SkinPicture {
-                    url: skin_paint::data_url(&p.name, picture(&id, &p.name)?),
+                    url: skin_paint::data_url(&p.name, &picture(&id, &p.name)?),
                     fit: p.fit,
                     opacity: p.opacity,
                     focus_x: p.focus.0,
@@ -219,9 +581,37 @@ impl Skins {
 mod tests {
     use super::*;
 
+    /// The skin the app starts with.
+    const DEFAULT_SKIN: &str = "mint";
+
+    #[test]
+    fn every_skin_has_a_preview_on_each_side() {
+        let dir = std::env::var("LUMTUB_WRITE_PREVIEWS").ok();
+        let started = std::time::Instant::now();
+        let mut bytes = 0;
+        for (id, _) in SKINS {
+            for dark in [false, true] {
+                let svg = Skins::preview((*id).to_owned(), dark, 168.0, 104.0);
+                bytes += svg.len();
+                assert!(svg.starts_with("<svg") && svg.ends_with("</svg>"), "{id}");
+                assert_eq!(
+                    svg.matches("<svg").count(),
+                    svg.matches("</svg>").count(),
+                    "{id}"
+                );
+                if let Some(dir) = &dir {
+                    std::fs::write(format!("{dir}/{id}-{dark}.svg"), &svg).unwrap();
+                }
+            }
+        }
+        if dir.is_some() {
+            eprintln!("{bytes} bytes in {:?}", started.elapsed());
+        }
+    }
+
     #[test]
     fn mint_comes_first_and_every_skin_is_listed() {
-        let list = Skins::list();
+        let list = Skins::list("en".into());
         assert_eq!(list[0].id, DEFAULT_SKIN);
         assert_eq!(list.len(), SKINS.len());
     }

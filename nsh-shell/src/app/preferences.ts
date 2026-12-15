@@ -314,6 +314,9 @@ export const SPONSOR_CATEGORIES = [
 ] as const;
 const SPONSOR_IDS: readonly string[] = SPONSOR_CATEGORIES.map((c) => c.id);
 /** SponsorBlock skips the parts its users marked; off by default. */
+/** The close button and minimizing hide the window to the tray. */
+export const closeToTray = signal(false);
+export const minimizeToTray = signal(false);
 export const sponsorBlock = signal(false);
 /** Says what was skipped, over the picture. */
 export const sponsorNotice = signal(true);
@@ -453,6 +456,8 @@ interface Kept {
   focusHideHome?: boolean;
   showRelated?: boolean;
   focusHideComments?: boolean;
+  closeToTray?: boolean;
+  minimizeToTray?: boolean;
   sponsorBlock?: boolean;
   sponsorNotice?: boolean;
   sponsorCut?: boolean;
@@ -539,6 +544,8 @@ function save(): void {
     focusHideHome: focusHome(),
     showRelated: showRelated(),
     focusHideComments: !showComments(),
+    closeToTray: closeToTray(),
+    minimizeToTray: minimizeToTray(),
     sponsorBlock: sponsorBlock(),
     sponsorNotice: sponsorNotice(),
     sponsorCut: sponsorCut(),
@@ -644,6 +651,8 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.focusHideHome === "boolean") focusHome.set(kept.focusHideHome);
   if (typeof kept.showRelated === "boolean") showRelated.set(kept.showRelated);
   if (typeof kept.focusHideComments === "boolean") showComments.set(!kept.focusHideComments);
+  if (typeof kept.closeToTray === "boolean") closeToTray.set(kept.closeToTray);
+  if (typeof kept.minimizeToTray === "boolean") minimizeToTray.set(kept.minimizeToTray);
   if (typeof kept.sponsorBlock === "boolean") sponsorBlock.set(kept.sponsorBlock);
   if (typeof kept.sponsorNotice === "boolean") sponsorNotice.set(kept.sponsorNotice);
   if (typeof kept.sponsorCut === "boolean") sponsorCut.set(kept.sponsorCut);

@@ -17,6 +17,7 @@
     "titleBar": { "style": "hidden", "height": 32 }
   },
   "capabilities": {
+    "application": true,
     "picker": true,
     "clipboard": true,
     "openUrl": { "schemes": ["https"] },

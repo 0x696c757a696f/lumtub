@@ -800,3 +800,12 @@ test("the list styles show history as rows, text only without pictures", async (
   await app.press("label:Delete from history");
   await app.waitUntil(() => !app.shows("text:Row one"));
 });
+
+test("with Minimize to tray on close the close button hides the window instead", async () => {
+  const app = await open("./App.tsx", { ...desktop, storage: { preferences: JSON.stringify({ closeToTray: true }) } });
+  await app.waitFor("role:tab[History]");
+  await app.window("main").pressClose();
+  const state = app.window("main").state();
+  expect(state).not.toBe(null);
+  expect(state?.visible).toBe(false);
+});

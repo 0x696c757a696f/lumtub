@@ -117,6 +117,8 @@ import {
   deArrowThumbnails,
   SPONSOR_CATEGORIES,
   sponsorBlock,
+  closeToTray,
+  minimizeToTray,
   sponsorCut,
   sponsorNotice,
   sponsorCategories,
@@ -1656,6 +1658,32 @@ function entries(id: string): Entry[] {
                 onChange={useThumbnailQuality}
               />
             </SettingRow>
+          ),
+        },
+        {
+          title: tr("Minimize to tray on close"),
+          words: tr("tray background playback"),
+          row: () => (
+            <SwitchRow
+              icon="layout"
+              title={tr("Minimize to tray on close")}
+              subtitle={tr("The close button hides the window to the tray icon and playback continues; exit from the tray menu")}
+              checked={closeToTray()}
+              onChange={(on) => useSwitch(closeToTray, on)}
+            />
+          ),
+        },
+        {
+          title: tr("Minimize to tray"),
+          words: tr("tray background playback"),
+          row: () => (
+            <SwitchRow
+              icon="minus"
+              title={tr("Minimize to tray")}
+              subtitle={tr("Minimizing hides the window to the tray icon and takes it off the taskbar; click the icon to bring it back")}
+              checked={minimizeToTray()}
+              onChange={(on) => useSwitch(minimizeToTray, on)}
+            />
           ),
         },
         {

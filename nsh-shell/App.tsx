@@ -8,6 +8,7 @@ import { currentWindow } from "nsh/desktop";
 import { MenuSeparator } from "nsh/base";
 import { Bench, type VideoSummary } from "lumtub-native";
 import { forcedDark, startAppearance } from "./src/app/appearance";
+import { useTray } from "./src/app/tray";
 import { remember, startHistory } from "./src/app/history";
 import { miniPlayer, startPreferences } from "./src/app/preferences";
 import { lightsOff } from "./src/app/lights";
@@ -49,6 +50,7 @@ import { videoMenu } from "./src/ui";
 
 function App() {
   const win = currentWindow();
+  if (win) useTray(win);
   const bench = Bench.video();
   if (bench) page.set({ name: "watch", playable: bench });
   void startLanguage().then(startAppearance);

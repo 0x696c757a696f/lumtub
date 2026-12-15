@@ -97,14 +97,7 @@ export function UpNext(props: {
     <List
       each={props.related}
       keyExtractor={(video) => video.id}
-      header={
-        <View>
-          {props.header}
-          <Text class="text-foreground" role="header" style={{ fontSize: type.title, fontWeight: "600", paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xs }}>
-            {tr("Up next")}
-          </Text>
-        </View>
-      }
+      header={props.header}
       footer={footer()}
       style={{ flex: 1 }}
       contentClass="px-2 pb-4"

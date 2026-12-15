@@ -39,10 +39,19 @@ const SHADE = "rgba(0, 0, 0, 0.75)";
  * under it, and what plays next beside it in a wide window or under the
  * details in a narrow one (lib/ui/pages/watch_page.dart). */
 export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSummary) => void }) {
+  /** The height the quality menu chose; 0 is Auto, the screen's cap. */
+  const maxHeight = signal(0);
+  /** Where to go on once a new quality opens, in seconds. */
+  const resume = signal(0);
   const playable = resource(
-    () => props.target,
-    async (target): Promise<Playable> => ("playable" in target ? target.playable : YouTube.resolve(target.video.id)),
+    () => [props.target, maxHeight()] as const,
+    async ([target, height]): Promise<Playable> =>
+      "playable" in target ? target.playable : YouTube.resolve(target.video.id, height),
   );
+  const chooseQuality = (height: number, at: number) => {
+    resume.set(at);
+    maxHeight.set(height);
+  };
   const id = () => ("video" in props.target ? props.target.video.id : "");
   const details = resource(
     () => `${id()} ${language()}`,
@@ -84,7 +93,19 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
             }
           >
             <If when={playable()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Spinner label={tr("Loading…")} /></View>}>
-              {(ready) => <Playing playable={ready()} title={title()} channel={channel()} thumbnail={thumbnail()} below={below()} />}
+              {(ready) => (
+                <Playing
+                  playable={ready()}
+                  title={title()}
+                  channel={channel()}
+                  thumbnail={thumbnail()}
+                  below={below()}
+                  maxHeight={maxHeight()}
+                  resume={resume()}
+                  onResumed={() => resume.set(0)}
+                  onQuality={chooseQuality}
+                />
+              )}
             </If>
           </If>
         </If>
@@ -98,7 +119,19 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
   );
 }
 
-function Playing(props: { playable: Playable; title: string; channel: string; thumbnail: string; below: JSX.Element }) {
+function Playing(props: {
+  playable: Playable;
+  title: string;
+  channel: string;
+  thumbnail: string;
+  below: JSX.Element;
+  /** The quality chosen, 0 for Auto. */
+  maxHeight: number;
+  /** Where to seek once playing, after a quality change; 0 for nowhere. */
+  resume: number;
+  onResumed: () => void;
+  onQuality: (height: number, at: number) => void;
+}) {
   const win = currentWindow();
   let player: NativeComponentRef | undefined;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -190,6 +223,10 @@ function Playing(props: { playable: Playable; title: string; channel: string; th
           accessibilityLabel={props.title}
           onState={(e) => {
             state.set(e.state);
+            if (e.state === "playing" && props.resume > 0) {
+              seek(props.resume);
+              props.onResumed();
+            }
             failure.set(e.message ?? "");
             if (e.state !== "playing") shown.set(true);
             else showBars();
@@ -284,6 +321,9 @@ function Playing(props: { playable: Playable; title: string; channel: string; th
               {`${time()} / ${total()}`}
             </Text>
             <View style={{ flex: 1 }} />
+            <If when={props.playable.qualities.length > 0}>
+              <QualityMenu playable={props.playable} value={props.maxHeight} onChange={(h) => props.onQuality(h, position())} />
+            </If>
             <SpeedMenu value={speed()} onChange={setSpeed} />
             <If when={!filling()}>
               <Button
@@ -339,6 +379,36 @@ function SliderOnVideo(props: { label: string; value: number; onChange: (value: 
       indicatorClass="h-1 rounded-full bg-white/30"
       rangeClass="rounded-full bg-white"
       thumbClass="w-3 h-3 rounded-full bg-white focus-visible:outline-2 focus-visible:outline-white"
+    />
+  );
+}
+
+/** The quality menu (lib/ui/player_controls_bottom.dart `_qualityMenu`):
+ * Auto, then the heights the video has here; it shows the height playing. */
+function QualityMenu(props: { playable: Playable; value: number; onChange: (height: number) => void }) {
+  const items = () => [
+    { value: "0", title: tr("Auto") },
+    ...props.playable.qualities.map((q) => ({ value: String(q.height), title: q.label })),
+  ];
+  const shown = () =>
+    props.playable.qualities.find((q) => q.height === props.playable.height)?.label ??
+    (props.playable.height > 0 ? `${props.playable.height}P` : tr("Auto"));
+  return (
+    <Select
+      accessibilityLabel={tr("Quality")}
+      tooltip={tr("Quality")}
+      items={items()}
+      value={String(props.value)}
+      onChange={(e) => e.value !== undefined && e.value !== null && props.onChange(Number(e.value))}
+      offset={6}
+      placement="top"
+      popupClass="bg-popover border border-border rounded-(--radius-lg)"
+      itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
+      trigger={
+        <View class="rounded-(--radius) hover:bg-white/15" style={{ height: 36, minWidth: 56, paddingHorizontal: space.sm, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: "#ffffff", fontSize: 14, fontWeight: "600" }}>{shown()}</Text>
+        </View>
+      }
     />
   );
 }

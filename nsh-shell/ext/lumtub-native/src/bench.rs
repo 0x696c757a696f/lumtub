@@ -35,6 +35,7 @@ impl Bench {
             height: 0.0,
             codec: String::new(),
             seconds: None,
+            qualities: Vec::new(),
         })
     }
 }

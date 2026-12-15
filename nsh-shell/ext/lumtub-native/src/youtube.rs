@@ -283,14 +283,20 @@ impl YouTube {
     }
 
     /// Video `id` resolved for the player, its formats picked for this
-    /// screen. Rejects with a sentence to show when the video cannot be
+    /// screen, or at most `max_height` tall when above 0 (a height the
+    /// quality menu offered). Rejects with a sentence to show when the video cannot be
     /// started this way.
-    pub async fn resolve(id: String) -> Result<Playable, String> {
+    pub async fn resolve(id: String, max_height: f64) -> Result<Playable, String> {
         if !search::is_video_id(&id) {
             return Err(message("That is not a YouTube video.", &[]));
         }
         let (width, height) = stream::screen();
-        let settings = stream::settings(width, height);
+        let chosen = if max_height.is_finite() {
+            max_height.clamp(0.0, 8640.0) as u32
+        } else {
+            0
+        };
+        let settings = stream::settings(width, height, chosen);
         let (mut playable, addresses) = on_core(async move {
             let route = proxy::route().await;
             let headers: Vec<(String, String)> = quick::headers()
@@ -313,7 +319,7 @@ impl YouTube {
                 None => {
                     log::info!("quick start of {id} left to yt-dlp");
                     let info = ytdlp::info(&id, &settings, route.ytdlp.as_deref()).await?;
-                    stream::pick(&info).ok_or_else(|| {
+                    stream::pick(&info, &settings).ok_or_else(|| {
                         message("This video has no format this player can play.", &[])
                     })?
                 }

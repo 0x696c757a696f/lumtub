@@ -12,7 +12,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use lumtub_core::format_policy::Settings;
-use lumtub_core::quick;
+use lumtub_core::{quick, resolved};
 use nsh_core::prelude::*;
 use serde_json::Value;
 
@@ -38,6 +38,47 @@ pub struct Playable {
     pub codec: String,
     /// The length in seconds, when given.
     pub seconds: Option<f64>,
+    /// The heights this video can be played at here, tallest first, for
+    /// the quality menu.
+    pub qualities: Vec<Quality>,
+}
+
+/// A height the quality menu offers.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct Quality {
+    pub height: f64,
+    /// As the Flutter app labels it (lib/video_codec.dart `heightLabel`):
+    /// "1080P", "1080P60".
+    pub label: String,
+}
+
+/// The heights [info] offers in a codec [settings] allows, tallest first,
+/// with their frame rates above 30 in the label.
+fn qualities(info: &Value, settings: &Settings) -> Vec<Quality> {
+    let summary = resolved::summary(
+        info,
+        &resolved::Ask {
+            disabled: settings.disabled.clone(),
+            cap: 0,
+            fetched: 0,
+            extras: false,
+        },
+    );
+    summary
+        .heights
+        .iter()
+        .map(|&height| {
+            let fps = summary.frame_rates.get(&height).copied().unwrap_or(0);
+            Quality {
+                height: f64::from(height),
+                label: if fps > 30 {
+                    format!("{height}P{fps}")
+                } else {
+                    format!("{height}P")
+                },
+            }
+        })
+        .collect()
 }
 
 // Read by the player, which is Windows-only so far.
@@ -107,7 +148,7 @@ pub(crate) fn addresses(number: u64) -> Option<Addresses> {
 /// pixels: the automatic cap of format_policy.rs (the tallest 16:9 picture
 /// it shows, 1080p until VP9 or AV1 is verified in hardware), as the app
 /// applies it.
-pub(crate) fn settings(width: u32, height: u32) -> Settings {
+pub(crate) fn settings(width: u32, height: u32, chosen: u32) -> Settings {
     let mut settings = Settings {
         displays: if width > 0 && height > 0 {
             vec![[width, height]]
@@ -116,14 +157,18 @@ pub(crate) fn settings(width: u32, height: u32) -> Settings {
         },
         ..Settings::default()
     };
-    settings.max_height = settings.display_height();
+    settings.max_height = if chosen > 0 {
+        chosen
+    } else {
+        settings.display_height()
+    };
     settings
 }
 
 /// The two formats [info] (the core's yt-dlp-shaped answer) asks for, as a
 /// [Playable] without its number and the addresses; none when it does not
 /// hold a video and an audio format with plain addresses.
-pub(crate) fn pick(info: &Value) -> Option<(Playable, Addresses)> {
+pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
     let formats = info.get("requested_formats")?.as_array()?;
     fn url(format: &Value) -> Option<&str> {
         format
@@ -157,6 +202,7 @@ pub(crate) fn pick(info: &Value) -> Option<(Playable, Addresses)> {
             .unwrap_or_default()
             .to_owned(),
         seconds: info.get("duration").and_then(Value::as_f64),
+        qualities: qualities(info, settings),
     };
     let addresses = Addresses {
         video: url(video)?.to_owned(),
@@ -188,7 +234,7 @@ pub(crate) fn screen() -> (u32, u32) {
 
 /// [pick] for YouTube's `/player` answer [player] under [settings].
 pub(crate) fn from_player(player: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
-    pick(&quick::info(player, settings)?)
+    pick(&quick::info(player, settings)?, settings)
 }
 
 #[cfg(test)]
@@ -211,7 +257,7 @@ mod tests {
 
     #[test]
     fn the_requested_formats_are_picked() {
-        let (playable, addresses) = pick(&info()).expect("a pick");
+        let (playable, addresses) = pick(&info(), &Settings::default()).expect("a pick");
         assert_eq!(playable.title, "A video");
         assert_eq!(playable.height, 1080.0);
         assert_eq!(playable.codec, "avc1.640028");
@@ -225,14 +271,14 @@ mod tests {
     fn plain_http_and_missing_parts_are_refused() {
         let mut plain = info();
         plain["requested_formats"][0]["url"] = json!("http://v.example/video");
-        assert!(pick(&plain).is_none());
+        assert!(pick(&plain, &Settings::default()).is_none());
         let mut lone = info();
         lone["requested_formats"]
             .as_array_mut()
             .expect("array")
             .pop();
-        assert!(pick(&lone).is_none());
-        assert!(pick(&json!({})).is_none());
+        assert!(pick(&lone, &Settings::default()).is_none());
+        assert!(pick(&json!({}), &Settings::default()).is_none());
     }
 
     #[test]
@@ -253,12 +299,17 @@ mod tests {
         }
         assert!(addresses(first).is_none());
         assert!(addresses(first + KEPT as u64).is_some());
+    }
+
+    #[test]
+    fn a_chosen_height_replaces_the_screens_cap() {
+        assert_eq!(settings(1280, 720, 1080).max_height, 1080);
         assert!(addresses(u64::MAX).is_none());
     }
 
     #[test]
     fn a_1440p_screen_is_capped_at_1080p_without_modern_hardware_decoding() {
-        assert_eq!(settings(2560, 1440).max_height, 1080);
-        assert_eq!(settings(1280, 720).max_height, 720);
+        assert_eq!(settings(2560, 1440, 0).max_height, 1080);
+        assert_eq!(settings(1280, 720, 0).max_height, 720);
     }
 }

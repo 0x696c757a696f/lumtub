@@ -221,6 +221,7 @@ impl Player {
                 Some(Arc::new(controls) as Arc<dyn Controls>);
             let (mpv, cell) = (Arc::clone(&running.mpv), Rc::clone(&gl));
             let (weak, queued): (Weak<Running>, _) = (Rc::downgrade(running), Rc::clone(&waiting));
+            let drew_before = Cell::new(false);
             area.connect_realize(move |area| {
                 area.make_current();
                 if let Some(error) = area.error() {
@@ -233,6 +234,13 @@ impl Player {
                 }
                 let drawn = made.is_some();
                 *cell.borrow_mut() = made;
+                // Moved in the window, GTK made the area again: libmpv let
+                // go of the video when its renderer went, and takes it up
+                // again only when the track is chosen anew.
+                if drawn && drew_before.replace(true) {
+                    mpv.set_property("vid", "no");
+                    mpv.set_property("vid", "auto");
+                }
                 if drawn
                     && let Some(source) = queued.take()
                     && let Some(running) = weak.upgrade()

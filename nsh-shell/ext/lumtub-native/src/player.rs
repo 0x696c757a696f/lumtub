@@ -137,7 +137,12 @@ pub(crate) struct Running {
     generation: Arc<AtomicU64>,
     pub(crate) media: Media,
     emit: Emit,
+    /// The playing video's SponsorBlock segments: start, end, category.
+    skips: Skips,
 }
+
+/// Parts of the playing video to skip, as the watch page hands them over.
+type Skips = Arc<Mutex<Vec<(f64, f64, String)>>>;
 
 /// Creates libmpv with [OPTIONS] and the platform's [video] options, and
 /// its event thread; none when libmpv is missing or refuses to start.
@@ -181,14 +186,16 @@ pub(crate) fn start(
     let stop = Arc::new(AtomicBool::new(false));
     let generation = Arc::new(AtomicU64::new(0));
     let media: Media = Arc::new(Mutex::new(None));
+    let skips: Skips = Arc::new(Mutex::new(Vec::new()));
     let (done, finished) = mpsc::channel();
     let thread = {
-        let (mpv, stop, generation, media, emit) = (
+        let (mpv, stop, generation, media, emit, skips) = (
             Arc::clone(&mpv),
             Arc::clone(&stop),
             Arc::clone(&generation),
             Arc::clone(&media),
             Arc::clone(&emit),
+            Arc::clone(&skips),
         );
         std::thread::Builder::new()
             .name("lumtub-mpv-events".into())
@@ -196,7 +203,10 @@ pub(crate) fn start(
                 events(
                     &mpv,
                     &stop,
-                    &generation,
+                    Playing {
+                        generation: &generation,
+                        skips: &skips,
+                    },
                     &media,
                     &*emit,
                     &*reconfigured,
@@ -214,6 +224,7 @@ pub(crate) fn start(
         generation,
         media,
         emit,
+        skips,
     })
 }
 
@@ -230,6 +241,7 @@ impl Running {
     /// Plays video [source] (a `Playable` number); none stops.
     pub(crate) fn play(&self, source: Option<u64>) {
         self.generation.fetch_add(1, Ordering::SeqCst);
+        self.skips.lock().expect("lock poisoned by a panic").clear();
         let Some(number) = source else {
             self.mpv.command(&["stop"]);
             self.state("idle", None);
@@ -327,6 +339,30 @@ impl Running {
                 }
             }
             "subtitle" => self.subtitle(number("source"), number("index")),
+            "skips" => {
+                let list = args
+                    .get("segments")
+                    .and_then(JsonValue::as_array)
+                    .map(Vec::as_slice)
+                    .unwrap_or_default();
+                let mut kept: Vec<(f64, f64, String)> = list
+                    .iter()
+                    .take(crate::extras::MAX_SEGMENTS)
+                    .filter_map(|s| {
+                        let start = s.get("start")?.as_f64().filter(|n| n.is_finite())?;
+                        let end = s
+                            .get("end")?
+                            .as_f64()
+                            .filter(|n| n.is_finite() && *n > start)?;
+                        let category = s.get("category")?.as_str()?;
+                        crate::extras::CATEGORIES
+                            .contains(&category)
+                            .then(|| (start, end, category.to_owned()))
+                    })
+                    .collect();
+                kept.sort_by(|a, b| a.0.total_cmp(&b.0));
+                *self.skips.lock().expect("lock poisoned by a panic") = kept;
+            }
             _ => log::debug!("player: unknown command {name}"),
         }
     }
@@ -423,17 +459,25 @@ impl Lightening {
     }
 }
 
+/// What the event thread reads of the file playing: its generation, and
+/// the parts of it to skip.
+struct Playing<'a> {
+    generation: &'a AtomicU64,
+    skips: &'a Mutex<Vec<(f64, f64, String)>>,
+}
+
 /// Reads libmpv's events until told to stop, turning them into the
 /// component's events and the media controls' state.
 fn events(
     mpv: &Mpv,
     stop: &AtomicBool,
-    generation: &AtomicU64,
+    file: Playing<'_>,
     media: &Media,
     emit: &(dyn Fn(&str, JsonValue) + Send + Sync),
     reconfigured: &(dyn Fn(&Mpv) + Send),
     lighten: bool,
 ) {
+    let Playing { generation, skips } = file;
     let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
     let mut light = Lightening {
@@ -480,7 +524,18 @@ fn events(
                     CACHE_WAIT => seen.waiting = flag.unwrap_or(false),
                     SEEKING => seen.seeking = flag.unwrap_or(false),
                     EOF => seen.ended = flag.unwrap_or(false),
-                    TIME => seen.position = number.unwrap_or(0.0),
+                    TIME => {
+                        seen.position = number.unwrap_or(0.0);
+                        if !seen.seeking
+                            && let Some((end, category)) = crate::extras::skip_from(
+                                &skips.lock().expect("lock poisoned by a panic"),
+                                seen.position,
+                            )
+                        {
+                            mpv.command(&["seek", &format!("{end:.3}"), "absolute"]);
+                            emit("skipped", json!({"category": category, "to": end}));
+                        }
+                    }
                     DURATION => seen.duration = number.unwrap_or(0.0),
                     CACHE_TIME => seen.buffered = number.unwrap_or(0.0),
                     _ => {}

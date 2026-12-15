@@ -179,6 +179,18 @@ test("a follow list exported by another app is imported", async () => {
   expect(JSON.parse(app.storage().follows ?? "[]").length).toBe(2);
 });
 
+test("SponsorBlock offers its categories once on", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[YouTube extras]");
+  expect(app.shows("role:switch[Sponsor]")).toBe(false);
+  await app.press("role:switch[SponsorBlock]");
+  await app.waitFor("role:switch[Sponsor]");
+  await app.press("role:switch[Intro]");
+  await app.waitFor("text:On · Skipping 4 segment types, click to configure");
+  expect(app.shows("role:switch[Show dislikes]")).toBe(true);
+});
+
 test("filters keep keywords and a shortest length", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

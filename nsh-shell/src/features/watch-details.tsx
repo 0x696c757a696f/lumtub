@@ -1,7 +1,7 @@
-import { Image, type JSX, List, Scroll, signal, Text, View } from "nsh";
-import type { VideoSummary, WatchDetails } from "lumtub-native";
-import { tr, trMessage } from "../app/l10n";
-import { showComments, showRelated } from "../app/preferences";
+import { Image, type JSX, List, resource, Scroll, signal, Text, View } from "nsh";
+import { Extras, type VideoSummary, type WatchDetails } from "lumtub-native";
+import { language, tr, trMessage } from "../app/l10n";
+import { showComments, showDislikes, showRelated } from "../app/preferences";
 import { Button as BaseButton, Menu } from "nsh/base";
 import { Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow } from "../ui";
 import { SaveItems } from "./playlists";
@@ -28,6 +28,11 @@ function day(seconds: number): string {
  * description folded to a few lines (lib/ui/pages/watch_page.dart `_Details`). */
 export function VideoDetails(props: { title: string; channel: string; details?: WatchDetails; video?: VideoSummary }) {
   const open = signal(false);
+  // Return YouTube Dislike's estimate, asked only with Settings' switch on.
+  const dislikes = resource(
+    () => (showDislikes() && props.video ? `${props.video.id} ${language()}` : ""),
+    async (key) => (key ? Extras.dislikes(key.split(" ")[0], language()) : null),
+  );
   const title = () => props.details?.title || props.title;
   const facts = () =>
     [
@@ -122,6 +127,13 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
           {(likes) => (
             <View class="bg-muted rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
               <Text class="text-foreground" style={{ fontSize: type.body }}>{`${tr("Like")} ${likes()}`}</Text>
+            </View>
+          )}
+        </If>
+        <If when={dislikes()}>
+          {(count) => (
+            <View class="bg-muted rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
+              <Text class="text-foreground" style={{ fontSize: type.body }}>{`${tr("Dislike")} ${count()}`}</Text>
             </View>
           )}
         </If>

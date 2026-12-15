@@ -51,6 +51,25 @@ export const keyboardControls = signal(true);
 export const seekSeconds = signal(5);
 /** How much the arrow keys change the volume, 1 to 20 %. */
 export const volumeStep = signal(5);
+/** SponsorBlock's categories, with their names and what they are
+ * (`sponsorCategoryNames`); the first three are skipped by default. */
+export const SPONSOR_CATEGORIES = [
+  { id: "sponsor", name: "Sponsor", detail: "Paid promotions, paid referrals and direct ads" },
+  { id: "selfpromo", name: "Self-promotion", detail: "Unpaid promotion: merch, donations or collaborator info" },
+  { id: "interaction", name: "Like and subscribe reminders", detail: "Reminders to like, subscribe or follow" },
+  { id: "intro", name: "Intro", detail: "Intro animations and pause screens with no real content" },
+  { id: "outro", name: "Outro", detail: "End credits, outro animations and next-episode previews" },
+  { id: "preview", name: "Recaps & previews", detail: "Highlights or recap of the previous episode" },
+  { id: "music_offtopic", name: "Music: non-music section", detail: "Non-music segments in music videos" },
+  { id: "filler", name: "Off-topic chatter", detail: "Off-topic segments just for entertainment" },
+] as const;
+const SPONSOR_IDS: readonly string[] = SPONSOR_CATEGORIES.map((c) => c.id);
+/** SponsorBlock skips the parts its users marked; off by default. */
+export const sponsorBlock = signal(false);
+export const sponsorCategories = signal<string[]>(["sponsor", "selfpromo", "interaction"]);
+/** Return YouTube Dislike's estimate shows on the watch page; off by
+ * default, as it is sent the video's id. */
+export const showDislikes = signal(false);
 /** Home shows "For you", "Continue watching", "Recently watched". */
 export const homeFeed = signal(true);
 export const homeContinue = signal(true);
@@ -91,6 +110,9 @@ interface Kept {
   focusHideHome?: boolean;
   showRelated?: boolean;
   focusHideComments?: boolean;
+  sponsorBlock?: boolean;
+  sponsorCategories?: unknown;
+  returnDislike?: boolean;
 }
 
 function save(): void {
@@ -118,6 +140,9 @@ function save(): void {
     focusHideHome: focusHome(),
     showRelated: showRelated(),
     focusHideComments: !showComments(),
+    sponsorBlock: sponsorBlock(),
+    sponsorCategories: sponsorCategories(),
+    returnDislike: showDislikes(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -155,6 +180,11 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.focusHideHome === "boolean") focusHome.set(kept.focusHideHome);
   if (typeof kept.showRelated === "boolean") showRelated.set(kept.showRelated);
   if (typeof kept.focusHideComments === "boolean") showComments.set(!kept.focusHideComments);
+  if (typeof kept.sponsorBlock === "boolean") sponsorBlock.set(kept.sponsorBlock);
+  if (Array.isArray(kept.sponsorCategories)) {
+    sponsorCategories.set(kept.sponsorCategories.filter((c): c is string => typeof c === "string" && SPONSOR_IDS.includes(c)));
+  }
+  if (typeof kept.returnDislike === "boolean") showDislikes.set(kept.returnDislike);
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(scale(), deband(), normalization());
 }
@@ -173,6 +203,14 @@ export function useControlsHide(seconds: number): void {
 /** Turns one of Home's and the watch page's switches [on]. */
 export function useSwitch(which: Signal<boolean>, on: boolean): void {
   which.set(on);
+  save();
+}
+
+/** Skips SponsorBlock category [id] with [on], or no longer. */
+export function useSponsorCategory(id: string, on: boolean): void {
+  if (!SPONSOR_IDS.includes(id)) return;
+  const rest = sponsorCategories().filter((c) => c !== id);
+  sponsorCategories.set(on ? [...rest, id] : rest);
   save();
 }
 

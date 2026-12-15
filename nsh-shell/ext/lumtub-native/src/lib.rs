@@ -8,6 +8,7 @@ mod channel;
 mod comments;
 mod details;
 mod downloads;
+mod extras;
 mod filters;
 mod fonts;
 mod languages;
@@ -43,6 +44,7 @@ pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::comments::{CommentPage, CommentRow};
 pub use crate::details::WatchDetails;
 pub use crate::downloads::{DownloadItem, DownloadList, Downloads};
+pub use crate::extras::{Extras, SkipSegment};
 pub use crate::filters::Filters;
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::network::Network;
@@ -64,6 +66,7 @@ fn native(registry: &mut Registry) {
         .module::<Downloads>()
         .module::<Playback>()
         .module::<Filters>()
+        .module::<Extras>()
         .module::<Subtitles>()
         .module::<Bench>();
 }

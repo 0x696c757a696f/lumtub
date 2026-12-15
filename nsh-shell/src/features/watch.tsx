@@ -1,7 +1,7 @@
 import { cleanup, effect, type JSX, keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
-import { Languages, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
+import { Extras, Languages, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { playerLayout } from "../app/nav";
 import {
@@ -16,6 +16,9 @@ import {
   showComments,
   showRelated,
   SPEEDS,
+  SPONSOR_CATEGORIES,
+  sponsorBlock,
+  sponsorCategories,
   subtitleLanguage,
   subtitlesOn,
   volumeStep,
@@ -35,13 +38,16 @@ const Player = nativeComponent<
   {
     state: { state: PlayerState; message?: string };
     progress: { position: number; duration: number; buffered: number; time: string; length: string };
+    skipped: { category: string; to: number };
   }
->("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress"] });
+>("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped"] });
 
 /** What the watch page plays: a video to resolve, or one resolved already
  * (the measured run's local file). */
 export type WatchTarget = { video: VideoSummary } | { playable: Playable };
 
+/** How long "Skipped …" stays over the picture, in milliseconds. */
+const SKIPPED_SHOWN = 3000;
 /** How often where a video is gets remembered, in milliseconds. */
 const RECORD_EVERY = 5000;
 /** The controls' gradient, transparent to 75 % black. */
@@ -121,6 +127,7 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
             <If when={playable()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Spinner label={tr("Loading…")} /></View>}>
               {(ready) => (
                 <Playing
+                  id={id()}
                   playable={ready()}
                   title={title()}
                   channel={channel()}
@@ -153,6 +160,8 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
 }
 
 function Playing(props: {
+  /** The YouTube video's id; empty for a local file. */
+  id: string;
   playable: Playable;
   title: string;
   channel: string;
@@ -191,6 +200,9 @@ function Playing(props: {
   /** The subtitle chosen, a place in the video's list; -1 for none. Kept
    * across a change of quality, which plays the same list anew. */
   const subtitle = signal(-1);
+  /** What SponsorBlock just skipped, shown for a moment. */
+  const skipped = signal("");
+  let skippedTimer: ReturnType<typeof setTimeout> | undefined;
   let subtitleShownFor = 0;
 
   const playing = () => state() === "playing" || state() === "buffering";
@@ -295,6 +307,13 @@ function Playing(props: {
             state.set(e.state);
             if (e.state === "playing" && !started) {
               started = true;
+              // Settings' SponsorBlock: the marked parts are skipped by the
+              // player as it reaches them.
+              if (sponsorBlock() && props.id) {
+                void Extras.skipSegments(props.id, sponsorCategories()).then((segments) => {
+                  if (segments.length > 0) player?.command("skips", { segments });
+                });
+              }
               if (speed() !== 1) player?.command("speed", { value: speed() });
               if (volume() !== 100) player?.command("volume", { value: volume() });
               if (playOrder() === "singleCycle") player?.command("loop", { on: true });
@@ -316,6 +335,12 @@ function Playing(props: {
             if (e.state !== "playing") shown.set(true);
             else showBars();
           }}
+          onSkipped={(e) => {
+            const name = SPONSOR_CATEGORIES.find((c) => c.id === e.category)?.name;
+            skipped.set(tr("Skipped {0}", name ? tr(name) : e.category));
+            if (skippedTimer) clearTimeout(skippedTimer);
+            skippedTimer = setTimeout(() => skipped.set(""), SKIPPED_SHOWN);
+          }}
           onProgress={(e) => {
             position.set(e.position);
             buffered.set(e.buffered);
@@ -334,6 +359,11 @@ function Playing(props: {
         <If when={state() === "loading" || state() === "buffering"}>
           <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
             <Spinner size={40} onPrimary />
+          </View>
+        </If>
+        <If when={skipped()}>
+          <View role="status" style={{ position: "absolute", left: space.md, top: space.md, borderRadius: 6, paddingHorizontal: space.sm, paddingVertical: space.xs, backgroundColor: SHADE, pointerEvents: "none" }}>
+            <Text style={{ color: "#ffffff", fontSize: type.body }}>{skipped()}</Text>
           </View>
         </If>
         <If when={state() === "error"}>

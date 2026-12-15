@@ -164,7 +164,7 @@ fn home_topics(seed: u64, page: u64) -> Vec<String> {
 }
 
 /// A language tag as the app passes it, cut to a tag's longest.
-fn short_tag(language: String) -> String {
+pub(crate) fn short_tag(language: String) -> String {
     language.chars().take(35).collect()
 }
 

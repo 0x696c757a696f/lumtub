@@ -34,8 +34,12 @@ import {
   scale,
   seekSeconds,
   showComments,
+  showDislikes,
   showRelated,
   SPEEDS,
+  SPONSOR_CATEGORIES,
+  sponsorBlock,
+  sponsorCategories,
   subtitleLanguage,
   subtitlesOn,
   useDefaultQuality,
@@ -49,6 +53,7 @@ import {
   useRecordProgress,
   useResumePlayback,
   useSeekSeconds,
+  useSponsorCategory,
   useSwitch,
   useVolumeStep,
   volumeStep,
@@ -391,6 +396,52 @@ function entries(id: string): Entry[] {
           words: "deband",
           row: () => (
             <SwitchRow icon="gradient" title={tr("Debanding")} subtitle={tr("Reduces banding in gradients; slightly increases GPU load")} checked={deband()} onChange={(on) => usePlayback({ deband: on })} />
+          ),
+        },
+      ];
+    case "enhance":
+      return [
+        {
+          title: tr("SponsorBlock"),
+          words: tr("SponsorBlock skip sponsor ads"),
+          row: () => (
+            <View>
+              <SwitchRow
+                icon="airplaneTakeoff"
+                title={tr("SponsorBlock")}
+                subtitle={sponsorBlock() ? tr("On · Skipping {0} segment types, click to configure", sponsorCategories().length) : undefined}
+                checked={sponsorBlock()}
+                onChange={(on) => useSwitch(sponsorBlock, on)}
+              />
+              <If when={sponsorBlock()}>
+                <Each of={[...SPONSOR_CATEGORIES]} key={(c: (typeof SPONSOR_CATEGORIES)[number]) => c.id}>
+                  {(category) => (
+                    <View style={{ paddingLeft: 40 }}>
+                      <SwitchRow
+                        icon="scissors"
+                        title={tr(category().name)}
+                        subtitle={tr(category().detail)}
+                        checked={sponsorCategories().includes(category().id)}
+                        onChange={(on) => useSponsorCategory(category().id, on)}
+                      />
+                    </View>
+                  )}
+                </Each>
+              </If>
+            </View>
+          ),
+        },
+        {
+          title: tr("Show dislikes"),
+          words: tr("Return YouTube Dislike dislikes"),
+          row: () => (
+            <SwitchRow
+              icon="thumbsDown"
+              title={tr("Show dislikes")}
+              subtitle={tr("Return YouTube Dislike's estimated dislikes, shown on the watch page; when on, the id of the video you watch is sent to its server")}
+              checked={showDislikes()}
+              onChange={(on) => useSwitch(showDislikes, on)}
+            />
           ),
         },
       ];

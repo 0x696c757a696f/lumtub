@@ -1,7 +1,7 @@
 import { appInfo, cleanup, type Signal, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Application } from "nsh/desktop";
-import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, GraphicsCard, Network, Playback, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, GraphicsCard, Network, Playback, type RelayList, Relays, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
@@ -179,6 +179,13 @@ import {
   useSecondScale,
   useSubtitleLanguage,
   useSubtitlesOn,
+  PLAYBACK_SOURCES,
+  playbackSource,
+  pipedServer,
+  invidiousServer,
+  relayFallback,
+  useRelay,
+  useRelayFallback,
 } from "../app/preferences";
 import { Button, compact, Icon, type IconName, minCardWidth, moving, Picker, rowHeight, SearchField, space, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
@@ -604,6 +611,149 @@ function DecodingStatus() {
         </View>
       </If>
     </View>
+  );
+}
+
+/** Piped servers / Invidious instances (lib/ui/pages/relay_servers_page.dart):
+ * the fastest server automatically or one, each server's last speed, and
+ * the public list downloaded again. */
+function RelayServers(props: { kind: "piped" | "invidious"; open: Signal<boolean> }) {
+  const piped = props.kind === "piped";
+  const list = signal<RelayList>(Relays.servers(props.kind));
+  const busy = signal("");
+  const typed = signal("");
+  const run = async (label: string, update: boolean) => {
+    if (busy() !== "") return;
+    busy.set(label);
+    try {
+      list.set(await Relays.measure(props.kind, update));
+    } finally {
+      busy.set("");
+    }
+  };
+  const custom = () => (playbackSource() === `${props.kind}Custom` ? (piped ? pipedServer() : invidiousServer()) : "");
+  const automatic = () => playbackSource() === `${props.kind}Auto`;
+  const toggle = () => {
+    props.open.set(!props.open());
+    if (props.open() && !list().servers.some((server) => server.tried)) void run(tr("Testing speed…"), false);
+  };
+  const typedServer = () => Relays.normalize(typed());
+  const updated = () => {
+    const at = list().updated;
+    if (at == null) return "";
+    const day = new Date(at);
+    return tr(" · list updated {0}/{1} at {2}", day.getMonth() + 1, day.getDate(), `${String(day.getHours()).padStart(2, "0")}:${String(day.getMinutes()).padStart(2, "0")}`);
+  };
+  const title = piped ? tr("Piped servers") : tr("Invidious instance");
+  const option = (selected: boolean, label: string, onPress: () => void, note?: string, timing?: JSX.Element) => (
+    <SettingRow icon="circle" leading={<Icon name={selected ? "radioButton" : "circle"} size={20} tone={selected ? "primary" : "muted-foreground"} />} title={label} subtitle={note} onPress={onPress}>
+      {timing}
+    </SettingRow>
+  );
+  return (
+    <View>
+      <SettingRow
+        icon="gauge"
+        title={title}
+        subtitle={
+          custom() !== ""
+            ? tr("Current: {0}", custom())
+            : piped
+              ? tr("Current: automatically picks the fastest server. You can run a speed test or choose manually; the list updates daily")
+              : tr("Current: automatically selects the fastest instance. You can run speed tests or choose manually; the list updates daily.")
+        }
+        onPress={toggle}
+      >
+        <Icon name={props.open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      </SettingRow>
+      <If when={props.open()}>
+        <View style={{ paddingLeft: space.xl, paddingBottom: space.md, gap: space.xs }}>
+          <View style={{ flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg }}>
+            <Button label={tr("Speed test")} icon="gauge" onPress={() => void run(tr("Testing speed…"), false)} />
+            <Button label={tr("Update list")} icon="arrowsClockwise" onPress={() => void run(tr("Updating list and testing speed…"), true)} />
+          </View>
+          {option(automatic(), tr("Pick the fastest server automatically"), () => useRelay(props.kind), tr("Retest speed every 3 hours and switch to the next server on failure"))}
+          <If when={custom() !== "" && !list().servers.some((server) => server.address === custom())}>
+            {option(true, custom(), () => undefined, tr("Manually entered address"))}
+          </If>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg }}>
+            <Input
+              value={typed()}
+              placeholder={piped ? tr("e.g. https://pipedapi.kavin.rocks") : tr("For example https://yewtu.be")}
+              accessibilityLabel={tr("Enter address manually…")}
+              onChange={(e) => typed.set(e.value)}
+              onSubmit={() => useRelay(props.kind, typed()) && typed.set("")}
+              class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
+              style={{ width: 280, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+            />
+            <Button label={tr("Save")} onPress={() => useRelay(props.kind, typed()) && typed.set("")} />
+          </View>
+          <If when={typed().trim() !== ""}>
+            <Text class={typedServer() == null ? "text-destructive" : "text-muted-foreground"} style={{ fontSize: type.caption, paddingHorizontal: space.lg }}>
+              {typedServer() == null ? (piped ? tr("Enter the Piped API address (https://…)") : tr("Enter the Invidious instance address (https://…)")) : tr("Will use {0}", typedServer() ?? "")}
+            </Text>
+          </If>
+          <Text class="text-primary" style={{ fontSize: type.caption, paddingTop: space.sm, paddingHorizontal: space.lg }}>
+            {`${busy() || tr("{0} in all, {1} reachable", list().servers.length, list().servers.filter((server) => server.ms != null).length)}${updated()}`}
+          </Text>
+          <Each of={list().servers} key={(server: RelayServerRow) => server.address}>
+            {(server) =>
+              option(
+                server().address === custom(),
+                server().host,
+                () => useRelay(props.kind, server().address),
+                server().address,
+                <Text class={server().ms == null ? (server().tried ? "text-destructive" : "text-muted-foreground") : "text-foreground"} style={{ fontSize: type.caption }}>
+                  {server().ms == null ? (server().tried ? tr("Couldn't connect") : tr("Not tested")) : `${server().ms} ms`}
+                </Text>,
+              )
+            }
+          </Each>
+          <Text class="text-muted-foreground" style={{ fontSize: type.caption, paddingHorizontal: space.lg }}>
+            {piped
+              ? tr(
+                  "The list updates daily from the official Piped docs (public-instances) and piped-instances.kavin.rocks. Speed tests only hit each server's /healthcheck; connecting doesn't guarantee playback. YouTube often blocks public servers, in which case Lumtub falls back to connecting to YouTube directly.",
+                )
+              : tr(
+                  "The list is updated daily from api.invidious.io and keeps only https instances with the API enabled. Speed tests have the instance resolve a public short video; an instance counts as connectable only if it resolves. YouTube often blocks public instances, so on failure it automatically switches to direct YouTube connection.",
+                )}
+          </Text>
+        </View>
+      </If>
+    </View>
+  );
+}
+
+type RelayServerRow = RelayList["servers"][number];
+
+/** Whether each network's server list is open; 播放来源 opens one. */
+const pipedOpen = signal(false);
+const invidiousOpen = signal(false);
+
+/** 播放来源 (`playbackSource`): a named-server choice opens that
+ * network's list when no server is named yet. */
+function PlaybackSourceRow(props: { open: (kind: "piped" | "invidious") => void }) {
+  const name = () => tr(PLAYBACK_SOURCES.find((s) => s.id === playbackSource())?.name ?? "");
+  const named = () => (playbackSource() === "pipedCustom" ? ` ${pipedServer()}` : playbackSource() === "invidiousCustom" ? ` ${invidiousServer()}` : "");
+  const choose = (id: string) => {
+    const kind = id.startsWith("piped") ? "piped" : "invidious";
+    if (id === "youtube") useChoice(playbackSource, PLAYBACK_SOURCES, id);
+    else if (id.endsWith("Auto")) useRelay(kind);
+    else if ((kind === "piped" ? pipedServer() : invidiousServer()) !== "") useRelay(kind, kind === "piped" ? pipedServer() : invidiousServer());
+    else props.open(kind);
+  };
+  return (
+    <SettingRow
+      icon="hardDrives"
+      title={tr("Playback source")}
+      subtitle={tr(
+        "Current: {0}{1}. Piped and Invidious servers fetch videos from YouTube for you, which avoids rate limits, but they will know which videos you watch. On failure, for livestreams, or when subtitles are on, connect directly to YouTube. When YouTube returns 429, they are tried automatically.",
+        name(),
+        named(),
+      )}
+    >
+      <Picker label={tr("Playback source")} searchLabel={tr("Search")} icon="hardDrives" items={PLAYBACK_SOURCES.map((s) => ({ value: s.id, title: tr(s.name) }))} value={playbackSource()} onChange={choose} />
+    </SettingRow>
   );
 }
 
@@ -1737,6 +1887,34 @@ function entries(id: string): Entry[] {
               }
             />
           ),
+        },
+        {
+          title: tr("Playback source"),
+          words: tr("Piped Invidious server rate limit instance instance 429"),
+          row: () => <PlaybackSourceRow open={(kind) => (kind === "piped" ? pipedOpen : invidiousOpen).set(true)} />,
+        },
+        {
+          title: tr("Fall back to Piped or Invidious when YouTube refuses"),
+          words: tr("Piped Invidious fallback privacy bot check 429"),
+          row: () => (
+            <SwitchRow
+              icon="hardDrives"
+              title={tr("Fall back to Piped or Invidious when YouTube refuses")}
+              subtitle={tr("When YouTube answers with a bot check, a rate limit or a refusal, play the video from a public Piped or Invidious server instead. That server learns which video you watch. When off, the error is shown instead")}
+              checked={relayFallback()}
+              onChange={useRelayFallback}
+            />
+          ),
+        },
+        {
+          title: tr("Piped servers"),
+          words: tr("Piped server speed test list update instance"),
+          row: () => <RelayServers kind="piped" open={pipedOpen} />,
+        },
+        {
+          title: tr("Invidious instance"),
+          words: tr("Invidious instance speed test list update instance"),
+          row: () => <RelayServers kind="invidious" open={invidiousOpen} />,
         },
         {
           title: tr("Buffering mode"),

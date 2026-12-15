@@ -36,6 +36,7 @@ mod player_windows;
 mod power;
 mod proxy;
 mod recording;
+mod relay;
 #[cfg(any(windows, target_os = "linux"))]
 mod rendering;
 mod screenshots;
@@ -82,6 +83,7 @@ pub use crate::gpu::GraphicsCard;
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::network::Network;
 pub use crate::playback::Playback;
+pub use crate::relay::{RelayList, RelayServer, Relays};
 pub use crate::screenshots::Screenshots;
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::shortcuts::Shortcuts;
@@ -106,6 +108,7 @@ fn native(registry: &mut Registry) {
         .module::<Glass>()
         .module::<Languages>()
         .module::<Network>()
+        .module::<Relays>()
         .module::<Downloads>()
         .module::<DownloadFormats>()
         .module::<Playback>()

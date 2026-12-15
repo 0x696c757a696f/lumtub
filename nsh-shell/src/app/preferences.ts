@@ -4,7 +4,7 @@
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { platform, type Signal, signal, Storage } from "nsh";
 import { loadShortcuts, resetShortcut, savedShortcuts, setShortcut } from "./shortcuts";
-import { AudioOutput, type ConfCheck, Formats, type FormatStatus, Network, Playback, PlayerTuning, SubtitleStyle } from "lumtub-native";
+import { AudioOutput, type ConfCheck, Formats, type FormatStatus, Network, Playback, PlayerTuning, Relays, SubtitleStyle } from "lumtub-native";
 
 /** The speeds offered at first (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -308,6 +308,20 @@ export const CACHE_MODES = [
   { id: "no", name: "Disable" },
 ] as const;
 export const cacheMode = signal<string>("auto");
+/** 播放来源 (`PlaybackSource`): YouTube, or Piped / Invidious, the
+ * fastest server or a named one. */
+export const PLAYBACK_SOURCES = [
+  { id: "pipedAuto", name: "Piped · Auto-select server" },
+  { id: "pipedCustom", name: "Piped · Specific server" },
+  { id: "invidiousAuto", name: "Invidious · Auto-select instance" },
+  { id: "invidiousCustom", name: "Invidious · Specified instance" },
+  { id: "youtube", name: "Connect to YouTube directly (default)" },
+] as const;
+export const playbackSource = signal<string>("youtube");
+export const pipedServer = signal("");
+export const invidiousServer = signal("");
+/** Whether Piped and Invidious step in when YouTube refuses (`relayFallback`). */
+export const relayFallback = signal(true);
 
 /** The mouse over the video (`WheelGesture`, `RightClick`, `MiddleClick`). */
 export const WHEEL_GESTURES = [
@@ -505,6 +519,10 @@ interface Kept {
   wheelGesture?: string;
   ipVersion?: string;
   cacheMode?: string;
+  playbackSourceV2?: string;
+  pipedServer?: string;
+  invidiousServer?: string;
+  relayFallback?: boolean;
   rightClick?: string;
   middleClick?: string;
   progressLine?: string;
@@ -609,6 +627,10 @@ function keptNow(): Kept {
     wheelGesture: wheelGesture(),
     ipVersion: ipVersion(),
     cacheMode: cacheMode(),
+    playbackSourceV2: playbackSource(),
+    pipedServer: pipedServer(),
+    invidiousServer: invidiousServer(),
+    relayFallback: relayFallback(),
     rightClick: rightClick(),
     middleClick: middleClick(),
     progressLine: progressLine(),
@@ -735,10 +757,14 @@ function applyKept(kept: Kept): void {
     [progressLine, PROGRESS_LINES, kept.progressLine],
     [ipVersion, IP_VERSIONS, kept.ipVersion],
     [cacheMode, CACHE_MODES, kept.cacheMode],
+    [playbackSource, PLAYBACK_SOURCES, kept.playbackSourceV2],
   ] as const) {
     if (ids(list).includes(value ?? "")) setting.set(value!);
   }
   if (typeof kept.showHeatmap === "boolean") showHeatmap.set(kept.showHeatmap);
+  pipedServer.set(Relays.normalize(String(kept.pipedServer ?? "")) ?? "");
+  invidiousServer.set(Relays.normalize(String(kept.invidiousServer ?? "")) ?? "");
+  if (typeof kept.relayFallback === "boolean") relayFallback.set(kept.relayFallback);
   if (typeof kept.audioDevice === "string" && AudioOutput.set(kept.audioDevice)) audioDevice.set(kept.audioDevice);
   if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
@@ -794,6 +820,7 @@ function applyKept(kept: Kept): void {
   Playback.setUpscaling(upscaling());
   Playback.setCacheMode(cacheMode());
   Network.setIpVersion(ipVersion());
+  applyRelays();
   Formats.set(strategy(), batteryStrategy(), !codecsChosen(), disabledCodecs(), audioQuality(), hdr());
   formatStatus.set(Formats.status());
   Playback.setMore(interpolation(), videoSync(), volumeMax(), cacheSeconds(), cacheMemoryMb());
@@ -821,7 +848,7 @@ const PLAYER_KEYS: (keyof Kept)[] = [
   "pipSubtitles", "miniPlayerSubtitles", "sponsorBlock", "returnDislike", "deArrowTitles", "deArrowThumbnails", "sponsorCategories", "sponsorNotice",
   "sponsorCut", "mpvConf", "proxyMode", "proxyAddress", "dnsServer", "certificateRoots", "caRestrict", "caRestrictCustom", "postQuantum", "skipSilence",
   "volumeBalance", "directRendering", "autosync", "audioFilter", "picture", "audioDelayMs", "hwdec", "scale", "deband", "interpolation", "cacheSeconds",
-  "cacheMemoryMb", "ipVersion", "cacheMode",
+  "cacheMemoryMb", "ipVersion", "cacheMode", "playbackSourceV2", "pipedServer", "invidiousServer", "relayFallback",
 ];
 
 /** Puts every player setting back as it was at first (the cache folder
@@ -1025,6 +1052,29 @@ export function useChoice(setting: Signal<string>, list: readonly { id: string }
   setting.set(id);
   Playback.setCacheMode(cacheMode());
   Network.setIpVersion(ipVersion());
+  applyRelays();
+  save();
+}
+
+function applyRelays(): void {
+  Relays.set(playbackSource(), pipedServer(), invidiousServer(), relayFallback());
+}
+
+/** Plays from Piped or Invidious (`kind`): the fastest server, or
+ * [server] when given; false when it is no https address. */
+export function useRelay(kind: "piped" | "invidious", server?: string): boolean {
+  const address = server == null ? "" : Relays.normalize(server);
+  if (address == null) return false;
+  if (server != null) (kind === "piped" ? pipedServer : invidiousServer).set(address);
+  playbackSource.set(`${kind}${server == null ? "Auto" : "Custom"}`);
+  applyRelays();
+  save();
+  return true;
+}
+
+export function useRelayFallback(on: boolean): void {
+  relayFallback.set(on);
+  applyRelays();
   save();
 }
 

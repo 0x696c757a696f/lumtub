@@ -886,3 +886,24 @@ test("the mouse choices are kept and the shortcuts help lists the keys", async (
   await app.press("label:Keyboard shortcuts help");
   await app.waitUntil(() => shown.includes(": Play or pause") && shown.includes("M: Mute"));
 });
+
+test("a named Piped server is asked for when none is kept, and the fallback switch is kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Network]");
+  await app.press("role:combobox[Playback source]");
+  await app.press("role:option[Piped · Specific server]");
+  await app.waitFor("text:Pick the fastest server automatically");
+  await app.type("label:Enter address manually…", "http://example.org");
+  await app.waitFor("text:Enter the Piped API address (https://…)");
+  await app.clear("label:Enter address manually…");
+  await app.type("label:Enter address manually…", "pipedapi.example.org/");
+  await app.waitFor("text:Will use https://pipedapi.example.org");
+  await app.press("role:button[Save]");
+  await app.waitFor("text:Current: https://pipedapi.example.org");
+  await app.press("label:Fall back to Piped or Invidious when YouTube refuses");
+  await app.waitUntil(() => JSON.parse(app.storage().preferences ?? "{}").relayFallback === false);
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.playbackSourceV2).toBe("pipedCustom");
+  expect(kept.pipedServer).toBe("https://pipedapi.example.org");
+});

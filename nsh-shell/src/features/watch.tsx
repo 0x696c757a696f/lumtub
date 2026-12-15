@@ -133,7 +133,7 @@ export function WatchPage(props: {
   const playable = resource(
     () => [props.target, maxHeight()] as const,
     async ([target, height]): Promise<Playable> =>
-      "playable" in target ? target.playable : YouTube.resolve(target.video.id, height),
+      "playable" in target ? target.playable : YouTube.resolve(target.video.id, height, untracked(subtitlesOn)),
   );
   const chooseQuality = (height: number, at: number) => {
     resume.set(at);

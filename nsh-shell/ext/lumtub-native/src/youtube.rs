@@ -20,7 +20,7 @@ use crate::details::{self, WatchDetails};
 use crate::home;
 use crate::search::{self, MAX_QUERY, SearchPage, VideoSummary};
 use crate::stream::{self, Playable};
-use crate::{proxy, ytdlp};
+use crate::{proxy, relay, ytdlp};
 
 /// Aborts the core's task when the call that waits for it goes away (a
 /// newer search replaced it, or its page closed), so nothing keeps running
@@ -874,9 +874,11 @@ impl YouTube {
 
     /// Video `id` resolved for the player, its formats picked for this
     /// screen, or at most `max_height` tall when above 0 (a height the
-    /// quality menu offered). Rejects with a sentence to show when the video cannot be
-    /// started this way.
-    pub async fn resolve(id: String, max_height: f64) -> Result<Playable, String> {
+    /// quality menu offered). With 播放来源 on Piped or Invidious and no
+    /// `subtitles` it comes from there first; when YouTube refuses, from
+    /// those not tried yet, if Settings allow. Rejects with a sentence to
+    /// show when the video cannot be started this way.
+    pub async fn resolve(id: String, max_height: f64, subtitles: bool) -> Result<Playable, String> {
         if !search::is_video_id(&id) {
             return Err(message("That is not a YouTube video.", &[]));
         }
@@ -889,29 +891,29 @@ impl YouTube {
         let settings = stream::settings(width, height, chosen);
         let (mut playable, addresses) = on_core(async move {
             let route = proxy::route().await;
-            let headers: Vec<(String, String)> = quick::headers()
-                .as_object()
-                .map(|h| {
-                    h.iter()
-                        .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
-                        .collect()
-                })
-                .unwrap_or_default();
-            let quick = match innertube("player", &headers, &quick::request(&id)).await {
-                Ok(player) => stream::from_player(&player, &settings),
+            let first = relay::order(false, subtitles);
+            if let Some((playable, mut addresses)) =
+                relay::resolve(first.clone(), &id, &settings).await
+            {
+                addresses.proxy = route.mpv;
+                return Ok((playable, addresses));
+            }
+            let found = match from_youtube(&id, &settings, route.ytdlp.as_deref()).await {
+                Ok(found) => found,
                 Err(e) => {
-                    log::info!("quick start of {id} failed: {e}");
-                    None
-                }
-            };
-            let found = match quick {
-                Some(found) => found,
-                None => {
-                    log::info!("quick start of {id} left to yt-dlp");
-                    let info = ytdlp::info(&id, &settings, route.ytdlp.as_deref()).await?;
-                    stream::pick(&info, &settings).ok_or_else(|| {
-                        message("This video has no format this player can play.", &[])
-                    })?
+                    use lumtub_core::failure::{FailureKind::*, classify};
+                    if !matches!(
+                        classify(&[e.as_str()]).kind,
+                        RateLimited | BotCheck | Challenge | Forbidden | Unknown
+                    ) {
+                        return Err(e);
+                    }
+                    let rest: Vec<_> = relay::order(true, subtitles)
+                        .into_iter()
+                        .filter(|k| !first.contains(k))
+                        .collect();
+                    log::warn!("YouTube would not play {id}; trying Piped and Invidious");
+                    relay::resolve(rest, &id, &settings).await.ok_or(e)?
                 }
             };
             let (playable, mut addresses) = found;
@@ -922,6 +924,34 @@ impl YouTube {
         playable.source = stream::keep(addresses) as f64;
         Ok(playable)
     }
+}
+
+/// [id] from YouTube: the core's quick start, else yt-dlp.
+async fn from_youtube(
+    id: &str,
+    settings: &lumtub_core::format_policy::Settings,
+    proxy: Option<&str>,
+) -> Result<(Playable, stream::Addresses), String> {
+    let headers: Vec<(String, String)> = quick::headers()
+        .as_object()
+        .map(|h| {
+            h.iter()
+                .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+                .collect()
+        })
+        .unwrap_or_default();
+    match innertube("player", &headers, &quick::request(id)).await {
+        Ok(player) => {
+            if let Some(found) = stream::from_player(&player, settings) {
+                return Ok(found);
+            }
+        }
+        Err(e) => log::info!("quick start of {id} failed: {e}"),
+    }
+    log::info!("quick start of {id} left to yt-dlp");
+    let info = ytdlp::info(id, settings, proxy).await?;
+    stream::pick(&info, settings)
+        .ok_or_else(|| message("This video has no format this player can play.", &[]))
 }
 
 #[cfg(test)]

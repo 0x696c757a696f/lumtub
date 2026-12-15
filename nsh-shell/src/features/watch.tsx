@@ -24,6 +24,8 @@ import {
   sponsorCategories,
   subtitleLanguage,
   subtitleLook,
+  picture,
+  audioDelayMs,
   subtitlesOn,
   volumeMax,
   volumeStep,
@@ -205,6 +207,12 @@ function Playing(props: {
   effect(() => {
     subtitleLook();
     untracked(() => player?.command("restyle"));
+  });
+  // So do the picture adjustments and the audio delay.
+  effect(() => {
+    picture();
+    audioDelayMs();
+    untracked(() => player?.command("tune"));
   });
   const box = signal({ width: 0, height: 0 });
   /** The subtitle chosen, a place in the video's list; -1 for none. Kept

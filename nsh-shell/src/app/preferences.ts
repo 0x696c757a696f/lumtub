@@ -3,7 +3,7 @@
 // subtitles turned on at start and their language, and the proxy. The proxy
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { platform, type Signal, signal, Storage } from "nsh";
-import { Formats, Network, Playback, SubtitleStyle } from "lumtub-native";
+import { type ConfCheck, Formats, Network, Playback, PlayerTuning, SubtitleStyle } from "lumtub-native";
 
 /** Speeds offered (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -235,6 +235,25 @@ export const cacheMemoryMb = signal(100);
 export const scale = signal<string>(SCALES[0]);
 export const deband = signal(false);
 export const normalization = signal<string>(NORMALIZATIONS[0]);
+/** The person's own audio filter, used in place of a preset; empty for none. */
+export const customAudioFilter = signal("");
+/** The person's own libmpv options in mpv.conf form. */
+export const mpvConf = signal("");
+/** What the Rust side made of [mpvConf]. */
+export const confCheck = signal<ConfCheck>({ options: 0, rejected: [] });
+/** mpv's `--autosync`; 0 is off. */
+export const autosync = signal(0);
+/** mpv's `--vd-lavc-dr` choices (`directRendering`). */
+export const DIRECT_RENDERING = ["auto", "yes", "no"] as const;
+export type DirectRendering = (typeof DIRECT_RENDERING)[number];
+export const directRendering = signal<DirectRendering>("auto");
+/** The picture properties offered, kept under these names (`pictureProperties`). */
+export const PICTURE_KEYS = ["brightness", "contrast", "saturation", "gamma", "hue"] as const;
+/** How far each may go either way (`pictureLimit`). */
+export const PICTURE_LIMITS = [50, 100, 100, 100, 100] as const;
+export const picture = signal<number[]>(PICTURE_KEYS.map(() => 0));
+/** How far the sound is moved against the picture, in milliseconds. */
+export const audioDelayMs = signal(0);
 /** The volume a video starts at, 0 to 100. */
 export const defaultVolume = signal(100);
 export const playOrder = signal<PlayOrder>("pause");
@@ -325,6 +344,11 @@ interface Kept {
   scale?: string;
   deband?: boolean;
   audioFilter?: string;
+  mpvConf?: string;
+  autosync?: number;
+  directRendering?: string;
+  picture?: unknown;
+  audioDelayMs?: number;
   defaultVolume?: number;
   playOrder?: string;
   autoPlay?: boolean;
@@ -379,7 +403,12 @@ function save(): void {
     subtitleBold: subtitleLook().bold,
     scale: scale(),
     deband: deband(),
-    audioFilter: normalization(),
+    audioFilter: customAudioFilter() || normalization(),
+    mpvConf: mpvConf(),
+    autosync: autosync(),
+    directRendering: directRendering(),
+    picture: Object.fromEntries(PICTURE_KEYS.map((key, i) => [key, picture()[i]]).filter(([, v]) => v !== 0)),
+    audioDelayMs: audioDelayMs(),
     defaultVolume: defaultVolume(),
     playOrder: playOrder(),
     autoPlay: autoPlay(),
@@ -450,6 +479,15 @@ export async function startPreferences(): Promise<void> {
   if ((SCALES as readonly string[]).includes(kept.scale ?? "")) scale.set(kept.scale!);
   if (typeof kept.deband === "boolean") deband.set(kept.deband);
   if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? "-")) normalization.set(kept.audioFilter!);
+  else if (typeof kept.audioFilter === "string" && PlayerTuning.filterUsable(kept.audioFilter)) customAudioFilter.set(kept.audioFilter.trim());
+  if (typeof kept.mpvConf === "string" && kept.mpvConf.length <= 200000) mpvConf.set(kept.mpvConf);
+  if (whole(kept.autosync, 0, 100)) autosync.set(kept.autosync);
+  if ((DIRECT_RENDERING as readonly string[]).includes(kept.directRendering ?? "")) directRendering.set(kept.directRendering as DirectRendering);
+  if (typeof kept.picture === "object" && kept.picture !== null) {
+    const saved = kept.picture as Record<string, unknown>;
+    picture.set(PICTURE_KEYS.map((key, i) => (whole(saved[key], -PICTURE_LIMITS[i], PICTURE_LIMITS[i]) ? (saved[key] as number) : 0)));
+  }
+  if (whole(kept.audioDelayMs, -5000, 5000)) audioDelayMs.set(kept.audioDelayMs);
   if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
   if (typeof kept.recordProgress === "boolean") recordProgress.set(kept.recordProgress);
@@ -478,6 +516,49 @@ export async function startPreferences(): Promise<void> {
   Playback.set(hwdec(), scale(), deband(), normalization());
   Formats.set(strategy(), disabledCodecs(), audioQuality(), hdr());
   Playback.setMore(interpolation(), videoSync(), volumeMax(), cacheSeconds(), cacheMemoryMb());
+  applyTuning();
+  if (!PlayerTuning.adjust(picture(), audioDelayMs())) picture.set(PICTURE_KEYS.map(() => 0));
+}
+
+/** Hands the finer player settings to the Rust side and keeps what it
+ * made of the custom lines. */
+function applyTuning(): void {
+  confCheck.set(PlayerTuning.set(mpvConf(), customAudioFilter(), autosync(), directRendering()));
+}
+
+/** Uses the custom mpv.conf lines, audio filter, autosync and direct
+ * rendering from the next video on. */
+export function useTuning(change: { mpvConf?: string; customAudioFilter?: string; autosync?: number; directRendering?: DirectRendering }): void {
+  if (change.customAudioFilter !== undefined && !PlayerTuning.filterUsable(change.customAudioFilter)) return;
+  if (change.mpvConf !== undefined) mpvConf.set(change.mpvConf.slice(0, 200000));
+  if (change.customAudioFilter !== undefined) {
+    customAudioFilter.set(change.customAudioFilter.trim());
+    if (customAudioFilter()) usePlayback({ normalization: NORMALIZATIONS[0] });
+  }
+  if (change.autosync !== undefined && whole(change.autosync, 0, 100)) autosync.set(change.autosync);
+  if (change.directRendering !== undefined) directRendering.set(change.directRendering);
+  applyTuning();
+  save();
+}
+
+/** Moves picture property [index] (as [PICTURE_KEYS]) or the audio
+ * delay; a playing video takes it at once. */
+export function useAdjustment(change: { index?: number; value?: number; audioDelayMs?: number }): void {
+  const next = [...picture()];
+  if (change.index !== undefined && change.value !== undefined) next[change.index] = change.value;
+  const delay = change.audioDelayMs ?? audioDelayMs();
+  if (!PlayerTuning.adjust(next, delay)) return;
+  picture.set(next);
+  audioDelayMs.set(delay);
+  save();
+}
+
+/** Puts every picture property and the audio delay back to 0. */
+export function resetAdjustments(): void {
+  if (!PlayerTuning.adjust(PICTURE_KEYS.map(() => 0), 0)) return;
+  picture.set(PICTURE_KEYS.map(() => 0));
+  audioDelayMs.set(0);
+  save();
 }
 
 /** Whether [value] is a whole number from [min] to [max]. */
@@ -530,6 +611,10 @@ export function usePlayback(change: { hwdec?: string; scale?: string; deband?: b
   scale.set(next.scale);
   deband.set(next.deband);
   normalization.set(next.normalization);
+  if (change.normalization) {
+    customAudioFilter.set("");
+    applyTuning();
+  }
   save();
 }
 

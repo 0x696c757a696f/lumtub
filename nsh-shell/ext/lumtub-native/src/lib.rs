@@ -36,6 +36,7 @@ mod smtc;
 mod stream;
 mod sub_style;
 mod subtitles;
+mod tuning;
 mod wander;
 mod youtube;
 mod ytdlp;
@@ -58,6 +59,7 @@ pub use crate::skins::{SkinName, Skins};
 pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitles::Subtitles;
+pub use crate::tuning::PlayerTuning;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::youtube::YouTube;
 
@@ -77,6 +79,7 @@ fn native(registry: &mut Registry) {
         .module::<Wander>()
         .module::<Subtitles>()
         .module::<SubtitleStyle>()
+        .module::<PlayerTuning>()
         .module::<Bench>();
 }
 

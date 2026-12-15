@@ -1,6 +1,6 @@
 import { appInfo, Clipboard, type JSX, Scroll, signal, Text, untracked, View } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
-import { Downloads, Languages, Skins } from "lumtub-native";
+import { Downloads, Languages, PlayerTuning, type Rejected, Skins } from "lumtub-native";
 import { font, fontChoices, skin, useFont, useSkin } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
@@ -57,6 +57,20 @@ import {
   incognito,
   keyboardControls,
   NORMALIZATIONS,
+  customAudioFilter,
+  mpvConf,
+  confCheck,
+  autosync,
+  DIRECT_RENDERING,
+  type DirectRendering,
+  directRendering,
+  PICTURE_KEYS,
+  PICTURE_LIMITS,
+  picture,
+  audioDelayMs,
+  useTuning,
+  useAdjustment,
+  resetAdjustments,
   normalization,
   PLAY_ORDERS,
   type PlayOrder,
@@ -528,12 +542,8 @@ function entries(id: string): Entry[] {
         },
         {
           title: tr("Volume normalization"),
-          words: tr("loudnorm dynaudnorm af loudness"),
-          row: () => (
-            <SettingRow icon="equalizer" title={tr("Volume normalization")} subtitle={tr("Current: {0}", normalizationNames()[NORMALIZATIONS.indexOf(normalization() as (typeof NORMALIZATIONS)[number])])}>
-              <Picker label={tr("Volume normalization")} searchLabel={tr("Search")} icon="equalizer" items={NORMALIZATIONS.map((f, i) => ({ value: f, title: normalizationNames()[i] }))} value={normalization()} onChange={(v) => usePlayback({ normalization: v })} />
-            </SettingRow>
-          ),
+          words: `${tr("loudnorm dynaudnorm af loudness")} ${tr("Custom audio filter")}`,
+          row: () => <NormalizationRow />,
         },
         {
           title: tr("Default audio quality"),
@@ -588,6 +598,25 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Video sync")} searchLabel={tr("Search")} icon="timer" items={SYNCS.map((v) => ({ value: v.id, title: tr(v.name) }))} value={videoSync()} onChange={(v) => usePlaybackMore({ sync: v })} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Auto sync"),
+          words: "autosync",
+          row: () => (
+            <SettingRow icon="arrowsCounterClockwise" title={tr("Auto sync")} subtitle={tr("Current: {0} (this is mpv's --autosync; 0 is off)", autosync() === 0 ? tr("Close") : autosync())}>
+              <Picker label={tr("Auto sync")} searchLabel={tr("Search")} icon="arrowsCounterClockwise" items={steps(0, 30, 1).map((v) => ({ value: String(v), title: v === 0 ? tr("Close") : String(v) }))} value={String(autosync())} onChange={(v) => useTuning({ autosync: Number(v) })} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Video and A/V sync adjustments"),
+          words: tr("brightness contrast saturation gamma hue audio delay audio-delay"),
+          row: () => <AdjustmentRows />,
+        },
+        {
+          title: tr("Custom mpv options"),
+          words: tr("Custom mpv.conf options"),
+          row: () => <MpvConfRow />,
         },
       ];
     case "enhance":
@@ -927,6 +956,15 @@ function entries(id: string): Entry[] {
             </SettingRow>
           ),
         },
+        {
+          title: tr("Decode directly to video memory"),
+          words: "vd-lavc-dr direct rendering",
+          row: () => (
+            <SettingRow icon="cpu" title={tr("Decode directly to video memory (vd-lavc-dr)")} subtitle={directLabel(directRendering())}>
+              <Picker label={tr("Decode directly to video memory (vd-lavc-dr)")} searchLabel={tr("Search")} icon="cpu" items={DIRECT_RENDERING.map((d) => ({ value: d, title: directLabel(d) }))} value={directRendering()} onChange={(v) => useTuning({ directRendering: v as DirectRendering })} />
+            </SettingRow>
+          ),
+        },
       ];
     case "subtitles":
       return [
@@ -1208,6 +1246,183 @@ function ProxyRow() {
           </Text>
         </If>
       </If>
+    </View>
+  );
+}
+
+/** How [choice] of `--vd-lavc-dr` is named (`directRendering`). */
+const directLabel = (choice: DirectRendering) => (choice === "auto" ? tr("auto (default)") : choice);
+
+/** Marks a custom choice in a picker of presets. */
+const CUSTOM = "\u0000custom";
+
+/** Volume normalization: a preset, or the person's own audio filter. */
+function NormalizationRow() {
+  const editing = signal(false);
+  const typed = signal(customAudioFilter());
+  const refused = signal(false);
+  const current = () => {
+    if (customAudioFilter()) return tr("Custom: {0}", customAudioFilter());
+    return normalizationNames()[NORMALIZATIONS.indexOf(normalization() as (typeof NORMALIZATIONS)[number])] ?? "";
+  };
+  const choose = (value: string) => {
+    refused.set(false);
+    if (value === CUSTOM) {
+      typed.set(customAudioFilter());
+      editing.set(true);
+      return;
+    }
+    editing.set(false);
+    usePlayback({ normalization: value });
+  };
+  const save = () => {
+    if (!PlayerTuning.filterUsable(typed())) {
+      refused.set(true);
+      return;
+    }
+    useTuning({ customAudioFilter: typed() });
+    editing.set(false);
+  };
+  const items = () => [
+    ...NORMALIZATIONS.map((f, i) => ({ value: f, title: normalizationNames()[i] })),
+    { value: CUSTOM, title: customAudioFilter() ? tr("Custom: {0}", customAudioFilter()) : tr("Custom") },
+  ];
+  return (
+    <View>
+      <SettingRow icon="equalizer" title={tr("Volume normalization")} subtitle={tr("Current: {0}", current())}>
+        <Picker label={tr("Volume normalization")} searchLabel={tr("Search")} icon="equalizer" items={items()} value={editing() || customAudioFilter() ? CUSTOM : normalization()} onChange={choose} />
+      </SettingRow>
+      <If when={editing()}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.sm }}>
+          <Input
+            value={typed()}
+            placeholder={tr("e.g. loudnorm=I=-14:LRA=7:TP=-2")}
+            accessibilityLabel={tr("Custom audio filter")}
+            maxLength={4000}
+            onChange={(e) => typed.set(e.value)}
+            onSubmit={save}
+            class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
+            style={{ flex: 1, height: 32, paddingHorizontal: space.sm, fontSize: type.body, fontFamily: "monospace" }}
+          />
+          <Button label={tr("Save")} onPress={save} />
+        </View>
+        <If when={refused()}>
+          <Text role="alert" class="text-destructive" style={{ fontSize: type.caption, paddingLeft: 64, paddingBottom: space.sm }}>
+            {tr("Invalid option value")}
+          </Text>
+        </If>
+      </If>
+    </View>
+  );
+}
+
+/** The picture properties' names, as [PICTURE_KEYS]. */
+const pictureNames = (): string[] => [tr("Brightness"), tr("Contrast"), tr("Saturation"), tr("Gamma"), tr("Hue")];
+/** The audio delays offered, in milliseconds. */
+const AUDIO_DELAYS = steps(-1000, 1000, 50);
+
+/** Brightness, contrast, saturation, gamma, hue and the audio delay; a
+ * playing video takes each at once. */
+function AdjustmentRows() {
+  const adjusted = () => picture().some((v) => v !== 0) || audioDelayMs() !== 0;
+  return (
+    <View>
+      <SettingRow
+        icon="slidersHorizontal"
+        title={tr("Video and A/V sync adjustments")}
+        subtitle={adjusted() ? tr("Adjusted") : tr("Brightness, contrast, saturation, gamma, hue, audio delay")}
+      >
+        <Button label={tr("Reset")} disabled={!adjusted()} onPress={resetAdjustments} />
+      </SettingRow>
+      <Each of={[...PICTURE_KEYS]} key={(k: string) => k}>
+        {(key, index) => (
+          <View style={{ paddingLeft: 40 }}>
+            <SettingRow icon="sun" title={pictureNames()[index()]} subtitle={String(picture()[index()])}>
+              <Picker
+                label={pictureNames()[index()]}
+                searchLabel={tr("Search")}
+                icon="sun"
+                items={steps(-PICTURE_LIMITS[index()], PICTURE_LIMITS[index()], 5).map((v) => ({ value: String(v), title: v > 0 ? `+${v}` : String(v) }))}
+                value={String(picture()[index()])}
+                onChange={(v) => useAdjustment({ index: index(), value: Number(v) })}
+              />
+            </SettingRow>
+          </View>
+        )}
+      </Each>
+      <View style={{ paddingLeft: 40 }}>
+        <SettingRow icon="waveform" title={tr("Audio delay")} subtitle={`${audioDelayMs()} ms`}>
+          <Picker
+            label={tr("Audio delay")}
+            searchLabel={tr("Search")}
+            icon="waveform"
+            items={(AUDIO_DELAYS.includes(audioDelayMs()) ? AUDIO_DELAYS : [...AUDIO_DELAYS, audioDelayMs()].sort((a, b) => a - b)).map((v) => ({ value: String(v), title: `${v > 0 ? "+" : ""}${v} ms` }))}
+            value={String(audioDelayMs())}
+            onChange={(v) => useAdjustment({ audioDelayMs: Number(v) })}
+          />
+        </SettingRow>
+      </View>
+    </View>
+  );
+}
+
+/** Why a custom line was left out, as the Flutter app says it. */
+const problemText = (problem: string): string =>
+  ({
+    profile: tr("Profiles aren't supported"),
+    name: tr("Invalid option name"),
+    blocked: tr("Lumtub doesn't allow setting this option"),
+  })[problem] ?? tr("Invalid option value");
+
+/** The person's own libmpv options in mpv.conf form, with the lines that
+ * could not be used and why. */
+function MpvConfRow() {
+  const editing = signal(false);
+  const typed = signal(mpvConf());
+  const summary = () => {
+    const check = confCheck();
+    if (check.options === 0 && check.rejected.length === 0) return tr("Use mpv.conf format, e.g. demuxer-readahead-secs=20");
+    return tr("{0} options set{1}", check.options, check.rejected.length === 0 ? "" : tr(", {0} lines couldn't be used", check.rejected.length));
+  };
+  const save = () => {
+    useTuning({ mpvConf: typed() });
+    editing.set(false);
+  };
+  return (
+    <View>
+      <SettingRow icon="code" title={tr("Custom mpv options")} subtitle={summary()}>
+        <Button
+          label={editing() ? tr("Save") : tr("Edit")}
+          onPress={() => {
+            if (editing()) save();
+            else {
+              typed.set(mpvConf());
+              editing.set(true);
+            }
+          }}
+        />
+      </SettingRow>
+      <If when={editing()}>
+        <View style={{ paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.sm }}>
+          <Input
+            value={typed()}
+            multiline
+            placeholder="demuxer-readahead-secs=20"
+            accessibilityLabel={tr("Custom mpv options")}
+            maxLength={200000}
+            onChange={(e) => typed.set(e.value)}
+            class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
+            style={{ height: 160, padding: space.sm, fontSize: type.body, fontFamily: "monospace" }}
+          />
+        </View>
+      </If>
+      <Each of={confCheck().rejected} key={(r: Rejected) => r.line}>
+        {(rejected) => (
+          <Text class="text-destructive" style={{ fontSize: type.caption, paddingLeft: 64, paddingRight: space.lg, paddingBottom: space.xs }}>
+            {`${rejected().line}: ${problemText(rejected().problem)}`}
+          </Text>
+        )}
+      </Each>
     </View>
   );
 }

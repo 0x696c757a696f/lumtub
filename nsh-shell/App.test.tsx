@@ -210,6 +210,34 @@ test("the subtitle style is chosen, kept and restored", async () => {
   expect([kept.subtitleScale, kept.subtitleBackground, kept.subtitleBold]).toEqual([1, false, false]);
 });
 
+test("custom mpv options, audio filter and picture adjustments are checked and kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Picture]");
+  await app.press("role:button[Edit]");
+  await app.type("label:Custom mpv options", "demuxer-readahead-secs=20\nscript=evil.lua\n[profile]");
+  await app.press("role:button[Save]");
+  await app.waitFor("text:1 options set, 2 lines couldn't be used");
+  expect(app.shows("text:script=evil.lua: Lumtub doesn't allow setting this option")).toBe(true);
+  await app.press("role:combobox[Brightness]");
+  await app.waitFor("role:option[+10]");
+  await app.press("role:option[+10]");
+  await app.waitFor("text:Adjusted");
+  await app.press("role:tab[Sound]");
+  await app.press("role:combobox[Volume normalization]");
+  await app.waitFor("role:option[Custom]");
+  await app.press("role:option[Custom]");
+  await app.type("label:Custom audio filter", "lavfi=[amovie=/etc/passwd]");
+  await app.press("role:button[Save]");
+  await app.waitFor("text:Invalid option value");
+  await app.clear("label:Custom audio filter");
+  await app.type("label:Custom audio filter", "loudnorm=I=-14");
+  await app.press("role:button[Save]");
+  await app.waitFor("text:Current: Custom: loudnorm=I=-14");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.mpvConf.startsWith("demuxer-readahead-secs=20"), kept.picture, kept.audioFilter]).toEqual([true, { brightness: 10 }, "loudnorm=I=-14"]);
+});
+
 test("picture, sound and download settings are chosen and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

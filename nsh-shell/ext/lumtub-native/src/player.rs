@@ -154,8 +154,13 @@ pub(crate) fn start(
     let mpv = Mpv::new()?;
     let measured = crate::bench::mpv_options();
     let chosen = crate::playback::settings();
-    let mut chosen_options = chosen.options();
-    chosen_options.extend(crate::sub_style::style().options());
+    let mut chosen_options: Vec<(String, String)> = chosen
+        .options()
+        .into_iter()
+        .chain(crate::sub_style::style().options())
+        .map(|(name, value)| (name.to_owned(), value))
+        .collect();
+    chosen_options.extend(crate::tuning::tuning().options());
     let options = video
         .iter()
         .map(|(name, value)| (*name, value.as_str()))
@@ -163,7 +168,7 @@ pub(crate) fn start(
         .chain(
             chosen_options
                 .iter()
-                .map(|(name, value)| (*name, value.as_str())),
+                .map(|(name, value)| (name.as_str(), value.as_str())),
         )
         .chain(
             measured
@@ -346,6 +351,11 @@ impl Running {
                 }
             }
             "subtitle" => self.subtitle(number("source"), number("index")),
+            "tune" => {
+                for (name, value) in crate::tuning::tuning().live() {
+                    self.mpv.set_property(name, &value);
+                }
+            }
             "restyle" => {
                 for (name, value) in crate::sub_style::style().options() {
                     self.mpv.set_property(name, &value);

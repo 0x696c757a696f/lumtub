@@ -1,8 +1,9 @@
-import { type JSX, List, signal, Text, View } from "nsh";
+import { Image, type JSX, List, signal, Text, View } from "nsh";
 import type { VideoSummary, WatchDetails } from "lumtub-native";
 import { tr, trMessage } from "../app/l10n";
 import { Button as BaseButton } from "nsh/base";
 import { Button, Spinner, space, type, VideoRow } from "../ui";
+import { FollowButton, openChannel } from "./channel";
 import { Comments } from "./comments";
 
 /** The side panel's width beside the video in a wide window
@@ -39,9 +40,42 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
         {title()}
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-        <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", flexShrink: 1, numberOfLines: 1 }}>
-          {props.channel || tr("YouTube")}
-        </Text>
+        <If
+          when={props.details?.channel}
+          else={
+            <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", flexShrink: 1, numberOfLines: 1 }}>
+              {props.channel || tr("YouTube")}
+            </Text>
+          }
+        >
+          {(channel) => (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, flexShrink: 1 }}>
+              <BaseButton
+                accessibilityLabel={channel().name}
+                onPress={() => openChannel(channel())}
+                class="rounded-(--radius) focus-visible:ring-2 focus-visible:ring-ring"
+                style={{ flexDirection: "row", alignItems: "center", gap: space.sm, flexShrink: 1 }}
+              >
+                <View class="bg-muted rounded-full" style={{ width: 36, height: 36, overflow: "hidden" }}>
+                  <If when={channel().avatar}>
+                    <Image src={channel().avatar} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  </If>
+                </View>
+                <View style={{ flexShrink: 1 }}>
+                  <Text class="text-foreground hover:underline" style={{ fontSize: type.title, fontWeight: "600", numberOfLines: 1 }}>
+                    {channel().name || props.channel || tr("YouTube")}
+                  </Text>
+                  <If when={channel().subscribers}>
+                    <Text class="text-muted-foreground" style={{ fontSize: type.caption, numberOfLines: 1 }}>
+                      {tr("{0} subscribers", channel().subscribers)}
+                    </Text>
+                  </If>
+                </View>
+              </BaseButton>
+              <FollowButton channel={channel()} />
+            </View>
+          )}
+        </If>
         <View style={{ flex: 1 }} />
         <If when={props.details?.likes}>
           {(likes) => (

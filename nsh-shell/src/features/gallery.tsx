@@ -5,6 +5,7 @@ const sample = {
   id: "aqz-KE-bpKQ",
   title: "A sample video with a title long enough to wrap onto a second line in a narrow window",
   channel: "Sample channel",
+  channelId: "",
   seconds: 634,
   views: 1_234_567,
   live: false,

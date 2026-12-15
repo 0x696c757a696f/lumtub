@@ -8,6 +8,7 @@ use lumtub_core::innertube::{self, Video};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
+use crate::channel::{self, ChannelSummary};
 use crate::search::{self, VideoSummary, clock, format_count, is_video_id};
 
 /// The longest description kept, in characters; YouTube's own limit is 5000.
@@ -32,6 +33,8 @@ pub struct WatchDetails {
     pub published: Option<f64>,
     /// The suggested videos, in YouTube's order, each once, not this one.
     pub related: Vec<VideoSummary>,
+    /// The video's channel; none when the answer names none.
+    pub channel: Option<ChannelSummary>,
 }
 
 /// The `/next` request for video [id] with the interface language [hl].
@@ -61,6 +64,11 @@ fn summary(video: &Video, language: &str) -> Option<VideoSummary> {
         id: video.id.clone(),
         title: cut(&video.title, MAX_TEXT),
         channel: cut(&video.channel, MAX_TEXT),
+        channel_id: video
+            .channel_id
+            .clone()
+            .filter(|id| crate::channel::is_channel_id(id))
+            .unwrap_or_default(),
         seconds,
         views,
         live: video.live,
@@ -103,6 +111,7 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
             .unwrap_or_default(),
         published: next.facts.published.map(|p| p as f64),
         related,
+        channel: channel::owner(answer, language),
     }
 }
 

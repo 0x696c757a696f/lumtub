@@ -2,7 +2,7 @@
 // `PageMode` and its back stack (lib/app/navigation_actions.dart).
 
 import { signal } from "nsh";
-import type { Playable, VideoSummary } from "lumtub-native";
+import type { ChannelSummary, Playable, VideoSummary } from "lumtub-native";
 
 /** The rail's pages, in the Flutter app's order. */
 export type Section = "home" | "explore" | "subscriptions" | "history" | "playlists" | "downloads";
@@ -12,6 +12,7 @@ export type Page =
   | { name: "search"; query: string }
   | { name: "settings" }
   | { name: "watch"; video?: VideoSummary; playable?: Playable }
+  | { name: "channel"; channel: ChannelSummary }
   | { name: "gallery" };
 
 /** The longest way back kept. */

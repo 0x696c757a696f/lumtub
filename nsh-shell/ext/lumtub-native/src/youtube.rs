@@ -11,9 +11,10 @@ use nsh_core::prelude::*;
 use serde_json::Value;
 use tokio::task::AbortHandle;
 
+use crate::channel::{self, ChannelPage};
 use crate::comments::{self, CommentPage};
 use crate::details::{self, WatchDetails};
-use crate::search::{self, MAX_QUERY, SearchPage};
+use crate::search::{self, MAX_QUERY, SearchPage, VideoSummary};
 use crate::stream::{self, Playable};
 use crate::{proxy, ytdlp};
 
@@ -27,6 +28,12 @@ impl Drop for Abort {
         self.0.abort();
     }
 }
+
+/// The most followed channels whose feeds are read for Subscriptions.
+const MAX_FOLLOWED: usize = 500;
+
+/// How many channel feeds are read at once.
+const FEEDS_AT_ONCE: usize = 8;
 
 /// The separator between a message and what fills its `{0}`, `{1}`.
 const ARGUMENT: char = '\u{1f}';
@@ -211,6 +218,83 @@ impl YouTube {
                 videos: search::interleave(pages),
                 continuation: None,
             })
+        })
+        .await
+    }
+
+    /// Channel `id`'s name, picture and subscribers with its latest
+    /// uploads, or the uploads after `continuation`, counts written for
+    /// `language`. Rejects with a sentence to show when YouTube cannot be
+    /// reached or `id` is not a channel id.
+    pub async fn channel(
+        id: String,
+        continuation: Option<String>,
+        language: String,
+    ) -> Result<ChannelPage, String> {
+        if !channel::is_channel_id(&id) {
+            return Err(message("No channel open", &[]));
+        }
+        let language = short_tag(language);
+        on_core(async move {
+            let body = channel::request(&id, continuation.as_deref());
+            let answer = innertube("browse", &web_headers(), &body).await?;
+            Ok(channel::page(&answer, &id, &language))
+        })
+        .await
+    }
+
+    /// The Subscriptions feed of the channels `ids` (at most
+    /// [MAX_FOLLOWED], the rest left out): their latest videos, newest
+    /// first, counts written for `language`. A channel whose feed fails is
+    /// left out; rejects only when every one fails.
+    pub async fn subscriptions(
+        ids: Vec<String>,
+        language: String,
+    ) -> Result<Vec<VideoSummary>, String> {
+        let language = short_tag(language);
+        let ids: Vec<String> = ids
+            .into_iter()
+            .filter(|id| channel::is_channel_id(id))
+            .take(MAX_FOLLOWED)
+            .collect();
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        on_core(async move {
+            let gate = std::sync::Arc::new(tokio::sync::Semaphore::new(FEEDS_AT_ONCE));
+            let mut asks = Vec::new();
+            for id in ids {
+                let gate = std::sync::Arc::clone(&gate);
+                asks.push(tokio::spawn(async move {
+                    let _turn = gate.acquire_owned().await.ok()?;
+                    let response = http::client()
+                        .get(format!(
+                            "https://www.youtube.com/feeds/videos.xml?channel_id={id}"
+                        ))
+                        .header("User-Agent", search::USER_AGENT)
+                        .send()
+                        .await
+                        .ok()?;
+                    if !response.status().is_success() {
+                        return None;
+                    }
+                    let bytes = http::read_capped(response).await?;
+                    Some((id, String::from_utf8_lossy(&bytes).into_owned()))
+                }));
+            }
+            let mut feeds = Vec::new();
+            for ask in asks {
+                if let Ok(Some(feed)) = ask.await {
+                    feeds.push(feed);
+                }
+            }
+            if feeds.is_empty() {
+                return Err(message(
+                    "Couldn't connect. Check your network or proxy.",
+                    &[],
+                ));
+            }
+            Ok(channel::merge(&feeds, &language))
         })
         .await
     }

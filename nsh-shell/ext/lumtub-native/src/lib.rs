@@ -4,6 +4,7 @@
 //! component. `App.tsx` imports it as `lumtub-native`.
 
 mod bench;
+mod channel;
 mod comments;
 mod details;
 mod fonts;
@@ -33,6 +34,7 @@ mod ytdlp;
 use nsh_core::prelude::*;
 
 pub use crate::bench::Bench;
+pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::comments::{CommentPage, CommentRow};
 pub use crate::details::WatchDetails;
 pub use crate::languages::{LanguageName, Languages};

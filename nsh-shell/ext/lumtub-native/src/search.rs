@@ -32,6 +32,8 @@ pub struct VideoSummary {
     pub title: String,
     /// The channel's name; empty when the result names none.
     pub channel: String,
+    /// The channel's id (`UC…`); empty when the result names none.
+    pub channel_id: String,
     /// The length in seconds; none for a live stream or when not given.
     pub seconds: Option<f64>,
     /// Views, or people watching now for a live stream.
@@ -167,6 +169,12 @@ fn summary(entry: &Value, language: &str) -> Option<VideoSummary> {
         id: id.to_owned(),
         title: text("title"),
         channel: text("channel"),
+        channel_id: entry
+            .get("channel_id")
+            .and_then(Value::as_str)
+            .filter(|id| crate::channel::is_channel_id(id))
+            .unwrap_or_default()
+            .to_owned(),
         seconds,
         views,
         live,

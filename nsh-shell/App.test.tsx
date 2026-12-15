@@ -125,3 +125,10 @@ test("an empty watch history says where it is kept", async () => {
   await app.waitFor("text:No watch history yet");
   expect(app.shows("text:Played videos are saved on this device, up to 5000 entries.")).toBe(true);
 });
+
+test("subscriptions without followed channels say how to follow one", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[Subscriptions]");
+  await app.waitFor("text:No followed channels yet");
+  expect(app.shows("text:Open a channel and choose Follow; up to 500 channels are kept on this device.")).toBe(true);
+});

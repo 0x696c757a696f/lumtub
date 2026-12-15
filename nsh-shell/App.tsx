@@ -21,6 +21,8 @@ import { StatusBar } from "./src/shell/StatusBar";
 import { TopBar } from "./src/shell/TopBar";
 import { HistoryPage } from "./src/features/history";
 import { SettingsPage } from "./src/features/settings";
+import { ChannelView, SubscriptionsPage } from "./src/features/channel";
+import { startFollows } from "./src/app/follows";
 
 function App() {
   const win = currentWindow();
@@ -29,6 +31,7 @@ function App() {
   void startLanguage().then(startAppearance);
   void startPreferences();
   void startHistory();
+  void startFollows();
 
   const open = (video: VideoSummary) => {
     remember(video);
@@ -61,6 +64,10 @@ function App() {
       if (win.state()?.mode === "fullScreen") win.setMode("normal");
     }
   });
+  const channel = () => {
+    const current = page();
+    return current.name === "channel" ? current.channel : undefined;
+  };
   const query = () => {
     const current = page();
     return current.name === "search" ? current.query : "";
@@ -83,6 +90,7 @@ function App() {
             <SearchResults query={query()} onOpen={open} />
           </If>
           <If when={watching()}>{(target) => <WatchPage target={target()} onOpen={open} />}</If>
+          <If when={channel()}>{(c) => <ChannelView channel={c()} onOpen={open} />}</If>
           <If when={is("gallery")}>
             <GalleryPage />
           </If>
@@ -93,7 +101,7 @@ function App() {
             <LaterPage title={tr("Explore")} icon="compass" />
           </If>
           <If when={is("subscriptions")}>
-            <LaterPage title={tr("Subscriptions")} icon="stack" />
+            <SubscriptionsPage onOpen={open} />
           </If>
           <If when={is("history")}>
             <HistoryPage onOpen={open} />

@@ -9,6 +9,9 @@
 # lumtub-media-builds (lib/libmpv.a, lib/libplacebo.a, include/mpv), its
 # libmpv and libplacebo are linked in place of MPVKit's: mpv master with the
 # gpu-next renderer in the render API, built against the same MPVKit release.
+# A release that also carries FFmpeg (lib/libavcodec.a and the rest, with
+# dav1d) brings our slim FFmpeg too: it replaces MPVKit's, and the
+# libraries only MPVKit's FFmpeg needed (TLS, Vulkan, uavs3d) are left out.
 
 set -euo pipefail
 
@@ -24,8 +27,22 @@ trap 'rm -rf "$WORK"' EXIT
 libs=()
 extra=()
 mpv=
+own_ffmpeg=
+if [ -n "${LUMTUB_MPV_DIR:-}" ] && [ -f "$LUMTUB_MPV_DIR/lib/libavcodec.a" ]; then
+  own_ffmpeg=1
+  for lib in libavcodec libavdevice libavfilter libavformat libavutil libswresample libswscale libdav1d; do
+    [ -f "$LUMTUB_MPV_DIR/lib/$lib.a" ] || { echo "$LUMTUB_MPV_DIR has no lib/$lib.a" >&2; exit 1; }
+    libs+=("$LUMTUB_MPV_DIR/lib/$lib.a")
+  done
+fi
 while read -r name sum url; do
   case "$name" in ''|'#'*) continue ;; esac
+  if [ -n "$own_ffmpeg" ]; then
+    case "$name" in
+      Libavcodec|Libavdevice|Libavfilter|Libavformat|Libavutil|Libswresample|Libswscale|Libdav1d) continue ;;
+      Libssl|Libcrypto|gmp|nettle|hogweed|gnutls|Libuavs3d|MoltenVK|Libshaderc_combined) continue ;;
+    esac
+  fi
   zip="$CACHE/zip/$name-$sum.zip"
   if [ ! -f "$zip" ]; then
     curl -fsSL --retry 3 -o "$zip.tmp" "$url"

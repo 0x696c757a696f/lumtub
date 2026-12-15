@@ -441,6 +441,20 @@ class ToolManager {
     throw HttpException('GitHub API HTTP ${response.statusCode} for $repository');
   }
 
+  /// [repository]'s newest releases, newest first (GitHub's first page).
+  Future<List<Object?>> _releases(String repository) async {
+    final response = await _client.get(
+      Uri.parse('https://api.github.com/repos/$repository/releases?per_page=30'),
+      headers: {'Accept': 'application/vnd.github+json', 'User-Agent': _userAgent},
+    ).timeout(const Duration(seconds: 25));
+    if (response.statusCode != 200) {
+      throw HttpException('GitHub API HTTP ${response.statusCode} for $repository');
+    }
+    final list = jsonDecode(response.body);
+    if (list is! List) throw const FormatException('GitHub releases are not a list');
+    return list;
+  }
+
   /// The file in [repository]'s releases with the SHA-256 sums of the
   /// packages wanted; Deno has one beside each package.
   String? _sumsFileOf(String repository) => switch (repository) {
@@ -798,9 +812,11 @@ class ToolManager {
 
   Future<void> _installLibmpv() async {
     if (_systemMpv) return;
-    final release = await _release('zhongfly/mpv-winbuild');
+    final variant = libmpvVariantForThisProcess();
+    final release = newestLibmpvRelease(await _releases(libmpvRepository), variant);
+    if (release == null) throw StateError('No libmpv release for this CPU in $libmpvRepository');
     final tag = _safeTag(release['tag_name']);
-    final build = LibmpvBuild(tag, libmpvVariantForThisProcess());
+    final build = LibmpvBuild(tag, variant);
     final running = libmpv.selected ?? libmpv.current;
     if (running != null && !running.isReplacedBy(build)) return;
     final group = libmpv.directory;
@@ -810,11 +826,7 @@ class ToolManager {
     final dll = File('${dest.path}${_separator}libmpv-2.dll');
     if (libmpv.hasFailed(dll.path)) return;
     if (!await dll.exists()) {
-      final names = (release['assets'] as List? ?? const [])
-          .whereType<Map<Object?, Object?>>()
-          .map((asset) => asset['name']?.toString() ?? '');
-      final assetName = libmpvAssetName(names, build.variant);
-      if (assetName == null) throw StateError('No libmpv archive for this CPU in $tag');
+      final assetName = libmpvAssetName(tag, build.variant);
       status('Downloading libmpv {0}…', [build.label]);
       final archive = await _downloadVerified(_asset(release, (name) => name == assetName),
           Directory('${root.path}${_separator}downloads'));

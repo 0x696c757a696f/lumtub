@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       libmpv:
-        description: 'libmpv to ship: the zhongfly build pinned in pins.env (the newest when none), or the one media_kit bundles'
+        description: 'libmpv to ship: the lumtub-media-builds build pinned in pins.env (the newest when none), or the one media_kit bundles'
         type: choice
         options: [latest, media_kit]
         default: latest
@@ -286,7 +286,7 @@ jobs:
         shell: bash
         run: grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
 
-      - name: Windows - verify the zhongfly libmpv (LGPL)
+      - name: Windows - verify the libmpv (LGPL)
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -298,31 +298,32 @@ jobs:
             'User-Agent' = 'Lumtub-GitHub-Actions'
             Authorization = "Bearer $env:GITHUB_TOKEN"
           }
-          # A new release is published before its assets finish uploading, so
-          # take the newest one that already has this architecture's archive.
-          # The LGPL build (mpv-dev-lgpl-*): no GPL code in what Lumtub ships.
-          # The date right after the architecture keeps x86_64 from matching x86_64-v3.
-          $pattern = "^mpv-dev-lgpl-$([regex]::Escape($env:MPV_ARCH))-[0-9]{8}-.+\.7z$"
+          # lumtub-media-builds' slim LGPL libmpv (libmpv/windows/build.sh
+          # there), libmpv-windows-<arch>-<release>.7z. A new release is
+          # published before its assets finish uploading, so take the newest
+          # one that already has this architecture's archive.
+          $repository = '0x696c757a696f/lumtub-media-builds'
           # The release pins.env names, checked against its pinned sum; with
           # none pinned yet, the newest one and the digest GitHub lists.
           $pinnedTag = $env:WINDOWS_MPV_RELEASE
           $pinnedSum = [Environment]::GetEnvironmentVariable('WINDOWS_MPV_SHA256_' + ($env:MPV_ARCH.ToUpperInvariant() -replace '-', '_'))
           if ($pinnedTag -and $pinnedTag -ne 'none') {
-            if ($pinnedTag -notmatch '^[0-9A-Za-z._-]{1,100}$') { throw "Unexpected pinned libmpv tag: $pinnedTag" }
+            if ($pinnedTag -notmatch '^libmpv-[0-9]{8}-[0-9a-f]{7,40}$') { throw "Unexpected pinned libmpv tag: $pinnedTag" }
             if ($pinnedSum -notmatch '^[0-9a-f]{64}$') { throw "pins.env has no SHA-256 for $env:MPV_ARCH." }
-            $releases = @(Invoke-RestMethod -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri "https://api.github.com/repos/zhongfly/mpv-winbuild/releases/tags/$pinnedTag" -Headers $headers)
+            $releases = @(Invoke-RestMethod -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri "https://api.github.com/repos/$repository/releases/tags/$pinnedTag" -Headers $headers)
           } else {
             $pinnedSum = $null
-            $releases = Invoke-RestMethod -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri 'https://api.github.com/repos/zhongfly/mpv-winbuild/releases?per_page=5' -Headers $headers
+            $releases = Invoke-RestMethod -MaximumRetryCount 5 -RetryIntervalSec 5 -Uri "https://api.github.com/repos/$repository/releases?per_page=30" -Headers $headers
           }
           $release = $null
           $asset = $null
           foreach ($candidate in $releases) {
-            if ($candidate.draft -or $candidate.prerelease) { continue }
-            $asset = $candidate.assets | Where-Object { $_.name -match $pattern -and $_.state -eq 'uploaded' } | Select-Object -First 1
+            if ($candidate.draft -or $candidate.prerelease -or $candidate.tag_name -notmatch '^libmpv-[0-9]{8}-[0-9a-f]{7,40}$') { continue }
+            $name = "libmpv-windows-$env:MPV_ARCH-$($candidate.tag_name).7z"
+            $asset = $candidate.assets | Where-Object { $_.name -ceq $name -and $_.state -eq 'uploaded' } | Select-Object -First 1
             if ($asset) { $release = $candidate; break }
           }
-          if (-not $asset) { throw "No recent release has a $env:MPV_ARCH development archive." }
+          if (-not $asset) { throw "No recent release has a $env:MPV_ARCH libmpv archive." }
           if ($asset.digest -notmatch '^sha256:([0-9a-fA-F]{64})$') { throw "Latest libmpv asset has no SHA-256 digest: $($asset.name)" }
           $expectedHash = $Matches[1].ToLowerInvariant()
           if ($pinnedSum -and $expectedHash -ne $pinnedSum) { throw "$($asset.name) is listed with SHA-256 $expectedHash; pins.env has $pinnedSum." }
@@ -653,6 +654,12 @@ jobs:
           if ($sourceHash -ne $targetHash) { throw 'The bundled libmpv replacement did not verify.' }
           $tag = Get-Content -Raw (Join-Path $env:RUNNER_TEMP 'libmpv-tag.txt')
           "$tag`n$env:RUNTIME_ARCH`n" | Out-File -FilePath (Join-Path $releaseDir 'libmpv-version.txt') -Encoding ascii -NoNewline
+          # The licences of everything linked into the DLL, its sources and
+          # build manifest, as NOTICE says.
+          $licenses = Join-Path $releaseDir 'licenses/libmpv'
+          New-Item -ItemType Directory -Force -Path $licenses | Out-Null
+          Copy-Item (Join-Path $extractDir 'licenses/*') $licenses
+          Copy-Item (Join-Path $extractDir 'manifest.txt') $licenses
           Write-Host "Replaced the bundled DLL with $($library.FullName)"
 
       # A fresh Windows has no Visual C++ runtime, and lumtub.exe, the Flutter

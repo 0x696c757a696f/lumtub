@@ -37,6 +37,73 @@ public static class Shown {
 }
 '@
 
+Add-Type @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+public static class ThreadNames {
+    [DllImport("kernel32.dll")] static extern IntPtr OpenThread(uint access, bool inherit, uint id);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr memory);
+    [DllImport("kernel32.dll")] static extern int GetThreadDescription(IntPtr thread, out IntPtr text);
+    [DllImport("ntdll.dll")] static extern int NtQueryInformationThread(IntPtr thread, int kind, out IntPtr value, int size, IntPtr returned);
+    // What a thread of [process] is: its description, else the module its
+    // code starts in.
+    public static string Of(Process process, int id) {
+        IntPtr handle = OpenThread(0x0040 | 0x0800, false, (uint)id);
+        if (handle == IntPtr.Zero) return "unknown";
+        try {
+            IntPtr text;
+            if (GetThreadDescription(handle, out text) >= 0 && text != IntPtr.Zero) {
+                string name = Marshal.PtrToStringUni(text);
+                LocalFree(text);
+                if (!string.IsNullOrEmpty(name)) return name;
+            }
+            IntPtr start;
+            if (NtQueryInformationThread(handle, 9, out start, IntPtr.Size, IntPtr.Zero) != 0) return "unknown";
+            long at = start.ToInt64();
+            foreach (ProcessModule module in process.Modules) {
+                long from = module.BaseAddress.ToInt64();
+                if (at >= from && at < from + module.ModuleMemorySize) return module.ModuleName;
+            }
+            return "unknown";
+        } finally {
+            CloseHandle(handle);
+        }
+    }
+}
+'@
+
+# CPU seconds of each thread of process [Id] so far, by thread id, with
+# what the thread is.
+function Get-Threads([int] $Id) {
+    $process = Get-Process -Id $Id -ErrorAction SilentlyContinue
+    $out = @{}
+    if (-not $process) { return $out }
+    foreach ($t in $process.Threads) {
+        try {
+            $out[$t.Id] = @{ name = [ThreadNames]::Of($process, $t.Id); seconds = $t.TotalProcessorTime.TotalSeconds }
+        } catch { }
+    }
+    $out
+}
+
+# The CPU seconds threads spent between two [Get-Threads] samples, summed
+# by what the threads are, busiest first.
+function Get-ThreadUse($Before, $After) {
+    $use = @{}
+    foreach ($id in $After.Keys) {
+        $spent = $After[$id].seconds - $(if ($Before.ContainsKey($id)) { $Before[$id].seconds } else { 0 })
+        $use[$After[$id].name] = [double]$use[$After[$id].name] + $spent
+    }
+    $ordered = [ordered]@{}
+    foreach ($e in $use.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 15) {
+        $ordered[$e.Key] = [math]::Round($e.Value, 2)
+    }
+    $ordered
+}
+
 # The process and every process it started (yt-dlp, helpers), by parent id.
 function Get-Tree([int] $RootId) {
     $all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId
@@ -162,12 +229,16 @@ function Measure-App([string] $Name, [string] $Exe, [hashtable] $Environment, [i
         }
         $starts += $shownMs
         $sampled = [ordered]@{}
+        $threads = $null
         foreach ($at in $Samples) {
             $wait = $at * 1000 - $clock.ElapsedMilliseconds
             if ($wait -gt 0) { Start-Sleep -Milliseconds $wait }
             $process = Get-App $started $Exe
             if (-not $process) { $sampled["at${at}s"] = 'exited'; continue }
             $sampled["at${at}s"] = Get-Memory $process.Id
+            $now = Get-Threads $process.Id
+            if ($null -ne $threads) { $sampled["threadsTo${at}s"] = Get-ThreadUse $threads $now }
+            $threads = $now
             if ($Shots -and $at -eq $Samples[0]) {
                 try { Save-Playing $Shots } catch { Write-Host "No pictures: $_" }
             }
@@ -205,6 +276,11 @@ $result = [ordered]@{
     }
     playing = [ordered]@{
         nsh = Measure-App 'NSH playing' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video } @(15, 25) 1 (Join-Path (Split-Path $Out) 'nsh')
+        nshGpu = Measure-App 'NSH playing, vo=gpu' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video; LUMTUB_NSH_BENCH_MPV = 'vo=gpu' } @(15, 25) 1
+        nshLight = Measure-App 'NSH playing, light scaling' $NshExe @{
+            LUMTUB_NSH_BENCH_VIDEO = $Video
+            LUMTUB_NSH_BENCH_MPV = 'scale=bilinear;dscale=bilinear;cscale=bilinear;correct-downscaling=no;linear-downscaling=no;sigmoid-upscaling=no;deband=no'
+        } @(15, 25) 1
         flutter = Measure-App 'Flutter playing' $FlutterExe @{
             LUMTUB_SMOKE = $smoke; LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '30'
             LUMTUB_SMOKE_WATCH_PAGE = '1'
@@ -235,6 +311,8 @@ $rows = @(
     (Get-Row 'Playing at 25 s, working set (MiB)' $p.nsh.samples.at25s.workingSetMiB $p.flutter.samples.at25s.workingSetMiB),
     (Get-Row 'Playing at 25 s, private (MiB)' $p.nsh.samples.at25s.privateMiB $p.flutter.samples.at25s.privateMiB),
     (Get-Row 'CPU seconds from 15 s to 25 s of playing' (& $cpu $p.nsh) (& $cpu $p.flutter)),
+    (Get-Row 'Same, NSH with vo=gpu' (& $cpu $p.nshGpu) (& $cpu $p.flutter)),
+    (Get-Row 'Same, NSH with light scaling' (& $cpu $p.nshLight) (& $cpu $p.flutter)),
     (Get-Row 'GPU at 25 s of playing (%, busiest engine)' $p.nsh.samples.at25s.gpu.percent $p.flutter.samples.at25s.gpu.percent),
     (Get-Row 'GPU memory at 25 s, dedicated (MiB)' $p.nsh.samples.at25s.gpu.dedicatedMiB $p.flutter.samples.at25s.gpu.dedicatedMiB),
     (Get-Row 'GPU memory at 25 s, shared (MiB)' $p.nsh.samples.at25s.gpu.sharedMiB $p.flutter.samples.at25s.gpu.sharedMiB),
@@ -242,5 +320,10 @@ $rows = @(
 )
 $table = $rows -join "`n"
 Write-Host $table
+foreach ($name in 'nsh', 'nshGpu', 'nshLight', 'flutter') {
+    Write-Host "CPU seconds by thread, $name, 15 s to 25 s of playing:"
+    $use = $p[$name].samples.threadsTo25s
+    if ($use) { foreach ($k in $use.Keys) { Write-Host ("  {0,-40} {1}" -f $k, $use[$k]) } }
+}
 if ($env:GITHUB_STEP_SUMMARY) { "## NSH shell vs Flutter app`n`n$($result.machine.cpu), $($result.machine.cores) cores, $($result.machine.memoryGiB) GiB`n`n$table`n" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY }
 if (Test-Path $smoke) { Copy-Item $smoke (Join-Path (Split-Path $Out) 'flutter-smoke.json') }

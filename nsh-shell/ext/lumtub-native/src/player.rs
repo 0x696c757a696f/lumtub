@@ -142,10 +142,16 @@ pub(crate) fn start(
     reconfigured: Reconfigured,
 ) -> Option<Running> {
     let mpv = Mpv::new()?;
+    let measured = crate::bench::mpv_options();
     let options = video
         .iter()
         .map(|(name, value)| (*name, value.as_str()))
-        .chain(OPTIONS);
+        .chain(OPTIONS)
+        .chain(
+            measured
+                .iter()
+                .map(|(name, value)| (name.as_str(), value.as_str())),
+        );
     for (name, value) in options {
         if !mpv.option(name, value) {
             log::warn!("player: mpv refused option {name}");

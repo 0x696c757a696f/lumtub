@@ -7,7 +7,7 @@
 import { locale, signal, Storage } from "nsh";
 import { setLocale } from "nsh/i18n";
 import { Languages, type LanguageName } from "lumtub-native";
-import { translationFiles } from "./l10n-files";
+import { keysFile, translationFiles } from "./l10n-files";
 
 const STORAGE_KEY = "language";
 const offered = Object.keys(translationFiles);
@@ -36,16 +36,28 @@ function fill(text: string, args: (string | number)[]): string {
   });
 }
 
+/** An array of strings from a packed file (tools/l10n.py); empty when it
+ * cannot be read. */
+async function unpack(url: string): Promise<string[]> {
+  const response = await fetch(url);
+  const text = Languages.unpack(new Uint8Array(await response.arrayBuffer()));
+  const data: unknown = text == null ? null : JSON.parse(text);
+  return Array.isArray(data) ? data.map((s) => (typeof s === "string" ? s : "")) : [];
+}
+
+/** The English keys, read with the first translation. */
+let keys: string[] | null = null;
+
 async function read(tag: string): Promise<Record<string, string>> {
   const url = translationFiles[tag];
   if (!url) return {};
-  const response = await fetch(url);
-  const data: unknown = await response.json();
-  if (typeof data !== "object" || data === null) return {};
+  keys ??= await unpack(keysFile);
+  const values = await unpack(url);
   const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(data)) {
-    if (typeof value === "string" && value.length > 0) out[key] = value;
-  }
+  keys.forEach((key, i) => {
+    const value = values[i];
+    if (value) out[key] = value;
+  });
   return out;
 }
 

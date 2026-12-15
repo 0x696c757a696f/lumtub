@@ -2,7 +2,6 @@
 // fetch-nsh.sh and registered before the first frame under the families
 // their files name, which the theme's stacks list (ext/lumtub-native/src/fonts.rs).
 import "../fonts/InterVariable.ttf";
-import "../fonts/NotoSansSC-Regular.ttf";
 import "../fonts/LumtubQuotes-Regular.ttf";
 import "../fonts/LumtubBlank-Regular.ttf";
 import "../fonts/Phosphor-Regular.ttf";

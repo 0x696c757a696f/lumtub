@@ -1,10 +1,14 @@
 //! The languages the interface can be shown in (lib/l10n/l10n.dart
 //! `AppLanguage`): each one's own name, and which one "Follow system"
 //! means for the system's locale. The translations themselves are
-//! assets/l10n/<tag>.json, read by the TSX side (`src/app/l10n.ts`), which
-//! looks strings up where they are shown.
+//! assets/l10n/<tag>.json, packed by tools/l10n.py and read by the TSX
+//! side (`src/app/l10n.ts`), which looks strings up where they are shown.
 
 use nsh_core::prelude::*;
+
+/// The longest packed translation unpacked, in bytes; the largest is under
+/// 1 MiB.
+const MAX_UNPACKED: u64 = 8 * 1024 * 1024;
 
 /// Simplified Chinese, offered first.
 const ZH_HANS: &str = "zh-Hans";
@@ -164,6 +168,16 @@ pub struct Languages;
 
 #[module]
 impl Languages {
+    /// The text of a gzipped translation file (tools/l10n.py); none when
+    /// it is not gzip, not UTF-8 or unpacks past [MAX_UNPACKED].
+    pub fn unpack(packed: Vec<u8>) -> Option<String> {
+        use std::io::Read;
+        let mut text = String::new();
+        let mut reader = flate2::read::GzDecoder::new(packed.as_slice()).take(MAX_UNPACKED + 1);
+        reader.read_to_string(&mut text).ok()?;
+        (text.len() as u64 <= MAX_UNPACKED).then_some(text)
+    }
+
     /// What Settings offers among `offered` (the tags of the translation
     /// files): simplified Chinese, English, then the rest by tag, each with
     /// its own name.
@@ -216,6 +230,17 @@ impl Languages {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn unpacks_gzipped_text_only() {
+        use std::io::Write;
+        let mut packer = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+        packer.write_all("[\"你好\"]".as_bytes()).unwrap();
+        let packed = packer.finish().unwrap();
+        assert_eq!(Languages::unpack(packed).as_deref(), Some("[\"你好\"]"));
+        assert_eq!(Languages::unpack(b"not gzip".to_vec()), None);
+    }
+
     use super::*;
 
     fn offered() -> Vec<String> {

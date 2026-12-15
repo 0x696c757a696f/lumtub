@@ -282,12 +282,12 @@ $result = [ordered]@{
         flutter = Measure-App 'Flutter idle' $FlutterExe @{} @(10) 3
     }
     playing = [ordered]@{
-        nsh = Measure-App 'NSH playing' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video } @(15, 25) 1 (Join-Path (Split-Path $Out) 'nsh')
-        nshFull = Measure-App 'NSH playing, scaling never lightened' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video; LUMTUB_NSH_BENCH_MPV = 'osd-level=0' } @(15, 25) 1
+        nsh = Measure-App 'NSH playing' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video } @(15, 25, 35, 45) 1 (Join-Path (Split-Path $Out) 'nsh')
+        nshFull = Measure-App 'NSH playing, scaling never lightened' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video; LUMTUB_NSH_BENCH_MPV = 'osd-level=0' } @(15, 25, 35, 45) 1
         flutter = Measure-App 'Flutter playing' $FlutterExe @{
-            LUMTUB_SMOKE = $smoke; LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '30'
+            LUMTUB_SMOKE = $smoke; LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '50'
             LUMTUB_SMOKE_WATCH_PAGE = '1'
-        } @(15, 25) 1 (Join-Path (Split-Path $Out) 'flutter')
+        } @(15, 25, 35, 45) 1 (Join-Path (Split-Path $Out) 'flutter')
     }
 }
 $result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Out -Encoding utf8
@@ -305,6 +305,9 @@ function Get-Row([string] $Label, $Nsh, $Flutter) {
     "| $Label | $Nsh | $Flutter | $(Get-Change $Nsh $Flutter) |"
 }
 $cpu = { param($app) if ($null -ne $app.samples.at25s -and $null -ne $app.samples.at15s) { [math]::Round($app.samples.at25s.cpuSeconds - $app.samples.at15s.cpuSeconds, 2) } }
+# Later too: the Flutter app lightens its scaling at the earliest 20 s
+# after the video opened, so the first window can end before it does.
+$late = { param($app) if ($null -ne $app.samples.at45s -and $null -ne $app.samples.at35s) { [math]::Round($app.samples.at45s.cpuSeconds - $app.samples.at35s.cpuSeconds, 2) } }
 $rows = @(
     "| | NSH shell | Flutter app | Change |",
     "|---|---|---|---|",
@@ -315,7 +318,10 @@ $rows = @(
     (Get-Row 'Playing at 25 s, private (MiB)' $p.nsh.samples.at25s.privateMiB $p.flutter.samples.at25s.privateMiB),
     (Get-Row 'CPU seconds from 15 s to 25 s of playing' (& $cpu $p.nsh) (& $cpu $p.flutter)),
     (Get-Row 'Same, NSH never lightening the scaling' (& $cpu $p.nshFull) (& $cpu $p.flutter)),
+    (Get-Row 'CPU seconds from 35 s to 45 s of playing' (& $late $p.nsh) (& $late $p.flutter)),
+    (Get-Row 'Same, NSH never lightening the scaling' (& $late $p.nshFull) (& $late $p.flutter)),
     (Get-Row 'GPU at 25 s of playing (%, busiest engine)' $p.nsh.samples.at25s.gpu.percent $p.flutter.samples.at25s.gpu.percent),
+    (Get-Row 'GPU at 45 s of playing (%, busiest engine)' $p.nsh.samples.at45s.gpu.percent $p.flutter.samples.at45s.gpu.percent),
     (Get-Row 'GPU memory at 25 s, dedicated (MiB)' $p.nsh.samples.at25s.gpu.dedicatedMiB $p.flutter.samples.at25s.gpu.dedicatedMiB),
     (Get-Row 'GPU memory at 25 s, shared (MiB)' $p.nsh.samples.at25s.gpu.sharedMiB $p.flutter.samples.at25s.gpu.sharedMiB),
     (Get-Row 'App folder (MiB)' $result.size.nshMiB $result.size.flutterMiB)

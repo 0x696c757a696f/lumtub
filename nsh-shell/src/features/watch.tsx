@@ -1,4 +1,4 @@
-import { cleanup, Clipboard, effect, type JSX, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
+import { cleanup, Clipboard, computed, effect, type JSX, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
 import { Extras, Languages, Screenshots, Subtitles, YouTube, type Chapter, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
@@ -50,6 +50,7 @@ import { bindShortcuts } from "../app/shortcuts";
 import { clock } from "../app/clock";
 import { ChapterMenu, chapterStep } from "./chapters";
 import { SubtitleListPanel } from "./subtitle-list";
+import { type PlayerFigures, PlayerStats } from "./player-stats";
 import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
@@ -72,13 +73,16 @@ const Player = nativeComponent<
     tracks: { audio: AudioTrack[] };
     subText: { text: string };
     loop: { a: number | null; b: number | null };
+    stats: PlayerFigures;
   }
->("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped", "tracks", "subText", "loop"] });
+>("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped", "tracks", "subText", "loop", "stats"] });
 
 /** How long a screenshot is waited for before it counts as failed, and how
  * often its file is looked for, in milliseconds. */
 const SCREENSHOT_WAIT = 3000;
 const SCREENSHOT_POLL = 100;
+/** How often the statistics are read, in milliseconds. */
+const STATS_EVERY = 1000;
 /** A loop shorter than this, in seconds, is not set (`markLoop`). */
 const SHORTEST_LOOP = 0.5;
 
@@ -388,7 +392,18 @@ function Playing(props: {
     audioTracks: [],
     sleep: SLEEP_OFF,
     subtitleText: "",
+    stats: false,
   });
+  /** The statistics, asked for each second while they show. */
+  const figures = signal<PlayerFigures | null>(null);
+  const statsOn = computed(() => panel().stats);
+  effect(() => {
+    if (!statsOn()) return;
+    player?.command("stats", {});
+    const timer = setInterval(() => player?.command("stats", {}), STATS_EVERY);
+    cleanup(() => clearInterval(timer));
+  });
+  const toggleStats = () => change({ stats: !panel().stats });
   const change = (part: Partial<PanelState>) => panel.set({ ...panel(), ...part });
   const applyPicture = () => player?.command("picture", { mirror: panel().mirrored, rotate: panel().rotation, zoom: panel().zoom });
   const applyFit = () => player?.command("fit", { fit: panel().fit, boxAspect: box().width / Math.max(1, pictureHeight()) });
@@ -465,6 +480,7 @@ function Playing(props: {
     togglePinned,
     toggleAudioOnly: toggleListenOnly,
     toggleMirror: () => (change({ mirrored: !panel().mirrored }), applyPicture()),
+    toggleStats,
     markLoop,
     enterMini: () => {
       panelOpen.set(false);
@@ -584,6 +600,7 @@ function Playing(props: {
         player?.command("lineLoop", {});
         say(off ? tr("Line loop off") : tr("Loop this line"));
       }),
+      stats: key(toggleStats),
       chapterBack: key(() => stepChapter(false)),
       chapterNext: key(() => stepChapter(true)),
     },
@@ -678,6 +695,7 @@ function Playing(props: {
           }}
           onTracks={(e) => change({ audioTracks: e.audio })}
           onSubText={(e) => change({ subtitleText: e.text })}
+          onStats={(e) => figures.set(e)}
           onLoop={(e) => {
             if (e.a !== null && e.b !== null) change({ loopA: e.a, loopB: e.b });
             else if (untracked(panel).loopB !== null) change({ loopA: null, loopB: null });
@@ -836,6 +854,9 @@ function Playing(props: {
             />
           </View>
         </View>
+        </If>
+        <If when={panel().stats && !props.mini}>
+          <PlayerStats figures={figures()} top={filling() ? 64 : 52} />
         </If>
         <If when={listOpen() && !props.mini}>
           <SubtitleListPanel

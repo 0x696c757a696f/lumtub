@@ -53,6 +53,8 @@ export interface PanelState {
   sleep: number;
   /** The text of the subtitle shown now. */
   subtitleText: string;
+  /** The playback statistics show over the picture. */
+  stats: boolean;
 }
 
 /** What the panel's entries do. */
@@ -60,6 +62,7 @@ export interface PanelActions {
   togglePinned: () => void;
   toggleAudioOnly: () => void;
   toggleMirror: () => void;
+  toggleStats: () => void;
   markLoop: () => void;
   enterMini: () => void;
   setFit: (fit: string) => void;
@@ -125,6 +128,7 @@ export function MorePanel(props: { state: PanelState; actions: PanelActions; onR
             <Toggle label={tr("Keep window on top")} icon="pushPin" on={s().pinned} onPress={a.togglePinned} />
             <Toggle label={tr("Listen only")} icon="headphones" on={s().audioOnly} onPress={a.toggleAudioOnly} />
             <Toggle label={tr("SponsorBlock")} icon="shield" on={sponsorBlock()} onPress={() => useSwitch(sponsorBlock, !sponsorBlock())} />
+            <Toggle label={tr("Playback info")} icon="info" on={s().stats} onPress={a.toggleStats} />
             <Toggle label={tr("Mirror")} icon="flipHorizontal" on={s().mirrored} onPress={a.toggleMirror} />
             <Toggle label={loopLabel()} icon="repeatOnce" on={s().loopA !== null} onPress={a.markLoop} />
             <Toggle label={tr("In-app mini player")} icon="pictureInpicture" on={false} onPress={a.enterMini} />

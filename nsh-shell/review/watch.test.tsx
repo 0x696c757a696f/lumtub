@@ -120,3 +120,14 @@ test("the subtitle list opens from More settings and asks for a subtitle when no
   await app.keyboard.press("escape");
   expect(app.shows("label:Search subtitles")).toBe(false);
 });
+
+test("playback info shows the player's figures and hides again", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:More settings");
+  await app.press("label:More settings");
+  await app.press("label:Playback info");
+  await app.waitFor("text:Resolution");
+  for (const label of ["Decoding", "Frame rate", "Dropped frames", "Download speed"]) expect(app.shows(`text:${label}`)).toBe(true);
+  await app.press("label:Playback info");
+  expect(app.shows("text:Resolution")).toBe(false);
+});

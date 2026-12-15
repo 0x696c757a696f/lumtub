@@ -42,6 +42,7 @@ mod skin_theme;
 mod skins;
 #[cfg(windows)]
 mod smtc;
+mod stats;
 mod stream;
 mod sub_style;
 mod subtitle_list;

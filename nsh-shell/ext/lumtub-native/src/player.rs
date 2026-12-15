@@ -18,7 +18,8 @@
 //! rotate, zoom}`), `fit` (`{fit, boxAspect}`), `audioTrack` (`{id}` of the `tracks` event),
 //! `screenshot` (`{path}`, a .png Screenshots.path named), `subSeek`
 //! (`{skip}`: -1 the line before, 1 the next, 0 the line shown again),
-//! `lineLoop` (loops the line shown, or ends a loop).
+//! `lineLoop` (loops the line shown, or ends a loop), `stats` (the
+//! statistics once, as a `stats` event).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
 //! "1:02", at most four times a second), `tracks` (`{audio: [{id, title,
@@ -196,6 +197,8 @@ pub(crate) struct Running {
     skips: Skips,
     /// Whether silence is skipped, and the viewer's own speed.
     silence: Silence,
+    /// The statistics are being read.
+    stats_reading: Arc<AtomicBool>,
 }
 
 /// 跳过静音's state, shared with the event thread.
@@ -310,6 +313,7 @@ pub(crate) fn start(
         emit,
         skips,
         silence,
+        stats_reading: Arc::new(AtomicBool::new(false)),
     })
 }
 
@@ -565,6 +569,7 @@ impl Running {
                 self.mpv.set_property("ab-loop-a", &a);
                 self.mpv.set_property("ab-loop-b", &b);
             }
+            "stats" => crate::stats::read(&self.mpv, &self.emit, &self.stats_reading),
             "subSeek" => {
                 // To the line [skip] lines on; 0 replays the line shown.
                 let skip = number("skip").map_or(0, |s| s.clamp(-1.0, 1.0) as i64);

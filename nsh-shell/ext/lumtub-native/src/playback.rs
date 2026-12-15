@@ -97,6 +97,8 @@ pub(crate) struct Settings {
     pub(crate) scale: &'static str,
     pub(crate) deband: bool,
     pub(crate) filter: &'static str,
+    /// 画质增强 (`upscale::TIERS`).
+    pub(crate) upscaling: &'static str,
 }
 
 impl Default for Settings {
@@ -111,6 +113,7 @@ impl Default for Settings {
             scale: SCALES[0],
             deband: false,
             filter: FILTERS[0],
+            upscaling: crate::upscale::TIERS[0],
         }
     }
 }
@@ -177,6 +180,14 @@ impl Settings {
             ("volume-max", self.volume_max.to_string()),
             ("cache-secs", self.cache_seconds.to_string()),
             ("demuxer-max-bytes", format!("{}MiB", self.cache_mib)),
+            (
+                "glsl-shaders",
+                if crate::formats::upscaling_allowed() {
+                    crate::upscale::option(self.upscaling)
+                } else {
+                    String::new()
+                },
+            ),
         ]
     }
 
@@ -215,6 +226,16 @@ impl Playback {
             return false;
         };
         *kept = settings;
+        true
+    }
+
+    /// Uses 画质增强 [tier] (`off`, `light`, `strong`, `anime`) from the
+    /// next video on; false, and nothing changed, when it is not offered.
+    pub fn set_upscaling(tier: String) -> bool {
+        let Some(tier) = crate::upscale::TIERS.iter().copied().find(|t| *t == tier) else {
+            return false;
+        };
+        kept().write().expect("lock poisoned by a panic").upscaling = tier;
         true
     }
 

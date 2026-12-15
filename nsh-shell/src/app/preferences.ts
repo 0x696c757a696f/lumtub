@@ -261,6 +261,14 @@ export const cacheSeconds = signal(60);
 export const cacheMemoryMb = signal(100);
 export const scale = signal<string>(SCALES[0]);
 export const deband = signal(false);
+/** 画质增强 (`Upscaling`). */
+export const UPSCALINGS = [
+  { id: "off", name: "Off", detail: "Plain scaling" },
+  { id: "light", name: "Light (RAVU)", detail: "Sharper edges for a little GPU work" },
+  { id: "strong", name: "Strong (FSRCNNX)", detail: "More detail in filmed video; needs a capable graphics card" },
+  { id: "anime", name: "Anime (Anime4K)", detail: "Cleaner lines in animation; needs a capable graphics card" },
+] as const;
+export const upscaling = signal<string>("off");
 export const normalization = signal<string>(NORMALIZATIONS[0]);
 /** 限制 CA 信任范围: the level (`off`, `core`, `extended`, `all`,
  * `custom`), the person's own list and the countries refused now. */
@@ -437,6 +445,7 @@ interface Kept {
   secondaryScale?: number;
   scale?: string;
   deband?: boolean;
+  upscaling?: string;
   audioFilter?: string;
   mpvConf?: string;
   autosync?: number;
@@ -528,6 +537,7 @@ function save(): void {
     secondaryScale: secondScale(),
     scale: scale(),
     deband: deband(),
+    upscaling: upscaling(),
     audioFilter: customAudioFilter() || normalization(),
     mpvConf: mpvConf(),
     autosync: autosync(),
@@ -635,6 +645,7 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.secondaryScale === "number" && SubtitleStyle.setSecond(kept.secondaryScale)) secondScale.set(kept.secondaryScale);
   if ((SCALES as readonly string[]).includes(kept.scale ?? "")) scale.set(kept.scale!);
   if (typeof kept.deband === "boolean") deband.set(kept.deband);
+  if (ids(UPSCALINGS).includes(kept.upscaling ?? "")) upscaling.set(kept.upscaling!);
   if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? "-")) normalization.set(kept.audioFilter!);
   else if (typeof kept.audioFilter === "string" && PlayerTuning.filterUsable(kept.audioFilter)) customAudioFilter.set(kept.audioFilter.trim());
   if (typeof kept.mpvConf === "string" && kept.mpvConf.length <= 200000) mpvConf.set(kept.mpvConf);
@@ -699,6 +710,7 @@ export async function startPreferences(): Promise<void> {
   restrictedCountries.set(Network.setRestrict(caRestrict(), caRestrictCustom()) ?? []);
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(hwdec(), scale(), deband(), normalization());
+  Playback.setUpscaling(upscaling());
   Formats.set(strategy(), batteryStrategy(), !codecsChosen(), disabledCodecs(), audioQuality(), hdr());
   formatStatus.set(Formats.status());
   Playback.setMore(interpolation(), videoSync(), volumeMax(), cacheSeconds(), cacheMemoryMb());
@@ -892,6 +904,12 @@ export function useSecondScale(scale: number): void {
 export function dubLanguage(interfaceLanguage: string): string {
   if (dubbedAudio() === "original") return "";
   return (subtitleLanguage() === "interface" ? interfaceLanguage : subtitleLanguage()).split("-")[0];
+}
+
+export function useUpscaling(tier: string): void {
+  if (!Playback.setUpscaling(tier)) return;
+  upscaling.set(tier);
+  save();
 }
 
 export function useVolumeBalance(strength: number): void {

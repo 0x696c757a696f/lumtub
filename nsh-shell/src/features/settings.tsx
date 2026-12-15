@@ -47,6 +47,9 @@ import {
   formatStatus,
   DUBBED_AUDIO,
   dubbedAudio,
+  UPSCALINGS,
+  upscaling,
+  useUpscaling,
   VOLUME_BALANCES,
   volumeBalance,
   useVolumeBalance,
@@ -907,6 +910,22 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Video scaling algorithm")} searchLabel={tr("Search")} icon="imagesSquare" items={SCALES.map((k) => ({ value: k, title: scaleNames()[k] }))} value={scale()} onChange={(v) => usePlayback({ scale: v })} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Picture enhancement"),
+          words: tr("upscaling super resolution shaders Anime4K FSRCNNX RAVU"),
+          row: () => {
+            const now = () => UPSCALINGS.find((u) => u.id === upscaling()) ?? UPSCALINGS[0];
+            return (
+              <SettingRow
+                icon="sparkle"
+                title={tr("Picture enhancement")}
+                subtitle={tr("{0}: {1}. Only when the picture is drawn larger than it is; left out with Low resource use first, and on battery with Smart auto", tr(now().name), tr(now().detail))}
+              >
+                <Picker label={tr("Picture enhancement")} searchLabel={tr("Search")} icon="sparkle" items={UPSCALINGS.map((u) => ({ value: u.id, title: tr(u.name) }))} value={upscaling()} onChange={useUpscaling} />
+              </SettingRow>
+            );
+          },
         },
         {
           title: tr("Debanding"),

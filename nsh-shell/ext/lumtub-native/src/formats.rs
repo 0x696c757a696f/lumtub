@@ -168,6 +168,19 @@ fn dub() -> &'static RwLock<String> {
     DUB.get_or_init(|| RwLock::new(String::new()))
 }
 
+/// Whether 画质增强 may run: not with Low resource use first, nor on
+/// battery with Smart auto.
+pub(crate) fn upscaling_allowed() -> bool {
+    let chosen = kept().read().expect("lock poisoned by a panic").clone();
+    let battery = chosen.battery != "same" && crate::power::saving();
+    let strategy = if battery {
+        chosen.battery
+    } else {
+        chosen.strategy
+    };
+    strategy != "lowResource" && !(strategy == "auto" && crate::power::saving())
+}
+
 /// [settings] with the choices made in Settings, for a [chosen] cap (0
 /// for automatic quality).
 pub(crate) fn apply(settings: &mut Settings, chosen: u32) {

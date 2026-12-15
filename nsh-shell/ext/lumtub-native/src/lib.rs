@@ -54,6 +54,7 @@ mod subtitle_list;
 mod subtitles;
 mod sun;
 mod tuning;
+mod upscale;
 mod volume_balance;
 mod wander;
 mod warm;

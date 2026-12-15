@@ -209,6 +209,223 @@ fn latin(c: char) -> f64 {
     }
 }
 
+/// The canvas width of the styled ASS files beside downloads, 16:9.
+const ASS_WIDTH: f64 = 1280.0;
+
+/// libass sizes a font by its whole line, the subtitle view by its em: how
+/// many ems a line of [font] is (`LibassLook.lineEms`).
+fn line_ems(font: &str) -> f64 {
+    match font.to_lowercase().as_str() {
+        "microsoft yahei" | "microsoft yahei ui" | "微软雅黑" => 1.32,
+        "noto sans cjk sc" | "noto sans cjk tc" | "noto sans cjk jp" | "noto sans cjk kr"
+        | "noto sans sc" | "noto sans kr" | "source han sans sc" | "source han sans" => 1.448,
+        "noto serif cjk sc" | "noto serif cjk tc" | "source han serif sc" => 1.438,
+        "pingfang sc" | "pingfang tc" | "pingfang hk" => 1.4,
+        "simhei" | "simsun" | "nsimsun" | "kaiti" | "fangsong" => 1.0,
+        "segoe ui" => 1.33,
+        "arial" | "liberation sans" | "helvetica" => 1.117,
+        "inter" => 1.21,
+        "roboto" => 1.172,
+        "noto sans" => 1.519,
+        "helvetica neue" => 1.193,
+        "dejavu sans" | "dejavu serif" => 1.164,
+        _ => 1.3,
+    }
+}
+
+/// [text]'s lines broken where they fit [room] ems: CJK and other wide
+/// letters anywhere, the rest at spaces, as libass cannot break text
+/// written without spaces; balanced so the lines come out about as long
+/// as each other (`LibassLayout.wrap`).
+fn wrap(text: &str, room: f64) -> String {
+    if room <= 2.0 || text.split('\n').all(|line| ems(line) <= room * 0.9) {
+        return text.to_owned();
+    }
+    let lines_at = |width: f64| -> Vec<String> {
+        let mut out = Vec::new();
+        for paragraph in text.split('\n') {
+            // Pieces a line may break after: a word with its space, or one
+            // wide letter.
+            let mut pieces: Vec<String> = Vec::new();
+            let mut word = String::new();
+            for c in paragraph.chars() {
+                if wide(c) {
+                    if !word.is_empty() {
+                        pieces.push(std::mem::take(&mut word));
+                    }
+                    pieces.push(c.to_string());
+                } else {
+                    word.push(c);
+                    if c == ' ' {
+                        pieces.push(std::mem::take(&mut word));
+                    }
+                }
+            }
+            if !word.is_empty() {
+                pieces.push(word);
+            }
+            let mut line = String::new();
+            for piece in pieces {
+                if !line.is_empty() && ems(line.trim_end()) + ems(piece.trim_end()) > width {
+                    out.push(line.trim_end().to_owned());
+                    line.clear();
+                }
+                line.push_str(&piece);
+            }
+            out.push(line.trim_end().to_owned());
+        }
+        out
+    };
+    let width = room * 0.92;
+    let lines = lines_at(width);
+    if lines.len() < 2 {
+        return lines.join("\n");
+    }
+    let (mut narrow, mut wide_enough) = (width / lines.len() as f64, width);
+    for _ in 0..10 {
+        let middle = (narrow + wide_enough) / 2.0;
+        if lines_at(middle).len() <= lines.len() {
+            wide_enough = middle;
+        } else {
+            narrow = middle;
+        }
+    }
+    lines_at(wide_enough).join("\n")
+}
+
+/// [lines] (start and end in ms, top and bottom text) as an ASS file that
+/// looks as the subtitle settings make subtitles look: the first line in
+/// the first subtitle's style (`Default`), the second at the second's size
+/// (`Second`); lines broken where they would be shown (`styledAss`).
+pub(crate) fn styled_ass(lines: &[(u64, u64, &str, &str)]) -> String {
+    let look = style();
+    // A 16:9 player 720 tall (`LibassLook.standard`).
+    let em = 32.0 * (1280.0f64 * 720.0 / (1920.0 * 1080.0)).sqrt();
+    let margin = (24.0 + f64::from(100 - look.position.min(100)) * 4.0).round();
+    let font = if look.font.is_empty() {
+        "sans-serif".to_owned()
+    } else {
+        look.font.clone()
+    };
+    let colour = |rgb: u32, opacity: f64| {
+        let alpha = (255.0 * (1.0 - opacity.clamp(0.0, 1.0))).round() as u32;
+        format!(
+            "&H{alpha:02X}{:02X}{:02X}{:02X}",
+            rgb & 0xff,
+            (rgb >> 8) & 0xff,
+            (rgb >> 16) & 0xff
+        )
+    };
+    let stamp = |ms: u64| {
+        let cs = (ms as f64 / 10.0).round() as u64;
+        format!(
+            "{}:{:02}:{:02}.{:02}",
+            cs / 360_000,
+            cs / 6000 % 60,
+            cs / 100 % 60,
+            cs % 100
+        )
+    };
+    let edge = if look.background {
+        colour(0, 0.67 * look.opacity)
+    } else {
+        colour(0, look.opacity)
+    };
+    let style_line = |name: &str, scale: f64| {
+        let width = if look.background {
+            em * scale * 0.12
+        } else {
+            0.7 * look.border * scale
+        };
+        let size = em * scale * line_ems(&font);
+        format!(
+            "Style: {name},{},{size:.2},{},&H000000FF,{edge},{edge},{},0,0,0,100,100,0,0,{},{width:.2},0,2,25,25,{margin},1",
+            font.replace(',', " "),
+            colour(look.color, look.opacity),
+            if look.bold { -1 } else { 0 },
+            if look.background { 3 } else { 1 },
+        )
+    };
+    let text = |line: &str, scale: f64| {
+        let room = ((ASS_WIDTH - 2.0 * SIDE) / (em * scale)).floor();
+        wrap(line, room)
+            .replace('{', "(")
+            .replace('}', ")")
+            .replace("\r\n", "\\N")
+            .replace('\n', "\\N")
+    };
+    let mut out = format!(
+        "[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\nScaledBorderAndShadow: yes\nWrapStyle: 0\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n{}\n{}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n",
+        style_line("Default", look.scale),
+        style_line("Second", look.scale * look.second_scale),
+    );
+    for (start, end, top, bottom) in lines {
+        let mut parts = Vec::new();
+        if !top.is_empty() {
+            parts.push(text(top, look.scale));
+        }
+        if !bottom.is_empty() {
+            parts.push(format!(
+                "{{\\rSecond}}{}",
+                text(bottom, look.scale * look.second_scale)
+            ));
+        }
+        out.push_str(&format!(
+            "Dialogue: 0,{},{},Default,,0,0,0,,{}\n",
+            stamp(*start),
+            stamp(*end),
+            parts.join("\\N")
+        ));
+    }
+    out
+}
+
+/// [ass] with each Dialogue line's times (ms) mapped by [shift]; a line
+/// left with no time at all is dropped (`shiftAss`).
+pub(crate) fn shift_ass(ass: &str, shift: impl Fn(i64) -> i64) -> String {
+    let parse = |t: &str| -> Option<i64> {
+        let (h, rest) = t.trim().split_once(':')?;
+        let (m, rest) = rest.split_once(':')?;
+        let (s, cs) = rest.split_once('.')?;
+        Some(
+            ((h.parse::<i64>().ok()? * 60 + m.parse::<i64>().ok()?) * 60
+                + s.parse::<i64>().ok()?)
+                * 1000
+                + cs.parse::<i64>().ok()? * 10,
+        )
+    };
+    let stamp = |ms: i64| {
+        let cs = (ms as f64 / 10.0).round() as i64;
+        format!(
+            "{}:{:02}:{:02}.{:02}",
+            cs / 360_000,
+            cs / 6000 % 60,
+            cs / 100 % 60,
+            cs % 100
+        )
+    };
+    let mut out = Vec::new();
+    for line in ass.split('\n') {
+        if let Some(rest) = line.strip_prefix("Dialogue:") {
+            let mut fields: Vec<String> = rest.split(',').map(str::to_owned).collect();
+            if fields.len() > 9
+                && let (Some(start), Some(end)) = (parse(&fields[1]), parse(&fields[2]))
+            {
+                let (from, to) = (shift(start), shift(end));
+                if to <= from {
+                    continue;
+                }
+                fields[1] = stamp(from);
+                fields[2] = stamp(to);
+                out.push(format!("Dialogue:{}", fields.join(",")));
+                continue;
+            }
+        }
+        out.push(line.to_owned());
+    }
+    out.join("\n")
+}
+
 fn kept() -> &'static RwLock<Style> {
     static KEPT: OnceLock<RwLock<Style>> = OnceLock::new();
     KEPT.get_or_init(|| RwLock::new(Style::default()))
@@ -273,6 +490,36 @@ impl SubtitleStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn styled_ass_breaks_long_chinese_lines_and_keeps_both_styles() {
+        let long = "这是一句很长很长的中文字幕，没有空格，libass自己不会在这里换行，所以要先替它断好行再写进文件里面去";
+        let long = long.repeat(2);
+        let ass = styled_ass(&[(1000, 2500, long.as_str(), "Second line {x}")]);
+        assert!(ass.contains("Style: Default,") && ass.contains("Style: Second,"));
+        let dialogue = ass.lines().find(|l| l.starts_with("Dialogue:")).unwrap();
+        assert!(dialogue.starts_with("Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,"));
+        assert!(dialogue.matches("\\N").count() >= 2, "{dialogue}");
+        assert!(dialogue.ends_with("{\\rSecond}Second line (x)"));
+    }
+
+    #[test]
+    fn ass_times_move_and_cut_lines_go() {
+        let ass = "[Events]\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,a, b\nDialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,c";
+        let shifted = shift_ass(ass, |at| {
+            if at >= 5000 {
+                at - 3000
+            } else if at > 1000 {
+                1000
+            } else {
+                at
+            }
+        });
+        assert_eq!(
+            shifted,
+            "[Events]\nDialogue: 0,0:00:02.00,0:00:03.00,Default,,0,0,0,,c"
+        );
+    }
 
     #[test]
     fn colours_carry_their_opacity() {

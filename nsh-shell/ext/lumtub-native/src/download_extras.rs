@@ -546,7 +546,8 @@ async fn tracks_of(id: &str, stem: &str) -> Vec<Track> {
 
 /// The subtitles of a download beside [stem]: those its [selection]
 /// picked, written now, else those yt-dlp saved (`_subtitlesFor`).
-async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>) -> Vec<Text> {
+/// [styled] writes ASS copies too, for a file joined into MKV or MP4.
+async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>, styled: bool) -> Vec<Text> {
     let Some(picked) = picked_of(selection) else {
         return side_subtitles(stem)
             .into_iter()
@@ -630,6 +631,11 @@ async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>) -> Vec<T
             .map_err(|e| log::warn!("downloads: subtitle file of {id} not written: {e}"))
             .is_ok()
     };
+    // Styled as the subtitle settings show subtitles, for the file only.
+    let styled_copy = |path: &str, lines: &[(u64, u64, &str, &str)]| {
+        let ass = format!("{path}.ass.part");
+        (styled && write(&ass, &crate::sub_style::styled_ass(lines))).then_some(ass)
+    };
     let mut saved = Vec::new();
     if let Some((top, bottom)) = &picked.pair
         && let (Some(top), Some(bottom)) = (load(top).await, load(bottom).await)
@@ -651,12 +657,17 @@ async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>) -> Vec<T
             let path = file_for(&format!("{}+{}", top.0.language, bottom.0.language));
             if write(&path, &written_cues(&joined, picked.srt)) {
                 let named = names(&[&top.0, &bottom.0]);
+                let shown: Vec<(u64, u64, &str, &str)> = lines
+                    .iter()
+                    .map(|l| (l.start, l.end, l.top.as_str(), l.bottom.as_str()))
+                    .collect();
+                let ass = styled_copy(&path, &shown);
                 saved.push(Text {
                     path,
                     language: top.0.language.clone(),
                     name: format!("{} / {}", named[0], named[1]),
                     lines: true,
-                    ass: None,
+                    ass,
                 });
             }
             // Each language also on its own beside the file, not in it:
@@ -680,19 +691,25 @@ async fn subtitles_for(id: &str, stem: &str, selection: Option<&Value>) -> Vec<T
             continue;
         };
         let path = file_for(&track.language);
+        let parsed = cues(&text);
         let body = if picked.srt {
-            written_cues(&cues(&text), true)
+            written_cues(&parsed, true)
         } else {
             text
         };
         if write(&path, &body) {
             let name = names(&[&track]).remove(0);
+            let lines: Vec<(u64, u64, &str, &str)> = parsed
+                .iter()
+                .map(|c| (c.start, c.end, c.text.as_str(), ""))
+                .collect();
+            let ass = styled_copy(&path, &lines);
             saved.push(Text {
                 path,
                 language: track.language.clone(),
                 name: label(&track, name),
                 lines: false,
-                ass: None,
+                ass,
             });
         }
     }
@@ -806,7 +823,7 @@ pub(crate) async fn finish(
         [single] if !joins => {
             if picked_of(selection).is_some() {
                 let stem = Path::new(single).with_extension("");
-                subtitles_for(id, &stem.to_string_lossy(), selection).await;
+                subtitles_for(id, &stem.to_string_lossy(), selection, false).await;
             }
             (single.clone(), Vec::new(), None)
         }
@@ -834,7 +851,11 @@ pub(crate) async fn finish(
                     }
                 }
             };
-            let subtitles = subtitles_for(id, &stem, selection).await;
+            let subtitles = subtitles_for(id, &stem, selection, container != "webm").await;
+            let styled: Vec<(String, String)> = subtitles
+                .iter()
+                .filter_map(|s| Some((s.path.clone(), s.ass.clone()?)))
+                .collect();
             let moved: HashSet<String> = subtitles.iter().map(|s| s.path.clone()).collect();
             let extra = Extra {
                 subtitles,
@@ -861,7 +882,35 @@ pub(crate) async fn finish(
             if let Some(cover) = cover {
                 let _ = std::fs::remove_file(cover);
             }
-            let joined = joined.map_err(|e| format!("The files could not be joined: {e}"))?;
+            let joined = joined.map_err(|e| format!("The files could not be joined: {e}"));
+            // Beside an MP4, whose own subtitle tracks hold little of the
+            // style, the styled ASS stays, named so other players load it
+            // with the video, its times moved past stretches cut out.
+            let kept = joined
+                .as_ref()
+                .ok()
+                .filter(|j| !j.path.to_lowercase().ends_with(".mkv"));
+            for (path, ass) in &styled {
+                if let Some(joined) = kept {
+                    if !joined.cut.is_empty()
+                        && let Ok(text) = std::fs::read_to_string(ass)
+                    {
+                        let shifted = crate::sub_style::shift_ass(&text, |at| {
+                            shift_past_cuts(at, &joined.cut)
+                        });
+                        let _ = std::fs::write(ass, shifted);
+                    }
+                    let side = format!(
+                        "{}.ass",
+                        path.trim_end_matches(".srt").trim_end_matches(".vtt")
+                    );
+                    if std::fs::rename(ass, &side).is_ok() {
+                        continue;
+                    }
+                }
+                let _ = std::fs::remove_file(ass);
+            }
+            let joined = joined?;
             if !joined.cut.is_empty() {
                 shift_side_subtitles(&stem, &moved, &joined.cut);
             }

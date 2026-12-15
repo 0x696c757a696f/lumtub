@@ -14,7 +14,6 @@ import { startLanguage, tr } from "./src/app/l10n";
 import { back, navigate, page, playerLayout, type Page } from "./src/app/nav";
 import { GalleryPage } from "./src/features/gallery";
 import { HomePage } from "./src/features/home";
-import { LaterPage } from "./src/features/later";
 import { SearchResults } from "./src/features/search";
 import { WatchPage, type WatchTarget } from "./src/features/watch";
 import { Rail } from "./src/shell/Rail";
@@ -27,6 +26,7 @@ import { startFollows } from "./src/app/follows";
 import { startPlaylists } from "./src/app/playlists";
 import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
+import { ExplorePage } from "./src/features/explore";
 import { videoMenu } from "./src/ui";
 
 function App() {
@@ -116,7 +116,7 @@ function App() {
             <SettingsPage />
           </If>
           <If when={is("explore")}>
-            <LaterPage title={tr("Explore")} icon="compass" />
+            <ExplorePage onOpen={open} />
           </If>
           <If when={is("subscriptions")}>
             <SubscriptionsPage onOpen={open} />

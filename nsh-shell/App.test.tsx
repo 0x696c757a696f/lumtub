@@ -156,3 +156,14 @@ test("downloads show where files go and say when there are none", async () => {
   await app.waitFor("text:Open folder");
   expect(app.shows("text:No downloads yet")).toBe(true);
 });
+
+test("explore offers the zones of videos and of live streams", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[Explore]");
+  await app.waitFor("role:button[Education]");
+  expect(app.shows("role:button[Popular]")).toBe(true);
+  expect(app.shows("role:button[This week]")).toBe(true);
+  await app.press("role:button[Live]");
+  await app.waitFor("role:button[Gaming live streams]");
+  expect(app.shows("role:button[This week]")).toBe(false);
+});

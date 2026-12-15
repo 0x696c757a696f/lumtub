@@ -47,7 +47,7 @@ export function openChannel(channel: ChannelSummary): void {
  * subscribers, Follow, and its uploads newest first, more as they scroll in. */
 export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: VideoSummary) => void }) {
   const known = signal<ChannelSummary>(props.channel);
-  const header = (
+  const header = () => (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg, paddingTop: space.lg, paddingBottom: space.lg }}>
       <View class="bg-muted rounded-full" style={{ width: AVATAR, height: AVATAR, overflow: "hidden" }}>
         <If when={known().avatar}>

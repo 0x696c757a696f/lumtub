@@ -60,9 +60,99 @@ pub struct SearchPage {
     pub continuation: Option<String>,
 }
 
-/// The `/search` request body for [query], or for the page after
-/// [continuation] when there is one.
+/// How an Explore zone is searched (lib/explore_topics.dart
+/// `exploreParams`): the most viewed of a period, the newest, the most
+/// viewed long videos, or live streams by viewers or newest.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Mode {
+    Popular,
+    Latest,
+    Long,
+    LiveViewers,
+    LiveLatest,
+}
+
+impl Mode {
+    pub(crate) fn named(name: &str) -> Option<Mode> {
+        Some(match name {
+            "popular" => Mode::Popular,
+            "latest" => Mode::Latest,
+            "long" => Mode::Long,
+            "liveViewers" => Mode::LiveViewers,
+            "liveLatest" => Mode::LiveLatest,
+            _ => return None,
+        })
+    }
+}
+
+/// The upload date filter's code for [period] (`SearchUploadDate`); 0 for
+/// all time.
+pub(crate) fn period_code(period: &str) -> u8 {
+    match period {
+        "hour" => 1,
+        "today" => 2,
+        "week" => 3,
+        "month" => 4,
+        "year" => 5,
+        _ => 0,
+    }
+}
+
+/// YouTube's search `params` for [mode] over the period of [date] (lib/search_options.dart
+/// `searchParams`): a protobuf message, the sort order in field 1 and the
+/// filters in message field 2 (upload date 1, type 2, duration 3, live 8),
+/// base64-encoded.
+pub(crate) fn params(mode: Mode, date: u8) -> String {
+    let (sort, live, date, duration) = match mode {
+        Mode::Popular => (3, false, date, 0),
+        Mode::Latest => (2, false, 0, 0),
+        Mode::Long => (3, false, date, 2),
+        Mode::LiveViewers => (3, true, 0, 0),
+        Mode::LiveLatest => (2, true, 0, 0),
+    };
+    let mut filters = Vec::new();
+    if date != 0 {
+        filters.extend([0x08, date]);
+    }
+    if live {
+        filters.extend([0x40, 1]);
+    } else {
+        filters.extend([0x10, 1]);
+    }
+    if duration != 0 {
+        filters.extend([0x18, duration]);
+    }
+    let mut bytes = vec![0x08, sort, 0x12, filters.len() as u8];
+    bytes.extend(filters);
+    base64(&bytes)
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in bytes.chunks(3) {
+        let n = chunk
+            .iter()
+            .enumerate()
+            .fold(0u32, |n, (i, b)| n | u32::from(*b) << (16 - 8 * i));
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(ALPHABET[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+/// The `/search` request body for [query] with [params] (filters and
+/// order), or for the page after [continuation] when there is one.
 pub(crate) fn request(query: &str, continuation: Option<&str>) -> Value {
+    request_with(query, continuation, None)
+}
+
+pub(crate) fn request_with(query: &str, continuation: Option<&str>, params: Option<&str>) -> Value {
     let client = json!({
         "clientName": "WEB",
         "clientVersion": CLIENT_VERSION,
@@ -72,7 +162,12 @@ pub(crate) fn request(query: &str, continuation: Option<&str>) -> Value {
     });
     match continuation {
         Some(token) => json!({"context": {"client": client}, "continuation": token}),
-        None => json!({"context": {"client": client}, "query": query}),
+        None => match params {
+            Some(params) => {
+                json!({"context": {"client": client}, "query": query, "params": params})
+            }
+            None => json!({"context": {"client": client}, "query": query}),
+        },
     }
 }
 
@@ -230,6 +325,16 @@ pub(crate) fn interleave(lists: Vec<Vec<VideoSummary>>) -> Vec<VideoSummary> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn explore_params_match_the_flutter_app() {
+        // searchParams(type: videos, sort: views, date: month) and
+        // searchParams(type: live, sort: views).
+        assert_eq!(params(Mode::Popular, period_code("month")), "CAMSBAgEEAE=");
+        assert_eq!(params(Mode::LiveViewers, 0), "CAMSAkAB");
+        assert_eq!(params(Mode::Latest, 0), "CAISAhAB");
+    }
+
     use super::*;
 
     #[test]

@@ -12,7 +12,8 @@ export function Feed(props: {
   next?: (page: number, continuation: string | null) => Promise<SearchPage> | null;
   onOpen: (video: VideoSummary) => void;
   empty: JSX.Element;
-  header?: JSX.Element;
+  /** Above the videos; made again for each state shown. */
+  header?: () => JSX.Element;
 }) {
   const more = signal<VideoSummary[]>([]);
   const continuation = signal<string | null>(null);
@@ -56,24 +57,34 @@ export function Feed(props: {
     }
   }
 
+  /** [content] under the header, for the states without the grid. */
+  const framed = (content: JSX.Element) => (
+    <View style={{ flex: 1 }}>
+      <If when={props.header}>
+        <View style={{ paddingHorizontal: space.xl }}>{props.header?.()}</View>
+      </If>
+      <View style={{ flex: 1 }}>{content}</View>
+    </View>
+  );
+
   return (
-    <If when={!first.loading() || videos().length > 0} else={<Centered><Spinner label={tr("Loading…")} /></Centered>}>
+    <If when={!first.loading() || videos().length > 0} else={framed(<Centered><Spinner label={tr("Loading…")} /></Centered>)}>
       <If
         when={!first.error()}
-        else={
+        else={framed(
           <Notice
             icon="warningCircle"
             title={trMessage(first.error())}
             action={{ label: tr("Retry"), icon: "arrowClockwise", onPress: () => first.refetch() }}
-          />
-        }
+          />,
+        )}
       >
-        <If when={videos().length > 0} else={props.empty}>
+        <If when={videos().length > 0} else={framed(props.empty)}>
           <VideoGrid
             videos={videos()}
             onOpen={props.onOpen}
             onEnd={loadMore}
-            header={props.header}
+            header={props.header?.()}
             footer={
               <If when={loadingMore()}>
                 <Centered><Spinner label={tr("Loading…")} /></Centered>

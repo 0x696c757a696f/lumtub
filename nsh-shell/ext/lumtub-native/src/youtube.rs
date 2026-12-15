@@ -199,6 +199,31 @@ impl YouTube {
         .await
     }
 
+    /// An Explore zone: YouTube's results for `query` searched as `mode`
+    /// says (`popular`, `latest`, `long`, `liveViewers`, `liveLatest`)
+    /// over `period` (`today`, `week`, `month`, `year`, else all time), or
+    /// the page after `continuation`, counts written for `language`.
+    pub async fn explore(
+        query: String,
+        mode: String,
+        period: String,
+        continuation: Option<String>,
+        language: String,
+    ) -> Result<SearchPage, String> {
+        let Some(mode) = search::Mode::named(&mode) else {
+            return Err(message("Nothing found", &[]));
+        };
+        let language = short_tag(language);
+        let query: String = query.trim().chars().take(MAX_QUERY).collect();
+        let params = search::params(mode, search::period_code(&period));
+        on_core(async move {
+            let body = search::request_with(&query, continuation.as_deref(), Some(&params));
+            let answer = innertube("search", &web_headers(), &body).await?;
+            Ok(search::page(&answer, &language))
+        })
+        .await
+    }
+
     /// Page `page` (from 0) of the home feed before there is any history:
     /// the first results of a few of the Flutter app's start topics, taken
     /// in turn, for a run that started with `seed`, its counts written for

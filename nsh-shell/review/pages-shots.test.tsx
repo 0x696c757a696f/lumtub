@@ -104,3 +104,11 @@ test("pictures of the window bars and the skin's surfaces", async () => {
   await app.wait(1500);
   await app.screenshot("shots/chrome-explore.png");
 });
+
+test("pictures of skins with pictures and tiles under the window", async () => {
+  for (const skin of ["aero", "hexatron", "onebit"]) {
+    const app = await open("../App.tsx", { ...desktop, storage: { skin } });
+    await app.wait(2500);
+    await app.screenshot(`shots/skin-${skin}.png`);
+  }
+});

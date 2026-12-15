@@ -289,6 +289,7 @@ pub(crate) fn svg(
     height: f64,
     plain: bool,
     warmth: f64,
+    picture: &dyn Fn(&str) -> Option<&'static [u8]>,
 ) -> Option<String> {
     if !(width >= 1.0 && height >= 1.0 && width <= 16384.0 && height <= 16384.0) {
         return None;
@@ -345,6 +346,25 @@ pub(crate) fn svg(
                     );
                     stops(&mut defs, &colors, radial.get("stops"), warmth);
                     defs.push_str("</radialGradient>");
+                } else if let Some(name) = map.get("image").and_then(Value::as_str) {
+                    // A tiled picture repeats at its own size; the others
+                    // lie under the fill as pictures (`pictures`).
+                    if !plain
+                        && map.get("fit").and_then(Value::as_str) == Some("tile")
+                        && let Some(bytes) = picture(name)
+                        && let Some((w, h)) = png_size(bytes)
+                    {
+                        let _ = write!(
+                            defs,
+                            r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{w}" height="{h}"><image width="{w}" height="{h}" href="{}"/></pattern>"#,
+                            data_url(name, bytes)
+                        );
+                        let _ = write!(
+                            body,
+                            r#"<rect width="{width}" height="{height}" fill="url(#p{id})"/>"#
+                        );
+                    }
+                    continue;
                 } else if let Some(p) = map.get("pattern") {
                     if !plain {
                         pattern(&mut defs, &mut body, id, p, width, height, warmth);
@@ -420,6 +440,82 @@ fn drawn_bevel(body: &mut String, bevel: &Value, width: f64, height: f64, warmth
     if let (Some(inner_light), Some(inner_dark)) = (color("innerLight"), color("innerDark")) {
         edge(w, inner_light, inner_dark);
     }
+}
+
+/// A picture of a skin laid under its fill: what `Skins.pictures` answers.
+pub(crate) struct Picture {
+    pub(crate) name: String,
+    pub(crate) fit: String,
+    pub(crate) opacity: f64,
+    pub(crate) focus: (f64, f64),
+}
+
+/// The pictures among [surface]'s fill layers that fill the box (cover,
+/// contain or fill), bottom first; tiled ones are in the SVG.
+pub(crate) fn pictures(surface: &Map<String, Value>) -> Vec<Picture> {
+    let layers: Vec<&Value> = match surface.get("fill") {
+        Some(Value::Array(list)) => list.iter().collect(),
+        Some(one) => vec![one],
+        None => vec![],
+    };
+    layers
+        .into_iter()
+        .filter_map(|layer| {
+            let name = layer.get("image")?.as_str()?;
+            let fit = layer.get("fit").and_then(Value::as_str).unwrap_or("cover");
+            if fit == "tile" {
+                return None;
+            }
+            let focus = colors_center(layer.get("focus"));
+            Some(Picture {
+                name: name.to_owned(),
+                fit: if ["contain", "fill"].contains(&fit) {
+                    fit
+                } else {
+                    "cover"
+                }
+                .to_owned(),
+                opacity: num(layer.get("opacity")).unwrap_or(1.0).clamp(0.0, 1.0),
+                focus: (focus.0.clamp(0.0, 1.0), focus.1.clamp(0.0, 1.0)),
+            })
+        })
+        .collect()
+}
+
+/// The width and height of a PNG, from its header.
+fn png_size(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.get(..8)? != b"\x89PNG\r\n\x1a\n" {
+        return None;
+    }
+    let be = |at: usize| Some(u32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
+    Some((be(16)?, be(20)?))
+}
+
+/// [bytes] as a `data:` URL of the picture's kind, by [name]'s extension.
+pub(crate) fn data_url(name: &str, bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let kind = if name.ends_with(".png") {
+        "png"
+    } else {
+        "jpeg"
+    };
+    let mut out = String::with_capacity(bytes.len() * 4 / 3 + 32);
+    out.push_str("data:image/");
+    out.push_str(kind);
+    out.push_str(";base64,");
+    for chunk in bytes.chunks(3) {
+        let n = (u32::from(chunk[0]) << 16)
+            | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
+            | u32::from(*chunk.get(2).unwrap_or(&0));
+        for (i, shift) in [18, 12, 6, 0].into_iter().enumerate() {
+            out.push(if i <= chunk.len() {
+                char::from(DIGITS[(n >> shift) as usize & 63])
+            } else {
+                '='
+            });
+        }
+    }
+    out
 }
 
 /// A coordinate to a hundredth of a point.
@@ -524,16 +620,47 @@ mod tests {
             {"pattern": {"type": "noise", "color": "#2a78670c", "spacing": 2.5, "size": 1}}
         ]}});
         let s = surface(&side, "window").expect("window");
-        let drawn = svg(&s, 200.0, 100.0, false, 0.0).expect("svg");
+        let drawn = svg(&s, 200.0, 100.0, false, 0.0, &|_| None).expect("svg");
         let at = |what: &str| drawn.find(what).expect(what);
         assert!(at("url(#g0)") < at("url(#g1)"));
         assert!(at("url(#g1)") < at("url(#p2)"));
         assert!(at("url(#p2)") < at("url(#p3)"));
         assert!(drawn.contains(r#"y1="0" x2="100" y2="100""#), "{drawn}");
         assert!(drawn.contains(r#"cx="200" cy="100" r="120""#));
-        let plain = svg(&s, 200.0, 100.0, true, 0.0).expect("svg");
+        let plain = svg(&s, 200.0, 100.0, true, 0.0, &|_| None).expect("svg");
         assert!(!plain.contains("<pattern"));
-        assert_eq!(svg(&s, 0.0, 100.0, false, 0.0), None);
+        assert_eq!(svg(&s, 0.0, 100.0, false, 0.0, &|_| None), None);
+    }
+
+    #[test]
+    fn pictures_become_data_urls() {
+        assert_eq!(data_url("a.png", b"Man"), "data:image/png;base64,TWFu");
+        assert_eq!(data_url("a.jpg", b"Ma"), "data:image/jpeg;base64,TWE=");
+        assert_eq!(data_url("a.jpg", b"M"), "data:image/jpeg;base64,TQ==");
+        let side = json!({"window": {"background": [
+            "#e9eff5",
+            {"image": "day.jpg", "fit": "cover", "focus": [0.2, 0.8]},
+            {"image": "hex.png", "fit": "tile"}
+        ]}});
+        let s = surface(&side, "window").expect("window");
+        let found = pictures(&s);
+        assert_eq!(found.len(), 1);
+        assert_eq!(
+            (found[0].name.as_str(), found[0].fit.as_str()),
+            ("day.jpg", "cover")
+        );
+        assert_eq!(found[0].focus, (0.2, 0.8));
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend_from_slice(&[0, 0, 0, 24, 0, 0, 0, 12]);
+        let png: &'static [u8] = Box::leak(png.into_boxed_slice());
+        let drawn = svg(&s, 100.0, 50.0, false, 0.0, &|name| {
+            (name == "hex.png").then_some(png)
+        })
+        .expect("svg");
+        assert!(
+            drawn.contains(r#"width="24" height="12"><image"#),
+            "{drawn}"
+        );
     }
 
     #[test]
@@ -575,7 +702,7 @@ mod tests {
                 "button:hover",
             ] {
                 if let Some(s) = surface(&side, part)
-                    && let Some(svg) = svg(&s, 300.0, 200.0, false, 0.5)
+                    && let Some(svg) = svg(&s, 300.0, 200.0, false, 0.5, &|_| None)
                 {
                     assert!(svg.len() < 512 * 1024, "{part}: {} bytes", svg.len());
                     drawn += 1;

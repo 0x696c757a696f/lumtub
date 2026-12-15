@@ -41,7 +41,7 @@ export function Rail() {
               class={`rounded-full transition-colors motion-reduce:transition-none ${selected() ? "bg-selected" : "group-hover:bg-accent"}`}
               style={{ width: 56, height: 32, alignItems: "center", justifyContent: "center" }}
             >
-              <Icon name={entry().icon} size={24} fill={selected()} tone="foreground" />
+              <Icon name={entry().icon} size={24} fill={selected()} tone={selected() ? "selected-foreground" : "foreground"} />
             </View>
             <If when={!railIconsOnly()}>
               <Text class={selected() ? "text-foreground" : "text-muted-foreground"} style={{ fontSize: 12, fontWeight: selected() ? "600" : "400", numberOfLines: 1 }}>

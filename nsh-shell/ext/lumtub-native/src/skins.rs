@@ -36,6 +36,28 @@ fn side_of(id: &str, dark: bool) -> Option<Value> {
     Some(side)
 }
 
+/// A picture skin `id` keeps in its folder.
+fn picture(id: &str, name: &str) -> Option<&'static [u8]> {
+    let key = format!("{id}/{name}");
+    SKIN_PICTURES
+        .iter()
+        .find(|(file, _)| *file == key)
+        .map(|(_, bytes)| *bytes)
+}
+
+/// A picture a skin lays under a surface: what `Skins.pictures` answers.
+#[derive(Debug, Clone, JsObject)]
+pub struct SkinPicture {
+    /// The picture as a `data:` URL.
+    pub url: String,
+    /// "cover", "contain" or "fill".
+    pub fit: String,
+    pub opacity: f64,
+    /// What stays in view when it is cropped, each 0 to 1 from the top left.
+    pub focus_x: f64,
+    pub focus_y: f64,
+}
+
 /// The edges of a skin's surface: what `Skins.edges` answers.
 #[derive(Debug, Clone, JsObject)]
 pub struct SurfaceEdges {
@@ -134,8 +156,32 @@ impl Skins {
     ) -> String {
         side_of(&id, dark)
             .and_then(|side| skin_paint::surface(&side, &part))
-            .and_then(|s| skin_paint::svg(&s, width, height, plain, crate::warm::warmth()))
+            .and_then(|s| {
+                skin_paint::svg(&s, width, height, plain, crate::warm::warmth(), &|name| {
+                    picture(&id, name)
+                })
+            })
             .unwrap_or_default()
+    }
+
+    /// The pictures skin `id` lays under `part`'s fill (cover, contain or
+    /// fill; tiled ones are in `Skins.surface`), bottom first.
+    pub fn pictures(id: String, part: String, dark: bool) -> Vec<SkinPicture> {
+        side_of(&id, dark)
+            .and_then(|side| skin_paint::surface(&side, &part))
+            .map(|s| skin_paint::pictures(&s))
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|p| {
+                Some(SkinPicture {
+                    url: skin_paint::data_url(&p.name, picture(&id, &p.name)?),
+                    fit: p.fit,
+                    opacity: p.opacity,
+                    focus_x: p.focus.0,
+                    focus_y: p.focus.1,
+                })
+            })
+            .collect()
     }
 
     /// The shadows, border and radius of skin `id`'s `part`, as

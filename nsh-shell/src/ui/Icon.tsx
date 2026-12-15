@@ -2,7 +2,7 @@ import { Text, token } from "nsh";
 import { fillOnly, icons, type IconName } from "./icons";
 
 /** The theme roles an icon is drawn in. */
-export type IconTone = "foreground" | "muted-foreground" | "primary" | "primary-foreground" | "destructive" | "titlebar-foreground" | "button-foreground" | "primary-button-foreground" | "chip-foreground" | "chip-selected-foreground" | "on-video";
+export type IconTone = "foreground" | "muted-foreground" | "primary" | "primary-foreground" | "destructive" | "titlebar-foreground" | "button-foreground" | "primary-button-foreground" | "chip-foreground" | "chip-selected-foreground" | "selected-foreground" | "on-video";
 
 /** Over a video the controls are white, whatever the skin, as the Flutter
  * app's are (lib/ui/player_controls_widgets.dart). */

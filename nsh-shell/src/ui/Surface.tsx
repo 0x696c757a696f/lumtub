@@ -1,5 +1,5 @@
 import { colorScheme, Image, type JSX, signal, type ViewStyle, View } from "nsh";
-import { Skins, type SurfaceEdges } from "lumtub-native";
+import { type SkinPicture, Skins, type SurfaceEdges } from "lumtub-native";
 import { skin, warmNow } from "../app/appearance";
 import { glassAlpha } from "../app/glass";
 
@@ -32,6 +32,20 @@ function edgesOf(part: string, dark: boolean): SurfaceEdges | null {
   const key = `${skin()}|${part}|${dark}|${warmNow()}`;
   if (!edgeCache.has(key)) edgeCache.set(key, Skins.edges(skin(), part, dark));
   return edgeCache.get(key) ?? null;
+}
+
+const pictureCache = new Map<string, SkinPicture[]>();
+
+/** The pictures the skin lays under [part]'s fill (`Skins.pictures`). */
+function picturesOf(part: string, dark: boolean): SkinPicture[] {
+  if (!part) return [];
+  const key = `${skin()}|${part}|${dark}`;
+  let found = pictureCache.get(key);
+  if (!found) {
+    found = Skins.pictures(skin(), part, dark);
+    pictureCache.set(key, found);
+  }
+  return found;
 }
 
 /** The style of a surface's edges: its shadows, its border on the sides
@@ -71,6 +85,26 @@ export function skinSurface(part: () => string) {
     else settle = setTimeout(() => size.set(next), RESIZE_SETTLE_MS);
   };
   const layer = (radius?: number) => (
+    <>
+    <Each of={picturesOf(part(), dark())}>
+      {(p) => (
+        <Image
+          src={p().url}
+          accessible={false}
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: p().fit === "fill" ? "fill" : p().fit === "contain" ? "contain" : "cover",
+            objectPosition: `${p().focusX * 100}% ${p().focusY * 100}%`,
+            opacity: p().opacity * see(),
+            borderRadius: style().borderRadius ?? radius,
+          }}
+        />
+      )}
+    </Each>
     <If when={fill()}>
       {(src) => (
         <Image
@@ -80,6 +114,7 @@ export function skinSurface(part: () => string) {
         />
       )}
     </If>
+    </>
   );
   return { style, measure, layer, has: () => edgesOf(part(), dark()) !== null };
 }

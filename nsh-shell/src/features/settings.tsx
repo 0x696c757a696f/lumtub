@@ -98,6 +98,8 @@ import {
   SPONSOR_CATEGORIES,
   sponsorBlock,
   sponsorCategories,
+  secondLanguage,
+  secondScale,
   subtitleLanguage,
   subtitlesOn,
   useDefaultQuality,
@@ -115,6 +117,8 @@ import {
   useSwitch,
   useVolumeStep,
   volumeStep,
+  useSecondLanguage,
+  useSecondScale,
   useSubtitleLanguage,
   useSubtitlesOn,
 } from "../app/preferences";
@@ -1002,7 +1006,21 @@ function entries(id: string): Entry[] {
           words: tr("Subtitle language"),
           row: () => <SubtitleLanguageRow />,
         },
+        {
+          title: tr("Second subtitle language"),
+          words: tr("Subtitle language"),
+          row: () => <SecondLanguageRow />,
+        },
         ...subtitleStyleEntries(),
+        {
+          title: tr("Size"),
+          words: tr("Second subtitle style"),
+          row: () => (
+            <SettingRow icon="textAa" title={`${tr("Second subtitle style")} · ${tr("Size")}`} subtitle={tr("While mpv draws subtitles, the second subtitle takes the first one's font and color; its size can be set.")}>
+              <Picker label={`${tr("Second subtitle style")} · ${tr("Size")}`} searchLabel={tr("Search")} icon="textAa" items={steps(0.5, 3, 0.1).map((v) => ({ value: v.toFixed(1), title: `${v.toFixed(1)}×` }))} value={secondScale().toFixed(1)} onChange={(v) => useSecondScale(Number(v))} />
+            </SettingRow>
+          ),
+        },
       ];
     case "network":
       return [
@@ -1234,6 +1252,34 @@ function SubtitleLanguageRow() {
   return (
     <SettingRow icon="subtitles" title={tr("First subtitle language")} subtitle={tr("Current: {0}", shown())}>
       <Picker label={tr("First subtitle language")} searchLabel={tr("Search")} icon="subtitles" items={items()} value={subtitleLanguage()} onChange={useSubtitleLanguage} />
+    </SettingRow>
+  );
+}
+
+/** The second subtitle's language (lib/ui/pages/settings_subpages.dart
+ * `openSubtitleSettings`): never, the interface's, the language spoken,
+ * or one of the interface's languages. */
+function SecondLanguageRow() {
+  const items = () => {
+    const tags = languages().map((l) => l.tag);
+    const names = Languages.names(language(), tags);
+    const own = names[tags.indexOf(language())] || language();
+    return [
+      { value: "never", title: tr("Never") },
+      { value: "interface", title: tr("Interface language ({0})", own) },
+      { value: "original", title: tr("Video's own language (uploaded or auto-generated)") },
+      ...tags.map((tag, i) => ({ value: tag, title: names[i] || tag })),
+    ];
+  };
+  const value = () => secondLanguage() || "never";
+  const shown = () => items().find((i) => i.value === value())?.title ?? value();
+  const tip = () =>
+    subtitlesOn()
+      ? tr('The first subtitle is shown in the first subtitle language, translated by YouTube when the video has none in it. The second subtitle appears above it; "Video\'s own language" is the subtitle in the language spoken in the video. It is hidden when it matches the first.')
+      : tr("Turn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.");
+  return (
+    <SettingRow icon="closedCaptioning" title={tr("Second subtitle language")} subtitle={`${tr("Current: {0}", shown())}\n${tip()}`}>
+      <Picker label={tr("Second subtitle language")} searchLabel={tr("Search")} icon="closedCaptioning" items={items()} value={value()} onChange={(v) => useSecondLanguage(v === "never" ? "" : v)} />
     </SettingRow>
   );
 }

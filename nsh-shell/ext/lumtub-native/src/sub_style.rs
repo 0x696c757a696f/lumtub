@@ -2,13 +2,33 @@
 //! style settings (lib/ui/pages/settings_subpages.dart,
 //! lib/player_option_applicator.dart `libassOptions`): the font, size,
 //! colour and opacity, where it sits, its outline or background box and
-//! weight. A change reaches a playing video at once.
+//! weight. A change reaches a playing video at once. The second subtitle
+//! (mpv's `secondary-sid`) takes the first one's look at its own size and
+//! sits just above it (lib/libass_layout.dart `secondaryPosition`).
 
 use nsh_core::prelude::*;
 use std::sync::{OnceLock, RwLock};
 
 /// The longest font name taken.
 const MAX_FONT: usize = 64;
+
+/// mpv lays text subtitles out on a canvas this many units tall.
+const CANVAS: f64 = 720.0;
+
+/// A line's height at size 1 (`sub-font-size`), in canvas units.
+const FONT: f64 = 38.0;
+
+/// The room libass leaves at each side of a line, in canvas units.
+const SIDE: f64 = 25.0;
+
+/// `sub-margin-y`, set here: mpv's default changed between versions.
+const MARGIN_Y: u32 = 34;
+
+/// The gap between the two subtitles, in canvas units.
+const GAP: f64 = 7.2;
+
+/// The most characters of a cue measured for its lines.
+const MAX_CUE: usize = 2000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Style {
@@ -23,6 +43,8 @@ pub(crate) struct Style {
     border: f64,
     background: bool,
     bold: bool,
+    /// The second subtitle's size, times the first one's font.
+    second_scale: f64,
 }
 
 impl Default for Style {
@@ -36,6 +58,7 @@ impl Default for Style {
             border: 3.0,
             background: false,
             bold: false,
+            second_scale: 0.8,
         }
     }
 }
@@ -80,6 +103,7 @@ impl Style {
             border: Some(border).filter(|b| (0.0..=8.0).contains(b))?,
             background,
             bold,
+            second_scale: Style::default().second_scale,
         })
     }
 
@@ -112,7 +136,76 @@ impl Style {
             ("sub-bold", if self.bold { "yes" } else { "no" }.into()),
             ("sub-pos", self.position.to_string()),
             ("sub-border-size", format!("{:.1}", self.border)),
+            ("sub-font-size", format!("{FONT:.0}")),
+            ("sub-margin-y", MARGIN_Y.to_string()),
+            ("secondary-sub-scale", format!("{:.2}", self.second_scale)),
+            (
+                "secondary-sub-pos",
+                format!("{:.1}", self.second_position("", 16.0 / 9.0)),
+            ),
         ]
+    }
+
+    /// `secondary-sub-pos` while the first subtitle shows [main] in a
+    /// picture [aspect] wide for its height: the second one's bottom just
+    /// above the first one's top, as a share of the room above the margin.
+    pub(crate) fn second_position(&self, main: &str, aspect: f64) -> f64 {
+        let room = CANVAS - f64::from(MARGIN_Y);
+        let lines = line_count(main, self.scale, aspect).max(1) as f64;
+        let bottom = room * f64::from(self.position) / 100.0 - lines * FONT * self.scale - GAP;
+        ((bottom / room * 1000.0).floor().clamp(0.0, 1000.0)) / 10.0
+    }
+}
+
+/// How many lines libass draws [text] on at [scale] in a picture [aspect]
+/// wide, wrapping at spaces as it does (`LibassLayout.lineCount`).
+fn line_count(text: &str, scale: f64, aspect: f64) -> usize {
+    let room = (CANVAS * aspect.max(0.2) - 2.0 * SIDE) / (FONT * scale);
+    text.chars()
+        .take(MAX_CUE)
+        .collect::<String>()
+        .split('\n')
+        .map(|line| ems(line.trim()))
+        .filter(|width| *width > 0.0)
+        .map(|width| ((width / room).ceil() as usize).max(1))
+        .sum()
+}
+
+/// The width of [line] in ems: a CJK letter is one, Latin ones less.
+fn ems(line: &str) -> f64 {
+    line.chars()
+        .filter(|c| !invisible(*c))
+        .map(|c| if wide(c) { 1.0 } else { latin(c) })
+        .sum()
+}
+
+/// Zero-width and direction marks and combining marks, which take no room.
+fn invisible(c: char) -> bool {
+    matches!(c, '\u{00AD}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2064}' | '\u{FEFF}')
+        || matches!(c, '\u{0300}'..='\u{036F}' | '\u{0E31}' | '\u{0E34}'..='\u{0E3A}' | '\u{0E47}'..='\u{0E4E}' | '\u{0900}'..='\u{0903}' | '\u{093A}'..='\u{094F}')
+}
+
+/// Letters as wide as they are tall: CJK, kana, Hangul, full-width forms
+/// and emoji.
+fn wide(c: char) -> bool {
+    matches!(c, '\u{1100}'..='\u{115F}' | '\u{2E80}'..='\u{A4CF}' | '\u{AC00}'..='\u{D7A3}' | '\u{F900}'..='\u{FAFF}' | '\u{FE30}'..='\u{FE4F}' | '\u{FF00}'..='\u{FF60}' | '\u{FFE0}'..='\u{FFE6}' | '\u{1F300}'..='\u{1FAFF}' | '\u{20000}'..='\u{3FFFD}')
+}
+
+/// A narrower letter's width in ems (`LibassLayout._latin`).
+fn latin(c: char) -> f64 {
+    if " .,:;'!|il\u{0131}jI[]()".contains(c) {
+        0.26
+    } else if "ftr-\"/".contains(c) {
+        0.33
+    } else if "mwMW".contains(c) {
+        0.85
+    } else if c.is_ascii_uppercase() {
+        0.66
+    } else if c.is_ascii_lowercase() || c.is_ascii_digit() || ('\u{00C0}'..='\u{024F}').contains(&c)
+    {
+        0.54
+    } else {
+        0.58
     }
 }
 
@@ -155,7 +248,24 @@ impl SubtitleStyle {
         ) else {
             return false;
         };
-        *kept().write().expect("lock poisoned by a panic") = style;
+        let mut kept = kept().write().expect("lock poisoned by a panic");
+        *kept = Style {
+            second_scale: kept.second_scale,
+            ..style
+        };
+        true
+    }
+
+    /// Draws the second subtitle at [scale] times the first one's font;
+    /// false, and nothing changed, when that is not offered.
+    pub fn set_second(scale: f64) -> bool {
+        if !(0.5..=3.0).contains(&scale) {
+            return false;
+        }
+        kept()
+            .write()
+            .expect("lock poisoned by a panic")
+            .second_scale = scale;
         true
     }
 }
@@ -181,5 +291,20 @@ mod tests {
         let options = boxed.options();
         assert!(options.contains(&("sub-font", "sans-serif".to_string())));
         assert!(options.contains(&("sub-border-style", "background-box".to_string())));
+    }
+
+    #[test]
+    fn the_second_subtitle_sits_above_the_first() {
+        let style = Style::default();
+        let one = style.second_position("Hello there", 16.0 / 9.0);
+        let two = style.second_position("Hello there\nand again", 16.0 / 9.0);
+        assert!(one > two && two > 0.0, "{one} {two}");
+        let long = "字".repeat(60);
+        assert!(style.second_position(&long, 16.0 / 9.0) < one);
+        let top = Style {
+            position: 5,
+            ..Style::default()
+        };
+        assert_eq!(top.second_position("Hi", 16.0 / 9.0), 0.0);
     }
 }

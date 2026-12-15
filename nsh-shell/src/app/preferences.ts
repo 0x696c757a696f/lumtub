@@ -215,6 +215,11 @@ export const defaultQuality = signal(0);
 export const subtitlesOn = signal(false);
 /** Their language: a tag, or "interface" for the interface language's. */
 export const subtitleLanguage = signal("interface");
+/** The second subtitle's language, shown above the first: a tag,
+ * "interface", "original" (the language spoken) or "" for none. */
+export const secondLanguage = signal("interface");
+/** The second subtitle's size, times the first one's font. */
+export const secondScale = signal(0.8);
 export const proxyMode = signal<ProxyMode>("system");
 /** The address typed in for the manual proxy. */
 export const proxyAddress = signal("");
@@ -352,6 +357,8 @@ interface Kept {
   subtitleBorder?: number;
   subtitleBackground?: boolean;
   subtitleBold?: boolean;
+  secondarySubtitleLanguageV2?: string;
+  secondaryScale?: number;
   scale?: string;
   deband?: boolean;
   audioFilter?: string;
@@ -416,6 +423,8 @@ function save(): void {
     subtitleBorder: subtitleLook().border,
     subtitleBackground: subtitleLook().background,
     subtitleBold: subtitleLook().bold,
+    secondarySubtitleLanguageV2: secondLanguage(),
+    secondaryScale: secondScale(),
     scale: scale(),
     deband: deband(),
     audioFilter: customAudioFilter() || normalization(),
@@ -493,6 +502,8 @@ export async function startPreferences(): Promise<void> {
   };
   if (applyLook(look)) subtitleLook.set(look);
   else applyLook(subtitleLook());
+  if (typeof kept.secondarySubtitleLanguageV2 === "string" && kept.secondarySubtitleLanguageV2.length <= 16) secondLanguage.set(kept.secondarySubtitleLanguageV2);
+  if (typeof kept.secondaryScale === "number" && SubtitleStyle.setSecond(kept.secondaryScale)) secondScale.set(kept.secondaryScale);
   if ((SCALES as readonly string[]).includes(kept.scale ?? "")) scale.set(kept.scale!);
   if (typeof kept.deband === "boolean") deband.set(kept.deband);
   if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? "-")) normalization.set(kept.audioFilter!);
@@ -687,6 +698,20 @@ export function useSubtitleLook(change: Partial<SubtitleLook>): void {
   const next = { ...subtitleLook(), ...change };
   if (!applyLook(next)) return;
   subtitleLook.set(next);
+  save();
+}
+
+/** Shows the second subtitle in [tag] from now on ("" for none). */
+export function useSecondLanguage(tag: string): void {
+  if (tag.length > 16) return;
+  secondLanguage.set(tag);
+  save();
+}
+
+/** Draws the second subtitle at [scale], on a playing video too. */
+export function useSecondScale(scale: number): void {
+  if (!SubtitleStyle.setSecond(scale)) return;
+  secondScale.set(scale);
   save();
 }
 

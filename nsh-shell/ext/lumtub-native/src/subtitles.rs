@@ -281,6 +281,45 @@ impl Subtitles {
             .min_by_key(|(i, (_, kind))| (rank(kind), *i))
             .map_or(-1.0, |(i, _)| i as f64)
     }
+
+    /// The place of the second subtitle (`secondary-sid`, shown above the
+    /// first) for `want`: empty for none, `original` for the video's own
+    /// in the language spoken (the uploader's in it before YouTube's
+    /// captions), else a language tag as for [pick], a translation when
+    /// the video has none of its own. -1 for none, and when it would be in
+    /// the language of subtitle `first` (-1 for none shown).
+    pub fn second(languages: Vec<String>, kinds: Vec<String>, first: f64, want: String) -> f64 {
+        let languages: Vec<String> = languages.into_iter().take(MAX_TRACKS).collect();
+        let index = if want.is_empty() {
+            -1.0
+        } else if want == "original" {
+            let spoken_in = languages
+                .iter()
+                .zip(&kinds)
+                .find(|(_, kind)| *kind == "automatic")
+                .map(|(tag, _)| spoken(tag));
+            match spoken_in {
+                Some(tag) => Self::pick(languages.clone(), kinds, tag),
+                None => kinds
+                    .iter()
+                    .position(|kind| kind == "uploaded")
+                    .map_or(-1.0, |i| i as f64),
+            }
+        } else {
+            Self::pick(languages.clone(), kinds, want)
+        };
+        let language = |i: f64| {
+            (i >= 0.0)
+                .then(|| languages.get(i as usize))
+                .flatten()
+                .map(|tag| spoken(tag))
+        };
+        match (language(index), language(first)) {
+            (Some(second), Some(first)) if second == first => -1.0,
+            (Some(_), _) => index,
+            _ => -1.0,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -288,6 +327,26 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn the_second_subtitle_is_never_the_first_one_s_language() {
+        let tags = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let languages = tags(&["ja", "en", "zh-Hans", "de"]);
+        let kinds = tags(&["uploaded", "automatic", "translated", "translated"]);
+        let second = |first: f64, want: &str| {
+            Subtitles::second(languages.clone(), kinds.clone(), first, want.to_owned())
+        };
+        assert_eq!(second(2.0, "original"), 1.0);
+        assert_eq!(second(1.0, "original"), -1.0);
+        assert_eq!(second(1.0, "zh-CN"), 2.0);
+        assert_eq!(second(2.0, "zh"), -1.0);
+        assert_eq!(second(-1.0, "de"), 3.0);
+        assert_eq!(second(0.0, "fr"), -1.0);
+        assert_eq!(second(0.0, ""), -1.0);
+        let only_uploaded =
+            Subtitles::second(tags(&["ja"]), tags(&["uploaded"]), -1.0, "original".into());
+        assert_eq!(only_uploaded, 0.0);
+    }
 
     #[test]
     fn yt_dlp_lists_come_in_the_app_s_order() {

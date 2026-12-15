@@ -22,6 +22,8 @@ import {
   SPONSOR_CATEGORIES,
   sponsorBlock,
   sponsorCategories,
+  secondLanguage,
+  secondScale,
   subtitleLanguage,
   subtitleLook,
   picture,
@@ -213,6 +215,7 @@ function Playing(props: {
   // Settings' subtitle style reaches the playing video at once.
   effect(() => {
     subtitleLook();
+    secondScale();
     untracked(() => player?.command("restyle"));
   });
   // So do the picture adjustments and the audio delay.
@@ -231,6 +234,13 @@ function Playing(props: {
   const skipped = signal("");
   let skippedTimer: ReturnType<typeof setTimeout> | undefined;
   let subtitleShownFor = 0;
+  // The second subtitle follows Settings' language for it.
+  effect(() => {
+    secondLanguage();
+    untracked(() => {
+      if (subtitleShownFor === props.playable.source) showSecond();
+    });
+  });
 
   const playing = () => state() === "playing" || state() === "buffering";
   const toggle = () => player?.command("toggle");
@@ -259,6 +269,15 @@ function Playing(props: {
     subtitle.set(index);
     subtitleShownFor = props.playable.source;
     player?.command("subtitle", { source: props.playable.source, index });
+    showSecond();
+  }
+  /** The second subtitle above the first, in Settings' language for it;
+   * none while the first is hidden or would say the same. */
+  function showSecond() {
+    const list = props.playable.subtitles;
+    const want = secondLanguage() === "interface" ? language() : secondLanguage();
+    const index = subtitle() < 0 ? -1 : Subtitles.second(list.map((s) => s.language), list.map((s) => s.kind), subtitle(), want);
+    player?.command("second", { source: props.playable.source, index });
   }
   /** C: hides subtitles, or shows the last chosen (else the first). */
   let lastSubtitle = 0;

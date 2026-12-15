@@ -229,6 +229,26 @@ test("the subtitle style is chosen, kept and restored", async () => {
   expect([kept.subtitleScale, kept.subtitleBackground, kept.subtitleBold]).toEqual([1, false, false]);
 });
 
+test("the second subtitle's language and size are chosen and kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subtitles & translation]");
+  await app.waitFor("text:Current: Interface language (English)\nTurn on “Turn on subtitles automatically” first, so the second subtitle can show by itself.");
+  await app.press("role:combobox[Second subtitle language]");
+  await app.waitFor("role:option[Video's own language (uploaded or auto-generated)]");
+  await app.press("role:option[Video's own language (uploaded or auto-generated)]");
+  await app.press("role:combobox[Second subtitle style · Size]");
+  await app.waitFor("role:option[1.0×]");
+  await app.press("role:option[1.0×]");
+  let kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.secondarySubtitleLanguageV2, kept.secondaryScale]).toEqual(["original", 1]);
+  await app.press("role:combobox[Second subtitle language]");
+  await app.waitFor("role:option[Never]");
+  await app.press("role:option[Never]");
+  kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.secondarySubtitleLanguageV2).toBe("");
+});
+
 test("custom mpv options, audio filter and picture adjustments are checked and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

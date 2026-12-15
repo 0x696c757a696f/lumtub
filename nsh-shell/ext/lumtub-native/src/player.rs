@@ -10,7 +10,8 @@
 //! `Bench.video` (null stops); `title`, `channel` and `thumbnail`, what the
 //! system's media controls show. Commands: `toggle`, `seek` (`{seconds}`),
 //! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `speed` (`{value}`),
-//! `subtitle` (`{source, index}`, a place in `Playable.subtitles`; -1 hides).
+//! `subtitle` (`{source, index}`, a place in `Playable.subtitles`; -1 hides),
+//! `second` (the same, for the second subtitle above it).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
 //! "1:02", at most four times a second).
@@ -59,6 +60,7 @@ const EOF: u64 = 6;
 const CACHE_TIME: u64 = 7;
 const SPEED: u64 = 8;
 const SILENCE: u64 = 9;
+const SUB_TEXT: u64 = 10;
 
 /// Sends one of the component's events (any thread).
 pub(crate) type Emit = Arc<dyn Fn(&str, JsonValue) + Send + Sync>;
@@ -205,6 +207,7 @@ pub(crate) fn start(
     mpv.observe(CACHE_TIME, "demuxer-cache-time", mpv::FORMAT_DOUBLE);
     mpv.observe(SPEED, "speed", mpv::FORMAT_DOUBLE);
     mpv.observe(SILENCE, crate::silence::PROPERTY, mpv::FORMAT_NONE);
+    mpv.observe(SUB_TEXT, "sub-text", mpv::FORMAT_NONE);
     let mpv = Arc::new(mpv);
     let lighten = measured.is_empty() && chosen.lightenable();
     let stop = Arc::new(AtomicBool::new(false));
@@ -359,6 +362,41 @@ impl Running {
         }
     }
 
+    /// Shows subtitle [index] of video [source] above the first as the
+    /// second subtitle, in place of the one shown; a negative index hides
+    /// it.
+    fn second(&self, source: Option<f64>, index: Option<f64>) {
+        if let Some(id) = self.mpv.int64("secondary-sid") {
+            self.mpv.command(&["sub-remove", &id.to_string()]);
+        }
+        let (Some(source), Some(index)) = (source, index) else {
+            return;
+        };
+        if index < 0.0 || source < 1.0 {
+            self.mpv.set_property("secondary-sid", "no");
+            return;
+        }
+        let url =
+            stream::addresses(source as u64).and_then(|a| a.subtitles.get(index as usize).cloned());
+        let Some(url) = url else {
+            log::debug!("player: no subtitle {index} for this video");
+            return;
+        };
+        // Added without taking the first subtitle's place, then shown as
+        // the second: the newest track is the one just added.
+        if !self.mpv.command(&["sub-add", &url, "auto"]) {
+            return;
+        }
+        let added = self
+            .mpv
+            .int64("track-list/count")
+            .and_then(|n| self.mpv.int64(&format!("track-list/{}/id", n - 1)));
+        if let Some(id) = added {
+            self.mpv.set_property("secondary-sid", &id.to_string());
+            place_second(&self.mpv);
+        }
+    }
+
     /// Runs the component's command [name] with [args].
     pub(crate) fn command(&self, name: &str, args: &JsonValue) {
         let number = |key: &str| {
@@ -400,6 +438,7 @@ impl Running {
                 }
             }
             "subtitle" => self.subtitle(number("source"), number("index")),
+            "second" => self.second(number("source"), number("index")),
             "silence" => {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
                 self.skip_silence(on);
@@ -413,6 +452,7 @@ impl Running {
                 for (name, value) in crate::sub_style::style().options() {
                     self.mpv.set_property(name, &value);
                 }
+                place_second(&self.mpv);
             }
             "skips" => {
                 let list = args
@@ -460,6 +500,21 @@ impl Running {
             Err(_) => log::warn!("player: libmpv still in use; left running"),
         }
     }
+}
+
+/// Moves the second subtitle, when one shows, just above the first one's
+/// lines now.
+fn place_second(mpv: &Mpv) {
+    if mpv.int64("secondary-sid").is_none() {
+        return;
+    }
+    let main = mpv.string("sub-text", 8 * 1024).unwrap_or_default();
+    let aspect = match (mpv.int64("osd-width"), mpv.int64("osd-height")) {
+        (Some(w), Some(h)) if w > 0 && h > 0 => w as f64 / h as f64,
+        _ => 16.0 / 9.0,
+    };
+    let position = crate::sub_style::style().second_position(&main, aspect);
+    mpv.set_property("secondary-sub-pos", &format!("{position:.1}"));
 }
 
 /// [value] as one value of an mpv option list: `%length%` quoting keeps
@@ -637,6 +692,10 @@ fn events(
                         if let Some(rate) = rate {
                             mpv.set_property("speed", &format!("{rate:.2}"));
                         }
+                        continue;
+                    }
+                    SUB_TEXT => {
+                        place_second(mpv);
                         continue;
                     }
                     CACHE_TIME => seen.buffered = number.unwrap_or(0.0),

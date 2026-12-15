@@ -6,7 +6,7 @@ name: NSH shell
 # machine (nsh-shell/ci/measure.ps1). Runs only for the test branch.
 on:
   push:
-    branches: [claude/project-thread-ljn1k3]
+    branches: [nsh-shell]
     paths:
       - 'nsh-shell/**'
       - 'native/lumtub_core/**'

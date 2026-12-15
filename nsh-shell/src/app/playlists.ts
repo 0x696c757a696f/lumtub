@@ -3,6 +3,7 @@
 // lists, each video once per list, newest first.
 import { signal, Storage } from "nsh";
 import type { VideoSummary } from "lumtub-native";
+import { stored } from "./history";
 
 export const FAVORITES = "favorites";
 export const WATCH_LATER = "watch-later";
@@ -46,7 +47,7 @@ export async function startPlaylists(): Promise<void> {
   try {
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (Array.isArray(parsed)) {
-      kept = parsed.filter(validList).map((l) => ({ ...l, name: l.name.slice(0, MAX_NAME), items: l.items.filter(validVideo).slice(0, MAX_ITEMS) }));
+      kept = parsed.filter(validList).map((l) => ({ ...l, name: l.name.slice(0, MAX_NAME), items: l.items.filter(validVideo).slice(0, MAX_ITEMS).map(stored) }));
     }
   } catch {
     kept = [];

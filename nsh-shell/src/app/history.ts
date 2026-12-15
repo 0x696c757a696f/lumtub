@@ -33,12 +33,24 @@ function valid(entry: unknown): entry is Watched {
   return typeof e?.at === "number" && typeof e.video?.id === "string" && typeof e.video.title === "string";
 }
 
+/** [video] as kept before videos had a kind, which were all videos. */
+export function stored(video: VideoSummary): VideoSummary {
+  return video.kind ? video : { ...video, kind: "video" };
+}
+
 /** Reads the kept history; entries of the wrong shape are dropped. */
 export async function startHistory(): Promise<void> {
   const raw = await Storage.getItem(KEY).catch(() => null);
   try {
     const kept: unknown = raw ? JSON.parse(raw) : [];
-    if (Array.isArray(kept)) history.set(kept.filter(valid).slice(0, HISTORY_LIMIT));
+    if (Array.isArray(kept)) {
+      history.set(
+        kept
+          .filter(valid)
+          .slice(0, HISTORY_LIMIT)
+          .map((e) => ({ ...e, video: stored(e.video) })),
+      );
+    }
   } catch {
     history.set([]);
   }

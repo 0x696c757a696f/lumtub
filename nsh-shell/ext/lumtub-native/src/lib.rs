@@ -13,6 +13,7 @@ mod extras;
 mod filters;
 mod fonts;
 mod formats;
+mod home;
 mod languages;
 #[cfg(target_os = "linux")]
 mod mpris;

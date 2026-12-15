@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 import { space } from "./tokens";
 import { WithVideoMenu } from "./VideoMenu";
 import { WatchedBar } from "./WatchedBar";
-import { tr } from "../app/l10n";
+import { tr, trMessage } from "../app/l10n";
 import { thumbnailFor, titleFor } from "../app/dearrow";
 
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
@@ -18,6 +18,30 @@ export function audience(video: VideoSummary): string {
   if (!video.count) return "";
   if (video.kind === "playlist") return tr("{0} videos", video.count);
   return tr(video.live ? "{0} watching" : "{0} views", video.count);
+}
+
+/** The word for each kind of home feed reason (lib/feed_reason.dart
+ * `ReasonKind`). */
+const REASON_KINDS: Record<string, string> = {
+  following: "Following",
+  justPosted: "Just posted",
+  oftenWatched: "Often watched",
+  related: "Related",
+  similar: "Similar",
+  nextUp: "Next up",
+  searched: "Searched",
+  explore: "Explore",
+  popular: "Popular",
+  youtube: "Recommended",
+};
+
+/** [reason] as its card shows it: a word for its kind and the full text. */
+function readReason(reason: string | undefined): { label: string; text: string } | undefined {
+  if (!reason) return undefined;
+  const at = reason.indexOf("\u001f");
+  const text = trMessage(at < 0 ? reason : reason.slice(at + 1));
+  const kind = at < 0 ? undefined : REASON_KINDS[reason.slice(0, at)];
+  return { label: kind ? tr(kind) : text, text };
 }
 
 /** Whether [video] is a YouTube playlist or album, which opens its page. */
@@ -37,7 +61,10 @@ export function VideoCard(props: {
    * from a button over the picture's corner. */
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
+  /** Why the home feed shows it: its kind, U+001F, then a message. */
+  reason?: string;
 }) {
+  const why = () => readReason(props.reason);
   const playlist = () => isPlaylist(props.video);
   const meta = () =>
     playlist()
@@ -50,7 +77,7 @@ export function VideoCard(props: {
     <WithVideoMenu video={props.video} width={props.width} disabled={playlist()}>
     <View class="group" style={{ width: props.width }}>
     <BaseButton
-      accessibilityLabel={[titleFor(props.video), playlist() ? tr("Playlist") : "", props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
+      accessibilityLabel={[titleFor(props.video), why()?.text ?? "", playlist() ? tr("Playlist") : "", props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
       onPress={() => props.onOpen(props.video)}
       class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
       style={{ width: props.width, gap: space.sm, paddingBottom: space.sm }}
@@ -90,9 +117,18 @@ export function VideoCard(props: {
         <Text class="text-foreground" style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", numberOfLines: 2 }}>
           {titleFor(props.video)}
         </Text>
-        <Text class="text-muted-foreground" style={{ fontSize: 12, numberOfLines: 1 }}>
-          {meta()}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+          <If when={why()}>
+            {(reason) => (
+              <Text class="bg-primary/15 text-primary rounded-sm" style={{ maxWidth: 120, paddingHorizontal: 5, fontSize: 11, fontWeight: "500", numberOfLines: 1 }}>
+                {reason().label}
+              </Text>
+            )}
+          </If>
+          <Text class="text-muted-foreground" style={{ flexShrink: 1, fontSize: 12, numberOfLines: 1 }}>
+            {meta()}
+          </Text>
+        </View>
       </View>
     </BaseButton>
     <If when={props.onRemove}>

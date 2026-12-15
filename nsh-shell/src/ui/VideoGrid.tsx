@@ -16,6 +16,8 @@ export function VideoGrid(props: {
   onEnd?: () => void;
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
+  /** Why each video is there, by id (the home feed's reasons). */
+  reasons?: Map<string, string>;
   header?: JSX.Element;
   footer?: JSX.Element;
 }) {
@@ -41,7 +43,16 @@ export function VideoGrid(props: {
         {(row) => (
           <View style={{ flexDirection: "row", gap: GAP, paddingBottom: space.lg }}>
             <Each of={row()} key={(v: VideoSummary) => v.id}>
-              {(video) => <VideoCard video={video()} width={cardWidth()} onOpen={props.onOpen} onRemove={props.onRemove} removeLabel={props.removeLabel} />}
+              {(video) => (
+                <VideoCard
+                  video={video()}
+                  width={cardWidth()}
+                  onOpen={props.onOpen}
+                  onRemove={props.onRemove}
+                  removeLabel={props.removeLabel}
+                  reason={props.reasons?.get(video().id)}
+                />
+              )}
             </Each>
           </View>
         )}

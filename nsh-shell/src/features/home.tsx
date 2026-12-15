@@ -1,17 +1,105 @@
-import { Scroll, View } from "nsh";
-import { YouTube, type VideoSummary } from "lumtub-native";
+import { type JSX, Scroll, signal, untracked, View } from "nsh";
+import { YouTube, type ForYou, type VideoSummary } from "lumtub-native";
+import { feedVideos } from "../app/feed";
+import { follows } from "../app/follows";
 import { forget, history } from "../app/history";
 import { language, tr } from "../app/l10n";
 import { navigate } from "../app/nav";
+import { dismiss, notInterested } from "../app/not-interested";
+import { FAVORITES, playlist } from "../app/playlists";
 import { focusHome, homeContinue, homeFeed, homeRecent } from "../app/preferences";
-import { forget as forgetProgress, resumeAt } from "../app/progress";
-import { Button, Notice, space, VideoShelf } from "../ui";
-import { Feed } from "./feed";
+import { forget as forgetProgress, resumeAt, watched } from "../app/progress";
+import { Button, ButtonRow, Notice, space, VideoGrid, VideoShelf } from "../ui";
+import { Feed, PagedList } from "./feed";
 
 /** Each run's home feed starts somewhere else in the topics. */
 const seed = Math.floor(Date.now() / 1000) % 100_000;
 /** The most videos looked through for unfinished ones. */
 const LOOK_BACK = 200;
+/** The most history entries "For you" learns from (`_tasteHistory`). */
+const TASTE_HISTORY = 600;
+/** Videos a page of "For you" shows (`HomeFeed.pageSize`). */
+const PAGE = 24;
+
+/** A page of "For you", cut from the whole feed. */
+interface ForYouPage {
+  videos: VideoSummary[];
+  continuation: string | null;
+}
+
+/** "For you" (lib/app/home_feed.dart): picked on this device from the
+ * history, Favorites, the followed channels and what YouTube suggests next
+ * to them, each with why; Shuffle ranks the same videos again, Pick again
+ * reads the sources anew, and "Not interested" hides a video. */
+function ForYouFeed(props: { onOpen: (video: VideoSummary) => void; header: () => JSX.Element }) {
+  const round = signal(0);
+  const shuffles = signal(0);
+  let gatheredRound = -1;
+  const feed = signal<ForYou>({ videos: [], reasons: [] });
+  const reasons = () => new Map(feed().videos.map((v, i) => [v.id, feed().reasons[i] ?? ""]));
+  const pageOf = (start: number): ForYouPage => {
+    const end = start + PAGE;
+    return { videos: feed().videos.slice(start, end), continuation: end < feed().videos.length ? String(end) : null };
+  };
+  const first = async (): Promise<ForYouPage> => {
+    const hidden = notInterested();
+    const ask = {
+      history: history()
+        .slice(0, TASTE_HISTORY)
+        .map((e) => ({ video: e.video, fraction: watched(e.video.id) ?? null })),
+      favorites: playlist(FAVORITES)?.items ?? [],
+      followed: follows().map((c) => c.id),
+      subscriptions: feedVideos(),
+      searches: [],
+      hidden: hidden.videos,
+      hiddenChannels: hidden.channels,
+      popular: tr("Popular"),
+    };
+    const again = untracked(round) !== gatheredRound;
+    feed.set(await YouTube.forYou(ask, untracked(shuffles), again, language()));
+    gatheredRound = untracked(round);
+    return pageOf(0);
+  };
+  const heading = () => (
+    <View>
+      {props.header()}
+      <VideoShelf
+        title={tr("For you")}
+        subtitle={tr('Picked on this device from what you watch; right-click a video for "Not interested"')}
+        videos={[]}
+        onOpen={props.onOpen}
+        action={
+          <ButtonRow>
+            <Button label={tr("Shuffle")} icon="shuffle" variant="ghost" size="sm" onPress={() => shuffles.set(shuffles() + 1)} />
+            <Button label={tr("Pick again")} icon="arrowsClockwise" iconOnly variant="ghost" size="sm" onPress={() => round.set(round() + 1)} />
+          </ButtonRow>
+        }
+      />
+    </View>
+  );
+  return (
+    <PagedList
+      key={`for-you:${language()}:${round()}:${shuffles()}`}
+      first={first}
+      next={(_, continuation) => (continuation ? Promise.resolve(pageOf(Number(continuation))) : null)}
+      items={(page) => page.videos}
+      list={(videos, onEnd, header, footer) => (
+        <VideoGrid
+          videos={videos().filter((v) => !notInterested().videos.includes(v.id))}
+          onOpen={props.onOpen}
+          onEnd={onEnd}
+          onRemove={dismiss}
+          removeLabel={tr("Not interested")}
+          reasons={reasons()}
+          header={header}
+          footer={footer}
+        />
+      )}
+      empty={<Notice icon="house" title={tr("Nothing found")} />}
+      header={heading}
+    />
+  );
+}
 
 /** The home page (lib/ui/pages/video_pages.dart `HomeFeedPage`): videos
  * left unfinished, then the last ones watched, then the feed; before there
@@ -50,9 +138,6 @@ export function HomePage(props: { onOpen: (video: VideoSummary) => void }) {
           action={<Button label={tr("View all")} variant="ghost" size="sm" onPress={() => navigate({ name: "history" })} />}
         />
       </If>
-      <If when={homeFeed() && (unfinished().length > 0 || recent().length > 0)}>
-        <VideoShelf title={tr("For you")} videos={[]} onOpen={props.onOpen} />
-      </If>
     </View>
   );
   const focus = <Notice icon="personSimpleTaiChi" title={tr("Focus mode")} detail={tr("No videos on the home page. Search for what you want to watch, or open Subscriptions and Watch later.")} />;
@@ -68,14 +153,16 @@ export function HomePage(props: { onOpen: (video: VideoSummary) => void }) {
           </If>
         }
       >
-        <Feed
-          key={`home:${language()}`}
-          first={() => YouTube.home(seed, 0, language())}
-          next={(page) => (page < 20 ? YouTube.home(seed, page, language()) : null)}
-          onOpen={props.onOpen}
-          empty={<Notice icon="house" title={tr("Nothing found")} />}
-          header={shelves}
-        />
+        <If when={history().length === 0} else={<ForYouFeed onOpen={props.onOpen} header={shelves} />}>
+          <Feed
+            key={`home:${language()}`}
+            first={() => YouTube.home(seed, 0, language())}
+            next={(page) => (page < 20 ? YouTube.home(seed, page, language()) : null)}
+            onOpen={props.onOpen}
+            empty={<Notice icon="house" title={tr("Nothing found")} />}
+            header={shelves}
+          />
+        </If>
       </If>
     </If>
   );

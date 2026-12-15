@@ -1,0 +1,474 @@
+//! The home page's "For you" (lib/app/home_feed.dart `HomeFeed`), worked
+//! out on this computer: four lanes (long-term interests, recent
+//! interests, exploration, new and popular) gathered from what YouTube
+//! suggests next to videos watched or kept, the channels watched most, the
+//! followed channels and a few searches, each lane ranked by the core's
+//! taste (`taste::recommend`) and mixed in its share (`feed_mix::mix`).
+
+use std::collections::HashSet;
+
+use lumtub_core::{feed_mix, taste};
+use nsh_core::prelude::*;
+use serde_json::{Value, json};
+
+use crate::search::VideoSummary;
+use crate::youtube::message;
+
+/// What a reason's kind and its text are joined with (`FeedReason`).
+const REASON_MARK: char = '\u{1f}';
+
+/// The most history entries the long-term taste reads.
+const TASTE_HISTORY: usize = 600;
+/// The most history entries left out of the feed as already seen.
+const SEEN: usize = 200;
+/// The most videos one lane ranks, and the most the feed holds.
+const LANE_MOST: usize = 200;
+const FEED_MOST: usize = 240;
+/// The longest title quoted in a reason, in characters.
+const QUOTE: usize = 40;
+
+/// A video in the history, newest first, with how much of it was watched.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct Watched {
+    pub video: VideoSummary,
+    /// 0 to 1, when known.
+    pub fraction: Option<f64>,
+}
+
+/// What "For you" is worked out from.
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct ForYouAsk {
+    /// The watch history, newest first.
+    pub history: Vec<Watched>,
+    /// Videos kept in Favorites.
+    pub favorites: Vec<VideoSummary>,
+    /// The followed channels' ids.
+    pub followed: Vec<String>,
+    /// The followed channels' newest videos, already loaded.
+    pub subscriptions: Vec<VideoSummary>,
+    /// Words searched for, newest first.
+    pub searches: Vec<String>,
+    /// Videos marked "Not interested".
+    pub hidden: Vec<String>,
+    /// Channels (ids, or `name:` and the name) marked "Not interested",
+    /// once for each time.
+    pub hidden_channels: Vec<String>,
+    /// "Popular" in the interface language, searched for this week's
+    /// popular videos.
+    pub popular: String,
+}
+
+/// The feed: the videos in order and, for each, why it is there: its kind
+/// (`following`, `related`, ...), [REASON_MARK], then a message
+/// (`trMessage`).
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct ForYou {
+    pub videos: Vec<VideoSummary>,
+    pub reasons: Vec<String>,
+}
+
+/// The four lanes (`FeedLane`): their shares and ranking weights
+/// (channel, title, fresh, views, novelty).
+const LANES: [(f64, [f64; 5]); 4] = [
+    (0.35, [0.8, 0.6, 0.3, 0.3, 0.0]),
+    (0.30, [0.5, 0.9, 0.3, 0.2, 0.0]),
+    (0.20, [0.0, 0.3, 0.2, 0.5, 0.5]),
+    (0.15, [0.3, 0.2, 1.2, 0.6, 0.0]),
+];
+const LONG_TERM: usize = 0;
+const RECENT: usize = 1;
+const EXPLORE: usize = 2;
+const FRESH: usize = 3;
+
+/// How much each source counts (`RecommendSource`).
+const RELATED: f64 = 1.0;
+const SUBSCRIPTION: f64 = 0.9;
+const CHANNEL: f64 = 0.7;
+const TOPIC: f64 = 0.5;
+
+/// A video one source suggested, for one lane.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Candidate {
+    pub(crate) video: VideoSummary,
+    pub(crate) lane: usize,
+    /// Its source's weight times its seed's.
+    pub(crate) weight: f64,
+    pub(crate) reason: String,
+}
+
+/// Where a source reads its videos from.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Fetch {
+    /// What YouTube suggests next to a video.
+    Related(String),
+    /// A channel's newest uploads.
+    Uploads(String),
+    /// This week's most watched about some words.
+    Search(String),
+}
+
+/// One source to read: what it gives goes to [Job::lane], at most
+/// [Job::limit] of it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Job {
+    pub(crate) fetch: Fetch,
+    pub(crate) lane: usize,
+    pub(crate) weight: f64,
+    pub(crate) limit: usize,
+    pub(crate) reason: String,
+}
+
+impl Job {
+    /// The candidates of what [videos] the source gave.
+    pub(crate) fn candidates(&self, videos: Vec<VideoSummary>) -> Vec<Candidate> {
+        videos
+            .into_iter()
+            .filter(|v| v.kind == "video")
+            .take(self.limit)
+            .map(|video| {
+                let reason = self.reason.replace("{channel}", &video.channel);
+                Candidate {
+                    video,
+                    lane: self.lane,
+                    weight: self.weight,
+                    reason,
+                }
+            })
+            .collect()
+    }
+}
+
+fn reason(kind: &str, text: &str, args: &[&str]) -> String {
+    format!("{kind}{REASON_MARK}{}", message(text, args))
+}
+
+fn quote(title: &str) -> String {
+    let mut short: String = title.chars().take(QUOTE).collect();
+    if short.len() < title.len() {
+        short.push('…');
+    }
+    short
+}
+
+/// The channel key the taste knows a video by (`TasteProfile.channelKey`).
+fn channel_key(video: &VideoSummary) -> String {
+    if video.channel_id.is_empty() {
+        format!("name:{}", video.channel)
+    } else {
+        video.channel_id.clone()
+    }
+}
+
+/// The long-term taste (the whole history, favourites, follows and
+/// searches) and the recent one (the last few videos and searches), as
+/// `HomeFeed._learnTastes` makes them.
+pub(crate) fn tastes(ask: &ForYouAsk) -> Option<(taste::Taste, taste::Taste)> {
+    let watched = |items: &[Watched]| -> Vec<Value> {
+        items
+            .iter()
+            .map(|w| json!({"k": channel_key(&w.video), "t": w.video.title, "f": w.fraction}))
+            .collect()
+    };
+    let kept: Vec<Value> = ask
+        .favorites
+        .iter()
+        .map(|v| json!({"k": channel_key(v), "t": v.title}))
+        .collect();
+    let long = taste::taste_of(json!({
+        "history": watched(&ask.history[..ask.history.len().min(TASTE_HISTORY)]),
+        "favorites": kept,
+        "followed": ask.followed,
+        "searches": ask.searches,
+        "decay": 0.97,
+    }))?;
+    let recent = taste::taste_of(json!({
+        "history": watched(&ask.history[..ask.history.len().min(10)]),
+        "searches": &ask.searches[..ask.searches.len().min(3)],
+        "decay": 0.7,
+    }))?;
+    Some((long, recent))
+}
+
+/// The followed channels' videos as candidates, and the sources to read
+/// (`HomeFeed._gatherOwn`).
+pub(crate) fn plan(ask: &ForYouAsk, long: &taste::Taste) -> (Vec<Candidate>, Vec<Job>) {
+    let candidates = ask
+        .subscriptions
+        .iter()
+        .take(80)
+        .map(|video| Candidate {
+            video: video.clone(),
+            lane: LONG_TERM,
+            weight: SUBSCRIPTION,
+            reason: reason("following", "{0} you follow", &[&video.channel]),
+        })
+        .collect();
+    let mut jobs = Vec::new();
+    let mut asked: HashSet<&str> = HashSet::new();
+    // Recent: what the last few videos were about.
+    for (i, seed) in ask.history.iter().take(3).enumerate() {
+        asked.insert(&seed.video.id);
+        jobs.push(Job {
+            fetch: Fetch::Related(seed.video.id.clone()),
+            lane: RECENT,
+            weight: RELATED * (1.0 - i as f64 * 0.1),
+            limit: 15,
+            reason: reason(
+                "related",
+                "Viewers of \"{0}\" also watched",
+                &[&quote(&seed.video.title)],
+            ),
+        });
+    }
+    // Long-term: older favourites and the channels watched most.
+    let older = ask.history.iter().skip(3).take(3).map(|w| &w.video);
+    for seed in ask.favorites.iter().take(3).chain(older) {
+        if !asked.insert(&seed.id) {
+            continue;
+        }
+        jobs.push(Job {
+            fetch: Fetch::Related(seed.id.clone()),
+            lane: LONG_TERM,
+            weight: RELATED * 0.8,
+            limit: 10,
+            reason: reason(
+                "similar",
+                "Similar to \"{0}\", which you liked",
+                &[&quote(&seed.title)],
+            ),
+        });
+    }
+    let followed: HashSet<&str> = ask.followed.iter().map(String::as_str).collect();
+    for key in long
+        .top_channels(10)
+        .into_iter()
+        .filter(|k| crate::channel::is_channel_id(k) && !followed.contains(k))
+        .take(3)
+    {
+        jobs.push(Job {
+            fetch: Fetch::Uploads(key.to_owned()),
+            lane: LONG_TERM,
+            weight: CHANNEL,
+            limit: 8,
+            reason: reason("oftenWatched", "You often watch {0}", &["{channel}"]),
+        });
+    }
+    if let Some(query) = ask.searches.first() {
+        jobs.push(Job {
+            fetch: Fetch::Search(query.clone()),
+            lane: RECENT,
+            weight: TOPIC * 0.9,
+            limit: 10,
+            reason: reason("searched", "You recently searched \"{0}\"", &[query]),
+        });
+    }
+    // Explore: the interests past the strongest few.
+    let words = long.top_words(10);
+    for pair in words
+        .get(4..words.len().min(8))
+        .unwrap_or_default()
+        .as_chunks::<2>()
+        .0
+    {
+        let query = pair.join(" ");
+        jobs.push(Job {
+            reason: reason("explore", "Explore: \"{0}\"", &[&query]),
+            fetch: Fetch::Search(query),
+            lane: EXPLORE,
+            weight: TOPIC,
+            limit: 10,
+        });
+    }
+    // New and popular: this week's most watched about the main interest,
+    // and in general.
+    if words.len() >= 2 {
+        let query = words[..2].join(" ");
+        jobs.push(Job {
+            reason: reason("popular", "Popular this week: \"{0}\"", &[&query]),
+            fetch: Fetch::Search(query),
+            lane: FRESH,
+            weight: TOPIC,
+            limit: 10,
+        });
+    }
+    if !ask.popular.is_empty() {
+        jobs.push(Job {
+            fetch: Fetch::Search(ask.popular.clone()),
+            lane: FRESH,
+            weight: TOPIC * 0.8,
+            limit: 12,
+            reason: reason("popular", "Popular this week", &[]),
+        });
+    }
+    (candidates, jobs)
+}
+
+/// [candidates] ranked lane by lane by [tastes] and mixed in the lanes'
+/// shares, without the videos seen or marked "Not interested"; [seed]
+/// changes the chance mixed in (Shuffle).
+pub(crate) fn rank(
+    ask: &ForYouAsk,
+    tastes: &(taste::Taste, taste::Taste),
+    candidates: &[Candidate],
+    seed: i64,
+) -> ForYou {
+    let mut taken: HashSet<&str> = ask
+        .history
+        .iter()
+        .take(SEEN)
+        .map(|w| w.video.id.as_str())
+        .collect();
+    taken.extend(ask.hidden.iter().map(String::as_str));
+    // Each lane's picks: the video, and the reason of the candidate the
+    // core chose to explain it (the same video from another source).
+    let mut lanes: Vec<Vec<(&Candidate, &str)>> = vec![Vec::new(); LANES.len()];
+    for (lane, (_, weights)) in LANES.iter().enumerate() {
+        let kept: Vec<&Candidate> = candidates
+            .iter()
+            .filter(|c| c.lane == lane && !taken.contains(c.video.id.as_str()))
+            .collect();
+        let rows: Vec<Value> = kept
+            .iter()
+            .map(|c| {
+                let key = channel_key(&c.video);
+                let hidden = ask.hidden_channels.iter().filter(|k| **k == key).count();
+                json!({"id": c.video.id, "k": key, "t": c.video.title, "s": c.weight,
+                    "p": 0.6 * hidden as f64, "v": c.video.views, "d": c.video.seconds})
+            })
+            .collect();
+        let taste = if lane == RECENT { &tastes.1 } else { &tastes.0 };
+        let [channel, title, fresh, views, novelty] = *weights;
+        let ranking = json!({
+            "candidates": rows,
+            "weights": {"channel": channel, "title": title, "fresh": fresh, "views": views, "novelty": novelty},
+            "count": LANE_MOST,
+            "seed": seed * 31 + lane as i64,
+        });
+        lanes[lane] = taste::recommend(taste, ranking)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(video, why)| {
+                let pick = *kept.get(video)?;
+                let reason = kept.get(why).map_or(&pick.reason, |c| &c.reason);
+                Some((pick, reason.as_str()))
+            })
+            .collect();
+    }
+    let page = feed_mix::mix(&feed_mix::Mix {
+        shares: LANES.iter().map(|(share, _)| *share).collect(),
+        lanes: lanes
+            .iter()
+            .map(|l| l.iter().map(|(c, _)| c.video.id.clone()).collect())
+            .collect(),
+        count: FEED_MOST,
+        taken: Vec::new(),
+        placed: Vec::new(),
+    });
+    let mut feed = ForYou::default();
+    for (lane, at) in page.picks {
+        let Some((pick, reason)) = lanes.get(lane).and_then(|l| l.get(at)) else {
+            continue;
+        };
+        if !crate::filters::keep(&pick.video) {
+            continue;
+        }
+        feed.videos.push(pick.video.clone());
+        feed.reasons.push((*reason).to_owned());
+    }
+    feed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn video(id: &str, title: &str, channel_id: &str) -> VideoSummary {
+        VideoSummary {
+            id: id.into(),
+            kind: "video".into(),
+            title: title.into(),
+            channel: "Channel".into(),
+            channel_id: channel_id.into(),
+            seconds: Some(600.0),
+            views: Some(1000.0),
+            live: false,
+            length: "10:00".into(),
+            count: String::new(),
+            thumbnail: String::new(),
+        }
+    }
+
+    const CHANNEL: &str = "UCaaaaaaaaaaaaaaaaaaaaaa";
+
+    fn ask() -> ForYouAsk {
+        ForYouAsk {
+            history: (0..8)
+                .map(|i| Watched {
+                    video: video(
+                        &format!("watched{i:04}"),
+                        "Gregorian chant in Latin",
+                        CHANNEL,
+                    ),
+                    fraction: Some(0.9),
+                })
+                .collect(),
+            searches: vec!["byzantine liturgy".into()],
+            popular: "Popular".into(),
+            ..ForYouAsk::default()
+        }
+    }
+
+    #[test]
+    fn the_history_and_searches_plan_the_sources() {
+        let ask = ask();
+        let tastes = tastes(&ask).expect("tastes");
+        let (_, jobs) = plan(&ask, &tastes.0);
+        let related: Vec<_> = jobs
+            .iter()
+            .filter(|j| matches!(j.fetch, Fetch::Related(_)))
+            .collect();
+        assert_eq!(related.len(), 6);
+        assert_eq!(related[0].lane, RECENT);
+        assert!(
+            jobs.iter()
+                .any(|j| j.fetch == Fetch::Uploads(CHANNEL.into()))
+        );
+        assert!(
+            jobs.iter()
+                .any(|j| j.fetch == Fetch::Search("byzantine liturgy".into()))
+        );
+        assert!(
+            jobs.iter()
+                .any(|j| j.fetch == Fetch::Search("Popular".into()) && j.lane == FRESH)
+        );
+    }
+
+    #[test]
+    fn the_feed_leaves_out_what_was_watched_or_hidden_and_says_why() {
+        let mut ask = ask();
+        ask.hidden = vec!["hidden00000".into()];
+        let tastes = tastes(&ask).expect("tastes");
+        let job = Job {
+            fetch: Fetch::Related("watched0000".into()),
+            lane: RECENT,
+            weight: 1.0,
+            limit: 15,
+            reason: reason("related", "Viewers of \"{0}\" also watched", &["x"]),
+        };
+        let candidates = job.candidates(vec![
+            video("watched0001", "Gregorian chant", CHANNEL),
+            video("hidden00000", "Gregorian chant", CHANNEL),
+            video("fresh000001", "Gregorian chant at Solesmes", CHANNEL),
+        ]);
+        let feed = rank(&ask, &tastes, &candidates, 0);
+        let ids: Vec<_> = feed.videos.iter().map(|v| v.id.as_str()).collect();
+        assert_eq!(ids, ["fresh000001"]);
+        assert!(feed.reasons[0].starts_with("related\u{1f}Viewers of"));
+    }
+
+    #[test]
+    fn long_titles_are_cut_in_reasons() {
+        assert_eq!(quote("short"), "short");
+        assert_eq!(quote(&"a".repeat(50)).chars().count(), QUOTE + 1);
+    }
+}

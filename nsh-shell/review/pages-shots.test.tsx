@@ -75,3 +75,18 @@ test("pictures of a channel's videos, posts, playlists and a playlist", async ()
   await app.wait(2000);
   await app.screenshot("shots/channel-playlists.png");
 }, 120_000);
+
+test("pictures of the home page with For you", async () => {
+  const video = (id: string, title: string, channel: string, channelId: string) => ({
+    video: { id, kind: "video", title, channel, channelId, seconds: 600, views: 1000, live: false, length: "10:00", count: "", thumbnail: "" },
+    at: Date.now(),
+  });
+  const history = [
+    video("6D__H_DO2Xk", "iPhone Duo: What We Missed!", "Marques Brownlee", "UCBJycsmduvYEL83R_U4JriQ"),
+    video("aqz-KE-bpKQ", "Big Buck Bunny 60fps 4K", "Blender", "UCSMOQeBJ2RAnuFungnQOxLg"),
+  ];
+  const app = await open("../App.tsx", { ...desktop, storage: { history: JSON.stringify(history) } });
+  await app.waitFor("label:Shuffle", { timeout: 30_000 });
+  await app.wait(8000);
+  await app.screenshot("shots/home-for-you.png");
+}, 60_000);

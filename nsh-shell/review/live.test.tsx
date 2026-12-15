@@ -58,3 +58,22 @@ test("a channel's tabs, orders, search, posts and playlists", async () => {
   await app.waitUntil(() => app.texts().some((t) => VIEWS.test(t)), LONG);
   console.log(app.texts().slice(0, 60).join(" | "));
 }, 180_000);
+
+test("for you picks from the history, says why, shuffles and hides", async () => {
+  const video = (id: string, title: string, channel: string, channelId: string) => ({
+    video: { id, kind: "video", title, channel, channelId, seconds: 600, views: 1000, live: false, length: "10:00", count: "", thumbnail: "" },
+    at: Date.now(),
+  });
+  const history = [
+    video("6D__H_DO2Xk", "iPhone Duo: What We Missed!", "Marques Brownlee", "UCBJycsmduvYEL83R_U4JriQ"),
+    video("aqz-KE-bpKQ", "Big Buck Bunny 60fps 4K", "Blender", "UCSMOQeBJ2RAnuFungnQOxLg"),
+  ];
+  const app = await open("../App.tsx", { ...desktop, storage: { history: JSON.stringify(history) } });
+  await app.waitFor("text:For you", LONG);
+  await app.waitUntil(() => app.texts().some((t) => VIEWS.test(t)), LONG);
+  for (const word of ["Related", "Similar", "Often watched", "Popular"]) console.log(word, app.texts().filter((t) => t === word).length);
+  const first = app.texts()[app.texts().findIndex((t) => t.endsWith(" views")) - 2];
+  await app.press("label:Shuffle");
+  await app.waitUntil(() => app.texts().some((t) => VIEWS.test(t)) && app.texts()[app.texts().findIndex((t) => t.endsWith(" views")) - 2] !== first, LONG);
+  console.log(app.texts().slice(0, 80).join(" | "));
+}, 120_000);

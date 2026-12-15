@@ -5,6 +5,7 @@
 //! lib/recommendations.dart for the side that calls this.
 
 use serde::Deserialize;
+use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::ffi::{CString, c_char};
 
@@ -572,6 +573,24 @@ pub(crate) fn give(value: String) -> *mut c_char {
 
 pub(crate) fn give_json<T: serde::Serialize>(value: &T) -> *mut c_char {
     serde_json::to_string(value).map_or(std::ptr::null_mut(), give)
+}
+
+/// [lumtub_taste_new] for Rust: the taste of [history] (`history`,
+/// `favorites`, `followed`, `searches`, `decay`), none when it does not
+/// have that shape.
+pub fn taste_of(history: Value) -> Option<Taste> {
+    serde_json::from_value::<History>(history)
+        .ok()
+        .map(Taste::from)
+}
+
+/// [lumtub_recommend] for Rust: [ranking] (`candidates`, `weights`,
+/// `count`, `seed`) ranked by [taste] as (video, reason) candidate index
+/// pairs, best first; none when it does not have that shape.
+pub fn recommend(taste: &Taste, ranking: Value) -> Option<Vec<(usize, usize)>> {
+    serde_json::from_value::<Ranking>(ranking)
+        .ok()
+        .map(|r| rank(taste, &r))
 }
 
 /// Learns a taste from the history in [json]; null when it does not parse.

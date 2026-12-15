@@ -135,6 +135,8 @@ type RenderSetUpdateCallbackFn =
 #[cfg(not(windows))]
 type RenderRenderFn = unsafe extern "C" fn(*mut c_void, *mut RenderParam) -> c_int;
 #[cfg(not(windows))]
+type RenderUpdateFn = unsafe extern "C" fn(*mut c_void) -> u64;
+#[cfg(not(windows))]
 type RenderFreeFn = unsafe extern "C" fn(*mut c_void);
 
 struct Api {
@@ -158,6 +160,8 @@ struct Api {
     render_set_update_callback: RenderSetUpdateCallbackFn,
     #[cfg(not(windows))]
     render_render: RenderRenderFn,
+    #[cfg(not(windows))]
+    render_update: RenderUpdateFn,
     #[cfg(not(windows))]
     render_free: RenderFreeFn,
 }
@@ -248,6 +252,8 @@ fn load() -> Option<Api> {
         ),
         #[cfg(not(windows))]
         render_render: symbol!("mpv_render_context_render", RenderRenderFn),
+        #[cfg(not(windows))]
+        render_update: symbol!("mpv_render_context_update", RenderUpdateFn),
         #[cfg(not(windows))]
         render_free: symbol!("mpv_render_context_free", RenderFreeFn),
     })
@@ -449,6 +455,17 @@ impl Render {
     ) {
         // SAFETY: a live renderer; the caller keeps [data] valid.
         unsafe { (self.api.render_set_update_callback)(self.context, callback, data) };
+    }
+
+    /// Runs the work libmpv's video thread left for the render thread
+    /// (it waits for it), as render.h asks after every update callback.
+    ///
+    /// # Safety
+    ///
+    /// The renderer's GL context must be current.
+    pub(crate) unsafe fn update(&self) {
+        // SAFETY: a live renderer with its context current.
+        unsafe { (self.api.render_update)(self.context) };
     }
 
     /// Draws the current frame into framebuffer [fbo] of [width] by

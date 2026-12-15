@@ -282,6 +282,7 @@ fn draw(area: &gtk::GLArea, gl: Option<&Gl>) {
         // the framebuffer it draws the area into bound.
         unsafe {
             (gl.get_integer)(DRAW_FRAMEBUFFER_BINDING, &mut fbo);
+            gl.render.update();
             gl.render.draw(fbo, width, height, true);
         }
         return;

@@ -1,0 +1,100 @@
+name: Branch cleanup
+
+on:
+  push:
+    branches: [claude/project-thread-jdb1ag]
+    paths: ['.github/workflows/branch-cleanup.yml']
+
+permissions:
+  contents: write
+  actions: write
+  pull-requests: read
+
+concurrency:
+  group: branch-cleanup
+
+jobs:
+  clean:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete stale branches and old probe runs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_WORKFLOWS: "449498401 442752161 417041315 432610260 448317757 436053262 423615475 436065280 434574833 413921237 425499484 425502221"
+        run: |
+          set -euo pipefail
+          open=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].head.ref')
+          while read -r branch sha; do
+            [ -z "$branch" ] && continue
+            if printf '%s\n' "$open" | grep -qxF "$branch"; then echo "keep $branch: open pull request"; continue; fi
+            now=$(gh api "repos/$REPO/branches/$branch" --jq .commit.sha 2>/dev/null || true)
+            if [ -z "$now" ]; then echo "gone $branch"; continue; fi
+            if [ "$now" != "$sha" ]; then echo "keep $branch: moved to $now"; continue; fi
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$branch" && echo "deleted $branch"
+          done <<'LIST'
+            claude/alarm-no-useless-rerun-1796766028 48dd9f55dfc732570a29ad9a10e4de1e4496daa8
+            claude/av1-software-1796895152 5ad46c886f0a24c1d8f4e8733e767279b7341021
+            claude/blank-pages-audit 494dad118b772801f9d684c621e2cacbb8108425
+            claude/channel-releases-readme-1797195755 9c64b2ce85b3ba046e3f956af15cd5ba94f9fe68
+            claude/flutter-3.50.2-1796928051 f9f353422ad12b87e6836bea2138b98f053d608e
+            claude/learning-complexity-1796914772 0a2512993ba6e33a2182dd7afc4524144bf3d9ed
+            claude/macos-test-power-1796762185 c2a6756980c3fa5f2443c2408b54e91f863e2d37
+            claude/project-thread-0wnoxr b5e525b2dea5442e7c4982da7b18fb378a5e5f59
+            claude/project-thread-1lzyi9 174346575a9843ec66957db2ea446327b0adeb8e
+            claude/project-thread-1nn9f3 e5a903f2bcaa37876b91e04bbc9cbf57d5d5a7cc
+            claude/project-thread-2aul2k a3c7125d2562d5eb6dfcdf37995908aee78b2d9f
+            claude/project-thread-5m3q7b fc468caf6be3892ffa4efd9311e5fe6ef1569c81
+            claude/project-thread-8bzg4q 83ba8e5dd4060d28d9e9769b1d42ef2bfdf74980
+            claude/project-thread-8fslwx 47ed4621a1f523280e8b369aea2a14cf61a8276d
+            claude/project-thread-8stybs cc67b0107a96bf1e7ac4e46dc48c2751401c02ea
+            claude/project-thread-amkucp 394dfede9670fb471acc93268871013801c6e348
+            claude/project-thread-c2cibb 40ddc68dc9ab01f1d363aa98043da97ac8a46ae6
+            claude/project-thread-dudh67 6b53503f5059427c611f054409c88ec0fa8d8239
+            claude/project-thread-eb4kv8 3332fe2b038e73907688101cc542aa44dc39db76
+            claude/project-thread-ejvgem 08f70f356f2ab38ecb2febd924be378f06a85a22
+            claude/project-thread-et1v2u 700ed4ec9f46c9a2237adee37e89212933003b78
+            claude/project-thread-f0lojr 99b7e2d88a7f24b6f67041a6a625aec2fa436577
+            claude/project-thread-f1ppvp 23ef748a332e3dc1b76a9699eb802f3f47218381
+            claude/project-thread-i4aer1 e9323f4cc4ba8fa127829fde947f23042eec1fe1
+            claude/project-thread-kglow7 e08329fc729e8a64db796724b12b1ccfa9e9d8b7
+            claude/project-thread-krq41u 092f2f6f9e422129a9c385a2e0efba880caa359e
+            claude/project-thread-lunnbi 1b9bc76ecb61e0e636ca69992d9f13fcc7ab9ac5
+            claude/project-thread-nkitqu 0f5604b73a75b3bae0eb7f488526beb0b844b876
+            claude/project-thread-o11kbb 2e5c2f238a7f4e1383cd57ee963a20c514157cc0
+            claude/project-thread-o30x47 86d67db932540e92907323ff37915b1090874eb1
+            claude/project-thread-oy7dkm b1c4f241cdfa3122a0cdd0332391102207cc1168
+            claude/project-thread-p4tq7o 117bdbe13d1ec6bb41b4083f44a99b8fbad45108
+            claude/project-thread-p5zgz4 3c3bfa37616a9e315d407adf5226973729e3d72c
+            claude/project-thread-qrcihs 962bc1daa8ed7d58228409bd8369c975f4519b02
+            claude/project-thread-r829nj 75967f8e40291a8b64fda0eccde6014ef48d0788
+            claude/project-thread-tbukgd 6e091bd7b9909be10a61554b6f18b40fe65e60f5
+            claude/project-thread-tt8mxx a44aac6a4a54b6625fcbb49400abe45ac6f3398a
+            claude/project-thread-uwfuth abe32cbe49ee522e1a7a19c1e42bff5357014afc
+            claude/project-thread-y5n2kd 12e03d37089752114b8bbd0054c24edab92f36ce
+            claude/project-thread-ypey2x 823bb3e6c3e954384c4e33a7b062c9597131f60f
+            claude/project-thread-z5u3o1 621c5176557db3dc574ce768cd368daad8e34379
+            claude/project-thread-zvendw c8018487fc87a3feed12450c9d81abe95b0d12c2
+            claude/release-0.2.83-1796633388 56843b3f0364d26bc03b28a0c60949aab5a04d7d
+            claude/release-0.2.83b-1796646413 35e6f4522ed88445cffb6356a35065b96440f62f
+            claude/release-0.2.84-1796745924 d89061fcfc4c3f52b51fe2515e322afbfaef103f
+            claude/release-0.2.85-1796809649 e0e85ff3858cd93252ec3ea8281798be40c670e1
+            claude/release-0.2.86-1796833971 aed1a0f3c53831a44bfb48ccef3a4312efa7412a
+            claude/release-0.2.87-1796860180 ef271809888e4482c84b08f06e6e1f28831d20e3
+            claude/release-0.2.87-fix-1796867648 4dba026e618ac08ca3ab39df8582bbe54154c88e
+            claude/release-0.2.88-1796918399 6b4575f3b853cd8821d5f6e01a44e4a085196846
+            claude/release-0.2.89-1797020517 eb04b26e189b4f2f7a4b405fd65b31f5d7bcb8dc
+            claude/release-0.2.90-1797033679 ff678e6c4595ff418ccdec871b77d79f8cb1cbf1
+            claude/release-0.2.91-1797206833 3aa8d66c16141747acf417c75242a59fd8f9c1ca
+            claude/release-0.2.92-1797259251 5f56af55547623504c34739478a5e5785ac9bcc2
+            claude/rust-deps-update f03b66c32663a43b96d5a9a3ad2e1e9ddd4695fe
+            claude/status-bar-libmpv-1796890750 19dbc69043363e884af01f9a5f3b871da7dd8165
+            claude/swipe-back-blank-1796773902 c420e2fbbff0afc6175ba7333cc9c2787dd79194
+            dependabot/gradle/android/android-a9ff945211 f1dec261af4f2a17025e0eaa65a82c10e54c0b02
+            site-lumtub-app 66b17b4c2c4115ee98d97632368288c3fdda39ff
+          LIST
+          for id in $RUN_WORKFLOWS; do
+            for run in $(gh api "repos/$REPO/actions/workflows/$id/runs?per_page=100" --jq '.workflow_runs[].id'); do
+              gh api -X DELETE "repos/$REPO/actions/runs/$run" && echo "deleted run $run of workflow $id"
+            done
+          done

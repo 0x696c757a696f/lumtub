@@ -44,6 +44,10 @@ const PROGRESS_EVERY: Duration = Duration::from_millis(250);
 
 /// How often the media controls' timeline moves.
 const TIMELINE_EVERY: Duration = Duration::from_secs(1);
+/// How long a video plays before its drawing time is first read, and how
+/// often it is read again until the scaling was lightened.
+const DRAW_CHECK_AFTER: Duration = Duration::from_secs(8);
+const DRAW_CHECK_EVERY: Duration = Duration::from_secs(5);
 
 /// Tags of the observed properties.
 const PAUSE: u64 = 1;
@@ -171,6 +175,7 @@ pub(crate) fn start(
     mpv.observe(EOF, "eof-reached", mpv::FORMAT_FLAG);
     mpv.observe(CACHE_TIME, "demuxer-cache-time", mpv::FORMAT_DOUBLE);
     let mpv = Arc::new(mpv);
+    let lighten = measured.is_empty();
     let stop = Arc::new(AtomicBool::new(false));
     let generation = Arc::new(AtomicU64::new(0));
     let media: Media = Arc::new(Mutex::new(None));
@@ -186,7 +191,15 @@ pub(crate) fn start(
         std::thread::Builder::new()
             .name("lumtub-mpv-events".into())
             .spawn(move || {
-                events(&mpv, &stop, &generation, &media, &*emit, &*reconfigured);
+                events(
+                    &mpv,
+                    &stop,
+                    &generation,
+                    &media,
+                    &*emit,
+                    &*reconfigured,
+                    lighten,
+                );
                 let _ = done.send(());
             })
             .ok()?
@@ -367,6 +380,42 @@ impl Seen {
     }
 }
 
+/// Whether the scaling may still be lightened, and when to look next.
+struct Lightening {
+    allowed: bool,
+    next: Instant,
+}
+
+impl Lightening {
+    /// While a video plays, reads how long its frames take to draw and
+    /// switches to the lighter scaling once for good when that is most of
+    /// their time ([crate::rendering]).
+    fn check(&mut self, mpv: &Mpv, playing: bool) {
+        if !self.allowed || !playing || Instant::now() < self.next {
+            return;
+        }
+        self.next = Instant::now() + DRAW_CHECK_EVERY;
+        let Some((draw, count)) = mpv
+            .string("vo-passes", crate::rendering::MAX_PASSES)
+            .as_deref()
+            .and_then(crate::rendering::draw_time)
+        else {
+            return;
+        };
+        let fps = mpv.double("container-fps").unwrap_or(0.0);
+        if !crate::rendering::busy(draw, count, fps) {
+            return;
+        }
+        self.allowed = false;
+        for (name, value) in crate::rendering::FAST {
+            if !mpv.set_property(name, value) {
+                log::debug!("player: mpv refused {name}");
+            }
+        }
+        log::info!("player: frames take {draw:.1} ms to draw; scaling switched to the fast kind");
+    }
+}
+
 /// Reads libmpv's events until told to stop, turning them into the
 /// component's events and the media controls' state.
 fn events(
@@ -376,10 +425,16 @@ fn events(
     media: &Media,
     emit: &(dyn Fn(&str, JsonValue) + Send + Sync),
     reconfigured: &(dyn Fn(&Mpv) + Send),
+    lighten: bool,
 ) {
     let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
+    let mut light = Lightening {
+        allowed: lighten,
+        next: Instant::now() + DRAW_CHECK_AFTER,
+    };
     while !stop.load(Ordering::SeqCst) {
+        light.check(mpv, seen.last_state == "playing");
         let Some(event) = mpv.wait(0.5) else { continue };
         let now = generation.load(Ordering::SeqCst);
         if now != seen.generation {

@@ -276,11 +276,7 @@ $result = [ordered]@{
     }
     playing = [ordered]@{
         nsh = Measure-App 'NSH playing' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video } @(15, 25) 1 (Join-Path (Split-Path $Out) 'nsh')
-        nshGpu = Measure-App 'NSH playing, vo=gpu' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video; LUMTUB_NSH_BENCH_MPV = 'vo=gpu' } @(15, 25) 1
-        nshLight = Measure-App 'NSH playing, light scaling' $NshExe @{
-            LUMTUB_NSH_BENCH_VIDEO = $Video
-            LUMTUB_NSH_BENCH_MPV = 'scale=bilinear;dscale=bilinear;cscale=bilinear;correct-downscaling=no;linear-downscaling=no;sigmoid-upscaling=no;deband=no'
-        } @(15, 25) 1
+        nshFull = Measure-App 'NSH playing, scaling never lightened' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video; LUMTUB_NSH_BENCH_MPV = 'osd-level=0' } @(15, 25) 1
         flutter = Measure-App 'Flutter playing' $FlutterExe @{
             LUMTUB_SMOKE = $smoke; LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '30'
             LUMTUB_SMOKE_WATCH_PAGE = '1'
@@ -311,8 +307,7 @@ $rows = @(
     (Get-Row 'Playing at 25 s, working set (MiB)' $p.nsh.samples.at25s.workingSetMiB $p.flutter.samples.at25s.workingSetMiB),
     (Get-Row 'Playing at 25 s, private (MiB)' $p.nsh.samples.at25s.privateMiB $p.flutter.samples.at25s.privateMiB),
     (Get-Row 'CPU seconds from 15 s to 25 s of playing' (& $cpu $p.nsh) (& $cpu $p.flutter)),
-    (Get-Row 'Same, NSH with vo=gpu' (& $cpu $p.nshGpu) (& $cpu $p.flutter)),
-    (Get-Row 'Same, NSH with light scaling' (& $cpu $p.nshLight) (& $cpu $p.flutter)),
+    (Get-Row 'Same, NSH never lightening the scaling' (& $cpu $p.nshFull) (& $cpu $p.flutter)),
     (Get-Row 'GPU at 25 s of playing (%, busiest engine)' $p.nsh.samples.at25s.gpu.percent $p.flutter.samples.at25s.gpu.percent),
     (Get-Row 'GPU memory at 25 s, dedicated (MiB)' $p.nsh.samples.at25s.gpu.dedicatedMiB $p.flutter.samples.at25s.gpu.dedicatedMiB),
     (Get-Row 'GPU memory at 25 s, shared (MiB)' $p.nsh.samples.at25s.gpu.sharedMiB $p.flutter.samples.at25s.gpu.sharedMiB),
@@ -320,7 +315,7 @@ $rows = @(
 )
 $table = $rows -join "`n"
 Write-Host $table
-foreach ($name in 'nsh', 'nshGpu', 'nshLight', 'flutter') {
+foreach ($name in 'nsh', 'nshFull', 'flutter') {
     Write-Host "CPU seconds by thread, $name, 15 s to 25 s of playing:"
     $use = $p[$name].samples.threadsTo25s
     if ($use) { foreach ($k in $use.Keys) { Write-Host ("  {0,-40} {1}" -f $k, $use[$k]) } }

@@ -21,11 +21,8 @@ pub(crate) const LIBRARY: &str = "libmpv-2.dll";
 pub(crate) const LIBRARY: &str = "libmpv.so.2";
 
 /// `mpv_format` values used here.
+pub(crate) const FORMAT_STRING: c_int = 1;
 pub(crate) const FORMAT_FLAG: c_int = 3;
-#[cfg_attr(
-    not(windows),
-    allow(dead_code, reason = "Windows reads the swap chain")
-)]
 pub(crate) const FORMAT_INT64: c_int = 4;
 pub(crate) const FORMAT_DOUBLE: c_int = 5;
 
@@ -124,6 +121,7 @@ type GetPropertyFn =
 type CommandFn = unsafe extern "C" fn(*mut mpv_handle, *mut *const c_char) -> c_int;
 type ObservePropertyFn = unsafe extern "C" fn(*mut mpv_handle, u64, *const c_char, c_int) -> c_int;
 type WaitEventFn = unsafe extern "C" fn(*mut mpv_handle, f64) -> *mut Event;
+type FreeFn = unsafe extern "C" fn(*mut c_void);
 type WakeupFn = unsafe extern "C" fn(*mut mpv_handle);
 type TerminateDestroyFn = unsafe extern "C" fn(*mut mpv_handle);
 #[cfg(not(windows))]
@@ -144,11 +142,8 @@ struct Api {
     initialize: InitializeFn,
     set_option_string: SetOptionStringFn,
     set_property_string: SetPropertyStringFn,
-    #[cfg_attr(
-        not(windows),
-        allow(dead_code, reason = "Windows reads the swap chain")
-    )]
     get_property: GetPropertyFn,
+    free: FreeFn,
     command: CommandFn,
     observe_property: ObservePropertyFn,
     wait_event: WaitEventFn,
@@ -238,6 +233,7 @@ fn load() -> Option<Api> {
         set_option_string: symbol!("mpv_set_option_string", SetOptionStringFn),
         set_property_string: symbol!("mpv_set_property_string", SetPropertyStringFn),
         get_property: symbol!("mpv_get_property", GetPropertyFn),
+        free: symbol!("mpv_free", FreeFn),
         command: symbol!("mpv_command", CommandFn),
         observe_property: symbol!("mpv_observe_property", ObservePropertyFn),
         wait_event: symbol!("mpv_wait_event", WaitEventFn),
@@ -318,6 +314,51 @@ impl Mpv {
             )
         };
         (status >= 0).then_some(value)
+    }
+
+    /// Property [name] as a number; none when it has no value.
+    pub(crate) fn double(&self, name: &str) -> Option<f64> {
+        let name = CString::new(name).ok()?;
+        let mut value: f64 = 0.0;
+        // SAFETY: a live handle, a NUL-terminated name and an f64 to write,
+        // as MPV_FORMAT_DOUBLE asks.
+        let status = unsafe {
+            (self.api.get_property)(
+                self.handle,
+                name.as_ptr(),
+                FORMAT_DOUBLE,
+                (&mut value as *mut f64).cast(),
+            )
+        };
+        (status >= 0).then_some(value)
+    }
+
+    /// Property [name] as text (a map or list as JSON), at most [limit]
+    /// bytes of it; none when it has no value.
+    pub(crate) fn string(&self, name: &str, limit: usize) -> Option<String> {
+        let name = CString::new(name).ok()?;
+        let mut value: *mut c_char = std::ptr::null_mut();
+        // SAFETY: a live handle, a NUL-terminated name and a char pointer
+        // to write, as MPV_FORMAT_STRING asks.
+        let status = unsafe {
+            (self.api.get_property)(
+                self.handle,
+                name.as_ptr(),
+                FORMAT_STRING,
+                (&mut value as *mut *mut c_char).cast(),
+            )
+        };
+        if status < 0 || value.is_null() {
+            return None;
+        }
+        // SAFETY: libmpv wrote a NUL-terminated string it allocated, read
+        // once here and then given back with mpv_free.
+        unsafe {
+            let bytes = std::ffi::CStr::from_ptr(value).to_bytes();
+            let text = (bytes.len() <= limit).then(|| String::from_utf8_lossy(bytes).into_owned());
+            (self.api.free)(value.cast());
+            text
+        }
     }
 
     pub(crate) fn initialize(&self) -> bool {

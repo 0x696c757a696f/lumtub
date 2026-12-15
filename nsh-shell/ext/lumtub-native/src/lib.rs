@@ -21,6 +21,8 @@ mod player_linux;
 #[cfg(windows)]
 mod player_windows;
 mod proxy;
+#[cfg(any(windows, target_os = "linux"))]
+mod rendering;
 mod search;
 mod skin_theme;
 mod skins;

@@ -249,11 +249,52 @@ enum VideoSync {
 
 /// mpv's `--hwdec` decoders that exist on this system. The setting is an ordered list; mpv tries them in turn.
 /// Decoders without "-copy" hand frames to the renderer in GPU memory (zero
-/// copy); "-copy" ones copy them back to system memory first.
+/// copy); "-copy" ones copy them back to system memory first. A zero-copy
+/// decoder is offered only where mpv can hand its frames to the renderer
+/// in use (mpv's `ra_hwdec_drivers`): on Windows that renderer is OpenGL
+/// through ANGLE, which only D3D11VA and DXVA2 frames reach; mpv has no
+/// D3D12, AMF or Quick Sync interop at all, and CUDA and Vulkan frames need
+/// desktop OpenGL or a Vulkan renderer. Elsewhere mpv would skip the
+/// decoder and fall back to software decoding. Only the decoders the
+/// lumtub-media-builds libmpv of each system has are listed (no CUDA
+/// `cuvid` decoders anywhere, no Vulkan decoding on Linux).
 List<(String, String)> get hwdecChoices => hwdecChoicesFor(Platform.operatingSystem, Abi.current());
 
-/// The decoders offered on [os]: only those mpv can use there.
-List<(String, String)> hwdecChoicesFor(String os, Abi abi) => switch (os) {
+/// The decoders offered on [os]: only those mpv can use there, and with
+/// the graphics [adapter] the app decodes on known (as
+/// [PlayerSettings.decoderAdapter] names it), only that maker's own.
+List<(String, String)> hwdecChoicesFor(String os, Abi abi, {String adapter = ''}) {
+  final maker = _makerOf(adapter);
+  return [
+    for (final choice in _hwdecOf(os, abi))
+      if (maker == null || (_makerOnly[choice.$1] ?? maker) == maker) choice,
+  ];
+}
+
+/// The decoders only one maker's graphics have.
+const _makerOnly = {
+  'nvdec': 'nvidia',
+  'nvdec-copy': 'nvidia',
+  'amf-copy': 'amd',
+  'qsv-copy': 'intel',
+};
+
+/// Who made the graphics [adapter]: from its PCI vendor id on Windows
+/// ("Name (10de:2484) driver"), from its name elsewhere; null when unknown.
+String? _makerOf(String adapter) {
+  final text = adapter.toLowerCase();
+  if (text.contains('(10de:') || text.contains('nvidia') || text.contains('nvdec')) return 'nvidia';
+  if (text.contains('(1002:') ||
+      text.contains('(1022:') ||
+      text.contains('amd') ||
+      text.contains('radeon')) {
+    return 'amd';
+  }
+  if (text.contains('(8086:') || text.contains('intel')) return 'intel';
+  return null;
+}
+
+List<(String, String)> _hwdecOf(String os, Abi abi) => switch (os) {
       'windows' when abi == Abi.windowsArm64 => [
           for (final choice in _windowsHwdec)
             if (!_pcGpuOnly.contains(choice.$1)) choice,
@@ -267,7 +308,7 @@ List<(String, String)> hwdecChoicesFor(String os, Abi abi) => switch (os) {
 
 /// Intel's decoders, which Windows on Arm PCs have no GPU for. NVIDIA and AMD
 /// ones stay for Arm chips with their graphics (RTX Spark, Sound Wave).
-const _pcGpuOnly = {'qsv', 'qsv-copy'};
+const _pcGpuOnly = {'qsv-copy'};
 
 final _androidHwdec = <(String, String)>[
   ('no', tr('Software decoding')),
@@ -302,10 +343,6 @@ final _linuxHwdec = <(String, String)>[
   ('vaapi-copy', tr('VA-API (copy-back)')),
   ('nvdec', tr('NVDEC (NVIDIA only, zero-copy)')),
   ('nvdec-copy', tr('NVDEC (NVIDIA only, copy-back)')),
-  ('vulkan', tr('Vulkan (experimental, zero-copy)')),
-  ('vulkan-copy', tr('Vulkan (experimental, copy-back)')),
-  ('cuda', tr('CUDA (NVIDIA only, legacy, zero-copy)')),
-  ('cuda-copy', tr('CUDA (NVIDIA only, legacy, copy-back)')),
 ];
 
 final _windowsHwdec = <(String, String)>[
@@ -313,21 +350,14 @@ final _windowsHwdec = <(String, String)>[
   ('auto', tr('Any available hardware decoder')),
   ('auto-safe', tr('Best stable hardware decoder (default)')),
   ('auto-copy', tr('Best hardware decoder with copy-back')),
-  ('d3d12va', tr('DirectX 12 (Windows 10 and later, zero-copy)')),
   ('d3d12va-copy', tr('DirectX 12 (copy-back)')),
   ('d3d11va', tr('DirectX 11 (Windows 8 and later, zero-copy)')),
   ('d3d11va-copy', tr('DirectX 11 (copy-back)')),
   ('dxva2', tr('DXVA2 (Windows 7 and later, zero-copy)')),
   ('dxva2-copy', tr('DXVA2 (copy-back)')),
-  ('nvdec', tr('NVDEC (NVIDIA only, zero-copy)')),
   ('nvdec-copy', tr('NVDEC (NVIDIA only, copy-back)')),
-  ('vulkan', tr('Vulkan (experimental, zero-copy)')),
   ('vulkan-copy', tr('Vulkan (experimental, copy-back)')),
-  ('cuda', tr('CUDA (NVIDIA only, legacy, zero-copy)')),
-  ('cuda-copy', tr('CUDA (NVIDIA only, legacy, copy-back)')),
-  ('amf', tr('AMF (AMD only, zero-copy)')),
   ('amf-copy', tr('AMF (AMD only, copy-back)')),
-  ('qsv', tr('Quick Sync Video (Intel only, zero-copy)')),
   ('qsv-copy', tr('Quick Sync Video (Intel only, copy-back)')),
 ];
 

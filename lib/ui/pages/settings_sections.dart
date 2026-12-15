@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -626,7 +627,12 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                       builder: (context) => OrderedMultiSelectDialog<String>(
                         title: tr('Hardware decoding mode'),
                         initValues: settings.hwdec.split(','),
-                        values: [for (final (name, label) in hwdecChoices) (name, name, label)],
+                        values: [
+                          for (final (name, label) in hwdecChoicesFor(
+                              Platform.operatingSystem, Abi.current(),
+                              adapter: settings.decoderAdapter))
+                            (name, name, label)
+                        ],
                       ),
                     );
                     if (result != null && result.isNotEmpty) {

@@ -233,8 +233,8 @@ vo=gpu-next
 
   test('hwdec is an ordered list of known decoders', () {
     final windows = hwdecChoicesFor('windows', Abi.windowsX64);
-    expect(PlayerSettings.validHwdec('d3d11va,nvdec,auto-safe', choices: windows),
-        'd3d11va,nvdec,auto-safe');
+    expect(PlayerSettings.validHwdec('d3d11va,nvdec-copy,auto-safe', choices: windows),
+        'd3d11va,nvdec-copy,auto-safe');
     expect(PlayerSettings.validHwdec('d3d11va,unknown', choices: windows), isNull);
     expect(PlayerSettings.validHwdec('d3d11va,d3d11va', choices: windows), isNull);
     expect(PlayerSettings.fromJson({'hwdec': 'auto,unknown'}).hwdec, 'auto-safe');
@@ -249,9 +249,31 @@ vo=gpu-next
     expect(names('ios', Abi.iosArm64), ['no', 'auto-safe', 'videotoolbox', 'videotoolbox-copy']);
     expect(names('macos', Abi.macosArm64), isNot(contains('vaapi')));
     expect(names('linux', Abi.linuxX64), isNot(contains('d3d11va')));
-    expect(names('windows', Abi.windowsX64), containsAll(['d3d11va', 'nvdec', 'amf', 'qsv']));
+    expect(names('windows', Abi.windowsX64),
+        containsAll(['d3d11va', 'dxva2', 'nvdec-copy', 'amf-copy', 'qsv-copy', 'd3d12va-copy']));
     expect(names('windows', Abi.windowsArm64),
-        allOf(containsAll(['d3d11va', 'nvdec', 'amf']), isNot(contains('qsv'))));
+        allOf(containsAll(['d3d11va', 'nvdec-copy', 'amf-copy']), isNot(contains('qsv-copy'))));
+    // Only decoders whose frames reach the renderer are offered zero-copy.
+    for (final name in ['d3d12va', 'nvdec', 'cuda', 'vulkan', 'amf', 'qsv']) {
+      expect(names('windows', Abi.windowsX64), isNot(contains(name)));
+    }
+    expect(names('linux', Abi.linuxX64), allOf(contains('vaapi'), isNot(contains('vulkan'))));
+    // With the graphics card known, only its maker's decoders.
+    List<String> on(String adapter) => [
+          for (final (name, _) in hwdecChoicesFor('windows', Abi.windowsX64, adapter: adapter)) name
+        ];
+    expect(on('NVIDIA GeForce RTX 3060 (10de:2504) 32.0.15.6094'),
+        allOf(contains('nvdec-copy'), isNot(contains('amf-copy')), isNot(contains('qsv-copy'))));
+    expect(on('AMD Radeon RX 7600 (1002:7480) 32.0.11021.1011'),
+        allOf(contains('amf-copy'), isNot(contains('nvdec-copy')), isNot(contains('qsv-copy'))));
+    expect(on('Intel(R) UHD Graphics 770 (8086:4680) 31.0.101.5186'),
+        allOf(contains('qsv-copy'), isNot(contains('nvdec-copy')), isNot(contains('amf-copy'))));
+    expect(on('Microsoft Basic Render Driver (1414:008c) 10.0.19041.1'), contains('nvdec-copy'));
+    expect([
+      for (final (name, _) in hwdecChoicesFor('linux', Abi.linuxX64,
+          adapter: 'AMD Radeon 780M (renderD128) VA-API 1.22'))
+        name
+    ], allOf(contains('vaapi'), isNot(contains('nvdec'))));
     // A decoder saved on another system goes back to the default.
     expect(
         PlayerSettings.validHwdec('vaapi', choices: hwdecChoicesFor('android', Abi.androidArm64)),

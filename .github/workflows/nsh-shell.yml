@@ -159,7 +159,9 @@ jobs:
           Copy-Item -LiteralPath $mpv.FullName -Destination $nshExe.DirectoryName
           "FLUTTER_EXE=$($flutterExe.FullName)" | Add-Content -LiteralPath $env:GITHUB_ENV
           "NSH_EXE=$($nshExe.FullName)" | Add-Content -LiteralPath $env:GITHUB_ENV
-          "NSH_APP_DIR=$($nshExe.DirectoryName)" | Add-Content -LiteralPath $env:GITHUB_ENV
+          # Not NSH_APP_DIR: the packaged runner takes that as `nsh run`'s
+          # app folder and looks for its bundle there.
+          "LUMTUB_NSH_PACKAGE=$($nshExe.DirectoryName)" | Add-Content -LiteralPath $env:GITHUB_ENV
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -173,6 +175,28 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           ./nsh-shell/ci/measure.ps1 -NshExe $env:NSH_EXE -FlutterExe $env:FLUTTER_EXE `
             -Video (Join-Path $env:RUNNER_TEMP 'video/test.mp4') -Out (Join-Path $out 'measure.json')
+
+      # The numbers, and the screen pictures as small JPEGs in base64, in
+      # the log too: read where the artifact store is out of reach.
+      - name: Show the results
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'results'
+          if (Test-Path (Join-Path $out 'measure.json')) { Get-Content (Join-Path $out 'measure.json') }
+          Add-Type -AssemblyName System.Drawing
+          $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 80L
+          Get-ChildItem -LiteralPath $out -Filter '*.png' -ErrorAction SilentlyContinue | ForEach-Object {
+            $image = [System.Drawing.Image]::FromFile($_.FullName)
+            $width = [math]::Min(1280, $image.Width)
+            $small = New-Object System.Drawing.Bitmap $image, $width, ([int]($image.Height * $width / $image.Width))
+            $stream = New-Object System.IO.MemoryStream
+            $small.Save($stream, $jpeg, $quality)
+            "PICTURE $($_.BaseName) $([Convert]::ToBase64String($stream.ToArray()))"
+            $small.Dispose(); $image.Dispose()
+          }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ !cancelled() }}
@@ -197,5 +221,5 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-windows-x64
-          path: ${{ env.NSH_APP_DIR }}
+          path: ${{ env.LUMTUB_NSH_PACKAGE }}
           retention-days: 14

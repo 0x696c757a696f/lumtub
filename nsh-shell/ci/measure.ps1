@@ -54,7 +54,7 @@ function Get-Memory([int] $RootId) {
         processes = $tree.Count
         workingSetMiB = [math]::Round((($tree | Measure-Object WorkingSet64 -Sum).Sum) / 1MB, 1)
         privateMiB = [math]::Round((($tree | Measure-Object PrivateMemorySize64 -Sum).Sum) / 1MB, 1)
-        cpuSeconds = [math]::Round((($tree | Measure-Object TotalProcessorTime -Sum).Sum.TotalSeconds), 2)
+        cpuSeconds = [math]::Round((($tree | ForEach-Object { $_.TotalProcessorTime.TotalSeconds } | Measure-Object -Sum).Sum), 2)
     }
 }
 

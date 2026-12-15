@@ -341,6 +341,13 @@ export const pauseOnMinimize = signal(false);
 export const audioOnlyInBackground = signal(false);
 /** Each channel plays at the speed and volume last chosen on it. */
 export const rememberChannelPlayback = signal(false);
+/** Opening Subscriptions reads the feed again once the interval passed. */
+export const feedAutoRefresh = signal(true);
+/** Minutes before the feed is read again on opening Subscriptions. */
+export const feedRefreshMinutes = signal(10);
+export const FEED_INTERVALS = [5, 10, 30, 60, 180];
+/** Watched videos and searches are written down. */
+export const recordHistory = signal(true);
 /** Leaving the watch page keeps the video playing in a small player. */
 export const miniPlayer = signal(true);
 /** DeArrow's titles and thumbnails in place of YouTube's. */
@@ -405,6 +412,9 @@ interface Kept {
   watchLaterAutoRemove?: boolean;
   deArrowTitles?: boolean;
   miniPlayer?: boolean;
+  feedAutoRefresh?: boolean;
+  feedRefreshMinutes?: number;
+  recordHistory?: boolean;
   deArrowThumbnails?: boolean;
   autoFullscreen?: boolean;
   exitFullscreenOnEnd?: boolean;
@@ -483,6 +493,9 @@ function save(): void {
     watchLaterAutoRemove: watchLaterAutoRemove(),
     deArrowTitles: deArrowTitles(),
     miniPlayer: miniPlayer(),
+    feedAutoRefresh: feedAutoRefresh(),
+    feedRefreshMinutes: feedRefreshMinutes(),
+    recordHistory: recordHistory(),
     deArrowThumbnails: deArrowThumbnails(),
     autoFullscreen: autoFullscreen(),
     exitFullscreenOnEnd: exitFullscreenOnEnd(),
@@ -581,6 +594,9 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.watchLaterAutoRemove === "boolean") watchLaterAutoRemove.set(kept.watchLaterAutoRemove);
   if (typeof kept.deArrowTitles === "boolean") deArrowTitles.set(kept.deArrowTitles);
   if (typeof kept.miniPlayer === "boolean") miniPlayer.set(kept.miniPlayer);
+  if (typeof kept.feedAutoRefresh === "boolean") feedAutoRefresh.set(kept.feedAutoRefresh);
+  if (whole(kept.feedRefreshMinutes, 1, 1440)) feedRefreshMinutes.set(kept.feedRefreshMinutes);
+  if (typeof kept.recordHistory === "boolean") recordHistory.set(kept.recordHistory);
   if (typeof kept.deArrowThumbnails === "boolean") deArrowThumbnails.set(kept.deArrowThumbnails);
   if (typeof kept.autoFullscreen === "boolean") autoFullscreen.set(kept.autoFullscreen);
   if (typeof kept.exitFullscreenOnEnd === "boolean") exitFullscreenOnEnd.set(kept.exitFullscreenOnEnd);
@@ -859,6 +875,12 @@ export function removeSpeed(value: number): void {
 export function resetSpeeds(): void {
   speeds.set([...SPEEDS]);
   defaultSpeed.set(1);
+  save();
+}
+
+export function useFeedRefreshMinutes(minutes: number): void {
+  if (!FEED_INTERVALS.includes(minutes)) return;
+  feedRefreshMinutes.set(minutes);
   save();
 }
 

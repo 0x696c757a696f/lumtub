@@ -451,6 +451,27 @@ test("a follow list exported by another app is imported", async () => {
   expect(JSON.parse(app.storage().follows ?? "[]").length).toBe(2);
 });
 
+test("the subscription feed's refresh is set and kept, and follows are exported", async () => {
+  const channel = (id: string, name: string) => ({ id, name, avatar: "", subscribers: "", handle: "" });
+  const app = await open("./App.tsx", {
+    ...desktop,
+    storage: { follows: JSON.stringify([channel("UCaaaaaaaaaaaaaaaaaaaaaa", "One"), channel("UCbbbbbbbbbbbbbbbbbbbbbb", "Two")]) },
+  });
+  await app.press("label:Settings");
+  await app.press("role:tab[Subscription settings]");
+  expect(app.shows("text:Following 2 channels")).toBe(true);
+  await app.press("role:switch[Refresh automatically when opening Subscriptions]");
+  expect(app.enabled("label:Auto-refresh interval")).toBe(false);
+  await app.press("label:Export");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Exported 2 channels\n")));
+  const said = app.texts().find((t) => t.startsWith("Exported 2 channels\n")) ?? "";
+  expect(said.endsWith(".json")).toBe(true);
+  await app.press("role:tab[Privacy settings]");
+  await app.press("role:switch[Save watch history]");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.feedAutoRefresh, kept.recordHistory]).toEqual([false, false]);
+});
+
 test("SponsorBlock offers its categories once on", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

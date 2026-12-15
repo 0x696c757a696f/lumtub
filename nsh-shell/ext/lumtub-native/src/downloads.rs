@@ -195,6 +195,16 @@ fn xdg_videos(file: &str, home: &str) -> Option<String> {
     (path.starts_with('/') && path != home).then(|| path.to_owned())
 }
 
+/// Where new downloads go now.
+pub(crate) fn directory() -> String {
+    let mut state = state().lock().expect("lock poisoned by a panic");
+    if !state.loaded {
+        load(&mut state);
+        pump(&mut state);
+    }
+    state.directory.clone()
+}
+
 /// Reads the list once; a task left downloading by the last run is queued.
 fn load(state: &mut State) {
     if state.loaded {
@@ -726,6 +736,11 @@ fn iso_now() -> String {
         rest % 3600 / 60,
         rest % 60
     )
+}
+
+/// Today in UTC as `20261215`, for file names.
+pub(crate) fn today() -> String {
+    iso_now().get(..10).unwrap_or_default().replace('-', "")
 }
 
 /// The calendar day [days] after 1970-01-01 (Howard Hinnant's algorithm).

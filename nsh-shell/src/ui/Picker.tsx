@@ -17,6 +17,7 @@ export function Picker(props: {
   icon: IconName;
   items: PickerItem[];
   value: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   const title = () => props.items.find((item) => item.value === props.value)?.title ?? props.value;
@@ -25,6 +26,7 @@ export function Picker(props: {
       accessibilityLabel={props.label}
       items={props.items}
       value={props.value}
+      disabled={props.disabled}
       searchable
       searchPlaceholder={props.searchLabel}
       onChange={(e) => e.value && props.onChange(e.value)}
@@ -33,7 +35,7 @@ export function Picker(props: {
       itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
       trigger={
         <View
-          class="bg-card border border-input rounded-(--radius) hover:bg-accent"
+          class="bg-card border border-input rounded-(--radius) hover:bg-accent disabled:opacity-50"
           style={{ height: control.sm, minWidth: 180, flexDirection: "row", alignItems: "center", gap: space.xs, paddingLeft: space.sm, paddingRight: space.xs }}
         >
           <Icon name={props.icon} size={16} tone="muted-foreground" />

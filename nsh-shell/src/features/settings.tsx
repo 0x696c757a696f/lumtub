@@ -1,6 +1,6 @@
 import { appInfo, cleanup, Clipboard, type JSX, type KeyEvent, keymap, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
-import { AudioOutput, type AudioDevice, Downloads, Shortcuts, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { AudioOutput, type AudioDevice, Downloads, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, useFont, useSkin, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
@@ -8,6 +8,11 @@ import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
   DEFAULT_SUBTITLE_LOOK,
+  FEED_INTERVALS,
+  feedAutoRefresh,
+  feedRefreshMinutes,
+  recordHistory,
+  useFeedRefreshMinutes,
   SUBTITLE_COLORS,
   SUBTITLE_FONTS,
   subtitleLook,
@@ -146,6 +151,8 @@ import { importFollows } from "./follow-import";
 import { LaterPage } from "./later";
 import { forgetChannels } from "../app/channel-playback";
 import { forgetBrandings } from "../app/dearrow";
+import { feedLoading, refreshFeed } from "../app/feed";
+import { follows } from "../app/follows";
 import { keysOf, recordingKey, shortcutKeys } from "../app/shortcuts";
 import { CARD_WIDTHS, railIconsOnly, START_PAGES, startPage, useCardWidth, useRailIconsOnly, useStartPage, useWatchHidesRail, watchHidesRail } from "../app/looks";
 
@@ -489,6 +496,30 @@ const volumeLabel = (percent: number) => (percent === 100 ? tr("100% (no boost)"
 const CONCURRENT = [1, 2, 3, 4, 5];
 /** What the last import of a follow list came to. */
 const imported = signal("");
+/** Where the last export of the follow list went. */
+const exported = signal("");
+
+/** An automatic feed refresh's interval by name (`_feedIntervals`). */
+function feedIntervalName(minutes: number): string {
+  const names: Record<number, string> = { 5: "5 minutes", 10: "10 minutes", 30: "30 minutes", 60: "1 hour", 180: "3 hours" };
+  return tr(names[minutes] ?? "10 minutes");
+}
+
+/** Saves the followed channels as a NewPipe file in the download folder
+ * and says where, or why not. */
+async function exportFollows(): Promise<string> {
+  const channels = follows();
+  if (channels.length === 0) return tr("No followed channels to export");
+  try {
+    const path = await YouTube.exportFollows(
+      channels.map((c) => c.id),
+      channels.map((c) => c.name),
+    );
+    return `${tr("Exported {0} channels", channels.length)}\n${path}`;
+  } catch (e) {
+    return tr("Export failed: {0}", String(e));
+  }
+}
 /** The downloads at a time, read from the shared list when the row shows. */
 const concurrent = signal(0);
 
@@ -813,6 +844,18 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Save watch history"),
+          row: () => (
+            <SwitchRow
+              icon="clockCounterClockwise"
+              title={tr("Save watch history")}
+              subtitle={tr("When off, newly watched videos won't appear in History or Home, and search terms aren't saved")}
+              checked={recordHistory()}
+              onChange={(on) => useSwitch(recordHistory, on)}
+            />
+          ),
+        },
+        {
           title: tr("Save playback position"),
           row: () => (
             <SwitchRow icon="hourglassMedium" title={tr("Save playback position")} subtitle={tr("Used for resuming playback and progress bars on cards")} checked={recordProgress()} onChange={useRecordProgress} />
@@ -977,6 +1020,34 @@ function entries(id: string): Entry[] {
     case "subscriptions":
       return [
         {
+          title: tr("Refresh automatically when opening Subscriptions"),
+          row: () => (
+            <SwitchRow
+              icon="arrowsCounterClockwise"
+              title={tr("Refresh automatically when opening Subscriptions")}
+              subtitle={tr("When off, updates only when you tap refresh")}
+              checked={feedAutoRefresh()}
+              onChange={(on) => useSwitch(feedAutoRefresh, on)}
+            />
+          ),
+        },
+        {
+          title: tr("Auto-refresh interval"),
+          row: () => (
+            <SettingRow icon="clockClockwise" title={tr("Auto-refresh interval")} subtitle={tr("Current: {0}. Revisiting within this interval won't reload", feedIntervalName(feedRefreshMinutes()))}>
+              <Picker
+                label={tr("Auto-refresh interval")}
+                searchLabel={tr("Search")}
+                icon="clockClockwise"
+                disabled={!feedAutoRefresh()}
+                items={FEED_INTERVALS.map((n) => ({ value: String(n), title: feedIntervalName(n) }))}
+                value={String(feedRefreshMinutes())}
+                onChange={(v) => useFeedRefreshMinutes(Number(v))}
+              />
+            </SettingRow>
+          ),
+        },
+        {
           title: tr("Apply filters to subscription feed too"),
           row: () => (
             <SwitchRow
@@ -986,6 +1057,14 @@ function entries(id: string): Entry[] {
               checked={filterFollowed()}
               onChange={useFilterFollowed}
             />
+          ),
+        },
+        {
+          title: tr("Refresh subscription feed now"),
+          row: () => (
+            <SettingRow icon="arrowsClockwise" title={tr("Refresh subscription feed now")} subtitle={tr("Following {0} channels", follows().length)}>
+              <Button label={tr("Refresh")} disabled={feedLoading()} onPress={() => void refreshFeed()} />
+            </SettingRow>
           ),
         },
         {
@@ -1004,6 +1083,19 @@ function entries(id: string): Entry[] {
                   })
                 }
               />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Export subscriptions"),
+          words: tr("Backup"),
+          row: () => (
+            <SettingRow
+              icon="fileArrowUp"
+              title={tr("Export subscriptions")}
+              subtitle={exported() || tr("Saves your followed channels as a NewPipe file, which NewPipe, FreeTube and Lumtub can import. Exporting settings also includes them")}
+            >
+              <Button label={tr("Export")} onPress={() => void exportFollows().then((said) => exported.set(said))} />
             </SettingRow>
           ),
         },

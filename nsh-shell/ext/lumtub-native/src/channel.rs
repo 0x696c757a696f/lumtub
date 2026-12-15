@@ -45,6 +45,29 @@ pub struct FollowImport {
     pub skipped: f64,
 }
 
+/// [channels] (id and name) as a NewPipe subscription export
+/// (lib/subscription_import.dart `newPipeSubscriptions`), which NewPipe,
+/// FreeTube and Lumtub import; channels whose id is not one are left out.
+pub(crate) fn newpipe_export(channels: &[(String, String)]) -> String {
+    let subscriptions: Vec<serde_json::Value> = channels
+        .iter()
+        .filter(|(id, _)| is_channel_id(id))
+        .map(|(id, name)| {
+            serde_json::json!({
+                "service_id": 0,
+                "url": format!("https://www.youtube.com/channel/{id}"),
+                "name": name,
+            })
+        })
+        .collect();
+    serde_json::to_string_pretty(&serde_json::json!({
+        "app_version": "0.27.6",
+        "app_version_int": 1004,
+        "subscriptions": subscriptions,
+    }))
+    .unwrap_or_default()
+}
+
 /// The channels in a NewPipe, FreeTube, Google Takeout, OPML or Lumtub
 /// export [file], at most [max] of them (the core's
 /// `subscription_import::parse`, linear in the file).
@@ -267,6 +290,22 @@ mod tests {
     }
 
     const ID: &str = "UCuAXFkgsw1L7xaCfnd5JJOw";
+
+    #[test]
+    fn exports_read_back_as_the_same_channels() {
+        let channels = vec![
+            (
+                "UCuAXFkgsw1L7xaCfnd5JJOw".to_owned(),
+                "A \"quoted\" name".to_owned(),
+            ),
+            ("not a channel".to_owned(), "Nobody".to_owned()),
+        ];
+        let text = newpipe_export(&channels);
+        let read = import(text.as_bytes(), 10);
+        assert_eq!(read.channels.len(), 1);
+        assert_eq!(read.channels[0].id, "UCuAXFkgsw1L7xaCfnd5JJOw");
+        assert_eq!(read.channels[0].name, "A \"quoted\" name");
+    }
 
     #[test]
     fn channel_ids_are_checked() {

@@ -180,6 +180,27 @@ impl YouTube {
         channel::import(&file, MAX_FOLLOWED)
     }
 
+    /// Saves the followed channels ([ids] with their [names]) as a NewPipe
+    /// file in the download folder, off the UI thread; the file's path, or
+    /// rejects with why it could not be written.
+    pub async fn export_follows(ids: Vec<String>, names: Vec<String>) -> Result<String, String> {
+        let work = move || -> Result<String, String> {
+            let channels: Vec<(String, String)> =
+                ids.into_iter().zip(names).take(MAX_FOLLOWED).collect();
+            let text = channel::newpipe_export(&channels);
+            let folder = std::path::PathBuf::from(crate::downloads::directory());
+            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+            let day = crate::downloads::today();
+            let path = folder.join(format!("Lumtub_subscriptions_{day}.json"));
+            std::fs::write(&path, text).map_err(|e| e.to_string())?;
+            Ok(path.to_string_lossy().into_owned())
+        };
+        http::runtime()
+            .spawn_blocking(work)
+            .await
+            .map_err(|_| "The export was stopped.".to_owned())?
+    }
+
     /// The first page of results for `query`, or the page after
     /// `continuation`, its counts written for `language` (the interface
     /// language's tag). Rejects with a sentence to show when YouTube cannot

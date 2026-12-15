@@ -1,8 +1,9 @@
-import { Image, resource, signal, Text, View } from "nsh";
+import { effect, Image, signal, Text, untracked, View } from "nsh";
 import { YouTube, type ChannelSummary, type VideoSummary } from "lumtub-native";
 import { follow, follows, isFollowing, unfollow } from "../app/follows";
 import { language, tr, trMessage } from "../app/l10n";
 import { navigate } from "../app/nav";
+import { feedError, feedLoading, feedVideos, openFeed, refreshFeed } from "../app/feed";
 import { Button, Notice, Spinner, space, type, VideoGrid } from "../ui";
 import { Feed } from "./feed";
 
@@ -86,11 +87,12 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
 /** Subscriptions (lib/ui/pages/subscriptions_page.dart, signed out): the
  * channels followed on this device and their latest videos, newest first. */
 export function SubscriptionsPage(props: { onOpen: (video: VideoSummary) => void }) {
-  const refreshes = signal(0);
-  const feed = resource(
-    () => `${follows().map((c) => c.id).join()} ${language()} ${refreshes()}`,
-    async () => YouTube.subscriptions(follows().map((c) => c.id), language()),
-  );
+  // Read again only as Settings' "Refresh automatically" says.
+  effect(() => {
+    follows();
+    language();
+    untracked(openFeed);
+  });
   const header = (
     <View style={{ paddingTop: space.lg, paddingBottom: space.lg, gap: space.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
@@ -102,7 +104,7 @@ export function SubscriptionsPage(props: { onOpen: (video: VideoSummary) => void
             {tr("{0} channels · Saved on this device only", follows().length)}
           </Text>
         </View>
-        <Button label={tr("Refresh")} icon="arrowClockwise" variant="ghost" disabled={feed.loading()} onPress={() => refreshes.set(refreshes() + 1)} />
+        <Button label={tr("Refresh")} icon="arrowClockwise" variant="ghost" disabled={feedLoading()} onPress={() => void refreshFeed()} />
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         <Each of={follows()} key={(c: ChannelSummary) => c.id}>
@@ -121,13 +123,13 @@ export function SubscriptionsPage(props: { onOpen: (video: VideoSummary) => void
         />
       </If>
       <If when={follows().length > 0}>
-        <If when={!feed.error()} else={<Notice icon="warningCircle" title={trMessage(feed.error())} action={{ label: tr("Retry"), icon: "arrowClockwise", onPress: () => feed.refetch() }} />}>
+        <If when={!feedError()} else={<Notice icon="warningCircle" title={trMessage(feedError())} action={{ label: tr("Retry"), icon: "arrowClockwise", onPress: () => void refreshFeed() }} />}>
           <VideoGrid
-            videos={feed() ?? []}
+            videos={feedVideos()}
             onOpen={props.onOpen}
             header={header}
             footer={
-              <If when={feed.loading()}>
+              <If when={feedLoading()}>
                 <View style={{ padding: space.xl, alignItems: "center" }}>
                   <Spinner label={tr("Loading…")} />
                 </View>

@@ -6,6 +6,7 @@ import { effect, signal } from "nsh";
 import { Application, Tray, type WindowRef } from "nsh/desktop";
 import { tr } from "./l10n";
 import { closeToTray, minimizeToTray } from "./preferences";
+import { appIconImage } from "./app-icon";
 import { actionOf } from "./shortcuts";
 
 /** The window was hidden to the tray once; the icon stays while either
@@ -32,6 +33,7 @@ export function useTray(win: WindowRef): void {
   effect(() => {
     if (!hidden() || !(closeToTray() || minimizeToTray())) return Tray.set(null);
     Tray.set({
+      icon: appIconImage(),
       tooltip: "Lumtub",
       onClick: show,
       menu: [

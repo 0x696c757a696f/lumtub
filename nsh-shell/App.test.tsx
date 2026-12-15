@@ -773,20 +773,20 @@ test("the watch history says when each video was watched, deletes the ones ticke
 });
 
 test("the download dialog offers the simple choices when the formats cannot be read", async () => {
-  const video = { id: "not-a-video", title: "Odd one", channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" };
+  const video = { id: "bad", title: "Odd one", channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" };
   const app = await open("./App.tsx", { ...desktop, storage: { history: JSON.stringify([{ video, at: Date.now() }]) } });
   await app.press("role:tab[History]");
   await app.waitFor("text:Odd one");
   await app.rightClick("text:Odd one");
   await app.press("text:Downloads >> nth=1");
-  await app.waitFor("text:You can download with the simple options instead.", { timeout: 30000 });
+  await app.waitFor("text:You can download with the simple options instead.");
   for (const label of ["Best quality", "1080p", "720p", "Audio only (m4a)"]) expect(app.shows(`label:${label}`)).toBe(true);
   await app.press("label:Cancel");
   expect(app.shows("text:Download video")).toBe(false);
   await app.rightClick("text:Odd one");
   await app.press("text:Downloads >> nth=1");
   await app.press("label:Download subtitles");
-  await app.waitFor("text:Couldn't read the subtitle list", { timeout: 30000 });
+  await app.waitFor("text:Couldn't read the subtitle list");
   expect(app.shows("text:Download video")).toBe(false);
   await app.rightClick("text:Odd one");
   await app.press("text:Downloads >> nth=1");
@@ -811,4 +811,23 @@ test("with Minimize to tray on close the close button hides the window instead",
   const state = app.window("main").state();
   expect(state).not.toBe(null);
   expect(state?.visible).toBe(false);
+});
+
+test("a narrow window has the bottom bar, its Library tab switching between the library pages", async () => {
+  const app = await open("./App.tsx", { ...desktop, width: 640 });
+  await app.waitFor("role:tab[Library]");
+  expect(app.shows("role:tab[History]")).toBe(false);
+  await app.press("role:tab[Library]");
+  await app.waitFor("text:No watch history yet");
+  await app.press("label:Downloads");
+  await app.waitUntil(() => !app.shows("text:No watch history yet"));
+  await app.press("role:tab[Home]");
+  await app.press("role:tab[Library]");
+  await app.waitUntil(() => app.shows("label:Downloads") && !app.shows("text:No watch history yet"));
+});
+
+test("Always use sidebar keeps the rail on a narrow window", async () => {
+  const app = await open("./App.tsx", { ...desktop, width: 640, storage: { looks: JSON.stringify({ navigation: "rail" }) } });
+  await app.waitFor("role:tab[History]");
+  expect(app.shows("role:tab[Library]")).toBe(false);
 });

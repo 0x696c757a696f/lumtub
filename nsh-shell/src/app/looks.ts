@@ -38,6 +38,18 @@ export const hideTitleBar = signal(false);
 export const hideMenuBar = signal(false);
 export const showStatusBar = signal(true);
 
+/** 导航栏样式 (`NavigationStyle`): the rail on wide windows, or always
+ * the rail or the bottom bar. */
+export const NAVIGATION_STYLES = [
+  { id: "auto", name: "Auto (sidebar on wide windows)" },
+  { id: "rail", name: "Always use sidebar" },
+  { id: "bottom", name: "Always use bottom bar" },
+] as const;
+export type NavigationStyle = (typeof NAVIGATION_STYLES)[number]["id"];
+export const navigationStyle = signal<NavigationStyle>("auto");
+/** The narrowest window with the rail under `auto`, in points. */
+export const RAIL_MIN_WIDTH = 720;
+
 /** 页面过渡动画 (`PageTransition`). */
 export const PAGE_TRANSITIONS = [
   { id: "fade", name: "Fade (default)" },
@@ -107,6 +119,7 @@ interface Kept {
   compact?: boolean;
   textScale?: number;
   transition?: string;
+  navigation?: string;
 }
 
 function save(): void {
@@ -130,6 +143,7 @@ function save(): void {
     compact: compact(),
     textScale: textScale(),
     transition: pageTransition(),
+    navigation: navigationStyle(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -164,6 +178,8 @@ export async function startLooks(): Promise<void> {
   if (layout) videoLayout.set(layout.id);
   const transition = PAGE_TRANSITIONS.find((t) => t.id === kept.transition);
   if (transition) pageTransition.set(transition.id);
+  const navigation = NAVIGATION_STYLES.find((n) => n.id === kept.navigation);
+  if (navigation) navigationStyle.set(navigation.id);
   const motion = MOTIONS.find((m) => m.id === kept.motion);
   if (motion) motionPreference.set(motion.id);
   const quality = THUMBNAIL_QUALITIES.find((q) => q.id === kept.thumbnailQuality);
@@ -187,6 +203,13 @@ export function useLookSwitch(setting: Signal<boolean>, on: boolean): void {
 export function useTextScale(scale: number): void {
   if (!TEXT_SCALES.includes(scale)) return;
   textScale.set(scale);
+  save();
+}
+
+export function useNavigationStyle(id: string): void {
+  const style = NAVIGATION_STYLES.find((n) => n.id === id);
+  if (!style) return;
+  navigationStyle.set(style.id);
   save();
 }
 

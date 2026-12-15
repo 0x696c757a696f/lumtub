@@ -1,4 +1,4 @@
-import { appInfo, cleanup, Clipboard, effect, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { appInfo, cleanup, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { AudioOutput, type AudioDevice, Downloads, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
@@ -196,7 +196,11 @@ import {
   PAGE_TRANSITIONS,
   pageTransition,
   usePageTransition,
+  NAVIGATION_STYLES,
+  navigationStyle,
+  useNavigationStyle,
 } from "../app/looks";
+import { APP_ICONS, appIcon, appIconImage, useAppIcon } from "../app/app-icon";
 import { glassBlur, glassClarity, glassOn, glassState, glassWhole, useGlass } from "../app/glass";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
@@ -436,11 +440,11 @@ function Rows(props: { entries: Entry[] }) {
 /** A setting's row (lib/widgets/settings_tiles.dart `NormalItem`): its
  * icon, name and current value or help, and its control at the right;
  * with [onPress], the whole row is a button. */
-export function SettingRow(props: { icon: IconName; title: string; subtitle?: string; disabled?: boolean; onPress?: () => void; children?: JSX.Element }) {
+export function SettingRow(props: { icon: IconName; leading?: JSX.Element; title: string; subtitle?: string; disabled?: boolean; onPress?: () => void; children?: JSX.Element }) {
   const style = () => ({ flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: compact() ? space.xs : space.sm, minHeight: rowHeight(), opacity: props.disabled ? 0.5 : 1 }) as const;
   const body = () => (
     <>
-      <Icon name={props.icon} size={24} tone="foreground" />
+      {props.leading ?? <Icon name={props.icon} size={24} tone="foreground" />}
       <View style={{ flex: 1, gap: 2 }}>
         <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "500" }}>
           {props.title}
@@ -1601,6 +1605,20 @@ function entries(id: string): Entry[] {
           row: () => <SwitchRow icon="moon" title={tr("Pure black theme")} subtitle={tr("Pure black background in dark mode")} checked={pureBlack()} onChange={(on) => useLookSwitch(pureBlack, on)} />,
         },
         {
+          title: tr("App icon"),
+          words: tr("logo launcher dock taskbar tray icon"),
+          row: () => (
+            <SettingRow
+              icon="image"
+              leading={<Image src={appIconImage()} style={{ width: 24, height: 24, borderRadius: 5 }} />}
+              title={tr("App icon")}
+              subtitle={tr("Current: {0}", tr(APP_ICONS.find((i) => i.id === appIcon())!.name))}
+            >
+              <Picker label={tr("App icon")} searchLabel={tr("Search")} icon="image" items={APP_ICONS.map((i) => ({ value: i.id, title: tr(i.name) }))} value={appIcon()} onChange={useAppIcon} />
+            </SettingRow>
+          ),
+        },
+        {
           title: tr("Page transitions"),
           row: () => (
             <SettingRow icon="spiral" title={tr("Page transitions")} subtitle={tr("Current: {0}", tr(PAGE_TRANSITIONS.find((t) => t.id === pageTransition())?.name ?? ""))}>
@@ -1634,6 +1652,15 @@ function entries(id: string): Entry[] {
                 value={motionPreference()}
                 onChange={useMotion}
               />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Navigation bar style"),
+          words: tr("sidebar bottom bar"),
+          row: () => (
+            <SettingRow icon="sidebar" title={tr("Navigation bar style")}>
+              <Picker label={tr("Navigation bar style")} searchLabel={tr("Search")} icon="sidebar" items={NAVIGATION_STYLES.map((n) => ({ value: n.id, title: tr(n.name) }))} value={navigationStyle()} onChange={useNavigationStyle} />
             </SettingRow>
           ),
         },

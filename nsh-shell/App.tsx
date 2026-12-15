@@ -9,6 +9,7 @@ import { MenuSeparator } from "nsh/base";
 import { Bench, type VideoSummary } from "lumtub-native";
 import { forcedDark, startAppearance } from "./src/app/appearance";
 import { useTray } from "./src/app/tray";
+import { startAppIcon } from "./src/app/app-icon";
 import { usePageMotion } from "./src/app/page-motion";
 import { remember, startHistory } from "./src/app/history";
 import { miniPlayer, startPreferences } from "./src/app/preferences";
@@ -19,7 +20,7 @@ import { GalleryPage } from "./src/features/gallery";
 import { HomePage } from "./src/features/home";
 import { SearchResults } from "./src/features/search";
 import { WatchPage, type WatchTarget } from "./src/features/watch";
-import { Rail } from "./src/shell/Rail";
+import { BottomBar, LibraryTabs, Rail } from "./src/shell/Rail";
 import { StatusBar } from "./src/shell/StatusBar";
 import { TopBar } from "./src/shell/TopBar";
 import { menuBarKeys, ResizeEdges, WindowBars } from "./src/shell/WindowBars";
@@ -38,7 +39,7 @@ import { startChannelPlayback } from "./src/app/channel-playback";
 import { startChannelSorts } from "./src/app/channel-sorts";
 import { startExploreZones } from "./src/app/explore-zones";
 import { said, saidAction } from "./src/app/say";
-import { darkWatchPage, showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
+import { darkWatchPage, navigationStyle, RAIL_MIN_WIDTH, showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
 import { glassAlpha, glassWhole, pageAt, startGlass } from "./src/app/glass";
 import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./src/features/playlists";
 import { DownloadsPage } from "./src/features/downloads";
@@ -67,6 +68,7 @@ function App() {
   void startChannelSorts();
   void startFilters();
   if (!bench) void startLooks();
+  if (!bench) void startAppIcon();
   void startExploreZones();
   videoMenu.set((video: VideoSummary) => (
     <>
@@ -130,6 +132,9 @@ function App() {
   const filling = () => is("watch") && (playerLayout() === "fill" || playerLayout() === "pip");
   effect(() => forcedDark.set(is("watch") && darkWatchPage()));
   const pageMotion = usePageMotion();
+  const windowWidth = signal(RAIL_MIN_WIDTH);
+  /** The rail at the left, or the bottom bar under the pages. */
+  const railed = () => navigationStyle() === "rail" || (navigationStyle() === "auto" && windowWidth() >= RAIL_MIN_WIDTH);
   effect(() => {
     if (!is("watch") && untracked(playerLayout) !== "normal") {
       playerLayout.set("normal");
@@ -162,7 +167,7 @@ function App() {
   };
 
   return (
-    <View style={{ flex: 1 }} {...menuBarKeys}>
+    <View style={{ flex: 1 }} {...menuBarKeys} onLayout={(e) => windowWidth.set(e.bounds.size.width)}>
       <Surface part="window" class="bg-background" style={{ flex: 1 }}>
       <SkinDecorations above={false} />
       <If when={!filling()}>
@@ -175,7 +180,7 @@ function App() {
         </View>
       </If>
       <View style={{ flex: 1, flexDirection: "row" }}>
-        <If when={!filling() && !(is("watch") && (playerLayout() === "theater" || watchHidesRail()))}>
+        <If when={railed() && !filling() && !(is("watch") && (playerLayout() === "theater" || watchHidesRail()))}>
           <View>
             <Rail />
             <If when={is("watch")}>
@@ -184,6 +189,9 @@ function App() {
           </View>
         </If>
         <View style={{ flex: 1, backgroundColor: veiled(), ...pageMotion }}>
+          <If when={!railed()}>
+            <LibraryTabs />
+          </If>
           <If when={is("home")}>
             <HomePage onOpen={open} />
           </If>
@@ -227,6 +235,14 @@ function App() {
           </If>
         </View>
       </View>
+      <If when={!railed() && !filling()}>
+        <View>
+          <BottomBar />
+          <If when={is("watch")}>
+            <Dark />
+          </If>
+        </View>
+      </If>
       <If when={!filling() && showStatusBar()}>
         <View>
           <StatusBar text={said() || tr("Ready")} action={saidAction()} />

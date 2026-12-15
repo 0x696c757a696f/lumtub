@@ -153,7 +153,7 @@ import {
   useSubtitleLanguage,
   useSubtitlesOn,
 } from "../app/preferences";
-import { Button, Icon, type IconName, minCardWidth, moving, Picker, SearchField, space, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
+import { Button, compact, Icon, type IconName, minCardWidth, moving, Picker, rowHeight, SearchField, space, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { exportFollows, importFollows } from "./follow-import";
 import { LaterPage } from "./later";
@@ -185,6 +185,9 @@ import {
   useThumbnailQuality,
   useStartPage,
   useVideoLayout,
+  useTextScale,
+  TEXT_SCALES,
+  textScale,
   useWatchHidesRail,
   useWindowBar,
   watchHidesRail,
@@ -431,7 +434,7 @@ function Rows(props: { entries: Entry[] }) {
  * icon, name and current value or help, and its control at the right;
  * with [onPress], the whole row is a button. */
 export function SettingRow(props: { icon: IconName; title: string; subtitle?: string; disabled?: boolean; onPress?: () => void; children?: JSX.Element }) {
-  const style = { flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.sm, minHeight: 56, opacity: props.disabled ? 0.5 : 1 } as const;
+  const style = () => ({ flexDirection: "row", alignItems: "center", gap: space.lg, paddingHorizontal: space.lg, paddingVertical: compact() ? space.xs : space.sm, minHeight: rowHeight(), opacity: props.disabled ? 0.5 : 1 }) as const;
   const body = () => (
     <>
       <Icon name={props.icon} size={24} tone="foreground" />
@@ -449,9 +452,9 @@ export function SettingRow(props: { icon: IconName; title: string; subtitle?: st
     </>
   );
   return (
-    <If when={props.onPress} else={<View style={style}>{body()}</View>}>
+    <If when={props.onPress} else={<View style={style()}>{body()}</View>}>
       {(onPress) => (
-        <BaseButton accessibilityLabel={props.title} disabled={props.disabled} onPress={onPress()} class="hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" style={style}>
+        <BaseButton accessibilityLabel={props.title} disabled={props.disabled} onPress={onPress()} class="hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring" style={style()}>
           {body()}
         </BaseButton>
       )}
@@ -1487,10 +1490,23 @@ function entries(id: string): Entry[] {
           ),
         },
         {
-          title: tr("Font"),
+          title: tr("App font"),
+          words: tr("Font size text size"),
           row: () => (
-            <SettingRow icon="textAa" title={tr("Font")}>
+            <SettingRow
+              icon="textbox"
+              title={tr("App font")}
+              subtitle={tr("{0} · font size {1}%", fontChoices().find((f) => f.value === font())?.title ?? tr("System default"), Math.round(textScale() * 100))}
+            >
               <Picker label={tr("Font")} searchLabel={tr("Search")} icon="textAa" items={fontChoices()} value={font()} onChange={useFont} />
+              <Picker
+                label={tr("Font size")}
+                searchLabel={tr("Search")}
+                icon="textAa"
+                items={TEXT_SCALES.map((t) => ({ value: String(t), title: `${Math.round(t * 100)}%` }))}
+                value={String(textScale())}
+                onChange={(v) => useTextScale(Number(v))}
+              />
             </SettingRow>
           ),
         },
@@ -1561,6 +1577,11 @@ function entries(id: string): Entry[] {
               onChange={useLowResource}
             />
           ),
+        },
+        {
+          title: tr("Compact mode"),
+          words: tr("spacing density"),
+          row: () => <SwitchRow icon="rows" title={tr("Compact mode")} subtitle={tr("Tighter lists, menus and settings rows, so more fits on screen")} checked={compact()} onChange={(on) => useLookSwitch(compact, on)} />,
         },
         {
           title: tr("Video list style"),

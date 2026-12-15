@@ -2,8 +2,8 @@
 // them (lib/appearance_settings.dart, lib/app_preferences.dart): the rail's
 // labels, the rail on the watch page, the narrowest video card and the
 // page the app opens on.
-import { type Signal, signal, Storage } from "nsh";
-import { minCardWidth, motionChoice, plainSkin, SKIN_GLASS_MIN, skinBackdrop, skinGlass, VIDEO_LAYOUTS, videoLayout } from "../ui";
+import { effect, setFontScale, type Signal, signal, Storage } from "nsh";
+import { compact, minCardWidth, motionChoice, plainSkin, SKIN_GLASS_MIN, skinBackdrop, skinGlass, VIDEO_LAYOUTS, videoLayout } from "../ui";
 import { navigate, type Section } from "./nav";
 
 /** The pages the app may open on (`startPages`). */
@@ -22,6 +22,9 @@ export const railIconsOnly = signal(false);
 /** The watch page hides the rail, as theater mode always does. */
 export const watchHidesRail = signal(false);
 export const startPage = signal<Section>("home");
+/** The text's size over the system's (`textScale`, 80% to 200%). */
+export const TEXT_SCALES = Array.from({ length: 25 }, (_, i) => Math.round((0.8 + i * 0.05) * 100) / 100);
+export const textScale = signal(1);
 /** Dark pages are black (`pureBlack`). */
 export const pureBlack = signal(false);
 /** The watch page is dark under a light theme too (`darkWatchPage`). */
@@ -90,6 +93,8 @@ interface Kept {
   layout?: string;
   pureBlack?: boolean;
   darkWatchPage?: boolean;
+  compact?: boolean;
+  textScale?: number;
 }
 
 function save(): void {
@@ -110,6 +115,8 @@ function save(): void {
     layout: videoLayout(),
     pureBlack: pureBlack(),
     darkWatchPage: darkWatchPage(),
+    compact: compact(),
+    textScale: textScale(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -134,9 +141,12 @@ export async function startLooks(): Promise<void> {
     [skinBackdrop, kept.skinBackground],
     [pureBlack, kept.pureBlack],
     [darkWatchPage, kept.darkWatchPage],
+    [compact, kept.compact],
   ] as const) {
     if (typeof value === "boolean") setting.set(value);
   }
+  if (TEXT_SCALES.includes(kept.textScale ?? -1)) textScale.set(kept.textScale!);
+  effect(() => setFontScale(textScale() === 1 ? "system" : textScale()));
   const layout = VIDEO_LAYOUTS.find((l) => l.id === kept.layout);
   if (layout) videoLayout.set(layout.id);
   const motion = MOTIONS.find((m) => m.id === kept.motion);
@@ -156,6 +166,12 @@ export async function startLooks(): Promise<void> {
 /** Sets one of the looks' switches and keeps it. */
 export function useLookSwitch(setting: Signal<boolean>, on: boolean): void {
   setting.set(on);
+  save();
+}
+
+export function useTextScale(scale: number): void {
+  if (!TEXT_SCALES.includes(scale)) return;
+  textScale.set(scale);
   save();
 }
 

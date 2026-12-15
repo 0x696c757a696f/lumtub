@@ -12,8 +12,23 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 /** Text sizes, in points (the Flutter app's `TextTheme` on desktop). */
 export const type = { caption: 12, body: 14, title: 16, heading: 20 } as const;
 
-/** Control heights, in points. */
-export const control = { sm: 28, md: 36 } as const;
+/** 紧凑模式 (`compact`): tighter controls and rows, so more fits. */
+export const compact = signal(false);
+
+/** Control heights, in points; smaller in compact mode. */
+export const control = {
+  get sm(): number {
+    return compact() ? 24 : 28;
+  },
+  get md(): number {
+    return compact() ? 32 : 36;
+  },
+};
+
+/** A list row's least height (a settings row's), in points. */
+export function rowHeight(): number {
+  return compact() ? 48 : 56;
+}
 
 /** The smallest press target, in points; a smaller control widens its
  * target with `hitSlop` and keeps its drawn size. */

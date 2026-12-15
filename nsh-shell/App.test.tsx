@@ -89,6 +89,9 @@ test("a font choice reaches the theme without losing the skin", async () => {
   await app.waitFor("role:option[System default]");
   await app.press("role:option[System default]");
   expect(app.shows("label:Skins")).toBe(true);
+  await app.press("role:combobox[Font size]");
+  await app.press("role:option[120%]");
+  await app.waitFor("text:System default · font size 120%");
 });
 
 test("settings list the app's groups and search finds a setting", async () => {

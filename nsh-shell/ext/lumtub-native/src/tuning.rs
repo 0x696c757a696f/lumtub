@@ -278,6 +278,11 @@ impl Tuning {
         out
     }
 
+    /// The names the custom lines set.
+    pub(crate) fn custom_names(&self) -> Vec<String> {
+        self.custom.iter().map(|(name, _)| name.clone()).collect()
+    }
+
     /// The options a player starts with, the custom lines last; a custom
     /// audio filter replaces the normalization one.
     pub(crate) fn options(&self) -> Vec<(String, String)> {

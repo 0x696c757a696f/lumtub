@@ -203,6 +203,15 @@ pub(crate) fn settings() -> Settings {
     *kept().read().expect("lock poisoned by a panic")
 }
 
+/// One option a player starts with ([Playback::options]).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct MpvOption {
+    pub name: String,
+    pub value: String,
+    /// One of the custom lines.
+    pub custom: bool,
+}
+
 /// Playback settings handed over from the settings page.
 #[module]
 pub struct Playback;
@@ -219,6 +228,29 @@ impl Playback {
         };
         *kept = settings;
         true
+    }
+
+    /// The options a player starts with now, each once with the value that
+    /// wins.
+    pub fn options() -> Vec<MpvOption> {
+        let tuning = crate::tuning::tuning();
+        let custom = tuning.custom_names();
+        let mut out: Vec<MpvOption> = Vec::new();
+        let all = settings()
+            .options()
+            .into_iter()
+            .map(|(n, v)| (n.to_owned(), v))
+            .chain(tuning.options());
+        for (name, value) in all {
+            out.retain(|o| o.name != name);
+            let custom = custom.contains(&name);
+            out.push(MpvOption {
+                name,
+                value,
+                custom,
+            });
+        }
+        out
     }
 
     /// Uses 画质增强 [tier] (`off`, `light`, `strong`, `anime`) from the

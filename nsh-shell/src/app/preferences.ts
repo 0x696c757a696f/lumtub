@@ -499,7 +499,12 @@ interface Kept {
 }
 
 function save(): void {
-  const kept: Kept = {
+  void Storage.setItem(KEY, JSON.stringify(keptNow()));
+}
+
+/** The settings as they are kept. */
+function keptNow(): Kept {
+  return {
     defaultSpeed: defaultSpeed(),
     defaultQuality: defaultQuality(),
     subtitlesOn: subtitlesOn(),
@@ -589,7 +594,6 @@ function save(): void {
     sponsorCategories: sponsorCategories(),
     returnDislike: showDislikes(),
   };
-  void Storage.setItem(KEY, JSON.stringify(kept));
 }
 
 /** Reads the kept settings (a value of the wrong kind is left at its
@@ -602,6 +606,11 @@ export async function startPreferences(): Promise<void> {
   } catch {
     kept = {};
   }
+  applyKept(kept);
+}
+
+/** Takes the settings [kept] holds and hands them to the Rust side. */
+function applyKept(kept: Kept): void {
   if (typeof kept.defaultSpeed === "number" && usableSpeed(kept.defaultSpeed)) defaultSpeed.set(kept.defaultSpeed);
   if (typeof kept.defaultQuality === "number" && QUALITY_HEIGHTS.includes(kept.defaultQuality)) defaultQuality.set(kept.defaultQuality);
   if (typeof kept.subtitlesOn === "boolean") subtitlesOn.set(kept.subtitlesOn);
@@ -726,6 +735,29 @@ export function useRestrict(level: string, custom: string = caRestrictCustom()):
   caRestrict.set(level);
   if (level === "custom") caRestrictCustom.set(countries.join(" "));
   restrictedCountries.set(countries);
+  save();
+}
+
+/** The settings of the player (Flutter's `PlayerSettings`), which
+ * "Restore all player defaults" puts back. */
+const PLAYER_KEYS: (keyof Kept)[] = [
+  "strategy", "batteryStrategy", "disabledCodecs", "audioQuality", "dubbedAudio", "audioDevice", "videoSync", "upscaling", "hdr", "defaultQuality",
+  "playOrder", "defaultSpeed", "speeds", "defaultVolume", "volumeMax", "subtitlesOn", "subtitleLanguage", "secondarySubtitleLanguageV2", "subtitleFont",
+  "subtitleScale", "subtitleColor", "subtitleOpacity", "subtitlePosition", "subtitleBorder", "subtitleBackground", "subtitleBold", "secondaryScale",
+  "pipSubtitles", "miniPlayerSubtitles", "sponsorBlock", "returnDislike", "deArrowTitles", "deArrowThumbnails", "sponsorCategories", "sponsorNotice",
+  "sponsorCut", "mpvConf", "proxyMode", "proxyAddress", "dnsServer", "certificateRoots", "caRestrict", "caRestrictCustom", "postQuantum", "skipSilence",
+  "volumeBalance", "directRendering", "autosync", "audioFilter", "picture", "audioDelayMs", "hwdec", "scale", "deband", "interpolation", "cacheSeconds",
+  "cacheMemoryMb",
+];
+
+/** Puts every player setting back as it was at first (the cache folder
+ * and what the GPU decodes stay). */
+export function restorePlayerDefaults(): void {
+  const next: Record<string, unknown> = { ...keptNow() };
+  for (const key of PLAYER_KEYS) next[key] = DEFAULTS[key];
+  codecsChosen.set(false);
+  disabledCodecs.set([]);
+  applyKept(next as Kept);
   save();
 }
 
@@ -1070,3 +1102,6 @@ export function useProxy(mode: ProxyMode, address = proxyAddress()): boolean {
   save();
   return true;
 }
+
+/** The settings as they are before any is read. */
+const DEFAULTS: Kept = keptNow();

@@ -852,3 +852,18 @@ test("volume balance and dubbed audio are kept", async () => {
   expect(kept.volumeBalance).toBe(50);
   expect(kept.dubbedAudio).toBe("myLanguage");
 });
+
+test("the advanced libmpv options show what mpv gets, and restoring the player defaults puts them back", async () => {
+  const app = await open("./App.tsx", { ...desktop, storage: { preferences: JSON.stringify({ hwdec: "no", deband: true, volumeBalance: 30, closeToTray: true }) } });
+  await app.press("label:Settings");
+  await app.press("role:tab[Picture]");
+  await app.press("label:Advanced libmpv options");
+  await app.waitFor("text:Hardware decoding method · takes effect Next segment");
+  expect(app.shows("text:vd-lavc-dr")).toBe(true);
+  await app.press("label:Restore all player defaults");
+  await app.waitUntil(() => {
+    const kept = JSON.parse(app.storage().preferences ?? "{}");
+    return kept.hwdec === "auto-safe" && kept.deband === false && kept.volumeBalance === 0;
+  });
+  expect(JSON.parse(app.storage().preferences ?? "{}").closeToTray).toBe(true);
+});

@@ -1,7 +1,7 @@
 import { appInfo, cleanup, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Application } from "nsh/desktop";
-import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, GraphicsCard, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
+import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, GraphicsCard, Playback, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
 import { blockedChannels, blockedKeywords, filterFollowed, hideShorts, hideWatched, MIN_LENGTHS, minLength, useFilterFollowed, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
@@ -47,6 +47,7 @@ import {
   formatStatus,
   DUBBED_AUDIO,
   dubbedAudio,
+  restorePlayerDefaults,
   UPSCALINGS,
   upscaling,
   useUpscaling,
@@ -497,6 +498,64 @@ function GraphicsCardRow() {
     <SettingRow icon="monitorPlay" title={tr("Graphics card")}>
       <Picker label={tr("Graphics card")} searchLabel={tr("Search")} icon="monitorPlay" items={GRAPHICS_CARDS.map((g) => ({ value: g.id, title: tr(g.name) }))} value={chosen()} onChange={(v) => void pick(v)} />
     </SettingRow>
+  );
+}
+
+/** What each option shown means and when a change takes effect. */
+const MPV_OPTIONS: Record<string, [string, string]> = {
+  hwdec: ["Hardware decoding method", "Next segment"],
+  scale: ["Video scaling algorithm", "Immediately"],
+  deband: ["Debanding", "Immediately"],
+  interpolation: ["Frame interpolation", "Next segment"],
+  "vd-lavc-dr": ["Decode directly to video memory", "Next segment"],
+  "video-sync": ["Video sync", "Immediately"],
+  autosync: ["Auto sync", "Immediately"],
+  af: ["Audio filter", "Immediately"],
+  "cache-secs": ["Cache read-ahead time", "Immediately"],
+  "demuxer-max-bytes": ["Cache memory limit", "Immediately"],
+  "volume-max": ["Max volume", "Immediately"],
+  "audio-device": ["Audio output device", "Immediately"],
+};
+
+/** 高级 libmpv 选项: the options handed to libmpv, and a way back to the
+ * player's defaults (`_AdvancedOptions`). */
+function AdvancedOptions() {
+  const open = signal(false);
+  const options = signal(Playback.options());
+  const shown = () => options().filter((o) => o.custom || o.name in MPV_OPTIONS);
+  return (
+    <View>
+      <SettingRow icon="slidersHorizontal" title={tr("Advanced libmpv options")} subtitle={tr("See the options passed to libmpv, or restore defaults")} onPress={() => (options.set(Playback.options()), open.set(!open()))}>
+        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      </SettingRow>
+      <If when={open()}>
+        <View style={{ paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm }}>
+          <Each of={shown()}>
+            {(o) => {
+              const [what, when] = o().custom ? ["Custom options", "Immediately or next video"] : MPV_OPTIONS[o().name];
+              return (
+                <View style={{ flexDirection: "row", gap: space.md, alignItems: "center" }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text class="text-foreground" style={{ fontSize: type.caption, fontFamily: "monospace" }}>
+                      {o().name}
+                    </Text>
+                    <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+                      {tr("{0} · takes effect {1}", tr(what), tr(when))}
+                    </Text>
+                  </View>
+                  <Text class="text-primary select-text" style={{ fontSize: type.caption, fontFamily: "monospace", numberOfLines: 2, maxWidth: 260 }}>
+                    {o().value === "" ? tr("(None)") : o().value}
+                  </Text>
+                </View>
+              );
+            }}
+          </Each>
+          <View style={{ flexDirection: "row" }}>
+            <Button label={tr("Restore all player defaults")} icon="arrowCounterClockwise" variant="secondary" onPress={() => (restorePlayerDefaults(), options.set(Playback.options()))} />
+          </View>
+        </View>
+      </If>
+    </View>
   );
 }
 
@@ -978,6 +1037,11 @@ function entries(id: string): Entry[] {
           title: tr("Custom mpv options"),
           words: tr("Custom mpv.conf options"),
           row: () => <MpvConfRow />,
+        },
+        {
+          title: tr("Advanced libmpv options"),
+          words: tr("Restore default settings"),
+          row: () => <AdvancedOptions />,
         },
       ];
     case "enhance":

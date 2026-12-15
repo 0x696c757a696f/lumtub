@@ -4,6 +4,7 @@ import { Button, Notice, Spinner, VideoGrid, space, type } from "../ui";
 import { hideWatched } from "../app/filters";
 import { tr, trMessage } from "../app/l10n";
 import { finished } from "../app/progress";
+import { withoutAi } from "../app/ai-filter";
 
 /** A page of a paged list: its items are read by the list's `items`. */
 interface Paged {
@@ -83,8 +84,9 @@ export function PagedList<P extends Paged, T extends { id: string }>(props: {
     return page && shownKey() === props.key ? [...props.items(page), ...more()] : [];
   };
   /** What is shown: the loaded items, videos watched to the end left out
-   * with Settings' "Hide watched videos". */
-  const videos = () => (hideWatched() ? loaded().filter((v) => !finished(v.id)) : loaded());
+   * with Settings' "Hide watched videos" and those labeled as AI with
+   * "Hide AI-generated videos". */
+  const videos = () => withoutAi(hideWatched() ? loaded().filter((v) => !finished(v.id)) : loaded());
 
   async function loadMore() {
     const asked = props.key;

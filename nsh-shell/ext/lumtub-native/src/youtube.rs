@@ -201,7 +201,7 @@ pub(crate) async fn innertube(
     serde_json::from_slice(&bytes).map_err(|_| "YouTube's answer could not be read.".to_owned())
 }
 
-fn web_headers() -> Vec<(String, String)> {
+pub(crate) fn web_headers() -> Vec<(String, String)> {
     [
         ("User-Agent", search::USER_AGENT),
         ("Accept-Language", "en"),

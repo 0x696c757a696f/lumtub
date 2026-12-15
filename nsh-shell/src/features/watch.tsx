@@ -66,6 +66,7 @@ import { type PlayerFigures, PlayerStats } from "./player-stats";
 import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
+import { withoutAi } from "../app/ai-filter";
 import { type AudioTrack, MorePanel, type PanelState, SLEEP_AFTER, SLEEP_OFF } from "./player-panel";
 
 export type { WatchTarget };
@@ -170,7 +171,7 @@ export function WatchPage(props: {
   const upNext = (header?: JSX.Element) => (
     <WatchPanel
       id={id()}
-      related={details()?.related ?? []}
+      related={withoutAi(details()?.related ?? [])}
       loading={details.loading()}
       error={details.error()}
       onOpen={props.onOpen}

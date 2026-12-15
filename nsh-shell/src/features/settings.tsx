@@ -185,6 +185,8 @@ import {
   FEED_SOURCES,
   feedSource,
   FEED_LEVELS,
+  AI_FILTERS,
+  aiFilter,
   feedShorts,
   feedVertical,
   homeAutoRefresh,
@@ -1870,6 +1872,19 @@ function entries(id: string): Entry[] {
           title: tr("Hide Shorts"),
           words: tr("shorts hide"),
           row: () => <SwitchRow icon="deviceMobile" title={tr("Hide all Shorts")} subtitle={tr("No Shorts in search, channels, Home or Explore")} checked={hideShorts()} onChange={useHideShorts} />,
+        },
+        {
+          title: tr("Hide AI-generated videos"),
+          words: tr("AI artificial intelligence generated synthetic hide"),
+          row: () => (
+            <ChoiceRow
+              icon="robot"
+              title={tr("Hide AI-generated videos")}
+              list={AI_FILTERS}
+              setting={aiFilter}
+              subtitle={(name) => tr("Now: {0}. Applies to Home, search, Explore, related videos and channels; subscribed channels are not affected. Each video is checked once with YouTube for its AI label. The AI channel lists come from KillSlop (killslop.app, CC BY-SA 4.0) and AiSList (CC BY-NC 4.0) and are downloaded daily", name)}
+            />
+          ),
         },
         {
           title: tr("Block controversial religious groups"),

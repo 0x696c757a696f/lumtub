@@ -436,6 +436,13 @@ export const feedShorts = signal<string>("reduce");
 /** How much "For you" shows vertical videos; Don't recommend also takes
  * them out of Explore, told by their thumbnails. */
 export const feedVertical = signal<string>("reduce");
+/** How far the AI filter goes (`AiFilterMode`). */
+export const AI_FILTERS = [
+  { id: "off", name: "Close" },
+  { id: "labeled", name: "Hide videos YouTube labels as made with AI" },
+  { id: "labeledAndList", name: "Also hide known AI content-farm channels" },
+] as const;
+export const aiFilter = signal<string>("off");
 /** Whether "For you" is gathered again at launch and once it is half an
  * hour old (`homeAutoRefresh`). */
 export const homeAutoRefresh = signal(true);
@@ -580,6 +587,7 @@ interface Kept {
   feedSource?: string;
   feedShorts?: string;
   feedVertical?: string;
+  aiFilter?: string;
   homeAutoRefresh?: boolean;
   homeShowContinue?: boolean;
   homeShowRecent?: boolean;
@@ -692,6 +700,7 @@ function keptNow(): Kept {
     feedSource: feedSource(),
     feedShorts: feedShorts(),
     feedVertical: feedVertical(),
+    aiFilter: aiFilter(),
     homeAutoRefresh: homeAutoRefresh(),
     homeShowContinue: homeContinue(),
     homeShowRecent: homeRecent(),
@@ -790,6 +799,7 @@ function applyKept(kept: Kept): void {
     [feedSource, FEED_SOURCES, kept.feedSource],
     [feedShorts, FEED_LEVELS, kept.feedShorts],
     [feedVertical, FEED_LEVELS, kept.feedVertical],
+    [aiFilter, AI_FILTERS, kept.aiFilter],
   ] as const) {
     if (ids(list).includes(value ?? "")) setting.set(value!);
   }

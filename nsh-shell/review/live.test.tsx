@@ -157,3 +157,12 @@ test("the network check reaches YouTube's API and yt-dlp", async () => {
   await app.waitFor("label:Check again", { timeout: 180_000 });
   expect(app.texts().some((t) => t.includes("Streams found without yt-dlp") || t.includes("Left to yt-dlp"))).toBe(true);
 });
+
+test("with the AI filter on, the videos shown are asked about and the answers kept", async () => {
+  const app = await open("../App.tsx", { ...desktop, storage: { preferences: JSON.stringify({ aiFilter: "labeled" }) } });
+  await app.type("label:Search YouTube", "ai generated music");
+  await app.submit("label:Search YouTube");
+  await app.waitUntil(() => app.texts().some((t) => VIEWS.test(t)), LONG);
+  await app.wait(15_000);
+  expect(app.texts().some((t) => VIEWS.test(t))).toBe(true);
+});

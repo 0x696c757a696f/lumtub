@@ -3,6 +3,7 @@
 //! (`lumtub_core`), the skins as themes, and the libmpv player as a native
 //! component. `App.tsx` imports it as `lumtub-native`.
 
+mod ai_filter;
 mod audio_output;
 mod bench;
 mod block_lists;
@@ -69,6 +70,7 @@ mod ytdlp;
 
 use nsh_core::prelude::*;
 
+pub use crate::ai_filter::AiFilter;
 pub use crate::audio_output::AudioOutput;
 pub use crate::bench::Bench;
 pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
@@ -120,6 +122,7 @@ fn native(registry: &mut Registry) {
         .module::<Playback>()
         .module::<Filters>()
         .module::<BlockLists>()
+        .module::<AiFilter>()
         .module::<Formats>()
         .module::<GraphicsCard>()
         .module::<Extras>()

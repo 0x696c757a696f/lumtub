@@ -42,12 +42,14 @@ fn rules() -> &'static RwLock<Rules> {
 pub(crate) fn keep(video: &VideoSummary) -> bool {
     allowed(&rules().read().expect("lock poisoned by a panic"), video)
         && !crate::block_lists::blocks(video)
+        && !crate::ai_filter::hides(video)
 }
 
 /// [keep] for a search for [query]: a search for a channel's exact name
 /// (letter case included) still finds it and its videos.
 pub(crate) fn keep_searched(video: &VideoSummary, query: &str) -> bool {
     allowed(&rules().read().expect("lock poisoned by a panic"), video)
+        && !crate::ai_filter::hides(video)
         && (!crate::block_lists::blocks(video) || {
             let typed = query.trim();
             !typed.is_empty() && typed == video.channel.trim()

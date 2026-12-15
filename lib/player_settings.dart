@@ -257,7 +257,7 @@ enum VideoSync {
 /// desktop OpenGL or a Vulkan renderer. Elsewhere mpv would skip the
 /// decoder and fall back to software decoding. Only the decoders the
 /// lumtub-media-builds libmpv of each system has are listed (no CUDA
-/// `cuvid` decoders anywhere, no Vulkan decoding on Linux).
+/// `cuvid` decoders anywhere).
 List<(String, String)> get hwdecChoices => hwdecChoicesFor(Platform.operatingSystem, Abi.current());
 
 /// The decoders offered on [os]: only those mpv can use there, and with
@@ -275,7 +275,7 @@ List<(String, String)> hwdecChoicesFor(String os, Abi abi, {String adapter = ''}
 /// our renderer or libmpv; a saved list keeps the rest in order.
 const _retiredHwdec = {
   'windows': {'d3d12va', 'nvdec', 'cuda', 'cuda-copy', 'vulkan', 'amf', 'qsv'},
-  'linux': {'cuda', 'cuda-copy', 'vulkan', 'vulkan-copy'},
+  'linux': {'cuda', 'cuda-copy', 'vulkan'},
 };
 
 /// The saved decoder list [raw] without the decoders [_retiredHwdec] names
@@ -358,6 +358,7 @@ final _linuxHwdec = <(String, String)>[
   ('vaapi-copy', tr('VA-API (copy-back)')),
   ('nvdec', tr('NVDEC (NVIDIA only, zero-copy)')),
   ('nvdec-copy', tr('NVDEC (NVIDIA only, copy-back)')),
+  ('vulkan-copy', tr('Vulkan (experimental, copy-back)')),
 ];
 
 final _windowsHwdec = <(String, String)>[

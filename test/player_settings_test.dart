@@ -242,7 +242,8 @@ vo=gpu-next
     expect(PlayerSettings.fromJson({'hwdec': 'no'}).hwdec, 'no');
     // Decoders no longer offered here leave the rest of a saved list.
     if (Platform.isLinux) {
-      expect(PlayerSettings.fromJson({'hwdec': 'vaapi,vulkan,cuda'}).hwdec, 'vaapi');
+      expect(PlayerSettings.fromJson({'hwdec': 'vaapi,vulkan,cuda,vulkan-copy'}).hwdec,
+          'vaapi,vulkan-copy');
       expect(PlayerSettings.fromJson({'hwdec': 'vulkan'}).hwdec, 'auto-safe');
     }
     if (Platform.isWindows) {
@@ -268,7 +269,8 @@ vo=gpu-next
     for (final name in ['d3d12va', 'nvdec', 'cuda', 'vulkan', 'amf', 'qsv']) {
       expect(names('windows', Abi.windowsX64), isNot(contains(name)));
     }
-    expect(names('linux', Abi.linuxX64), allOf(contains('vaapi'), isNot(contains('vulkan'))));
+    expect(names('linux', Abi.linuxX64),
+        allOf(containsAll(['vaapi', 'vulkan-copy']), isNot(contains('vulkan'))));
     // With the graphics card known, only its maker's decoders.
     List<String> on(String adapter) => [
           for (final (name, _) in hwdecChoicesFor('windows', Abi.windowsX64, adapter: adapter)) name

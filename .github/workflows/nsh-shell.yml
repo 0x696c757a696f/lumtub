@@ -44,6 +44,12 @@ jobs:
         with:
           workspaces: nsh-shell/ext/lumtub-native -> target
 
+      # lumtub-native links NSH's GTK 4 backend on Linux (its player).
+      - name: GTK 4
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev
+
       - name: Tests (lumtub-native)
         working-directory: nsh-shell/ext/lumtub-native
         run: cargo test --locked
@@ -52,7 +58,6 @@ jobs:
       # made with Ubuntu's own ffmpeg.
       - name: Test video
         run: |
-          sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=30 -f lavfi -i sine=frequency=440 \
             -t 75 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -shortest "$RUNNER_TEMP/test.mp4"

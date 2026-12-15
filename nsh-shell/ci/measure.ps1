@@ -1,7 +1,7 @@
 # Measures the NSH shell against the Flutter app on the same Windows
 # machine, the same way for both: time until the main window shows, memory
 # when idle, and memory and CPU while playing the same local video with the
-# same libmpv. Writes the numbers as JSON to -Out and a table to the job's
+# libmpv each ships (NSH: the slim build). Writes the numbers as JSON to -Out and a table to the job's
 # summary.
 param(
     [Parameter(Mandatory)] [string] $NshExe,

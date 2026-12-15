@@ -33,6 +33,7 @@ import {
   secondLanguage,
   secondScale,
   subtitleLanguage,
+  sponsorNotice,
   subtitleLook,
   picture,
   audioDelayMs,
@@ -715,6 +716,7 @@ function Playing(props: {
             else showBars();
           }}
           onSkipped={(e) => {
+            if (!sponsorNotice()) return;
             const name = SPONSOR_CATEGORIES.find((c) => c.id === e.category)?.name;
             skipped.set(tr("Skipped {0}", name ? tr(name) : e.category));
             if (skippedTimer) clearTimeout(skippedTimer);

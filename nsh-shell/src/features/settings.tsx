@@ -117,6 +117,8 @@ import {
   deArrowThumbnails,
   SPONSOR_CATEGORIES,
   sponsorBlock,
+  sponsorCut,
+  sponsorNotice,
   sponsorCategories,
   secondLanguage,
   secondScale,
@@ -851,6 +853,14 @@ function entries(id: string): Entry[] {
                 onChange={(on) => useSwitch(sponsorBlock, on)}
               />
               <If when={sponsorBlock()}>
+                <SwitchRow icon="bell" title={tr("Show a notice when skipping")} checked={sponsorNotice()} onChange={(on) => useSwitch(sponsorNotice, on)} />
+                <SwitchRow
+                  icon="scissors"
+                  title={tr("Cut them out of downloads")}
+                  subtitle={tr("Downloaded videos leave these segments out, cut at keyframes without encoding again")}
+                  checked={sponsorCut()}
+                  onChange={(on) => useSwitch(sponsorCut, on)}
+                />
                 <Each of={[...SPONSOR_CATEGORIES]} key={(c: (typeof SPONSOR_CATEGORIES)[number]) => c.id}>
                   {(category) => (
                     <View style={{ paddingLeft: 40 }}>

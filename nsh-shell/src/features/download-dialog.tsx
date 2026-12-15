@@ -1,10 +1,11 @@
-import { computed, type JSX, resource, Scroll, signal, Text, untracked, View } from "nsh";
-import { DownloadFormats, Downloads, Languages, type ContainerChoice, type DownloadChoices, type Subtitle, type VideoSummary } from "lumtub-native";
+import { computed, effect, type JSX, resource, Scroll, signal, Text, untracked, View } from "nsh";
+import { DownloadFormats, Downloads, Languages, type ContainerChoice, type DownloadChoices, type Subtitle, type SubtitleOffer, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
-import { subtitleLanguage } from "../app/preferences";
+import { secondLanguage, sponsorBlock, sponsorCategories, sponsorCut, subtitleLanguage, subtitlesOn } from "../app/preferences";
 import { say } from "../app/say";
 import { MenuItem } from "nsh/base";
-import { Button, Chips, Icon, MENU_ITEM, Modal, Spinner, space, type } from "../ui";
+import { Button, Chips, Choice, Icon, MENU_ITEM, Modal, Spinner, space, type } from "../ui";
+import { SwitchRow } from "./settings";
 import { download, formatBytes, QUALITIES, recordLive } from "./downloads";
 
 /** The codecs' names (`VideoCodec.label`). */
@@ -47,6 +48,17 @@ const subtitlesOf = signal<{ video: VideoSummary; subtitles: Subtitle[] } | null
 /** The download dialog, and the subtitle one, while asked for; the app
  * holds one. */
 export function DownloadDialogHost() {
+  effect(() =>
+    Downloads.setOptions(
+      wantedSubtitles(),
+      subtitlesOn(),
+      sponsorBlock() ? sponsorCategories() : [],
+      sponsorCut(),
+      language(),
+      tr("{0} (auto-generated)"),
+      tr("{0} (auto-translated)"),
+    ),
+  );
   return (
     <>
       <If when={asked()}>{(video) => <DownloadDialog video={video()} onClose={() => asked.set(null)} />}</If>
@@ -57,6 +69,32 @@ export function DownloadDialogHost() {
 
 /** The subtitle language asked for, the interface's when it follows it. */
 const wantedSubtitles = () => (subtitleLanguage() === "interface" ? language() : subtitleLanguage());
+
+/** The languages the dialog offers first: the first subtitle's, then the
+ * second's (`downloadSubtitleLanguages`). */
+function subtitleWants(): string[] {
+  const second = secondLanguage() === "interface" ? language() : secondLanguage();
+  const wants = [wantedSubtitles()];
+  if (second && second !== "original" && second !== wants[0]) wants.push(second);
+  return wants;
+}
+
+/** What [s] is listed as, such as `German (auto-translated)`
+ * (`SubtitleChoices.labelOf`), its language named [name]. */
+function subtitleLabel(s: Subtitle, name: string | undefined): string {
+  const named = name || s.name || s.language;
+  if (s.kind === "automatic") return tr("{0} (auto-generated)", named);
+  if (s.kind === "translated") return tr("{0} (auto-translated)", named);
+  return named;
+}
+
+/** The names of [list]'s languages in the interface language. */
+function namesOf(list: () => Subtitle[]) {
+  return resource(
+    () => `${language()} ${list().map((s) => s.language).join(",")}`,
+    async () => Languages.names(language(), list().map((s) => s.language)),
+  );
+}
 
 /** Runs [save] and says where the file went, with a button to show it
  * (`_saveExtra`). */
@@ -145,6 +183,7 @@ function DownloadDialog(props: { video: VideoSummary; onClose: () => void }) {
   const container = signal(remembered.container);
   const note = signal("");
   const id = props.video.id;
+  const subtitles = useSubtitlePicks(id);
 
   void DownloadFormats.read(id).then(
     () => {
@@ -156,6 +195,7 @@ function DownloadDialog(props: { video: VideoSummary; onClose: () => void }) {
         codecChosen.set(false);
       }
       read.set(true);
+      subtitles.load();
       checkContainer();
     },
     (e: unknown) => failure.set(trMessage(e)),
@@ -182,7 +222,7 @@ function DownloadDialog(props: { video: VideoSummary; onClose: () => void }) {
   function start() {
     const c = untracked(choices);
     if (!c?.ready) return;
-    const added = Downloads.addChosen(id, props.video.title, props.video.channel, codec(), wantedHeight(), container());
+    const added = Downloads.addChosen(id, props.video.title, props.video.channel, codec(), wantedHeight(), container(), subtitles.json());
     say(added ? tr("Added to downloads") : tr("Already in the download list"));
     props.onClose();
   }
@@ -191,11 +231,13 @@ function DownloadDialog(props: { video: VideoSummary; onClose: () => void }) {
     const c = choices();
     if (!c?.ready) return "";
     const parts = c.codec
-      ? [CODEC_LABELS[c.codec] ?? c.codec, c.label ?? "", container() === "auto" ? tr("Automatic container ({0})", containerLabel(c.container ?? "mkv")) : containerLabel(c.container ?? "mkv")]
+      ? [CODEC_LABELS[c.codec] ?? c.codec, c.label ?? "", container() === "auto" ? tr("Automatic container ({0})", containerLabel(shownContainer(c))) : containerLabel(shownContainer(c))]
       : [tr("Audio only")];
     if (c.size != null) parts.push(tr("about {0}", formatBytes(c.size)));
     return tr("Current selection: {0}", parts.join(" · "));
   };
+  /** WebM cannot hold subtitles, so with any the video is saved as MKV. */
+  const shownContainer = (c: DownloadChoices) => (c.container === "webm" && subtitles.any() ? "mkv" : (c.container ?? "mkv"));
   const codecs = () => [
     ...(ofCodec()?.hasVideo ? ["auto"] : []),
     ...(ofCodec()?.codecs ?? []),
@@ -290,6 +332,9 @@ function DownloadDialog(props: { video: VideoSummary; onClose: () => void }) {
                 </If>
               </Section>
             </If>
+            <If when={codec() !== "audio"}>
+              <SubtitleSection picks={subtitles} webm={choices()?.container === "webm"} />
+            </If>
             <If when={summary()}>
               <Text role="status" class="text-foreground" style={{ fontSize: type.body, fontWeight: "600" }}>
                 {summary()}
@@ -299,6 +344,143 @@ function DownloadDialog(props: { video: VideoSummary; onClose: () => void }) {
         </View>
       </Scroll>
     </Modal>
+  );
+}
+
+/** The dialog's subtitle picks (`_tracks`, `_bilingual`, `_top`,
+ * `_bottom`, `_srt`), read once the video's streams are. */
+function useSubtitlePicks(id: string) {
+  const offer = signal<SubtitleOffer | null>(null);
+  const offered = signal<Subtitle[]>([]);
+  const tracks = signal<number[]>([]);
+  const bilingual = signal(false);
+  const top = signal<number | null>(null);
+  const bottom = signal<number | null>(null);
+  const srt = signal(false);
+  const wants = subtitleWants();
+  const bottomFor = (at: number | null) =>
+    DownloadFormats.bottomLine(
+      untracked(offered).map((o) => o.language),
+      untracked(offered).map((o) => o.kind),
+      at ?? -1,
+      wants,
+    ) ?? null;
+  const picks = {
+    offer,
+    offered,
+    tracks,
+    bilingual,
+    top,
+    bottom,
+    srt,
+    load() {
+      const first = DownloadFormats.subtitleOffer(id, wants) ?? null;
+      offer.set(first);
+      if (!first) return;
+      offered.set(first.offered);
+      tracks.set(first.tracks);
+      bilingual.set(first.bilingual);
+      top.set(first.top ?? null);
+      bottom.set(first.bottom ?? null);
+      srt.set(first.srt);
+    },
+    toggle(i: number) {
+      tracks.set(tracks().includes(i) ? tracks().filter((t) => t !== i) : [...tracks(), i]);
+    },
+    /** Adds YouTube's translation [s], put inside. */
+    translate(s: Subtitle) {
+      offered.set([...offered(), s]);
+      tracks.set([...tracks(), offered().length - 1]);
+    },
+    pickTop(i: number) {
+      top.set(i);
+      if (bottom() === i) bottom.set(bottomFor(i));
+    },
+    pickBottom(i: number) {
+      bottom.set(i);
+      if (top() === i) top.set(bottomFor(i));
+    },
+    any: () => tracks().length > 0 || (bilingual() && top() != null && bottom() != null && top() !== bottom()),
+    /** What goes inside the file, as `DownloadSubtitles.toJson`; empty
+     * when nothing was offered. */
+    json(): string {
+      const list = untracked(offered);
+      if (!untracked(offer) || list.length === 0) return "";
+      const pick = (i: number) => [list[i].language, list[i].kind];
+      const pair = untracked(bilingual) && untracked(top) != null && untracked(bottom) != null && untracked(top) !== untracked(bottom);
+      return JSON.stringify({
+        tracks: list.map((_, i) => i).filter((i) => untracked(tracks).includes(i)).map(pick),
+        ...(pair ? { bilingual: [pick(untracked(top)!), pick(untracked(bottom)!)] } : {}),
+        ...(untracked(srt) ? { srt: true } : {}),
+      });
+    },
+  };
+  return picks;
+}
+
+/** The subtitles put inside the video: tracks to switch between, a
+ * bilingual track, and the file type of the copies kept beside it
+ * (`_subtitleSection`). */
+function SubtitleSection(props: { picks: ReturnType<typeof useSubtitlePicks>; webm: boolean }) {
+  const p = props.picks;
+  const names = namesOf(p.offered);
+  const label = (i: number) => subtitleLabel(p.offered()[i], names()?.[i]);
+  const translatable = () => (p.offer()?.translatable ?? []).filter((t) => !p.offered().some((o) => o.language === t.language));
+  const translatableNames = namesOf(translatable);
+  const items = () => p.offered().map((_, i) => ({ value: String(i), title: label(i) }));
+  const pairMenu = (title: string, value: number | null, onPick: (i: number) => void) => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+      <Text class="text-foreground" style={{ fontSize: type.body, width: 72 }}>
+        {title}
+      </Text>
+      <Choice label={title} items={items()} value={value == null ? "" : String(value)} onChange={(v) => onPick(Number(v))} />
+    </View>
+  );
+  return (
+    <If
+      when={p.offered().length > 0}
+      else={
+        <Section title={tr("Subtitles")}>
+          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+            {p.offer() ? tr("This video has no subtitles") : tr("Couldn't read the subtitle list")}
+          </Text>
+        </Section>
+      }
+    >
+      <>
+        <Section title={tr("Subtitles inside the video")}>
+          <Chips items={p.offered().map((_, i) => i)} label={label} selected={(i) => p.tracks().includes(i)} onPick={(i) => p.toggle(i)} />
+          <If when={translatable().length > 0}>
+            <Choice
+              label={tr("Translate into…")}
+              items={translatable().map((t, i) => ({ value: String(i), title: translatableNames()?.[i] || t.name || t.language }))}
+              value=""
+              onChange={(v) => p.translate(translatable()[Number(v)])}
+            />
+          </If>
+        </Section>
+        <SwitchRow
+          icon="translate"
+          title={tr("Bilingual subtitles")}
+          subtitle={tr("One more track with two lines: the top language over the bottom one")}
+          checked={p.bilingual()}
+          disabled={p.offered().length < 2}
+          onChange={(on) => p.bilingual.set(on)}
+        />
+        <If when={p.bilingual()}>
+          {pairMenu(tr("Top line"), p.top(), (i) => p.pickTop(i))}
+          {pairMenu(tr("Bottom line"), p.bottom(), (i) => p.pickBottom(i))}
+        </If>
+        <If when={p.any()}>
+          <SwitchRow icon="fileText" title={tr("Save the subtitle files beside the video as SRT")} checked={p.srt()} onChange={(on) => p.srt.set(on)} />
+          <If when={props.webm}>
+            <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+              {tr("WebM cannot hold subtitles, so the video is saved as MKV")}
+            </Text>
+          </If>
+        </If>
+      </>
+    </If>
   );
 }
 

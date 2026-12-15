@@ -10,6 +10,7 @@ mod channel_order;
 mod comments;
 mod details;
 mod download_choice;
+mod download_extras;
 mod downloads;
 mod extras;
 mod filters;

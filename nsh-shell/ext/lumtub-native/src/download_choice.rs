@@ -13,6 +13,7 @@ use lumtub_core::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
+use crate::download_extras::{self, SubtitleOffer};
 use crate::search::is_video_id;
 use crate::stream::Subtitle;
 use crate::subtitles::{Kind, Track};
@@ -342,34 +343,78 @@ impl DownloadFormats {
         written(path, text.into_bytes()).await
     }
 
+    /// The subtitles the dialog offers to put inside video [id], read
+    /// before, with the first picks: last time's, else in the first of
+    /// [wants] (the first and second subtitle languages).
+    pub fn subtitle_offer(id: String, wants: Vec<String>) -> Option<SubtitleOffer> {
+        let read = read_of(&id)?;
+        let remembered = crate::downloads::remembered("subtitles");
+        Some(download_extras::offer(
+            &read.subtitles,
+            &wants,
+            remembered.as_ref(),
+        ))
+    }
+
+    /// The bottom line of a bilingual track under subtitle [top] of those
+    /// offered ([languages], [kinds]) (`_bottomFor`).
+    pub fn bottom_line(
+        languages: Vec<String>,
+        kinds: Vec<String>,
+        top: f64,
+        wants: Vec<String>,
+    ) -> Option<f64> {
+        let offered: Vec<Subtitle> = languages
+            .into_iter()
+            .zip(kinds)
+            .map(|(language, kind)| Subtitle {
+                language,
+                name: String::new(),
+                kind,
+            })
+            .collect();
+        let top = (top >= 0.0 && (top as usize) < offered.len()).then_some(top as usize);
+        download_extras::bottom_for(&offered, top, &wants).map(|i| i as f64)
+    }
+
     /// Saves video [id]'s largest cover beside the downloads, named after
     /// its [title]; the file's path (`saveCover`).
     pub async fn save_cover(id: String, title: String) -> Result<String, String> {
-        if !is_video_id(&id) {
-            return Err(message("That is not a YouTube video.", &[]));
-        }
-        let mut reached = false;
-        for name in ["maxresdefault", "sddefault", "hqdefault"] {
-            let Some(bytes) = fetched(&format!("https://i.ytimg.com/vi/{id}/{name}.jpg")).await
-            else {
-                continue;
-            };
-            reached = true;
-            // YouTube answers a missing size with a small placeholder.
-            if bytes.len() < MIN_COVER {
-                continue;
-            }
-            return written(download_path(&title, &id, ".jpg"), bytes).await;
-        }
-        Err(if reached {
-            message("This video has no cover image", &[])
-        } else {
-            message(
-                "Couldn't download the cover; check the network or proxy",
-                &[],
-            )
-        })
+        let bytes = cover_bytes(&id).await?;
+        written(download_path(&title, &id, ".jpg"), bytes).await
     }
+}
+
+/// Video [id]'s largest cover (`_coverBytes`).
+pub(crate) async fn cover_bytes(id: &str) -> Result<Vec<u8>, String> {
+    if !is_video_id(id) {
+        return Err(message("That is not a YouTube video.", &[]));
+    }
+    let mut reached = false;
+    for name in ["maxresdefault", "sddefault", "hqdefault"] {
+        let Some(bytes) = fetched(&format!("https://i.ytimg.com/vi/{id}/{name}.jpg")).await else {
+            continue;
+        };
+        reached = true;
+        // YouTube answers a missing size with a small placeholder.
+        if bytes.len() < MIN_COVER {
+            continue;
+        }
+        return Ok(bytes);
+    }
+    Err(if reached {
+        message("This video has no cover image", &[])
+    } else {
+        message(
+            "Couldn't download the cover; check the network or proxy",
+            &[],
+        )
+    })
+}
+
+/// The subtitles of video [id] read before.
+pub(crate) fn tracks(id: &str) -> Vec<Track> {
+    read_of(id).map(|r| r.subtitles.clone()).unwrap_or_default()
 }
 
 /// Smaller answers are YouTube's placeholder for a missing size.
@@ -408,7 +453,7 @@ fn offered(id: &str, want: &str) -> Vec<Track> {
 }
 
 /// [url]'s body, none when it cannot be fetched.
-async fn fetched(url: &str) -> Option<Vec<u8>> {
+pub(crate) async fn fetched(url: &str) -> Option<Vec<u8>> {
     let url = url.to_owned();
     http::runtime()
         .spawn(async move {

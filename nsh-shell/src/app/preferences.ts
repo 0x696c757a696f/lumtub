@@ -315,6 +315,10 @@ export const SPONSOR_CATEGORIES = [
 const SPONSOR_IDS: readonly string[] = SPONSOR_CATEGORIES.map((c) => c.id);
 /** SponsorBlock skips the parts its users marked; off by default. */
 export const sponsorBlock = signal(false);
+/** Says what was skipped, over the picture. */
+export const sponsorNotice = signal(true);
+/** Downloads leave the segments out. */
+export const sponsorCut = signal(false);
 export const sponsorCategories = signal<string[]>(["sponsor", "selfpromo", "interaction"]);
 /** Return YouTube Dislike's estimate shows on the watch page; off by
  * default, as it is sent the video's id. */
@@ -450,6 +454,8 @@ interface Kept {
   showRelated?: boolean;
   focusHideComments?: boolean;
   sponsorBlock?: boolean;
+  sponsorNotice?: boolean;
+  sponsorCut?: boolean;
   sponsorCategories?: unknown;
   returnDislike?: boolean;
 }
@@ -534,6 +540,8 @@ function save(): void {
     showRelated: showRelated(),
     focusHideComments: !showComments(),
     sponsorBlock: sponsorBlock(),
+    sponsorNotice: sponsorNotice(),
+    sponsorCut: sponsorCut(),
     sponsorCategories: sponsorCategories(),
     returnDislike: showDislikes(),
   };
@@ -637,6 +645,8 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.showRelated === "boolean") showRelated.set(kept.showRelated);
   if (typeof kept.focusHideComments === "boolean") showComments.set(!kept.focusHideComments);
   if (typeof kept.sponsorBlock === "boolean") sponsorBlock.set(kept.sponsorBlock);
+  if (typeof kept.sponsorNotice === "boolean") sponsorNotice.set(kept.sponsorNotice);
+  if (typeof kept.sponsorCut === "boolean") sponsorCut.set(kept.sponsorCut);
   if (Array.isArray(kept.sponsorCategories)) {
     sponsorCategories.set(kept.sponsorCategories.filter((c): c is string => typeof c === "string" && SPONSOR_IDS.includes(c)));
   }

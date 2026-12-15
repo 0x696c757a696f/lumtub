@@ -21,7 +21,7 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 
 use crate::search::is_video_id;
 use crate::youtube::{message, plain};
-use crate::{download_choice, proxy, recording, ytdlp};
+use crate::{download_choice, download_extras, proxy, recording, ytdlp};
 
 /// Lives recorded at once (`DownloadManager.maxRecordings`).
 const MAX_RECORDINGS: usize = 3;
@@ -117,14 +117,6 @@ impl Task {
             Some(value) => self.saved.insert(key.to_owned(), json!(value)),
             None => self.saved.remove(key),
         };
-    }
-
-    /// Whether this app can run it: no subtitles to put inside.
-    fn runnable(&self) -> bool {
-        self.saved
-            .get("selection")
-            .and_then(|s| s.get("subtitles"))
-            .is_none()
     }
 
     /// Whether it records a live.
@@ -315,7 +307,7 @@ fn pump(state: &mut State) {
     let mut free = state.concurrent.saturating_sub(running(false));
     let mut free_live = MAX_RECORDINGS.saturating_sub(running(true));
     for task in &mut state.tasks {
-        if task.status() != "queued" || task.stop.is_some() || !task.runnable() {
+        if task.status() != "queued" || task.stop.is_some() {
             continue;
         }
         let room = if task.live() {
@@ -490,6 +482,7 @@ fn arguments(
     (format, joins): (String, bool),
     directory: &str,
     tools: &ytdlp::Tools,
+    subtitles: Vec<String>,
 ) -> Vec<String> {
     let mut args: Vec<String> = [
         "--no-warnings",
@@ -518,7 +511,9 @@ fn arguments(
     args.extend(["--paths".into(), directory.to_owned(), "-o".into()]);
     args.push(if joins { JOINED_PART } else { SINGLE }.to_owned());
     if joins {
+        // One sidecar and one set of subtitles for the joined file.
         args.extend(["-o".into(), format!("infojson:{SINGLE}")]);
+        args.extend(["-o".into(), format!("subtitle:{SINGLE}")]);
     }
     args.extend([
         "--progress-template".into(),
@@ -530,9 +525,9 @@ fn arguments(
         format,
         "--fixup".into(),
         "never".into(),
-        "--".into(),
-        format!("https://www.youtube.com/watch?v={id}"),
     ]);
+    args.extend(subtitles);
+    args.extend(["--".into(), format!("https://www.youtube.com/watch?v={id}")]);
     args
 }
 
@@ -564,6 +559,15 @@ async fn run(id: &str, saved: &Map<String, Value>, stop: &AtomicBool) -> Result<
         .and_then(chosen)
         .unwrap_or_else(|| format(quality));
     let joins = picked.1;
+    let audio = quality == "audio"
+        || selection
+            .and_then(|s| s.get("audioOnly"))
+            .and_then(Value::as_bool)
+            == Some(true);
+    let subtitle_args = download_extras::subtitle_arguments(
+        audio,
+        selection.and_then(|s| s.get("subtitles")).is_some(),
+    );
     let container = selection
         .and_then(|s| s.get("container"))
         .and_then(Value::as_str)
@@ -571,7 +575,7 @@ async fn run(id: &str, saved: &Map<String, Value>, stop: &AtomicBool) -> Result<
         .to_owned();
     let mut command = tools.command(route.ytdlp.as_deref());
     command
-        .args(arguments(id, picked, directory, &tools))
+        .args(arguments(id, picked, directory, &tools, subtitle_args))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -647,29 +651,12 @@ async fn run(id: &str, saved: &Map<String, Value>, stop: &AtomicBool) -> Result<
     if !status.success() {
         return Err(ytdlp::reason(&errors));
     }
-    match files.as_slice() {
-        [single] if !joins => Ok(single.clone()),
-        [video, audio, ..] => {
-            let (video, audio) = (video.clone(), audio.clone());
-            let stem = stem(&video).unwrap_or(&video).to_owned();
-            let joined = tokio::task::spawn_blocking(move || {
-                let joined =
-                    lumtub_core::join::join(&video, &audio, &stem, &container, &Default::default());
-                if joined.is_ok() {
-                    let _ = std::fs::remove_file(&video);
-                    let _ = std::fs::remove_file(&audio);
-                }
-                joined
-            })
-            .await
-            .map_err(|_| "The files could not be joined.".to_owned())?;
-            joined
-                .map(|j| j.path)
-                .map_err(|e| format!("The files could not be joined: {e}"))
-        }
-        [single] => Ok(single.clone()),
-        [] => Err("yt-dlp saved no file.".to_owned()),
-    }
+    let title = saved
+        .get("item")
+        .and_then(|i| i.get("title"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    download_extras::finish(id, title, selection, files, joins, &container, stem).await
 }
 
 /// Stops [task]'s run, if any.
@@ -721,13 +708,32 @@ impl Downloads {
         codec: String,
         height: Option<f64>,
         container: String,
+        subtitles: String,
     ) -> bool {
-        let Some(selection) = download_choice::plan_of(&id, &codec, height, &container)
+        let Some(mut selection) = download_choice::plan_of(&id, &codec, height, &container)
             .as_ref()
             .and_then(download_choice::selection_json)
         else {
             return false;
         };
+        let subtitles = serde_json::from_str::<Value>(&subtitles)
+            .ok()
+            .filter(Value::is_object);
+        if let (Some(subtitles), Some(locked)) = (&subtitles, selection.as_object_mut())
+            && locked.get("audioOnly").and_then(Value::as_bool) != Some(true)
+        {
+            let any = ["tracks", "bilingual"].iter().any(|k| {
+                subtitles
+                    .get(k)
+                    .and_then(Value::as_array)
+                    .is_some_and(|a| !a.is_empty())
+            });
+            // WebM cannot hold subtitles, so the video is saved as MKV.
+            if any && locked.get("container").and_then(Value::as_str) == Some("webm") {
+                locked.insert("container".into(), json!("mkv"));
+            }
+            locked.insert("subtitles".into(), subtitles.clone());
+        }
         {
             let mut state = state().lock().expect("lock poisoned by a panic");
             load(&mut state);
@@ -739,6 +745,9 @@ impl Downloads {
                 .unwrap_or_default();
             defaults.insert("codec".into(), json!(codec));
             defaults.insert("container".into(), json!(container));
+            if let Some(subtitles) = subtitles {
+                defaults.insert("subtitles".into(), subtitles);
+            }
             match height.filter(|h| h.is_finite() && *h > 0.0) {
                 Some(h) => defaults.insert("height".into(), json!(h as u64)),
                 None => defaults.remove("height"),
@@ -763,6 +772,33 @@ impl Downloads {
         let stem = Path::new(&directory).join(recording::stem_name(&title, &id, local_ms));
         let live = json!({"live_status": "is_live", "file": stem.to_string_lossy()});
         queue(&id, &title, &channel, "best", Some(live))
+    }
+
+    /// What the settings ask of downloads: subtitles in [subtitle_language]
+    /// (none when empty) saved beside, automatic captions too when
+    /// [auto_subtitles]; SponsorBlock's [sponsor] categories (empty while
+    /// it is off) cut out when [cut]; tracks named in interface language
+    /// [ui] with [automatic] and [translated] (`{0} (auto-generated)`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_options(
+        subtitle_language: String,
+        auto_subtitles: bool,
+        sponsor: Vec<String>,
+        cut: bool,
+        ui: String,
+        automatic: String,
+        translated: String,
+    ) {
+        download_extras::set_options(download_extras::Options {
+            sub_langs: (!subtitle_language.is_empty())
+                .then(|| download_extras::sub_langs(&subtitle_language)),
+            auto_subs: auto_subtitles,
+            sponsor,
+            cut,
+            ui,
+            automatic,
+            translated,
+        });
     }
 
     /// The download dialog's last choices.
@@ -846,6 +882,13 @@ impl Downloads {
         let target = file.filter(|f| Path::new(f).is_file());
         reveal(target.as_deref(), &folder)
     }
+}
+
+/// What the download dialog remembers under [key].
+pub(crate) fn remembered(key: &str) -> Option<Value> {
+    let mut state = state().lock().expect("lock poisoned by a panic");
+    load(&mut state);
+    state.rest.get("defaults")?.get(key).cloned()
 }
 
 /// Lists video [id] at [quality], as [selection] locked it when given, or

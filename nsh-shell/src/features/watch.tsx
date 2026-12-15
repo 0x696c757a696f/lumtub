@@ -27,6 +27,7 @@ import {
   picture,
   audioDelayMs,
   audioDevice,
+  skipSilence,
   subtitlesOn,
   volumeMax,
   volumeStep,
@@ -101,6 +102,7 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
   const title = () => ("video" in props.target ? props.target.video.title : (playable()?.title ?? ""));
   const channel = () => ("video" in props.target ? props.target.video.channel : "");
   const thumbnail = () => ("video" in props.target ? props.target.video.thumbnail : "");
+  const live = () => "video" in props.target && props.target.video.live;
   const wide = () => width() >= WIDE && playerLayout() === "normal";
   const upNext = (header?: JSX.Element) => (
     <WatchPanel
@@ -140,6 +142,7 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
                   title={title()}
                   channel={channel()}
                   thumbnail={thumbnail()}
+                  live={live()}
                   below={below()}
                   maxHeight={maxHeight()}
                   resume={resume()}
@@ -174,6 +177,8 @@ function Playing(props: {
   title: string;
   channel: string;
   thumbnail: string;
+  /** A livestream: silence is never skipped. */
+  live: boolean;
   below: JSX.Element;
   /** The quality chosen, 0 for Auto. */
   maxHeight: number;
@@ -343,6 +348,8 @@ function Playing(props: {
                 });
               }
               if (speed() !== 1) player?.command("speed", { value: speed() });
+              // Settings' Skip silence, never for a livestream.
+              if (skipSilence() && !props.live) player?.command("silence", { on: true });
               if (volume() !== 100) player?.command("volume", { value: volume() });
               if (playOrder() === "singleCycle") player?.command("loop", { on: true });
               if (subtitlesOn() && subtitle() < 0) {

@@ -30,6 +30,7 @@ mod proxy;
 #[cfg(any(windows, target_os = "linux"))]
 mod rendering;
 mod search;
+mod silence;
 mod skin_theme;
 mod skins;
 #[cfg(windows)]

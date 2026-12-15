@@ -75,6 +75,7 @@ import {
   useTuning,
   audioDevice,
   useAudioDevice,
+  skipSilence,
   useAdjustment,
   resetAdjustments,
   normalization,
@@ -555,6 +556,19 @@ function entries(id: string): Entry[] {
           title: tr("Volume normalization"),
           words: `${tr("loudnorm dynaudnorm af loudness")} ${tr("Custom audio filter")}`,
           row: () => <NormalizationRow />,
+        },
+        {
+          title: tr("Skip silence"),
+          words: tr("Silence skip silent pauses faster"),
+          row: () => (
+            <SwitchRow
+              icon="fastForward"
+              title={tr("Skip silence")}
+              subtitle={tr("Plays silent stretches of a video faster. Not used for livestreams; the speed menu may show 4X while it skips")}
+              checked={skipSilence()}
+              onChange={(on) => useSwitch(skipSilence, on)}
+            />
+          ),
         },
         {
           title: tr("Default audio quality"),

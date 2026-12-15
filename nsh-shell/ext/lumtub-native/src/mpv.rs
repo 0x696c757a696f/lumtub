@@ -21,6 +21,7 @@ pub(crate) const LIBRARY: &str = "libmpv-2.dll";
 pub(crate) const LIBRARY: &str = "libmpv.so.2";
 
 /// `mpv_format` values used here.
+pub(crate) const FORMAT_NONE: c_int = 0;
 pub(crate) const FORMAT_STRING: c_int = 1;
 pub(crate) const FORMAT_FLAG: c_int = 3;
 pub(crate) const FORMAT_INT64: c_int = 4;

@@ -57,6 +57,8 @@ const CACHE_WAIT: u64 = 4;
 const SEEKING: u64 = 5;
 const EOF: u64 = 6;
 const CACHE_TIME: u64 = 7;
+const SPEED: u64 = 8;
+const SILENCE: u64 = 9;
 
 /// Sends one of the component's events (any thread).
 pub(crate) type Emit = Arc<dyn Fn(&str, JsonValue) + Send + Sync>;
@@ -139,7 +141,12 @@ pub(crate) struct Running {
     emit: Emit,
     /// The playing video's SponsorBlock segments: start, end, category.
     skips: Skips,
+    /// Whether silence is skipped, and the viewer's own speed.
+    silence: Silence,
 }
+
+/// 跳过静音's state, shared with the event thread.
+type Silence = Arc<Mutex<crate::silence::Skipper>>;
 
 /// Parts of the playing video to skip, as the watch page hands them over.
 type Skips = Arc<Mutex<Vec<(f64, f64, String)>>>;
@@ -196,21 +203,25 @@ pub(crate) fn start(
     mpv.observe(SEEKING, "seeking", mpv::FORMAT_FLAG);
     mpv.observe(EOF, "eof-reached", mpv::FORMAT_FLAG);
     mpv.observe(CACHE_TIME, "demuxer-cache-time", mpv::FORMAT_DOUBLE);
+    mpv.observe(SPEED, "speed", mpv::FORMAT_DOUBLE);
+    mpv.observe(SILENCE, crate::silence::PROPERTY, mpv::FORMAT_NONE);
     let mpv = Arc::new(mpv);
     let lighten = measured.is_empty() && chosen.lightenable();
     let stop = Arc::new(AtomicBool::new(false));
     let generation = Arc::new(AtomicU64::new(0));
     let media: Media = Arc::new(Mutex::new(None));
     let skips: Skips = Arc::new(Mutex::new(Vec::new()));
+    let silence: Silence = Arc::default();
     let (done, finished) = mpsc::channel();
     let thread = {
-        let (mpv, stop, generation, media, emit, skips) = (
+        let (mpv, stop, generation, media, emit, skips, silence) = (
             Arc::clone(&mpv),
             Arc::clone(&stop),
             Arc::clone(&generation),
             Arc::clone(&media),
             Arc::clone(&emit),
             Arc::clone(&skips),
+            Arc::clone(&silence),
         );
         std::thread::Builder::new()
             .name("lumtub-mpv-events".into())
@@ -221,6 +232,7 @@ pub(crate) fn start(
                     Playing {
                         generation: &generation,
                         skips: &skips,
+                        silence: &silence,
                     },
                     &media,
                     &*emit,
@@ -240,6 +252,7 @@ pub(crate) fn start(
         media,
         emit,
         skips,
+        silence,
     })
 }
 
@@ -257,6 +270,15 @@ impl Running {
     pub(crate) fn play(&self, source: Option<u64>) {
         self.generation.fetch_add(1, Ordering::SeqCst);
         self.skips.lock().expect("lock poisoned by a panic").clear();
+        // A new video starts at the viewer's speed, not in silence.
+        if let Some(back) = self
+            .silence
+            .lock()
+            .expect("lock poisoned by a panic")
+            .disable()
+        {
+            self.mpv.set_property("speed", &format!("{back:.2}"));
+        }
         let Some(number) = source else {
             self.mpv.command(&["stop"]);
             self.state("idle", None);
@@ -287,6 +309,29 @@ impl Running {
             && !self.mpv.command(&["loadfile", video, "replace", &options])
         {
             self.state("error", Some("The video could not be opened."));
+        }
+    }
+
+    /// Plays silent stretches faster [on], or no longer.
+    fn skip_silence(&self, on: bool) {
+        let mut silence = self.silence.lock().expect("lock poisoned by a panic");
+        if self
+            .mpv
+            .string("af", 64 * 1024)
+            .is_some_and(|chain| chain.contains(&format!("@{}:", crate::silence::LABEL)))
+        {
+            self.mpv
+                .command(&["af", "remove", &format!("@{}", crate::silence::LABEL)]);
+        }
+        if let Some(back) = silence.disable() {
+            self.mpv.set_property("speed", &format!("{back:.2}"));
+        }
+        if on {
+            silence.enable(self.mpv.double("speed").unwrap_or(1.0));
+            if !self.mpv.command(&["af", "add", crate::silence::FILTER]) {
+                log::warn!("player: mpv refused the silence filter");
+                silence.disable();
+            }
         }
     }
 
@@ -355,6 +400,10 @@ impl Running {
                 }
             }
             "subtitle" => self.subtitle(number("source"), number("index")),
+            "silence" => {
+                let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
+                self.skip_silence(on);
+            }
             "tune" => {
                 for (name, value) in crate::tuning::tuning().live() {
                     self.mpv.set_property(name, &value);
@@ -490,6 +539,7 @@ impl Lightening {
 struct Playing<'a> {
     generation: &'a AtomicU64,
     skips: &'a Mutex<Vec<(f64, f64, String)>>,
+    silence: &'a Mutex<crate::silence::Skipper>,
 }
 
 /// Reads libmpv's events until told to stop, turning them into the
@@ -503,7 +553,11 @@ fn events(
     reconfigured: &(dyn Fn(&Mpv) + Send),
     lighten: bool,
 ) {
-    let Playing { generation, skips } = file;
+    let Playing {
+        generation,
+        skips,
+        silence,
+    } = file;
     let controls = || media.lock().expect("lock poisoned by a panic").clone();
     let mut seen = Seen::default();
     let mut light = Lightening {
@@ -563,6 +617,28 @@ fn events(
                         }
                     }
                     DURATION => seen.duration = number.unwrap_or(0.0),
+                    SPEED => {
+                        if let Some(rate) = number {
+                            silence
+                                .lock()
+                                .expect("lock poisoned by a panic")
+                                .observe_rate(rate);
+                        }
+                        continue;
+                    }
+                    SILENCE => {
+                        let said = mpv
+                            .string(crate::silence::PROPERTY, 4096)
+                            .unwrap_or_default();
+                        let rate = silence
+                            .lock()
+                            .expect("lock poisoned by a panic")
+                            .on_metadata(&said);
+                        if let Some(rate) = rate {
+                            mpv.set_property("speed", &format!("{rate:.2}"));
+                        }
+                        continue;
+                    }
                     CACHE_TIME => seen.buffered = number.unwrap_or(0.0),
                     _ => {}
                 }

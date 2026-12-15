@@ -257,6 +257,8 @@ export const PICTURE_KEYS = ["brightness", "contrast", "saturation", "gamma", "h
 /** How far each may go either way (`pictureLimit`). */
 export const PICTURE_LIMITS = [50, 100, 100, 100, 100] as const;
 export const picture = signal<number[]>(PICTURE_KEYS.map(() => 0));
+/** 跳过静音: silent stretches play at 4×; takes effect on the next video. */
+export const skipSilence = signal(false);
 /** The audio output device, mpv's `audio-device`; `auto` for the system's. */
 export const audioDevice = signal("auto");
 /** How far the sound is moved against the picture, in milliseconds. */
@@ -359,6 +361,7 @@ interface Kept {
   picture?: unknown;
   audioDelayMs?: number;
   audioDevice?: string;
+  skipSilence?: boolean;
   defaultVolume?: number;
   playOrder?: string;
   autoPlay?: boolean;
@@ -422,6 +425,7 @@ function save(): void {
     picture: Object.fromEntries(PICTURE_KEYS.map((key, i) => [key, picture()[i]]).filter(([, v]) => v !== 0)),
     audioDelayMs: audioDelayMs(),
     audioDevice: audioDevice(),
+    skipSilence: skipSilence(),
     defaultVolume: defaultVolume(),
     playOrder: playOrder(),
     autoPlay: autoPlay(),
@@ -501,6 +505,7 @@ export async function startPreferences(): Promise<void> {
     picture.set(PICTURE_KEYS.map((key, i) => (whole(saved[key], -PICTURE_LIMITS[i], PICTURE_LIMITS[i]) ? (saved[key] as number) : 0)));
   }
   if (whole(kept.audioDelayMs, -5000, 5000)) audioDelayMs.set(kept.audioDelayMs);
+  if (typeof kept.skipSilence === "boolean") skipSilence.set(kept.skipSilence);
   if (typeof kept.audioDevice === "string" && AudioOutput.set(kept.audioDevice)) audioDevice.set(kept.audioDevice);
   if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);

@@ -4,6 +4,7 @@ import { tr, trMessage } from "../app/l10n";
 import { Button as BaseButton, Menu } from "nsh/base";
 import { Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow } from "../ui";
 import { SaveItems } from "./playlists";
+import { DownloadItems } from "./downloads";
 import { FollowButton, openChannel } from "./channel";
 import { Comments } from "./comments";
 
@@ -94,6 +95,25 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
               }
             >
               <SaveItems video={video()} />
+            </Menu>
+          )}
+        </If>
+        <If when={props.video}>
+          {(video) => (
+            <Menu
+              accessibilityLabel={tr("Download")}
+              placement="bottom"
+              align="end"
+              offset={6}
+              popupClass={MENU_POPUP}
+              trigger={
+                <View class="bg-muted hover:bg-accent rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
+                  <Icon name="downloadSimple" size={16} />
+                  <Text class="text-foreground" style={{ fontSize: type.body }}>{tr("Download")}</Text>
+                </View>
+              }
+            >
+              <DownloadItems video={video()} />
             </Menu>
           )}
         </If>

@@ -33,7 +33,7 @@ const FAILED_MARKER: &str = "failed";
 
 /// The Flutter app's data folder (lib/app_directories.dart): `LUMTUB_HOME`,
 /// else the platform's place for it.
-fn app_root() -> Option<PathBuf> {
+pub(crate) fn app_root() -> Option<PathBuf> {
     let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
     if let Some(home) = var("LUMTUB_HOME") {
         return Some(PathBuf::from(home));
@@ -171,7 +171,7 @@ fn arguments(id: &str, settings: &Settings, deno: Option<&Path>, cache: &Path) -
 
 /// Closes a process tree when dropped: on the end, a timeout or a
 /// cancelled request alike.
-struct Tree(isize);
+pub(crate) struct Tree(pub(crate) isize);
 
 impl Drop for Tree {
     fn drop(&mut self) {
@@ -181,12 +181,18 @@ impl Drop for Tree {
     }
 }
 
-/// Video `id` as yt-dlp's JSON answer. `id` was checked to be a video id.
-pub(crate) async fn info(
-    id: &str,
-    settings: &Settings,
-    proxy: Option<&str>,
-) -> Result<Value, String> {
+/// The installed yt-dlp, the Deno it runs YouTube's JavaScript in, and its
+/// cache and temporary folders.
+pub(crate) struct Tools {
+    program: PathBuf,
+    pub(crate) deno: Option<PathBuf>,
+    pub(crate) cache: PathBuf,
+    temp: PathBuf,
+}
+
+/// The tools the Flutter app installed; a sentence to show when yt-dlp is
+/// not installed.
+pub(crate) fn tools() -> Result<Tools, String> {
     let missing = || {
         message(
             "yt-dlp is not installed. Open Lumtub once to install it.",
@@ -200,23 +206,48 @@ pub(crate) async fn info(
     let cache = root.join("cache").join("yt-dlp");
     let temp = root.join("cache").join("temp");
     let _ = std::fs::create_dir_all(&temp);
+    Ok(Tools {
+        program,
+        deno,
+        cache,
+        temp,
+    })
+}
 
-    let (proxy_args, proxy_env) = proxy::for_ytdlp(proxy);
-    let mut command = tokio::process::Command::new(&program);
+impl Tools {
+    /// yt-dlp to run through the proxy chosen ([proxy]), its output UTF-8,
+    /// without a console window.
+    pub(crate) fn command(&self, proxy: Option<&str>) -> tokio::process::Command {
+        let (proxy_args, proxy_env) = proxy::for_ytdlp(proxy);
+        let mut command = tokio::process::Command::new(&self.program);
+        command
+            .args(proxy_args)
+            .envs(proxy_env)
+            .env("PYTHONUTF8", "1")
+            .env("PYTHONIOENCODING", "utf-8")
+            .env("TMP", &self.temp)
+            .env("TEMP", &self.temp);
+        #[cfg(windows)]
+        command.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
+        command
+    }
+}
+
+/// Video `id` as yt-dlp's JSON answer. `id` was checked to be a video id.
+pub(crate) async fn info(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+) -> Result<Value, String> {
+    let missing = || message("yt-dlp's answer could not be read.", &[]);
+    let tools = tools()?;
+    let mut command = tools.command(proxy);
     command
-        .args(proxy_args)
-        .args(arguments(id, settings, deno.as_deref(), &cache))
-        .envs(proxy_env)
-        .env("PYTHONUTF8", "1")
-        .env("PYTHONIOENCODING", "utf-8")
-        .env("TMP", &temp)
-        .env("TEMP", &temp)
+        .args(arguments(id, settings, tools.deno.as_deref(), &tools.cache))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    #[cfg(windows)]
-    command.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
     let mut child = command
         .spawn()
         .map_err(|_| message("yt-dlp could not be started.", &[]))?;
@@ -251,7 +282,7 @@ pub(crate) async fn info(
 
 /// The last `ERROR:` line yt-dlp wrote, without addresses; its last line
 /// when it wrote none.
-fn reason(errors: &[u8]) -> String {
+pub(crate) fn reason(errors: &[u8]) -> String {
     let text = String::from_utf8_lossy(errors);
     let line = text
         .lines()

@@ -7,6 +7,7 @@ mod bench;
 mod channel;
 mod comments;
 mod details;
+mod downloads;
 mod fonts;
 mod languages;
 #[cfg(target_os = "linux")]
@@ -39,6 +40,7 @@ pub use crate::bench::Bench;
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::comments::{CommentPage, CommentRow};
 pub use crate::details::WatchDetails;
+pub use crate::downloads::{DownloadItem, DownloadList, Downloads};
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::network::Network;
 pub use crate::search::{SearchPage, VideoSummary};
@@ -55,6 +57,7 @@ fn native(registry: &mut Registry) {
         .module::<Skins>()
         .module::<Languages>()
         .module::<Network>()
+        .module::<Downloads>()
         .module::<Subtitles>()
         .module::<Bench>();
 }

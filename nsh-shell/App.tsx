@@ -5,6 +5,7 @@
 import "./src/fonts";
 import { effect, keymap, mount, untracked, View } from "nsh";
 import { currentWindow } from "nsh/desktop";
+import { MenuSeparator } from "nsh/base";
 import { Bench, type VideoSummary } from "lumtub-native";
 import { startAppearance } from "./src/app/appearance";
 import { remember, startHistory } from "./src/app/history";
@@ -25,6 +26,7 @@ import { ChannelView, SubscriptionsPage } from "./src/features/channel";
 import { startFollows } from "./src/app/follows";
 import { startPlaylists } from "./src/app/playlists";
 import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
+import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { videoMenu } from "./src/ui";
 
 function App() {
@@ -36,7 +38,13 @@ function App() {
   void startHistory();
   void startFollows();
   void startPlaylists();
-  videoMenu.set((video: VideoSummary) => <SaveItems video={video} />);
+  videoMenu.set((video: VideoSummary) => (
+    <>
+      <SaveItems video={video} />
+      <MenuSeparator class="bg-border h-px my-1" />
+      <DownloadItems video={video} />
+    </>
+  ));
 
   const open = (video: VideoSummary) => {
     remember(video);
@@ -120,7 +128,7 @@ function App() {
             <PlaylistsPage />
           </If>
           <If when={is("downloads")}>
-            <LaterPage title={tr("Downloads")} icon="arrowCircleDown" />
+            <DownloadsPage />
           </If>
         </View>
       </View>

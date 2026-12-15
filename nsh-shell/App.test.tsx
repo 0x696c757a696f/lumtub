@@ -149,3 +149,10 @@ test("a new playlist is made, opened and deleted", async () => {
   await app.waitFor("text:Favorites");
   expect(app.shows("text:Cooking")).toBe(false);
 });
+
+test("downloads show where files go and say when there are none", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[Downloads]");
+  await app.waitFor("text:Open folder");
+  expect(app.shows("text:No downloads yet")).toBe(true);
+});

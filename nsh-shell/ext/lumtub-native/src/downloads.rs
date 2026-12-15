@@ -1,0 +1,776 @@
+//! Downloads with yt-dlp, kept in the Flutter app's own list
+//! (`downloads.json` in its data folder, lib/downloads/download_manager.dart)
+//! so both apps show and continue the same downloads. Picture and sound
+//! come as two files that the core joins (`lumtub_core::join`), as the
+//! Flutter app does; audio alone is one file. Live recordings and the
+//! download dialog's own format choices are the Flutter app's for now: such
+//! tasks are listed but not started here.
+
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+
+use lumtub_core::{http, process_tree};
+use nsh_core::prelude::*;
+use serde_json::{Map, Value, json};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
+
+use crate::search::is_video_id;
+use crate::youtube::{message, plain};
+use crate::{proxy, ytdlp};
+
+/// At most this many run at once (`DownloadManager.maxConcurrentLimit`).
+const MAX_CONCURRENT: usize = 5;
+const DEFAULT_CONCURRENT: usize = 2;
+/// The most tasks the list keeps, and the longest list file read.
+const MAX_TASKS: usize = 2000;
+const MAX_FILE: u64 = 16 * 1024 * 1024;
+/// The longest line of yt-dlp's output read.
+const MAX_LINE: usize = 64 * 1024;
+/// How often a running download looks whether it was stopped.
+const STOP_CHECK: Duration = Duration::from_millis(250);
+/// yt-dlp's progress lines and the line naming each finished file
+/// (`DownloadProgress.progressTemplate`, `filePrint`).
+const PROGRESS: &str = "download:lumtub|%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s";
+const FILE_PREFIX: &str = "lumtub-file|";
+/// What each stream of a joined download is called, and a single file.
+const JOINED_PART: &str = "%(title).80B [%(id)s].f%(format_id)s.%(ext)s";
+const SINGLE: &str = "%(title).80B [%(id)s].%(ext)s";
+
+/// A download as the Downloads page shows it.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct DownloadItem {
+    pub id: String,
+    pub title: String,
+    pub channel: String,
+    pub thumbnail: String,
+    /// `best`, `p1080`, `p720` or `audio` (`DownloadQuality`).
+    pub quality: String,
+    /// `queued`, `downloading`, `paused`, `done`, `failed` or `cancelled`.
+    pub status: String,
+    /// The finished file; none before.
+    pub file: Option<String>,
+    /// Why it failed, to show.
+    pub error: Option<String>,
+    /// Bytes so far of the stream downloading, and of all of it when known.
+    pub downloaded: f64,
+    pub total: Option<f64>,
+    /// Bytes a second, and seconds left, while downloading.
+    pub speed: Option<f64>,
+    pub eta: Option<f64>,
+}
+
+/// The Downloads page's list and where files go.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct DownloadList {
+    pub directory: String,
+    /// How many run at once.
+    pub concurrent: f64,
+    pub items: Vec<DownloadItem>,
+}
+
+/// One task: its saved form, kept whole so the Flutter app's fields stay,
+/// and what is known while it runs.
+struct Task {
+    saved: Map<String, Value>,
+    downloaded: f64,
+    total: Option<f64>,
+    speed: Option<f64>,
+    eta: Option<f64>,
+    stop: Option<Arc<AtomicBool>>,
+}
+
+impl Task {
+    fn text(&self, key: &str) -> Option<&str> {
+        self.saved.get(key).and_then(Value::as_str)
+    }
+
+    fn item(&self, key: &str) -> String {
+        self.saved
+            .get("item")
+            .and_then(|i| i.get(key))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    }
+
+    fn id(&self) -> String {
+        self.item("id")
+    }
+
+    fn status(&self) -> &str {
+        self.text("status").unwrap_or("queued")
+    }
+
+    fn set(&mut self, key: &str, value: Option<&str>) {
+        match value {
+            Some(value) => self.saved.insert(key.to_owned(), json!(value)),
+            None => self.saved.remove(key),
+        };
+    }
+
+    /// Whether this app can run it: a plain quality, no live recording.
+    fn runnable(&self) -> bool {
+        self.saved.get("selection").is_none()
+            && self.saved["item"]
+                .get("live_status")
+                .and_then(Value::as_str)
+                != Some("is_live")
+    }
+
+    fn shown(&self) -> DownloadItem {
+        let id = self.id();
+        DownloadItem {
+            thumbnail: format!("https://i.ytimg.com/vi/{id}/mqdefault.jpg"),
+            id,
+            title: self.item("title"),
+            channel: self.item("channel"),
+            quality: self.text("quality").unwrap_or("best").to_owned(),
+            status: self.status().to_owned(),
+            file: self.text("file").map(str::to_owned),
+            error: self.text("error").map(str::to_owned),
+            downloaded: self.downloaded,
+            total: self.total,
+            speed: self.speed,
+            eta: self.eta,
+        }
+    }
+}
+
+#[derive(Default)]
+struct State {
+    loaded: bool,
+    /// The list file's other fields (the dialog's defaults), kept.
+    rest: Map<String, Value>,
+    directory: String,
+    concurrent: usize,
+    tasks: Vec<Task>,
+}
+
+fn state() -> &'static Mutex<State> {
+    static STATE: OnceLock<Mutex<State>> = OnceLock::new();
+    STATE.get_or_init(Mutex::default)
+}
+
+fn list_file() -> Option<PathBuf> {
+    ytdlp::app_root().map(|root| root.join("downloads.json"))
+}
+
+/// Videos/Lumtub in the user's folders (lib/user_folders.dart), else the
+/// data folder's downloads.
+fn default_directory() -> String {
+    let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
+    let videos = if cfg!(windows) {
+        var("USERPROFILE").map(|home| format!("{home}\\Videos"))
+    } else {
+        var("HOME").map(|home| {
+            let config = var("XDG_CONFIG_HOME").unwrap_or_else(|| format!("{home}/.config"));
+            std::fs::read_to_string(format!("{config}/user-dirs.dirs"))
+                .ok()
+                .and_then(|file| xdg_videos(&file, &home))
+                .unwrap_or_else(|| format!("{home}/Videos"))
+        })
+    };
+    match videos {
+        Some(videos) => Path::new(&videos)
+            .join("Lumtub")
+            .to_string_lossy()
+            .into_owned(),
+        None => ytdlp::app_root()
+            .map(|root| root.join("downloads").to_string_lossy().into_owned())
+            .unwrap_or_default(),
+    }
+}
+
+/// XDG_VIDEOS_DIR from user-dirs.dirs, `$HOME` filled in; none when it is
+/// not there, not absolute or the home folder itself.
+fn xdg_videos(file: &str, home: &str) -> Option<String> {
+    let line = file
+        .lines()
+        .find_map(|l| l.strip_prefix("XDG_VIDEOS_DIR=\""))?;
+    let path = line.split('"').next()?.replacen("$HOME", home, 1);
+    let path = path.trim_end_matches('/');
+    (path.starts_with('/') && path != home).then(|| path.to_owned())
+}
+
+/// Reads the list once; a task left downloading by the last run is queued.
+fn load(state: &mut State) {
+    if state.loaded {
+        return;
+    }
+    state.loaded = true;
+    state.concurrent = DEFAULT_CONCURRENT;
+    state.directory = default_directory();
+    let Some(file) = list_file() else { return };
+    let Some(Value::Object(mut data)) = std::fs::File::open(&file).ok().and_then(|f| {
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut std::io::Read::take(f, MAX_FILE), &mut text).ok()?;
+        serde_json::from_str(&text).ok()
+    }) else {
+        return;
+    };
+    if let Some(directory) = data
+        .get("directory")
+        .and_then(Value::as_str)
+        .filter(|d| !d.is_empty())
+    {
+        state.directory = directory.to_owned();
+    }
+    if let Some(concurrent) = data.get("concurrent").and_then(Value::as_u64) {
+        state.concurrent = (concurrent as usize).clamp(1, MAX_CONCURRENT);
+    }
+    let tasks = match data.remove("tasks") {
+        Some(Value::Array(tasks)) => tasks,
+        _ => Vec::new(),
+    };
+    for raw in tasks.into_iter().take(MAX_TASKS) {
+        let Value::Object(saved) = raw else { continue };
+        let mut task = Task {
+            saved,
+            downloaded: 0.0,
+            total: None,
+            speed: None,
+            eta: None,
+            stop: None,
+        };
+        if !is_video_id(&task.id()) {
+            continue;
+        }
+        if task.status() == "downloading" {
+            task.set("status", Some("queued"));
+        }
+        state.tasks.push(task);
+    }
+    data.remove("directory");
+    data.remove("concurrent");
+    state.rest = data;
+}
+
+/// Writes the list beside and renames it over the old one.
+fn save(state: &State) {
+    let Some(file) = list_file() else { return };
+    let mut data = state.rest.clone();
+    data.insert("directory".into(), json!(state.directory));
+    data.insert("concurrent".into(), json!(state.concurrent));
+    data.insert(
+        "tasks".into(),
+        Value::Array(
+            state
+                .tasks
+                .iter()
+                .map(|t| Value::Object(t.saved.clone()))
+                .collect(),
+        ),
+    );
+    let part = file.with_extension("json.part");
+    let written = std::fs::write(&part, Value::Object(data).to_string())
+        .and_then(|()| std::fs::rename(&part, &file));
+    if let Err(e) = written {
+        log::warn!("downloads: the list could not be saved: {e}");
+    }
+}
+
+/// Starts queued tasks while fewer than the limit run.
+fn pump(state: &mut State) {
+    let running = state.tasks.iter().filter(|t| t.stop.is_some()).count();
+    let mut free = state.concurrent.saturating_sub(running);
+    for task in &mut state.tasks {
+        if free == 0 {
+            break;
+        }
+        if task.status() != "queued" || task.stop.is_some() || !task.runnable() {
+            continue;
+        }
+        free -= 1;
+        let stop = Arc::new(AtomicBool::new(false));
+        task.stop = Some(Arc::clone(&stop));
+        task.set("status", Some("downloading"));
+        task.set("error", None);
+        let (id, saved) = (task.id(), task.saved.clone());
+        http::runtime().spawn(async move {
+            let result = run(&id, &saved, &stop).await;
+            finished(&id, result, stop.load(Ordering::SeqCst));
+        });
+    }
+}
+
+/// Records how [id]'s run ended and starts the next.
+fn finished(id: &str, result: Result<String, String>, stopped: bool) {
+    let mut state = state().lock().expect("lock poisoned by a panic");
+    if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
+        task.stop = None;
+        task.speed = None;
+        task.eta = None;
+        if !stopped {
+            match result {
+                Ok(file) => {
+                    task.set("status", Some("done"));
+                    task.set("file", Some(&file));
+                }
+                Err(error) => {
+                    task.set("status", Some("failed"));
+                    task.set("error", Some(&plain(&error)));
+                }
+            }
+        }
+    }
+    pump(&mut state);
+    save(&state);
+}
+
+fn progress(id: &str, line: &str) {
+    let Some(parts) = parse_progress(line) else {
+        return;
+    };
+    let mut state = state().lock().expect("lock poisoned by a panic");
+    if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
+        (task.downloaded, task.total, task.speed, task.eta) = parts;
+    }
+}
+
+type Progress = (f64, Option<f64>, Option<f64>, Option<f64>);
+
+/// A progress line of [PROGRESS]: bytes, total (or its estimate), speed
+/// and seconds left.
+fn parse_progress(line: &str) -> Option<Progress> {
+    let parts: Vec<&str> = line.trim().strip_prefix("lumtub|")?.split('|').collect();
+    if parts.len() < 6 {
+        return None;
+    }
+    let number = |s: &str| s.parse::<f64>().ok().filter(|n| n.is_finite() && *n >= 0.0);
+    Some((
+        number(parts[1]).unwrap_or(0.0),
+        number(parts[2]).or_else(|| number(parts[3])),
+        number(parts[4]),
+        number(parts[5]),
+    ))
+}
+
+/// yt-dlp's format for [quality] (`DownloadQuality.format`, `joinFormat`).
+fn format(quality: &str) -> (String, bool) {
+    let height = match quality {
+        "p1080" => "[height<=1080]",
+        "p720" => "[height<=720]",
+        "audio" => return ("ba[ext=m4a]/ba".to_owned(), false),
+        _ => "",
+    };
+    let video = if height.is_empty() {
+        "bv[dynamic_range=SDR]/bv".to_owned()
+    } else {
+        format!("bv{height}[dynamic_range=SDR]/bv{height}/bv")
+    };
+    (
+        format!("{video},ba[acodec~='^(opus|mp4a|ac-3|ec-3)']/ba[ext=m4a]"),
+        true,
+    )
+}
+
+/// yt-dlp's arguments for a task (`DownloadManager.arguments`).
+fn arguments(id: &str, quality: &str, directory: &str, tools: &ytdlp::Tools) -> Vec<String> {
+    let (format, joins) = format(quality);
+    let mut args: Vec<String> = [
+        "--no-warnings",
+        "--newline",
+        "--progress",
+        "--no-simulate",
+        "--no-playlist",
+        "--windows-filenames",
+        "--extractor-retries",
+        "3",
+        "--retries",
+        "10",
+        "--fragment-retries",
+        "10",
+        "--concurrent-fragments",
+        "4",
+        "--cache-dir",
+    ]
+    .map(str::to_owned)
+    .into();
+    args.push(tools.cache.to_string_lossy().into_owned());
+    if let Some(deno) = &tools.deno {
+        args.push("--js-runtimes".into());
+        args.push(format!("deno:{}", deno.display()));
+    }
+    args.extend(["--paths".into(), directory.to_owned(), "-o".into()]);
+    args.push(if joins { JOINED_PART } else { SINGLE }.to_owned());
+    if joins {
+        args.extend(["-o".into(), format!("infojson:{SINGLE}")]);
+    }
+    args.extend([
+        "--progress-template".into(),
+        PROGRESS.into(),
+        "--print".into(),
+        format!("after_move:{FILE_PREFIX}%(filepath)s"),
+        "--write-info-json".into(),
+        "--format".into(),
+        format,
+        "--fixup".into(),
+        "never".into(),
+        "--".into(),
+        format!("https://www.youtube.com/watch?v={id}"),
+    ]);
+    args
+}
+
+/// A joined download's name without the stream's `.f<format>.<ext>`.
+fn stem(part: &str) -> Option<&str> {
+    let (rest, _ext) = part.rsplit_once('.')?;
+    let (stem, format) = rest.rsplit_once(".f")?;
+    (!format.is_empty() && !format.contains(['/', '\\', '.'])).then_some(stem)
+}
+
+/// Downloads one task; the finished file's path, or why it failed.
+async fn run(id: &str, saved: &Map<String, Value>, stop: &AtomicBool) -> Result<String, String> {
+    let quality = saved
+        .get("quality")
+        .and_then(Value::as_str)
+        .unwrap_or("best");
+    let directory = saved
+        .get("directory")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if directory.is_empty() {
+        return Err("No downloads folder.".to_owned());
+    }
+    std::fs::create_dir_all(directory).map_err(|e| format!("Could not save: {e}"))?;
+    let tools = ytdlp::tools()?;
+    let route = proxy::route().await;
+    let mut command = tools.command(route.ytdlp.as_deref());
+    command
+        .args(arguments(id, quality, directory, &tools))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    let mut child = command
+        .spawn()
+        .map_err(|_| message("yt-dlp could not be started.", &[]))?;
+    let _tree = ytdlp::Tree(
+        child
+            .id()
+            .map_or(0, |pid| process_tree::lumtub_tree_adopt(pid)),
+    );
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| message("yt-dlp could not be started.", &[]))?;
+    let mut stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| message("yt-dlp could not be started.", &[]))?;
+    let errors = tokio::spawn(async move {
+        let mut errors = Vec::new();
+        let _ = (&mut stderr).take(64 * 1024).read_to_end(&mut errors).await;
+        errors
+    });
+    let reader = {
+        let id = id.to_owned();
+        tokio::spawn(async move {
+            let mut lines = BufReader::new(stdout);
+            let mut files = Vec::new();
+            let mut line = Vec::new();
+            loop {
+                line.clear();
+                match (&mut lines)
+                    .take(MAX_LINE as u64)
+                    .read_until(b'\n', &mut line)
+                    .await
+                {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => {}
+                }
+                let text = String::from_utf8_lossy(&line);
+                match text.trim().strip_prefix(FILE_PREFIX) {
+                    Some(path) => files.push(path.to_owned()),
+                    None => progress(&id, &text),
+                }
+            }
+            files
+        })
+    };
+    let reading = async {
+        tokio::pin!(reader);
+        loop {
+            tokio::select! {
+                files = &mut reader => return Some(files.unwrap_or_default()),
+                () = tokio::time::sleep(STOP_CHECK) => {
+                    if stop.load(Ordering::SeqCst) {
+                        return None;
+                    }
+                }
+            }
+        }
+    };
+    let Some(files) = reading.await else {
+        let _ = child.start_kill();
+        return Err(String::new());
+    };
+    let status = child
+        .wait()
+        .await
+        .map_err(|_| message("yt-dlp's answer could not be read.", &[]))?;
+    let errors = errors.await.unwrap_or_default();
+    if !status.success() {
+        return Err(ytdlp::reason(&errors));
+    }
+    match files.as_slice() {
+        [single] if quality == "audio" => Ok(single.clone()),
+        [video, audio, ..] => {
+            let (video, audio) = (video.clone(), audio.clone());
+            let stem = stem(&video).unwrap_or(&video).to_owned();
+            let joined = tokio::task::spawn_blocking(move || {
+                let joined =
+                    lumtub_core::join::join(&video, &audio, &stem, "", &Default::default());
+                if joined.is_ok() {
+                    let _ = std::fs::remove_file(&video);
+                    let _ = std::fs::remove_file(&audio);
+                }
+                joined
+            })
+            .await
+            .map_err(|_| "The files could not be joined.".to_owned())?;
+            joined
+                .map(|j| j.path)
+                .map_err(|e| format!("The files could not be joined: {e}"))
+        }
+        [single] => Ok(single.clone()),
+        [] => Err("yt-dlp saved no file.".to_owned()),
+    }
+}
+
+/// Stops [task]'s run, if any.
+fn halt(task: &mut Task) {
+    if let Some(stop) = task.stop.take() {
+        stop.store(true, Ordering::SeqCst);
+    }
+    task.speed = None;
+    task.eta = None;
+}
+
+/// Downloads, shared with the Flutter app.
+#[module]
+pub struct Downloads;
+
+#[module]
+impl Downloads {
+    /// The list, newest first, and where new downloads go.
+    pub fn list() -> DownloadList {
+        let mut state = state().lock().expect("lock poisoned by a panic");
+        if !state.loaded {
+            load(&mut state);
+            pump(&mut state);
+        }
+        DownloadList {
+            directory: state.directory.clone(),
+            concurrent: state.concurrent as f64,
+            items: state.tasks.iter().map(Task::shown).collect(),
+        }
+    }
+
+    /// Adds video [id] at [quality] (`best`, `p1080`, `p720`, `audio`);
+    /// false when it is listed already or is not a video.
+    pub fn add(id: String, title: String, channel: String, quality: String) -> bool {
+        if !is_video_id(&id) || !matches!(quality.as_str(), "best" | "p1080" | "p720" | "audio") {
+            return false;
+        }
+        let mut state = state().lock().expect("lock poisoned by a panic");
+        load(&mut state);
+        if state.tasks.iter().any(|t| t.id() == id) {
+            return false;
+        }
+        let title: String = title.chars().take(300).collect();
+        let channel: String = channel.chars().take(200).collect();
+        let mut saved = Map::new();
+        saved.insert(
+            "item".into(),
+            json!({"id": id, "title": title, "channel": channel, "duration": "", "url": format!("https://www.youtube.com/watch?v={id}")}),
+        );
+        saved.insert("quality".into(), json!(quality));
+        saved.insert("directory".into(), json!(state.directory));
+        saved.insert("status".into(), json!("queued"));
+        saved.insert("added".into(), json!(iso_now()));
+        state.tasks.insert(
+            0,
+            Task {
+                saved,
+                downloaded: 0.0,
+                total: None,
+                speed: None,
+                eta: None,
+                stop: None,
+            },
+        );
+        state.tasks.truncate(MAX_TASKS);
+        pump(&mut state);
+        save(&state);
+        true
+    }
+
+    /// Pause, resume (or retry), cancel: [action] on task [id].
+    pub fn act(id: String, action: String) -> bool {
+        let mut state = state().lock().expect("lock poisoned by a panic");
+        load(&mut state);
+        let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) else {
+            return false;
+        };
+        match action.as_str() {
+            "pause" if matches!(task.status(), "queued" | "downloading") => {
+                halt(task);
+                task.set("status", Some("paused"));
+            }
+            "resume" if matches!(task.status(), "paused" | "failed" | "cancelled") => {
+                task.set("status", Some("queued"));
+                task.set("error", None);
+            }
+            "cancel" if matches!(task.status(), "queued" | "downloading" | "paused") => {
+                halt(task);
+                task.set("status", Some("cancelled"));
+            }
+            _ => return false,
+        }
+        pump(&mut state);
+        save(&state);
+        true
+    }
+
+    /// Takes task [id] off the list, and its file too with [delete_file].
+    pub fn remove(id: String, delete_file: bool) -> bool {
+        let mut state = state().lock().expect("lock poisoned by a panic");
+        load(&mut state);
+        let Some(at) = state.tasks.iter().position(|t| t.id() == id) else {
+            return false;
+        };
+        let mut task = state.tasks.remove(at);
+        halt(&mut task);
+        if delete_file && let Some(file) = task.text("file") {
+            let file = PathBuf::from(file);
+            if file.starts_with(task.text("directory").unwrap_or("\0")) {
+                let _ = std::fs::remove_file(&file);
+                let _ = std::fs::remove_file(file.with_extension("info.json"));
+            }
+        }
+        pump(&mut state);
+        save(&state);
+        true
+    }
+
+    /// Shows [file] in the file manager, or the downloads folder.
+    pub fn reveal(file: Option<String>) -> bool {
+        let folder = list().directory;
+        let target = file.filter(|f| Path::new(f).is_file());
+        reveal(target.as_deref(), &folder)
+    }
+}
+
+fn list() -> DownloadList {
+    Downloads::list()
+}
+
+#[cfg(windows)]
+fn reveal(file: Option<&str>, folder: &str) -> bool {
+    let _ = std::fs::create_dir_all(folder);
+    use std::os::windows::process::CommandExt;
+    let mut command = std::process::Command::new("explorer.exe");
+    // Explorer reads `/select,"path"` itself, not as quoted arguments; a
+    // path cannot hold a quote on Windows.
+    match file.filter(|f| !f.contains('"')) {
+        Some(file) => command.raw_arg(format!("/select,\"{file}\"")),
+        None => command.arg(folder),
+    };
+    command.spawn().is_ok()
+}
+
+#[cfg(not(windows))]
+fn reveal(file: Option<&str>, folder: &str) -> bool {
+    let _ = std::fs::create_dir_all(folder);
+    let target = file
+        .and_then(|f| Path::new(f).parent())
+        .map_or_else(|| folder.to_owned(), |p| p.to_string_lossy().into_owned());
+    std::process::Command::new("xdg-open")
+        .arg(target)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .is_ok()
+}
+
+/// Now in UTC as `2026-12-15T10:20:30.000Z`, which Dart's
+/// `DateTime.tryParse` reads.
+fn iso_now() -> String {
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs()) as i64;
+    let (days, rest) = (seconds.div_euclid(86_400), seconds.rem_euclid(86_400));
+    let (y, m, d) = civil(days);
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.000Z",
+        rest / 3600,
+        rest % 3600 / 60,
+        rest % 60
+    )
+}
+
+/// The calendar day [days] after 1970-01-01 (Howard Hinnant's algorithm).
+fn civil(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_progress_lines() {
+        assert_eq!(
+            parse_progress("lumtub|downloading|1024|4096|NA|512.5|6\n"),
+            Some((1024.0, Some(4096.0), Some(512.5), Some(6.0)))
+        );
+        assert_eq!(
+            parse_progress("lumtub|downloading|10|NA|200|NA|NA"),
+            Some((10.0, Some(200.0), None, None))
+        );
+        assert_eq!(parse_progress("[download] 5%"), None);
+    }
+
+    #[test]
+    fn formats_follow_the_flutter_app() {
+        assert_eq!(format("audio"), ("ba[ext=m4a]/ba".to_owned(), false));
+        let (p720, joins) = format("p720");
+        assert!(joins);
+        assert!(p720.starts_with("bv[height<=720][dynamic_range=SDR]/bv[height<=720]/bv,"));
+    }
+
+    #[test]
+    fn a_joined_part_names_its_stem() {
+        assert_eq!(stem("/v/A b [x].f137.mp4"), Some("/v/A b [x]"));
+        assert_eq!(stem("/v/plain.mp4"), None);
+    }
+
+    #[test]
+    fn finds_the_videos_folder() {
+        let file = "# comment\nXDG_VIDEOS_DIR=\"$HOME/Vidéos\"\n";
+        assert_eq!(
+            xdg_videos(file, "/home/a"),
+            Some("/home/a/Vidéos".to_owned())
+        );
+        assert_eq!(xdg_videos("XDG_VIDEOS_DIR=\"$HOME/\"", "/home/a"), None);
+    }
+
+    #[test]
+    fn days_become_dates() {
+        assert_eq!(civil(0), (1970, 1, 1));
+        assert_eq!(civil(20_437), (2025, 12, 15));
+    }
+}

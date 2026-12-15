@@ -50,6 +50,17 @@ pub(crate) fn message(text: &str, args: &[&str]) -> String {
     out
 }
 
+/// A [message] in English with its `{0}`, `{1}` filled, for text kept
+/// where the Flutter app reads it too.
+pub(crate) fn plain(message: &str) -> String {
+    let mut parts = message.split(ARGUMENT);
+    let mut text = parts.next().unwrap_or_default().to_owned();
+    for (i, arg) in parts.enumerate() {
+        text = text.replace(&format!("{{{i}}}"), arg);
+    }
+    text
+}
+
 /// Runs [work] on the core's runtime (its HTTP client needs it) and waits
 /// for it.
 async fn on_core<T: Send + 'static>(

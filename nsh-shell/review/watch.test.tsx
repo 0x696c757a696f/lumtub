@@ -50,3 +50,9 @@ test("the speed menu offers the app's speeds", async () => {
   await app.press("role:option[1.5X]");
   expect(app.texts()).toContain("1.5X");
 });
+
+test("what plays next has its place on the page", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Play (Space)");
+  expect(app.shows("text:Up next")).toBe(true);
+});

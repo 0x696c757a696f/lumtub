@@ -74,7 +74,7 @@ function App() {
           <If when={is("search")}>
             <SearchResults query={query()} onOpen={open} />
           </If>
-          <If when={watching()}>{(target) => <WatchPage target={target()} />}</If>
+          <If when={watching()}>{(target) => <WatchPage target={target()} onOpen={open} />}</If>
           <If when={is("gallery")}>
             <GalleryPage />
           </If>

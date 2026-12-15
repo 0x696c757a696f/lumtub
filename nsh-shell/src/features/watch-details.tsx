@@ -1,0 +1,113 @@
+import { type JSX, List, signal, Text, View } from "nsh";
+import type { VideoSummary, WatchDetails } from "lumtub-native";
+import { tr, trMessage } from "../app/l10n";
+import { Button, Spinner, space, type, VideoRow } from "../ui";
+
+/** The side panel's width beside the video in a wide window
+ * (lib/ui/pages/watch_page.dart `_sidePanelWidth`). */
+export const SIDE_PANEL = 400;
+/** The narrowest page that keeps the side panel beside the video. */
+export const WIDE = 1080;
+/** Lines of the description shown before "Expand". */
+const FOLDED_LINES = 3;
+
+/** [seconds] since 1970 as the Flutter app writes a day (lib/ui/common.dart
+ * `formatDate`); the core gives midnight UTC of the day shown. */
+function day(seconds: number): string {
+  const date = new Date(seconds * 1000);
+  return tr("{1}/{2}/{0}", date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
+
+/** Under the picture: the title, the channel, views, likes and day, and the
+ * description folded to a few lines (lib/ui/pages/watch_page.dart `_Details`). */
+export function VideoDetails(props: { title: string; channel: string; details?: WatchDetails }) {
+  const open = signal(false);
+  const title = () => props.details?.title || props.title;
+  const facts = () =>
+    [
+      props.details?.views ? tr("{0} views", props.details.views) : "",
+      props.details?.published != null ? day(props.details.published) : "",
+    ]
+      .filter((part) => part)
+      .join(" · ");
+  const description = () => props.details?.description ?? "";
+  return (
+    <View style={{ padding: space.lg, gap: space.sm }}>
+      <Text class="text-foreground font-display select-text" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 2 }}>
+        {title()}
+      </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", flexShrink: 1, numberOfLines: 1 }}>
+          {props.channel || tr("YouTube")}
+        </Text>
+        <View style={{ flex: 1 }} />
+        <If when={props.details?.likes}>
+          {(likes) => (
+            <View class="bg-muted rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
+              <Text class="text-foreground" style={{ fontSize: type.body }}>{`${tr("Like")} ${likes()}`}</Text>
+            </View>
+          )}
+        </If>
+      </View>
+      <If when={facts() || description()}>
+        <View class="bg-muted rounded-(--radius-lg)" style={{ padding: space.md, gap: space.xs }}>
+          <If when={facts()}>
+            <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "600" }}>{facts()}</Text>
+          </If>
+          <If when={description()}>
+            <Text class="text-foreground select-text" style={open() ? { fontSize: type.body } : { fontSize: type.body, numberOfLines: FOLDED_LINES }}>
+              {description()}
+            </Text>
+            <View style={{ flexDirection: "row" }}>
+              <Button label={open() ? tr("Collapse") : tr("Expand")} variant="ghost" size="sm" onPress={() => open.set(!open())} />
+            </View>
+          </If>
+        </View>
+      </If>
+    </View>
+  );
+}
+
+/** What plays next: the videos YouTube suggests, as rows. [header] goes
+ * above them in the same scrolling list (the details, in a narrow window). */
+export function UpNext(props: {
+  related: VideoSummary[];
+  loading: boolean;
+  error?: unknown;
+  onOpen: (video: VideoSummary) => void;
+  onRetry: () => void;
+  header?: JSX.Element;
+}) {
+  const footer = () => (
+    <View style={{ padding: space.lg, alignItems: "center", gap: space.sm }}>
+      <If when={props.loading}>
+        <Spinner label={tr("Loading…")} />
+      </If>
+      <If when={!props.loading && props.error}>
+        <Text class="text-muted-foreground" style={{ fontSize: type.body, textAlign: "center" }}>
+          {trMessage(props.error)}
+        </Text>
+        <Button label={tr("Retry")} icon="arrowClockwise" variant="secondary" size="sm" onPress={props.onRetry} />
+      </If>
+    </View>
+  );
+  return (
+    <List
+      each={props.related}
+      keyExtractor={(video) => video.id}
+      header={
+        <View>
+          {props.header}
+          <Text class="text-foreground" role="header" style={{ fontSize: type.title, fontWeight: "600", paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xs }}>
+            {tr("Up next")}
+          </Text>
+        </View>
+      }
+      footer={footer()}
+      style={{ flex: 1 }}
+      contentClass="px-2 pb-4"
+    >
+      {(video) => <VideoRow video={video()} onOpen={props.onOpen} />}
+    </List>
+  );
+}

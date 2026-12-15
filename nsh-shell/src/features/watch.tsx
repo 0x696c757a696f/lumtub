@@ -1,10 +1,11 @@
-import { keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, View } from "nsh";
+import { type JSX, keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, View } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
 import { YouTube, type Playable, type VideoSummary } from "lumtub-native";
-import { tr, trMessage } from "../app/l10n";
+import { language, tr, trMessage } from "../app/l10n";
 import { playerLayout } from "../app/nav";
 import { Button, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
+import { SIDE_PANEL, UpNext, VideoDetails, WIDE } from "./watch-details";
 
 /** The player's states (REQUIREMENTS.md section 2). */
 type PlayerState = "idle" | "loading" | "buffering" | "playing" | "paused" | "seeking" | "ended" | "error";
@@ -34,39 +35,69 @@ const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
 /** The controls' gradient, transparent to 75 % black. */
 const SHADE = "rgba(0, 0, 0, 0.75)";
 
-/** The watch page: the picture with its controls over it, then the title. */
-export function WatchPage(props: { target: WatchTarget }) {
+/** The watch page: the picture with its controls over it, the details
+ * under it, and what plays next beside it in a wide window or under the
+ * details in a narrow one (lib/ui/pages/watch_page.dart). */
+export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSummary) => void }) {
   const playable = resource(
     () => props.target,
     async (target): Promise<Playable> => ("playable" in target ? target.playable : YouTube.resolve(target.video.id)),
   );
+  const id = () => ("video" in props.target ? props.target.video.id : "");
+  const details = resource(
+    () => `${id()} ${language()}`,
+    async () => (id() ? YouTube.details(id(), language()) : undefined),
+  );
+  const width = signal(0);
   const title = () => ("video" in props.target ? props.target.video.title : (playable()?.title ?? ""));
   const channel = () => ("video" in props.target ? props.target.video.channel : "");
   const thumbnail = () => ("video" in props.target ? props.target.video.thumbnail : "");
+  const wide = () => width() >= WIDE && playerLayout() === "normal";
+  const upNext = (header?: JSX.Element) => (
+    <UpNext
+      related={details()?.related ?? []}
+      loading={details.loading()}
+      error={details.error()}
+      onOpen={props.onOpen}
+      onRetry={() => details.refetch()}
+      header={header}
+    />
+  );
+  const below = () => {
+    const info = <VideoDetails title={title()} channel={channel()} details={details()} />;
+    return wide() ? <View style={{ flex: 1 }}>{info}</View> : upNext(info);
+  };
 
   return (
-    <View style={{ flex: 1 }}>
-      <If when={platform.os === "windows" || platform.os === "linux"} else={<Notice icon="warningCircle" title={tr("Playback failed: {0}", platform.os)} />}>
-        <If
-          when={!playable.error()}
-          else={
-            <Notice
-              icon="warningCircle"
-              title={tr("Playback failed: {0}", trMessage(playable.error()))}
-              action={{ label: tr("Retry"), icon: "arrowClockwise", onPress: () => playable.refetch() }}
-            />
-          }
-        >
-          <If when={playable()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Spinner label={tr("Loading…")} /></View>}>
-            {(ready) => <Playing playable={ready()} title={title()} channel={channel()} thumbnail={thumbnail()} />}
+    <View style={{ flex: 1, flexDirection: "row" }} onLayout={(e) => width.set(e.bounds.size.width)}>
+      <View style={{ flex: 1 }}>
+        <If when={platform.os === "windows" || platform.os === "linux"} else={<Notice icon="warningCircle" title={tr("Playback failed: {0}", platform.os)} />}>
+          <If
+            when={!playable.error()}
+            else={
+              <Notice
+                icon="warningCircle"
+                title={tr("Playback failed: {0}", trMessage(playable.error()))}
+                action={{ label: tr("Retry"), icon: "arrowClockwise", onPress: () => playable.refetch() }}
+              />
+            }
+          >
+            <If when={playable()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Spinner label={tr("Loading…")} /></View>}>
+              {(ready) => <Playing playable={ready()} title={title()} channel={channel()} thumbnail={thumbnail()} below={below()} />}
+            </If>
           </If>
         </If>
+      </View>
+      <If when={wide()}>
+        <View class="border-l border-border" style={{ width: SIDE_PANEL }}>
+          {upNext()}
+        </View>
       </If>
     </View>
   );
 }
 
-function Playing(props: { playable: Playable; title: string; channel: string; thumbnail: string }) {
+function Playing(props: { playable: Playable; title: string; channel: string; thumbnail: string; below: JSX.Element }) {
   const win = currentWindow();
   let player: NativeComponentRef | undefined;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -278,16 +309,7 @@ function Playing(props: { playable: Playable; title: string; channel: string; th
           </View>
         </View>
       </View>
-      <If when={!filling()}>
-        <View style={{ padding: space.lg, gap: space.xs }}>
-          <Text class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 2 }}>
-            {props.title}
-          </Text>
-          <Text class="text-muted-foreground" style={{ fontSize: type.body }}>
-            {props.channel}
-          </Text>
-        </View>
-      </If>
+      <If when={!filling()}>{props.below}</If>
     </View>
   );
 }

@@ -11,6 +11,7 @@ use nsh_core::prelude::*;
 use serde_json::Value;
 use tokio::task::AbortHandle;
 
+use crate::details::{self, WatchDetails};
 use crate::search::{self, MAX_QUERY, SearchPage};
 use crate::stream::{self, Playable};
 use crate::{proxy, ytdlp};
@@ -209,6 +210,25 @@ impl YouTube {
                 videos: search::interleave(pages),
                 continuation: None,
             })
+        })
+        .await
+    }
+
+    /// Video `id`'s details in the interface language `language` and the
+    /// videos YouTube suggests next. Rejects with a sentence to show when
+    /// YouTube cannot be reached.
+    pub async fn details(id: String, language: String) -> Result<WatchDetails, String> {
+        if !search::is_video_id(&id) {
+            return Err(message("That is not a YouTube video.", &[]));
+        }
+        let language = short_tag(language);
+        on_core(async move {
+            let answer =
+                innertube("next", &web_headers(), &details::request(&id, &language)).await?;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs());
+            Ok(details::read(&answer, &id, &language, now))
         })
         .await
     }

@@ -1,0 +1,155 @@
+//! What the watch page shows under the picture and beside it: the video's
+//! title and description in the interface language, its likes, views and
+//! day, and the videos YouTube suggests next. One `/next` request, the one
+//! the website's watch page makes (as lib/youtube_related.dart asks it),
+//! read by the core in one walk (`lumtub_core::innertube::next`).
+
+use lumtub_core::innertube::{self, Video};
+use nsh_core::prelude::*;
+use serde_json::{Value, json};
+
+use crate::search::{self, VideoSummary, clock, format_count, is_video_id};
+
+/// The longest description kept, in characters; YouTube's own limit is 5000.
+const MAX_DESCRIPTION: usize = 5000;
+/// The most related videos kept.
+const MAX_RELATED: usize = 40;
+/// The longest title or channel name kept, in characters.
+const MAX_TEXT: usize = 300;
+
+/// The video's own details and what to watch next.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct WatchDetails {
+    /// The title as YouTube shows it in the interface language; empty when
+    /// the answer has none.
+    pub title: String,
+    pub description: String,
+    /// Likes in short ("1.2K"); empty when hidden.
+    pub likes: String,
+    /// Views in short ("34M"); empty when not given.
+    pub views: String,
+    /// Seconds since 1970 of the day it was published; none when unsaid.
+    pub published: Option<f64>,
+    /// The suggested videos, in YouTube's order, each once, not this one.
+    pub related: Vec<VideoSummary>,
+}
+
+/// The `/next` request for video [id] with the interface language [hl].
+pub(crate) fn request(id: &str, hl: &str) -> Value {
+    json!({
+        "context": {"client": {
+            "clientName": "WEB",
+            "clientVersion": search::CLIENT_VERSION,
+            "hl": hl,
+        }},
+        "videoId": id,
+    })
+}
+
+fn cut(text: &str, most: usize) -> String {
+    text.chars().take(most).collect()
+}
+
+/// A related video as a row of the lists.
+fn summary(video: &Video, language: &str) -> Option<VideoSummary> {
+    if !is_video_id(&video.id) || video.members_only {
+        return None;
+    }
+    let seconds = video.duration.filter(|_| !video.live).map(f64::from);
+    let views = video.view_count.map(|v| v as f64);
+    Some(VideoSummary {
+        id: video.id.clone(),
+        title: cut(&video.title, MAX_TEXT),
+        channel: cut(&video.channel, MAX_TEXT),
+        seconds,
+        views,
+        live: video.live,
+        length: seconds.map(clock).unwrap_or_default(),
+        count: views.map(|v| format_count(v, language)).unwrap_or_default(),
+        thumbnail: format!("https://i.ytimg.com/vi/{}/mqdefault.jpg", video.id),
+    })
+}
+
+/// The details in YouTube's `/next` answer [answer] for video [id], counts
+/// written for [language], [now] being seconds since 1970.
+pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchDetails {
+    let next = innertube::next(answer, now);
+    let mut related: Vec<VideoSummary> = Vec::new();
+    for video in &next.related {
+        if related.len() >= MAX_RELATED {
+            break;
+        }
+        if video.id != id
+            && related.iter().all(|r| r.id != video.id)
+            && let Some(row) = summary(video, language)
+        {
+            related.push(row);
+        }
+    }
+    let (title, description, likes) = next.text.map_or_else(Default::default, |text| {
+        (text.title, text.description, text.likes)
+    });
+    WatchDetails {
+        title: cut(&title, MAX_TEXT),
+        description: cut(&description, MAX_DESCRIPTION),
+        likes: likes
+            .filter(|l| *l >= 0)
+            .map(|l| format_count(l as f64, language))
+            .unwrap_or_default(),
+        views: next
+            .facts
+            .views
+            .map(|v| format_count(v as f64, language))
+            .unwrap_or_default(),
+        published: next.facts.published.map(|p| p as f64),
+        related,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn compact(id: &str, title: &str) -> Value {
+        json!({"compactVideoRenderer": {
+            "videoId": id,
+            "title": {"simpleText": title},
+            "shortBylineText": {"runs": [{"text": "A channel"}]},
+            "lengthText": {"simpleText": "4:05"},
+            "viewCountText": {"simpleText": "1,234 views"}
+        }})
+    }
+
+    #[test]
+    fn related_videos_leave_out_this_one_and_repeats() {
+        let answer = json!({"contents": {"twoColumnWatchNextResults": {
+            "secondaryResults": {"secondaryResults": {"results": [
+                compact("AAAAAAAAAAA", "This one"),
+                compact("BBBBBBBBBBB", "Next"),
+                compact("BBBBBBBBBBB", "Next again"),
+                compact("bad", "Not an id"),
+            ]}}
+        }}});
+        let details = read(&answer, "AAAAAAAAAAA", "en", 0);
+        let ids: Vec<&str> = details.related.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["BBBBBBBBBBB"]);
+        assert_eq!(details.related[0].title, "Next");
+        assert_eq!(details.related[0].length, "4:05");
+        assert_eq!(details.related[0].count, "1.2K");
+    }
+
+    #[test]
+    fn an_empty_answer_reads_as_nothing() {
+        let details = read(&json!({}), "AAAAAAAAAAA", "en", 0);
+        assert!(details.related.is_empty());
+        assert!(details.title.is_empty() && details.likes.is_empty());
+        assert_eq!(details.published, None);
+    }
+
+    #[test]
+    fn the_request_asks_in_the_interface_language() {
+        let body = request("AAAAAAAAAAA", "zh-Hans");
+        assert_eq!(body["context"]["client"]["hl"], "zh-Hans");
+        assert_eq!(body["videoId"], "AAAAAAAAAAA");
+    }
+}

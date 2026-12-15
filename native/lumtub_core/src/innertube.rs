@@ -639,6 +639,27 @@ pub fn localized(data: &Value) -> Option<Localized> {
     Parts::of(data).localized()
 }
 
+/// What Lumtub reads from a `/next` response, in one walk of it.
+#[derive(Serialize)]
+pub struct Next {
+    pub related: Vec<Video>,
+    pub text: Option<Localized>,
+    pub facts: Facts,
+}
+
+/// The related videos, the localized text and the facts of a `/next`
+/// response, [now] being seconds since 1970 for "3 hours ago".
+pub fn next(data: &Value, now: u64) -> Next {
+    let parts = Parts::of(data);
+    let text = parts.localized();
+    let facts = parts.facts(now);
+    Next {
+        related: parts.related,
+        text,
+        facts,
+    }
+}
+
 /// What Lumtub reads from a `/next` response, as JSON `{related, text}`;
 /// null when [body] is not JSON.
 ///
@@ -646,27 +667,14 @@ pub fn localized(data: &Value) -> Option<Localized> {
 /// [body] must point to [length] bytes of UTF-8.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn lumtub_youtube_next(body: *const u8, length: usize) -> *mut c_char {
-    #[derive(Serialize)]
-    struct Next {
-        related: Vec<Video>,
-        text: Option<Localized>,
-        facts: Facts,
-    }
     // SAFETY: `body` points to `length` readable bytes, per this function's `# Safety`.
     let Ok(data) = serde_json::from_str::<Value>(unsafe { outside(body, length) }) else {
         return std::ptr::null_mut();
     };
-    let parts = Parts::of(&data);
-    let text = parts.localized();
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let facts = parts.facts(now);
-    give_json(&Next {
-        related: parts.related,
-        text,
-        facts,
-    })
+    give_json(&next(&data, now))
 }
 
 /// [code], a YouTube language code such as `zh-Hant` or `en-US`, as one of

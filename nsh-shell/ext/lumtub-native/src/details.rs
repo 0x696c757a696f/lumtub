@@ -90,6 +90,7 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
         if video.id != id
             && related.iter().all(|r| r.id != video.id)
             && let Some(row) = summary(video, language)
+            && crate::filters::keep(&row)
         {
             related.push(row);
         }

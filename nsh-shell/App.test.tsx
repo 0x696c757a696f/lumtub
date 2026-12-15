@@ -140,6 +140,22 @@ test("picture, sound and download settings are chosen and kept", async () => {
   expect(app.shows("text:Start all videos from the beginning")).toBe(true);
 });
 
+test("filters keep keywords and a shortest length", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Filters & blocking]");
+  await app.type("label:Keywords", "spoiler");
+  await app.press("label:Add");
+  await app.waitFor("text:1 keywords");
+  expect(app.shows("text:spoiler")).toBe(true);
+  await app.press("label:Remove");
+  await app.waitFor("text:1 keywords", { state: "gone" });
+  await app.press("role:combobox[Minimum video length]");
+  await app.waitFor("role:option[5 minutes]");
+  await app.press("role:option[5 minutes]");
+  await app.waitFor("text:Current: 5 minutes. Shorter videos are hidden");
+});
+
 test("an empty watch history says where it is kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("role:tab[History]");

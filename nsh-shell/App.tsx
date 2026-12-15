@@ -22,12 +22,14 @@ import { TopBar } from "./src/shell/TopBar";
 import { HistoryPage } from "./src/features/history";
 import { SettingsPage } from "./src/features/settings";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
+import { startFilters } from "./src/app/filters";
 import { startFollows } from "./src/app/follows";
 import { startPlaylists } from "./src/app/playlists";
 import { startProgress } from "./src/app/progress";
 import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
+import { BlockItem } from "./src/features/filters";
 import { videoMenu } from "./src/ui";
 
 function App() {
@@ -40,11 +42,14 @@ function App() {
   void startFollows();
   void startPlaylists();
   void startProgress();
+  void startFilters();
   videoMenu.set((video: VideoSummary) => (
     <>
       <SaveItems video={video} />
       <MenuSeparator class="bg-border h-px my-1" />
       <DownloadItems video={video} />
+      <MenuSeparator class="bg-border h-px my-1" />
+      <BlockItem video={video} />
     </>
   ));
 

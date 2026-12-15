@@ -194,7 +194,7 @@ impl YouTube {
         on_core(async move {
             let body = search::request(&query, continuation.as_deref());
             let answer = innertube("search", &web_headers(), &body).await?;
-            Ok(search::page(&answer, &language))
+            Ok(search::filtered(search::page(&answer, &language)))
         })
         .await
     }
@@ -245,7 +245,7 @@ impl YouTube {
         on_core(async move {
             let body = search::request_with(&query, continuation.as_deref(), params.as_deref());
             let answer = innertube("search", &web_headers(), &body).await?;
-            Ok(search::page(&answer, &language))
+            Ok(search::filtered(search::page(&answer, &language)))
         })
         .await
     }
@@ -270,7 +270,7 @@ impl YouTube {
         on_core(async move {
             let body = search::request_with(&query, continuation.as_deref(), params.as_deref());
             let answer = innertube("search", &web_headers(), &body).await?;
-            Ok(search::page(&answer, &language))
+            Ok(search::filtered(search::page(&answer, &language)))
         })
         .await
     }
@@ -293,7 +293,9 @@ impl YouTube {
             let mut failure = None;
             for ask in asks {
                 match ask.await {
-                    Ok(Ok(answer)) => pages.push(search::page(&answer, &language).videos),
+                    Ok(Ok(answer)) => {
+                        pages.push(search::filtered(search::page(&answer, &language)).videos);
+                    }
                     Ok(Err(e)) => failure = Some(e),
                     Err(_) => {}
                 }

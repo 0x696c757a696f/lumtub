@@ -1,0 +1,167 @@
+//! What keeps videos out of lists, as the Flutter app's
+//! `AppPreferences.shows` (lib/app_preferences.dart): blocked channels, title
+//! keywords, Shorts and a shortest length. Search, Explore, related videos
+//! and the Subscriptions feed go through [keep]; a channel's own page does
+//! not, as it was opened on purpose.
+
+use lumtub_core::filter::{ShortInfo, is_short};
+use nsh_core::prelude::*;
+use std::collections::HashSet;
+use std::sync::{OnceLock, RwLock};
+
+use crate::search::VideoSummary;
+
+/// The most channels blocked and keywords kept.
+const MAX_ITEMS: usize = 5000;
+/// The longest channel id, name or keyword kept, in characters.
+const MAX_TEXT: usize = 200;
+/// The longest shortest length offered, in minutes.
+const MAX_MINUTES: f64 = 120.0;
+
+#[derive(Debug, Default)]
+struct Rules {
+    channel_ids: HashSet<String>,
+    /// Names as saved, matched exactly, for results that name no channel id.
+    channel_names: HashSet<String>,
+    /// Lower case.
+    keywords: Vec<String>,
+    hide_shorts: bool,
+    min_seconds: f64,
+}
+
+fn rules() -> &'static RwLock<Rules> {
+    static RULES: OnceLock<RwLock<Rules>> = OnceLock::new();
+    RULES.get_or_init(|| RwLock::new(Rules::default()))
+}
+
+/// Whether [video] may be listed under the rules now.
+pub(crate) fn keep(video: &VideoSummary) -> bool {
+    allowed(&rules().read().expect("lock poisoned by a panic"), video)
+}
+
+fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
+    if rules.channel_ids.contains(&video.channel_id)
+        || (video.channel_id.is_empty() && rules.channel_names.contains(&video.channel))
+    {
+        return false;
+    }
+    if !rules.keywords.is_empty() {
+        let title = video.title.to_lowercase();
+        if rules.keywords.iter().any(|k| title.contains(k.as_str())) {
+            return false;
+        }
+    }
+    let seconds = video.seconds.filter(|s| *s > 0.0);
+    if rules.hide_shorts && !video.live {
+        let info = ShortInfo {
+            text: video.title.clone(),
+            duration: seconds.map(|s| s as i64),
+            ..ShortInfo::default()
+        };
+        if is_short(&info) {
+            return false;
+        }
+    }
+    !(rules.min_seconds > 0.0 && seconds.is_some_and(|s| s < rules.min_seconds))
+}
+
+/// Up to [MAX_ITEMS] of [items], each cut to [MAX_TEXT] characters, the
+/// empty ones left out.
+fn texts(items: Vec<String>) -> impl Iterator<Item = String> {
+    items
+        .into_iter()
+        .map(|t| t.trim().chars().take(MAX_TEXT).collect::<String>())
+        .filter(|t| !t.is_empty())
+        .take(MAX_ITEMS)
+}
+
+/// The list filters handed over from Settings.
+#[module]
+pub struct Filters;
+
+#[module]
+impl Filters {
+    /// Uses these rules from the next list on: channels blocked by
+    /// [channel_ids] and, for results without an id, [channel_names];
+    /// [keywords] in titles; Shorts with [hide_shorts]; videos shorter than
+    /// [min_minutes]. False, and nothing changed, for a length not offered.
+    pub fn set(
+        channel_ids: Vec<String>,
+        channel_names: Vec<String>,
+        keywords: Vec<String>,
+        hide_shorts: bool,
+        min_minutes: f64,
+    ) -> bool {
+        if !(0.0..=MAX_MINUTES).contains(&min_minutes) {
+            return false;
+        }
+        let next = Rules {
+            channel_ids: texts(channel_ids).collect(),
+            channel_names: texts(channel_names).collect(),
+            keywords: texts(keywords).map(|k| k.to_lowercase()).collect(),
+            hide_shorts,
+            min_seconds: min_minutes * 60.0,
+        };
+        *rules().write().expect("lock poisoned by a panic") = next;
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn video(title: &str, channel: &str, channel_id: &str, seconds: Option<f64>) -> VideoSummary {
+        VideoSummary {
+            id: "dQw4w9WgXcQ".into(),
+            title: title.into(),
+            channel: channel.into(),
+            channel_id: channel_id.into(),
+            seconds,
+            views: None,
+            live: false,
+            length: String::new(),
+            count: String::new(),
+            thumbnail: String::new(),
+        }
+    }
+
+    #[test]
+    fn blocked_channels_are_matched_by_id_or_by_name_without_one() {
+        let rules = Rules {
+            channel_ids: HashSet::from(["UCblocked".to_owned()]),
+            channel_names: HashSet::from(["Blocked".to_owned()]),
+            ..Rules::default()
+        };
+        assert!(!allowed(&rules, &video("a", "Other", "UCblocked", None)));
+        assert!(!allowed(&rules, &video("a", "Blocked", "", None)));
+        assert!(allowed(&rules, &video("a", "Blocked", "UCanother", None)));
+    }
+
+    #[test]
+    fn keywords_shorts_and_length_hide_videos() {
+        let rules = Rules {
+            keywords: vec!["spoiler".into()],
+            hide_shorts: true,
+            min_seconds: 300.0,
+            ..Rules::default()
+        };
+        assert!(!allowed(
+            &rules,
+            &video("Big SPOILER inside", "c", "UC1", Some(900.0))
+        ));
+        assert!(!allowed(
+            &rules,
+            &video("Quick one", "c", "UC1", Some(45.0))
+        ));
+        assert!(!allowed(&rules, &video("Talk", "c", "UC1", Some(200.0))));
+        assert!(allowed(&rules, &video("Talk", "c", "UC1", Some(900.0))));
+        assert!(allowed(&rules, &video("Unknown length", "c", "UC1", None)));
+    }
+
+    #[test]
+    fn a_length_not_offered_is_refused() {
+        assert!(!Filters::set(vec![], vec![], vec![], false, 500.0));
+        assert!(!Filters::set(vec![], vec![], vec![], false, -1.0));
+    }
+}

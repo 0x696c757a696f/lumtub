@@ -2,6 +2,7 @@ import { appInfo, Clipboard, type JSX, Scroll, signal, Text, untracked, View } f
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Downloads, Languages, Skins } from "lumtub-native";
 import { font, fontChoices, skin, useFont, useSkin } from "../app/appearance";
+import { blockedChannels, blockedKeywords, hideShorts, MIN_LENGTHS, minLength, useHideShorts, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
@@ -39,6 +40,7 @@ import {
   useSubtitlesOn,
 } from "../app/preferences";
 import { Button, Icon, type IconName, Picker, SearchField, space, type } from "../ui";
+import { BlockedChannelList, KeywordEditor } from "./filters";
 import { LaterPage } from "./later";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
@@ -273,6 +275,9 @@ const playOrderNames = (): Record<PlayOrder, string> => ({
   singleCycle: tr("Loop one"),
   autoPlayRelated: tr("Autoplay next"),
 });
+/** A shortest length's name (`_durations`). */
+const minLengthName = (minutes: number) =>
+  minutes === 0 ? tr("Any") : minutes === 1 ? tr("1 minute") : tr(`${minutes} minutes`);
 /** The startup volumes offered, in steps of 5 as the Flutter app's slider. */
 const VOLUMES = Array.from({ length: 21 }, (_, i) => i * 5);
 /** How many videos may download at a time (`maxConcurrentLimit`). */
@@ -397,6 +402,49 @@ function entries(id: string): Entry[] {
           row: () => (
             <SettingRow icon="arrowCounterClockwise" title={tr("Clear playback progress")} subtitle={tr("Start all videos from the beginning")}>
               <Button label={tr("Clear")} onPress={() => void clearProgress()} />
+            </SettingRow>
+          ),
+        },
+      ];
+    case "filters":
+      return [
+        {
+          title: tr("Blocked channels"),
+          words: tr("blocklist not recommended"),
+          row: () => (
+            <View>
+              <SettingRow
+                icon="prohibit"
+                title={tr("Blocked channels")}
+                subtitle={tr("Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.")}
+              />
+              <If when={blockedChannels().length > 0}>
+                <BlockedChannelList />
+              </If>
+            </View>
+          ),
+        },
+        {
+          title: tr("Hide Shorts"),
+          words: tr("shorts hide"),
+          row: () => <SwitchRow icon="deviceMobile" title={tr("Hide all Shorts")} subtitle={tr("No Shorts in search, channels, Home or Explore")} checked={hideShorts()} onChange={useHideShorts} />,
+        },
+        {
+          title: tr("Title keyword filter"),
+          words: tr("Block keywords"),
+          row: () => (
+            <View>
+              <SettingRow icon="funnelSimple" title={tr("Title keyword filter")} subtitle={blockedKeywords().length === 0 ? undefined : tr("{0} keywords", blockedKeywords().length)} />
+              <KeywordEditor />
+            </View>
+          ),
+        },
+        {
+          title: tr("Minimum video length"),
+          words: tr("Duration filter"),
+          row: () => (
+            <SettingRow icon="timer" title={tr("Minimum video length")} subtitle={tr("Current: {0}. Shorter videos are hidden", minLengthName(minLength()))}>
+              <Picker label={tr("Minimum video length")} searchLabel={tr("Search")} icon="timer" items={MIN_LENGTHS.map((m) => ({ value: String(m), title: minLengthName(m) }))} value={String(minLength())} onChange={(v) => useMinLength(Number(v))} />
             </SettingRow>
           ),
         },

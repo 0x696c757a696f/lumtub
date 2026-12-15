@@ -199,7 +199,9 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
                 count: views.map(|v| format_count(v, language)).unwrap_or_default(),
                 thumbnail: format!("https://i.ytimg.com/vi/{}/mqdefault.jpg", video.id),
             };
-            found.push((video.published.unwrap_or_default(), summary));
+            if crate::filters::keep(&summary) {
+                found.push((video.published.unwrap_or_default(), summary));
+            }
         }
     }
     // RFC 3339 times of one feed format sort as text.

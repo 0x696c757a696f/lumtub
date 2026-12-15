@@ -333,6 +333,13 @@ pub(crate) fn page(answer: &Value, language: &str) -> SearchPage {
     }
 }
 
+/// [page] with the videos Settings' filters hide left out
+/// ([crate::filters]), for lists that were not opened for one channel.
+pub(crate) fn filtered(mut page: SearchPage) -> SearchPage {
+    page.videos.retain(crate::filters::keep);
+    page
+}
+
 /// [lists] taken in turn, one from each, each video once.
 pub(crate) fn interleave(lists: Vec<Vec<VideoSummary>>) -> Vec<VideoSummary> {
     let mut out: Vec<VideoSummary> = Vec::new();

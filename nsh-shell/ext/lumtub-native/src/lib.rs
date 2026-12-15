@@ -25,6 +25,7 @@ mod skins;
 #[cfg(windows)]
 mod smtc;
 mod stream;
+mod subtitles;
 mod youtube;
 mod ytdlp;
 
@@ -36,7 +37,7 @@ pub use crate::details::WatchDetails;
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::skins::{SkinName, Skins};
-pub use crate::stream::{Playable, Quality};
+pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::youtube::YouTube;
 
 /// What the nshm exports to TSX, imported from `lumtub-native`.

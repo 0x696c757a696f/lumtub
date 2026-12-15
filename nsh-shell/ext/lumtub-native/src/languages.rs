@@ -10,6 +10,8 @@ use nsh_core::prelude::*;
 const ZH_HANS: &str = "zh-Hans";
 /// The source language of every string.
 const EN: &str = "en";
+/// The most tags named in one call; a subtitle list is a few hundred.
+const MAX_NAMED: usize = 400;
 /// "Follow system", as Settings stores it.
 const SYSTEM: &str = "system";
 
@@ -182,6 +184,16 @@ impl Languages {
             .collect()
     }
 
+    /// The names of `tags` (subtitle languages) in interface language
+    /// `ui`, from the core's CLDR tables; empty for a tag it cannot name.
+    pub fn names(ui: String, tags: Vec<String>) -> Vec<String> {
+        let tags: Vec<&str> = tags.iter().take(MAX_NAMED).map(String::as_str).collect();
+        lumtub_core::language_names::language_names(&ui, tags)
+            .into_iter()
+            .map(Option::unwrap_or_default)
+            .collect()
+    }
+
     /// The language to show for `choice` (a tag, or `"system"`) when the
     /// system's locale is `locale`: the choice when it is offered, else the
     /// first of the locale's [`candidates`] that is, else simplified Chinese
@@ -229,6 +241,13 @@ mod tests {
         assert_eq!(resolve("system", "zh-SG"), "zh-Hans");
         assert_eq!(resolve("system", "xx"), "en");
         assert_eq!(resolve("system", ""), "en");
+    }
+
+    #[test]
+    fn subtitle_languages_are_named_in_the_interface_language() {
+        let names = Languages::names("en".into(), vec!["de".into(), "zz-Qq".into()]);
+        assert_eq!(names[0], "German");
+        assert_eq!(names[1], "");
     }
 
     #[test]

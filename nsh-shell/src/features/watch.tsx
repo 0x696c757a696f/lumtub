@@ -1,10 +1,10 @@
 import { type JSX, keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, View } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
-import { YouTube, type Playable, type VideoSummary } from "lumtub-native";
+import { Languages, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { playerLayout } from "../app/nav";
-import { Button, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
+import { Button, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 
 /** The player's states (REQUIREMENTS.md section 2). */
@@ -148,6 +148,10 @@ function Playing(props: {
   const shown = signal(true);
   const overBar = signal(false);
   const box = signal({ width: 0, height: 0 });
+  /** The subtitle chosen, a place in the video's list; -1 for none. Kept
+   * across a change of quality, which plays the same list anew. */
+  const subtitle = signal(-1);
+  let subtitleShownFor = 0;
 
   const playing = () => state() === "playing" || state() === "buffering";
   const toggle = () => player?.command("toggle");
@@ -170,6 +174,22 @@ function Playing(props: {
     muted.set(on);
     player?.command("mute", { on });
   }
+  function setSubtitle(index: number) {
+    subtitle.set(index);
+    subtitleShownFor = props.playable.source;
+    player?.command("subtitle", { source: props.playable.source, index });
+  }
+  /** C: hides subtitles, or shows the last chosen (else the first). */
+  let lastSubtitle = 0;
+  function toggleSubtitles() {
+    if (props.playable.subtitles.length === 0) return;
+    if (subtitle() >= 0) {
+      lastSubtitle = subtitle();
+      setSubtitle(-1);
+    } else {
+      setSubtitle(Math.min(lastSubtitle, props.playable.subtitles.length - 1));
+    }
+  }
   function setSpeed(value: number) {
     speed.set(value);
     player?.command("speed", { value });
@@ -191,6 +211,7 @@ function Playing(props: {
       left: () => (seek(position() - STEP), showBars()),
       right: () => (seek(position() + STEP), showBars()),
       m: () => setMuted(!muted()),
+      c: () => (toggleSubtitles(), showBars()),
       f: fullScreen,
       w: fill,
       t: () => playerLayout.set(playerLayout() === "theater" ? "normal" : "theater"),
@@ -223,6 +244,9 @@ function Playing(props: {
           accessibilityLabel={props.title}
           onState={(e) => {
             state.set(e.state);
+            if (e.state === "playing" && subtitle() >= 0 && subtitleShownFor !== props.playable.source) {
+              setSubtitle(Math.min(subtitle(), props.playable.subtitles.length - 1));
+            }
             if (e.state === "playing" && props.resume > 0) {
               seek(props.resume);
               props.onResumed();
@@ -321,6 +345,9 @@ function Playing(props: {
               {`${time()} / ${total()}`}
             </Text>
             <View style={{ flex: 1 }} />
+            <If when={props.playable.subtitles.length > 0}>
+              <SubtitleMenu subtitles={props.playable.subtitles} value={subtitle()} onChange={setSubtitle} />
+            </If>
             <If when={props.playable.qualities.length > 0}>
               <QualityMenu playable={props.playable} value={props.maxHeight} onChange={(h) => props.onQuality(h, position())} />
             </If>
@@ -407,6 +434,43 @@ function QualityMenu(props: { playable: Playable; value: number; onChange: (heig
       trigger={
         <View class="rounded-(--radius) hover:bg-white/15" style={{ height: 36, minWidth: 56, paddingHorizontal: space.sm, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ color: "#ffffff", fontSize: 14, fontWeight: "600" }}>{shown()}</Text>
+        </View>
+      }
+    />
+  );
+}
+
+/** The subtitle menu (lib/ui/player_controls_bottom.dart, its subtitle
+ * button): Off, then the video's subtitles named in the interface language
+ * (the core's CLDR names, YouTube's own name where it has none). */
+function SubtitleMenu(props: { subtitles: Subtitle[]; value: number; onChange: (index: number) => void }) {
+  const names = resource(
+    () => `${language()} ${props.subtitles.map((s) => s.language).join(",")}`,
+    async () => Languages.names(language(), props.subtitles.map((s) => s.language)),
+  );
+  const label = (s: Subtitle, i: number) => {
+    const name = names()?.[i] || s.name || s.language;
+    if (s.kind === "automatic") return tr("{0} (auto-generated)", name);
+    if (s.kind === "translated") return tr("{0} (auto-translated)", name);
+    return name;
+  };
+  return (
+    <Select
+      accessibilityLabel={tr("Subtitles")}
+      tooltip={tr("Subtitles")}
+      items={[
+        { value: "-1", title: tr("Subtitles off") },
+        ...props.subtitles.map((s, i) => ({ value: String(i), title: label(s, i) })),
+      ]}
+      value={String(props.value)}
+      onChange={(e) => e.value !== undefined && e.value !== null && props.onChange(Number(e.value))}
+      offset={6}
+      placement="top"
+      popupClass="bg-popover border border-border rounded-(--radius-lg) max-h-[60vh]"
+      itemClass="text-popover-foreground rounded-(--radius) hover:bg-accent aria-selected:bg-selected aria-selected:text-selected-foreground"
+      trigger={
+        <View class="rounded-(--radius) hover:bg-white/15" style={{ height: 36, width: 40, alignItems: "center", justifyContent: "center" }}>
+          <Icon name={props.value >= 0 ? "closedCaptioning" : "subtitlesSlash"} fill={props.value >= 0} size={22} tone="on-video" />
         </View>
       }
     />

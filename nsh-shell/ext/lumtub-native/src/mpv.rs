@@ -304,10 +304,6 @@ impl Mpv {
     }
 
     /// Property [name] as a 64-bit integer; none when it has no value.
-    #[cfg_attr(
-        not(windows),
-        allow(dead_code, reason = "Windows reads the swap chain")
-    )]
     pub(crate) fn int64(&self, name: &str) -> Option<i64> {
         let name = CString::new(name).ok()?;
         let mut value: i64 = 0;

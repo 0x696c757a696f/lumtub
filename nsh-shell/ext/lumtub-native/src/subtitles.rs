@@ -1,0 +1,317 @@
+//! A video's subtitles, as the Flutter app lists them
+//! (lib/models.dart `SubtitleOption.listFrom`): the uploader's first, then
+//! YouTube's automatic captions in the language spoken, then its machine
+//! translations into languages none of those is in. Read from yt-dlp's
+//! `subtitles` and `automatic_captions` maps or from YouTube's `/player`
+//! answer (`captionTracks`, `translationLanguages`).
+//!
+//! The addresses stay in Rust with the video's (`stream.rs`); TSX gets the
+//! languages and kinds and asks for a subtitle by its place in the list.
+//! O(n) in the entries read, at most [MAX_TRACKS].
+
+use std::collections::HashSet;
+
+use serde_json::Value;
+
+/// The most subtitles listed; YouTube offers a few hundred at most.
+const MAX_TRACKS: usize = 400;
+
+/// The longest language tag or name kept.
+const MAX_TEXT: usize = 120;
+
+/// Who made a subtitle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Uploaded,
+    /// YouTube's captions in the language spoken.
+    Automatic,
+    /// YouTube's machine translation of its captions.
+    Translated,
+}
+
+impl Kind {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Kind::Uploaded => "uploaded",
+            Kind::Automatic => "automatic",
+            Kind::Translated => "translated",
+        }
+    }
+}
+
+/// One subtitle the player can add.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Track {
+    /// The language tag, without yt-dlp's `-orig`.
+    pub(crate) language: String,
+    /// YouTube's name for it, for when the language has no name here.
+    pub(crate) name: String,
+    pub(crate) url: String,
+    pub(crate) kind: Kind,
+}
+
+fn short(text: &str) -> String {
+    text.chars().take(MAX_TEXT).collect()
+}
+
+/// The WebVTT address of one of yt-dlp's subtitle format lists (else SRT
+/// or ASS), with its name; https only.
+fn vtt(formats: &[Value]) -> Option<(String, String)> {
+    let secure: Vec<&Value> = formats
+        .iter()
+        .filter(|f| {
+            f.get("url")
+                .and_then(Value::as_str)
+                .is_some_and(|u| u.starts_with("https://"))
+        })
+        .collect();
+    fn ext(format: &Value) -> &str {
+        format.get("ext").and_then(Value::as_str).unwrap_or_default()
+    }
+    let pick = secure
+        .iter()
+        .find(|f| ext(f) == "vtt")
+        .or_else(|| secure.iter().find(|f| matches!(ext(f), "srt" | "ass")))?;
+    let url = pick.get("url").and_then(Value::as_str)?.to_owned();
+    let name = pick.get("name").and_then(Value::as_str).unwrap_or_default();
+    Some((url, short(name)))
+}
+
+/// The subtitles of yt-dlp's answer [info].
+pub(crate) fn from_info(info: &Value) -> Vec<Track> {
+    let read = |key: &str, automatic: bool| -> Vec<Track> {
+        let Some(map) = info.get(key).and_then(Value::as_object) else {
+            return Vec::new();
+        };
+        map.iter()
+            .filter(|(tag, _)| tag.as_str() != "live_chat")
+            .filter_map(|(tag, formats)| {
+                let (url, name) = vtt(formats.as_array()?)?;
+                let original =
+                    tag.ends_with("-orig") || name.contains("(Original)") || name.contains("原始");
+                Some(Track {
+                    language: short(tag.strip_suffix("-orig").unwrap_or(tag)),
+                    name,
+                    url,
+                    kind: match (automatic, original) {
+                        (false, _) => Kind::Uploaded,
+                        (true, true) => Kind::Automatic,
+                        (true, false) => Kind::Translated,
+                    },
+                })
+            })
+            .take(MAX_TRACKS)
+            .collect()
+    };
+    let automatic = read("automatic_captions", true);
+    // yt-dlp lists the language spoken twice, as "xx-orig" and as "xx"
+    // named "(Original)"; the "-orig" entry is kept.
+    let orig_url = |language: &str| {
+        info.pointer(&format!("/automatic_captions/{language}-orig"))
+            .and_then(Value::as_array)
+            .and_then(|f| vtt(f))
+            .map(|(url, _)| url)
+    };
+    let mut spoken: Vec<Track> = Vec::new();
+    for track in automatic.iter().filter(|t| t.kind == Kind::Automatic) {
+        let is_orig = orig_url(&track.language).as_deref() == Some(track.url.as_str());
+        match spoken.iter_mut().find(|t| t.language == track.language) {
+            Some(kept) if is_orig => *kept = track.clone(),
+            Some(_) => {}
+            None => spoken.push(track.clone()),
+        }
+    }
+    let languages: HashSet<String> = spoken.iter().map(|t| t.language.clone()).collect();
+    read("subtitles", false)
+        .into_iter()
+        .chain(spoken)
+        .chain(
+            automatic
+                .into_iter()
+                .filter(|t| t.kind == Kind::Translated && !languages.contains(&t.language)),
+        )
+        .take(MAX_TRACKS)
+        .collect()
+}
+
+/// A `/player` name: `simpleText` or its `runs`.
+fn text(value: Option<&Value>) -> String {
+    let Some(value) = value else {
+        return String::new();
+    };
+    if let Some(simple) = value.get("simpleText").and_then(Value::as_str) {
+        return short(simple);
+    }
+    let runs = value.get("runs").and_then(Value::as_array);
+    short(
+        &runs
+            .into_iter()
+            .flatten()
+            .filter_map(|r| r.get("text").and_then(Value::as_str))
+            .collect::<String>(),
+    )
+}
+
+/// A caption address of `/player` as WebVTT, on YouTube's own host only.
+fn caption_url(base: &str) -> Option<String> {
+    let host_ok =
+        base.starts_with("https://www.youtube.com/") || base.starts_with("https://youtube.com/");
+    host_ok.then(|| format!("{base}&fmt=vtt"))
+}
+
+/// The subtitles of YouTube's `/player` answer [player].
+pub(crate) fn from_player(player: &Value) -> Vec<Track> {
+    let list = player.pointer("/captions/playerCaptionsTracklistRenderer");
+    let tracks = list
+        .and_then(|l| l.get("captionTracks"))
+        .and_then(Value::as_array);
+    let mut uploaded = Vec::new();
+    let mut spoken = Vec::new();
+    for track in tracks.into_iter().flatten().take(MAX_TRACKS) {
+        let Some(url) = track
+            .get("baseUrl")
+            .and_then(Value::as_str)
+            .and_then(caption_url)
+        else {
+            continue;
+        };
+        let language = short(
+            track
+                .get("languageCode")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        );
+        if language.is_empty() {
+            continue;
+        }
+        let automatic = track.get("kind").and_then(Value::as_str) == Some("asr");
+        let made = Track {
+            language,
+            name: text(track.get("name")),
+            url,
+            kind: if automatic {
+                Kind::Automatic
+            } else {
+                Kind::Uploaded
+            },
+        };
+        if automatic {
+            spoken.push(made);
+        } else {
+            uploaded.push(made);
+        }
+    }
+    // Translations are of the captions in the language spoken, else of the
+    // first subtitle.
+    let source = spoken.first().or(uploaded.first()).cloned();
+    let had: HashSet<String> = uploaded
+        .iter()
+        .chain(&spoken)
+        .map(|t| t.language.clone())
+        .collect();
+    let translations = list
+        .and_then(|l| l.get("translationLanguages"))
+        .and_then(Value::as_array);
+    let translated: Vec<Track> = match &source {
+        Some(source) => translations
+            .into_iter()
+            .flatten()
+            .filter_map(|t| {
+                let code = t.get("languageCode").and_then(Value::as_str)?;
+                let safe = !code.is_empty()
+                    && code.len() <= 16
+                    && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+                (safe && !had.contains(code)).then(|| Track {
+                    language: code.to_owned(),
+                    name: text(t.get("languageName")),
+                    url: format!("{}&tlang={code}", source.url),
+                    kind: Kind::Translated,
+                })
+            })
+            .collect(),
+        None => Vec::new(),
+    };
+    uploaded
+        .into_iter()
+        .chain(spoken)
+        .chain(translated)
+        .take(MAX_TRACKS)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn yt_dlp_lists_come_in_the_app_s_order() {
+        let info = json!({
+            "subtitles": {
+                "de": [{"ext": "json3", "url": "https://s.example/de.json3"}, {"ext": "vtt", "url": "https://s.example/de.vtt", "name": "German"}],
+                "live_chat": [{"ext": "vtt", "url": "https://s.example/chat"}]
+            },
+            "automatic_captions": {
+                "en-orig": [{"ext": "vtt", "url": "https://s.example/en-orig.vtt", "name": "English (Original)"}],
+                "en": [{"ext": "vtt", "url": "https://s.example/en.vtt", "name": "English (Original)"}],
+                "fr": [{"ext": "vtt", "url": "https://s.example/fr.vtt", "name": "French"}],
+                "it": [{"ext": "vtt", "url": "http://s.example/it.vtt", "name": "Italian"}]
+            }
+        });
+        let tracks = from_info(&info);
+        let seen: Vec<(&str, Kind, &str)> = tracks
+            .iter()
+            .map(|t| (t.language.as_str(), t.kind, t.url.as_str()))
+            .collect();
+        assert_eq!(
+            seen,
+            vec![
+                ("de", Kind::Uploaded, "https://s.example/de.vtt"),
+                ("en", Kind::Automatic, "https://s.example/en-orig.vtt"),
+                ("fr", Kind::Translated, "https://s.example/fr.vtt"),
+            ]
+        );
+        assert_eq!(tracks[0].name, "German");
+    }
+
+    #[test]
+    fn player_answers_list_captions_and_translations() {
+        let player = json!({"captions": {"playerCaptionsTracklistRenderer": {
+            "captionTracks": [
+                {"baseUrl": "https://www.youtube.com/api/timedtext?v=x&lang=en&kind=asr", "languageCode": "en", "kind": "asr", "name": {"runs": [{"text": "English (auto-generated)"}]}},
+                {"baseUrl": "https://www.youtube.com/api/timedtext?v=x&lang=ja", "languageCode": "ja", "name": {"simpleText": "Japanese"}},
+                {"baseUrl": "https://evil.example/t", "languageCode": "ru"}
+            ],
+            "translationLanguages": [
+                {"languageCode": "ja", "languageName": {"simpleText": "Japanese"}},
+                {"languageCode": "zh-Hans", "languageName": {"simpleText": "Chinese (Simplified)"}},
+                {"languageCode": "x&y", "languageName": {"simpleText": "Bad"}}
+            ]
+        }}});
+        let tracks = from_player(&player);
+        let seen: Vec<(&str, Kind)> = tracks
+            .iter()
+            .map(|t| (t.language.as_str(), t.kind))
+            .collect();
+        assert_eq!(
+            seen,
+            vec![
+                ("ja", Kind::Uploaded),
+                ("en", Kind::Automatic),
+                ("zh-Hans", Kind::Translated)
+            ]
+        );
+        assert_eq!(
+            tracks[2].url,
+            "https://www.youtube.com/api/timedtext?v=x&lang=en&kind=asr&fmt=vtt&tlang=zh-Hans"
+        );
+        assert_eq!(tracks[1].name, "English (auto-generated)");
+    }
+
+    #[test]
+    fn answers_without_subtitles_list_none() {
+        assert!(from_info(&json!({})).is_empty());
+        assert!(from_player(&json!({"captions": 3})).is_empty());
+    }
+}

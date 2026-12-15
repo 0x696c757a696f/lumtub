@@ -33,6 +33,7 @@ impl Bench {
             audio: None,
             user_agent: String::new(),
             proxy: None,
+            subtitles: Vec::new(),
         });
         Some(Playable {
             source: source as f64,
@@ -41,6 +42,7 @@ impl Bench {
             codec: String::new(),
             seconds: None,
             qualities: Vec::new(),
+            subtitles: Vec::new(),
         })
     }
 }

@@ -16,6 +16,8 @@ use lumtub_core::{quick, resolved};
 use nsh_core::prelude::*;
 use serde_json::Value;
 
+use crate::subtitles;
+
 /// How many resolved videos are kept for the player; the oldest goes first.
 const KEPT: usize = 8;
 
@@ -41,6 +43,38 @@ pub struct Playable {
     /// The heights this video can be played at here, tallest first, for
     /// the quality menu.
     pub qualities: Vec<Quality>,
+    /// The subtitles, in the order the menu lists them; the player's
+    /// `subtitle` command takes a place in this list.
+    pub subtitles: Vec<Subtitle>,
+}
+
+/// A subtitle the menu offers; its address stays on the Rust side.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct Subtitle {
+    /// The language tag, such as `zh-Hans`.
+    pub language: String,
+    /// YouTube's name for it, for a language without a name here.
+    pub name: String,
+    /// `uploaded`, `automatic` (captions in the language spoken) or
+    /// `translated`.
+    pub kind: String,
+}
+
+/// The menu's subtitles and their addresses, in the same order.
+fn split(tracks: Vec<subtitles::Track>) -> (Vec<Subtitle>, Vec<String>) {
+    tracks
+        .into_iter()
+        .map(|t| {
+            (
+                Subtitle {
+                    language: t.language,
+                    name: t.name,
+                    kind: t.kind.as_str().to_owned(),
+                },
+                t.url,
+            )
+        })
+        .unzip()
 }
 
 /// A height the quality menu offers.
@@ -92,6 +126,8 @@ pub(crate) struct Addresses {
     pub(crate) user_agent: String,
     /// libmpv's `http-proxy` for these addresses; none goes directly.
     pub(crate) proxy: Option<String>,
+    /// The subtitles' addresses, in [Playable::subtitles]' order.
+    pub(crate) subtitles: Vec<String>,
 }
 
 // Read by the player, which is Windows-only so far.
@@ -186,6 +222,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         .pointer("/http_headers/User-Agent")
         .and_then(Value::as_str)
         .unwrap_or_default();
+    let (menu, subtitle_urls) = split(subtitles::from_info(info));
     let playable = Playable {
         source: 0.0,
         title: info
@@ -203,12 +240,14 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
             .to_owned(),
         seconds: info.get("duration").and_then(Value::as_f64),
         qualities: qualities(info, settings),
+        subtitles: menu,
     };
     let addresses = Addresses {
         video: url(video)?.to_owned(),
         audio: Some(url(audio)?.to_owned()),
         user_agent: user_agent.to_owned(),
         proxy: None,
+        subtitles: subtitle_urls,
     };
     Some((playable, addresses))
 }
@@ -234,7 +273,9 @@ pub(crate) fn screen() -> (u32, u32) {
 
 /// [pick] for YouTube's `/player` answer [player] under [settings].
 pub(crate) fn from_player(player: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
-    pick(&quick::info(player, settings)?, settings)
+    let (mut playable, mut addresses) = pick(&quick::info(player, settings)?, settings)?;
+    (playable.subtitles, addresses.subtitles) = split(subtitles::from_player(player));
+    Some((playable, addresses))
 }
 
 #[cfg(test)]
@@ -288,6 +329,7 @@ mod tests {
             audio: None,
             user_agent: String::new(),
             proxy: None,
+            subtitles: Vec::new(),
         });
         for n in 1..=KEPT {
             keep(Addresses {
@@ -295,6 +337,7 @@ mod tests {
                 audio: None,
                 user_agent: String::new(),
                 proxy: None,
+                subtitles: Vec::new(),
             });
         }
         assert!(addresses(first).is_none());

@@ -9,7 +9,8 @@
 //! Props: `source`, the number of a video resolved by `YouTube.resolve` or
 //! `Bench.video` (null stops); `title`, `channel` and `thumbnail`, what the
 //! system's media controls show. Commands: `toggle`, `seek` (`{seconds}`),
-//! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `speed` (`{value}`).
+//! `volume` (`{value}`, 0 to 100), `mute` (`{on}`), `speed` (`{value}`),
+//! `subtitle` (`{source, index}`, a place in `Playable.subtitles`; -1 hides).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
 //! "1:02", at most four times a second).
@@ -247,6 +248,30 @@ impl Running {
         }
     }
 
+    /// Shows subtitle [index] of video [source] (`Playable::subtitles`)
+    /// in place of the one shown; a negative index hides subtitles.
+    fn subtitle(&self, source: Option<f64>, index: Option<f64>) {
+        // A shown subtitle's track number; none when subtitles are hidden.
+        if self.mpv.int64("sid").is_some() {
+            self.mpv.command(&["sub-remove"]);
+        }
+        let (Some(source), Some(index)) = (source, index) else {
+            return;
+        };
+        if index < 0.0 || source < 1.0 {
+            self.mpv.set_property("sid", "no");
+            return;
+        }
+        let url =
+            stream::addresses(source as u64).and_then(|a| a.subtitles.get(index as usize).cloned());
+        match url {
+            Some(url) => {
+                self.mpv.command(&["sub-add", &url, "select"]);
+            }
+            None => log::debug!("player: no subtitle {index} for this video"),
+        }
+    }
+
     /// Runs the component's command [name] with [args].
     pub(crate) fn command(&self, name: &str, args: &JsonValue) {
         let number = |key: &str| {
@@ -281,6 +306,7 @@ impl Running {
                         .set_property("speed", &format!("{:.2}", value.clamp(0.25, 4.0)));
                 }
             }
+            "subtitle" => self.subtitle(number("source"), number("index")),
             _ => log::debug!("player: unknown command {name}"),
         }
     }

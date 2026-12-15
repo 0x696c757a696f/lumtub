@@ -28,6 +28,7 @@ import { startFollows } from "./src/app/follows";
 import { startPlaylists } from "./src/app/playlists";
 import { startProgress } from "./src/app/progress";
 import { startChannelPlayback } from "./src/app/channel-playback";
+import { startExploreZones } from "./src/app/explore-zones";
 import { startLooks, watchHidesRail } from "./src/app/looks";
 import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
@@ -50,6 +51,7 @@ function App() {
   void startChannelPlayback();
   void startFilters();
   if (!bench) void startLooks();
+  void startExploreZones();
   videoMenu.set((video: VideoSummary) => (
     <>
       <SaveItems video={video} />

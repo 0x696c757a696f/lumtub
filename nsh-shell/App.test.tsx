@@ -570,6 +570,37 @@ test("explore offers the zones of videos and of live streams", async () => {
   expect(app.shows("role:button[This week]")).toBe(false);
 });
 
+test("a wide explore page lists the zones down the left and keeps the user's own", async () => {
+  const app = await open("./App.tsx", { ...desktop, width: 1500, height: 900 });
+  await app.press("role:tab[Explore]");
+  await app.waitFor("role:button[Education]");
+  expect(app.shows("label:Scroll left")).toBe(false);
+  await app.press("role:button[Religion & faith]");
+  await app.waitFor("role:button[Culture & art]");
+  await app.press("role:button[Add] >> nth=1");
+  await app.type("label:Name", "Gregorian chant");
+  await app.press("role:button[Add] >> nth=0");
+  await app.waitFor("role:button[Gregorian chant]");
+  const kept = JSON.parse(app.storage().exploreZones ?? "{}");
+  expect(kept.custom).toEqual([{ label: "Gregorian chant", query: "Gregorian chant", section: "faith" }]);
+  await app.press("role:button[Videos]");
+  await app.press("label:Manage");
+  await app.press("label:Hide: Gaming");
+  await app.press("role:button[Save]");
+  expect(app.shows("role:button[Gaming]")).toBe(false);
+  expect(JSON.parse(app.storage().exploreZones ?? "{}").hidden.popular).toEqual(["Gaming"]);
+});
+
+test("a narrow explore page shows the zones in a strip and All lays them out", async () => {
+  const app = await open("./App.tsx", { ...desktop, width: 900 });
+  await app.press("role:tab[Explore]");
+  await app.waitFor("label:Scroll right");
+  await app.press("label:All");
+  await app.waitFor("text:All categories");
+  await app.press("label:Science >> nth=0");
+  await app.waitFor("role:button[Universe]");
+});
+
 test("wander picks a video from the built-in collections, then one more", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("role:tab[Explore]");

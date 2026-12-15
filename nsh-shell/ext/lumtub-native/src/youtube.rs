@@ -4,6 +4,7 @@
 //! time limits and its body size cap; answers are parsed on the core's
 //! runtime, off the engine thread.
 
+use std::collections::HashMap;
 use std::future::Future;
 
 use lumtub_core::{http, quick};
@@ -34,6 +35,10 @@ const MAX_FOLLOWED: usize = 500;
 
 /// How many channel feeds are read at once.
 const FEEDS_AT_ONCE: usize = 8;
+/// How many zones the mixed "All" searches at once (`exploreMixQueries`).
+const MAX_MIX: usize = 6;
+/// The most videos of one channel in the mixed "All".
+const MIX_PER_CHANNEL: usize = 2;
 
 /// The separator between a message and what fills its `{0}`, `{1}`.
 const ARGUMENT: char = '\u{1f}';
@@ -71,6 +76,35 @@ async fn on_core<T: Send + 'static>(
     handle
         .await
         .map_err(|_| "The request was stopped.".to_owned())?
+}
+
+/// The first page of results for each of [queries] at once, searched with
+/// [params]; rejects only when none came back.
+async fn search_all(
+    queries: Vec<String>,
+    params: Option<String>,
+    language: &str,
+) -> Result<Vec<Vec<VideoSummary>>, String> {
+    let asks: Vec<_> = queries
+        .into_iter()
+        .map(|query| {
+            let body = search::request_with(&query, None, params.as_deref());
+            tokio::spawn(async move { innertube("search", &web_headers(), &body).await })
+        })
+        .collect();
+    let mut pages = Vec::new();
+    let mut failure = None;
+    for ask in asks {
+        match ask.await {
+            Ok(Ok(answer)) => pages.push(search::filtered(search::page(&answer, language)).videos),
+            Ok(Err(e)) => failure = Some(e),
+            Err(_) => {}
+        }
+    }
+    if pages.iter().all(Vec::is_empty) {
+        return Err(failure.unwrap_or_else(|| "Nothing came back.".to_owned()));
+    }
+    Ok(pages)
 }
 
 /// POSTs [body] to InnerTube's [name] endpoint with [headers] and reads the
@@ -277,12 +311,14 @@ impl YouTube {
         .await
     }
 
-    /// An Explore zone: YouTube's results for `query` searched as `mode`
+    /// An Explore zone: YouTube's results for `queries` searched as `mode`
     /// says (`popular`, `latest`, `long`, `liveViewers`, `liveLatest`)
     /// over `period` (`today`, `week`, `month`, `year`, else all time), or
     /// the page after `continuation`, counts written for `language`.
+    /// Several queries are the mixed "All": their first pages in turn, at
+    /// most [MIX_PER_CHANNEL] videos of one channel, with no next page.
     pub async fn explore(
-        query: String,
+        queries: Vec<String>,
         mode: String,
         period: String,
         continuation: Option<String>,
@@ -292,12 +328,29 @@ impl YouTube {
             return Err(message("Nothing found", &[]));
         };
         let language = short_tag(language);
-        let query: String = query.trim().chars().take(MAX_QUERY).collect();
+        let queries: Vec<String> = queries
+            .iter()
+            .take(MAX_MIX)
+            .map(|q| q.trim().chars().take(MAX_QUERY).collect())
+            .collect();
         let params = search::Filters::of(mode, search::period_code(&period)).params();
         on_core(async move {
-            let body = search::request_with(&query, continuation.as_deref(), params.as_deref());
-            let answer = innertube("search", &web_headers(), &body).await?;
-            Ok(search::filtered(search::page(&answer, &language)))
+            if let [query] = queries.as_slice() {
+                let body = search::request_with(query, continuation.as_deref(), params.as_deref());
+                let answer = innertube("search", &web_headers(), &body).await?;
+                return Ok(search::filtered(search::page(&answer, &language)));
+            }
+            let mut per_channel: HashMap<String, usize> = HashMap::new();
+            let mut videos = search::interleave(search_all(queries, params, &language).await?);
+            videos.retain(|v| {
+                let seen = per_channel.entry(v.channel_id.clone()).or_default();
+                *seen += 1;
+                *seen <= MIX_PER_CHANNEL
+            });
+            Ok(SearchPage {
+                videos,
+                continuation: None,
+            })
         })
         .await
     }
@@ -310,28 +363,8 @@ impl YouTube {
         let language = short_tag(language);
         let topics = home_topics(seed.max(0.0) as u64, page.clamp(0.0, 10_000.0) as u64);
         on_core(async move {
-            let mut asks = Vec::new();
-            for topic in topics {
-                asks.push(tokio::spawn(async move {
-                    innertube("search", &web_headers(), &search::request(&topic, None)).await
-                }));
-            }
-            let mut pages = Vec::new();
-            let mut failure = None;
-            for ask in asks {
-                match ask.await {
-                    Ok(Ok(answer)) => {
-                        pages.push(search::filtered(search::page(&answer, &language)).videos);
-                    }
-                    Ok(Err(e)) => failure = Some(e),
-                    Err(_) => {}
-                }
-            }
-            if pages.iter().all(Vec::is_empty) {
-                return Err(failure.unwrap_or_else(|| "Nothing came back.".to_owned()));
-            }
             Ok(SearchPage {
-                videos: search::interleave(pages),
+                videos: search::interleave(search_all(topics, None, &language).await?),
                 continuation: None,
             })
         })

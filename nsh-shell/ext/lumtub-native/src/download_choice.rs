@@ -9,10 +9,13 @@ use std::sync::{Arc, Mutex};
 
 use lumtub_core::downloads::{Container, Formats, Plan, plan, plan_container};
 use lumtub_core::format_policy::{Codec, Strategy};
+use lumtub_core::http;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
 use crate::search::is_video_id;
+use crate::stream::Subtitle;
+use crate::subtitles::{Kind, Track};
 use crate::youtube::{message, on_core};
 use crate::{proxy, stream, ytdlp};
 
@@ -28,6 +31,7 @@ const CONTAINERS: [&str; 4] = ["auto", "mkv", "mp4", "webm"];
 struct Read {
     formats: Formats,
     preference: Vec<Codec>,
+    subtitles: Vec<Track>,
 }
 
 /// The videos read last, newest last.
@@ -273,6 +277,7 @@ impl DownloadFormats {
         if formats.video.is_empty() && formats.audio.is_empty() {
             return Err(message("No downloadable formats found", &[]));
         }
+        let subtitles = crate::subtitles::from_info(&info);
         let mut read = READ.lock().expect("lock poisoned by a panic");
         read.retain(|(v, _)| *v != id);
         read.push((
@@ -280,6 +285,7 @@ impl DownloadFormats {
             Arc::new(Read {
                 formats,
                 preference,
+                subtitles,
             }),
         ));
         let extra = read.len().saturating_sub(KEPT);
@@ -297,6 +303,189 @@ impl DownloadFormats {
     ) -> Option<DownloadChoices> {
         choices(&id, &codec, height, &container)
     }
+
+    /// The subtitles of video [id] read before that can be saved: the
+    /// uploader's and YouTube's captions, with the translation into
+    /// [want] first when none is in it (`subtitleOptionsFor`).
+    pub fn subtitles(id: String, want: String) -> Vec<Subtitle> {
+        offered(&id, &want)
+            .into_iter()
+            .map(|t| Subtitle {
+                language: t.language,
+                name: t.name,
+                kind: t.kind.as_str().to_owned(),
+            })
+            .collect()
+    }
+
+    /// Saves subtitle [index] of [subtitles](Self::subtitles) as SRT
+    /// ([srt]) or WebVTT beside the downloads, named after video [id]'s
+    /// [title]; the file's path (`saveSubtitle`).
+    pub async fn save_subtitle(
+        id: String,
+        title: String,
+        index: f64,
+        want: String,
+        srt: bool,
+    ) -> Result<String, String> {
+        let track = offered(&id, &want)
+            .into_iter()
+            .nth(index as usize)
+            .ok_or_else(|| message("Couldn't read the subtitle list", &[]))?;
+        let body = fetched(&track.url)
+            .await
+            .ok_or_else(|| message("Couldn't connect. Check your network or proxy.", &[]))?;
+        let vtt = String::from_utf8_lossy(&body).into_owned();
+        let text = if srt { to_srt(&vtt) } else { vtt };
+        let ending = if srt { "srt" } else { "vtt" };
+        let path = download_path(&title, &id, &format!(".{}.{ending}", track.language));
+        written(path, text.into_bytes()).await
+    }
+
+    /// Saves video [id]'s largest cover beside the downloads, named after
+    /// its [title]; the file's path (`saveCover`).
+    pub async fn save_cover(id: String, title: String) -> Result<String, String> {
+        if !is_video_id(&id) {
+            return Err(message("That is not a YouTube video.", &[]));
+        }
+        let mut reached = false;
+        for name in ["maxresdefault", "sddefault", "hqdefault"] {
+            let Some(bytes) = fetched(&format!("https://i.ytimg.com/vi/{id}/{name}.jpg")).await
+            else {
+                continue;
+            };
+            reached = true;
+            // YouTube answers a missing size with a small placeholder.
+            if bytes.len() < MIN_COVER {
+                continue;
+            }
+            return written(download_path(&title, &id, ".jpg"), bytes).await;
+        }
+        Err(if reached {
+            message("This video has no cover image", &[])
+        } else {
+            message(
+                "Couldn't download the cover; check the network or proxy",
+                &[],
+            )
+        })
+    }
+}
+
+/// Smaller answers are YouTube's placeholder for a missing size.
+const MIN_COVER: usize = 2000;
+/// The longest title in a saved file's name, in characters.
+const NAME_CHARS: usize = 120;
+
+/// What [DownloadFormats::subtitles] offers.
+fn offered(id: &str, want: &str) -> Vec<Track> {
+    let Some(read) = read_of(id) else {
+        return Vec::new();
+    };
+    let want = want.to_lowercase();
+    let speaks = |t: &Track| {
+        let language = t.language.to_lowercase();
+        language == want
+            || language.starts_with(&format!("{want}-"))
+            || want.starts_with(&format!("{language}-"))
+    };
+    let own = read
+        .subtitles
+        .iter()
+        .any(|t| t.kind != Kind::Translated && speaks(t));
+    let translation = (!own)
+        .then(|| {
+            read.subtitles
+                .iter()
+                .find(|t| t.kind == Kind::Translated && speaks(t))
+        })
+        .flatten();
+    translation
+        .into_iter()
+        .chain(read.subtitles.iter().filter(|t| t.kind != Kind::Translated))
+        .cloned()
+        .collect()
+}
+
+/// [url]'s body, none when it cannot be fetched.
+async fn fetched(url: &str) -> Option<Vec<u8>> {
+    let url = url.to_owned();
+    http::runtime()
+        .spawn(async move {
+            let response = http::client().get(&url).send().await.ok()?;
+            if !response.status().is_success() {
+                return None;
+            }
+            http::read_capped(response).await
+        })
+        .await
+        .ok()
+        .flatten()
+}
+
+/// Where a file saved beside the downloads goes: `title [id]suffix`
+/// (`_downloadPath`).
+fn download_path(title: &str, id: &str, suffix: &str) -> std::path::PathBuf {
+    let clean: String = title
+        .chars()
+        .map(|c| {
+            if "\\/:*?\"<>|".contains(c) || c.is_control() {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
+    let short: String = clean.chars().take(NAME_CHARS).collect();
+    let name = if short.trim().is_empty() {
+        id
+    } else {
+        short.trim()
+    };
+    std::path::PathBuf::from(crate::downloads::directory()).join(format!("{name} [{id}]{suffix}"))
+}
+
+/// Writes [bytes] to [path], making its folder; the path.
+async fn written(path: std::path::PathBuf, bytes: Vec<u8>) -> Result<String, String> {
+    let failed = |e: std::io::Error| message("Could not save: {0}", &[&e.to_string()]);
+    let work = move || -> Result<String, String> {
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder).map_err(failed)?;
+        }
+        std::fs::write(&path, bytes).map_err(failed)?;
+        Ok(path.to_string_lossy().into_owned())
+    };
+    http::runtime()
+        .spawn_blocking(work)
+        .await
+        .map_err(|_| message("Could not save: {0}", &["stopped"]))?
+}
+
+/// [vtt]'s lines as SRT (lib/subtitle_cues.dart `toSrt`).
+fn to_srt(vtt: &str) -> String {
+    let stamp = |ms: u64| {
+        format!(
+            "{:02}:{:02}:{:02},{:03}",
+            ms / 3_600_000,
+            ms / 60_000 % 60,
+            ms / 1000 % 60,
+            ms % 1000
+        )
+    };
+    lumtub_core::subtitles::cues(vtt)
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            format!(
+                "{}\n{} --> {}\n{}\n\n",
+                i + 1,
+                stamp(c.start),
+                stamp(c.end),
+                c.text
+            )
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -314,6 +503,15 @@ mod tests {
         ]}))
     }
 
+    #[test]
+    fn srt_numbers_each_line() {
+        let vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.500\nHello\n\n01:00:00.000 --> 01:00:01.000\nBye\n";
+        assert_eq!(
+            to_srt(vtt),
+            "1\n00:00:01,000 --> 00:00:02,500\nHello\n\n2\n01:00:00,000 --> 01:00:01,000\nBye\n\n"
+        );
+    }
+
     fn keep(id: &str) {
         let mut read = READ.lock().expect("lock poisoned by a panic");
         read.retain(|(v, _)| v != id);
@@ -322,6 +520,7 @@ mod tests {
             Arc::new(Read {
                 formats: formats(),
                 preference: vec![Codec::H264],
+                subtitles: Vec::new(),
             }),
         ));
     }

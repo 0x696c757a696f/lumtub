@@ -5,12 +5,20 @@ import { signal } from "nsh";
 /** How long a message stays, in milliseconds. */
 const SHOWN_FOR = 6000;
 
+/** A button beside a message, as a snack bar's action. */
+export interface SaidAction {
+  label: string;
+  run: () => void;
+}
+
 export const said = signal("");
+export const saidAction = signal<SaidAction | null>(null);
 let clear: ReturnType<typeof setTimeout> | undefined;
 
-/** Shows [message] in the status bar. */
-export function say(message: string): void {
+/** Shows [message] in the status bar, with [action] beside it when given. */
+export function say(message: string, action?: SaidAction): void {
   said.set(message);
+  saidAction.set(action ?? null);
   if (clear) clearTimeout(clear);
-  clear = setTimeout(() => said.set(""), SHOWN_FOR);
+  clear = setTimeout(() => (said.set(""), saidAction.set(null)), SHOWN_FOR);
 }

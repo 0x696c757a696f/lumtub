@@ -780,4 +780,13 @@ test("the download dialog offers the simple choices when the formats cannot be r
   for (const label of ["Best quality", "1080p", "720p", "Audio only (m4a)"]) expect(app.shows(`label:${label}`)).toBe(true);
   await app.press("label:Cancel");
   expect(app.shows("text:Download video")).toBe(false);
+  await app.rightClick("text:Odd one");
+  await app.press("text:Downloads >> nth=1");
+  await app.press("label:Download subtitles");
+  await app.waitFor("text:Couldn't read the subtitle list");
+  expect(app.shows("text:Download video")).toBe(false);
+  await app.rightClick("text:Odd one");
+  await app.press("text:Downloads >> nth=1");
+  await app.press("label:Download cover");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Could not save: ")));
 });

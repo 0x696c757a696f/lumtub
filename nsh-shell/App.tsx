@@ -35,7 +35,7 @@ import { startProgress } from "./src/app/progress";
 import { startChannelPlayback } from "./src/app/channel-playback";
 import { startChannelSorts } from "./src/app/channel-sorts";
 import { startExploreZones } from "./src/app/explore-zones";
-import { said } from "./src/app/say";
+import { said, saidAction } from "./src/app/say";
 import { showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
 import { glassAlpha, glassWhole, pageAt, startGlass } from "./src/app/glass";
 import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./src/features/playlists";
@@ -224,7 +224,7 @@ function App() {
       </View>
       <If when={!filling() && showStatusBar()}>
         <View>
-          <StatusBar text={said() || tr("Ready")} />
+          <StatusBar text={said() || tr("Ready")} action={saidAction()} />
           <If when={is("watch")}>
             <Dark />
           </If>

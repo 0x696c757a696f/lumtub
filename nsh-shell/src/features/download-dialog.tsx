@@ -1,6 +1,7 @@
-import { computed, type JSX, Scroll, signal, Text, untracked, View } from "nsh";
-import { DownloadFormats, Downloads, type ContainerChoice, type DownloadChoices, type VideoSummary } from "lumtub-native";
-import { tr, trMessage } from "../app/l10n";
+import { computed, type JSX, resource, Scroll, signal, Text, untracked, View } from "nsh";
+import { DownloadFormats, Downloads, Languages, type ContainerChoice, type DownloadChoices, type Subtitle, type VideoSummary } from "lumtub-native";
+import { language, tr, trMessage } from "../app/l10n";
+import { subtitleLanguage } from "../app/preferences";
 import { say } from "../app/say";
 import { MenuItem } from "nsh/base";
 import { Button, Chips, Icon, MENU_ITEM, Modal, Spinner, space, type } from "../ui";
@@ -40,9 +41,89 @@ export function DownloadItems(props: { video: VideoSummary }) {
   );
 }
 
-/** The download dialog, while one is asked for; the app holds one. */
+/** The video whose subtitles are being picked to save. */
+const subtitlesOf = signal<{ video: VideoSummary; subtitles: Subtitle[] } | null>(null);
+
+/** The download dialog, and the subtitle one, while asked for; the app
+ * holds one. */
 export function DownloadDialogHost() {
-  return <If when={asked()}>{(video) => <DownloadDialog video={video()} onClose={() => asked.set(null)} />}</If>;
+  return (
+    <>
+      <If when={asked()}>{(video) => <DownloadDialog video={video()} onClose={() => asked.set(null)} />}</If>
+      <If when={subtitlesOf()}>{(of) => <SubtitleSaveDialog video={of().video} subtitles={of().subtitles} onClose={() => subtitlesOf.set(null)} />}</If>
+    </>
+  );
+}
+
+/** The subtitle language asked for, the interface's when it follows it. */
+const wantedSubtitles = () => (subtitleLanguage() === "interface" ? language() : subtitleLanguage());
+
+/** Runs [save] and says where the file went, with a button to show it
+ * (`_saveExtra`). */
+async function saveExtra(save: () => Promise<string>): Promise<void> {
+  try {
+    const path = await save();
+    say(tr("Saved: {0}", path.split(/[\\/]/).pop() ?? path), { label: tr("Open folder"), run: () => Downloads.reveal(path) });
+  } catch (e: unknown) {
+    say(tr("Could not save: {0}", trMessage(e)));
+  }
+}
+
+/** Picks one of [video]'s subtitles and the file type, then saves it
+ * (`_chooseSubtitle`). */
+async function chooseSubtitle(video: VideoSummary): Promise<void> {
+  try {
+    await DownloadFormats.read(video.id);
+  } catch {
+    say(tr("Couldn't read the subtitle list"));
+    return;
+  }
+  const subtitles = DownloadFormats.subtitles(video.id, wantedSubtitles());
+  if (subtitles.length === 0) say(tr("This video has no subtitles"));
+  else subtitlesOf.set({ video, subtitles });
+}
+
+/** Which subtitle to save and as SRT or WebVTT (`_SubtitleSaveDialog`). */
+function SubtitleSaveDialog(props: { video: VideoSummary; subtitles: Subtitle[]; onClose: () => void }) {
+  const picked = signal(0);
+  const srt = signal(true);
+  const names = resource(
+    () => language(),
+    async () => Languages.names(language(), props.subtitles.map((s) => s.language)),
+  );
+  const label = (s: Subtitle, i: number) => {
+    const name = names()?.[i] || s.name || s.language;
+    if (s.kind === "translated") return tr("{0} (YouTube translation)", name);
+    return s.kind === "automatic" ? tr("{0} (auto-generated)", name) : name;
+  };
+  function save() {
+    const { id, title } = props.video;
+    const index = untracked(picked);
+    const asSrt = untracked(srt);
+    props.onClose();
+    void saveExtra(() => DownloadFormats.saveSubtitle(id, title, index, wantedSubtitles(), asSrt));
+  }
+  return (
+    <Modal
+      open
+      width={420}
+      title={tr("Download subtitles")}
+      onClose={props.onClose}
+      actions={
+        <>
+          <Button label={tr("Cancel")} variant="ghost" onPress={props.onClose} />
+          <Button label={tr("Save")} variant="primary" onPress={save} />
+        </>
+      }
+    >
+      <View style={{ gap: space.md, flexShrink: 1 }}>
+        <Scroll style={{ flexShrink: 1 }}>
+          <Chips items={props.subtitles.map((_, i) => i)} label={(i) => label(props.subtitles[i], i)} selected={(i) => i === picked()} onPick={(i) => picked.set(i)} />
+        </Scroll>
+        <Chips items={[true, false]} label={(s) => (s ? "SRT" : "WebVTT")} selected={(s) => s === srt()} onPick={(s) => srt.set(s)} />
+      </View>
+    </Modal>
+  );
 }
 
 /**
@@ -129,6 +210,8 @@ function DownloadDialog(props: { video: VideoSummary; onClose: () => void }) {
       onClose={props.onClose}
       actions={
         <>
+          <Button label={tr("Download cover")} icon="image" variant="ghost" onPress={() => (props.onClose(), void saveExtra(() => DownloadFormats.saveCover(id, props.video.title)))} />
+          <Button label={tr("Download subtitles")} icon="subtitles" variant="ghost" onPress={() => (props.onClose(), void chooseSubtitle(props.video))} />
           <Button label={tr("Cancel")} variant="ghost" onPress={props.onClose} />
           <If when={read()}>
             <Button label={tr("Start download")} variant="primary" disabled={!choices()?.ready} onPress={start} />

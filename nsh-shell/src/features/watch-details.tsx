@@ -6,6 +6,7 @@ import { Button as BaseButton, Menu } from "nsh/base";
 import { Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow } from "../ui";
 import { SaveItems } from "./playlists";
 import { askDownload } from "./download-dialog";
+import { recordLive } from "./downloads";
 import { FollowButton, openChannel } from "./channel";
 import { Comments } from "./comments";
 import { titleFor } from "../app/dearrow";
@@ -106,16 +107,16 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
             </Menu>
           )}
         </If>
-        <If when={props.video && !props.video.live ? props.video : undefined}>
+        <If when={props.video}>
           {(video) => (
             <BaseButton
-              accessibilityLabel={tr("Downloads")}
+              accessibilityLabel={video().live ? tr("Record the live stream") : tr("Downloads")}
               class="bg-muted hover:bg-accent rounded-full focus-visible:ring-2 focus-visible:ring-ring"
               style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}
-              onPress={() => askDownload(video())}
+              onPress={() => (video().live ? recordLive(video()) : askDownload(video()))}
             >
-              <Icon name="downloadSimple" size={16} />
-              <Text class="text-foreground" style={{ fontSize: type.body }}>{tr("Download")}</Text>
+              <Icon name={video().live ? "radioButton" : "downloadSimple"} size={16} />
+              <Text class="text-foreground" style={{ fontSize: type.body }}>{video().live ? tr("Record the live stream") : tr("Download")}</Text>
             </BaseButton>
           )}
         </If>

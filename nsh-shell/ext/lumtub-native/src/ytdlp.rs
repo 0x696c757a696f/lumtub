@@ -140,7 +140,13 @@ fn newest(components: &Path, name: &str) -> Option<PathBuf> {
 }
 
 /// yt-dlp's arguments for video `id` (lib/stream_resolver.dart `arguments`).
-fn arguments(id: &str, settings: &Settings, deno: Option<&Path>, cache: &Path) -> Vec<String> {
+fn arguments(
+    id: &str,
+    settings: &Settings,
+    deno: Option<&Path>,
+    cache: &Path,
+    live: bool,
+) -> Vec<String> {
     let mut args = vec![
         "--cache-dir".to_owned(),
         cache.to_string_lossy().into_owned(),
@@ -148,6 +154,11 @@ fn arguments(id: &str, settings: &Settings, deno: Option<&Path>, cache: &Path) -
     if let Some(deno) = deno {
         args.push("--js-runtimes".to_owned());
         args.push(format!("deno:{}", deno.display()));
+    }
+    if live {
+        // A live's separate picture and sound, which have no manifest.
+        args.push("--extractor-args".to_owned());
+        args.push("youtube:formats=incomplete".to_owned());
     }
     args.extend(
         [
@@ -239,11 +250,36 @@ pub(crate) async fn info(
     settings: &Settings,
     proxy: Option<&str>,
 ) -> Result<Value, String> {
+    asked(id, settings, proxy, false).await
+}
+
+/// Live `id` as yt-dlp's JSON answer, with its separate picture and sound
+/// listed (`StreamResolver.arguments` with `live`).
+pub(crate) async fn live_info(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+) -> Result<Value, String> {
+    asked(id, settings, proxy, true).await
+}
+
+async fn asked(
+    id: &str,
+    settings: &Settings,
+    proxy: Option<&str>,
+    live: bool,
+) -> Result<Value, String> {
     let missing = || message("yt-dlp's answer could not be read.", &[]);
     let tools = tools()?;
     let mut command = tools.command(proxy);
     command
-        .args(arguments(id, settings, tools.deno.as_deref(), &tools.cache))
+        .args(arguments(
+            id,
+            settings,
+            tools.deno.as_deref(),
+            &tools.cache,
+            live,
+        ))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -346,7 +382,9 @@ mod tests {
             &settings,
             Some(Path::new("/d/deno")),
             Path::new("/c"),
+            false,
         );
+        assert!(!args.contains(&"--extractor-args".to_owned()));
         assert_eq!(
             &args[..4],
             ["--cache-dir", "/c", "--js-runtimes", "deno:/d/deno"]

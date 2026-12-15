@@ -4,7 +4,7 @@ import { tr, trMessage } from "../app/l10n";
 import { say } from "../app/say";
 import { MenuItem } from "nsh/base";
 import { Button, Chips, Icon, MENU_ITEM, Modal, Spinner, space, type } from "../ui";
-import { download, formatBytes, QUALITIES } from "./downloads";
+import { download, formatBytes, QUALITIES, recordLive } from "./downloads";
 
 /** The codecs' names (`VideoCodec.label`). */
 const CODEC_LABELS: Record<string, string> = { av1: "AV1", vp9: "VP9", h264: "H.264", vp8: "VP8" };
@@ -29,15 +29,14 @@ export function askDownload(video: VideoSummary): void {
   asked.set(video);
 }
 
-/** The video menu's Downloads item, which asks what to download. */
+/** The video menu's Downloads item, which asks what to download, or for
+ * a live, Record the live stream. */
 export function DownloadItems(props: { video: VideoSummary }) {
   return (
-    <If when={!props.video.live}>
-      <MenuItem class={MENU_ITEM} onSelect={() => askDownload(props.video)}>
-        <Icon name="downloadSimple" size={16} />
-        <Text style={{ fontSize: type.body }}>{tr("Downloads")}</Text>
-      </MenuItem>
-    </If>
+    <MenuItem class={MENU_ITEM} onSelect={() => (props.video.live ? recordLive(props.video) : askDownload(props.video))}>
+      <Icon name={props.video.live ? "radioButton" : "downloadSimple"} size={16} />
+      <Text style={{ fontSize: type.body }}>{props.video.live ? tr("Record the live stream") : tr("Downloads")}</Text>
+    </MenuItem>
   );
 }
 

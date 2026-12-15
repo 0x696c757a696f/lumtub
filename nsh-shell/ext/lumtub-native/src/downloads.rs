@@ -3,8 +3,9 @@
 //! so both apps show and continue the same downloads. Picture and sound
 //! come as two files that the core joins (`lumtub_core::join`), as the
 //! Flutter app does; audio alone is one file. The download dialog's
-//! choices lock the streams and the container (`selection`). Live
-//! recordings and subtitles picked in the dialog are the Flutter app's for
+//! choices lock the streams and the container (`selection`). Lives are
+//! recorded (crate::recording), up to [MAX_RECORDINGS] besides the
+//! downloads. Subtitles picked in the dialog are the Flutter app's for
 //! now: such tasks are listed but not started here.
 
 use std::path::{Path, PathBuf};
@@ -20,8 +21,10 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 
 use crate::search::is_video_id;
 use crate::youtube::{message, plain};
-use crate::{download_choice, proxy, ytdlp};
+use crate::{download_choice, proxy, recording, ytdlp};
 
+/// Lives recorded at once (`DownloadManager.maxRecordings`).
+const MAX_RECORDINGS: usize = 3;
 /// At most this many run at once (`DownloadManager.maxConcurrentLimit`).
 const MAX_CONCURRENT: usize = 5;
 const DEFAULT_CONCURRENT: usize = 2;
@@ -58,6 +61,10 @@ pub struct DownloadItem {
     /// Bytes so far of the stream downloading, and of all of it when known.
     pub downloaded: f64,
     pub total: Option<f64>,
+    /// A live recorded as it goes, and whether its recording is being
+    /// stopped and saved.
+    pub live: bool,
+    pub saving: bool,
     /// Bytes a second, and seconds left, while downloading.
     pub speed: Option<f64>,
     pub eta: Option<f64>,
@@ -112,17 +119,20 @@ impl Task {
         };
     }
 
-    /// Whether this app can run it: no live recording, no subtitles to
-    /// put inside.
+    /// Whether this app can run it: no subtitles to put inside.
     fn runnable(&self) -> bool {
         self.saved
             .get("selection")
             .and_then(|s| s.get("subtitles"))
             .is_none()
-            && self.saved["item"]
-                .get("live_status")
-                .and_then(Value::as_str)
-                != Some("is_live")
+    }
+
+    /// Whether it records a live.
+    fn live(&self) -> bool {
+        self.saved["item"]
+            .get("live_status")
+            .and_then(Value::as_str)
+            == Some("is_live")
     }
 
     fn shown(&self) -> DownloadItem {
@@ -133,6 +143,8 @@ impl Task {
             title: self.item("title"),
             channel: self.item("channel"),
             quality: self.text("quality").unwrap_or("best").to_owned(),
+            live: self.live(),
+            saving: self.live() && self.stop.as_ref().is_some_and(|s| s.load(Ordering::SeqCst)),
             status: self.status().to_owned(),
             file: self.text("file").map(str::to_owned),
             error: self.text("error").map(str::to_owned),
@@ -293,40 +305,77 @@ fn save(state: &State) {
 
 /// Starts queued tasks while fewer than the limit run.
 fn pump(state: &mut State) {
-    let running = state.tasks.iter().filter(|t| t.stop.is_some()).count();
-    let mut free = state.concurrent.saturating_sub(running);
+    let running = |live: bool| {
+        state
+            .tasks
+            .iter()
+            .filter(|t| t.stop.is_some() && t.live() == live)
+            .count()
+    };
+    let mut free = state.concurrent.saturating_sub(running(false));
+    let mut free_live = MAX_RECORDINGS.saturating_sub(running(true));
     for task in &mut state.tasks {
-        if free == 0 {
-            break;
-        }
         if task.status() != "queued" || task.stop.is_some() || !task.runnable() {
             continue;
         }
-        free -= 1;
+        let room = if task.live() {
+            &mut free_live
+        } else {
+            &mut free
+        };
+        if *room == 0 {
+            continue;
+        }
+        *room -= 1;
         let stop = Arc::new(AtomicBool::new(false));
         task.stop = Some(Arc::clone(&stop));
         task.set("status", Some("downloading"));
         task.set("error", None);
         let (id, saved) = (task.id(), task.saved.clone());
         http::runtime().spawn(async move {
-            let result = run(&id, &saved, &stop).await;
-            finished(&id, result, stop.load(Ordering::SeqCst));
+            let result =
+                if saved["item"].get("live_status").and_then(Value::as_str) == Some("is_live") {
+                    let stem = saved
+                        .get("file")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned();
+                    recording::run(
+                        &id,
+                        &stem,
+                        &stop,
+                        |bytes, speed| recorded(&id, bytes, speed),
+                        || downloading(&id),
+                    )
+                    .await
+                } else {
+                    run(&id, &saved, &stop).await
+                };
+            finished(&id, result);
         });
     }
 }
 
-/// Records how [id]'s run ended and starts the next.
-fn finished(id: &str, result: Result<String, String>, stopped: bool) {
+/// Records how [id]'s run ended and starts the next; a run paused or
+/// cancelled meanwhile keeps that state.
+fn finished(id: &str, result: Result<String, String>) {
     let mut state = state().lock().expect("lock poisoned by a panic");
     if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
         task.stop = None;
         task.speed = None;
         task.eta = None;
-        if !stopped {
+        if task.status() == "downloading" {
             match result {
                 Ok(file) => {
                     task.set("status", Some("done"));
                     task.set("file", Some(&file));
+                    if task.live() {
+                        // Played from the file now, not as the live it was.
+                        if let Some(Value::Object(item)) = task.saved.get_mut("item") {
+                            item.insert("live_status".into(), json!("was_live"));
+                        }
+                        sidecar(task, &file);
+                    }
                 }
                 Err(error) => {
                     task.set("status", Some("failed"));
@@ -337,6 +386,36 @@ fn finished(id: &str, result: Result<String, String>, stopped: bool) {
     }
     pump(&mut state);
     save(&state);
+}
+
+/// Whether task [id] still runs, not paused or cancelled.
+fn downloading(id: &str) -> bool {
+    let state = state().lock().expect("lock poisoned by a panic");
+    state
+        .tasks
+        .iter()
+        .any(|t| t.id() == id && t.status() == "downloading")
+}
+
+/// A recording's bytes so far and speed.
+fn recorded(id: &str, bytes: f64, speed: Option<f64>) {
+    let mut state = state().lock().expect("lock poisoned by a panic");
+    if let Some(task) = state.tasks.iter_mut().find(|t| t.id() == id) {
+        (task.downloaded, task.speed) = (bytes, speed);
+    }
+}
+
+/// The offline info beside a recording's file, which tells players it was
+/// a live (`_finishRecording`).
+fn sidecar(task: &Task, file: &str) {
+    let path = std::path::Path::new(file).with_extension("info.json");
+    let info = json!({"id": task.id(), "title": task.item("title"), "channel": task.item("channel"), "webpage_url": task.item("url"), "was_live": true});
+    if let Err(e) = std::fs::write(&path, info.to_string()) {
+        log::warn!(
+            "downloads: the offline info of {} could not be saved: {e}",
+            task.id()
+        );
+    }
 }
 
 fn progress(id: &str, line: &str) {
@@ -673,6 +752,19 @@ impl Downloads {
         queue(&id, &title, &channel, quality, Some(selection))
     }
 
+    /// Records live [id] from now until it ends or is stopped, into a file
+    /// named with local time [local_ms]; false when it is listed already.
+    pub fn record(id: String, title: String, channel: String, local_ms: f64) -> bool {
+        let directory = {
+            let mut state = state().lock().expect("lock poisoned by a panic");
+            load(&mut state);
+            state.directory.clone()
+        };
+        let stem = Path::new(&directory).join(recording::stem_name(&title, &id, local_ms));
+        let live = json!({"live_status": "is_live", "file": stem.to_string_lossy()});
+        queue(&id, &title, &channel, "best", Some(live))
+    }
+
     /// The download dialog's last choices.
     pub fn defaults() -> download_choice::DownloadDefaults {
         let mut state = state().lock().expect("lock poisoned by a panic");
@@ -702,6 +794,12 @@ impl Downloads {
             return false;
         };
         match action.as_str() {
+            // "Stop recording and save": the run joins what it recorded.
+            "pause" if task.live() && task.status() == "downloading" => {
+                if let Some(stop) = &task.stop {
+                    stop.store(true, Ordering::SeqCst);
+                }
+            }
             "pause" if matches!(task.status(), "queued" | "downloading") => {
                 halt(task);
                 task.set("status", Some("paused"));
@@ -750,7 +848,8 @@ impl Downloads {
     }
 }
 
-/// Lists video [id] at [quality], as [selection] locked it when given.
+/// Lists video [id] at [quality], as [selection] locked it when given, or
+/// as a live recorded into `file` when it says `live_status`.
 fn queue(id: &str, title: &str, channel: &str, quality: &str, selection: Option<Value>) -> bool {
     if !is_video_id(id) {
         return false;
@@ -769,8 +868,17 @@ fn queue(id: &str, title: &str, channel: &str, quality: &str, selection: Option<
         json!({"id": id, "title": title, "channel": channel, "duration": "", "url": format!("https://www.youtube.com/watch?v={id}")}),
     );
     saved.insert("quality".into(), json!(quality));
-    if let Some(selection) = selection {
-        saved.insert("selection".into(), selection);
+    match selection {
+        Some(Value::Object(live)) if live.contains_key("live_status") => {
+            if let Some(Value::Object(item)) = saved.get_mut("item") {
+                item.insert("live_status".into(), live["live_status"].clone());
+            }
+            saved.insert("file".into(), live["file"].clone());
+        }
+        Some(selection) => {
+            saved.insert("selection".into(), selection);
+        }
+        None => {}
     }
     saved.insert("directory".into(), json!(state.directory));
     saved.insert("status".into(), json!("queued"));

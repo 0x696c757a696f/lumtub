@@ -34,6 +34,10 @@ function status(item: DownloadItem): string {
     case "queued":
       return tr("Waiting");
     case "downloading": {
+      if (item.live) {
+        if (item.saving) return tr("Saving the recording…");
+        return [tr("Recording"), formatBytes(item.downloaded), item.speed != null ? `${formatBytes(Math.round(item.speed))}/s` : ""].filter((p) => p).join(" · ");
+      }
       const fraction = item.total ? Math.min(1, item.downloaded / item.total) : null;
       const parts = [
         fraction != null ? `${(fraction * 100).toFixed(1)}%` : "",
@@ -52,6 +56,15 @@ function status(item: DownloadItem): string {
     default:
       return tr("Canceled");
   }
+}
+
+/** Records live [video] from now until it ends or is stopped on the
+ * Downloads page. */
+export function recordLive(video: VideoSummary): boolean {
+  const localMs = Date.now() - new Date().getTimezoneOffset() * 60_000;
+  const added = Downloads.record(video.id, video.title, video.channel, localMs);
+  say(added ? tr("Recording the live stream; stop it in Downloads") : tr("Already in the download list"));
+  return added;
 }
 
 /** Adds [video] at [quality]; the Downloads page shows how it goes. */
@@ -156,12 +169,17 @@ function DownloadRow(props: { item: DownloadItem; onAct: (id: string, action: st
         </If>
       </View>
       <View style={{ flexDirection: "row", gap: space.xs }}>
-        <If when={active()}>
-          <Button label={tr("Pause")} icon="pauseCircle" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "pause")} />
-          <Button label={tr("Cancel")} icon="x" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "cancel")} />
+        <If when={active() && props.item.live && !props.item.saving}>
+          <Button label={tr("Stop recording and save")} icon="stop" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "pause")} />
         </If>
-        <If when={props.item.status === "paused"}>
+        <If when={active() && !props.item.live}>
+          <Button label={tr("Pause")} icon="pauseCircle" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "pause")} />
+        </If>
+        <If when={props.item.status === "paused" && !props.item.live}>
           <Button label={tr("Resume")} icon="playCircle" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "resume")} />
+        </If>
+        <If when={(active() || props.item.status === "paused") && !props.item.saving}>
+          <Button label={tr("Cancel")} icon="x" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "cancel")} />
         </If>
         <If when={props.item.status === "failed" || props.item.status === "cancelled"}>
           <Button label={tr("Retry")} icon="arrowClockwise" iconOnly variant="ghost" onPress={() => props.onAct(props.item.id, "resume")} />
@@ -169,7 +187,9 @@ function DownloadRow(props: { item: DownloadItem; onAct: (id: string, action: st
         <If when={props.item.status === "done"}>
           <Button label={tr("Show in folder")} icon="folderOpen" iconOnly variant="ghost" onPress={() => Downloads.reveal(props.item.file ?? null)} />
         </If>
-        <Button label={tr("Delete")} icon="trashSimple" iconOnly variant="ghost" onPress={() => props.onDelete(props.item)} />
+        <If when={!active()}>
+          <Button label={tr("Delete")} icon="trashSimple" iconOnly variant="ghost" onPress={() => props.onDelete(props.item)} />
+        </If>
       </View>
     </View>
   );

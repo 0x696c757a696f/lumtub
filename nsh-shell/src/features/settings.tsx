@@ -1,4 +1,4 @@
-import { appInfo, cleanup, Clipboard, type JSX, type KeyEvent, keymap, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { appInfo, cleanup, Clipboard, effect, token, type JSX, type KeyEvent, keymap, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { AudioOutput, type AudioDevice, Downloads, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, useFont, useSkin, useWarm, warmChoice } from "../app/appearance";
@@ -155,7 +155,22 @@ import { forgetBrandings } from "../app/dearrow";
 import { feedLoading, refreshFeed } from "../app/feed";
 import { follows } from "../app/follows";
 import { keysOf, recordingKey, shortcutKeys } from "../app/shortcuts";
-import { CARD_WIDTHS, railIconsOnly, START_PAGES, startPage, useCardWidth, useRailIconsOnly, useStartPage, useWatchHidesRail, watchHidesRail } from "../app/looks";
+import {
+  CARD_WIDTHS,
+  hideMenuBar,
+  hideTitleBar,
+  railIconsOnly,
+  showStatusBar,
+  START_PAGES,
+  startPage,
+  systemTitleBar,
+  useCardWidth,
+  useRailIconsOnly,
+  useStartPage,
+  useWatchHidesRail,
+  useWindowBar,
+  watchHidesRail,
+} from "../app/looks";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
@@ -195,7 +210,7 @@ interface Entry {
  * at the left, the chosen group's settings at the right; in a narrow
  * window the groups alone, a group opening in their place. The settings
  * this build applies have rows; the rest of a group's are still to come. */
-export function SettingsPage() {
+export function SettingsPage(props: { category?: string }) {
   const width = signal(0);
   const chosen = signal("style");
   /** In a narrow window, the group opened, or none for the list. */
@@ -221,6 +236,11 @@ export function SettingsPage() {
     chosen.set(id);
     if (!wide()) opened.set(id);
   };
+  // The menu bar opens a group (About, Storage, Controls & shortcuts).
+  effect(() => {
+    const category = props.category;
+    if (category) untracked(() => choose(category));
+  });
 
   const list = () => (
     <Scroll style={{ flex: 1 }} contentStyle={{ paddingBottom: space.xl }}>
@@ -1356,6 +1376,61 @@ function entries(id: string): Entry[] {
             <SettingRow icon="textAa" title={tr("Font")}>
               <Picker label={tr("Font")} searchLabel={tr("Search")} icon="textAa" items={fontChoices()} value={font()} onChange={useFont} />
             </SettingRow>
+          ),
+        },
+        {
+          title: tr("Use the system title bar"),
+          words: tr("window frame title bar menu bar"),
+          row: () => (
+            <SwitchRow
+              icon="browsers"
+              title={tr("Use the system title bar")}
+              subtitle={tr("Keep the usual window frame instead of the title bar and menu bar a skin draws")}
+              checked={systemTitleBar()}
+              onChange={(on) => useWindowBar("system", on)}
+            />
+          ),
+        },
+        ...(systemTitleBar() || token("menubar-height") === 0
+          ? []
+          : [
+              {
+                title: tr("Hide the title bar"),
+                words: tr("window frame title bar menu bar"),
+                row: () => (
+                  <SwitchRow
+                    icon="rows"
+                    title={tr("Hide the title bar")}
+                    subtitle={tr("The window buttons move into the menu bar. Turns off “{0}”", tr("Hide the menu bar"))}
+                    checked={hideTitleBar()}
+                    onChange={(on) => useWindowBar("title", on)}
+                  />
+                ),
+              },
+              {
+                title: tr("Hide the menu bar"),
+                words: tr("window frame title bar menu bar"),
+                row: () => (
+                  <SwitchRow
+                    icon="rows"
+                    title={tr("Hide the menu bar")}
+                    subtitle={tr("More room for pages and videos. Alt or the menu button in the title bar shows it for a moment; keyboard shortcuts still work. Turns off “{0}”", tr("Hide the title bar"))}
+                    checked={hideMenuBar()}
+                    onChange={(on) => useWindowBar("menu", on)}
+                  />
+                ),
+              },
+            ]),
+        {
+          title: tr("Show bottom status bar"),
+          row: () => (
+            <SwitchRow
+              icon="lineSegment"
+              title={tr("Show bottom status bar")}
+              subtitle={tr("libmpv version and status at the bottom of the window")}
+              checked={showStatusBar()}
+              onChange={(on) => useWindowBar("status", on)}
+            />
           ),
         },
         {

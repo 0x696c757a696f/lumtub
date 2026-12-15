@@ -20,6 +20,7 @@ import { WatchPage, type WatchTarget } from "./src/features/watch";
 import { Rail } from "./src/shell/Rail";
 import { StatusBar } from "./src/shell/StatusBar";
 import { TopBar } from "./src/shell/TopBar";
+import { menuBarKeys, WindowBars } from "./src/shell/WindowBars";
 import { HistoryPage } from "./src/features/history";
 import { SettingsPage } from "./src/features/settings";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
@@ -32,7 +33,7 @@ import { startProgress } from "./src/app/progress";
 import { startChannelPlayback } from "./src/app/channel-playback";
 import { startExploreZones } from "./src/app/explore-zones";
 import { said } from "./src/app/say";
-import { startLooks, watchHidesRail } from "./src/app/looks";
+import { showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
 import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
@@ -135,15 +136,20 @@ function App() {
     const current = page();
     return current.name === "youtubePlaylist" ? current.playlist : undefined;
   };
+  const settingsGroup = () => {
+    const current = page();
+    return current.name === "settings" ? current.category : undefined;
+  };
   const query = () => {
     const current = page();
     return current.name === "search" ? current.query : "";
   };
 
   return (
-    <View class="bg-background" style={{ flex: 1 }}>
+    <View class="bg-background" style={{ flex: 1 }} {...menuBarKeys}>
       <If when={!filling()}>
         <View>
+          <WindowBars />
           <TopBar />
           <If when={is("watch")}>
             <Dark />
@@ -173,7 +179,7 @@ function App() {
             <GalleryPage />
           </If>
           <If when={is("settings")}>
-            <SettingsPage />
+            <SettingsPage category={settingsGroup()} />
           </If>
           <If when={is("explore")}>
             <ExplorePage onOpen={open} />
@@ -197,7 +203,7 @@ function App() {
           </If>
         </View>
       </View>
-      <If when={!filling()}>
+      <If when={!filling() && showStatusBar()}>
         <View>
           <StatusBar text={said() || tr("Ready")} />
           <If when={is("watch")}>

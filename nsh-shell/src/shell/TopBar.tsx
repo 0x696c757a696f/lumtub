@@ -1,44 +1,64 @@
-import { signal, Text, View } from "nsh";
-import { Input, TitleBar as WindowTitleBar } from "nsh/base";
-import { titleBar } from "nsh/desktop";
+import { signal, Text, View, type ViewRef } from "nsh";
+import { Input, Popover } from "nsh/base";
 import { navigate, page } from "../app/nav";
 import { Button, Icon, space, type } from "../ui";
 import { Button as BaseButton } from "nsh/base";
 import { tr } from "../app/l10n";
 import { incognito } from "../app/preferences";
-import { rememberSearch } from "../app/searches";
+import { forgetSearch, rememberSearch, searches } from "../app/searches";
 import { bindShortcuts } from "../app/shortcuts";
 
 /** The bar's height: the Flutter app's top bar. */
 export const TOP_BAR_HEIGHT = 64;
+/** From this width the logo shows the app's name (`_AppShell` `wide`). */
+const WIDE = 720;
+
+let field: { focus(): void } | undefined;
+
+/** Puts the keyboard in the search box (File › Search or open a link…). */
+export function focusSearch(): void {
+  field?.focus();
+}
+/** Recent searches shown with nothing typed, and while typing
+ * (`_SearchFieldState._options`). */
+const RECENT_EMPTY = 10;
+const RECENT_TYPING = 3;
 
 /** The bar across the window's top, as the Flutter app's (lib/ui/app_shell.dart
  * `_topBar`): the logo going home, the search box, and the page buttons. */
 export function TopBar() {
-  let field: { focus(): void } | undefined;
+  const width = signal(0);
   const text = signal("");
+  const focused = signal(false);
+  let box: ViewRef | undefined;
+  /** The recent searches under the box: the last few with nothing typed,
+   * else those starting with what is typed. */
+  const recent = () => {
+    const typed = text().trim();
+    const lower = typed.toLowerCase();
+    return typed
+      ? searches()
+          .filter((q) => q !== typed && q.toLowerCase().startsWith(lower))
+          .slice(0, RECENT_TYPING)
+      : searches().slice(0, RECENT_EMPTY);
+  };
   // Settings' keys for Search and Incognito mode (Controls & shortcuts).
-  bindShortcuts({ search: () => field?.focus(), incognito: () => incognito.set(!incognito()) });
+  bindShortcuts({ search: focusSearch, incognito: () => incognito.set(!incognito()) });
 
   function submit(value: string) {
     const query = value.trim();
     if (!query) return;
+    text.set(query);
+    focused.set(false);
     rememberSearch(query);
     navigate({ name: "search", query });
   }
 
   return (
-    <WindowTitleBar>
       <View
-        style={{
-          flex: 1,
-          height: titleBar().height || TOP_BAR_HEIGHT,
-          flexDirection: "row",
-          alignItems: "center",
-          paddingLeft: titleBar().left + space.lg,
-          paddingRight: titleBar().right + space.sm,
-          gap: space.lg,
-        }}
+        class="bg-topbar"
+        onLayout={(e) => width.set(e.bounds.size.width)}
+        style={{ height: TOP_BAR_HEIGHT, flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, gap: width() >= WIDE ? space.lg : space.sm }}
       >
         <BaseButton
           accessibilityLabel={tr("Home")}
@@ -49,12 +69,17 @@ export function TopBar() {
           <View class="bg-primary" style={{ width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" }}>
             <Icon name="playFill" size={22} tone="primary-foreground" />
           </View>
-          <Text class="text-foreground font-display" style={{ fontSize: 22, fontWeight: "700", letterSpacing: -0.3 }}>
-            Lumtub
-          </Text>
+          <If when={width() >= WIDE}>
+            <Text class="text-foreground font-display" style={{ fontSize: 22, fontWeight: "700", letterSpacing: -0.3 }}>
+              Lumtub
+            </Text>
+          </If>
         </BaseButton>
         <View style={{ flex: 1, alignItems: "center" }}>
           <View
+            ref={(node) => (box = node)}
+            onFocusIn={() => focused.set(true)}
+            onFocusOut={() => focused.set(false)}
             testID="top-search"
             class="bg-card border border-input rounded-(--radius-lg) focus-within:border-ring"
             style={{ width: "100%", maxWidth: 640, height: 40, flexDirection: "row", alignItems: "center", paddingHorizontal: space.md, gap: space.md }}
@@ -75,6 +100,32 @@ export function TopBar() {
             <Text class="text-muted-foreground" style={{ fontSize: 11 }}>
               Ctrl+K
             </Text>
+            <Popover
+              open={focused() && recent().length > 0}
+              anchor={box}
+              align="start"
+              offset={4}
+              closeOnPressOutside={false}
+              onOpenChange={(e) => !e.open && focused.set(false)}
+              popupClass="bg-popover border border-border rounded-(--radius-lg) p-1"
+              popupStyle={{ minWidth: 320 }}
+            >
+              <View accessibilityLabel={tr("Recent searches")} style={{ minWidth: 320 }}>
+                <Each of={recent()}>
+                  {(q) => (
+                    <View class="hover:bg-accent rounded-(--radius)" style={{ flexDirection: "row", alignItems: "center", height: 36, paddingLeft: space.sm }}>
+                      <BaseButton accessibilityLabel={q()} onPress={() => submit(q())} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm, height: 36 }}>
+                        <Icon name="clockCounterClockwise" size={18} tone="muted-foreground" />
+                        <Text class="text-popover-foreground" style={{ flex: 1, fontSize: type.body, numberOfLines: 1 }}>
+                          {q()}
+                        </Text>
+                      </BaseButton>
+                      <Button label={tr("Delete this entry")} icon="x" iconOnly variant="ghost" size="sm" onPress={() => forgetSearch(q())} />
+                    </View>
+                  )}
+                </Each>
+              </View>
+            </Popover>
           </View>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
@@ -86,11 +137,9 @@ export function TopBar() {
             onPress={() => incognito.set(!incognito())}
           />
           <Button label={tr("Check for component updates")} icon="arrowLineDown" iconOnly variant="ghost" />
-          <Button label={tr("Notifications")} icon="bell" iconOnly variant="ghost" />
           <Button label={tr("Settings")} icon="gear" iconOnly variant={page().name === "settings" ? "secondary" : "ghost"} onPress={() => navigate({ name: "settings" })} />
           <Button label={tr("Account")} icon="userCircle" iconOnly variant="ghost" />
         </View>
       </View>
-    </WindowTitleBar>
   );
 }

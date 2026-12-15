@@ -27,7 +27,21 @@
       "ring": "#0a6e53",
       "radius": "6px",
       "radius-lg": "8px",
-      "radius-thumbnail": "8px"
+      "radius-thumbnail": "8px",
+      "titlebar": "#e2f2ee",
+      "titlebar-foreground": "#132a26",
+      "titlebar-border": "#b8d7cfe6",
+      "titlebar-close": "#c41c72",
+      "menubar": "#d9ede8",
+      "topbar": "#e3f3ef",
+      "menubar-foreground": "#132a26",
+      "menubar-highlight": "#cfefe5",
+      "menubar-highlight-foreground": "#132a26",
+      "titlebar-height": 32.0,
+      "menubar-height": 26.0,
+      "titlebar-center": 0,
+      "titlebar-buttons-left": 0,
+      "menubar-top": 0
     },
     "dark": {
       "background": "#0b1311",
@@ -51,7 +65,21 @@
       "ring": "#5fe0b6",
       "radius": "6px",
       "radius-lg": "8px",
-      "radius-thumbnail": "8px"
+      "radius-thumbnail": "8px",
+      "titlebar": "#101e1c",
+      "titlebar-foreground": "#daf2eb",
+      "titlebar-border": "#3b4745e6",
+      "titlebar-close": "#c41c72",
+      "menubar": "#0a1816",
+      "topbar": "#101f1b",
+      "menubar-foreground": "#daf2eb",
+      "menubar-highlight": "#1c473a",
+      "menubar-highlight-foreground": "#daf2eb",
+      "titlebar-height": 32.0,
+      "menubar-height": 26.0,
+      "titlebar-center": 0,
+      "titlebar-buttons-left": 0,
+      "menubar-top": 0
     }
   }
 }

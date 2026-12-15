@@ -14,7 +14,7 @@
     "title": "Lumtub",
     "defaultSize": { "width": 1100, "height": 720 },
     "minSize": { "width": 640, "height": 420 },
-    "titleBar": { "style": "hidden", "height": 64 }
+    "titleBar": { "style": "hidden", "height": 32 }
   },
   "capabilities": {
     "picker": true,

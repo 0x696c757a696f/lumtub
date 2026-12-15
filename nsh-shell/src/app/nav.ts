@@ -10,7 +10,7 @@ export type Section = "home" | "explore" | "subscriptions" | "history" | "playli
 export type Page =
   | { name: Section }
   | { name: "search"; query: string }
-  | { name: "settings" }
+  | { name: "settings"; category?: string }
   | { name: "watch"; video?: VideoSummary; playable?: Playable }
   | { name: "channel"; channel: ChannelSummary }
   | { name: "playlist"; id: string }

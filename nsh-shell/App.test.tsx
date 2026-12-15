@@ -63,7 +63,7 @@ test("controls are big enough to press and named", async () => {
     expect(box).not.toBeNull();
     expect((box?.height ?? 0) >= 28).toBe(true);
   }
-  for (const label of ["Settings", "Notifications", "Account"]) {
+  for (const label of ["Settings", "Check for component updates", "Account"]) {
     expect((app.layout(`label:${label}`)?.height ?? 0) >= 28).toBe(true);
   }
 });
@@ -196,7 +196,7 @@ test("the rail, the card width and the start page are set and kept", async () =>
   await app.press("role:option[300 px]");
   await app.waitFor("text:Current: 300 px. Smaller fits more videos per row");
   const looks = app.storage().looks ?? "{}";
-  expect(JSON.parse(looks)).toEqual({ railIconsOnly: true, watchHidesRail: false, cardWidth: 300, startPage: "explore" });
+  expect(JSON.parse(looks)).toMatchObject({ railIconsOnly: true, watchHidesRail: false, cardWidth: 300, startPage: "explore" });
   const again = await open("./App.tsx", { ...desktop, storage: { looks } });
   await again.waitUntil(() => again.accessibility("role:tab[Explore]")?.selected === true);
 });
@@ -653,4 +653,35 @@ test("search filters narrow and order the results", async () => {
   await app.waitFor("role:button[Live]");
   expect(app.shows("role:combobox[Sort]")).toBe(true);
   expect(app.shows("role:combobox[Duration]")).toBe(true);
+});
+
+test("the search box offers recent searches, picks one and deletes one", async () => {
+  const app = await open("./App.tsx", { ...desktop, storage: { searches: JSON.stringify(["gregorian chant", "byzantine liturgy"]) } });
+  await app.type("label:Search YouTube", "greg");
+  await app.waitFor("label:gregorian chant");
+  expect(app.shows("label:byzantine liturgy")).toBe(false);
+  await app.press("label:gregorian chant");
+  expect(app.value("label:Search YouTube")).toBe("gregorian chant");
+  await app.clear("label:Search YouTube");
+  await app.type("label:Search YouTube", "byz");
+  await app.press("label:Delete this entry");
+  await app.waitUntil(() => app.storage().searches === JSON.stringify(["gregorian chant"]));
+});
+
+test("the skin's title bar and menu bar open pages, and the settings hide them", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("text:File");
+  await app.press("label:History");
+  await app.waitFor("text:History >> nth=0");
+  await app.press("text:Help");
+  await app.press("text:About Lumtub");
+  await app.waitFor("text:About >> nth=0");
+  await app.press("text:Appearance");
+  await app.press("label:Hide the menu bar");
+  expect(app.shows("text:View")).toBe(false);
+  await app.press("label:Show the menu bar");
+  await app.waitFor("text:View");
+  await app.press("label:Use the system title bar");
+  await app.waitUntil(() => !app.shows("label:Show the menu bar"));
+  expect(JSON.parse(app.storage().looks ?? "{}")).toMatchObject({ systemTitleBar: true, hideMenuBar: true });
 });

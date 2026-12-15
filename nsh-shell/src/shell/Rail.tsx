@@ -6,7 +6,7 @@ import { tr } from "../app/l10n";
 import { railIconsOnly } from "../app/looks";
 
 /** The rail's entries: the Flutter app's `_destinations` (lib/ui/app_shell.dart). */
-const entries: { section: Section; icon: IconName; label: string }[] = [
+export const RAIL_ENTRIES: { section: Section; icon: IconName; label: string }[] = [
   { section: "home", icon: "house", label: "Home" },
   { section: "explore", icon: "compass", label: "Explore" },
   { section: "subscriptions", icon: "stack", label: "Subscriptions" },
@@ -23,7 +23,7 @@ const NARROW_RAIL_WIDTH = 72;
 export function Rail() {
   return (
     <View role="tablist" style={{ width: railIconsOnly() ? NARROW_RAIL_WIDTH : RAIL_WIDTH, paddingTop: space.md, gap: space.sm, alignItems: "center" }}>
-      <Each of={entries}>
+      <Each of={RAIL_ENTRIES}>
         {(entry) => {
         const selected = () => sectionOf(page()) === entry().section;
         return (

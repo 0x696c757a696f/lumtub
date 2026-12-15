@@ -248,7 +248,150 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         "radius-thumbnail".into(),
         json!(length(radius("thumbnailRadius", 8.0))),
     );
+    window_bars(side, &mut out, card, text, selected, on_selected);
     Some(out)
+}
+
+/// One colour standing for a skin surface's `fill` (a colour, a gradient
+/// or a list of layers): the first layer with colours, a gradient as its
+/// middle; patterns and pictures are left out.
+fn fill_color(fill: &Value) -> Option<Color> {
+    match fill {
+        Value::String(text) => Color::parse(text),
+        Value::Array(layers) => layers.iter().find_map(fill_color),
+        Value::Object(layer) => {
+            let gradient = layer.get("linear").or_else(|| layer.get("radial"))?;
+            let colors: Vec<Color> = gradient
+                .get("colors")?
+                .as_array()?
+                .iter()
+                .filter_map(|c| c.as_str().and_then(Color::parse))
+                .collect();
+            Some(colors.first()?.lerp(*colors.last()?, 0.5))
+        }
+        _ => None,
+    }
+}
+
+/// The title bar, menu bar and top bar a skin draws (`window.titleBar`,
+/// `window.menuBar`, `window.topBar`, as `SkinTitleBar` and `SkinMenuBar`
+/// read them) as
+/// theme tokens: their colours, their heights (0 for a bar the skin has
+/// not, the system's title bar then) and where the title and the menu bar
+/// go. A skin without them gets the card's colours.
+fn window_bars(
+    side: &Value,
+    out: &mut Map<String, Value>,
+    card: Color,
+    text: Color,
+    selected: Color,
+    on_selected: Color,
+) {
+    let window = side.get("window");
+    let bar = |key: &str| {
+        window
+            .and_then(|w| w.get(key))
+            .filter(|b| b.is_object() && b.get("enabled") != Some(&Value::Bool(false)))
+    };
+    let title = bar("titleBar");
+    let menu = bar("menuBar");
+    let surface_of = |bar: Option<&Value>| {
+        bar.and_then(|b| b.get("surface"))
+            .and_then(|s| s.get("fill"))
+            .and_then(fill_color)
+            .map(|c| c.over(1.0, card))
+    };
+    let color_of = |bar: Option<&Value>, key: &str| {
+        bar.and_then(|b| b.get(key))
+            .and_then(Value::as_str)
+            .and_then(Color::parse)
+    };
+    let height_of = |bar: Option<&Value>, fallback: f64, min: f64, max: f64| {
+        bar.map_or(0.0, |b| {
+            b.get("height")
+                .and_then(Value::as_f64)
+                .unwrap_or(fallback)
+                .clamp(min, max)
+        })
+    };
+    let title_fill = surface_of(title).unwrap_or(card);
+    let title_text = readable(
+        color_of(title, "text").unwrap_or(text),
+        text,
+        TEXT_CONTRAST,
+        &[title_fill],
+    );
+    let title_border = title
+        .and_then(|b| b.get("surface"))
+        .and_then(|s| s.get("border"))
+        .and_then(|b| match b {
+            Value::String(c) => Color::parse(c),
+            _ => b
+                .get("color")
+                .and_then(Value::as_str)
+                .and_then(Color::parse),
+        })
+        .unwrap_or(title_fill);
+    let close = title
+        .and_then(|b| b.pointer("/buttons/close/hover/fill"))
+        .and_then(fill_color)
+        .unwrap_or(Color::parse("#c42b1c").unwrap_or(Color::BLACK));
+    let menu_fill = surface_of(menu).unwrap_or(card);
+    let top_fill = window
+        .and_then(|w| w.get("topBar"))
+        .and_then(|b| b.get("fill"))
+        .and_then(fill_color)
+        .or_else(|| color(side, "chrome"))
+        .map_or(card, |c| c.over(1.0, card));
+    let menu_text = readable(
+        color_of(menu, "text").unwrap_or(text),
+        text,
+        TEXT_CONTRAST,
+        &[menu_fill],
+    );
+    let highlight = menu
+        .and_then(|b| b.get("highlight"))
+        .and_then(|h| h.get("fill"))
+        .and_then(fill_color)
+        .map_or(selected, |c| c.over(1.0, menu_fill));
+    let highlight_text = readable(
+        color_of(menu, "highlightText").unwrap_or(on_selected),
+        on_selected,
+        TEXT_CONTRAST,
+        &[highlight],
+    );
+    let flag = |bar: Option<&Value>, path: &str, value: &str| {
+        json!(u8::from(
+            bar.and_then(|b| b.pointer(path)).and_then(Value::as_str) == Some(value)
+        ))
+    };
+    for (key, value) in [
+        ("titlebar", title_fill),
+        ("titlebar-foreground", title_text),
+        ("titlebar-border", title_border),
+        ("titlebar-close", close),
+        ("menubar", menu_fill),
+        ("topbar", top_fill),
+        ("menubar-foreground", menu_text),
+        ("menubar-highlight", highlight),
+        ("menubar-highlight-foreground", highlight_text),
+    ] {
+        out.insert(key.to_owned(), json!(value.hex()));
+    }
+    out.insert(
+        "titlebar-height".into(),
+        json!(height_of(title, 30.0, 20.0, 60.0)),
+    );
+    out.insert(
+        "menubar-height".into(),
+        json!(height_of(menu, 26.0, 18.0, 40.0)),
+    );
+    out.insert("titlebar-center".into(), flag(title, "/align", "center"));
+    out.insert(
+        "titlebar-buttons-left".into(),
+        flag(title, "/buttons/placement", "left"),
+    );
+    out.insert("menubar-top".into(), flag(menu, "/position", "top"));
 }
 
 /// The roles the warm light reaches only a quarter of the way, so the
@@ -402,6 +545,13 @@ mod tests {
                     ("muted-foreground", "background", TEXT_CONTRAST),
                     ("muted-foreground", "card", TEXT_CONTRAST),
                     ("muted-foreground", "muted", TEXT_CONTRAST),
+                    ("titlebar-foreground", "titlebar", TEXT_CONTRAST),
+                    ("menubar-foreground", "menubar", TEXT_CONTRAST),
+                    (
+                        "menubar-highlight-foreground",
+                        "menubar-highlight",
+                        TEXT_CONTRAST,
+                    ),
                     ("input", "background", BORDER_CONTRAST),
                     ("input", "card", BORDER_CONTRAST),
                 ] {
@@ -446,6 +596,20 @@ mod tests {
             "radius",
             "radius-lg",
             "radius-thumbnail",
+            "titlebar",
+            "titlebar-foreground",
+            "titlebar-border",
+            "titlebar-close",
+            "titlebar-height",
+            "titlebar-center",
+            "titlebar-buttons-left",
+            "menubar",
+            "menubar-foreground",
+            "menubar-highlight",
+            "menubar-highlight-foreground",
+            "menubar-height",
+            "menubar-top",
+            "topbar",
         ];
         for entry in std::fs::read_dir(repository().join("skins")).expect("skins folder") {
             let file = entry.expect("entry").path().join("skin.jsonc");

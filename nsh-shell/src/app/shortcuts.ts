@@ -34,6 +34,7 @@ export function keysOf(action: string): string[] {
  * changes, for as long as the calling component lives. */
 export function bindShortcuts(handlers: Record<string, () => void>, options?: KeyBindingOptions): void {
   let unbind: (() => void) | undefined;
+  bound.set({ ...untracked(bound), ...handlers });
   effect(() => {
     const table: Record<string, () => void> = {};
     for (const entry of shortcutKeys()) {
@@ -46,7 +47,18 @@ export function bindShortcuts(handlers: Record<string, () => void>, options?: Ke
       unbind = keymap.bind(table, options);
     });
   });
-  cleanup(() => unbind?.());
+  cleanup(() => {
+    unbind?.();
+    bound.set(Object.fromEntries(Object.entries(untracked(bound)).filter(([action, handler]) => handlers[action] !== handler)));
+  });
+}
+
+/** What each action's keys do now, for the menu bar's entries. */
+const bound = signal<Record<string, () => void>>({});
+
+/** Does what [action]'s keys do now; undefined while nothing binds it. */
+export function actionOf(action: string): (() => void) | undefined {
+  return bound()[action];
 }
 
 /** Settings waits for a key to give an action: the app's own keys rest. */

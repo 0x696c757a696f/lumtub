@@ -22,6 +22,14 @@ export const railIconsOnly = signal(false);
 /** The watch page hides the rail, as theater mode always does. */
 export const watchHidesRail = signal(false);
 export const startPage = signal<Section>("home");
+/** The window bars (`systemTitleBar`, `hideTitleBar`, `hideMenuBar`,
+ * `showStatusBar`): under a skin with its own title bar and menu bar,
+ * the system's title bar instead of both, the window buttons moved into
+ * the menu bar, or no menu bar. */
+export const systemTitleBar = signal(false);
+export const hideTitleBar = signal(false);
+export const hideMenuBar = signal(false);
+export const showStatusBar = signal(true);
 
 const KEY = "looks";
 
@@ -30,10 +38,23 @@ interface Kept {
   watchHidesRail?: boolean;
   cardWidth?: number;
   startPage?: string;
+  systemTitleBar?: boolean;
+  hideTitleBar?: boolean;
+  hideMenuBar?: boolean;
+  showStatusBar?: boolean;
 }
 
 function save(): void {
-  const kept: Kept = { railIconsOnly: railIconsOnly(), watchHidesRail: watchHidesRail(), cardWidth: minCardWidth(), startPage: startPage() };
+  const kept: Kept = {
+    railIconsOnly: railIconsOnly(),
+    watchHidesRail: watchHidesRail(),
+    cardWidth: minCardWidth(),
+    startPage: startPage(),
+    systemTitleBar: systemTitleBar(),
+    hideTitleBar: hideTitleBar(),
+    hideMenuBar: hideMenuBar(),
+    showStatusBar: showStatusBar(),
+  };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
 
@@ -48,6 +69,14 @@ export async function startLooks(): Promise<void> {
   }
   if (typeof kept.railIconsOnly === "boolean") railIconsOnly.set(kept.railIconsOnly);
   if (typeof kept.watchHidesRail === "boolean") watchHidesRail.set(kept.watchHidesRail);
+  for (const [setting, value] of [
+    [systemTitleBar, kept.systemTitleBar],
+    [hideTitleBar, kept.hideTitleBar],
+    [hideMenuBar, kept.hideMenuBar],
+    [showStatusBar, kept.showStatusBar],
+  ] as const) {
+    if (typeof value === "boolean") setting.set(value);
+  }
   if (CARD_WIDTHS.includes(kept.cardWidth ?? -1)) minCardWidth.set(kept.cardWidth!);
   const start = START_PAGES.find((p) => p.id === kept.startPage);
   if (start) {
@@ -76,5 +105,21 @@ export function useStartPage(id: string): void {
   const page = START_PAGES.find((p) => p.id === id);
   if (!page) return;
   startPage.set(page.id);
+  save();
+}
+
+/** Sets one of the window bars' switches; hiding the title bar and hiding
+ * the menu bar each turn the other off, as the Flutter app's do. */
+export function useWindowBar(which: "system" | "title" | "menu" | "status", on: boolean): void {
+  if (which === "system") systemTitleBar.set(on);
+  if (which === "status") showStatusBar.set(on);
+  if (which === "title") {
+    hideTitleBar.set(on);
+    if (on) hideMenuBar.set(false);
+  }
+  if (which === "menu") {
+    hideMenuBar.set(on);
+    if (on) hideTitleBar.set(false);
+  }
   save();
 }

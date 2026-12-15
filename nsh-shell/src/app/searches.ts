@@ -33,6 +33,12 @@ export function rememberSearch(query: string): void {
   write();
 }
 
+/** Forgets [query]. */
+export function forgetSearch(query: string): void {
+  searches.set(searches().filter((q) => q !== query));
+  write();
+}
+
 /** Forgets every search. */
 export function forgetSearches(): void {
   searches.set([]);

@@ -2,7 +2,29 @@
 
 use nsh_core::prelude::*;
 
-use crate::proxy::{self, Choice};
+use crate::proxy::{self, Choice, Security};
+
+/// The DNS-over-HTTPS servers offered (lib/encrypted_dns.dart
+/// `DnsServer.presets`): the id, the address and its host's addresses.
+const DNS_SERVERS: [(&str, &str, [&str; 3]); 3] = [
+    (
+        "cloudflare",
+        "https://cloudflare-dns.com/dns-query",
+        ["1.1.1.1", "1.0.0.1", "2606:4700:4700::1111"],
+    ),
+    (
+        "google",
+        "https://dns.google/dns-query",
+        ["8.8.8.8", "8.8.4.4", "2001:4860:4860::8888"],
+    ),
+    (
+        "quad9",
+        "https://dns.quad9.net/dns-query",
+        ["9.9.9.9", "149.112.112.112", "2620:fe::fe"],
+    ),
+];
+const ROOTS: [&str; 3] = ["mozilla", "google", "system"];
+const QUANTUM: [&str; 3] = ["prefer", "off", "require"];
 
 /// Network settings.
 #[module]
@@ -35,6 +57,36 @@ impl Network {
         proxy::choose(choice);
         true
     }
+
+    /// Looks names up over the DNS-over-HTTPS server [dns] (empty for the
+    /// system's DNS), trusts the certificate authorities of [roots] and
+    /// offers, avoids or requires a post-quantum key exchange by
+    /// [quantum], for every connection from now on. False, and nothing
+    /// changed, when one is not offered.
+    pub fn set_security(dns: String, roots: String, quantum: String) -> bool {
+        let dns = match dns.as_str() {
+            "" => None,
+            id => match DNS_SERVERS.iter().find(|(name, ..)| *name == id) {
+                Some((_, url, bootstrap)) => Some((
+                    (*url).to_owned(),
+                    bootstrap.iter().map(|a| (*a).to_owned()).collect(),
+                )),
+                None => return false,
+            },
+        };
+        let (Some(roots), Some(quantum)) = (
+            ROOTS.into_iter().find(|r| *r == roots),
+            QUANTUM.into_iter().find(|q| *q == quantum),
+        ) else {
+            return false;
+        };
+        proxy::secure(Security {
+            dns,
+            roots,
+            quantum,
+        });
+        true
+    }
 }
 
 #[cfg(test)]
@@ -50,5 +102,34 @@ mod tests {
             Network::proxy_address("127.0.0.1:7890".into()).as_deref(),
             Some("http://127.0.0.1:7890")
         );
+    }
+
+    #[test]
+    fn only_offered_security_is_taken() {
+        assert!(!Network::set_security(
+            "opendns".into(),
+            "mozilla".into(),
+            "prefer".into()
+        ));
+        assert!(!Network::set_security(
+            "".into(),
+            "everyone".into(),
+            "prefer".into()
+        ));
+        assert!(!Network::set_security(
+            "".into(),
+            "mozilla".into(),
+            "always".into()
+        ));
+        assert!(Network::set_security(
+            "quad9".into(),
+            "google".into(),
+            "off".into()
+        ));
+        assert!(Network::set_security(
+            "".into(),
+            "mozilla".into(),
+            "prefer".into()
+        ));
     }
 }

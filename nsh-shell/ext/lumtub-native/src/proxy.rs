@@ -150,11 +150,61 @@ fn bridged(state: &mut State, address: &str) -> Option<String> {
     ))
 }
 
+/// The encrypted DNS server, certificate authorities and post-quantum
+/// choice (Settings › Network), as the core's network settings name them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Security {
+    /// The DNS-over-HTTPS address and its host's addresses; none for the
+    /// system's DNS.
+    pub(crate) dns: Option<(String, Vec<String>)>,
+    pub(crate) roots: &'static str,
+    pub(crate) quantum: &'static str,
+}
+
+/// The security settings, and the proxy the client was last set up with.
+static HTTP: LazyLock<Mutex<(Security, Option<String>, bool)>> = LazyLock::new(|| {
+    Mutex::new((
+        Security {
+            dns: None,
+            roots: "mozilla",
+            quantum: "prefer",
+        },
+        None,
+        true,
+    ))
+});
+
+/// Uses [security] for every connection from now on.
+pub(crate) fn secure(security: Security) {
+    let (address, system) = {
+        let mut http = HTTP.lock().expect("lock poisoned by a panic");
+        http.0 = security;
+        (http.1.clone(), http.2)
+    };
+    configure_http(address.as_deref(), system);
+}
+
 /// Sends the core's HTTP client (search, home, quick start) through
 /// [address]; when none, through the system's proxy as reqwest finds it
 /// if [system], else directly.
 fn configure_http(address: Option<&str>, system: bool) {
-    let settings = serde_json::json!({"proxy": address, "system": system}).to_string();
+    let security = {
+        let mut http = HTTP.lock().expect("lock poisoned by a panic");
+        http.1 = address.map(str::to_owned);
+        http.2 = system;
+        http.0.clone()
+    };
+    let dns = security
+        .dns
+        .map(|(url, bootstrap)| serde_json::json!({ "url": url, "bootstrap": bootstrap }));
+    let settings = serde_json::json!({
+        "proxy": address,
+        "system": system,
+        "dns": dns.unwrap_or_else(|| serde_json::json!({})),
+        "roots": security.roots,
+        "quantum": security.quantum,
+    })
+    .to_string();
     // SAFETY: `settings` is a live String; its pointer and length describe
     // its UTF-8 bytes for the length of the call, which copies them.
     unsafe { lumtub_core::http::lumtub_http_configure(settings.as_ptr(), settings.len()) };

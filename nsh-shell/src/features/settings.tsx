@@ -7,6 +7,13 @@ import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
+  certificateRoots,
+  DNS_SERVERS,
+  dnsServer,
+  postQuantum,
+  QUANTUM,
+  ROOTS,
+  useSecurity,
   AUDIO_QUALITIES,
   audioQuality,
   CODECS,
@@ -775,6 +782,59 @@ function entries(id: string): Entry[] {
           title: tr("Network proxy"),
           words: tr("proxy Clash v2rayN system proxy http-proxy"),
           row: () => <ProxyRow />,
+        },
+        {
+          title: tr("Encrypted DNS"),
+          words: tr("DNS DoH DNS-over-HTTPS Cloudflare Google Quad9 encrypted poisoning"),
+          row: () => (
+            <SettingRow
+              icon="hardDrives"
+              title={tr("Encrypted DNS")}
+              subtitle={tr(
+                "Current: {0}. On a direct connection, host names are looked up over DNS-over-HTTPS so DNS can't be tampered with; if the server can't be reached, the system DNS is used. Through a proxy the proxy looks names up and this has no effect. Keep it off with Clash's TUN/fake-ip mode",
+                tr(DNS_SERVERS.find((d) => d.id === dnsServer())?.name ?? "Off (system DNS)"),
+              )}
+            >
+              <Picker label={tr("Encrypted DNS")} searchLabel={tr("Search")} icon="hardDrives" items={DNS_SERVERS.map((d) => ({ value: d.id || "off", title: tr(d.name) }))} value={dnsServer() || "off"} onChange={(v) => useSecurity({ dns: v === "off" ? "" : v })} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Certificate authorities"),
+          words: tr("certificate CA root TLS HTTPS Mozilla Google Chrome Firefox"),
+          row: () => (
+            <SettingRow
+              icon="sealCheck"
+              title={tr("Certificate authorities")}
+              subtitle={tr(
+                "Now: {0}. With Mozilla or Google, only the certificate authorities on that list are trusted, not root certificates added to the system; certificates must be publicly logged (Certificate Transparency), and YouTube and Google are reached only through Google's own keys, so a forged certificate is refused. Where a company network, antivirus or proxy tool inspects HTTPS on purpose, choose System. yt-dlp, videos and live streams follow it too; Piped and Invidious servers do not",
+                tr(ROOTS.find((r) => r.id === certificateRoots())?.name ?? "System"),
+              )}
+            >
+              <Picker label={tr("Certificate authorities")} searchLabel={tr("Search")} icon="sealCheck" items={ROOTS.map((r) => ({ value: r.id, title: tr(r.name) }))} value={certificateRoots()} onChange={(v) => useSecurity({ roots: v })} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Post-quantum encryption"),
+          words: tr("post-quantum quantum ML-KEM Kyber X25519MLKEM768 TLS 1.3 key exchange"),
+          row: () => (
+            <SettingRow
+              icon="lockSimple"
+              title={tr("Post-quantum encryption")}
+              subtitle={[
+                tr(
+                  "Now: {0}. Lumtub's HTTPS connections (YouTube's pages and data, yt-dlp, videos and live streams, encrypted DNS, updates) offer the X25519MLKEM768 key exchange first, which a future quantum computer can't break; servers without it use a classic exchange. Require refuses servers without it and TLS 1.2. Piped and Invidious servers are not covered",
+                  tr(QUANTUM.find((q) => q.id === postQuantum())?.name ?? "Prefer (default)"),
+                ),
+                postQuantum() === "require" ? tr("With Require, videos don't play and updates aren't found: YouTube's video servers and GitHub don't offer post-quantum encryption yet") : "",
+              ]
+                .filter((t) => t)
+                .join("\n")}
+            >
+              <Picker label={tr("Post-quantum encryption")} searchLabel={tr("Search")} icon="lockSimple" items={QUANTUM.map((q) => ({ value: q.id, title: tr(q.name) }))} value={postQuantum()} onChange={(v) => useSecurity({ quantum: v })} />
+            </SettingRow>
+          ),
         },
       ];
     case "style":

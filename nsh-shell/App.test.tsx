@@ -119,6 +119,26 @@ test("a proxy address that is not one is refused", async () => {
   expect(app.shows("text:Enter host:port, optionally prefixed with http:// or socks5://")).toBe(false);
 });
 
+test("encrypted DNS, certificate authorities and post-quantum choices are kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Network]");
+  await app.press("role:combobox[Encrypted DNS]");
+  await app.waitFor("role:option[Quad9]");
+  await app.press("role:option[Quad9]");
+  await app.press("role:combobox[Certificate authorities]");
+  await app.waitFor("role:option[System]");
+  await app.press("role:option[System]");
+  await app.press("role:combobox[Post-quantum encryption]");
+  await app.waitFor("role:option[Require]");
+  await app.press("role:option[Require]");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("With Require, videos don't play")));
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.dnsServer).toBe("quad9");
+  expect(kept.certificateRoots).toBe("system");
+  expect(kept.postQuantum).toBe("require");
+});
+
 test("picture, sound and download settings are chosen and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

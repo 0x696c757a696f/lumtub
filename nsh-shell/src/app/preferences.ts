@@ -95,6 +95,26 @@ export const DECODERS: { id: string; name: string }[] = (() => {
   ];
 })();
 
+/** Encrypted DNS servers (lib/encrypted_dns.dart), "" for the system's. */
+export const DNS_SERVERS = [
+  { id: "", name: "Off (system DNS)" },
+  { id: "cloudflare", name: "Cloudflare" },
+  { id: "google", name: "Google" },
+  { id: "quad9", name: "Quad9" },
+] as const;
+/** The certificate authorities trusted (`certificateRoots`). */
+export const ROOTS = [
+  { id: "mozilla", name: "Mozilla, the list Firefox uses (default)" },
+  { id: "google", name: "Google (the list Chrome uses)" },
+  { id: "system", name: "System" },
+] as const;
+/** Post-quantum key exchange (`postQuantum`). */
+export const QUANTUM = [
+  { id: "prefer", name: "Prefer (default)" },
+  { id: "off", name: "Off" },
+  { id: "require", name: "Require" },
+] as const;
+
 export const defaultSpeed = signal(1);
 export const defaultQuality = signal(0);
 /** Subtitles turned on when a video starts. */
@@ -104,6 +124,9 @@ export const subtitleLanguage = signal("interface");
 export const proxyMode = signal<ProxyMode>("system");
 /** The address typed in for the manual proxy. */
 export const proxyAddress = signal("");
+export const dnsServer = signal<string>("");
+export const certificateRoots = signal<string>("mozilla");
+export const postQuantum = signal<string>("prefer");
 export const strategy = signal<string>("auto");
 export const disabledCodecs = signal<string[]>([]);
 export const audioQuality = signal<string>("best");
@@ -171,6 +194,9 @@ interface Kept {
   subtitleLanguage?: string;
   proxyMode?: ProxyMode;
   proxyAddress?: string;
+  dnsServer?: string;
+  certificateRoots?: string;
+  postQuantum?: string;
   strategy?: string;
   disabledCodecs?: unknown;
   audioQuality?: string;
@@ -206,6 +232,9 @@ function save(): void {
     subtitleLanguage: subtitleLanguage(),
     proxyMode: proxyMode(),
     proxyAddress: proxyAddress(),
+    dnsServer: dnsServer(),
+    certificateRoots: certificateRoots(),
+    postQuantum: postQuantum(),
     strategy: strategy(),
     disabledCodecs: disabledCodecs(),
     audioQuality: audioQuality(),
@@ -252,6 +281,9 @@ export async function startPreferences(): Promise<void> {
   if (kept.proxyMode === "system" || kept.proxyMode === "none" || kept.proxyMode === "manual") proxyMode.set(kept.proxyMode);
   if (typeof kept.proxyAddress === "string" && kept.proxyAddress.length <= 300) proxyAddress.set(kept.proxyAddress);
   const ids = (list: readonly { id: string }[]) => list.map((item) => item.id);
+  if (ids(DNS_SERVERS).includes(kept.dnsServer ?? "-")) dnsServer.set(kept.dnsServer!);
+  if (ids(ROOTS).includes(kept.certificateRoots ?? "")) certificateRoots.set(kept.certificateRoots!);
+  if (ids(QUANTUM).includes(kept.postQuantum ?? "")) postQuantum.set(kept.postQuantum!);
   if (ids(STRATEGIES).includes(kept.strategy ?? "")) strategy.set(kept.strategy!);
   if (Array.isArray(kept.disabledCodecs)) disabledCodecs.set(ids(CODECS).filter((c) => (kept.disabledCodecs as unknown[]).includes(c)));
   if (ids(AUDIO_QUALITIES).includes(kept.audioQuality ?? "")) audioQuality.set(kept.audioQuality!);
@@ -279,6 +311,7 @@ export async function startPreferences(): Promise<void> {
     sponsorCategories.set(kept.sponsorCategories.filter((c): c is string => typeof c === "string" && SPONSOR_IDS.includes(c)));
   }
   if (typeof kept.returnDislike === "boolean") showDislikes.set(kept.returnDislike);
+  Network.setSecurity(dnsServer(), certificateRoots(), postQuantum());
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(hwdec(), scale(), deband(), normalization());
   Formats.set(strategy(), disabledCodecs(), audioQuality(), hdr());
@@ -390,6 +423,17 @@ export function useSubtitleLanguage(tag: string): void {
 
 /** Uses proxy `mode` (with `address` for "manual"); false, and nothing
  * changed, when the address is not a proxy address. */
+/** Uses the encrypted DNS, certificate and post-quantum choices for every
+ * connection from now on. */
+export function useSecurity(change: { dns?: string; roots?: string; quantum?: string }): void {
+  const next = { dns: change.dns ?? dnsServer(), roots: change.roots ?? certificateRoots(), quantum: change.quantum ?? postQuantum() };
+  if (!Network.setSecurity(next.dns, next.roots, next.quantum)) return;
+  dnsServer.set(next.dns);
+  certificateRoots.set(next.roots);
+  postQuantum.set(next.quantum);
+  save();
+}
+
 export function useProxy(mode: ProxyMode, address = proxyAddress()): boolean {
   const kept = mode === "manual" ? Network.proxyAddress(address) : address;
   if (kept === null || kept === undefined || !Network.setProxy(mode, kept)) return false;

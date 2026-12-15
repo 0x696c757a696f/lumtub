@@ -1,9 +1,10 @@
 // The skin and the text font, kept across runs, applied as the theme with
 // the font stacks for the language shown (Skins.theme, from the Rust side).
-import { effect, setColorScheme, setTheme, signal, Storage } from "nsh";
+import { effect, setColorScheme, setTheme, signal, Storage, untracked } from "nsh";
 import { Skins, Sun, type SunToday, WarmLight } from "lumtub-native";
 import { language, tr } from "./l10n";
 import { forgetSkinDrawings, skinRevision } from "../ui";
+import { pureBlack } from "./looks";
 
 /** The skin the app starts in; its theme is also the build's (`nsh.json`). */
 export const START_SKIN = "mint";
@@ -87,10 +88,15 @@ export function inHours(hour: number, start: number, end: number): boolean {
 /** Light or dark for the time now, or the system's (`themeModeAt`). */
 function applyDark(): void {
   const choice = darkChoice();
+  if (forcedDark()) return setColorScheme("dark");
   if (choice.mode === "sun") setColorScheme(sunToday().night ? "dark" : "light");
   else if (choice.mode === "hours") setColorScheme(inHours(new Date().getHours(), choice.darkStart, choice.darkEnd) ? "dark" : "light");
   else setColorScheme(choice.mode);
 }
+
+/** The page shown is dark whatever the theme mode says (the watch page's
+ * `darkWatchPage`). */
+export const forcedDark = signal(false);
 
 /** Uses the theme mode [change] from now on. */
 export function useDark(change: Partial<DarkChoice>): void {
@@ -178,6 +184,10 @@ export async function startAppearance(): Promise<void> {
     if (warmChoice().eyeCare === "hours" || warmChoice().eyeCare === "sun") applyWarm();
     if (darkChoice().mode === "sun" || darkChoice().mode === "hours") applyDark();
   }, WARM_CHECK_EVERY);
+  effect(() => {
+    forcedDark();
+    untracked(applyDark);
+  });
   ownSkins.set(Skins.own());
   setInterval(() => {
     if (skinsPageOpen() || ownSkins().includes(skin())) reloadSkins();
@@ -187,7 +197,7 @@ export async function startAppearance(): Promise<void> {
     skinRevision();
     const id = skin();
     try {
-      setTheme(JSON.parse(Skins.theme(id, font(), language())));
+      setTheme(JSON.parse(Skins.theme(id, font(), language(), pureBlack())));
     } catch (error) {
       console.warn(`skin ${id} was not applied: ${String(error)}`);
     }

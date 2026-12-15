@@ -7,7 +7,7 @@ import { effect, keymap, mount, signal, token, untracked, View } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { MenuSeparator } from "nsh/base";
 import { Bench, type VideoSummary } from "lumtub-native";
-import { startAppearance } from "./src/app/appearance";
+import { forcedDark, startAppearance } from "./src/app/appearance";
 import { remember, startHistory } from "./src/app/history";
 import { miniPlayer, startPreferences } from "./src/app/preferences";
 import { lightsOff } from "./src/app/lights";
@@ -36,7 +36,7 @@ import { startChannelPlayback } from "./src/app/channel-playback";
 import { startChannelSorts } from "./src/app/channel-sorts";
 import { startExploreZones } from "./src/app/explore-zones";
 import { said, saidAction } from "./src/app/say";
-import { showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
+import { darkWatchPage, showStatusBar, startLooks, watchHidesRail } from "./src/app/looks";
 import { glassAlpha, glassWhole, pageAt, startGlass } from "./src/app/glass";
 import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./src/features/playlists";
 import { DownloadsPage } from "./src/features/downloads";
@@ -125,6 +125,7 @@ function App() {
   /** The player fills the window (W, full screen, picture in picture): no
    * frame around it. */
   const filling = () => is("watch") && (playerLayout() === "fill" || playerLayout() === "pip");
+  effect(() => forcedDark.set(is("watch") && darkWatchPage()));
   effect(() => {
     if (!is("watch") && untracked(playerLayout) !== "normal") {
       playerLayout.set("normal");

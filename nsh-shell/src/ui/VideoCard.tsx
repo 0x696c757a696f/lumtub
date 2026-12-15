@@ -37,7 +37,7 @@ const REASON_KINDS: Record<string, string> = {
 };
 
 /** [reason] as its card shows it: a word for its kind and the full text. */
-function readReason(reason: string | undefined): { label: string; text: string } | undefined {
+export function readReason(reason: string | undefined): { label: string; text: string } | undefined {
   if (!reason) return undefined;
   const at = reason.indexOf("\u001f");
   const text = trMessage(at < 0 ? reason : reason.slice(at + 1));
@@ -128,27 +128,12 @@ export function VideoCard(props: {
           {titleFor(props.video)}
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-          <If when={why()}>
-            {(reason) => (
-              <Text class="bg-primary/15 text-primary rounded-sm" style={{ maxWidth: 120, paddingHorizontal: 5, fontSize: 11, fontWeight: "500", numberOfLines: 1 }}>
-                {reason().label}
-              </Text>
-            )}
-          </If>
+          <If when={why()}>{(reason) => <ReasonTag label={reason().label} />}</If>
           <Text class="text-muted-foreground" style={{ flexShrink: 1, fontSize: 12, numberOfLines: 1 }}>
             {meta()}
           </Text>
         </View>
-        <If when={props.watched}>
-          {(when) => (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-              <Icon name="clockCounterClockwise" size={12} tone="muted-foreground" />
-              <Text class="text-muted-foreground" style={{ flex: 1, fontSize: 12, numberOfLines: 1 }}>
-                {tr("Watched {0}", when())}
-              </Text>
-            </View>
-          )}
-        </If>
+        <If when={props.watched}>{(when) => <WatchedLine when={when()} />}</If>
       </View>
     </BaseButton>
     <If when={props.onRemove}>
@@ -160,5 +145,26 @@ export function VideoCard(props: {
     </If>
     </Surface>
     </WithVideoMenu>
+  );
+}
+
+/** Why the home feed shows a video, in a word (`ReasonTag`). */
+export function ReasonTag(props: { label: string }) {
+  return (
+    <Text class="bg-primary/15 text-primary rounded-sm" style={{ maxWidth: 120, paddingHorizontal: 5, fontSize: 11, fontWeight: "500", numberOfLines: 1 }}>
+      {props.label}
+    </Text>
+  );
+}
+
+/** When a video was watched, on a line of its own (`WatchedLine`). */
+export function WatchedLine(props: { when: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+      <Icon name="clockCounterClockwise" size={12} tone="muted-foreground" />
+      <Text class="text-muted-foreground" style={{ flex: 1, fontSize: 12, numberOfLines: 1 }}>
+        {tr("Watched {0}", props.when)}
+      </Text>
+    </View>
   );
 }

@@ -2,8 +2,8 @@
 // them (lib/appearance_settings.dart, lib/app_preferences.dart): the rail's
 // labels, the rail on the watch page, the narrowest video card and the
 // page the app opens on.
-import { signal, Storage } from "nsh";
-import { minCardWidth, motionChoice, plainSkin, SKIN_GLASS_MIN, skinBackdrop, skinGlass } from "../ui";
+import { type Signal, signal, Storage } from "nsh";
+import { minCardWidth, motionChoice, plainSkin, SKIN_GLASS_MIN, skinBackdrop, skinGlass, VIDEO_LAYOUTS, videoLayout } from "../ui";
 import { navigate, type Section } from "./nav";
 
 /** The pages the app may open on (`startPages`). */
@@ -22,6 +22,10 @@ export const railIconsOnly = signal(false);
 /** The watch page hides the rail, as theater mode always does. */
 export const watchHidesRail = signal(false);
 export const startPage = signal<Section>("home");
+/** Dark pages are black (`pureBlack`). */
+export const pureBlack = signal(false);
+/** The watch page is dark under a light theme too (`darkWatchPage`). */
+export const darkWatchPage = signal(false);
 /** The window bars (`systemTitleBar`, `hideTitleBar`, `hideMenuBar`,
  * `showStatusBar`): under a skin with its own title bar and menu bar,
  * the system's title bar instead of both, the window buttons moved into
@@ -83,6 +87,9 @@ interface Kept {
   thumbnailQuality?: string;
   skinBackground?: boolean;
   glassOpacity?: number;
+  layout?: string;
+  pureBlack?: boolean;
+  darkWatchPage?: boolean;
 }
 
 function save(): void {
@@ -100,6 +107,9 @@ function save(): void {
     thumbnailQuality: thumbnailQuality(),
     skinBackground: skinBackdrop(),
     glassOpacity: skinGlass(),
+    layout: videoLayout(),
+    pureBlack: pureBlack(),
+    darkWatchPage: darkWatchPage(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -122,9 +132,13 @@ export async function startLooks(): Promise<void> {
     [showStatusBar, kept.showStatusBar],
     [lowResource, kept.lowResource],
     [skinBackdrop, kept.skinBackground],
+    [pureBlack, kept.pureBlack],
+    [darkWatchPage, kept.darkWatchPage],
   ] as const) {
     if (typeof value === "boolean") setting.set(value);
   }
+  const layout = VIDEO_LAYOUTS.find((l) => l.id === kept.layout);
+  if (layout) videoLayout.set(layout.id);
   const motion = MOTIONS.find((m) => m.id === kept.motion);
   if (motion) motionPreference.set(motion.id);
   const quality = THUMBNAIL_QUALITIES.find((q) => q.id === kept.thumbnailQuality);
@@ -137,6 +151,19 @@ export async function startLooks(): Promise<void> {
     startPage.set(start.id);
     if (start.id !== "home") navigate({ name: start.id });
   }
+}
+
+/** Sets one of the looks' switches and keeps it. */
+export function useLookSwitch(setting: Signal<boolean>, on: boolean): void {
+  setting.set(on);
+  save();
+}
+
+export function useVideoLayout(id: string): void {
+  const layout = VIDEO_LAYOUTS.find((l) => l.id === id);
+  if (!layout) return;
+  videoLayout.set(layout.id);
+  save();
 }
 
 export function useRailIconsOnly(on: boolean): void {

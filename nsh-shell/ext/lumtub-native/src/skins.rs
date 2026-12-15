@@ -487,7 +487,12 @@ impl Skins {
     /// interface language's tag), under the warm light as `WarmLight.apply`
     /// last set it. Rejects when no skin has that id or it
     /// cannot be read.
-    pub fn theme(id: String, font: String, language: String) -> Result<String, String> {
+    pub fn theme(
+        id: String,
+        font: String,
+        language: String,
+        pure_black: bool,
+    ) -> Result<String, String> {
         let source = source(&id).ok_or_else(|| format!("No skin is called {id}."))?;
         let font: String = font.chars().take(64).collect();
         let language: String = language.chars().take(35).collect();
@@ -497,6 +502,7 @@ impl Skins {
             &language,
             &fonts::Downloaded::default(),
             crate::warm::warmth(),
+            pure_black,
         )
         .map_err(|e| format!("Skin {id} could not be read: {e}"))?;
         Ok(theme.to_string())
@@ -618,7 +624,8 @@ mod tests {
 
     #[test]
     fn an_unknown_skin_is_refused() {
-        let theme = |id: &str| Skins::theme(id.to_owned(), "auto".to_owned(), "en".to_owned());
+        let theme =
+            |id: &str| Skins::theme(id.to_owned(), "auto".to_owned(), "en".to_owned(), false);
         assert!(theme("no-such-skin").is_err());
         assert!(theme(DEFAULT_SKIN).is_ok());
     }

@@ -787,6 +787,7 @@ pub(crate) fn theme(
     language: &str,
     downloaded: &fonts::Downloaded,
     warmth: f64,
+    pure_black: bool,
 ) -> Result<Value, String> {
     let skin = skin_tsx::read(source)?;
     let fixed = skin
@@ -795,7 +796,14 @@ pub(crate) fn theme(
         .filter(|b| *b != "auto");
     let side_of = |mode: &str| {
         let mode = fixed.unwrap_or(mode);
-        let side = skin_tsx::side(&skin, "desktop", mode);
+        let mut side = skin_tsx::side(&skin, "desktop", mode);
+        // 纯黑主题: a dark page is black (`paletteScheme` `pureBlack`).
+        if pure_black
+            && mode == "dark"
+            && let Some(colors) = side.get_mut("colors").and_then(Value::as_object_mut)
+        {
+            colors.insert("page".into(), json!("#000000"));
+        }
         tokens(&side, mode == "dark")
             .map(|t| warmed(t, warmth))
             .ok_or_else(|| "the skin has no page, text or accent colour".to_owned())
@@ -828,6 +836,27 @@ mod tests {
     /// `LUMTUB_WRITE_THEMES=1 cargo test` writes the theme again after a
     /// change to the skin or to this conversion.
     #[test]
+    fn pure_black_makes_only_the_dark_page_black() {
+        let source =
+            std::fs::read_to_string(repository().join("skins/mint/skin.jsonc")).expect("mint skin");
+        let made = |black| {
+            theme(
+                &source,
+                fonts::AUTO,
+                "en",
+                &fonts::Downloaded::default(),
+                0.0,
+                black,
+            )
+            .expect("mint converts")
+        };
+        let (plain, black) = (made(false), made(true));
+        assert_eq!(black["cssVars"]["dark"]["background"], "#000000");
+        assert_ne!(plain["cssVars"]["dark"]["background"], "#000000");
+        assert_eq!(black["cssVars"]["light"], plain["cssVars"]["light"]);
+    }
+
+    #[test]
     fn the_mint_theme_is_current() {
         let source =
             std::fs::read_to_string(repository().join("skins/mint/skin.jsonc")).expect("mint skin");
@@ -838,6 +867,7 @@ mod tests {
                 "en",
                 &fonts::Downloaded::default(),
                 0.0,
+                false,
             )
             .expect("mint converts"),
         );
@@ -866,6 +896,7 @@ mod tests {
                 "en",
                 &fonts::Downloaded::default(),
                 0.0,
+                false,
             )
             .unwrap_or_else(|e| panic!("{}: {e}", file.display()));
             for mode in ["light", "dark"] {
@@ -989,6 +1020,7 @@ mod tests {
                 "en",
                 &fonts::Downloaded::default(),
                 0.0,
+                false,
             )
             .expect("converts");
             for mode in ["light", "dark"] {

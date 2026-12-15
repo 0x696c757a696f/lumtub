@@ -151,7 +151,7 @@ import {
   useSubtitleLanguage,
   useSubtitlesOn,
 } from "../app/preferences";
-import { Button, Icon, type IconName, minCardWidth, moving, Picker, SearchField, space, type } from "../ui";
+import { Button, Icon, type IconName, minCardWidth, moving, Picker, SearchField, space, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { exportFollows, importFollows } from "./follow-import";
 import { LaterPage } from "./later";
@@ -176,14 +176,18 @@ import {
   THUMBNAIL_QUALITIES,
   thumbnailQuality,
   useCardWidth,
+  useLookSwitch,
   useLowResource,
   useMotion,
   useRailIconsOnly,
   useThumbnailQuality,
   useStartPage,
+  useVideoLayout,
   useWatchHidesRail,
   useWindowBar,
   watchHidesRail,
+  pureBlack,
+  darkWatchPage,
 } from "../app/looks";
 import { glassBlur, glassClarity, glassOn, glassState, glassWhole, useGlass } from "../app/glass";
 
@@ -1557,6 +1561,20 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Video list style"),
+          words: tr("list grid text only layout"),
+          row: () => (
+            <SettingRow icon="listDashes" title={tr("Video list style")}>
+              <Picker label={tr("Video list style")} searchLabel={tr("Search")} icon="listDashes" items={VIDEO_LAYOUTS.map((l) => ({ value: l.id, title: tr(l.name) }))} value={videoLayout()} onChange={useVideoLayout} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Pure black theme"),
+          words: "AMOLED",
+          row: () => <SwitchRow icon="moon" title={tr("Pure black theme")} subtitle={tr("Pure black background in dark mode")} checked={pureBlack()} onChange={(on) => useLookSwitch(pureBlack, on)} />,
+        },
+        {
           title: tr("Reduce animations"),
           words: tr("animation motion reduce motion accessibility"),
           row: () => (
@@ -1639,6 +1657,10 @@ function entries(id: string): Entry[] {
               />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Use dark theme on the video page"),
+          row: () => <SwitchRow icon="circleHalf" title={tr("Use dark theme on the video page")} checked={darkWatchPage()} onChange={(on) => useLookSwitch(darkWatchPage, on)} />,
         },
         {
           title: tr("Minimum video card width"),

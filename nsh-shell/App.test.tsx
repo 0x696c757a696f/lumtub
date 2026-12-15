@@ -790,3 +790,13 @@ test("the download dialog offers the simple choices when the formats cannot be r
   await app.press("label:Download cover");
   await app.waitUntil(() => app.texts().some((t) => t.startsWith("Could not save: ")));
 });
+
+test("the list styles show history as rows, text only without pictures", async () => {
+  const video = { id: "abcdefghijk", title: "Row one", channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" };
+  const app = await open("./App.tsx", { ...desktop, storage: { history: JSON.stringify([{ video, at: Date.now() }]), looks: JSON.stringify({ layout: "text" }) } });
+  await app.press("role:tab[History]");
+  await app.waitFor("text:Row one");
+  expect(app.shows("text:Channel · 10:00")).toBe(true);
+  await app.press("label:Delete from history");
+  await app.waitUntil(() => !app.shows("text:Row one"));
+});

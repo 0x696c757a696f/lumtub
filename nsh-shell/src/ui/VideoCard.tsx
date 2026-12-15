@@ -1,6 +1,7 @@
 import { Image, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
+import { Button } from "./Button";
 import { space } from "./tokens";
 import { tr } from "../app/l10n";
 
@@ -16,10 +17,19 @@ export function audience(video: VideoSummary): string {
 /** A video in a grid, as the Flutter app's `VideoCard`
  * (lib/ui/video_card.dart): the picture with its length, the title on two
  * lines, then the channel and views. */
-export function VideoCard(props: { video: VideoSummary; width: number; onOpen: (video: VideoSummary) => void }) {
+export function VideoCard(props: {
+  video: VideoSummary;
+  width: number;
+  onOpen: (video: VideoSummary) => void;
+  /** Takes the video off the list (the history's "Delete from history"),
+   * from a button over the picture's corner. */
+  onRemove?: (video: VideoSummary) => void;
+  removeLabel?: string;
+}) {
   const meta = () => [props.video.channel, audience(props.video)].filter((part) => part).join(" · ");
   const badge = () => (props.video.live ? tr("Live now") : props.video.length);
   return (
+    <View class="group" style={{ width: props.width }}>
     <BaseButton
       accessibilityLabel={[props.video.title, props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
       onPress={() => props.onOpen(props.video)}
@@ -58,5 +68,13 @@ export function VideoCard(props: { video: VideoSummary; width: number; onOpen: (
         </Text>
       </View>
     </BaseButton>
+    <If when={props.onRemove}>
+      {(remove) => (
+        <View class="opacity-0 group-hover:opacity-100 focus-within:opacity-100" style={{ position: "absolute", top: 6, right: 6, borderRadius: 6, backgroundColor: "rgba(0, 0, 0, 0.6)" }}>
+          <Button label={props.removeLabel ?? tr("Remove")} icon="x" iconOnly variant="video" size="sm" onPress={() => remove()(props.video)} />
+        </View>
+      )}
+    </If>
+    </View>
   );
 }

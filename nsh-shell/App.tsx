@@ -7,6 +7,7 @@ import { effect, keymap, mount, untracked, View } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { Bench, type VideoSummary } from "lumtub-native";
 import { startAppearance } from "./src/app/appearance";
+import { remember, startHistory } from "./src/app/history";
 import { startPreferences } from "./src/app/preferences";
 import { startLanguage, tr } from "./src/app/l10n";
 import { back, navigate, page, playerLayout, type Page } from "./src/app/nav";
@@ -18,6 +19,7 @@ import { WatchPage, type WatchTarget } from "./src/features/watch";
 import { Rail } from "./src/shell/Rail";
 import { StatusBar } from "./src/shell/StatusBar";
 import { TopBar } from "./src/shell/TopBar";
+import { HistoryPage } from "./src/features/history";
 import { SettingsPage } from "./src/features/settings";
 
 function App() {
@@ -26,8 +28,12 @@ function App() {
   if (bench) page.set({ name: "watch", playable: bench });
   void startLanguage().then(startAppearance);
   void startPreferences();
+  void startHistory();
 
-  const open = (video: VideoSummary) => navigate({ name: "watch", video });
+  const open = (video: VideoSummary) => {
+    remember(video);
+    navigate({ name: "watch", video });
+  };
 
   keymap.bind({
     escape: () => {
@@ -90,7 +96,7 @@ function App() {
             <LaterPage title={tr("Subscriptions")} icon="stack" />
           </If>
           <If when={is("history")}>
-            <LaterPage title={tr("History")} icon="clockCounterClockwise" />
+            <HistoryPage onOpen={open} />
           </If>
           <If when={is("playlists")}>
             <LaterPage title={tr("Playlist")} icon="filmReel" />

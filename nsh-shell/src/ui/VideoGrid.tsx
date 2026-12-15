@@ -14,6 +14,8 @@ export function VideoGrid(props: {
   videos: VideoSummary[];
   onOpen: (video: VideoSummary) => void;
   onEnd?: () => void;
+  onRemove?: (video: VideoSummary) => void;
+  removeLabel?: string;
   header?: JSX.Element;
   footer?: JSX.Element;
 }) {
@@ -39,7 +41,7 @@ export function VideoGrid(props: {
         {(row) => (
           <View style={{ flexDirection: "row", gap: GAP, paddingBottom: space.lg }}>
             <Each of={row()} key={(v: VideoSummary) => v.id}>
-              {(video) => <VideoCard video={video()} width={cardWidth()} onOpen={props.onOpen} />}
+              {(video) => <VideoCard video={video()} width={cardWidth()} onOpen={props.onOpen} onRemove={props.onRemove} removeLabel={props.removeLabel} />}
             </Each>
           </View>
         )}

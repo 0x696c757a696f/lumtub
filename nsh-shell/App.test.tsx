@@ -118,3 +118,10 @@ test("a proxy address that is not one is refused", async () => {
   await app.waitFor("text:Current: http://127.0.0.1:7890");
   expect(app.shows("text:Enter host:port, optionally prefixed with http:// or socks5://")).toBe(false);
 });
+
+test("an empty watch history says where it is kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[History]");
+  await app.waitFor("text:No watch history yet");
+  expect(app.shows("text:Played videos are saved on this device, up to 5000 entries.")).toBe(true);
+});

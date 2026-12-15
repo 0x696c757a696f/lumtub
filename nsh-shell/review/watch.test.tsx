@@ -109,3 +109,14 @@ test("More settings opens beside the picture, sets its choices and closes on Esc
   expect(app.shows("label:Keep window on top")).toBe(false);
   expect(app.shows("label:Play (Space)")).toBe(true);
 });
+
+test("the subtitle list opens from More settings and asks for a subtitle when none is on", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:More settings");
+  await app.press("label:More settings");
+  await app.press("label:Subtitle list");
+  await app.waitFor("text:Turn on a subtitle first");
+  expect(app.shows("label:Search subtitles")).toBe(true);
+  await app.keyboard.press("escape");
+  expect(app.shows("label:Search subtitles")).toBe(false);
+});

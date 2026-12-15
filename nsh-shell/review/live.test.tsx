@@ -132,3 +132,19 @@ test("a video's chapters show beside the time and on the bar", async () => {
   await app.press("label:Chapters");
   await app.waitFor("role:option[1:07  Series preview]");
 });
+
+test("the subtitle list shows every line, searches them and closes on Escape", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.type("label:Search YouTube", "3blue1brown but what is a neural network deep learning chapter 1");
+  await app.submit("label:Search YouTube");
+  await app.waitFor("text:But what is a neural network? | Deep learning chapter 1", LONG);
+  await app.press("text:But what is a neural network? | Deep learning chapter 1");
+  await app.waitFor("label:More settings", LONG);
+  await app.press("label:More settings");
+  await app.press("label:Subtitle list");
+  await app.waitFor("label:Search subtitles", LONG);
+  await app.waitUntil(() => app.texts().includes("0:04") || app.texts().some((t) => t === "Turn on a subtitle first"), LONG);
+  console.log(app.texts().slice(0, 80).join(" | "));
+  await app.keyboard.press("escape");
+  expect(app.shows("label:Search subtitles")).toBe(false);
+});

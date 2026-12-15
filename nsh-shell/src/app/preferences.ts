@@ -272,6 +272,16 @@ export const audioDelayMs = signal(0);
 /** The volume a video starts at, 0 to 100. */
 export const defaultVolume = signal(100);
 export const playOrder = signal<PlayOrder>("pause");
+/** What the subtitle list shows while both subtitles are on
+ * (`SubtitleListMode`), with each one's name. */
+export const SUBTITLE_LIST_MODES = [
+  { id: "firstOver", name: "Both, first subtitle on top" },
+  { id: "secondOver", name: "Both, second subtitle on top" },
+  { id: "first", name: "First subtitle only" },
+  { id: "second", name: "Second subtitle only" },
+] as const;
+export type SubtitleListMode = (typeof SUBTITLE_LIST_MODES)[number]["id"];
+export const subtitleListMode = signal<SubtitleListMode>("firstOver");
 /** Incognito: nothing is added to the watch history. Not kept: it ends
  * when Lumtub closes. */
 export const incognito = signal(false);
@@ -402,6 +412,7 @@ interface Kept {
   skipSilence?: boolean;
   defaultVolume?: number;
   playOrder?: string;
+  subtitleListMode?: string;
   autoPlay?: boolean;
   speeds?: unknown;
   autoLightsOff?: boolean;
@@ -483,6 +494,7 @@ function save(): void {
     skipSilence: skipSilence(),
     defaultVolume: defaultVolume(),
     playOrder: playOrder(),
+    subtitleListMode: subtitleListMode(),
     autoPlay: autoPlay(),
     speeds: speeds(),
     autoLightsOff: autoLightsOff(),
@@ -581,6 +593,8 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.audioDevice === "string" && AudioOutput.set(kept.audioDevice)) audioDevice.set(kept.audioDevice);
   if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
+  const listMode = SUBTITLE_LIST_MODES.find((m) => m.id === kept.subtitleListMode);
+  if (listMode) subtitleListMode.set(listMode.id);
   if (typeof kept.recordProgress === "boolean") recordProgress.set(kept.recordProgress);
   if (typeof kept.resumePlayback === "boolean") resumePlayback.set(kept.resumePlayback);
   if (typeof kept.autoPlay === "boolean") autoPlay.set(kept.autoPlay);
@@ -834,6 +848,11 @@ export function useRecordProgress(on: boolean): void {
 
 export function useResumePlayback(on: boolean): void {
   resumePlayback.set(on);
+  save();
+}
+
+export function useSubtitleListMode(mode: SubtitleListMode): void {
+  subtitleListMode.set(mode);
   save();
 }
 

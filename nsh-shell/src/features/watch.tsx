@@ -49,6 +49,7 @@ import { lightsOff } from "../app/lights";
 import { bindShortcuts } from "../app/shortcuts";
 import { clock } from "../app/clock";
 import { ChapterMenu, chapterStep } from "./chapters";
+import { SubtitleListPanel } from "./subtitle-list";
 import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
@@ -70,8 +71,9 @@ const Player = nativeComponent<
     skipped: { category: string; to: number };
     tracks: { audio: AudioTrack[] };
     subText: { text: string };
+    loop: { a: number | null; b: number | null };
   }
->("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped", "tracks", "subText"] });
+>("lumtub.player", { props: ["source", "title", "channel", "thumbnail"], events: ["state", "progress", "skipped", "tracks", "subText", "loop"] });
 
 /** How long a screenshot is waited for before it counts as failed, and how
  * often its file is looked for, in milliseconds. */
@@ -300,6 +302,8 @@ function Playing(props: {
   /** The subtitle chosen, a place in the video's list; -1 for none. Kept
    * across a change of quality, which plays the same list anew. */
   const subtitle = signal(-1);
+  /** The second subtitle's place above the first; -1 for none. */
+  const secondShown = signal(-1);
   /** What SponsorBlock just skipped, shown for a moment. */
   const skipped = signal("");
   let skippedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -348,6 +352,7 @@ function Playing(props: {
     const list = props.playable.subtitles;
     const want = secondLanguage() === "interface" ? language() : secondLanguage();
     const index = subtitle() < 0 ? -1 : Subtitles.second(list.map((s) => s.language), list.map((s) => s.kind), subtitle(), want);
+    secondShown.set(index);
     player?.command("second", { source: props.playable.source, index });
   }
   /** C: hides subtitles, or shows the last chosen (else the first). */
@@ -369,6 +374,8 @@ function Playing(props: {
   /** The More settings panel (lib/ui/player_controls_panel.dart) and what
    * it shows. */
   const panelOpen = signal(false);
+  /** The subtitle list beside the picture (`showSubtitleList`). */
+  const listOpen = signal(false);
   const panel = signal<PanelState>({
     pinned: false,
     audioOnly: false,
@@ -472,7 +479,7 @@ function Playing(props: {
     setSleep,
     openSubtitleSettings: () => (panelOpen.set(false), navigate({ name: "settings", category: "subtitles" })),
     screenshot: () => (panelOpen.set(false), void screenshot()),
-    openSubtitleList: () => (panelOpen.set(false), navigate({ name: "settings", category: "subtitles" })),
+    openSubtitleList: () => (panelOpen.set(false), listOpen.set(true)),
     copySubtitle: () => (panelOpen.set(false), copySubtitle()),
     reload: () => (panelOpen.set(false), props.onQuality(props.maxHeight, position())),
     openShortcuts: () => (panelOpen.set(false), navigate({ name: "settings", category: "controls" })),
@@ -525,6 +532,14 @@ function Playing(props: {
     const scale = Math.round((subtitleLook().scale + by) * 10) / 10;
     if (scale >= 0.5 && scale <= 3) useSubtitleLook({ scale });
   };
+  /** Line by line through the subtitles, as Language Reactor's A and D;
+   * 0 replays the line shown. */
+  function stepLine(skip: number) {
+    if (subtitle() < 0 && secondShown() < 0) return;
+    player?.command("subSeek", { skip });
+    showBars();
+    say(skip < 0 ? tr("Previous line") : skip > 0 ? tr("Next line") : tr("Replay this line"));
+  }
   function stepChapter(forward: boolean) {
     const target = chapterStep(props.chapters, position(), forward);
     if (!target) return;
@@ -560,6 +575,15 @@ function Playing(props: {
       screenshot: key(() => void screenshot()),
       copySubtitle: key(copySubtitle),
       miniPlayer: key(panelActions.enterMini),
+      lineBack: key(() => stepLine(-1)),
+      lineNext: key(() => stepLine(1)),
+      lineReplay: key(() => stepLine(0)),
+      lineLoop: key(() => {
+        if (subtitle() < 0 && secondShown() < 0) return;
+        const off = panel().loopB !== null;
+        player?.command("lineLoop", {});
+        say(off ? tr("Line loop off") : tr("Loop this line"));
+      }),
       chapterBack: key(() => stepChapter(false)),
       chapterNext: key(() => stepChapter(true)),
     },
@@ -654,6 +678,10 @@ function Playing(props: {
           }}
           onTracks={(e) => change({ audioTracks: e.audio })}
           onSubText={(e) => change({ subtitleText: e.text })}
+          onLoop={(e) => {
+            if (e.a !== null && e.b !== null) change({ loopA: e.a, loopB: e.b });
+            else if (untracked(panel).loopB !== null) change({ loopA: null, loopB: null });
+          }}
           onProgress={(e) => {
             position.set(e.position);
             playingAt.set(e.position);
@@ -771,7 +799,7 @@ function Playing(props: {
               active={panelOpen()}
               width={filling() ? 42 : 35}
               iconSize={20}
-              onPress={() => (panelOpen.set(!panelOpen()), showBars())}
+              onPress={() => (panelOpen.set(!panelOpen()), listOpen.set(false), showBars())}
             />
             <If when={!filling()}>
               <Button
@@ -808,6 +836,14 @@ function Playing(props: {
             />
           </View>
         </View>
+        </If>
+        <If when={listOpen() && !props.mini}>
+          <SubtitleListPanel
+            of={{ id: props.id, source: props.playable.source, first: subtitle(), second: secondShown() }}
+            position={position()}
+            onSeek={(s) => seek(s)}
+            onClose={() => listOpen.set(false)}
+          />
         </If>
         <If when={panelOpen() && !props.mini}>
           <MorePanel state={panel()} actions={panelActions} onReloadWith={panelActions.reload} />

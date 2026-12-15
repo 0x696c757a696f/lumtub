@@ -16,12 +16,15 @@
 //! `second` (the same, for the second subtitle above it), `abLoop`
 //! (`{a, b}` seconds; anything else stops looping), `picture` (`{mirror,
 //! rotate, zoom}`), `fit` (`{fit, boxAspect}`), `audioTrack` (`{id}` of the `tracks` event),
-//! `screenshot` (`{path}`, a .png Screenshots.path named).
+//! `screenshot` (`{path}`, a .png Screenshots.path named), `subSeek`
+//! (`{skip}`: -1 the line before, 1 the next, 0 the line shown again),
+//! `lineLoop` (loops the line shown, or ends a loop).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
 //! "1:02", at most four times a second), `tracks` (`{audio: [{id, title,
 //! language, selected}]}`) when the track list changes, `subText`
-//! (`{text}`) when the subtitle shown changes.
+//! (`{text}`) when the subtitle shown changes, `loop` (`{a, b}` seconds,
+//! null when unset) when the A-B loop changes.
 //!
 //! States follow REQUIREMENTS.md section 2: idle, loading, buffering,
 //! playing, paused, seeking, ended, error. Each `loadfile` starts a new
@@ -69,6 +72,8 @@ const SPEED: u64 = 8;
 const SILENCE: u64 = 9;
 const SUB_TEXT: u64 = 10;
 const TRACKS: u64 = 11;
+const LOOP_A: u64 = 12;
+const LOOP_B: u64 = 13;
 
 /// The most of mpv's track list read, in bytes.
 const MAX_TRACK_LIST: usize = 256 * 1024;
@@ -255,6 +260,8 @@ pub(crate) fn start(
     mpv.observe(SILENCE, crate::silence::PROPERTY, mpv::FORMAT_NONE);
     mpv.observe(SUB_TEXT, "sub-text", mpv::FORMAT_NONE);
     mpv.observe(TRACKS, "track-list", mpv::FORMAT_NONE);
+    mpv.observe(LOOP_A, "ab-loop-a", mpv::FORMAT_NONE);
+    mpv.observe(LOOP_B, "ab-loop-b", mpv::FORMAT_NONE);
     let mpv = Arc::new(mpv);
     let lighten = measured.is_empty() && chosen.lightenable();
     let stop = Arc::new(AtomicBool::new(false));
@@ -558,6 +565,24 @@ impl Running {
                 self.mpv.set_property("ab-loop-a", &a);
                 self.mpv.set_property("ab-loop-b", &b);
             }
+            "subSeek" => {
+                // To the line [skip] lines on; 0 replays the line shown.
+                let skip = number("skip").map_or(0, |s| s.clamp(-1.0, 1.0) as i64);
+                self.mpv.command(&["sub-seek", &skip.to_string()]);
+            }
+            "lineLoop" => {
+                // Loops the line shown, or ends a loop (`toggleLineLoop`).
+                let looping = self.mpv.double("ab-loop-a").is_some();
+                let line = (self.mpv.double("sub-start"), self.mpv.double("sub-end"));
+                let (a, b) = match line {
+                    (Some(a), Some(b)) if !looping && b > a => {
+                        (format!("{a:.3}"), format!("{b:.3}"))
+                    }
+                    _ => ("no".to_owned(), "no".to_owned()),
+                };
+                self.mpv.set_property("ab-loop-a", &a);
+                self.mpv.set_property("ab-loop-b", &b);
+            }
             "picture" => {
                 // Mirrored, turned and zoomed by the renderer
                 // (PictureTransform): hflip, video-rotate, video-zoom (log2).
@@ -848,6 +873,12 @@ fn events(
                     }
                     TRACKS => {
                         emit("tracks", json!({"audio": audio_tracks(mpv)}));
+                        continue;
+                    }
+                    LOOP_A | LOOP_B => {
+                        let a = mpv.double("ab-loop-a");
+                        let b = mpv.double("ab-loop-b");
+                        emit("loop", json!({"a": a, "b": b}));
                         continue;
                     }
                     CACHE_TIME => seen.buffered = number.unwrap_or(0.0),

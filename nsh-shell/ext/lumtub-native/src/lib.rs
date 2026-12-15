@@ -44,6 +44,7 @@ mod skins;
 mod smtc;
 mod stream;
 mod sub_style;
+mod subtitle_list;
 mod subtitles;
 mod sun;
 mod tuning;
@@ -74,6 +75,7 @@ pub use crate::shortcuts::Shortcuts;
 pub use crate::skins::{SkinName, SkinPicture, SkinProblem, Skins, SurfaceEdges};
 pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::sub_style::SubtitleStyle;
+pub use crate::subtitle_list::SubtitleList;
 pub use crate::subtitles::Subtitles;
 pub use crate::sun::{Sun, SunToday};
 pub use crate::tuning::PlayerTuning;
@@ -105,6 +107,7 @@ fn native(registry: &mut Registry) {
         .module::<Sun>()
         .module::<WatchTime>()
         .module::<Screenshots>()
+        .module::<SubtitleList>()
         .module::<Shortcuts>()
         .module::<Bench>();
 }

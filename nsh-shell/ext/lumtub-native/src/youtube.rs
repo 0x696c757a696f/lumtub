@@ -199,6 +199,57 @@ impl YouTube {
         .await
     }
 
+    /// Results for `query` narrowed to `kind` (`videos`, `live`, else all)
+    /// from `date` (`hour`, `today`, `week`, `month`, `year`, else any
+    /// time), `duration` (`short`, `medium`, `long`, else any) and ordered
+    /// by `sort` (`date`, `views`, `rating`, else relevance), or the page
+    /// after `continuation`, counts written for `language`.
+    pub async fn search_filtered(
+        query: String,
+        kind: String,
+        sort: String,
+        date: String,
+        duration: String,
+        continuation: Option<String>,
+        language: String,
+    ) -> Result<SearchPage, String> {
+        let language = short_tag(language);
+        let query: String = query.trim().chars().take(MAX_QUERY).collect();
+        if query.is_empty() && continuation.is_none() {
+            return Ok(SearchPage {
+                videos: Vec::new(),
+                continuation: None,
+            });
+        }
+        let filters = search::Filters {
+            kind: match kind.as_str() {
+                "videos" => 1,
+                "live" => 2,
+                _ => 0,
+            },
+            sort: match sort.as_str() {
+                "rating" => 1,
+                "date" => 2,
+                "views" => 3,
+                _ => 0,
+            },
+            date: search::period_code(&date),
+            duration: match duration.as_str() {
+                "short" => 1,
+                "long" => 2,
+                "medium" => 3,
+                _ => 0,
+            },
+        };
+        let params = filters.params();
+        on_core(async move {
+            let body = search::request_with(&query, continuation.as_deref(), params.as_deref());
+            let answer = innertube("search", &web_headers(), &body).await?;
+            Ok(search::page(&answer, &language))
+        })
+        .await
+    }
+
     /// An Explore zone: YouTube's results for `query` searched as `mode`
     /// says (`popular`, `latest`, `long`, `liveViewers`, `liveLatest`)
     /// over `period` (`today`, `week`, `month`, `year`, else all time), or
@@ -215,9 +266,9 @@ impl YouTube {
         };
         let language = short_tag(language);
         let query: String = query.trim().chars().take(MAX_QUERY).collect();
-        let params = search::params(mode, search::period_code(&period));
+        let params = search::Filters::of(mode, search::period_code(&period)).params();
         on_core(async move {
-            let body = search::request_with(&query, continuation.as_deref(), Some(&params));
+            let body = search::request_with(&query, continuation.as_deref(), params.as_deref());
             let answer = innertube("search", &web_headers(), &body).await?;
             Ok(search::page(&answer, &language))
         })

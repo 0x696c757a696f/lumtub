@@ -132,7 +132,7 @@ export function DownloadsPage() {
         header={header}
         footer={
           <If when={list().items.length === 0}>
-            <Notice icon="arrowCircleDown" title={tr("No downloads yet")} detail={tr("Right-click a video or use Download on the watch page.")} />
+            <Notice icon="arrowCircleDown" title={tr("No downloads yet")} />
           </If>
         }
         style={{ flex: 1 }}

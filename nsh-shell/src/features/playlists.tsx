@@ -169,7 +169,8 @@ export function PlaylistView(props: { id: string; onOpen: (video: VideoSummary) 
   const own = () => props.id !== FAVORITES && props.id !== WATCH_LATER;
   const drop = async () => {
     const answer = await AlertDialog.show({
-      title: tr("Delete playlist?"),
+      title: tr("Delete playlist"),
+      description: tr("Only deletes this playlist. Videos and watch history are not affected."),
       actions: [
         { id: "cancel", label: tr("Cancel"), role: "cancel" },
         { id: "delete", label: tr("Delete"), role: "destructive" },
@@ -220,18 +221,18 @@ export function PlaylistView(props: { id: string; onOpen: (video: VideoSummary) 
     </View>
   );
   return (
-    <If when={list()} else={<Notice icon="playlist" title={tr("This playlist no longer exists")} />}>
+    <If when={list()} else={<Notice icon="playlist" title={tr("Playlist deleted")} />}>
       {(l) => (
         <If
           when={l().items.length > 0}
           else={
             <View style={{ flex: 1, paddingHorizontal: space.xl }}>
               {header(l())}
-              <Notice icon={listIcon(l())} title={tr("No videos in this playlist yet")} detail={tr("Right-click any video to add it to favorites or a playlist.")} />
+              <Notice icon={listIcon(l())} title={tr("This playlist is empty")} detail={tr("Right-click any video to add it to favorites or a playlist.")} />
             </View>
           }
         >
-          <VideoGrid videos={l().items} onOpen={props.onOpen} onRemove={(v) => remove(props.id, v.id)} removeLabel={tr("Remove from playlist")} header={header(l())} />
+          <VideoGrid videos={l().items} onOpen={props.onOpen} onRemove={(v) => remove(props.id, v.id)} removeLabel={tr("Remove from this list")} header={header(l())} />
         </If>
       )}
     </If>

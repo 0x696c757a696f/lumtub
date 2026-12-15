@@ -130,7 +130,6 @@ test("subscriptions without followed channels say how to follow one", async () =
   const app = await open("./App.tsx", desktop);
   await app.press("role:tab[Subscriptions]");
   await app.waitFor("text:No followed channels yet");
-  expect(app.shows("text:Open a channel and choose Follow; up to 500 channels are kept on this device.")).toBe(true);
 });
 
 test("a new playlist is made, opened and deleted", async () => {
@@ -143,7 +142,7 @@ test("a new playlist is made, opened and deleted", async () => {
   await app.press("role:button[New]");
   await app.waitFor("text:Cooking");
   await app.press("role:button[Cooking, 0 videos]");
-  await app.waitFor("text:No videos in this playlist yet");
+  await app.waitFor("text:This playlist is empty");
   app.onDialog(() => "Delete");
   await app.press("role:button[Delete playlist]");
   await app.waitFor("text:Favorites");
@@ -166,4 +165,13 @@ test("explore offers the zones of videos and of live streams", async () => {
   await app.press("role:button[Live]");
   await app.waitFor("role:button[Gaming live streams]");
   expect(app.shows("role:button[This week]")).toBe(false);
+});
+
+test("search filters narrow and order the results", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.type("label:Search YouTube", "chant");
+  await app.submit("label:Search YouTube");
+  await app.waitFor("role:button[Live]");
+  expect(app.shows("role:combobox[Sort]")).toBe(true);
+  expect(app.shows("role:combobox[Duration]")).toBe(true);
 });

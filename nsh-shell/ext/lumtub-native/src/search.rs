@@ -98,33 +98,64 @@ pub(crate) fn period_code(period: &str) -> u8 {
     }
 }
 
-/// YouTube's search `params` for [mode] over the period of [date] (lib/search_options.dart
-/// `searchParams`): a protobuf message, the sort order in field 1 and the
-/// filters in message field 2 (upload date 1, type 2, duration 3, live 8),
-/// base64-encoded.
-pub(crate) fn params(mode: Mode, date: u8) -> String {
-    let (sort, live, date, duration) = match mode {
-        Mode::Popular => (3, false, date, 0),
-        Mode::Latest => (2, false, 0, 0),
-        Mode::Long => (3, false, date, 2),
-        Mode::LiveViewers => (3, true, 0, 0),
-        Mode::LiveLatest => (2, true, 0, 0),
-    };
-    let mut filters = Vec::new();
-    if date != 0 {
-        filters.extend([0x08, date]);
+/// What a search is narrowed to and ordered by (lib/search_options.dart):
+/// [kind] 0 all, 1 videos, 2 live; [sort] 0 relevance, 1 rating, 2 upload
+/// date, 3 views; [date] a [period_code]; [duration] 0 any, 1 under 4
+/// minutes, 2 over 20, 3 4–20.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub(crate) struct Filters {
+    pub(crate) kind: u8,
+    pub(crate) sort: u8,
+    pub(crate) date: u8,
+    pub(crate) duration: u8,
+}
+
+impl Filters {
+    /// The filters of an Explore zone shown as [mode] over the period of
+    /// [date] (lib/explore_topics.dart `exploreParams`).
+    pub(crate) fn of(mode: Mode, date: u8) -> Filters {
+        let (kind, sort, date, duration) = match mode {
+            Mode::Popular => (1, 3, date, 0),
+            Mode::Latest => (1, 2, 0, 0),
+            Mode::Long => (1, 3, date, 2),
+            Mode::LiveViewers => (2, 3, 0, 0),
+            Mode::LiveLatest => (2, 2, 0, 0),
+        };
+        Filters {
+            kind,
+            sort,
+            date,
+            duration,
+        }
     }
-    if live {
-        filters.extend([0x40, 1]);
-    } else {
-        filters.extend([0x10, 1]);
+
+    /// YouTube's search `params` (`searchParams`): a protobuf message, the
+    /// sort order in field 1 and the filters in message field 2 (upload
+    /// date 1, type 2, duration 3, live 8), base64-encoded; none when
+    /// nothing is set, which YouTube reads as relevance without filters.
+    pub(crate) fn params(self) -> Option<String> {
+        let mut filters = Vec::new();
+        if self.date != 0 {
+            filters.extend([0x08, self.date]);
+        }
+        match self.kind {
+            1 => filters.extend([0x10, 1]),
+            2 => filters.extend([0x40, 1]),
+            _ => {}
+        }
+        if self.duration != 0 {
+            filters.extend([0x18, self.duration]);
+        }
+        let mut bytes = Vec::new();
+        if self.sort != 0 {
+            bytes.extend([0x08, self.sort]);
+        }
+        if !filters.is_empty() {
+            bytes.extend([0x12, filters.len() as u8]);
+            bytes.extend(filters);
+        }
+        (!bytes.is_empty()).then(|| base64(&bytes))
     }
-    if duration != 0 {
-        filters.extend([0x18, duration]);
-    }
-    let mut bytes = vec![0x08, sort, 0x12, filters.len() as u8];
-    bytes.extend(filters);
-    base64(&bytes)
 }
 
 fn base64(bytes: &[u8]) -> String {
@@ -330,9 +361,17 @@ mod tests {
     fn explore_params_match_the_flutter_app() {
         // searchParams(type: videos, sort: views, date: month) and
         // searchParams(type: live, sort: views).
+        let params = |mode, date| Filters::of(mode, date).params().unwrap_or_default();
         assert_eq!(params(Mode::Popular, period_code("month")), "CAMSBAgEEAE=");
         assert_eq!(params(Mode::LiveViewers, 0), "CAMSAkAB");
         assert_eq!(params(Mode::Latest, 0), "CAISAhAB");
+        // SearchFilter.videos's own sp, and nothing for no filters.
+        let videos = Filters {
+            kind: 1,
+            ..Filters::default()
+        };
+        assert_eq!(videos.params().as_deref(), Some("EgIQAQ=="));
+        assert_eq!(Filters::default().params(), None);
     }
 
     use super::*;

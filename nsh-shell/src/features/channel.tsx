@@ -1,6 +1,6 @@
 import { Image, resource, signal, Text, View } from "nsh";
 import { YouTube, type ChannelSummary, type VideoSummary } from "lumtub-native";
-import { follow, follows, isFollowing, MAX_FOLLOWS, unfollow } from "../app/follows";
+import { follow, follows, isFollowing, unfollow } from "../app/follows";
 import { language, tr, trMessage } from "../app/l10n";
 import { navigate } from "../app/nav";
 import { Button, Notice, Spinner, space, type, VideoGrid } from "../ui";
@@ -78,7 +78,7 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
       next={(_, continuation) => (continuation ? YouTube.channel(props.channel.id, continuation, language()) : null)}
       onOpen={props.onOpen}
       header={header}
-      empty={<Notice icon="filmReel" title={tr("This channel has no videos yet")} />}
+      empty={<Notice icon="filmReel" title={tr("Nothing found")} />}
     />
   );
 }
@@ -117,7 +117,7 @@ export function SubscriptionsPage(props: { onOpen: (video: VideoSummary) => void
         <Notice
           icon="stack"
           title={tr("No followed channels yet")}
-          detail={tr("Open a channel and choose Follow; up to {0} channels are kept on this device.", MAX_FOLLOWS)}
+          detail={tr('Tap "Follow" on a player or channel page, and the channel\'s new videos will show up here. You can also sign in with Google to import your YouTube subscriptions. Your follow list is stored only on this device.')}
         />
       </If>
       <If when={follows().length > 0}>

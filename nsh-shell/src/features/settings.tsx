@@ -1,4 +1,4 @@
-import { appInfo, cleanup, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { appInfo, cleanup, type Signal, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Application } from "nsh/desktop";
 import { AudioOutput, type AudioDevice, Downloads, Formats, type FormatStatus, GraphicsCard, Playback, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
@@ -48,6 +48,16 @@ import {
   DUBBED_AUDIO,
   dubbedAudio,
   restorePlayerDefaults,
+  MIDDLE_CLICKS,
+  middleClick,
+  PROGRESS_LINES,
+  progressLine,
+  RIGHT_CLICKS,
+  rightClick,
+  showHeatmap,
+  useChoice,
+  WHEEL_GESTURES,
+  wheelGesture,
   UPSCALINGS,
   upscaling,
   useUpscaling,
@@ -590,6 +600,45 @@ function DecodingStatus() {
       </If>
     </View>
   );
+}
+
+/** A row whose picker sets [setting] to one of [list] (`pickFromDialog`). */
+function ChoiceRow(props: { icon: IconName; title: string; list: readonly { id: string; name: string }[]; setting: Signal<string>; subtitle: (name: string) => string }) {
+  const name = () => tr(props.list.find((item) => item.id === props.setting())?.name ?? "");
+  return (
+    <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle(name())}>
+      <Picker label={props.title} searchLabel={tr("Search")} icon={props.icon} items={props.list.map((item) => ({ value: item.id, title: tr(item.name) }))} value={props.setting()} onChange={(v) => useChoice(props.setting, props.list, v)} />
+    </SettingRow>
+  );
+}
+
+/** A list of what does what, one line each (`_showHelpSheet`). */
+async function showHelp(title: string, rows: [string, string][]): Promise<void> {
+  await AlertDialog.show({
+    title,
+    description: rows.map(([what, does]) => `${what}: ${does}`).join("\n"),
+    actions: [{ id: "ok", label: tr("OK"), role: "cancel" }],
+    closeOnEscape: true,
+  });
+}
+
+/** What the mouse does over the video (`playerMouseHelp`). */
+function mouseHelp(): [string, string][] {
+  const name = (list: readonly { id: string; name: string }[], id: string) => tr(list.find((item) => item.id === id)?.name ?? "");
+  return [
+    [tr("Click the video"), tr("Play or pause")],
+    [tr("Scroll wheel over the video"), name(WHEEL_GESTURES, wheelGesture())],
+    [tr("Ctrl + wheel"), tr("Slow down or speed up playback")],
+    [tr("Right click on the video"), name(RIGHT_CLICKS, rightClick())],
+    [tr("Middle click on the video"), name(MIDDLE_CLICKS, middleClick())],
+  ];
+}
+
+/** Every player key and what it does (`playerShortcutHelp`). */
+function keyHelp(): [string, string][] {
+  return shortcutNames()
+    .filter((entry) => keysOf(entry.action).length > 0)
+    .map((entry) => [keysOf(entry.action).map((key) => keymap.label(key)).join(", "), entry.title]);
 }
 
 export function SettingRow(props: { icon: IconName; leading?: JSX.Element; title: string; subtitle?: string; disabled?: boolean; onPress?: () => void; children?: JSX.Element }) {
@@ -1260,6 +1309,56 @@ function entries(id: string): Entry[] {
             <SettingRow icon="speakerLow" title={tr("Volume step")} subtitle={tr("Current: {0}", `↑ ↓ ${volumeStep()}%`)}>
               <Picker label={tr("Volume step")} searchLabel={tr("Search")} icon="speakerLow" items={VOLUME_STEPS.map((n) => ({ value: String(n), title: `${n}%` }))} value={String(volumeStep())} onChange={(v) => useVolumeStep(Number(v))} />
             </SettingRow>
+          ),
+        },
+        {
+          title: tr("Most replayed curve"),
+          words: tr("heatmap progress bar most replayed"),
+          row: () => (
+            <SwitchRow
+              icon="chartBar"
+              title={tr('Show the "Most replayed" curve above the progress bar')}
+              subtitle={tr("Only popular videos have it; shows which parts are replayed most")}
+              checked={showHeatmap()}
+              onChange={(on) => useSwitch(showHeatmap, on)}
+            />
+          ),
+        },
+        {
+          title: tr("Thin progress line"),
+          words: tr("progress bar mini hidden"),
+          row: () => (
+            <ChoiceRow icon="lineSegment" title={tr("Thin progress line")} list={PROGRESS_LINES} setting={progressLine} subtitle={(name) => tr("Now: {0}; a thin line at the bottom of the picture while the controls are hidden", name)} />
+          ),
+        },
+        {
+          title: tr("Scroll wheel over the video"),
+          words: tr("mouse wheel volume brightness"),
+          row: () => (
+            <ChoiceRow icon="arrowsDownUp" title={tr("Scroll wheel over the video")} list={WHEEL_GESTURES} setting={wheelGesture} subtitle={(name) => tr("Now: {0}. Ctrl + wheel always changes the speed", name)} />
+          ),
+        },
+        {
+          title: tr("Mouse and touch on the video"),
+          words: "手势 鼠标 mouse click double click wheel touch gesture",
+          row: () => (
+            <SettingRow icon="handTap" title={tr("Mouse and touch on the video")} subtitle={tr("What clicks, the scroll wheel and a touch screen do on the video")} onPress={() => void showHelp(tr("Mouse and touch on the video"), mouseHelp())} />
+          ),
+        },
+        {
+          title: tr("Right click on the video"),
+          words: `${tr("mouse back")} ${tr("Fill the window")}`,
+          row: () => <ChoiceRow icon="handTap" title={tr("Right click on the video")} list={RIGHT_CLICKS} setting={rightClick} subtitle={(name) => name} />,
+        },
+        {
+          title: tr("Middle click on the video"),
+          words: `${tr("Play or pause")} ${tr("Mute or unmute")} ${tr("Picture in picture")}`,
+          row: () => <ChoiceRow icon="handTap" title={tr("Middle click on the video")} list={MIDDLE_CLICKS} setting={middleClick} subtitle={(name) => name} />,
+        },
+        {
+          title: tr("Keyboard shortcuts help"),
+          row: () => (
+            <SettingRow icon="question" title={tr("Keyboard shortcuts help")} subtitle={tr("View all player shortcuts")} onPress={() => void showHelp(tr("Keyboard shortcuts"), keyHelp())} />
           ),
         },
         {

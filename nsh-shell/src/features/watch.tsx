@@ -1,4 +1,4 @@
-import { cleanup, Clipboard, computed, effect, type JSX, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
+import { cleanup, Clipboard, computed, effect, type JSX, type MouseEvent, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View, type WheelEvent } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
 import { Extras, Languages, Screenshots, Subtitles, YouTube, type Chapter, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
@@ -46,6 +46,12 @@ import {
   miniPlayerSubtitles,
   volumeMax,
   volumeStep,
+  wheelGesture,
+  rightClick,
+  middleClick,
+  progressLine,
+  showHeatmap,
+  useAdjustment,
 } from "../app/preferences";
 import { flush, record, resumeAt } from "../app/progress";
 import { countWatching, flushWatchTime } from "../app/watch-time";
@@ -356,6 +362,41 @@ function Playing(props: {
     player?.command("volume", { value });
     if (muted() && value > 0) setMuted(false);
   }
+  /** The wheel over the picture: the speed with Ctrl (Command), else
+   * volume or brightness as Settings' wheel choice says. */
+  function wheel(e: WheelEvent) {
+    const up = e.delta.y < 0;
+    if (e.modifiers.control || (platform.os === "macos" && e.modifiers.platform)) {
+      stepSpeed(up);
+      return say(`${untracked(speed)}X`);
+    }
+    const mode = wheelGesture();
+    if (mode === "off" || e.delta.y === 0) return;
+    if (mode === "brightness" || (mode === "split" && e.position.x < box().width / 2)) {
+      const value = Math.max(-50, Math.min(50, picture()[0] + (up ? 5 : -5)));
+      useAdjustment({ index: 0, value });
+      return say(tr("Brightness {0}", value > 0 ? `+${value}` : `${value}`));
+    }
+    const value = Math.max(0, Math.min(volumeMax(), volume() + (up ? volumeStep() : -volumeStep())));
+    setVolume(value);
+    say(`${value}%`);
+  }
+  /** A right click on the picture, as Settings' choice says. */
+  function rightClicked() {
+    if (rightClick() === "fillWindow") return fill();
+    if (rightClick() !== "back") return;
+    if (win.state()?.mode === "fullScreen") fullScreen();
+    else back();
+  }
+  /** A middle click on the picture, as Settings' choice says. */
+  function middleClicked(e: MouseEvent) {
+    if (e.button !== "middle") return;
+    const choice = middleClick();
+    if (choice === "playPause") (toggle(), showBars());
+    else if (choice === "mute") (setMuted(!muted()), say(muted() ? tr("Mute") : `${volume()}%`));
+    else if (choice === "fillWindow") fill();
+    else if (choice === "pip") togglePip();
+  }
   function setMuted(on: boolean) {
     muted.set(on);
     player?.command("mute", { on });
@@ -659,6 +700,9 @@ function Playing(props: {
         style={{ ...pictureStyle(), backgroundColor: "#000000", cursor: shown() ? "auto" : "none" }}
         onMouseMove={showBars}
         onMouseLeave={() => (playing() || pip()) && shown.set(false)}
+        onWheel={(e) => !props.mini && !pip() && wheel(e)}
+        onContextMenu={() => !props.mini && !pip() && rightClicked()}
+        onMouseUp={(e) => !props.mini && !pip() && middleClicked(e)}
       >
         <Player
           ref={(node) => {
@@ -774,6 +818,11 @@ function Playing(props: {
             </Text>
           </View>
         </If>
+        <If when={!shown() && !props.mini && !pip() && length() > 0 && (progressLine() === "always" || (progressLine() === "fullscreen" && win.state()?.mode === "fullScreen"))}>
+          <View accessible={false} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 2, backgroundColor: "rgba(255,255,255,0.25)", pointerEvents: "none" }}>
+            <View class="bg-primary" style={{ width: `${Math.min(1, position() / length()) * 100}%`, height: "100%" }} />
+          </View>
+        </If>
         <If when={pip()}>
           <PipControls
             shown={shown()}
@@ -826,7 +875,7 @@ function Playing(props: {
           onMouseLeave={() => (overBar.set(false), showBars())}
         >
           <View style={{ paddingHorizontal: space.sm }}>
-            <VideoSeekBar label={tr("Position")} position={position()} buffered={buffered()} length={length()} marks={props.chapters.map((c) => c.start)} onSeek={(s) => (seek(s), showBars())} />
+            <VideoSeekBar label={tr("Position")} position={position()} buffered={buffered()} length={length()} marks={props.chapters.map((c) => c.start)} heat={showHeatmap() ? props.playable.heatmap : ""} onSeek={(s) => (seek(s), showBars())} />
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
             <Button

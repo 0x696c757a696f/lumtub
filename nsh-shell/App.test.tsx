@@ -867,3 +867,22 @@ test("the advanced libmpv options show what mpv gets, and restoring the player d
   });
   expect(JSON.parse(app.storage().preferences ?? "{}").closeToTray).toBe(true);
 });
+
+test("the mouse choices are kept and the shortcuts help lists the keys", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Controls & shortcuts]");
+  await app.press("role:combobox[Middle click on the video]");
+  await app.press("role:option[Mute or unmute]");
+  await app.press("role:combobox[Thin progress line]");
+  await app.press("role:option[Never]");
+  await app.press("role:switch[Show the \"Most replayed\" curve above the progress bar]");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.middleClick).toBe("mute");
+  expect(kept.progressLine).toBe("never");
+  expect(kept.showHeatmap).toBe(false);
+  let shown = "";
+  app.onDialog((dialog) => ((shown = dialog.message ?? ""), "OK"));
+  await app.press("label:Keyboard shortcuts help");
+  await app.waitUntil(() => shown.includes(": Play or pause") && shown.includes("M: Mute"));
+});

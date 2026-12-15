@@ -1,4 +1,4 @@
-import { View } from "nsh";
+import { Image, View } from "nsh";
 import { Slider } from "nsh/base";
 import { moving } from "./tokens";
 
@@ -15,11 +15,22 @@ export function VideoSeekBar(props: {
   length: number;
   /** Seconds where chapters start, drawn as gaps in the rail. */
   marks?: number[];
+  /** "Most replayed" as an SVG picture laid above the bar; empty for none. */
+  heat?: string;
   onSeek: (seconds: number) => void;
 }) {
   const share = (value: number) => (props.length > 0 ? Math.min(1, Math.max(0, value / props.length)) : 0);
   return (
     <View class="group" style={{ height: 20, justifyContent: "center" }}>
+      <If when={props.heat}>
+        {(svg) => (
+          <Image
+            src={`data:image/svg+xml;utf8,${encodeURIComponent(svg())}`}
+            accessible={false}
+            style={{ position: "absolute", left: INSET, right: INSET, bottom: 13, height: 16, objectFit: "fill", pointerEvents: "none" }}
+          />
+        )}
+      </If>
       <View
         accessible={false}
         style={{ position: "absolute", left: INSET, right: INSET, height: 4, borderRadius: 2, overflow: "hidden", pointerEvents: "none" }}

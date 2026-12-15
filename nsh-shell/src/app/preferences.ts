@@ -294,6 +294,38 @@ export const PICTURE_LIMITS = [50, 100, 100, 100, 100] as const;
 export const picture = signal<number[]>(PICTURE_KEYS.map(() => 0));
 /** 跳过静音: silent stretches play at 4×; takes effect on the next video. */
 export const skipSilence = signal(false);
+/** The mouse over the video (`WheelGesture`, `RightClick`, `MiddleClick`). */
+export const WHEEL_GESTURES = [
+  { id: "off", name: "Off" },
+  { id: "volume", name: "Volume" },
+  { id: "brightness", name: "Brightness" },
+  { id: "split", name: "Left half brightness, right half volume" },
+] as const;
+export const RIGHT_CLICKS = [
+  { id: "fillWindow", name: "Fill the window" },
+  { id: "back", name: "Exit fullscreen, or else go back" },
+  { id: "off", name: "Off" },
+] as const;
+export const MIDDLE_CLICKS = [
+  { id: "off", name: "Off" },
+  { id: "playPause", name: "Play or pause" },
+  { id: "mute", name: "Mute or unmute" },
+  { id: "fillWindow", name: "Fill the window" },
+  { id: "pip", name: "Picture in picture" },
+] as const;
+/** When the thin progress line shows while the controls are hidden. */
+export const PROGRESS_LINES = [
+  { id: "always", name: "Always" },
+  { id: "fullscreen", name: "Fullscreen only" },
+  { id: "never", name: "Never" },
+] as const;
+export const wheelGesture = signal<string>("off");
+export const rightClick = signal<string>("fillWindow");
+export const middleClick = signal<string>("off");
+export const progressLine = signal<string>("always");
+/** The "Most replayed" curve above the progress bar. */
+export const showHeatmap = signal(true);
+
 /** 音量平衡: 0 (off) to 100 %, in tens. */
 export const VOLUME_BALANCES = Array.from({ length: 11 }, (_, i) => i * 10);
 export const volumeBalance = signal(0);
@@ -455,6 +487,11 @@ interface Kept {
   audioDevice?: string;
   skipSilence?: boolean;
   volumeBalance?: number;
+  wheelGesture?: string;
+  rightClick?: string;
+  middleClick?: string;
+  progressLine?: string;
+  showHeatmap?: boolean;
   defaultVolume?: number;
   playOrder?: string;
   subtitleListMode?: string;
@@ -552,6 +589,11 @@ function keptNow(): Kept {
     audioDevice: audioDevice(),
     skipSilence: skipSilence(),
     volumeBalance: volumeBalance(),
+    wheelGesture: wheelGesture(),
+    rightClick: rightClick(),
+    middleClick: middleClick(),
+    progressLine: progressLine(),
+    showHeatmap: showHeatmap(),
     defaultVolume: defaultVolume(),
     playOrder: playOrder(),
     subtitleListMode: subtitleListMode(),
@@ -667,6 +709,15 @@ function applyKept(kept: Kept): void {
   if (whole(kept.audioDelayMs, -5000, 5000)) audioDelayMs.set(kept.audioDelayMs);
   if (typeof kept.skipSilence === "boolean") skipSilence.set(kept.skipSilence);
   if (VOLUME_BALANCES.includes(kept.volumeBalance ?? -1)) volumeBalance.set(kept.volumeBalance!);
+  for (const [setting, list, value] of [
+    [wheelGesture, WHEEL_GESTURES, kept.wheelGesture],
+    [rightClick, RIGHT_CLICKS, kept.rightClick],
+    [middleClick, MIDDLE_CLICKS, kept.middleClick],
+    [progressLine, PROGRESS_LINES, kept.progressLine],
+  ] as const) {
+    if (ids(list).includes(value ?? "")) setting.set(value!);
+  }
+  if (typeof kept.showHeatmap === "boolean") showHeatmap.set(kept.showHeatmap);
   if (typeof kept.audioDevice === "string" && AudioOutput.set(kept.audioDevice)) audioDevice.set(kept.audioDevice);
   if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
@@ -941,6 +992,14 @@ export function dubLanguage(interfaceLanguage: string): string {
 export function useUpscaling(tier: string): void {
   if (!Playback.setUpscaling(tier)) return;
   upscaling.set(tier);
+  save();
+}
+
+/** Sets one of the mouse or progress bar choices [setting] to [id] from
+ * [list], and keeps it. */
+export function useChoice(setting: Signal<string>, list: readonly { id: string }[], id: string): void {
+  if (!list.some((item) => item.id === id)) return;
+  setting.set(id);
   save();
 }
 

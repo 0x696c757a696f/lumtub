@@ -45,6 +45,9 @@ pub struct Playable {
     pub qualities: Vec<Quality>,
     /// The subtitles, in the order the menu lists them; the player's
     /// `subtitle` command takes a place in this list.
+    /// "Most replayed" as an SVG picture to lay above the progress bar
+    /// (`_HeatPainter`); empty for a video without one.
+    pub heatmap: String,
     pub subtitles: Vec<Subtitle>,
 }
 
@@ -241,6 +244,8 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
             .to_owned(),
         seconds: info.get("duration").and_then(Value::as_f64),
         qualities: qualities(info, settings),
+        heatmap: lumtub_core::resolved::heatmap(info)
+            .map_or_else(String::new, |values| heat_svg(&values)),
         subtitles: menu,
     };
     let addresses = Addresses {
@@ -251,6 +256,41 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         subtitles: subtitle_urls,
     };
     Some((playable, addresses))
+}
+
+/// [values] (0..1 over the video) as a soft curve with the area under it,
+/// 1000 by 16 units, stretched to the bar it lies over; empty when flat.
+fn heat_svg(values: &[f64]) -> String {
+    let peak = values.iter().copied().fold(0.0, f64::max);
+    let n = values.len();
+    if n < 2 || peak <= 0.0 {
+        return String::new();
+    }
+    let points: Vec<(f64, f64)> = values
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            (
+                i as f64 / (n - 1) as f64 * 1000.0,
+                16.0 - (v / peak).clamp(0.0, 1.0) * 15.0 - 1.0,
+            )
+        })
+        .collect();
+    let mut line = format!("M{:.1} {:.2}", points[0].0, points[0].1);
+    for i in 1..n - 1 {
+        let (x, y) = points[i];
+        let (nx, ny) = points[i + 1];
+        line.push_str(&format!(
+            " Q{x:.1} {y:.2} {:.1} {:.2}",
+            (x + nx) / 2.0,
+            (y + ny) / 2.0
+        ));
+    }
+    let (lx, ly) = points[n - 1];
+    line.push_str(&format!(" L{lx:.1} {ly:.2}"));
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 16" preserveAspectRatio="none"><path d="{line} L1000 16 L0 16 Z" fill="white" fill-opacity="0.14"/><path d="{line}" fill="none" stroke="white" stroke-opacity="0.3" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>"#
+    )
 }
 
 /// The primary screen in physical pixels, which caps the height picked;
@@ -343,6 +383,15 @@ mod tests {
         }
         assert!(addresses(first).is_none());
         assert!(addresses(first + KEPT as u64).is_some());
+    }
+
+    #[test]
+    fn most_replayed_is_a_curve_over_the_whole_bar() {
+        assert!(heat_svg(&[0.0, 0.0]).is_empty());
+        let svg = heat_svg(&[0.2, 1.0, 0.5]);
+        assert!(
+            svg.starts_with("<svg") && svg.contains("M0.0 12.00") && svg.contains("L1000.0 7.50")
+        );
     }
 
     #[test]

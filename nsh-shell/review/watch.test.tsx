@@ -150,3 +150,12 @@ test("picture in picture makes the window a small picture and Escape puts it bac
   expect(app.window("main").state()!.bounds.size).toEqual(before.size);
 });
 
+
+test("the wheel over the picture changes the volume and a right click fills the window, as Settings say", async () => {
+  const app = await open("../App.tsx", { ...desktop, storage: { preferences: JSON.stringify({ wheelGesture: "volume", volumeStep: 5 }) } });
+  await app.waitFor("label:Play (Space)");
+  await app.wheel("id:picture", { y: 120 });
+  await app.waitFor("text:95%");
+  await app.rightClick("id:picture");
+  await app.waitUntil(() => !app.shows("role:tab[Home]"));
+});

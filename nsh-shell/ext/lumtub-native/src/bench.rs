@@ -42,6 +42,7 @@ impl Bench {
             codec: String::new(),
             seconds: None,
             qualities: Vec::new(),
+            heatmap: String::new(),
             subtitles: Vec::new(),
         })
     }

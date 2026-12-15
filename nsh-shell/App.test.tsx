@@ -696,7 +696,9 @@ test("the desktop shows through the window when asked, and the choice is kept", 
   await app.press("text:Appearance");
   await app.press("label:See the desktop through the window");
   await app.press("label:Skins");
-  await app.waitFor("text:This desktop cannot blur what is behind; the window is only see-through.");
+  // Windows blurs what is behind; a headless Linux desktop cannot.
+  const notes = ["This desktop cannot blur what is behind; the window is only see-through.", "The desktop shows through the window."];
+  await app.waitUntil(() => notes.some((n) => app.shows(`text:${n}`)));
   await app.press("role:combobox[Where it is see-through]");
   await app.press("role:option[Whole window]");
   await app.waitUntil(() => JSON.parse(app.storage().glass ?? "{}").whole === true);

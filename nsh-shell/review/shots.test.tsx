@@ -17,17 +17,18 @@ for (const scheme of ["light", "dark"] as const) {
     await app.keyboard.press("ctrl+shift+g");
     await app.screenshot(`shots/gallery-mint-${scheme}.png`);
     await app.press("label:Settings");
-    await app.press("role:combobox[Skins]");
-    await app.waitFor("role:option[Night Voyage]");
-    await app.screenshot(`shots/skin-picker-${scheme}.png`);
-    await app.press("role:option[Night Voyage]");
+    await app.press("label:Skins");
+    await app.waitFor("text:Night Voyage");
+    await app.screenshot(`shots/skins-page-${scheme}.png`);
+    await app.press("text:Night Voyage");
     await app.press("role:tab[Home]");
     await app.wait(2000);
     await app.screenshot(`shots/home-night-voyage-${scheme}.png`);
     await app.press("label:Settings");
-    await app.press("role:combobox[Skins]");
-    await app.waitFor("role:option[Mint]");
-    await app.press("role:option[Mint]");
+    await app.press("label:Skins");
+    await app.waitFor("text:Mint");
+    await app.press("text:Mint");
+    await app.press("label:Settings");
     let picker = "Interface language";
     for (const [tag, name, next] of [["zh-Hans", "简体中文", "界面语言"], ["ja", "日本語", "表示言語"]]) {
       await app.press(`role:combobox[${picker}]`);

@@ -28,7 +28,9 @@ cp "$here"/../assets/fonts/*.ttf "$here"/../assets/fonts/phosphor/*.ttf "$here"/
 # YaHei on Windows), which saves 10 MiB.
 rm -f "$here/fonts/NotoSansSC-Regular.ttf"
 # Translations ship packed (tools/l10n.py): 36 MiB of JSON becomes about 6.
-(cd "$here" && python3 -I tools/l10n.py)
+# Windows runners name it python.
+python="$(command -v python3 || command -v python)"
+(cd "$here" && "$python" -I tools/l10n.py)
 if [ "${1:-}" = "--cli" ]; then
   cargo build --release --locked --manifest-path "$src/Cargo.toml" -p nsh-cli
 fi

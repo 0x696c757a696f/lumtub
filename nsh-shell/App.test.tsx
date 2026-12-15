@@ -837,3 +837,18 @@ test("Always use sidebar keeps the rail on a narrow window", async () => {
   await app.waitFor("role:tab[History]");
   expect(app.shows("role:tab[Library]")).toBe(false);
 });
+
+test("volume balance and dubbed audio are kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Sound]");
+  await app.press("role:combobox[Volume balance]");
+  await app.press("role:option[50%]");
+  await app.waitFor("text:50% · Evens out loudness between videos and within one; 0% turns it off");
+  await app.press("role:combobox[Dubbed audio]");
+  await app.press("role:option[Dub in my language, if any]");
+  await app.waitFor("text:Current: Dub in my language, if any");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.volumeBalance).toBe(50);
+  expect(kept.dubbedAudio).toBe("myLanguage");
+});

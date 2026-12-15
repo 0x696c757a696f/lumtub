@@ -161,6 +161,13 @@ fn automatic(hardware: &[Codec], chosen: u32) -> Vec<Codec> {
     off
 }
 
+/// The dub to play instead of the original sound, as YouTube starts its
+/// audio language codes (`zh`, `it`); empty for the original.
+fn dub() -> &'static RwLock<String> {
+    static DUB: OnceLock<RwLock<String>> = OnceLock::new();
+    DUB.get_or_init(|| RwLock::new(String::new()))
+}
+
 /// [settings] with the choices made in Settings, for a [chosen] cap (0
 /// for automatic quality).
 pub(crate) fn apply(settings: &mut Settings, chosen: u32) {
@@ -186,6 +193,7 @@ pub(crate) fn apply(settings: &mut Settings, chosen: u32) {
     };
     settings.audio = read.audio;
     settings.hdr = read.hdr;
+    settings.audio_language = dub().read().expect("lock poisoned by a panic").clone();
 }
 
 /// What decides the formats now ([Formats::status]).
@@ -231,6 +239,17 @@ impl Formats {
             return false;
         };
         *kept().write().expect("lock poisoned by a panic") = chosen;
+        true
+    }
+
+    /// Plays the dub in [language] (`zh`, `it`) where a video has one, the
+    /// original sound for an empty one; false for a code that is no
+    /// language's.
+    pub fn set_dub(language: String) -> bool {
+        if language.len() > 8 || !language.chars().all(|c| c.is_ascii_alphabetic()) {
+            return false;
+        }
+        *dub().write().expect("lock poisoned by a panic") = language;
         true
     }
 

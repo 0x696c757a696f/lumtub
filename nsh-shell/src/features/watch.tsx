@@ -39,6 +39,7 @@ import {
   audioDelayMs,
   audioDevice,
   skipSilence,
+  volumeBalance,
   subtitlesOn,
   pipSubtitles,
   miniPlayerSubtitles,
@@ -300,6 +301,12 @@ function Playing(props: {
     subtitleLook();
     secondScale();
     untracked(() => player?.command("restyle"));
+  });
+  // And 音量平衡.
+  const balance = () => player?.command("balance", { strength: volumeBalance(), live: Boolean(props.live) });
+  effect(() => {
+    volumeBalance();
+    untracked(balance);
   });
   // So do the picture adjustments and the audio delay.
   effect(() => {
@@ -691,6 +698,7 @@ function Playing(props: {
               if (speed() !== 1) player?.command("speed", { value: speed() });
               // Settings' Skip silence, never for a livestream.
               if (skipSilence() && !props.live) player?.command("silence", { on: true });
+              if (volumeBalance() > 0) balance();
               if (volume() !== 100) player?.command("volume", { value: volume() });
               if (playOrder() === "singleCycle") player?.command("loop", { on: true });
               const look = panel();

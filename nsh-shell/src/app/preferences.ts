@@ -30,6 +30,13 @@ export const STRATEGIES = [
   { id: "quality", name: "Quality first", detail: "Prefers resolution, frame rate and quality; software decoding allowed" },
   { id: "lowResource", name: "Low resource use first", detail: "Uses hardware decoding wherever possible to lower CPU use" },
 ] as const;
+/** Which sound plays when a video has dubs (`DubbedAudio`). */
+export const DUBBED_AUDIO = [
+  { id: "original", name: "Original audio" },
+  { id: "myLanguage", name: "Dub in my language, if any" },
+] as const;
+export const dubbedAudio = signal<string>("original");
+
 /** The playback strategies on battery (`BatteryStrategy`). */
 export const BATTERY_STRATEGIES = [
   { id: "same", name: "Same as when plugged in", detail: "Uses the playback strategy chosen for mains power" },
@@ -279,6 +286,9 @@ export const PICTURE_LIMITS = [50, 100, 100, 100, 100] as const;
 export const picture = signal<number[]>(PICTURE_KEYS.map(() => 0));
 /** 跳过静音: silent stretches play at 4×; takes effect on the next video. */
 export const skipSilence = signal(false);
+/** 音量平衡: 0 (off) to 100 %, in tens. */
+export const VOLUME_BALANCES = Array.from({ length: 11 }, (_, i) => i * 10);
+export const volumeBalance = signal(0);
 /** The audio output device, mpv's `audio-device`; `auto` for the system's. */
 export const audioDevice = signal("auto");
 /** How far the sound is moved against the picture, in milliseconds. */
@@ -405,6 +415,7 @@ interface Kept {
   caRestrictCustom?: string;
   strategy?: string;
   disabledCodecs?: unknown;
+  dubbedAudio?: string;
   batteryStrategy?: string;
   audioQuality?: string;
   hdr?: string;
@@ -434,6 +445,7 @@ interface Kept {
   audioDelayMs?: number;
   audioDevice?: string;
   skipSilence?: boolean;
+  volumeBalance?: number;
   defaultVolume?: number;
   playOrder?: string;
   subtitleListMode?: string;
@@ -495,6 +507,7 @@ function save(): void {
     strategy: strategy(),
     disabledCodecs: codecsChosen() ? disabledCodecs() : undefined,
     batteryStrategy: batteryStrategy(),
+    dubbedAudio: dubbedAudio(),
     audioQuality: audioQuality(),
     hdr: hdr(),
     hwdec: hwdec(),
@@ -523,6 +536,7 @@ function save(): void {
     audioDelayMs: audioDelayMs(),
     audioDevice: audioDevice(),
     skipSilence: skipSilence(),
+    volumeBalance: volumeBalance(),
     defaultVolume: defaultVolume(),
     playOrder: playOrder(),
     subtitleListMode: subtitleListMode(),
@@ -596,6 +610,7 @@ export async function startPreferences(): Promise<void> {
     codecsChosen.set(true);
   }
   if (ids(BATTERY_STRATEGIES).includes(kept.batteryStrategy ?? "")) batteryStrategy.set(kept.batteryStrategy!);
+  if (ids(DUBBED_AUDIO).includes(kept.dubbedAudio ?? "")) dubbedAudio.set(kept.dubbedAudio!);
   if (ids(AUDIO_QUALITIES).includes(kept.audioQuality ?? "")) audioQuality.set(kept.audioQuality!);
   if (ids(HDR_CHOICES).includes(kept.hdr ?? "")) hdr.set(kept.hdr!);
   if (ids(DECODERS).includes(kept.hwdec ?? "")) hwdec.set(kept.hwdec!);
@@ -631,6 +646,7 @@ export async function startPreferences(): Promise<void> {
   }
   if (whole(kept.audioDelayMs, -5000, 5000)) audioDelayMs.set(kept.audioDelayMs);
   if (typeof kept.skipSilence === "boolean") skipSilence.set(kept.skipSilence);
+  if (VOLUME_BALANCES.includes(kept.volumeBalance ?? -1)) volumeBalance.set(kept.volumeBalance!);
   if (typeof kept.audioDevice === "string" && AudioOutput.set(kept.audioDevice)) audioDevice.set(kept.audioDevice);
   if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
@@ -868,6 +884,25 @@ export function useSecondLanguage(tag: string): void {
 export function useSecondScale(scale: number): void {
   if (!SubtitleStyle.setSecond(scale)) return;
   secondScale.set(scale);
+  save();
+}
+
+/** The dub's language: the first subtitle language's, else the
+ * interface's (`dubLanguage`); empty for the original sound. */
+export function dubLanguage(interfaceLanguage: string): string {
+  if (dubbedAudio() === "original") return "";
+  return (subtitleLanguage() === "interface" ? interfaceLanguage : subtitleLanguage()).split("-")[0];
+}
+
+export function useVolumeBalance(strength: number): void {
+  if (!VOLUME_BALANCES.includes(strength)) return;
+  volumeBalance.set(strength);
+  save();
+}
+
+export function useDubbedAudio(id: string): void {
+  if (!DUBBED_AUDIO.some((d) => d.id === id)) return;
+  dubbedAudio.set(id);
   save();
 }
 

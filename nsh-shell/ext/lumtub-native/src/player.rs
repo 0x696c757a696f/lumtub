@@ -399,6 +399,34 @@ impl Running {
         }
     }
 
+    /// 音量平衡 at [strength] (0 takes it out); setting `af` replaces the
+    /// chain, so the filter is put in again.
+    fn balance(&self, strength: u32, live: bool) {
+        let label = format!("@{}", crate::volume_balance::LABEL);
+        if self
+            .mpv
+            .string("af", 64 * 1024)
+            .is_some_and(|chain| chain.contains(&format!("{label}:")))
+        {
+            self.mpv.command(&["af", "remove", &label]);
+        }
+        if strength == 0 {
+            return;
+        }
+        // A libmpv built without alimiter still has the normaliser.
+        if !self.mpv.command(&[
+            "af",
+            "add",
+            &crate::volume_balance::filter(strength, live, true),
+        ]) && !self.mpv.command(&[
+            "af",
+            "add",
+            &crate::volume_balance::filter(strength, live, false),
+        ]) {
+            log::warn!("player: mpv refused the volume balance filter");
+        }
+    }
+
     /// Shows subtitle [index] of video [source] (`Playable::subtitles`)
     /// in place of the one shown; a negative index hides subtitles.
     fn subtitle(&self, source: Option<f64>, index: Option<f64>) {
@@ -534,6 +562,14 @@ impl Running {
             "silence" => {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
                 self.skip_silence(on);
+            }
+            "balance" => {
+                let strength = number("strength").unwrap_or(0.0).clamp(0.0, 100.0) as u32;
+                let live = args
+                    .get("live")
+                    .and_then(JsonValue::as_bool)
+                    .unwrap_or(false);
+                self.balance(strength, live);
             }
             "tune" => {
                 for (name, value) in crate::tuning::tuning().live() {

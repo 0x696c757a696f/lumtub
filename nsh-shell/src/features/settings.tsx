@@ -45,6 +45,12 @@ import {
   CODECS,
   DECODERS,
   formatStatus,
+  DUBBED_AUDIO,
+  dubbedAudio,
+  VOLUME_BALANCES,
+  volumeBalance,
+  useVolumeBalance,
+  useDubbedAudio,
   batteryStrategy,
   BATTERY_STRATEGIES,
   HDR_CHOICES,
@@ -852,6 +858,15 @@ function entries(id: string): Entry[] {
           row: () => <NormalizationRow />,
         },
         {
+          title: tr("Volume balance"),
+          words: tr("Evens out loudness between videos and within one; 0% turns it off"),
+          row: () => (
+            <SettingRow icon="waveform" title={tr("Volume balance")} subtitle={`${volumeBalance() === 0 ? tr("Off") : `${volumeBalance()}%`} · ${tr("Evens out loudness between videos and within one; 0% turns it off")}`}>
+              <Picker label={tr("Volume balance")} searchLabel={tr("Search")} icon="waveform" items={VOLUME_BALANCES.map((v) => ({ value: String(v), title: v === 0 ? tr("Off") : `${v}%` }))} value={String(volumeBalance())} onChange={(v) => useVolumeBalance(Number(v))} />
+            </SettingRow>
+          ),
+        },
+        {
           title: tr("Skip silence"),
           words: tr("Silence skip silent pauses faster"),
           row: () => (
@@ -870,6 +885,14 @@ function entries(id: string): Entry[] {
           row: () => (
             <SettingRow icon="musicNotes" title={tr("Default audio quality")} subtitle={tr("Current: {0}", tr(AUDIO_QUALITIES.find((a) => a.id === audioQuality())?.name ?? "Highest"))}>
               <Picker label={tr("Default audio quality")} searchLabel={tr("Search")} icon="musicNotes" items={AUDIO_QUALITIES.map((a) => ({ value: a.id, title: tr(a.name) }))} value={audioQuality()} onChange={(v) => useFormats({ audio: v })} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Dubbed audio"),
+          row: () => (
+            <SettingRow icon="musicNotes" title={tr("Dubbed audio")} subtitle={tr("Current: {0}", tr(DUBBED_AUDIO.find((d) => d.id === dubbedAudio())!.name))}>
+              <Picker label={tr("Dubbed audio")} searchLabel={tr("Search")} icon="musicNotes" items={DUBBED_AUDIO.map((d) => ({ value: d.id, title: tr(d.name) }))} value={dubbedAudio()} onChange={useDubbedAudio} />
             </SettingRow>
           ),
         },

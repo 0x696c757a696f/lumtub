@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:ffi' show Abi;
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumtub/ca_restrict.dart';
@@ -239,6 +240,16 @@ vo=gpu-next
     expect(PlayerSettings.validHwdec('d3d11va,d3d11va', choices: windows), isNull);
     expect(PlayerSettings.fromJson({'hwdec': 'auto,unknown'}).hwdec, 'auto-safe');
     expect(PlayerSettings.fromJson({'hwdec': 'no'}).hwdec, 'no');
+    // Decoders no longer offered here leave the rest of a saved list.
+    if (Platform.isLinux) {
+      expect(PlayerSettings.fromJson({'hwdec': 'vaapi,vulkan,cuda'}).hwdec, 'vaapi');
+      expect(PlayerSettings.fromJson({'hwdec': 'vulkan'}).hwdec, 'auto-safe');
+    }
+    if (Platform.isWindows) {
+      expect(PlayerSettings.fromJson({'hwdec': 'd3d12va,d3d11va,nvdec-copy'}).hwdec,
+          'd3d11va,nvdec-copy');
+      expect(PlayerSettings.fromJson({'hwdec': 'qsv'}).hwdec, 'auto-safe');
+    }
   });
 
   test('each platform offers only its own decoders', () {

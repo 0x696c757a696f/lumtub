@@ -622,17 +622,17 @@ List<SettingEntry> settingEntries(SettingsCategory category, AppController contr
                   leading: _icon(AppIcons.circuitry),
                   enabled: hardware,
                   onTap: () async {
+                    // Only this graphics card's decoders; a chosen one of
+                    // another maker's is dropped when the list is saved.
+                    final choices = hwdecChoicesFor(Platform.operatingSystem, Abi.current(),
+                        adapter: settings.decoderAdapter);
+                    final shown = {for (final (name, _) in choices) name};
                     final result = await showAppDialog<List<String>>(
                       context: context,
                       builder: (context) => OrderedMultiSelectDialog<String>(
                         title: tr('Hardware decoding mode'),
-                        initValues: settings.hwdec.split(','),
-                        values: [
-                          for (final (name, label) in hwdecChoicesFor(
-                              Platform.operatingSystem, Abi.current(),
-                              adapter: settings.decoderAdapter))
-                            (name, name, label)
-                        ],
+                        initValues: settings.hwdec.split(',').where(shown.contains),
+                        values: [for (final (name, label) in choices) (name, name, label)],
                       ),
                     );
                     if (result != null && result.isNotEmpty) {

@@ -271,6 +271,21 @@ List<(String, String)> hwdecChoicesFor(String os, Abi abi, {String adapter = ''}
   ];
 }
 
+/// Decoders earlier builds offered on each system that mpv cannot use with
+/// our renderer or libmpv; a saved list keeps the rest in order.
+const _retiredHwdec = {
+  'windows': {'d3d12va', 'nvdec', 'cuda', 'cuda-copy', 'vulkan', 'amf', 'qsv'},
+  'linux': {'cuda', 'cuda-copy', 'vulkan', 'vulkan-copy'},
+};
+
+/// The saved decoder list [raw] without the decoders [_retiredHwdec] names
+/// for [os]; null when it is not a string.
+String? _withoutRetired(Object? raw, String os) {
+  if (raw is! String) return null;
+  final retired = _retiredHwdec[os] ?? const <String>{};
+  return raw.split(',').map((p) => p.trim()).where((p) => !retired.contains(p)).join(',');
+}
+
 /// The decoders only one maker's graphics have.
 const _makerOnly = {
   'nvdec': 'nvidia',
@@ -657,7 +672,7 @@ class PlayerSettings {
     final oldBuffer = bufferVersion < 2;
     final savedBuffer = raw['cacheMemoryMb'];
     final loaded = PlayerSettings(
-      hwdec: validHwdec(raw['hwdec']?.toString()) ?? 'auto-safe',
+      hwdec: validHwdec(_withoutRetired(raw['hwdec'], Platform.operatingSystem)) ?? 'auto-safe',
       scale: choice('scale', {'spline36', 'bilinear', 'lanczos', 'ewa_lanczossharp'}, 'spline36'),
       deband: raw['deband'] == true,
       interpolation: raw['interpolation'] == true,

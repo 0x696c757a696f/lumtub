@@ -93,6 +93,26 @@ function Stop-Tree([int] $RootId) {
     Start-Sleep -Seconds 2
 }
 
+# The app's process: the one started, or, once that one has exited, the
+# newest process of the same executable. The Flutter app can start again
+# on its own (a first run's setup), and a second start of it hands over to
+# the one running and quits, so following only the first process measures
+# nothing.
+function Get-App([System.Diagnostics.Process] $Started, [string] $Exe) {
+    if (-not $Started.HasExited) { return $Started }
+    $full = (Resolve-Path $Exe).Path
+    Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $full } |
+        Sort-Object StartTime -Descending | Select-Object -First 1
+}
+
+# Ends every process of the executable, so no run hands over to one left
+# from the run before.
+function Stop-All([string] $Exe) {
+    $full = (Resolve-Path $Exe).Path
+    Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $full } |
+        ForEach-Object { Stop-Tree $_.Id }
+}
+
 # One run: start [Exe] with [Environment], wait for its window, then sample
 # at [Samples] seconds after start. Repeated [Runs] times; the median start.
 function Measure-App([string] $Name, [string] $Exe, [hashtable] $Environment, [int[]] $Samples, [int] $Runs, [string] $Shots = '') {
@@ -103,12 +123,14 @@ function Measure-App([string] $Name, [string] $Exe, [hashtable] $Environment, [i
         $info.UseShellExecute = $false
         $info.WorkingDirectory = Split-Path $Exe
         foreach ($key in $Environment.Keys) { $info.Environment[$key] = $Environment[$key] }
+        Stop-All $Exe
         $clock = [System.Diagnostics.Stopwatch]::StartNew()
-        $process = [System.Diagnostics.Process]::Start($info)
+        $started = [System.Diagnostics.Process]::Start($info)
         $shownMs = $null
         while ($clock.Elapsed.TotalSeconds -lt 60) {
+            $process = Get-App $started $Exe
+            if (-not $process) { break }
             if ([Shown]::HasWindow([uint32]$process.Id)) { $shownMs = $clock.ElapsedMilliseconds; break }
-            if ($process.HasExited) { break }
             Start-Sleep -Milliseconds 10
         }
         $starts += $shownMs
@@ -116,13 +138,14 @@ function Measure-App([string] $Name, [string] $Exe, [hashtable] $Environment, [i
         foreach ($at in $Samples) {
             $wait = $at * 1000 - $clock.ElapsedMilliseconds
             if ($wait -gt 0) { Start-Sleep -Milliseconds $wait }
-            if ($process.HasExited) { $sampled["at${at}s"] = 'exited'; continue }
+            $process = Get-App $started $Exe
+            if (-not $process) { $sampled["at${at}s"] = 'exited'; continue }
             $sampled["at${at}s"] = Get-Memory $process.Id
             if ($Shots -and $at -eq $Samples[0]) {
                 try { Save-Playing $Shots } catch { Write-Host "No pictures: $_" }
             }
         }
-        if (-not $process.HasExited) { Stop-Tree $process.Id }
+        Stop-All $Exe
         $last = $sampled
         Write-Host "$Name run ${run}: window in $shownMs ms"
     }
@@ -157,6 +180,7 @@ $result = [ordered]@{
         nsh = Measure-App 'NSH playing' $NshExe @{ LUMTUB_NSH_BENCH_VIDEO = $Video } @(15, 25) 1 (Join-Path (Split-Path $Out) 'nsh')
         flutter = Measure-App 'Flutter playing' $FlutterExe @{
             LUMTUB_SMOKE = $smoke; LUMTUB_SMOKE_VIDEO = $Video; LUMTUB_SMOKE_HOLD = '30'
+            LUMTUB_SMOKE_WATCH_PAGE = '1'
         } @(15, 25) 1 (Join-Path (Split-Path $Out) 'flutter')
     }
 }

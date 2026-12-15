@@ -3,6 +3,7 @@ import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { Button } from "./Button";
 import { space } from "./tokens";
+import { WithVideoMenu } from "./VideoMenu";
 import { tr } from "../app/l10n";
 
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
@@ -29,6 +30,7 @@ export function VideoCard(props: {
   const meta = () => [props.video.channel, audience(props.video)].filter((part) => part).join(" · ");
   const badge = () => (props.video.live ? tr("Live now") : props.video.length);
   return (
+    <WithVideoMenu video={props.video} width={props.width}>
     <View class="group" style={{ width: props.width }}>
     <BaseButton
       accessibilityLabel={[props.video.title, props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
@@ -76,5 +78,6 @@ export function VideoCard(props: {
       )}
     </If>
     </View>
+    </WithVideoMenu>
   );
 }

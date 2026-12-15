@@ -13,6 +13,7 @@ export type Page =
   | { name: "settings" }
   | { name: "watch"; video?: VideoSummary; playable?: Playable }
   | { name: "channel"; channel: ChannelSummary }
+  | { name: "playlist"; id: string }
   | { name: "gallery" };
 
 /** The longest way back kept. */

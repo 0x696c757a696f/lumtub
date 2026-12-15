@@ -132,3 +132,20 @@ test("subscriptions without followed channels say how to follow one", async () =
   await app.waitFor("text:No followed channels yet");
   expect(app.shows("text:Open a channel and choose Follow; up to 500 channels are kept on this device.")).toBe(true);
 });
+
+test("a new playlist is made, opened and deleted", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[Playlist]");
+  await app.waitFor("text:Favorites");
+  expect(app.shows("text:Watch later")).toBe(true);
+  await app.clear("label:New playlist");
+  await app.type("label:New playlist", "Cooking");
+  await app.press("role:button[New]");
+  await app.waitFor("text:Cooking");
+  await app.press("role:button[Cooking, 0 videos]");
+  await app.waitFor("text:No videos in this playlist yet");
+  app.onDialog(() => "Delete");
+  await app.press("role:button[Delete playlist]");
+  await app.waitFor("text:Favorites");
+  expect(app.shows("text:Cooking")).toBe(false);
+});

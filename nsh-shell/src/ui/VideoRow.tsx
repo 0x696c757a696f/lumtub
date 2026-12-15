@@ -2,6 +2,7 @@ import { Image, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { space, type } from "./tokens";
+import { WithVideoMenu } from "./VideoMenu";
 import { tr } from "../app/l10n";
 import { audience } from "./VideoCard";
 
@@ -14,6 +15,7 @@ export function VideoRow(props: { video: VideoSummary; onOpen: (video: VideoSumm
   const details = () =>
     [props.video.live ? tr("Live now") : props.video.length, audience(props.video)].filter((part) => part).join(" · ");
   return (
+    <WithVideoMenu video={props.video}>
     <BaseButton
       accessibilityLabel={[props.video.title, props.video.channel, details()].filter((part) => part).join(", ")}
       onPress={() => props.onOpen(props.video)}
@@ -38,5 +40,6 @@ export function VideoRow(props: { video: VideoSummary; onOpen: (video: VideoSumm
         </Text>
       </View>
     </BaseButton>
+    </WithVideoMenu>
   );
 }

@@ -74,7 +74,7 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
     />
   );
   const below = () => {
-    const info = <VideoDetails title={title()} channel={channel()} details={details()} />;
+    const info = <VideoDetails title={title()} channel={channel()} details={details()} video={"video" in props.target ? props.target.video : undefined} />;
     return wide() ? <View style={{ flex: 1 }}>{info}</View> : upNext(info);
   };
 

@@ -23,6 +23,9 @@ import { HistoryPage } from "./src/features/history";
 import { SettingsPage } from "./src/features/settings";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
 import { startFollows } from "./src/app/follows";
+import { startPlaylists } from "./src/app/playlists";
+import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
+import { videoMenu } from "./src/ui";
 
 function App() {
   const win = currentWindow();
@@ -32,6 +35,8 @@ function App() {
   void startPreferences();
   void startHistory();
   void startFollows();
+  void startPlaylists();
+  videoMenu.set((video: VideoSummary) => <SaveItems video={video} />);
 
   const open = (video: VideoSummary) => {
     remember(video);
@@ -68,6 +73,10 @@ function App() {
     const current = page();
     return current.name === "channel" ? current.channel : undefined;
   };
+  const listOpen = () => {
+    const current = page();
+    return current.name === "playlist" ? current.id : undefined;
+  };
   const query = () => {
     const current = page();
     return current.name === "search" ? current.query : "";
@@ -91,6 +100,7 @@ function App() {
           </If>
           <If when={watching()}>{(target) => <WatchPage target={target()} onOpen={open} />}</If>
           <If when={channel()}>{(c) => <ChannelView channel={c()} onOpen={open} />}</If>
+          <If when={listOpen()}>{(id) => <PlaylistView id={id()} onOpen={open} />}</If>
           <If when={is("gallery")}>
             <GalleryPage />
           </If>
@@ -107,7 +117,7 @@ function App() {
             <HistoryPage onOpen={open} />
           </If>
           <If when={is("playlists")}>
-            <LaterPage title={tr("Playlist")} icon="filmReel" />
+            <PlaylistsPage />
           </If>
           <If when={is("downloads")}>
             <LaterPage title={tr("Downloads")} icon="arrowCircleDown" />

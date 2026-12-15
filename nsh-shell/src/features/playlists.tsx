@@ -1,0 +1,239 @@
+import { Image, type JSX, List, signal, Text, View } from "nsh";
+import { AlertDialog, Button as BaseButton, Input, MenuItem, MenuSeparator } from "nsh/base";
+import type { VideoSummary } from "lumtub-native";
+import { tr } from "../app/l10n";
+import { navigate } from "../app/nav";
+import {
+  contains,
+  create,
+  deleteList,
+  FAVORITES,
+  MAX_NAME,
+  playlist,
+  playlists,
+  remove,
+  rename,
+  toggle,
+  WATCH_LATER,
+  type Playlist,
+} from "../app/playlists";
+import { Button, Icon, type IconName, MENU_ITEM, Notice, space, type, VideoGrid } from "../ui";
+
+/** The narrowest playlist card and the gap between cards, as the video grid's. */
+const MIN_CARD = 240;
+const GAP = 16;
+
+/** A list's name as shown: Favorites and Watch later in the language shown. */
+export function listName(list: Playlist): string {
+  if (list.id === FAVORITES) return tr("Favorites");
+  if (list.id === WATCH_LATER) return tr("Watch later");
+  return list.name;
+}
+
+function listIcon(list: Playlist): IconName {
+  if (list.id === FAVORITES) return "heart";
+  if (list.id === WATCH_LATER) return "clock";
+  return "playlist";
+}
+
+/** The items of a video's menu: each list, checked while the video is in it
+ * (lib/ui/video_context_menu.dart). */
+export function SaveItems(props: { video: VideoSummary }) {
+  return (
+    <>
+      <Each of={playlists()} key={(l: Playlist) => l.id}>
+        {(list) => (
+          <MenuItem
+            class={MENU_ITEM}
+            checked={contains(list().id, props.video.id)}
+            closeOnSelect={false}
+            onSelect={() => toggle(list().id, props.video)}
+            indicator={<Icon name="check" size={16} />}
+            indicatorClass="opacity-0 checked:opacity-100"
+          >
+            <Text style={{ fontSize: type.body }}>{listName(list())}</Text>
+          </MenuItem>
+        )}
+      </Each>
+      <MenuSeparator class="bg-border h-px my-1" />
+      <MenuItem class={MENU_ITEM} onSelect={() => navigate({ name: "playlists" })}>
+        <Icon name="listPlus" size={16} />
+        <Text style={{ fontSize: type.body }}>{tr("New playlist")}</Text>
+      </MenuItem>
+    </>
+  );
+}
+
+/** The Playlist page (lib/ui/pages/library_pages.dart `PlaylistsPage`):
+ * Favorites, Watch later and the user's own lists as cards, and New. */
+export function PlaylistsPage() {
+  const naming = signal("");
+  const width = signal(0);
+  const make = () => {
+    if (create(naming())) naming.set("");
+  };
+  const columns = () => Math.max(1, Math.floor((width() + GAP) / (MIN_CARD + GAP)));
+  const cardWidth = () => (width() - GAP * (columns() - 1)) / columns();
+  const rows = () => {
+    const out: Playlist[][] = [];
+    const all = playlists();
+    for (let i = 0; i < all.length; i += columns()) out.push(all.slice(i, i + columns()));
+    return out;
+  };
+  const header = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingTop: space.lg, paddingBottom: space.lg, flexWrap: "wrap" }}>
+      <View style={{ flex: 1, gap: 2, minWidth: 200 }}>
+        <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700" }}>
+          {tr("Playlist")}
+        </Text>
+        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+          {tr("Saved on this device only")}
+        </Text>
+      </View>
+      <Input
+        value={naming()}
+        placeholder={tr("Playlist name")}
+        accessibilityLabel={tr("New playlist")}
+        maxLength={MAX_NAME}
+        onChange={(e) => naming.set(e.value)}
+        onSubmit={make}
+        class="bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring"
+        style={{ width: 220, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+      />
+      <Button label={tr("New")} icon="plus" variant="secondary" disabled={!naming().trim()} onPress={make} />
+    </View>
+  );
+  return (
+    <View style={{ flex: 1 }} onLayout={(e) => width.set(Math.max(0, e.bounds.size.width - space.xl * 2))}>
+      <List
+        each={rows()}
+        keyExtractor={(row) => row.map((l) => l.id).join()}
+        header={header}
+        footer={
+          <If when={playlists().length <= 2}>
+            <Text class="text-muted-foreground" style={{ fontSize: type.body, paddingTop: space.md }}>
+              {tr("Right-click any video to add it to favorites or a playlist.")}
+            </Text>
+          </If>
+        }
+        style={{ flex: 1 }}
+        contentClass="px-6 pb-6"
+      >
+        {(row) => (
+          <View style={{ flexDirection: "row", gap: GAP, paddingBottom: space.lg }}>
+            <Each of={row()} key={(l: Playlist) => l.id}>
+              {(list) => <PlaylistCard list={list()} width={cardWidth()} />}
+            </Each>
+          </View>
+        )}
+      </List>
+    </View>
+  );
+}
+
+function PlaylistCard(props: { list: Playlist; width: number }) {
+  const first = () => props.list.items[0];
+  return (
+    <BaseButton
+      accessibilityLabel={`${listName(props.list)}, ${tr("{0} videos", props.list.items.length)}`}
+      onPress={() => navigate({ name: "playlist", id: props.list.id })}
+      class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
+      style={{ width: props.width, gap: space.sm, paddingBottom: space.sm }}
+    >
+      <View class="bg-muted rounded-(--radius-thumbnail)" style={{ width: props.width, height: (props.width * 9) / 16, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+        <If when={first()} else={<Icon name={listIcon(props.list)} size={40} />}>
+          {(video) => <Image src={video().thumbnail} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+        </If>
+        <View style={{ position: "absolute", right: 6, bottom: 6, borderRadius: 4, paddingHorizontal: 6, height: 22, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(0, 0, 0, 0.75)" }}>
+          <Icon name={listIcon(props.list)} size={14} tone="on-video" />
+          <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "600" }}>{String(props.list.items.length)}</Text>
+        </View>
+      </View>
+      <View style={{ paddingHorizontal: 2, gap: space.xs }}>
+        <Text class="text-foreground" style={{ fontSize: 14, fontWeight: "500", numberOfLines: 1 }}>
+          {listName(props.list)}
+        </Text>
+        <Text class="text-muted-foreground" style={{ fontSize: 12 }}>
+          {tr("{0} videos", props.list.items.length)}
+        </Text>
+      </View>
+    </BaseButton>
+  );
+}
+
+/** One list's videos, newest first, each with Remove; the user's own lists
+ * can be renamed and deleted. */
+export function PlaylistView(props: { id: string; onOpen: (video: VideoSummary) => void }) {
+  const list = () => playlist(props.id);
+  const renaming = signal<string | null>(null);
+  const own = () => props.id !== FAVORITES && props.id !== WATCH_LATER;
+  const drop = async () => {
+    const answer = await AlertDialog.show({
+      title: tr("Delete playlist?"),
+      actions: [
+        { id: "cancel", label: tr("Cancel"), role: "cancel" },
+        { id: "delete", label: tr("Delete"), role: "destructive" },
+      ],
+      closeOnEscape: true,
+    });
+    if (answer.action === "delete") {
+      deleteList(props.id);
+      navigate({ name: "playlists" });
+    }
+  };
+  const saveName = () => {
+    const name = renaming();
+    if (name !== null) rename(props.id, name);
+    renaming.set(null);
+  };
+  const header = (l: Playlist): JSX.Element => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingTop: space.lg, paddingBottom: space.lg }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <If
+          when={renaming() !== null}
+          else={
+            <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 1 }}>
+              {listName(l)}
+            </Text>
+          }
+        >
+          <Input
+            value={renaming() ?? ""}
+            accessibilityLabel={tr("Playlist name")}
+            maxLength={MAX_NAME}
+            onChange={(e) => renaming.set(e.value)}
+            onSubmit={saveName}
+            class="bg-card border border-input rounded-(--radius) text-foreground focus:border-ring"
+            style={{ maxWidth: 360, height: 32, paddingHorizontal: space.sm, fontSize: type.body }}
+          />
+        </If>
+        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+          {tr("{0} videos", l.items.length)}
+        </Text>
+      </View>
+      <If when={own()}>
+        <If when={renaming() === null} else={<Button label={tr("Save")} icon="check" variant="secondary" onPress={saveName} />}>
+          <Button label={tr("Rename")} icon="pencilSimple" variant="ghost" onPress={() => renaming.set(l.name)} />
+        </If>
+        <Button label={tr("Delete playlist")} icon="trashSimple" variant="ghost" onPress={() => void drop()} />
+      </If>
+    </View>
+  );
+  return (
+    <If when={list()} else={<Notice icon="playlist" title={tr("This playlist no longer exists")} />}>
+      {(l) => (
+        <If
+          when={l().items.length > 0}
+          else={
+            <View style={{ flex: 1, paddingHorizontal: space.xl }}>
+              {header(l())}
+              <Notice icon={listIcon(l())} title={tr("No videos in this playlist yet")} detail={tr("Right-click any video to add it to favorites or a playlist.")} />
+            </View>
+          }
+        >
+          <VideoGrid videos={l().items} onOpen={props.onOpen} onRemove={(v) => remove(props.id, v.id)} removeLabel={tr("Remove from playlist")} header={header(l())} />
+        </If>
+      )}
+    </If>
+  );
+}

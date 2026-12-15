@@ -1,8 +1,9 @@
 import { Image, type JSX, List, signal, Text, View } from "nsh";
 import type { VideoSummary, WatchDetails } from "lumtub-native";
 import { tr, trMessage } from "../app/l10n";
-import { Button as BaseButton } from "nsh/base";
-import { Button, Spinner, space, type, VideoRow } from "../ui";
+import { Button as BaseButton, Menu } from "nsh/base";
+import { Button, Icon, MENU_POPUP, Spinner, space, type, VideoRow } from "../ui";
+import { SaveItems } from "./playlists";
 import { FollowButton, openChannel } from "./channel";
 import { Comments } from "./comments";
 
@@ -23,7 +24,7 @@ function day(seconds: number): string {
 
 /** Under the picture: the title, the channel, views, likes and day, and the
  * description folded to a few lines (lib/ui/pages/watch_page.dart `_Details`). */
-export function VideoDetails(props: { title: string; channel: string; details?: WatchDetails }) {
+export function VideoDetails(props: { title: string; channel: string; details?: WatchDetails; video?: VideoSummary }) {
   const open = signal(false);
   const title = () => props.details?.title || props.title;
   const facts = () =>
@@ -77,6 +78,25 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
           )}
         </If>
         <View style={{ flex: 1 }} />
+        <If when={props.video}>
+          {(video) => (
+            <Menu
+              accessibilityLabel={tr("Save")}
+              placement="bottom"
+              align="end"
+              offset={6}
+              popupClass={MENU_POPUP}
+              trigger={
+                <View class="bg-muted hover:bg-accent rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
+                  <Icon name="bookmarkSimple" size={16} />
+                  <Text class="text-foreground" style={{ fontSize: type.body }}>{tr("Save")}</Text>
+                </View>
+              }
+            >
+              <SaveItems video={video()} />
+            </Menu>
+          )}
+        </If>
         <If when={props.details?.likes}>
           {(likes) => (
             <View class="bg-muted rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>

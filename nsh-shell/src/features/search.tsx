@@ -1,9 +1,10 @@
-import { signal, View } from "nsh";
+import { signal, Text, View } from "nsh";
 import { YouTube, type VideoSummary } from "lumtub-native";
-import { Button, Choice, Notice, space, VideoGrid } from "../ui";
+import { Button, Choice, Notice, space, type, VideoGrid } from "../ui";
 import { ChannelRow } from "./channel";
 import { PagedList } from "./feed";
 import { language, tr } from "../app/l10n";
+import { back } from "../app/nav";
 
 /** The search filters (lib/search_options.dart), each with "any" first. */
 const KINDS = [
@@ -35,6 +36,13 @@ const DURATIONS = [
   { value: "long", label: "Over 20 minutes" },
 ];
 
+/** What was found, as the page's header counts it. */
+function counted(found: VideoSummary[]): string {
+  const of = (kind: string) => found.filter((v) => (v.kind || "video") === kind).length;
+  const [videos, channels, playlists] = [of("video"), of("channel"), of("playlist")];
+  return [videos ? tr("{0} videos", videos) : "", channels ? tr("{0} channels", channels) : "", playlists ? tr("{0} playlists", playlists) : ""].filter((p) => p).join(tr(", "));
+}
+
 const translated = (items: { value: string; label: string }[]) => items.map((i) => ({ value: i.value, title: tr(i.label) }));
 
 /** The results of [query] under the search filters
@@ -46,8 +54,24 @@ export function SearchResults(props: { query: string; onOpen: (video: VideoSumma
   const date = signal("any");
   const duration = signal("any");
   const ask = (token: string | null) => YouTube.searchFiltered(props.query, kind(), sort(), date(), duration(), token, language());
-  const header = () => (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingTop: space.lg, paddingBottom: space.lg }}>
+  const header = (found: () => VideoSummary[], loading: () => boolean) => (
+    <View style={{ paddingTop: space.lg, gap: space.md }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 1 }}>
+          {`“${props.query}”`}
+        </Text>
+        <If when={loading() ? tr("Searching…") : counted(found())}>
+          {(subtitle) => (
+            <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+              {subtitle()}
+            </Text>
+          )}
+        </If>
+      </View>
+      <Button label={tr("Back (Alt+←)")} icon="arrowLeft" iconOnly variant="ghost" onPress={() => back()} />
+    </View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBottom: space.lg }}>
       <Each of={KINDS}>
         {(k) => (
           <Button label={tr(k().label)} size="sm" variant={kind() === k().value ? "primary" : "secondary"} active={kind() === k().value} onPress={() => kind.set(k().value)} />
@@ -58,6 +82,7 @@ export function SearchResults(props: { query: string; onOpen: (video: VideoSumma
       <Choice label={tr("Upload date")} items={translated(DATES)} value={date()} onChange={(v) => date.set(v)} />
       <Choice label={tr("Duration")} items={translated(DURATIONS)} value={duration()} onChange={(v) => duration.set(v)} />
     </View>
+    </View>
   );
   return (
     <PagedList
@@ -67,7 +92,7 @@ export function SearchResults(props: { query: string; onOpen: (video: VideoSumma
       items={(page) => page.videos}
       list={(found, onEnd, top, footer) => (
         <VideoGrid
-          videos={found().filter((v) => v.kind !== "channel")}
+          videos={[...found().filter((v) => v.kind === "playlist"), ...found().filter((v) => v.kind !== "channel" && v.kind !== "playlist")]}
           onOpen={props.onOpen}
           onEnd={onEnd}
           header={
@@ -82,7 +107,8 @@ export function SearchResults(props: { query: string; onOpen: (video: VideoSumma
         />
       )}
       header={header}
-      empty={<Notice icon="magnifyingGlass" title={tr("Nothing found")} detail={tr("Try other keywords.")} />}
+      failed={tr("Search failed")}
+      empty={<Notice icon="magnifyingGlassMinus" title={kind() === "all" ? tr("Nothing found") : tr("No {0} found", tr(KINDS.find((k) => k.value === kind())?.label ?? ""))} detail={tr("Try other keywords.")} />}
     />
   );
 }

@@ -180,14 +180,6 @@ impl Settings {
             ("volume-max", self.volume_max.to_string()),
             ("cache-secs", self.cache_seconds.to_string()),
             ("demuxer-max-bytes", format!("{}MiB", self.cache_mib)),
-            (
-                "glsl-shaders",
-                if crate::formats::upscaling_allowed() {
-                    crate::upscale::option(self.upscaling)
-                } else {
-                    String::new()
-                },
-            ),
         ]
     }
 

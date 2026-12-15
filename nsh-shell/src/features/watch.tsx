@@ -40,6 +40,7 @@ import {
   audioDevice,
   skipSilence,
   volumeBalance,
+  upscaling,
   subtitlesOn,
   pipSubtitles,
   miniPlayerSubtitles,
@@ -314,6 +315,7 @@ function Playing(props: {
     audioDelayMs();
     audioDevice();
     warmNow();
+    upscaling();
     untracked(() => player?.command("tune"));
   });
   const box = signal({ width: 0, height: 0 });

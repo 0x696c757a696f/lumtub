@@ -260,9 +260,20 @@ impl Tuning {
             format!("{:.3}", f64::from(self.audio_delay_ms) / 1000.0),
         ));
         out.push(("audio-device", crate::audio_output::device()));
+        // 画质增强's shaders, then the warm light's over the result.
+        let upscale = if crate::formats::upscaling_allowed() {
+            crate::upscale::option(crate::playback::settings().upscaling)
+        } else {
+            String::new()
+        };
+        let warm = crate::warm::shader_file(crate::warm::warmth()).unwrap_or_default();
+        let shaders: Vec<String> = [upscale, warm]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect();
         out.push((
             "glsl-shaders",
-            crate::warm::shader_file(crate::warm::warmth()).unwrap_or_default(),
+            shaders.join(if cfg!(windows) { ";" } else { ":" }),
         ));
         out
     }

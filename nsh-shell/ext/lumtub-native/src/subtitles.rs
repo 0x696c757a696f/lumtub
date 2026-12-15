@@ -11,6 +11,7 @@
 
 use std::collections::HashSet;
 
+use nsh_core::prelude::*;
 use serde_json::Value;
 
 /// The most subtitles listed; YouTube offers a few hundred at most.
@@ -66,7 +67,10 @@ fn vtt(formats: &[Value]) -> Option<(String, String)> {
         })
         .collect();
     fn ext(format: &Value) -> &str {
-        format.get("ext").and_then(Value::as_str).unwrap_or_default()
+        format
+            .get("ext")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
     }
     let pick = secure
         .iter()
@@ -239,6 +243,46 @@ pub(crate) fn from_player(player: &Value) -> Vec<Track> {
         .collect()
 }
 
+/// The language a tag is in, as subtitles are matched: Chinese by script
+/// (`zh-CN` reads as `zh-Hans`, `zh-TW` as `zh-Hant`), the rest by their
+/// first part, lowercase.
+fn spoken(tag: &str) -> String {
+    let tag = tag.to_ascii_lowercase();
+    match tag.as_str() {
+        "zh" | "zh-hans" | "zh-cn" | "zh-sg" => "zh-hans".to_owned(),
+        "zh-hant" | "zh-tw" | "zh-hk" | "zh-mo" => "zh-hant".to_owned(),
+        _ => tag.split(['-', '_']).next().unwrap_or_default().to_owned(),
+    }
+}
+
+/// Subtitle choices for TSX.
+#[module]
+pub struct Subtitles;
+
+#[module]
+impl Subtitles {
+    /// The place, in a video's subtitles given by their `languages` and
+    /// `kinds` (`Playable.subtitles`), of the one to turn on for `want` (a
+    /// language tag): the uploader's before YouTube's captions before a
+    /// machine translation; -1 when none is in that language.
+    pub fn pick(languages: Vec<String>, kinds: Vec<String>, want: String) -> f64 {
+        let want = spoken(&want);
+        let rank = |kind: &str| match kind {
+            "uploaded" => 0,
+            "automatic" => 1,
+            _ => 2,
+        };
+        languages
+            .iter()
+            .zip(&kinds)
+            .enumerate()
+            .take(MAX_TRACKS)
+            .filter(|(_, (tag, _))| spoken(tag) == want)
+            .min_by_key(|(i, (_, kind))| (rank(kind), *i))
+            .map_or(-1.0, |(i, _)| i as f64)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -307,6 +351,26 @@ mod tests {
             "https://www.youtube.com/api/timedtext?v=x&lang=en&kind=asr&fmt=vtt&tlang=zh-Hans"
         );
         assert_eq!(tracks[1].name, "English (auto-generated)");
+    }
+
+    #[test]
+    fn the_uploaders_subtitle_in_the_language_wins() {
+        let tags = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let languages = tags(&["en", "zh-CN", "zh-Hans", "zh-TW"]);
+        let kinds = tags(&["automatic", "translated", "uploaded", "uploaded"]);
+        assert_eq!(
+            Subtitles::pick(languages.clone(), kinds.clone(), "zh-Hans".into()),
+            2.0
+        );
+        assert_eq!(
+            Subtitles::pick(languages.clone(), kinds.clone(), "zh-HK".into()),
+            3.0
+        );
+        assert_eq!(
+            Subtitles::pick(languages.clone(), kinds.clone(), "en-GB".into()),
+            0.0
+        );
+        assert_eq!(Subtitles::pick(languages, kinds, "de".into()), -1.0);
     }
 
     #[test]

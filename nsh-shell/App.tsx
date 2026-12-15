@@ -7,6 +7,7 @@ import { effect, keymap, mount, untracked, View } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { Bench, type VideoSummary } from "lumtub-native";
 import { startAppearance } from "./src/app/appearance";
+import { startPreferences } from "./src/app/preferences";
 import { startLanguage, tr } from "./src/app/l10n";
 import { back, navigate, page, playerLayout, type Page } from "./src/app/nav";
 import { GalleryPage } from "./src/features/gallery";
@@ -24,6 +25,7 @@ function App() {
   const bench = Bench.video();
   if (bench) page.set({ name: "watch", playable: bench });
   void startLanguage().then(startAppearance);
+  void startPreferences();
 
   const open = (video: VideoSummary) => navigate({ name: "watch", video });
 

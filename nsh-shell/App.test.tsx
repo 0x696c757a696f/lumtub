@@ -88,3 +88,33 @@ test("a font choice reaches the theme without losing the skin", async () => {
   await app.press("role:option[System default]");
   expect(app.shows("role:combobox[Skins]")).toBe(true);
 });
+
+test("settings list the app's groups and search finds a setting", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  for (const group of ["Playback settings", "Network", "Appearance", "About"]) {
+    expect(app.shows(`role:tab[${group}]`)).toBe(true);
+  }
+  await app.type("label:Search settings", "proxy");
+  await app.waitFor("role:combobox[Network proxy]");
+  await app.clear("label:Search settings");
+  await app.type("label:Search settings", "zzzz");
+  await app.waitFor("text:No matching settings");
+});
+
+test("a proxy address that is not one is refused", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Network]");
+  await app.press("role:combobox[Network proxy]");
+  await app.waitFor("role:option[Enter manually]");
+  await app.press("role:option[Enter manually]");
+  await app.type("label:Proxy address", "ftp://example");
+  await app.press("label:Save");
+  await app.waitFor("text:Enter host:port, optionally prefixed with http:// or socks5://");
+  await app.clear("label:Proxy address");
+  await app.type("label:Proxy address", "127.0.0.1:7890");
+  await app.press("label:Save");
+  await app.waitFor("text:Current: http://127.0.0.1:7890");
+  expect(app.shows("text:Enter host:port, optionally prefixed with http:// or socks5://")).toBe(false);
+});

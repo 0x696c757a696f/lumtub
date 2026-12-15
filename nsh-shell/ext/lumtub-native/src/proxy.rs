@@ -1,5 +1,7 @@
-//! The proxy the shell's traffic goes through: the system's, found as the
-//! Flutter app's "Follow system" setting finds it (`lib/network_proxy.dart`).
+//! The proxy the shell's traffic goes through, as Settings › Network
+//! chooses it (the Flutter app's `ProxyMode`): the system's, found as the
+//! Flutter app's "Follow system" setting finds it (`lib/network_proxy.dart`),
+//! none, or one address typed in.
 //! The core's HTTP client and yt-dlp take the address as it is; libmpv only
 //! speaks HTTP proxies, so a SOCKS one reaches it through the core's local
 //! bridge (`lumtub_core::socks`). When a proxy is set and cannot be used,
@@ -19,13 +21,24 @@ const PROGRAM_TIMEOUT: Duration = Duration::from_secs(3);
 /// Where one kind of traffic goes; `None` connects directly.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Route {
-    /// For yt-dlp's `--proxy`, which takes HTTP and SOCKS addresses.
+    /// For yt-dlp's `--proxy`, which takes HTTP and SOCKS addresses; empty
+    /// for none at all, the proxy variables included.
     pub(crate) ytdlp: Option<String>,
     /// For libmpv's `http-proxy`: an HTTP proxy or the SOCKS bridge.
     pub(crate) mpv: Option<String>,
 }
 
+/// Where Settings sends traffic.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Choice {
+    System,
+    Direct,
+    /// A normalized address.
+    Manual(String),
+}
+
 struct State {
+    choice: Choice,
     read: Option<Instant>,
     address: Option<String>,
     bridge: Option<(String, socks::Bridge)>,
@@ -33,32 +46,60 @@ struct State {
 
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
     Mutex::new(State {
+        choice: Choice::System,
         read: None,
         address: None,
         bridge: None,
     })
 });
 
+/// Uses [choice] from now on: the core's HTTP client at once (the
+/// system's proxy as reqwest finds it until the next [route] reads it), the
+/// rest from the next [route].
+pub(crate) fn choose(choice: Choice) {
+    let mut state = STATE.lock().expect("lock poisoned by a panic");
+    if state.choice != choice {
+        match &choice {
+            Choice::System => configure_http(None, true),
+            Choice::Direct => configure_http(None, false),
+            Choice::Manual(address) => configure_http(Some(address), false),
+        }
+        state.choice = choice;
+        state.read = None;
+    }
+}
+
 /// The route now, the system's setting read again when the last read is
 /// older than [FRESH]. Reading may start a program or fetch a PAC script,
 /// so it runs on a blocking thread, never the caller's.
 pub(crate) async fn route() -> Route {
-    let stale = {
+    let (stale, choice) = {
         let state = STATE.lock().expect("lock poisoned by a panic");
-        state.read.is_none_or(|read| read.elapsed() >= FRESH)
+        (
+            state.read.is_none_or(|read| read.elapsed() >= FRESH),
+            state.choice.clone(),
+        )
     };
     if stale {
-        let address = tokio::task::spawn_blocking(system).await.ok().flatten();
+        let address = match &choice {
+            Choice::System => tokio::task::spawn_blocking(system).await.ok().flatten(),
+            Choice::Direct => None,
+            Choice::Manual(address) => Some(address.clone()),
+        };
         let mut state = STATE.lock().expect("lock poisoned by a panic");
-        if state.address != address {
-            configure_http(address.as_deref());
+        // Chosen again while the system's setting was read: this read is
+        // dropped and the next route reads the new choice.
+        if state.choice == choice && (state.address != address || state.read.is_none()) {
+            configure_http(address.as_deref(), choice == Choice::System);
             log::info!(
                 "proxy: {}",
                 address.as_deref().map_or("none".into(), redacted)
             );
         }
-        state.address = address;
-        state.read = Some(Instant::now());
+        if state.choice == choice {
+            state.address = address;
+            state.read = Some(Instant::now());
+        }
     }
     let mut state = STATE.lock().expect("lock poisoned by a panic");
     let address = state.address.clone();
@@ -72,8 +113,11 @@ pub(crate) async fn route() -> Route {
             None
         }
     };
+    // yt-dlp also reads the proxy variables: an empty `--proxy` keeps a
+    // direct choice direct.
+    let direct = state.choice == Choice::Direct;
     Route {
-        ytdlp: address,
+        ytdlp: if direct { Some(String::new()) } else { address },
         mpv,
     }
 }
@@ -107,9 +151,10 @@ fn bridged(state: &mut State, address: &str) -> Option<String> {
 }
 
 /// Sends the core's HTTP client (search, home, quick start) through
-/// [address], or the system's proxy as reqwest finds it when none.
-fn configure_http(address: Option<&str>) {
-    let settings = serde_json::json!({"proxy": address, "system": true}).to_string();
+/// [address]; when none, through the system's proxy as reqwest finds it
+/// if [system], else directly.
+fn configure_http(address: Option<&str>, system: bool) {
+    let settings = serde_json::json!({"proxy": address, "system": system}).to_string();
     // SAFETY: `settings` is a live String; its pointer and length describe
     // its UTF-8 bytes for the length of the call, which copies them.
     unsafe { lumtub_core::http::lumtub_http_configure(settings.as_ptr(), settings.len()) };

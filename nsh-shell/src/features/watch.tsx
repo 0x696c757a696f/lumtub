@@ -1,9 +1,10 @@
 import { type JSX, keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, View } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
-import { Languages, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
+import { Languages, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { playerLayout } from "../app/nav";
+import { defaultQuality, defaultSpeed, SPEEDS, subtitleLanguage, subtitlesOn } from "../app/preferences";
 import { Button, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 
@@ -30,8 +31,6 @@ const STEP = 5;
 /** How long the controls stay after the mouse stops, in milliseconds
  * (Settings' "Playback controls display time", 3 s by default). */
 const HIDE_AFTER = 3000;
-/** The speeds the speed menu offers (lib/player_settings.dart `defaultSpeeds`). */
-const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
 /** The controls' gradient, transparent to 75 % black. */
 const SHADE = "rgba(0, 0, 0, 0.75)";
 
@@ -39,8 +38,9 @@ const SHADE = "rgba(0, 0, 0, 0.75)";
  * under it, and what plays next beside it in a wide window or under the
  * details in a narrow one (lib/ui/pages/watch_page.dart). */
 export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSummary) => void }) {
-  /** The height the quality menu chose; 0 is Auto, the screen's cap. */
-  const maxHeight = signal(0);
+  /** The height the quality menu chose, Settings' default quality at
+   * first; 0 is Auto, the screen's cap. */
+  const maxHeight = signal(defaultQuality());
   /** Where to go on once a new quality opens, in seconds. */
   const resume = signal(0);
   const playable = resource(
@@ -144,7 +144,10 @@ function Playing(props: {
   const total = signal("0:00");
   const volume = signal(100);
   const muted = signal(false);
-  const speed = signal(1);
+  const speed = signal(defaultSpeed());
+  /** The first start of this video, when Settings' speed and subtitles
+   * are applied. */
+  let started = false;
   const shown = signal(true);
   const overBar = signal(false);
   const box = signal({ width: 0, height: 0 });
@@ -244,6 +247,16 @@ function Playing(props: {
           accessibilityLabel={props.title}
           onState={(e) => {
             state.set(e.state);
+            if (e.state === "playing" && !started) {
+              started = true;
+              if (speed() !== 1) player?.command("speed", { value: speed() });
+              if (subtitlesOn() && subtitle() < 0) {
+                const list = props.playable.subtitles;
+                const want = subtitleLanguage() === "interface" ? language() : subtitleLanguage();
+                const index = Subtitles.pick(list.map((s) => s.language), list.map((s) => s.kind), want);
+                if (index >= 0) setSubtitle(index);
+              }
+            }
             if (e.state === "playing" && subtitle() >= 0 && subtitleShownFor !== props.playable.source) {
               setSubtitle(Math.min(subtitle(), props.playable.subtitles.length - 1));
             }

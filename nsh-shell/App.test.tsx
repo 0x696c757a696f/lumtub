@@ -119,6 +119,25 @@ test("a proxy address that is not one is refused", async () => {
   expect(app.shows("text:Enter host:port, optionally prefixed with http:// or socks5://")).toBe(false);
 });
 
+test("picture, sound and download settings are chosen and kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Picture]");
+  await app.press("role:combobox[Video scaling algorithm]");
+  await app.waitFor("role:option[Lanczos (sharper)]");
+  await app.press("role:option[Lanczos (sharper)]");
+  await app.waitFor("text:Current: Lanczos (sharper)");
+  await app.press("role:tab[Sound]");
+  await app.press("role:combobox[Volume normalization]");
+  await app.waitFor("role:option[Preset loudnorm (loudness normalization)]");
+  await app.press("role:option[Preset loudnorm (loudness normalization)]");
+  await app.waitFor("text:Current: Preset loudnorm (loudness normalization)");
+  await app.press("role:tab[Storage & updates]");
+  await app.waitFor("text:Up to 2 videos download at a time; live recordings are not counted");
+  await app.press("role:tab[Privacy settings]");
+  await app.waitFor("text:0 entries");
+});
+
 test("an empty watch history says where it is kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("role:tab[History]");

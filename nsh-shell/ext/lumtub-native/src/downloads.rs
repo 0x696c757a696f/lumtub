@@ -609,6 +609,20 @@ impl Downloads {
         true
     }
 
+    /// Lets up to [count] videos download at a time (1 to 5); false for
+    /// another number.
+    pub fn set_concurrent(count: f64) -> bool {
+        if !(1.0..=MAX_CONCURRENT as f64).contains(&count) || count.fract() != 0.0 {
+            return false;
+        }
+        let mut state = state().lock().expect("lock poisoned by a panic");
+        load(&mut state);
+        state.concurrent = count as usize;
+        pump(&mut state);
+        save(&state);
+        true
+    }
+
     /// Pause, resume (or retry), cancel: [action] on task [id].
     pub fn act(id: String, action: String) -> bool {
         let mut state = state().lock().expect("lock poisoned by a panic");

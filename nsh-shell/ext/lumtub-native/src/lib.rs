@@ -15,6 +15,7 @@ mod mpris;
 #[cfg(any(windows, target_os = "linux"))]
 mod mpv;
 mod network;
+mod playback;
 #[cfg(any(windows, target_os = "linux"))]
 mod player;
 #[cfg(target_os = "linux")]
@@ -43,6 +44,7 @@ pub use crate::details::WatchDetails;
 pub use crate::downloads::{DownloadItem, DownloadList, Downloads};
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::network::Network;
+pub use crate::playback::Playback;
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::skins::{SkinName, Skins};
 pub use crate::stream::{Playable, Quality, Subtitle};
@@ -58,6 +60,7 @@ fn native(registry: &mut Registry) {
         .module::<Languages>()
         .module::<Network>()
         .module::<Downloads>()
+        .module::<Playback>()
         .module::<Subtitles>()
         .module::<Bench>();
 }

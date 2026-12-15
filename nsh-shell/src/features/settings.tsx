@@ -1,20 +1,34 @@
-import { type JSX, Scroll, signal, Text, untracked, View } from "nsh";
-import { Button as BaseButton, Input, Switch } from "nsh/base";
-import { Languages, Skins } from "lumtub-native";
+import { appInfo, Clipboard, type JSX, Scroll, signal, Text, untracked, View } from "nsh";
+import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
+import { Downloads, Languages, Skins } from "lumtub-native";
 import { font, fontChoices, skin, useFont, useSkin } from "../app/appearance";
+import { forgetAll, history } from "../app/history";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
+  deband,
   defaultQuality,
   defaultSpeed,
+  defaultVolume,
+  incognito,
+  NORMALIZATIONS,
+  normalization,
+  PLAY_ORDERS,
+  type PlayOrder,
+  playOrder,
   type ProxyMode,
   proxyAddress,
   proxyMode,
   QUALITY_HEIGHTS,
+  SCALES,
+  scale,
   SPEEDS,
   subtitleLanguage,
   subtitlesOn,
   useDefaultQuality,
   useDefaultSpeed,
+  useDefaultVolume,
+  usePlayback,
+  usePlayOrder,
   useProxy,
   useSubtitleLanguage,
   useSubtitlesOn,
@@ -239,6 +253,28 @@ function SwitchRow(props: { icon: IconName; title: string; subtitle?: string; ch
 const speedLabel = (s: number) => `${Number(s.toFixed(2))}x`;
 const qualityLabel = (h: number) => (h === 0 ? tr("Auto (up to screen resolution)") : `${h}P`);
 
+/** The scaling kinds' names (`_scaleModes`). */
+const scaleNames = (): Record<string, string> => ({
+  spline36: tr("Spline36 (default)"),
+  bilinear: tr("Bilinear (lightest)"),
+  lanczos: tr("Lanczos (sharper)"),
+  ewa_lanczossharp: tr("EWA Lanczos Sharp (sharpest, heavy GPU load)"),
+});
+/** The normalization presets' names (`audioFilterPresets`). */
+const normalizationNames = (): string[] => [tr("Close"), tr("Preset dynaudnorm (dynamic normalization)"), tr("Preset loudnorm (loudness normalization)")];
+/** The play orders' names (`PlayOrder`). */
+const playOrderNames = (): Record<PlayOrder, string> => ({
+  pause: tr("Pause when finished"),
+  singleCycle: tr("Loop one"),
+  autoPlayRelated: tr("Autoplay next"),
+});
+/** The startup volumes offered, in steps of 5 as the Flutter app's slider. */
+const VOLUMES = Array.from({ length: 21 }, (_, i) => i * 5);
+/** How many videos may download at a time (`maxConcurrentLimit`). */
+const CONCURRENT = [1, 2, 3, 4, 5];
+/** The downloads at a time, read from the shared list when the row shows. */
+const concurrent = signal(0);
+
 /** The proxy choices (lib/network_proxy.dart `ProxyMode`). */
 const proxyModes = (): { value: ProxyMode; title: string }[] => [
   { value: "system", title: tr("Follow system (recommended)") },
@@ -259,6 +295,100 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Default speed")} searchLabel={tr("Search")} icon="gauge" items={SPEEDS.map((s) => ({ value: String(s), title: speedLabel(s) }))} value={String(defaultSpeed())} onChange={(v) => useDefaultSpeed(Number(v))} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("Playback order"),
+          words: tr("Autoplay next, loop"),
+          row: () => (
+            <SettingRow icon="repeat" title={tr("Playback order")} subtitle={tr("Current: {0}", playOrderNames()[playOrder()])}>
+              <Picker label={tr("Playback order")} searchLabel={tr("Search")} icon="repeat" items={PLAY_ORDERS.map((o) => ({ value: o, title: playOrderNames()[o] }))} value={playOrder()} onChange={(v) => usePlayOrder(v as PlayOrder)} />
+            </SettingRow>
+          ),
+        },
+      ];
+    case "sound":
+      return [
+        {
+          title: tr("Player volume"),
+          row: () => (
+            <SettingRow icon="speakerHigh" title={tr("Player volume")} subtitle={tr("Startup volume: {0}%", defaultVolume())}>
+              <Picker label={tr("Player volume")} searchLabel={tr("Search")} icon="speakerHigh" items={VOLUMES.map((v) => ({ value: String(v), title: `${v}%` }))} value={String(defaultVolume())} onChange={(v) => useDefaultVolume(Number(v))} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Volume normalization"),
+          words: tr("loudnorm dynaudnorm af loudness"),
+          row: () => (
+            <SettingRow icon="equalizer" title={tr("Volume normalization")} subtitle={tr("Current: {0}", normalizationNames()[NORMALIZATIONS.indexOf(normalization() as (typeof NORMALIZATIONS)[number])])}>
+              <Picker label={tr("Volume normalization")} searchLabel={tr("Search")} icon="equalizer" items={NORMALIZATIONS.map((f, i) => ({ value: f, title: normalizationNames()[i] }))} value={normalization()} onChange={(v) => usePlayback({ normalization: v })} />
+            </SettingRow>
+          ),
+        },
+      ];
+    case "picture":
+      return [
+        {
+          title: tr("Video scaling algorithm"),
+          words: tr("scale upscaling"),
+          row: () => (
+            <SettingRow icon="imagesSquare" title={tr("Video scaling algorithm")} subtitle={tr("Current: {0}", scaleNames()[scale()] ?? scale())}>
+              <Picker label={tr("Video scaling algorithm")} searchLabel={tr("Search")} icon="imagesSquare" items={SCALES.map((k) => ({ value: k, title: scaleNames()[k] }))} value={scale()} onChange={(v) => usePlayback({ scale: v })} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Debanding"),
+          words: "deband",
+          row: () => (
+            <SwitchRow icon="gradient" title={tr("Debanding")} subtitle={tr("Reduces banding in gradients; slightly increases GPU load")} checked={deband()} onChange={(on) => usePlayback({ deband: on })} />
+          ),
+        },
+      ];
+    case "privacy":
+      return [
+        {
+          title: tr("Incognito mode"),
+          words: tr("incognito private no history"),
+          row: () => (
+            <SwitchRow
+              icon="eyeSlash"
+              title={tr("Incognito mode")}
+              subtitle={tr("Watch history, searches and progress aren't recorded and For you doesn't learn; it ends when Lumtub closes. Shortcut Ctrl+Shift+N")}
+              checked={incognito()}
+              onChange={(on) => incognito.set(on)}
+            />
+          ),
+        },
+        {
+          title: tr("Clear watch history"),
+          row: () => (
+            <SettingRow icon="trashSimple" title={tr("Clear watch history")} subtitle={tr("{0} entries", history().length)}>
+              <Button label={tr("Clear")} onPress={() => void clearHistory()} />
+            </SettingRow>
+          ),
+        },
+      ];
+    case "storage":
+      return [
+        {
+          title: tr("Simultaneous downloads"),
+          row: () => <ConcurrentRow />,
+        },
+      ];
+    case "about":
+      return [
+        {
+          title: tr("Current version"),
+          words: tr("Current version update"),
+          row: () => {
+            const version = appInfo().version ?? "";
+            return (
+              <SettingRow icon="gitCommit" title={tr("Current version")} subtitle={version}>
+                <Button label={tr("Copy")} onPress={() => void Clipboard.writeText(version)} />
+              </SettingRow>
+            );
+          },
         },
       ];
     case "quality":
@@ -330,6 +460,35 @@ function entries(id: string): Entry[] {
     default:
       return [];
   }
+}
+
+/** Asks, then empties the watch history on this device. */
+async function clearHistory(): Promise<void> {
+  const answer = await AlertDialog.show({
+    title: tr("Clear watch history?"),
+    description: tr("Only deletes records on this device. Your YouTube account is not affected."),
+    actions: [
+      { id: "cancel", label: tr("Cancel"), role: "cancel" },
+      { id: "clear", label: tr("Clear"), role: "destructive" },
+    ],
+    closeOnEscape: true,
+  });
+  if (answer.action === "clear") forgetAll();
+}
+
+/** How many videos download at a time, kept in the download list the
+ * Flutter app shares. */
+function ConcurrentRow() {
+  concurrent.set(Downloads.list().concurrent);
+  const label = (n: number) => (n === 2 ? tr("{0} (default)", n) : String(n));
+  const choose = (value: string) => {
+    if (Downloads.setConcurrent(Number(value))) concurrent.set(Number(value));
+  };
+  return (
+    <SettingRow icon="stack" title={tr("Simultaneous downloads")} subtitle={tr("Up to {0} videos download at a time; live recordings are not counted", concurrent())}>
+      <Picker label={tr("Simultaneous downloads")} searchLabel={tr("Search")} icon="stack" items={CONCURRENT.map((n) => ({ value: String(n), title: label(n) }))} value={String(concurrent())} onChange={choose} />
+    </SettingRow>
+  );
 }
 
 /** The language subtitles turn on in: the interface language's, or one

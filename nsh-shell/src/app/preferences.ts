@@ -3,7 +3,7 @@
 // subtitles turned on at start and their language, and the proxy. The proxy
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { signal, Storage } from "nsh";
-import { Network } from "lumtub-native";
+import { Network, Playback } from "lumtub-native";
 
 /** Speeds offered (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -11,6 +11,17 @@ export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
 export const QUALITY_HEIGHTS = [0, 2160, 1440, 1080, 720, 480, 360];
 
 export type ProxyMode = "system" | "none" | "manual";
+
+/** The scaling kinds, the default first (lib/ui/pages/settings_sections.dart
+ * `_scaleModes`). */
+export const SCALES = ["spline36", "bilinear", "lanczos", "ewa_lanczossharp"] as const;
+/** The volume normalization presets as mpv `--af` filters, none first
+ * (`audioFilterPresets`). */
+export const NORMALIZATIONS = ["", "dynaudnorm=g=5:f=250:r=0.9:p=0.5", "loudnorm=I=-16:LRA=11:TP=-1.5"] as const;
+/** What happens when a video ends (`PlayOrder`; this build has no queue,
+ * so no list orders). */
+export const PLAY_ORDERS = ["pause", "singleCycle", "autoPlayRelated"] as const;
+export type PlayOrder = (typeof PLAY_ORDERS)[number];
 
 export const defaultSpeed = signal(1);
 export const defaultQuality = signal(0);
@@ -21,6 +32,15 @@ export const subtitleLanguage = signal("interface");
 export const proxyMode = signal<ProxyMode>("system");
 /** The address typed in for the manual proxy. */
 export const proxyAddress = signal("");
+export const scale = signal<string>(SCALES[0]);
+export const deband = signal(false);
+export const normalization = signal<string>(NORMALIZATIONS[0]);
+/** The volume a video starts at, 0 to 100. */
+export const defaultVolume = signal(100);
+export const playOrder = signal<PlayOrder>("pause");
+/** Incognito: nothing is added to the watch history. Not kept: it ends
+ * when Lumtub closes. */
+export const incognito = signal(false);
 
 const KEY = "preferences";
 
@@ -31,6 +51,11 @@ interface Kept {
   subtitleLanguage?: string;
   proxyMode?: ProxyMode;
   proxyAddress?: string;
+  scale?: string;
+  deband?: boolean;
+  audioFilter?: string;
+  defaultVolume?: number;
+  playOrder?: string;
 }
 
 function save(): void {
@@ -41,6 +66,11 @@ function save(): void {
     subtitleLanguage: subtitleLanguage(),
     proxyMode: proxyMode(),
     proxyAddress: proxyAddress(),
+    scale: scale(),
+    deband: deband(),
+    audioFilter: normalization(),
+    defaultVolume: defaultVolume(),
+    playOrder: playOrder(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -61,7 +91,33 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.subtitleLanguage === "string" && kept.subtitleLanguage.length <= 16) subtitleLanguage.set(kept.subtitleLanguage);
   if (kept.proxyMode === "system" || kept.proxyMode === "none" || kept.proxyMode === "manual") proxyMode.set(kept.proxyMode);
   if (typeof kept.proxyAddress === "string" && kept.proxyAddress.length <= 300) proxyAddress.set(kept.proxyAddress);
+  if ((SCALES as readonly string[]).includes(kept.scale ?? "")) scale.set(kept.scale!);
+  if (typeof kept.deband === "boolean") deband.set(kept.deband);
+  if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? "-")) normalization.set(kept.audioFilter!);
+  if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
+  if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
+  Playback.set(scale(), deband(), normalization());
+}
+
+/** Uses the picture and sound settings from the next video on. */
+export function usePlayback(change: { scale?: string; deband?: boolean; normalization?: string }): void {
+  const next = { scale: change.scale ?? scale(), deband: change.deband ?? deband(), normalization: change.normalization ?? normalization() };
+  if (!Playback.set(next.scale, next.deband, next.normalization)) return;
+  scale.set(next.scale);
+  deband.set(next.deband);
+  normalization.set(next.normalization);
+  save();
+}
+
+export function useDefaultVolume(value: number): void {
+  defaultVolume.set(Math.max(0, Math.min(100, Math.round(value))));
+  save();
+}
+
+export function usePlayOrder(order: PlayOrder): void {
+  playOrder.set(order);
+  save();
 }
 
 export function useDefaultSpeed(value: number): void {

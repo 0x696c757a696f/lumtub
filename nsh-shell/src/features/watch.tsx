@@ -4,7 +4,7 @@ import { currentWindow } from "nsh/desktop";
 import { Languages, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { playerLayout } from "../app/nav";
-import { defaultQuality, defaultSpeed, SPEEDS, subtitleLanguage, subtitlesOn } from "../app/preferences";
+import { defaultQuality, defaultSpeed, defaultVolume, playOrder, SPEEDS, subtitleLanguage, subtitlesOn } from "../app/preferences";
 import { Button, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 
@@ -104,6 +104,10 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
                   resume={resume()}
                   onResumed={() => resume.set(0)}
                   onQuality={chooseQuality}
+                  onEnded={() => {
+                    const next = details()?.related[0];
+                    if (playOrder() === "autoPlayRelated" && next) props.onOpen(next);
+                  }}
                 />
               )}
             </If>
@@ -131,6 +135,8 @@ function Playing(props: {
   resume: number;
   onResumed: () => void;
   onQuality: (height: number, at: number) => void;
+  /** The video played to its end. */
+  onEnded: () => void;
 }) {
   const win = currentWindow();
   let player: NativeComponentRef | undefined;
@@ -142,7 +148,7 @@ function Playing(props: {
   const length = signal(props.playable.seconds ?? 0);
   const time = signal("0:00");
   const total = signal("0:00");
-  const volume = signal(100);
+  const volume = signal(defaultVolume());
   const muted = signal(false);
   const speed = signal(defaultSpeed());
   /** The first start of this video, when Settings' speed and subtitles
@@ -246,10 +252,13 @@ function Playing(props: {
           thumbnail={props.thumbnail}
           accessibilityLabel={props.title}
           onState={(e) => {
+            if (e.state === "ended" && state() !== "ended") props.onEnded();
             state.set(e.state);
             if (e.state === "playing" && !started) {
               started = true;
               if (speed() !== 1) player?.command("speed", { value: speed() });
+              if (volume() !== 100) player?.command("volume", { value: volume() });
+              if (playOrder() === "singleCycle") player?.command("loop", { on: true });
               if (subtitlesOn() && subtitle() < 0) {
                 const list = props.playable.subtitles;
                 const want = subtitleLanguage() === "interface" ? language() : subtitleLanguage();

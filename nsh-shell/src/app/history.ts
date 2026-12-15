@@ -3,6 +3,7 @@
 // at most HISTORY_LIMIT. Written a moment after a change, not on each one.
 import { signal, Storage } from "nsh";
 import type { VideoSummary } from "lumtub-native";
+import { incognito } from "./preferences";
 
 /** The most entries kept (`historyLimit`). */
 export const HISTORY_LIMIT = 5000;
@@ -45,6 +46,7 @@ export async function startHistory(): Promise<void> {
 
 /** Puts [video] first, opened now. */
 export function remember(video: VideoSummary): void {
+  if (incognito()) return;
   const rest = history().filter((e) => e.video.id !== video.id);
   history.set([{ video, at: Date.now() }, ...rest].slice(0, HISTORY_LIMIT));
   write();

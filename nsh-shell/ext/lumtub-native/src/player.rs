@@ -148,10 +148,12 @@ pub(crate) fn start(
 ) -> Option<Running> {
     let mpv = Mpv::new()?;
     let measured = crate::bench::mpv_options();
+    let chosen = crate::playback::settings();
     let options = video
         .iter()
         .map(|(name, value)| (*name, value.as_str()))
         .chain(OPTIONS)
+        .chain(chosen.options())
         .chain(
             measured
                 .iter()
@@ -175,7 +177,7 @@ pub(crate) fn start(
     mpv.observe(EOF, "eof-reached", mpv::FORMAT_FLAG);
     mpv.observe(CACHE_TIME, "demuxer-cache-time", mpv::FORMAT_DOUBLE);
     let mpv = Arc::new(mpv);
-    let lighten = measured.is_empty();
+    let lighten = measured.is_empty() && chosen.lightenable();
     let stop = Arc::new(AtomicBool::new(false));
     let generation = Arc::new(AtomicU64::new(0));
     let media: Media = Arc::new(Mutex::new(None));
@@ -312,6 +314,11 @@ impl Running {
             "mute" => {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
                 self.mpv.set_property("mute", if on { "yes" } else { "no" });
+            }
+            "loop" => {
+                let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
+                self.mpv
+                    .set_property("loop-file", if on { "inf" } else { "no" });
             }
             "speed" => {
                 if let Some(value) = number("value") {

@@ -25,6 +25,7 @@ function fillOf(part: string, dark: boolean, width: number, height: number): str
 }
 
 function edgesOf(part: string, dark: boolean): SurfaceEdges | null {
+  if (!part) return null;
   const key = `${skin()}|${part}|${dark}|${warmNow()}`;
   if (!edgeCache.has(key)) edgeCache.set(key, Skins.edges(skin(), part, dark));
   return edgeCache.get(key) ?? null;
@@ -48,6 +49,36 @@ function edgeStyle(e: SurfaceEdges | null): ViewStyle {
   return style;
 }
 
+/** A skin surface for a box the caller lays out: [style] goes on the box
+ * (its edges), [measure] on its `onLayout`, and [layer] first among its
+ * children (its fill). [part] names the surface, `:hover` included. */
+export function skinSurface(part: () => string) {
+  const size = signal({ width: 0, height: 0 });
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  const dark = () => colorScheme() === "dark";
+  const fill = () => (part() && size().width > 0 ? fillOf(part(), dark(), size().width, size().height) : "");
+  const style = () => edgeStyle(edgesOf(part(), dark()));
+  const measure = (width: number, height: number) => {
+    const next = { width: Math.round(width), height: Math.round(height) };
+    if (next.width === size().width && next.height === size().height) return;
+    clearTimeout(settle);
+    if (size().width === 0) size.set(next);
+    else settle = setTimeout(() => size.set(next), RESIZE_SETTLE_MS);
+  };
+  const layer = (radius?: number) => (
+    <If when={fill()}>
+      {(src) => (
+        <Image
+          src={src()}
+          accessible={false}
+          style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: "fill", borderRadius: style().borderRadius ?? radius }}
+        />
+      )}
+    </If>
+  );
+  return { style, measure, layer, has: () => edgesOf(part(), dark()) !== null };
+}
+
 /** A box drawn as the skin's [part] (`Skins.surface`: the window, a bar,
  * a button, a card), as the Flutter app's `SurfaceDecoration`: its fill
  * as one picture at the box's size, its border and shadows as styles; with
@@ -61,40 +92,20 @@ export function Surface(props: {
   onWidth?: (width: number) => void;
   children?: JSX.Element;
 }) {
-  const size = signal({ width: 0, height: 0 });
   const hovered = signal(false);
-  let settle: ReturnType<typeof setTimeout> | undefined;
-  const dark = () => colorScheme() === "dark";
-  const part = () => (props.hover && hovered() ? `${props.part}:hover` : props.part);
-  const fill = () => (size().width > 0 ? fillOf(part(), dark(), size().width, size().height) : "");
-  const edges = () => edgeStyle(edgesOf(part(), dark()));
-  const measured = (width: number, height: number) => {
-    const next = { width: Math.round(width), height: Math.round(height) };
-    if (next.width === size().width && next.height === size().height) return;
-    clearTimeout(settle);
-    if (size().width === 0) size.set(next);
-    else settle = setTimeout(() => size.set(next), RESIZE_SETTLE_MS);
-  };
+  const look = skinSurface(() => (props.hover && hovered() ? `${props.part}:hover` : props.part));
   return (
     <View
       class={props.class}
       onLayout={(e) => {
         props.onWidth?.(e.bounds.size.width);
-        measured(e.bounds.size.width, e.bounds.size.height);
+        look.measure(e.bounds.size.width, e.bounds.size.height);
       }}
       onMouseEnter={props.hover ? () => hovered.set(true) : undefined}
       onMouseLeave={props.hover ? () => hovered.set(false) : undefined}
-      style={{ ...props.style, ...edges() }}
+      style={{ ...props.style, ...look.style() }}
     >
-      <If when={fill()}>
-        {(src) => (
-          <Image
-            src={src()}
-            accessible={false}
-            style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: "fill", borderRadius: edges().borderRadius ?? props.style?.borderRadius }}
-          />
-        )}
-      </If>
+      {look.layer(typeof props.style?.borderRadius === "number" ? props.style.borderRadius : undefined)}
       {props.children}
     </View>
   );

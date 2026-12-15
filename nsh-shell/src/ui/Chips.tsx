@@ -22,6 +22,7 @@ export function Chips<T>(props: {
             icon={props.icon?.(item())}
             size="sm"
             variant={props.selected(item()) ? "primary" : "secondary"}
+            part={props.selected(item()) ? "chipSelected" : "chip"}
             active={props.selected(item())}
             onPress={() => props.onPick(item())}
           />

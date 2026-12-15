@@ -119,8 +119,8 @@ impl Skins {
     }
 
     /// The fill of skin `id`'s `part` (`window`, `titleBar`, `menuBar`,
-    /// `menu`, `topBar`, `sideBar`, `statusBar`, `button`, `card`, and
-    /// `button:hover` / `card:hover`) in the light or the dark appearance,
+    /// `menu`, `topBar`, `sideBar`, `statusBar`, `button`, `primaryButton`,
+    /// `chip`, `chipSelected`, `card`, and any of them `:hover`) in the light or the dark appearance,
     /// drawn for a box `width` × `height` points under the warm light, as
     /// an SVG document; "" when the skin fills nothing there. `plain`
     /// leaves its patterns out.

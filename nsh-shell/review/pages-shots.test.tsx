@@ -98,4 +98,9 @@ test("pictures of the window bars and the skin's surfaces", async () => {
   await app.press("text:File");
   await app.wait(400);
   await app.screenshot("shots/chrome-menu.png");
+  await app.keyboard.press("escape");
+  await app.press("role:tab[Explore]");
+  await app.waitFor("role:button[Education]");
+  await app.wait(1500);
+  await app.screenshot("shots/chrome-explore.png");
 });

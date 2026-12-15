@@ -42,6 +42,10 @@
       "titlebar-center": 0,
       "titlebar-buttons-left": 0,
       "menubar-top": 0,
+      "button-foreground": "#132a26",
+      "primary-button-foreground": "#0b1311",
+      "chip-foreground": "#132a26",
+      "chip-selected-foreground": "#0b1311",
       "card-padding": 8.0,
       "veil": 0.25
     },
@@ -82,6 +86,10 @@
       "titlebar-center": 0,
       "titlebar-buttons-left": 0,
       "menubar-top": 0,
+      "button-foreground": "#daf2eb",
+      "primary-button-foreground": "#0b1311",
+      "chip-foreground": "#daf2eb",
+      "chip-selected-foreground": "#0b1311",
       "card-padding": 8.0,
       "veil": 0.25
     }

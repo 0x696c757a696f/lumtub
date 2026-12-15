@@ -23,6 +23,9 @@ fn surface_at<'a>(side: &'a Value, part: &str) -> Option<&'a Value> {
         "sideBar" => "/window/sideBar",
         "statusBar" => "/window/statusBar",
         "button" => "/controls/button",
+        "primaryButton" => "/controls/primaryButton",
+        "chip" => "/controls/chip",
+        "chipSelected" => "/controls/chipSelected",
         "card" => "/cards/video",
         _ => return None,
     };

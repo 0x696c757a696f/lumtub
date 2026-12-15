@@ -249,6 +249,58 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         json!(length(radius("thumbnailRadius", 8.0))),
     );
     window_bars(side, &mut out, card, text, selected, on_selected);
+    // The words on the skin's buttons and chips, readable on their fills.
+    let secondary = raised(if dark { 0.08 } else { 0.05 });
+    for (token, surface, words, plain_fill, plain_words) in [
+        (
+            "button-foreground",
+            "/controls/button",
+            "buttonText",
+            secondary,
+            text,
+        ),
+        (
+            "primary-button-foreground",
+            "/controls/primaryButton",
+            "primaryButtonText",
+            accent,
+            on_accent,
+        ),
+        (
+            "chip-foreground",
+            "/controls/chip",
+            "chipText",
+            secondary,
+            text,
+        ),
+        (
+            "chip-selected-foreground",
+            "/controls/chipSelected",
+            "chipSelectedText",
+            accent,
+            on_accent,
+        ),
+    ] {
+        let fill = side
+            .pointer(surface)
+            .and_then(|s| s.get("fill").or(Some(s)))
+            .and_then(fill_color)
+            .map_or(plain_fill, |c| c.over(1.0, page));
+        let asked = side
+            .pointer(&format!("/controls/{words}"))
+            .and_then(Value::as_str)
+            .and_then(Color::parse)
+            .unwrap_or(plain_words);
+        let toward = if contrast(Color::WHITE, fill) >= contrast(Color::BLACK, fill) {
+            Color::WHITE
+        } else {
+            Color::BLACK
+        };
+        out.insert(
+            token.into(),
+            json!(readable(asked, toward, TEXT_CONTRAST, &[fill]).hex()),
+        );
+    }
     // The room a skin's card surface leaves round a video card.
     let card_padding = side
         .pointer("/cards/video")
@@ -702,6 +754,10 @@ mod tests {
             "topbar",
             "veil",
             "card-padding",
+            "button-foreground",
+            "primary-button-foreground",
+            "chip-foreground",
+            "chip-selected-foreground",
         ];
         for entry in std::fs::read_dir(repository().join("skins")).expect("skins folder") {
             let file = entry.expect("entry").path().join("skin.jsonc");

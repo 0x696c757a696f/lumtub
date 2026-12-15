@@ -1,7 +1,8 @@
-import { type JSX, Text, View } from "nsh";
+import { type JSX, signal, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { Icon, type IconTone } from "./Icon";
 import { Spinner } from "./Spinner";
+import { skinSurface } from "./Surface";
 import type { IconName } from "./icons";
 import { control, slopFor, space, type } from "./tokens";
 
@@ -34,6 +35,8 @@ export interface ButtonProps {
   width?: number;
   iconSize?: number;
   onPress?: () => void;
+  /** The skin surface it is drawn as, over its kind's (`chip`). */
+  part?: string;
 }
 
 const surface: Record<ButtonVariant, string> = {
@@ -50,10 +53,24 @@ const ink: Record<ButtonVariant, { text: string; icon: IconTone }> = {
   video: { text: "text-white", icon: "on-video" },
 };
 
+/** The words' colour on each skin surface a button is drawn as. */
+const SKIN_INK: Record<string, { text: string; icon: IconTone }> = {
+  button: { text: "text-button-foreground", icon: "button-foreground" },
+  primaryButton: { text: "text-primary-button-foreground", icon: "primary-button-foreground" },
+  chip: { text: "text-chip-foreground", icon: "chip-foreground" },
+  chipSelected: { text: "text-chip-selected-foreground", icon: "chip-selected-foreground" },
+};
+
 /** The app's button: the platform's button (focus, keys, screen readers)
  * drawn in the skin's colours. */
 export function Button(props: ButtonProps) {
   const variant = () => props.variant ?? "secondary";
+  const hovered = signal(false);
+  /** The skin's button surface (`controls.button`, `primaryButton`) over
+   * the theme's colours, for the raised kinds. */
+  const part = () => props.part ?? (variant() === "primary" ? "primaryButton" : variant() === "secondary" ? "button" : "");
+  const look = skinSurface(() => (part() && hovered() ? `${part()}:hover` : part()));
+  const words = () => SKIN_INK[part()] ?? ink[variant()];
   const height = () => control[props.size ?? "md"];
   const iconSize = () => props.iconSize ?? (props.size === "sm" ? 16 : 18);
   return (
@@ -65,6 +82,9 @@ export function Button(props: ButtonProps) {
       busy={props.busy}
       hitSlop={slopFor(height())}
       onPress={props.onPress}
+      onLayout={(e) => look.measure(e.bounds.size.width, e.bounds.size.height)}
+      onMouseEnter={() => hovered.set(true)}
+      onMouseLeave={() => hovered.set(false)}
       class={`${surface[variant()]} rounded-(--radius) transition-colors motion-reduce:transition-none disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring`}
       style={{
         height: height(),
@@ -74,16 +94,18 @@ export function Button(props: ButtonProps) {
         alignItems: "center",
         justifyContent: "center",
         gap: space.sm,
+        ...look.style(),
       }}
     >
+      {look.layer()}
       <If when={props.busy}>
         <Spinner size={iconSize()} onPrimary={variant() === "primary"} />
       </If>
       <If when={!props.busy && props.icon}>
-        {(name) => <Icon name={name() as IconName} size={iconSize()} fill={props.fill} tone={props.active && variant() === "video" ? "primary" : ink[variant()].icon} />}
+        {(name) => <Icon name={name() as IconName} size={iconSize()} fill={props.fill} tone={props.active && variant() === "video" ? "primary" : words().icon} />}
       </If>
       <If when={!props.iconOnly}>
-        <Text class={ink[variant()].text} style={{ fontSize: type.body, fontWeight: "600", numberOfLines: 1 }}>
+        <Text class={words().text} style={{ fontSize: type.body, fontWeight: "600", numberOfLines: 1 }}>
           {props.label}
         </Text>
       </If>

@@ -139,6 +139,30 @@ test("encrypted DNS, certificate authorities and post-quantum choices are kept",
   expect(kept.postQuantum).toBe("require");
 });
 
+test("frame interpolation, video sync, volume boost and buffering are kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Picture]");
+  await app.press("role:switch[Frame interpolation]");
+  await app.press("role:combobox[Video sync]");
+  await app.waitFor("role:option[Resample audio to display refresh rate]");
+  await app.press("role:option[Resample audio to display refresh rate]");
+  await app.press("role:tab[Sound]");
+  await app.press("role:combobox[Max volume]");
+  await app.waitFor("role:option[150%]");
+  await app.press("role:option[150%]");
+  await app.press("role:tab[Network]");
+  await app.press("role:combobox[Buffer size]");
+  await app.waitFor("role:option[200 MB]");
+  await app.press("role:option[200 MB]");
+  await app.waitFor("text:Current: 200 MB, memory limit for read-ahead");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.interpolation).toBe(true);
+  expect(kept.videoSync).toBe("display-tempo");
+  expect(kept.volumeMax).toBe(150);
+  expect(kept.cacheMemoryMb).toBe(200);
+});
+
 test("picture, sound and download settings are chosen and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

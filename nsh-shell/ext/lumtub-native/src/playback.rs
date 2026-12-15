@@ -1,6 +1,7 @@
 //! The picture and sound settings libmpv starts with, as the Flutter app's
 //! (lib/player_settings.dart, lib/player_option_applicator.dart): the
-//! hardware decoder, scaling, debanding and volume normalization. They take effect on the next
+//! hardware decoder, scaling, debanding, frame interpolation, video sync,
+//! volume normalization and boost, and how far ahead it reads. They take effect on the next
 //! video.
 
 use nsh_core::prelude::*;
@@ -67,9 +68,32 @@ pub(crate) const DECODERS: &[&str] = &[
     "cuda-copy",
 ];
 
+/// mpv's `--video-sync` modes (`VideoSync`), the default first.
+pub(crate) const SYNCS: [&str; 9] = [
+    "audio",
+    "display-resample",
+    "display-resample-vdrop",
+    "display-resample-desync",
+    "display-tempo",
+    "display-vdrop",
+    "display-adrop",
+    "display-desync",
+    "desync",
+];
+/// The loudest volume offered, in percent (`_volumeMaxes`).
+pub(crate) const VOLUME_MAXES: [u32; 4] = [100, 130, 150, 200];
+/// How far ahead mpv may read: seconds, and MiB of memory.
+const CACHE_SECONDS: std::ops::RangeInclusive<u32> = 1..=600;
+const CACHE_MIB: std::ops::RangeInclusive<u32> = 16..=1024;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Settings {
     pub(crate) hwdec: &'static str,
+    pub(crate) interpolation: bool,
+    pub(crate) sync: &'static str,
+    pub(crate) volume_max: u32,
+    pub(crate) cache_seconds: u32,
+    pub(crate) cache_mib: u32,
     pub(crate) scale: &'static str,
     pub(crate) deband: bool,
     pub(crate) filter: &'static str,
@@ -79,6 +103,11 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             hwdec: DECODERS[1],
+            interpolation: false,
+            sync: SYNCS[0],
+            volume_max: VOLUME_MAXES[0],
+            cache_seconds: 60,
+            cache_mib: 100,
             scale: SCALES[0],
             deband: false,
             filter: FILTERS[0],
@@ -88,23 +117,66 @@ impl Default for Settings {
 
 impl Settings {
     /// The settings named, or none when one is not offered.
+    #[cfg(test)]
     fn of(hwdec: &str, scale: &str, deband: bool, filter: &str) -> Option<Self> {
+        Self::default().with_main(hwdec, scale, deband, filter)
+    }
+
+    /// These settings with decoder [hwdec], [scale], [deband] and
+    /// normalization [filter]; none when one is not offered.
+    fn with_main(self, hwdec: &str, scale: &str, deband: bool, filter: &str) -> Option<Self> {
         Some(Self {
             hwdec: DECODERS.iter().copied().find(|d| *d == hwdec)?,
             scale: SCALES.into_iter().find(|s| *s == scale)?,
             deband,
             filter: FILTERS.into_iter().find(|f| *f == filter)?,
+            ..self
+        })
+    }
+
+    /// These settings with [interpolation], video [sync], the loudest
+    /// volume [volume_max] and reading [cache_seconds] and [cache_mib]
+    /// ahead; none when one is not offered.
+    fn with_more(
+        self,
+        interpolation: bool,
+        sync: &str,
+        volume_max: u32,
+        cache_seconds: u32,
+        cache_mib: u32,
+    ) -> Option<Self> {
+        Some(Self {
+            interpolation,
+            sync: SYNCS.into_iter().find(|s| *s == sync)?,
+            volume_max: VOLUME_MAXES.into_iter().find(|v| *v == volume_max)?,
+            cache_seconds: Some(cache_seconds).filter(|s| CACHE_SECONDS.contains(s))?,
+            cache_mib: Some(cache_mib).filter(|m| CACHE_MIB.contains(m))?,
+            ..self
         })
     }
 
     /// The mpv options for them.
     #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
-    pub(crate) fn options(&self) -> [(&'static str, &'static str); 4] {
-        [
-            ("hwdec", self.hwdec),
-            ("scale", self.scale),
-            ("deband", if self.deband { "yes" } else { "no" }),
-            ("af", self.filter),
+    pub(crate) fn options(&self) -> Vec<(&'static str, String)> {
+        // Interpolation works only when video is timed to the display.
+        let sync = if self.interpolation && self.sync == SYNCS[0] {
+            SYNCS[1]
+        } else {
+            self.sync
+        };
+        vec![
+            ("hwdec", self.hwdec.into()),
+            ("scale", self.scale.into()),
+            ("deband", if self.deband { "yes" } else { "no" }.into()),
+            ("af", self.filter.into()),
+            (
+                "interpolation",
+                if self.interpolation { "yes" } else { "no" }.into(),
+            ),
+            ("video-sync", sync.into()),
+            ("volume-max", self.volume_max.to_string()),
+            ("cache-secs", self.cache_seconds.to_string()),
+            ("demuxer-max-bytes", format!("{}MiB", self.cache_mib)),
         ]
     }
 
@@ -113,7 +185,7 @@ impl Settings {
     /// (lib/app/picture_health.dart).
     #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
     pub(crate) fn lightenable(&self) -> bool {
-        self.scale == SCALES[0] && !self.deband
+        self.scale == SCALES[0] && !self.deband && !self.interpolation
     }
 }
 
@@ -138,10 +210,40 @@ impl Playback {
     /// from the next video on; false, and nothing changed, when one is not
     /// offered.
     pub fn set(hwdec: String, scale: String, deband: bool, filter: String) -> bool {
-        let Some(settings) = Settings::of(&hwdec, &scale, deband, &filter) else {
+        let mut kept = kept().write().expect("lock poisoned by a panic");
+        let Some(settings) = kept.with_main(&hwdec, &scale, deband, &filter) else {
             return false;
         };
-        *kept().write().expect("lock poisoned by a panic") = settings;
+        *kept = settings;
+        true
+    }
+
+    /// Uses [interpolation], video [sync] (mpv's `--video-sync`), the
+    /// loudest volume [volume_max] in percent and reading [cache_seconds]
+    /// and [cache_mib] ahead from the next video on; false, and nothing
+    /// changed, when one is not offered.
+    pub fn set_more(
+        interpolation: bool,
+        sync: String,
+        volume_max: f64,
+        cache_seconds: f64,
+        cache_mib: f64,
+    ) -> bool {
+        let whole = |n: f64| {
+            (n.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&n)).then_some(n as u32)
+        };
+        let (Some(volume_max), Some(cache_seconds), Some(cache_mib)) =
+            (whole(volume_max), whole(cache_seconds), whole(cache_mib))
+        else {
+            return false;
+        };
+        let mut kept = kept().write().expect("lock poisoned by a panic");
+        let Some(settings) =
+            kept.with_more(interpolation, &sync, volume_max, cache_seconds, cache_mib)
+        else {
+            return false;
+        };
+        *kept = settings;
         true
     }
 }
@@ -165,6 +267,23 @@ mod tests {
         assert!(!sharper.lightenable());
         let deband = Settings::of("auto-safe", "spline36", true, "").expect("offered");
         assert!(!deband.lightenable());
-        assert_eq!(deband.options()[2], ("deband", "yes"));
+        assert_eq!(deband.options()[2], ("deband", "yes".to_string()));
+    }
+
+    #[test]
+    fn interpolation_times_video_to_the_display() {
+        let smooth = Settings::default()
+            .with_more(true, "audio", 150, 30, 64)
+            .expect("offered");
+        assert!(!smooth.lightenable());
+        let options = smooth.options();
+        assert!(options.contains(&("video-sync", "display-resample".to_string())));
+        assert!(options.contains(&("volume-max", "150".to_string())));
+        assert!(options.contains(&("demuxer-max-bytes", "64MiB".to_string())));
+        let default = Settings::default();
+        assert!(default.with_more(false, "vsync", 100, 60, 100).is_none());
+        assert!(default.with_more(false, "audio", 120, 60, 100).is_none());
+        assert!(default.with_more(false, "audio", 100, 0, 100).is_none());
+        assert!(default.with_more(false, "audio", 100, 60, 4096).is_none());
     }
 }

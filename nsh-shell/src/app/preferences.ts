@@ -115,6 +115,24 @@ export const QUANTUM = [
   { id: "require", name: "Require" },
 ] as const;
 
+/** mpv's `--video-sync` modes (`VideoSync`), the default first. */
+export const SYNCS = [
+  { id: "audio", name: "Sync to audio (default)" },
+  { id: "display-resample", name: "Resample to display refresh rate (smoother)" },
+  { id: "display-resample-vdrop", name: "Resample, drop frames if needed" },
+  { id: "display-resample-desync", name: "Resample, don't sync audio" },
+  { id: "display-tempo", name: "Resample audio to display refresh rate" },
+  { id: "display-vdrop", name: "Sync to display, drop or repeat video frames" },
+  { id: "display-adrop", name: "Sync to display, drop or repeat audio" },
+  { id: "display-desync", name: "Sync to display, don't sync audio" },
+  { id: "desync", name: "Don't sync (debug only)" },
+] as const;
+/** The loudest volume offered, in percent (`_volumeMaxes`). */
+export const VOLUME_MAXES = [100, 130, 150, 200];
+/** How far ahead the player reads: MiB of memory, and seconds. */
+export const CACHE_SIZES = [32, 64, 100, 150, 200, 300, 500];
+export const CACHE_TIMES = [10, 30, 60, 120, 300, 600];
+
 export const defaultSpeed = signal(1);
 export const defaultQuality = signal(0);
 /** Subtitles turned on when a video starts. */
@@ -133,6 +151,11 @@ export const audioQuality = signal<string>("best");
 export const hdr = signal<string>("auto");
 /** mpv's `--hwdec`: "no" for software decoding. */
 export const hwdec = signal("auto-safe");
+export const interpolation = signal(false);
+export const videoSync = signal<string>("audio");
+export const volumeMax = signal(100);
+export const cacheSeconds = signal(60);
+export const cacheMemoryMb = signal(100);
 export const scale = signal<string>(SCALES[0]);
 export const deband = signal(false);
 export const normalization = signal<string>(NORMALIZATIONS[0]);
@@ -202,6 +225,11 @@ interface Kept {
   audioQuality?: string;
   hdr?: string;
   hwdec?: string;
+  interpolation?: boolean;
+  videoSync?: string;
+  volumeMax?: number;
+  cacheSeconds?: number;
+  cacheMemoryMb?: number;
   scale?: string;
   deband?: boolean;
   audioFilter?: string;
@@ -240,6 +268,11 @@ function save(): void {
     audioQuality: audioQuality(),
     hdr: hdr(),
     hwdec: hwdec(),
+    interpolation: interpolation(),
+    videoSync: videoSync(),
+    volumeMax: volumeMax(),
+    cacheSeconds: cacheSeconds(),
+    cacheMemoryMb: cacheMemoryMb(),
     scale: scale(),
     deband: deband(),
     audioFilter: normalization(),
@@ -289,6 +322,11 @@ export async function startPreferences(): Promise<void> {
   if (ids(AUDIO_QUALITIES).includes(kept.audioQuality ?? "")) audioQuality.set(kept.audioQuality!);
   if (ids(HDR_CHOICES).includes(kept.hdr ?? "")) hdr.set(kept.hdr!);
   if (ids(DECODERS).includes(kept.hwdec ?? "")) hwdec.set(kept.hwdec!);
+  if (typeof kept.interpolation === "boolean") interpolation.set(kept.interpolation);
+  if (ids(SYNCS).includes(kept.videoSync ?? "")) videoSync.set(kept.videoSync!);
+  if (VOLUME_MAXES.includes(kept.volumeMax ?? -1)) volumeMax.set(kept.volumeMax!);
+  if (CACHE_TIMES.includes(kept.cacheSeconds ?? -1)) cacheSeconds.set(kept.cacheSeconds!);
+  if (CACHE_SIZES.includes(kept.cacheMemoryMb ?? -1)) cacheMemoryMb.set(kept.cacheMemoryMb!);
   if ((SCALES as readonly string[]).includes(kept.scale ?? "")) scale.set(kept.scale!);
   if (typeof kept.deband === "boolean") deband.set(kept.deband);
   if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? "-")) normalization.set(kept.audioFilter!);
@@ -315,6 +353,7 @@ export async function startPreferences(): Promise<void> {
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(hwdec(), scale(), deband(), normalization());
   Formats.set(strategy(), disabledCodecs(), audioQuality(), hdr());
+  Playback.setMore(interpolation(), videoSync(), volumeMax(), cacheSeconds(), cacheMemoryMb());
 }
 
 /** Whether [value] is a whole number from [min] to [max]. */
@@ -367,6 +406,25 @@ export function usePlayback(change: { hwdec?: string; scale?: string; deband?: b
   scale.set(next.scale);
   deband.set(next.deband);
   normalization.set(next.normalization);
+  save();
+}
+
+/** Uses frame interpolation, video sync, the volume boost and how far
+ * ahead the player reads from the next video on. */
+export function usePlaybackMore(change: { interpolation?: boolean; sync?: string; volumeMax?: number; cacheSeconds?: number; cacheMemoryMb?: number }): void {
+  const next = {
+    interpolation: change.interpolation ?? interpolation(),
+    sync: change.sync ?? videoSync(),
+    volumeMax: change.volumeMax ?? volumeMax(),
+    cacheSeconds: change.cacheSeconds ?? cacheSeconds(),
+    cacheMemoryMb: change.cacheMemoryMb ?? cacheMemoryMb(),
+  };
+  if (!Playback.setMore(next.interpolation, next.sync, next.volumeMax, next.cacheSeconds, next.cacheMemoryMb)) return;
+  interpolation.set(next.interpolation);
+  videoSync.set(next.sync);
+  volumeMax.set(next.volumeMax);
+  cacheSeconds.set(next.cacheSeconds);
+  cacheMemoryMb.set(next.cacheMemoryMb);
   save();
 }
 

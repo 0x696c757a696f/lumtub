@@ -21,6 +21,7 @@ import {
   sponsorCategories,
   subtitleLanguage,
   subtitlesOn,
+  volumeMax,
   volumeStep,
 } from "../app/preferences";
 import { flush, record, resumeAt } from "../app/progress";
@@ -268,7 +269,7 @@ function Playing(props: {
       k: key(() => (toggle(), showBars())),
       left: key(() => (seek(position() - seekSeconds()), showBars())),
       right: key(() => (seek(position() + seekSeconds()), showBars())),
-      up: key(() => (setVolume(Math.min(100, volume() + volumeStep())), showBars())),
+      up: key(() => (setVolume(Math.min(volumeMax(), volume() + volumeStep())), showBars())),
       down: key(() => (setVolume(Math.max(0, volume() - volumeStep())), showBars())),
       m: key(() => setMuted(!muted())),
       c: key(() => (toggleSubtitles(), showBars())),
@@ -479,18 +480,18 @@ function Playing(props: {
 function VolumeSlider(props: { value: number; onChange: (value: number) => void }) {
   return (
     <View style={{ width: 84, height: 20, justifyContent: "center" }}>
-      <SliderOnVideo label={tr("Player volume")} value={props.value} onChange={props.onChange} />
+      <SliderOnVideo label={tr("Player volume")} value={props.value} max={volumeMax()} onChange={props.onChange} />
     </View>
   );
 }
 
-function SliderOnVideo(props: { label: string; value: number; onChange: (value: number) => void }) {
+function SliderOnVideo(props: { label: string; value: number; max?: number; onChange: (value: number) => void }) {
   return (
     <Slider
       accessibilityLabel={props.label}
       value={props.value}
       min={0}
-      max={100}
+      max={props.max ?? 100}
       step={1}
       onChange={(e) => props.onChange(Array.isArray(e.value) ? e.value[0] : e.value)}
       style={{ height: 20 }}

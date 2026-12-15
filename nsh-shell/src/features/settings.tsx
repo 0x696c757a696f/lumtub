@@ -7,6 +7,16 @@ import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
+  CACHE_SIZES,
+  CACHE_TIMES,
+  cacheMemoryMb,
+  cacheSeconds,
+  interpolation,
+  SYNCS,
+  usePlaybackMore,
+  videoSync,
+  VOLUME_MAXES,
+  volumeMax,
   certificateRoots,
   DNS_SERVERS,
   dnsServer,
@@ -327,6 +337,8 @@ const SEEKS = Array.from({ length: 30 }, (_, i) => i + 1);
 const VOLUME_STEPS = Array.from({ length: 20 }, (_, i) => i + 1);
 /** The startup volumes offered, in steps of 5 as the Flutter app's slider. */
 const VOLUMES = Array.from({ length: 21 }, (_, i) => i * 5);
+/** A loudest volume as the Flutter app names it (`_volumeMaxes`). */
+const volumeLabel = (percent: number) => (percent === 100 ? tr("100% (no boost)") : `${percent}%`);
 /** How many videos may download at a time (`maxConcurrentLimit`). */
 const CONCURRENT = [1, 2, 3, 4, 5];
 /** What the last import of a follow list came to. */
@@ -389,6 +401,15 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Max volume"),
+          words: tr("Volume boost"),
+          row: () => (
+            <SettingRow icon="speakerHigh" title={tr("Max volume")} subtitle={tr("Current: {0}. Above 100% boosts quiet videos", volumeLabel(volumeMax()))}>
+              <Picker label={tr("Max volume")} searchLabel={tr("Search")} icon="speakerHigh" items={VOLUME_MAXES.map((v) => ({ value: String(v), title: volumeLabel(v) }))} value={String(volumeMax())} onChange={(v) => usePlaybackMore({ volumeMax: Number(v) })} />
+            </SettingRow>
+          ),
+        },
+        {
           title: tr("Volume normalization"),
           words: tr("loudnorm dynaudnorm af loudness"),
           row: () => (
@@ -423,6 +444,32 @@ function entries(id: string): Entry[] {
           words: "deband",
           row: () => (
             <SwitchRow icon="gradient" title={tr("Debanding")} subtitle={tr("Reduces banding in gradients; slightly increases GPU load")} checked={deband()} onChange={(on) => usePlayback({ deband: on })} />
+          ),
+        },
+        {
+          title: tr("Frame interpolation"),
+          words: "interpolation",
+          row: () => (
+            <SwitchRow
+              icon="spiral"
+              title={tr("Frame interpolation")}
+              subtitle={tr("Makes motion smoother but increases GPU load. Takes effect on the next video. It needs video sync to the display, so with video sync set to audio it uses display-resample.")}
+              checked={interpolation()}
+              onChange={(on) => usePlaybackMore({ interpolation: on })}
+            />
+          ),
+        },
+        {
+          title: tr("Video sync"),
+          words: "video-sync display-resample",
+          row: () => (
+            <SettingRow
+              icon="timer"
+              title={tr("Video sync")}
+              subtitle={tr("Current: {0}, {1} (this is mpv's --video-sync)", videoSync(), tr(SYNCS.find((v) => v.id === videoSync())?.name ?? ""))}
+            >
+              <Picker label={tr("Video sync")} searchLabel={tr("Search")} icon="timer" items={SYNCS.map((v) => ({ value: v.id, title: tr(v.name) }))} value={videoSync()} onChange={(v) => usePlaybackMore({ sync: v })} />
+            </SettingRow>
           ),
         },
       ];
@@ -782,6 +829,24 @@ function entries(id: string): Entry[] {
           title: tr("Network proxy"),
           words: tr("proxy Clash v2rayN system proxy http-proxy"),
           row: () => <ProxyRow />,
+        },
+        {
+          title: tr("Buffer size"),
+          words: tr("Memory limit"),
+          row: () => (
+            <SettingRow icon="database" title={tr("Buffer size")} subtitle={tr("Current: {0} MB, memory limit for read-ahead", cacheMemoryMb())}>
+              <Picker label={tr("Buffer size")} searchLabel={tr("Search")} icon="database" items={CACHE_SIZES.map((m) => ({ value: String(m), title: `${m} MB` }))} value={String(cacheMemoryMb())} onChange={(v) => usePlaybackMore({ cacheMemoryMb: Number(v) })} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Buffer duration"),
+          words: tr("Read-ahead time"),
+          row: () => (
+            <SettingRow icon="timer" title={tr("Buffer duration")} subtitle={tr("Current: {0} seconds, the maximum video to read ahead", cacheSeconds())}>
+              <Picker label={tr("Buffer duration")} searchLabel={tr("Search")} icon="timer" items={CACHE_TIMES.map((t) => ({ value: String(t), title: `${t}${tr(" s")}` }))} value={String(cacheSeconds())} onChange={(v) => usePlaybackMore({ cacheSeconds: Number(v) })} />
+            </SettingRow>
+          ),
         },
         {
           title: tr("Encrypted DNS"),

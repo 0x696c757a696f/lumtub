@@ -154,11 +154,16 @@ pub(crate) fn start(
     let mpv = Mpv::new()?;
     let measured = crate::bench::mpv_options();
     let chosen = crate::playback::settings();
+    let chosen_options = chosen.options();
     let options = video
         .iter()
         .map(|(name, value)| (*name, value.as_str()))
         .chain(OPTIONS)
-        .chain(chosen.options())
+        .chain(
+            chosen_options
+                .iter()
+                .map(|(name, value)| (*name, value.as_str())),
+        )
         .chain(
             measured
                 .iter()
@@ -318,9 +323,10 @@ impl Running {
                 }
             }
             "volume" => {
+                let loudest = f64::from(crate::playback::settings().volume_max);
                 if let Some(value) = number("value") {
                     self.mpv
-                        .set_property("volume", &format!("{:.0}", value.clamp(0.0, 100.0)));
+                        .set_property("volume", &format!("{:.0}", value.clamp(0.0, loudest)));
                 }
             }
             "mute" => {

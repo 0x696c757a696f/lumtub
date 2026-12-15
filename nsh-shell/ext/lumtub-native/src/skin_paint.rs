@@ -2,8 +2,8 @@
 //! menus) as the Flutter app paints them (lib/ui/skin_paint.dart): the fill
 //! layers (colours, linear and radial gradients, patterns, grain) as one
 //! SVG at the size of the box, which NSH rasterizes once per size, and the
-//! edges and shadows as styles. Gloss is drawn; bevels, glows and pictures
-//! are not yet.
+//! edges, shadows and glows as styles. Gloss and bevels are drawn too;
+//! pictures and scenes are not yet.
 
 use std::fmt::Write as _;
 
@@ -375,12 +375,51 @@ pub(crate) fn svg(
             height * 0.5 - 1.0
         );
     }
+    if let Some(bevel) = surface.get("bevel") {
+        drawn_bevel(&mut body, bevel, width, height, warmth);
+    }
     if body.is_empty() {
         return None;
     }
     Some(format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"><defs>{defs}</defs>{body}</svg>"#
     ))
+}
+
+/// A bevel's lit and shaded edges (`_paintBevel`): the outer pair, then
+/// the inner pair one width in; swapped when the bevel is sunken.
+fn drawn_bevel(body: &mut String, bevel: &Value, width: f64, height: f64, warmth: f64) {
+    let color = |key: &str| {
+        bevel
+            .get(key)
+            .and_then(Value::as_str)
+            .and_then(Color::parse)
+    };
+    let (Some(light), Some(dark)) = (color("light"), color("dark")) else {
+        return;
+    };
+    let w = num(bevel.get("width")).unwrap_or(1.0).clamp(0.5, 16.0);
+    let sunk = bevel.get("sunken") == Some(&Value::Bool(true));
+    let mut edge = |inset: f64, lit: Color, shade: Color| {
+        let (lit, shade) = if sunk { (shade, lit) } else { (lit, shade) };
+        let (x, y, wide, high) = (inset, inset, width - inset * 2.0, height - inset * 2.0);
+        for (color, (rx, ry, rw, rh)) in [
+            (lit, (x, y, wide, w)),
+            (lit, (x, y, w, high)),
+            (shade, (x, y + high - w, wide, w)),
+            (shade, (x + wide - w, y, w, high)),
+        ] {
+            let (hex, alpha) = paint(color, warmth);
+            let _ = write!(
+                body,
+                r#"<rect x="{rx}" y="{ry}" width="{rw}" height="{rh}" fill="{hex}" fill-opacity="{alpha}"/>"#
+            );
+        }
+    };
+    edge(0.0, light, dark);
+    if let (Some(inner_light), Some(inner_dark)) = (color("innerLight"), color("innerDark")) {
+        edge(w, inner_light, inner_dark);
+    }
 }
 
 /// A coordinate to a hundredth of a point.
@@ -411,30 +450,35 @@ pub(crate) struct Edges {
 
 pub(crate) fn edges(surface: &Map<String, Value>, warmth: f64) -> Edges {
     let css = |c: Color| warm_color(c, warmth).hex();
-    let shadow = surface
-        .get("shadow")
-        .and_then(Value::as_array)
-        .map(|list| {
-            list.iter()
-                .filter_map(|s| {
-                    let color = s
-                        .get("color")
-                        .and_then(Value::as_str)
-                        .and_then(Color::parse)
-                        .or_else(|| Color::parse("#00000040"))?;
-                    Some(format!(
-                        "{}px {}px {}px {}px {}",
-                        num(s.get("x")).unwrap_or(0.0),
-                        num(s.get("y")).unwrap_or(0.0),
-                        num(s.get("blur")).unwrap_or(0.0).clamp(0.0, 100.0),
-                        num(s.get("spread")).unwrap_or(0.0).clamp(-100.0, 100.0),
-                        css(color)
-                    ))
-                })
-                .collect::<Vec<_>>()
-                .join(", ")
+    let shadows = surface.get("shadow").and_then(Value::as_array);
+    let shadow = shadows
+        .into_iter()
+        .flatten()
+        .filter_map(|s| {
+            let color = s
+                .get("color")
+                .and_then(Value::as_str)
+                .and_then(Color::parse)
+                .or_else(|| Color::parse("#00000040"))?;
+            Some(format!(
+                "{}px {}px {}px {}px {}",
+                num(s.get("x")).unwrap_or(0.0),
+                num(s.get("y")).unwrap_or(0.0),
+                num(s.get("blur")).unwrap_or(0.0).clamp(0.0, 100.0),
+                num(s.get("spread")).unwrap_or(0.0).clamp(-100.0, 100.0),
+                css(color)
+            ))
         })
-        .unwrap_or_default();
+        // A glow: a soft ring of its colour round the box.
+        .chain(
+            surface
+                .get("glow")
+                .and_then(Value::as_str)
+                .and_then(Color::parse)
+                .map(|glow| format!("0px 0px 10px 1px {}", css(glow))),
+        )
+        .collect::<Vec<_>>()
+        .join(", ");
     let (border, border_width, sides) = match surface.get("border") {
         Some(Value::String(c)) => (Color::parse(c).map(css), 1.0, vec![]),
         Some(Value::Object(b)) => (

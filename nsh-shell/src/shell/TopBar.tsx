@@ -1,7 +1,7 @@
 import { signal, Text, View, type ViewRef } from "nsh";
 import { Input, Popover } from "nsh/base";
 import { navigate, page } from "../app/nav";
-import { Button, Icon, space, type } from "../ui";
+import { Button, Icon, space, Surface, type } from "../ui";
 import { Button as BaseButton } from "nsh/base";
 import { tr } from "../app/l10n";
 import { incognito } from "../app/preferences";
@@ -55,9 +55,10 @@ export function TopBar() {
   }
 
   return (
-      <View
+      <Surface
+        part="topBar"
         class="bg-topbar"
-        onLayout={(e) => width.set(e.bounds.size.width)}
+        onWidth={(w) => width.set(w)}
         style={{ height: TOP_BAR_HEIGHT, flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, gap: width() >= WIDE ? space.lg : space.sm }}
       >
         <BaseButton
@@ -140,6 +141,6 @@ export function TopBar() {
           <Button label={tr("Settings")} icon="gear" iconOnly variant={page().name === "settings" ? "secondary" : "ghost"} onPress={() => navigate({ name: "settings" })} />
           <Button label={tr("Account")} icon="userCircle" iconOnly variant="ghost" />
         </View>
-      </View>
+      </Surface>
   );
 }

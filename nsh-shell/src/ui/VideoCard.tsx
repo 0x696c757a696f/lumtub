@@ -1,8 +1,9 @@
-import { Image, Text, View } from "nsh";
+import { Image, Text, token, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
+import { Surface } from "./Surface";
 import { space } from "./tokens";
 import { WithVideoMenu } from "./VideoMenu";
 import { WatchedBar } from "./WatchedBar";
@@ -73,16 +74,19 @@ export function VideoCard(props: {
         : tr("Playlist")
       : [props.video.channel, audience(props.video)].filter((part) => part).join(" · ");
   const badge = () => (props.video.live ? tr("Live now") : props.video.length);
+  /** The skin's card surface round the card leaves this much room. */
+  const pad = () => token("card-padding");
+  const inner = () => props.width - pad() * 2;
   return (
     <WithVideoMenu video={props.video} width={props.width} disabled={playlist()}>
-    <View class="group" style={{ width: props.width }}>
+    <Surface part="card" hover class="group rounded-(--radius-lg)" style={{ width: props.width, padding: pad() }}>
     <BaseButton
       accessibilityLabel={[titleFor(props.video), why()?.text ?? "", playlist() ? tr("Playlist") : "", props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
       onPress={() => props.onOpen(props.video)}
       class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
-      style={{ width: props.width, gap: space.sm, paddingBottom: space.sm }}
+      style={{ width: inner(), gap: space.sm, paddingBottom: pad() > 0 ? 0 : space.sm }}
     >
-      <View class="bg-muted rounded-(--radius-thumbnail)" style={{ width: props.width, height: (props.width * 9) / 16, overflow: "hidden" }}>
+      <View class="bg-muted rounded-(--radius-thumbnail)" style={{ width: inner(), height: (inner() * 9) / 16, overflow: "hidden" }}>
         <Image
           src={thumbnailFor(props.video)}
           accessible={false}
@@ -138,7 +142,7 @@ export function VideoCard(props: {
         </View>
       )}
     </If>
-    </View>
+    </Surface>
     </WithVideoMenu>
   );
 }

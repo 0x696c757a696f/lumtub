@@ -33,6 +33,7 @@ mod rendering;
 mod search;
 mod shortcuts;
 mod silence;
+mod skin_paint;
 mod skin_theme;
 mod skins;
 #[cfg(windows)]

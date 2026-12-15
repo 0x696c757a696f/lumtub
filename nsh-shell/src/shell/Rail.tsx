@@ -1,7 +1,7 @@
 import { Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { navigate, page, sectionOf, type Section } from "../app/nav";
-import { Icon, type IconName, space } from "../ui";
+import { Icon, type IconName, space, Surface } from "../ui";
 import { tr } from "../app/l10n";
 import { railIconsOnly } from "../app/looks";
 
@@ -22,6 +22,7 @@ const NARROW_RAIL_WIDTH = 72;
 /** The navigation rail at the window's left. */
 export function Rail() {
   return (
+    <Surface part="sideBar" style={{ flex: 1 }}>
     <View role="tablist" style={{ width: railIconsOnly() ? NARROW_RAIL_WIDTH : RAIL_WIDTH, paddingTop: space.md, gap: space.sm, alignItems: "center" }}>
       <Each of={RAIL_ENTRIES}>
         {(entry) => {
@@ -52,5 +53,6 @@ export function Rail() {
         }}
       </Each>
     </View>
+    </Surface>
   );
 }

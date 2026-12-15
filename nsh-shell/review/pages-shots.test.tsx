@@ -90,3 +90,12 @@ test("pictures of the home page with For you", async () => {
   await app.wait(8000);
   await app.screenshot("shots/home-for-you.png");
 }, 60_000);
+
+test("pictures of the window bars and the skin's surfaces", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.wait(1500);
+  await app.screenshot("shots/chrome-home.png");
+  await app.press("text:File");
+  await app.wait(400);
+  await app.screenshot("shots/chrome-menu.png");
+});

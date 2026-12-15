@@ -3,7 +3,7 @@
 // Pages compose the ui layer (`src/ui`); colours come from the skins.
 
 import "./src/fonts";
-import { effect, keymap, mount, signal, untracked, View } from "nsh";
+import { effect, keymap, mount, signal, token, untracked, View } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { MenuSeparator } from "nsh/base";
 import { Bench, type VideoSummary } from "lumtub-native";
@@ -38,7 +38,7 @@ import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./s
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
 import { BlockItem } from "./src/features/filters";
-import { Dark } from "./src/ui";
+import { Dark, Surface } from "./src/ui";
 import { bindShortcuts, recordingKey } from "./src/app/shortcuts";
 import { videoMenu } from "./src/ui";
 
@@ -136,6 +136,8 @@ function App() {
     const current = page();
     return current.name === "youtubePlaylist" ? current.playlist : undefined;
   };
+  /** The page colour over the skin's backdrop under the pages. */
+  const veiled = () => `${token("background").slice(0, 7)}${Math.round(token("veil") * 255).toString(16).padStart(2, "0")}`;
   const settingsGroup = () => {
     const current = page();
     return current.name === "settings" ? current.category : undefined;
@@ -146,7 +148,8 @@ function App() {
   };
 
   return (
-    <View class="bg-background" style={{ flex: 1 }} {...menuBarKeys}>
+    <View style={{ flex: 1 }} {...menuBarKeys}>
+      <Surface part="window" class="bg-background" style={{ flex: 1 }}>
       <If when={!filling()}>
         <View>
           <WindowBars />
@@ -165,7 +168,7 @@ function App() {
             </If>
           </View>
         </If>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: veiled() }}>
           <If when={is("home")}>
             <HomePage onOpen={open} />
           </If>
@@ -211,6 +214,7 @@ function App() {
           </If>
         </View>
       </If>
+      </Surface>
     </View>
   );
 }

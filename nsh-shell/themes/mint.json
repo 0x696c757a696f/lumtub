@@ -41,7 +41,9 @@
       "menubar-height": 26.0,
       "titlebar-center": 0,
       "titlebar-buttons-left": 0,
-      "menubar-top": 0
+      "menubar-top": 0,
+      "card-padding": 8.0,
+      "veil": 0.25
     },
     "dark": {
       "background": "#0b1311",
@@ -79,7 +81,9 @@
       "menubar-height": 26.0,
       "titlebar-center": 0,
       "titlebar-buttons-left": 0,
-      "menubar-top": 0
+      "menubar-top": 0,
+      "card-padding": 8.0,
+      "veil": 0.25
     }
   }
 }

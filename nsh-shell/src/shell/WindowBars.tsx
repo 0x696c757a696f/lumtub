@@ -6,7 +6,7 @@ import { hideMenuBar, hideTitleBar, showStatusBar, systemTitleBar } from "../app
 import { back, navigate, page, sectionOf, type Page } from "../app/nav";
 import { incognito } from "../app/preferences";
 import { actionOf, keysOf } from "../app/shortcuts";
-import { Icon, MENU_ITEM, MENU_POPUP, space, type } from "../ui";
+import { Icon, MENU_ITEM, MENU_POPUP, space, Surface, type } from "../ui";
 import { RAIL_ENTRIES } from "./Rail";
 import { focusSearch } from "./TopBar";
 
@@ -183,7 +183,8 @@ export function WindowBars() {
   effect(() => win.set({ titleBar: ownTitle() ? { style: "hidden", height: height() } : { style: "default" } }));
 
   const title = () => (
-    <View
+    <Surface
+      part={merged() ? "menuBar" : "titleBar"}
       class="border-b border-titlebar-border bg-titlebar"
       style={{ flex: 1, height: titleBar().height || height(), flexDirection: "row", alignItems: "center", paddingLeft: titleBar().left + 6, paddingRight: titleBar().right + space.sm, gap: space.sm }}
     >
@@ -206,12 +207,12 @@ export function WindowBars() {
           <Icon name="listFill" size={16} tone="titlebar-foreground" />
         </BaseButton>
       </If>
-    </View>
+    </Surface>
   );
   const menuRow = () => (
-    <View class="bg-menubar border-b border-titlebar-border" style={{ height: token("menubar-height") }}>
+    <Surface part="menuBar" class="bg-menubar" style={{ height: token("menubar-height") }}>
       <MenuRow />
-    </View>
+    </Surface>
   );
 
   return (

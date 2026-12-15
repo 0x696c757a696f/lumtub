@@ -1,0 +1,540 @@
+//! A skin's surfaces (the window's backdrop, its bars, buttons, cards and
+//! menus) as the Flutter app paints them (lib/ui/skin_paint.dart): the fill
+//! layers (colours, linear and radial gradients, patterns, grain) as one
+//! SVG at the size of the box, which NSH rasterizes once per size, and the
+//! edges and shadows as styles. Gloss is drawn; bevels, glows and pictures
+//! are not yet.
+
+use std::fmt::Write as _;
+
+use serde_json::{Map, Value};
+
+use crate::skin_theme::Color;
+use crate::warm::warm_color;
+
+/// Where each part's surface is in a skin (`window.*`, `controls`, `cards`).
+fn surface_at<'a>(side: &'a Value, part: &str) -> Option<&'a Value> {
+    let path = match part {
+        "window" => "/window/background",
+        "titleBar" => "/window/titleBar/surface",
+        "menuBar" => "/window/menuBar/surface",
+        "menu" => "/window/menuBar/menu",
+        "topBar" => "/window/topBar",
+        "sideBar" => "/window/sideBar",
+        "statusBar" => "/window/statusBar",
+        "button" => "/controls/button",
+        "card" => "/cards/video",
+        _ => return None,
+    };
+    side.pointer(path).filter(|v| !v.is_null())
+}
+
+/// The surface of [part], or of `part:hover` with its hover look merged
+/// over it field by field (`SkinSurface.merge`): a fill, an edge or
+/// shadows the hover look has take the place of the surface's.
+pub(crate) fn surface(side: &Value, part: &str) -> Option<Map<String, Value>> {
+    let (name, hover) = match part.split_once(':') {
+        Some((name, "hover")) => (name, true),
+        Some(_) => return None,
+        None => (part, false),
+    };
+    let mut base = match surface_at(side, name)? {
+        Value::Object(map) if name != "window" => map.clone(),
+        fill => Map::from_iter([("fill".to_owned(), fill.clone())]),
+    };
+    if hover && let Some(Value::Object(over)) = base.get("hover").cloned() {
+        for (key, value) in over {
+            base.insert(key, value);
+        }
+    }
+    Some(base)
+}
+
+/// A colour of the skin under the warm light, as SVG wants it: the colour
+/// and its opacity apart.
+fn paint(color: Color, warmth: f64) -> (String, f64) {
+    let c = warm_color(color, warmth);
+    let opaque = Color { a: 1.0, ..c };
+    (opaque.hex(), (c.a * 1000.0).round() / 1000.0)
+}
+
+fn colors_of(value: Option<&Value>) -> Vec<Color> {
+    value
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .filter_map(|c| c.as_str().and_then(Color::parse))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn num(value: Option<&Value>) -> Option<f64> {
+    value.and_then(Value::as_f64).filter(|n| n.is_finite())
+}
+
+/// The `<stop>`s of a gradient: [stops] when the skin gives one per
+/// colour, else spread evenly.
+fn stops(out: &mut String, colors: &[Color], given: Option<&Value>, warmth: f64) {
+    let given: Vec<f64> = given
+        .and_then(Value::as_array)
+        .map(|s| s.iter().filter_map(Value::as_f64).collect())
+        .unwrap_or_default();
+    let last = (colors.len() - 1).max(1) as f64;
+    for (i, color) in colors.iter().enumerate() {
+        let at = if given.len() == colors.len() {
+            given[i].clamp(0.0, 1.0)
+        } else {
+            i as f64 / last
+        };
+        let (hex, alpha) = paint(*color, warmth);
+        let _ = write!(
+            out,
+            r#"<stop offset="{at}" stop-color="{hex}" stop-opacity="{alpha}"/>"#
+        );
+    }
+}
+
+/// The marks of one pattern tile [extent] wide (`_patternTile`), or of the
+/// whole box for patterns that do not repeat.
+fn marks(out: &mut String, kind: &str, step: f64, size: f64, extent: f64, fill: &str) {
+    let mut y = 0.0;
+    match kind {
+        "lines" | "scanlines" | "grid" => {
+            while y < extent {
+                let _ = write!(
+                    out,
+                    r#"<rect y="{y}" width="{extent}" height="{size}" {fill}/>"#
+                );
+                if kind == "grid" {
+                    let _ = write!(
+                        out,
+                        r#"<rect x="{y}" width="{size}" height="{extent}" {fill}/>"#
+                    );
+                }
+                y += step;
+            }
+        }
+        "dots" => {
+            let half = size / 2.0;
+            while y <= extent + 0.001 {
+                let mut x = 0.0;
+                while x <= extent + 0.001 {
+                    let _ = write!(
+                        out,
+                        r#"<rect x="{}" y="{}" width="{size}" height="{size}" {fill}/>"#,
+                        x - half,
+                        y - half
+                    );
+                    x += step;
+                }
+                y += step;
+            }
+        }
+        "checker" => {
+            let mut row = 0;
+            while y < extent {
+                let mut x = if row % 2 == 1 { step } else { 0.0 };
+                while x < extent {
+                    let _ = write!(
+                        out,
+                        r#"<rect x="{x}" y="{y}" width="{step}" height="{step}" {fill}/>"#
+                    );
+                    x += step * 2.0;
+                }
+                y += step;
+                row += 1;
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A small, steady random sequence (the Flutter app's grain is seeded too).
+struct Seeded(u64);
+
+impl Seeded {
+    fn next(&mut self) -> f64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// One pattern layer: its tile in `defs`, a rectangle filled with it in
+/// `body`; grain and stitches drawn over the whole box.
+fn pattern(
+    defs: &mut String,
+    body: &mut String,
+    id: usize,
+    layer: &Value,
+    width: f64,
+    height: f64,
+    warmth: f64,
+) {
+    let Some(color) = layer
+        .get("color")
+        .and_then(Value::as_str)
+        .and_then(Color::parse)
+    else {
+        return;
+    };
+    let kind = layer.get("type").and_then(Value::as_str).unwrap_or("");
+    let step = num(layer.get("spacing"))
+        .unwrap_or(4.0)
+        .clamp(if kind == "dots" { 3.0 } else { 1.0 }, 200.0);
+    let size = num(layer.get("size"))
+        .unwrap_or(1.0)
+        .clamp(0.5, step.max(0.5));
+    let angle = num(layer.get("angle")).unwrap_or(0.0);
+    let (hex, alpha) = paint(color, warmth);
+    let fill = format!(r#"fill="{hex}" fill-opacity="{alpha}""#);
+    match kind {
+        "noise" => {
+            // Grains of four strengths in a 128-point tile (`noiseShader`).
+            const TILE: f64 = 128.0;
+            let count = ((TILE * TILE) / (step * step)).round().clamp(1.0, 20000.0) as usize;
+            let mut random = Seeded(0x2545_f491_4f6c_dd1d);
+            let _ = write!(
+                defs,
+                r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{TILE}" height="{TILE}">"#
+            );
+            for strength in 0..4 {
+                let _ = write!(
+                    defs,
+                    r#"<g fill="{hex}" fill-opacity="{}">"#,
+                    (alpha * (0.25 + f64::from(strength) * 0.25) * 1000.0).round() / 1000.0
+                );
+                for _ in 0..count / 4 {
+                    let _ = write!(
+                        defs,
+                        r#"<circle cx="{:.1}" cy="{:.1}" r="{}"/>"#,
+                        random.next() * TILE,
+                        random.next() * TILE,
+                        size / 2.0
+                    );
+                }
+                defs.push_str("</g>");
+            }
+            defs.push_str("</pattern>");
+        }
+        "grain" => {
+            let mut random = Seeded(7);
+            let mut y = 0.0;
+            while y < height {
+                let _ = write!(
+                    body,
+                    r#"<rect y="{y:.1}" width="{width}" height="{:.2}" fill="{hex}" fill-opacity="{:.3}"/>"#,
+                    size * (0.6 + random.next() * 0.8),
+                    alpha * (0.35 + random.next() * 0.65)
+                );
+                y += step * (0.5 + random.next());
+            }
+            return;
+        }
+        "stitch" => {
+            let dash = (size * 3.0).max(2.0);
+            for y in [step, height - step - size] {
+                let mut x = step;
+                while x < width - step {
+                    let _ = write!(
+                        body,
+                        r#"<rect x="{x}" y="{y}" width="{}" height="{size}" {fill}/>"#,
+                        dash.min(width - step - x)
+                    );
+                    x += dash * 2.0;
+                }
+            }
+            return;
+        }
+        _ => {
+            let period = if kind == "checker" { step * 2.0 } else { step };
+            let extent = period * (32.0 / period).ceil().clamp(1.0, (256.0 / period).floor());
+            let _ = write!(
+                defs,
+                r#"<pattern id="p{id}" patternUnits="userSpaceOnUse" width="{extent}" height="{extent}">"#
+            );
+            marks(defs, kind, step, size, extent, &fill);
+            defs.push_str("</pattern>");
+        }
+    }
+    let turn = if angle == 0.0 {
+        String::new()
+    } else {
+        format!(
+            r#" transform="rotate({angle} {} {})""#,
+            width / 2.0,
+            height / 2.0
+        )
+    };
+    let side = width.max(height) * 1.5;
+    let _ = write!(
+        body,
+        r#"<rect x="{}" y="{}" width="{side}" height="{side}" fill="url(#p{id})"{turn}/>"#,
+        (width - side) / 2.0,
+        (height - side) / 2.0
+    );
+}
+
+/// The fill layers of [surface] in a box [width] × [height], bottom
+/// first, as an SVG document; none when the surface fills nothing.
+/// [plain] leaves the patterns and grain out (`SurfaceDecoration.plain`).
+pub(crate) fn svg(
+    surface: &Map<String, Value>,
+    width: f64,
+    height: f64,
+    plain: bool,
+    warmth: f64,
+) -> Option<String> {
+    if !(width >= 1.0 && height >= 1.0 && width <= 16384.0 && height <= 16384.0) {
+        return None;
+    }
+    let layers: Vec<&Value> = match surface.get("fill")? {
+        Value::Array(list) => list.iter().collect(),
+        one => vec![one],
+    };
+    let mut defs = String::new();
+    let mut body = String::new();
+    for (id, layer) in layers.into_iter().enumerate() {
+        match layer {
+            Value::String(text) => {
+                if let Some(color) = Color::parse(text) {
+                    let (hex, alpha) = paint(color, warmth);
+                    let _ = write!(
+                        body,
+                        r#"<rect width="{width}" height="{height}" fill="{hex}" fill-opacity="{alpha}"/>"#
+                    );
+                }
+            }
+            Value::Object(map) => {
+                if let Some(linear) = map.get("linear") {
+                    let colors = colors_of(linear.get("colors"));
+                    if colors.len() < 2 {
+                        continue;
+                    }
+                    let a = num(linear.get("angle")).unwrap_or(180.0).to_radians();
+                    let (dx, dy) = (a.sin(), -a.cos());
+                    let _ = write!(
+                        defs,
+                        r#"<linearGradient id="g{id}" gradientUnits="userSpaceOnUse" x1="{}" y1="{}" x2="{}" y2="{}">"#,
+                        round((1.0 - dx) / 2.0 * width),
+                        round((1.0 - dy) / 2.0 * height),
+                        round((1.0 + dx) / 2.0 * width),
+                        round((1.0 + dy) / 2.0 * height)
+                    );
+                    stops(&mut defs, &colors, linear.get("stops"), warmth);
+                    defs.push_str("</linearGradient>");
+                } else if let Some(radial) = map.get("radial") {
+                    let colors = colors_of(radial.get("colors"));
+                    if colors.len() < 2 {
+                        continue;
+                    }
+                    let center = colors_center(radial.get("center"));
+                    let r = round(
+                        (width.max(height) * num(radial.get("radius")).unwrap_or(0.5)).max(1.0),
+                    );
+                    let _ = write!(
+                        defs,
+                        r#"<radialGradient id="g{id}" gradientUnits="userSpaceOnUse" cx="{}" cy="{}" r="{r}">"#,
+                        round(center.0 * width),
+                        round(center.1 * height)
+                    );
+                    stops(&mut defs, &colors, radial.get("stops"), warmth);
+                    defs.push_str("</radialGradient>");
+                } else if let Some(p) = map.get("pattern") {
+                    if !plain {
+                        pattern(&mut defs, &mut body, id, p, width, height, warmth);
+                    }
+                    continue;
+                } else {
+                    continue;
+                }
+                let _ = write!(
+                    body,
+                    r#"<rect width="{width}" height="{height}" fill="url(#g{id})"/>"#
+                );
+            }
+            _ => {}
+        }
+    }
+    let gloss = num(surface.get("gloss")).unwrap_or(0.0).clamp(0.0, 1.0);
+    if gloss > 0.0 {
+        let _ = write!(
+            defs,
+            r##"<linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="{}"/><stop offset="1" stop-color="#fff" stop-opacity="{}"/></linearGradient>"##,
+            0.9 * gloss,
+            0.12 * gloss
+        );
+        let _ = write!(
+            body,
+            r#"<rect y="1" width="{width}" height="{}" fill="url(#gloss)"/>"#,
+            height * 0.5 - 1.0
+        );
+    }
+    if body.is_empty() {
+        return None;
+    }
+    Some(format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"><defs>{defs}</defs>{body}</svg>"#
+    ))
+}
+
+/// A coordinate to a hundredth of a point.
+fn round(v: f64) -> f64 {
+    (v * 100.0).round() / 100.0
+}
+
+fn colors_center(value: Option<&Value>) -> (f64, f64) {
+    let list = value.and_then(Value::as_array);
+    let at = |i: usize| {
+        list.and_then(|l| l.get(i))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.5)
+    };
+    (at(0), at(1))
+}
+
+/// The edges of a surface: CSS `box-shadow` of its shadows, its border's
+/// colour, width and sides (all four when none are named) and its own
+/// corner radius.
+pub(crate) struct Edges {
+    pub(crate) shadow: String,
+    pub(crate) border: Option<String>,
+    pub(crate) border_width: f64,
+    pub(crate) sides: Vec<String>,
+    pub(crate) radius: Option<f64>,
+}
+
+pub(crate) fn edges(surface: &Map<String, Value>, warmth: f64) -> Edges {
+    let css = |c: Color| warm_color(c, warmth).hex();
+    let shadow = surface
+        .get("shadow")
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .filter_map(|s| {
+                    let color = s
+                        .get("color")
+                        .and_then(Value::as_str)
+                        .and_then(Color::parse)
+                        .or_else(|| Color::parse("#00000040"))?;
+                    Some(format!(
+                        "{}px {}px {}px {}px {}",
+                        num(s.get("x")).unwrap_or(0.0),
+                        num(s.get("y")).unwrap_or(0.0),
+                        num(s.get("blur")).unwrap_or(0.0).clamp(0.0, 100.0),
+                        num(s.get("spread")).unwrap_or(0.0).clamp(-100.0, 100.0),
+                        css(color)
+                    ))
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .unwrap_or_default();
+    let (border, border_width, sides) = match surface.get("border") {
+        Some(Value::String(c)) => (Color::parse(c).map(css), 1.0, vec![]),
+        Some(Value::Object(b)) => (
+            b.get("color")
+                .and_then(Value::as_str)
+                .and_then(Color::parse)
+                .map(css),
+            num(b.get("width")).unwrap_or(1.0).clamp(0.0, 16.0),
+            b.get("sides")
+                .and_then(Value::as_array)
+                .map(|s| {
+                    s.iter()
+                        .filter_map(Value::as_str)
+                        .filter(|s| ["top", "bottom", "left", "right"].contains(s))
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default(),
+        ),
+        _ => (None, 1.0, vec![]),
+    };
+    Edges {
+        shadow,
+        border,
+        border_width,
+        sides,
+        radius: num(surface.get("radius")).map(|r| r.clamp(0.0, 64.0)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn layers_become_one_svg_bottom_first() {
+        let side = json!({"window": {"background": [
+            {"linear": {"angle": 180, "colors": ["#eefaf5", "#d6f0e4"]}},
+            {"radial": {"center": [1.0, 1.0], "radius": 0.6, "colors": ["#ffffffaa", "#ffffff00"]}},
+            {"pattern": {"type": "dots", "color": "#ffffff80", "spacing": 7, "size": 1}},
+            {"pattern": {"type": "noise", "color": "#2a78670c", "spacing": 2.5, "size": 1}}
+        ]}});
+        let s = surface(&side, "window").expect("window");
+        let drawn = svg(&s, 200.0, 100.0, false, 0.0).expect("svg");
+        let at = |what: &str| drawn.find(what).expect(what);
+        assert!(at("url(#g0)") < at("url(#g1)"));
+        assert!(at("url(#g1)") < at("url(#p2)"));
+        assert!(at("url(#p2)") < at("url(#p3)"));
+        assert!(drawn.contains(r#"y1="0" x2="100" y2="100""#), "{drawn}");
+        assert!(drawn.contains(r#"cx="200" cy="100" r="120""#));
+        let plain = svg(&s, 200.0, 100.0, true, 0.0).expect("svg");
+        assert!(!plain.contains("<pattern"));
+        assert_eq!(svg(&s, 0.0, 100.0, false, 0.0), None);
+    }
+
+    #[test]
+    fn hover_takes_the_place_of_the_fill_and_shadow_only() {
+        let side = json!({"cards": {"video": {
+            "fill": "#fbfefd",
+            "border": "#d5e8e4",
+            "shadow": [{"color": "#2a786721", "x": 0, "y": 8, "blur": 22}],
+            "hover": {"fill": "#ffffff", "shadow": [{"color": "#00000040", "y": 12, "blur": 28}]}
+        }}});
+        let hover = surface(&side, "card:hover").expect("hover");
+        assert_eq!(hover["fill"], "#ffffff");
+        let e = edges(&hover, 0.0);
+        assert_eq!(e.shadow, "0px 12px 28px 0px #00000040");
+        assert_eq!(e.border.as_deref(), Some("#d5e8e4"));
+        assert!(e.sides.is_empty());
+        assert!(surface(&side, "card:pressed").is_none());
+        assert!(surface(&side, "nothing").is_none());
+    }
+
+    #[test]
+    fn every_skin_draws_its_surfaces() {
+        let skins = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../skins");
+        let mut drawn = 0;
+        for entry in std::fs::read_dir(skins).expect("skins") {
+            let Ok(source) =
+                std::fs::read_to_string(entry.expect("entry").path().join("skin.jsonc"))
+            else {
+                continue;
+            };
+            let skin = lumtub_core::skin_tsx::read(&source).expect("skin");
+            let side = lumtub_core::skin_tsx::side(&skin, "desktop", "light");
+            for part in [
+                "window",
+                "titleBar",
+                "menuBar",
+                "topBar",
+                "card",
+                "button:hover",
+            ] {
+                if let Some(s) = surface(&side, part)
+                    && let Some(svg) = svg(&s, 300.0, 200.0, false, 0.5)
+                {
+                    assert!(svg.len() < 512 * 1024, "{part}: {} bytes", svg.len());
+                    drawn += 1;
+                }
+            }
+        }
+        assert!(drawn > 100, "only {drawn} surfaces drawn");
+    }
+}

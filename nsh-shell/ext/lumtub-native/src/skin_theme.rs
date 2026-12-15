@@ -249,7 +249,97 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         json!(length(radius("thumbnailRadius", 8.0))),
     );
     window_bars(side, &mut out, card, text, selected, on_selected);
+    // The room a skin's card surface leaves round a video card.
+    let card_padding = side
+        .pointer("/cards/video")
+        .filter(|v| !v.is_null())
+        .map_or(0.0, |_| {
+            side.pointer("/cards/padding")
+                .and_then(Value::as_f64)
+                .unwrap_or(8.0)
+                .clamp(0.0, 32.0)
+        });
+    out.insert("card-padding".into(), json!(card_padding));
+    out.insert(
+        "veil".into(),
+        json!(reading_veil(side, page, &[text, muted_text])),
+    );
     Some(out)
+}
+
+/// How much of the page colour lies over the window's backdrop under the
+/// pages (`window.veil`), raised until [texts] read on every tone the
+/// backdrop's layers make (`Skin._readingVeil`); pictures and glass skins
+/// keep what they ask for.
+fn reading_veil(side: &Value, page: Color, texts: &[Color]) -> f64 {
+    let window = side.get("window");
+    let asked = window
+        .and_then(|w| w.get("veil"))
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0)
+        .clamp(0.0, 0.9);
+    let layers: Vec<&Value> = match window.and_then(|w| w.get("background")) {
+        Some(Value::Array(list)) => list.iter().collect(),
+        Some(one) => vec![one],
+        None => vec![],
+    };
+    let glass = side.get("glass").and_then(Value::as_bool) == Some(true);
+    if glass || layers.iter().any(|l| l.get("image").is_some()) {
+        return asked;
+    }
+    let blend = |c: Color, under: Color| c.over(1.0, under);
+    let colors = |v: Option<&Value>| -> Vec<Color> {
+        v.and_then(Value::as_array)
+            .map(|l| {
+                l.iter()
+                    .filter_map(|c| c.as_str().and_then(Color::parse))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let mut tones = vec![page];
+    for layer in layers {
+        let next: Vec<Color> = if let Some(c) = layer.as_str().and_then(Color::parse) {
+            vec![blend(c, page)]
+        } else if let Some(g) = layer.get("linear").or_else(|| layer.get("radial")) {
+            let cs = colors(g.get("colors"));
+            tones
+                .iter()
+                .flat_map(|&under| cs.iter().map(move |&c| blend(c, under)))
+                .collect()
+        } else if let Some(c) = layer
+            .pointer("/pattern/color")
+            .and_then(Value::as_str)
+            .and_then(Color::parse)
+        {
+            let mut all = tones.clone();
+            all.extend(tones.iter().map(|&under| blend(c, under)));
+            all
+        } else {
+            continue;
+        };
+        tones = next;
+        tones.dedup_by(|a, b| a.hex() == b.hex());
+        if tones.len() > 64 {
+            tones.sort_by(|a, b| a.luminance().total_cmp(&b.luminance()));
+            let last = tones.len() - 1;
+            tones = (0..64).map(|i| tones[i * last / 63]).collect();
+        }
+    }
+    let reads = |veil: f64| {
+        tones.iter().all(|&under| {
+            let bg = page.over(veil, under);
+            texts.iter().all(|&t| contrast(t, bg) >= TEXT_CONTRAST)
+        })
+    };
+    let mut veil = asked;
+    while veil < 0.9 {
+        if reads(veil) {
+            return (veil * 100.0).round() / 100.0;
+        }
+        veil += 0.05;
+    }
+    0.9
 }
 
 /// One colour standing for a skin surface's `fill` (a colour, a gradient
@@ -610,6 +700,8 @@ mod tests {
             "menubar-height",
             "menubar-top",
             "topbar",
+            "veil",
+            "card-padding",
         ];
         for entry in std::fs::read_dir(repository().join("skins")).expect("skins folder") {
             let file = entry.expect("entry").path().join("skin.jsonc");

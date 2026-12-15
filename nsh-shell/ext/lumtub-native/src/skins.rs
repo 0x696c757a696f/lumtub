@@ -6,7 +6,49 @@ use lumtub_core::skin_tsx;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
-use crate::{fonts, skin_theme};
+use std::sync::Mutex;
+
+use crate::{fonts, skin_paint, skin_theme};
+
+/// The side of a skin read last, by skin and appearance: every box of a
+/// page asks for its surface, and the skin file is read once.
+static SIDE: Mutex<Option<(String, bool, Value)>> = Mutex::new(None);
+
+fn side_of(id: &str, dark: bool) -> Option<Value> {
+    let mut kept = SIDE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((kept_id, kept_dark, side)) = kept.as_ref()
+        && kept_id == id
+        && *kept_dark == dark
+    {
+        return Some(side.clone());
+    }
+    let skin = skin_tsx::read(source(id)?).ok()?;
+    let mode = match skin.get("brightness").and_then(Value::as_str) {
+        Some("light") => "light",
+        Some("dark") => "dark",
+        _ if dark => "dark",
+        _ => "light",
+    };
+    let side = skin_tsx::side(&skin, "desktop", mode);
+    *kept = Some((id.to_owned(), dark, side.clone()));
+    Some(side)
+}
+
+/// The edges of a skin's surface: what `Skins.edges` answers.
+#[derive(Debug, Clone, JsObject)]
+pub struct SurfaceEdges {
+    /// CSS `box-shadow`, "" for none.
+    pub shadow: String,
+    /// The border's colour, when it has one.
+    pub border: Option<String>,
+    pub border_width: f64,
+    /// The sides the border is on; all four when empty.
+    pub sides: Vec<String>,
+    /// Its own corner radius, over the theme's.
+    pub radius: Option<f64>,
+}
 
 include!(concat!(env!("OUT_DIR"), "/skins.rs"));
 
@@ -74,6 +116,40 @@ impl Skins {
         )
         .map_err(|e| format!("Skin {id} could not be read: {e}"))?;
         Ok(theme.to_string())
+    }
+
+    /// The fill of skin `id`'s `part` (`window`, `titleBar`, `menuBar`,
+    /// `menu`, `topBar`, `sideBar`, `statusBar`, `button`, `card`, and
+    /// `button:hover` / `card:hover`) in the light or the dark appearance,
+    /// drawn for a box `width` × `height` points under the warm light, as
+    /// an SVG document; "" when the skin fills nothing there. `plain`
+    /// leaves its patterns out.
+    pub fn surface(
+        id: String,
+        part: String,
+        dark: bool,
+        width: f64,
+        height: f64,
+        plain: bool,
+    ) -> String {
+        side_of(&id, dark)
+            .and_then(|side| skin_paint::surface(&side, &part))
+            .and_then(|s| skin_paint::svg(&s, width, height, plain, crate::warm::warmth()))
+            .unwrap_or_default()
+    }
+
+    /// The shadows, border and radius of skin `id`'s `part`, as
+    /// `Skins.surface` names parts; none when the skin has no such surface.
+    pub fn edges(id: String, part: String, dark: bool) -> Option<SurfaceEdges> {
+        let side = side_of(&id, dark)?;
+        let e = skin_paint::edges(&skin_paint::surface(&side, &part)?, crate::warm::warmth());
+        Some(SurfaceEdges {
+            shadow: e.shadow,
+            border: e.border,
+            border_width: e.border_width,
+            sides: e.sides,
+            radius: e.radius,
+        })
     }
 }
 

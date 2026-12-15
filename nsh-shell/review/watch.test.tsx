@@ -70,3 +70,27 @@ test("keys changed in Settings drive the player, and lights off dims the page", 
   await app.press("label:Lights on (B)");
   expect(app.shows("label:Lights off (B)")).toBe(true);
 });
+
+test("leaving the watch page keeps the video in the mini player", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Fill the window (W)");
+  await app.press("role:tab[Home]");
+  await app.waitFor("label:Back to the watch page");
+  const mini = app.layout("label:Close the mini player and stop playback");
+  expect(mini).not.toBeNull();
+  expect(mini!.x).toBeGreaterThan(700);
+  expect(app.shows("label:Fill the window (W)")).toBe(false);
+  await app.press("label:Back to the watch page");
+  await app.waitFor("label:Fill the window (W)");
+  await app.press("role:tab[Home]");
+  await app.press("label:Close the mini player and stop playback");
+  expect(app.shows("label:Back to the watch page")).toBe(false);
+});
+
+test("with the mini player off, leaving the watch page stops the video", async () => {
+  const storage = { preferences: JSON.stringify({ miniPlayer: false }) };
+  const app = await open("../App.tsx", { ...desktop, storage });
+  await app.waitFor("label:Fill the window (W)");
+  await app.press("role:tab[Home]");
+  expect(app.shows("label:Back to the watch page")).toBe(false);
+});

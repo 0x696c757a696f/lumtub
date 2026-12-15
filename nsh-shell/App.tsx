@@ -3,13 +3,14 @@
 // Pages compose the ui layer (`src/ui`); colours come from the skins.
 
 import "./src/fonts";
-import { effect, keymap, mount, untracked, View } from "nsh";
+import { effect, keymap, mount, signal, untracked, View } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { MenuSeparator } from "nsh/base";
 import { Bench, type VideoSummary } from "lumtub-native";
 import { startAppearance } from "./src/app/appearance";
 import { remember, startHistory } from "./src/app/history";
-import { startPreferences } from "./src/app/preferences";
+import { miniPlayer, startPreferences } from "./src/app/preferences";
+import { lightsOff } from "./src/app/lights";
 import { startLanguage, tr } from "./src/app/l10n";
 import { back, navigate, page, playerLayout, type Page } from "./src/app/nav";
 import { GalleryPage } from "./src/features/gallery";
@@ -82,6 +83,26 @@ function App() {
     if (current.playable) return { playable: current.playable };
     return current.video ? { video: current.video } : undefined;
   };
+  /** The video the watch page plays: kept playing in the mini player over
+   * the other pages when Settings' "In-app mini player" is on. */
+  const playing = signal<WatchTarget | undefined>(undefined);
+  const sameVideo = (a: WatchTarget, b: WatchTarget) =>
+    "video" in a && "video" in b ? a.video.id === b.video.id : "playable" in a && "playable" in b && a.playable.source === b.playable.source;
+  effect(() => {
+    const target = watching();
+    untracked(() => {
+      const now = playing();
+      if (target) {
+        if (!now || !sameVideo(now, target)) playing.set(target);
+      } else {
+        if (!miniPlayer()) playing.set(undefined);
+        // The page around the mini player stays lit.
+        lightsOff.set(false);
+        if (playerLayout() !== "normal") playerLayout.set("normal");
+      }
+    });
+  });
+  const expand = (target: WatchTarget) => navigate("video" in target ? { name: "watch", video: target.video } : { name: "watch", playable: target.playable });
   const is = (name: Page["name"]) => page().name === name;
   /** The player fills the window (W, full screen): no frame around it. */
   const filling = () => is("watch") && playerLayout() === "fill";
@@ -130,7 +151,6 @@ function App() {
           <If when={is("search")}>
             <SearchResults query={query()} onOpen={open} />
           </If>
-          <If when={watching()}>{(target) => <WatchPage target={target()} onOpen={open} />}</If>
           <If when={channel()}>{(c) => <ChannelView channel={c()} onOpen={open} />}</If>
           <If when={listOpen()}>{(id) => <PlaylistView id={id()} onOpen={open} />}</If>
           <If when={is("gallery")}>
@@ -153,6 +173,11 @@ function App() {
           </If>
           <If when={is("downloads")}>
             <DownloadsPage />
+          </If>
+          <If when={playing()}>
+            {(target) => (
+              <WatchPage target={target()} mini={!is("watch")} onOpen={open} onExpand={() => expand(target())} onClose={() => playing.set(undefined)} />
+            )}
           </If>
         </View>
       </View>

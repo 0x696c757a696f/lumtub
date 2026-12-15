@@ -341,6 +341,8 @@ export const pauseOnMinimize = signal(false);
 export const audioOnlyInBackground = signal(false);
 /** Each channel plays at the speed and volume last chosen on it. */
 export const rememberChannelPlayback = signal(false);
+/** Leaving the watch page keeps the video playing in a small player. */
+export const miniPlayer = signal(true);
 /** DeArrow's titles and thumbnails in place of YouTube's. */
 export const deArrowTitles = signal(false);
 export const deArrowThumbnails = signal(false);
@@ -402,6 +404,7 @@ interface Kept {
   rememberChannelPlayback?: boolean;
   watchLaterAutoRemove?: boolean;
   deArrowTitles?: boolean;
+  miniPlayer?: boolean;
   deArrowThumbnails?: boolean;
   autoFullscreen?: boolean;
   exitFullscreenOnEnd?: boolean;
@@ -479,6 +482,7 @@ function save(): void {
     rememberChannelPlayback: rememberChannelPlayback(),
     watchLaterAutoRemove: watchLaterAutoRemove(),
     deArrowTitles: deArrowTitles(),
+    miniPlayer: miniPlayer(),
     deArrowThumbnails: deArrowThumbnails(),
     autoFullscreen: autoFullscreen(),
     exitFullscreenOnEnd: exitFullscreenOnEnd(),
@@ -576,6 +580,7 @@ export async function startPreferences(): Promise<void> {
   if (typeof kept.rememberChannelPlayback === "boolean") rememberChannelPlayback.set(kept.rememberChannelPlayback);
   if (typeof kept.watchLaterAutoRemove === "boolean") watchLaterAutoRemove.set(kept.watchLaterAutoRemove);
   if (typeof kept.deArrowTitles === "boolean") deArrowTitles.set(kept.deArrowTitles);
+  if (typeof kept.miniPlayer === "boolean") miniPlayer.set(kept.miniPlayer);
   if (typeof kept.deArrowThumbnails === "boolean") deArrowThumbnails.set(kept.deArrowThumbnails);
   if (typeof kept.autoFullscreen === "boolean") autoFullscreen.set(kept.autoFullscreen);
   if (typeof kept.exitFullscreenOnEnd === "boolean") exitFullscreenOnEnd.set(kept.exitFullscreenOnEnd);

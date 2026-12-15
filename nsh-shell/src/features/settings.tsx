@@ -106,6 +106,7 @@ import {
   audioOnlyInBackground,
   rememberChannelPlayback,
   watchLaterAutoRemove,
+  miniPlayer,
   deArrowTitles,
   deArrowThumbnails,
   SPONSOR_CATEGORIES,
@@ -557,6 +558,11 @@ function entries(id: string): Entry[] {
               <Picker label={tr("Lights-off darkness")} searchLabel={tr("Search")} icon="moon" items={LIGHTS_OFF_DIMS.map((d) => ({ value: String(d), title: `${d}%` }))} value={String(lightsOffDim())} onChange={(v) => useLightsOffDim(Number(v))} />
             </SettingRow>
           ),
+        },
+        {
+          title: tr("In-app mini player"),
+          words: tr("mini player leave watch page floating"),
+          row: () => <SwitchRow icon="pictureInpicture" title={tr("In-app mini player")} subtitle={tr("Keep the video playing in the mini player when leaving the watch page; off stops playback")} checked={miniPlayer()} onChange={(on) => useSwitch(miniPlayer, on)} />,
         },
         {
           title: tr("Remove from Watch later when finished"),

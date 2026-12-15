@@ -74,11 +74,23 @@ const SKIPPED_SHOWN = 3000;
 const RECORD_EVERY = 5000;
 /** The controls' gradient, transparent to 75 % black. */
 const SHADE = "rgba(0, 0, 0, 0.75)";
+/** Where the mini player sits over the page: 320 wide, 16:9, in the
+ * bottom right corner (`MiniPlayer.width`, `margin`). */
+const MINI_PLACE = { position: "absolute", right: 12, bottom: 12, width: 320, height: 180 } as const;
 
 /** The watch page: the picture with its controls over it, the details
  * under it, and what plays next beside it in a wide window or under the
  * details in a narrow one (lib/ui/pages/watch_page.dart). */
-export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSummary) => void }) {
+export function WatchPage(props: {
+  target: WatchTarget;
+  /** Shown as the mini player over another page (lib/ui/mini_player.dart). */
+  mini?: boolean;
+  onOpen: (video: VideoSummary) => void;
+  /** Back to the watch page, from the mini player. */
+  onExpand?: () => void;
+  /** Closes the mini player, stopping the video. */
+  onClose?: () => void;
+}) {
   /** The height the quality menu chose, Settings' default quality at
    * first; 0 is Auto, the screen's cap. */
   const maxHeight = signal(defaultQuality());
@@ -134,7 +146,11 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
   };
 
   return (
-    <View style={{ flex: 1, flexDirection: "row" }} onLayout={(e) => width.set(e.bounds.size.width)}>
+    <View
+      class={props.mini ? "border border-border rounded-(--radius-lg) shadow-lg" : undefined}
+      style={props.mini ? { ...MINI_PLACE, overflow: "hidden", backgroundColor: "#000000" } : { flex: 1, flexDirection: "row" }}
+      onLayout={(e) => !props.mini && width.set(e.bounds.size.width)}
+    >
       <View style={{ flex: 1 }}>
         <If when={platform.os === "windows" || platform.os === "linux"} else={<Notice icon="warningCircle" title={tr("Playback failed: {0}", platform.os)} />}>
           <If
@@ -157,6 +173,9 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
                   channelKey={"video" in props.target ? channelKey(props.target.video.channelId, props.target.video.channel) : ""}
                   thumbnail={thumbnail()}
                   live={live()}
+                  mini={props.mini ?? false}
+                  onExpand={() => props.onExpand?.()}
+                  onClose={() => props.onClose?.()}
                   below={below()}
                   maxHeight={maxHeight()}
                   resume={resume()}
@@ -172,7 +191,9 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
                     flush();
                     if (watchLaterAutoRemove() && contains(WATCH_LATER, id())) remove(WATCH_LATER, id());
                     const next = details()?.related[0];
-                    if (playOrder() === "autoPlayRelated" && next) props.onOpen(next);
+                    // The mini player stops at the end rather than opening
+                    // the watch page over the page in use.
+                    if (playOrder() === "autoPlayRelated" && next && !props.mini) props.onOpen(next);
                   }}
                 />
               )}
@@ -180,7 +201,7 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
           </If>
         </If>
       </View>
-      <If when={wide() && (showRelated() || showComments())}>
+      <If when={!props.mini && wide() && (showRelated() || showComments())}>
         <View class="border-l border-border" style={{ width: SIDE_PANEL }}>
           {upNext()}
           <Dark />
@@ -201,6 +222,10 @@ function Playing(props: {
   thumbnail: string;
   /** A livestream: silence is never skipped. */
   live: boolean;
+  /** Drawn as the mini player: the picture with a few buttons. */
+  mini: boolean;
+  onExpand: () => void;
+  onClose: () => void;
   below: JSX.Element;
   /** The quality chosen, 0 for Auto. */
   maxHeight: number;
@@ -399,7 +424,7 @@ function Playing(props: {
   /** The picture's height: 16:9 of the page's width, at most most of the
    * window, unless it fills the window. */
   const pictureStyle = () =>
-    filling()
+    filling() || props.mini
       ? { flex: 1 }
       : { height: Math.min((box().width * 9) / 16, Math.max(240, box().height * 0.72)) };
 
@@ -501,6 +526,7 @@ function Playing(props: {
             </Text>
           </View>
         </If>
+        <If when={!props.mini} else={<MiniControls shown={shown()} playing={playing()} title={props.title} onToggle={() => (toggle(), showBars())} onExpand={props.onExpand} onClose={props.onClose} />}>
         <View
           class="transition-all duration-200 motion-reduce:transition-none"
           style={{
@@ -607,13 +633,34 @@ function Playing(props: {
             />
           </View>
         </View>
+        </If>
       </View>
-      <If when={!filling()}>
+      <If when={!filling() && !props.mini}>
         <View style={{ flex: 1 }}>
           {props.below}
           <Dark />
         </View>
       </If>
+    </View>
+  );
+}
+
+/** The mini player's buttons over its picture (lib/ui/mini_player.dart):
+ * back to the watch page, play or pause, and close. */
+function MiniControls(props: { shown: boolean; playing: boolean; title: string; onToggle: () => void; onExpand: () => void; onClose: () => void }) {
+  return (
+    <View
+      class="transition-opacity duration-200 motion-reduce:transition-none"
+      style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: props.shown ? 1 : 0, backgroundColor: "rgba(0, 0, 0, 0.35)", pointerEvents: props.shown ? "auto" : "none" }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", padding: space.xs, gap: space.xs }}>
+        <Button label={tr("Back to the watch page")} icon="arrowsOutSimple" iconOnly variant="video" width={32} iconSize={18} onPress={props.onExpand} />
+        <Text style={{ color: "#ffffff", fontSize: type.caption, fontWeight: "600", flex: 1, numberOfLines: 1 }}>{props.title}</Text>
+        <Button label={tr("Close the mini player and stop playback")} icon="x" iconOnly variant="video" width={32} iconSize={18} onPress={props.onClose} />
+      </View>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", pointerEvents: "box-none" }}>
+        <Button label={props.playing ? tr("Pause (Space)") : tr("Play (Space)")} icon={props.playing ? "pauseFill" : "playFill"} iconOnly variant="video" width={48} iconSize={30} onPress={props.onToggle} />
+      </View>
     </View>
   );
 }

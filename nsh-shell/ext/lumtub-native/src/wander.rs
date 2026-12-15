@@ -1,0 +1,455 @@
+//! Wander, as the Flutter app's (lib/wander/wander_controller.dart): the
+//! core's store (lumtub_core::wander_store) opened on the same data folder,
+//! with the built-in collections shipped in the binary, and sessions that
+//! pick one video at a time by the kept rule. What the list filters hide
+//! is left out of every pick.
+
+use lumtub_core::taste::lumtub_string_free;
+use lumtub_core::{wander, wander_store};
+use nsh_core::prelude::*;
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::ffi::{CStr, c_char};
+use std::sync::Mutex;
+
+use crate::search::VideoSummary;
+
+/// The collections built into Lumtub, under `wander/` in the repository.
+const BUILT_IN: [(&str, &str); 8] = [
+    (
+        "daily-life",
+        include_str!("../../../../wander/daily-life.json"),
+    ),
+    ("windows", include_str!("../../../../wander/windows.json")),
+    ("radio", include_str!("../../../../wander/radio.json")),
+    ("poems", include_str!("../../../../wander/poems.json")),
+    (
+        "curiosities",
+        include_str!("../../../../wander/curiosities.json"),
+    ),
+    ("cinema", include_str!("../../../../wander/cinema.json")),
+    ("archive", include_str!("../../../../wander/archive.json")),
+    ("bottles", include_str!("../../../../wander/bottles.json")),
+];
+/// The ways to set out (wander_store `Way`).
+const WAYS: [&str; 7] = [
+    "surprise",
+    "daily",
+    "time_capsule",
+    "window",
+    "radio",
+    "cinema",
+    "bottles",
+];
+/// The picks of the day (wander_store `today_source`).
+const TODAY_KINDS: [&str; 4] = ["poem", "music", "curiosity", "cinema"];
+/// The longest topic, language or collection id taken from the page.
+const MAX_CHOICE: usize = 64;
+
+type CoreCall = unsafe extern "C" fn(*const u8, usize) -> *mut c_char;
+
+/// Calls the core's JSON function [call] with [ask] and reads its answer;
+/// Null when it gave none or it does not parse.
+fn core(call: CoreCall, ask: &Value) -> Value {
+    let text = ask.to_string();
+    // SAFETY: `text` is UTF-8 and outlives the call, which reads exactly
+    // `text.len()` bytes from its start, as every core JSON function's
+    // `# Safety` asks.
+    let answer = unsafe { call(text.as_ptr(), text.len()) };
+    if answer.is_null() {
+        return Value::Null;
+    }
+    // SAFETY: A non-null answer is a NUL-terminated string the core made
+    // with `CString::into_raw`; it stays valid until freed below.
+    let read = serde_json::from_slice(unsafe { CStr::from_ptr(answer) }.to_bytes());
+    // SAFETY: `answer` came from the core and is freed once, here.
+    unsafe { lumtub_string_free(answer) };
+    read.unwrap_or(Value::Null)
+}
+
+/// Whether the store was opened, so it is read from disk once.
+static OPENED: Mutex<bool> = Mutex::new(false);
+
+fn open() -> Value {
+    let mut opened = OPENED.lock().expect("lock poisoned by a panic");
+    if *opened {
+        return core(wander_store::lumtub_wander_view, &Value::Null);
+    }
+    let Some(root) = crate::ytdlp::app_root() else {
+        return Value::Null;
+    };
+    let folder = root.join("data");
+    let _ = std::fs::create_dir_all(&folder);
+    let built_in: BTreeMap<&str, &str> = BUILT_IN.into_iter().collect();
+    let view = core(
+        wander_store::lumtub_wander_open,
+        &json!({ "folder": folder.to_string_lossy(), "built_in": built_in }),
+    );
+    *opened = view.get("error").is_none() && !view.is_null();
+    view
+}
+
+fn strings(value: Option<&Value>) -> Vec<String> {
+    value
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The videos of the enabled collections the list filters hide.
+fn hidden() -> Vec<String> {
+    let answer = core(wander_store::lumtub_wander_videos, &Value::Null);
+    let Some(videos) = answer.get("videos").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    videos
+        .iter()
+        .map(summary)
+        .filter(|video| !video.id.is_empty() && !crate::filters::keep(video))
+        .map(|video| video.id)
+        .collect()
+}
+
+/// A collection entry as a list's video, for the list filters.
+fn summary(entry: &Value) -> VideoSummary {
+    let text = |key: &str| {
+        entry
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    VideoSummary {
+        id: text("video_id"),
+        title: text("title"),
+        channel: text("channel"),
+        channel_id: text("channel_id"),
+        seconds: None,
+        views: None,
+        live: entry.get("live").and_then(Value::as_bool).unwrap_or(false),
+        length: String::new(),
+        count: String::new(),
+        thumbnail: String::new(),
+    }
+}
+
+/// A choice from the page: none when empty, cut to [MAX_CHOICE].
+fn choice(text: String) -> Option<String> {
+    let text = text.trim();
+    (!text.is_empty()).then(|| text.chars().take(MAX_CHOICE).collect())
+}
+
+/// What the Wander page shows about the collections.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct WanderView {
+    /// The topics of the enabled collections, sorted.
+    pub topics: Vec<String>,
+    /// The primary languages of the enabled collections, sorted.
+    pub languages: Vec<String>,
+    /// The collections turned on, built-in ones first.
+    pub sources: Vec<WanderSource>,
+    /// Why a collection was not read; empty when all were.
+    pub problems: Vec<String>,
+}
+
+/// A collection turned on.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct WanderSource {
+    pub id: String,
+    pub title: String,
+}
+
+/// A session opened: its id and how many videos its pool has; 0 and the
+/// reason when none could be opened.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct WanderStart {
+    pub session: f64,
+    pub videos: f64,
+    pub error: String,
+}
+
+/// A video picked, with the first curator's word on it.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct WanderPick {
+    /// `candidate`, or `exhausted` when every video has come once.
+    pub kind: String,
+    pub id: String,
+    pub title: String,
+    pub channel: String,
+    pub channel_id: String,
+    pub note: String,
+    /// The collection it came from, and who put it together.
+    pub source_title: String,
+    pub author: String,
+    /// Built into Lumtub and reviewed in its repository.
+    pub official: bool,
+    /// `YYYY-MM-DD`; empty when not known.
+    pub published: String,
+    pub live: bool,
+    pub languages: Vec<String>,
+    pub thumbnail: String,
+    /// Videos not yet picked in the session.
+    pub left: f64,
+}
+
+fn view(answer: &Value) -> WanderView {
+    let sources = ["built_in", "sources"]
+        .into_iter()
+        .filter_map(|key| answer.get(key).and_then(Value::as_array))
+        .flatten()
+        .filter(|s| s.get("enabled").and_then(Value::as_bool).unwrap_or(false))
+        .filter_map(|s| {
+            let id = s.get("id")?.as_str()?.to_owned();
+            let title = s
+                .pointer("/collection/title")
+                .and_then(Value::as_str)
+                .unwrap_or(&id)
+                .to_owned();
+            Some(WanderSource { id, title })
+        })
+        .collect();
+    WanderView {
+        topics: strings(answer.get("topics")),
+        languages: strings(answer.get("languages")),
+        sources,
+        problems: strings(answer.get("problems")),
+    }
+}
+
+/// The pick in core answer [answer], a `Candidate` or a `Next`.
+fn pick(answer: &Value) -> WanderPick {
+    let left = answer.get("left").and_then(Value::as_f64).unwrap_or(0.0);
+    let Some(first) = answer.pointer("/references/0") else {
+        return WanderPick {
+            kind: "exhausted".into(),
+            left,
+            ..WanderPick::default()
+        };
+    };
+    let text = |pointer: &str| {
+        first
+            .pointer(pointer)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let id = answer
+        .get("video_id")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let note = answer
+        .get("references")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|r| r.pointer("/entry/note").and_then(Value::as_str))
+        .find(|n| !n.trim().is_empty())
+        .unwrap_or_default()
+        .to_owned();
+    WanderPick {
+        kind: "candidate".into(),
+        thumbnail: format!("https://i.ytimg.com/vi/{id}/mqdefault.jpg"),
+        id,
+        title: text("/entry/title"),
+        channel: text("/entry/channel"),
+        channel_id: text("/entry/channel_id"),
+        note,
+        source_title: text("/source_title"),
+        author: text("/author"),
+        official: first
+            .get("official")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        published: text("/entry/published_at").chars().take(10).collect(),
+        live: first
+            .pointer("/entry/live")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        languages: strings(first.pointer("/entry/languages")),
+        left,
+    }
+}
+
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    lumtub_core::http::runtime().spawn_blocking(work).await.ok()
+}
+
+/// Wander's collections and sessions.
+#[module]
+pub struct Wander;
+
+#[module]
+impl Wander {
+    /// Opens the collections, read from disk the first time.
+    pub async fn open() -> WanderView {
+        blocking(|| view(&open())).await.unwrap_or_default()
+    }
+
+    /// Opens a session of [way] narrowed to [topic], [language] and
+    /// [source] (empty for any), [today] being the user's local date
+    /// `YYYY-MM-DD`.
+    pub async fn begin(
+        way: String,
+        topic: String,
+        language: String,
+        source: String,
+        today: String,
+    ) -> WanderStart {
+        if !WAYS.contains(&way.as_str()) {
+            return WanderStart {
+                error: format!("there is no way called {way}"),
+                ..WanderStart::default()
+            };
+        }
+        let work = move || {
+            if open().is_null() {
+                return WanderStart {
+                    error: "Wander is not open".into(),
+                    ..WanderStart::default()
+                };
+            }
+            let choices = json!({
+                "way": way,
+                "topic": choice(topic),
+                "language": choice(language),
+                "source": choice(source),
+                "today": today,
+                "exclude": hidden(),
+            });
+            let answer = core(
+                wander_store::lumtub_wander_begin,
+                &json!({ "choices": choices }),
+            );
+            WanderStart {
+                session: answer.get("session").and_then(Value::as_f64).unwrap_or(0.0),
+                videos: answer.get("videos").and_then(Value::as_f64).unwrap_or(0.0),
+                error: answer
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            }
+        };
+        blocking(work).await.unwrap_or_default()
+    }
+
+    /// The next pick of [session], marked shown.
+    pub fn next(session: f64) -> WanderPick {
+        let answer = core(
+            wander::lumtub_wander_next,
+            &json!({ "session": session as u64 }),
+        );
+        let picked = pick(&answer);
+        if picked.kind == "candidate" {
+            core(
+                wander_store::lumtub_wander_shown,
+                &json!({ "video_id": picked.id }),
+            );
+        }
+        picked
+    }
+
+    /// Ends [session].
+    pub fn close(session: f64) {
+        core(
+            wander::lumtub_wander_close,
+            &json!({ "session": session as u64 }),
+        );
+    }
+
+    /// The pick of the day of [kind] on [today]: the same for everyone.
+    pub async fn today(kind: String, today: String) -> Option<WanderPick> {
+        if !TODAY_KINDS.contains(&kind.as_str()) {
+            return None;
+        }
+        let work = move || {
+            if open().is_null() {
+                return None;
+            }
+            let answer = core(
+                wander_store::lumtub_wander_today,
+                &json!({ "kind": kind, "today": today, "exclude": hidden() }),
+            );
+            (answer.get("references").is_some()).then(|| pick(&answer))
+        };
+        blocking(work).await.flatten()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_built_in_collections_parse() {
+        for (id, text) in BUILT_IN {
+            assert!(wander::parse(text.as_bytes()).is_ok(), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_candidate_reads_its_first_curator() {
+        let answer = json!({
+            "kind": "candidate",
+            "video_id": "dQw4w9WgXcQ",
+            "references": [
+                {"source": "poems", "source_title": "Poems", "author": "Lumtub", "official": true,
+                 "entry": {"video_id": "dQw4w9WgXcQ", "title": "A poem", "note": "",
+                           "languages": ["en"], "topics": [], "regions": [],
+                           "published_at": "2020-01-02T00:00:00Z", "live": false,
+                           "channel": "Reader", "channel_id": "UCx"}},
+                {"source": "mine", "source_title": "Mine", "author": "Me", "official": false,
+                 "entry": {"video_id": "dQw4w9WgXcQ", "title": "", "note": "Read slowly",
+                           "languages": [], "topics": [], "regions": [], "live": false,
+                           "channel": "", "channel_id": ""}}
+            ],
+            "left": 3,
+        });
+        let picked = pick(&answer);
+        assert_eq!(picked.kind, "candidate");
+        assert_eq!(picked.title, "A poem");
+        assert_eq!(picked.source_title, "Poems");
+        assert!(picked.official);
+        assert_eq!(picked.note, "Read slowly");
+        assert_eq!(picked.published, "2020-01-02");
+        assert_eq!(picked.left, 3.0);
+    }
+
+    #[test]
+    fn an_exhausted_session_says_so() {
+        let picked = pick(&json!({ "kind": "exhausted", "left": 0 }));
+        assert_eq!(picked.kind, "exhausted");
+    }
+
+    #[test]
+    fn a_session_picks_from_the_built_in_collections() {
+        let folder = std::env::temp_dir().join(format!("lumtub-wander-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let built_in: BTreeMap<&str, &str> = BUILT_IN.into_iter().collect();
+        let opened = core(
+            wander_store::lumtub_wander_open,
+            &json!({ "folder": folder.to_string_lossy(), "built_in": built_in }),
+        );
+        assert!(!opened["topics"].as_array().unwrap().is_empty());
+        let begun = core(
+            wander_store::lumtub_wander_begin,
+            &json!({ "choices": { "way": "surprise", "today": "2026-12-15" } }),
+        );
+        let session = begun["session"].as_u64().unwrap();
+        assert!(begun["videos"].as_u64().unwrap() > 0);
+        let picked = pick(&core(
+            wander::lumtub_wander_next,
+            &json!({ "session": session }),
+        ));
+        assert_eq!(picked.kind, "candidate");
+        assert_eq!(picked.id.len(), 11);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+}

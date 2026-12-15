@@ -277,6 +277,30 @@ test("explore offers the zones of videos and of live streams", async () => {
   expect(app.shows("role:button[This week]")).toBe(false);
 });
 
+test("wander picks a video from the built-in collections, then one more", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[Explore]");
+  await app.press("role:button[Wander]");
+  await app.waitFor("role:tab[Time capsule]");
+  expect(app.shows("text:Wander · one video at a time from collections people made")).toBe(true);
+  await app.press("role:button[Take me somewhere]");
+  await app.waitFor("role:button[Meet another]");
+  expect(app.shows("role:button[Play]")).toBe(true);
+  expect(app.texts().some((t) => t.startsWith("From the collection"))).toBe(true);
+  await app.press("role:button[Meet another]");
+  await app.waitFor("role:button[Meet another]", { state: "gone" });
+  expect(app.shows("role:button[Play]")).toBe(true);
+  await app.press("role:tab[World radio]");
+  await app.press("role:button[Switch on the radio]");
+  await app.waitFor("role:button[Turn the dial]");
+  await app.press("role:tab[Today]");
+  await app.waitFor("text:A poem");
+  expect(app.shows("text:Something worth knowing")).toBe(true);
+  await app.press("role:tab[Drift bottles]");
+  await app.press("role:button[Take me somewhere]");
+  await app.waitFor("text:Nothing matches these choices");
+});
+
 test("search filters narrow and order the results", async () => {
   const app = await open("./App.tsx", desktop);
   await app.type("label:Search YouTube", "chant");

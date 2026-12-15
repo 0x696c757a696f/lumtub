@@ -4,6 +4,7 @@ import { liveZones, videoZones, type ExploreSub, type ExploreZone } from "../app
 import { language, tr } from "../app/l10n";
 import { Button, Notice, space, type } from "../ui";
 import { Feed } from "./feed";
+import { WanderView } from "./wander";
 
 type Section = "videos" | "live";
 /** The modes each section offers, as the Flutter app's `ExploreMode`s
@@ -59,6 +60,8 @@ function Chips<T>(props: { items: T[]; label: (item: T) => string; selected: (it
  * zone and sub-category, most watched over a period, newest, or long. */
 export function ExplorePage(props: { onOpen: (video: VideoSummary) => void }) {
   const section = signal<Section>("videos");
+  /** Wander, the third half (`_wanderSegment`): collections, not a feed. */
+  const wandering = signal(false);
   const zones = () => (section() === "live" ? liveZones : videoZones);
   const zone = signal<ExploreZone>(videoZones[0]!);
   const sub = signal<ExploreSub | null>(null);
@@ -66,6 +69,7 @@ export function ExplorePage(props: { onOpen: (video: VideoSummary) => void }) {
   const mode = signal("popular");
   const period = signal("any");
   const pick = (next: Section) => {
+    wandering.set(false);
     section.set(next);
     zone.set((next === "live" ? liveZones : videoZones)[0]!);
     sub.set(null);
@@ -75,6 +79,28 @@ export function ExplorePage(props: { onOpen: (video: VideoSummary) => void }) {
   const query = () => inner()?.query ?? sub()?.query ?? zone().query;
   const counted = () => mode() === "popular" || mode() === "long";
   const what = () => tr(inner()?.label ?? sub()?.label ?? zone().label);
+  const Halves = () => (
+    <Chips<Section | "wander">
+      items={["videos", "live", "wander"]}
+      label={(s) => tr(s === "live" ? "Live" : s === "wander" ? "Wander" : "Videos")}
+      icon={(s) => (s === "live" ? "broadcast" : s === "wander" ? "compass" : "filmReel")}
+      selected={(s) => (s === "wander" ? wandering() : !wandering() && s === section())}
+      onPick={(s) => (s === "wander" ? wandering.set(true) : pick(s))}
+    />
+  );
+  const wanderHeader = (
+    <View style={{ paddingTop: space.lg, paddingBottom: space.lg, gap: space.md }}>
+      <View style={{ gap: 2 }}>
+        <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700" }}>
+          {tr("Explore")}
+        </Text>
+        <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+          {tr("Wander · one video at a time from collections people made")}
+        </Text>
+      </View>
+      <Halves />
+    </View>
+  );
   const header = () => (
     <View style={{ paddingTop: space.lg, paddingBottom: space.lg, gap: space.md }}>
       <View style={{ gap: 2 }}>
@@ -89,7 +115,7 @@ export function ExplorePage(props: { onOpen: (video: VideoSummary) => void }) {
               : `${what()} · ${tr(MODES.videos.find((m) => m.value === mode())?.label ?? "Popular")}`}
         </Text>
       </View>
-      <Chips<Section> items={["videos", "live"]} label={(s) => tr(s === "live" ? "Live" : "Videos")} selected={(s) => s === section()} onPick={pick} />
+      <Halves />
       <Chips<ExploreZone>
         items={zones()}
         label={(z) => tr(z.label)}
@@ -129,6 +155,7 @@ export function ExplorePage(props: { onOpen: (video: VideoSummary) => void }) {
     </View>
   );
   return (
+    <If when={!wandering()} else={<WanderView header={wanderHeader} onOpen={props.onOpen} />}>
     <Feed
       key={`explore:${query()}:${mode()}:${counted() ? period() : ""}:${language()}`}
       first={() => YouTube.explore(query(), mode(), period(), null, language())}
@@ -137,5 +164,6 @@ export function ExplorePage(props: { onOpen: (video: VideoSummary) => void }) {
       header={header}
       empty={<Notice icon="compass" title={section() === "live" ? tr("No live streams in this category right now") : tr("No videos in this category right now")} />}
     />
+    </If>
   );
 }

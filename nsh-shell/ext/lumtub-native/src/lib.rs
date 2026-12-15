@@ -34,6 +34,7 @@ mod skins;
 mod smtc;
 mod stream;
 mod subtitles;
+mod wander;
 mod youtube;
 mod ytdlp;
 
@@ -53,6 +54,7 @@ pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::skins::{SkinName, Skins};
 pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::subtitles::Subtitles;
+pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::youtube::YouTube;
 
 /// What the nshm exports to TSX, imported from `lumtub-native`.
@@ -67,6 +69,7 @@ fn native(registry: &mut Registry) {
         .module::<Playback>()
         .module::<Filters>()
         .module::<Extras>()
+        .module::<Wander>()
         .module::<Subtitles>()
         .module::<Bench>();
 }

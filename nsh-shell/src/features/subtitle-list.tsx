@@ -4,7 +4,7 @@ import { type SubtitleLine, SubtitleList } from "lumtub-native";
 import { clock } from "../app/clock";
 import { say } from "../app/say";
 import { tr, trMessage } from "../app/l10n";
-import { SUBTITLE_LIST_MODES, subtitleListMode, useSubtitleListMode } from "../app/preferences";
+import { SUBTITLE_LIST_MODES, type SubtitleListMode, subtitleListMode, useSubtitleListMode } from "../app/preferences";
 import { Button, Choice, Notice, SearchField, Spinner, space, type } from "../ui";
 
 /** The list's width beside the picture (`showSubtitleList`). */
@@ -58,7 +58,7 @@ export function SubtitleListPanel(props: {
   const typed = signal("");
   const query = signal("");
   let typing: ReturnType<typeof setTimeout> | undefined;
-  const type_ = (text: string) => {
+  const onType = (text: string) => {
     typed.set(text);
     if (typing) clearTimeout(typing);
     typing = setTimeout(() => (query.set(text.trim().toLowerCase()), match.set(-1)), TYPING_PAUSE);
@@ -110,7 +110,7 @@ export function SubtitleListPanel(props: {
     <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm, gap: space.xs }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
         <View style={{ flex: 1 }}>
-          <SearchField value={typed()} placeholder={tr("Search subtitles")} onChange={type_} />
+          <SearchField value={typed()} placeholder={tr("Search subtitles")} onChange={onType} />
         </View>
         <Button
           label={bySentence() ? tr("Show line by line") : tr("Read by whole sentence, translated as a whole")}
@@ -123,7 +123,7 @@ export function SubtitleListPanel(props: {
         <Button label={tr("Export as CSV")} icon="downloadSimple" iconOnly variant="ghost" onPress={() => void exportCsv()} />
       </View>
       <If when={both()}>
-        <Choice label={tr("List shows")} items={SUBTITLE_LIST_MODES.map((m) => ({ value: m.id, title: tr(m.name) }))} value={subtitleListMode()} onChange={(v) => useSubtitleListMode(v as typeof SUBTITLE_LIST_MODES[number]["id"])} />
+        <Choice label={tr("List shows")} items={SUBTITLE_LIST_MODES.map((m) => ({ value: m.id, title: tr(m.name) }))} value={subtitleListMode()} onChange={(v) => useSubtitleListMode(v as SubtitleListMode)} />
       </If>
       <If when={query()}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>

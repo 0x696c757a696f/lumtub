@@ -120,3 +120,15 @@ test("search lists the channels it finds first, and only channels with that filt
   console.log(app.texts().slice(20, 60).join(" | "));
   expect(JSON.parse(app.storage().searches ?? "[]")).toEqual(["mkbhd"]);
 }, 90_000);
+
+test("a video's chapters show beside the time and on the bar", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.type("label:Search YouTube", "3blue1brown but what is a neural network deep learning chapter 1");
+  await app.submit("label:Search YouTube");
+  await app.waitFor("text:But what is a neural network? | Deep learning chapter 1", LONG);
+  await app.press("text:But what is a neural network? | Deep learning chapter 1");
+  await app.waitFor("label:Chapters", LONG);
+  expect(app.texts()).toContain("·  Introduction example  ›");
+  await app.press("label:Chapters");
+  await app.waitFor("role:option[1:07  Series preview]");
+});

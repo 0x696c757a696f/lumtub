@@ -17,6 +17,17 @@ const MAX_DESCRIPTION: usize = 5000;
 const MAX_RELATED: usize = 40;
 /// The longest title or channel name kept, in characters.
 const MAX_TEXT: usize = 300;
+/// The most chapters kept.
+const MAX_CHAPTERS: usize = 500;
+
+/// A titled part of the video, from the uploader's chapter list
+/// (lib/models.dart `Chapter`).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct Chapter {
+    /// Seconds from the start.
+    pub start: f64,
+    pub title: String,
+}
 
 /// The video's own details and what to watch next.
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -35,6 +46,8 @@ pub struct WatchDetails {
     pub related: Vec<VideoSummary>,
     /// The video's channel; none when the answer names none.
     pub channel: Option<ChannelSummary>,
+    /// The chapters in order of their starts; none unless there are two.
+    pub chapters: Vec<Chapter>,
 }
 
 /// The `/next` request for video [id] with the interface language [hl].
@@ -51,6 +64,48 @@ pub(crate) fn request(id: &str, hl: &str) -> Value {
 
 fn cut(text: &str, most: usize) -> String {
     text.chars().take(most).collect()
+}
+
+/// The uploader's chapters on the player bar of [answer], in order, as
+/// `Chapter.listFrom` keeps them: none unless there are at least two.
+fn chapters(answer: &Value) -> Vec<Chapter> {
+    let markers = answer
+        .pointer("/playerOverlays/playerOverlayRenderer/decoratedPlayerBarRenderer/decoratedPlayerBarRenderer/playerBar/multiMarkersPlayerBarRenderer/markersMap")
+        .and_then(Value::as_array);
+    let list = markers
+        .into_iter()
+        .flatten()
+        .find(|m| m["key"] == "DESCRIPTION_CHAPTERS")
+        .and_then(|m| m["value"]["chapters"].as_array());
+    let mut chapters: Vec<Chapter> = list
+        .into_iter()
+        .flatten()
+        .take(MAX_CHAPTERS)
+        .filter_map(|c| {
+            let c = &c["chapterRenderer"];
+            let start = c["timeRangeStartMillis"].as_f64().filter(|s| *s >= 0.0)?;
+            let title = c["title"]["simpleText"].as_str().map_or_else(
+                || {
+                    c["title"]["runs"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|r| r["text"].as_str())
+                        .collect()
+                },
+                str::to_owned,
+            );
+            Some(Chapter {
+                start: start / 1000.0,
+                title: cut(title.trim(), MAX_TEXT),
+            })
+        })
+        .collect();
+    chapters.sort_by(|a, b| a.start.total_cmp(&b.start));
+    if chapters.len() < 2 {
+        chapters.clear();
+    }
+    chapters
 }
 
 /// A related video as a row of the lists.
@@ -114,6 +169,7 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
         published: next.facts.published.map(|p| p as f64),
         related,
         channel: channel::owner(answer, language),
+        chapters: chapters(answer),
     }
 }
 
@@ -147,6 +203,45 @@ mod tests {
         assert_eq!(details.related[0].title, "Next");
         assert_eq!(details.related[0].length, "4:05");
         assert_eq!(details.related[0].count, "1.2K");
+    }
+
+    #[test]
+    fn chapters_come_in_order_and_only_two_or_more() {
+        let chapter = |title: &str, ms: i64| json!({"chapterRenderer": {"title": {"simpleText": title}, "timeRangeStartMillis": ms}});
+        let answer = |list: Vec<Value>| {
+            json!({"playerOverlays": {"playerOverlayRenderer": {"decoratedPlayerBarRenderer": {"decoratedPlayerBarRenderer": {"playerBar": {"multiMarkersPlayerBarRenderer": {"markersMap": [
+                {"key": "QUIZ_MARKERS", "value": {"chapters": [chapter("Quiz", 5)]}},
+                {"key": "DESCRIPTION_CHAPTERS", "value": {"chapters": list}}
+            ]}}}}}}})
+        };
+        let read_back = read(
+            &answer(vec![
+                chapter("Two", 67_000),
+                chapter(" One ", 0),
+                chapter("Bad", -1),
+            ]),
+            "AAAAAAAAAAA",
+            "en",
+            0,
+        );
+        assert_eq!(
+            read_back.chapters,
+            [
+                Chapter {
+                    start: 0.0,
+                    title: "One".into()
+                },
+                Chapter {
+                    start: 67.0,
+                    title: "Two".into()
+                }
+            ]
+        );
+        assert!(
+            read(&answer(vec![chapter("Only", 0)]), "AAAAAAAAAAA", "en", 0)
+                .chapters
+                .is_empty()
+        );
     }
 
     #[test]

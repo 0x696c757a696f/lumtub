@@ -1,7 +1,7 @@
 import { cleanup, Clipboard, effect, type JSX, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
-import { Extras, Languages, Screenshots, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
+import { Extras, Languages, Screenshots, Subtitles, YouTube, type Chapter, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { back, navigate, playerLayout, playingAt, type WatchTarget } from "../app/nav";
 import { say } from "../app/say";
@@ -48,6 +48,7 @@ import { channelChoice, channelKey, rememberChannel } from "../app/channel-playb
 import { lightsOff } from "../app/lights";
 import { bindShortcuts } from "../app/shortcuts";
 import { clock } from "../app/clock";
+import { ChapterMenu, chapterStep } from "./chapters";
 import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
@@ -198,6 +199,7 @@ export function WatchPage(props: {
                   maxHeight={maxHeight()}
                   resume={resume()}
                   onResumed={() => resume.set(0)}
+                  chapters={details()?.chapters ?? []}
                   onQuality={chooseQuality}
                   onProgress={playedTo}
                   onNext={() => {
@@ -257,6 +259,8 @@ function Playing(props: {
   onEnded: (duration: number) => void;
   /** Opens what plays next. */
   onNext: () => void;
+  /** The uploader's chapters, in order; none when the video has none. */
+  chapters: Chapter[];
 }) {
   const win = currentWindow();
   let player: NativeComponentRef | undefined;
@@ -521,6 +525,13 @@ function Playing(props: {
     const scale = Math.round((subtitleLook().scale + by) * 10) / 10;
     if (scale >= 0.5 && scale <= 3) useSubtitleLook({ scale });
   };
+  function stepChapter(forward: boolean) {
+    const target = chapterStep(props.chapters, position(), forward);
+    if (!target) return;
+    seek(target.start);
+    showBars();
+    say(target.title || (forward ? tr("Next chapter") : tr("Previous chapter")));
+  }
   // Settings' keys for each action (Controls & shortcuts).
   bindShortcuts(
     {
@@ -549,6 +560,8 @@ function Playing(props: {
       screenshot: key(() => void screenshot()),
       copySubtitle: key(copySubtitle),
       miniPlayer: key(panelActions.enterMini),
+      chapterBack: key(() => stepChapter(false)),
+      chapterNext: key(() => stepChapter(true)),
     },
     { when: "notEditing", overFocused: "pointer" },
   );
@@ -712,7 +725,7 @@ function Playing(props: {
           onMouseLeave={() => (overBar.set(false), showBars())}
         >
           <View style={{ paddingHorizontal: space.sm }}>
-            <VideoSeekBar label={tr("Position")} position={position()} buffered={buffered()} length={length()} onSeek={(s) => (seek(s), showBars())} />
+            <VideoSeekBar label={tr("Position")} position={position()} buffered={buffered()} length={length()} marks={props.chapters.map((c) => c.start)} onSeek={(s) => (seek(s), showBars())} />
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
             <Button
@@ -738,7 +751,11 @@ function Playing(props: {
             <Text style={{ color: "#ffffff", fontSize: 13, fontVariant: ["tabular-nums"], marginLeft: space.sm }} class="font-mono">
               {`${time()} / ${total()}`}
             </Text>
-            <View style={{ flex: 1 }} />
+            <If when={props.chapters.length > 0} else={<View style={{ flex: 1 }} />}>
+              <View style={{ flex: 1, flexDirection: "row", minWidth: 0 }}>
+                <ChapterMenu chapters={props.chapters} position={position()} onSeek={(s) => (seek(s), showBars())} />
+              </View>
+            </If>
             <If when={props.playable.subtitles.length > 0}>
               <SubtitleMenu subtitles={props.playable.subtitles} value={subtitle()} onChange={setSubtitle} />
             </If>

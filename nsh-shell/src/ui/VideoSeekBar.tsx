@@ -13,6 +13,8 @@ export function VideoSeekBar(props: {
   position: number;
   buffered: number;
   length: number;
+  /** Seconds where chapters start, drawn as gaps in the rail. */
+  marks?: number[];
   onSeek: (seconds: number) => void;
 }) {
   const share = (value: number) => (props.length > 0 ? Math.min(1, Math.max(0, value / props.length)) : 0);
@@ -38,6 +40,13 @@ export function VideoSeekBar(props: {
         rangeClass="rounded-full bg-primary"
         thumbClass={`w-3.5 h-3.5 rounded-full bg-primary scale-0 group-hover:scale-100 focus-visible:scale-100 focus-visible:outline-2 focus-visible:outline-white ${moving("transition-transform")}`}
       />
+      <View accessible={false} style={{ position: "absolute", left: INSET, right: INSET, top: 7, height: 6, pointerEvents: "none" }}>
+        {(props.marks ?? [])
+          .filter((m) => m > 0 && m < props.length)
+          .map((m) => (
+            <View class="bg-black/80" style={{ position: "absolute", left: `${share(m) * 100}%`, marginLeft: -1, width: 2, height: "100%" }} />
+          ))}
+      </View>
     </View>
   );
 }

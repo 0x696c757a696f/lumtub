@@ -62,6 +62,7 @@ fn summary(video: &Video, language: &str) -> Option<VideoSummary> {
     let views = video.view_count.map(|v| v as f64);
     Some(VideoSummary {
         id: video.id.clone(),
+        kind: "video".to_owned(),
         title: cut(&video.title, MAX_TEXT),
         channel: cut(&video.channel, MAX_TEXT),
         channel_id: video

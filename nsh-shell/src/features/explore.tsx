@@ -19,7 +19,7 @@ import {
   zonesFor,
 } from "../app/explore-zones";
 import { language, tr } from "../app/l10n";
-import { Button, Icon, Modal, Notice, SideRail, space, type } from "../ui";
+import { Button, Chips, Icon, Modal, Notice, SideRail, space, type } from "../ui";
 import { Feed } from "./feed";
 import { WanderView } from "./wander";
 
@@ -69,26 +69,6 @@ function mixQueries(section: ExploreSectionId): string[] {
     .map((z) => (isLive(section) ? z.query : (pick(shown(z.subs))?.query ?? z.query)))
     .sort(() => Math.random() - 0.5)
     .slice(0, MIX_ZONES);
-}
-
-function Chips<T>(props: { items: T[]; label: (item: T) => string; selected: (item: T) => boolean; onPick: (item: T) => void; icon?: (item: T) => ExploreZone["icon"] | undefined; trailing?: JSX.Element }) {
-  return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm, alignItems: "center" }}>
-      <Each of={props.items}>
-        {(item) => (
-          <Button
-            label={props.label(item())}
-            icon={props.icon?.(item())}
-            size="sm"
-            variant={props.selected(item()) ? "primary" : "secondary"}
-            active={props.selected(item())}
-            onPress={() => props.onPick(item())}
-          />
-        )}
-      </Each>
-      {props.trailing}
-    </View>
-  );
 }
 
 /** A zone's name: the user's own as typed, the others translated. */

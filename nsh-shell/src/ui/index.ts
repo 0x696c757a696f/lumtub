@@ -17,6 +17,7 @@ export { VideoRow } from "./VideoRow";
 export { VideoSeekBar } from "./VideoSeekBar";
 export { MENU_ITEM, MENU_POPUP, videoMenu, WithVideoMenu } from "./VideoMenu";
 export { Choice } from "./Choice";
+export { Chips } from "./Chips";
 export { Dark } from "./Dark";
 export { Modal } from "./Modal";
 export { SideRail } from "./SideRail";

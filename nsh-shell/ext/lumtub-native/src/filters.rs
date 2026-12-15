@@ -133,6 +133,7 @@ mod tests {
     fn video(title: &str, channel: &str, channel_id: &str, seconds: Option<f64>) -> VideoSummary {
         VideoSummary {
             id: "dQw4w9WgXcQ".into(),
+            kind: "video".into(),
             title: title.into(),
             channel: channel.into(),
             channel_id: channel_id.into(),

@@ -1,18 +1,38 @@
-//! Channels: a channel's page (its name, picture, subscribers and uploads,
-//! from InnerTube's `/browse` as `YoutubeListing.channelTab` asks for the
-//! Videos tab in lib/youtube_listing.dart), the channel of a video on the
+//! Channels: a channel's page (its name, picture, subscribers and the
+//! videos, Shorts, live streams, releases, playlists or posts of one tab,
+//! from InnerTube's `/browse` as `YoutubeListing.channelTab` and
+//! `CommunityPosts` ask in lib/youtube_listing.dart and
+//! lib/community_posts.dart), the channel of a video on the
 //! watch page (from `/next`), and the Subscriptions feed of followed
 //! channels (their public Atom feeds, read by the core's `feed::parse`, as
 //! lib/channel_feed.dart does).
 
-use lumtub_core::{feed, listing};
+use lumtub_core::{feed, listing, posts};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
 use crate::search::{self, CLIENT_VERSION, VideoSummary, format_count};
 
-/// The Videos tab's `params` (lib/youtube_listing.dart).
-const VIDEOS_TAB: &str = "EgZ2aWRlb3PyBgQKAjoA";
+/// The tabs a channel page offers, in the Flutter app's order
+/// (`ChannelTab`), each with its `/browse` `params`
+/// (lib/youtube_listing.dart, lib/community_posts.dart); `search` is the
+/// channel's own search.
+const TABS: [(&str, &str); 7] = [
+    ("videos", "EgZ2aWRlb3PyBgQKAjoA"),
+    ("shorts", "EgZzaG9ydHPyBgUKA5oBAA=="),
+    ("live", "EgdzdHJlYW1z8gYECgJ6AA=="),
+    ("releases", "EghyZWxlYXNlc_IGBQoDsgEA"),
+    ("playlists", "EglwbGF5bGlzdHPyBgQKAkIA"),
+    ("posts", "EgVwb3N0c_IGBAoCSgA="),
+    ("search", "EgZzZWFyY2jyBgQKAloA"),
+];
+
+/// The orders a tab can be asked in, by YouTube's English names
+/// (lib/channel_sort.dart `ChannelSort.youtubeName`).
+const SORTS: [&str; 4] = ["Latest", "Popular", "Oldest", "Last video added"];
+
+/// The most posts one page keeps (YouTube sends about 10).
+const MAX_POSTS: usize = 40;
 
 /// The longest channel name or picture address kept.
 const MAX_TEXT: usize = 300;
@@ -89,13 +109,40 @@ pub(crate) fn import(file: &[u8], max: usize) -> FollowImport {
     }
 }
 
-/// A page of a channel's uploads.
+/// A community post (lib/community_posts.dart `CommunityPost`).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct PostSummary {
+    pub id: String,
+    pub text: String,
+    /// When, as YouTube writes it ("2 days ago").
+    pub published: String,
+    pub likes: String,
+    pub comments: String,
+    /// The pictures' addresses.
+    pub images: Vec<String>,
+    /// The video the post shares.
+    pub video: Option<VideoSummary>,
+    /// A poll's choices.
+    pub poll: Vec<String>,
+}
+
+/// A page of one of a channel's tabs.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct ChannelPage {
     pub channel: ChannelSummary,
+    /// The videos, Shorts, live streams, or the playlists and albums.
     pub videos: Vec<VideoSummary>,
+    /// The posts of the posts tab.
+    pub posts: Vec<PostSummary>,
     /// The token for the next page; none on the last.
     pub continuation: Option<String>,
+    /// The tabs the channel has, named as [TABS]; empty when the answer
+    /// does not say.
+    pub tabs: Vec<String>,
+    /// The orders YouTube offers for the tab, named as [SORTS].
+    pub sorts: Vec<String>,
+    /// The channel has no such tab, so nothing is listed.
+    pub missing: bool,
 }
 
 /// Whether [id] has the shape of a channel id, so it can go into a
@@ -112,24 +159,47 @@ fn cut(text: &str) -> String {
     text.chars().take(MAX_TEXT).collect()
 }
 
-/// The `/browse` request for channel [id]'s Videos tab, or for the page
-/// after [continuation].
-pub(crate) fn request(id: &str, continuation: Option<&str>) -> Value {
-    let client = json!({
+/// The `/browse` request for [tab] of channel [id] (one of [TABS], else
+/// Videos), searched for [query] when the tab is `search`; for page [id]
+/// itself (a playlist's `VL…`) when [tab] is empty; or for the page after
+/// [continuation].
+pub(crate) fn request(id: &str, tab: &str, query: &str, continuation: Option<&str>) -> Value {
+    let params = TABS
+        .iter()
+        .find(|(name, _)| *name == tab)
+        .map_or(TABS[0].1, |(_, params)| params);
+    let mut body = match continuation {
+        Some(token) => json!({"continuation": token}),
+        None if tab.is_empty() => json!({"browseId": id}),
+        None if tab == "search" => json!({"browseId": id, "params": params, "query": query}),
+        None => json!({"browseId": id, "params": params}),
+    };
+    body["context"] = json!({"client": client()});
+    body
+}
+
+/// The `/browse` request for [sort] of a tab's first page [answer]: its
+/// sort chip's continuation, or a playlists tab's other browse; none when
+/// the tab does not offer it.
+pub(crate) fn sorted(answer: &Value, sort: &str) -> Option<Value> {
+    let mut body = listing::page(answer).sorts.remove(sort)?;
+    body.as_object()?;
+    body["context"] = json!({"client": client()});
+    Some(body)
+}
+
+fn client() -> Value {
+    json!({
         "clientName": "WEB",
         "clientVersion": CLIENT_VERSION,
         "hl": "en",
         "timeZone": "UTC",
         "utcOffsetMinutes": 0
-    });
-    match continuation {
-        Some(token) => json!({"context": {"client": client}, "continuation": token}),
-        None => json!({"context": {"client": client}, "browseId": id, "params": VIDEOS_TAB}),
-    }
+    })
 }
 
 /// The last (largest) picture of a `thumbnails` list, as an https address.
-fn picture(thumbnails: Option<&Value>) -> String {
+pub(crate) fn picture(thumbnails: Option<&Value>) -> String {
     let url = thumbnails
         .and_then(Value::as_array)
         .and_then(|list| list.last())
@@ -146,24 +216,30 @@ fn picture(thumbnails: Option<&Value>) -> String {
     }
 }
 
-/// The first text under [node] that counts subscribers ("1.2M
-/// subscribers"), looking at no more than [MAX_NODES] nodes.
+/// The shortest text under [node] that counts subscribers ("1.2M
+/// subscribers", not the spoken "1.2 million subscribers", which reads as
+/// 12), looking at no more than [MAX_NODES] nodes.
 fn subscriber_text(node: &Value) -> Option<String> {
     let mut stack = vec![node];
     let mut seen = 0;
+    let mut found: Option<&String> = None;
     while let Some(value) = stack.pop() {
         seen += 1;
         if seen > MAX_NODES {
-            return None;
+            break;
         }
         match value {
-            Value::String(text) if text.contains("subscriber") => return Some(text.clone()),
+            Value::String(text) if text.contains("subscriber") => {
+                if found.is_none_or(|f| text.len() < f.len()) {
+                    found = Some(text);
+                }
+            }
             Value::Array(items) => stack.extend(items.iter().rev()),
             Value::Object(map) => stack.extend(map.values()),
             _ => {}
         }
     }
-    None
+    found.cloned()
 }
 
 /// Subscribers in [text] in short for [language]; empty when none.
@@ -173,9 +249,45 @@ fn subscribers(text: Option<String>, language: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Channel [id] and its uploads in `/browse` answer [answer], counts
-/// written for [language].
-pub(crate) fn page(answer: &Value, id: &str, language: &str) -> ChannelPage {
+/// Whether [text] holds every one of [words] (lowercase), as
+/// `searchChannel` matches a tab's titles.
+pub(crate) fn matches(text: &str, words: &[String]) -> bool {
+    let text = text.to_lowercase();
+    words.iter().all(|w| text.contains(w.as_str()))
+}
+
+fn post(post: posts::Post) -> PostSummary {
+    PostSummary {
+        id: cut(&post.id),
+        text: post.text.chars().take(MAX_TEXT * 20).collect(),
+        published: cut(&post.published),
+        likes: cut(&post.likes),
+        comments: cut(&post.comments),
+        images: post.images.iter().take(10).map(|i| cut(i)).collect(),
+        video: post.video.filter(|v| search::is_video_id(&v.id)).map(|v| {
+            let seconds = v.duration.map(f64::from);
+            VideoSummary {
+                thumbnail: format!("https://i.ytimg.com/vi/{}/mqdefault.jpg", v.id),
+                id: v.id,
+                kind: "video".to_owned(),
+                title: cut(&v.title),
+                channel: cut(&v.channel),
+                channel_id: String::new(),
+                seconds,
+                views: None,
+                live: false,
+                length: seconds.map(search::clock).unwrap_or_default(),
+                count: String::new(),
+            }
+        }),
+        poll: post.poll.iter().take(10).map(|c| cut(c)).collect(),
+    }
+}
+
+/// Channel [id] and the [tab] (one of [TABS]) shown in `/browse` answer
+/// [answer], counts written for [language]. The tab is [ChannelPage::missing]
+/// when the answer names the channel's tabs and shows another one.
+pub(crate) fn page(answer: &Value, id: &str, tab: &str, language: &str) -> ChannelPage {
     let meta = answer.pointer("/metadata/channelMetadataRenderer");
     let name = meta
         .and_then(|m| m.get("title"))
@@ -184,16 +296,67 @@ pub(crate) fn page(answer: &Value, id: &str, language: &str) -> ChannelPage {
         .unwrap_or_default();
     let avatar = picture(meta.and_then(|m| m.pointer("/avatar/thumbnails")));
     let followers = answer.get("header").and_then(subscriber_text);
+    let listed = listing::page(answer);
+    let name_of = |t: &listing::ChannelTab| serde_json::to_value(t).ok();
+    let tabs: Vec<String> = listed
+        .tabs
+        .iter()
+        .flatten()
+        .filter_map(name_of)
+        .filter_map(|t| t.as_str().map(str::to_owned))
+        .collect();
+    let tabs: Vec<String> = TABS
+        .iter()
+        .map(|(name, _)| (*name).to_owned())
+        .filter(|name| tabs.contains(name))
+        .collect();
+    let shown = listed.selected_tab.as_ref().and_then(name_of);
+    let missing = tab != "search"
+        && !tabs.is_empty()
+        && (!tabs.iter().any(|t| t == tab) || shown.is_some_and(|s| s != tab));
+    let channel = ChannelSummary {
+        id: id.to_owned(),
+        name,
+        avatar,
+        subscribers: subscribers(followers, language),
+    };
+    let sorts = SORTS
+        .iter()
+        .filter(|s| listed.sorts.contains_key(**s))
+        .map(|s| (*s).to_owned())
+        .collect();
+    if missing {
+        return ChannelPage {
+            channel,
+            videos: Vec::new(),
+            posts: Vec::new(),
+            continuation: None,
+            tabs,
+            sorts,
+            missing,
+        };
+    }
+    if tab == "posts" {
+        let read = posts::page(answer);
+        return ChannelPage {
+            channel,
+            videos: Vec::new(),
+            posts: read.posts.into_iter().take(MAX_POSTS).map(post).collect(),
+            continuation: read.continuation,
+            tabs,
+            sorts,
+            missing,
+        };
+    }
     let read = search::page(answer, language);
     ChannelPage {
-        channel: ChannelSummary {
-            id: id.to_owned(),
-            name,
-            avatar,
-            subscribers: subscribers(followers, language),
-        },
+        channel,
         videos: read.videos,
+        posts: Vec::new(),
         continuation: read.continuation,
+        tabs,
+        sorts,
+        missing,
     }
 }
 
@@ -242,6 +405,7 @@ pub(crate) fn merge(feeds: &[(String, String)], language: &str) -> Vec<VideoSumm
             let views = video.views.map(|v| v as f64);
             let summary = VideoSummary {
                 id: video.id.clone(),
+                kind: "video".to_owned(),
                 title: cut(&video.title),
                 channel: cut(&video.author),
                 channel_id: channel_id.clone(),
@@ -316,12 +480,56 @@ mod tests {
     }
 
     #[test]
+    fn requests_ask_for_the_tab_the_search_or_the_next_page() {
+        let shorts = request(ID, "shorts", "", None);
+        assert_eq!(shorts["params"], "EgZzaG9ydHPyBgUKA5oBAA==");
+        assert_eq!(shorts["browseId"], ID);
+        assert_eq!(request(ID, "nonsense", "", None)["params"], TABS[0].1);
+        let search = request(ID, "search", "cats", None);
+        assert_eq!(search["query"], "cats");
+        assert!(request(ID, "videos", "cats", None).get("query").is_none());
+        let next = request(ID, "videos", "", Some("T"));
+        assert_eq!(next["continuation"], "T");
+        assert!(next.get("browseId").is_none());
+        assert_eq!(request("VLPL123", "", "", None), {
+            let mut v = json!({"browseId": "VLPL123"});
+            v["context"] = json!({"client": client()});
+            v
+        });
+    }
+
+    #[test]
+    fn a_tab_the_channel_lacks_is_missing() {
+        let tab = |title: &str, url: &str, selected: bool| json!({"tabRenderer": {"title": title, "selected": selected, "endpoint": {"commandMetadata": {"webCommandMetadata": {"url": url}}}}});
+        let answer = json!({"contents": {"twoColumnBrowseResultsRenderer": {"tabs": [
+            tab("Home", "/@x/featured", false),
+            tab("Videos", "/@x/videos", true),
+            tab("Posts", "/@x/posts", false),
+        ]}}});
+        let read = page(&answer, ID, "videos", "en");
+        assert_eq!(read.tabs, ["videos", "posts"]);
+        assert!(!read.missing);
+        let read = page(&answer, ID, "live", "en");
+        assert!(read.missing);
+        assert!(read.continuation.is_none());
+        assert!(!page(&answer, ID, "search", "en").missing);
+    }
+
+    #[test]
+    fn titles_match_every_word() {
+        let words = vec!["rust".to_owned(), "nsh".to_owned()];
+        assert!(matches("NSH and Rust", &words));
+        assert!(!matches("Rust only", &words));
+        assert!(matches("anything", &[]));
+    }
+
+    #[test]
     fn a_channel_answer_names_the_channel() {
         let answer = json!({
             "metadata": {"channelMetadataRenderer": {"title": "Rick", "avatar": {"thumbnails": [{"url": "https://yt3.example/s88"}, {"url": "https://yt3.example/s900"}]}}},
-            "header": {"pageHeaderRenderer": {"content": {"rows": [{"parts": [{"text": {"content": "@rick"}}, {"text": {"content": "4.2M subscribers"}}]}]}}}
+            "header": {"pageHeaderRenderer": {"content": {"rows": [{"parts": [{"text": {"content": "@rick"}}, {"text": {"content": "4.2M subscribers"}}, {"accessibilityLabel": "4.2 million subscribers"}]}]}}}
         });
-        let read = page(&answer, ID, "en");
+        let read = page(&answer, ID, "videos", "en");
         assert_eq!(read.channel.name, "Rick");
         assert_eq!(read.channel.avatar, "https://yt3.example/s900");
         assert_eq!(read.channel.subscribers, "4.2M");

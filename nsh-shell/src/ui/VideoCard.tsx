@@ -2,6 +2,7 @@ import { Image, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { Button } from "./Button";
+import { Icon } from "./Icon";
 import { space } from "./tokens";
 import { WithVideoMenu } from "./VideoMenu";
 import { WatchedBar } from "./WatchedBar";
@@ -11,15 +12,23 @@ import { thumbnailFor, titleFor } from "../app/dearrow";
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
 const LIVE_RED = "#cc0000";
 
-/** Views, or people watching a live stream, in the language shown. */
+/** Views, or people watching a live stream, in the language shown; a
+ * playlist's videos. */
 export function audience(video: VideoSummary): string {
   if (!video.count) return "";
+  if (video.kind === "playlist") return tr("{0} videos", video.count);
   return tr(video.live ? "{0} watching" : "{0} views", video.count);
+}
+
+/** Whether [video] is a YouTube playlist or album, which opens its page. */
+export function isPlaylist(video: VideoSummary): boolean {
+  return video.kind === "playlist";
 }
 
 /** A video in a grid, as the Flutter app's `VideoCard`
  * (lib/ui/video_card.dart): the picture with its length, the title on two
- * lines, then the channel and views. */
+ * lines, then the channel and views. A playlist (`PlaylistCard`) has its
+ * videos over the picture's end and no video menu. */
 export function VideoCard(props: {
   video: VideoSummary;
   width: number;
@@ -29,13 +38,19 @@ export function VideoCard(props: {
   onRemove?: (video: VideoSummary) => void;
   removeLabel?: string;
 }) {
-  const meta = () => [props.video.channel, audience(props.video)].filter((part) => part).join(" · ");
+  const playlist = () => isPlaylist(props.video);
+  const meta = () =>
+    playlist()
+      ? props.video.channel
+        ? tr("{0} · Playlist", props.video.channel)
+        : tr("Playlist")
+      : [props.video.channel, audience(props.video)].filter((part) => part).join(" · ");
   const badge = () => (props.video.live ? tr("Live now") : props.video.length);
   return (
-    <WithVideoMenu video={props.video} width={props.width}>
+    <WithVideoMenu video={props.video} width={props.width} disabled={playlist()}>
     <View class="group" style={{ width: props.width }}>
     <BaseButton
-      accessibilityLabel={[titleFor(props.video), props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
+      accessibilityLabel={[titleFor(props.video), playlist() ? tr("Playlist") : "", props.video.channel, badge(), audience(props.video)].filter((part) => part).join(", ")}
       onPress={() => props.onOpen(props.video)}
       class="group rounded-(--radius-lg) focus-visible:ring-2 focus-visible:ring-ring"
       style={{ width: props.width, gap: space.sm, paddingBottom: space.sm }}
@@ -47,7 +62,14 @@ export function VideoCard(props: {
           class="transition-transform duration-200 motion-reduce:transition-none group-hover:scale-105"
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
-        <WatchedBar id={props.video.id} />
+        <If when={playlist()} else={<WatchedBar id={props.video.id} />}>
+          <View style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: 96, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: "rgba(0, 0, 0, 0.65)" }}>
+            <Icon name="playlist" size={28} tone="on-video" />
+            <If when={props.video.count}>
+              <Text style={{ color: "#ffffff", fontSize: 12 }}>{audience(props.video)}</Text>
+            </If>
+          </View>
+        </If>
         <If when={badge()}>
           <View
             style={{

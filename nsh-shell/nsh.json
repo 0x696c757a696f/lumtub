@@ -19,8 +19,9 @@
   "capabilities": {
     "picker": true,
     "clipboard": true,
+    "openUrl": { "schemes": ["https"] },
     "network": {
-      "hosts": ["i.ytimg.com"]
+      "hosts": ["*.ytimg.com", "yt3.ggpht.com", "yt3.googleusercontent.com"]
     }
   }
 }

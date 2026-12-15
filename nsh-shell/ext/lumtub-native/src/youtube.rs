@@ -37,6 +37,11 @@ const MAX_FOLLOWED: usize = 500;
 const FEEDS_AT_ONCE: usize = 8;
 /// How many zones the mixed "All" searches at once (`exploreMixQueries`).
 const MAX_MIX: usize = 6;
+/// The most pages a channel tab is read on for something to show: a
+/// channel search answers first with only the featured video, a filtered
+/// tab can have no match on a page.
+const MAX_EMPTY_PAGES: usize = 5;
+
 /// The most videos of one channel in the mixed "All".
 const MIX_PER_CHANNEL: usize = 2;
 
@@ -78,8 +83,9 @@ async fn on_core<T: Send + 'static>(
         .map_err(|_| "The request was stopped.".to_owned())?
 }
 
-/// The first page of results for each of [queries] at once, searched with
-/// [params]; rejects only when none came back.
+/// The videos of the first page of results for each of [queries] at once
+/// (no playlists: the home feed and Explore's mix list videos), searched
+/// with [params]; rejects only when none came back.
 async fn search_all(
     queries: Vec<String>,
     params: Option<String>,
@@ -96,7 +102,11 @@ async fn search_all(
     let mut failure = None;
     for ask in asks {
         match ask.await {
-            Ok(Ok(answer)) => pages.push(search::filtered(search::page(&answer, language)).videos),
+            Ok(Ok(answer)) => {
+                let mut videos = search::filtered(search::page(&answer, language)).videos;
+                videos.retain(|v| v.kind == "video");
+                pages.push(videos);
+            }
             Ok(Err(e)) => failure = Some(e),
             Err(_) => {}
         }
@@ -371,12 +381,21 @@ impl YouTube {
         .await
     }
 
-    /// Channel `id`'s name, picture and subscribers with its latest
-    /// uploads, or the uploads after `continuation`, counts written for
-    /// `language`. Rejects with a sentence to show when YouTube cannot be
-    /// reached or `id` is not a channel id.
+    /// Channel `id`'s name, picture and subscribers with the first page of
+    /// its `tab` (`videos`, `shorts`, `live`, `releases`, `playlists`,
+    /// `posts`, or `search` for YouTube's channel search for `query`) in
+    /// YouTube's order `sort` ("Popular", "Oldest", "Last video added";
+    /// none for the newest first), or the page after `continuation`,
+    /// counts written for `language`. With `query` on another tab, only
+    /// its videos or posts with every word of it are kept (as
+    /// `searchChannel` filters a tab), reading on up to
+    /// [MAX_EMPTY_PAGES] pages for one. Rejects with a sentence to show
+    /// when YouTube cannot be reached or `id` is not a channel id.
     pub async fn channel(
         id: String,
+        tab: String,
+        sort: Option<String>,
+        query: Option<String>,
         continuation: Option<String>,
         language: String,
     ) -> Result<ChannelPage, String> {
@@ -384,10 +403,69 @@ impl YouTube {
             return Err(message("No channel open", &[]));
         }
         let language = short_tag(language);
+        let query = query.unwrap_or_default();
+        let words: Vec<String> = if tab == "search" {
+            Vec::new()
+        } else {
+            query.split_whitespace().map(str::to_lowercase).collect()
+        };
         on_core(async move {
-            let body = channel::request(&id, continuation.as_deref());
+            let headers = web_headers();
+            let mut body = channel::request(&id, &tab, &query, continuation.as_deref());
+            let mut read = None::<ChannelPage>;
+            for round in 0..MAX_EMPTY_PAGES {
+                let answer = innertube("browse", &headers, &body).await?;
+                let mut page = channel::page(&answer, &id, &tab, &language);
+                if round == 0
+                    && continuation.is_none()
+                    && let Some(sorted) = sort.as_deref().and_then(|s| channel::sorted(&answer, s))
+                {
+                    let answer = innertube("browse", &headers, &sorted).await?;
+                    let again = channel::page(&answer, &id, &tab, &language);
+                    page.videos = again.videos;
+                    page.continuation = again.continuation;
+                }
+                page.videos.retain(|v| channel::matches(&v.title, &words));
+                page.posts.retain(|p| channel::matches(&p.text, &words));
+                let next = page.continuation.clone();
+                let page = match read.take() {
+                    Some(mut first) => {
+                        first.videos.extend(page.videos);
+                        first.posts.extend(page.posts);
+                        first.continuation = page.continuation;
+                        first
+                    }
+                    None => page,
+                };
+                let found = !page.videos.is_empty() || !page.posts.is_empty();
+                read = Some(page);
+                match next {
+                    Some(token) if !found => body = channel::request(&id, &tab, "", Some(&token)),
+                    _ => break,
+                }
+            }
+            read.ok_or_else(|| message("Nothing found in this channel", &[]))
+        })
+        .await
+    }
+
+    /// The videos of YouTube playlist or album `id`, or those after
+    /// `continuation`, counts written for `language`
+    /// (lib/ui/pages/youtube_playlist_page.dart). Rejects with a sentence
+    /// to show when YouTube cannot be reached or `id` is not a playlist id.
+    pub async fn playlist(
+        id: String,
+        continuation: Option<String>,
+        language: String,
+    ) -> Result<SearchPage, String> {
+        if !search::is_playlist_id(&id) {
+            return Err(message("No playlist open", &[]));
+        }
+        let language = short_tag(language);
+        on_core(async move {
+            let body = channel::request(&format!("VL{id}"), "", "", continuation.as_deref());
             let answer = innertube("browse", &web_headers(), &body).await?;
-            Ok(channel::page(&answer, &id, &language))
+            Ok(search::page(&answer, &language))
         })
         .await
     }

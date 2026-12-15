@@ -1,7 +1,7 @@
-import { Image, type JSX, List, signal, Text, View } from "nsh";
+import { Image, type JSX, List, openUrl, signal, Text, View } from "nsh";
 import { AlertDialog, Button as BaseButton, Input, MenuItem, MenuSeparator } from "nsh/base";
-import type { VideoSummary } from "lumtub-native";
-import { tr } from "../app/l10n";
+import { YouTube, type VideoSummary } from "lumtub-native";
+import { language, tr } from "../app/l10n";
 import { navigate } from "../app/nav";
 import {
   contains,
@@ -17,6 +17,7 @@ import {
   WATCH_LATER,
   type Playlist,
 } from "../app/playlists";
+import { Feed } from "./feed";
 import { Button, Icon, type IconName, MENU_ITEM, minCardWidth, Notice, space, type, VideoGrid } from "../ui";
 
 /** The gap between playlist cards, as the video grid's; they are as narrow
@@ -236,5 +237,41 @@ export function PlaylistView(props: { id: string; onOpen: (video: VideoSummary) 
         </If>
       )}
     </If>
+  );
+}
+
+/** A YouTube playlist or album (lib/ui/pages/youtube_playlist_page.dart):
+ * its title, channel and videos, and Open in browser. */
+export function YouTubePlaylistView(props: { playlist: VideoSummary; onOpen: (video: VideoSummary) => void }) {
+  const about = () =>
+    [props.playlist.channel, props.playlist.count ? tr("{0} videos", props.playlist.count) : "", tr("YouTube playlists")].filter((part) => part).join(" · ");
+  const header = () => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingTop: space.lg, paddingBottom: space.lg }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 2 }}>
+          {props.playlist.title}
+        </Text>
+        <Text class="text-muted-foreground" style={{ fontSize: type.caption, numberOfLines: 2 }}>
+          {about()}
+        </Text>
+      </View>
+      <Button
+        label={tr("Open in browser")}
+        icon="arrowSquareOut"
+        iconOnly
+        variant="ghost"
+        onPress={() => void openUrl(`https://www.youtube.com/playlist?list=${props.playlist.id}`)}
+      />
+    </View>
+  );
+  return (
+    <Feed
+      key={`youtube-playlist:${props.playlist.id}:${language()}`}
+      first={() => YouTube.playlist(props.playlist.id, null, language())}
+      next={(_, continuation) => (continuation ? YouTube.playlist(props.playlist.id, continuation, language()) : null)}
+      onOpen={props.onOpen}
+      header={header}
+      empty={<Notice icon="musicNotesMinus" title={tr("This playlist is empty")} />}
+    />
   );
 }

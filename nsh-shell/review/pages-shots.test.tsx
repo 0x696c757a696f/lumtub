@@ -56,3 +56,22 @@ test("pictures of subscriptions with the channel column", async () => {
   await app.wait(500);
   await app.screenshot("shots/subscriptions-one.png");
 });
+
+test("pictures of a channel's videos, posts, playlists and a playlist", async () => {
+  const channel = { id: "UCHnyfMqiRRG1u-2MsSQLbXA", name: "Veritasium", avatar: "", subscribers: "", handle: "" };
+  const app = await open("../App.tsx", { ...desktop, storage: { follows: JSON.stringify([channel]) } });
+  await app.press("role:tab[Subscriptions]");
+  await app.press("role:button[Veritasium]");
+  await app.press("text:Open channel");
+  await app.waitFor("label:Popular", { timeout: 30_000 });
+  await app.wait(2000);
+  await app.screenshot("shots/channel.png");
+  await app.press("label:Community");
+  await app.waitFor("label:View in browser >> nth=0", { timeout: 30_000 });
+  await app.wait(2000);
+  await app.screenshot("shots/channel-posts.png");
+  await app.press("label:Playlist >> nth=1");
+  await app.waitFor("label:Last video added", { timeout: 30_000 });
+  await app.wait(2000);
+  await app.screenshot("shots/channel-playlists.png");
+}, 120_000);

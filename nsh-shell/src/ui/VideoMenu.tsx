@@ -14,9 +14,9 @@ export const MENU_ITEM =
 /** [children] with the video's context menu (a right click, Shift+F10 or
  * the Menu key), as the Flutter app's video cards
  * (lib/ui/video_context_menu.dart). */
-export function WithVideoMenu(props: { video: VideoSummary; width?: number; children: JSX.Element }) {
+export function WithVideoMenu(props: { video: VideoSummary; width?: number; disabled?: boolean; children: JSX.Element }) {
   return (
-    <If when={videoMenu()} else={props.children}>
+    <If when={props.disabled ? null : videoMenu()} else={props.children}>
       {(menu) => (
         <ContextMenu trigger={props.children} style={props.width ? { width: props.width } : undefined} popupClass={MENU_POPUP}>
           {menu()(props.video)}

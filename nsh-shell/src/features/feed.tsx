@@ -1,27 +1,59 @@
-import { type JSX, resource, signal, View } from "nsh";
+import { type JSX, resource, signal, untracked, View } from "nsh";
 import type { SearchPage, VideoSummary } from "lumtub-native";
 import { Notice, Spinner, VideoGrid, space } from "../ui";
 import { hideWatched } from "../app/filters";
 import { tr, trMessage } from "../app/l10n";
 import { finished } from "../app/progress";
 
-/** A grid of videos loaded a page at a time: [first] gives the first page,
- * [next] the page after a continuation or the next numbered page. Pages
- * that come back after [key] changed are dropped. */
-export function Feed(props: {
+/** A page of a paged list: its items are read by the list's `items`. */
+interface Paged {
+  continuation?: string | null;
+}
+
+/** How a paged list shows its items, made once: [items] as they load,
+ * [onEnd] when the end scrolls in, [header] above them, [footer] below. */
+export type ListOf<T> = (items: () => T[], onEnd: () => void, header: JSX.Element | undefined, footer: JSX.Element) => JSX.Element;
+
+/** A grid of videos loaded a page at a time (see [PagedList]). */
+export function Feed<P extends SearchPage>(props: {
   key: string;
-  first: () => Promise<SearchPage>;
-  next?: (page: number, continuation: string | null) => Promise<SearchPage> | null;
+  first: () => Promise<P>;
+  next?: (page: number, continuation: string | null) => Promise<P> | null;
   onOpen: (video: VideoSummary) => void;
   empty: JSX.Element;
-  /** Above the videos; made again for each state shown. */
   header?: () => JSX.Element;
 }) {
-  const more = signal<VideoSummary[]>([]);
+  return (
+    <PagedList
+      {...props}
+      items={(page: P) => page.videos}
+      list={(videos, onEnd, header, footer) => <VideoGrid videos={videos()} onOpen={props.onOpen} onEnd={onEnd} header={header} footer={footer} />}
+    />
+  );
+}
+
+/** Items loaded a page at a time: [first] gives the first page, [next] the
+ * page after a continuation or the next numbered page, [items] what a page
+ * holds and [list] shows them. Pages that come back after [key] changed
+ * are dropped. */
+export function PagedList<P extends Paged, T extends { id: string }>(props: {
+  key: string;
+  first: () => Promise<P>;
+  next?: (page: number, continuation: string | null) => Promise<P> | null;
+  items: (page: P) => T[];
+  list: ListOf<T>;
+  empty: JSX.Element;
+  /** Above the items; made again for each state shown. */
+  header?: () => JSX.Element;
+}) {
+  const more = signal<T[]>([]);
   const continuation = signal<string | null>(null);
   const pages = signal(1);
   const loadingMore = signal(false);
   const done = signal(false);
+  /** The key the first page shown was loaded for: a page of another key
+   * is not shown while the new one loads. */
+  const shownKey = signal<string | null>(null);
 
   const first = resource(
     () => props.key,
@@ -29,14 +61,19 @@ export function Feed(props: {
       more.set([]);
       pages.set(1);
       done.set(false);
+      const asked = props.key;
       const page = await props.first();
       continuation.set(page.continuation ?? null);
+      shownKey.set(asked);
       return page;
     },
   );
 
-  const loaded = () => [...(first()?.videos ?? []), ...more()];
-  /** What is shown: the loaded videos, those watched to the end left out
+  const loaded = (): T[] => {
+    const page = first();
+    return page && shownKey() === props.key ? [...props.items(page), ...more()] : [];
+  };
+  /** What is shown: the loaded items, videos watched to the end left out
    * with Settings' "Hide watched videos". */
   const videos = () => (hideWatched() ? loaded().filter((v) => !finished(v.id)) : loaded());
 
@@ -50,7 +87,7 @@ export function Feed(props: {
       const page = await call;
       if (props.key !== asked) return;
       const seen = new Set(loaded().map((v) => v.id));
-      const fresh = page.videos.filter((v) => !seen.has(v.id));
+      const fresh = props.items(page).filter((v) => !seen.has(v.id));
       more.set([...more(), ...fresh]);
       continuation.set(page.continuation ?? null);
       pages.set(pages() + 1);
@@ -85,17 +122,16 @@ export function Feed(props: {
         )}
       >
         <If when={videos().length > 0} else={framed(props.empty)}>
-          <VideoGrid
-            videos={videos()}
-            onOpen={props.onOpen}
-            onEnd={loadMore}
-            header={props.header?.()}
-            footer={
+          {untracked(() =>
+            props.list(
+              videos,
+              () => void loadMore(),
+              props.header?.(),
               <If when={loadingMore()}>
                 <Centered><Spinner label={tr("Loading…")} /></Centered>
-              </If>
-            }
-          />
+              </If>,
+            ),
+          )}
         </If>
       </If>
     </If>

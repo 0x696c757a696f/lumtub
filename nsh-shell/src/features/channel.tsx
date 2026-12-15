@@ -1,4 +1,4 @@
-import { effect, Image, type JSX, Scroll, signal, Text, untracked, View } from "nsh";
+import { effect, Image, type JSX, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { YouTube, type ChannelSummary, type VideoSummary } from "lumtub-native";
 import { follow, follows, isFollowing, unfollow } from "../app/follows";
@@ -6,10 +6,11 @@ import { language, tr, trMessage } from "../app/l10n";
 import { navigate } from "../app/nav";
 import { feedError, feedLoading, feedVideos, openFeed, refreshFeed } from "../app/feed";
 import { say } from "../app/say";
-import { Button, Icon, Modal, Notice, SearchField, SideRail, Spinner, space, type, VideoGrid } from "../ui";
+import { Button, Chips, Icon, Modal, Notice, SearchField, SideRail, Spinner, space, type, VideoGrid } from "../ui";
 import { WIDE_LAYOUT } from "./explore";
 import { exportFollows, importFollows } from "./follow-import";
-import { Feed } from "./feed";
+import { Feed, PagedList } from "./feed";
+import { postList } from "./posts";
 
 /** The size of a channel's picture in its page's header, in points. */
 const AVATAR = 72;
@@ -48,43 +49,166 @@ export function openChannel(channel: ChannelSummary): void {
   navigate({ name: "channel", channel });
 }
 
+/** The tabs of a channel page in the Flutter app's order (`ChannelTab`)
+ * with their names; Podcasts, which it cannot list, left out. */
+const TAB_LABELS = {
+  videos: "Videos",
+  shorts: "Shorts",
+  live: "Live",
+  releases: "Releases",
+  playlists: "Playlist",
+  posts: "Community",
+} as const;
+type ChannelTab = keyof typeof TAB_LABELS;
+const TABS = Object.keys(TAB_LABELS) as ChannelTab[];
+
+/** The orders that fit each tab (`ChannelSort.fits`), newest first being
+ * the default; only those YouTube offers are shown. */
+const SORTS: Partial<Record<ChannelTab, string[]>> = {
+  videos: ["Latest", "Popular", "Oldest"],
+  live: ["Latest", "Popular", "Oldest"],
+  shorts: ["Latest", "Popular", "Oldest"],
+  playlists: ["Latest", "Last video added"],
+};
+const LATEST = "Latest";
+
+/** The search field's widest, in points, and its share of a narrow page. */
+const SEARCH_WIDTH = 240;
+
 /** A channel's page (lib/ui/pages/channel_page.dart): its picture, name and
- * subscribers, Follow, and its uploads newest first, more as they scroll in. */
+ * subscribers, Follow, its tabs (only those it has) with their orders, and
+ * a search of the channel: YouTube's (All) or one tab's titles. */
 export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: VideoSummary) => void }) {
   const known = signal<ChannelSummary>(props.channel);
+  const tab = signal<ChannelTab>("videos");
+  const tabs = signal<ChannelTab[] | null>(null);
+  const sort = signal(LATEST);
+  const offered = signal<string[]>([]);
+  const typed = signal("");
+  /** The search shown, and the tab it filters (none: YouTube's). */
+  const query = signal<string | null>(null);
+  const within = signal<ChannelTab | null>(null);
+  const width = signal(0);
+
+  const shownTabs = () => TABS.filter((t) => tabs()?.includes(t) ?? true);
+  const sorts = () => (query() === null ? (SORTS[tab()] ?? []).filter((s) => s === LATEST || offered().includes(s)) : []);
+  const posts = () => (query() === null ? tab() : within()) === "posts";
+  const search = (text: string, into: ChannelTab | null) => {
+    const words = text.trim();
+    query.set(words || null);
+    within.set(words ? into : null);
+  };
+  const load = (continuation: string | null) => {
+    const q = query();
+    const asked = q === null ? tab() : (within() ?? "search");
+    const order = sort() === LATEST || q !== null ? null : sort();
+    return YouTube.channel(props.channel.id, asked, order, q, continuation, language());
+  };
+  const first = async () => {
+    const page = await load(null);
+    known.set({ ...page.channel, name: page.channel.name || props.channel.name, avatar: page.channel.avatar || props.channel.avatar });
+    if (page.tabs.length > 0) tabs.set(TABS.filter((t) => page.tabs.includes(t) || t === tab()));
+    if (query() === null) offered.set(page.sorts);
+    return page;
+  };
   const header = () => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg, paddingTop: space.lg, paddingBottom: space.lg }}>
-      <View class="bg-muted rounded-full" style={{ width: AVATAR, height: AVATAR, overflow: "hidden" }}>
-        <If when={known().avatar}>
-          <Image src={known().avatar} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-        </If>
-      </View>
-      <View style={{ flex: 1, gap: space.xs }}>
-        <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 1 }}>
-          {known().name || tr("YouTube")}
-        </Text>
-        <If when={known().subscribers}>
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
-            {tr("{0} subscribers", known().subscribers)}
+    <View style={{ paddingTop: space.lg, paddingBottom: space.md, gap: space.md }} onLayout={(e) => width.set(e.bounds.size.width)}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
+        <View class="bg-muted rounded-full" style={{ width: AVATAR, height: AVATAR, overflow: "hidden" }}>
+          <If when={known().avatar}>
+            <Image src={known().avatar} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          </If>
+        </View>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 1 }}>
+            {known().name || tr("YouTube")}
           </Text>
-        </If>
-        <FollowButton channel={known()} />
+          <If when={known().subscribers}>
+            <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
+              {tr("{0} subscribers", known().subscribers)}
+            </Text>
+          </If>
+          <FollowButton channel={known()} />
+        </View>
+        <Button
+          label={tr("Open in browser")}
+          icon="arrowSquareOut"
+          iconOnly
+          variant="ghost"
+          onPress={() => void openUrl(`https://www.youtube.com/channel/${props.channel.id}`)}
+        />
       </View>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <If
+            when={query()}
+            else={
+              <Chips
+                items={shownTabs()}
+                label={(t) => tr(TAB_LABELS[t])}
+                selected={(t) => t === tab()}
+                onPick={(t) => {
+                  tab.set(t);
+                  sort.set(LATEST);
+                }}
+              />
+            }
+          >
+            {(q) => (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm }}>
+                <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "600" }}>
+                  {tr('Search "{0}"', q())}
+                </Text>
+                <Chips<ChannelTab | null>
+                  items={[null, ...shownTabs()]}
+                  label={(t) => (t ? tr(TAB_LABELS[t]) : tr("All"))}
+                  selected={(t) => t === within()}
+                  onPick={(t) => search(q(), t)}
+                />
+              </View>
+            )}
+          </If>
+        </View>
+        <View style={{ width: Math.min(SEARCH_WIDTH, width() * 0.4) }}>
+          <SearchField
+            value={typed()}
+            placeholder={tab() === "posts" ? tr("Search this channel's posts") : tr("Search videos in this channel")}
+            onChange={(text) => {
+              typed.set(text);
+              if (!text) search("", null);
+            }}
+            onSubmit={(text) => search(text, tab() === "posts" ? "posts" : null)}
+          />
+        </View>
+      </View>
+      <If when={sorts().length > 1}>
+        <Chips items={sorts()} label={(s) => tr(s)} selected={(s) => s === sort()} onPick={(s) => sort.set(s)} />
+      </If>
     </View>
   );
+  const empty = () => {
+    if (query() !== null) {
+      return posts() ? (
+        <Notice icon="chats" title={tr("No community posts found")} detail={tr("Only recent posts were searched. Try other keywords.")} />
+      ) : (
+        <Notice icon="magnifyingGlass" title={tr("Nothing found in this channel")} detail={tr("Try other keywords.")} />
+      );
+    }
+    return posts() ? (
+      <Notice icon="chats" title={tr("This channel has no community posts yet")} />
+    ) : (
+      <Notice icon="filmReel" title={tr("This channel has no {0}", tr(TAB_LABELS[tab()]))} />
+    );
+  };
+  const key = () => `channel:${props.channel.id}:${tab()}:${sort()}:${query()}:${within()}:${language()}`;
+  const next = (_: number, continuation: string | null) => (continuation ? load(continuation) : null);
   return (
-    <Feed
-      key={`channel:${props.channel.id}:${language()}`}
-      first={async () => {
-        const page = await YouTube.channel(props.channel.id, null, language());
-        known.set({ ...page.channel, name: page.channel.name || props.channel.name, avatar: page.channel.avatar || props.channel.avatar });
-        return page;
-      }}
-      next={(_, continuation) => (continuation ? YouTube.channel(props.channel.id, continuation, language()) : null)}
-      onOpen={props.onOpen}
-      header={header}
-      empty={<Notice icon="filmReel" title={tr("Nothing found")} />}
-    />
+    <If
+      when={posts()}
+      else={<Feed key={key()} first={first} next={next} onOpen={props.onOpen} header={header} empty={empty()} />}
+    >
+      <PagedList key={key()} first={first} next={next} items={(page) => page.posts} list={postList(known, props.onOpen)} header={header} empty={empty()} />
+    </If>
   );
 }
 

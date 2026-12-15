@@ -31,7 +31,7 @@ import { startChannelPlayback } from "./src/app/channel-playback";
 import { startExploreZones } from "./src/app/explore-zones";
 import { said } from "./src/app/say";
 import { startLooks, watchHidesRail } from "./src/app/looks";
-import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
+import { PlaylistsPage, PlaylistView, SaveItems, YouTubePlaylistView } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
 import { BlockItem } from "./src/features/filters";
@@ -64,6 +64,10 @@ function App() {
   ));
 
   const open = (video: VideoSummary) => {
+    if (video.kind === "playlist") {
+      navigate({ name: "youtubePlaylist", playlist: video });
+      return;
+    }
     remember(video);
     navigate({ name: "watch", video });
   };
@@ -123,6 +127,10 @@ function App() {
     const current = page();
     return current.name === "playlist" ? current.id : undefined;
   };
+  const youtubeList = () => {
+    const current = page();
+    return current.name === "youtubePlaylist" ? current.playlist : undefined;
+  };
   const query = () => {
     const current = page();
     return current.name === "search" ? current.query : "";
@@ -156,6 +164,7 @@ function App() {
           </If>
           <If when={channel()}>{(c) => <ChannelView channel={c()} onOpen={open} />}</If>
           <If when={listOpen()}>{(id) => <PlaylistView id={id()} onOpen={open} />}</If>
+          <If when={youtubeList()}>{(list) => <YouTubePlaylistView playlist={list()} onOpen={open} />}</If>
           <If when={is("gallery")}>
             <GalleryPage />
           </If>

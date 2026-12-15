@@ -54,15 +54,16 @@ function brandingOf(id: string): VideoBranding | undefined {
   return undefined;
 }
 
-/** The title to show for video [id], called [title] on YouTube. */
-export function titleFor(video: { id: string; title: string }): string {
-  if (!deArrowTitles() || !video.id) return video.title;
+/** The title to show for video [id], called [title] on YouTube; a
+ * playlist's own, as DeArrow knows only videos. */
+export function titleFor(video: { id: string; title: string; kind?: string }): string {
+  if (!deArrowTitles() || !video.id || video.kind === "playlist") return video.title;
   return brandingOf(video.id)?.title || video.title;
 }
 
 /** The thumbnail to show for video [id]. */
-export function thumbnailFor(video: { id: string; thumbnail: string }): string {
-  if (!deArrowThumbnails() || !video.id) return video.thumbnail;
+export function thumbnailFor(video: { id: string; thumbnail: string; kind?: string }): string {
+  if (!deArrowThumbnails() || !video.id || video.kind === "playlist") return video.thumbnail;
   return brandingOf(video.id)?.thumbnail || video.thumbnail;
 }
 

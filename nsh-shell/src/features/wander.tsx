@@ -59,6 +59,7 @@ function today(): string {
 function asVideo(pick: WanderPick): VideoSummary {
   return {
     id: pick.id,
+    kind: "video",
     title: pick.title,
     channel: pick.channel,
     channelId: pick.channelId,

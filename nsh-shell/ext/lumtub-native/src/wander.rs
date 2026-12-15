@@ -127,6 +127,7 @@ fn summary(entry: &Value) -> VideoSummary {
     };
     VideoSummary {
         id: text("video_id"),
+        kind: "video".to_owned(),
         title: text("title"),
         channel: text("channel"),
         channel_id: text("channel_id"),

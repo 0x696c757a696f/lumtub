@@ -1,6 +1,7 @@
 // The app's ui layer: the only place that draws controls. Pages compose
 // these and never style `nsh/base` elements themselves (DESIGN.md).
 
+export { Avatar } from "./Avatar";
 export { Button, ButtonRow, type ButtonSize, type ButtonVariant } from "./Button";
 export { Icon, type IconTone } from "./Icon";
 export type { IconName } from "./icons";

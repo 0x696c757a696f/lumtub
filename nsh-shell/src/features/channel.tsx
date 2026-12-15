@@ -1,6 +1,6 @@
-import { batch, effect, Image, type JSX, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
+import { batch, effect, type JSX, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
-import { YouTube, type ChannelSummary, type VideoSummary } from "lumtub-native";
+import { YouTube, type ChannelSummary, type PostSummary, type VideoSummary } from "lumtub-native";
 import { channelSort, keepChannelSort } from "../app/channel-sorts";
 import { DURATIONS } from "../app/durations";
 import { follow, follows, isFollowing, unfollow } from "../app/follows";
@@ -8,11 +8,16 @@ import { language, tr, trMessage } from "../app/l10n";
 import { navigate } from "../app/nav";
 import { feedError, feedLoading, feedVideos, openFeed, refreshFeed } from "../app/feed";
 import { say } from "../app/say";
-import { Button, Choice, Chips, Icon, Modal, Notice, SearchField, SideRail, Spinner, space, type, VideoGrid } from "../ui";
+import { Avatar, Button, Choice, Chips, Icon, Modal, Notice, SearchField, SideRail, Spinner, space, type, VideoGrid } from "../ui";
 import { WIDE_LAYOUT } from "./explore";
 import { exportFollows, importFollows } from "./follow-import";
 import { Feed, PagedList } from "./feed";
-import { postList } from "./posts";
+import { PostComments, postList } from "./posts";
+
+/** Below this width a post's comments take the posts' place instead of
+ * opening beside them, and the panel's width (`_sideBySide`, `_panelWidth`). */
+const SIDE_BY_SIDE = 960;
+const COMMENTS_PANEL = 440;
 
 /** The size of a channel's picture in its page's header, in points. */
 const AVATAR = 72;
@@ -115,6 +120,12 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
   const query = signal<string | null>(null);
   const within = signal<ChannelTab | null>(null);
   const width = signal(0);
+  const pageWidth = signal(0);
+  /** The post whose comments are open: beside the posts on a wide page,
+   * in their place on a narrow one. */
+  const commentsFor = signal<PostSummary | null>(null);
+  const sideBySide = () => pageWidth() >= SIDE_BY_SIDE;
+  const openComments = (post: PostSummary) => commentsFor.set(commentsFor()?.id === post.id && sideBySide() ? null : post);
 
   const shownTabs = () => TABS.filter((t) => tabs()?.includes(t) ?? true);
   const sorts = () => (query() === null ? (SORTS[tab()] ?? []) : []);
@@ -174,11 +185,7 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
   const header = (shown: () => unknown[], loading: () => boolean) => (
     <View style={{ paddingTop: space.lg, paddingBottom: space.md, gap: space.md }} onLayout={(e) => width.set(e.bounds.size.width)}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
-        <View class="bg-muted rounded-full" style={{ width: AVATAR, height: AVATAR, overflow: "hidden" }}>
-          <If when={known().avatar}>
-            <Image src={known().avatar} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-          </If>
-        </View>
+        <Avatar channel={known()} size={AVATAR} />
         <View style={{ flex: 1, gap: space.xs }}>
           <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 1 }}>
             {known().name || tr("YouTube")}
@@ -274,7 +281,20 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
       when={posts()}
       else={<Feed key={key()} first={first} next={next} onOpen={props.onOpen} header={header} empty={empty()} />}
     >
-      <PagedList key={key()} first={first} next={next} items={(page) => page.posts} list={postList(known, props.onOpen)} header={header} empty={empty()} />
+      <View style={{ flex: 1, flexDirection: "row" }} onLayout={(e) => pageWidth.set(e.bounds.size.width)}>
+        <If when={!(commentsFor() && !sideBySide())}>
+          <View style={{ flex: 1 }}>
+            <PagedList key={key()} first={first} next={next} items={(page) => page.posts} list={postList(known, props.onOpen, commentsFor, openComments)} header={header} empty={empty()} />
+          </View>
+        </If>
+        <If when={commentsFor()}>
+          {(post) => (
+            <View class={sideBySide() ? "border-l border-border" : ""} style={sideBySide() ? { width: COMMENTS_PANEL } : { flex: 1 }}>
+              <PostComments post={post()} onClose={() => commentsFor.set(null)} />
+            </View>
+          )}
+        </If>
+      </View>
     </If>
   );
 }
@@ -290,17 +310,6 @@ const SHOWN = 60;
 const railWidth = signal(RAIL_MIN);
 /** The channel the feed is narrowed to. */
 const narrowed = signal<ChannelSummary | null>(null);
-
-/** A channel's round picture, its initial while there is none. */
-function Avatar(props: { channel: ChannelSummary; size: number }) {
-  return (
-    <View class="bg-muted rounded-full" style={{ width: props.size, height: props.size, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
-      <If when={props.channel.avatar} else={<Text class="text-muted-foreground" style={{ fontSize: props.size / 2.4 }}>{(props.channel.name || "?").slice(0, 1)}</Text>}>
-        <Image src={props.channel.avatar} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-      </If>
-    </View>
-  );
-}
 
 /** A channel in search results (`ChannelResultTile`): its picture, name,
  * handle and subscribers, and Follow. */

@@ -9,10 +9,11 @@ const AVATAR = 36;
 /** A reply's avatar. */
 const REPLY_AVATAR = 24;
 
-/** The comments under video [id] (lib/ui/comments_view.dart): popular or
- * latest first, a page at a time, each comment's replies under it on
- * request. [header] goes above them in the same scrolling list. */
-export function Comments(props: { id: string; header?: JSX.Element }) {
+/** The comments under video [id], or under community post [id] with
+ * [post] (lib/ui/comments_view.dart): popular or latest first, a page at a
+ * time, each comment's replies under it on request. [header] goes above
+ * them in the same scrolling list. */
+export function Comments(props: { id: string; post?: boolean; header?: JSX.Element }) {
   const newest = signal(false);
   const more = signal<CommentRow[]>([]);
   const continuation = signal<string | null>(null);
@@ -24,7 +25,7 @@ export function Comments(props: { id: string; header?: JSX.Element }) {
     async (): Promise<CommentPage> => {
       more.set([]);
       moreFailed.set(undefined);
-      const page = await YouTube.comments(props.id, newest(), language());
+      const page = await (props.post ? YouTube.postComments : YouTube.comments)(props.id, newest(), language());
       continuation.set(page.continuation ?? null);
       return page;
     },
@@ -38,7 +39,7 @@ export function Comments(props: { id: string; header?: JSX.Element }) {
     loadingMore.set(true);
     moreFailed.set(undefined);
     try {
-      const page = await YouTube.moreComments(token, language());
+      const page = await YouTube.moreComments(token, props.post === true, language());
       if (first() !== asked) return;
       const seen = new Set(comments().map((c) => c.id));
       more.set([...more(), ...page.comments.filter((c) => !seen.has(c.id))]);
@@ -85,13 +86,13 @@ export function Comments(props: { id: string; header?: JSX.Element }) {
 
   return (
     <List each={comments()} keyExtractor={(c) => c.id} onLoadMore={loadMore} header={header} footer={footer()} style={{ flex: 1 }} contentClass="pb-4">
-      {(comment) => <CommentView comment={comment()} />}
+      {(comment) => <CommentView comment={comment()} post={props.post === true} />}
     </List>
   );
 }
 
 /** One comment: avatar, author, when, the text, likes, and its replies. */
-function CommentView(props: { comment: CommentRow; reply?: boolean }) {
+function CommentView(props: { comment: CommentRow; post: boolean; reply?: boolean }) {
   const open = signal(false);
   const replies = signal<CommentRow[]>([]);
   const next = signal<string | null>(null);
@@ -103,7 +104,7 @@ function CommentView(props: { comment: CommentRow; reply?: boolean }) {
     loading.set(true);
     failed.set(undefined);
     try {
-      const page = await YouTube.moreComments(token, language());
+      const page = await YouTube.moreComments(token, props.post, language());
       replies.set([...replies(), ...page.comments]);
       next.set(page.continuation ?? null);
     } catch (error) {
@@ -160,7 +161,7 @@ function CommentView(props: { comment: CommentRow; reply?: boolean }) {
         <If when={open()}>
           <View style={{ gap: space.xs }}>
             <Each of={replies()} key={(r: CommentRow) => r.id}>
-              {(reply) => <CommentView comment={reply()} reply />}
+              {(reply) => <CommentView comment={reply()} post={props.post} reply />}
             </Each>
             <If when={loading()}>
               <Spinner label={tr("Loading…")} />

@@ -1,22 +1,39 @@
-import { Image, List, openUrl, Text, View } from "nsh";
+import { Image, List, openUrl, Scroll, Text, View } from "nsh";
+import { Button as BaseButton } from "nsh/base";
 import type { ChannelSummary, PostSummary, VideoSummary } from "lumtub-native";
 import { tr } from "../app/l10n";
-import { Button, Icon, VideoRow, space, type } from "../ui";
+import { Avatar, Button, Icon, VideoRow, space, type } from "../ui";
+import { Comments } from "./comments";
 import type { ListOf } from "./feed";
 
 /** The widest a post is shown, in points. */
-const POST_WIDTH = 720;
-/** The height of a post's pictures, in points (`_PostCard`). */
+const POST_WIDTH = 760;
+/** The height of a post's pictures, in points (`PostCard`). */
 const PICTURE = 240;
+/** The size of the channel's picture on a post. */
+const AVATAR = 32;
+
+const postUrl = (post: PostSummary) => `https://www.youtube.com/post/${encodeURIComponent(post.id)}`;
 
 /** A channel's community post (lib/ui/pages/channel_page.dart
- * `_PostCard`): who and when, its text, pictures, poll and video, its
- * likes and comments, and View in browser. */
-function PostCard(props: { post: PostSummary; channel: ChannelSummary; onOpen: (video: VideoSummary) => void }) {
+ * `PostCard`): who and when, its text, pictures, poll and video, its
+ * likes, its comments to open ([selected] while they are open beside it),
+ * and View in browser. */
+function PostCard(props: {
+  post: PostSummary;
+  channel: ChannelSummary;
+  selected: boolean;
+  onOpen: (video: VideoSummary) => void;
+  onComments: (post: PostSummary) => void;
+}) {
   return (
-    <View class="bg-card border border-border rounded-(--radius-lg)" style={{ maxWidth: POST_WIDTH, padding: space.lg, gap: space.sm, marginBottom: space.md }}>
+    <View
+      class={`bg-card border rounded-(--radius-lg) ${props.selected ? "border-primary" : "border-border"}`}
+      style={{ maxWidth: POST_WIDTH, padding: space.lg, gap: space.sm, marginBottom: space.md, borderWidth: props.selected ? 1.5 : 1 }}
+    >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "600", flexShrink: 1, numberOfLines: 1 }}>
+        <Avatar channel={props.channel} size={AVATAR} />
+        <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "600", flex: 1, numberOfLines: 1 }}>
           {props.channel.name}
         </Text>
         <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
@@ -24,16 +41,18 @@ function PostCard(props: { post: PostSummary; channel: ChannelSummary; onOpen: (
         </Text>
       </View>
       <If when={props.post.text}>
-        <Text class="text-foreground" style={{ fontSize: type.body, lineHeight: 21 }}>
+        <Text class="text-foreground select-text" style={{ fontSize: type.body, lineHeight: 21 }}>
           {props.post.text}
         </Text>
       </If>
       <If when={props.post.images.length > 0}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          <Each of={props.post.images}>
-            {(src) => <Image src={src()} accessible={false} class="bg-muted rounded-(--radius-thumbnail)" style={{ height: PICTURE, width: PICTURE, objectFit: "cover" }} />}
-          </Each>
-        </View>
+        <Scroll horizontal style={{ height: PICTURE }}>
+          <View style={{ flexDirection: "row", gap: space.sm }}>
+            <Each of={props.post.images}>
+              {(src) => <Image src={src()} accessible={false} class="bg-muted rounded-(--radius-thumbnail)" style={{ height: PICTURE, width: PICTURE, objectFit: "cover" }} />}
+            </Each>
+          </View>
+        </Scroll>
       </If>
       <Each of={props.post.poll}>
         {(choice) => (
@@ -48,28 +67,50 @@ function PostCard(props: { post: PostSummary; channel: ChannelSummary; onOpen: (
           <Icon name="thumbsUp" size={16} tone="muted-foreground" />
           <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{props.post.likes}</Text>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
-          <Icon name="chatCircle" size={16} tone="muted-foreground" />
-          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{props.post.comments || tr("Comments")}</Text>
-        </View>
+        <Button label={props.post.comments || tr("Comments")} icon="chatCircle" variant="ghost" size="sm" onPress={() => props.onComments(props.post)} />
         <View style={{ flex: 1 }} />
-        <Button
-          label={tr("View in browser")}
-          icon="arrowSquareOut"
-          variant="ghost"
-          size="sm"
-          onPress={() => void openUrl(`https://www.youtube.com/post/${encodeURIComponent(props.post.id)}`)}
-        />
+        <Button label={tr("View in browser")} icon="arrowSquareOut" variant="ghost" size="sm" onPress={() => void openUrl(postUrl(props.post))} />
       </View>
     </View>
   );
 }
 
-/** The posts of [channel] as a list for a paged feed. */
-export function postList(channel: () => ChannelSummary, onOpen: (video: VideoSummary) => void): ListOf<PostSummary> {
+/** The posts of [channel] as a list for a paged feed; [open] is the post
+ * whose comments are open. */
+export function postList(
+  channel: () => ChannelSummary,
+  onOpen: (video: VideoSummary) => void,
+  open: () => PostSummary | null,
+  onComments: (post: PostSummary) => void,
+): ListOf<PostSummary> {
   return (posts, onEnd, header, footer) => (
     <List each={posts()} keyExtractor={(p) => p.id} onLoadMore={onEnd} header={header} footer={footer} style={{ flex: 1 }} contentClass="px-6 pb-6">
-      {(post) => <PostCard post={post()} channel={channel()} onOpen={onOpen} />}
+      {(post) => <PostCard post={post()} channel={channel()} selected={open()?.id === post().id} onOpen={onOpen} onComments={onComments} />}
     </List>
+  );
+}
+
+/** A post's comments beside the posts, or in their place on a narrow
+ * window (`PostCommentsPanel`): the title, Close, the post's text, then its
+ * comments, scrolling on their own. */
+export function PostComments(props: { post: PostSummary; onClose: () => void }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: space.lg, paddingRight: space.sm, paddingTop: space.md, paddingBottom: space.xs }}>
+        <BaseButton accessibilityLabel={tr("Post comments")} style={{ flex: 1 }} onPress={() => undefined}>
+          <Text role="header" class="text-foreground" style={{ fontSize: type.title, fontWeight: "600" }}>
+            {tr("Post comments")}
+          </Text>
+        </BaseButton>
+        <Button label={tr("Close (Esc)")} icon="x" iconOnly variant="ghost" onPress={props.onClose} />
+      </View>
+      <If when={props.post.text}>
+        <Text class="text-muted-foreground select-text" style={{ fontSize: type.body, lineHeight: 20, numberOfLines: 3, paddingHorizontal: space.lg, paddingBottom: space.sm }}>
+          {props.post.text}
+        </Text>
+      </If>
+      <View class="bg-border" style={{ height: 1 }} />
+      <Comments id={props.post.id} post />
+    </View>
   );
 }

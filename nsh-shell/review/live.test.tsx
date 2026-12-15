@@ -44,6 +44,13 @@ test("a channel's tabs, orders, search, posts and playlists", async () => {
   console.log("popular:", app.texts().filter((t) => VIEWS.test(t)).slice(0, 6).join(", "));
   await app.press("label:Community");
   await app.waitFor("label:View in browser", LONG);
+  const glyph = /^[\u{e000}-\u{f8ff}]$/u;
+  const before = app.texts().slice(0, app.texts().indexOf("View in browser")).filter((t) => !glyph.test(t));
+  await app.press(`text:${before[before.length - 1]} >> nth=0`);
+  await app.waitFor("text:Post comments", LONG);
+  await app.waitUntil(() => app.texts().some((t) => / replies$/.test(t)) || app.texts().includes("No comments yet, or comments are turned off"), LONG);
+  console.log("post comments:", app.texts().slice(app.texts().indexOf("Post comments"), app.texts().indexOf("Post comments") + 14).join(" | "));
+  await app.press("label:Close (Esc)");
   await app.press("label:Playlist >> nth=1");
   const count = / videos$/;
   await app.waitUntil(() => app.texts().some((t) => count.test(t)), LONG);

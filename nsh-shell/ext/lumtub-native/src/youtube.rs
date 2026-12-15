@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::sync::{Mutex, OnceLock};
 
-use lumtub_core::{http, quick};
+use lumtub_core::{http, posts, quick};
 use nsh_core::prelude::*;
 use serde_json::Value;
 use tokio::task::AbortHandle;
@@ -789,16 +789,80 @@ impl YouTube {
         .await
     }
 
+    /// The first page of comments under community post `id`, top
+    /// comments first or the newest when `newest`, in the interface
+    /// language `language` (lib/youtube_comments.dart `post`): the post's
+    /// page names its comment section. Rejects with a sentence to show
+    /// when the post has none or YouTube cannot be reached.
+    pub async fn post_comments(
+        id: String,
+        newest: bool,
+        language: String,
+    ) -> Result<CommentPage, String> {
+        if !comments::is_post_id(&id) {
+            return Err(message("Nothing came back.", &[]));
+        }
+        let language = short_tag(language);
+        on_core(async move {
+            let mut request =
+                http::client().get(format!("https://www.youtube.com/post/{id}?hl=en"));
+            for (key, value) in web_headers() {
+                request = request.header(key, value);
+            }
+            let response = request
+                .send()
+                .await
+                .map_err(|_| message("Couldn't connect. Check your network or proxy.", &[]))?;
+            let status = response.status().as_u16();
+            if status != 200 {
+                return Err(message("YouTube returned {0}", &[&status.to_string()]));
+            }
+            let html = http::read_capped(response)
+                .await
+                .ok_or_else(|| "YouTube's answer was cut off or too large.".to_owned())?;
+            let section = posts::initial_data(&String::from_utf8_lossy(&html))
+                .and_then(|data| posts::section_token(&data))
+                .ok_or_else(|| {
+                    message(
+                        "This post has no comments section, or comments are turned off",
+                        &[],
+                    )
+                })?;
+            let header = innertube(
+                "browse",
+                &web_headers(),
+                &comments::request(&section, &language),
+            )
+            .await?;
+            let (token, count) = comments::sorted(&header, newest);
+            let Some(token) = token else {
+                return Ok(comments::read(&header, &count));
+            };
+            let page = innertube(
+                "browse",
+                &web_headers(),
+                &comments::request(&token, &language),
+            )
+            .await?;
+            Ok(comments::read(&page, &count))
+        })
+        .await
+    }
+
     /// The page of comments after `token`, or the replies a comment's
-    /// `repliesToken` names.
-    pub async fn more_comments(token: String, language: String) -> Result<CommentPage, String> {
+    /// `repliesToken` names; `post` when they are a community post's.
+    pub async fn more_comments(
+        token: String,
+        post: bool,
+        language: String,
+    ) -> Result<CommentPage, String> {
         if token.is_empty() || token.len() > comments::MAX_TOKEN {
             return Err(message("Nothing came back.", &[]));
         }
         let language = short_tag(language);
         on_core(async move {
             let page = innertube(
-                "next",
+                if post { "browse" } else { "next" },
                 &web_headers(),
                 &comments::request(&token, &language),
             )

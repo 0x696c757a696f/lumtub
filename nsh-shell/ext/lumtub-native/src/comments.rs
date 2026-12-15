@@ -82,6 +82,17 @@ pub(crate) fn section_token(id: &str) -> String {
     base64(text.as_bytes())
 }
 
+/// Whether [id] has the shape of a community post's id
+/// (lib/link_video.dart `_postId`), so it can go into an address unchanged.
+pub(crate) fn is_post_id(id: &str) -> bool {
+    id.len() >= 12
+        && id.len() <= 64
+        && id.starts_with("Ug")
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
 /// The `/next` request for the page after [token], in the interface
 /// language [hl].
 pub(crate) fn request(token: &str, hl: &str) -> Value {

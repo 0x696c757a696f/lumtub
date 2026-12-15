@@ -41,6 +41,10 @@ export const playOrder = signal<PlayOrder>("pause");
 /** Incognito: nothing is added to the watch history. Not kept: it ends
  * when Lumtub closes. */
 export const incognito = signal(false);
+/** Where each video stopped is remembered (Privacy settings). */
+export const recordProgress = signal(true);
+/** An unfinished video opens where it stopped. */
+export const resumePlayback = signal(true);
 
 const KEY = "preferences";
 
@@ -56,6 +60,8 @@ interface Kept {
   audioFilter?: string;
   defaultVolume?: number;
   playOrder?: string;
+  recordProgress?: boolean;
+  resumePlayback?: boolean;
 }
 
 function save(): void {
@@ -71,6 +77,8 @@ function save(): void {
     audioFilter: normalization(),
     defaultVolume: defaultVolume(),
     playOrder: playOrder(),
+    recordProgress: recordProgress(),
+    resumePlayback: resumePlayback(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -96,6 +104,8 @@ export async function startPreferences(): Promise<void> {
   if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? "-")) normalization.set(kept.audioFilter!);
   if (typeof kept.defaultVolume === "number" && kept.defaultVolume >= 0 && kept.defaultVolume <= 100) defaultVolume.set(Math.round(kept.defaultVolume));
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
+  if (typeof kept.recordProgress === "boolean") recordProgress.set(kept.recordProgress);
+  if (typeof kept.resumePlayback === "boolean") resumePlayback.set(kept.resumePlayback);
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(scale(), deband(), normalization());
 }
@@ -112,6 +122,16 @@ export function usePlayback(change: { scale?: string; deband?: boolean; normaliz
 
 export function useDefaultVolume(value: number): void {
   defaultVolume.set(Math.max(0, Math.min(100, Math.round(value))));
+  save();
+}
+
+export function useRecordProgress(on: boolean): void {
+  recordProgress.set(on);
+  save();
+}
+
+export function useResumePlayback(on: boolean): void {
+  resumePlayback.set(on);
   save();
 }
 

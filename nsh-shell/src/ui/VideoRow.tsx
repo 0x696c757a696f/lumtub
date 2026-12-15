@@ -3,6 +3,7 @@ import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { space, type } from "./tokens";
 import { WithVideoMenu } from "./VideoMenu";
+import { WatchedBar } from "./WatchedBar";
 import { tr } from "../app/l10n";
 import { audience } from "./VideoCard";
 
@@ -22,12 +23,10 @@ export function VideoRow(props: { video: VideoSummary; onOpen: (video: VideoSumm
       class="rounded-(--radius-lg) hover:bg-accent active:bg-accent/80 focus-visible:ring-2 focus-visible:ring-ring"
       style={{ flexDirection: "row", gap: space.md, padding: space.sm, alignItems: "flex-start" }}
     >
-      <Image
-        src={props.video.thumbnail}
-        accessible={false}
-        class="bg-muted rounded-(--radius-thumbnail)"
-        style={{ width: PICTURE, height: (PICTURE * 9) / 16, objectFit: "cover" }}
-      />
+      <View class="bg-muted rounded-(--radius-thumbnail)" style={{ width: PICTURE, height: (PICTURE * 9) / 16, overflow: "hidden" }}>
+        <Image src={props.video.thumbnail} accessible={false} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <WatchedBar id={props.video.id} />
+      </View>
       <View style={{ flex: 1, gap: space.xs, paddingTop: 2 }}>
         <Text class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", numberOfLines: 2 }}>
           {props.video.title}

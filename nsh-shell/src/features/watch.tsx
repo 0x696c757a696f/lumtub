@@ -1,10 +1,11 @@
-import { type JSX, keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, View } from "nsh";
+import { cleanup, effect, type JSX, keymap, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
 import { Languages, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { playerLayout } from "../app/nav";
-import { defaultQuality, defaultSpeed, defaultVolume, playOrder, SPEEDS, subtitleLanguage, subtitlesOn } from "../app/preferences";
+import { defaultQuality, defaultSpeed, defaultVolume, playOrder, resumePlayback, SPEEDS, subtitleLanguage, subtitlesOn } from "../app/preferences";
+import { flush, record, resumeAt } from "../app/progress";
 import { Button, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 
@@ -31,6 +32,8 @@ const STEP = 5;
 /** How long the controls stay after the mouse stops, in milliseconds
  * (Settings' "Playback controls display time", 3 s by default). */
 const HIDE_AFTER = 3000;
+/** How often where a video is gets remembered, in milliseconds. */
+const RECORD_EVERY = 5000;
 /** The controls' gradient, transparent to 75 % black. */
 const SHADE = "rgba(0, 0, 0, 0.75)";
 
@@ -53,6 +56,19 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
     maxHeight.set(height);
   };
   const id = () => ("video" in props.target ? props.target.video.id : "");
+  // An unfinished video opens where it stopped (Settings' "Resume from
+  // last position"); where it is is remembered every few seconds.
+  effect(() => {
+    const opened = id();
+    untracked(() => resume.set(resumePlayback() ? resumeAt(opened) : 0));
+  });
+  let recorded = 0;
+  const playedTo = (position: number, duration: number) => {
+    if (Date.now() - recorded < RECORD_EVERY) return;
+    recorded = Date.now();
+    record(id(), position, duration);
+  };
+  cleanup(flush);
   const details = resource(
     () => `${id()} ${language()}`,
     async () => (id() ? YouTube.details(id(), language()) : undefined),
@@ -104,7 +120,10 @@ export function WatchPage(props: { target: WatchTarget; onOpen: (video: VideoSum
                   resume={resume()}
                   onResumed={() => resume.set(0)}
                   onQuality={chooseQuality}
-                  onEnded={() => {
+                  onProgress={playedTo}
+                  onEnded={(duration) => {
+                    record(id(), duration, duration);
+                    flush();
                     const next = details()?.related[0];
                     if (playOrder() === "autoPlayRelated" && next) props.onOpen(next);
                   }}
@@ -135,8 +154,10 @@ function Playing(props: {
   resume: number;
   onResumed: () => void;
   onQuality: (height: number, at: number) => void;
-  /** The video played to its end. */
-  onEnded: () => void;
+  /** The video is at [position] of [duration] seconds. */
+  onProgress: (position: number, duration: number) => void;
+  /** The video, [duration] seconds long, played to its end. */
+  onEnded: (duration: number) => void;
 }) {
   const win = currentWindow();
   let player: NativeComponentRef | undefined;
@@ -252,7 +273,7 @@ function Playing(props: {
           thumbnail={props.thumbnail}
           accessibilityLabel={props.title}
           onState={(e) => {
-            if (e.state === "ended" && state() !== "ended") props.onEnded();
+            if (e.state === "ended" && state() !== "ended") props.onEnded(length());
             state.set(e.state);
             if (e.state === "playing" && !started) {
               started = true;
@@ -281,6 +302,7 @@ function Playing(props: {
             position.set(e.position);
             buffered.set(e.buffered);
             if (e.duration > 0) length.set(e.duration);
+            if (e.duration > 0 && state() === "playing") props.onProgress(e.position, e.duration);
             time.set(e.time);
             total.set(e.length);
           }}

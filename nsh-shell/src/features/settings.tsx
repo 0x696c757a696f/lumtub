@@ -3,6 +3,7 @@ import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
 import { Downloads, Languages, Skins } from "lumtub-native";
 import { font, fontChoices, skin, useFont, useSkin } from "../app/appearance";
 import { forgetAll, history } from "../app/history";
+import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
   deband,
@@ -19,6 +20,8 @@ import {
   proxyAddress,
   proxyMode,
   QUALITY_HEIGHTS,
+  recordProgress,
+  resumePlayback,
   SCALES,
   scale,
   SPEEDS,
@@ -30,6 +33,8 @@ import {
   usePlayback,
   usePlayOrder,
   useProxy,
+  useRecordProgress,
+  useResumePlayback,
   useSubtitleLanguage,
   useSubtitlesOn,
 } from "../app/preferences";
@@ -297,6 +302,19 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Resume from last position"),
+          words: tr("Resume progress"),
+          row: () => (
+            <SwitchRow
+              icon="clockCounterClockwise"
+              title={tr("Resume from last position")}
+              subtitle={recordProgress() ? tr("Jump to where you left off when reopening an unfinished video") : tr("Needs Save playback position in Privacy settings")}
+              checked={resumePlayback()}
+              onChange={useResumePlayback}
+            />
+          ),
+        },
+        {
           title: tr("Playback order"),
           words: tr("Autoplay next, loop"),
           row: () => (
@@ -361,10 +379,24 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr("Save playback position"),
+          row: () => (
+            <SwitchRow icon="hourglassMedium" title={tr("Save playback position")} subtitle={tr("Used for resuming playback and progress bars on cards")} checked={recordProgress()} onChange={useRecordProgress} />
+          ),
+        },
+        {
           title: tr("Clear watch history"),
           row: () => (
             <SettingRow icon="trashSimple" title={tr("Clear watch history")} subtitle={tr("{0} entries", history().length)}>
               <Button label={tr("Clear")} onPress={() => void clearHistory()} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Clear playback progress"),
+          row: () => (
+            <SettingRow icon="arrowCounterClockwise" title={tr("Clear playback progress")} subtitle={tr("Start all videos from the beginning")}>
+              <Button label={tr("Clear")} onPress={() => void clearProgress()} />
             </SettingRow>
           ),
         },
@@ -474,6 +506,20 @@ async function clearHistory(): Promise<void> {
     closeOnEscape: true,
   });
   if (answer.action === "clear") forgetAll();
+}
+
+/** Asks, then forgets where every video stopped. */
+async function clearProgress(): Promise<void> {
+  const answer = await AlertDialog.show({
+    title: tr("Clear playback progress?"),
+    description: tr('"Continue watching" and the progress bars on cards will also be cleared.'),
+    actions: [
+      { id: "cancel", label: tr("Cancel"), role: "cancel" },
+      { id: "clear", label: tr("Clear"), role: "destructive" },
+    ],
+    closeOnEscape: true,
+  });
+  if (answer.action === "clear") forgetAllProgress();
 }
 
 /** How many videos download at a time, kept in the download list the

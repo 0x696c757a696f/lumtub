@@ -4,6 +4,7 @@ import type { VideoSummary } from "lumtub-native";
 import { Button } from "./Button";
 import { space } from "./tokens";
 import { WithVideoMenu } from "./VideoMenu";
+import { WatchedBar } from "./WatchedBar";
 import { tr } from "../app/l10n";
 
 /** The live badge's red, the Flutter app's (lib/ui/video_card.dart). */
@@ -45,6 +46,7 @@ export function VideoCard(props: {
           class="transition-transform duration-200 motion-reduce:transition-none group-hover:scale-105"
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
+        <WatchedBar id={props.video.id} />
         <If when={badge()}>
           <View
             style={{

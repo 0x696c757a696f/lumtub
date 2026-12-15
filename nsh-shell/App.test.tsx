@@ -136,6 +136,8 @@ test("picture, sound and download settings are chosen and kept", async () => {
   await app.waitFor("text:Up to 2 videos download at a time; live recordings are not counted");
   await app.press("role:tab[Privacy settings]");
   await app.waitFor("text:0 entries");
+  expect(app.shows("role:switch[Save playback position]")).toBe(true);
+  expect(app.shows("text:Start all videos from the beginning")).toBe(true);
 });
 
 test("an empty watch history says where it is kept", async () => {

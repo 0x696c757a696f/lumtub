@@ -24,6 +24,7 @@ import { SettingsPage } from "./src/features/settings";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
 import { startFollows } from "./src/app/follows";
 import { startPlaylists } from "./src/app/playlists";
+import { startProgress } from "./src/app/progress";
 import { PlaylistsPage, PlaylistView, SaveItems } from "./src/features/playlists";
 import { DownloadItems, DownloadsPage } from "./src/features/downloads";
 import { ExplorePage } from "./src/features/explore";
@@ -38,6 +39,7 @@ function App() {
   void startHistory();
   void startFollows();
   void startPlaylists();
+  void startProgress();
   videoMenu.set((video: VideoSummary) => (
     <>
       <SaveItems video={video} />

@@ -4,7 +4,20 @@ import { currentWindow } from "nsh/desktop";
 import { Languages, Subtitles, YouTube, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { playerLayout } from "../app/nav";
-import { defaultQuality, defaultSpeed, defaultVolume, playOrder, resumePlayback, SPEEDS, subtitleLanguage, subtitlesOn } from "../app/preferences";
+import {
+  controlsHide,
+  defaultQuality,
+  defaultSpeed,
+  defaultVolume,
+  keyboardControls,
+  playOrder,
+  resumePlayback,
+  seekSeconds,
+  SPEEDS,
+  subtitleLanguage,
+  subtitlesOn,
+  volumeStep,
+} from "../app/preferences";
 import { flush, record, resumeAt } from "../app/progress";
 import { Button, Icon, Notice, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
@@ -27,11 +40,6 @@ const Player = nativeComponent<
  * (the measured run's local file). */
 export type WatchTarget = { video: VideoSummary } | { playable: Playable };
 
-/** How far the arrow keys seek, in seconds. */
-const STEP = 5;
-/** How long the controls stay after the mouse stops, in milliseconds
- * (Settings' "Playback controls display time", 3 s by default). */
-const HIDE_AFTER = 3000;
 /** How often where a video is gets remembered, in milliseconds. */
 const RECORD_EVERY = 5000;
 /** The controls' gradient, transparent to 75 % black. */
@@ -190,9 +198,11 @@ function Playing(props: {
   function showBars() {
     shown.set(true);
     if (hideTimer) clearTimeout(hideTimer);
+    // Settings' "Playback controls display time"; 0 never hides them.
+    if (controlsHide() === 0) return;
     hideTimer = setTimeout(() => {
       if (playing() && !overBar()) shown.set(false);
-    }, HIDE_AFTER);
+    }, controlsHide() * 1000);
   }
 
   function setVolume(value: number) {
@@ -234,17 +244,23 @@ function Playing(props: {
     playerLayout.set(on ? "fill" : "normal");
   }
 
+  /** [action], unless Settings turned the keyboard controls off. */
+  const key = (action: () => void) => () => {
+    if (keyboardControls()) action();
+  };
   keymap.bind(
     {
-      space: () => (toggle(), showBars()),
-      k: () => (toggle(), showBars()),
-      left: () => (seek(position() - STEP), showBars()),
-      right: () => (seek(position() + STEP), showBars()),
-      m: () => setMuted(!muted()),
-      c: () => (toggleSubtitles(), showBars()),
-      f: fullScreen,
-      w: fill,
-      t: () => playerLayout.set(playerLayout() === "theater" ? "normal" : "theater"),
+      space: key(() => (toggle(), showBars())),
+      k: key(() => (toggle(), showBars())),
+      left: key(() => (seek(position() - seekSeconds()), showBars())),
+      right: key(() => (seek(position() + seekSeconds()), showBars())),
+      up: key(() => (setVolume(Math.min(100, volume() + volumeStep())), showBars())),
+      down: key(() => (setVolume(Math.max(0, volume() - volumeStep())), showBars())),
+      m: key(() => setMuted(!muted())),
+      c: key(() => (toggleSubtitles(), showBars())),
+      f: key(fullScreen),
+      w: key(fill),
+      t: key(() => playerLayout.set(playerLayout() === "theater" ? "normal" : "theater")),
     },
     { when: "notEditing", overFocused: "pointer" },
   );

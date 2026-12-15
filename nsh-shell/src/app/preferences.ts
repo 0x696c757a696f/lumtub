@@ -41,6 +41,16 @@ export const playOrder = signal<PlayOrder>("pause");
 /** Incognito: nothing is added to the watch history. Not kept: it ends
  * when Lumtub closes. */
 export const incognito = signal(false);
+/** How long the player's controls stay after the mouse stops, in
+ * seconds; 0 never hides them (`_hideTimes`). */
+export const HIDE_TIMES = [2, 3, 5, 10, 30, 0];
+export const controlsHide = signal(3);
+/** Space, the arrow keys, F and the rest work on the watch page. */
+export const keyboardControls = signal(true);
+/** How far the arrow keys seek, 1 to 30 seconds. */
+export const seekSeconds = signal(5);
+/** How much the arrow keys change the volume, 1 to 20 %. */
+export const volumeStep = signal(5);
 /** Where each video stopped is remembered (Privacy settings). */
 export const recordProgress = signal(true);
 /** An unfinished video opens where it stopped. */
@@ -62,6 +72,10 @@ interface Kept {
   playOrder?: string;
   recordProgress?: boolean;
   resumePlayback?: boolean;
+  controlsHideSeconds?: number;
+  keyboardShortcuts?: boolean;
+  seekSeconds?: number;
+  volumeStep?: number;
 }
 
 function save(): void {
@@ -79,6 +93,10 @@ function save(): void {
     playOrder: playOrder(),
     recordProgress: recordProgress(),
     resumePlayback: resumePlayback(),
+    controlsHideSeconds: controlsHide(),
+    keyboardShortcuts: keyboardControls(),
+    seekSeconds: seekSeconds(),
+    volumeStep: volumeStep(),
   };
   void Storage.setItem(KEY, JSON.stringify(kept));
 }
@@ -106,8 +124,40 @@ export async function startPreferences(): Promise<void> {
   if ((PLAY_ORDERS as readonly string[]).includes(kept.playOrder ?? "")) playOrder.set(kept.playOrder as PlayOrder);
   if (typeof kept.recordProgress === "boolean") recordProgress.set(kept.recordProgress);
   if (typeof kept.resumePlayback === "boolean") resumePlayback.set(kept.resumePlayback);
+  if (typeof kept.controlsHideSeconds === "number" && HIDE_TIMES.includes(kept.controlsHideSeconds)) controlsHide.set(kept.controlsHideSeconds);
+  if (typeof kept.keyboardShortcuts === "boolean") keyboardControls.set(kept.keyboardShortcuts);
+  if (whole(kept.seekSeconds, 1, 30)) seekSeconds.set(kept.seekSeconds);
+  if (whole(kept.volumeStep, 1, 20)) volumeStep.set(kept.volumeStep);
   if (!Network.setProxy(proxyMode(), proxyAddress())) Network.setProxy("system", "");
   Playback.set(scale(), deband(), normalization());
+}
+
+/** Whether [value] is a whole number from [min] to [max]. */
+function whole(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+}
+
+export function useControlsHide(seconds: number): void {
+  if (!HIDE_TIMES.includes(seconds)) return;
+  controlsHide.set(seconds);
+  save();
+}
+
+export function useKeyboardControls(on: boolean): void {
+  keyboardControls.set(on);
+  save();
+}
+
+export function useSeekSeconds(seconds: number): void {
+  if (!whole(seconds, 1, 30)) return;
+  seekSeconds.set(seconds);
+  save();
+}
+
+export function useVolumeStep(percent: number): void {
+  if (!whole(percent, 1, 20)) return;
+  volumeStep.set(percent);
+  save();
 }
 
 /** Uses the picture and sound settings from the next video on. */

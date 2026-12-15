@@ -140,6 +140,21 @@ test("picture, sound and download settings are chosen and kept", async () => {
   expect(app.shows("text:Start all videos from the beginning")).toBe(true);
 });
 
+test("the controls group sets how long the controls stay and how far keys seek", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Controls & shortcuts]");
+  await app.press("role:combobox[Playback controls display time]");
+  await app.waitFor("role:option[Never hide]");
+  await app.press("role:option[Never hide]");
+  await app.waitFor("role:combobox[Seek duration]");
+  expect(app.shows("role:switch[Enable keyboard controls]")).toBe(true);
+  await app.press("role:combobox[Seek duration]");
+  await app.waitFor("role:option[10 s]");
+  await app.press("role:option[10 s]");
+  await app.waitFor("text:← →: 10 s");
+});
+
 test("filters keep keywords and a shortest length", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

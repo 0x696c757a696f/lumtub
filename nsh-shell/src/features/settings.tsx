@@ -7,11 +7,14 @@ import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
+  controlsHide,
   deband,
   defaultQuality,
   defaultSpeed,
   defaultVolume,
+  HIDE_TIMES,
   incognito,
+  keyboardControls,
   NORMALIZATIONS,
   normalization,
   PLAY_ORDERS,
@@ -25,17 +28,23 @@ import {
   resumePlayback,
   SCALES,
   scale,
+  seekSeconds,
   SPEEDS,
   subtitleLanguage,
   subtitlesOn,
   useDefaultQuality,
   useDefaultSpeed,
+  useControlsHide,
   useDefaultVolume,
+  useKeyboardControls,
   usePlayback,
   usePlayOrder,
   useProxy,
   useRecordProgress,
   useResumePlayback,
+  useSeekSeconds,
+  useVolumeStep,
+  volumeStep,
   useSubtitleLanguage,
   useSubtitlesOn,
 } from "../app/preferences";
@@ -278,6 +287,13 @@ const playOrderNames = (): Record<PlayOrder, string> => ({
 /** A shortest length's name (`_durations`). */
 const minLengthName = (minutes: number) =>
   minutes === 0 ? tr("Any") : minutes === 1 ? tr("1 minute") : tr(`${minutes} minutes`);
+/** The controls' display times' names (`_hideTimes`). */
+const hideTimeName = (seconds: number) =>
+  ({ 0: tr("Never hide"), 2: tr("2 seconds"), 3: tr("3 seconds (default)"), 5: tr("5 seconds"), 10: tr("10 seconds"), 30: tr("30 seconds (for screen readers)") })[seconds] ?? String(seconds);
+/** The seek durations offered, 1 to 30 seconds. */
+const SEEKS = Array.from({ length: 30 }, (_, i) => i + 1);
+/** The volume steps offered, 1 to 20 %. */
+const VOLUME_STEPS = Array.from({ length: 20 }, (_, i) => i + 1);
 /** The startup volumes offered, in steps of 5 as the Flutter app's slider. */
 const VOLUMES = Array.from({ length: 21 }, (_, i) => i * 5);
 /** How many videos may download at a time (`maxConcurrentLimit`). */
@@ -402,6 +418,46 @@ function entries(id: string): Entry[] {
           row: () => (
             <SettingRow icon="arrowCounterClockwise" title={tr("Clear playback progress")} subtitle={tr("Start all videos from the beginning")}>
               <Button label={tr("Clear")} onPress={() => void clearProgress()} />
+            </SettingRow>
+          ),
+        },
+      ];
+    case "controls":
+      return [
+        {
+          title: tr("Playback controls display time"),
+          words: tr("Controls hide"),
+          row: () => (
+            <SettingRow
+              icon="handTap"
+              title={tr("Playback controls display time")}
+              subtitle={controlsHide() === 0 ? tr("Never hide") : tr("Hide after {0} without mouse movement", hideTimeName(controlsHide()))}
+            >
+              <Picker label={tr("Playback controls display time")} searchLabel={tr("Search")} icon="handTap" items={HIDE_TIMES.map((t) => ({ value: String(t), title: hideTimeName(t) }))} value={String(controlsHide())} onChange={(v) => useControlsHide(Number(v))} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Enable keyboard controls"),
+          words: tr("Keyboard shortcuts"),
+          row: () => (
+            <SwitchRow icon="keyboard" title={tr("Enable keyboard controls")} subtitle={tr("Space to pause, arrow keys to seek and change volume, F for full screen and more")} checked={keyboardControls()} onChange={useKeyboardControls} />
+          ),
+        },
+        {
+          title: tr("Seek duration"),
+          words: tr("Arrow keys"),
+          row: () => (
+            <SettingRow icon="fastForward" title={tr("Seek duration")} subtitle={tr("{0}: {1} s", "← →", seekSeconds())}>
+              <Picker label={tr("Seek duration")} searchLabel={tr("Search")} icon="fastForward" items={SEEKS.map((n) => ({ value: String(n), title: tr("{0} s", n) }))} value={String(seekSeconds())} onChange={(v) => useSeekSeconds(Number(v))} />
+            </SettingRow>
+          ),
+        },
+        {
+          title: tr("Volume step"),
+          row: () => (
+            <SettingRow icon="speakerLow" title={tr("Volume step")} subtitle={tr("Current: {0}", `↑ ↓ ${volumeStep()}%`)}>
+              <Picker label={tr("Volume step")} searchLabel={tr("Search")} icon="speakerLow" items={VOLUME_STEPS.map((n) => ({ value: String(n), title: `${n}%` }))} value={String(volumeStep())} onChange={(v) => useVolumeStep(Number(v))} />
             </SettingRow>
           ),
         },

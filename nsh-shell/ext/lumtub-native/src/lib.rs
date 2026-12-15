@@ -34,6 +34,7 @@ mod skins;
 #[cfg(windows)]
 mod smtc;
 mod stream;
+mod sub_style;
 mod subtitles;
 mod wander;
 mod youtube;
@@ -55,6 +56,7 @@ pub use crate::playback::Playback;
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::skins::{SkinName, Skins};
 pub use crate::stream::{Playable, Quality, Subtitle};
+pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitles::Subtitles;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::youtube::YouTube;
@@ -74,6 +76,7 @@ fn native(registry: &mut Registry) {
         .module::<Extras>()
         .module::<Wander>()
         .module::<Subtitles>()
+        .module::<SubtitleStyle>()
         .module::<Bench>();
 }
 

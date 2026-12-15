@@ -3,7 +3,7 @@
 // subtitles turned on at start and their language, and the proxy. The proxy
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { platform, type Signal, signal, Storage } from "nsh";
-import { Formats, Network, Playback } from "lumtub-native";
+import { Formats, Network, Playback, SubtitleStyle } from "lumtub-native";
 
 /** Speeds offered (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -133,6 +133,82 @@ export const VOLUME_MAXES = [100, 130, 150, 200];
 export const CACHE_SIZES = [32, 64, 100, 150, 200, 300, 500];
 export const CACHE_TIMES = [10, 30, 60, 120, 300, 600];
 
+/** Subtitle fonts offered on this system (lib/ui/subtitle_style.dart
+ * `subtitleFonts`), "" for mpv's default; a name with no label shows as
+ * itself. */
+export const SUBTITLE_FONTS: { id: string; name?: string }[] = (() => {
+  const os = platform.os;
+  if (os === "windows") {
+    return [
+      { id: "", name: "Default" },
+      { id: "Microsoft YaHei", name: "Microsoft YaHei" },
+      { id: "DengXian", name: "DengXian" },
+      { id: "SimHei", name: "Sans-serif (Hei)" },
+      { id: "SimSun", name: "SimSun" },
+      { id: "KaiTi", name: "KaiTi" },
+      { id: "Microsoft JhengHei", name: "Microsoft JhengHei" },
+      { id: "Segoe UI" },
+      { id: "Arial" },
+      { id: "Verdana" },
+      { id: "Georgia" },
+      { id: "Yu Gothic" },
+      { id: "Malgun Gothic" },
+    ];
+  }
+  if (os === "macos") {
+    return [
+      { id: "", name: "Default" },
+      { id: "PingFang SC", name: "PingFang" },
+      { id: "Hiragino Sans GB", name: "Hiragino Sans GB" },
+      { id: "Songti SC", name: "SimSun" },
+      { id: "Kaiti SC", name: "KaiTi" },
+      { id: "PingFang TC", name: "PingFang (Traditional)" },
+      { id: "Helvetica Neue" },
+      { id: "Arial" },
+      { id: "Verdana" },
+      { id: "Georgia" },
+      { id: "Hiragino Sans" },
+      { id: "Apple SD Gothic Neo" },
+    ];
+  }
+  return [
+    { id: "", name: "Default" },
+    { id: "Noto Sans CJK SC" },
+    { id: "Noto Serif CJK SC" },
+    { id: "WenQuanYi Micro Hei", name: "WenQuanYi Micro Hei" },
+    { id: "Noto Sans CJK TC" },
+    { id: "Noto Sans" },
+    { id: "DejaVu Sans" },
+    { id: "Liberation Sans" },
+    { id: "Noto Sans CJK JP" },
+    { id: "Noto Sans CJK KR" },
+  ];
+})();
+/** Subtitle colours offered (`subtitleColors`), 0xRRGGBB. */
+export const SUBTITLE_COLORS = [0xffffff, 0xffe7a8, 0xfff59d, 0xffeb3b, 0xffc107, 0xff9800, 0xf48fb1, 0x80deea, 0x4fc3f7, 0xa5d6a7, 0x69f0ae, 0xb0bec5];
+/** The first subtitle's look (`PlayerSettings` defaults). */
+export interface SubtitleLook {
+  font: string;
+  scale: number;
+  color: number;
+  opacity: number;
+  position: number;
+  border: number;
+  background: boolean;
+  bold: boolean;
+}
+export const DEFAULT_SUBTITLE_LOOK: SubtitleLook = {
+  font: platform.os === "windows" ? "Microsoft YaHei" : "",
+  scale: 1,
+  color: 0xffffff,
+  opacity: 1,
+  position: 100,
+  border: 3,
+  background: false,
+  bold: false,
+};
+export const subtitleLook = signal<SubtitleLook>({ ...DEFAULT_SUBTITLE_LOOK });
+
 export const defaultSpeed = signal(1);
 export const defaultQuality = signal(0);
 /** Subtitles turned on when a video starts. */
@@ -238,6 +314,14 @@ interface Kept {
   volumeMax?: number;
   cacheSeconds?: number;
   cacheMemoryMb?: number;
+  subtitleFont?: string;
+  subtitleScale?: number;
+  subtitleColor?: number;
+  subtitleOpacity?: number;
+  subtitlePosition?: number;
+  subtitleBorder?: number;
+  subtitleBackground?: boolean;
+  subtitleBold?: boolean;
   scale?: string;
   deband?: boolean;
   audioFilter?: string;
@@ -285,6 +369,14 @@ function save(): void {
     volumeMax: volumeMax(),
     cacheSeconds: cacheSeconds(),
     cacheMemoryMb: cacheMemoryMb(),
+    subtitleFont: subtitleLook().font,
+    subtitleScale: subtitleLook().scale,
+    subtitleColor: subtitleLook().color,
+    subtitleOpacity: subtitleLook().opacity,
+    subtitlePosition: subtitleLook().position,
+    subtitleBorder: subtitleLook().border,
+    subtitleBackground: subtitleLook().background,
+    subtitleBold: subtitleLook().bold,
     scale: scale(),
     deband: deband(),
     audioFilter: normalization(),
@@ -343,6 +435,18 @@ export async function startPreferences(): Promise<void> {
   if (VOLUME_MAXES.includes(kept.volumeMax ?? -1)) volumeMax.set(kept.volumeMax!);
   if (CACHE_TIMES.includes(kept.cacheSeconds ?? -1)) cacheSeconds.set(kept.cacheSeconds!);
   if (CACHE_SIZES.includes(kept.cacheMemoryMb ?? -1)) cacheMemoryMb.set(kept.cacheMemoryMb!);
+  const look: SubtitleLook = {
+    font: typeof kept.subtitleFont === "string" ? kept.subtitleFont : DEFAULT_SUBTITLE_LOOK.font,
+    scale: kept.subtitleScale ?? DEFAULT_SUBTITLE_LOOK.scale,
+    color: kept.subtitleColor ?? DEFAULT_SUBTITLE_LOOK.color,
+    opacity: kept.subtitleOpacity ?? DEFAULT_SUBTITLE_LOOK.opacity,
+    position: kept.subtitlePosition ?? DEFAULT_SUBTITLE_LOOK.position,
+    border: kept.subtitleBorder ?? DEFAULT_SUBTITLE_LOOK.border,
+    background: kept.subtitleBackground ?? DEFAULT_SUBTITLE_LOOK.background,
+    bold: kept.subtitleBold ?? DEFAULT_SUBTITLE_LOOK.bold,
+  };
+  if (applyLook(look)) subtitleLook.set(look);
+  else applyLook(subtitleLook());
   if ((SCALES as readonly string[]).includes(kept.scale ?? "")) scale.set(kept.scale!);
   if (typeof kept.deband === "boolean") deband.set(kept.deband);
   if ((NORMALIZATIONS as readonly string[]).includes(kept.audioFilter ?? "-")) normalization.set(kept.audioFilter!);
@@ -445,6 +549,18 @@ export function usePlaybackMore(change: { interpolation?: boolean; sync?: string
   volumeMax.set(next.volumeMax);
   cacheSeconds.set(next.cacheSeconds);
   cacheMemoryMb.set(next.cacheMemoryMb);
+  save();
+}
+
+function applyLook(look: SubtitleLook): boolean {
+  return SubtitleStyle.set(look.font, look.scale, look.color, look.opacity, look.position, look.border, look.background, look.bold);
+}
+
+/** Draws the first subtitle as [change] says, on a playing video too. */
+export function useSubtitleLook(change: Partial<SubtitleLook>): void {
+  const next = { ...subtitleLook(), ...change };
+  if (!applyLook(next)) return;
+  subtitleLook.set(next);
   save();
 }
 

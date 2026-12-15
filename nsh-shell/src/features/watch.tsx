@@ -23,6 +23,7 @@ import {
   sponsorBlock,
   sponsorCategories,
   subtitleLanguage,
+  subtitleLook,
   subtitlesOn,
   volumeMax,
   volumeStep,
@@ -200,6 +201,11 @@ function Playing(props: {
   let started = false;
   const shown = signal(true);
   const overBar = signal(false);
+  // Settings' subtitle style reaches the playing video at once.
+  effect(() => {
+    subtitleLook();
+    untracked(() => player?.command("restyle"));
+  });
   const box = signal({ width: 0, height: 0 });
   /** The subtitle chosen, a place in the video's list; -1 for none. Kept
    * across a change of quality, which plays the same list anew. */

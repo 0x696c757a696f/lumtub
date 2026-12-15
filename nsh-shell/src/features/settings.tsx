@@ -7,6 +7,11 @@ import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
 import { language, languageChoice, languages, tr, useLanguage } from "../app/l10n";
 import {
+  DEFAULT_SUBTITLE_LOOK,
+  SUBTITLE_COLORS,
+  SUBTITLE_FONTS,
+  subtitleLook,
+  useSubtitleLook,
   autoFullscreen,
   autoPlay,
   exitFullscreenOnEnd,
@@ -342,6 +347,95 @@ const SEEKS = Array.from({ length: 30 }, (_, i) => i + 1);
 const VOLUME_STEPS = Array.from({ length: 20 }, (_, i) => i + 1);
 /** The startup volumes offered, in steps of 5 as the Flutter app's slider. */
 const VOLUMES = Array.from({ length: 21 }, (_, i) => i * 5);
+/** Steps a style picker offers: from [from] to [to] by [step]. */
+function steps(from: number, to: number, step: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; from + i * step <= to + 1e-9; i++) out.push(Math.round((from + i * step) * 100) / 100);
+  return out;
+}
+const colorLabel = (rgb: number) => `#${rgb.toString(16).padStart(6, "0").toUpperCase()}`;
+
+/** The first subtitle's style (lib/ui/pages/settings_subpages.dart
+ * `openSubtitleSettings`): it applies to a playing video at once. */
+function subtitleStyleEntries(): Entry[] {
+  const look = subtitleLook;
+  const fontName = (id: string) => {
+    const known = SUBTITLE_FONTS.find((f) => f.id === id);
+    return known?.name ? tr(known.name) : id || tr("Default");
+  };
+  return [
+    {
+      title: tr("Font"),
+      words: tr("First subtitle style"),
+      row: () => (
+        <SettingRow icon="textAUnderline" title={tr("Font")} subtitle={fontName(look().font)}>
+          <Picker label={`${tr("First subtitle style")} · ${tr("Font")}`} searchLabel={tr("Search")} icon="textAUnderline" items={SUBTITLE_FONTS.map((f) => ({ value: f.id || "default", title: fontName(f.id) }))} value={look().font || "default"} onChange={(v) => useSubtitleLook({ font: v === "default" ? "" : v })} />
+        </SettingRow>
+      ),
+    },
+    {
+      title: tr("Size"),
+      words: tr("First subtitle style"),
+      row: () => (
+        <SettingRow icon="textAa" title={tr("Size")} subtitle={`${look().scale.toFixed(1)}×`}>
+          <Picker label={tr("Subtitle size")} searchLabel={tr("Search")} icon="textAa" items={steps(0.5, 3, 0.1).map((v) => ({ value: v.toFixed(1), title: `${v.toFixed(1)}×` }))} value={look().scale.toFixed(1)} onChange={(v) => useSubtitleLook({ scale: Number(v) })} />
+        </SettingRow>
+      ),
+    },
+    {
+      title: tr("Color"),
+      words: tr("First subtitle style"),
+      row: () => (
+        <SettingRow icon="palette" title={tr("Color")} subtitle={colorLabel(look().color)}>
+          <Picker label={`${tr("First subtitle style")} · ${tr("Color")}`} searchLabel={tr("Search")} icon="palette" items={SUBTITLE_COLORS.map((c) => ({ value: String(c), title: colorLabel(c) }))} value={String(look().color)} onChange={(v) => useSubtitleLook({ color: Number(v) })} />
+        </SettingRow>
+      ),
+    },
+    {
+      title: tr("Opacity"),
+      words: tr("First subtitle style"),
+      row: () => (
+        <SettingRow icon="drop" title={tr("Opacity")} subtitle={`${Math.round(look().opacity * 100)}%`}>
+          <Picker label={`${tr("First subtitle style")} · ${tr("Opacity")}`} searchLabel={tr("Search")} icon="drop" items={steps(0.1, 1, 0.1).map((v) => ({ value: v.toFixed(1), title: `${Math.round(v * 100)}%` }))} value={look().opacity.toFixed(1)} onChange={(v) => useSubtitleLook({ opacity: Number(v) })} />
+        </SettingRow>
+      ),
+    },
+    {
+      title: tr("Subtitle position"),
+      row: () => (
+        <SettingRow icon="alignBottom" title={tr("Subtitle position")} subtitle={tr("Current: {0}% (100 is the bottom of the frame)", look().position)}>
+          <Picker label={tr("Subtitle position")} searchLabel={tr("Search")} icon="alignBottom" items={steps(0, 100, 5).map((v) => ({ value: String(v), title: `${v}%` }))} value={String(look().position)} onChange={(v) => useSubtitleLook({ position: Number(v) })} />
+        </SettingRow>
+      ),
+    },
+    {
+      title: tr("Outline thickness"),
+      row: () => (
+        <SettingRow icon="rectangleDashed" title={tr("Outline thickness")} subtitle={tr("Current: {0}", look().border.toFixed(1))}>
+          <Picker label={tr("Outline thickness")} searchLabel={tr("Search")} icon="rectangleDashed" items={steps(0, 8, 0.5).map((v) => ({ value: v.toFixed(1), title: v.toFixed(1) }))} value={look().border.toFixed(1)} onChange={(v) => useSubtitleLook({ border: Number(v) })} />
+        </SettingRow>
+      ),
+    },
+    {
+      title: tr("Background box"),
+      row: () => <SwitchRow icon="rectangle" title={tr("Background box")} subtitle={tr("Add a semi-transparent black background behind subtitles instead of an outline")} checked={look().background} onChange={(on) => useSubtitleLook({ background: on })} />,
+    },
+    {
+      title: tr("Bold"),
+      words: tr("First subtitle style"),
+      row: () => <SwitchRow icon="textB" title={tr("Bold")} checked={look().bold} onChange={(on) => useSubtitleLook({ bold: on })} />,
+    },
+    {
+      title: tr("Restore default style"),
+      row: () => (
+        <SettingRow icon="arrowCounterClockwise" title={tr("Restore default style")}>
+          <Button label={tr("Restore default style")} onPress={() => useSubtitleLook({ ...DEFAULT_SUBTITLE_LOOK })} />
+        </SettingRow>
+      ),
+    },
+  ];
+}
+
 /** A loudest volume as the Flutter app names it (`_volumeMaxes`). */
 const volumeLabel = (percent: number) => (percent === 100 ? tr("100% (no boost)") : `${percent}%`);
 /** How many videos may download at a time (`maxConcurrentLimit`). */
@@ -845,6 +939,7 @@ function entries(id: string): Entry[] {
           words: tr("Subtitle language"),
           row: () => <SubtitleLanguageRow />,
         },
+        ...subtitleStyleEntries(),
       ];
     case "network":
       return [

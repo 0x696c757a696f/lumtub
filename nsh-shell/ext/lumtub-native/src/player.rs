@@ -154,7 +154,8 @@ pub(crate) fn start(
     let mpv = Mpv::new()?;
     let measured = crate::bench::mpv_options();
     let chosen = crate::playback::settings();
-    let chosen_options = chosen.options();
+    let mut chosen_options = chosen.options();
+    chosen_options.extend(crate::sub_style::style().options());
     let options = video
         .iter()
         .map(|(name, value)| (*name, value.as_str()))
@@ -345,6 +346,11 @@ impl Running {
                 }
             }
             "subtitle" => self.subtitle(number("source"), number("index")),
+            "restyle" => {
+                for (name, value) in crate::sub_style::style().options() {
+                    self.mpv.set_property(name, &value);
+                }
+            }
             "skips" => {
                 let list = args
                     .get("segments")

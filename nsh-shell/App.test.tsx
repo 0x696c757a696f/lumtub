@@ -194,6 +194,22 @@ test("autoplay, fullscreen and description switches are kept", async () => {
   expect([kept.autoPlay, kept.autoFullscreen, kept.exitFullscreenOnEnd, kept.expandDescription]).toEqual([false, true, true, true]);
 });
 
+test("the subtitle style is chosen, kept and restored", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subtitles & translation]");
+  await app.press("role:combobox[Subtitle size]");
+  await app.waitFor("role:option[1.5×]");
+  await app.press("role:option[1.5×]");
+  await app.press("role:switch[Background box]");
+  await app.press("role:switch[Bold]");
+  let kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.subtitleScale, kept.subtitleBackground, kept.subtitleBold]).toEqual([1.5, true, true]);
+  await app.press("role:button[Restore default style]");
+  kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.subtitleScale, kept.subtitleBackground, kept.subtitleBold]).toEqual([1, false, false]);
+});
+
 test("picture, sound and download settings are chosen and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

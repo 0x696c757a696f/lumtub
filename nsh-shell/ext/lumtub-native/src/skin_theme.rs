@@ -138,6 +138,26 @@ fn length(points: f64) -> String {
     format!("{}px", (points * 100.0).round() / 100.0)
 }
 
+/// Contrast text needs against what it is drawn on (WCAG 1.4.3).
+const TEXT_CONTRAST: f64 = 4.5;
+/// Contrast a field's outline needs against what is around it (WCAG 1.4.11).
+const BORDER_CONTRAST: f64 = 3.0;
+
+/// `start`, moved towards `toward` in small steps until it stands out
+/// `min` times from every colour in `against`, or `toward` itself when no
+/// step does.
+fn readable(start: Color, toward: Color, min: f64, against: &[Color]) -> Color {
+    // Judged as written out, since the theme keeps colours to 8 bits.
+    let enough = |c: Color| {
+        let written = Color::parse(&c.hex()).unwrap_or(c);
+        against.iter().all(|&b| contrast(written, b) >= min)
+    };
+    (0..=20)
+        .map(|step| start.lerp(toward, f64::from(step) / 20.0))
+        .find(|&c| enough(c))
+        .unwrap_or(toward)
+}
+
 /// The theme tokens of one side (the light or the dark one) of a skin,
 /// read with `skin_tsx::side`; none when it lacks the colours every skin
 /// has (page, text, accent).
@@ -161,7 +181,13 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
         }
     });
     let raised = |strength: f64| card.lerp(text, strength);
-    let muted_text = color(side, "muted").unwrap_or_else(|| over(if strong { 0.85 } else { 0.74 }));
+    let muted = raised(if dark { 0.06 } else { 0.04 });
+    let muted_text = readable(
+        color(side, "muted").unwrap_or_else(|| over(if strong { 0.85 } else { 0.74 })),
+        over(1.0),
+        TEXT_CONTRAST,
+        &[page, card, muted],
+    );
     let hairline = color(side, "border").unwrap_or_else(|| {
         if strong {
             over(0.45)
@@ -193,7 +219,7 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     put("primary-foreground", on_accent);
     put("secondary", raised(if dark { 0.08 } else { 0.05 }));
     put("secondary-foreground", text);
-    put("muted", raised(if dark { 0.06 } else { 0.04 }));
+    put("muted", muted);
     put("muted-foreground", muted_text);
     put("accent", over(if dark { 0.10 } else { 0.06 }));
     put("accent-foreground", text);
@@ -202,13 +228,18 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
     put("border", hairline);
     put(
         "input",
-        over(if strong {
-            0.75
-        } else if dark {
-            0.45
-        } else {
-            0.52
-        }),
+        readable(
+            over(if strong {
+                0.75
+            } else if dark {
+                0.45
+            } else {
+                0.52
+            }),
+            over(1.0),
+            BORDER_CONTRAST,
+            &[page, card],
+        ),
     );
     put("ring", accent);
     out.insert("radius".into(), json!(length(radius("controlRadius", 6.0))));
@@ -304,7 +335,7 @@ mod tests {
     }
 
     #[test]
-    fn every_skin_converts_with_readable_text() {
+    fn every_skin_converts_with_readable_text_and_fields() {
         let mut checked = 0;
         for entry in std::fs::read_dir(repository().join("skins")).expect("skins folder") {
             let file = entry.expect("entry").path().join("skin.jsonc");
@@ -317,8 +348,27 @@ mod tests {
                 let side = &made["cssVars"][mode];
                 let get =
                     |key: &str| Color::parse(side[key].as_str().expect("token")).expect("colour");
-                let ratio = contrast(get("foreground"), get("background"));
-                assert!(ratio >= 4.5, "{} {mode}: text {ratio:.2}:1", file.display());
+                for (front, back, min) in [
+                    ("foreground", "background", TEXT_CONTRAST),
+                    ("card-foreground", "card", TEXT_CONTRAST),
+                    ("popover-foreground", "popover", TEXT_CONTRAST),
+                    ("primary-foreground", "primary", TEXT_CONTRAST),
+                    ("secondary-foreground", "secondary", TEXT_CONTRAST),
+                    ("accent-foreground", "accent", TEXT_CONTRAST),
+                    ("selected-foreground", "selected", TEXT_CONTRAST),
+                    ("muted-foreground", "background", TEXT_CONTRAST),
+                    ("muted-foreground", "card", TEXT_CONTRAST),
+                    ("muted-foreground", "muted", TEXT_CONTRAST),
+                    ("input", "background", BORDER_CONTRAST),
+                    ("input", "card", BORDER_CONTRAST),
+                ] {
+                    let ratio = contrast(get(front), get(back));
+                    assert!(
+                        ratio >= min,
+                        "{} {mode}: {front} on {back} {ratio:.2}:1",
+                        file.display()
+                    );
+                }
             }
             checked += 1;
         }

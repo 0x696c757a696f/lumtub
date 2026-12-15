@@ -629,6 +629,37 @@ void main() {
     expect(count.readAsLinesSync(), hasLength(2));
   });
 
+  test('asks once more after a yt-dlp that gives no answer, keeping what it said', () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_resolve');
+    addTearDown(() => dir.delete(recursive: true));
+    final before = StreamResolver.ytDlpTimeout;
+    StreamResolver.ytDlpTimeout = const Duration(seconds: 1);
+    addTearDown(() => StreamResolver.ytDlpTimeout = before);
+    final count = File('${dir.path}/count');
+    final script = File('${dir.path}/fake-yt-dlp');
+    await script.writeAsString('#!/bin/sh\necho x >> ${count.path}\n'
+        'echo "[youtube] dQw4w9WgXcQ: Downloading tv_samsung player API JSON" >&2\n'
+        'if [ \$(wc -l < ${count.path}) -eq 1 ]; then exec sleep 30; fi\n'
+        'cat <<\'JSON\'\n${jsonEncode(_info())}\nJSON\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final resolver = StreamResolver(script.path, infoDirectory: Directory('${dir.path}/info'));
+    final video = await resolver.resolve('dQw4w9WgXcQ', 'ytdl', live: true);
+    expect(video.info['title'], 'Never Gonna Give You Up');
+    expect(count.readAsLinesSync(), hasLength(2));
+
+    // Both runs silent: the error names the timeout and yt-dlp's last step.
+    await count.writeAsString('');
+    await script.writeAsString('#!/bin/sh\necho x >> ${count.path}\n'
+        'echo "[youtube] Rozak9URtqs: Downloading m3u8 information" >&2\n'
+        'exec sleep 30\n');
+    await expectLater(
+        resolver.resolve('Rozak9URtqs', 'ytdl', live: true),
+        throwsA(isA<StateError>().having((e) => e.message, 'message',
+            allOf(contains('Downloading m3u8 information'), contains('timed out')))));
+    expect(count.readAsLinesSync(), hasLength(2));
+  });
+
   test('resolves again when the format differs from the cached one', () async {
     if (Platform.isWindows) return;
     final dir = await Directory.systemTemp.createTemp('lumtub_resolve');

@@ -520,6 +520,11 @@ class StreamResolver {
       if (deno != null) ...['--js-runtimes', 'deno:${deno!}'],
       '--extractor-retries',
       '3',
+      // A request that stalls (as YouTube's replies do on a weak network)
+      // fails after 10 s instead of yt-dlp's 20, so yt-dlp's own retries
+      // still fit in [ytDlpTimeout].
+      '--socket-timeout',
+      '10',
       if (live) ...[
         '--extractor-args',
         'youtube:formats=incomplete${liveClients == null ? '' : ';player_client=$liveClients'}'
@@ -1134,7 +1139,7 @@ class StreamResolver {
         ytDlpPath,
         arguments(videoId, format,
             formatSort: formatSort, cookies: cookies, live: live, token: token),
-        timeout: _timeout,
+        timeout: ytDlpTimeout,
         environment: _environment,
         onStart: (process) {
           started?.call(process);
@@ -1144,6 +1149,18 @@ class StreamResolver {
           _lowered[background] = process.pid;
         },
       );
+    } on ProcessTimeout catch (e) {
+      final lines = const LineSplitter().convert(e.stderr.trim());
+      final last = lines.skip(lines.length > 8 ? lines.length - 8 : 0).join('\n');
+      logWarn('yt-dlp gave no answer for $videoId${live ? ' (live)' : ''} in '
+          '${ytDlpTimeout.inSeconds} s and was stopped; its last lines:\n'
+          '${last.isEmpty ? '(none)' : last}');
+      // A prefetch is not waited on; a played video is asked once more
+      // (resolve_order.rs takes a timeout for a network error), and when
+      // that fails too, the error says what yt-dlp was waiting for.
+      if (background != null) rethrow;
+      return ProcessResult(0, -1, '',
+          '${e.stderr}\nERROR: yt-dlp timed out: no answer in ${ytDlpTimeout.inSeconds} s');
     } finally {
       _working.remove(videoId);
       _lowered.remove(videoId);
@@ -1151,7 +1168,9 @@ class StreamResolver {
     }
   }
 
-  static const _timeout = Duration(seconds: 45);
+  /// The longest one yt-dlp run may take before it is stopped.
+  @visibleForTesting
+  static Duration ytDlpTimeout = const Duration(seconds: 45);
 
   /// Whether a yt-dlp is kept started and waiting for the next video's
   /// address, so a click does not wait for yt-dlp to start (about 2.6 s of
@@ -1243,7 +1262,7 @@ class StreamResolver {
     started?.call(process);
     _working[videoId] = process.pid;
     logDebug(() => 'Resolving $videoId with the standby yt-dlp');
-    return standby.collected.result(_timeout);
+    return standby.collected.result(ytDlpTimeout);
   }
 
   /// The yt-dlp running for each video.

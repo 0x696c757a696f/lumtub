@@ -5,6 +5,7 @@
 
 import {signal, Text, token, View, type ViewRef} from 'nsh';
 import {tr} from '../app/l10n';
+import {openLink} from '../app/links';
 import {navigate} from '../app/nav';
 import {rememberSearch, searches} from '../app/searches';
 import {focusPage, tvLayer, tvStop, TV} from '../app/tv';
@@ -146,10 +147,14 @@ export function TvSearch() {
   const search = (words?: string) => {
     const query = (words ?? text()).trim();
     if (!query) return;
-    rememberSearch(query);
     closeTvSearch();
-    navigate({name: 'search', query});
-    setTimeout(() => void focusPage(), 400);
+    void openLink(query).then(opened => {
+      if (!opened) {
+        rememberSearch(query);
+        navigate({name: 'search', query});
+      }
+      setTimeout(() => void focusPage(), 400);
+    });
   };
   /** The searches made before: the last few with nothing typed, else
    * those starting with what is typed. */

@@ -180,6 +180,8 @@ const SEARCH_WIDTH = 240;
  * a search of the channel: YouTube's (All) or one tab's titles. */
 export function ChannelView(props: {
   channel: ChannelSummary;
+  /** The tab to open on, such as a linked post's Community. */
+  tab?: ChannelTab;
   onOpen: (video: VideoSummary) => void;
 }) {
   const id = props.channel.id;
@@ -190,7 +192,8 @@ export function ChannelView(props: {
   const had = tabsByChannel.get(id) ?? null;
   const known = signal<ChannelSummary>(props.channel);
   const tab = signal<ChannelTab>(
-    !had || had.includes('videos') ? 'videos' : (had[0] ?? 'videos'),
+    props.tab ??
+      (!had || had.includes('videos') ? 'videos' : (had[0] ?? 'videos')),
   );
   const tabs = signal<ChannelTab[] | null>(had);
   const sort = signal(sortFor(tab()));

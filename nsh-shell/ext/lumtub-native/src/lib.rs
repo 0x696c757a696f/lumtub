@@ -87,6 +87,7 @@ mod learning_sync;
 mod learning_test;
 mod learning_text;
 mod learning_video;
+mod link;
 mod local_files;
 #[cfg(target_os = "linux")]
 mod mpris;

@@ -1,4 +1,5 @@
 import {signal, Text, View, type ViewRef} from 'nsh';
+import {openLink} from '../app/links';
 import {navigate, page} from '../app/nav';
 import {
   Button,
@@ -73,8 +74,11 @@ export function TopBar() {
     if (!query) return;
     text.set(query);
     focused.set(false);
-    rememberSearch(query);
-    navigate({name: 'search', query});
+    void openLink(query).then(opened => {
+      if (opened) return;
+      rememberSearch(query);
+      navigate({name: 'search', query});
+    });
   }
 
   return (

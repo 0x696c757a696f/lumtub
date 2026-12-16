@@ -310,7 +310,7 @@ function App() {
   });
   const channel = () => {
     const current = page();
-    return current.name === 'channel' ? current.channel : undefined;
+    return current.name === 'channel' ? current : undefined;
   };
   const listOpen = () => {
     const current = page();
@@ -423,7 +423,13 @@ function App() {
               <SearchResults query={query()} onOpen={open} />
             </If>
             <If when={channel()}>
-              {c => <ChannelView channel={c()} onOpen={open} />}
+              {c => (
+                <ChannelView
+                  channel={c().channel}
+                  tab={c().tab}
+                  onOpen={open}
+                />
+              )}
             </If>
             <If when={listOpen()}>
               {id => <PlaylistView id={id()} onOpen={open} />}

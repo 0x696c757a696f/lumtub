@@ -425,3 +425,18 @@ test('chapter names translate from the chapter list', async () => {
     LONG,
   );
 }, 90_000);
+
+test('a pasted link opens what it names instead of searching', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.type('label:Search YouTube', 'https://youtu.be/aircAruvnKk');
+  await app.submit('label:Search YouTube');
+  await app.waitFor(
+    'text:But what is a neural network? | Deep learning chapter 1',
+    LONG,
+  );
+  expect(JSON.parse(app.storage().searches ?? '[]')).toEqual([]);
+  const other = await open('../App.tsx', desktop);
+  await other.type('label:Search YouTube', 'youtube.com/@3blue1brown');
+  await other.submit('label:Search YouTube');
+  await other.waitFor('text:3Blue1Brown', LONG);
+}, 90_000);

@@ -188,7 +188,7 @@ pub(crate) fn sorted(answer: &Value, sort: &str) -> Option<Value> {
     Some(body)
 }
 
-fn client() -> Value {
+pub(crate) fn client() -> Value {
     json!({
         "clientName": "WEB",
         "clientVersion": CLIENT_VERSION,

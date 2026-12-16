@@ -657,6 +657,19 @@ impl YouTube {
         channel_order::read() as f64
     }
 
+    /// Where `text` opens when it is a YouTube link (a video, playlist,
+    /// channel, handle or post), none when it is words to search for.
+    /// Rejects with a sentence to show when a handle or post leads nowhere.
+    pub async fn link(text: String) -> Result<Option<crate::link::LinkTarget>, String> {
+        let Some(link) = text
+            .get(..text.len().min(MAX_QUERY))
+            .and_then(crate::link::parse)
+        else {
+            return Ok(None);
+        };
+        on_core(crate::link::open(link)).await.map(Some)
+    }
+
     /// The videos of YouTube playlist or album `id`, or those after
     /// `continuation`, counts written for `language`
     /// (lib/ui/pages/youtube_playlist_page.dart). Rejects with a sentence

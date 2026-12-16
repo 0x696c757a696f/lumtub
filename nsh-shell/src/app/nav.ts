@@ -28,7 +28,7 @@ export type Page =
   | {name: 'search'; query: string}
   | {name: 'settings'; category?: string}
   | {name: 'watch'; video?: VideoSummary; playable?: Playable}
-  | {name: 'channel'; channel: ChannelSummary}
+  | {name: 'channel'; channel: ChannelSummary; tab?: 'posts'}
   | {name: 'playlist'; id: string}
   | {name: 'youtubePlaylist'; playlist: VideoSummary}
   | {name: 'skins'}

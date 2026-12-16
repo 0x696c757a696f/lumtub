@@ -57,10 +57,7 @@ enum ChannelTab {
 /// process. Each page continues where the last stopped, so scrolling through
 /// n results costs O(n) instead of re-fetching earlier pages.
 class Listing {
-  Listing(this._open,
-      {this.channel,
-      this.timeout = const Duration(seconds: 60),
-      this.idleTimeout = const Duration(seconds: 20)});
+  Listing(this._open, {this.channel, this.timeout = const Duration(seconds: 60)});
 
   final Stream<String> Function() _open;
 
@@ -68,14 +65,14 @@ class Listing {
   final ChannelRef? channel;
   final Duration timeout;
 
-  /// How long the source may sit unread before it is closed. A yt-dlp
-  /// process waiting for the next page holds ~40 MB, and every list the
-  /// user has looked at would keep one; the next page then starts a new
-  /// one and skips what was already read.
-  final Duration idleTimeout;
+  // A source left unread stays open: a page of YouTube's web API waits as
+  // a paused reader holding one page, and a yt-dlp process ends by itself
+  // when left unread ([VideoRepository.listingIdle]). Closing the source
+  // here instead made every later page read all the earlier ones again: a
+  // signed-in playlist of 1,700 videos asked YouTube for up to 17 pages on
+  // each scroll (discussion #465).
 
   StreamIterator<String>? _lines;
-  Timer? _idle;
 
   /// Lines read from the source so far, kept or not.
   int _read = 0;
@@ -98,7 +95,7 @@ class Listing {
   /// This listing with its lines passed through [refine] first, such as
   /// to keep only videos in one language.
   Listing refined(Stream<String> Function(Stream<String> lines) refine) =>
-      Listing(() => refine(_open()), channel: channel, timeout: timeout, idleTimeout: idleTimeout);
+      Listing(() => refine(_open()), channel: channel, timeout: timeout);
 
   /// This listing, then [then]'s once this one ends, such as a wider
   /// search after a narrow one ran out; [switched] is called between.
@@ -106,7 +103,7 @@ class Listing {
         yield* _open();
         switched?.call();
         yield* then()._open();
-      }, channel: channel, timeout: timeout, idleTimeout: idleTimeout);
+      }, channel: channel, timeout: timeout);
 
   /// This listing, or [other]'s when this one fails with an [E] before its
   /// first line, such as an order the source does not offer.
@@ -121,37 +118,32 @@ class Listing {
           if (any) rethrow;
           yield* other()._open();
         }
-      }, channel: channel, timeout: timeout, idleTimeout: idleTimeout);
+      }, channel: channel, timeout: timeout);
 
   /// Up to [count] more entries, each a [VideoItem] or [ChannelResult].
   /// Fails when the source ends with an error before listing anything or
   /// stalls; other errors after the first entries end the listing.
   Stream<Object> next(int count) async* {
     if (_done) return;
-    _idle?.cancel();
-    try {
-      var lines = _lines;
-      if (lines == null) {
-        lines = _lines = StreamIterator(_open());
-        // Reopened after going idle: past what was already shown.
-        for (var skip = _read; skip > 0; skip--) {
-          if (!await _move(lines)) return;
-        }
-      }
-      var taken = 0;
-      while (taken < count) {
+    var lines = _lines;
+    if (lines == null) {
+      lines = _lines = StreamIterator(_open());
+      // Reopened after [interrupt]: past what was already shown.
+      for (var skip = _read; skip > 0; skip--) {
         if (!await _move(lines)) return;
-        _read++;
-        var entry = parseListingEntry(lines.current);
-        if (entry == null) continue;
-        final ref = channel;
-        if (entry is VideoItem && ref != null) entry = entry.withChannel(ref);
-        _found++;
-        taken++;
-        yield entry;
       }
-    } finally {
-      if (!_done) _idle = Timer(idleTimeout, _suspend);
+    }
+    var taken = 0;
+    while (taken < count) {
+      if (!await _move(lines)) return;
+      _read++;
+      var entry = parseListingEntry(lines.current);
+      if (entry == null) continue;
+      final ref = channel;
+      if (entry is VideoItem && ref != null) entry = entry.withChannel(ref);
+      _found++;
+      taken++;
+      yield entry;
     }
   }
 
@@ -172,15 +164,10 @@ class Listing {
     return more;
   }
 
-  /// Stops reading now, as when idle: the source is closed (a language
-  /// check stops asking about further videos) and the next [next] opens it
-  /// again past what was already read. A [next] still reading ends at once.
+  /// Stops reading now: the source is closed (a language check stops
+  /// asking about further videos) and the next [next] opens it again past
+  /// what was already read. A [next] still reading ends at once.
   void interrupt() {
-    _idle?.cancel();
-    _suspend();
-  }
-
-  void _suspend() {
     final lines = _lines;
     _lines = null;
     unawaited(lines?.cancel().catchError(_unread));
@@ -188,7 +175,6 @@ class Listing {
 
   void close() {
     _done = true;
-    _idle?.cancel();
     unawaited(_lines?.cancel().catchError(_unread));
   }
 
@@ -552,47 +538,74 @@ class VideoRepository {
   Listing _listing(String url, {ChannelRef? channel}) =>
       Listing(() => _lines(listingArguments(url)), channel: channel);
 
+  /// How long a yt-dlp listing may wait unread before its process ends.
+  /// A process waiting for the next page holds ~40 MB, and every list the
+  /// user has looked at would keep one; the next page then starts it again
+  /// past the lines already given. Settable for tests.
+  static Duration listingIdle = const Duration(seconds: 20);
+
   Stream<String> _lines(List<String> arguments) async* {
-    final process = await ProcessTree.start(ytDlpPath, arguments, environment: _environment);
-    lowerPriority(process.pid);
-    // The last 64 KiB of stderr: enough for the error, bounded however
-    // often a warning repeats.
-    final stderr = StringBuffer();
-    final errors = process.stderr.transform(utf8.decoder).listen((piece) {
-      stderr.write(piece);
-      if (stderr.length > 128 << 10) {
-        final text = stderr.toString();
-        stderr
-          ..clear()
-          ..write(text.substring(text.length - (64 << 10)));
+    // Lines given so far, which a process started again skips.
+    var given = 0;
+    while (true) {
+      final process = await ProcessTree.start(ytDlpPath, arguments, environment: _environment);
+      lowerPriority(process.pid);
+      // The last 64 KiB of stderr: enough for the error, bounded however
+      // often a warning repeats.
+      final stderr = StringBuffer();
+      final errors = process.stderr.transform(utf8.decoder).listen((piece) {
+        stderr.write(piece);
+        if (stderr.length > 128 << 10) {
+          final text = stderr.toString();
+          stderr
+            ..clear()
+            ..write(text.substring(text.length - (64 << 10)));
+        }
+      });
+      // Set when the process was ended for sitting unread.
+      var parked = false;
+      Timer? idle;
+      try {
+        // Reading pauses while the page is full, which pauses yt-dlp through
+        // the pipe until the next page is asked for.
+        var lines = 0;
+        await for (final line
+            in process.stdout.transform(utf8.decoder).transform(const LineSplitter())) {
+          if (lines++ < given) continue;
+          given++;
+          idle = Timer(listingIdle, () {
+            parked = true;
+            process.kill();
+          });
+          yield line;
+          idle.cancel();
+          // What the ended process still had in the pipe may be cut off.
+          if (parked) break;
+        }
+        if (parked) {
+          await errors.cancel();
+          continue;
+        }
+        final exitCode = await process.exitCode;
+        await errors.cancel();
+        if (lines == 0 && exitCode == 0) {
+          // An empty list says nothing on the page; the warnings may say why.
+          final err = stderr.toString().trim();
+          logInfo(
+              'yt-dlp listed nothing for ${arguments.isEmpty ? '?' : arguments.last}${err.isEmpty ? '' : ': ${err.length > 500 ? err.substring(err.length - 500) : err}'}');
+        }
+        if (exitCode != 0) {
+          final err = stderr.toString().trim();
+          // A channel without that tab (no videos, no Shorts) has nothing to
+          // list; it is not a failure.
+          if (missingTab(err)) return;
+          throw StateError(err.isEmpty ? 'yt-dlp exited with code $exitCode' : err);
+        }
+        return;
+      } finally {
+        idle?.cancel();
+        process.kill();
       }
-    });
-    try {
-      // Reading pauses while the page is full, which pauses yt-dlp through
-      // the pipe until the next page is asked for.
-      var lines = 0;
-      await for (final line
-          in process.stdout.transform(utf8.decoder).transform(const LineSplitter())) {
-        lines++;
-        yield line;
-      }
-      final exitCode = await process.exitCode;
-      await errors.cancel();
-      if (lines == 0 && exitCode == 0) {
-        // An empty list says nothing on the page; the warnings may say why.
-        final err = stderr.toString().trim();
-        logInfo(
-            'yt-dlp listed nothing for ${arguments.isEmpty ? '?' : arguments.last}${err.isEmpty ? '' : ': ${err.length > 500 ? err.substring(err.length - 500) : err}'}');
-      }
-      if (exitCode != 0) {
-        final err = stderr.toString().trim();
-        // A channel without that tab (no videos, no Shorts) has nothing to
-        // list; it is not a failure.
-        if (missingTab(err)) return;
-        throw StateError(err.isEmpty ? 'yt-dlp exited with code $exitCode' : err);
-      }
-    } finally {
-      process.kill();
     }
   }
 

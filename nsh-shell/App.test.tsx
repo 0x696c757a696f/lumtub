@@ -2321,3 +2321,174 @@ test('nothing sticks out of a 360-point phone', async () => {
   await app.press('label:Settings');
   await sweep('settings');
 });
+
+/** A TV: Android at 1080p, laid out for the remote (the `tv` override). */
+const tvSet = {platform: 'android', width: 1920, height: 1080} as const;
+const onTv = {tv: 'on'};
+
+/** Two watched videos: one half seen, so both rows of a TV's home show. */
+function tvHistory() {
+  const video = (id: string, title: string) => ({
+    id,
+    kind: 'video',
+    title,
+    channel: 'Channel',
+    channelId: 'UCx',
+    seconds: 600,
+    views: null,
+    live: false,
+    members: false,
+    length: '10:00',
+    count: '',
+    thumbnail: '',
+  });
+  return {
+    ...onTv,
+    history: JSON.stringify([
+      {video: video('aaaaaaaaaaa', 'Half seen'), at: 2},
+      {video: video('bbbbbbbbbbb', 'Seen to the end'), at: 1},
+    ]),
+    progress: JSON.stringify([
+      ['aaaaaaaaaaa', [300, 600]],
+      ['bbbbbbbbbbb', [600, 600]],
+    ]),
+  };
+}
+
+/** Whether the remote is on the card of [title] (the [nth] such): its
+ * picture has the focus ring. */
+function grown(app: App, title: string, nth = 0): boolean {
+  const ring = app.layout('id:tv-focus');
+  const card = app.layout(
+    `role:button[${title}, Channel, 10:00] >> nth=${nth}`,
+  );
+  return (
+    ring !== null &&
+    card !== null &&
+    ring.x >= card.x - 0.5 &&
+    ring.y >= card.y - 0.5 &&
+    ring.x + ring.width <= card.x + card.width + 0.5 &&
+    ring.y + ring.height <= card.y + card.height + 0.5
+  );
+}
+
+/** Whether the side menu is open: the remote is on it. */
+function menuOpen(app: App): boolean {
+  return (app.layout('role:tablist')?.width ?? 0) > 100;
+}
+
+test("a TV has the side menu in the Flutter app's order, inside the safe area, and no bars", async () => {
+  const app = await open('./App.tsx', {...tvSet, storage: onTv});
+  await app.waitFor('role:button[Search]');
+  expect(app.shows('label:Search YouTube')).toBe(false);
+  expect(app.shows('role:button[Minimize]')).toBe(false);
+  const order = [
+    'role:button[Search]',
+    'role:tab[Home]',
+    'role:tab[Explore]',
+    'role:tab[Subscriptions]',
+    'role:tab[History]',
+    'role:tab[Playlist]',
+    'role:tab[Downloads]',
+    'role:tab[Settings]',
+  ];
+  let last = 0;
+  for (const selector of order) {
+    const at = app.layout(selector);
+    expect({selector, shown: at !== null}).toEqual({selector, shown: true});
+    expect(at!.y).toBeGreaterThan(last);
+    expect(at!.height).toBeGreaterThanOrEqual(56);
+    expect(at!.x).toBeGreaterThanOrEqual(48);
+    expect(at!.y + at!.height).toBeLessThanOrEqual(1080 - 27);
+    last = at!.y;
+  }
+  // Learning is off on a TV until turned on, and none of it shows;
+  // Notifications only while signed in.
+  expect(app.shows('role:tab[Learning]')).toBe(false);
+  expect(app.shows('role:button[Notifications]')).toBe(false);
+  expect(app.accessibility('role:tab[Home]')?.selected).toBe(true);
+});
+
+test("a TV's remote moves from the rows to the menu and back, rows keep the card left, and Back goes to the menu", async () => {
+  const app = await open('./App.tsx', {...tvSet, storage: tvHistory()});
+  await app.waitFor('text:Continue watching');
+  expect(app.shows('text:Recently watched')).toBe(true);
+  // The rows under them (the feed, or why it failed) settle first.
+  await app.waitUntil(() => !app.shows('role:progressbar'), {timeout: 20000});
+  await app.wait(300);
+  // The first card takes the remote once the page shows.
+  await app.waitUntil(() => grown(app, 'Half seen'));
+  const card = app.layout('role:button[Half seen, Channel, 10:00] >> nth=0');
+  expect(card!.height).toBeGreaterThanOrEqual(56);
+  expect(card!.width).toBeGreaterThanOrEqual(180);
+  // Down to the next row, along it: the details above follow the card.
+  await app.keyboard.press('down');
+  await app.waitUntil(() => grown(app, 'Half seen', 1));
+  await app.keyboard.press('right');
+  await app.waitUntil(() => grown(app, 'Seen to the end'));
+  expect(app.count('text:Seen to the end')).toBeGreaterThanOrEqual(2);
+  // Up and down again: the row gives the remote back to the card it left.
+  await app.keyboard.press('up');
+  await app.waitUntil(() => grown(app, 'Half seen'));
+  await app.keyboard.press('down');
+  await app.waitUntil(() => grown(app, 'Seen to the end'));
+  // Left past the first card opens the menu on the page shown.
+  await app.keyboard.press('left');
+  await app.waitUntil(() => grown(app, 'Half seen', 1));
+  await app.keyboard.press('left');
+  await app.waitUntil(() => menuOpen(app));
+  await app.keyboard.press('down');
+  await app.keyboard.press('up');
+  expect(menuOpen(app)).toBe(true);
+  // Right goes back into the page, and the menu closes.
+  await app.keyboard.press('right');
+  await app.waitUntil(() => !menuOpen(app));
+  // Back on a page with nowhere to go back to: the menu.
+  await app.back();
+  await app.waitUntil(() => menuOpen(app));
+  // A page chosen there takes the remote.
+  await app.keyboard.press('down');
+  await app.keyboard.press('enter');
+  await app.waitUntil(
+    () => app.accessibility('role:tab[Explore]')?.selected === true,
+  );
+});
+
+test("a TV's search types with the on-screen keyboard and searches", async () => {
+  const app = await open('./App.tsx', {
+    ...tvSet,
+    storage: {...onTv, searches: JSON.stringify(['cats and dogs'])},
+  });
+  await app.waitFor('role:button[Search]');
+  await app.press('role:button[Search]');
+  await app.waitFor('role:button[a]');
+  // The menu's Search lies under the page, the keyboard's after it.
+  const key = (name: string) =>
+    `role:button[${name}]${name === 'Search' ? ' >> nth=1' : ''}`;
+  for (const name of ['a', 'Space bar', 'Delete', 'Clear', 'Search'])
+    expect(app.layout(key(name))?.height ?? 0).toBeGreaterThanOrEqual(56);
+  expect(app.shows('role:button[cats and dogs]')).toBe(true);
+  // The remote starts on A and walks the keys.
+  await app.wait(50);
+  await app.keyboard.press('enter');
+  await app.keyboard.press('right');
+  await app.keyboard.press('right');
+  await app.keyboard.press('enter');
+  expect(app.value('label:Search YouTube')).toBe('ac');
+  await app.press('role:button[Delete]');
+  await app.press('role:button[t]');
+  expect(app.value('label:Search YouTube')).toBe('at');
+  // What is typed narrows the recent searches.
+  expect(app.shows('role:button[cats and dogs]')).toBe(false);
+  await app.press('role:button[Clear]');
+  expect(app.value('label:Search YouTube')).toBe('');
+  await app.press('role:button[c]');
+  await app.press(key('Search'));
+  await app.waitFor('role:button[a]', {state: 'gone'});
+  expect(JSON.parse(app.storage().searches ?? '[]')[0]).toBe('c');
+  // Back closes it from the keyboard too.
+  await app.press('role:button[Search]');
+  await app.waitFor('role:button[a]');
+  await app.back();
+  await app.waitFor('role:button[a]', {state: 'gone'});
+});

@@ -1,0 +1,269 @@
+// The TV layout (docs/TV.md): whether this is a TV, its sizes (the Flutter
+// app's `TvLayout`), and the remote's focus. The arrows move the focus
+// between the stops the TV's parts mark (`tvStop`), to the nearest one that
+// way (`Tv.next`), as Flutter's directional traversal does; a row gives the
+// focus back to the card it was left on, and the side menu takes it on the
+// page shown. Elsewhere the focus is the platform's own, whose arrows move
+// it as Android does.
+
+import {
+  cleanup,
+  computed,
+  context,
+  effect,
+  keymap,
+  platform,
+  signal,
+  Storage,
+  untracked,
+  type ViewRef,
+} from 'nsh';
+import {Skins, Tv, type TvBox} from 'lumtub-native';
+
+/** The TV's sizes, in points of its 960 × 540 page (`TvLayout`). */
+export const TV = {
+  /** The side menu with icons only, and opened, with names. */
+  navClosed: 64,
+  navOpen: 232,
+  /** The least side of anything the remote can focus (REQUIREMENTS.md
+   * section 12). */
+  focusMin: 56,
+  /** The narrowest card: Android TV's four-card width less the menu. */
+  cardWidth: 180,
+  gap: 16,
+  /** How much a focused card grows, and its ring. */
+  focusScale: 1.06,
+  focusBorder: 3,
+  /** The focused video's details above the home page's rows. */
+  heroHeight: 172,
+  /** The 5 % of each edge some TVs cut off (overscan). */
+  safeX: 48,
+  safeY: 27,
+  /** How long OK is held before it opens a card's menu. */
+  holdForMenu: 600,
+  /** The text's size over the theme's (`_tvText`). */
+  text: 1.15,
+} as const;
+
+/** Where a test or a developer sets the layout: `on` or `off`. */
+const OVERRIDE = 'tv';
+
+/** Whether the app is laid out for a TV and its remote (`Device.tv`):
+ * Android TV, or an Android box without a touch screen. */
+export const tv = signal(
+  platform.os === 'android' && (platform.idiom === 'tv' || Tv.detect()),
+);
+
+/** Reads the layout set in storage, and draws skins as on a TV
+ * (`overrides.tv`); before the first theme is set. */
+export async function startTv(): Promise<void> {
+  const kept = await Storage.getItem(OVERRIDE);
+  if (kept === 'on' || kept === 'off') tv.set(kept === 'on');
+  Skins.setTv(tv());
+}
+
+/** A place the remote's focus can be. */
+interface Stop {
+  ref?: ViewRef;
+  /** A row or the menu: coming into it from outside lands on the stop
+   * left last in it (on the menu, the page shown). */
+  group?: string;
+  /** The page shown, in the menu. */
+  home?: () => boolean;
+  /** Over the pages (the search page) or the pages themselves. */
+  layer: string;
+  /** What it stands for (a row's video), the same when it is made again. */
+  key?: string;
+}
+
+const stops = new Set<Stop>();
+/** The key of the stop left last in each group. */
+const lastIn = new Map<string, string>();
+/** The key of the stop that had the focus as it went away: made again (a
+ * row drawn anew), it takes the focus back. */
+const lost = signal('');
+
+/** The stop the remote's focus is on; none while the platform's own
+ * focus is elsewhere (a dialog, a settings row) or nowhere. */
+const at = signal<Stop | null>(null);
+
+/** The group the focus is in: `nav` while it is in the side menu. */
+export const tvGroup = computed(() => at()?.group ?? null);
+
+/** The layer the stops made under it belong to: `page`, `search`, or
+ * `none` inside dialogs, whose focus stays the platform's. */
+export const TvLayer = context('page');
+
+/** Marks a view as a stop of the remote: spread [props] on a view that
+ * takes presses; [focused] says whether the remote is on it. [onFocused]
+ * hears it take the focus. */
+export function tvStop(options: {
+  group?: string;
+  home?: () => boolean;
+  layer?: string;
+  key?: string;
+  onFocused?: () => void;
+}) {
+  const stop: Stop = {
+    group: options.group,
+    home: options.home,
+    layer: options.layer ?? TvLayer(),
+    key: options.key,
+  };
+  if (stop.layer === 'none')
+    return {focused: () => false, focus: () => undefined, props: {}};
+  stops.add(stop);
+  if (stop.key && stop.key === untracked(lost)) {
+    lost.set('');
+    setTimeout(() => stop.ref?.focus(), 0);
+  }
+  cleanup(() => {
+    stops.delete(stop);
+    if (untracked(at) === stop) {
+      lost.set(stop.key ?? '');
+      at.set(null);
+    }
+  });
+  return {
+    focused: () => at() === stop,
+    /** Gives it the remote's focus. */
+    focus: () => stop.ref?.focus(),
+    props: {
+      ref: (node: ViewRef) => (stop.ref = node),
+      onFocus: () => {
+        released.set(false);
+        lost.set('');
+        at.set(stop);
+        if (stop.group && stop.key) lastIn.set(stop.group, stop.key);
+        stop.ref?.reveal({vertical: 'nearest', horizontal: 'nearest'});
+        options.onFocused?.();
+      },
+      onBlur: () => {
+        if (untracked(at) === stop) at.set(null);
+      },
+    },
+  };
+}
+
+/** The layer the remote works in: `search` while the TV's search page is
+ * over the pages. */
+export const tvLayer = signal('page');
+
+/** The arrows were left to the platform until the remote is on a stop
+ * again. */
+const released = signal(false);
+
+const NOWHERE: TvBox = {x: 0, y: 0, width: 0, height: 0};
+
+async function boxOf(stop: Stop): Promise<TvBox> {
+  const m = await stop.ref?.measure();
+  if (!m) return NOWHERE;
+  return {
+    x: m.pagePosition.x,
+    y: m.pagePosition.y,
+    width: m.bounds.size.width,
+    height: m.bounds.size.height,
+  };
+}
+
+/** The stops of the layer shown, with where they are. */
+async function shown(): Promise<{pool: Stop[]; boxes: TvBox[]}> {
+  const layer = untracked(tvLayer);
+  const pool = [...stops].filter(s => s.layer === layer && s.ref);
+  return {pool, boxes: await Promise.all(pool.map(boxOf))};
+}
+
+/** Moves the focus one stop [direction] from the stop it is on. */
+async function move(direction: 'up' | 'down' | 'left' | 'right') {
+  // A stop drawn anew (its row came again) stands for the one it
+  // replaced until it takes the focus.
+  const from =
+    untracked(at) ?? [...stops].find(s => s.key && s.key === untracked(lost));
+  if (!from) return;
+  const {pool, boxes} = await shown();
+  const index = pool.indexOf(from);
+  if (index < 0) return;
+  let start = boxes[index];
+  // The opened menu lies over the page: from it, the page starts where
+  // the closed menu ends.
+  if (from.group === 'nav')
+    start = {...start, width: Math.min(start.width, TV.navClosed - start.x)};
+  const next = Tv.next(start, boxes, direction);
+  // Nothing of the TV's that way: the next arrow is the platform's, which
+  // finds the page's other controls.
+  if (next < 0) {
+    released.set(true);
+    return;
+  }
+  let to = pool[next];
+  if (to.group && to.group !== from.group) {
+    const left = lastIn.get(to.group);
+    const back = pool.find(s =>
+      to.group === 'nav'
+        ? s.group === 'nav' && s.home?.()
+        : s.group === to.group && s.key === left,
+    );
+    if (back) to = back;
+  }
+  to.ref?.focus();
+}
+
+/** Puts the focus on the first stop of the page (the top left one), or on
+ * the menu's page shown when the page has none (`focusFirstOnTv`). */
+export async function focusPage(): Promise<void> {
+  const {pool, boxes} = await shown();
+  let first = -1;
+  pool.forEach((s, i) => {
+    const b = boxes[i];
+    if (s.group === 'nav' || b.width === 0) return;
+    const best = boxes[first];
+    if (first < 0 || b.y < best.y - 1 || (b.y <= best.y + 1 && b.x < best.x))
+      first = i;
+  });
+  (first >= 0 ? pool[first] : pool.find(s => s.home?.()))?.ref?.focus();
+}
+
+/** Puts the focus on the side menu, on the page shown (Back on a page). */
+export function focusMenu(): boolean {
+  const home = [...stops].find(s => s.group === 'nav' && s.home?.());
+  if (!home?.ref || untracked(tvGroup) === 'nav') return false;
+  home.ref.focus();
+  return true;
+}
+
+/** Whether the remote is on a stop of the TV. */
+export function tvFocused(): boolean {
+  return untracked(at) !== null;
+}
+
+/** Whether the remote is on the side menu. */
+export function inMenu(): boolean {
+  return untracked(tvGroup) === 'nav';
+}
+
+/** Takes the arrows before they move the focus: the player's, which seek
+ * and show its bars while they are hidden. True when it took the key. */
+export const tvArrows = signal<
+  ((direction: 'up' | 'down' | 'left' | 'right') => boolean) | null
+>(null);
+
+/** Binds the arrows while the remote is on a stop of the TV; with the
+ * focus elsewhere they are the platform's. */
+export function startTvKeys(): void {
+  const held = computed(
+    () => tv() && (at() !== null || lost() !== '') && !released(),
+  );
+  effect(() => {
+    if (!held()) return;
+    const unbind = (['up', 'down', 'left', 'right'] as const).map(direction =>
+      keymap.bind(
+        direction,
+        () => {
+          if (!untracked(tvArrows)?.(direction)) void move(direction);
+        },
+        {repeat: true},
+      ),
+    );
+    cleanup(() => unbind.forEach(u => u()));
+  });
+}

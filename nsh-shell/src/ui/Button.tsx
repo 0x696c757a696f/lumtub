@@ -5,6 +5,7 @@ import {Spinner} from './Spinner';
 import {skinSurface} from './Surface';
 import type {IconName} from './icons';
 import {control, moving, slopFor, space, type} from './tokens';
+import {tv, tvStop, TV} from '../app/tv';
 
 /** How a button looks: `primary` for the one main action of a view,
  * `secondary` for the others, `ghost` inside toolbars and rows, `video`
@@ -101,10 +102,13 @@ export function Button(props: ButtonProps) {
     part() && hovered() ? `${part()}:hover` : part(),
   );
   const words = () => SKIN_INK[part()] ?? ink[variant()];
-  const height = () => control[props.size ?? 'md'];
+  // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
+  const stop = tv() ? tvStop({}) : null;
+  const height = () => (stop ? TV.focusMin : control[props.size ?? 'md']);
   const iconSize = () => props.iconSize ?? (props.size === 'sm' ? 16 : 18);
   return (
     <BaseButton
+      {...stop?.props}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       tooltip={props.iconOnly ? props.label : undefined}
       accessibilityState={
@@ -117,7 +121,7 @@ export function Button(props: ButtonProps) {
       onLayout={e => look.measure(e.bounds.size.width, e.bounds.size.height)}
       onMouseEnter={() => hovered.set(true)}
       onMouseLeave={() => hovered.set(false)}
-      class={`${surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring`}
+      class={`${surface[variant()]} rounded-(--radius) ${moving('transition-colors')} disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
         height: height(),
         minWidth: props.width ?? height(),

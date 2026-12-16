@@ -2,6 +2,7 @@
 // (lib/ui/common.dart `touchFirst`, `isPhone`, `watchesLikePhone`).
 
 import {platform, windowSize} from 'nsh';
+import {tv} from './tv';
 
 /** Phones and tablets: no window bars, keyboard shortcuts to mention or
  * hover; a finger's gestures on the video. */
@@ -11,10 +12,10 @@ export const touchFirst = platform.os === 'android' || platform.os === 'ios';
 export const PHONE_BELOW = 600;
 
 /** A phone held either way: a touch screen whose short side is under a
- * tablet's. */
+ * tablet's; never a TV, whose page is as small (`Device.phone`). */
 export function isPhone(): boolean {
   const size = windowSize();
-  return touchFirst && Math.min(size.width, size.height) < PHONE_BELOW;
+  return touchFirst && !tv() && Math.min(size.width, size.height) < PHONE_BELOW;
 }
 
 /** A watch page laid out as a phone's: the player across the top, the
@@ -22,7 +23,7 @@ export function isPhone(): boolean {
  * held upright. */
 export function watchesLikePhone(): boolean {
   const size = windowSize();
-  return isPhone() || (touchFirst && size.height > size.width);
+  return isPhone() || (touchFirst && !tv() && size.height > size.width);
 }
 
 /** A wrapping row item's least width: [points], or the whole row in a

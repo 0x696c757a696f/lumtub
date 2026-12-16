@@ -1,6 +1,7 @@
 import {type JSX} from 'nsh';
 import {Button as BaseButton} from 'nsh/base';
 import {moving, space} from './tokens';
+import {tv, tvStop, TV} from '../app/tv';
 
 /** A block of content that can be pressed, named [label] for screen
  * readers: a row of a list, with the hover look of one; [selected] marks
@@ -11,14 +12,19 @@ export function Tap(props: {
   selected?: boolean;
   children?: JSX.Element;
 }) {
+  // On a TV a stop of the remote, as tall as one (docs/TV.md section 2).
+  const stop = tv() ? tvStop({}) : null;
   return (
     <BaseButton
+      {...stop?.props}
       role={props.selected == null ? undefined : 'radio'}
       selected={props.selected}
       accessibilityLabel={props.label}
       onPress={props.onPress}
-      class={`rounded-(--radius) hover:bg-accent ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring`}
+      class={`rounded-(--radius) hover:bg-accent ${moving('transition-colors')} focus-visible:ring-2 focus-visible:ring-ring ${stop ? 'focus:bg-foreground/20' : ''}`}
       style={{
+        minHeight: stop ? TV.focusMin : undefined,
+        justifyContent: stop ? 'center' : undefined,
         paddingVertical: space.sm,
         paddingHorizontal: space.xs,
         gap: space.xs,

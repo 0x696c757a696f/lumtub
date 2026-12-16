@@ -2,7 +2,16 @@
 // them (lib/appearance_settings.dart, lib/app_preferences.dart): the rail's
 // labels, the rail on the watch page, the narrowest video card and the
 // page the app opens on.
-import {effect, setFontScale, type Signal, signal, Storage} from 'nsh';
+import {
+  effect,
+  fontScale,
+  setFontScale,
+  type Signal,
+  signal,
+  Storage,
+  untracked,
+} from 'nsh';
+import {tv, TV} from './tv';
 import {
   compact,
   minCardWidth,
@@ -198,7 +207,18 @@ export async function startLooks(): Promise<void> {
   }
   if (TEXT_SCALES.includes(kept.textScale ?? -1))
     textScale.set(kept.textScale!);
-  effect(() => setFontScale(textScale() === 1 ? 'system' : textScale()));
+  // On a TV the theme's sizes times the TV's text factor, then the
+  // system's text scale (docs/TV.md section 3).
+  const system = untracked(fontScale);
+  effect(() =>
+    setFontScale(
+      tv()
+        ? textScale() * TV.text * system
+        : textScale() === 1
+          ? 'system'
+          : textScale(),
+    ),
+  );
   const layout = VIDEO_LAYOUTS.find(l => l.id === kept.layout);
   if (layout) videoLayout.set(layout.id);
   const transition = PAGE_TRANSITIONS.find(t => t.id === kept.transition);

@@ -122,6 +122,8 @@ import {
 } from '../app/channel-playback';
 import {lightsOff} from '../app/lights';
 import {isPhone, touchFirst, watchesLikePhone} from '../app/form';
+import {tv, tvArrows} from '../app/tv';
+import {TvBars} from './player-tv';
 import {type TouchPlayer, TouchSurface} from './player-touch';
 import {bindShortcuts} from '../app/shortcuts';
 import {clock} from '../app/clock';
@@ -728,6 +730,40 @@ function Playing(props: {
     }, controlsHide() * 1000);
   }
 
+  // On a TV (docs/TV.md section 2) the video fills the screen, as TV
+  // video apps do, and Back closes it; the remote's arrows seek and show
+  // the bars while they are hidden, and OK then plays or pauses: the
+  // remote waits on Play.
+  let focusPlay = () => undefined as void;
+  const subtitleName =
+    tv() && !props.mini
+      ? subtitleNames(() => props.playable.subtitles)
+      : (sub: Subtitle) => sub.name || sub.language;
+  effect(() => {
+    if (!tv() || props.mini) return;
+    untracked(() => playerLayout.set('fill'));
+    tvArrows.set(direction => {
+      if (untracked(shown)) {
+        showBars();
+        return false;
+      }
+      showBars();
+      if (direction === 'left' || direction === 'right')
+        seek(
+          untracked(position) +
+            (direction === 'left' ? -seekSeconds() : seekSeconds()),
+        );
+      else focusPlay();
+      return true;
+    });
+    cleanup(() => tvArrows.set(null));
+    effect(() => {
+      if (!shown()) untracked(focusPlay);
+    });
+    const first = setTimeout(() => focusPlay(), 300);
+    cleanup(() => clearTimeout(first));
+  });
+
   function setVolume(value: number) {
     volume.set(value);
     rememberChannel(props.channelKey, {volume: value});
@@ -997,11 +1033,12 @@ function Playing(props: {
   // only when minimized": no picture is decoded while it cannot be seen.
   // Android's app in the background always plays only the sound, unless
   // it shows picture in picture, where it is not in the background
-  // (Flutter's `setBackgroundAudioOnly`).
+  // (Flutter's `setBackgroundAudioOnly`). A TV left for another app does
+  // not play on behind it.
   let pausedByMinimize = false;
   let audioOnly = false;
   function hidden(on: boolean) {
-    if (on && pauseOnMinimize()) {
+    if (on && (pauseOnMinimize() || tv())) {
       if (playing()) {
         pausedByMinimize = true;
         player?.command('pause', {on: true});
@@ -1443,7 +1480,11 @@ function Playing(props: {
               // Settings' Autoplay off: the video opens paused on its
               // first picture.
               if (!autoPlay()) player?.command('toggle');
-              if (autoFullscreen() && win.state()?.mode !== 'fullScreen')
+              if (
+                !tv() &&
+                autoFullscreen() &&
+                win.state()?.mode !== 'fullScreen'
+              )
                 fullScreen();
               // Settings' SponsorBlock: the marked parts are skipped by the
               // player as it reaches them.
@@ -1696,314 +1737,382 @@ function Playing(props: {
             </If>
           }
         >
-          <View
-            class={moving('transition-all duration-200')}
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 0,
-              opacity: shown() ? 1 : 0,
-              transform: [{translateY: shown() ? 0 : -24}],
-              backgroundImage: `linear-gradient(to top, transparent, ${SHADE})`,
-              paddingHorizontal: space.lg,
-              paddingTop: space.md,
-              paddingBottom: space.xl,
-              pointerEvents: 'none',
-            }}
-          >
-            <Text
-              style={{
-                color: '#ffffff',
-                fontSize: type.title,
-                fontWeight: '600',
-                numberOfLines: 1,
-              }}
-            >
-              {props.title}
-            </Text>
-          </View>
-          <View
-            class={moving('transition-all duration-200')}
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 0,
-              opacity: shown() ? 1 : 0,
-              transform: [{translateY: shown() ? 0 : 24}],
-              backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE})`,
-              paddingTop: space.lg,
-              paddingBottom: filling() ? 12 : 8,
-              paddingHorizontal: filling() ? 16 : 8,
-              pointerEvents: shown() ? 'auto' : 'none',
-            }}
-            onMouseEnter={() => overBar.set(true)}
-            onMouseLeave={() => (overBar.set(false), showBars())}
-          >
-            <View style={{paddingHorizontal: space.sm}}>
-              <VideoSeekBar
-                label={tr('Position')}
+          <If
+            when={!tv()}
+            else={
+              <TvBars
+                shown={shown()}
+                title={props.title}
+                channel={props.channel}
+                playing={playing()}
+                live={props.live}
                 position={position()}
                 buffered={buffered()}
                 length={length()}
+                time={`${time()} / ${total()}`}
                 marks={props.chapters.map(c => c.start)}
-                heat={showHeatmap() ? props.playable.heatmap : ''}
+                hasNext={props.hasNext}
+                danmaku={danmaku().enabled}
+                speed={() => ({
+                  title: tr('Speed'),
+                  rows: speeds().map(v => ({label: `${v}X`, value: v})),
+                  current: speed(),
+                  onPick: setSpeed,
+                })}
+                quality={() => ({
+                  title: tr('Quality'),
+                  rows: [
+                    {label: tr('Auto'), value: 0},
+                    ...props.playable.qualities.map(q => ({
+                      label: q.label,
+                      value: q.height,
+                    })),
+                  ],
+                  current: props.maxHeight,
+                  onPick: h => props.onQuality(h, position()),
+                })}
+                subtitles={() => ({
+                  title: tr('Subtitles'),
+                  rows: [
+                    {label: tr('Subtitles off'), value: -1},
+                    ...props.playable.subtitles.map((sub, i) => ({
+                      label: subtitleName(sub, i),
+                      value: i,
+                    })),
+                  ],
+                  current: subtitle(),
+                  onPick: setSubtitle,
+                })}
+                onToggle={toggle}
+                onNext={props.onNext}
                 onSeek={s => (seek(s), showBars())}
+                onDanmaku={toggleDanmaku}
+                onMore={() => (
+                  panelOpen.set(!panelOpen()),
+                  listOpen.set(false)
+                )}
+                onShow={showBars}
+                focusPlay={focus => (focusPlay = focus)}
               />
-            </View>
-            <View
-              style={{flexDirection: 'row', alignItems: 'center', marginTop: 2}}
-            >
-              <Button
-                label={playing() ? tr('Pause (Space)') : tr('Play (Space)')}
-                icon={playing() ? 'pauseFill' : 'playFill'}
-                iconOnly
-                variant="video"
-                width={42}
-                iconSize={26}
-                onPress={() => (toggle(), showBars())}
-              />
-              <Button
-                label={
-                  muted() || volume() === 0 ? tr('Unmute (M)') : tr('Mute (M)')
-                }
-                icon={
-                  muted() || volume() === 0
-                    ? 'speakerSlash'
-                    : volume() < 50
-                      ? 'speakerLow'
-                      : 'speakerHigh'
-                }
-                iconOnly
-                fill
-                variant="video"
-                width={filling() ? 42 : 35}
-                iconSize={22}
-                onPress={() => setMuted(!muted())}
-              />
-              <VolumeSlider
-                value={muted() ? 0 : volume()}
-                onChange={setVolume}
-              />
-              <Text
+            }
+          >
+            <>
+              <View
+                class={moving('transition-all duration-200')}
                 style={{
-                  color: '#ffffff',
-                  fontSize: 13,
-                  fontVariant: ['tabular-nums'],
-                  marginLeft: space.sm,
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  opacity: shown() ? 1 : 0,
+                  transform: [{translateY: shown() ? 0 : -24}],
+                  backgroundImage: `linear-gradient(to top, transparent, ${SHADE})`,
+                  paddingHorizontal: space.lg,
+                  paddingTop: space.md,
+                  paddingBottom: space.xl,
+                  pointerEvents: 'none',
                 }}
-                class="font-mono"
               >
-                {`${time()} / ${total()}`}
-              </Text>
-              <If
-                when={props.chapters.length > 0}
-                else={<View style={{flex: 1}} />}
+                <Text
+                  style={{
+                    color: '#ffffff',
+                    fontSize: type.title,
+                    fontWeight: '600',
+                    numberOfLines: 1,
+                  }}
+                >
+                  {props.title}
+                </Text>
+              </View>
+              <View
+                class={moving('transition-all duration-200')}
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  opacity: shown() ? 1 : 0,
+                  transform: [{translateY: shown() ? 0 : 24}],
+                  backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE})`,
+                  paddingTop: space.lg,
+                  paddingBottom: filling() ? 12 : 8,
+                  paddingHorizontal: filling() ? 16 : 8,
+                  pointerEvents: shown() ? 'auto' : 'none',
+                }}
+                onMouseEnter={() => overBar.set(true)}
+                onMouseLeave={() => (overBar.set(false), showBars())}
               >
-                <View style={{flex: 1, flexDirection: 'row', minWidth: 0}}>
-                  <ChapterMenu
-                    id={props.id}
-                    chapters={props.chapters}
+                <View style={{paddingHorizontal: space.sm}}>
+                  <VideoSeekBar
+                    label={tr('Position')}
                     position={position()}
+                    buffered={buffered()}
+                    length={length()}
+                    marks={props.chapters.map(c => c.start)}
+                    heat={showHeatmap() ? props.playable.heatmap : ''}
                     onSeek={s => (seek(s), showBars())}
                   />
                 </View>
-              </If>
-              <Button
-                label={
-                  danmaku().enabled
-                    ? tr('Turn off bullet chat')
-                    : tr('Turn on bullet chat')
-                }
-                icon={danmaku().enabled ? 'chats' : 'chatCircleSlash'}
-                iconOnly
-                fill={danmaku().enabled}
-                variant="video"
-                width={filling() ? 42 : 35}
-                iconSize={22}
-                onPress={() => (
-                  useDanmaku({enabled: !danmaku().enabled}),
-                  showBars()
-                )}
-              />
-              <If when={danmaku().enabled}>
-                <Button
-                  label={tr('Bullet chat settings')}
-                  icon="slidersHorizontal"
-                  iconOnly
-                  variant="video"
-                  active={danmakuOpen()}
-                  width={filling() ? 42 : 35}
-                  iconSize={20}
-                  onPress={() => (
-                    danmakuOpen.set(!danmakuOpen()),
-                    panelOpen.set(false),
-                    listOpen.set(false),
-                    showBars()
-                  )}
-                />
-              </If>
-              <If when={learningControls()}>
-                <LineControls
-                  study={study}
-                  width={filling() ? 42 : 35}
-                  iconSize={20}
-                  looping={panel().loopB !== null}
-                  second={secondShown() >= 0}
-                  blur={blurSecondary()}
-                  revealed={revealed()}
-                  onStep={stepLine}
-                  onLoop={() => loopLine()}
-                  onReveal={() => revealed.set(!revealed())}
-                />
-              </If>
-              <If when={props.playable.subtitles.length > 0}>
-                <SubtitleMenu
-                  subtitles={props.playable.subtitles}
-                  value={subtitle()}
-                  onChange={setSubtitle}
-                />
-              </If>
-              <If when={props.playable.qualities.length > 0}>
-                <QualityMenu
-                  playable={props.playable}
-                  value={props.maxHeight}
-                  onChange={h => props.onQuality(h, position())}
-                />
-              </If>
-              <SpeedMenu value={speed()} onChange={setSpeed} />
-              <Button
-                label={tr('Cast')}
-                icon={castSession().active ? 'airplay' : 'screencast'}
-                iconOnly
-                variant="video"
-                active={castSession().active}
-                width={filling() ? 42 : 35}
-                iconSize={19}
-                onPress={() => (
-                  askCast({
-                    id: props.id,
-                    title: props.title,
-                    channel: props.channel,
-                    thumbnail: props.thumbnail,
-                    live: props.live,
-                    position: position(),
-                    source: props.playable.source,
-                    subtitle: subtitle(),
-                    second: secondShown(),
-                    language:
-                      props.playable.subtitles[
-                        subtitle() < 0 ? secondShown() : subtitle()
-                      ]?.language ?? '',
-                    pause: () => player?.command('pause', {on: true}),
-                    seek,
-                  }),
-                  showBars()
-                )}
-              />
-              <Button
-                label={tr('Picture in picture')}
-                icon="browsers"
-                iconOnly
-                variant="video"
-                width={filling() ? 42 : 35}
-                iconSize={19}
-                onPress={togglePip}
-              />
-              <Button
-                label={tr('More settings')}
-                icon="slidersHorizontal"
-                iconOnly
-                variant="video"
-                active={panelOpen()}
-                width={filling() ? 42 : 35}
-                iconSize={20}
-                onPress={() => (
-                  panelOpen.set(!panelOpen()),
-                  listOpen.set(false),
-                  showBars()
-                )}
-              />
-              <If when={!filling()}>
-                <If
-                  when={
-                    playerLayout() === 'theater' &&
-                    !theaterPanelOpen() &&
-                    box().width >= THEATER_BESIDE
-                  }
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    marginTop: 2,
+                  }}
                 >
                   <Button
-                    label={tr('Expand')}
-                    icon="sidebar"
+                    label={playing() ? tr('Pause (Space)') : tr('Play (Space)')}
+                    icon={playing() ? 'pauseFill' : 'playFill'}
                     iconOnly
                     variant="video"
-                    width={35}
-                    iconSize={20}
-                    onPress={() => (theaterPanelOpen.set(true), showBars())}
+                    width={42}
+                    iconSize={26}
+                    onPress={() => (toggle(), showBars())}
                   />
-                </If>
-                <Button
-                  label={
-                    lightsOff() ? tr('Lights on (B)') : tr('Lights off (B)')
-                  }
-                  icon="lightbulb"
-                  iconOnly
-                  fill={lightsOff()}
-                  variant="video"
-                  active={lightsOff()}
-                  width={35}
-                  iconSize={20}
-                  onPress={() => (lightsOff.set(!lightsOff()), showBars())}
-                />
-                <Button
-                  label={
-                    playerLayout() === 'theater'
-                      ? tr('Exit theater mode (T)')
-                      : tr('Theater mode (T)')
-                  }
-                  icon="frameCorners"
-                  iconOnly
-                  variant="video"
-                  active={playerLayout() === 'theater'}
-                  width={35}
-                  iconSize={22}
-                  onPress={() =>
-                    playerLayout.set(
-                      playerLayout() === 'theater' ? 'normal' : 'theater',
-                    )
-                  }
-                />
-              </If>
-              <Button
-                label={tr('Fill the window (W)')}
-                icon="arrowsOutSimple"
-                iconOnly
-                variant="video"
-                active={filling()}
-                width={filling() ? 42 : 35}
-                iconSize={22}
-                onPress={fill}
-              />
-              <Button
-                label={
-                  win.state()?.mode === 'fullScreen'
-                    ? tr('Exit fullscreen (F)')
-                    : tr('Fullscreen (F)')
-                }
-                icon={
-                  win.state()?.mode === 'fullScreen'
-                    ? 'cornersIn'
-                    : 'cornersOut'
-                }
-                iconOnly
-                variant="video"
-                width={filling() ? 42 : 35}
-                iconSize={24}
-                onPress={fullScreen}
-              />
-            </View>
-          </View>
+                  <Button
+                    label={
+                      muted() || volume() === 0
+                        ? tr('Unmute (M)')
+                        : tr('Mute (M)')
+                    }
+                    icon={
+                      muted() || volume() === 0
+                        ? 'speakerSlash'
+                        : volume() < 50
+                          ? 'speakerLow'
+                          : 'speakerHigh'
+                    }
+                    iconOnly
+                    fill
+                    variant="video"
+                    width={filling() ? 42 : 35}
+                    iconSize={22}
+                    onPress={() => setMuted(!muted())}
+                  />
+                  <VolumeSlider
+                    value={muted() ? 0 : volume()}
+                    onChange={setVolume}
+                  />
+                  <Text
+                    style={{
+                      color: '#ffffff',
+                      fontSize: 13,
+                      fontVariant: ['tabular-nums'],
+                      marginLeft: space.sm,
+                    }}
+                    class="font-mono"
+                  >
+                    {`${time()} / ${total()}`}
+                  </Text>
+                  <If
+                    when={props.chapters.length > 0}
+                    else={<View style={{flex: 1}} />}
+                  >
+                    <View style={{flex: 1, flexDirection: 'row', minWidth: 0}}>
+                      <ChapterMenu
+                        id={props.id}
+                        chapters={props.chapters}
+                        position={position()}
+                        onSeek={s => (seek(s), showBars())}
+                      />
+                    </View>
+                  </If>
+                  <Button
+                    label={
+                      danmaku().enabled
+                        ? tr('Turn off bullet chat')
+                        : tr('Turn on bullet chat')
+                    }
+                    icon={danmaku().enabled ? 'chats' : 'chatCircleSlash'}
+                    iconOnly
+                    fill={danmaku().enabled}
+                    variant="video"
+                    width={filling() ? 42 : 35}
+                    iconSize={22}
+                    onPress={() => (
+                      useDanmaku({enabled: !danmaku().enabled}),
+                      showBars()
+                    )}
+                  />
+                  <If when={danmaku().enabled}>
+                    <Button
+                      label={tr('Bullet chat settings')}
+                      icon="slidersHorizontal"
+                      iconOnly
+                      variant="video"
+                      active={danmakuOpen()}
+                      width={filling() ? 42 : 35}
+                      iconSize={20}
+                      onPress={() => (
+                        danmakuOpen.set(!danmakuOpen()),
+                        panelOpen.set(false),
+                        listOpen.set(false),
+                        showBars()
+                      )}
+                    />
+                  </If>
+                  <If when={learningControls()}>
+                    <LineControls
+                      study={study}
+                      width={filling() ? 42 : 35}
+                      iconSize={20}
+                      looping={panel().loopB !== null}
+                      second={secondShown() >= 0}
+                      blur={blurSecondary()}
+                      revealed={revealed()}
+                      onStep={stepLine}
+                      onLoop={() => loopLine()}
+                      onReveal={() => revealed.set(!revealed())}
+                    />
+                  </If>
+                  <If when={props.playable.subtitles.length > 0}>
+                    <SubtitleMenu
+                      subtitles={props.playable.subtitles}
+                      value={subtitle()}
+                      onChange={setSubtitle}
+                    />
+                  </If>
+                  <If when={props.playable.qualities.length > 0}>
+                    <QualityMenu
+                      playable={props.playable}
+                      value={props.maxHeight}
+                      onChange={h => props.onQuality(h, position())}
+                    />
+                  </If>
+                  <SpeedMenu value={speed()} onChange={setSpeed} />
+                  <Button
+                    label={tr('Cast')}
+                    icon={castSession().active ? 'airplay' : 'screencast'}
+                    iconOnly
+                    variant="video"
+                    active={castSession().active}
+                    width={filling() ? 42 : 35}
+                    iconSize={19}
+                    onPress={() => (
+                      askCast({
+                        id: props.id,
+                        title: props.title,
+                        channel: props.channel,
+                        thumbnail: props.thumbnail,
+                        live: props.live,
+                        position: position(),
+                        source: props.playable.source,
+                        subtitle: subtitle(),
+                        second: secondShown(),
+                        language:
+                          props.playable.subtitles[
+                            subtitle() < 0 ? secondShown() : subtitle()
+                          ]?.language ?? '',
+                        pause: () => player?.command('pause', {on: true}),
+                        seek,
+                      }),
+                      showBars()
+                    )}
+                  />
+                  <Button
+                    label={tr('Picture in picture')}
+                    icon="browsers"
+                    iconOnly
+                    variant="video"
+                    width={filling() ? 42 : 35}
+                    iconSize={19}
+                    onPress={togglePip}
+                  />
+                  <Button
+                    label={tr('More settings')}
+                    icon="slidersHorizontal"
+                    iconOnly
+                    variant="video"
+                    active={panelOpen()}
+                    width={filling() ? 42 : 35}
+                    iconSize={20}
+                    onPress={() => (
+                      panelOpen.set(!panelOpen()),
+                      listOpen.set(false),
+                      showBars()
+                    )}
+                  />
+                  <If when={!filling()}>
+                    <If
+                      when={
+                        playerLayout() === 'theater' &&
+                        !theaterPanelOpen() &&
+                        box().width >= THEATER_BESIDE
+                      }
+                    >
+                      <Button
+                        label={tr('Expand')}
+                        icon="sidebar"
+                        iconOnly
+                        variant="video"
+                        width={35}
+                        iconSize={20}
+                        onPress={() => (theaterPanelOpen.set(true), showBars())}
+                      />
+                    </If>
+                    <Button
+                      label={
+                        lightsOff() ? tr('Lights on (B)') : tr('Lights off (B)')
+                      }
+                      icon="lightbulb"
+                      iconOnly
+                      fill={lightsOff()}
+                      variant="video"
+                      active={lightsOff()}
+                      width={35}
+                      iconSize={20}
+                      onPress={() => (lightsOff.set(!lightsOff()), showBars())}
+                    />
+                    <Button
+                      label={
+                        playerLayout() === 'theater'
+                          ? tr('Exit theater mode (T)')
+                          : tr('Theater mode (T)')
+                      }
+                      icon="frameCorners"
+                      iconOnly
+                      variant="video"
+                      active={playerLayout() === 'theater'}
+                      width={35}
+                      iconSize={22}
+                      onPress={() =>
+                        playerLayout.set(
+                          playerLayout() === 'theater' ? 'normal' : 'theater',
+                        )
+                      }
+                    />
+                  </If>
+                  <Button
+                    label={tr('Fill the window (W)')}
+                    icon="arrowsOutSimple"
+                    iconOnly
+                    variant="video"
+                    active={filling()}
+                    width={filling() ? 42 : 35}
+                    iconSize={22}
+                    onPress={fill}
+                  />
+                  <Button
+                    label={
+                      win.state()?.mode === 'fullScreen'
+                        ? tr('Exit fullscreen (F)')
+                        : tr('Fullscreen (F)')
+                    }
+                    icon={
+                      win.state()?.mode === 'fullScreen'
+                        ? 'cornersIn'
+                        : 'cornersOut'
+                    }
+                    iconOnly
+                    variant="video"
+                    width={filling() ? 42 : 35}
+                    iconSize={24}
+                    onPress={fullScreen}
+                  />
+                </View>
+              </View>
+            </>
+          </If>
         </If>
         <If when={learningMode() && !props.mini && !pip() && !props.live}>
           <StudyBar study={study} position={position()} width={box().width} />
@@ -2353,6 +2462,29 @@ function QualityMenu(props: {
   );
 }
 
+/** The names of [subtitles] in the interface language (the core's CLDR
+ * names, YouTube's own name where it has none), with their kind. */
+function subtitleNames(subtitles: () => Subtitle[]) {
+  const names = resource(
+    () =>
+      `${language()} ${subtitles()
+        .map(s => s.language)
+        .join(',')}`,
+    async () =>
+      Languages.names(
+        language(),
+        subtitles().map(s => s.language),
+      ),
+  );
+  return (s: Subtitle, i: number) => {
+    const name = names()?.[i] || s.name || s.language;
+    if (s.kind === 'automatic') return tr('{0} (auto-generated)', name);
+    if (s.kind === 'translated') return tr('{0} (auto-translated)', name);
+    if (s.kind === 'speech') return tr('{0} (speech recognition)', name);
+    return name;
+  };
+}
+
 /** The subtitle menu (lib/ui/player_controls_bottom.dart, its subtitle
  * button): Off, then the video's subtitles named in the interface language
  * (the core's CLDR names, YouTube's own name where it has none). */
@@ -2361,21 +2493,7 @@ function SubtitleMenu(props: {
   value: number;
   onChange: (index: number) => void;
 }) {
-  const names = resource(
-    () => `${language()} ${props.subtitles.map(s => s.language).join(',')}`,
-    async () =>
-      Languages.names(
-        language(),
-        props.subtitles.map(s => s.language),
-      ),
-  );
-  const label = (s: Subtitle, i: number) => {
-    const name = names()?.[i] || s.name || s.language;
-    if (s.kind === 'automatic') return tr('{0} (auto-generated)', name);
-    if (s.kind === 'translated') return tr('{0} (auto-translated)', name);
-    if (s.kind === 'speech') return tr('{0} (speech recognition)', name);
-    return name;
-  };
+  const label = subtitleNames(() => props.subtitles);
   return (
     <Select
       accessibilityLabel={tr('Subtitles')}

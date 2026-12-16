@@ -21,6 +21,9 @@ export function WithVideoMenu(props: {
   video: VideoSummary;
   width?: number;
   disabled?: boolean;
+  /** Open, as the app asks (a TV card's held OK), with what changes it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: JSX.Element;
 }) {
   return (
@@ -30,6 +33,13 @@ export function WithVideoMenu(props: {
           trigger={props.children}
           style={props.width ? {width: props.width} : undefined}
           popupClass={MENU_POPUP}
+          {...(props.onOpenChange
+            ? {
+                open: props.open ?? false,
+                onOpenChange: (e: {open: boolean}) =>
+                  props.onOpenChange?.(e.open),
+              }
+            : {})}
         >
           {menu()(props.video)}
         </ContextMenu>

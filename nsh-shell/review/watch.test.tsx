@@ -393,3 +393,56 @@ test('on a phone the video lies across the top, a finger drives it and back leav
   await app.press('label:Close the mini player and stop playback');
   expect(app.shows('id:touch-surface')).toBe(false);
 });
+
+test("a TV's player fills the screen with one row of large round buttons, choices open as sheets and Back closes it", async () => {
+  const app = await open('../App.tsx', {
+    platform: 'android',
+    width: 1920,
+    height: 1080,
+    storage: {tv: 'on'},
+  });
+  await app.waitUntil(
+    () => app.shows('role:button[Pause]') || app.shows('role:button[Play]'),
+  );
+  // None of the desktop's bars, rail or window buttons.
+  expect(app.shows('label:Search YouTube')).toBe(false);
+  expect(app.shows('role:tab[Home]')).toBe(false);
+  expect(app.shows('label:Fill the window (W)')).toBe(false);
+  const picture = app.layout('id:picture');
+  expect(picture?.width).toBe(1920);
+  const play =
+    app.layout('role:button[Pause]') ?? app.layout('role:button[Play]');
+  let last = 0;
+  for (const box of [
+    play,
+    app.layout('role:button[Subtitles]'),
+    app.layout('role:button[Turn on bullet chat]'),
+    app.layout('role:button[Speed]'),
+    app.layout('role:button[Quality]'),
+    app.layout('role:button[More settings]'),
+  ]) {
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(56);
+    expect(box!.height).toBeGreaterThanOrEqual(56);
+    expect(box!.x).toBeGreaterThan(last);
+    expect(box!.x).toBeGreaterThanOrEqual(48);
+    expect(box!.y).toBe(play!.y);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(1080 - 27);
+    last = box!.x;
+  }
+  // A speed is picked from a sheet of tall rows.
+  await app.press('role:button[Speed]');
+  await app.waitFor('role:radio[1.5X]');
+  expect(app.layout('role:radio[1.5X]')!.height).toBeGreaterThanOrEqual(56);
+  await app.press('role:radio[1.5X]');
+  await app.waitFor('role:radio[1.5X]', {state: 'gone'});
+  await app.press('role:button[Speed]');
+  await app.waitFor('role:radio[1.5X]');
+  expect(app.accessibility('role:radio[1.5X]')?.selected).toBe(true);
+  await app.back();
+  await app.waitFor('role:radio[1.5X]', {state: 'gone'});
+  // Back closes the video as a whole: the side menu's page is back.
+  await app.back();
+  await app.waitFor('role:tab[Home]');
+  expect(app.shows('role:button[Speed]')).toBe(false);
+});

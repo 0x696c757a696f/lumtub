@@ -165,6 +165,7 @@ mod translate_others;
 mod translate_services;
 mod translate_store;
 mod tuning;
+mod tv;
 mod updater;
 mod upscale;
 mod volume_balance;
@@ -259,6 +260,7 @@ pub use crate::translate::{
     PresetRow, ServiceRow, SpeechPresetRow, Translate, TranslationLanguageRow,
 };
 pub use crate::tuning::PlayerTuning;
+pub use crate::tv::{Tv, TvBox};
 pub use crate::updater::{UpdateStatus, Updater};
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::wander_pages::{
@@ -317,6 +319,7 @@ fn native(registry: &mut Registry) {
         .module::<Notes>()
         .module::<Shortcuts>()
         .module::<Phone>()
+        .module::<Tv>()
         .module::<Learning>()
         .module::<LearningBuy>()
         .module::<LearningExport>()

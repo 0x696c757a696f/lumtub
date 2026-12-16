@@ -301,6 +301,55 @@ pub(crate) fn tokens(side: &Value, dark: bool) -> Option<Map<String, Value>> {
             json!(readable(asked, toward, TEXT_CONTRAST, &[fill]).hex()),
         );
     }
+    // The TV's side menu (docs/TV.md section 6): the skin's rail words on
+    // its opaque panel, the page's colour, and the remote's focus as those
+    // words filled, black or white on them; the page shown on the skin's
+    // plate, or a quieter fill of the same colour.
+    let nav_text = side
+        .pointer("/controls/navText")
+        .and_then(Value::as_str)
+        .and_then(Color::parse);
+    let nav_focus = readable(
+        nav_text.map_or(text, |c| Color { a: 1.0, ..c }),
+        text,
+        BORDER_CONTRAST,
+        &[page],
+    );
+    let nav_words = readable(nav_text.unwrap_or(muted_text), text, TEXT_CONTRAST, &[page]);
+    let on_focus = if contrast(Color::WHITE, nav_focus) >= contrast(Color::BLACK, nav_focus) {
+        Color::WHITE
+    } else {
+        Color::BLACK
+    };
+    let plate = side
+        .pointer("/controls/navSelected")
+        .and_then(|s| s.get("fill").or(Some(s)))
+        .and_then(fill_color)
+        .map(|c| c.over(1.0, page));
+    let nav_selected = plate.unwrap_or_else(|| nav_focus.over(0.12, page));
+    let asked = side
+        .pointer("/controls/navSelectedText")
+        .and_then(Value::as_str)
+        .and_then(Color::parse)
+        .filter(|_| plate.is_some())
+        .unwrap_or(nav_focus);
+    let toward = if contrast(Color::WHITE, nav_selected) >= contrast(Color::BLACK, nav_selected) {
+        Color::WHITE
+    } else {
+        Color::BLACK
+    };
+    for (key, value) in [
+        ("nav-foreground", nav_words),
+        ("nav-focus", nav_focus),
+        ("nav-focus-foreground", on_focus),
+        ("nav-selected", nav_selected),
+        (
+            "nav-selected-foreground",
+            readable(asked, toward, TEXT_CONTRAST, &[nav_selected]),
+        ),
+    ] {
+        out.insert(key.into(), json!(value.hex()));
+    }
     // The room a skin's card surface leaves round a video card.
     let card_padding = side
         .pointer("/cards/video")
@@ -796,7 +845,7 @@ pub(crate) fn theme(
         .filter(|b| *b != "auto");
     let side_of = |mode: &str| {
         let mode = fixed.unwrap_or(mode);
-        let mut side = skin_tsx::side(&skin, "desktop", mode);
+        let mut side = skin_tsx::side(&skin, crate::skins::device(), mode);
         crate::accent::apply(&mut side, mode == "dark");
         // 纯黑主题: a dark page is black (`paletteScheme` `pureBlack`).
         if pure_black
@@ -926,6 +975,10 @@ mod tests {
                     ),
                     ("input", "background", BORDER_CONTRAST),
                     ("input", "card", BORDER_CONTRAST),
+                    ("nav-foreground", "background", TEXT_CONTRAST),
+                    ("nav-focus", "background", BORDER_CONTRAST),
+                    ("nav-focus-foreground", "nav-focus", TEXT_CONTRAST),
+                    ("nav-selected-foreground", "nav-selected", TEXT_CONTRAST),
                 ] {
                     let ratio = contrast(get(front), get(back));
                     assert!(
@@ -1002,6 +1055,11 @@ mod tests {
             "topbar",
             "veil",
             "card-padding",
+            "nav-foreground",
+            "nav-focus",
+            "nav-focus-foreground",
+            "nav-selected",
+            "nav-selected-foreground",
             "glass-floor",
             "skin-glass",
             "skin-glass-min",

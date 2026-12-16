@@ -1,0 +1,289 @@
+// The player's bars on a TV (lib/ui/player_controls_tv.dart), read from
+// across the room and worked with a remote: the title large at the top with
+// nothing to press there, and one row of large round buttons under the
+// progress bar. A remote has its own volume, Back and power keys, so the
+// bars drop those, along with the window's buttons.
+
+import {Scroll, signal, Text, token, View} from 'nsh';
+import {tr} from '../app/l10n';
+import {tvStop, TV} from '../app/tv';
+import {
+  Icon,
+  type IconName,
+  Modal,
+  moving,
+  space,
+  Tap,
+  type,
+  VideoSeekBar,
+} from '../ui';
+
+/** The shade under the bars, as over the desktop's. */
+const SHADE = 'rgba(0, 0, 0, 0.75)';
+
+/** A round button of the bar. Focus fills it white and names it
+ * underneath, as the remote has no pointer to show a tooltip. */
+function TvButton(props: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  /** Hears it take the remote's focus. */
+  onFocused: () => void;
+  /** Gives the caller its focus. */
+  focus?: (focus: () => void) => void;
+}) {
+  const stop = tvStop({onFocused: props.onFocused});
+  props.focus?.(stop.focus);
+  return (
+    <View style={{width: TV.focusMin + space.lg, alignItems: 'center'}}>
+      <View
+        {...stop.props}
+        role="button"
+        accessibilityLabel={props.label}
+        onPress={props.onPress}
+        class={moving('transition-all duration-200')}
+        style={{
+          width: TV.focusMin,
+          height: TV.focusMin,
+          borderRadius: TV.focusMin / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: stop.focused() ? '#ffffff' : 'rgba(255,255,255,0.2)',
+          transform: [{scale: stop.focused() ? TV.focusScale : 1}],
+        }}
+      >
+        <Icon
+          name={props.icon}
+          size={26}
+          fill
+          color={stop.focused() ? '#000000' : '#ffffff'}
+        />
+      </View>
+      <Text
+        style={{
+          marginTop: space.xs,
+          color: '#ffffff',
+          fontSize: type.caption,
+          opacity: stop.focused() ? 1 : 0,
+          numberOfLines: 1,
+        }}
+      >
+        {props.label}
+      </Text>
+    </View>
+  );
+}
+
+/** A choice of the bar (speed, quality, subtitles) as a sheet of rows as
+ * tall as the TV's focus, not a small menu (docs/TV.md section 4). */
+export interface TvChoice {
+  title: string;
+  rows: {label: string; value: number}[];
+  current: number;
+  onPick: (value: number) => void;
+}
+
+export function TvBars(props: {
+  shown: boolean;
+  title: string;
+  channel: string;
+  playing: boolean;
+  live: boolean;
+  position: number;
+  buffered: number;
+  length: number;
+  time: string;
+  marks: number[];
+  hasNext: boolean;
+  danmaku: boolean;
+  speed: () => TvChoice;
+  quality: () => TvChoice;
+  subtitles: () => TvChoice;
+  onToggle: () => void;
+  onNext: () => void;
+  onSeek: (seconds: number) => void;
+  onDanmaku: () => void;
+  onMore: () => void;
+  /** Shows the bars for their time again. */
+  onShow: () => void;
+  /** Gives the caller the play button's focus. */
+  focusPlay: (focus: () => void) => void;
+}) {
+  const choice = signal<TvChoice | null>(null);
+  const pick = (open: () => TvChoice) => () => (
+    choice.set(open()),
+    props.onShow()
+  );
+  return (
+    <>
+      <View
+        class={moving('transition-opacity duration-200')}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: 0,
+          opacity: props.shown ? 1 : 0,
+          backgroundImage: `linear-gradient(to top, transparent, ${SHADE})`,
+          paddingHorizontal: TV.safeX,
+          paddingTop: TV.safeY,
+          paddingBottom: space.xl,
+          pointerEvents: 'none',
+        }}
+      >
+        <Text
+          style={{
+            color: '#ffffff',
+            fontSize: 24,
+            fontWeight: '600',
+            numberOfLines: 2,
+          }}
+        >
+          {props.title}
+        </Text>
+        <If when={props.channel}>
+          <Text
+            style={{
+              marginTop: space.xs,
+              color: 'rgba(255,255,255,0.7)',
+              fontSize: type.title,
+              numberOfLines: 1,
+            }}
+          >
+            {props.channel}
+          </Text>
+        </If>
+      </View>
+      <View
+        class={moving('transition-opacity duration-200')}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          opacity: props.shown ? 1 : 0,
+          backgroundImage: `linear-gradient(to bottom, transparent, ${SHADE})`,
+          paddingHorizontal: TV.safeX,
+          paddingBottom: TV.safeY,
+          paddingTop: space.xl,
+          gap: space.sm,
+        }}
+      >
+        <VideoSeekBar
+          label={tr('Position')}
+          position={props.position}
+          buffered={props.buffered}
+          length={props.length}
+          marks={props.marks}
+          onSeek={props.onSeek}
+        />
+        <Text
+          class="font-mono"
+          style={{
+            color: '#ffffff',
+            fontSize: type.body,
+            fontVariant: ['tabular-nums'],
+          }}
+        >
+          {props.live ? tr('Live now') : props.time}
+        </Text>
+        <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
+          <TvButton
+            icon={props.playing ? 'pauseFill' : 'playFill'}
+            label={props.playing ? tr('Pause') : tr('Play')}
+            onPress={() => (props.onToggle(), props.onShow())}
+            onFocused={props.onShow}
+            focus={props.focusPlay}
+          />
+          <If when={props.hasNext}>
+            <TvButton
+              icon="skipForward"
+              label={tr('Next')}
+              onPress={() => (props.onNext(), props.onShow())}
+              onFocused={props.onShow}
+            />
+          </If>
+          <TvButton
+            icon="closedCaptioning"
+            label={tr('Subtitles')}
+            onPress={pick(props.subtitles)}
+            onFocused={props.onShow}
+          />
+          <TvButton
+            icon={props.danmaku ? 'chats' : 'chatCircleSlash'}
+            label={
+              props.danmaku
+                ? tr('Turn off bullet chat')
+                : tr('Turn on bullet chat')
+            }
+            onPress={() => (props.onDanmaku(), props.onShow())}
+            onFocused={props.onShow}
+          />
+          <TvButton
+            icon="speedometer"
+            label={tr('Speed')}
+            onPress={pick(props.speed)}
+            onFocused={props.onShow}
+          />
+          <If when={!props.live}>
+            <TvButton
+              icon="highDefinition"
+              label={tr('Quality')}
+              onPress={pick(props.quality)}
+              onFocused={props.onShow}
+            />
+          </If>
+          <TvButton
+            icon="slidersHorizontal"
+            label={tr('More settings')}
+            onPress={() => (props.onMore(), props.onShow())}
+            onFocused={props.onShow}
+          />
+        </View>
+      </View>
+      <Modal
+        open={choice() !== null}
+        title={choice()?.title ?? ''}
+        onClose={() => choice.set(null)}
+        width={480}
+      >
+        <Scroll style={{flexShrink: 1}} contentStyle={{gap: 2}}>
+          <Each of={choice()?.rows ?? []}>
+            {row => (
+              <Tap
+                label={row().label}
+                selected={row().value === choice()?.current}
+                onPress={() => {
+                  choice()?.onPick(row().value);
+                  choice.set(null);
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.sm,
+                  }}
+                >
+                  <Text
+                    class="text-popover-foreground"
+                    style={{flex: 1, fontSize: type.title}}
+                  >
+                    {row().label}
+                  </Text>
+                  <If when={row().value === choice()?.current}>
+                    <Icon
+                      name="check"
+                      size={20}
+                      color={token('popover-foreground')}
+                    />
+                  </If>
+                </View>
+              </Tap>
+            )}
+          </Each>
+        </Scroll>
+      </Modal>
+    </>
+  );
+}

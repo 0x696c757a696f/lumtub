@@ -25,7 +25,7 @@ export const RAIL_ENTRIES: RailEntry[] = [
 
 /** The entries shown: Learning only while learning mode is on
  * (`learningOn`). */
-const shown = (entries: RailEntry[]) =>
+export const shown = (entries: RailEntry[]) =>
   entries.filter(e => e.section !== 'learning' || learningMode());
 
 /** The pages under the bottom bar's Library tab (`_library`). */

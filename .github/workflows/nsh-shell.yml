@@ -94,7 +94,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
 
       - name: GTK 4 and a virtual screen
         run: |
@@ -112,7 +112,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -174,7 +174,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh.exe
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
@@ -188,7 +188,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh.exe
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
 
       - name: Put the CLI on the path
         shell: pwsh
@@ -389,7 +389,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
 
       # GTK 4: lumtub-native is also built for this machine, where NSH reads
       # its modules' types. libclang: bindgen for QuickJS.
@@ -409,7 +409,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
 
       # The runner image carries the SDK and its command-line tools.
       - name: Android SDK, NDK and Java
@@ -530,7 +530,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
@@ -543,7 +543,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch', 'nsh-shell/ci/nsh-tv.patch') }}
 
       # Devices (arm64) and this Mac's simulator (x86_64). bindgen
       # (QuickJS's bindings) needs each SDK's headers.

@@ -25,16 +25,19 @@ if [ "$(git -C "$src" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$comm
 fi
 # NSH writes the Android activity's manifest itself and has no setting for
 # picture in picture, which Android allows only to an activity that says
-# so (ci/nsh-picture-in-picture.patch). Applied once, where Android and
-# iOS apps are packaged; Windows checkouts turn line ends into CRLF, which
-# the patch does not match.
-patch="$here/ci/nsh-picture-in-picture.patch"
+# so (ci/nsh-picture-in-picture.patch), nor for a TV's launcher: its
+# banner, LEANBACK_LAUNCHER, and no touch screen needed (ci/nsh-tv.patch,
+# made on top of the first). Applied once, in that order, where Android
+# and iOS apps are packaged; Windows checkouts turn line ends into CRLF,
+# which the patches do not match.
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) ;;
   *)
-    if ! git -C "$src" apply --reverse --check "$patch" 2> /dev/null; then
-      git -C "$src" apply "$patch"
-    fi
+    for patch in "$here/ci/nsh-picture-in-picture.patch" "$here/ci/nsh-tv.patch"; do
+      if ! git -C "$src" apply --reverse --check "$patch" 2> /dev/null; then
+        git -C "$src" apply "$patch"
+      fi
+    done
     ;;
 esac
 mkdir -p "$here/fonts"

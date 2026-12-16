@@ -1,0 +1,50 @@
+--- a/crates/nsh-cli/src/android.rs
++++ b/crates/nsh-cli/src/android.rs
+@@ -1386,6 +1386,10 @@
+     format!(
+         r#"<?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{package}">{permissions}
++    <!-- A TV (Android TV, Google TV) lists the app too: no touch screen
++        needed, and its launcher's row (the banner, LEANBACK_LAUNCHER). -->
++    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
++    <uses-feature android:name="android.software.leanback" android:required="false" />
+     <!-- Text actions (Translate and the like) the selection menu offers,
+         as TextView's: Android 11+ hides other apps' activities otherwise. -->
+     <queries>
+@@ -1409,10 +1413,12 @@
+         <activity android:name="{activity}" android:exported="true"{launch_mode}{screen_orientation}
+             android:windowSoftInputMode="adjustResize"
+             android:supportsPictureInPicture="true"
++            android:banner="@drawable/banner"
+             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+                 <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+             </intent-filter>{schemes}{links}{shares}
+         </activity>{components}
+     </application>
+@@ -3319,6 +3325,10 @@
+     <uses-permission android:name="com.example.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+     <uses-permission android:name="android.permission.INTERNET" />
+     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
++    <!-- A TV (Android TV, Google TV) lists the app too: no touch screen
++        needed, and its launcher's row (the banner, LEANBACK_LAUNCHER). -->
++    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
++    <uses-feature android:name="android.software.leanback" android:required="false" />
+     <!-- Text actions (Translate and the like) the selection menu offers,
+         as TextView's: Android 11+ hides other apps' activities otherwise. -->
+     <queries>
+@@ -3342,10 +3352,12 @@
+         <activity android:name="com.longbridge.nsh.AppActivity" android:exported="true"
+             android:windowSoftInputMode="adjustResize"
+             android:supportsPictureInPicture="true"
++            android:banner="@drawable/banner"
+             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+                 <category android:name="android.intent.category.LAUNCHER" />
++                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+             </intent-filter>
+         </activity>
+     </application>

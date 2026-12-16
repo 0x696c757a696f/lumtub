@@ -9,6 +9,7 @@ use serde_json::Value;
 use std::borrow::Cow;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 
 use crate::{fonts, skin_paint, skin_theme};
@@ -44,7 +45,7 @@ fn read_side(id: &str, dark: bool) -> Option<Value> {
         _ if dark => "dark",
         _ => "light",
     };
-    let mut side = skin_tsx::side(&skin, "desktop", mode);
+    let mut side = skin_tsx::side(&skin, device(), mode);
     crate::accent::apply(&mut side, mode == "dark");
     Some(side)
 }
@@ -188,6 +189,19 @@ fn refresh_user() -> bool {
     drop(kept);
     forget_side();
     true
+}
+
+/// Whether skins are drawn as on a TV, with their `overrides.tv`.
+static TV: AtomicBool = AtomicBool::new(false);
+
+/// The device whose `overrides` a skin's sides take (`Skin.formFactor`):
+/// `tv` on a TV, else the desktop's, which phones and tablets share here.
+pub(crate) fn device() -> &'static str {
+    if TV.load(Ordering::Relaxed) {
+        "tv"
+    } else {
+        "desktop"
+    }
 }
 
 /// Reads the side kept again at the next request, as the colours changed.
@@ -342,6 +356,14 @@ pub struct Skins;
 
 #[module]
 impl Skins {
+    /// Draws the skins as on a TV (`on`), with their `overrides.tv`, or as
+    /// on a desktop; the themes asked for after it follow.
+    pub fn set_tv(on: bool) {
+        if TV.swap(on, Ordering::Relaxed) != on {
+            forget_side();
+        }
+    }
+
     /// Every skin, names in `language`: the colour schemes and the other
     /// built-in skins in the order Settings shows them (those the order
     /// does not name after them, by name), then the user's own.

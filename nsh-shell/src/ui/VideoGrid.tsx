@@ -1,6 +1,8 @@
-import {type JSX, List, signal, Text, View} from 'nsh';
+import {type JSX, List, Scroll, signal, Text, View} from 'nsh';
 import type {VideoSummary} from 'lumtub-native';
 import {VideoCard} from './VideoCard';
+import {TvVideoCard} from './TvVideoCard';
+import {tv, TV} from '../app/tv';
 import {VideoRow} from './VideoRow';
 import {space, type} from './tokens';
 
@@ -49,53 +51,121 @@ export function VideoGrid(props: {
       style={{flex: 1}}
       onLayout={e => width.set(Math.max(0, e.bounds.size.width - space.xl * 2))}
     >
-      <If
-        when={videoLayout() === 'grid'}
-        else={
+      <If when={!tv()} else={<TvGrid {...props} />}>
+        <If
+          when={videoLayout() === 'grid'}
+          else={
+            <List
+              each={props.videos}
+              keyExtractor={v => v.id}
+              onLoadMore={props.onEnd}
+              header={props.header}
+              footer={props.footer}
+              style={{flex: 1}}
+              contentClass="px-6 pb-6"
+            >
+              {video => (
+                <VideoRow
+                  video={video()}
+                  text={videoLayout() === 'text'}
+                  onOpen={props.onOpen}
+                  onRemove={props.onRemove}
+                  removeLabel={props.removeLabel}
+                  reason={props.reasons?.get(video().id)}
+                  watched={props.watched?.get(video().id)}
+                />
+              )}
+            </List>
+          }
+        >
           <List
-            each={props.videos}
-            keyExtractor={v => v.id}
+            each={rows()}
+            keyExtractor={row => row.map(v => v.id).join()}
             onLoadMore={props.onEnd}
             header={props.header}
             footer={props.footer}
             style={{flex: 1}}
             contentClass="px-6 pb-6"
           >
-            {video => (
-              <VideoRow
-                video={video()}
-                text={videoLayout() === 'text'}
-                onOpen={props.onOpen}
-                onRemove={props.onRemove}
-                removeLabel={props.removeLabel}
-                reason={props.reasons?.get(video().id)}
-                watched={props.watched?.get(video().id)}
-              />
+            {row => (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  gap: GAP,
+                  paddingBottom: space.lg,
+                }}
+              >
+                <Each of={row()} key={(v: VideoSummary) => v.id}>
+                  {video => (
+                    <VideoCard
+                      video={video()}
+                      width={cardWidth()}
+                      onOpen={props.onOpen}
+                      onRemove={props.onRemove}
+                      removeLabel={props.removeLabel}
+                      reason={props.reasons?.get(video().id)}
+                      watched={props.watched?.get(video().id)}
+                    />
+                  )}
+                </Each>
+              </View>
             )}
           </List>
-        }
+        </If>
+      </If>
+    </View>
+  );
+}
+
+/** Where a scrolled list is near enough its end to read more, in points. */
+const NEAR_END = 400;
+
+/** The grid on a TV (`TvGridDelegate`): as many cards of at least
+ * `TV.cardWidth` as fit, room round each for a focused one to grow, the
+ * rows in one scroll view the remote's focus scrolls. */
+function TvGrid(props: {
+  videos: VideoSummary[];
+  onOpen: (video: VideoSummary) => void;
+  onEnd?: () => void;
+  reasons?: Map<string, string>;
+  watched?: Map<string, string>;
+  header?: JSX.Element;
+  footer?: JSX.Element;
+}) {
+  const width = signal(0);
+  const columns = () =>
+    Math.max(1, Math.floor((width() + TV.gap) / (TV.cardWidth + TV.gap)));
+  const cardWidth = () => (width() - TV.gap * (columns() - 1)) / columns();
+  const rows = () => {
+    const out: VideoSummary[][] = [];
+    for (let i = 0; i < props.videos.length; i += columns())
+      out.push(props.videos.slice(i, i + columns()));
+    return out;
+  };
+  return (
+    <Scroll
+      style={{flex: 1}}
+      contentStyle={{paddingHorizontal: space.xl, paddingBottom: space.xl}}
+      onScroll={e => {
+        if (e.contentSize.height - e.offset.y - e.size.height < NEAR_END)
+          props.onEnd?.();
+      }}
+    >
+      {props.header}
+      <View
+        style={{gap: TV.gap * 1.5, paddingVertical: TV.gap}}
+        onLayout={e => width.set(e.bounds.size.width)}
       >
-        <List
-          each={rows()}
-          keyExtractor={row => row.map(v => v.id).join()}
-          onLoadMore={props.onEnd}
-          header={props.header}
-          footer={props.footer}
-          style={{flex: 1}}
-          contentClass="px-6 pb-6"
-        >
+        <Each of={rows()} key={(row: VideoSummary[]) => row[0].id}>
           {row => (
-            <View
-              style={{flexDirection: 'row', gap: GAP, paddingBottom: space.lg}}
-            >
+            <View style={{flexDirection: 'row', gap: TV.gap}}>
               <Each of={row()} key={(v: VideoSummary) => v.id}>
                 {video => (
-                  <VideoCard
+                  <TvVideoCard
                     video={video()}
                     width={cardWidth()}
+                    group=""
                     onOpen={props.onOpen}
-                    onRemove={props.onRemove}
-                    removeLabel={props.removeLabel}
                     reason={props.reasons?.get(video().id)}
                     watched={props.watched?.get(video().id)}
                   />
@@ -103,9 +173,10 @@ export function VideoGrid(props: {
               </Each>
             </View>
           )}
-        </List>
-      </If>
-    </View>
+        </Each>
+      </View>
+      {props.footer}
+    </Scroll>
   );
 }
 
@@ -113,6 +184,56 @@ export function VideoGrid(props: {
  * Flutter app's home `PageHeader` + `SliverVideoGrid`): Continue watching,
  * Recently watched. [action] sits at the title's end. */
 export function VideoShelf(props: {
+  title: string;
+  subtitle?: string;
+  videos: VideoSummary[];
+  onOpen: (video: VideoSummary) => void;
+  onRemove?: (video: VideoSummary) => void;
+  removeLabel?: string;
+  action?: JSX.Element;
+}) {
+  return (
+    <If when={!tv()} else={<TvShelf {...props} />}>
+      <DesktopShelf {...props} />
+    </If>
+  );
+}
+
+/** A row of cards across a TV's page (`TvShelf`): left and right move
+ * along it, and coming back to it lands on the card left last. */
+function TvShelf(props: {
+  title: string;
+  videos: VideoSummary[];
+  onOpen: (video: VideoSummary) => void;
+}) {
+  return (
+    <View style={{paddingTop: space.md}}>
+      <Text
+        role="header"
+        class="text-foreground font-display"
+        style={{fontSize: type.heading, fontWeight: '700', numberOfLines: 1}}
+      >
+        {props.title}
+      </Text>
+      <Scroll horizontal style={{marginHorizontal: -TV.gap}}>
+        <View style={{flexDirection: 'row', gap: TV.gap, padding: TV.gap}}>
+          <Each of={props.videos} key={(v: VideoSummary) => v.id}>
+            {video => (
+              <TvVideoCard
+                video={video()}
+                width={TV.cardWidth}
+                group={`shelf:${props.title}`}
+                onOpen={props.onOpen}
+              />
+            )}
+          </Each>
+        </View>
+      </Scroll>
+    </View>
+  );
+}
+
+function DesktopShelf(props: {
   title: string;
   subtitle?: string;
   videos: VideoSummary[];

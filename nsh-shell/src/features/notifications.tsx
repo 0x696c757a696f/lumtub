@@ -91,6 +91,12 @@ export function openNotice(notice: YoutubeNotice): void {
   }
 }
 
+/** Opens the list of notifications (the bell, the TV menu's entry). */
+export function openNotifications(): void {
+  listing.set(true);
+  void openBell();
+}
+
 /** The top bar's bell, with the count of new notifications over it; none
  * while the browser sign-in is not there. */
 export function BellButton() {
@@ -102,10 +108,7 @@ export function BellButton() {
           icon="bell"
           iconOnly
           variant={listing() ? 'secondary' : 'ghost'}
-          onPress={() => {
-            listing.set(true);
-            void openBell();
-          }}
+          onPress={openNotifications}
         />
         <If when={unseen() > 0}>
           <View

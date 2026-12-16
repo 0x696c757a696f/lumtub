@@ -113,6 +113,23 @@ import {Dark, glassThinning, SkinDecorations, Surface} from './src/ui';
 import {bindShortcuts, recordingKey} from './src/app/shortcuts';
 import {videoMenu} from './src/ui';
 import {followTitleSettings} from './src/app/titles';
+import {
+  focusMenu,
+  focusPage,
+  inMenu,
+  startTv,
+  startTvKeys,
+  tv,
+  TV,
+  tvFocused,
+} from './src/app/tv';
+import {TvNav} from './src/shell/TvNav';
+import {
+  closeTvSearch,
+  openTvSearch,
+  TvSearch,
+  tvSearchOpen,
+} from './src/features/tv-search';
 
 function App() {
   // The line the Android and iOS builds' start checks
@@ -124,8 +141,16 @@ function App() {
   if (win) useTray(win);
   const bench = Bench.video();
   if (bench) page.set({name: 'watch', playable: bench});
-  void startLanguage().then(startAppearance);
-  void startPreferences();
+  // Whether this is a TV comes first: its skins and its defaults differ.
+  const tvKnown = startTv();
+  void tvKnown.then(startLanguage).then(startAppearance);
+  void tvKnown.then(startPreferences);
+  startTvKeys();
+  // Something must hold the remote's focus for its arrows to move it
+  // (`focusFirstOnTv`).
+  void tvKnown.then(
+    () => tv() && setTimeout(() => !tvFocused() && void focusPage(), 600),
+  );
   effect(() => void Formats.setDub(dubLanguage(language())));
   effect(() => Formats.setDescribed(audioDescription()));
   effect(() => Subtitles.setByService(subtitlesByService()));
@@ -241,11 +266,24 @@ function App() {
   // page the app goes to the background, as Home does, so a video goes
   // on playing (lib/ui/app_shell.dart `PopScope`).
   BackHandler.on('press', () => {
-    if (filling()) {
-      playerLayout.set('normal');
+    if (tvSearchOpen()) {
+      closeTvSearch();
+      focusMenu();
       return true;
     }
-    if (back()) return true;
+    // A TV's player fills the screen and is closed as a whole.
+    if (filling()) {
+      playerLayout.set('normal');
+      if (!tv()) return true;
+    }
+    if (back()) {
+      // A TV's remote lands on the page it came back to.
+      if (tv()) setTimeout(() => !tvFocused() && void focusPage(), 300);
+      return true;
+    }
+    // A TV's Back goes to the side menu first, and leaves from there
+    // (`_tvBackToMenu`).
+    if (tv() && !inMenu() && !is('watch') && focusMenu()) return true;
     if (!is('home')) {
       page.set({name: 'home'});
       return true;
@@ -317,15 +355,18 @@ function App() {
           // Below the status bar and the camera's cutout; the sides and
           // the bottom too beside the rail (the bottom bar keeps clear of
           // the gesture bar itself).
+          // A TV keeps its pages inside the part every set shows (`_TvFrame`).
           ...(filling()
             ? {}
-            : railed()
-              ? {padding: 'env(safe-area-inset-top)'}
-              : {paddingTop: 'env(safe-area-inset-top)'}),
+            : tv()
+              ? {paddingHorizontal: TV.safeX, paddingVertical: TV.safeY}
+              : railed()
+                ? {padding: 'env(safe-area-inset-top)'}
+                : {paddingTop: 'env(safe-area-inset-top)'}),
         }}
       >
         <SkinDecorations above={false} />
-        <If when={!filling() && !watchingOnPhone()}>
+        <If when={!filling() && !watchingOnPhone() && !tv()}>
           <View>
             <If when={!touchFirst}>
               <WindowBars />
@@ -340,6 +381,7 @@ function App() {
           <If
             when={
               railed() &&
+              !tv() &&
               !filling() &&
               !watchingOnPhone() &&
               !(
@@ -360,10 +402,12 @@ function App() {
               flex: 1,
               backgroundColor: veiled(),
               paddingBottom: miniBar() ? MINI_BAR : 0,
+              // A TV's side menu lies over the page's start.
+              paddingLeft: tv() && !is('watch') ? TV.navClosed : 0,
               ...pageMotion,
             }}
           >
-            <If when={!railed()}>
+            <If when={!railed() && !tv()}>
               <LibraryTabs />
             </If>
             <If when={is('home')}>
@@ -434,8 +478,11 @@ function App() {
               )}
             </If>
           </View>
+          <If when={tv() && !is('watch')}>
+            <TvNav onSearch={openTvSearch} />
+          </If>
         </View>
-        <If when={!railed() && !filling() && !watchingOnPhone()}>
+        <If when={!railed() && !tv() && !filling() && !watchingOnPhone()}>
           <View style={{paddingBottom: 'env(safe-area-inset-bottom)'}}>
             <BottomBar />
             <If when={is('watch')}>
@@ -459,6 +506,9 @@ function App() {
       <NewPlaylistHost />
       <LearningDialogHost />
       <NotificationsDialog />
+      <If when={tvSearchOpen()}>
+        <TvSearch />
+      </If>
     </View>
   );
 }

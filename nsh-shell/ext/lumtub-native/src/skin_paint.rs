@@ -40,6 +40,7 @@ fn surface_at<'a>(side: &'a Value, part: &str) -> Option<&'a Value> {
         "chip" => "/controls/chip",
         "chipSelected" => "/controls/chipSelected",
         "card" => "/cards/video",
+        "navSelected" => "/controls/navSelected",
         _ => return None,
     };
     side.pointer(path).filter(|v| !v.is_null())
@@ -52,7 +53,7 @@ fn surface_at<'a>(side: &'a Value, part: &str) -> Option<&'a Value> {
 /// the hover look.
 pub(crate) fn surface(side: &Value, part: &str) -> Option<Map<String, Value>> {
     let (name, state) = match part.split_once(':') {
-        Some((name, state @ ("hover" | "pressed"))) => (name, Some(state)),
+        Some((name, state @ ("hover" | "pressed" | "focused"))) => (name, Some(state)),
         Some(_) => return None,
         None => (part, None),
     };
@@ -71,6 +72,13 @@ pub(crate) fn surface(side: &Value, part: &str) -> Option<Map<String, Value>> {
             }
             _ => base.get("hover").and_then(Value::as_object).cloned(),
         },
+        // A TV card the remote is on (`cards.video.focused`), else lit as
+        // under the pointer.
+        Some("focused") => base
+            .get("focused")
+            .or_else(|| base.get("hover"))
+            .and_then(Value::as_object)
+            .cloned(),
         Some(_) => base.get("hover").and_then(Value::as_object).cloned(),
         None => None,
     };
@@ -906,7 +914,12 @@ mod tests {
             surface(&side, "card:pressed").expect("pressed")["fill"],
             "#ffffff"
         );
-        assert!(surface(&side, "card:focused").is_none());
+        // A focused card without a look of its own takes the hover look.
+        assert_eq!(
+            surface(&side, "card:focused").expect("focused")["fill"],
+            "#ffffff"
+        );
+        assert!(surface(&side, "card:dragged").is_none());
         assert!(surface(&side, "nothing").is_none());
     }
 

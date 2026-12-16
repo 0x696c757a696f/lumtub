@@ -1,6 +1,7 @@
 import {type JSX, Text, View} from 'nsh';
 import {Dialog} from 'nsh/base';
 import {space, type} from './tokens';
+import {TvLayer} from '../app/tv';
 
 /** A dialog over the page (`showAppDialog`'s AlertDialog): a title, the
  * content and the actions at its end. Escape and a press beside it close
@@ -40,16 +41,18 @@ export function Modal(props: {
       >
         {props.title}
       </Text>
-      {props.children}
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'flex-end',
-          gap: space.sm,
-        }}
-      >
-        {props.actions}
-      </View>
+      <TvLayer.Provider value="none">
+        {props.children}
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+            gap: space.sm,
+          }}
+        >
+          {props.actions}
+        </View>
+      </TvLayer.Provider>
     </Dialog>
   );
 }

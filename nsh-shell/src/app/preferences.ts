@@ -9,6 +9,7 @@ import {
   savedShortcuts,
   setShortcut,
 } from './shortcuts';
+import {tv} from './tv';
 import {
   Account,
   AudioOutput,
@@ -1095,6 +1096,9 @@ export async function startPreferences(): Promise<void> {
   } catch {
     kept = {};
   }
+  // A TV starts with learning off and its parts hidden
+  // (`AppPreferences.tv`, docs/TV.md section 5).
+  if (tv()) learningMode.set(false);
   applyKept(kept);
 }
 

@@ -1,4 +1,15 @@
-import {type JSX, Scroll, signal, Storage, untracked, View} from 'nsh';
+import {
+  effect,
+  Image,
+  type JSX,
+  Scroll,
+  signal,
+  Storage,
+  Text,
+  token,
+  untracked,
+  View,
+} from 'nsh';
 import {YouTube, type ForYou, type VideoSummary} from 'lumtub-native';
 import {feedVideos} from '../app/feed';
 import {follows} from '../app/follows';
@@ -17,7 +28,19 @@ import {
   homeRecent,
 } from '../app/preferences';
 import {forget as forgetProgress, resumeAt, watched} from '../app/progress';
-import {Button, ButtonRow, Notice, space, VideoGrid, VideoShelf} from '../ui';
+import {
+  Button,
+  ButtonRow,
+  Notice,
+  space,
+  type,
+  VideoGrid,
+  VideoShelf,
+} from '../ui';
+import {tvFocusedVideo} from '../ui/TvVideoCard';
+import {audience, readReason, ReasonTag} from '../ui/VideoCard';
+import {thumbnailFor, titleFor} from '../app/dearrow';
+import {tv, TV} from '../app/tv';
 import {Feed, PagedList} from './feed';
 
 /** Each run's home feed starts somewhere else in the topics. */
@@ -71,6 +94,7 @@ function ForYouFeed(props: {
   const feed = signal<ForYou>({videos: [], reasons: []});
   const reasons = () =>
     new Map(feed().videos.map((v, i) => [v.id, feed().reasons[i] ?? '']));
+  effect(() => heroReasons.set(reasons()));
   const pageOf = (start: number): ForYouPage => {
     const end = start + PAGE;
     return {
@@ -173,6 +197,86 @@ function ForYouFeed(props: {
   );
 }
 
+/** Why "For you" picked each video, for the TV's details above the rows. */
+const heroReasons = signal(new Map<string, string>());
+
+/** What the focused card is about, above a TV's rows (`TvHero`): its
+ * picture large at the right, faded into the page, and its whole title,
+ * channel, views, length and why it was picked at the left; [first] until
+ * a card takes the focus. */
+function TvHero(props: {first: VideoSummary}) {
+  const video = () => tvFocusedVideo() ?? props.first;
+  const facts = () =>
+    [audience(video()), video().live ? '' : video().length]
+      .filter(part => part)
+      .join(' · ');
+  const picture = (TV.heroHeight * 16) / 9;
+  const page = () => token('background').slice(0, 7);
+  return (
+    <View style={{height: TV.heroHeight, justifyContent: 'flex-end'}}>
+      <View
+        accessible={false}
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: picture,
+        }}
+      >
+        <Image
+          src={thumbnailFor(video())}
+          accessible={false}
+          style={{width: '100%', height: '100%', objectFit: 'cover'}}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `linear-gradient(to right, ${page()}, ${page()}00 50%), linear-gradient(to top, ${page()}, ${page()}00 45%)`,
+          }}
+        />
+      </View>
+      <View
+        style={{
+          paddingLeft: space.xl,
+          paddingRight: picture * 0.55,
+          paddingBottom: space.sm,
+          gap: space.xs,
+        }}
+      >
+        <Text
+          class="text-muted-foreground"
+          style={{fontSize: type.title, numberOfLines: 1}}
+        >
+          {video().channel}
+        </Text>
+        <Text
+          class="text-foreground font-display"
+          style={{fontSize: 24, fontWeight: '600', numberOfLines: 2}}
+        >
+          {titleFor(video())}
+        </Text>
+        <View
+          style={{flexDirection: 'row', alignItems: 'center', gap: space.sm}}
+        >
+          <If when={facts()}>
+            <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+              {facts()}
+            </Text>
+          </If>
+          <If when={readReason(heroReasons().get(video().id))}>
+            {reason => <ReasonTag label={reason().label} />}
+          </If>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 /** The home page (lib/ui/pages/video_pages.dart `HomeFeedPage`): videos
  * left unfinished, then the last ones watched, then the feed; before there
  * is any history, the Flutter app's start topics
@@ -233,7 +337,7 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
       )}
     />
   );
-  return (
+  const page = () => (
     <If when={!focusHome()} else={focus}>
       <If
         when={homeFeed()}
@@ -271,5 +375,15 @@ export function HomePage(props: {onOpen: (video: VideoSummary) => void}) {
         </If>
       </If>
     </If>
+  );
+  // A TV's home: what the focused card is about above, the rows under it.
+  const first = () => unfinished()[0] ?? recent()[0];
+  return (
+    <View style={{flex: 1}}>
+      <If when={tv() ? first() : undefined}>
+        {video => <TvHero first={video()} />}
+      </If>
+      <View style={{flex: 1}}>{page()}</View>
+    </View>
   );
 }

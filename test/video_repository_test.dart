@@ -40,6 +40,33 @@ void main() {
     expect(listing.done, isTrue);
   });
 
+  test('a yt-dlp listing left unread ends its process and starts it again past what was given',
+      () async {
+    if (Platform.isWindows) return;
+    final dir = await Directory.systemTemp.createTemp('lumtub_idle');
+    addTearDown(() => dir.delete(recursive: true));
+    final runs = File('${dir.path}/runs');
+    final script = File('${dir.path}/fake-yt-dlp');
+    await script.writeAsString('#!/bin/sh\n'
+        'echo run >> "${runs.path}"\n'
+        'for i in 0 1 2 3 4 5; do\n'
+        '  echo "{\\"id\\":\\"video00000\$i\\",\\"title\\":\\"\$i\\",\\"channel\\":\\"A\\"}"\n'
+        '  sleep 0.05\n'
+        'done\n');
+    await Process.run('chmod', ['+x', script.path]);
+    final idle = VideoRepository.listingIdle;
+    VideoRepository.listingIdle = const Duration(milliseconds: 100);
+    addTearDown(() => VideoRepository.listingIdle = idle);
+    final listing = VideoRepository(script.path).search('test');
+    final first = await listing.next(2).toList();
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    final rest = await listing.next(10).toList();
+    expect([...first, ...rest].map((item) => (item as VideoItem).title),
+        ['0', '1', '2', '3', '4', '5']);
+    expect(listing.done, isTrue);
+    expect(await runs.readAsLines(), hasLength(2));
+  });
+
   test('reports yt-dlp errors when nothing was listed', () async {
     if (Platform.isWindows) return;
     final dir = await Directory.systemTemp.createTemp('lumtub_search');

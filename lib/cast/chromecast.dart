@@ -180,6 +180,20 @@ MediaStatus? parseMediaStatus(Map<String, dynamic> json) {
   );
 }
 
+/// The `metadata` of a LOAD request: a music track (type 3) for sound only,
+/// else a generic movie (type 0) with the title.
+Map<String, Object?> castMetadata(CastMedia media) => media.audioOnly
+    ? {
+        'metadataType': 3,
+        'title': media.title,
+        if (media.artist case final artist? when artist.isNotEmpty) 'artist': artist,
+        if (media.image case final image?)
+          'images': [
+            {'url': image}
+          ],
+      }
+    : {'metadataType': 0, 'title': media.title};
+
 /// Connects to a Chromecast; replaceable in tests.
 typedef CastConnector = Future<Socket> Function(InternetAddress host, int port);
 
@@ -190,6 +204,16 @@ Future<Socket> _secureConnect(InternetAddress host, int port) =>
     SecureSocket.connect(host, port,
         onBadCertificate: (_) => true, timeout: const Duration(seconds: 6));
 
+/// Whether a Cast device's TXT record says it plays sound only. `ca` holds
+/// capability bits: 1 is video out, 4 is audio out. A device that does not
+/// show video is a speaker; so is a speaker group (`md=Google Cast Group`),
+/// whose `ca` may be missing. A record naming neither is taken to show video.
+bool chromecastAudioOnly(Map<String, String> txt) {
+  final ca = int.tryParse(txt['ca'] ?? '');
+  if (ca != null) return ca & 1 == 0 && ca & 4 != 0;
+  return (txt['md'] ?? '').toLowerCase() == 'google cast group';
+}
+
 /// A Chromecast, driven through the Default Media Receiver.
 class ChromecastDevice implements CastDevice {
   ChromecastDevice(
@@ -197,11 +221,16 @@ class ChromecastDevice implements CastDevice {
       required this.name,
       required this.address,
       this.port = 8009,
+      this.audioOnly = false,
       CastConnector? connector})
       : _connector = connector ?? _secureConnect;
 
   factory ChromecastDevice.fromService(MdnsService service) => ChromecastDevice(
-      id: service.id, name: service.name, address: service.host, port: service.port);
+      id: service.id,
+      name: service.name,
+      address: service.host,
+      port: service.port,
+      audioOnly: chromecastAudioOnly(service.txt));
 
   @override
   final String id;
@@ -214,6 +243,8 @@ class ChromecastDevice implements CastDevice {
   String get host => address.address;
   @override
   final int port;
+  @override
+  final bool audioOnly;
   final CastConnector _connector;
 
   static const _sender = 'sender-0';
@@ -343,7 +374,7 @@ class ChromecastDevice implements CastDevice {
               'contentId': media.url,
               'contentType': media.mime,
               'streamType': 'BUFFERED',
-              'metadata': {'metadataType': 0, 'title': media.title},
+              'metadata': castMetadata(media),
               if (media.subtitles case final subtitles?)
                 'tracks': [
                   {

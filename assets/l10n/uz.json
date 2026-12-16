@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Yangi bildirishnomalar sonini ko‘rsatish",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Brauzer orqali kirilganda qo‘ng‘iroqcha YouTube’dagi nechta bildirishnoma yangi ekanini ko‘rsatadi, har 15 daqiqada so‘raladi. O‘chirilganda hech narsa so‘ralmaydi va son ko‘rsatilmaydi; qo‘ng‘iroqcha baribir ro‘yxatni ochadi",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Lotin Amerikasi"
+  "Latin America": "Lotin Amerikasi",
+  "Send only the sound, without the picture": "Faqat ovozni yuborish, tasvirsiz"
 }

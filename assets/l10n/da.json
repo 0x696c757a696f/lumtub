@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Vis antallet af nye notifikationer",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Med browser-login viser klokken, hvor mange YouTube-notifikationer der er nye, tjekket hvert 15. minut. Slået fra: der spørges ikke, og intet tal vises; klokken åbner stadig listen",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Latinamerika"
+  "Latin America": "Latinamerika",
+  "Send only the sound, without the picture": "Send kun lyden, uden billedet"
 }

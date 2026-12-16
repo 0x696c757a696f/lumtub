@@ -10,7 +10,10 @@ class CastMedia {
       this.offset = Duration.zero,
       this.duration,
       this.restart,
-      this.subtitles});
+      this.subtitles,
+      this.audioOnly = false,
+      this.artist,
+      this.image});
   final String url;
   final String title;
   final String mime;
@@ -29,6 +32,14 @@ class CastMedia {
 
   /// The subtitles shown when the cast began, timed to this stream.
   final CastSubtitles? subtitles;
+
+  /// Whether the stream is sound only, shown to the device as a music track.
+  final bool audioOnly;
+
+  /// The artist or channel and the picture address of a sound-only stream,
+  /// for the device's own display.
+  final String? artist;
+  final String? image;
 }
 
 enum CastState { loading, playing, paused, stopped }
@@ -55,6 +66,10 @@ abstract class CastDevice {
   /// computer's addresses reaches it.
   String get host;
   int get port;
+
+  /// Whether the device plays sound only (a speaker or a speaker group):
+  /// it is sent no picture.
+  bool get audioOnly;
 
   /// Starts [media] at [CastMedia.start].
   Future<void> load(CastMedia media);

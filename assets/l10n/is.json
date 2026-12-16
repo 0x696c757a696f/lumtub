@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Sýna fjölda nýrra tilkynninga",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Með innskráningu í vafra sýnir bjallan hve margar YouTube-tilkynningar eru nýjar, spurt á 15 mínútna fresti. Slökkt: ekkert er spurt og engin tala birtist; bjallan opnar samt listann",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Rómanska Ameríka"
+  "Latin America": "Rómanska Ameríka",
+  "Send only the sound, without the picture": "Senda aðeins hljóðið, án myndar"
 }

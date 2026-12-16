@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "ቁጽሪ ሓደሽቲ መፍለጢታት ኣርኢ",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ብመርበብ ምእታው፡ ደወል ክንደይ ሓደሽቲ መፍለጢታት YouTube ከም ዘለዉ የርኢ፡ ኣብ ነፍሲ ወከፍ 15 ደቒቕ ይሕተት። ምስ ዝጠፍእ ዋላ ሓንቲ ኣይሕተትን ቁጽሪ እውን ኣይርአን፤ ደወል ግን ዝርዝር ይኸፍት",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "ላቲን ኣሜሪካ"
+  "Latin America": "ላቲን ኣሜሪካ",
+  "Send only the sound, without the picture": "ድምጺ ጥራይ ብዘይ ስእሊ ልኣኽ"
 }

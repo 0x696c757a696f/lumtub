@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Numerum novarum notificationum ostendere",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Cum ingressu per navigatrum, tintinnabulum ostendit quot notificationes YouTube novae sint, singulis 15 minutis quaesitum. Exstinctum, nihil quaeritur nec numerus ostenditur; tintinnabulum tamen indicem aperit",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "America Latina"
+  "Latin America": "America Latina",
+  "Send only the sound, without the picture": "Sonum solum mitte, sine imagine"
 }

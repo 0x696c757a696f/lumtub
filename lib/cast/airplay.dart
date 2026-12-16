@@ -108,6 +108,8 @@ class AirPlayDevice implements CastDevice {
   final InternetAddress address;
   @override
   final int port;
+  @override
+  bool get audioOnly => false;
   final int features;
   final int flags;
   final AirPlayPairings? pairings;

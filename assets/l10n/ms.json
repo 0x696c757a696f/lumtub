@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Tunjukkan bilangan pemberitahuan baharu",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Dengan log masuk pelayar, loceng menunjukkan berapa banyak pemberitahuan YouTube yang baharu, ditanya setiap 15 minit. Jika dimatikan, tiada apa yang ditanya dan tiada nombor ditunjukkan; loceng masih membuka senarai",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Amerika Latin"
+  "Latin America": "Amerika Latin",
+  "Send only the sound, without the picture": "Hantar bunyi sahaja, tanpa gambar"
 }

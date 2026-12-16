@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Εμφάνιση αριθμού νέων ειδοποιήσεων",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Με τη σύνδεση μέσω προγράμματος περιήγησης, το καμπανάκι δείχνει πόσες ειδοποιήσεις του YouTube είναι νέες, με έλεγχο κάθε 15 λεπτά. Απενεργοποιημένο: δεν γίνεται έλεγχος και δεν εμφανίζεται αριθμός· το καμπανάκι ανοίγει ακόμη τη λίστα",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Λατινική Αμερική"
+  "Latin America": "Λατινική Αμερική",
+  "Send only the sound, without the picture": "Αποστολή μόνο του ήχου, χωρίς εικόνα"
 }

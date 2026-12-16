@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "ახალი შეტყობინებების რაოდენობის ჩვენება",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ბრაუზერით შესვლისას ზარი აჩვენებს, YouTube-ის რამდენი შეტყობინებაა ახალი, მოწმდება ყოველ 15 წუთში. გამორთულისას არაფერი მოწმდება და რიცხვი არ ჩანს; ზარი მაინც ხსნის სიას",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "ლათინური ამერიკა"
+  "Latin America": "ლათინური ამერიკა",
+  "Send only the sound, without the picture": "გაგზავნე მხოლოდ ხმა, სურათის გარეშე"
 }

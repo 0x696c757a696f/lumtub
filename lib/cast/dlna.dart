@@ -14,6 +14,7 @@ import 'cast_parse.dart';
 
 const mediaRendererType = 'urn:schemas-upnp-org:device:MediaRenderer:1';
 const avTransportPrefix = 'urn:schemas-upnp-org:service:AVTransport:';
+const connectionManagerPrefix = 'urn:schemas-upnp-org:service:ConnectionManager:';
 
 /// The SSDP search for UPnP media renderers.
 String ssdpSearchRequest({int mx = 2}) => 'M-SEARCH * HTTP/1.1\r\n'
@@ -102,6 +103,10 @@ class DlnaDescription {
 
   UpnpService? get avTransport =>
       services.where((s) => s.type.startsWith(avTransportPrefix)).firstOrNull;
+
+  /// The service that lists the formats the renderer takes.
+  UpnpService? get connectionManager =>
+      services.where((s) => s.type.startsWith(connectionManagerPrefix)).firstOrNull;
 }
 
 /// Whether [a] and [b] name the same host and port.
@@ -186,7 +191,8 @@ Map<String, String> parseSoapResponse(String xml) {
   };
 }
 
-/// DIDL-Lite metadata naming the video, which many renderers want. A
+/// DIDL-Lite metadata naming the video (or, with [audio], the music track
+/// with its [artist] and cover [image]), which many renderers want. A
 /// stream that is not [seekable] tells the renderer not to ask for byte
 /// ranges.
 ///
@@ -199,8 +205,26 @@ String didlLite(
         required String url,
         required String mime,
         bool seekable = true,
-        String? subtitles}) =>
-    '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:dlna="urn:schemas-dlna-org:metadata-1-0/"${subtitles == null ? '' : ' xmlns:sec="http://www.sec.co.kr/"'}><item id="0" parentID="-1" restricted="1"><dc:title>${xmlEscape(title)}</dc:title><upnp:class>object.item.videoItem</upnp:class><res protocolInfo="http-get:*:$mime:DLNA.ORG_OP=${seekable ? '01' : '00'};DLNA.ORG_FLAGS=01700000000000000000000000000000">${xmlEscape(url)}</res>${subtitles == null ? '' : '<res protocolInfo="http-get:*:text/srt:*">${xmlEscape(subtitles)}</res><sec:CaptionInfoEx sec:type="srt">${xmlEscape(subtitles)}</sec:CaptionInfoEx><sec:CaptionInfo sec:type="srt">${xmlEscape(subtitles)}</sec:CaptionInfo><upnp:subtitle>${xmlEscape(subtitles)}</upnp:subtitle>'}</item></DIDL-Lite>';
+        String? subtitles,
+        bool audio = false,
+        String? artist,
+        String? image}) =>
+    '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:dlna="urn:schemas-dlna-org:metadata-1-0/"${subtitles == null ? '' : ' xmlns:sec="http://www.sec.co.kr/"'}><item id="0" parentID="-1" restricted="1"><dc:title>${xmlEscape(title)}</dc:title><upnp:class>${audio ? 'object.item.audioItem.musicTrack' : 'object.item.videoItem'}</upnp:class>${artist == null || artist.isEmpty ? '' : '<upnp:artist>${xmlEscape(artist)}</upnp:artist><dc:creator>${xmlEscape(artist)}</dc:creator>'}${image == null ? '' : '<upnp:albumArtURI>${xmlEscape(image)}</upnp:albumArtURI>'}<res protocolInfo="http-get:*:$mime:DLNA.ORG_OP=${seekable ? '01' : '00'};DLNA.ORG_FLAGS=01700000000000000000000000000000">${xmlEscape(url)}</res>${subtitles == null ? '' : '<res protocolInfo="http-get:*:text/srt:*">${xmlEscape(subtitles)}</res><sec:CaptionInfoEx sec:type="srt">${xmlEscape(subtitles)}</sec:CaptionInfoEx><sec:CaptionInfo sec:type="srt">${xmlEscape(subtitles)}</sec:CaptionInfo><upnp:subtitle>${xmlEscape(subtitles)}</upnp:subtitle>'}</item></DIDL-Lite>';
+
+/// Whether a renderer's `Sink` of GetProtocolInfo (comma-separated
+/// `http-get:*:audio/mpeg:*` entries) lists sound and no picture. An empty
+/// or unreadable list says nothing, so the renderer is taken to show video.
+bool sinkIsAudioOnly(String? sink) {
+  var audio = false;
+  for (final entry in (sink ?? '').split(',')) {
+    final parts = entry.trim().split(':');
+    if (parts.length < 3) continue;
+    final mime = parts[2].toLowerCase();
+    if (mime.startsWith('video/')) return false;
+    if (mime.startsWith('audio/')) audio = true;
+  }
+  return audio;
+}
 
 /// `H:MM:SS` as UPnP writes positions.
 String formatUpnpTime(Duration time) {
@@ -235,6 +259,7 @@ class DlnaDevice implements CastDevice {
       required this.serviceType,
       required this.controlUrl,
       this.apple = false,
+      this.audioOnly = false,
       HttpClient? client})
       : _client = (client ?? HttpClient())..connectionTimeout = const Duration(seconds: 5);
 
@@ -253,6 +278,8 @@ class DlnaDevice implements CastDevice {
 
   /// See [DlnaDescription.apple].
   final bool apple;
+  @override
+  final bool audioOnly;
   final HttpClient _client;
 
   Future<Map<String, String>> _soap(String action,
@@ -290,7 +317,10 @@ class DlnaDevice implements CastDevice {
           url: media.url,
           mime: media.mime,
           seekable: media.restart == null,
-          subtitles: media.subtitles?.srt),
+          subtitles: media.subtitles?.srt,
+          audio: media.audioOnly,
+          artist: media.artist,
+          image: media.image),
     });
     await _soap('Play', {'Speed': '1'});
     if (media.start > const Duration(seconds: 1)) unawaited(_seekWhenReady(media.start));
@@ -348,6 +378,28 @@ class DlnaDevice implements CastDevice {
   Future<void> close() async => _client.close(force: true);
 }
 
+/// What a renderer says it can play, from its ConnectionManager; null when it
+/// has none or does not answer.
+Future<String?> _sink(HttpClient http, UpnpService? manager) async {
+  if (manager == null) return null;
+  try {
+    final body = utf8.encode(soapEnvelope(manager.type, 'GetProtocolInfo', const {}));
+    final request = await http.postUrl(manager.controlUrl);
+    request.headers
+      ..set('Content-Type', 'text/xml; charset="utf-8"')
+      ..set('SOAPACTION', '"${manager.type}#GetProtocolInfo"', preserveHeaderCase: true);
+    request.followRedirects = false;
+    request.contentLength = body.length;
+    request.add(body);
+    final response = await request.close().timeout(const Duration(seconds: 3));
+    final text = await readDeviceReply(response).timeout(const Duration(seconds: 3));
+    return response.statusCode < 400 ? parseSoapResponse(text)['Sink'] : null;
+  } catch (e) {
+    logWarn('Could not read what ${manager.controlUrl.host} plays: $e');
+    return null;
+  }
+}
+
 /// Searches the LAN for media renderers for [timeout], emitting each once.
 Stream<CastDevice> discoverDlna({Duration timeout = const Duration(seconds: 6)}) {
   final controller = StreamController<CastDevice>();
@@ -369,12 +421,15 @@ Stream<CastDevice> discoverDlna({Duration timeout = const Duration(seconds: 6)})
       final description = parseDeviceDescription(xml, found.location);
       final service = description.avTransport;
       if (service == null || !seen.add(description.udn) || controller.isClosed) return;
+      final audioOnly = sinkIsAudioOnly(await _sink(http, description.connectionManager));
+      if (controller.isClosed) return;
       controller.add(DlnaDevice(
           name: description.name,
           id: description.udn,
           serviceType: service.type,
           controlUrl: service.controlUrl,
-          apple: description.apple));
+          apple: description.apple,
+          audioOnly: audioOnly));
     } catch (e) {
       logWarn('Could not read the DLNA device description ${found.location}: $e');
     }

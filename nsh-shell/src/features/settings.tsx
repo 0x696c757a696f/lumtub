@@ -243,6 +243,7 @@ import {
   useLightsOffDim,
   pauseOnMinimize,
   audioOnlyInBackground,
+  pipOnLeave,
   rememberChannelPlayback,
   watchLaterAutoRemove,
   miniPlayer,
@@ -2643,26 +2644,49 @@ function entries(id: string): Entry[] {
             />
           ),
         },
-        {
-          title: tr('Audio only when minimized'),
-          words: tr('Background playback'),
-          row: () => (
-            <SwitchRow
-              icon="headphones"
-              title={tr('Audio only when minimized')}
-              subtitle={
-                pauseOnMinimize()
-                  ? tr('Not needed while Pause when minimized is on')
-                  : tr(
-                      'Decode no picture while the window is minimized or in the tray; restored with the window',
-                    )
-              }
-              checked={audioOnlyInBackground()}
-              disabled={pauseOnMinimize()}
-              onChange={on => useSwitch(audioOnlyInBackground, on)}
-            />
-          ),
-        },
+        // Phones and tablets play only the sound in the background anyway,
+        // unless the video goes on in picture in picture (Flutter's
+        // settings_sections.dart).
+        ...(touchFirst
+          ? [
+              {
+                title: tr('Picture in picture when leaving the app'),
+                words: tr('Background playback'),
+                row: () => (
+                  <SwitchRow
+                    icon="pictureInpicture"
+                    title={tr('Picture in picture when leaving the app')}
+                    subtitle={tr(
+                      'Keeps the playing video in a small window when you switch to another app; when off, its sound plays on in the background',
+                    )}
+                    checked={pipOnLeave()}
+                    onChange={on => useSwitch(pipOnLeave, on)}
+                  />
+                ),
+              },
+            ]
+          : [
+              {
+                title: tr('Audio only when minimized'),
+                words: tr('Background playback'),
+                row: () => (
+                  <SwitchRow
+                    icon="headphones"
+                    title={tr('Audio only when minimized')}
+                    subtitle={
+                      pauseOnMinimize()
+                        ? tr('Not needed while Pause when minimized is on')
+                        : tr(
+                            'Decode no picture while the window is minimized or in the tray; restored with the window',
+                          )
+                    }
+                    checked={audioOnlyInBackground()}
+                    disabled={pauseOnMinimize()}
+                    onChange={on => useSwitch(audioOnlyInBackground, on)}
+                  />
+                ),
+              },
+            ]),
         {
           title: tr('Expand video description by default'),
           row: () => (

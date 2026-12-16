@@ -3,10 +3,10 @@
 //! with yt-dlp's own OpenPGP signature; Deno's are the digest GitHub lists.
 //! Each version goes in its own folder of `components`, the newest usable
 //! one in use; a rolled back version keeps a marker so it is not installed
-//! again. libmpv comes with the app. Android has neither yet: it can start
-//! only programs inside the APK (the Flutter app's Python runs yt-dlp
-//! there), so nothing is installed and the core's quick start alone opens
-//! videos.
+//! again. libmpv comes with the app. Android starts only programs inside
+//! the APK: its Python runs yt-dlp's zip app (`android_python.rs`), which
+//! is all it installs, and only a version CI checked with the app's own
+//! challenge solver (streams.json `ytDlpPhone`).
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,6 +20,7 @@ use crate::youtube::{message, on_core};
 use crate::ytdlp::{FAILED_MARKER, app_root, versions};
 
 const YTDLP_REPOSITORY: &str = "yt-dlp/yt-dlp-nightly-builds";
+#[cfg(not(target_os = "android"))]
 const DENO_REPOSITORY: &str = "denoland/deno";
 /// How long a good check lasts, and one that failed or left the
 /// single-file yt-dlp in use.
@@ -31,6 +32,8 @@ const USER_AGENT: &str = if cfg!(windows) {
     "Lumtub-Windows/0.1"
 } else if cfg!(target_os = "macos") {
     "Lumtub-macos/0.1"
+} else if cfg!(target_os = "android") {
+    "Lumtub-android/0.1"
 } else {
     "Lumtub-linux/0.1"
 };
@@ -47,6 +50,7 @@ fn exe(name: &str) -> String {
 
 /// yt-dlp's unpacked build for this computer: the single-file one unpacks
 /// itself on every start.
+#[cfg(not(target_os = "android"))]
 fn ytdlp_asset() -> &'static str {
     if cfg!(windows) {
         "yt-dlp_win.zip"
@@ -60,6 +64,7 @@ fn ytdlp_asset() -> &'static str {
 }
 
 /// The executable's name in the Linux or macOS archive.
+#[cfg(not(target_os = "android"))]
 fn ytdlp_in_archive() -> &'static str {
     if cfg!(target_os = "macos") {
         "yt-dlp_macos"
@@ -70,6 +75,7 @@ fn ytdlp_in_archive() -> &'static str {
     }
 }
 
+#[cfg(not(target_os = "android"))]
 fn deno_package() -> &'static str {
     if cfg!(windows) {
         "deno-x86_64-pc-windows-msvc.zip"
@@ -166,12 +172,13 @@ async fn text(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-/// The latest release of [repository]; when the API refuses, as it does
-/// after 60 requests an hour from one address, read from github.com with
-/// the release's sums file [sums].
-async fn release(repository: &str, sums: &str) -> Result<Release, String> {
+/// The latest release of [repository], or the one of [tag]; when the API
+/// refuses, as it does after 60 requests an hour from one address, read
+/// from github.com with the release's sums file [sums].
+async fn release(repository: &str, sums: &str, tag: Option<&str>) -> Result<Release, String> {
+    let which = tag.map_or_else(|| "latest".to_owned(), |tag| format!("tags/{tag}"));
     let api = get(&format!(
-        "https://api.github.com/repos/{repository}/releases/latest"
+        "https://api.github.com/repos/{repository}/releases/{which}"
     ))
     .await?;
     let status = api.status().as_u16();
@@ -204,6 +211,9 @@ async fn release(repository: &str, sums: &str) -> Result<Release, String> {
     if status != 403 && status != 429 {
         return Err(format!("GitHub API HTTP {status} for {repository}"));
     }
+    if let Some(tag) = tag {
+        return release_page(repository, sums, tag.to_owned()).await;
+    }
     let latest = get(&format!("https://github.com/{repository}/releases/latest")).await?;
     log::debug!(
         "GitHub API HTTP {status}; release read from {}",
@@ -217,6 +227,11 @@ async fn release(repository: &str, sums: &str) -> Result<Release, String> {
         .then(|| path[prefix.len()..].to_owned())
         .filter(|t| latest.url().host_str() == Some("github.com") && !t.contains('/'))
         .ok_or_else(|| format!("No latest release redirect for {repository}"))?;
+    release_page(repository, sums, tag).await
+}
+
+/// Release [tag] of [repository] as its sums file [sums] lists it.
+async fn release_page(repository: &str, sums: &str, tag: String) -> Result<Release, String> {
     let base = format!("https://github.com/{repository}/releases/download/{tag}");
     let sums = text(&format!("{base}/{sums}"), 64 << 10).await?;
     let assets = parse_sums(&String::from_utf8_lossy(&sums))
@@ -284,6 +299,103 @@ pub(crate) async fn download_verified(
     result.map(|()| file)
 }
 
+/// The SHA-256 of [asset] that yt-dlp release [tag] lists in its sums,
+/// taken only with yt-dlp's own signature of them: a release whose files
+/// were swapped on GitHub is not installed.
+async fn signed_sha256(tag: &str, asset: &str) -> Result<String, String> {
+    let base = format!("https://github.com/{YTDLP_REPOSITORY}/releases/download/{tag}");
+    let (sums_url, signature_url) = (
+        format!("{base}/SHA2-256SUMS"),
+        format!("{base}/SHA2-256SUMS.sig"),
+    );
+    let (sums, signature) =
+        tokio::try_join!(text(&sums_url, 64 << 10), text(&signature_url, 4096))?;
+    ytdlp_signature::verify(&sums, &signature, Some(tag))
+        .map_err(|e| format!("yt-dlp {tag}: {e}"))?;
+    parse_sums(&String::from_utf8_lossy(&sums))
+        .into_iter()
+        .find_map(|(hash, name)| (name == asset).then_some(hash))
+        .ok_or_else(|| format!("The signed yt-dlp checksums do not list {asset}"))
+}
+
+/// Android's yt-dlp, the zip app its Python runs as it is
+/// (lib/tool_manager.dart `_installYtDlp` with `_zipApp`). Phones answer
+/// YouTube's challenges with the app's own solver, which a new yt-dlp can
+/// break: they take only a yt-dlp CI has checked with it.
+#[cfg(target_os = "android")]
+async fn install_zip_app(components: &Path) -> Result<(), String> {
+    let python = crate::android_python::python().await?;
+    let group = components.join("yt-dlp");
+    let mut release = release(YTDLP_REPOSITORY, "SHA2-256SUMS", None).await?;
+    let limit = lumtub_core::stream_config::current().yt_dlp_phone.clone();
+    if let Some(limit) = limit.filter(|limit| newer(&release.tag, limit)) {
+        let newest = versions(&group);
+        if newest
+            .first()
+            .is_some_and(|v| !newer(&limit, &folder_name(v)))
+        {
+            return Ok(());
+        }
+        log::info!(
+            "yt-dlp {} is not checked with this solver yet; {limit} instead",
+            release.tag
+        );
+        release = self::release(YTDLP_REPOSITORY, "SHA2-256SUMS", Some(safe_tag(&limit)?)).await?;
+    }
+    let tag = safe_tag(&release.tag)?.to_owned();
+    let dest = group.join(&tag);
+    // A version rolled back by the user is not installed again.
+    if dest.join(FAILED_MARKER).exists() || dest.join("yt-dlp").exists() {
+        return Ok(());
+    }
+    log::info!("downloading yt-dlp {tag}");
+    let sha256 = signed_sha256(&tag, "yt-dlp").await?;
+    let (_, url, _) = release.asset("yt-dlp")?;
+    let partial = PathBuf::from(format!("{}.partial", dest.display()));
+    let _ = std::fs::remove_dir_all(&partial);
+    let installed = async {
+        let app = download_verified(
+            url,
+            "yt-dlp",
+            Some(&sha256),
+            &components.join("downloads"),
+            &|_, _| {},
+        )
+        .await?;
+        std::fs::create_dir_all(&partial).map_err(|e| e.to_string())?;
+        let program = partial.join("yt-dlp");
+        std::fs::rename(&app, &program).map_err(|e| e.to_string())?;
+        // A build that cannot even report its version is never used.
+        python
+            .version(&program, Duration::from_secs(30))
+            .await
+            .map_err(|_| format!("yt-dlp {tag} failed its self-check"))?;
+        std::fs::rename(&partial, &dest).map_err(|e| e.to_string())
+    }
+    .await;
+    cleaned(&partial, installed)?;
+    prune(&group);
+    Ok(())
+}
+
+/// Whether version [a] is newer than [b] (lib/version_order.dart).
+#[cfg(any(target_os = "android", test))]
+fn newer(a: &str, b: &str) -> bool {
+    use crate::ytdlp::version_key;
+    match (version_key(a), version_key(b)) {
+        (Some(a), Some(b)) => a > b,
+        (a, b) => a.is_some() && b.is_none(),
+    }
+}
+
+/// The name of version folder [path].
+#[cfg(target_os = "android")]
+fn folder_name(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
 /// Whether a version folder holds the unpacked yt-dlp.
 fn unpacked(folder: &Path) -> bool {
     folder.join("_internal").is_dir()
@@ -298,7 +410,17 @@ fn cleaned<T>(partial: &Path, result: Result<T, String>) -> Result<T, String> {
 }
 
 async fn install_ytdlp(components: &Path) -> Result<(), String> {
-    let release = release(YTDLP_REPOSITORY, "SHA2-256SUMS").await?;
+    #[cfg(target_os = "android")]
+    return install_zip_app(components).await;
+    #[cfg(not(target_os = "android"))]
+    install_unpacked(components).await
+}
+
+/// The unpacked build for this computer (yt-dlp_win.zip and the like):
+/// the single-file one unpacks itself on every start.
+#[cfg(not(target_os = "android"))]
+async fn install_unpacked(components: &Path) -> Result<(), String> {
+    let release = release(YTDLP_REPOSITORY, "SHA2-256SUMS", None).await?;
     let tag = safe_tag(&release.tag)?.to_owned();
     let group = components.join("yt-dlp");
     let all = versions(&group);
@@ -321,20 +443,8 @@ async fn install_ytdlp(components: &Path) -> Result<(), String> {
         }
     }
     log::info!("downloading yt-dlp {tag}");
-    let base = format!("https://github.com/{YTDLP_REPOSITORY}/releases/download/{tag}");
-    let (sums_url, signature_url) = (
-        format!("{base}/SHA2-256SUMS"),
-        format!("{base}/SHA2-256SUMS.sig"),
-    );
-    let (sums, signature) =
-        tokio::try_join!(text(&sums_url, 64 << 10), text(&signature_url, 4096))?;
-    ytdlp_signature::verify(&sums, &signature, Some(&tag))
-        .map_err(|e| format!("yt-dlp {tag}: {e}"))?;
     let asset = ytdlp_asset();
-    let sha256 = parse_sums(&String::from_utf8_lossy(&sums))
-        .into_iter()
-        .find_map(|(hash, name)| (name == asset).then_some(hash))
-        .ok_or_else(|| format!("The signed yt-dlp checksums do not list {asset}"))?;
+    let sha256 = signed_sha256(&tag, asset).await?;
     let (_, url, _) = release.asset(asset)?;
     let partial = PathBuf::from(format!("{}.partial", dest.display()));
     let _ = std::fs::remove_dir_all(&partial);
@@ -374,15 +484,21 @@ async fn install_ytdlp(components: &Path) -> Result<(), String> {
     }
     .await;
     cleaned(&partial, installed)?;
-    for old in versions(&group).iter().skip(3) {
-        let _ = std::fs::remove_dir_all(old);
-    }
+    prune(&group);
     Ok(())
 }
 
+/// Keeps the three newest versions of [group].
+fn prune(group: &Path) {
+    for old in versions(group).iter().skip(3) {
+        let _ = std::fs::remove_dir_all(old);
+    }
+}
+
+#[cfg(not(target_os = "android"))]
 async fn install_deno(components: &Path) -> Result<(), String> {
     let package = deno_package();
-    let release = release(DENO_REPOSITORY, &format!("{package}.sha256sum")).await?;
+    let release = release(DENO_REPOSITORY, &format!("{package}.sha256sum"), None).await?;
     let tag = safe_tag(&release.tag)?.to_owned();
     let dest = components.join("deno").join(&tag);
     if dest.join(exe("deno")).exists() {
@@ -416,6 +532,7 @@ async fn install_deno(components: &Path) -> Result<(), String> {
     cleaned(&partial, installed)
 }
 
+#[cfg(not(target_os = "android"))]
 fn executable(program: &Path) {
     #[cfg(unix)]
     {
@@ -473,19 +590,21 @@ impl Components {
     /// when one is missing, else once a day (an hour after a failure).
     /// What happened, to show; empty when nothing was checked.
     pub async fn check(force: bool) -> Result<String, String> {
-        // Android starts only the programs inside the APK: the desktop
-        // builds of yt-dlp and Deno would download and never run.
-        if cfg!(target_os = "android") {
-            return Ok(String::new());
-        }
         on_core(async move {
+            // Android runs yt-dlp only with the APK's Python, and no Deno.
+            #[cfg(target_os = "android")]
+            if crate::android_python::python().await.is_err() {
+                return Ok(String::new());
+            }
+            let android = cfg!(target_os = "android");
             let components = app_root().ok_or("no data folder")?.join("components");
             let stamp = components.join("last_update_check.txt");
             let saved = std::fs::read_to_string(&stamp).unwrap_or_default();
             let failed = saved.contains("failed");
-            let single = versions(&components.join("yt-dlp"))
-                .first()
-                .is_some_and(|v| !unpacked(v));
+            let single = !android
+                && versions(&components.join("yt-dlp"))
+                    .first()
+                    .is_some_and(|v| !unpacked(v));
             let age = std::fs::metadata(&stamp)
                 .and_then(|m| m.modified())
                 .ok()
@@ -496,7 +615,7 @@ impl Components {
                 CHECK_EVERY
             };
             let status = Self::status();
-            let missing = status.yt_dlp.is_none() || status.deno.is_none();
+            let missing = status.yt_dlp.is_none() || (status.deno.is_none() && !android);
             if !force && !missing && age.is_some_and(|a| a < wait) {
                 return Ok(String::new());
             }
@@ -508,6 +627,7 @@ impl Components {
             if let Err(e) = install_ytdlp(&components).await {
                 errors.push(format!("yt-dlp: {e}"));
             }
+            #[cfg(not(target_os = "android"))]
             if let Err(e) = install_deno(&components).await {
                 errors.push(format!("Deno: {e}"));
             }
@@ -555,6 +675,14 @@ mod tests {
         assert_eq!(read[1].1, "deno.zip");
         assert!(safe_tag("2026.12.14.232641").is_ok());
         assert!(safe_tag("../x").is_err());
+    }
+
+    #[test]
+    fn versions_compare_by_their_numbers() {
+        assert!(newer("2026.12.09.232724", "2026.9.30"));
+        assert!(!newer("2026.12.09.232724", "2026.12.09.232724"));
+        assert!(!newer("2026.11.1", "2026.12.1"));
+        assert!(newer("2026.11.1", "notes"));
     }
 
     /// Against GitHub (CI runs it with `--ignored`): the latest releases

@@ -93,7 +93,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
 
       - name: GTK 4 and a virtual screen
         run: |
@@ -111,7 +111,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -173,7 +173,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh.exe
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
 
       - name: Build the nsh CLI
         if: steps.cli.outputs.cache-hit != 'true'
@@ -187,7 +187,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh.exe
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+          key: nsh-cli-target-windows-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
 
       - name: Put the CLI on the path
         shell: pwsh
@@ -388,7 +388,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
 
       # GTK 4: lumtub-native is also built for this machine, where NSH reads
       # its modules' types. libclang: bindgen for QuickJS.
@@ -408,7 +408,7 @@ jobs:
           path: |
             nsh-shell/.nsh-src/target/release/nsh
             nsh-shell/.nsh-src/target/release/.cargo-lock
-          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT') }}
+          key: nsh-cli-target-linux-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
 
       # The runner image carries the SDK and its command-line tools.
       - name: Android SDK, NDK and Java
@@ -424,12 +424,33 @@ jobs:
           ndk="$ANDROID_HOME/ndk/${ANDROID_NDK#ndk;}"
           test -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
           echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          # llvm-readelf, which android/packaging/python.sh lists with.
+          echo "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 
       - name: libmpv for Android
         run: nsh-shell/ci/android-libmpv.sh arm64-v8a x86_64
+
+      # The Flutter app's Python and yt-dlp, from the same pins.
+      - name: Read the pinned downloads
+        run: grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
+
+      - name: Cache the Python and yt-dlp downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/android-python/downloads
+          key: nsh-android-python-${{ env.PYTHON_ANDROID_VERSION }}-${{ env.PYTHON_ANDROID_SHA256_ARM64 }}-${{ env.PYTHON_ANDROID_SHA256_X86_64 }}-${{ env.YTDLP_VERSION }}-${{ env.YTDLP_SHA256 }}
+          restore-keys: nsh-android-python-
+
+      - name: Python and yt-dlp for Android
+        run: nsh-shell/ci/android-python.sh "$RUNNER_TEMP/android-python" arm64-v8a x86_64
+
+      # The media notification, its service, picture in picture and
+      # Python's setup (nsh-shell/android/java).
+      - name: Java for Android
+        run: nsh-shell/ci/android-java.sh "$ANDROID_HOME/platforms/${ANDROID_PLATFORM#platforms;}/android.jar"
 
       - name: Package
         working-directory: nsh-shell

@@ -20,7 +20,15 @@ if [ ! -d "$src/.git" ]; then
 fi
 if [ "$(git -C "$src" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$commit" ]; then
   git -C "$src" fetch -q --depth 1 origin "$commit"
-  git -C "$src" checkout -q --detach FETCH_HEAD
+  # -f: drops the patch below applied to the commit before.
+  git -C "$src" checkout -q -f --detach FETCH_HEAD
+fi
+# NSH writes the Android activity's manifest itself and has no setting for
+# picture in picture, which Android allows only to an activity that says
+# so (ci/nsh-picture-in-picture.patch). Applied once.
+patch="$here/ci/nsh-picture-in-picture.patch"
+if ! git -C "$src" apply --reverse --check "$patch" 2> /dev/null; then
+  git -C "$src" apply "$patch"
 fi
 mkdir -p "$here/fonts"
 cp "$here"/../assets/fonts/*.ttf "$here"/../assets/fonts/phosphor/*.ttf "$here"/../skins/fonts/*.ttf "$here/fonts/"

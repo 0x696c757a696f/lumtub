@@ -573,7 +573,7 @@ async fn run(
         return Err("No downloads folder.".to_owned());
     }
     std::fs::create_dir_all(directory).map_err(|e| format!("Could not save: {e}"))?;
-    let tools = ytdlp::tools()?;
+    let tools = ytdlp::tools().await?;
     let route = proxy::route().await;
     let selection = saved.get("selection");
     let picked = selection

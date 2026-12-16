@@ -8,11 +8,19 @@
 //! SurfaceView, so the controls TSX draws after it lie over the picture.
 //!
 //! The surface's callbacks (`SurfaceHolder.Callback`) are a proxy of NSH's
-//! (`nsh::proxy`), on the UI thread. There are no system media controls
-//! (MediaSession) yet.
+//! (`nsh::proxy`), on the UI thread. The media notification, its session
+//! and picture in picture are `android_media.rs`'s.
 //!
-//! Release order: the surface is taken from libmpv, then libmpv stops (see
-//! `player.rs`), then the callbacks go.
+//! Android's own props and events: `hasNext` (bool), whether the media
+//! buttons offer the next video, which their `button` event (`{button}`:
+//! next or previous) asks for; `pip` (`{on}`) when the system's picture in
+//! picture starts or ends. Commands: `pip` (`{auto, aspect}`: whether
+//! going home enters picture in picture, and the picture's width over its
+//! height), `enterPip` (`{aspect}`).
+//!
+//! Release order: the surface is taken from libmpv, then the media
+//! controls and the broadcasts heard go (they hold libmpv), then libmpv
+//! stops (see `player.rs`), then the callbacks go.
 
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -20,11 +28,13 @@ use std::sync::{Arc, Mutex};
 use nsh_android::jni::JNIEnv;
 use nsh_android::jni::objects::{GlobalRef, JObjectArray, JValue};
 use nsh_android::proxy::{self, Proxy};
+use nsh_android::receiver::Receiver;
 use nsh_android::{ComponentContext, Components, NativeComponent};
 use nsh_core::JsonValue;
 
+use crate::android_media::{self, MediaControls};
 use crate::mpv::Mpv;
-use crate::player::{self, Emit, Running, Shown};
+use crate::player::{self, Controls, Emit, Running, Shown};
 
 /// The decoders media_kit lists for MediaCodec on Android.
 const HWDEC_CODECS: &str = "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1";
@@ -131,6 +141,8 @@ struct Player {
     output: Arc<Mutex<Output>>,
     callback: Option<Proxy>,
     shown: Shown,
+    controls: Option<Arc<MediaControls>>,
+    pip: Option<Receiver>,
 }
 
 impl Player {
@@ -190,6 +202,26 @@ impl Player {
             log::warn!("player: no surface for the picture: {err}");
             (context.android_context().clone(), None)
         });
+        let heard = context.with_env(|env| {
+            let controls = running.as_ref().map(|running| {
+                let controls = Arc::new(MediaControls::new(
+                    env,
+                    Arc::clone(&running.mpv),
+                    Arc::clone(&emit),
+                ));
+                *running.media.lock().unwrap_or_else(|e| e.into_inner()) =
+                    Some(Arc::clone(&controls) as Arc<dyn Controls>);
+                controls
+            });
+            Ok((
+                controls,
+                android_media::pip_receiver(env, Arc::clone(&emit)),
+            ))
+        });
+        let (controls, pip) = heard.unwrap_or_else(|err| {
+            log::warn!("player: no media controls: {err}");
+            (None, None)
+        });
         Player {
             emit,
             running,
@@ -197,6 +229,8 @@ impl Player {
             output,
             callback,
             shown: Shown::default(),
+            controls,
+            pip,
         }
     }
 }
@@ -207,7 +241,19 @@ impl NativeComponent for Player {
     }
 
     fn set_prop(&mut self, _env: &mut JNIEnv<'_>, name: &str, value: Option<&JsonValue>) {
-        if self.shown.set(name, value) || name != "source" {
+        if self.shown.set(name, value) {
+            if let Some(controls) = &self.controls {
+                controls.show(&self.shown);
+            }
+            return;
+        }
+        if name == "hasNext" {
+            if let Some(controls) = &self.controls {
+                controls.buttons(value.and_then(JsonValue::as_bool).unwrap_or(false));
+            }
+            return;
+        }
+        if name != "source" {
             return;
         }
         let source = value
@@ -220,13 +266,37 @@ impl NativeComponent for Player {
         }
     }
 
-    fn command(&mut self, _env: &mut JNIEnv<'_>, name: &str, args: &JsonValue) {
-        if let Some(running) = &self.running {
-            running.command(name, args);
+    fn command(&mut self, env: &mut JNIEnv<'_>, name: &str, args: &JsonValue) {
+        match name {
+            "pip" => {
+                let auto = args.get("auto").and_then(JsonValue::as_bool) == Some(true);
+                android_media::set_pip(
+                    env,
+                    self.view.as_obj(),
+                    auto,
+                    android_media::aspect_of(args),
+                );
+            }
+            "enterPip" => {
+                if !android_media::enter_pip(
+                    env,
+                    self.view.as_obj(),
+                    android_media::aspect_of(args),
+                ) {
+                    log::info!("player: picture in picture was refused");
+                }
+            }
+            _ => {
+                if let Some(running) = &self.running {
+                    running.command(name, args);
+                }
+            }
         }
     }
 
     fn destroy(&mut self, env: &mut JNIEnv<'_>) {
+        // Going home with no video plays on without picture in picture.
+        android_media::set_pip(env, self.view.as_obj(), false, 0.0);
         if let Some(callback) = &self.callback {
             let removed = env
                 .call_method(
@@ -253,9 +323,10 @@ impl NativeComponent for Player {
 }
 
 impl Player {
-    /// Takes the surface from libmpv, drops the callbacks (which hold
-    /// libmpv), then stops libmpv.
+    /// Takes the surface from libmpv, drops the media controls and the
+    /// callbacks (which hold libmpv), then stops libmpv.
     fn release(&mut self) {
+        self.pip = None;
         let Some(running) = self.running.take() else {
             return;
         };
@@ -263,6 +334,7 @@ impl Player {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .detach(&running.mpv);
+        self.controls = None;
         self.callback = None;
         running.stop();
     }

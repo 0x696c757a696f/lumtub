@@ -628,6 +628,10 @@ export const LIGHTS_OFF_DIMS = [50, 60, 70, 75, 80, 85, 90, 95, 98];
 export const pauseOnMinimize = signal(false);
 /** Decodes no picture while the window is minimized. */
 export const audioOnlyInBackground = signal(false);
+/** Phones and tablets: going home while a video plays on the watch page
+ * keeps it in the system's picture in picture; otherwise its sound plays
+ * on in the background. */
+export const pipOnLeave = signal(false);
 /** Each channel plays at the speed and volume last chosen on it. */
 export const rememberChannelPlayback = signal(false);
 /** Opening Subscriptions reads the feed again once the interval passed. */
@@ -847,6 +851,7 @@ interface Kept {
   lightsOffDim?: number;
   pauseOnMinimize?: boolean;
   audioOnlyInBackground?: boolean;
+  pipOnLeave?: boolean;
   rememberChannelPlayback?: boolean;
   watchLaterAutoRemove?: boolean;
   deArrowTitles?: boolean;
@@ -1001,6 +1006,7 @@ function keptNow(): Kept {
     lightsOffDim: lightsOffDim(),
     pauseOnMinimize: pauseOnMinimize(),
     audioOnlyInBackground: audioOnlyInBackground(),
+    pipOnLeave: pipOnLeave(),
     rememberChannelPlayback: rememberChannelPlayback(),
     watchLaterAutoRemove: watchLaterAutoRemove(),
     deArrowTitles: deArrowTitles(),
@@ -1310,6 +1316,7 @@ function applyKept(kept: Kept): void {
     pauseOnMinimize.set(kept.pauseOnMinimize);
   if (typeof kept.audioOnlyInBackground === 'boolean')
     audioOnlyInBackground.set(kept.audioOnlyInBackground);
+  if (typeof kept.pipOnLeave === 'boolean') pipOnLeave.set(kept.pipOnLeave);
   if (typeof kept.rememberChannelPlayback === 'boolean')
     rememberChannelPlayback.set(kept.rememberChannelPlayback);
   if (typeof kept.watchLaterAutoRemove === 'boolean')

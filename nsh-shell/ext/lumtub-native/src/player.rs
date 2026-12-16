@@ -133,8 +133,7 @@ pub(crate) type Reconfigured = Box<dyn Fn(&Mpv) + Send>;
 
 /// The system's media controls, as the event thread updates them.
 pub(crate) trait Controls: Send + Sync {
-    /// Shows [shown], when it changed. Android has no controls yet.
-    #[cfg_attr(target_os = "android", allow(dead_code))]
+    /// Shows [shown], when it changed.
     fn show(&self, shown: &Shown);
     /// The player's state changed to [state].
     fn state(&self, state: &str);

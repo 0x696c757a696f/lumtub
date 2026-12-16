@@ -184,7 +184,7 @@ async fn fetch(id: &str, folder: &Path) -> Result<Vec<(PathBuf, f64)>, String> {
         Some(found) => found,
         None => {
             remove_audio(folder).await;
-            let tools = ytdlp::tools()?;
+            let tools = ytdlp::tools().await?;
             let route = proxy::route().await;
             let mut command = tools.command(route.ytdlp.as_deref());
             command.args(arguments(id, folder, &tools.cache, tools.deno.as_deref()));

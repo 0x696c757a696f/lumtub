@@ -5,6 +5,7 @@ import {
   computed,
   effect,
   type JSX,
+  lifecycle,
   type MouseEvent,
   nativeComponent,
   type NativeComponentRef,
@@ -64,6 +65,7 @@ import {
   audioOnlyInBackground,
   autoLightsOff,
   pauseOnMinimize,
+  pipOnLeave,
   watchLaterAutoRemove,
   SPONSOR_CATEGORIES,
   sponsorBlock,
@@ -174,9 +176,17 @@ type PlayerState =
 
 /** libmpv as a layer of the window (`ext/lumtub-native/src/player.rs`):
  * what is drawn after it, the controls here, lies over the picture.
- * Windows, Linux and Android for now. */
+ * Windows, Linux and Android for now. On Android `hasNext` puts Next on the
+ * media notification, whose Next and Previous come back as `button`, and
+ * `pip` tells of the system's picture in picture (`player_android.rs`). */
 const Player = nativeComponent<
-  {source: number | null; title: string; channel: string; thumbnail: string},
+  {
+    source: number | null;
+    title: string;
+    channel: string;
+    thumbnail: string;
+    hasNext: boolean;
+  },
   {
     state: {state: PlayerState; message?: string};
     progress: {
@@ -194,9 +204,11 @@ const Player = nativeComponent<
     aspect: {aspect: number};
     secondText: {text: string};
     lineSound: {start: number; ok: boolean};
+    button: {button: string};
+    pip: {on: boolean};
   }
 >('lumtub.player', {
-  props: ['source', 'title', 'channel', 'thumbnail'],
+  props: ['source', 'title', 'channel', 'thumbnail', 'hasNext'],
   events: [
     'state',
     'progress',
@@ -208,8 +220,14 @@ const Player = nativeComponent<
     'aspect',
     'secondText',
     'lineSound',
+    'button',
+    'pip',
   ],
 });
+
+/** Android's player: the system's picture in picture, and only the sound
+ * in the background (`player_android.rs`). */
+const ANDROID = platform.os === 'android';
 
 /** How long a screenshot is waited for before it counts as failed, and how
  * often its file is looked for, in milliseconds. */
@@ -505,6 +523,7 @@ export function WatchPage(props: {
                   hasChat={details()?.chat ?? false}
                   onQuality={chooseQuality}
                   onProgress={playedTo}
+                  hasNext={Boolean(details()?.related[0])}
                   onNext={() => {
                     const next = details()?.related[0];
                     if (next) props.onOpen(next);
@@ -587,8 +606,9 @@ function Playing(props: {
   onProgress: (position: number, duration: number, playing: boolean) => void;
   /** The video, [duration] seconds long, played to its end. */
   onEnded: (duration: number) => void;
-  /** Opens what plays next. */
+  /** Opens what plays next, when there is something ([hasNext]). */
   onNext: () => void;
+  hasNext: boolean;
   /** The uploader's chapters, in order; none when the video has none. */
   chapters: Chapter[];
   /** The video's chat, which flies as 弹幕 when [hasChat]. */
@@ -970,27 +990,42 @@ function Playing(props: {
 
   // Settings' "Pause when minimized / play when restored", else "Audio
   // only when minimized": no picture is decoded while it cannot be seen.
+  // Android's app in the background always plays only the sound, unless
+  // it shows picture in picture, where it is not in the background
+  // (Flutter's `setBackgroundAudioOnly`).
   let pausedByMinimize = false;
   let audioOnly = false;
-  cleanup(
-    win.on('modeChange', e => {
-      if (e.minimized && pauseOnMinimize()) {
-        if (playing()) {
-          pausedByMinimize = true;
-          player?.command('pause', {on: true});
-        }
-      } else if (e.minimized && audioOnlyInBackground()) {
-        audioOnly = true;
-        player?.command('audioOnly', {on: true});
-      } else if (!e.minimized) {
-        if (pausedByMinimize) player?.command('pause', {on: false});
-        if (audioOnly && !panel().audioOnly)
-          player?.command('audioOnly', {on: false});
-        pausedByMinimize = false;
-        audioOnly = false;
+  function hidden(on: boolean) {
+    if (on && pauseOnMinimize()) {
+      if (playing()) {
+        pausedByMinimize = true;
+        player?.command('pause', {on: true});
       }
-    }),
-  );
+    } else if (on && (audioOnlyInBackground() || ANDROID)) {
+      audioOnly = true;
+      player?.command('audioOnly', {on: true});
+    } else if (!on) {
+      if (pausedByMinimize) player?.command('pause', {on: false});
+      if (audioOnly && !panel().audioOnly)
+        player?.command('audioOnly', {on: false});
+      pausedByMinimize = false;
+      audioOnly = false;
+    }
+  }
+  cleanup(win.on('modeChange', e => hidden(e.minimized)));
+  effect(() => {
+    if (!ANDROID) return;
+    const away = lifecycle() === 'background';
+    untracked(() => hidden(away));
+  });
+  // Android: going home while the video plays on the watch page enters
+  // picture in picture, when Settings chose it (Flutter's `autoPip`).
+  effect(() => {
+    if (!ANDROID) return;
+    const auto = pipOnLeave() && !props.mini && playing();
+    const ratio = Number.isFinite(aspect()) ? aspect() : 0;
+    untracked(() => player?.command('pip', {auto, aspect: ratio}));
+  });
 
   /** [action], unless Settings turned the keyboard controls off. */
   const key = (action: () => void) => () => {
@@ -1201,9 +1236,19 @@ function Playing(props: {
     leave: () => back(),
   };
   const filling = () => playerLayout() === 'fill' || pip();
-  usePipWindow(win, pip, aspect, () => panel().pinned);
-  /** Picture in picture (`setPip`): out of full screen first. */
+  usePipWindow(
+    win,
+    () => pip() && !ANDROID,
+    aspect,
+    () => panel().pinned,
+  );
+  /** Picture in picture (`setPip`): out of full screen first. Android's is
+   * the system's, which says when it starts (`onPip`). */
   function togglePip() {
+    if (ANDROID) {
+      const ratio = Number.isFinite(aspect()) ? aspect() : 0;
+      return player?.command('enterPip', {aspect: ratio});
+    }
     if (pip()) return playerLayout.set('normal');
     panelOpen.set(false);
     listOpen.set(false);
@@ -1351,6 +1396,12 @@ function Playing(props: {
               node.command('subtitlesShown', {on, main, second});
           }}
           onAspect={e => aspect.set(e.aspect)}
+          onPip={e => {
+            if (e.on) playerLayout.set('pip');
+            else if (playerLayout() === 'pip') playerLayout.set('normal');
+          }}
+          onButton={e => e.button === 'next' && props.onNext()}
+          hasNext={props.hasNext}
           source={props.playable.source}
           title={props.title}
           channel={props.channel}
@@ -1611,7 +1662,7 @@ function Playing(props: {
             />
           </View>
         </If>
-        <If when={pip()}>
+        <If when={pip() && !ANDROID}>
           <PipControls
             shown={shown()}
             title={props.title}

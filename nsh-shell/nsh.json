@@ -21,7 +21,16 @@
   },
   "android": {
     "allowBackup": false,
-    "libraries": [".android/libmpv.aar"]
+    "extractNativeLibs": true,
+    "libraries": [".android/libmpv.aar", ".android/python.aar", ".android/lumtub-java.jar"],
+    "permissions": [
+      "FOREGROUND_SERVICE",
+      "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "POST_NOTIFICATIONS"
+    ],
+    "application": [
+      "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />"
+    ]
   },
   "capabilities": {
     "application": true,

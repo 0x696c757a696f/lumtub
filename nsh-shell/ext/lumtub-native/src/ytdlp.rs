@@ -3,7 +3,8 @@
 //! runs YouTube's JavaScript in), asked as lib/stream_resolver.dart asks it
 //! (`--dump-single-json` with the format the playback rules build). Its
 //! answer is yt-dlp's own JSON, which `stream::pick` reads as it reads the
-//! quick start's.
+//! quick start's. On Android it is the zip app, run by the APK's Python
+//! (`android_python.rs`).
 //!
 //! Each run is in a process tree of its own (`lumtub_core::process_tree`,
 //! a job object on Windows), closed when it ends, is cancelled or times
@@ -99,7 +100,7 @@ fn android_files() -> Option<PathBuf> {
 
 /// A version folder's place in lib/version_order.dart's order: its leading
 /// numbers, then an unpacked build, then an x86-64-v3 one.
-fn version_key(name: &str) -> Option<(Vec<u64>, bool, bool)> {
+pub(crate) fn version_key(name: &str) -> Option<(Vec<u64>, bool, bool)> {
     let base = name.strip_prefix('v').unwrap_or(name);
     let end = base
         .find(|c: char| !(c.is_ascii_digit() || c == '.'))
@@ -175,7 +176,7 @@ fn find(folder: &Path, file: &str, depth: usize) -> Option<PathBuf> {
 }
 
 /// The newest installed `name` (lib/tool_manager.dart `_findNewest`).
-fn newest(components: &Path, name: &str) -> Option<PathBuf> {
+pub(crate) fn newest(components: &Path, name: &str) -> Option<PathBuf> {
     let file = if cfg!(windows) {
         format!("{name}.exe")
     } else {
@@ -251,14 +252,15 @@ pub(crate) struct Tools {
     pub(crate) deno: Option<PathBuf>,
     pub(crate) cache: PathBuf,
     temp: PathBuf,
+    /// The Python that runs the zip app.
+    #[cfg(target_os = "android")]
+    python: std::sync::Arc<crate::android_python::Python>,
 }
 
 /// The tools the Flutter app installed; a sentence to show when yt-dlp is
 /// not installed.
-pub(crate) fn tools() -> Result<Tools, String> {
-    if cfg!(target_os = "android") {
-        return Err(message("yt-dlp isn't available on Android yet.", &[]));
-    }
+#[cfg(not(target_os = "android"))]
+pub(crate) async fn tools() -> Result<Tools, String> {
     let missing = || {
         message(
             "yt-dlp is not installed. Open Lumtub once to install it.",
@@ -269,15 +271,38 @@ pub(crate) fn tools() -> Result<Tools, String> {
     let components = root.join("components");
     let program = newest(&components, "yt-dlp").ok_or_else(missing)?;
     let deno = newest(&components, "deno");
-    let cache = root.join("cache").join("yt-dlp");
-    let temp = root.join("cache").join("temp");
-    let _ = std::fs::create_dir_all(&temp);
     Ok(Tools {
         program,
         deno,
-        cache,
-        temp,
+        cache: root.join("cache").join("yt-dlp"),
+        temp: temp(&root),
     })
+}
+
+/// The APK's Python and the newest yt-dlp, the one inside the APK
+/// installed the first time; a sentence to show when it cannot run.
+#[cfg(target_os = "android")]
+pub(crate) async fn tools() -> Result<Tools, String> {
+    let python = crate::android_python::python().await?;
+    let missing = || message("yt-dlp could not be started.", &[]);
+    let root = app_root().ok_or_else(missing)?;
+    let program = crate::android_python::ytdlp(&python, &root.join("components"))
+        .await
+        .ok_or_else(missing)?;
+    Ok(Tools {
+        program,
+        deno: None,
+        cache: root.join("cache").join("yt-dlp"),
+        temp: temp(&root),
+        python,
+    })
+}
+
+/// The temporary folder yt-dlp is given, made.
+fn temp(root: &Path) -> PathBuf {
+    let temp = root.join("cache").join("temp");
+    let _ = std::fs::create_dir_all(&temp);
+    temp
 }
 
 impl Tools {
@@ -285,6 +310,9 @@ impl Tools {
     /// without a console window.
     pub(crate) fn command(&self, proxy: Option<&str>) -> tokio::process::Command {
         let (proxy_args, proxy_env) = proxy::for_ytdlp(proxy);
+        #[cfg(target_os = "android")]
+        let mut command = self.python.command(&self.program);
+        #[cfg(not(target_os = "android"))]
         let mut command = tokio::process::Command::new(&self.program);
         if crate::ip_family::force_ipv4(proxy.is_some()) {
             command.arg("--force-ipv4");
@@ -339,7 +367,7 @@ async fn asked(
     live: bool,
     cookies: Option<&Path>,
 ) -> Result<Value, String> {
-    let tools = tools()?;
+    let tools = tools().await?;
     let mut command = tools.command(proxy);
     command.args(arguments(
         id,

@@ -7,6 +7,12 @@ mod accent;
 mod account;
 mod account_web;
 mod ai_filter;
+#[cfg(target_os = "android")]
+mod android_java;
+#[cfg(target_os = "android")]
+mod android_media;
+#[cfg(target_os = "android")]
+mod android_python;
 mod audio_output;
 mod bench;
 mod block_lists;

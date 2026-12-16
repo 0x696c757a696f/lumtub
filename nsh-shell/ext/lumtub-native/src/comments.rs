@@ -123,6 +123,7 @@ fn rows(page: comments::Page) -> CommentPage {
     let comments = page
         .comments
         .into_iter()
+        .filter(|c| crate::filters::keep_commenter(&c.author, c.channel_id.as_deref()))
         .take(MAX_COMMENTS)
         .map(|c| CommentRow {
             id: cut(&c.id, MAX_SHORT),

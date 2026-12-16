@@ -69,6 +69,24 @@ pub(crate) fn keep_followed(video: &VideoSummary) -> bool {
     }
 }
 
+/// Whether comments by [author] (channel [id]) are shown
+/// (`AppPreferences.blocksCommenter`): not by a blocked channel, a name
+/// blocked as typed or a channel on a ticked block list.
+pub(crate) fn keep_commenter(author: &str, id: Option<&str>) -> bool {
+    let author = author.trim();
+    !commenter_blocked(
+        &rules().read().expect("lock poisoned by a panic"),
+        author,
+        id,
+    ) && !crate::block_lists::blocks_channel(author, id, author.starts_with('@').then_some(author))
+}
+
+fn commenter_blocked(rules: &Rules, author: &str, id: Option<&str>) -> bool {
+    id.is_some_and(|id| rules.channel_ids.contains(id))
+        || (!rules.typed_names.is_empty()
+            && rules.typed_names.contains(author.to_lowercase().as_str()))
+}
+
 fn blocked(rules: &Rules, video: &VideoSummary) -> bool {
     rules.channel_ids.contains(&video.channel_id)
         || (video.channel_id.is_empty() && rules.channel_names.contains(&video.channel))
@@ -193,6 +211,19 @@ mod tests {
         assert!(!allowed(&rules, &video("a", "Other", "UCblocked", None)));
         assert!(!allowed(&rules, &video("a", "Blocked", "", None)));
         assert!(allowed(&rules, &video("a", "Blocked", "UCanother", None)));
+    }
+
+    #[test]
+    fn comments_of_blocked_channels_are_left_out() {
+        let rules = Rules {
+            channel_ids: HashSet::from(["UCblocked".to_owned()]),
+            typed_names: HashSet::from(["@troll".to_owned()]),
+            ..Rules::default()
+        };
+        assert!(commenter_blocked(&rules, "@someone", Some("UCblocked")));
+        assert!(commenter_blocked(&rules, "@Troll", Some("UCother")));
+        assert!(!commenter_blocked(&rules, "@someone", Some("UCother")));
+        assert!(!commenter_blocked(&rules, "@someone", None));
     }
 
     #[test]

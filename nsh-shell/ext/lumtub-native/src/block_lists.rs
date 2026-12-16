@@ -157,14 +157,19 @@ fn rebuild(state: &mut State) {
 
 /// Whether [video]'s channel is on a ticked list.
 pub(crate) fn blocks(video: &VideoSummary) -> bool {
+    blocks_channel(&video.channel, Some(&video.channel_id), None)
+}
+
+/// Whether the channel [name], [id] or [handle] names is on a ticked list.
+pub(crate) fn blocks_channel(name: &str, id: Option<&str>, handle: Option<&str>) -> bool {
     let state = STATE.read().expect("lock poisoned by a panic");
     if state.matchers.iter().all(Blocks::is_empty) {
         return false;
     }
     let channel = Channel {
-        name: video.channel.clone(),
-        id: Some(video.channel_id.clone()).filter(|i| !i.is_empty()),
-        handle: None,
+        name: name.to_owned(),
+        id: id.filter(|i| !i.is_empty()).map(str::to_owned),
+        handle: handle.map(str::to_owned),
     };
     state.matchers.iter().any(|m| m.matches(&channel))
 }

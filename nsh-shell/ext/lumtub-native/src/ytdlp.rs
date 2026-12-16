@@ -29,7 +29,7 @@ const MAX_ANSWER: u64 = 32 * 1024 * 1024;
 /// How deep a version folder is searched for the program.
 const MAX_DEPTH: usize = 4;
 /// A version folder an install gave up on (lib/tool_manager.dart).
-const FAILED_MARKER: &str = "failed";
+pub(crate) const FAILED_MARKER: &str = "failed";
 
 /// The Flutter app's data folder (lib/app_directories.dart): `LUMTUB_HOME`,
 /// else the platform's place for it.
@@ -65,7 +65,7 @@ fn version_key(name: &str) -> Option<(Vec<u64>, bool, bool)> {
 
 /// The version folders of `group`, newest first, without unfinished or
 /// failed ones.
-fn versions(group: &Path) -> Vec<PathBuf> {
+pub(crate) fn versions(group: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(group) else {
         return Vec::new();
     };

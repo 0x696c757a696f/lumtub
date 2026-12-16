@@ -978,6 +978,21 @@ test("storage shows the cache, the folders and resets nothing until confirmed", 
   await app.press("role:tab[Storage & updates]");
   await app.waitUntil(() => app.texts().some((t) => t.startsWith("Using ")));
   await app.waitFor("text:Data location");
+  await app.press("label:Components & data packs");
+  await app.waitFor("text:Check for updates now");
   app.onDialog(() => "Cancel");
   await app.press("label:Reset all settings");
+});
+
+test("a settings backup is merged in: followed channels added, settings taken", async () => {
+  const mine = [{ id: "UCaaaaaaaaaaaaaaaaaaaaaa", name: "Mine", handle: "", avatar: "", subscribers: "" }];
+  const theirs = [{ id: "UCbbbbbbbbbbbbbbbbbbbbbb", name: "Theirs", handle: "", avatar: "", subscribers: "" }];
+  const app = await open("./App.tsx", { ...desktop, storage: { follows: JSON.stringify(mine) } });
+  const backup = { app: "Lumtub", storage: { follows: JSON.stringify(theirs), preferences: JSON.stringify({ sponsorBlock: true }) } };
+  app.onPick(() => [{ name: "Lumtub_backup.json", data: new TextEncoder().encode(JSON.stringify(backup)) }]);
+  await app.press("label:Settings");
+  await app.press("role:tab[Storage & updates]");
+  await app.press("label:Import");
+  await app.waitUntil(() => (JSON.parse(app.storage().follows ?? "[]") as unknown[]).length === 2);
+  expect(JSON.parse(app.storage().preferences ?? "{}").sponsorBlock).toBe(true);
 });

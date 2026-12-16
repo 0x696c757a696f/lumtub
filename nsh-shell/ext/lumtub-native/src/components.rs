@@ -1,0 +1,536 @@
+//! yt-dlp and Deno, installed and kept current from their official GitHub
+//! releases (lib/tool_manager.dart). yt-dlp's checksums are taken only
+//! with yt-dlp's own OpenPGP signature; Deno's are the digest GitHub lists.
+//! Each version goes in its own folder of `components`, the newest usable
+//! one in use; a rolled back version keeps a marker so it is not installed
+//! again. libmpv comes with the app.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, SystemTime};
+
+use lumtub_core::{hashes, http, ytdlp_signature};
+use nsh_core::prelude::*;
+use serde_json::Value;
+
+use crate::youtube::{message, on_core};
+use crate::ytdlp::{FAILED_MARKER, app_root, versions};
+
+const YTDLP_REPOSITORY: &str = "yt-dlp/yt-dlp-nightly-builds";
+const DENO_REPOSITORY: &str = "denoland/deno";
+/// How long a good check lasts, and one that failed or left the
+/// single-file yt-dlp in use.
+const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+const RETRY_AFTER: Duration = Duration::from_secs(60 * 60);
+/// GitHub's busy answers are asked again after these waits.
+const RETRY_WAITS: [u64; 3] = [2, 5, 10];
+const USER_AGENT: &str = if cfg!(windows) {
+    "Lumtub-Windows/0.1"
+} else if cfg!(target_os = "macos") {
+    "Lumtub-macos/0.1"
+} else {
+    "Lumtub-linux/0.1"
+};
+
+static CHECKING: AtomicBool = AtomicBool::new(false);
+
+fn exe(name: &str) -> String {
+    if cfg!(windows) {
+        format!("{name}.exe")
+    } else {
+        name.to_owned()
+    }
+}
+
+/// yt-dlp's unpacked build for this computer: the single-file one unpacks
+/// itself on every start.
+fn ytdlp_asset() -> &'static str {
+    if cfg!(windows) {
+        "yt-dlp_win.zip"
+    } else if cfg!(target_os = "macos") {
+        "yt-dlp_macos.zip"
+    } else if cfg!(target_arch = "aarch64") {
+        "yt-dlp_linux_aarch64.zip"
+    } else {
+        "yt-dlp_linux.zip"
+    }
+}
+
+/// The executable's name in the Linux or macOS archive.
+fn ytdlp_in_archive() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "yt-dlp_macos"
+    } else if cfg!(target_arch = "aarch64") {
+        "yt-dlp_linux_aarch64"
+    } else {
+        "yt-dlp_linux"
+    }
+}
+
+fn deno_package() -> &'static str {
+    if cfg!(windows) {
+        "deno-x86_64-pc-windows-msvc.zip"
+    } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        "deno-aarch64-apple-darwin.zip"
+    } else if cfg!(target_os = "macos") {
+        "deno-x86_64-apple-darwin.zip"
+    } else if cfg!(target_arch = "aarch64") {
+        "deno-aarch64-unknown-linux-gnu.zip"
+    } else {
+        "deno-x86_64-unknown-linux-gnu.zip"
+    }
+}
+
+fn safe_tag(tag: &str) -> Result<&str, String> {
+    let ok = (1..=100).contains(&tag.len())
+        && tag
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
+    ok.then_some(tag)
+        .ok_or_else(|| "Invalid release tag".to_owned())
+}
+
+/// `hash  name` lines of a SHA-256 sums file.
+fn parse_sums(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .filter_map(|line| {
+            let (hash, rest) = line.split_at_checked(64)?;
+            if !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return None;
+            }
+            let name = rest.strip_prefix(' ')?;
+            let name = name.strip_prefix(['*', ' ']).unwrap_or(name).trim_end();
+            (!name.is_empty()).then(|| (hash.to_ascii_lowercase(), name.to_owned()))
+        })
+        .collect()
+}
+
+/// A release: its tag and its files, each with its address and digest.
+struct Release {
+    tag: String,
+    assets: Vec<(String, String, Option<String>)>,
+}
+
+impl Release {
+    fn asset(&self, name: &str) -> Result<&(String, String, Option<String>), String> {
+        self.assets
+            .iter()
+            .find(|(n, ..)| n == name)
+            .ok_or_else(|| format!("Matching release asset not found: {}", self.tag))
+    }
+}
+
+async fn get(url: &str) -> Result<reqwest::Response, String> {
+    for wait in RETRY_WAITS.iter().map(Some).chain([None]) {
+        let mut request = http::client().get(url).header("User-Agent", USER_AGENT);
+        if url.starts_with("https://api.github.com/") {
+            request = request.header("Accept", "application/vnd.github+json");
+        }
+        let response = tokio::time::timeout(Duration::from_secs(30), request.send())
+            .await
+            .map_err(|_| "timed out".to_owned())?
+            .map_err(|e| e.to_string())?;
+        let status = response.status().as_u16();
+        let busy = status == 429 || (502..=504).contains(&status);
+        match wait {
+            Some(wait) if busy => tokio::time::sleep(Duration::from_secs(*wait)).await,
+            _ => return Ok(response),
+        }
+    }
+    unreachable!("the last try returns")
+}
+
+async fn text(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    let response = get(url).await?;
+    if !response.status().is_success() {
+        return Err(format!("HTTP {} for {url}", response.status().as_u16()));
+    }
+    let bytes = http::read_capped(response)
+        .await
+        .ok_or_else(|| format!("{url} was cut off"))?;
+    if bytes.len() > limit {
+        return Err(format!("{url} is too large"));
+    }
+    Ok(bytes)
+}
+
+/// The latest release of [repository]; when the API refuses, as it does
+/// after 60 requests an hour from one address, read from github.com with
+/// the release's sums file [sums].
+async fn release(repository: &str, sums: &str) -> Result<Release, String> {
+    let api = get(&format!(
+        "https://api.github.com/repos/{repository}/releases/latest"
+    ))
+    .await?;
+    let status = api.status().as_u16();
+    if status == 200 {
+        let bytes = http::read_capped(api)
+            .await
+            .ok_or("the release was cut off")?;
+        let data: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+        let tag = data["tag_name"].as_str().unwrap_or_default().to_owned();
+        let assets = data["assets"]
+            .as_array()
+            .ok_or("GitHub release contains no assets")?
+            .iter()
+            .map(|a| {
+                (
+                    a["name"].as_str().unwrap_or_default().to_owned(),
+                    a["browser_download_url"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_owned(),
+                    a["digest"]
+                        .as_str()
+                        .and_then(|d| d.strip_prefix("sha256:"))
+                        .map(str::to_ascii_lowercase),
+                )
+            })
+            .collect();
+        return Ok(Release { tag, assets });
+    }
+    if status != 403 && status != 429 {
+        return Err(format!("GitHub API HTTP {status} for {repository}"));
+    }
+    let latest = get(&format!("https://github.com/{repository}/releases/latest")).await?;
+    log::debug!(
+        "GitHub API HTTP {status}; release read from {}",
+        latest.url()
+    );
+    let prefix = format!("/{repository}/releases/tag/").to_lowercase();
+    let path = latest.url().path().to_owned();
+    let tag = path
+        .to_lowercase()
+        .starts_with(&prefix)
+        .then(|| path[prefix.len()..].to_owned())
+        .filter(|t| latest.url().host_str() == Some("github.com") && !t.contains('/'))
+        .ok_or_else(|| format!("No latest release redirect for {repository}"))?;
+    let base = format!("https://github.com/{repository}/releases/download/{tag}");
+    let sums = text(&format!("{base}/{sums}"), 64 << 10).await?;
+    let assets = parse_sums(&String::from_utf8_lossy(&sums))
+        .into_iter()
+        .map(|(hash, name)| (name.clone(), format!("{base}/{name}"), Some(hash)))
+        .collect();
+    Ok(Release { tag, assets })
+}
+
+/// Downloads [url] into [into] as [name], checked against [sha256].
+async fn download_verified(
+    url: &str,
+    name: &str,
+    sha256: &str,
+    into: &Path,
+) -> Result<PathBuf, String> {
+    let parsed = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
+    if parsed.scheme() != "https" || parsed.host_str() != Some("github.com") || name.is_empty() {
+        return Err("Untrusted GitHub asset URL".into());
+    }
+    if sha256.len() != 64 || !sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(format!("No trusted SHA-256 digest for {name}"));
+    }
+    std::fs::create_dir_all(into).map_err(|e| e.to_string())?;
+    let file = into.join(name);
+    let hash_of = |p: &Path| hashes::file_sha256(&p.to_string_lossy()).ok();
+    if hash_of(&file).as_deref() == Some(sha256) {
+        return Ok(file);
+    }
+    let temp = into.join(format!("{name}.download"));
+    let result = async {
+        let mut response = get(url).await?;
+        if !response.status().is_success() {
+            return Err(format!(
+                "Download failed: HTTP {}",
+                response.status().as_u16()
+            ));
+        }
+        let mut out = std::fs::File::create(&temp).map_err(|e| e.to_string())?;
+        while let Some(chunk) = tokio::time::timeout(Duration::from_secs(90), response.chunk())
+            .await
+            .map_err(|_| "the download stalled".to_owned())?
+            .map_err(|e| e.to_string())?
+        {
+            std::io::Write::write_all(&mut out, &chunk).map_err(|e| e.to_string())?;
+        }
+        drop(out);
+        if hash_of(&temp).as_deref() != Some(sha256) {
+            return Err("SHA-256 verification failed".to_owned());
+        }
+        std::fs::rename(&temp, &file).map_err(|e| e.to_string())
+    }
+    .await;
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temp);
+    }
+    result.map(|()| file)
+}
+
+/// Whether a version folder holds the unpacked yt-dlp.
+fn unpacked(folder: &Path) -> bool {
+    folder.join("_internal").is_dir()
+}
+
+/// Removes [partial] when the install that made it fails.
+fn cleaned<T>(partial: &Path, result: Result<T, String>) -> Result<T, String> {
+    if result.is_err() {
+        let _ = std::fs::remove_dir_all(partial);
+    }
+    result
+}
+
+async fn install_ytdlp(components: &Path) -> Result<(), String> {
+    let release = release(YTDLP_REPOSITORY, "SHA2-256SUMS").await?;
+    let tag = safe_tag(&release.tag)?.to_owned();
+    let group = components.join("yt-dlp");
+    let all = versions(&group);
+    if all.iter().any(|v| unpacked(v)) {
+        for old in all.iter().filter(|v| !unpacked(v)) {
+            let _ = std::fs::remove_dir_all(old);
+        }
+    }
+    let mut dest = group.join(&tag);
+    if dest.join(FAILED_MARKER).exists() {
+        return Ok(());
+    }
+    if dest.join(exe("yt-dlp")).exists() {
+        if unpacked(&dest) {
+            return Ok(());
+        }
+        dest = group.join(format!("{tag}-dir"));
+        if dest.join(FAILED_MARKER).exists() || dest.join(exe("yt-dlp")).exists() {
+            return Ok(());
+        }
+    }
+    log::info!("downloading yt-dlp {tag}");
+    let base = format!("https://github.com/{YTDLP_REPOSITORY}/releases/download/{tag}");
+    let (sums_url, signature_url) = (
+        format!("{base}/SHA2-256SUMS"),
+        format!("{base}/SHA2-256SUMS.sig"),
+    );
+    let (sums, signature) =
+        tokio::try_join!(text(&sums_url, 64 << 10), text(&signature_url, 4096))?;
+    ytdlp_signature::verify(&sums, &signature, Some(&tag))
+        .map_err(|e| format!("yt-dlp {tag}: {e}"))?;
+    let asset = ytdlp_asset();
+    let sha256 = parse_sums(&String::from_utf8_lossy(&sums))
+        .into_iter()
+        .find_map(|(hash, name)| (name == asset).then_some(hash))
+        .ok_or_else(|| format!("The signed yt-dlp checksums do not list {asset}"))?;
+    let (_, url, _) = release.asset(asset)?;
+    let partial = PathBuf::from(format!("{}.partial", dest.display()));
+    let _ = std::fs::remove_dir_all(&partial);
+    let installed = async {
+        let archive = download_verified(url, asset, &sha256, &components.join("downloads")).await?;
+        crate::zip::extract(&archive, &partial)?;
+        let _ = std::fs::remove_file(&archive);
+        if !cfg!(windows) {
+            let _ = std::fs::rename(partial.join(ytdlp_in_archive()), partial.join("yt-dlp"));
+        }
+        let program = partial.join(exe("yt-dlp"));
+        if !program.exists() {
+            return Err(format!("{asset} has no {}", exe("yt-dlp")));
+        }
+        executable(&program);
+        let check = tokio::time::timeout(
+            Duration::from_secs(30),
+            tokio::process::Command::new(&program)
+                .arg("--version")
+                .kill_on_drop(true)
+                .output(),
+        )
+        .await
+        .map_err(|_| "timed out".to_owned())?
+        .map_err(|e| e.to_string())?;
+        if !check.status.success() {
+            return Err(format!("yt-dlp {tag} failed its self-check"));
+        }
+        std::fs::rename(&partial, &dest).map_err(|e| e.to_string())
+    }
+    .await;
+    cleaned(&partial, installed)?;
+    for old in versions(&group).iter().skip(3) {
+        let _ = std::fs::remove_dir_all(old);
+    }
+    Ok(())
+}
+
+async fn install_deno(components: &Path) -> Result<(), String> {
+    let package = deno_package();
+    let release = release(DENO_REPOSITORY, &format!("{package}.sha256sum")).await?;
+    let tag = safe_tag(&release.tag)?.to_owned();
+    let dest = components.join("deno").join(&tag);
+    if dest.join(exe("deno")).exists() {
+        return Ok(());
+    }
+    log::info!("downloading Deno {tag}");
+    let (_, url, digest) = release.asset(package)?;
+    let digest = digest
+        .clone()
+        .ok_or_else(|| format!("No trusted SHA-256 digest for {package}"))?;
+    let archive = download_verified(url, package, &digest, &components.join("downloads")).await?;
+    let partial = PathBuf::from(format!("{}.partial", dest.display()));
+    let _ = std::fs::remove_dir_all(&partial);
+    let installed = (|| {
+        crate::zip::extract(&archive, &partial)?;
+        let program = partial.join(exe("deno"));
+        if !program.exists() {
+            return Err(format!("Deno release did not contain {}", exe("deno")));
+        }
+        executable(&program);
+        std::fs::rename(&partial, &dest).map_err(|e| e.to_string())
+    })();
+    let _ = std::fs::remove_file(&archive);
+    cleaned(&partial, installed)
+}
+
+fn executable(program: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(program, std::fs::Permissions::from_mode(0o755));
+    }
+    #[cfg(not(unix))]
+    let _ = program;
+}
+
+/// The version folder name of the newest usable [group] holding [name].
+fn version(components: &Path, group: &str, name: &str) -> Option<String> {
+    versions(&components.join(group))
+        .into_iter()
+        .find(|v| v.join(exe(name)).exists())
+        .and_then(|v| v.file_name().map(|n| n.to_string_lossy().into_owned()))
+        .map(|n| n.trim_end_matches("-dir").to_owned())
+}
+
+/// What the components page shows.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct ComponentStatus {
+    pub yt_dlp: Option<String>,
+    pub deno: Option<String>,
+    /// An older working yt-dlp is installed to go back to.
+    pub can_roll_back: bool,
+    pub checking: bool,
+}
+
+/// yt-dlp and Deno.
+#[module]
+pub struct Components;
+
+#[module]
+impl Components {
+    /// The versions in use.
+    pub fn status() -> ComponentStatus {
+        let Some(components) = app_root().map(|r| r.join("components")) else {
+            return ComponentStatus {
+                yt_dlp: None,
+                deno: None,
+                can_roll_back: false,
+                checking: false,
+            };
+        };
+        ComponentStatus {
+            yt_dlp: version(&components, "yt-dlp", "yt-dlp"),
+            deno: version(&components, "deno", "deno"),
+            can_roll_back: versions(&components.join("yt-dlp")).len() > 1,
+            checking: CHECKING.load(Ordering::Relaxed),
+        }
+    }
+
+    /// Installs newer yt-dlp and Deno releases: at once with [force] or
+    /// when one is missing, else once a day (an hour after a failure).
+    /// What happened, to show; empty when nothing was checked.
+    pub async fn check(force: bool) -> Result<String, String> {
+        on_core(async move {
+            let components = app_root().ok_or("no data folder")?.join("components");
+            let stamp = components.join("last_update_check.txt");
+            let saved = std::fs::read_to_string(&stamp).unwrap_or_default();
+            let failed = saved.contains("failed");
+            let single = versions(&components.join("yt-dlp"))
+                .first()
+                .is_some_and(|v| !unpacked(v));
+            let age = std::fs::metadata(&stamp)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| SystemTime::now().duration_since(t).ok());
+            let wait = if failed || single {
+                RETRY_AFTER
+            } else {
+                CHECK_EVERY
+            };
+            let status = Self::status();
+            let missing = status.yt_dlp.is_none() || status.deno.is_none();
+            if !force && !missing && age.is_some_and(|a| a < wait) {
+                return Ok(String::new());
+            }
+            if CHECKING.swap(true, Ordering::Relaxed) {
+                return Ok(String::new());
+            }
+            let _ = std::fs::create_dir_all(&components);
+            let mut errors = Vec::new();
+            if let Err(e) = install_ytdlp(&components).await {
+                errors.push(format!("yt-dlp: {e}"));
+            }
+            if let Err(e) = install_deno(&components).await {
+                errors.push(format!("Deno: {e}"));
+            }
+            CHECKING.store(false, Ordering::Relaxed);
+            let now = format!("{:?}", SystemTime::now());
+            if errors.is_empty() {
+                let _ = std::fs::write(&stamp, now);
+                Ok(message(
+                    "Update check complete. New versions take effect after restarting the app.",
+                    &[],
+                ))
+            } else {
+                log::warn!("component updates failed: {}", errors.join(" / "));
+                let _ = std::fs::write(&stamp, format!("{now} failed"));
+                Ok(message(
+                    "Some components failed to update; current versions are unaffected: {0}",
+                    &[&errors.join(" / ")],
+                ))
+            }
+        })
+        .await
+    }
+
+    /// Stops using the newest yt-dlp, as after a nightly build broke
+    /// playback; it is not installed again.
+    pub fn roll_back() -> bool {
+        let Some(group) = app_root().map(|r| r.join("components").join("yt-dlp")) else {
+            return false;
+        };
+        let all = versions(&group);
+        all.len() > 1 && std::fs::write(all[0].join(FAILED_MARKER), b"rolled back").is_ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_sums_and_refuses_odd_tags() {
+        let hash = "ab".repeat(32);
+        let sums = format!("{hash}  yt-dlp_win.zip\n{hash} *deno.zip\nnot a line\n");
+        let read = parse_sums(&sums);
+        assert_eq!(read.len(), 2);
+        assert_eq!(read[1].1, "deno.zip");
+        assert!(safe_tag("2026.12.14.232641").is_ok());
+        assert!(safe_tag("../x").is_err());
+    }
+
+    /// Against GitHub (CI runs it with `--ignored`): the latest releases
+    /// install, verified, and run.
+    #[test]
+    #[ignore]
+    fn installs_ytdlp_and_deno_from_github() {
+        let components =
+            std::env::temp_dir().join(format!("lumtub-components-{}", std::process::id()));
+        http::runtime().block_on(async {
+            install_ytdlp(&components).await.unwrap();
+            install_deno(&components).await.unwrap();
+        });
+        assert!(version(&components, "yt-dlp", "yt-dlp").is_some());
+        assert!(version(&components, "deno", "deno").is_some());
+        std::fs::remove_dir_all(components).unwrap();
+    }
+}

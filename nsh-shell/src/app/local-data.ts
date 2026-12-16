@@ -24,7 +24,7 @@ export const LOCAL_DATA = [
 export type LocalData = (typeof LOCAL_DATA)[number]["id"];
 
 /** The storage keys of the settings, appearance included. */
-const SETTINGS_KEYS = ["preferences", "filters", "looks", "skin", "font", "warmLight", "themeMode", "appIcon", "glass", "language"];
+export const SETTINGS_KEYS = ["preferences", "filters", "looks", "skin", "font", "warmLight", "themeMode", "appIcon", "glass", "language"];
 /** "For you" as last gathered (home.tsx). */
 const KEPT_FEED = "forYou";
 

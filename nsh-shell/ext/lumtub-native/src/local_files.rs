@@ -76,6 +76,19 @@ impl LocalFiles {
         !root.is_empty() && crate::downloads::reveal(None, &root)
     }
 
+    /// Writes [text], a settings backup, into the download folder as
+    /// `Lumtub_backup_YYYYMMDD.json`; its path.
+    pub async fn save_backup(text: String) -> Result<String, String> {
+        on_core(async move {
+            let folder = PathBuf::from(crate::downloads::directory());
+            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+            let path = folder.join(format!("Lumtub_backup_{}.json", crate::downloads::today()));
+            std::fs::write(&path, text).map_err(|e| e.to_string())?;
+            Ok(path.display().to_string())
+        })
+        .await
+    }
+
     /// The bytes in Lumtub's cache folders.
     pub async fn cache_size() -> Result<f64, String> {
         on_core(async {

@@ -31,6 +31,7 @@ import { WatchStatsPage } from "./src/features/watch-stats";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
 import { startFilters } from "./src/app/filters";
 import { follows, startFollows } from "./src/app/follows";
+import { startComponents } from "./src/app/components";
 import { startPlaylists } from "./src/app/playlists";
 import { startNotInterested } from "./src/app/not-interested";
 import { startSearches } from "./src/app/searches";
@@ -70,6 +71,7 @@ function App() {
   void startFilters();
   effect(() => AiFilter.set(aiFilter(), follows().map((c) => c.id)));
   if (!bench) void startLooks();
+  if (!bench) startComponents();
   if (!bench) void startAppIcon();
   void startExploreZones();
   videoMenu.set((video: VideoSummary) => (

@@ -54,6 +54,10 @@ jobs:
         working-directory: nsh-shell/ext/lumtub-native
         run: cargo test --locked
 
+      - name: Components from GitHub (lumtub-native)
+        working-directory: nsh-shell/ext/lumtub-native
+        run: cargo test --locked installs_ytdlp_and_deno_from_github -- --ignored
+
       # The same kind of clip as build.yml's: 1080p30 H.264 with sound,
       # made with Ubuntu's own ffmpeg.
       - name: Test video

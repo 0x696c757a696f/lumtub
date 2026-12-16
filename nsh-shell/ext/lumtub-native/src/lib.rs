@@ -10,6 +10,7 @@ mod block_lists;
 mod channel;
 mod channel_order;
 mod comments;
+mod components;
 mod details;
 mod diagnostics;
 mod download_choice;
@@ -68,6 +69,7 @@ mod warm;
 mod watch_time;
 mod youtube;
 mod ytdlp;
+mod zip;
 
 use nsh_core::prelude::*;
 
@@ -77,6 +79,7 @@ pub use crate::bench::Bench;
 pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::comments::{CommentPage, CommentRow};
+pub use crate::components::{ComponentStatus, Components};
 pub use crate::details::WatchDetails;
 pub use crate::diagnostics::{Diagnostics, NetworkCheck};
 pub use crate::download_choice::{
@@ -126,6 +129,7 @@ fn native(registry: &mut Registry) {
         .module::<BlockLists>()
         .module::<AiFilter>()
         .module::<LocalFiles>()
+        .module::<Components>()
         .module::<Formats>()
         .module::<GraphicsCard>()
         .module::<Extras>()

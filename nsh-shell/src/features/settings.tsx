@@ -6,6 +6,8 @@ import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, use
 import { allowedEntries, blockChoices, blockedChannels, blockedKeywords, blockGroups, blockListVersion, blockStateMedia, filterFollowed, hideMembers, hideShorts, hideWatched, MIN_LENGTHS, minLength, updateBlockLists, useEntries, useFilterFollowed, useFilterSwitch, useGroup, useHideShorts, useHideWatched, useMinLength } from "../app/filters";
 import { forgetAll, history } from "../app/history";
 import { forgetAllProgress } from "../app/progress";
+import { exportBackup, importBackup } from "../app/backup";
+import { checkComponents, componentsSaid, componentStatus, rollBackYtDlp } from "../app/components";
 import { cacheUsage, clearCache, clearLocalData, LOCAL_DATA, type LocalData, resetSettings } from "../app/local-data";
 import { forgetSearches } from "../app/searches";
 import { language, languageChoice, languages, tr, trMessage, useLanguage } from "../app/l10n";
@@ -188,6 +190,7 @@ import {
   FEED_LEVELS,
   AI_FILTERS,
   aiFilter,
+  autoCheckUpdates,
   feedShorts,
   feedVertical,
   homeAutoRefresh,
@@ -2037,6 +2040,23 @@ function entries(id: string): Entry[] {
     case "storage":
       return [
         {
+          title: tr("Check for component updates automatically"),
+          row: () => (
+            <SwitchRow
+              icon="arrowLineDown"
+              title={tr("Check for component updates automatically")}
+              subtitle={tr("Check libmpv, yt-dlp and Deno once a day")}
+              checked={autoCheckUpdates()}
+              onChange={(on) => useSwitch(autoCheckUpdates, on)}
+            />
+          ),
+        },
+        {
+          title: tr("Components & data packs"),
+          words: tr("libmpv yt-dlp Deno check for updates roll back data packs models shaders"),
+          row: () => <ComponentsRow />,
+        },
+        {
           title: tr("Clear cache"),
           words: tr("Cache usage"),
           row: () => <ClearCacheRow />,
@@ -2061,6 +2081,11 @@ function entries(id: string): Entry[] {
               onPress={() => void LocalFiles.revealData()}
             />
           ),
+        },
+        {
+          title: tr("Export settings"),
+          words: tr("Backup"),
+          row: () => <BackupRow />,
         },
         {
           title: tr("Reset all settings"),
@@ -2859,6 +2884,39 @@ function ClearLocalDataRow() {
   );
 }
 
+/** yt-dlp and Deno in use, opened in place (`openComponents`). */
+function ComponentsRow() {
+  const open = signal(false);
+  const status = () => componentStatus();
+  return (
+    <View>
+      <SettingRow icon="puzzlePiece" title={tr("Components & data packs")} subtitle={`yt-dlp ${status().ytDlp ?? tr("Not installed")}`} onPress={() => open.set(!open())}>
+        <Icon name={open() ? "caretUp" : "caretDown"} size={16} tone="muted-foreground" />
+      </SettingRow>
+      <If when={open()}>
+        <View style={{ paddingLeft: space.xl, paddingBottom: space.md }}>
+          <SettingRow icon="terminal" title="yt-dlp" subtitle={status().ytDlp ?? tr("Not installed")}>
+            <If when={status().canRollBack}>
+              <Button label={tr("Roll back to previous version")} variant="ghost" onPress={rollBackYtDlp} />
+            </If>
+          </SettingRow>
+          <SettingRow icon="code" title="Deno" subtitle={status().deno ?? tr("Not installed")} />
+          <SettingRow
+            icon="arrowLineDown"
+            title={status().checking ? tr("Checking for updates…") : tr("Check for updates now")}
+            subtitle={componentsSaid() || tr("Downloads only from the official GitHub Release and verifies SHA-256. Takes effect after restart")}
+            disabled={status().checking}
+            onPress={() => void checkComponents(true)}
+          />
+          <Text class="text-muted-foreground" style={{ fontSize: type.caption, paddingHorizontal: space.lg }}>
+            {tr("New libmpv falls back to the built-in version automatically if it fails. If videos won't play after a yt-dlp update, you can roll back to the previous version.")}
+          </Text>
+        </View>
+      </If>
+    </View>
+  );
+}
+
 /** Clear cache, with what the cache holds now. */
 function ClearCacheRow() {
   const usage = signal("");
@@ -2877,6 +2935,25 @@ function ClearCacheRow() {
         }
       />
     </SettingRow>
+  );
+}
+
+/** Export settings and Import settings, with what the last one did. */
+function BackupRow() {
+  const said = signal("");
+  return (
+    <>
+      <SettingRow
+        icon="fileArrowUp"
+        title={tr("Export settings")}
+        subtitle={said() || tr("Saves one backup file with your settings, subscriptions, favorites, Watch later, playlists and everything you learnt (vocabulary book with its pictures and sounds, reviews, known words, AI explanations), without accounts, watch history or local paths")}
+      >
+        <Button label={tr("Export")} onPress={() => void exportBackup().then((s) => said.set(s))} />
+      </SettingRow>
+      <SettingRow icon="downloadSimple" title={tr("Import settings")} subtitle={tr("Restore from a backup file; it is merged with what is here, so nothing on this device is lost")}>
+        <Button label={tr("Import")} onPress={() => void importBackup().then((s) => s && said.set(s))} />
+      </SettingRow>
+    </>
   );
 }
 

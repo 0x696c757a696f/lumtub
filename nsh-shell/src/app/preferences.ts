@@ -416,6 +416,8 @@ export const sponsorCategories = signal<string[]>(["sponsor", "selfpromo", "inte
 /** Return YouTube Dislike's estimate shows on the watch page; off by
  * default, as it is sent the video's id. */
 export const showDislikes = signal(false);
+/** yt-dlp and Deno are checked for newer releases once a day. */
+export const autoCheckUpdates = signal(true);
 /** Home shows "For you", "Continue watching", "Recently watched". */
 export const homeFeed = signal(true);
 /** Where "For you" comes from (`FeedSource`); signed out it is always
@@ -601,6 +603,7 @@ interface Kept {
   sponsorCut?: boolean;
   sponsorCategories?: unknown;
   returnDislike?: boolean;
+  autoCheckUpdates?: boolean;
 }
 
 function save(): void {
@@ -714,6 +717,7 @@ function keptNow(): Kept {
     sponsorCut: sponsorCut(),
     sponsorCategories: sponsorCategories(),
     returnDislike: showDislikes(),
+    autoCheckUpdates: autoCheckUpdates(),
   };
 }
 
@@ -854,6 +858,7 @@ function applyKept(kept: Kept): void {
     sponsorCategories.set(kept.sponsorCategories.filter((c): c is string => typeof c === "string" && SPONSOR_IDS.includes(c)));
   }
   if (typeof kept.returnDislike === "boolean") showDislikes.set(kept.returnDislike);
+  if (typeof kept.autoCheckUpdates === "boolean") autoCheckUpdates.set(kept.autoCheckUpdates);
   Network.setSecurity(dnsServer(), certificateRoots(), postQuantum());
   if (typeof kept.caRestrictCustom === "string" && kept.caRestrictCustom.length <= 2000) caRestrictCustom.set(kept.caRestrictCustom);
   if (Network.restrictLevels().includes(kept.caRestrict ?? "")) caRestrict.set(kept.caRestrict!);

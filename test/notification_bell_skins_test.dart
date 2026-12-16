@@ -71,16 +71,16 @@ void main() {
       final scheme = theme.colorScheme;
       Color solid(Color c, Color under) => Color.alphaBlend(c, under);
       final badge = theme.badgeTheme;
-      expect(contrastRatio(badge.textColor!, badge.backgroundColor!), greaterThanOrEqualTo(4.45),
+      expect(contrastRatio(badge.textColor!, badge.backgroundColor!), greaterThanOrEqualTo(4.5),
           reason: 'unread count');
       for (final ground in [
         theme.bottomSheetTheme.backgroundColor!,
         theme.dialogTheme.backgroundColor!,
       ]) {
         final bg = solid(ground, scheme.surface);
-        expect(contrastRatio(solid(scheme.onSurface, bg), bg), greaterThanOrEqualTo(4.45),
+        expect(contrastRatio(solid(scheme.onSurface, bg), bg), greaterThanOrEqualTo(4.5),
             reason: 'message');
-        expect(contrastRatio(solid(scheme.onSurfaceVariant, bg), bg), greaterThanOrEqualTo(4.45),
+        expect(contrastRatio(solid(scheme.onSurfaceVariant, bg), bg), greaterThanOrEqualTo(4.5),
             reason: 'time');
         expect(contrastRatio(solid(scheme.primary, bg), bg), greaterThanOrEqualTo(3),
             reason: 'unread mark');

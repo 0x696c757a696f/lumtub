@@ -107,7 +107,7 @@ void main() {
         for (final MapEntry(key: what, value: (fg, surface)) in controls.entries) {
           if (fg == null || surface == null || surface.baseColor == null) continue;
           for (final bg in surface.tones(page)) {
-            expect(contrastRatio(solid(fg, bg), bg), greaterThanOrEqualTo(4.45),
+            expect(contrastRatio(solid(fg, bg), bg), greaterThanOrEqualTo(4.5),
                 reason: '$what text in ${mode.name}: $fg on $bg');
           }
         }
@@ -121,7 +121,7 @@ void main() {
             ('focused', card.forState(focused: true)),
           ]) {
             for (final bg in look.tones(page)) {
-              expect(contrastRatio(solid(side.colors.text, bg), bg), greaterThanOrEqualTo(4.45),
+              expect(contrastRatio(solid(side.colors.text, bg), bg), greaterThanOrEqualTo(4.5),
                   reason: 'card text, $state, in ${mode.name}: on $bg');
             }
           }
@@ -133,7 +133,7 @@ void main() {
             side.brightness,
             reason: 'tooltip ground in ${mode.name}');
         for (final MapEntry(key: what, value: (fg, bg, min)) in pairs.entries) {
-          expect(contrastRatio(solid(fg, bg), bg), greaterThanOrEqualTo(min - 0.05),
+          expect(contrastRatio(solid(fg, bg), bg), greaterThanOrEqualTo(min),
               reason: '$what in ${mode.name}');
         }
         // Pages opened over the window (settings and the like) are veiled
@@ -169,12 +169,12 @@ void main() {
           if (side.veil > 0) {
             for (final under in behind) {
               final bg = Color.alphaBlend(page.withValues(alpha: side.veil), under);
-              expect(contrastRatio(side.colors.text, bg), greaterThanOrEqualTo(4.45),
+              expect(contrastRatio(side.colors.text, bg), greaterThanOrEqualTo(4.5),
                   reason: 'page text through the veil in ${mode.name}: on $bg');
-              expect(contrastRatio(linkColor(theme), bg), greaterThanOrEqualTo(4.45),
+              expect(contrastRatio(linkColor(theme), bg), greaterThanOrEqualTo(4.5),
                   reason: 'links through the veil in ${mode.name}: on $bg');
               if (side.colors.muted case final muted?) {
-                expect(contrastRatio(muted, bg), greaterThanOrEqualTo(4.45),
+                expect(contrastRatio(muted, bg), greaterThanOrEqualTo(4.5),
                     reason: 'muted text through the veil in ${mode.name}: on $bg');
               }
             }
@@ -199,7 +199,7 @@ void main() {
           for (final MapEntry(key: what, value: (fg, surface, min)) in glassPairs.entries) {
             if (fg == null) continue;
             for (final bg in clear(surface)) {
-              expect(contrastRatio(solid(fg, bg), bg), greaterThanOrEqualTo(min - 0.05),
+              expect(contrastRatio(solid(fg, bg), bg), greaterThanOrEqualTo(min),
                   reason: '$what on clear glass in ${mode.name}: $fg on $bg');
             }
           }

@@ -44,4 +44,34 @@ void main() {
     final options = SubtitleOption.listFrom(null, {'it': vtt('it'), 'it-orig': vtt('it-orig')});
     expect(options.single.url, 'https://yt.example/it-orig.vtt');
   });
+
+  test('a language with several tracks is named by language and track, never by its id', () {
+    // A news channel's two English tracks and YouTube's translation of one,
+    // as yt-dlp lists them.
+    const base = 'https://www.youtube.com/api/timedtext?v=hezbeOpS3uY&fmt=vtt';
+    List<Map<String, String>> formats(String query, String name) => [
+          {'ext': 'vtt', 'url': '$base&$query', 'name': name},
+        ];
+    final options = SubtitleOption.listFrom(
+      {
+        'en-uYU-mmqFLq8': formats('lang=en&name=CC1', 'English - CC1'),
+        'en-JkeT_87f4cc': formats('lang=en&name=DTVCC1', 'English - DTVCC1'),
+        'en-GB': formats('lang=en-GB', 'English (United Kingdom)'),
+      },
+      {
+        'zh-Hans-en-uYU-mmqFLq8':
+            formats('lang=en&name=CC1&tlang=zh-Hans', 'Chinese (Simplified) from English - CC1'),
+      },
+    );
+    expect([for (final o in options) o.language], ['en', 'en', 'en-GB', 'zh-Hans']);
+    final labels = [for (final o in options) o.label];
+    expect(labels[0], contains('CC1'));
+    expect(labels[1], contains('DTVCC1'));
+    expect(labels[0], isNot(labels[1]));
+    for (final label in labels) {
+      expect(label, isNot(contains('mmqFLq8')));
+      expect(label, isNot(contains('87f4cc')));
+      expect(label, isNot(contains(' · ')));
+    }
+  });
 }

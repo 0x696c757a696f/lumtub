@@ -736,7 +736,10 @@ class SubtitleOption {
 
   /// The label shown in menus, such as "中文（简体） · zh-Hans".
   String get label => switch (kind) {
-        SubtitleKind.uploaded => languageName(language, name),
+        SubtitleKind.uploaded => switch (_trackName(name)) {
+            final track? => tr('{0} ({1})', [languageName(language, name), track]),
+            null => languageName(language, name),
+          },
         SubtitleKind.automatic => tr('{0} (auto-generated)', [languageName(language, name)]),
         SubtitleKind.translated => tr('{0} (auto-translated)', [languageName(language, name)]),
         SubtitleKind.speech => tr('{0} (speech recognition)', [languageName(language, name)]),
@@ -753,7 +756,7 @@ class SubtitleOption {
           if (key != 'live_chat' && value is List)
             if (_vtt(value) case (final url, final name))
               SubtitleOption(
-                language: '$key'.replaceFirst(RegExp(r'-orig$'), ''),
+                language: _tagOf('$key', url),
                 name: name,
                 url: url,
                 kind: !auto
@@ -785,6 +788,26 @@ class SubtitleOption {
     ];
     nameAll(options.map((o) => o.language));
     return options;
+  }
+
+  /// The language of yt-dlp's entry [key] for [url]. A language with more
+  /// than one track gets the track's id after it ("en-uYU-mmqFLq8"), and a
+  /// translation of such a track both ("zh-Hans-en-uYU-mmqFLq8"): the
+  /// address says which language it is in.
+  static String _tagOf(String key, String url) {
+    final tag = key.replaceFirst(RegExp(r'-orig$'), '');
+    final query = Uri.tryParse(url)?.queryParameters ?? const <String, String>{};
+    final named = query['tlang'] ?? query['lang'];
+    return named != null && named.isNotEmpty && tag.startsWith('$named-') ? named : tag;
+  }
+
+  /// The channel's own name for an uploaded track, after the language in
+  /// YouTube's name ("English - CC1" gives "CC1"); null when it has none.
+  static String? _trackName(String name) {
+    final at = name.indexOf(' - ');
+    if (at < 0) return null;
+    final track = name.substring(at + 3).trim();
+    return track.isEmpty ? null : track;
   }
 
   static (String, String)? _vtt(List<Object?> formats) {

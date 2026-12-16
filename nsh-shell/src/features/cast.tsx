@@ -1,6 +1,12 @@
 import {cleanup, platform, signal, Text, View} from 'nsh';
 import {Cast, type CastDevice} from 'lumtub-native';
-import {castSession, castTo, type CastVideo, stopCasting} from '../app/cast';
+import {
+  castSession,
+  castTo,
+  type CastVideo,
+  pinAsked,
+  stopCasting,
+} from '../app/cast';
 import {clock} from '../app/clock';
 import {tr, trMessage} from '../app/l10n';
 import {
@@ -15,6 +21,7 @@ import {
   Choice,
   Icon,
   Modal,
+  Prompt,
   SeekBar,
   Spinner,
   space,
@@ -36,7 +43,13 @@ const FORMATS: Record<string, string> = {
 const PROTOCOLS: Record<string, string> = {
   chromecast: 'Chromecast',
   dlna: 'DLNA',
+  airplay: 'AirPlay',
 };
+const ICONS = {
+  chromecast: 'screencast',
+  airplay: 'airplay',
+  dlna: 'television',
+} as const;
 
 /** The video the cast dialog is open for. */
 const asked = signal<CastVideo | null>(null);
@@ -49,9 +62,27 @@ export function askCast(video: CastVideo): void {
 /** The cast dialog, while asked for; the app holds one. */
 export function CastDialogHost() {
   return (
-    <If when={asked()}>
-      {video => <CastDialog video={video()} onClose={() => asked.set(null)} />}
-    </If>
+    <>
+      <If when={asked()}>
+        {video => (
+          <CastDialog video={video()} onClose={() => asked.set(null)} />
+        )}
+      </If>
+      <If when={pinAsked()}>
+        {pin => (
+          <Prompt
+            title={tr('Pair with {0}', pin().name)}
+            label={tr('Enter the PIN shown on the TV.')}
+            confirm={tr('Pair')}
+            onDone={text => {
+              if (text != null && !text.trim()) return;
+              pinAsked.set(null);
+              pin().answer(text?.trim());
+            }}
+          />
+        )}
+      </If>
+    </>
   );
 }
 
@@ -191,11 +222,7 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
             <View style={{flexDirection: 'row', alignItems: 'center'}}>
               <View style={{flex: 1}}>
                 <SettingRow
-                  icon={
-                    device().protocol === 'chromecast'
-                      ? 'screencast'
-                      : 'television'
-                  }
+                  icon={ICONS[device().protocol as keyof typeof ICONS]}
                   title={device().name}
                   subtitle={[
                     PROTOCOLS[device().protocol],

@@ -109,9 +109,9 @@ fn media_status(json: &Value) -> Option<(i64, Status)> {
     ))
 }
 
-/// The LOAD request for [media].
+/// The LOAD request for [media], with its subtitles as a text track.
 fn load_request(media: &Media) -> Value {
-    json!({
+    let mut load = json!({
         "type": "LOAD",
         "autoplay": true,
         "currentTime": media.start,
@@ -121,7 +121,23 @@ fn load_request(media: &Media) -> Value {
             "streamType": "BUFFERED",
             "metadata": {"metadataType": 0, "title": media.title},
         },
-    })
+    });
+    if let Some(subtitles) = &media.subtitles {
+        let mut track = json!({
+            "trackId": 1,
+            "type": "TEXT",
+            "subtype": "SUBTITLES",
+            "trackContentId": subtitles.vtt,
+            "trackContentType": "text/vtt",
+            "name": media.title,
+        });
+        if let Some(language) = &subtitles.language {
+            track["language"] = json!(language);
+        }
+        load["media"]["tracks"] = json!([track]);
+        load["activeTrackIds"] = json!([1]);
+    }
+    load
 }
 
 /// Accepts the certificate a Chromecast presents, which is self-signed and
@@ -491,6 +507,7 @@ impl Device for Chromecast {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cast_subtitles::Subtitles;
 
     #[test]
     fn a_message_is_framed_as_castv2_protobuf() {
@@ -585,6 +602,7 @@ mod tests {
             offset: 0.0,
             duration: None,
             restart: None,
+            subtitles: None,
         };
         let load = load_request(&media);
         assert_eq!(load["type"], "LOAD");
@@ -594,6 +612,38 @@ mod tests {
         assert_eq!(load["media"]["contentType"], "video/mp4");
         assert_eq!(load["media"]["streamType"], "BUFFERED");
         assert_eq!(load["media"]["metadata"]["title"], "A video");
+        assert!(load["media"]["tracks"].is_null() && load["activeTrackIds"].is_null());
+    }
+
+    #[test]
+    fn subtitles_are_a_text_track_shown_from_the_start() {
+        let media = Media {
+            url: "http://192.168.1.2:5000/a.mp4".into(),
+            title: "A video".into(),
+            mime: "video/mp4".into(),
+            start: 0.0,
+            offset: 0.0,
+            duration: None,
+            restart: None,
+            subtitles: Some(Subtitles {
+                vtt: "http://192.168.1.2:6000/t/sub1.vtt".into(),
+                srt: "http://192.168.1.2:6000/t/sub1.srt".into(),
+                language: Some("en".into()),
+            }),
+        };
+        let load = load_request(&media);
+        let track = &load["media"]["tracks"][0];
+        assert_eq!(track["trackId"], 1);
+        assert_eq!(track["type"], "TEXT");
+        assert_eq!(track["subtype"], "SUBTITLES");
+        assert_eq!(
+            track["trackContentId"],
+            "http://192.168.1.2:6000/t/sub1.vtt"
+        );
+        assert_eq!(track["trackContentType"], "text/vtt");
+        assert_eq!(track["name"], "A video");
+        assert_eq!(track["language"], "en");
+        assert_eq!(load["activeTrackIds"], json!([1]));
     }
 
     #[test]

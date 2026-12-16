@@ -1,8 +1,9 @@
-//! Minimal multicast DNS for finding Chromecasts (lib/cast/mdns.dart): one
+//! Minimal multicast DNS for finding Chromecasts and AirPlay receivers
+//! (lib/cast/mdns.dart): one
 //! PTR question for the service, and the PTR, SRV, TXT, A and AAAA records
 //! that come back, read by `lumtub_core::cast_lan`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -16,14 +17,15 @@ use crate::cast_net;
 use crate::translate_lang::is_local_host;
 
 const GOOGLE_CAST_SERVICE: &str = "_googlecast._tcp.local";
+pub(crate) const AIRPLAY_SERVICE: &str = "_airplay._tcp.local";
 /// The most names each kind of record is kept for: a LAN has a few
 /// devices, and a flood of answers is not held.
 const MAX_NAMES: usize = 256;
 
-/// A DNS query packet asking for the PTR records of the Google Cast service.
-fn query() -> Vec<u8> {
+/// A DNS query packet asking for the PTR records of [service].
+fn query(service: &str) -> Vec<u8> {
     let mut out = vec![0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
-    for label in GOOGLE_CAST_SERVICE.split('.') {
+    for label in service.split('.') {
         out.push(label.len() as u8);
         out.extend_from_slice(label.as_bytes());
     }
@@ -31,20 +33,22 @@ fn query() -> Vec<u8> {
     out
 }
 
-/// A Chromecast found by mDNS.
+/// A device found by mDNS.
 #[derive(Debug, Clone, PartialEq)]
-struct Service {
-    id: String,
-    name: String,
-    host: IpAddr,
-    port: u16,
+pub(crate) struct Service {
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) host: IpAddr,
+    pub(crate) port: u16,
+    /// Its TXT record, keys in lower case.
+    pub(crate) txt: BTreeMap<String, String>,
 }
 
 /// Collects the records of mDNS replies; a service is complete once its
 /// PTR, SRV, TXT and address records have all arrived, perhaps in several
 /// packets.
-#[derive(Default)]
 struct Collector {
+    service: &'static str,
     ptr: Vec<String>,
     srv: HashMap<String, (String, u16)>,
     txt: HashMap<String, std::collections::BTreeMap<String, String>>,
@@ -54,6 +58,17 @@ struct Collector {
 }
 
 impl Collector {
+    fn new(service: &'static str) -> Collector {
+        Collector {
+            service,
+            ptr: Vec::new(),
+            srv: HashMap::new(),
+            txt: HashMap::new(),
+            addresses: HashMap::new(),
+            by_target: HashMap::new(),
+        }
+    }
+
     /// Reads one packet; what a malformed one holds before the damage is
     /// kept, the rest ignored. With [from], the packet's sender, only
     /// addresses that are the sender's own or on the local network are
@@ -64,8 +79,7 @@ impl Collector {
         let mut touched: Vec<String> = Vec::new();
         for (owner, target) in records.ptr {
             let known = self.ptr.contains(&target);
-            if owner.to_lowercase() == GOOGLE_CAST_SERVICE && (self.ptr.len() < MAX_NAMES || known)
-            {
+            if owner.to_lowercase() == self.service && (self.ptr.len() < MAX_NAMES || known) {
                 if !known {
                     self.ptr.push(target.clone());
                 }
@@ -135,30 +149,44 @@ impl Collector {
                 .unwrap_or_else(|| instance.split('.').next().unwrap_or_default().to_owned()),
             host,
             port: *port,
+            txt: txt.cloned().unwrap_or_default(),
         })
     }
+}
+
+/// Asks the LAN for [service] until [closed] is set, handing each device
+/// to [each] once.
+pub(crate) fn search(
+    service: &'static str,
+    timeout: Duration,
+    closed: &Arc<AtomicBool>,
+    mut each: impl FnMut(Service),
+) {
+    let mut collector = Collector::new(service);
+    let mut seen = HashSet::new();
+    let target = SocketAddr::from((Ipv4Addr::new(224, 0, 0, 251), 5353));
+    cast_net::search(&query(service), target, timeout, closed, |packet, from| {
+        for found in collector.add(packet, Some(from.ip())) {
+            if seen.insert(found.id.clone()) {
+                each(found);
+            }
+        }
+    });
 }
 
 /// Asks the LAN for Chromecasts until [closed] is set, handing each to
 /// [emit] once.
 pub(crate) fn discover(timeout: Duration, closed: &Arc<AtomicBool>, emit: &Emit) {
-    let mut collector = Collector::default();
-    let mut seen = HashSet::new();
-    let target = SocketAddr::from((Ipv4Addr::new(224, 0, 0, 251), 5353));
-    cast_net::search(&query(), target, timeout, closed, |packet, from| {
-        for found in collector.add(packet, Some(from.ip())) {
-            if seen.insert(found.id.clone()) {
-                emit(Found {
-                    id: found.id,
-                    name: found.name,
-                    protocol: Protocol::Chromecast,
-                    apple: false,
-                    host: found.host.to_string(),
-                    port: found.port,
-                    device: Arc::new(Chromecast::new(found.host, found.port)),
-                });
-            }
-        }
+    search(GOOGLE_CAST_SERVICE, timeout, closed, |found| {
+        emit(Found {
+            id: found.id,
+            name: found.name,
+            protocol: Protocol::Chromecast,
+            apple: false,
+            host: found.host.to_string(),
+            port: found.port,
+            device: Arc::new(Chromecast::new(found.host, found.port)),
+        });
     });
 }
 
@@ -213,7 +241,7 @@ mod tests {
 
     #[test]
     fn the_query_asks_for_the_cast_service() {
-        let q = query();
+        let q = query(GOOGLE_CAST_SERVICE);
         assert_eq!(&q[..12], &[0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
         assert!(q.windows(11).any(|w| w == b"_googlecast"));
         assert_eq!(&q[q.len() - 5..], &[0, 0, 12, 0, 1]);
@@ -223,21 +251,25 @@ mod tests {
     fn a_service_is_whole_once_all_its_records_came() {
         let packet = records([192, 168, 1, 20]);
         let from: IpAddr = "192.168.1.20".parse().unwrap();
-        let found = Collector::default().add(&packet, Some(from));
+        let found = Collector::new(GOOGLE_CAST_SERVICE).add(&packet, Some(from));
         assert_eq!(
             found,
             [Service {
                 id: "deadbeef".into(),
                 name: "Living Room".into(),
                 host: from,
-                port: 8009
+                port: 8009,
+                txt: BTreeMap::from([
+                    ("id".into(), "deadbeef".into()),
+                    ("fn".into(), "Living Room".into())
+                ]),
             }]
         );
     }
 
     #[test]
     fn records_in_several_packets_complete_the_service() {
-        let mut collector = Collector::default();
+        let mut collector = Collector::new(GOOGLE_CAST_SERVICE);
         let from: IpAddr = "192.168.1.20".parse().unwrap();
         let first = reply(&[(GOOGLE_CAST_SERVICE, 12, data(|o| name(o, INSTANCE)))]);
         assert!(collector.add(&first, Some(from)).is_empty());
@@ -261,17 +293,18 @@ mod tests {
     fn a_host_cannot_name_an_address_outside_the_local_network() {
         let sender: IpAddr = "192.168.1.20".parse().unwrap();
         assert!(
-            Collector::default()
+            Collector::new(GOOGLE_CAST_SERVICE)
                 .add(&records([8, 8, 8, 8]), Some(sender))
                 .is_empty()
         );
         assert!(
-            Collector::default()
+            Collector::new(GOOGLE_CAST_SERVICE)
                 .add(&records([127, 0, 0, 1]), Some(sender))
                 .is_empty()
         );
         // Another address on the LAN, as a reflector gives.
-        let found = Collector::default().add(&records([192, 168, 2, 9]), Some(sender));
+        let found =
+            Collector::new(GOOGLE_CAST_SERVICE).add(&records([192, 168, 2, 9]), Some(sender));
         assert_eq!(found[0].host, "192.168.2.9".parse::<IpAddr>().unwrap());
     }
 
@@ -280,16 +313,54 @@ mod tests {
         let packet = records([192, 168, 1, 20]);
         let from: IpAddr = "192.168.1.20".parse().unwrap();
         assert!(
-            Collector::default()
+            Collector::new(GOOGLE_CAST_SERVICE)
                 .add(&packet[..packet.len() / 2], Some(from))
                 .is_empty()
         );
-        assert!(Collector::default().add(b"junk", Some(from)).is_empty());
+        assert!(
+            Collector::new(GOOGLE_CAST_SERVICE)
+                .add(b"junk", Some(from))
+                .is_empty()
+        );
         let other = reply(&[(
             "_airplay._tcp.local",
             12,
             data(|o| name(o, "x._airplay._tcp.local")),
         )]);
-        assert!(Collector::default().add(&other, Some(from)).is_empty());
+        assert!(
+            Collector::new(GOOGLE_CAST_SERVICE)
+                .add(&other, Some(from))
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn an_airplay_receiver_keeps_its_txt_record() {
+        let instance = "Living._airplay._tcp.local";
+        let from: IpAddr = "192.168.1.30".parse().unwrap();
+        let packet = reply(&[
+            (AIRPLAY_SERVICE, 12, data(|o| name(o, instance))),
+            (
+                instance,
+                33,
+                data(|o| {
+                    o.extend_from_slice(&[0, 0, 0, 0, 0x1b, 0x58]);
+                    name(o, "tv.local");
+                }),
+            ),
+            (instance, 16, b"\x0cfeatures=0x1\x09model=TV1".to_vec()),
+            ("tv.local", 1, vec![192, 168, 1, 30]),
+        ]);
+        let found = Collector::new(AIRPLAY_SERVICE).add(&packet, Some(from));
+        assert_eq!(found.len(), 1);
+        assert_eq!((found[0].name.as_str(), found[0].port), ("Living", 7000));
+        assert_eq!(found[0].txt["features"], "0x1");
+        assert_eq!(found[0].txt["model"], "TV1");
+        // A Chromecast search does not take it.
+        assert!(
+            Collector::new(GOOGLE_CAST_SERVICE)
+                .add(&packet, Some(from))
+                .is_empty()
+        );
     }
 }

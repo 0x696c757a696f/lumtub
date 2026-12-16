@@ -184,10 +184,30 @@ fn parse_soap(xml: &str) -> Result<HashMap<String, String>, String> {
 
 /// DIDL-Lite metadata naming the video, which many renderers want. A
 /// stream that is not [seekable] tells the renderer not to ask for byte
-/// ranges.
-fn didl_lite(title: &str, url: &str, mime: &str, seekable: bool) -> String {
+/// ranges. [subtitles] is an SRT address, named the ways renderers look for
+/// one: a second `res`, Samsung's `sec:CaptionInfoEx` and `sec:CaptionInfo`,
+/// and the `upnp:subtitle` some players read. A renderer that knows none of
+/// them ignores them.
+fn didl_lite(
+    title: &str,
+    url: &str,
+    mime: &str,
+    seekable: bool,
+    subtitles: Option<&str>,
+) -> String {
+    let sec = if subtitles.is_some() {
+        " xmlns:sec=\"http://www.sec.co.kr/\""
+    } else {
+        ""
+    };
+    let captions = subtitles.map_or_else(String::new, |srt| {
+        let srt = xml_escape(srt);
+        format!(
+            "<res protocolInfo=\"http-get:*:text/srt:*\">{srt}</res><sec:CaptionInfoEx sec:type=\"srt\">{srt}</sec:CaptionInfoEx><sec:CaptionInfo sec:type=\"srt\">{srt}</sec:CaptionInfo><upnp:subtitle>{srt}</upnp:subtitle>"
+        )
+    });
     format!(
-        "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\" xmlns:dlna=\"urn:schemas-dlna-org:metadata-1-0/\"><item id=\"0\" parentID=\"-1\" restricted=\"1\"><dc:title>{}</dc:title><upnp:class>object.item.videoItem</upnp:class><res protocolInfo=\"http-get:*:{mime}:DLNA.ORG_OP={};DLNA.ORG_FLAGS=01700000000000000000000000000000\">{}</res></item></DIDL-Lite>",
+        "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\" xmlns:dlna=\"urn:schemas-dlna-org:metadata-1-0/\"{sec}><item id=\"0\" parentID=\"-1\" restricted=\"1\"><dc:title>{}</dc:title><upnp:class>object.item.videoItem</upnp:class><res protocolInfo=\"http-get:*:{mime}:DLNA.ORG_OP={};DLNA.ORG_FLAGS=01700000000000000000000000000000\">{}</res>{captions}</item></DIDL-Lite>",
         xml_escape(title),
         if seekable { "01" } else { "00" },
         xml_escape(url),
@@ -320,6 +340,7 @@ impl Device for Dlna {
                         &media.url,
                         &media.mime,
                         media.restart.is_none(),
+                        media.subtitles.as_ref().map(|s| s.srt.as_str()),
                     ),
                 ),
             ],
@@ -533,10 +554,21 @@ mod tests {
 
     #[test]
     fn didl_names_the_video_and_whether_it_can_be_ranged() {
-        let seekable = didl_lite("A & B", "http://h/v.mp4?x=1&y=2", "video/mp4", true);
+        let seekable = didl_lite("A & B", "http://h/v.mp4?x=1&y=2", "video/mp4", true, None);
         assert!(seekable.contains("<dc:title>A &amp; B</dc:title>"));
         assert!(seekable.contains("http-get:*:video/mp4:DLNA.ORG_OP=01;DLNA.ORG_FLAGS=01700000000000000000000000000000\">http://h/v.mp4?x=1&amp;y=2</res>"));
-        assert!(didl_lite("t", "u", "video/mpeg", false).contains("DLNA.ORG_OP=00;"));
+        assert!(didl_lite("t", "u", "video/mpeg", false, None).contains("DLNA.ORG_OP=00;"));
+        assert!(!seekable.contains("sec:"));
+        let with = didl_lite("t", "u", "video/mp4", true, Some("http://h/s.srt?a=1&b=2"));
+        assert!(with.contains("xmlns:sec=\"http://www.sec.co.kr/\""));
+        assert!(with.contains(
+            "<res protocolInfo=\"http-get:*:text/srt:*\">http://h/s.srt?a=1&amp;b=2</res>"
+        ));
+        assert!(with.contains(
+            "<sec:CaptionInfoEx sec:type=\"srt\">http://h/s.srt?a=1&amp;b=2</sec:CaptionInfoEx>"
+        ));
+        assert!(with.contains("<sec:CaptionInfo sec:type=\"srt\">"));
+        assert!(with.contains("<upnp:subtitle>http://h/s.srt?a=1&amp;b=2</upnp:subtitle></item>"));
     }
 
     #[test]

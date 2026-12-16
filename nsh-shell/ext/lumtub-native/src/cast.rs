@@ -1,7 +1,9 @@
 //! Casting to a TV (lib/cast/cast_controller.dart, lib/app/cast_actions.dart,
-//! lib/ui/cast_ui.dart): DLNA renderers and Chromecasts found on the LAN
-//! (`cast_dlna`, `cast_mdns`), the one cast session at a time with its
-//! status polled from the device, and the stream the device is handed: the
+//! lib/ui/cast_ui.dart): DLNA renderers, Chromecasts and AirPlay receivers
+//! found on the LAN (`cast_dlna`, `cast_mdns`, `cast_airplay`), the
+//! subtitles shown in the player cast with the video (`cast_subtitles`),
+//! the one cast session at a time with its status polled from the device,
+//! and the stream the device is handed: the
 //! picture and sound of a yt-dlp extraction joined by the core's cast
 //! server (`lumtub_core::cast`) into an MPEG transport stream, HLS, MP4 or
 //! Matroska, or one progressive mp4 with both.
@@ -17,10 +19,13 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use lumtub_core::cast::{Ask, Server};
 use lumtub_core::relay::Web;
+use lumtub_core::subtitle_rows::Cue;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
+use crate::cast_airplay::{self, AirPlay, PIN_NEEDED};
 use crate::cast_media::{self, Split};
+use crate::cast_subtitles::{self, Subtitles};
 use crate::proxy;
 use crate::relay;
 use crate::stream;
@@ -43,6 +48,7 @@ const RENEW_WITHIN: u64 = 20 * 60;
 pub(crate) enum Protocol {
     Dlna,
     Chromecast,
+    AirPlay,
 }
 
 impl Protocol {
@@ -50,6 +56,7 @@ impl Protocol {
         match self {
             Protocol::Dlna => "dlna",
             Protocol::Chromecast => "chromecast",
+            Protocol::AirPlay => "airplay",
         }
     }
 }
@@ -85,6 +92,8 @@ pub(crate) struct Media {
     /// The same video streamed from another position, for a stream the
     /// device cannot seek in itself.
     pub(crate) restart: Option<Arc<Joined>>,
+    /// The subtitles shown when the cast began, timed to this stream.
+    pub(crate) subtitles: Option<Subtitles>,
 }
 
 /// A device that plays an address it is handed, whichever protocol it
@@ -101,6 +110,10 @@ pub(crate) trait Device: Send + Sync {
     fn status(&self) -> Option<Status>;
     /// Drops connections without stopping playback.
     fn close(&self);
+    /// The device as an AirPlay receiver, which pairs.
+    fn airplay(&self) -> Option<&AirPlay> {
+        None
+    }
 }
 
 /// A device found on the LAN.
@@ -129,7 +142,7 @@ static DEVICES: LazyLock<Mutex<HashMap<String, Arc<Found>>>> = LazyLock::new(Mut
 pub struct CastDevice {
     pub id: String,
     pub name: String,
-    /// `dlna` or `chromecast`.
+    /// `dlna`, `chromecast` or `airplay`.
     pub protocol: String,
 }
 
@@ -208,6 +221,13 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) 
         .expect("a cast task panicked")
 }
 
+/// The subtitle lines cast with a video, in [language].
+#[derive(Clone)]
+struct Words {
+    cues: Vec<Cue>,
+    language: Option<String>,
+}
+
 /// The stream joined by the core's cast server from a position: what the
 /// device is handed when it cannot seek in it and the app starts it again.
 pub(crate) struct Joined {
@@ -224,6 +244,11 @@ pub(crate) struct Joined {
     /// own choice, when it is renewed.
     proxy: Option<String>,
     ytdlp_proxy: Option<String>,
+    /// The subtitles cast, from the start of the video.
+    words: Words,
+    /// Chromecast reads the subtitles from a file even beside a stream that
+    /// carries them.
+    chromecast: bool,
     /// The picture and sound addresses now, renewed before they expire.
     split: Mutex<Split>,
 }
@@ -266,17 +291,45 @@ impl Joined {
         if let Some(duration) = self.duration {
             ask["durationMs"] = json!((duration * 1000.0) as u64);
         }
+        // HLS and MKV carry the lines inside the stream, timed from the start
+        // of the video; there no other subtitle file goes with them.
+        let inside = matches!(self.kind, "hls" | "mkv") && !self.words.cues.is_empty();
+        if inside {
+            ask["subtitles"] = json!({
+                "language": self.words.language.clone().unwrap_or_default(),
+                "cues": self.words.cues.iter().map(|Cue(s, e, t)| json!([s, e, t])).collect::<Vec<_>>(),
+            });
+        }
         let ask: Ask = serde_json::from_value(ask).map_err(|e| e.to_string())?;
         match server()?.0.register(ask) {
             Ok((path, begins)) => {
                 log::info!(
-                    "Casting {}p{} {} joined by lumtub_core from {} s as {}",
+                    "Casting {}p{} {} joined by lumtub_core from {} s as {}{}",
                     split.height,
                     split.fps,
                     split.codec,
                     begins as u64,
-                    self.kind
+                    self.kind,
+                    if inside {
+                        format!(" with {} subtitle lines inside", self.words.cues.len())
+                    } else {
+                        String::new()
+                    }
                 );
+                // The device counts time from where this stream begins.
+                let subtitles = (!self.words.cues.is_empty() && !(inside && !self.chromecast))
+                    .then(|| {
+                        let offset = (begins * 1000.0).round() as i64;
+                        cast_subtitles::serve(
+                            &self.words.cues,
+                            &self.here,
+                            offset,
+                            self.words.language.clone(),
+                        )
+                        .inspect_err(|e| log::warn!("Cast: could not serve the subtitles: {e}"))
+                        .ok()
+                    })
+                    .flatten();
                 Ok(Media {
                     url: format!("http://{}:{}{path}", self.here, self.port),
                     title: self.title.clone(),
@@ -289,6 +342,7 @@ impl Joined {
                     offset: begins,
                     duration: self.duration,
                     restart: None,
+                    subtitles,
                 })
             }
             // An address YouTube refuses at once is asked for anew, once.
@@ -359,6 +413,17 @@ fn server() -> Result<(&'static Server, u16), String> {
     }
 }
 
+/// The device [id] a search found, which is an AirPlay receiver.
+fn airplay_found(id: &str) -> Result<Arc<Found>, String> {
+    DEVICES
+        .lock()
+        .expect("lock poisoned by a panic")
+        .get(id)
+        .filter(|found| found.device.airplay().is_some())
+        .cloned()
+        .ok_or_else(|| "The device was not found".to_owned())
+}
+
 /// This computer's address on the network [found] is on.
 fn address_facing(found: &Found) -> Result<String, String> {
     let address = (found.host.as_str(), found.port)
@@ -392,6 +457,7 @@ fn stream_kind(format: &str, split: &Split, found: &Found) -> &'static str {
                 "ts"
             }
         }
+        _ if found.protocol == Protocol::AirPlay && split.fits_transport_stream() => "hls",
         _ => "mp4",
     }
 }
@@ -407,7 +473,7 @@ fn no_stream() -> String {
 /// and sound streams joined by the core's cast server when YouTube has a
 /// better picture apart than together (up to [max_height]), else one
 /// progressive mp4 with sound, from the yt-dlp extraction or from a Piped
-/// or Invidious server.
+/// or Invidious server, with the subtitle [words].
 async fn media_for(
     found: Arc<Found>,
     id: String,
@@ -415,6 +481,7 @@ async fn media_for(
     start: f64,
     max_height: u32,
     format: String,
+    words: Words,
 ) -> Result<Media, String> {
     let settings = stream::settings(0, 0, 0);
     let route = proxy::route().await;
@@ -445,6 +512,7 @@ async fn media_for(
         let (video, proxy, ytdlp_proxy, height) =
             (id.clone(), route.mpv, route.ytdlp, split.height);
         let (title, format, found) = (title.clone(), format.clone(), found.clone());
+        let words = words.clone();
         let joined = blocking(move || {
             let (_, port) = server()?;
             let joined = Arc::new(Joined {
@@ -457,6 +525,8 @@ async fn media_for(
                 user_agent: agent,
                 proxy,
                 ytdlp_proxy,
+                words,
+                chromecast: found.protocol == Protocol::Chromecast,
                 split: Mutex::new(split),
             });
             let media = joined.media(start)?;
@@ -481,6 +551,17 @@ async fn media_for(
         "Casting the {}p file with picture and sound together",
         source.height
     );
+    let subtitles = if words.cues.is_empty() {
+        None
+    } else {
+        blocking(move || {
+            address_facing(&found)
+                .and_then(|host| cast_subtitles::serve(&words.cues, &host, 0, words.language))
+                .inspect_err(|e| log::warn!("Cast: could not serve the subtitles: {e}"))
+                .ok()
+        })
+        .await
+    };
     Ok(Media {
         url: source.url,
         title,
@@ -489,6 +570,7 @@ async fn media_for(
         offset: 0.0,
         duration: None,
         restart: None,
+        subtitles,
     })
 }
 
@@ -656,7 +738,7 @@ impl Cast {
         let number = NEXT_SEARCH.fetch_add(1, Ordering::Relaxed) as u32;
         let closed = Arc::new(AtomicBool::new(false));
         let list = Arc::new(Mutex::new(Vec::new()));
-        let running = Arc::new(AtomicUsize::new(2));
+        let running = Arc::new(AtomicUsize::new(3));
         let emit: Emit = {
             let list = list.clone();
             Arc::new(move |found: Found| {
@@ -673,7 +755,11 @@ impl Cast {
                     .insert(found.id.clone(), Arc::new(found));
             })
         };
-        for discover in [cast_dlna::discover, cast_mdns::discover] {
+        for discover in [
+            cast_dlna::discover,
+            cast_mdns::discover,
+            cast_airplay::discover,
+        ] {
             let (closed, running, emit) = (closed.clone(), running.clone(), emit.clone());
             std::thread::spawn(move || {
                 discover(SEARCH, &closed, &emit);
@@ -724,8 +810,12 @@ impl Cast {
     /// Casts video [video], called [title], to the device [device] from
     /// [start] seconds, replacing any session: the picture up to
     /// [max_height] tall, in [format] (`ts`, `hls`, `mp4`, `mkv`; empty
-    /// for Auto). Rejects with a sentence to show when the device refuses
-    /// or no stream can be cast.
+    /// for Auto), with the subtitles [subtitle] and [second] of video
+    /// [source] shown in the player (`Playable.subtitles` places, -1 for
+    /// none), in [language]. False when the AirPlay receiver wants to be
+    /// paired first (`pair_start`); try again once it is. Rejects with a
+    /// sentence to show when the device refuses or no stream can be cast.
+    #[allow(clippy::too_many_arguments)]
     pub async fn start(
         device: String,
         video: String,
@@ -734,7 +824,11 @@ impl Cast {
         live: bool,
         max_height: f64,
         format: String,
-    ) -> Result<(), String> {
+        source: f64,
+        subtitle: f64,
+        second: f64,
+        language: String,
+    ) -> Result<bool, String> {
         let found = DEVICES
             .lock()
             .expect("lock poisoned by a panic")
@@ -744,6 +838,9 @@ impl Cast {
         if live || !crate::search::is_video_id(&video) {
             return Err(no_stream());
         }
+        if found.device.airplay().is_some_and(AirPlay::needs_pairing) {
+            return Ok(false);
+        }
         let height = max_height.clamp(0.0, 8640.0) as u32;
         let start = if start.is_finite() {
             start.max(0.0)
@@ -751,8 +848,48 @@ impl Cast {
             0.0
         };
         let (found_again, id) = (found.clone(), video.clone());
-        let media = on_core(media_for(found_again, id, title, start, height, format)).await?;
-        blocking(move || begin(&found, media, video)).await
+        let cues = cast_subtitles::shown(source, subtitle, second).await;
+        if !cues.is_empty() {
+            log::info!("Cast: with {} subtitle lines", cues.len());
+        }
+        let language = Some(language).filter(|l| !l.is_empty());
+        let words = Words { cues, language };
+        let media = on_core(media_for(
+            found_again,
+            id,
+            title,
+            start,
+            height,
+            format,
+            words,
+        ))
+        .await?;
+        match blocking(move || begin(&found, media, video)).await {
+            Err(e) if e == PIN_NEEDED => Ok(false),
+            started => started.map(|()| true),
+        }
+    }
+
+    /// Has the AirPlay receiver [device] show a PIN; the pairing to finish
+    /// with [pair_finish].
+    pub async fn pair_start(device: String) -> Result<f64, String> {
+        let found = airplay_found(&device)?;
+        let pairing =
+            blocking(move || found.device.airplay().ok_or("not AirPlay")?.start_pairing()).await?;
+        Ok(pairing as f64)
+    }
+
+    /// Pairs with the PIN the user read off the TV and keeps the keys.
+    pub async fn pair_finish(device: String, pairing: f64, pin: String) -> Result<(), String> {
+        let found = airplay_found(&device)?;
+        blocking(move || {
+            found
+                .device
+                .airplay()
+                .ok_or("not AirPlay")?
+                .finish_pairing(pairing as u64, &pin)
+        })
+        .await
     }
 
     /// The session and what it last reported; a notice is given once.

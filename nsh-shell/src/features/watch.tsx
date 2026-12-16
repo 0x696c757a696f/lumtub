@@ -1702,6 +1702,13 @@ function Playing(props: {
                     title: props.title,
                     live: props.live,
                     position: position(),
+                    source: props.playable.source,
+                    subtitle: subtitle(),
+                    second: secondShown(),
+                    language:
+                      props.playable.subtitles[
+                        subtitle() < 0 ? secondShown() : subtitle()
+                      ]?.language ?? '',
                     pause: () => player?.command('pause', {on: true}),
                     seek,
                   }),

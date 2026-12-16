@@ -142,7 +142,7 @@ fn listed(main: Option<&[Cue]>, second: Option<&[Cue]>, mode: &str) -> Vec<Row> 
 }
 
 /// The lines of subtitle [index] of video [source], read once.
-async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, String> {
+pub(crate) async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, String> {
     let unreadable = || message("This subtitle can't be listed", &[]);
     let url = stream::addresses(source as u64)
         .and_then(|a| a.subtitle(index as usize))

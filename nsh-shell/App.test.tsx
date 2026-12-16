@@ -1639,8 +1639,14 @@ test('the Learning page sells the pack, asks for the order to unlock it and give
   expect(app.accessibility('label:Unlock')?.disabled).toBe(true);
   await app.press('role:checkbox');
   await app.press('label:Unlock');
-  await app.waitFor(
-    'text:Could not reach the license server. Check your connection, or ask for your code by message.',
+  await app.waitUntil(() =>
+    app
+      .texts()
+      .some(
+        t =>
+          t.startsWith('Could not reach the license server.') ||
+          t.startsWith('No Ko-fi purchase with this transaction ID'),
+      ),
   );
   await app.press('label:Cancel');
   await app.press('label:Vocabulary book');

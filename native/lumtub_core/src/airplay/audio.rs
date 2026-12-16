@@ -1,20 +1,29 @@
 //! Plays the sound of a video on one or more AirPlay 2 speakers at once
-//! (multi-room), as realtime audio: one decoder feeds every speaker the
-//! same packets, with the same sequence numbers and RTP times, and one
-//! clock (NTP time, which each speaker learns from our timing port) says
-//! when each packet plays. A packet is sent [LATENCY] before it plays, so
-//! every speaker starts together two seconds after the first packet, as
-//! owntones does. Each speaker has its own session, key and volume; a
-//! master volume scales them all.
+//! (multi-room): one decoder feeds every speaker the same packets, with
+//! the same sequence numbers and RTP times, and one clock says when each
+//! packet plays. A packet is sent [LATENCY] before it plays, so every
+//! speaker starts together two seconds after the first packet, as owntones
+//! does. Each speaker has its own session, key and volume; a master volume
+//! scales them all.
+//!
+//! Speakers that announce buffered audio and PTP (feature bits 40 and 41)
+//! get a buffered stream timed by our PTP master; the others, and all of
+//! them when the master's ports cannot be bound, get realtime audio timed
+//! by NTP ([buffered::choose]). NTP and PTP time are one clock here, so a
+//! group of both kinds starts together: realtime speakers learn the start
+//! from the first sync packet, buffered ones from the rate anchor, both
+//! naming the same instant.
 
+use super::buffered::{self, Stream};
 use super::decode::{Fed, Feed};
 use super::pairing::Credentials;
-use super::speaker::{Auth, Setup, Speaker};
+use super::ptp::{self, Master, Ports};
+use super::speaker::{Auth, Ptp, Setup, Speaker};
 use super::{alac, rtp};
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
 use std::collections::{HashMap, VecDeque};
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{IpAddr, SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError, channel};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -55,6 +64,9 @@ struct ReceiverAsk {
     credentials: Option<String>,
     #[serde(default = "one")]
     volume: f64,
+    /// The receiver's feature bits, as signed 64 bits (Dart's int).
+    #[serde(default)]
+    features: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -211,6 +223,16 @@ impl Engine {
         }
     }
 
+    /// Tells buffered speakers that the next packet, due to be sent now,
+    /// plays [LATENCY] later: the instant the sync packets give realtime
+    /// speakers.
+    fn anchor(&self, now: Instant) {
+        let plays = ptp::time_at(now) + Duration::from_secs_f64(f64::from(LATENCY) / RATE);
+        for speaker in &self.speakers {
+            speaker.anchor(self.rtp_next as u32, plays);
+        }
+    }
+
     fn sync(&self, now: Instant, first: bool) {
         let Some(played) = self.played(now) else {
             return;
@@ -232,6 +254,7 @@ impl Engine {
         self.fresh = true;
         self.next_sync = now + SYNC_EVERY;
         self.phase = Phase::Playing;
+        self.anchor(now);
         let at = self.pending.front().map_or(self.held, |p| p.0);
         let rtp = self.rtp_next as u32;
         for speaker in &self.speakers {
@@ -302,7 +325,7 @@ impl Engine {
         let waits: Vec<Receiver<()>> = self
             .speakers
             .iter()
-            .map(|s| s.flush(self.seq, self.rtp_next as u32))
+            .map(|s| s.flush(self.seq, self.rtp_next as u32, self.counter))
             .collect();
         wait_all(waits);
         self.anchor = None;
@@ -433,7 +456,16 @@ impl Engine {
             .speakers
             .iter()
             .zip(&self.levels)
-            .map(|(s, level)| json!({ "id": s.id, "name": s.name, "volume": level, "error": s.error() }))
+            .map(|(s, level)| {
+                json!({
+                    "id": s.id,
+                    "name": s.name,
+                    "volume": level,
+                    "stream": s.stream.name(),
+                    "timing": s.stream.timing(),
+                    "error": s.error(),
+                })
+            })
             .collect();
         let error = self.feed_error.clone().or_else(|| {
             self.speakers
@@ -491,6 +523,8 @@ struct Group {
     status: Arc<Mutex<Json>>,
     thread: Option<JoinHandle<()>>,
     timing: Arc<AtomicBool>,
+    /// The PTP master, while buffered speakers play.
+    ptp: Option<Arc<Master>>,
 }
 
 impl Group {
@@ -500,6 +534,7 @@ impl Group {
             let _ = thread.join();
         }
         self.timing.store(true, Ordering::Relaxed);
+        self.ptp = None;
     }
 }
 
@@ -532,6 +567,8 @@ struct Target {
     address: SocketAddr,
     auth: Auth,
     volume: f64,
+    features: Option<u64>,
+    stream: Stream,
 }
 
 /// The speakers that answered, with their own volume, and why the others
@@ -556,6 +593,8 @@ fn connect_all(targets: Vec<Target>, setup: &Setup, master: f64) -> Connected {
                         &t.auth,
                         setup,
                         t.volume * master,
+                        t.stream,
+                        t.features,
                     );
                     (t.id, connected, t.volume)
                 })
@@ -583,6 +622,11 @@ fn connect_all(targets: Vec<Target>, setup: &Setup, master: f64) -> Connected {
 /// Starts a group on the speakers of `ask` with the sound `feed` gives;
 /// blocks while the speakers are set up.
 fn start_with(ask: StartAsk, feed: Feed) -> Result<Json, String> {
+    start_on(ask, feed, Ports::STANDARD)
+}
+
+/// [start_with], with the PTP master on `ports`.
+fn start_on(ask: StartAsk, feed: Feed, ports: Ports) -> Result<Json, String> {
     if ask.receivers.is_empty() {
         return Err("no speaker chosen".into());
     }
@@ -612,7 +656,40 @@ fn start_with(ask: StartAsk, feed: Feed) -> Result<Json, String> {
             } else {
                 1.0
             },
+            features: r.features.map(|f| f as u64),
+            stream: Stream::Realtime,
         });
+    }
+    // The PTP master runs only for speakers that want buffered audio; when
+    // its ports cannot be bound they all fall back to realtime audio.
+    // LUMTUB_AIRPLAY_REALTIME keeps every speaker on realtime audio.
+    let realtime_only = std::env::var_os("LUMTUB_AIRPLAY_REALTIME").is_some();
+    let peers: Vec<IpAddr> = targets
+        .iter()
+        .filter(|t| buffered::wants_buffered(t.features) && t.address.is_ipv4())
+        .map(|t| t.address.ip())
+        .collect();
+    let (master_clock, ptp_error) = if peers.is_empty() || realtime_only {
+        (None, None)
+    } else {
+        match Master::shared(ports, &peers) {
+            Ok(m) => (Some(m), None),
+            Err(e) => {
+                let why = format!(
+                    "no PTP clock (ports {}/{}: {e}); buffered speakers get realtime audio",
+                    ports.local_event, ports.local_general
+                );
+                eprintln!("lumtub: AirPlay: {why}");
+                (None, Some(why))
+            }
+        }
+    };
+    for t in &mut targets {
+        t.stream = buffered::choose(
+            t.features.filter(|_| !realtime_only),
+            master_clock.is_some(),
+            t.address.is_ipv4(),
+        );
     }
     let master = if ask.master.is_finite() {
         ask.master.clamp(0.0, 1.0)
@@ -632,6 +709,11 @@ fn start_with(ask: StartAsk, feed: Feed) -> Result<Json, String> {
         group: super::speaker::uuid(),
         seq: random_u32() as u16,
         rtp: random_u32(),
+        ptp: master_clock.as_ref().map(|m| Ptp {
+            clock: m.clock,
+            sender: super::speaker::uuid(),
+            peers: peers.clone(),
+        }),
     };
     let Connected {
         speakers,
@@ -689,6 +771,7 @@ fn start_with(ask: StartAsk, feed: Feed) -> Result<Json, String> {
                 status,
                 thread: Some(thread),
                 timing: timing_stop,
+                ptp: master_clock,
             },
         );
         old
@@ -698,7 +781,7 @@ fn start_with(ask: StartAsk, feed: Feed) -> Result<Json, String> {
         .into_iter()
         .map(|(id, error)| json!({ "id": id, "error": error }))
         .collect();
-    Ok(json!({ "session": id, "failed": failed }))
+    Ok(json!({ "session": id, "failed": failed, "ptpError": ptp_error }))
 }
 
 fn start(ask: &str) -> Result<Json, String> {
@@ -751,10 +834,12 @@ fn answer(result: Result<Json, String>) -> *mut std::os::raw::c_char {
 
 /// Starts playing the sound at an address on AirPlay 2 speakers, given as
 /// JSON: `receivers` (each `id`, `name`, `address` as `ip:port`, optional
-/// `credentials` from PIN pairing and `volume` 0 to 1), `url` (plain HTTP,
-/// as the cast server serves it), `skipMs`, `title`, `artist`,
-/// `durationMs` and `master`. Answers `session` and the speakers that
-/// `failed`, or `error` when none could play. Blocks while the speakers
+/// `credentials` from PIN pairing, `volume` 0 to 1 and `features`, the
+/// feature bits that choose its stream), `url` (plain HTTP, as the cast
+/// server serves it), `skipMs`, `title`, `artist`, `durationMs` and
+/// `master`. Answers `session`, the speakers that `failed` and
+/// `ptpError` when buffered speakers fell back to realtime audio, or
+/// `error` when none could play. Blocks while the speakers
 /// are set up. Free the answer with `lumtub_string_free`.
 ///
 /// # Safety
@@ -823,7 +908,8 @@ pub extern "C" fn lumtub_airplay_audio_stop(session: u64) {
 
 /// What [session] is doing, as JSON: `state` (loading, playing, paused or
 /// ended), `position` in seconds of the address played, `master`, each of
-/// the `receivers` with its `volume` and `error`, and `error`.
+/// the `receivers` with its `volume`, `stream` (realtime or buffered),
+/// `timing` (NTP or PTP) and `error`, and `error`.
 #[unsafe(no_mangle)]
 pub extern "C" fn lumtub_airplay_audio_status(session: u64) -> *mut std::os::raw::c_char {
     crate::taste::give_json(&status(session))

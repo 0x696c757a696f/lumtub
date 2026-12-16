@@ -62,6 +62,21 @@ String _audioCall(String op, int session, String text) {
   return '{"error":"unknown request"}';
 }
 
+/// How lumtub_core is told of one speaker. Its feature bits let the core
+/// choose its stream: buffered audio with PTP timing for receivers that
+/// announce both (HomePod, Apple TV, recent AirPlay 2 receivers), realtime
+/// audio with NTP timing for the others.
+Map<String, Object?> airPlayReceiverAsk(AirPlayDevice s,
+        {String? credentials, double volume = 1.0}) =>
+    {
+      'id': s.id,
+      'name': s.name,
+      'address': s.host.contains(':') ? '[${s.host}]:${s.port}' : '${s.host}:${s.port}',
+      if (credentials != null) 'credentials': credentials,
+      'volume': volume,
+      'features': s.features,
+    };
+
 /// The state lumtub_core reports for a group of speakers.
 CastState airPlayAudioState(Map<String, dynamic> status) => status['error'] != null
     ? CastState.stopped
@@ -104,9 +119,6 @@ class AirPlaySpeakers implements CastDevice {
   @override
   bool get audioOnly => true;
 
-  String _target(AirPlayDevice s) =>
-      s.host.contains(':') ? '[${s.host}]:${s.port}' : '${s.host}:${s.port}';
-
   @override
   Future<void> load(CastMedia media) async {
     final session = _session;
@@ -121,13 +133,7 @@ class AirPlaySpeakers implements CastDevice {
     for (final s in speakers) {
       final credentials = await pairings?.of(s.id);
       if (credentials == null && s.needsPin) throw AirPlayPinNeeded(s);
-      receivers.add({
-        'id': s.id,
-        'name': s.name,
-        'address': _target(s),
-        if (credentials != null) 'credentials': credentials,
-        'volume': volumes[s.id] ?? 1.0,
-      });
+      receivers.add(airPlayReceiverAsk(s, credentials: credentials, volume: volumes[s.id] ?? 1.0));
     }
     final length = media.duration == null ? null : media.duration! - media.offset;
     final Map<String, dynamic> answer;

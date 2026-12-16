@@ -2,17 +2,20 @@
 //! the PIN the TV shows, then handing it an address to play and steering
 //! playback; nothing is mirrored and no video passes through here. AirPlay
 //! 2 speakers (HomePod, AirPort Express 2, speakers and receivers with
-//! AirPlay 2) are sent the sound itself as realtime audio, several at once
-//! in step (audio.rs).
+//! AirPlay 2) are sent the sound itself, several at once in step
+//! (audio.rs): as realtime audio timed by NTP, or as buffered audio timed
+//! by our PTP clock for receivers that ask for it (buffered.rs, ptp.rs).
 
 pub mod alac;
 pub mod audio;
 pub mod bplist;
+pub mod buffered;
 pub mod conn;
 pub mod crypto;
 pub mod decode;
 pub mod pairing;
 pub mod player;
+pub mod ptp;
 pub mod rtp;
 pub mod speaker;
 pub mod srp;

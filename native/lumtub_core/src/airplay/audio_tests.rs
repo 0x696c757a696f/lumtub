@@ -1,13 +1,15 @@
 //! Speakers played against receivers faked in this process: transient
 //! pairing, the encrypted RTSP exchange, the audio and sync packets, resend
 //! requests, NTP timing, volume, pause, seek and teardown, and two
-//! receivers kept in step.
+//! receivers kept in step; buffered streams over TCP with PTP timing, rate
+//! anchors and buffered flushes, a group of both kinds starting together,
+//! and the fall back to realtime audio when the PTP ports are taken.
 
 use super::*;
 use crate::airplay::bplist::{self, Value, dict};
 use crate::airplay::conn::{message_end, parse_head};
 use crate::airplay::crypto::{Framing, hkdf, read_tlv, tag, tlv};
-use crate::airplay::srp;
+use crate::airplay::{ptp, srp};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc::sync_channel;
@@ -26,6 +28,8 @@ struct Log {
     /// Method, URI, headers and body of each request.
     requests: Vec<Request>,
     audio: Vec<(rtp::Header, Vec<i16>)>,
+    /// Packets of a buffered stream, as they came over TCP.
+    buffered: Vec<(buffered::Header, Vec<i16>)>,
     syncs: Vec<Vec<u8>>,
     resent: Vec<(rtp::Header, Vec<i16>)>,
     timing: Option<Vec<u8>>,
@@ -47,6 +51,22 @@ impl Log {
                     .find(|(k, _)| k.eq_ignore_ascii_case(name))
                     .map(|(_, v)| v.clone())
             })
+            .collect()
+    }
+
+    fn plists(&self, method: &str) -> Vec<Value> {
+        self.requests
+            .iter()
+            .filter(|r| r.0 == method)
+            .map(|r| bplist::read(&r.3).expect("a plist"))
+            .collect()
+    }
+
+    fn anchors(&self) -> Vec<buffered::Anchor> {
+        self.requests
+            .iter()
+            .filter(|r| r.0 == "SETRATEANCHORTIME")
+            .map(|r| buffered::read_anchor(&r.3).expect("an anchor"))
             .collect()
     }
 
@@ -122,13 +142,39 @@ fn fake(refuse: bool) -> Fake {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
     let data = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let tcp = TcpListener::bind("127.0.0.1:0").unwrap();
     let control = Arc::new(UdpSocket::bind("127.0.0.1:0").unwrap());
-    let (data_port, control_port) = (
+    let (data_port, tcp_port, control_port) = (
         data.local_addr().unwrap().port(),
+        tcp.local_addr().unwrap().port(),
         control.local_addr().unwrap().port(),
     );
     let log = Arc::new(Mutex::new(Log::default()));
     let key: Arc<Mutex<Option<rtp::StreamKey>>> = Arc::new(Mutex::new(None));
+    {
+        let (log, key) = (log.clone(), key.clone());
+        std::thread::spawn(move || {
+            let Ok((mut stream, _)) = tcp.accept() else {
+                return;
+            };
+            let mut held = Vec::new();
+            let mut chunk = [0u8; 8192];
+            while let Ok(n) = stream.read(&mut chunk) {
+                if n == 0 {
+                    return;
+                }
+                held.extend_from_slice(&chunk[..n]);
+                while let Some(end) = buffered::packet_end(&held).expect("a sane length") {
+                    let packet: Vec<u8> = held.drain(..end).collect();
+                    let k = key.lock().unwrap();
+                    let (header, frame) = buffered::open(k.as_ref().unwrap(), &packet)
+                        .expect("a buffered packet that opens");
+                    let samples = alac::decode_verbatim(&frame).expect("a verbatim frame");
+                    log.lock().unwrap().buffered.push((header, samples));
+                }
+            }
+        });
+    }
     {
         let (log, key) = (log.clone(), key.clone());
         std::thread::spawn(move || {
@@ -222,13 +268,30 @@ fn fake(refuse: bool) -> Fake {
                             .get("controlPort")
                             .and_then(Value::number)
                             .map(|p| p as u16);
+                        let kind = streams[0].get("type").and_then(Value::number);
+                        let port = if kind == Some(103.0) {
+                            tcp_port
+                        } else {
+                            data_port
+                        };
                         dict(vec![(
                             "streams",
                             Value::Array(vec![dict(vec![
-                                ("type", Value::Int(96)),
-                                ("dataPort", Value::Int(i64::from(data_port))),
+                                ("type", Value::Int(kind.unwrap_or(0.0) as i64)),
+                                ("dataPort", Value::Int(i64::from(port))),
                                 ("controlPort", Value::Int(i64::from(control_port))),
                             ])]),
+                        )])
+                    } else if asked.get("timingProtocol") == Some(&Value::String("PTP".into())) {
+                        dict(vec![(
+                            "timingPeerInfo",
+                            dict(vec![
+                                (
+                                    "Addresses",
+                                    Value::Array(vec![Value::String("127.0.0.1".into())]),
+                                ),
+                                ("ID", Value::String("127.0.0.1".into())),
+                            ]),
                         )])
                     } else {
                         // Ask the sender's clock, as a receiver does.
@@ -329,6 +392,7 @@ fn ask(fakes: &[&Fake]) -> StartAsk {
                 address: f.address.to_string(),
                 credentials: None,
                 volume: 1.0,
+                features: None,
             })
             .collect(),
         url: String::new(),
@@ -568,6 +632,7 @@ fn asks_are_checked() {
         address: "nowhere".into(),
         credentials: None,
         volume: 1.0,
+        features: None,
     });
     assert!(
         start_with(none, feed(0, 1))
@@ -637,4 +702,323 @@ fn plays_aac_from_an_address() {
     one.until("a teardown", |l| {
         l.methods().contains(&"TEARDOWN".to_string())
     });
+}
+
+/// Feature bits of a HomePod: realtime and buffered audio, PTP, and
+/// AirPlay 2 pairing.
+const HOMEPOD: i64 = 1 << 9 | 1 << 38 | 1 << 40 | 1 << 41 | 1 << 46 | 1 << 48;
+
+/// A PTP receiver on loopback that keeps what the master sends it.
+struct PtpPeer {
+    ports: ptp::Ports,
+    got: Arc<Mutex<Vec<ptp::Message>>>,
+}
+
+impl PtpPeer {
+    fn new() -> PtpPeer {
+        let got = Arc::new(Mutex::new(Vec::new()));
+        let mut ports = [0u16; 2];
+        for (i, port) in ports.iter_mut().enumerate() {
+            let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+            *port = socket.local_addr().unwrap().port();
+            let got = got.clone();
+            std::thread::spawn(move || {
+                let mut packet = [0u8; 256];
+                while let Ok(n) = socket.recv(&mut packet) {
+                    let m = ptp::read(&packet[..n]).expect("a PTP message");
+                    assert_eq!(i == 0, m.kind == ptp::Kind::Sync, "on its port");
+                    got.lock().unwrap().push(m);
+                }
+            });
+        }
+        PtpPeer {
+            ports: ptp::Ports {
+                local_event: 0,
+                local_general: 0,
+                peer_event: ports[0],
+                peer_general: ports[1],
+            },
+            got,
+        }
+    }
+
+    fn kinds(&self) -> Vec<ptp::Kind> {
+        self.got.lock().unwrap().iter().map(|m| m.kind).collect()
+    }
+}
+
+fn ask_with(fakes: &[&Fake], features: &[Option<i64>]) -> StartAsk {
+    let mut a = ask(fakes);
+    for (r, f) in a.receivers.iter_mut().zip(features) {
+        r.features = *f;
+    }
+    a
+}
+
+fn nanos_now() -> u64 {
+    ptp::time_at(Instant::now()).as_nanos() as u64
+}
+
+#[test]
+fn a_buffered_speaker_plays_over_tcp_with_ptp() {
+    let _serial = serial();
+    let one = fake(false);
+    let peer = PtpPeer::new();
+    let asked_at = nanos_now();
+    let answer = start_on(
+        ask_with(&[&one], &[Some(HOMEPOD)]),
+        feed(0, 2000),
+        peer.ports,
+    )
+    .unwrap();
+    assert_eq!(answer["ptpError"], Json::Null);
+    let session = session_of(&answer);
+    one.until("40 buffered packets and an anchor", |l| {
+        l.buffered.len() >= 40 && !l.anchors().is_empty()
+    });
+    let clock = ptp::clock_identity();
+
+    let log = one.log();
+    assert_eq!(
+        log.methods()[..8],
+        [
+            "POST",
+            "POST",
+            "POST",
+            "SETUP",
+            "SETPEERS",
+            "SETUP",
+            "RECORD",
+            "SET_PARAMETER"
+        ]
+    );
+    // PTP timing with us as the timing peer, and no NTP port.
+    let setups = log.plists("SETUP");
+    assert_eq!(
+        setups[0].get("timingProtocol"),
+        Some(&Value::String("PTP".into()))
+    );
+    assert_eq!(setups[0].get("timingPort"), None);
+    let info = setups[0].get("timingPeerInfo").unwrap();
+    assert_eq!(info.get("ClockID"), Some(&Value::Int(clock as i64)));
+    assert_eq!(
+        info.get("Addresses"),
+        Some(&Value::Array(vec![Value::String("127.0.0.1".into())]))
+    );
+    // The group's buffered receivers and us, as plain addresses.
+    assert_eq!(
+        log.plists("SETPEERS")[0],
+        Value::Array(vec![
+            Value::String("127.0.0.1".into()),
+            Value::String("127.0.0.1".into())
+        ])
+    );
+    assert_eq!(
+        log.header("SETPEERS", "Content-Type"),
+        ["/peer-list-changed"]
+    );
+    let Some(Value::Array(streams)) = setups[1].get("streams") else {
+        panic!("no streams");
+    };
+    for (k, v) in [
+        ("type", 103),
+        ("ct", 2),
+        ("audioFormat", 0x40000),
+        ("spf", 352),
+    ] {
+        assert_eq!(streams[0].get(k), Some(&Value::Int(v)), "{k}");
+    }
+
+    // The audio: sequence numbers one apart, 352 frames apart, the ALAC
+    // format code, and exactly the source's samples.
+    let (first, _) = log.buffered[0];
+    for (i, (header, samples)) in log.buffered.iter().take(40).enumerate() {
+        assert_eq!(header.seq, (first.seq + i as u32) & buffered::SEQ_MASK);
+        assert_eq!(
+            header.timestamp,
+            first.timestamp.wrapping_add(i as u32 * 352)
+        );
+        assert_eq!(header.format, buffered::FORMAT_ALAC_44100_16_2);
+        assert_eq!(*samples, packet_at(i as u64 * FRAMES));
+    }
+    // The anchor: the first packet plays two seconds after it was sent,
+    // on our clock.
+    let anchor = log.anchors()[0];
+    assert!(anchor.playing);
+    assert_eq!(anchor.clock, clock);
+    let (at, rtp) = anchor.time.unwrap();
+    assert_eq!(rtp, first.timestamp);
+    let ahead = at as i64 - asked_at as i64;
+    assert!((2_000_000_000..3_000_000_000).contains(&ahead), "{ahead}");
+    drop(log);
+    let status = status(session);
+    assert_eq!(status["receivers"][0]["stream"], "buffered");
+    assert_eq!(status["receivers"][0]["timing"], "PTP");
+
+    // The master keeps the receiver in time.
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !(peer.kinds().contains(&ptp::Kind::Announce)
+        && peer.kinds().contains(&ptp::Kind::FollowUp))
+    {
+        assert!(Instant::now() < deadline, "{:?}", peer.kinds());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(
+        peer.got
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|m| m.source.clock == clock)
+    );
+
+    // Pausing: rate 0, then everything sent is flushed.
+    assert!(steer(session, Control::Pause));
+    one.until("a buffered flush", |l| {
+        l.methods().contains(&"FLUSHBUFFERED".to_string())
+    });
+    std::thread::sleep(Duration::from_millis(200));
+    {
+        let log = one.log();
+        let anchors = log.anchors();
+        assert!(!anchors[1].playing);
+        assert_eq!(anchors[1].time, None);
+        let (seq, ts) = buffered::read_flush(
+            &log.requests
+                .iter()
+                .find(|r| r.0 == "FLUSHBUFFERED")
+                .unwrap()
+                .3,
+        )
+        .unwrap();
+        let (last, _) = *log.buffered.last().unwrap();
+        assert_eq!((seq, ts), (last.seq, last.timestamp));
+    }
+    let before = one.log().buffered.len();
+    // Resuming anchors anew at the next packet, which plays the source
+    // from where it was not heard yet.
+    assert!(steer(session, Control::Resume));
+    one.until("audio after resuming", |l| {
+        l.buffered.len() >= before + 5 && l.anchors().len() >= 3
+    });
+    {
+        let log = one.log();
+        let (header, samples) = &log.buffered[before];
+        assert_eq!(
+            header.seq,
+            (log.buffered[before - 1].0.seq + 1) & buffered::SEQ_MASK
+        );
+        let anchor = log.anchors()[2];
+        assert!(anchor.playing);
+        assert_eq!(anchor.time.unwrap().1, header.timestamp);
+        assert_eq!(*samples, packet_at(0));
+    }
+
+    // Seeking flushes again; stopping tears down.
+    assert!(steer(session, Control::Seek(feed(441_000, 100), 441_000)));
+    one.until("a second buffered flush", |l| {
+        l.methods().iter().filter(|m| *m == "FLUSHBUFFERED").count() == 2
+    });
+    one.until("the new place", |l| {
+        l.buffered.iter().any(|(_, s)| *s == packet_at(441_000))
+    });
+    stop(session);
+    one.until("a teardown", |l| {
+        l.methods().contains(&"TEARDOWN".to_string())
+    });
+}
+
+/// A realtime and a buffered speaker in one group: the same packets, and
+/// the first sync packet and the rate anchor name the same instant for the
+/// same RTP time.
+#[test]
+fn a_mixed_group_starts_together() {
+    let _serial = serial();
+    let (realtime, buffered_one) = (fake(false), fake(false));
+    let peer = PtpPeer::new();
+    let answer = start_on(
+        ask_with(&[&realtime, &buffered_one], &[None, Some(HOMEPOD)]),
+        feed(0, 2000),
+        peer.ports,
+    )
+    .unwrap();
+    let session = session_of(&answer);
+    realtime.until("audio and a sync", |l| {
+        l.audio.len() >= 20 && !l.syncs.is_empty()
+    });
+    buffered_one.until("audio and an anchor", |l| {
+        l.buffered.len() >= 20 && !l.anchors().is_empty()
+    });
+    let receivers = status(session)["receivers"].clone();
+    assert_eq!(receivers[0]["stream"], "realtime");
+    assert_eq!(receivers[0]["timing"], "NTP");
+    assert_eq!(receivers[1]["stream"], "buffered");
+    assert_eq!(
+        realtime.log().plists("SETUP")[0].get("timingProtocol"),
+        Some(&Value::String("NTP".into()))
+    );
+    // Only the buffered speaker is a PTP peer.
+    assert_eq!(
+        buffered_one.log().plists("SETPEERS")[0],
+        Value::Array(vec![
+            Value::String("127.0.0.1".into()),
+            Value::String("127.0.0.1".into())
+        ])
+    );
+
+    let (r, b) = (realtime.log(), buffered_one.log());
+    for ((x, xs), (y, ys)) in r.audio.iter().zip(&b.buffered).take(20) {
+        assert_eq!(x.timestamp, y.timestamp);
+        assert_eq!(xs, ys);
+    }
+    let sync = &r.syncs[0];
+    let playing = u32::from_be_bytes(sync[4..8].try_into().unwrap());
+    let ntp = u64::from_be_bytes(sync[8..16].try_into().unwrap());
+    let (at, rtp) = b.anchors()[0].time.unwrap();
+    // When RTP time `rtp` plays by the sync packet, in nanoseconds since
+    // 1970, and by the anchor.
+    let ntp_nanos =
+        ((ntp >> 32) - 0x83aa_7e80) * 1_000_000_000 + (((ntp & 0xffff_ffff) * 1_000_000_000) >> 32);
+    let by_sync =
+        ntp_nanos as i64 + (i64::from(rtp.wrapping_sub(playing)) * 1_000_000_000) / 44_100;
+    assert!(
+        (by_sync - at as i64).abs() < 2_000_000,
+        "{} ms apart",
+        (by_sync - at as i64) / 1_000_000
+    );
+    drop((r, b));
+    stop(session);
+}
+
+/// When the PTP ports are taken, a speaker that wants buffered audio gets
+/// realtime audio with NTP timing, and the answer says why.
+#[test]
+fn a_taken_ptp_port_falls_back_to_realtime() {
+    let _serial = serial();
+    let one = fake(false);
+    let taken = UdpSocket::bind("0.0.0.0:0").unwrap();
+    let mut ports = PtpPeer::new().ports;
+    ports.local_event = taken.local_addr().unwrap().port();
+    let answer = start_on(ask_with(&[&one], &[Some(HOMEPOD)]), feed(0, 500), ports).unwrap();
+    assert!(
+        answer["ptpError"]
+            .as_str()
+            .unwrap()
+            .contains("buffered speakers get realtime audio")
+    );
+    let session = session_of(&answer);
+    one.until("realtime audio", |l| l.audio.len() >= 5);
+    let log = one.log();
+    assert_eq!(
+        log.plists("SETUP")[0].get("timingProtocol"),
+        Some(&Value::String("NTP".into()))
+    );
+    assert!(!log.methods().contains(&"SETPEERS".to_string()));
+    let Some(Value::Array(streams)) = log.plists("SETUP")[1].get("streams").cloned() else {
+        panic!("no streams");
+    };
+    assert_eq!(streams[0].get("type"), Some(&Value::Int(96)));
+    assert!(log.buffered.is_empty());
+    drop(log);
+    assert_eq!(status(session)["receivers"][0]["stream"], "realtime");
+    stop(session);
 }

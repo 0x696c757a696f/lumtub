@@ -31,6 +31,26 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::youtube::message;
 
+/// The core's functions `python_runner.py` and the plugin look up in the
+/// executable by name. Nothing in Rust calls them, so without this the
+/// linker would strip them from the app.
+struct CalledFromPython {
+    _emit: unsafe extern "C" fn(i64, i32, *const u8, usize),
+    _exit: extern "C" fn(i64, i32),
+    _run: unsafe extern "C" fn(*const u8, usize) -> *mut std::ffi::c_char,
+    _solve: unsafe extern "C" fn(*const u8, usize) -> *mut std::ffi::c_char,
+    _free: unsafe extern "C" fn(*mut std::ffi::c_char),
+}
+
+#[used]
+static CALLED_FROM_PYTHON: CalledFromPython = CalledFromPython {
+    _emit: lumtub_core::python::lumtub_py_emit,
+    _exit: lumtub_core::python::lumtub_py_exit,
+    _run: lumtub_core::js::lumtub_js_run,
+    _solve: lumtub_core::js::lumtub_js_solve,
+    _free: lumtub_core::taste::lumtub_string_free,
+};
+
 /// The plugin, written where the runner loads it from (`LUMTUB_JSC`).
 const PLUGIN: &str = include_str!("../../../../python/lumtub_jsc.py");
 /// How long the first run of the yt-dlp inside the app may take: Python

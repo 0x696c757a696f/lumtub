@@ -2159,3 +2159,17 @@ jobs:
             cat "$footer" >> "$RUNNER_TEMP/notes.md"
             gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Lumtub $version" --notes-file "$RUNNER_TEMP/notes.md"
           fi
+
+  packages:
+    name: Start Packages
+    needs: release
+    # Runs started with this workflow's token trigger no workflow_run, so the
+    # release starts Packages itself: Flatpak bundles, then WinGet and the AUR.
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh workflow run packages.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"

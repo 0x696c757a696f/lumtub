@@ -12,12 +12,13 @@ use std::time::Duration;
 use lumtub_core::cast_lan::mdns_records;
 
 use crate::cast::{Emit, Found, Protocol};
-use crate::cast_chromecast::Chromecast;
+use crate::cast_chromecast::{self, Chromecast};
 use crate::cast_net;
 use crate::translate_lang::is_local_host;
 
 const GOOGLE_CAST_SERVICE: &str = "_googlecast._tcp.local";
 pub(crate) const AIRPLAY_SERVICE: &str = "_airplay._tcp.local";
+pub(crate) const RAOP_SERVICE: &str = "_raop._tcp.local";
 /// The most names each kind of record is kept for: a LAN has a few
 /// devices, and a flood of answers is not held.
 const MAX_NAMES: usize = 256;
@@ -183,6 +184,7 @@ pub(crate) fn discover(timeout: Duration, closed: &Arc<AtomicBool>, emit: &Emit)
             name: found.name,
             protocol: Protocol::Chromecast,
             apple: false,
+            audio_only: cast_chromecast::audio_only(&found.txt),
             host: found.host.to_string(),
             port: found.port,
             device: Arc::new(Chromecast::new(found.host, found.port)),

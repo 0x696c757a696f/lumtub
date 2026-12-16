@@ -17,6 +17,7 @@ mod cast_dlna;
 mod cast_mdns;
 mod cast_media;
 mod cast_net;
+mod cast_speakers;
 mod cast_subtitles;
 mod channel;
 mod channel_order;
@@ -141,7 +142,9 @@ pub use crate::ai_filter::AiFilter;
 pub use crate::audio_output::AudioOutput;
 pub use crate::bench::Bench;
 pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
-pub use crate::cast::{Cast, CastDevice, CastFound, CastSession};
+pub use crate::cast::{
+    Cast, CastDevice, CastFound, CastSession, CastSpeaker, CastStarted, CastVolumes,
+};
 pub use crate::channel::{ChannelPage, ChannelSummary};
 pub use crate::chat::{Chat, ChatLine, ChatUpdate};
 pub use crate::church::Church;

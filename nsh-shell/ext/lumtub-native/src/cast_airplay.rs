@@ -1,10 +1,14 @@
 //! AirPlay casting (lib/cast/airplay.dart): Apple TVs and TVs with AirPlay
 //! found by mDNS, paired with the PIN they show, and handed an address to
 //! play, by `lumtub_core::airplay` (SRP and ed25519 pairing, the encrypted
-//! control connection). The keys kept from pairing are in
+//! control connection). AirPlay 2 speakers without a picture (HomePod,
+//! AirPort Express 2, speakers and receivers with AirPlay 2) are found too,
+//! also as `_raop._tcp`, and marked audio only; the sound is sent to them
+//! by `cast_speakers`. The keys kept from pairing are in
 //! `airplay-pairings.bin` in the data folder, sealed as the Flutter app
 //! seals them.
 
+use std::collections::{HashMap, HashSet};
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -14,7 +18,7 @@ use lumtub_core::airplay;
 use serde_json::{Map, Value, json};
 
 use crate::cast::{Device, Emit, Found, Media, Protocol, State, Status};
-use crate::cast_mdns::{self, AIRPLAY_SERVICE, Service};
+use crate::cast_mdns::{self, AIRPLAY_SERVICE, RAOP_SERVICE, Service};
 use crate::translate_store::{data_file, read_sealed, write_sealed};
 
 /// What loading says when the device wants its PIN first.
@@ -24,7 +28,7 @@ pub(crate) const PIN_NEEDED: &str = "PIN needed";
 static PAIRINGS: Mutex<Option<Map<String, Value>>> = Mutex::new(None);
 
 /// The credentials kept for device [id].
-fn credentials(id: &str) -> Option<String> {
+pub(crate) fn credentials(id: &str) -> Option<String> {
     let mut all = PAIRINGS.lock().expect("lock poisoned by a panic");
     let all = all.get_or_insert_with(|| {
         data_file("airplay-pairings.bin")
@@ -35,7 +39,7 @@ fn credentials(id: &str) -> Option<String> {
 }
 
 /// Keeps [credentials] for device [id], or forgets its pairing.
-fn keep(id: &str, credentials: Option<&str>) -> Result<(), String> {
+pub(crate) fn keep(id: &str, credentials: Option<&str>) -> Result<(), String> {
     let mut all = PAIRINGS.lock().expect("lock poisoned by a panic");
     let all = all.get_or_insert_with(Map::new);
     match credentials {
@@ -71,6 +75,31 @@ fn features(text: Option<&String>) -> u64 {
     part(parts.next().unwrap_or_default()) | parts.next().map_or(0, |high| part(high) << 32)
 }
 
+/// Whether feature bits [features] say lumtub_core can send the sound to
+/// the receiver itself: audio (bit 9) or buffered audio (40), with AirPlay
+/// 2 pairing and encryption (unified media control 38, HomeKit pairing 46,
+/// CoreUtils pairing 48).
+fn streams_audio(features: u64) -> bool {
+    features & (1 << 9 | 1 << 40) != 0 && features & (1 << 38 | 1 << 46 | 1 << 48) != 0
+}
+
+/// The status flags of a receiver's TXT record, `0x`-prefixed hex.
+fn status_flags(service: &Service) -> u64 {
+    let flags = service
+        .txt
+        .get("sf")
+        .or(service.txt.get("flags"))
+        .map_or("0", String::as_str);
+    u64::from_str_radix(
+        flags
+            .strip_prefix("0x")
+            .or(flags.strip_prefix("0X"))
+            .unwrap_or(flags),
+        16,
+    )
+    .unwrap_or(0)
+}
+
 /// Whether [model] is a Mac (`Mac14,2`), which plays no video.
 fn is_mac(model: &str) -> bool {
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
@@ -99,11 +128,33 @@ pub(crate) struct AirPlay {
     v2: bool,
     /// The device asks for the PIN it shows.
     needs_pin: bool,
+    /// lumtub_core can send the sound to it, alone or with others.
+    streams_audio: bool,
     session: Mutex<Option<u64>>,
     ready: AtomicBool,
 }
 
 impl AirPlay {
+    /// Whether lumtub_core can send the sound to the device.
+    pub(crate) fn streams_audio(&self) -> bool {
+        self.streams_audio
+    }
+
+    /// The device's id, which names its pairing.
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// Whether the device asks for a PIN to pair with.
+    pub(crate) fn needs_pin(&self) -> bool {
+        self.needs_pin
+    }
+
+    /// Where the device listens.
+    pub(crate) fn address(&self) -> SocketAddr {
+        self.address
+    }
+
     /// Whether the device asks for a PIN that has not been paired with yet.
     pub(crate) fn needs_pairing(&self) -> bool {
         self.needs_pin && credentials(&self.id).is_none()
@@ -228,50 +279,116 @@ impl Device for AirPlay {
     }
 }
 
-/// A receiver found by mDNS, or none for one that plays no video.
-fn found(service: &Service) -> Option<Found> {
-    let txt = |key: &str| service.txt.get(key);
-    let features = features(txt("features").or(txt("ft")));
-    if features & 1 == 0 || is_mac(txt("model").map_or("", String::as_str)) {
-        return None;
-    }
-    let flags = txt("sf").or(txt("flags")).map_or("0", String::as_str);
-    let flags = u64::from_str_radix(
-        flags
-            .strip_prefix("0x")
-            .or(flags.strip_prefix("0X"))
-            .unwrap_or(flags),
-        16,
-    )
-    .unwrap_or(0);
-    let id = format!("airplay:{}", txt("deviceid").unwrap_or(&service.id));
+fn receiver(service: &Service, id: String, name: String, features: u64, audio_only: bool) -> Found {
     let address = SocketAddr::new(service.host, service.port);
-    Some(Found {
+    Found {
         id: id.clone(),
-        name: service.name.clone(),
+        name,
         protocol: Protocol::AirPlay,
         apple: false,
+        audio_only,
         host: service.host.to_string(),
         port: service.port,
         device: Arc::new(AirPlay {
             id,
             address,
             v2: features & (1 << 38 | 1 << 48) != 0,
-            needs_pin: flags & (0x8 | 0x200) != 0,
+            needs_pin: status_flags(service) & (0x8 | 0x200) != 0,
+            streams_audio: streams_audio(features),
             session: Mutex::new(None),
             ready: AtomicBool::new(false),
         }),
-    })
+    }
 }
 
-/// Searches the LAN for AirPlay receivers that play video until [closed]
-/// is set, handing each to [emit] once.
+/// A receiver found by mDNS as `_airplay._tcp`: one that plays video, or a
+/// speaker the core can send sound to; none for others.
+pub(crate) fn found(service: &Service) -> Option<Found> {
+    let txt = |key: &str| service.txt.get(key);
+    let features = features(txt("features").or(txt("ft")));
+    // Macs take sound, not addresses to play.
+    let video = features & 1 != 0 && !is_mac(txt("model").map_or("", String::as_str));
+    if !video && !streams_audio(features) {
+        return None;
+    }
+    let id = format!("airplay:{}", txt("deviceid").unwrap_or(&service.id));
+    Some(receiver(
+        service,
+        id,
+        service.name.clone(),
+        features,
+        !video,
+    ))
+}
+
+/// A speaker found as `_raop._tcp` (named `AABBCCDDEEFF@Name`) that the
+/// core can send sound to; none for others, such as first-generation
+/// AirPlay speakers.
+fn found_raop(service: &Service) -> Option<Found> {
+    let (mac, name) = service.name.split_once('@')?;
+    if mac.len() != 12 || !mac.bytes().all(|b| b.is_ascii_hexdigit()) || name.is_empty() {
+        return None;
+    }
+    let txt = |key: &str| service.txt.get(key);
+    let features = features(txt("ft").or(txt("features")));
+    if !streams_audio(features) {
+        return None;
+    }
+    let mac = mac.to_ascii_uppercase();
+    let id = format!(
+        "airplay:{}",
+        (0..12)
+            .step_by(2)
+            .map(|i| &mac[i..i + 2])
+            .collect::<Vec<_>>()
+            .join(":")
+    );
+    Some(receiver(service, id, name.to_owned(), features, true))
+}
+
+/// Searches the LAN for AirPlay receivers that play video and AirPlay 2
+/// speakers until [closed] is set, handing each to [emit] once. A speaker
+/// found only as `_raop._tcp` comes at the end, if no `_airplay._tcp`
+/// answer named it.
 pub(crate) fn discover(timeout: Duration, closed: &Arc<AtomicBool>, emit: &Emit) {
-    cast_mdns::search(AIRPLAY_SERVICE, timeout, closed, |service| {
-        if let Some(device) = found(&service) {
+    let seen = Mutex::new(HashSet::new());
+    let raop = Mutex::new(HashMap::new());
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            cast_mdns::search(AIRPLAY_SERVICE, timeout, closed, |service| {
+                if let Some(device) = found(&service)
+                    && seen
+                        .lock()
+                        .expect("lock poisoned by a panic")
+                        .insert(device.id.clone())
+                {
+                    emit(device);
+                }
+            });
+        });
+        scope.spawn(|| {
+            cast_mdns::search(RAOP_SERVICE, timeout, closed, |service| {
+                if let Some(device) = found_raop(&service) {
+                    raop.lock()
+                        .expect("lock poisoned by a panic")
+                        .insert(device.id.clone(), device);
+                }
+            });
+        });
+    });
+    let seen = seen.into_inner().expect("lock poisoned by a panic");
+    let mut rest: Vec<Found> = raop
+        .into_inner()
+        .expect("lock poisoned by a panic")
+        .into_values()
+        .filter(|device| !seen.contains(&device.id))
+        .collect();
+    rest.sort_by(|a, b| a.id.cmp(&b.id));
+    for device in rest {
+        if !closed.load(Ordering::Relaxed) {
             emit(device);
         }
-    });
+    }
 }
 
 #[cfg(test)]
@@ -331,6 +448,64 @@ mod tests {
         assert!(device.needs_pin && !device.v2);
         let v2 = found(&service(&[("features", "0x1,0x40"), ("flags", "0x4")])).unwrap();
         assert!(airplay(&v2).v2 && !airplay(&v2).needs_pin);
+    }
+
+    #[test]
+    fn speakers_that_take_sound_are_listed_as_audio_only() {
+        // Audio (bit 9) with unified media control (38): a HomePod or an
+        // AirPlay 2 speaker, with no video.
+        let bits = |low: u64, high: u64| format!("{low:#x},{high:#x}");
+        let speaker = found(&service(&[
+            ("features", &bits(1 << 9, 1 << 6)),
+            ("deviceid", "AA:BB"),
+        ]))
+        .unwrap();
+        assert!(speaker.audio_only);
+        assert!(airplay(&speaker).streams_audio());
+        // Buffered audio (40) with HomeKit pairing (46) counts too.
+        assert!(found(&service(&[("features", &bits(0, 1 << 8 | 1 << 14))])).is_some());
+        // Audio alone, or AirPlay 2 pairing alone, is not enough.
+        assert!(found(&service(&[("features", &bits(1 << 9, 0))])).is_none());
+        assert!(found(&service(&[("features", &bits(0, 1 << 6))])).is_none());
+        // A Mac plays no video but takes sound.
+        let mac = found(&service(&[
+            ("features", &bits(1 | 1 << 9, 1 << 6)),
+            ("model", "Mac14,2"),
+        ]))
+        .unwrap();
+        assert!(mac.audio_only);
+        // A TV with both is a TV that can also take sound.
+        let tv = found(&service(&[("features", &bits(1 | 1 << 9, 1 << 6))])).unwrap();
+        assert!(!tv.audio_only && airplay(&tv).streams_audio());
+        // A video receiver without sound streaming is not a speaker.
+        let old = found(&service(&[("features", "0x1")])).unwrap();
+        assert!(!old.audio_only && !airplay(&old).streams_audio());
+    }
+
+    #[test]
+    fn a_raop_speaker_is_named_after_its_address() {
+        let raop = |name: &str, ft: &str| {
+            let mut s = service(&[("ft", ft)]);
+            s.name = name.to_owned();
+            found_raop(&s)
+        };
+        let speaker = raop("a0b1c2d3e4f5@Kitchen", "0x200,0x40").unwrap();
+        assert_eq!(speaker.id, "airplay:A0:B1:C2:D3:E4:F5");
+        assert_eq!(speaker.name, "Kitchen");
+        assert!(speaker.audio_only);
+        // The same speaker named by `_airplay._tcp` gets the same id.
+        let named = found(&service(&[
+            ("features", "0x200,0x40"),
+            ("deviceid", "A0:B1:C2:D3:E4:F5"),
+        ]))
+        .unwrap();
+        assert_eq!(named.id, speaker.id);
+        // First-generation speakers without AirPlay 2, and odd names, are not.
+        assert!(raop("a0b1c2d3e4f5@Kitchen", "0x200").is_none());
+        assert!(raop("Kitchen", "0x200,0x40").is_none());
+        assert!(raop("a0b1c2d3e4@Kitchen", "0x200,0x40").is_none());
+        assert!(raop("zzzzzzzzzzzz@Kitchen", "0x200,0x40").is_none());
+        assert!(raop("a0b1c2d3e4f5@", "0x200,0x40").is_none());
     }
 
     #[test]

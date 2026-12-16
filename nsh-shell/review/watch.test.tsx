@@ -182,6 +182,52 @@ test('the cast dialog searches for devices, then says when there are none, and k
   expect(app.shows('text:Cast quality')).toBe(false);
 });
 
+test('the cast dialog sends only the sound when the Audio only switch is on, and keeps it', async () => {
+  const app = await open('../App.tsx', desktop);
+  await app.waitFor('label:Cast');
+  await app.press('label:Cast');
+  await app.waitFor('text:Send only the sound, without the picture');
+  expect(JSON.parse(app.storage().preferences ?? '{}').castAudioOnly).not.toBe(
+    true,
+  );
+  await app.press('label:Audio only');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().preferences ?? '{}').castAudioOnly === true,
+  );
+  await app.press('label:Audio only');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().preferences ?? '{}').castAudioOnly === false,
+  );
+  await app.press('role:dialog >> label:Close >> nth=0');
+});
+
+test('speakers in the cast dialog are marked audio only and ticked to play together', async () => {
+  const app = await open('../App.tsx', {
+    ...desktop,
+    storage: {pretendCastDevices: '1'},
+  });
+  await app.waitFor('label:Cast');
+  await app.press('label:Cast');
+  await app.waitFor('text:Test Speaker B');
+  // A TV has a format to choose; a speaker group of one device says audio only.
+  expect(app.shows('text:Chromecast')).toBe(true);
+  expect(app.shows('text:Chromecast · Audio only')).toBe(true);
+  expect(app.shows('text:AirPlay · Audio only')).toBe(true);
+  // The AirPlay 2 speakers have a box each, the TV and the Cast speaker none.
+  expect(app.shows('role:checkbox[Test Speaker A]')).toBe(true);
+  expect(app.shows('role:checkbox[Test Speaker B]')).toBe(true);
+  expect(app.shows('role:checkbox[Test TV]')).toBe(false);
+  expect(app.shows('role:checkbox[Test Cast speaker]')).toBe(false);
+  expect(app.shows('text:Play on 2 speakers')).toBe(false);
+  await app.press('role:checkbox[Test Speaker A]');
+  expect(app.shows('text:Play on 1 speakers')).toBe(false);
+  await app.press('role:checkbox[Test Speaker B]');
+  await app.waitFor('text:Play on 2 speakers');
+  await app.press('role:checkbox[Test Speaker A]');
+  await app.waitUntil(() => !app.shows('text:Play on 2 speakers'));
+  await app.press('role:dialog >> label:Close >> nth=0');
+});
+
 test('picture in picture makes the window a small picture and Escape puts it back', async () => {
   const app = await open('../App.tsx', desktop);
   await app.waitFor('label:Picture in picture');

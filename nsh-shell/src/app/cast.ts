@@ -2,11 +2,17 @@
 // does around it (lib/ui/cast_ui.dart `castTo`, `stopCasting`): the Rust
 // side polls the device, and the page takes its state once a second while
 // a video is cast. An AirPlay receiver that wants its PIN is paired first
-// (`_pairAirPlay`).
-import {signal} from 'nsh';
-import {Cast, type CastDevice, type CastSession} from 'lumtub-native';
+// (`_pairAirPlay`); AirPlay 2 speakers ticked together play in step, and a
+// speaker or the Audio only choice sends the sound alone.
+import {signal, Storage} from 'nsh';
+import {
+  Cast,
+  type CastDevice,
+  type CastSession,
+  type CastStarted,
+} from 'lumtub-native';
 import {tr, trMessage} from './l10n';
-import {castFormats, castMaxHeight} from './preferences';
+import {castAudioOnly, castFormats, castMaxHeight} from './preferences';
 import {say} from './say';
 
 /** How often the session is taken, in milliseconds. */
@@ -21,7 +27,16 @@ const NONE: CastSession = {
   state: 'stopped',
   position: 0,
   duration: 0,
+  speakers: false,
 };
+
+/** The tests have no network: with `pretendCastDevices` in the storage the
+ * search lists a few devices of its own (`Cast.search`). */
+export const pretendDevices = signal(false);
+void Storage.getItem('pretendCastDevices').then(
+  kept => pretendDevices.set(kept === '1'),
+  () => undefined,
+);
 
 /** What the device reports of the video being cast. */
 export const castSession = signal<CastSession>(NONE);
@@ -31,6 +46,10 @@ let timer: ReturnType<typeof setInterval> | undefined;
 export interface CastVideo {
   id: string;
   title: string;
+  /** The channel, shown by a speaker as the artist, and the picture's
+   * address, shown as the cover. */
+  channel: string;
+  thumbnail: string;
   live: boolean;
   /** Where the video is now, in seconds. */
   position: number;
@@ -96,39 +115,52 @@ async function pair(device: CastDevice): Promise<boolean> {
   }
 }
 
-/** Pauses the local player, hands [video] to [device] at its position and
- * says what went wrong in a short message. */
+/** Pauses the local player, hands [video] to [devices] at its position and
+ * says what went wrong in a short message. One device is cast to; several
+ * are AirPlay 2 speakers that play together, each paired first when it asks
+ * for a PIN, and each that could not play is told. */
 export async function castTo(
-  device: CastDevice,
+  devices: CastDevice[],
   video: CastVideo,
 ): Promise<void> {
+  const [first] = devices;
+  if (!first) return;
+  const name = devices.map(d => d.name).join(', ');
   const start = () => {
-    say(tr('Casting to {0}…', device.name));
+    say(tr('Casting to {0}…', name));
     return Cast.start(
-      device.id,
+      devices.map(d => d.id),
       video.id,
       video.title,
       video.position,
       video.live,
       castMaxHeight(),
-      castFormats()[device.id] ?? '',
+      devices.length === 1 ? (castFormats()[first.id] ?? '') : '',
       video.source,
       video.subtitle,
       video.second,
       video.language,
+      castAudioOnly(),
+      video.channel,
+      video.thumbnail,
     );
   };
+  let started: CastStarted;
   try {
-    if (!(await start())) {
+    started = await start();
+    // Each receiver that wants its PIN is paired in turn.
+    for (let tries = 0; started.pin && tries <= devices.length; tries++) {
+      const waiting = devices.find(d => d.id === started.pin) ?? first;
       say('');
-      if (!(await pair(device))) return;
-      if (!(await start())) throw new Error('PIN needed');
+      if (!(await pair(waiting))) return;
+      started = await start();
     }
+    if (started.pin) throw new Error('PIN needed');
   } catch (e: unknown) {
     say(tr('Cannot cast: {0}', trMessage(e)));
     return;
   }
-  say('');
+  say(started.failed.map(trMessage).join(' · '));
   video.pause();
   take();
   timer ??= setInterval(take, TAKE_EVERY);

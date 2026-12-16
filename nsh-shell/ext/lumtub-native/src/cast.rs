@@ -1,6 +1,10 @@
-//! Casting to a TV (lib/cast/cast_controller.dart, lib/app/cast_actions.dart,
-//! lib/ui/cast_ui.dart): DLNA renderers, Chromecasts and AirPlay receivers
-//! found on the LAN (`cast_dlna`, `cast_mdns`, `cast_airplay`), the
+//! Casting to a TV or a speaker (lib/cast/cast_controller.dart,
+//! lib/app/cast_actions.dart, lib/ui/cast_ui.dart): DLNA renderers,
+//! Chromecasts and AirPlay receivers found on the LAN (`cast_dlna`,
+//! `cast_mdns`, `cast_airplay`); speakers, which play sound only, are sent
+//! the AAC track alone as `audio/mp4`, as is any device the user wants no
+//! picture on, and AirPlay 2 speakers get the sound from the core itself,
+//! several at once in step (`cast_speakers`). The
 //! subtitles shown in the player cast with the video (`cast_subtitles`),
 //! the one cast session at a time with its status polled from the device,
 //! and the stream the device is handed: the
@@ -25,6 +29,7 @@ use serde_json::{Value, json};
 
 use crate::cast_airplay::{self, AirPlay, PIN_NEEDED};
 use crate::cast_media::{self, Split};
+use crate::cast_speakers::Speakers;
 use crate::cast_subtitles::{self, Subtitles};
 use crate::proxy;
 use crate::relay;
@@ -94,6 +99,12 @@ pub(crate) struct Media {
     pub(crate) restart: Option<Arc<Joined>>,
     /// The subtitles shown when the cast began, timed to this stream.
     pub(crate) subtitles: Option<Subtitles>,
+    /// The stream is the sound alone, shown to the device as a music track.
+    pub(crate) audio_only: bool,
+    /// The artist or channel and the picture address of a sound-only
+    /// stream, for the device's own display.
+    pub(crate) artist: Option<String>,
+    pub(crate) image: Option<String>,
 }
 
 /// A device that plays an address it is handed, whichever protocol it
@@ -114,6 +125,11 @@ pub(crate) trait Device: Send + Sync {
     fn airplay(&self) -> Option<&AirPlay> {
         None
     }
+    /// The device as AirPlay 2 speakers playing together, which have a
+    /// volume each.
+    fn speakers(&self) -> Option<&Speakers> {
+        None
+    }
 }
 
 /// A device found on the LAN.
@@ -124,6 +140,8 @@ pub(crate) struct Found {
     /// The renderer runs on an iPhone, iPad or Mac, where players take a
     /// transport stream only as HLS.
     pub(crate) apple: bool,
+    /// The device plays sound only (a speaker or a speaker group).
+    pub(crate) audio_only: bool,
     /// The device's address and a port it listens on, to find which of
     /// this computer's addresses reaches it.
     pub(crate) host: String,
@@ -144,6 +162,37 @@ pub struct CastDevice {
     pub name: String,
     /// `dlna`, `chromecast` or `airplay`.
     pub protocol: String,
+    /// It plays sound only: a speaker or a speaker group.
+    pub audio_only: bool,
+    /// An AirPlay 2 speaker that can play with others: it is ticked, not
+    /// picked.
+    pub speaker: bool,
+}
+
+/// How a start went: the receiver that wants its PIN first, if any, and
+/// the speakers that could not play.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct CastStarted {
+    /// The id of the AirPlay receiver to pair with (`pair_start`) before
+    /// starting again; empty once the cast began.
+    pub pin: String,
+    /// One message for each speaker of a group that could not play.
+    pub failed: Vec<String>,
+}
+
+/// The volume of every speaker playing together, and of all at once.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct CastVolumes {
+    pub master: f64,
+    pub speakers: Vec<CastSpeaker>,
+}
+
+/// One speaker of a group and its volume, 0 to 1.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct CastSpeaker {
+    pub id: String,
+    pub name: String,
+    pub volume: f64,
 }
 
 /// What a search found since the page last asked.
@@ -211,6 +260,8 @@ pub struct CastSession {
     pub error: Option<String>,
     /// Said once: the TV has not asked for the video.
     pub notice: Option<String>,
+    /// AirPlay 2 speakers play together, each with a volume.
+    pub speakers: bool,
 }
 
 /// Runs [work], which blocks, away from the caller's thread.
@@ -233,7 +284,7 @@ struct Words {
 pub(crate) struct Joined {
     video: String,
     title: String,
-    /// `mp4`, `ts`, `hls` or `mkv`.
+    /// `mp4`, `ts`, `hls`, `mkv`, or `audio` for the sound alone.
     kind: &'static str,
     duration: Option<f64>,
     /// This computer's address on the network the device is on.
@@ -251,9 +302,17 @@ pub(crate) struct Joined {
     chromecast: bool,
     /// The picture and sound addresses now, renewed before they expire.
     split: Mutex<Split>,
+    /// The artist or channel and the picture address of a sound-only
+    /// stream.
+    artist: Option<String>,
+    image: Option<String>,
+    /// AirPlay 2 speakers play the sound itself from the very position, not
+    /// from the segment the stream begins at.
+    speakers: bool,
 }
 
-const MIMES: [(&str, &str); 3] = [
+const MIMES: [(&str, &str); 4] = [
+    ("audio", "audio/mp4"),
     ("hls", "application/vnd.apple.mpegurl"),
     ("ts", "video/mpeg"),
     ("mkv", "video/x-matroska"),
@@ -283,11 +342,13 @@ impl Joined {
             target
         };
         let mut ask = json!({
-            "video": target(&split.video, split.video_size),
             "audio": target(&split.audio, split.audio_size),
             "startMs": (at.max(0.0) * 1000.0) as u64,
             "kind": self.kind,
         });
+        if !split.is_sound() {
+            ask["video"] = target(&split.video, split.video_size);
+        }
         if let Some(duration) = self.duration {
             ask["durationMs"] = json!((duration * 1000.0) as u64);
         }
@@ -303,19 +364,27 @@ impl Joined {
         let ask: Ask = serde_json::from_value(ask).map_err(|e| e.to_string())?;
         match server()?.0.register(ask) {
             Ok((path, begins)) => {
-                log::info!(
-                    "Casting {}p{} {} joined by lumtub_core from {} s as {}{}",
-                    split.height,
-                    split.fps,
-                    split.codec,
-                    begins as u64,
-                    self.kind,
-                    if inside {
-                        format!(" with {} subtitle lines inside", self.words.cues.len())
-                    } else {
-                        String::new()
-                    }
-                );
+                if split.is_sound() {
+                    log::info!(
+                        "Casting the sound alone (format {}) joined by lumtub_core from {} s",
+                        split.audio_format,
+                        begins as u64
+                    );
+                } else {
+                    log::info!(
+                        "Casting {}p{} {} joined by lumtub_core from {} s as {}{}",
+                        split.height,
+                        split.fps,
+                        split.codec,
+                        begins as u64,
+                        self.kind,
+                        if inside {
+                            format!(" with {} subtitle lines inside", self.words.cues.len())
+                        } else {
+                            String::new()
+                        }
+                    );
+                }
                 // The device counts time from where this stream begins.
                 let subtitles = (!self.words.cues.is_empty() && !(inside && !self.chromecast))
                     .then(|| {
@@ -338,11 +407,21 @@ impl Joined {
                         .find(|(kind, _)| *kind == self.kind)
                         .map_or("video/mp4", |(_, mime)| mime)
                         .to_owned(),
-                    start: 0.0,
+                    // Speakers are sent decoded sound, which the core starts at
+                    // the very position; other devices start where the stream
+                    // does.
+                    start: if self.speakers && at > begins {
+                        at - begins
+                    } else {
+                        0.0
+                    },
                     offset: begins,
                     duration: self.duration,
                     restart: None,
                     subtitles,
+                    audio_only: split.is_sound(),
+                    artist: self.artist.clone(),
+                    image: self.image.clone(),
                 })
             }
             // An address YouTube refuses at once is asked for anew, once.
@@ -372,14 +451,18 @@ impl Joined {
         };
         let current = self.current();
         let Some(next) = current.renewed_from(&fresh) else {
-            log::warn!("Cast: the new extraction lacks the formats of the two streams");
+            log::warn!("Cast: the new extraction lacks the formats of the streams");
             return;
         };
         let Some(server) = SERVER.get() else {
             return;
         };
-        let taken =
-            server.renew(&current.video, &next.video) + server.renew(&current.audio, &next.audio);
+        let picture = if current.is_sound() {
+            0
+        } else {
+            server.renew(&current.video, &next.video)
+        };
+        let taken = picture + server.renew(&current.audio, &next.audio);
         log::info!("Cast: renewed the stream addresses ({taken} streams)");
         *self.split.lock().expect("lock poisoned by a panic") = next;
     }
@@ -411,6 +494,11 @@ fn server() -> Result<(&'static Server, u16), String> {
         Ok(port) if port != 0 => Ok((server, port)),
         _ => Err("the cast server could not listen".to_owned()),
     }
+}
+
+/// Whether [found] is an AirPlay 2 speaker that plays with others.
+fn is_speaker(found: &Found) -> bool {
+    found.audio_only && found.device.airplay().is_some_and(AirPlay::streams_audio)
 }
 
 /// The device [id] a search found, which is an AirPlay receiver.
@@ -469,20 +557,42 @@ fn no_stream() -> String {
     )
 }
 
-/// What to cast of video [id] to [found] from [start] seconds: the picture
-/// and sound streams joined by the core's cast server when YouTube has a
-/// better picture apart than together (up to [max_height]), else one
-/// progressive mp4 with sound, from the yt-dlp extraction or from a Piped
-/// or Invidious server, with the subtitle [words].
-async fn media_for(
-    found: Arc<Found>,
+/// What is cast of a video.
+struct Want {
     id: String,
     title: String,
     start: f64,
     max_height: u32,
     format: String,
+    /// The subtitle lines cast with the video.
     words: Words,
-) -> Result<Media, String> {
+    /// The sound alone, for a speaker or a device the user wants no picture
+    /// on, with the artist and cover picture the device shows.
+    sound: Option<Look>,
+}
+
+/// How a device shows the sound it is cast.
+struct Look {
+    artist: Option<String>,
+    image: Option<String>,
+}
+
+/// What to cast of video [want] to [found]: the picture and sound streams
+/// joined by the core's cast server when YouTube has a better picture apart
+/// than together (up to its maximum height), else one progressive mp4 with
+/// sound, from the yt-dlp extraction or from a Piped or Invidious server,
+/// with the subtitle words. For sound alone, the best AAC stream as
+/// `audio/mp4` from the cast server.
+async fn media_for(found: Arc<Found>, want: Want) -> Result<Media, String> {
+    let Want {
+        id,
+        title,
+        start,
+        max_height,
+        format,
+        words,
+        sound,
+    } = want;
     let settings = stream::settings(0, 0, 0);
     let route = proxy::route().await;
     let info = match ytdlp::info(&id, &settings, route.ytdlp.as_deref()).await {
@@ -492,6 +602,50 @@ async fn media_for(
             None
         }
     };
+    if let Some(look) = sound {
+        let split = info
+            .as_ref()
+            .and_then(cast_media::sound)
+            .ok_or_else(no_stream)?;
+        let agent = info
+            .as_ref()
+            .and_then(|i| i.pointer("/http_headers/User-Agent"))
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let duration = info
+            .as_ref()
+            .and_then(|i| i.get("duration"))
+            .and_then(Value::as_f64);
+        return blocking(move || {
+            let (_, port) = server()?;
+            let joined = Arc::new(Joined {
+                kind: "audio",
+                video: id,
+                title,
+                duration,
+                here: address_facing(&found)?,
+                port,
+                user_agent: agent,
+                proxy: route.mpv,
+                ytdlp_proxy: route.ytdlp,
+                words: Words {
+                    cues: Vec::new(),
+                    language: None,
+                },
+                chromecast: false,
+                split: Mutex::new(split),
+                artist: look.artist,
+                image: look.image,
+                speakers: found.device.speakers().is_some(),
+            });
+            let media = joined.media(start)?;
+            Ok(Media {
+                restart: Some(joined),
+                ..media
+            })
+        })
+        .await;
+    }
     let mut source = info
         .as_ref()
         .and_then(|info| cast_media::source(info, &settings.disabled));
@@ -528,6 +682,9 @@ async fn media_for(
                 words,
                 chromecast: found.protocol == Protocol::Chromecast,
                 split: Mutex::new(split),
+                artist: None,
+                image: None,
+                speakers: false,
             });
             let media = joined.media(start)?;
             Ok::<_, String>(Media {
@@ -571,6 +728,9 @@ async fn media_for(
         duration: None,
         restart: None,
         subtitles,
+        audio_only: false,
+        artist: None,
+        image: None,
     })
 }
 
@@ -726,15 +886,57 @@ fn watch(serial: u64, joined: &Joined, video: &str) {
     }
 }
 
-/// Casting to a TV.
+/// The devices the app tests list without a network (the page asks for
+/// them when its storage holds `pretendCastDevices`): a Chromecast TV, a
+/// Cast speaker and two AirPlay 2 speakers, at addresses nothing answers
+/// on.
+fn pretended() -> Vec<Found> {
+    let chromecast = |id: &str, name: &str, audio_only: bool, last: u8| {
+        let host = std::net::IpAddr::from([192, 0, 2, last]);
+        Found {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            protocol: Protocol::Chromecast,
+            apple: false,
+            audio_only,
+            host: host.to_string(),
+            port: 8009,
+            device: Arc::new(crate::cast_chromecast::Chromecast::new(host, 8009)),
+        }
+    };
+    let airplay = |name: &str, mac: &str, last: u8| {
+        crate::cast_airplay::found(&crate::cast_mdns::Service {
+            id: format!("{name}._airplay._tcp.local"),
+            name: name.to_owned(),
+            host: std::net::IpAddr::from([192, 0, 2, last]),
+            port: 7000,
+            txt: [("features", "0x200,0x40"), ("deviceid", mac)]
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+        })
+    };
+    [
+        Some(chromecast("pretend-tv", "Test TV", false, 10)),
+        Some(chromecast("pretend-cast", "Test Cast speaker", true, 11)),
+        airplay("Test Speaker A", "AA:00:00:00:00:0A", 12),
+        airplay("Test Speaker B", "AA:00:00:00:00:0B", 13),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+/// Casting to a TV or a speaker.
 #[module]
 pub struct Cast;
 
 #[module]
 impl Cast {
     /// Starts a search for devices, which lasts a few seconds; the number
-    /// to ask [found] and [cancel] with.
-    pub fn search() -> f64 {
+    /// to ask [found] and [cancel] with. With [pretend] the devices of
+    /// `pretend` are listed too, for tests that have no network.
+    pub fn search(pretend: bool) -> f64 {
         let number = NEXT_SEARCH.fetch_add(1, Ordering::Relaxed) as u32;
         let closed = Arc::new(AtomicBool::new(false));
         let list = Arc::new(Mutex::new(Vec::new()));
@@ -748,6 +950,8 @@ impl Cast {
                         id: found.id.clone(),
                         name: found.name.clone(),
                         protocol: found.protocol.name().to_owned(),
+                        audio_only: found.audio_only,
+                        speaker: is_speaker(&found),
                     });
                 DEVICES
                     .lock()
@@ -755,6 +959,11 @@ impl Cast {
                     .insert(found.id.clone(), Arc::new(found));
             })
         };
+        if pretend {
+            for found in pretended() {
+                emit(found);
+            }
+        }
         for discover in [
             cast_dlna::discover,
             cast_mdns::discover,
@@ -807,17 +1016,20 @@ impl Cast {
         }
     }
 
-    /// Casts video [video], called [title], to the device [device] from
+    /// Casts video [video], called [title], to the devices [devices] from
     /// [start] seconds, replacing any session: the picture up to
     /// [max_height] tall, in [format] (`ts`, `hls`, `mp4`, `mkv`; empty
     /// for Auto), with the subtitles [subtitle] and [second] of video
     /// [source] shown in the player (`Playable.subtitles` places, -1 for
-    /// none), in [language]. False when the AirPlay receiver wants to be
-    /// paired first (`pair_start`); try again once it is. Rejects with a
-    /// sentence to show when the device refuses or no stream can be cast.
+    /// none), in [language]. A speaker, or [audio_only], gets the sound
+    /// alone, shown as by [artist] with the picture at [image]. Several
+    /// devices are AirPlay 2 speakers that play together. The answer names
+    /// the AirPlay receiver that wants to be paired first (`pair_start`);
+    /// start again once it is. Rejects with a sentence to show when the
+    /// device refuses or no stream can be cast.
     #[allow(clippy::too_many_arguments)]
     pub async fn start(
-        device: String,
+        devices: Vec<String>,
         video: String,
         title: String,
         start: f64,
@@ -828,45 +1040,83 @@ impl Cast {
         subtitle: f64,
         second: f64,
         language: String,
-    ) -> Result<bool, String> {
-        let found = DEVICES
-            .lock()
-            .expect("lock poisoned by a panic")
-            .get(&device)
-            .cloned()
-            .ok_or("The device was not found")?;
+        audio_only: bool,
+        artist: String,
+        image: String,
+    ) -> Result<CastStarted, String> {
+        let members = {
+            let known = DEVICES.lock().expect("lock poisoned by a panic");
+            devices
+                .iter()
+                .map(|id| known.get(id).cloned())
+                .collect::<Option<Vec<_>>>()
+                .filter(|members| !members.is_empty())
+                .ok_or("The device was not found")?
+        };
         if live || !crate::search::is_video_id(&video) {
             return Err(no_stream());
         }
-        if found.device.airplay().is_some_and(AirPlay::needs_pairing) {
-            return Ok(false);
+        let waiting = |id: &str| CastStarted {
+            pin: id.to_owned(),
+            failed: Vec::new(),
+        };
+        if let Some(member) = members
+            .iter()
+            .find(|m| m.device.airplay().is_some_and(AirPlay::needs_pairing))
+        {
+            return Ok(waiting(&member.id));
         }
+        // An AirPlay 2 speaker is sent the sound by the core, alone or with
+        // others.
+        let found = if members.len() > 1 || is_speaker(&members[0]) {
+            Arc::new(Speakers::group(members.clone()).ok_or("The device was not found")?)
+        } else {
+            members[0].clone()
+        };
         let height = max_height.clamp(0.0, 8640.0) as u32;
         let start = if start.is_finite() {
             start.max(0.0)
         } else {
             0.0
         };
-        let (found_again, id) = (found.clone(), video.clone());
-        let cues = cast_subtitles::shown(source, subtitle, second).await;
+        let sound = (found.audio_only || audio_only).then(|| Look {
+            artist: Some(artist).filter(|a| !a.is_empty()),
+            image: Some(image).filter(|i| !i.is_empty()),
+        });
+        let cues = if sound.is_some() {
+            Vec::new()
+        } else {
+            cast_subtitles::shown(source, subtitle, second).await
+        };
         if !cues.is_empty() {
             log::info!("Cast: with {} subtitle lines", cues.len());
         }
         let language = Some(language).filter(|l| !l.is_empty());
         let words = Words { cues, language };
-        let media = on_core(media_for(
-            found_again,
-            id,
+        let want = Want {
+            id: video.clone(),
             title,
             start,
-            height,
+            max_height: height,
             format,
             words,
-        ))
-        .await?;
+            sound,
+        };
+        let media = on_core(media_for(found.clone(), want)).await?;
+        let device = found.device.clone();
         match blocking(move || begin(&found, media, video)).await {
-            Err(e) if e == PIN_NEEDED => Ok(false),
-            started => started.map(|()| true),
+            Err(e) if e == PIN_NEEDED => Ok(waiting(&members[0].id)),
+            Err(e) => Err(e),
+            Ok(()) => Ok(CastStarted {
+                pin: String::new(),
+                failed: device.speakers().map_or_else(Vec::new, |speakers| {
+                    speakers
+                        .take_failed()
+                        .into_iter()
+                        .map(|(name, why)| message("{0} could not play: {1}", &[&name, &why]))
+                        .collect()
+                }),
+            }),
         }
     }
 
@@ -915,6 +1165,7 @@ impl Cast {
                 duration: a.status.duration,
                 error,
                 notice,
+                speakers: a.device.speakers().is_some(),
             },
             None => CastSession {
                 active: false,
@@ -927,8 +1178,50 @@ impl Cast {
                 duration: 0.0,
                 error,
                 notice,
+                speakers: false,
             },
         }
+    }
+
+    /// The volume of every speaker playing together; none listed when the
+    /// session is not of speakers.
+    pub fn volumes() -> CastVolumes {
+        let device = session().active.as_ref().map(|a| a.device.clone());
+        match device.as_deref().and_then(|d| d.speakers()) {
+            Some(speakers) => {
+                let volumes = speakers.volumes();
+                CastVolumes {
+                    master: volumes.master,
+                    speakers: volumes
+                        .speakers
+                        .into_iter()
+                        .map(|(id, name, volume)| CastSpeaker { id, name, volume })
+                        .collect(),
+                }
+            }
+            None => CastVolumes {
+                master: 1.0,
+                speakers: Vec::new(),
+            },
+        }
+    }
+
+    /// Sets the volume, 0 to 1, of speaker [speaker] of the group playing,
+    /// or of all of them when it is empty.
+    pub async fn set_volume(level: f64, speaker: String) {
+        blocking(move || {
+            let Some(device) = session().active.as_ref().map(|a| a.device.clone()) else {
+                return;
+            };
+            let Some(speakers) = device.speakers() else {
+                return;
+            };
+            let speaker = Some(speaker.as_str()).filter(|s| !s.is_empty());
+            if let Err(e) = speakers.set_volume(level, speaker) {
+                log::warn!("Cast action failed: {e}");
+            }
+        })
+        .await;
     }
 
     /// Pauses or resumes the device, by what it last reported.

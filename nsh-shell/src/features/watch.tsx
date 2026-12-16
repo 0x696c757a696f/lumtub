@@ -1731,6 +1731,8 @@ function Playing(props: {
                   askCast({
                     id: props.id,
                     title: props.title,
+                    channel: props.channel,
+                    thumbnail: props.thumbnail,
                     live: props.live,
                     position: position(),
                     source: props.playable.source,

@@ -120,7 +120,7 @@ pub(crate) fn relay_source(streams: Vec<Muxed>, disabled: &[Codec]) -> Option<So
 }
 
 /// A picture stream and a sound stream the core's cast server joins for a
-/// TV (native/lumtub_core/src/cast.rs): MP4 or WebM files with an index.
+/// TV, or, for [sound], the sound stream alone with an empty picture (native/lumtub_core/src/cast.rs): MP4 or WebM files with an index.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Split {
     pub(crate) video: String,
@@ -141,7 +141,12 @@ impl Split {
     /// When YouTube stops accepting the addresses, from their `expire`, in
     /// seconds since 1970.
     pub(crate) fn expires(&self) -> Option<u64> {
-        reqwest::Url::parse(&self.video)
+        let address = if self.video.is_empty() {
+            &self.audio
+        } else {
+            &self.video
+        };
+        reqwest::Url::parse(address)
             .ok()?
             .query_pairs()
             .find(|(key, _)| key == "expire")?
@@ -161,10 +166,19 @@ impl Split {
                 .map(|f| text(f, "url").to_owned())
         };
         Some(Split {
-            video: url(&self.video_format)?,
+            video: if self.video.is_empty() {
+                String::new()
+            } else {
+                url(&self.video_format)?
+            },
             audio: url(&self.audio_format)?,
             ..self.clone()
         })
+    }
+
+    /// Whether this is the sound alone ([sound]), with no picture.
+    pub(crate) fn is_sound(&self) -> bool {
+        self.video.is_empty()
     }
 
     /// Whether the picture fits an MPEG transport stream, which DLNA
@@ -206,6 +220,43 @@ fn cast_codec(format: &Value) -> Option<&'static str> {
     }
 }
 
+/// Whether a yt-dlp format is a main AAC sound-only file: not a
+/// dynamic-range-compressed copy.
+fn is_cast_audio(format: &Value) -> bool {
+    let v = format
+        .get("vcodec")
+        .and_then(Value::as_str)
+        .unwrap_or("none");
+    let a = format
+        .get("acodec")
+        .and_then(Value::as_str)
+        .unwrap_or("none");
+    if v != "none" || !a.starts_with("mp4a") || !matches!(text(format, "ext"), "m4a" | "mp4") {
+        return false;
+    }
+    let note = format!(
+        "{} {}",
+        text(format, "format_note"),
+        text(format, "format_id")
+    );
+    !note.to_lowercase().contains("drc")
+}
+
+/// The original or default track first, then about 128 kbit/s AAC LC.
+fn audio_rank(format: &Value) -> (i64, i64, i64, i64) {
+    let int = |key: &str| number(format, key).map_or(0, |n| n.round() as i64);
+    let abr = int("abr");
+    (int("language_preference"), i64::from(abr <= 160), abr, 0)
+}
+
+/// Whether a yt-dlp format is a plain https file of known size.
+fn is_plain(format: &Value) -> bool {
+    text(format, "url").starts_with("https://")
+        && text(format, "protocol") == "https"
+        && format.get("fragments").is_none_or(Value::is_null)
+        && format.get("has_drm") != Some(&Value::Bool(true))
+}
+
 /// A format with the tuple it is ranked by.
 type Ranked<'a> = (&'a Value, (i64, i64, i64, i64));
 
@@ -223,11 +274,7 @@ pub(crate) fn split(info: &Value, max_height: u32) -> Option<Split> {
     let mut video: Option<Ranked> = None;
     let mut audio: Option<Ranked> = None;
     for format in info.get("formats")?.as_array()? {
-        let plain = text(format, "url").starts_with("https://")
-            && text(format, "protocol") == "https"
-            && format.get("fragments").is_none_or(Value::is_null)
-            && format.get("has_drm") != Some(&Value::Bool(true));
-        if !plain || size_of(format) == 0 {
+        if !is_plain(format) || size_of(format) == 0 {
             continue;
         }
         let v = format
@@ -255,21 +302,8 @@ pub(crate) fn split(info: &Value, max_height: u32) -> Option<Split> {
             if video.is_none_or(|(_, best)| rank > best) {
                 video = Some((format, rank));
             }
-        } else if v == "none"
-            && a.starts_with("mp4a")
-            && matches!(text(format, "ext"), "m4a" | "mp4")
-        {
-            let note = format!(
-                "{} {}",
-                text(format, "format_note"),
-                text(format, "format_id")
-            );
-            if note.to_lowercase().contains("drc") {
-                continue;
-            }
-            let abr = int("abr", 0);
-            // The original or default track first, then about 128 kbit/s AAC LC.
-            let rank = (int("language_preference", 0), i64::from(abr <= 160), abr, 0);
+        } else if is_cast_audio(format) {
+            let rank = audio_rank(format);
             if audio.is_none_or(|(_, best)| rank > best) {
                 audio = Some((format, rank));
             }
@@ -285,6 +319,34 @@ pub(crate) fn split(info: &Value, max_height: u32) -> Option<Split> {
         fps: fps as u32,
         codec: cast_codec(video)?,
         video_format: text(video, "format_id").to_owned(),
+        audio_format: text(audio, "format_id").to_owned(),
+    })
+}
+
+/// The best sound of a yt-dlp extraction for a speaker, as a [Split] with
+/// no picture: the main AAC file (itag 140 and its kind), a plain https file
+/// of known size, which the cast server serves as `audio/mp4`. None when
+/// YouTube lists none.
+pub(crate) fn sound(info: &Value) -> Option<Split> {
+    let mut best: Option<Ranked> = None;
+    for f in info.get("formats")?.as_array()? {
+        if is_cast_audio(f) && is_plain(f) && size_of(f) > 0 {
+            let rank = audio_rank(f);
+            if best.is_none_or(|(_, top)| rank > top) {
+                best = Some((f, rank));
+            }
+        }
+    }
+    let (audio, _) = best?;
+    Some(Split {
+        video: String::new(),
+        video_size: 0,
+        audio: text(audio, "url").to_owned(),
+        audio_size: size_of(audio),
+        height: 0,
+        fps: 0,
+        codec: "aac",
+        video_format: String::new(),
         audio_format: text(audio, "format_id").to_owned(),
     })
 }
@@ -359,6 +421,46 @@ mod tests {
         assert!(!picked.fits_transport_stream());
         assert_eq!(split(&info, 1440).unwrap().video_format, "137");
         assert_eq!(split(&info, 720), None);
+    }
+
+    #[test]
+    fn the_sound_alone_is_the_main_aac_file() {
+        let mut protected = sound("141", 256, "premium");
+        protected["has_drm"] = json!(true);
+        let info = json!({"formats": [
+            video("137", "avc1.640028", "mp4", 1080, 30, 4000),
+            sound("139", 48, "low"),
+            sound("140-drc", 128, "medium, DRC"),
+            sound("251", 160, "medium"),
+            protected,
+            sound("140", 128, "medium"),
+        ]});
+        let picked = super::sound(&info).unwrap();
+        // Up to 160 kbit/s is taken, and then the higher rate.
+        assert_eq!(picked.audio_format, "251");
+        assert!(picked.is_sound() && picked.video.is_empty() && picked.audio_size == 5000);
+        assert_eq!(picked.expires(), None);
+        assert!(!picked.fits_transport_stream());
+        assert_eq!(
+            super::sound(&json!({"formats": [video("137", "avc1.640028", "mp4", 1080, 30, 4000)]})),
+            None
+        );
+        assert_eq!(super::sound(&json!({})), None);
+    }
+
+    #[test]
+    fn the_sound_alone_is_renewed_and_expires_by_its_own_address() {
+        let mut first = sound("140", 128, "medium");
+        first["url"] = json!("https://a.example/140?expire=1900000001");
+        let info = json!({"formats": [first]});
+        let picked = super::sound(&info).unwrap();
+        assert_eq!(picked.expires(), Some(1_900_000_001));
+        let mut fresh = info.clone();
+        fresh["formats"][0]["url"] = json!("https://a.example/140?expire=1900009999");
+        let renewed = picked.renewed_from(&fresh).unwrap();
+        assert_eq!(renewed.audio, "https://a.example/140?expire=1900009999");
+        assert!(renewed.is_sound());
+        assert_eq!(picked.renewed_from(&json!({"formats": []})), None);
     }
 
     #[test]

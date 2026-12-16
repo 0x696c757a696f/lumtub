@@ -667,6 +667,9 @@ export const superChatHighlights = signal(true);
 /** The tallest picture cast to a TV (`AppPreferences.castMaxHeight`). */
 export const CAST_HEIGHTS = [720, 1080, 1440, 2160, 4320] as const;
 export const castMaxHeight = signal<number>(1080);
+/** 仅音频: cast only the sound, whatever the device; a speaker gets it
+ * alone anyway (`AppPreferences.castAudioOnly`). */
+export const castAudioOnly = signal(false);
 /** The format cast to each device, by its id (`castFormats`); a device
  * left out is cast in Auto. */
 export const castFormats = signal<Record<string, string>>({});
@@ -874,6 +877,7 @@ interface Kept {
   reversedPlaylists?: unknown;
   groupOrder?: string;
   castMaxHeight?: number;
+  castAudioOnly?: boolean;
   castFormats?: unknown;
   danmaku?: unknown;
   speakSubtitles?: boolean;
@@ -1026,6 +1030,7 @@ function keptNow(): Kept {
     reversedPlaylists: reversedPlaylists(),
     groupOrder: groupOrder(),
     castMaxHeight: castMaxHeight(),
+    castAudioOnly: castAudioOnly(),
     castFormats: castFormats(),
     danmaku: {...danmaku(), version: 4},
     speakSubtitles: speakSubtitles(),
@@ -1204,6 +1209,7 @@ function applyKept(kept: Kept): void {
   }
   if (CAST_HEIGHTS.includes(kept.castMaxHeight as 720))
     castMaxHeight.set(kept.castMaxHeight!);
+  castAudioOnly.set(kept.castAudioOnly === true);
   if (
     typeof kept.castFormats === 'object' &&
     kept.castFormats !== null &&
@@ -1906,6 +1912,12 @@ export function useChoice(
 export function useCastMaxHeight(height: number): void {
   if (!CAST_HEIGHTS.includes(height as 720)) return;
   castMaxHeight.set(height);
+  save();
+}
+
+/** Casts only the sound from now on, or the picture too. */
+export function useCastAudioOnly(on: boolean): void {
+  castAudioOnly.set(on);
   save();
 }
 

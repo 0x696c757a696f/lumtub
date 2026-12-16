@@ -1,8 +1,9 @@
 import {cleanup, platform, signal, Text, View} from 'nsh';
-import {Cast, type CastDevice} from 'lumtub-native';
+import {Cast, type CastDevice, type CastSpeaker} from 'lumtub-native';
 import {
   castSession,
   castTo,
+  pretendDevices,
   type CastVideo,
   pinAsked,
   stopCasting,
@@ -11,8 +12,10 @@ import {clock} from '../app/clock';
 import {tr, trMessage} from '../app/l10n';
 import {
   CAST_HEIGHTS,
+  castAudioOnly,
   castFormats,
   castMaxHeight,
+  useCastAudioOnly,
   useCastFormat,
   useCastMaxHeight,
 } from '../app/preferences';
@@ -25,9 +28,11 @@ import {
   SeekBar,
   Spinner,
   space,
+  Tick,
   type,
+  ValueSlider,
 } from '../ui';
-import {SettingRow} from './settings';
+import {SettingRow, SwitchRow} from './settings';
 
 /** How often what a search found is taken, in milliseconds. */
 const TAKE_EVERY = 500;
@@ -89,10 +94,15 @@ export function CastDialogHost() {
 /** The format [id] is cast in, as the choice lists it. */
 const formatOf = (id: string) => castFormats()[id] || 'auto';
 
-/** Lists the TVs and Chromecasts on the network and casts the playing
- * video to the one picked (`_CastDialog`). */
+/** Lists the TVs, Chromecasts and speakers on the network and casts the
+ * playing video to the one picked, or the AirPlay 2 speakers ticked to play
+ * together (`_CastDialog`). */
 function CastDialog(props: {video: CastVideo; onClose: () => void}) {
   const devices = signal<CastDevice[]>([]);
+  /** The speakers ticked to play together, by id, in the order ticked. */
+  const chosen = signal<string[]>([]);
+  const ticked = () =>
+    chosen().flatMap(id => devices().filter(d => d.id === id));
   const searching = signal(false);
   let search = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -106,8 +116,9 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
   function startSearch() {
     stopSearch();
     devices.set([]);
+    chosen.set([]);
     searching.set(true);
-    search = Cast.search();
+    search = Cast.search(pretendDevices());
     timer = setInterval(() => {
       const found = Cast.found(search);
       if (found.devices.length > 0)
@@ -147,6 +158,15 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
       onClose={props.onClose}
       actions={
         <>
+          <If when={ticked().length > 1}>
+            <Button
+              label={tr('Play on {0} speakers', ticked().length)}
+              onPress={() => (
+                props.onClose(),
+                void castTo(ticked(), props.video)
+              )}
+            />
+          </If>
           <Button
             label={tr('Refresh')}
             variant="ghost"
@@ -188,6 +208,13 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
             }
           />
         </SettingRow>
+        <SwitchRow
+          icon="speakerHigh"
+          title={tr('Audio only')}
+          subtitle={tr('Send only the sound, without the picture')}
+          checked={castAudioOnly()}
+          onChange={useCastAudioOnly}
+        />
         <If when={searching()}>
           <View
             style={{
@@ -226,6 +253,7 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
                   title={device().name}
                   subtitle={[
                     PROTOCOLS[device().protocol],
+                    device().audioOnly ? tr('Audio only') : '',
                     formatOf(device().id) === 'auto'
                       ? ''
                       : FORMATS[formatOf(device().id)],
@@ -234,21 +262,43 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
                     .join(' · ')}
                   onPress={() => (
                     props.onClose(),
-                    void castTo(device(), props.video)
+                    void castTo([device()], props.video)
                   )}
                 />
               </View>
-              <Choice
-                label={tr('Cast format')}
-                items={Object.entries(FORMATS).map(([value, title]) => ({
-                  value,
-                  title: value === 'auto' ? tr(title) : title,
-                }))}
-                value={formatOf(device().id)}
-                onChange={format =>
-                  useCastFormat(device().id, format === 'auto' ? '' : format)
+              {/* Speakers are ticked to play together; the format of a
+                  picture means nothing to them. */}
+              <If
+                when={device().speaker}
+                else={
+                  <Choice
+                    label={tr('Cast format')}
+                    items={Object.entries(FORMATS).map(([value, title]) => ({
+                      value,
+                      title: value === 'auto' ? tr(title) : title,
+                    }))}
+                    value={formatOf(device().id)}
+                    onChange={format =>
+                      useCastFormat(
+                        device().id,
+                        format === 'auto' ? '' : format,
+                      )
+                    }
+                  />
                 }
-              />
+              >
+                <Tick
+                  label={device().name}
+                  checked={chosen().includes(device().id)}
+                  onChange={on =>
+                    chosen.set(
+                      on
+                        ? [...chosen(), device().id]
+                        : chosen().filter(id => id !== device().id),
+                    )
+                  }
+                />
+              </If>
             </View>
           )}
         </Each>
@@ -262,6 +312,7 @@ function CastDialog(props: {video: CastVideo; onClose: () => void}) {
  * the device stopped. Empty when nothing is cast. */
 export function CastBar(props: {seek: (seconds: number) => void}) {
   const playing = () => castSession().state === 'playing';
+  const volumes = signal(false);
   return (
     <If when={castSession().active}>
       <View
@@ -289,6 +340,18 @@ export function CastBar(props: {seek: (seconds: number) => void}) {
           >
             {tr('Casting to {0}', castSession().device)}
           </Text>
+          <If when={castSession().speakers}>
+            <Button
+              label={tr('Volume')}
+              icon="speakerHigh"
+              iconOnly
+              variant="ghost"
+              onPress={() => volumes.set(true)}
+            />
+            <If when={volumes()}>
+              <SpeakerVolumes onClose={() => volumes.set(false)} />
+            </If>
+          </If>
           <Button
             label={playing() ? tr('Pause') : tr('Play')}
             icon={playing() ? 'pauseFill' : 'playFill'}
@@ -338,5 +401,72 @@ export function CastBar(props: {seek: (seconds: number) => void}) {
         </If>
       </View>
     </If>
+  );
+}
+
+/** The volume of every speaker playing together, and of all at once
+ * (`_SpeakerVolumes`). */
+function SpeakerVolumes(props: {onClose: () => void}) {
+  const taken = Cast.volumes();
+  const master = signal(taken.master);
+  const each = signal<CastSpeaker[]>(taken.speakers);
+  const slider = (
+    label: string,
+    value: number,
+    change: (level: number) => void,
+    speaker: string,
+  ) => (
+    <View style={{gap: space.xs}}>
+      <Text
+        class="text-popover-foreground"
+        style={{fontSize: type.body, numberOfLines: 1}}
+      >
+        {label}
+      </Text>
+      <ValueSlider
+        label={label}
+        value={value}
+        min={0}
+        max={1}
+        step={0.05}
+        onChange={change}
+        onChangeEnd={level => (
+          change(level),
+          void Cast.setVolume(level, speaker)
+        )}
+      />
+    </View>
+  );
+  return (
+    <Modal
+      open
+      width={340}
+      title={tr('Volume')}
+      onClose={props.onClose}
+      actions={
+        <Button label={tr('Close')} variant="ghost" onPress={props.onClose} />
+      }
+    >
+      <View style={{gap: space.md}}>
+        <If when={each().length > 1}>
+          {slider(tr('All speakers'), master(), master.set, '')}
+        </If>
+        <Each of={each()} key={(s: CastSpeaker) => s.id}>
+          {speaker =>
+            slider(
+              speaker().name,
+              speaker().volume,
+              level =>
+                each.set(
+                  each().map(s =>
+                    s.id === speaker().id ? {...s, volume: level} : s,
+                  ),
+                ),
+              speaker().id,
+            )
+          }
+        </Each>
+      </View>
+    </Modal>
   );
 }

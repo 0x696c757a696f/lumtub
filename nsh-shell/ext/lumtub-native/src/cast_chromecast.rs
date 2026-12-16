@@ -8,6 +8,7 @@
 //! and reads until its answer comes, answering the device's pings on the
 //! way, so nothing waits on a thread of its own.
 
+use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpStream};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -109,6 +110,35 @@ fn media_status(json: &Value) -> Option<(i64, Status)> {
     ))
 }
 
+/// Whether a Cast device's TXT record says it plays sound only. `ca` holds
+/// capability bits: 1 is video out, 4 is audio out. A device that does not
+/// show video is a speaker; so is a speaker group (`md=Google Cast Group`),
+/// whose `ca` may be missing. A record naming neither is taken to show video.
+pub(crate) fn audio_only(txt: &BTreeMap<String, String>) -> bool {
+    match txt.get("ca").and_then(|ca| ca.trim().parse::<u64>().ok()) {
+        Some(ca) => ca & 1 == 0 && ca & 4 != 0,
+        None => txt
+            .get("md")
+            .is_some_and(|md| md.eq_ignore_ascii_case("google cast group")),
+    }
+}
+
+/// The `metadata` of a LOAD request: a music track (type 3) for sound only,
+/// else a generic movie (type 0) with the title.
+fn metadata(media: &Media) -> Value {
+    if !media.audio_only {
+        return json!({"metadataType": 0, "title": media.title});
+    }
+    let mut music = json!({"metadataType": 3, "title": media.title});
+    if let Some(artist) = media.artist.as_deref().filter(|a| !a.is_empty()) {
+        music["artist"] = json!(artist);
+    }
+    if let Some(image) = &media.image {
+        music["images"] = json!([{"url": image}]);
+    }
+    music
+}
+
 /// The LOAD request for [media], with its subtitles as a text track.
 fn load_request(media: &Media) -> Value {
     let mut load = json!({
@@ -119,7 +149,7 @@ fn load_request(media: &Media) -> Value {
             "contentId": media.url,
             "contentType": media.mime,
             "streamType": "BUFFERED",
-            "metadata": {"metadataType": 0, "title": media.title},
+            "metadata": metadata(media),
         },
     });
     if let Some(subtitles) = &media.subtitles {
@@ -603,6 +633,9 @@ mod tests {
             duration: None,
             restart: None,
             subtitles: None,
+            audio_only: false,
+            artist: None,
+            image: None,
         };
         let load = load_request(&media);
         assert_eq!(load["type"], "LOAD");
@@ -630,6 +663,9 @@ mod tests {
                 srt: "http://192.168.1.2:6000/t/sub1.srt".into(),
                 language: Some("en".into()),
             }),
+            audio_only: false,
+            artist: None,
+            image: None,
         };
         let load = load_request(&media);
         let track = &load["media"]["tracks"][0];
@@ -644,6 +680,60 @@ mod tests {
         assert_eq!(track["name"], "A video");
         assert_eq!(track["language"], "en");
         assert_eq!(load["activeTrackIds"], json!([1]));
+    }
+
+    #[test]
+    fn sound_alone_is_a_music_track() {
+        let media = Media {
+            url: "http://192.168.1.2:5000/a.m4a".into(),
+            title: "A song".into(),
+            mime: "audio/mp4".into(),
+            start: 0.0,
+            offset: 12.0,
+            duration: None,
+            restart: None,
+            subtitles: None,
+            audio_only: true,
+            artist: Some("A channel".into()),
+            image: Some("https://i.ytimg.com/vi/x/hq.jpg".into()),
+        };
+        let load = load_request(&media);
+        assert_eq!(load["media"]["contentType"], "audio/mp4");
+        let music = &load["media"]["metadata"];
+        assert_eq!(music["metadataType"], 3);
+        assert_eq!(music["title"], "A song");
+        assert_eq!(music["artist"], "A channel");
+        assert_eq!(music["images"][0]["url"], "https://i.ytimg.com/vi/x/hq.jpg");
+        let bare = Media {
+            artist: Some(String::new()),
+            image: None,
+            ..media
+        };
+        let music = load_request(&bare)["media"]["metadata"].clone();
+        assert!(music["artist"].is_null() && music["images"].is_null());
+    }
+
+    #[test]
+    fn a_cast_device_without_video_out_is_a_speaker() {
+        let txt = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
+            pairs
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect()
+        };
+        // Video and audio out: a TV, or a Chromecast.
+        assert!(!audio_only(&txt(&[("ca", "5")])));
+        assert!(!audio_only(&txt(&[("ca", "199"), ("md", "Chromecast")])));
+        // Audio out alone: a speaker or a display-less receiver.
+        assert!(audio_only(&txt(&[("ca", "4")])));
+        assert!(audio_only(&txt(&[("ca", "196")])));
+        // A group names itself, whatever `ca` is not there.
+        assert!(audio_only(&txt(&[("md", "Google Cast Group")])));
+        assert!(audio_only(&txt(&[("md", "google cast group")])));
+        // Neither bit, or nothing: taken to show video.
+        assert!(!audio_only(&txt(&[("ca", "0")])));
+        assert!(!audio_only(&txt(&[("ca", "x"), ("md", "Chromecast")])));
+        assert!(!audio_only(&txt(&[])));
     }
 
     #[test]

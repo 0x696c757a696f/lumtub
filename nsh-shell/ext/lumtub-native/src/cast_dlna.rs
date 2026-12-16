@@ -19,10 +19,13 @@ use crate::translate_lang::is_local_host;
 
 const MEDIA_RENDERER: &str = "urn:schemas-upnp-org:device:MediaRenderer:1";
 const AV_TRANSPORT: &str = "urn:schemas-upnp-org:service:AVTransport:";
+const CONNECTION_MANAGER: &str = "urn:schemas-upnp-org:service:ConnectionManager:";
 /// How long a renderer may take to describe itself.
 const DESCRIBE: Duration = Duration::from_secs(4);
 /// How long it may take to answer a call.
 const CALL: Duration = Duration::from_secs(8);
+/// How long it may take to tell what it plays.
+const PROTOCOLS: Duration = Duration::from_secs(3);
 
 /// The SSDP search for UPnP media renderers.
 fn search_request() -> String {
@@ -54,6 +57,9 @@ struct Description {
     udn: String,
     /// The AVTransport service's type and control address.
     transport: Option<(String, Url)>,
+    /// The ConnectionManager service's type and control address, which
+    /// lists what the renderer plays.
+    connection: Option<(String, Url)>,
     /// The renderer runs on an iPhone, iPad or Mac, where players take a
     /// transport stream only as HLS.
     apple: bool,
@@ -85,20 +91,23 @@ fn parse_description(xml: &str, location: &Url) -> Description {
         .and_then(|b| Url::parse(b).ok())
         .filter(|b| b.scheme().starts_with("http") && same_host(b, location))
         .unwrap_or_else(|| location.clone());
-    let transport = read
-        .get("services")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|service| {
-            let kind = service.get("type")?.as_str()?;
-            let address = control_address(&base, service.get("control")?.as_str()?)?;
-            (kind.starts_with(AV_TRANSPORT)
-                && address.scheme().starts_with("http")
-                && same_host(&address, location))
-            .then(|| (kind.to_owned(), address))
-        })
-        .next();
+    let service_of = |prefix: &str| {
+        read.get("services")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|service| {
+                let kind = service.get("type")?.as_str()?;
+                let address = control_address(&base, service.get("control")?.as_str()?)?;
+                (kind.starts_with(prefix)
+                    && address.scheme().starts_with("http")
+                    && same_host(&address, location))
+                .then(|| (kind.to_owned(), address))
+            })
+            .next()
+    };
+    let transport = service_of(AV_TRANSPORT);
+    let connection = service_of(CONNECTION_MANAGER);
     let name = text("friendlyName").filter(|n| !n.is_empty());
     let about = [
         "friendlyName",
@@ -114,6 +123,7 @@ fn parse_description(xml: &str, location: &Url) -> Description {
         name: name.or(location.host_str()).unwrap_or_default().to_owned(),
         udn: text("UDN").map_or_else(|| location.to_string(), str::to_owned),
         transport,
+        connection,
         apple: looks_apple(&about),
     }
 }
@@ -182,19 +192,49 @@ fn parse_soap(xml: &str) -> Result<HashMap<String, String>, String> {
         .collect())
 }
 
-/// DIDL-Lite metadata naming the video, which many renderers want. A
-/// stream that is not [seekable] tells the renderer not to ask for byte
-/// ranges. [subtitles] is an SRT address, named the ways renderers look for
-/// one: a second `res`, Samsung's `sec:CaptionInfoEx` and `sec:CaptionInfo`,
-/// and the `upnp:subtitle` some players read. A renderer that knows none of
-/// them ignores them.
-fn didl_lite(
-    title: &str,
-    url: &str,
-    mime: &str,
-    seekable: bool,
-    subtitles: Option<&str>,
-) -> String {
+/// Whether a renderer's `Sink` of GetProtocolInfo (comma-separated
+/// `http-get:*:audio/mpeg:*` entries) lists sound and no picture. An empty
+/// or unreadable list says nothing, so the renderer is taken to show video.
+fn sink_is_audio_only(sink: Option<&str>) -> bool {
+    let mut audio = false;
+    for entry in sink.unwrap_or_default().split(',') {
+        let mut parts = entry.trim().split(':');
+        let Some(mime) = parts.nth(2) else {
+            continue;
+        };
+        let mime = mime.to_lowercase();
+        if mime.starts_with("video/") {
+            return false;
+        }
+        audio |= mime.starts_with("audio/");
+    }
+    audio
+}
+
+/// What the renderer says it plays, from its ConnectionManager; none when
+/// it has none or does not answer.
+fn sink(service: &str, control: &Url) -> Option<String> {
+    let body = soap_envelope(service, "GetProtocolInfo", &[]);
+    let action = format!("{service}#GetProtocolInfo");
+    let reply = cast_net::http("POST", control, Some((&action, &body)), PROTOCOLS)
+        .inspect_err(|e| log::warn!("Could not read what {control} plays: {e}"))
+        .ok()?;
+    if reply.status >= 400 {
+        return None;
+    }
+    parse_soap(&reply.body).ok()?.remove("Sink")
+}
+
+/// DIDL-Lite metadata naming what [media] is, which many renderers want:
+/// the video, or for sound alone a music track with its artist and cover
+/// picture. A stream that is not seekable (the app starts it again from a
+/// position) tells the renderer not to ask for byte ranges. The subtitles
+/// are an SRT address, named the ways renderers look for one: a second
+/// `res`, Samsung's `sec:CaptionInfoEx` and `sec:CaptionInfo`, and the
+/// `upnp:subtitle` some players read. A renderer that knows none of them
+/// ignores them.
+fn didl_lite(media: &Media, seekable: bool) -> String {
+    let subtitles = media.subtitles.as_ref().map(|s| s.srt.as_str());
     let sec = if subtitles.is_some() {
         " xmlns:sec=\"http://www.sec.co.kr/\""
     } else {
@@ -206,11 +246,28 @@ fn didl_lite(
             "<res protocolInfo=\"http-get:*:text/srt:*\">{srt}</res><sec:CaptionInfoEx sec:type=\"srt\">{srt}</sec:CaptionInfoEx><sec:CaptionInfo sec:type=\"srt\">{srt}</sec:CaptionInfo><upnp:subtitle>{srt}</upnp:subtitle>"
         )
     });
+    let class = if media.audio_only {
+        "object.item.audioItem.musicTrack"
+    } else {
+        "object.item.videoItem"
+    };
+    let artist = media
+        .artist
+        .as_deref()
+        .filter(|a| !a.is_empty())
+        .map_or_else(String::new, |artist| {
+            let artist = xml_escape(artist);
+            format!("<upnp:artist>{artist}</upnp:artist><dc:creator>{artist}</dc:creator>")
+        });
+    let cover = media.image.as_deref().map_or_else(String::new, |image| {
+        format!("<upnp:albumArtURI>{}</upnp:albumArtURI>", xml_escape(image))
+    });
     format!(
-        "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\" xmlns:dlna=\"urn:schemas-dlna-org:metadata-1-0/\"{sec}><item id=\"0\" parentID=\"-1\" restricted=\"1\"><dc:title>{}</dc:title><upnp:class>object.item.videoItem</upnp:class><res protocolInfo=\"http-get:*:{mime}:DLNA.ORG_OP={};DLNA.ORG_FLAGS=01700000000000000000000000000000\">{}</res>{captions}</item></DIDL-Lite>",
-        xml_escape(title),
+        "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\" xmlns:dlna=\"urn:schemas-dlna-org:metadata-1-0/\"{sec}><item id=\"0\" parentID=\"-1\" restricted=\"1\"><dc:title>{}</dc:title><upnp:class>{class}</upnp:class>{artist}{cover}<res protocolInfo=\"http-get:*:{}:DLNA.ORG_OP={};DLNA.ORG_FLAGS=01700000000000000000000000000000\">{}</res>{captions}</item></DIDL-Lite>",
+        xml_escape(&media.title),
+        media.mime,
         if seekable { "01" } else { "00" },
-        xml_escape(url),
+        xml_escape(&media.url),
     )
 }
 
@@ -335,13 +392,7 @@ impl Device for Dlna {
                 ("CurrentURI", &media.url),
                 (
                     "CurrentURIMetaData",
-                    &didl_lite(
-                        &media.title,
-                        &media.url,
-                        &media.mime,
-                        media.restart.is_none(),
-                        media.subtitles.as_ref().map(|s| s.srt.as_str()),
-                    ),
+                    &didl_lite(media, media.restart.is_none()),
                 ),
             ],
         )?;
@@ -421,6 +472,9 @@ fn describe(location: &Url, closed: &AtomicBool, emit: &Emit, seen: &Mutex<HashS
     let Some((service, control)) = description.transport else {
         return;
     };
+    let audio_only = description
+        .connection
+        .is_some_and(|(kind, address)| sink_is_audio_only(sink(&kind, &address).as_deref()));
     let first = seen
         .lock()
         .expect("lock poisoned by a panic")
@@ -431,6 +485,7 @@ fn describe(location: &Url, closed: &AtomicBool, emit: &Emit, seen: &Mutex<HashS
             name: description.name,
             protocol: Protocol::Dlna,
             apple: description.apple,
+            audio_only,
             host: control.host_str().unwrap_or_default().to_owned(),
             port: control.port_or_known_default().unwrap_or(80),
             device: Arc::new(Dlna::new(service, control)),
@@ -441,6 +496,7 @@ fn describe(location: &Url, closed: &AtomicBool, emit: &Emit, seen: &Mutex<HashS
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cast_subtitles::Subtitles;
 
     fn url(text: &str) -> Url {
         Url::parse(text).unwrap()
@@ -552,14 +608,41 @@ mod tests {
         assert_eq!(parse_soap(bare).unwrap_err(), "UPnP error: oops");
     }
 
+    fn media(title: &str, url: &str, mime: &str, srt: Option<&str>) -> Media {
+        Media {
+            url: url.into(),
+            title: title.into(),
+            mime: mime.into(),
+            start: 0.0,
+            offset: 0.0,
+            duration: None,
+            restart: None,
+            subtitles: srt.map(|srt| Subtitles {
+                vtt: String::new(),
+                srt: srt.into(),
+                language: None,
+            }),
+            audio_only: false,
+            artist: None,
+            image: None,
+        }
+    }
+
     #[test]
     fn didl_names_the_video_and_whether_it_can_be_ranged() {
-        let seekable = didl_lite("A & B", "http://h/v.mp4?x=1&y=2", "video/mp4", true, None);
+        let seekable = didl_lite(
+            &media("A & B", "http://h/v.mp4?x=1&y=2", "video/mp4", None),
+            true,
+        );
         assert!(seekable.contains("<dc:title>A &amp; B</dc:title>"));
         assert!(seekable.contains("http-get:*:video/mp4:DLNA.ORG_OP=01;DLNA.ORG_FLAGS=01700000000000000000000000000000\">http://h/v.mp4?x=1&amp;y=2</res>"));
-        assert!(didl_lite("t", "u", "video/mpeg", false, None).contains("DLNA.ORG_OP=00;"));
+        assert!(didl_lite(&media("t", "u", "video/mpeg", None), false).contains("DLNA.ORG_OP=00;"));
+        assert!(seekable.contains("object.item.videoItem") && !seekable.contains("upnp:artist"));
         assert!(!seekable.contains("sec:"));
-        let with = didl_lite("t", "u", "video/mp4", true, Some("http://h/s.srt?a=1&b=2"));
+        let with = didl_lite(
+            &media("t", "u", "video/mp4", Some("http://h/s.srt?a=1&b=2")),
+            true,
+        );
         assert!(with.contains("xmlns:sec=\"http://www.sec.co.kr/\""));
         assert!(with.contains(
             "<res protocolInfo=\"http-get:*:text/srt:*\">http://h/s.srt?a=1&amp;b=2</res>"
@@ -569,6 +652,74 @@ mod tests {
         ));
         assert!(with.contains("<sec:CaptionInfo sec:type=\"srt\">"));
         assert!(with.contains("<upnp:subtitle>http://h/s.srt?a=1&amp;b=2</upnp:subtitle></item>"));
+    }
+
+    #[test]
+    fn didl_names_sound_alone_as_a_music_track() {
+        let song = Media {
+            audio_only: true,
+            artist: Some("A & B".into()),
+            image: Some("https://i.ytimg.com/vi/x/hq.jpg?a=1&b=2".into()),
+            ..media("Song", "http://h/a.m4a", "audio/mp4", None)
+        };
+        let didl = didl_lite(&song, true);
+        assert!(didl.contains("<upnp:class>object.item.audioItem.musicTrack</upnp:class>"));
+        assert!(
+            didl.contains("<upnp:artist>A &amp; B</upnp:artist><dc:creator>A &amp; B</dc:creator>")
+        );
+        assert!(didl.contains(
+            "<upnp:albumArtURI>https://i.ytimg.com/vi/x/hq.jpg?a=1&amp;b=2</upnp:albumArtURI>"
+        ));
+        assert!(didl.contains("http-get:*:audio/mp4:DLNA.ORG_OP=01;"));
+        let bare = Media {
+            artist: Some(String::new()),
+            image: None,
+            ..song
+        };
+        let didl = didl_lite(&bare, true);
+        assert!(!didl.contains("upnp:artist") && !didl.contains("albumArtURI"));
+    }
+
+    #[test]
+    fn a_sink_of_sound_and_no_video_is_a_speaker() {
+        let speaker = "http-get:*:audio/mpeg:*,http-get:*:audio/x-flac:*, http-get:*:AUDIO/mp4:DLNA.ORG_PN=AAC";
+        assert!(sink_is_audio_only(Some(speaker)));
+        assert!(!sink_is_audio_only(Some(&format!(
+            "{speaker},http-get:*:video/mp4:*"
+        ))));
+        assert!(!sink_is_audio_only(Some("http-get:*:video/mpeg:*")));
+        // Nothing readable says nothing, and a renderer is taken to show video.
+        assert!(!sink_is_audio_only(None));
+        assert!(!sink_is_audio_only(Some("")));
+        assert!(!sink_is_audio_only(Some("http-get,garbage")));
+        assert!(!sink_is_audio_only(Some("http-get:*:image/jpeg:*")));
+    }
+
+    #[test]
+    fn a_description_names_the_connection_manager() {
+        let xml = "<root><device><friendlyName>Speaker</friendlyName><UDN>uuid:s</UDN><serviceList>\
+            <service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/avt</controlURL></service>\
+            <service><serviceType>urn:schemas-upnp-org:service:ConnectionManager:1</serviceType><controlURL>/cm</controlURL></service>\
+            </serviceList></device></root>";
+        let described = parse_description(xml, &url("http://10.0.0.7:8000/desc.xml"));
+        assert_eq!(
+            described.connection,
+            Some((
+                "urn:schemas-upnp-org:service:ConnectionManager:1".to_owned(),
+                url("http://10.0.0.7:8000/cm")
+            ))
+        );
+        let body = soap_envelope(
+            "urn:schemas-upnp-org:service:ConnectionManager:1",
+            "GetProtocolInfo",
+            &[],
+        );
+        assert!(body.contains("<u:GetProtocolInfo xmlns:u=\"urn:schemas-upnp-org:service:ConnectionManager:1\"></u:GetProtocolInfo>"));
+        let answer = "<s:Envelope><s:Body><u:GetProtocolInfoResponse><Source></Source><Sink>http-get:*:audio/mpeg:*</Sink></u:GetProtocolInfoResponse></s:Body></s:Envelope>";
+        assert_eq!(
+            parse_soap(answer).unwrap()["Sink"],
+            "http-get:*:audio/mpeg:*"
+        );
     }
 
     #[test]

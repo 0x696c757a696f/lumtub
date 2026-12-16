@@ -70,7 +70,8 @@ class Listing {
   // when left unread ([VideoRepository.listingIdle]). Closing the source
   // here instead made every later page read all the earlier ones again: a
   // signed-in playlist of 1,700 videos asked YouTube for up to 17 pages on
-  // each scroll (discussion #465).
+  // each scroll (discussion #465): O(k) pages for the k-th page, O(n²) in
+  // all for n entries. Each page is now read once: O(n) in all.
 
   StreamIterator<String>? _lines;
 
@@ -541,7 +542,10 @@ class VideoRepository {
   /// How long a yt-dlp listing may wait unread before its process ends.
   /// A process waiting for the next page holds ~40 MB, and every list the
   /// user has looked at would keep one; the next page then starts it again
-  /// past the lines already given. Settable for tests.
+  /// past the lines already given. A start again costs O(n) for the n lines
+  /// given (yt-dlp lists them again to get past them), at most once per
+  /// [listingIdle] of the user leaving the list alone; reading on without a
+  /// pause costs O(1) per line. Settable for tests.
   static Duration listingIdle = const Duration(seconds: 20);
 
   Stream<String> _lines(List<String> arguments) async* {

@@ -40,7 +40,8 @@ class YoutubeAccountFeed {
   bool get available => signIn.signedIn && NativeCore.instance != null;
 
   /// The entries of [browseId], page after page, as listing lines; at most
-  /// [pages] pages. Shorts are left out unless [shorts].
+  /// [pages] pages. Shorts are left out unless [shorts]. One request per
+  /// page and O(1) per entry (a set of the ids given), O(n) in all.
   Stream<String> lines(String browseId, {bool shorts = false, int pages = 20}) async* {
     if (NativeCore.instance == null) return;
     var body = <String, Object?>{'browseId': browseId};

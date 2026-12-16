@@ -35,6 +35,7 @@ impl Bench {
             proxy: None,
             subtitles: Vec::new(),
             speech: None,
+            loudness: None,
         });
         Some(Playable {
             source: source as f64,

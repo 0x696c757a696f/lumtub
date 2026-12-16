@@ -134,6 +134,8 @@ pub(crate) struct Addresses {
     /// The file of the video's 语音识别 subtitle, the one place after the
     /// others in the list.
     pub(crate) speech: Option<String>,
+    /// YouTube's measured loudness of the video, for 音量平衡.
+    pub(crate) loudness: Option<f64>,
 }
 
 impl Addresses {
@@ -283,6 +285,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         proxy: None,
         subtitles: subtitle_urls,
         speech: None,
+        loudness: None,
     };
     Some((playable, addresses))
 }
@@ -345,6 +348,7 @@ pub(crate) fn screen() -> (u32, u32) {
 pub(crate) fn from_player(player: &Value, settings: &Settings) -> Option<(Playable, Addresses)> {
     let (mut playable, mut addresses) = pick(&quick::info(player, settings)?, settings)?;
     (playable.subtitles, addresses.subtitles) = split(subtitles::from_player(player));
+    addresses.loudness = crate::volume_balance::loudness_in(player);
     Some((playable, addresses))
 }
 
@@ -401,6 +405,7 @@ mod tests {
             proxy: None,
             subtitles: Vec::new(),
             speech: None,
+            loudness: None,
         });
         for n in 1..=KEPT {
             keep(Addresses {
@@ -410,6 +415,7 @@ mod tests {
                 proxy: None,
                 subtitles: Vec::new(),
                 speech: None,
+                loudness: None,
             });
         }
         assert!(addresses(first).is_none());

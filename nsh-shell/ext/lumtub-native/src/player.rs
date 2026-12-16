@@ -68,6 +68,20 @@ static PROGRESS_EVERY: AtomicU64 = AtomicU64::new(250);
 /// and the window is not drawn again four times a second for nothing.
 static PROGRESS_QUIET: AtomicBool = AtomicBool::new(false);
 
+/// 音量平衡 as last asked for, and the loudness of the video playing.
+#[derive(Default)]
+struct Balance {
+    strength: u32,
+    live: bool,
+    loudness: Option<f64>,
+}
+
+static BALANCE: Mutex<Balance> = Mutex::new(Balance {
+    strength: 0,
+    live: false,
+    loudness: None,
+});
+
 /// The time between two `progress` events while [PROGRESS_QUIET].
 const QUIET_EVERY: u64 = 1000;
 
@@ -385,6 +399,15 @@ impl Running {
             self.state("error", Some("This video has to be opened again."));
             return;
         };
+        {
+            let mut balance = BALANCE.lock().expect("lock poisoned by a panic");
+            balance.loudness = addresses.loudness;
+            let (strength, live) = (balance.strength, balance.live);
+            drop(balance);
+            if strength > 0 {
+                self.balance(strength, live);
+            }
+        }
         let mut options = Vec::new();
         if !addresses.user_agent.is_empty() {
             options.push(format!("user-agent={}", quoted(&addresses.user_agent)));
@@ -435,6 +458,11 @@ impl Running {
     /// 音量平衡 at [strength] (0 takes it out); setting `af` replaces the
     /// chain, so the filter is put in again.
     fn balance(&self, strength: u32, live: bool) {
+        let loudness = {
+            let mut balance = BALANCE.lock().expect("lock poisoned by a panic");
+            (balance.strength, balance.live) = (strength, live);
+            balance.loudness
+        };
         let label = format!("@{}", crate::volume_balance::LABEL);
         if self
             .mpv
@@ -450,11 +478,11 @@ impl Running {
         if !self.mpv.command(&[
             "af",
             "add",
-            &crate::volume_balance::filter(strength, live, true),
+            &crate::volume_balance::filter(strength, loudness, live, true),
         ]) && !self.mpv.command(&[
             "af",
             "add",
-            &crate::volume_balance::filter(strength, live, false),
+            &crate::volume_balance::filter(strength, loudness, live, false),
         ]) {
             log::warn!("player: mpv refused the volume balance filter");
         }

@@ -702,6 +702,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             proxy: None,
             subtitles: Vec::new(),
             speech: None,
+            loudness: None,
         },
     ))
 }

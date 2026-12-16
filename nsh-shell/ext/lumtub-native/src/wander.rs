@@ -13,7 +13,9 @@ use std::ffi::{CStr, c_char};
 use std::sync::Mutex;
 
 use crate::search::VideoSummary;
-use crate::wander_pages::{self, WanderCollections, WanderPool, WanderPreview, WanderRefreshed};
+use crate::wander_pages::{
+    self, WanderCard, WanderCollections, WanderPool, WanderPreview, WanderRefreshed, WanderRule,
+};
 
 /// The collections built into Lumtub, under `wander/` in the repository.
 pub(crate) const BUILT_IN: [(&str, &str); 8] = [
@@ -118,7 +120,7 @@ pub(crate) fn hidden() -> Vec<String> {
 }
 
 /// A collection entry as a list's video, for the list filters.
-fn summary(entry: &Value) -> VideoSummary {
+pub(crate) fn summary(entry: &Value) -> VideoSummary {
     let text = |key: &str| {
         entry
             .get(key)
@@ -458,6 +460,30 @@ impl Wander {
         today: String,
     ) -> Result<WanderPool, String> {
         wander_pages::spread(way, topic, language, source, today).await
+    }
+
+    /// The rule picks follow, how likely each popularity is and whether
+    /// only videos from before generative AI come.
+    pub async fn rule() -> WanderRule {
+        wander_pages::rule_now().await
+    }
+
+    /// Keeps [rule] as the one picks follow; what the page picked ends.
+    pub async fn set_rule(rule: WanderRule) {
+        wander_pages::set_rule(rule).await;
+    }
+
+    /// Lets every video come again, also those shown lately.
+    pub async fn forget_shown() {
+        wander_pages::forget_shown().await;
+    }
+
+    /// The postcard in [link], a whole link or the part after `#`, or why
+    /// it does not read.
+    pub async fn postcard(link: String) -> Result<WanderCard, String> {
+        blocking(move || wander_pages::read_card(link))
+            .await
+            .unwrap_or_else(|| Err("The postcard does not read.".to_owned()))
     }
 
     /// Ends [session].

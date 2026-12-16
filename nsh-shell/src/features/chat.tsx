@@ -29,6 +29,7 @@ import {
   Avatar,
   Button,
   Choice,
+  EmojiText,
   Icon,
   type IconName,
   Modal,
@@ -411,7 +412,12 @@ function ChatRow(props: {line: ChatLine; onSeek?: (seconds: number) => void}) {
                 class={`${look || 'text-foreground'} select-text`}
                 style={{fontSize: type.body}}
               >
-                {text}
+                <If
+                  when={text === l().text && l().parts.length > 0}
+                  else={text}
+                >
+                  <EmojiText parts={l().parts} />
+                </If>
               </Text>
             )}
           />

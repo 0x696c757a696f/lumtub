@@ -35,6 +35,7 @@ import {
   type,
 } from '../ui';
 import {topicLabel, today} from './wander';
+import {modeLabel, modeText} from './wander-rule';
 
 const SUGGEST =
   'https://github.com/0x696c757a696f/lumtub/blob/main/wander/README.md';
@@ -44,16 +45,7 @@ const MAX_FILE = 1024 * 1024;
 const PAGE_WIDTH = 960;
 
 /** The rule picks follow (`WanderMode`): its name and what it does. */
-function modeRule(kind: string): string {
-  switch (kind) {
-    case 'pure':
-      return `${tr('Pure chance')}: ${tr('Every video is equally likely at every pick, and one may come again.')}`;
-    case 'free':
-      return `${tr('Free wander')}: ${tr('Like Diverse wander, along the dimensions you choose, in your order. With none, every video is equally likely. Each video comes once per wander.')}`;
-    default:
-      return `${tr('Diverse wander')}: ${tr('First a language, every language equally likely; then a topic within it; then a channel; then a video. Each video comes once per wander.')}`;
-  }
-}
+const modeRule = (kind: string) => `${modeLabel(kind)}: ${modeText(kind)}`;
 
 /** A page of Wander's: a way back and a scrolling column. */
 function Page(props: {

@@ -2,6 +2,7 @@ import {type JSX, Scroll, signal, Text, View} from 'nsh';
 import {
   Button,
   ButtonRow,
+  EmojiText,
   Notice,
   SearchField,
   SeekBar,
@@ -79,6 +80,17 @@ export function GalleryPage() {
           }}
           onOpen={() => {}}
         />
+      </Section>
+      <Section title="Emoji text">
+        <Text class="text-foreground" style={{fontSize: type.body}}>
+          <EmojiText
+            parts={[
+              {text: 'So good ', picture: ''},
+              {text: ':face-blue-smiling:', picture: sample.thumbnail},
+              {text: ' thanks', picture: ''},
+            ]}
+          />
+        </Text>
       </Section>
       <Section title="Notice">
         <View

@@ -3,6 +3,7 @@
 
 export {Avatar} from './Avatar';
 export {Button, ButtonRow, type ButtonSize, type ButtonVariant} from './Button';
+export {EmojiText} from './EmojiText';
 export {Icon, type IconTone} from './Icon';
 export type {IconName} from './icons';
 export {Notice} from './Notice';

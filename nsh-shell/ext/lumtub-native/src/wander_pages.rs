@@ -8,6 +8,7 @@ use lumtub_core::{wander, wander_store};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
+use crate::search::VideoSummary;
 use crate::wander::{BUILT_IN, WAYS, blocking, choices, core, open, strings};
 
 /// Most groups of one dimension the pool page lists.
@@ -123,6 +124,39 @@ pub struct WanderPool {
     pub groups: Vec<WanderGroup>,
 }
 
+/// The rule picks follow and what they are made from, as the Flutter
+/// app's "How the next video is picked" panel shows it.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct WanderRule {
+    /// `pure`, `diverse` or `free`.
+    pub mode: String,
+    /// What Free wander balances, in order; Language and Topic until a
+    /// Free wander is saved.
+    pub balance: Vec<String>,
+    /// How likely the most watched videos, the little-known ones and
+    /// everything else are, each 0 to `max_weight`.
+    pub hot: f64,
+    pub cold: f64,
+    pub other: f64,
+    pub max_weight: f64,
+    /// Whether only videos from before generative AI come.
+    pub before_ai: bool,
+}
+
+/// A postcard someone sent, read from its link.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct WanderCard {
+    pub id: String,
+    pub title: String,
+    /// The moment as `m:ss` or `h:mm:ss`.
+    pub moment: String,
+    pub seconds: f64,
+    pub message: String,
+    pub from: String,
+    /// Whether the block rules or filters hide the video.
+    pub hidden: bool,
+}
+
 fn text(value: &Value, pointer: &str) -> String {
     value
         .pointer(pointer)
@@ -165,6 +199,99 @@ fn related(summary: &Value) -> Vec<WanderRelated> {
             }
         })
         .collect()
+}
+
+/// The rule in the core's view.
+fn rule(view: &Value) -> WanderRule {
+    let mode = text(view, "/mode/kind");
+    let balance = if mode == "free" {
+        strings(view.pointer("/mode/balance"))
+    } else {
+        vec!["language".to_owned(), "topic".to_owned()]
+    };
+    let weight = |name: &str| number(view, &format!("/heat/{name}")).max(0.0);
+    WanderRule {
+        mode,
+        balance,
+        hot: weight("hot"),
+        cold: weight("cold"),
+        other: weight("other"),
+        max_weight: number(view, "/max_weight"),
+        before_ai: view.get("before_ai").and_then(Value::as_bool) == Some(true),
+    }
+}
+
+/// The rule now.
+pub(crate) async fn rule_now() -> WanderRule {
+    blocking(|| rule(&open())).await.unwrap_or_default()
+}
+
+/// Keeps [wanted] as the rule: the mode, then the weights and the date
+/// limit when they changed. The core's refusals are left unsaid, as the
+/// Flutter app leaves them.
+pub(crate) async fn set_rule(wanted: WanderRule) {
+    let work = move || {
+        if open().is_null() {
+            return;
+        }
+        let mode = match wanted.mode.as_str() {
+            "free" => json!({ "kind": "free", "balance": wanted.balance }),
+            kind => json!({ "kind": kind }),
+        };
+        let view = core(
+            wander_store::lumtub_wander_set_mode,
+            &json!({ "mode": mode }),
+        );
+        let now = rule(&view);
+        if (now.hot, now.cold, now.other, now.before_ai)
+            != (wanted.hot, wanted.cold, wanted.other, wanted.before_ai)
+        {
+            core(
+                wander_store::lumtub_wander_set_picking,
+                &json!({
+                    "heat": { "hot": wanted.hot as u32, "cold": wanted.cold as u32, "other": wanted.other as u32 },
+                    "before_ai": wanted.before_ai,
+                }),
+            );
+        }
+    };
+    blocking(work).await;
+}
+
+/// Lets every video come again, also those shown lately.
+pub(crate) async fn forget_shown() {
+    blocking(|| core(wander_store::lumtub_wander_forget_shown, &Value::Null)).await;
+}
+
+/// The postcard in [link], or why it does not read.
+pub(crate) fn read_card(link: String) -> Result<WanderCard, String> {
+    let answer = core(
+        lumtub_core::postcard::lumtub_postcard_read,
+        &json!({ "link": link }),
+    );
+    if let Some(error) = answer.get("error").and_then(Value::as_str) {
+        return Err(error.to_owned());
+    }
+    let id = text(&answer, "/card/id");
+    let title = text(&answer, "/card/n");
+    let video = VideoSummary {
+        id: id.clone(),
+        title: if title.is_empty() {
+            id.clone()
+        } else {
+            title.clone()
+        },
+        ..crate::wander::summary(&Value::Null)
+    };
+    Ok(WanderCard {
+        hidden: !crate::filters::keep(&video),
+        title,
+        moment: text(&answer, "/at"),
+        seconds: number(&answer, "/card/t"),
+        message: text(&answer, "/card/m"),
+        from: text(&answer, "/card/f"),
+        id,
+    })
 }
 
 /// The core's view as the page lists it.
@@ -519,6 +646,45 @@ mod tests {
         assert_eq!(listed[0].title, "https://example.org/b.json");
         assert_eq!(listed[0].detail, "example.org · Birds");
         assert_eq!(listed[1].detail, "example.org");
+    }
+
+    #[test]
+    fn the_rule_reads_the_mode_weights_and_date_limit() {
+        let view = json!({
+            "mode": {"kind": "free", "balance": ["region", "heat"]},
+            "heat": {"hot": 3, "cold": 0, "other": 1},
+            "max_weight": 10,
+            "before_ai": true,
+        });
+        let free = rule(&view);
+        assert_eq!(free.balance, ["region", "heat"]);
+        assert_eq!((free.hot, free.cold, free.other), (3.0, 0.0, 1.0));
+        assert!(free.before_ai);
+        let diverse = rule(&json!({"mode": {"kind": "diverse"}, "max_weight": 10}));
+        assert_eq!(diverse.balance, ["language", "topic"]);
+        assert!(!diverse.before_ai);
+    }
+
+    #[test]
+    fn a_postcard_link_is_read_with_its_moment_and_words() {
+        let link = lumtub_core::postcard::make(lumtub_core::postcard::Postcard {
+            v: 1,
+            id: "dQw4w9WgXcQ".into(),
+            t: 83,
+            m: "Listen".into(),
+            n: "A song".into(),
+            f: "Me".into(),
+        })
+        .unwrap();
+        let card = read_card(link).unwrap();
+        assert_eq!(card.moment, "1:23");
+        assert_eq!(card.seconds, 83.0);
+        assert_eq!(
+            (card.title.as_str(), card.message.as_str()),
+            ("A song", "Listen")
+        );
+        assert_eq!(card.from, "Me");
+        assert!(read_card("https://evil.example/#e30".into()).is_err());
     }
 
     #[test]

@@ -17,6 +17,8 @@ import {
 } from 'lumtub-native';
 import {language, tr} from '../app/l10n';
 import {CollectionsPage, PoolPage} from './wander-collections';
+import {PostcardOpener} from './wander-postcard';
+import {modeLabel, modeText, RulePanel} from './wander-rule';
 import {
   Button,
   Icon,
@@ -387,6 +389,14 @@ export function WanderView(props: {
   const lang = signal('');
   const source = signal('');
   const state = signal<State>({name: 'idle'});
+  /** What is asked over the page: how picks are made, or a postcard's link. */
+  const asking = signal<'' | 'rule' | 'postcard'>('');
+  const revision = signal(0);
+  const rule = resource(
+    () => `rule ${revision()}`,
+    () => Wander.rule(),
+  );
+  const mode = () => rule()?.mode ?? 'diverse';
   /** The session open, 0 for none. */
   let session = 0;
   /** Whether "Meet another" was used: a wander shows one video, then one
@@ -466,16 +476,41 @@ export function WanderView(props: {
       case 'idle':
         return (
           <View style={{alignItems: 'flex-start', gap: space.md}}>
-            <Button
-              label={
-                way() === 'radio'
-                  ? tr('Switch on the radio')
-                  : tr('Take me somewhere')
-              }
-              icon={way() === 'radio' ? 'radio' : 'compass'}
-              variant="primary"
-              onPress={() => void start()}
-            />
+            <Text
+              class="text-foreground"
+              style={{fontSize: type.title, fontWeight: '600'}}
+            >
+              {tr(
+                'There are still many good things in the world, waiting to meet you by chance.',
+              )}
+            </Text>
+            <Text class="text-muted-foreground" style={{fontSize: type.body}}>
+              {modeText(mode())}
+            </Text>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.sm,
+              }}
+            >
+              <Button
+                label={
+                  way() === 'radio'
+                    ? tr('Switch on the radio')
+                    : tr('Take me somewhere')
+                }
+                icon={way() === 'radio' ? 'radio' : 'compass'}
+                variant="primary"
+                onPress={() => void start()}
+              />
+              <Button
+                label={modeLabel(mode())}
+                icon="shuffle"
+                variant="ghost"
+                onPress={() => asking.set('rule')}
+              />
+            </View>
           </View>
         );
       case 'loading':
@@ -626,6 +661,12 @@ export function WanderView(props: {
               variant="ghost"
               onPress={() => inner.set('pool')}
             />
+            <Button
+              label={tr('Open a postcard')}
+              icon="paperPlaneRight"
+              variant="ghost"
+              onPress={() => asking.set('postcard')}
+            />
           </View>
           <Text
             class="text-muted-foreground"
@@ -698,6 +739,13 @@ export function WanderView(props: {
                   onChange={narrow(v => source.set(v))}
                 />
               </If>
+              <Button
+                label={modeLabel(mode())}
+                icon="shuffle"
+                size="sm"
+                variant="secondary"
+                onPress={() => asking.set('rule')}
+              />
             </View>
           </If>
           <If when={way() === 'daily'}>
@@ -753,6 +801,24 @@ export function WanderView(props: {
         />
       </If>
       <If when={!inner()}>{wanderPage()}</If>
+      <If when={asking() === 'rule'}>
+        <If when={rule()}>
+          {now => (
+            <RulePanel
+              rule={now()}
+              onClose={() => asking.set('')}
+              onSaved={() => {
+                close();
+                state.set({name: 'idle'});
+                revision.set(revision() + 1);
+              }}
+            />
+          )}
+        </If>
+      </If>
+      <If when={asking() === 'postcard'}>
+        <PostcardOpener onClose={() => asking.set('')} onOpen={props.onOpen} />
+      </If>
     </View>
   );
 }

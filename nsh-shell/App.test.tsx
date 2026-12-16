@@ -58,10 +58,12 @@ test('the gallery shows every component and Escape leaves it', async () => {
     'Seek bar',
     'Spinner',
     'Video row',
+    'Emoji text',
     'Notice',
   ]) {
     expect(app.texts()).toContain(title);
   }
+  expect(app.texts().some(t => t.startsWith('So good'))).toBe(true);
   await app.keyboard.press('escape');
   expect(app.accessibility('role:tab[Home]')?.selected).toBe(true);
 });
@@ -883,6 +885,67 @@ test('wander collections are turned off, imported, previewed, added and removed'
   await app.waitFor('text:Chance that the next video is in each group');
   expect(app.shows('text:Rule in use')).toBe(true);
   expect(app.shows('text:Language')).toBe(true);
+});
+
+test('a postcard link is read, shown as plain words and played from its moment', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Wander]');
+  await app.press('role:button[Open a postcard]');
+  await app.waitFor('label:Postcard link');
+  await app.type('label:Postcard link', 'https://evil.example/#e30');
+  await app.press('role:button[Open]');
+  await app.waitFor('text:this is not a postcard link');
+  await app.clear('label:Postcard link');
+  await app.type(
+    'label:Postcard link',
+    'https://lumtub.app/postcard/#eyJ2IjoxLCJpZCI6ImRRdzR3OVdnWGNRIiwidCI6ODMsIm0iOiJMaXN0ZW4gdG8gdGhpcyIsIm4iOiJBIHNvbmciLCJmIjoiTWUifQ',
+  );
+  await app.press('role:button[Open]');
+  await app.waitFor('text:A postcard');
+  expect(app.shows('text:Listen to this')).toBe(true);
+  expect(app.shows('text:— Me')).toBe(true);
+  expect(app.shows('text:A song, from 1:23')).toBe(true);
+  await app.press('role:button[Close]');
+  await app.waitFor('text:A postcard', {state: 'gone'});
+  await app.press('role:button[Open a postcard]');
+  await app.type('label:Postcard link', 'eyJ2IjoxLCJpZCI6ImRRdzR3OVdnWGNRIn0');
+  await app.press('role:button[Open]');
+  await app.press('role:button[Play from 0:00]');
+  await app.waitFor('text:A postcard', {state: 'gone'});
+  expect(app.shows('role:tab[Home]')).toBe(true);
+});
+
+test('how the next video is picked is chosen and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Wander]');
+  await app.waitFor('role:button[Take me somewhere]');
+  expect(
+    app
+      .texts()
+      .some(t => t.startsWith('First a language, every language equally')),
+  ).toBe(true);
+  await app.press('role:button[Diverse wander] >> nth=0');
+  await app.waitFor('text:How the next video is picked');
+  expect(app.shows('text:Balance, in this order:')).toBe(false);
+  await app.press('role:radio[Free wander]');
+  await app.waitFor('text:Balance, in this order:');
+  await app.press('role:button[2. Topic]');
+  await app.press('role:button[Let shown videos come again]');
+  await app.waitFor('role:button[Every video may come again]');
+  await app.press('role:button[Use this rule]');
+  await app.waitFor('text:How the next video is picked', {state: 'gone'});
+  await app.waitFor('role:button[Free wander] >> nth=0');
+  expect(
+    app.texts().some(t => t.startsWith('Like Diverse wander, along')),
+  ).toBe(true);
+  await app.press('role:button[Free wander] >> nth=0');
+  await app.waitFor('role:button[1. Language]');
+  expect(app.shows('role:button[2. Topic]')).toBe(false);
+  await app.press('role:radio[Pure chance]');
+  await app.press('role:button[Use this rule]');
+  await app.waitFor('role:button[Pure chance] >> nth=0');
 });
 
 test('scrobbling asks for a ListenBrainz token and sends nothing without one', async () => {

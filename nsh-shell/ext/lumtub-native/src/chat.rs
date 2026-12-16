@@ -12,6 +12,7 @@ use lumtub_core::live_chat::{self, Answer, Kind};
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 
+use crate::emoji_pictures::ChatPart;
 use crate::youtube::{innertube, message, web_headers};
 
 /// The most messages read from one replay.
@@ -49,6 +50,9 @@ pub struct ChatLine {
     pub color: Option<f64>,
     /// How long a live Super Chat stays pinned over the chat, in seconds.
     pub ticker_seconds: Option<f64>,
+    /// The text cut around the emoji drawn as pictures; empty when it has
+    /// none.
+    pub parts: Vec<ChatPart>,
 }
 
 /// What came in since the page last asked.
@@ -106,6 +110,7 @@ fn kind(kind: Kind) -> &'static str {
 
 fn line(m: live_chat::Message) -> ChatLine {
     ChatLine {
+        parts: crate::emoji_pictures::split(&m.text, &m.emojis),
         id: m.id,
         kind: kind(m.kind).to_owned(),
         text: m.text,
@@ -445,6 +450,7 @@ fn timed_comments(comments: &[crate::comments::CommentRow], length: f64) -> Vec<
                 amount: String::new(),
                 color: None,
                 ticker_seconds: None,
+                parts: Vec::new(),
             });
         }
     }

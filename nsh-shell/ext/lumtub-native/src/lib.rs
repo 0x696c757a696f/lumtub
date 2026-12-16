@@ -30,6 +30,7 @@ mod diagnostics;
 mod download_choice;
 mod download_extras;
 mod downloads;
+mod emoji_pictures;
 mod extras;
 mod faith;
 mod filters;
@@ -149,6 +150,7 @@ pub use crate::download_choice::{
     ContainerChoice, DownloadChoices, DownloadDefaults, DownloadFormats, HeightChoice,
 };
 pub use crate::downloads::{DownloadItem, DownloadList, Downloads};
+pub use crate::emoji_pictures::ChatPart;
 pub use crate::extras::{Extras, SkipSegment};
 pub use crate::filters::Filters;
 pub use crate::formats::Formats;
@@ -201,8 +203,8 @@ pub use crate::translate::{
 pub use crate::tuning::PlayerTuning;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::wander_pages::{
-    WanderAdded, WanderBuiltIn, WanderCollections, WanderGroup, WanderPool, WanderPreview,
-    WanderRefreshed, WanderRelated, WanderShare,
+    WanderAdded, WanderBuiltIn, WanderCard, WanderCollections, WanderGroup, WanderPool,
+    WanderPreview, WanderRefreshed, WanderRelated, WanderRule, WanderShare,
 };
 pub use crate::warm::WarmLight;
 pub use crate::watch_time::{ChannelWatched, DayWatched, WatchStats, WatchTime};

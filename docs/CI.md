@@ -42,7 +42,16 @@ it builds everything: while debugging one platform, name it (`[ios]`).
   and Gear Lever update it by downloading only the changed blocks.
 
 One build runs at a time: a newer run waits for older ones, and a newer push
-to a pull request cancels its older run.
+to a pull request cancels its older run. A dependency branch's run
+(`deps/upstream`, `deps/lockfiles`) goes last: it waits for newer runs of
+other branches too, and they pass it by while it is still waiting, so a
+release or `main` never queues behind one that has not started building.
+
+The packages carry no tests of their own. Checks runs the Rust and Dart tests,
+formatting and clippy on Linux and Windows x64 for every push, and the
+release job publishes only when Checks passed on `main` for the released
+files (or for an earlier commit that differs only in Markdown, `docs/` or
+`website/`).
 
 A run that finds a passed build of the same files reuses its packages
 instead of building again (a release signs that build's packages). Only a

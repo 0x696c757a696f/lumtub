@@ -223,9 +223,20 @@ pub(crate) async fn rate(video: &str, rating: &str) -> Result<(), String> {
         .map(drop)
 }
 
-pub(crate) async fn add_to_playlist(playlist: &str, video: &str) -> Result<(), String> {
-    let body = json!({"playlistId": playlist, "actions": [{"action": "ACTION_ADD_VIDEO", "addedVideoId": video}]});
-    send("browse/edit_playlist", body).await.map(drop)
+/// How many videos one playlist request adds.
+const PER_REQUEST: usize = 100;
+
+/// Adds [videos] to [playlist] in this order, [PER_REQUEST] to a request.
+pub(crate) async fn add_all_to_playlist(playlist: &str, videos: &[String]) -> Result<(), String> {
+    for chunk in videos.chunks(PER_REQUEST) {
+        let actions: Vec<Value> = chunk
+            .iter()
+            .map(|id| json!({"action": "ACTION_ADD_VIDEO", "addedVideoId": id}))
+            .collect();
+        let body = json!({"playlistId": playlist, "actions": actions});
+        send("browse/edit_playlist", body).await?;
+    }
+    Ok(())
 }
 
 /// Creates a private playlist; its id.

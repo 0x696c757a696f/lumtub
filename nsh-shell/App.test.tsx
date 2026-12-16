@@ -643,7 +643,7 @@ test('filters keep keywords and a shortest length', async () => {
   await app.press('label:Settings');
   await app.press('role:tab[Filters & blocking]');
   await app.type('label:Keywords', 'spoiler');
-  await app.press('label:Add');
+  await app.press('label:Add >> nth=1');
   await app.waitFor('text:1 keywords');
   expect(app.shows('text:spoiler')).toBe(true);
   await app.press('label:Remove');
@@ -1737,4 +1737,142 @@ test('the speech recognition service, its address, model and key are chosen and 
   await app.press('label:API key >> nth=2');
   await app.press('label:Delete key');
   expect(app.texts().filter(x => x.startsWith('Set (')).length).toBe(0);
+});
+
+/** A video the History page lists, for a menu to open on. */
+const odd = {
+  id: 'abcdefghijk',
+  title: 'Odd one',
+  channel: 'Channel',
+  channelId: 'UCx',
+  seconds: 600,
+  views: null,
+  live: false,
+  length: '10:00',
+  count: '',
+  thumbnail: '',
+};
+const withOdd = {
+  ...desktop,
+  storage: {history: JSON.stringify([{video: odd, at: Date.now()}])},
+};
+
+test("a video's menu says what it did and names a new playlist in a dialog", async () => {
+  const app = await open('./App.tsx', withOdd);
+  await app.press('role:tab[History]');
+  await app.waitFor('text:Odd one');
+  await app.rightClick('text:Odd one');
+  await app.press('text:Favorites');
+  await app.waitFor('text:Favorited');
+  await app.press('text:Watch later');
+  await app.waitFor('text:Added to Watch later');
+  await app.press('text:New playlist');
+  await app.type('label:Playlist name', 'Cooking');
+  await app.press('role:button[Create]');
+  await app.waitFor('text:Added to "Cooking"');
+  const kept = JSON.parse(app.storage().playlists ?? '[]').at(-1);
+  expect([kept.name, kept.items.length]).toEqual(['Cooking', 1]);
+});
+
+test('a playlist is renamed in a dialog, and Watch later is cleared once confirmed', async () => {
+  const lists = [
+    {id: 'favorites', name: '', items: []},
+    {id: 'watch-later', name: '', items: [odd]},
+    {id: 'list-a', name: 'Old', items: []},
+  ];
+  const app = await open('./App.tsx', {
+    ...desktop,
+    storage: {playlists: JSON.stringify(lists)},
+  });
+  await app.press('role:tab[Playlist]');
+  await app.press('role:button[Old, 0 videos]');
+  await app.press('role:button[Rename]');
+  await app.clear('label:Playlist name');
+  await app.type('label:Playlist name', 'Fresh');
+  await app.press('role:button[Save]');
+  await app.waitFor('text:Fresh');
+  app.onDialog(() => 'Cancel');
+  await app.press('role:tab[Playlist]');
+  await app.press('role:button[Watch later, 1 videos]');
+  await app.press('role:button[Clear all]');
+  expect(app.shows('text:Odd one')).toBe(true);
+  app.onDialog(() => 'Clear all');
+  await app.press('role:button[Clear all]');
+  await app.waitFor('text:This playlist is empty');
+});
+
+test('a channel is blocked by the link or the name typed in', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Filters & blocking]');
+  await app.press('label:Add >> nth=0');
+  await app.type(
+    'label:Channel link or full name',
+    'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv',
+  );
+  await app.press('role:button[Block]');
+  await app.waitFor('text:Blocked “UCabcdefghijklmnopqrstuv”');
+  await app.press('label:Add >> nth=0');
+  await app.type('label:Channel link or full name', 'Some Channel');
+  await app.press('role:button[Block]');
+  await app.waitFor('text:Blocked by name');
+  const kept = JSON.parse(app.storage().filters ?? '{}');
+  expect(kept.blockedChannels).toEqual([
+    {id: 'UCabcdefghijklmnopqrstuv', name: ''},
+    {id: '', name: 'Some Channel'},
+  ]);
+});
+
+test('a custom encrypted DNS address is made whole, shown and kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Network]');
+  await app.press('role:combobox[Encrypted DNS]');
+  await app.press('role:option[Custom…]');
+  await app.type(
+    'label:e.g. https://dns.example.com/dns-query',
+    'dns.example.com',
+  );
+  await app.waitFor('text:Will use https://dns.example.com/dns-query');
+  await app.press('role:button[Save]');
+  await app.waitUntil(() =>
+    app
+      .texts()
+      .some(t => t.includes('Current: Custom: https://dns.example.com')),
+  );
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([kept.dnsServer, kept.dnsCustomUrl]).toEqual([
+    'custom',
+    'https://dns.example.com/dns-query',
+  ]);
+});
+
+test('the subtitle font may be one typed in and the colour a typed #RRGGBB', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Subtitles & translation]');
+  await app.press('role:combobox[First subtitle style · Font]');
+  await app.press('role:option[Other font…]');
+  await app.type(
+    'label:Name of an installed font, such as Noto Sans SC',
+    'a,b',
+  );
+  await app.waitFor(
+    'text:A font name cannot contain commas, semicolons or quotes',
+  );
+  await app.clear('label:Name of an installed font, such as Noto Sans SC');
+  await app.type(
+    'label:Name of an installed font, such as Noto Sans SC',
+    'Fira Sans',
+  );
+  await app.press('role:button[Save]');
+  await app.press('role:button[Color]');
+  await app.clear('label:Custom color');
+  await app.type('label:Custom color', '#102030');
+  await app.press('role:button[OK]');
+  const kept = JSON.parse(app.storage().preferences ?? '{}');
+  expect([kept.subtitleFont, kept.subtitleColor]).toEqual([
+    'Fira Sans',
+    0x102030,
+  ]);
 });

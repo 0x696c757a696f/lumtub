@@ -1,15 +1,12 @@
 import {Image, type JSX, List, openUrl, signal, Text, View} from 'nsh';
-import {
-  AlertDialog,
-  Button as BaseButton,
-  Input,
-  MenuItem,
-  MenuSeparator,
-} from 'nsh/base';
+import {Button as BaseButton, Input, MenuItem, MenuSeparator} from 'nsh/base';
 import {YouTube, type VideoSummary} from 'lumtub-native';
+import {account, uploadPlaylist} from '../app/account';
 import {language, tr} from '../app/l10n';
 import {navigate} from '../app/nav';
 import {
+  add,
+  clear,
   contains,
   create,
   deleteList,
@@ -17,20 +14,24 @@ import {
   MAX_NAME,
   playlist,
   playlists,
+  REMOTE,
   remove,
   rename,
   toggle,
   WATCH_LATER,
   type Playlist,
 } from '../app/playlists';
+import {say} from '../app/say';
 import {Feed} from './feed';
 import {
   Button,
+  confirm,
   Icon,
   type IconName,
   MENU_ITEM,
   minCardWidth,
   Notice,
+  Prompt,
   space,
   type,
   VideoGrid,
@@ -53,6 +54,44 @@ function listIcon(list: Playlist): IconName {
   return 'playlist';
 }
 
+/** The video a new playlist is being named for (`showAddToPlaylist`). */
+const naming = signal<VideoSummary | null>(null);
+
+/** Flips [video] in [list] and says what happened, as the video menu's
+ * Favorite, Watch later and playlist choices do. */
+function save(list: Playlist, video: VideoSummary): void {
+  const added = !contains(list.id, video.id);
+  toggle(list.id, video);
+  if (list.id === FAVORITES)
+    say(added ? tr('Favorited') : tr('Removed from favorites'));
+  else if (list.id === WATCH_LATER)
+    say(added ? tr('Added to Watch later') : tr('Removed from Watch later'));
+  else if (added) say(tr('Added to "{0}"', list.name));
+}
+
+/** The dialog that names a new playlist for a video and adds it
+ * (`_createPlaylist`); the app holds one. */
+export function NewPlaylistHost() {
+  return (
+    <If when={naming()}>
+      {video => (
+        <Prompt
+          title={tr('New playlist')}
+          label={tr('Playlist name')}
+          confirm={tr('Create')}
+          onDone={name => {
+            naming.set(null);
+            const list = name === undefined ? undefined : create(name);
+            if (!list) return;
+            add(list.id, video());
+            say(tr('Added to "{0}"', list.name));
+          }}
+        />
+      )}
+    </If>
+  );
+}
+
 /** The items of a video's menu: each list, checked while the video is in it
  * (lib/ui/video_context_menu.dart). */
 export function SaveItems(props: {video: VideoSummary}) {
@@ -64,7 +103,7 @@ export function SaveItems(props: {video: VideoSummary}) {
             class={MENU_ITEM}
             checked={contains(list().id, props.video.id)}
             closeOnSelect={false}
-            onSelect={() => toggle(list().id, props.video)}
+            onSelect={() => save(list(), props.video)}
             indicator={<Icon name="check" size={16} />}
             indicatorClass="opacity-0 checked:opacity-100"
           >
@@ -73,10 +112,7 @@ export function SaveItems(props: {video: VideoSummary}) {
         )}
       </Each>
       <MenuSeparator class="bg-border h-px my-1" />
-      <MenuItem
-        class={MENU_ITEM}
-        onSelect={() => navigate({name: 'playlists'})}
-      >
+      <MenuItem class={MENU_ITEM} onSelect={() => naming.set(props.video)}>
         <Icon name="listPlus" size={16} />
         <Text style={{fontSize: type.body}}>{tr('New playlist')}</Text>
       </MenuItem>
@@ -260,29 +296,43 @@ export function PlaylistView(props: {
   onOpen: (video: VideoSummary) => void;
 }) {
   const list = () => playlist(props.id);
-  const renaming = signal<string | null>(null);
+  const renaming = signal(false);
   const own = () => props.id !== FAVORITES && props.id !== WATCH_LATER;
-  const drop = async () => {
-    const answer = await AlertDialog.show({
-      title: tr('Delete playlist'),
-      description: tr(
+  const drop = async (l: Playlist) => {
+    const sure = await confirm(
+      tr('Delete "{0}"?', l.name),
+      tr(
         'Only deletes this playlist. Videos and watch history are not affected.',
       ),
-      actions: [
-        {id: 'cancel', label: tr('Cancel'), role: 'cancel'},
-        {id: 'delete', label: tr('Delete'), role: 'destructive'},
-      ],
-      closeOnEscape: true,
-    });
-    if (answer.action === 'delete') {
+      tr('Delete'),
+    );
+    if (sure) {
       deleteList(props.id);
       navigate({name: 'playlists'});
     }
   };
-  const saveName = () => {
-    const name = renaming();
-    if (name !== null) rename(props.id, name);
-    renaming.set(null);
+  const clearLater = async () => {
+    const sure = await confirm(
+      tr('Clear Watch later?'),
+      tr(
+        'Only this list is cleared; videos and watch history are not affected.',
+      ),
+      tr('Clear all'),
+    );
+    if (sure) clear(WATCH_LATER);
+  };
+  const upload = async (l: Playlist) => {
+    const sure = await confirm(
+      tr('Upload to YouTube'),
+      tr(
+        'This makes a new private playlist “{0}” in your YouTube account with these {1} videos, in the order shown. The list here stays as it is.',
+        listName(l),
+        l.items.length,
+      ),
+      tr('Upload'),
+      false,
+    );
+    if (sure) void uploadPlaylist(listName(l), l.items);
   };
   const header = (l: Playlist): JSX.Element => (
     <View
@@ -295,65 +345,50 @@ export function PlaylistView(props: {
       }}
     >
       <View style={{flex: 1, gap: 2}}>
-        <If
-          when={renaming() !== null}
-          else={
-            <Text
-              role="header"
-              class="text-foreground font-display"
-              style={{
-                fontSize: type.heading,
-                fontWeight: '700',
-                numberOfLines: 1,
-              }}
-            >
-              {listName(l)}
-            </Text>
-          }
+        <Text
+          role="header"
+          class="text-foreground font-display"
+          style={{fontSize: type.heading, fontWeight: '700', numberOfLines: 1}}
         >
-          <Input
-            value={renaming() ?? ''}
-            accessibilityLabel={tr('Playlist name')}
-            maxLength={MAX_NAME}
-            onChange={e => renaming.set(e.value)}
-            onSubmit={saveName}
-            class="bg-card border border-input rounded-(--radius) text-foreground focus:border-ring"
-            style={{
-              maxWidth: 360,
-              height: 32,
-              paddingHorizontal: space.sm,
-              fontSize: type.body,
-            }}
-          />
-        </If>
+          {listName(l)}
+        </Text>
         <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
           {tr('{0} videos', l.items.length)}
         </Text>
       </View>
+      <If when={props.id === WATCH_LATER && l.items.length > 0}>
+        <Button
+          label={tr('Clear all')}
+          icon="trashSimple"
+          variant="ghost"
+          onPress={() => void clearLater()}
+        />
+      </If>
+      <If
+        when={
+          !props.id.startsWith(REMOTE) && l.items.length > 0 && account().canAct
+        }
+      >
+        <Button
+          label={tr('Upload to YouTube')}
+          icon="monitorArrowUp"
+          iconOnly
+          variant="ghost"
+          onPress={() => void upload(l)}
+        />
+      </If>
       <If when={own()}>
-        <If
-          when={renaming() === null}
-          else={
-            <Button
-              label={tr('Save')}
-              icon="check"
-              variant="secondary"
-              onPress={saveName}
-            />
-          }
-        >
-          <Button
-            label={tr('Rename')}
-            icon="pencilSimple"
-            variant="ghost"
-            onPress={() => renaming.set(l.name)}
-          />
-        </If>
+        <Button
+          label={tr('Rename')}
+          icon="pencilSimple"
+          variant="ghost"
+          onPress={() => renaming.set(true)}
+        />
         <Button
           label={tr('Delete playlist')}
           icon="trashSimple"
           variant="ghost"
-          onPress={() => void drop()}
+          onPress={() => void drop(l)}
         />
       </If>
     </View>
@@ -364,29 +399,43 @@ export function PlaylistView(props: {
       else={<Notice icon="playlist" title={tr('Playlist deleted')} />}
     >
       {l => (
-        <If
-          when={l().items.length > 0}
-          else={
-            <View style={{flex: 1, paddingHorizontal: space.xl}}>
-              {header(l())}
-              <Notice
-                icon={listIcon(l())}
-                title={tr('This playlist is empty')}
-                detail={tr(
-                  'Right-click any video to add it to favorites or a playlist.',
-                )}
-              />
-            </View>
-          }
-        >
-          <VideoGrid
-            videos={l().items}
-            onOpen={props.onOpen}
-            onRemove={v => remove(props.id, v.id)}
-            removeLabel={tr('Remove from this list')}
-            header={header(l())}
-          />
-        </If>
+        <>
+          <If when={renaming()}>
+            <Prompt
+              title={tr('Rename playlist')}
+              label={tr('Playlist name')}
+              confirm={tr('Save')}
+              initial={l().name}
+              onDone={name => {
+                renaming.set(false);
+                if (name !== undefined) rename(props.id, name);
+              }}
+            />
+          </If>
+          <If
+            when={l().items.length > 0}
+            else={
+              <View style={{flex: 1, paddingHorizontal: space.xl}}>
+                {header(l())}
+                <Notice
+                  icon={listIcon(l())}
+                  title={tr('This playlist is empty')}
+                  detail={tr(
+                    'Right-click any video to add it to favorites or a playlist.',
+                  )}
+                />
+              </View>
+            }
+          >
+            <VideoGrid
+              videos={l().items}
+              onOpen={props.onOpen}
+              onRemove={v => remove(props.id, v.id)}
+              removeLabel={tr('Remove from this list')}
+              header={header(l())}
+            />
+          </If>
+        </>
       )}
     </If>
   );

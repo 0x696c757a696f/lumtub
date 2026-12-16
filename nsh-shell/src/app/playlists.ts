@@ -86,6 +86,11 @@ function change(id: string, items: (list: Playlist) => VideoSummary[]): void {
   write();
 }
 
+/** Takes every video out of list [id] (`clearWatchLater`). */
+export function clear(id: string): void {
+  change(id, () => []);
+}
+
 export function add(id: string, video: VideoSummary): void {
   change(id, l => [video, ...l.items.filter(v => v.id !== video.id)]);
 }

@@ -113,7 +113,6 @@ import {
   feedRefreshMinutes,
   recordHistory,
   useFeedRefreshMinutes,
-  SUBTITLE_COLORS,
   SUBTITLE_FONTS,
   subtitleLook,
   useSubtitleLook,
@@ -133,6 +132,7 @@ import {
   volumeMax,
   certificateRoots,
   DNS_SERVERS,
+  dnsCustomUrl,
   dnsServer,
   postQuantum,
   QUANTUM,
@@ -307,19 +307,27 @@ import {
   minCardWidth,
   OnOff,
   Picker,
+  Prompt,
   rowHeight,
   SearchField,
   space,
+  Swatch,
   Tick,
   type,
   VIDEO_LAYOUTS,
   videoLayout,
 } from '../ui';
-import {BlockedChannelList, KeywordEditor} from './filters';
+import {AddBlocked, BlockedChannelList, KeywordEditor} from './filters';
+import {
+  colorLabel,
+  SubtitleColorDialog,
+  SubtitleFontPrompt,
+} from './subtitle-style';
 import {exportFollows, importFollows} from './follow-import';
 import {AccountSettings} from './account-settings';
 import {LaterPage} from './later';
 import {navigate} from '../app/nav';
+import {say} from '../app/say';
 import {forgetChannels} from '../app/channel-playback';
 import {forgetBrandings} from '../app/dearrow';
 import {feedLoading, refreshFeed} from '../app/feed';
@@ -1346,6 +1354,96 @@ function PlaybackSourceRow(props: {
   );
 }
 
+/** How encrypted DNS [id] is named (`DnsServer.label`). */
+function dnsName(id: string, custom: string): string {
+  if (id === 'custom') return custom ? tr('Custom: {0}', custom) : tr('Custom');
+  return tr(DNS_SERVERS.find(d => d.id === id)?.name ?? 'Off (system DNS)');
+}
+
+/** The encrypted DNS server: a preset, or a DoH address typed in; a pick is
+ * tried with a lookup (`_testDns`). */
+function EncryptedDnsRow() {
+  const asking = signal(false);
+  const test = async (id: string, custom: string) => {
+    const name = dnsName(id, custom);
+    say(tr('Testing {0}…', name));
+    try {
+      const found = await Network.testDns(id, custom);
+      say(
+        tr(
+          '{0} works: www.youtube.com → {1} in {2} ms',
+          name,
+          found.addresses.join(tr(', ')),
+          found.ms,
+        ),
+      );
+    } catch (e) {
+      say(
+        tr(
+          "Can't reach {0} right now ({1}); the system DNS is used meanwhile",
+          name,
+          trMessage(e),
+        ),
+      );
+    }
+  };
+  const choose = (id: string, custom = dnsCustomUrl()) => {
+    useSecurity({dns: id, custom});
+    if (id) void test(id, custom);
+  };
+  return (
+    <>
+      <SettingRow
+        icon="hardDrives"
+        title={tr('Encrypted DNS')}
+        subtitle={tr(
+          "Current: {0}. On a direct connection, host names are looked up over DNS-over-HTTPS so DNS can't be tampered with; if the server can't be reached, the system DNS is used. Through a proxy the proxy looks names up and this has no effect. Keep it off with Clash's TUN/fake-ip mode",
+          dnsName(dnsServer(), dnsCustomUrl()),
+        )}
+      >
+        <Picker
+          label={tr('Encrypted DNS')}
+          searchLabel={tr('Search')}
+          icon="hardDrives"
+          items={DNS_SERVERS.map(d => ({
+            value: d.id || 'off',
+            title:
+              d.id === 'custom' && dnsServer() !== 'custom'
+                ? tr('Custom…')
+                : dnsName(d.id, dnsCustomUrl()),
+          }))}
+          value={dnsServer() || 'off'}
+          onChange={v =>
+            v === 'custom' ? asking.set(true) : choose(v === 'off' ? '' : v)
+          }
+        />
+      </SettingRow>
+      <If when={asking()}>
+        <Prompt
+          title={tr('Custom DoH address')}
+          label={tr('e.g. https://dns.example.com/dns-query')}
+          confirm={tr('Save')}
+          initial={dnsCustomUrl()}
+          help={text => {
+            const url = Network.dnsAddress(text);
+            return url ? tr('Will use {0}', url) : '';
+          }}
+          error={text =>
+            Network.dnsAddress(text)
+              ? ''
+              : tr('Enter a DoH address starting with https://')
+          }
+          onDone={text => {
+            asking.set(false);
+            const url = text === undefined ? null : Network.dnsAddress(text);
+            if (url) choose('custom', url);
+          }}
+        />
+      </If>
+    </>
+  );
+}
+
 /** 网络检查 (lib/ui/diagnostics_dialog.dart): each kind of request tried
  * on its own; copied results hide the last part of each address. */
 function NetworkCheckRow() {
@@ -1982,13 +2080,17 @@ function steps(from: number, to: number, step: number): number[] {
     out.push(Math.round((from + i * step) * 100) / 100);
   return out;
 }
-const colorLabel = (rgb: number) =>
-  `#${rgb.toString(16).padStart(6, '0').toUpperCase()}`;
+/** The dialogs of the font and colour rows are open. */
+const fontAsked = signal(false);
+const colorAsked = signal(false);
+/** Marks the font typed in among the fonts offered. */
+const OTHER_FONT = '\u0000other';
 
 /** The first subtitle's style (lib/ui/pages/settings_subpages.dart
  * `openSubtitleSettings`): it applies to a playing video at once. */
 function subtitleStyleEntries(): Entry[] {
   const look = subtitleLook;
+  const known = () => SUBTITLE_FONTS.some(f => f.id === look().font);
   const fontName = (id: string) => {
     const known = SUBTITLE_FONTS.find(f => f.id === id);
     return known?.name ? tr(known.name) : id || tr('Default');
@@ -1998,23 +2100,46 @@ function subtitleStyleEntries(): Entry[] {
       title: tr('Font'),
       words: tr('First subtitle style'),
       row: () => (
-        <SettingRow
-          icon="textAUnderline"
-          title={tr('Font')}
-          subtitle={fontName(look().font)}
-        >
-          <Picker
-            label={`${tr('First subtitle style')} · ${tr('Font')}`}
-            searchLabel={tr('Search')}
+        <>
+          <SettingRow
             icon="textAUnderline"
-            items={SUBTITLE_FONTS.map(f => ({
-              value: f.id || 'default',
-              title: fontName(f.id),
-            }))}
-            value={look().font || 'default'}
-            onChange={v => useSubtitleLook({font: v === 'default' ? '' : v})}
-          />
-        </SettingRow>
+            title={tr('Font')}
+            subtitle={fontName(look().font)}
+          >
+            <Picker
+              label={`${tr('First subtitle style')} · ${tr('Font')}`}
+              searchLabel={tr('Search')}
+              icon="textAUnderline"
+              items={[
+                ...SUBTITLE_FONTS.map(f => ({
+                  value: f.id || 'default',
+                  title: fontName(f.id),
+                })),
+                {
+                  value: OTHER_FONT,
+                  title: known()
+                    ? tr('Other font…')
+                    : tr('Other font: {0}', look().font),
+                },
+              ]}
+              value={known() ? look().font || 'default' : OTHER_FONT}
+              onChange={v =>
+                v === OTHER_FONT
+                  ? fontAsked.set(true)
+                  : useSubtitleLook({font: v === 'default' ? '' : v})
+              }
+            />
+          </SettingRow>
+          <If when={fontAsked()}>
+            <SubtitleFontPrompt
+              initial={known() ? '' : look().font}
+              onDone={font => {
+                fontAsked.set(false);
+                if (font !== undefined) useSubtitleLook({font});
+              }}
+            />
+          </If>
+        </>
       ),
     },
     {
@@ -2044,23 +2169,30 @@ function subtitleStyleEntries(): Entry[] {
       title: tr('Color'),
       words: tr('First subtitle style'),
       row: () => (
-        <SettingRow
-          icon="palette"
-          title={tr('Color')}
-          subtitle={colorLabel(look().color)}
-        >
-          <Picker
-            label={`${tr('First subtitle style')} · ${tr('Color')}`}
-            searchLabel={tr('Search')}
+        <>
+          <SettingRow
             icon="palette"
-            items={SUBTITLE_COLORS.map(c => ({
-              value: String(c),
-              title: colorLabel(c),
-            }))}
-            value={String(look().color)}
-            onChange={v => useSubtitleLook({color: Number(v)})}
-          />
-        </SettingRow>
+            title={tr('Color')}
+            subtitle={colorLabel(look().color)}
+            onPress={() => colorAsked.set(true)}
+          >
+            <Swatch
+              rgb={look().color}
+              label={colorLabel(look().color)}
+              size={20}
+            />
+          </SettingRow>
+          <If when={colorAsked()}>
+            <SubtitleColorDialog
+              color={look().color}
+              onDone={color => {
+                colorAsked.set(false);
+                if (color !== undefined && color !== look().color)
+                  useSubtitleLook({color});
+              }}
+            />
+          </If>
+        </>
       ),
     },
     {
@@ -3423,7 +3555,9 @@ function entries(id: string): Entry[] {
                 subtitle={tr(
                   'Blocked channels never show in the home feed, Explore, search, related videos or the subscription feed. The list stays on this computer.',
                 )}
-              />
+              >
+                <AddBlocked />
+              </SettingRow>
               <If when={blockedChannels().length > 0}>
                 <BlockedChannelList />
               </If>
@@ -4289,31 +4423,7 @@ function entries(id: string): Entry[] {
           words: tr(
             'DNS DoH DNS-over-HTTPS Cloudflare Google Quad9 encrypted poisoning',
           ),
-          row: () => (
-            <SettingRow
-              icon="hardDrives"
-              title={tr('Encrypted DNS')}
-              subtitle={tr(
-                "Current: {0}. On a direct connection, host names are looked up over DNS-over-HTTPS so DNS can't be tampered with; if the server can't be reached, the system DNS is used. Through a proxy the proxy looks names up and this has no effect. Keep it off with Clash's TUN/fake-ip mode",
-                tr(
-                  DNS_SERVERS.find(d => d.id === dnsServer())?.name ??
-                    'Off (system DNS)',
-                ),
-              )}
-            >
-              <Picker
-                label={tr('Encrypted DNS')}
-                searchLabel={tr('Search')}
-                icon="hardDrives"
-                items={DNS_SERVERS.map(d => ({
-                  value: d.id || 'off',
-                  title: tr(d.name),
-                }))}
-                value={dnsServer() || 'off'}
-                onChange={v => useSecurity({dns: v === 'off' ? '' : v})}
-              />
-            </SettingRow>
-          ),
+          row: () => <EncryptedDnsRow />,
         },
         {
           title: tr('Restricted CA trust'),

@@ -24,7 +24,17 @@ import {
   zonesFor,
 } from '../app/explore-zones';
 import {language, tr} from '../app/l10n';
-import {Button, Chips, Icon, Modal, Notice, SideRail, space, type} from '../ui';
+import {
+  Button,
+  Chips,
+  confirm,
+  Icon,
+  Modal,
+  Notice,
+  SideRail,
+  space,
+  type,
+} from '../ui';
 import {Feed} from './feed';
 import {WanderView} from './wander';
 
@@ -578,8 +588,15 @@ export function ExplorePage(props: {onOpen: (video: VideoSummary) => void}) {
     picked.set({...picked(), [from]: zoneKey(next)});
     showSection(from);
   };
-  const remove = (zone: ExploreZone) =>
-    removeZone(isLive(section()) ? half() : section(), zone.label);
+  const remove = async (zone: ExploreZone) => {
+    const sure = await confirm(
+      tr('Delete category'),
+      tr('Delete custom category "{0}"?', zone.label),
+      tr('Delete'),
+      false,
+    );
+    if (sure) removeZone(isLive(section()) ? half() : section(), zone.label);
+  };
   const extra = (id: 'add' | 'manage') => dialog.set(id);
   /** The section Add and Manage work on: the tabs' when they are shown. */
   const arranged = () => (tabsOf(section()) ? section() : half());

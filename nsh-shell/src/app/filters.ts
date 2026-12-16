@@ -13,6 +13,7 @@ export const MAX_KEYWORD = 200;
 export const MIN_LENGTHS = [0, 1, 3, 5, 10, 20];
 const KEY = 'filters';
 
+/** A channel blocked by its [id], or by the [name] typed in when [id] is empty. */
 export interface BlockedChannel {
   id: string;
   name: string;
@@ -75,9 +76,11 @@ interface Kept {
 /** Hands the rules to the Rust side and keeps them. */
 function apply(write = true): void {
   const channels = blockedChannels();
+  const named = channels.filter(c => c.id);
   Filters.set(
-    channels.map(c => c.id),
-    channels.map(c => c.name),
+    named.map(c => c.id),
+    named.map(c => c.name),
+    channels.filter(c => !c.id).map(c => c.name),
     blockedKeywords(),
     hideShorts(),
     hideMembers(),
@@ -188,7 +191,7 @@ export async function startFilters(): Promise<void> {
 }
 
 export function isBlocked(id: string): boolean {
-  return blockedChannels().some(c => c.id === id);
+  return id !== '' && blockedChannels().some(c => c.id === id);
 }
 
 /** Blocks the channel [id] called [name]; false without an id. */
@@ -205,6 +208,36 @@ export function block(id: string, name: string): boolean {
 export function unblock(id: string): void {
   blockedChannels.set(blockedChannels().filter(c => c.id !== id));
   apply();
+}
+
+/** Stops blocking the name typed in [name]. */
+export function unblockName(name: string): void {
+  blockedChannels.set(blockedChannels().filter(c => c.id || c.name !== name));
+  apply();
+}
+
+/** Blocks what was typed (`blockChannelTyped`): a channel id inside a link
+ * or text, else a channel by exactly that name. What it blocked, or nothing
+ * for empty text. */
+export function blockTyped(text: string): string | undefined {
+  const typed = text.trim();
+  if (!typed) return undefined;
+  const id = /UC[\w-]{22}/.exec(typed)?.[0];
+  if (id) {
+    if (!isBlocked(id)) block(id, '');
+    return id;
+  }
+  const lower = typed.toLowerCase();
+  if (!blockedChannels().some(c => !c.id && c.name.toLowerCase() === lower)) {
+    blockedChannels.set(
+      [...blockedChannels(), {id: '', name: typed.slice(0, MAX_KEYWORD)}].slice(
+        0,
+        MAX_ITEMS,
+      ),
+    );
+    apply();
+  }
+  return typed;
 }
 
 /** Adds keyword [word]; false when it is empty, too long or there already. */

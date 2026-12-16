@@ -77,6 +77,7 @@ import {
 } from './src/app/looks';
 import {glassAlpha, glassWhole, pageAt, startGlass} from './src/app/glass';
 import {
+  NewPlaylistHost,
   PlaylistsPage,
   PlaylistView,
   SaveItems,
@@ -380,6 +381,7 @@ function App() {
       <ResizeEdges />
       <DownloadDialogHost />
       <CastDialogHost />
+      <NewPlaylistHost />
       <LearningDialogHost />
     </View>
   );

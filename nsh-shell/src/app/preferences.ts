@@ -177,6 +177,7 @@ export const DNS_SERVERS = [
   {id: 'cloudflare', name: 'Cloudflare'},
   {id: 'google', name: 'Google'},
   {id: 'quad9', name: 'Quad9'},
+  {id: 'custom', name: 'Custom'},
 ] as const;
 /** The certificate authorities trusted (`certificateRoots`). */
 export const ROOTS = [
@@ -306,6 +307,8 @@ export const proxyMode = signal<ProxyMode>('system');
 /** The address typed in for the manual proxy. */
 export const proxyAddress = signal('');
 export const dnsServer = signal<string>('');
+/** The DNS-over-HTTPS address typed in for the custom server. */
+export const dnsCustomUrl = signal('');
 export const certificateRoots = signal<string>('mozilla');
 export const postQuantum = signal<string>('prefer');
 export const strategy = signal<string>('auto');
@@ -724,6 +727,7 @@ interface Kept {
   proxyMode?: ProxyMode;
   proxyAddress?: string;
   dnsServer?: string;
+  dnsCustomUrl?: string;
   certificateRoots?: string;
   postQuantum?: string;
   caRestrict?: string;
@@ -862,6 +866,7 @@ function keptNow(): Kept {
     proxyMode: proxyMode(),
     proxyAddress: proxyAddress(),
     dnsServer: dnsServer(),
+    dnsCustomUrl: dnsCustomUrl(),
     certificateRoots: certificateRoots(),
     postQuantum: postQuantum(),
     caRestrict: caRestrict(),
@@ -1031,6 +1036,8 @@ function applyKept(kept: Kept): void {
   const ids = (list: readonly {id: string}[]) => list.map(item => item.id);
   if (ids(DNS_SERVERS).includes(kept.dnsServer ?? '-'))
     dnsServer.set(kept.dnsServer!);
+  if (typeof kept.dnsCustomUrl === 'string' && kept.dnsCustomUrl.length <= 300)
+    dnsCustomUrl.set(kept.dnsCustomUrl);
   if (ids(ROOTS).includes(kept.certificateRoots ?? ''))
     certificateRoots.set(kept.certificateRoots!);
   if (ids(QUANTUM).includes(kept.postQuantum ?? ''))
@@ -1313,7 +1320,12 @@ function applyKept(kept: Kept): void {
   ] as const) {
     if (typeof value === 'boolean') setting.set(value);
   }
-  Network.setSecurity(dnsServer(), certificateRoots(), postQuantum());
+  Network.setSecurity(
+    dnsServer(),
+    dnsCustomUrl(),
+    certificateRoots(),
+    postQuantum(),
+  );
   if (
     typeof kept.caRestrictCustom === 'string' &&
     kept.caRestrictCustom.length <= 2000
@@ -1413,6 +1425,7 @@ const PLAYER_KEYS: (keyof Kept)[] = [
   'proxyMode',
   'proxyAddress',
   'dnsServer',
+  'dnsCustomUrl',
   'certificateRoots',
   'caRestrict',
   'caRestrictCustom',
@@ -2009,16 +2022,20 @@ export function useSubtitleLanguage(tag: string): void {
  * connection from now on. */
 export function useSecurity(change: {
   dns?: string;
+  custom?: string;
   roots?: string;
   quantum?: string;
 }): void {
   const next = {
     dns: change.dns ?? dnsServer(),
+    custom: change.custom ?? dnsCustomUrl(),
     roots: change.roots ?? certificateRoots(),
     quantum: change.quantum ?? postQuantum(),
   };
-  if (!Network.setSecurity(next.dns, next.roots, next.quantum)) return;
+  if (!Network.setSecurity(next.dns, next.custom, next.roots, next.quantum))
+    return;
   dnsServer.set(next.dns);
+  dnsCustomUrl.set(next.custom);
   certificateRoots.set(next.roots);
   postQuantum.set(next.quantum);
   save();

@@ -7,13 +7,16 @@ import {
   type BlockedChannel,
   blockedChannels,
   blockedKeywords,
+  blockTyped,
   isBlocked,
   MAX_KEYWORD,
   removeKeyword,
   unblock,
+  unblockName,
 } from '../app/filters';
 import {tr} from '../app/l10n';
-import {Button, Icon, MENU_ITEM, space, type} from '../ui';
+import {say} from '../app/say';
+import {Button, Icon, MENU_ITEM, Prompt, space, type} from '../ui';
 
 /** The video menu's "Block this channel", or "Unblock this channel" for
  * one blocked already (lib/ui/video_card.dart `showVideoMenu`). */
@@ -83,6 +86,39 @@ function Kept(props: {
   );
 }
 
+/** The Add button of the blocked channels: it asks for a channel's link or
+ * name (`openBlockedChannels`). */
+export function AddBlocked() {
+  const asking = signal(false);
+  return (
+    <>
+      <Button
+        label={tr('Add')}
+        icon="plus"
+        variant="ghost"
+        onPress={() => asking.set(true)}
+      />
+      <If when={asking()}>
+        <Prompt
+          title={tr('Blocked channels')}
+          label={tr('Channel link or full name')}
+          confirm={tr('Block')}
+          help={() =>
+            tr(
+              'A link with a channel ID starting with UC blocks by ID; anything else blocks the channel with exactly that name',
+            )
+          }
+          onDone={text => {
+            asking.set(false);
+            const blocked = text === undefined ? undefined : blockTyped(text);
+            if (blocked) say(tr('Blocked “{0}”', blocked));
+          }}
+        />
+      </If>
+    </>
+  );
+}
+
 /** The blocked channels, each with Remove (lib/ui/pages/settings_subpages.dart
  * `openBlockedChannels`). */
 export function BlockedChannelList() {
@@ -92,8 +128,10 @@ export function BlockedChannelList() {
         <Kept
           icon="userMinus"
           title={channel().name || channel().id}
-          detail={channel().id}
-          onRemove={() => unblock(channel().id)}
+          detail={channel().id || tr('Blocked by name')}
+          onRemove={() =>
+            channel().id ? unblock(channel().id) : unblockName(channel().name)
+          }
         />
       )}
     </Each>

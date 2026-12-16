@@ -2,7 +2,10 @@
 
 use nsh_core::prelude::*;
 
+use lumtub_core::dns;
+
 use crate::proxy::{self, Choice, Security};
+use crate::youtube::on_core;
 
 /// The DNS-over-HTTPS servers offered (lib/encrypted_dns.dart
 /// `DnsServer.presets`): the id, the address and its host's addresses.
@@ -25,6 +28,53 @@ const DNS_SERVERS: [(&str, &str, [&str; 3]); 3] = [
 ];
 const ROOTS: [&str; 3] = ["mozilla", "google", "system"];
 const QUANTUM: [&str; 3] = ["prefer", "off", "require"];
+
+/// An `https://` DNS-over-HTTPS address from what was typed: `https://`
+/// added when missing and `/dns-query` when there is no path; none when it
+/// is not one (`DnsServer.normalize`).
+fn dns_address(text: &str) -> Option<String> {
+    let text = text.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let mut url = if text.contains("://") {
+        reqwest::Url::parse(text)
+    } else {
+        reqwest::Url::parse(&format!("https://{text}"))
+    }
+    .ok()?;
+    if url.scheme() != "https" || url.host_str().is_none() {
+        return None;
+    }
+    if url.path() == "/" {
+        url.set_path("/dns-query");
+    }
+    Some(url.into())
+}
+
+/// The DoH address and its host's addresses of setting [id] (`DnsServer.of`):
+/// none inside for the system's DNS; none outside when it is not offered.
+fn dns_server(id: &str, custom: &str) -> Option<Option<(String, Vec<String>)>> {
+    match id {
+        "" => Some(None),
+        "custom" => Some(Some((dns_address(custom)?, Vec::new()))),
+        id => {
+            let (_, url, bootstrap) = DNS_SERVERS.iter().find(|(name, ..)| *name == id)?;
+            Some(Some((
+                (*url).to_owned(),
+                bootstrap.iter().map(|a| (*a).to_owned()).collect(),
+            )))
+        }
+    }
+}
+
+/// How a lookup over a DNS-over-HTTPS server went.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct DnsTest {
+    /// The first addresses found.
+    pub addresses: Vec<String>,
+    pub ms: f64,
+}
 
 /// 限制 CA 信任范围's levels, in the order offered (lib/ca_restrict.dart
 /// `CaRestrict`): the groups follow a threat model (state censorship,
@@ -134,20 +184,13 @@ impl Network {
     }
 
     /// Looks names up over the DNS-over-HTTPS server [dns] (empty for the
-    /// system's DNS), trusts the certificate authorities of [roots] and
+    /// system's DNS, `custom` for the address [custom]), trusts the certificate authorities of [roots] and
     /// offers, avoids or requires a post-quantum key exchange by
     /// [quantum], for every connection from now on. False, and nothing
     /// changed, when one is not offered.
-    pub fn set_security(dns: String, roots: String, quantum: String) -> bool {
-        let dns = match dns.as_str() {
-            "" => None,
-            id => match DNS_SERVERS.iter().find(|(name, ..)| *name == id) {
-                Some((_, url, bootstrap)) => Some((
-                    (*url).to_owned(),
-                    bootstrap.iter().map(|a| (*a).to_owned()).collect(),
-                )),
-                None => return false,
-            },
+    pub fn set_security(dns: String, custom: String, roots: String, quantum: String) -> bool {
+        let Some(dns) = dns_server(&dns, &custom) else {
+            return false;
         };
         let (Some(roots), Some(quantum)) = (
             ROOTS.into_iter().find(|r| *r == roots),
@@ -161,6 +204,37 @@ impl Network {
             quantum,
         });
         true
+    }
+
+    /// The address a DNS-over-HTTPS server typed as [text] is (`https://`
+    /// and `/dns-query` added when missing); none when it is not one.
+    pub fn dns_address(text: String) -> Option<String> {
+        dns_address(&text)
+    }
+
+    /// Looks www.youtube.com up over the server [dns] (or the address
+    /// [custom]) alone, without the system's DNS (`testDnsServer`).
+    pub async fn test_dns(dns: String, custom: String) -> Result<DnsTest, String> {
+        let Some(Some((url, bootstrap))) = dns_server(&dns, &custom) else {
+            return Err("not an https:// address".to_owned());
+        };
+        on_core(async move {
+            let doh = dns::Doh::new(&dns::Settings {
+                url: Some(url),
+                bootstrap,
+            })
+            .ok_or("not an https:// address")?;
+            let start = std::time::Instant::now();
+            match doh.lookup("www.youtube.com").await {
+                Ok(found) => Ok(DnsTest {
+                    addresses: found.iter().take(2).map(ToString::to_string).collect(),
+                    ms: start.elapsed().as_millis() as f64,
+                }),
+                Err(dns::Failure::NoSuchName) => Err("www.youtube.com does not exist".to_owned()),
+                Err(dns::Failure::Server(e)) => Err(e),
+            }
+        })
+        .await
     }
 
     /// Refuses, for every connection from now on, any site whose verified
@@ -214,30 +288,30 @@ mod tests {
 
     #[test]
     fn only_offered_security_is_taken() {
-        assert!(!Network::set_security(
-            "opendns".into(),
-            "mozilla".into(),
-            "prefer".into()
-        ));
-        assert!(!Network::set_security(
-            "".into(),
-            "everyone".into(),
-            "prefer".into()
-        ));
-        assert!(!Network::set_security(
-            "".into(),
-            "mozilla".into(),
-            "always".into()
-        ));
-        assert!(Network::set_security(
-            "quad9".into(),
-            "google".into(),
-            "off".into()
-        ));
-        assert!(Network::set_security(
-            "".into(),
-            "mozilla".into(),
-            "prefer".into()
-        ));
+        let set = |dns: &str, custom: &str, roots: &str, quantum: &str| {
+            Network::set_security(dns.into(), custom.into(), roots.into(), quantum.into())
+        };
+        assert!(!set("opendns", "", "mozilla", "prefer"));
+        assert!(!set("", "", "everyone", "prefer"));
+        assert!(!set("", "", "mozilla", "always"));
+        assert!(!set("custom", "ftp://x", "mozilla", "prefer"));
+        assert!(set("quad9", "", "google", "off"));
+        assert!(set("custom", "dns.example.com", "mozilla", "prefer"));
+        assert!(set("", "", "mozilla", "prefer"));
+    }
+
+    #[test]
+    fn a_dns_address_gets_its_scheme_and_path() {
+        let address = |text: &str| Network::dns_address(text.into());
+        assert_eq!(
+            address(" dns.example.com ").as_deref(),
+            Some("https://dns.example.com/dns-query")
+        );
+        assert_eq!(
+            address("https://dns.example.com/other").as_deref(),
+            Some("https://dns.example.com/other")
+        );
+        assert_eq!(address("http://dns.example.com"), None);
+        assert_eq!(address("  "), None);
     }
 }

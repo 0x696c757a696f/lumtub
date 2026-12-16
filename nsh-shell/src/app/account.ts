@@ -345,6 +345,25 @@ export async function saveToPlaylist(
   }
 }
 
+/** Copies [items] to the account as a new private playlist named [name], in
+ * this order, and keeps a copy of it as for the account's other playlists. */
+export async function uploadPlaylist(
+  name: string,
+  items: VideoSummary[],
+): Promise<void> {
+  if (!writable() || items.length === 0) return;
+  try {
+    const target = await Account.uploadPlaylist(
+      name,
+      items.map(v => v.id),
+    );
+    mirrorRemote([{id: target.id, name: target.title, items}], true);
+    say(tr('Uploaded to YouTube as the private playlist "{0}"', target.title));
+  } catch (error) {
+    failed(tr('Upload failed'), error);
+  }
+}
+
 function playlistCopy(id: string) {
   return playlist(`${REMOTE}${id}`);
 }

@@ -23,6 +23,9 @@ struct Rules {
     channel_ids: HashSet<String>,
     /// Names as saved, matched exactly, for results that name no channel id.
     channel_names: HashSet<String>,
+    /// Names blocked as typed, matched whatever the channel's id, in lower
+    /// case (`isBlockedName`).
+    typed_names: HashSet<String>,
     /// Lower case.
     keywords: Vec<String>,
     hide_shorts: bool,
@@ -69,6 +72,10 @@ pub(crate) fn keep_followed(video: &VideoSummary) -> bool {
 fn blocked(rules: &Rules, video: &VideoSummary) -> bool {
     rules.channel_ids.contains(&video.channel_id)
         || (video.channel_id.is_empty() && rules.channel_names.contains(&video.channel))
+        || (!rules.typed_names.is_empty()
+            && rules
+                .typed_names
+                .contains(video.channel.trim().to_lowercase().as_str()))
 }
 
 fn allowed(rules: &Rules, video: &VideoSummary) -> bool {
@@ -120,9 +127,11 @@ impl Filters {
     /// with [hide_members]; videos shorter than [min_minutes]; the
     /// Subscriptions feed too with [followed_too]. False,
     /// and nothing changed, for a length not offered.
+    #[allow(clippy::too_many_arguments)]
     pub fn set(
         channel_ids: Vec<String>,
         channel_names: Vec<String>,
+        typed_names: Vec<String>,
         keywords: Vec<String>,
         hide_shorts: bool,
         hide_members: bool,
@@ -135,6 +144,7 @@ impl Filters {
         let next = Rules {
             channel_ids: texts(channel_ids).collect(),
             channel_names: texts(channel_names).collect(),
+            typed_names: texts(typed_names).map(|n| n.to_lowercase()).collect(),
             keywords: texts(keywords).map(|k| k.to_lowercase()).collect(),
             hide_shorts,
             hide_members,
@@ -183,6 +193,16 @@ mod tests {
         assert!(!allowed(&rules, &video("a", "Other", "UCblocked", None)));
         assert!(!allowed(&rules, &video("a", "Blocked", "", None)));
         assert!(allowed(&rules, &video("a", "Blocked", "UCanother", None)));
+    }
+
+    #[test]
+    fn a_name_typed_in_blocks_the_channel_whatever_its_id() {
+        let rules = Rules {
+            typed_names: HashSet::from(["some channel".to_owned()]),
+            ..Rules::default()
+        };
+        assert!(!allowed(&rules, &video("a", " Some Channel ", "UC1", None)));
+        assert!(allowed(&rules, &video("a", "Some Channels", "UC1", None)));
     }
 
     #[test]
@@ -235,12 +255,14 @@ mod tests {
             vec![],
             vec![],
             vec![],
+            vec![],
             false,
             false,
             500.0,
             true
         ));
         assert!(!Filters::set(
+            vec![],
             vec![],
             vec![],
             vec![],

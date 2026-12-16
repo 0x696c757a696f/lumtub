@@ -1,8 +1,8 @@
 // What a signed-in YouTube account does on a video: Like and Dislike
 // (lib/ui/pages/watch_page.dart `_RatingButtons`) and Save to a YouTube
 // playlist (lib/ui/video_card.dart `showSaveToYoutube`).
-import {effect, signal, Text, View} from 'nsh';
-import {Button as BaseButton, Input} from 'nsh/base';
+import {effect, signal, Text} from 'nsh';
+import {Button as BaseButton} from 'nsh/base';
 import type {RemotePlaylist, VideoSummary} from 'lumtub-native';
 import {
   account,
@@ -15,11 +15,8 @@ import {
 } from '../app/account';
 import {tr} from '../app/l10n';
 import {say} from '../app/say';
-import {Button, Icon, Modal, Spinner, space, type} from '../ui';
+import {Button, Icon, Modal, Prompt, Spinner, space, type} from '../ui';
 import {SettingRow} from './settings';
-
-const FIELD =
-  'bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring';
 
 /** Like or Dislike, with the count the page knows ([count] as text); signed out they say what is needed. */
 export function RatingButton(props: {
@@ -85,7 +82,6 @@ export function RatingButton(props: {
 const choosing = signal<VideoSummary | null>(null);
 const naming = signal<VideoSummary | null>(null);
 const lists = signal<RemotePlaylist[] | undefined>(undefined);
-const title = signal('');
 
 /** The button that opens the list of the account's YouTube playlists for [video]. */
 export function SaveToYouTube(props: {video: VideoSummary}) {
@@ -107,12 +103,6 @@ export function SaveToYouTube(props: {video: VideoSummary}) {
 /** The dialogs of [SaveToYouTube]: the playlists to pick, and the name of a new private one. */
 export function SaveToYouTubeDialogs() {
   const close = () => choosing.set(null);
-  const create = () => {
-    const video = naming();
-    const name = title().trim();
-    naming.set(null);
-    if (video && name) void saveToPlaylist(video, undefined, name);
-  };
   return (
     <>
       <Modal
@@ -144,7 +134,6 @@ export function SaveToYouTubeDialogs() {
                 icon="plus"
                 title={tr('New private playlist…')}
                 onPress={() => {
-                  title.set('');
                   naming.set(choosing());
                   close();
                 }}
@@ -153,43 +142,19 @@ export function SaveToYouTubeDialogs() {
           )}
         </If>
       </Modal>
-      <Modal
-        open={naming() !== null}
-        title={tr('New YouTube playlist')}
-        onClose={() => naming.set(null)}
-        actions={
-          <>
-            <Button
-              label={tr('Cancel')}
-              variant="ghost"
-              onPress={() => naming.set(null)}
-            />
-            <Button
-              label={tr('Create and save')}
-              variant="primary"
-              disabled={!title().trim()}
-              onPress={create}
-            />
-          </>
-        }
-      >
-        <View>
-          <Input
-            value={title()}
-            placeholder={tr('Playlist name')}
-            accessibilityLabel={tr('Playlist name')}
-            autoFocus
-            onChange={e => title.set(e.value)}
-            onSubmit={create}
-            class={FIELD}
-            style={{
-              height: 32,
-              paddingHorizontal: space.sm,
-              fontSize: type.body,
+      <If when={naming()}>
+        {video => (
+          <Prompt
+            title={tr('New YouTube playlist')}
+            label={tr('Playlist name')}
+            confirm={tr('Create and save')}
+            onDone={name => {
+              naming.set(null);
+              if (name?.trim()) void saveToPlaylist(video(), undefined, name);
             }}
           />
-        </View>
-      </Modal>
+        )}
+      </If>
     </>
   );
 }

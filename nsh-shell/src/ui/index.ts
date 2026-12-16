@@ -12,6 +12,7 @@ export {ValueSlider} from './ValueSlider';
 export {Picker, type PickerItem} from './Picker';
 export {Spinner} from './Spinner';
 export {OnOff} from './OnOff';
+export {Swatch} from './Swatch';
 export {Tick} from './Tick';
 export {spokenTitle, TitleText} from './TitleText';
 export {translationText, TranslationView} from './TranslationView';
@@ -60,6 +61,8 @@ export {Tap} from './Tap';
 export {PageBar} from './PageBar';
 export {Dark} from './Dark';
 export {Modal} from './Modal';
+export {confirm} from './confirm';
+export {Prompt} from './Prompt';
 export {SideRail} from './SideRail';
 export {
   CARD_INK,

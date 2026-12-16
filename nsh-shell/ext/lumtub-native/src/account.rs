@@ -370,6 +370,39 @@ fn forget_google(why: Option<String>) -> Option<String> {
     token
 }
 
+/// Makes a private playlist named [title] (`createPlaylist`).
+async fn create_playlist(actor: &Actor, title: &str) -> Result<RemotePlaylist, String> {
+    let title = title.trim().to_owned();
+    let id = match actor {
+        Actor::Web => web::create_playlist(&title).await?,
+        Actor::Google(token) => Api { token }
+            .create_playlist(&title)
+            .await
+            .map_err(api_error)?,
+    };
+    Ok(RemotePlaylist {
+        id,
+        title,
+        count: 0.0,
+    })
+}
+
+/// Adds [videos] to [playlist] in this order, the Google API one call each.
+async fn add_to_playlist(actor: &Actor, playlist: &str, videos: &[String]) -> Result<(), String> {
+    match actor {
+        Actor::Web => web::add_all_to_playlist(playlist, videos).await,
+        Actor::Google(token) => {
+            let api = Api { token };
+            for video in videos {
+                api.add_to_playlist(playlist, video)
+                    .await
+                    .map_err(api_error)?;
+            }
+            Ok(())
+        }
+    }
+}
+
 /// Which of the sign-ins acts.
 enum Actor {
     Web,
@@ -1046,30 +1079,25 @@ impl Account {
                     title: title.unwrap_or_default(),
                     count: 0.0,
                 },
-                (None, Some(title)) => {
-                    let title = title.trim().to_owned();
-                    let id = match &actor {
-                        Actor::Web => web::create_playlist(&title).await?,
-                        Actor::Google(token) => Api { token }
-                            .create_playlist(&title)
-                            .await
-                            .map_err(api_error)?,
-                    };
-                    RemotePlaylist {
-                        id,
-                        title,
-                        count: 0.0,
-                    }
-                }
+                (None, Some(title)) => create_playlist(&actor, &title).await?,
                 (None, None) => return Err(message("Playlist name", &[])),
             };
-            match &actor {
-                Actor::Web => web::add_to_playlist(&target.id, &video).await?,
-                Actor::Google(token) => Api { token }
-                    .add_to_playlist(&target.id, &video)
-                    .await
-                    .map_err(api_error)?,
-            }
+            add_to_playlist(&actor, &target.id, &[video]).await?;
+            Ok(target)
+        })
+        .await
+    }
+
+    /// Copies [videos] to a new private playlist named [title], in this
+    /// order (`uploadPlaylist`); the playlist made.
+    pub async fn upload_playlist(
+        title: String,
+        videos: Vec<String>,
+    ) -> Result<RemotePlaylist, String> {
+        on_core(async move {
+            let actor = actor(true).await?;
+            let target = create_playlist(&actor, &title).await?;
+            add_to_playlist(&actor, &target.id, &videos).await?;
             Ok(target)
         })
         .await

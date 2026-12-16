@@ -473,6 +473,12 @@ impl SubtitleStyle {
         true
     }
 
+    /// [font] as a family name mpv may take, empty when it is none
+    /// (`PlayerSettings.cleanFont`).
+    pub fn clean_font(font: String) -> String {
+        clean_font(&font).unwrap_or_default()
+    }
+
     /// Draws the second subtitle at [scale] times the first one's font;
     /// false, and nothing changed, when that is not offered.
     pub fn set_second(scale: f64) -> bool {

@@ -224,6 +224,16 @@ jobs:
         working-directory: nsh-shell
         run: nsh check
 
+      # The crates built before, as the Android job keeps them.
+      - name: Cache the Windows build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/targets
+          key: nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            nsh-windows-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
+            nsh-windows-cargo-targets-
+
       # The version the package updates itself from, as build.yml makes it.
       - name: Package version
         shell: bash
@@ -624,6 +634,16 @@ jobs:
         working-directory: nsh-shell
         run: nsh check
 
+      # The crates built before, as the Android job keeps them.
+      - name: Cache the iOS build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/targets
+          key: nsh-ios-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            nsh-ios-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
+            nsh-ios-cargo-targets-
+
       # The version and the commit's time, as build.yml makes them; the
       # package's name says which packs suit it (packs.rs).
       - name: Package version
@@ -742,6 +762,16 @@ jobs:
       - name: Type check
         working-directory: nsh-shell
         run: nsh check
+
+      # The crates built before, as the Android job keeps them.
+      - name: Cache the macOS build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/targets
+          key: nsh-macos-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            nsh-macos-cargo-targets-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
+            nsh-macos-cargo-targets-
 
       # The version and the commit's time, as build.yml makes them.
       - name: Package version

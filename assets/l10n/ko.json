@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "새 알림 개수 표시",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "브라우저 로그인 상태에서 종 아이콘에 새 YouTube 알림 개수가 표시되며 15분마다 확인합니다. 끄면 확인하지 않고 숫자도 표시하지 않습니다. 종을 누르면 목록은 계속 열 수 있습니다",
   "{0} ({1})": "{0}({1})",
-  "Latin America": "라틴 아메리카"
+  "Latin America": "라틴 아메리카",
+  "Send only the sound, without the picture": "화면 없이 소리만 보냅니다"
 }

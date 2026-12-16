@@ -180,7 +180,7 @@ pub fn join(
         _ => Kind::Mp4,
     };
     let ask = Ask {
-        video: video_target,
+        video: Some(video_target),
         audio: audio_target,
         start_ms: 0,
         kind,

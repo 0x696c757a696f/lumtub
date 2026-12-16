@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "නව දැනුම්දීම් ගණන පෙන්වන්න",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "බ්‍රවුසර පුරනය සමඟ සීනුව YouTube දැනුම්දීම් කීයක් අලුත් දැයි පෙන්වයි, සෑම මිනිත්තු 15 කට වරක් විමසයි. අක්‍රිය විට කිසිවක් විමසන්නේ නැත, අංකයක් ද නොපෙන්වයි; සීනුව තවමත් ලැයිස්තුව විවෘත කරයි",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "ලතින් ඇමරිකාව"
+  "Latin America": "ලතින් ඇමරිකාව",
+  "Send only the sound, without the picture": "රූපය නොමැතිව ශබ්දය පමණක් යවන්න"
 }

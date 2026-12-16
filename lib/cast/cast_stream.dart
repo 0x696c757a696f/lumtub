@@ -157,18 +157,13 @@ String? _castCodec(Map<dynamic, dynamic> f) {
 CastSplit? castSplitFromYtDlp(Map<String, dynamic> info, {int maxHeight = _castMaxHeight}) {
   final formats = info['formats'];
   if (formats is! List) return null;
-  bool plain(Map<dynamic, dynamic> f) =>
-      (f['url']?.toString() ?? '').startsWith('https://') &&
-      f['protocol'] == 'https' &&
-      f['fragments'] == null &&
-      f['has_drm'] != true;
   const codecRank = {'h264': 2, 'vp9': 1, 'av1': 0};
   Map<dynamic, dynamic>? video;
   (int, int, int, int)? best;
   Map<dynamic, dynamic>? audio;
   (int, int, int, int)? bestAudio;
   for (final f in formats.whereType<Map<dynamic, dynamic>>()) {
-    if (!plain(f) || _sizeOf(f) <= 0) continue;
+    if (!_isPlain(f) || _sizeOf(f) <= 0) continue;
     final v = f['vcodec']?.toString() ?? 'none';
     final a = f['acodec']?.toString() ?? 'none';
     if (a == 'none' && v != 'none') {
@@ -180,14 +175,8 @@ CastSplit? castSplitFromYtDlp(Map<String, dynamic> info, {int maxHeight = _castM
       final rank =
           (height, fps, codecRank[codec]!, f['tbr'] is num ? (f['tbr'] as num).round() : 0);
       if (best == null || _beats(rank, best)) (video, best) = (f, rank);
-    } else if (v == 'none' && a.startsWith('mp4a') && (f['ext'] == 'm4a' || f['ext'] == 'mp4')) {
-      final note = '${f['format_note'] ?? ''} ${f['format_id'] ?? ''}'.toLowerCase();
-      if (note.contains('drc')) continue;
-      final language =
-          f['language_preference'] is num ? (f['language_preference'] as num).toInt() : 0;
-      final abr = f['abr'] is num ? (f['abr'] as num).round() : 0;
-      // The original or default track first, then about 128 kbit/s AAC LC.
-      final rank = (language, abr <= 160 ? 1 : 0, abr, 0);
+    } else if (_isCastAudio(f)) {
+      final rank = _audioRank(f);
       if (bestAudio == null || _beats(rank, bestAudio)) (audio, bestAudio) = (f, rank);
     }
   }
@@ -204,6 +193,73 @@ CastSplit? castSplitFromYtDlp(Map<String, dynamic> info, {int maxHeight = _castM
     audioFormat: audio['format_id']?.toString() ?? '',
   );
 }
+
+/// Whether a yt-dlp format is a main AAC sound-only file: not a
+/// dynamic-range-compressed copy.
+bool _isCastAudio(Map<dynamic, dynamic> f) {
+  final v = f['vcodec']?.toString() ?? 'none';
+  final a = f['acodec']?.toString() ?? 'none';
+  if (v != 'none' || !a.startsWith('mp4a') || !(f['ext'] == 'm4a' || f['ext'] == 'mp4')) {
+    return false;
+  }
+  final note = '${f['format_note'] ?? ''} ${f['format_id'] ?? ''}'.toLowerCase();
+  return !note.contains('drc');
+}
+
+/// The original or default track first, then about 128 kbit/s AAC LC.
+(int, int, int, int) _audioRank(Map<dynamic, dynamic> f) {
+  final language = f['language_preference'] is num ? (f['language_preference'] as num).toInt() : 0;
+  final abr = f['abr'] is num ? (f['abr'] as num).round() : 0;
+  return (language, abr <= 160 ? 1 : 0, abr, 0);
+}
+
+/// The sound of a video alone, for a speaker: the best AAC file (itag 140
+/// and its kind) of a yt-dlp extraction, as a plain https file of known
+/// size that the core serves as `audio/mp4`.
+class CastSound {
+  const CastSound({required this.url, required this.size, this.format = ''});
+  final String url;
+  final int size;
+
+  /// yt-dlp's format id, to find the same stream in a newer extraction.
+  final String format;
+
+  /// When YouTube stops accepting the address, from its `expire`.
+  DateTime? get expires {
+    final seconds = int.tryParse(Uri.tryParse(url)?.queryParameters['expire'] ?? '');
+    return seconds == null ? null : DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+  }
+
+  /// The same stream in a newer extraction [info], with a fresh address.
+  CastSound? renewedFrom(Map<String, dynamic> info) {
+    final fresh = castSoundFromYtDlp(info, format: format);
+    return fresh == null ? null : CastSound(url: fresh.url, size: size, format: format);
+  }
+}
+
+/// The best [CastSound] of a yt-dlp extraction, or with [format] the one of
+/// that id; null when YouTube lists none.
+CastSound? castSoundFromYtDlp(Map<String, dynamic> info, {String? format}) {
+  final formats = info['formats'];
+  if (formats is! List) return null;
+  Map<dynamic, dynamic>? best;
+  (int, int, int, int)? bestRank;
+  for (final f in formats.whereType<Map<dynamic, dynamic>>()) {
+    if (!_isCastAudio(f) || !_isPlain(f) || _sizeOf(f) <= 0) continue;
+    if (format != null && f['format_id']?.toString() != format) continue;
+    final rank = _audioRank(f);
+    if (bestRank == null || _beats(rank, bestRank)) (best, bestRank) = (f, rank);
+  }
+  if (best == null) return null;
+  return CastSound(
+      url: best['url'] as String, size: _sizeOf(best), format: best['format_id']?.toString() ?? '');
+}
+
+bool _isPlain(Map<dynamic, dynamic> f) =>
+    (f['url']?.toString() ?? '').startsWith('https://') &&
+    f['protocol'] == 'https' &&
+    f['fragments'] == null &&
+    f['has_drm'] != true;
 
 bool _beats((int, int, int, int) a, (int, int, int, int) b) => a.$1 != b.$1
     ? a.$1 > b.$1

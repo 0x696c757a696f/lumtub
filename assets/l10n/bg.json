@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Показване на броя нови известия",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "При вход чрез браузъра звънчето показва колко нови известия от YouTube има, като пита на всеки 15 минути. Изключено – нищо не се пита и не се показва число; звънчето пак отваря списъка",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Латинска Америка"
+  "Latin America": "Латинска Америка",
+  "Send only the sound, without the picture": "Изпращане само на звука, без картина"
 }

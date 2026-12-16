@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Wys die aantal nuwe kennisgewings",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Met die blaaier-aanmelding wys die klokkie hoeveel YouTube-kennisgewings nuut is, elke 15 minute nagegaan. Af: niks word gevra nie en geen getal verskyn nie; die klokkie maak steeds die lys oop",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Latyns-Amerika"
+  "Latin America": "Latyns-Amerika",
+  "Send only the sound, without the picture": "Stuur net die klank, sonder die beeld"
 }

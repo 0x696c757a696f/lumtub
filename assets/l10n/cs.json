@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Zobrazovat počet nových oznámení",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Při přihlášení přes prohlížeč zvonek ukazuje, kolik oznámení z YouTube je nových; zjišťuje se každých 15 minut. Vypnuto: nic se nezjišťuje a číslo se nezobrazuje; zvonek seznam stále otevře",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Latinská Amerika"
+  "Latin America": "Latinská Amerika",
+  "Send only the sound, without the picture": "Poslat jen zvuk, bez obrazu"
 }

@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Aantal nieuwe meldingen tonen",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Met de browseraanmelding laat de bel zien hoeveel YouTube-meldingen nieuw zijn, elke 15 minuten opgevraagd. Uit: er wordt niets opgevraagd en er verschijnt geen getal; de bel opent de lijst nog steeds",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Latijns-Amerika"
+  "Latin America": "Latijns-Amerika",
+  "Send only the sound, without the picture": "Alleen het geluid sturen, zonder beeld"
 }

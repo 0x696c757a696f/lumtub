@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Afficher le nombre de nouvelles notifications",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Avec la connexion par le navigateur, la cloche indique combien de notifications YouTube sont nouvelles, demandé toutes les 15 minutes. Désactivé, rien n'est demandé et aucun nombre ne s'affiche ; la cloche ouvre toujours la liste",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Amérique latine"
+  "Latin America": "Amérique latine",
+  "Send only the sound, without the picture": "Envoyer uniquement le son, sans l'image"
 }

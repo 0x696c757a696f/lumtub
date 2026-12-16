@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "Näytä uusien ilmoitusten määrä",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Selainkirjautumisella kello näyttää, montako YouTube-ilmoitusta on uusia, kysyttynä 15 minuutin välein. Pois päältä: mitään ei kysytä eikä numeroa näytetä; kello avaa silti luettelon",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Latinalainen Amerikka"
+  "Latin America": "Latinalainen Amerikka",
+  "Send only the sound, without the picture": "Lähetä vain ääni ilman kuvaa"
 }

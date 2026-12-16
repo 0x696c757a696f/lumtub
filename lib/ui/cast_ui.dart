@@ -15,8 +15,14 @@ import 'theme.dart';
 
 /// Lists the TVs and Chromecasts on the network and casts the playing video
 /// to the one picked.
-Future<void> showCastDialog(BuildContext context, AppController controller) => showPanel<void>(
-    context, (_) => _CastDialog(controller: controller, messenger: ScaffoldMessenger.of(context)));
+///
+/// [search] finds the devices; tests give their own.
+Future<void> showCastDialog(BuildContext context, AppController controller,
+        {Stream<CastDevice> Function()? search}) =>
+    showPanel<void>(
+        context,
+        (_) => _CastDialog(
+            controller: controller, messenger: ScaffoldMessenger.of(context), search: search));
 
 /// Pauses the local player, hands the video to [device] at the current
 /// position and tells what went wrong in a short message. An AirPlay
@@ -149,9 +155,10 @@ Future<void> stopCasting(AppController controller) async {
 }
 
 class _CastDialog extends StatefulWidget {
-  const _CastDialog({required this.controller, required this.messenger});
+  const _CastDialog({required this.controller, required this.messenger, this.search});
   final AppController controller;
   final ScaffoldMessengerState messenger;
+  final Stream<CastDevice> Function()? search;
 
   @override
   State<_CastDialog> createState() => _CastDialogState();
@@ -180,7 +187,9 @@ class _CastDialogState extends State<_CastDialog> {
       _devices.clear();
       _searching = true;
     });
-    _search = discoverCastDevices(pairings: widget.controller.airPlayPairings).listen(
+    final found =
+        widget.search?.call() ?? discoverCastDevices(pairings: widget.controller.airPlayPairings);
+    _search = found.listen(
       (device) {
         if (mounted) setState(() => _devices.add(device));
       },
@@ -263,6 +272,17 @@ class _CastDialogState extends State<_CastDialog> {
                     },
                   ),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tr('Audio only')),
+                  subtitle: Text(tr('Send only the sound, without the picture')),
+                  value: widget.controller.preferences.castAudioOnly,
+                  onChanged: (on) async {
+                    await widget.controller
+                        .savePreferences(widget.controller.preferences.copyWith(castAudioOnly: on));
+                    if (mounted) setState(() {});
+                  },
+                ),
                 if (_searching) ...[
                   const LinearProgressIndicator(),
                   Padding(
@@ -296,6 +316,7 @@ class _CastDialogState extends State<_CastDialog> {
                             CastProtocol.airplay: 'AirPlay',
                             CastProtocol.dlna: 'DLNA'
                           }[device.protocol]!,
+                          if (device.audioOnly) tr('Audio only'),
                           if (_formatName(widget.controller.preferences.castFormats[device.id])
                               case final format?)
                             format

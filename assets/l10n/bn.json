@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "নতুন বিজ্ঞপ্তির সংখ্যা দেখান",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ব্রাউজার সাইন-ইন থাকলে ঘণ্টাটি দেখায় YouTube-এ কতগুলো নতুন বিজ্ঞপ্তি আছে, প্রতি 15 মিনিটে জিজ্ঞাসা করা হয়। বন্ধ থাকলে কিছু জিজ্ঞাসা করা হয় না এবং কোনো সংখ্যা দেখায় না; ঘণ্টাটি তবুও তালিকা খোলে",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "লাতিন আমেরিকা"
+  "Latin America": "লাতিন আমেরিকা",
+  "Send only the sound, without the picture": "ছবি ছাড়া শুধু শব্দ পাঠান"
 }

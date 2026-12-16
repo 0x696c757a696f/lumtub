@@ -4828,5 +4828,6 @@
   "Show the number of new notifications": "הצגת מספר ההתראות החדשות",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "בכניסה דרך הדפדפן, הפעמון מראה כמה התראות YouTube חדשות, עם בדיקה כל 15 דקות. כשהאפשרות כבויה לא נבדק דבר ולא מוצג מספר; הפעמון עדיין פותח את הרשימה",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "אמריקה הלטינית"
+  "Latin America": "אמריקה הלטינית",
+  "Send only the sound, without the picture": "שליחת הצליל בלבד, ללא התמונה"
 }

@@ -63,6 +63,24 @@ const STOP_WAIT: Duration = Duration::from_secs(3);
 /// (`progressEvery`).
 static PROGRESS_EVERY: AtomicU64 = AtomicU64::new(250);
 
+/// Whether nothing on screen shows the position (`progressQuiet`): the
+/// bars are hidden, so `progress` comes once a second, as saving it needs,
+/// and the window is not drawn again four times a second for nothing.
+static PROGRESS_QUIET: AtomicBool = AtomicBool::new(false);
+
+/// The time between two `progress` events while [PROGRESS_QUIET].
+const QUIET_EVERY: u64 = 1000;
+
+/// The shortest time between two `progress` events now, in ms.
+fn progress_every() -> u64 {
+    let every = PROGRESS_EVERY.load(Ordering::Relaxed);
+    if PROGRESS_QUIET.load(Ordering::Relaxed) && every >= 250 {
+        QUIET_EVERY
+    } else {
+        every
+    }
+}
+
 /// How often the media controls' timeline moves.
 const TIMELINE_EVERY: Duration = Duration::from_secs(1);
 /// How long a video plays before its drawing time is first read, and how
@@ -281,6 +299,7 @@ pub(crate) fn start(
     mpv.observe(LOOP_B, "ab-loop-b", mpv::FORMAT_NONE);
     mpv.observe(ASPECT, "video-params/aspect", mpv::FORMAT_DOUBLE);
     let mpv = Arc::new(mpv);
+    PROGRESS_QUIET.store(false, Ordering::Relaxed);
     let lighten = measured.is_empty() && chosen.lightenable();
     let stop = Arc::new(AtomicBool::new(false));
     let generation = Arc::new(AtomicU64::new(0));
@@ -658,6 +677,10 @@ impl Running {
                 let ms = number("ms").map_or(250.0, |m| m.clamp(20.0, 250.0));
                 PROGRESS_EVERY.store(ms as u64, Ordering::Relaxed);
             }
+            "progressQuiet" => {
+                let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);
+                PROGRESS_QUIET.store(on, Ordering::Relaxed);
+            }
             "lineSound" => {
                 if let (Some(start), Some(end)) = (number("start"), number("end")) {
                     crate::learning_shadow::cut(&self.mpv, &self.emit, start, end);
@@ -1013,9 +1036,9 @@ fn events(
                 controls.state(state);
             }
         }
-        let due = seen.last_progress.is_none_or(|at| {
-            at.elapsed() >= Duration::from_millis(PROGRESS_EVERY.load(Ordering::Relaxed))
-        });
+        let due = seen
+            .last_progress
+            .is_none_or(|at| at.elapsed() >= Duration::from_millis(progress_every()));
         let timeline_due = seen
             .last_timeline
             .is_none_or(|at| at.elapsed() >= TIMELINE_EVERY);

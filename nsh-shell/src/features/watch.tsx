@@ -1256,6 +1256,20 @@ function Playing(props: {
   );
 
   const pip = () => playerLayout() === 'pip' && !props.mini;
+  /** The thin progress line along the bottom while the bars are hidden. */
+  const lineShown = () =>
+    !shown() &&
+    !props.mini &&
+    !pip() &&
+    length() > 0 &&
+    (progressLine() === 'always' ||
+      (progressLine() === 'fullscreen' && win.state()?.mode === 'fullScreen'));
+  // Nothing on screen shows the position while the bars are hidden, so it
+  // comes once a second then, not four times.
+  effect(() => {
+    const quiet = !shown() && !props.mini && !pip() && !lineShown();
+    untracked(() => player?.command('progressQuiet', {on: quiet}));
+  });
   /** A phone's mini player: a bar across the bottom of the window. */
   const bar = () => props.mini && isPhone();
   /** A phone's panels rise from the bottom up to the player, which stays
@@ -1684,17 +1698,7 @@ function Playing(props: {
             </Text>
           </View>
         </If>
-        <If
-          when={
-            !shown() &&
-            !props.mini &&
-            !pip() &&
-            length() > 0 &&
-            (progressLine() === 'always' ||
-              (progressLine() === 'fullscreen' &&
-                win.state()?.mode === 'fullScreen'))
-          }
-        >
+        <If when={lineShown()}>
           <View
             accessible={false}
             style={{

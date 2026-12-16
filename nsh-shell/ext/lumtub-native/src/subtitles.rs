@@ -247,7 +247,7 @@ pub(crate) fn from_player(player: &Value) -> Vec<Track> {
 /// The language a tag is in, as subtitles are matched: Chinese by script
 /// (`zh-CN` reads as `zh-Hans`, `zh-TW` as `zh-Hant`), the rest by their
 /// first part, lowercase.
-fn spoken(tag: &str) -> String {
+pub(crate) fn spoken(tag: &str) -> String {
     let tag = tag.to_ascii_lowercase();
     match tag.as_str() {
         "zh" | "zh-hans" | "zh-cn" | "zh-sg" => "zh-hans".to_owned(),
@@ -259,6 +259,44 @@ fn spoken(tag: &str) -> String {
 /// The setting 字幕由翻译服务生成: translated subtitles are made by the
 /// translation service rather than asked of YouTube.
 static BY_SERVICE: AtomicBool = AtomicBool::new(false);
+
+/// Whether the language tag [tag] is [want].
+pub(crate) fn speaks(tag: &str, want: &str) -> bool {
+    spoken(tag) == spoken(want)
+}
+
+/// The place of the video's own subtitle in the language spoken, which
+/// YouTube's captions say: the uploader's in it before the captions; with
+/// no captions, the first the uploader made.
+pub(crate) fn original(languages: &[String], kinds: &[String]) -> Option<usize> {
+    let spoken_in = languages
+        .iter()
+        .zip(kinds)
+        .find(|(_, kind)| *kind == "automatic")
+        .map(|(tag, _)| tag.as_str());
+    match spoken_in {
+        Some(tag) => pick(languages, kinds, tag),
+        None => kinds.iter().position(|kind| kind == "uploaded"),
+    }
+}
+
+/// [Subtitles::pick] on slices.
+fn pick(languages: &[String], kinds: &[String], want: &str) -> Option<usize> {
+    let want = spoken(want);
+    let rank = |kind: &str| match kind {
+        "uploaded" => 0,
+        "automatic" => 1,
+        _ => 2,
+    };
+    languages
+        .iter()
+        .zip(kinds)
+        .enumerate()
+        .take(MAX_TRACKS)
+        .filter(|(_, (tag, _))| spoken(tag) == want)
+        .min_by_key(|(i, (_, kind))| (rank(kind), *i))
+        .map(|(i, _)| i)
+}
 
 /// Whether every translated subtitle is made by the chosen service: the
 /// setting is on and the service is not one that leaves subtitles to
@@ -285,20 +323,7 @@ impl Subtitles {
     /// language tag): the uploader's before YouTube's captions before a
     /// machine translation; -1 when none is in that language.
     pub fn pick(languages: Vec<String>, kinds: Vec<String>, want: String) -> f64 {
-        let want = spoken(&want);
-        let rank = |kind: &str| match kind {
-            "uploaded" => 0,
-            "automatic" => 1,
-            _ => 2,
-        };
-        languages
-            .iter()
-            .zip(&kinds)
-            .enumerate()
-            .take(MAX_TRACKS)
-            .filter(|(_, (tag, _))| spoken(tag) == want)
-            .min_by_key(|(i, (_, kind))| (rank(kind), *i))
-            .map_or(-1.0, |(i, _)| i as f64)
+        pick(&languages, &kinds, &want).map_or(-1.0, |i| i as f64)
     }
 
     /// The place of the second subtitle (`secondary-sid`, shown above the
@@ -312,18 +337,7 @@ impl Subtitles {
         let index = if want.is_empty() {
             -1.0
         } else if want == "original" {
-            let spoken_in = languages
-                .iter()
-                .zip(&kinds)
-                .find(|(_, kind)| *kind == "automatic")
-                .map(|(tag, _)| spoken(tag));
-            match spoken_in {
-                Some(tag) => Self::pick(languages.clone(), kinds, tag),
-                None => kinds
-                    .iter()
-                    .position(|kind| kind == "uploaded")
-                    .map_or(-1.0, |i| i as f64),
-            }
+            original(&languages, &kinds).map_or(-1.0, |i| i as f64)
         } else {
             Self::pick(languages.clone(), kinds, want)
         };
@@ -346,6 +360,18 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn the_original_is_the_uploaders_in_the_language_the_captions_are() {
+        let tags = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let kinds = tags(&["uploaded", "uploaded", "automatic", "translated"]);
+        let languages = tags(&["de", "en", "en", "fr"]);
+        assert_eq!(original(&languages, &kinds), Some(1));
+        let no_captions = tags(&["uploaded", "translated"]);
+        assert_eq!(original(&tags(&["de", "fr"]), &no_captions), Some(0));
+        assert_eq!(original(&tags(&["fr"]), &tags(&["translated"])), None);
+        assert!(speaks("zh-CN", "zh-Hans") && !speaks("zh-TW", "zh"));
+    }
 
     #[test]
     fn the_second_subtitle_is_never_the_first_one_s_language() {

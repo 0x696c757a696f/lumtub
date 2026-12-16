@@ -123,6 +123,16 @@ fn native_name(tag: &str) -> &str {
         .map_or(tag, |(_, name)| *name)
 }
 
+/// The language AI 总结 is written in, as the prompts name it: the
+/// interface's.
+pub(crate) fn summary_language(tag: &str) -> String {
+    match tag {
+        "zh-Hans" => "Simplified Chinese".to_owned(),
+        "zh-Hant" => "Traditional Chinese".to_owned(),
+        _ => native_name(tag).to_owned(),
+    }
+}
+
 /// The tags of `locale` (a BCP 47 tag, `zh-Hant-TW`) to try in order:
 /// itself, language and region, language and script, then the language
 /// alone; Norwegian `no` as `nb`, and Chinese of Taiwan, Hong Kong or Macau

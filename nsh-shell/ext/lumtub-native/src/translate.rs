@@ -34,6 +34,12 @@ fn keys_now(config: &Config) -> HashMap<String, String> {
     migrate_key_hosts(config, store::keys())
 }
 
+/// The AI interface set up, none until it is.
+pub(crate) fn ai_now() -> Option<crate::translate_ai::Ai> {
+    let config = config_now();
+    ai_service_for(&config, &keys_now(&config))
+}
+
 fn microsoft_free() -> Engine {
     Engine::Microsoft {
         key: String::new(),
@@ -627,9 +633,7 @@ impl Translate {
         temperature: f64,
     ) -> Result<String, String> {
         on_core(async move {
-            let config = config_now();
-            let keys = keys_now(&config);
-            let Some(ai) = ai_service_for(&config, &keys) else {
+            let Some(ai) = ai_now() else {
                 return Err(message(
                     "Fill in the AI interface address, model and key first",
                     &[],

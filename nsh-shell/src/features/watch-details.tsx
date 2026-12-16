@@ -1,5 +1,5 @@
 import { Image, type JSX, List, resource, Scroll, signal, Text, View } from "nsh";
-import { Extras, type VideoSummary, type WatchDetails } from "lumtub-native";
+import { Extras, type Playable, type VideoSummary, type WatchDetails } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { expandDescription, showComments, showDislikes, showRelated } from "../app/preferences";
 import { Button as BaseButton, Menu } from "nsh/base";
@@ -10,6 +10,7 @@ import { recordLive } from "./downloads";
 import { FollowButton, openChannel } from "./channel";
 import { Comments } from "./comments";
 import { titleFor } from "../app/dearrow";
+import { SummaryDialog } from "./summary-dialog";
 import { Translatable } from "./translatable";
 
 /** The side panel's width beside the video in a wide window
@@ -35,8 +36,18 @@ function day(seconds: number): string {
 
 /** Under the picture: the title, the channel, views, likes and day, and the
  * description folded to a few lines (lib/ui/pages/watch_page.dart `_Details`). */
-export function VideoDetails(props: { title: string; channel: string; details?: WatchDetails; video?: VideoSummary }) {
+export function VideoDetails(props: {
+  title: string;
+  channel: string;
+  details?: WatchDetails;
+  video?: VideoSummary;
+  /** What plays, which AI 总结 reads the subtitles of. */
+  playable?: Playable;
+  /** Plays from [seconds], as a time in AI 总结 is pressed. */
+  onSeek: (seconds: number) => void;
+}) {
   const open = signal(expandDescription());
+  const summaryOpen = signal(false);
   // Return YouTube Dislike's estimate, asked only with Settings' switch on.
   const dislikes = resource(
     () => (showDislikes() && props.video ? `${props.video.id} ${language()}` : ""),
@@ -132,6 +143,17 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
             </BaseButton>
           )}
         </If>
+        <If when={props.video && !props.video.live}>
+          <BaseButton
+            accessibilityLabel={tr("AI summary")}
+            class="bg-muted hover:bg-accent rounded-full focus-visible:ring-2 focus-visible:ring-ring"
+            style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}
+            onPress={() => summaryOpen.set(true)}
+          >
+            <Icon name="sparkle" size={16} />
+            <Text class="text-foreground" style={{ fontSize: type.body }}>{tr("AI summary")}</Text>
+          </BaseButton>
+        </If>
         <If when={props.details?.likes}>
           {(likes) => (
             <View class="bg-muted rounded-full" style={{ flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.md, height: 32 }}>
@@ -147,6 +169,9 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
           )}
         </If>
       </View>
+      <If when={summaryOpen() ? props.video : undefined}>
+        {(video) => <SummaryDialog video={video()} playable={props.playable} details={props.details} onSeek={props.onSeek} onClose={() => summaryOpen.set(false)} />}
+      </If>
       <If when={facts() || description()}>
         <View class="bg-muted rounded-(--radius-lg)" style={{ padding: space.md, gap: space.xs }}>
           <If when={facts()}>

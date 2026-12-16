@@ -64,6 +64,7 @@ mod sub_style;
 mod subtitle_files;
 mod subtitle_list;
 mod subtitles;
+mod summary;
 mod sun;
 mod titles;
 mod translate;
@@ -117,6 +118,7 @@ pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitle_list::SubtitleList;
 pub use crate::subtitles::Subtitles;
+pub use crate::summary::{Overview, OverviewChapter, OverviewQuote, Summary};
 pub use crate::sun::{Sun, SunToday};
 pub use crate::titles::Titles;
 pub use crate::translate::{PresetRow, ServiceRow, Translate, TranslationLanguageRow};
@@ -161,6 +163,7 @@ fn native(registry: &mut Registry) {
         .module::<WatchTime>()
         .module::<Screenshots>()
         .module::<SubtitleList>()
+        .module::<Summary>()
         .module::<Shortcuts>()
         .module::<Bench>();
 }

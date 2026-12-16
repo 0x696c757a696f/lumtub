@@ -778,6 +778,19 @@ test("the watch history says when each video was watched, deletes the ones ticke
   expect(app.texts()).toContain("Daily average");
 });
 
+test("the AI summary button opens a dialog that says to set up the AI interface first", async () => {
+  const video = { id: "bad", title: "Odd one", channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" };
+  const app = await open("./App.tsx", { ...desktop, storage: { history: JSON.stringify([{ video, at: Date.now() }]) } });
+  await app.press("role:tab[History]");
+  await app.press("text:Odd one");
+  await app.waitFor("label:AI summary");
+  await app.press("label:AI summary");
+  await app.waitFor("text:Set up AI service");
+  expect(app.texts().some((t) => t.startsWith("AI summary uses the AI interface under Settings"))).toBe(true);
+  await app.press("label:Close");
+  expect(app.shows("text:Set up AI service")).toBe(false);
+});
+
 test("the download dialog offers the simple choices when the formats cannot be read", async () => {
   const video = { id: "bad", title: "Odd one", channel: "Channel", channelId: "UCx", seconds: 600, views: null, live: false, length: "10:00", count: "", thumbnail: "" };
   const app = await open("./App.tsx", { ...desktop, storage: { history: JSON.stringify([{ video, at: Date.now() }]) } });

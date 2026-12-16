@@ -66,6 +66,7 @@ import { channelChoice, channelKey, rememberChannel } from "../app/channel-playb
 import { lightsOff } from "../app/lights";
 import { bindShortcuts } from "../app/shortcuts";
 import { clock } from "../app/clock";
+import { barChapters } from "../app/summary";
 import { ChapterMenu, chapterStep } from "./chapters";
 import { SubtitleListPanel } from "./subtitle-list";
 import { type PlayerFigures, PlayerStats } from "./player-stats";
@@ -193,7 +194,7 @@ export function WatchPage(props: {
     />
   );
   const below = () => {
-    const info = <VideoDetails title={title()} channel={channel()} details={details()} video={"video" in props.target ? props.target.video : undefined} />;
+    const info = <VideoDetails title={title()} channel={channel()} details={details()} video={"video" in props.target ? props.target.video : undefined} playable={playable()} onSeek={(s) => chat.seek.set(s)} />;
     return wide() || theaterSide() ? <View style={{ flex: 1 }}>{info}</View> : upNext(info);
   };
 
@@ -237,7 +238,7 @@ export function WatchPage(props: {
                   maxHeight={maxHeight()}
                   resume={resume()}
                   onResumed={() => resume.set(0)}
-                  chapters={details()?.chapters ?? []}
+                  chapters={barChapters(id(), details()?.chapters ?? [])}
                   chat={chat}
                   hasChat={details()?.chat ?? false}
                   onQuality={chooseQuality}

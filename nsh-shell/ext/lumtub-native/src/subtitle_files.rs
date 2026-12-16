@@ -231,7 +231,7 @@ fn speech_of(url: &str) -> Option<String> {
 /// The text at [url]; the status YouTube answered with (0 when there was
 /// none) when it refuses. A 429 is asked again after a pause: mpv's own
 /// requests are not.
-async fn download(url: &str) -> Result<String, u16> {
+pub(crate) async fn download(url: &str) -> Result<String, u16> {
     let mut attempt = 0;
     loop {
         let answer = tokio::time::timeout(ASK_TIMEOUT, async {

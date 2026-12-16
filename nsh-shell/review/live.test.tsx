@@ -227,3 +227,19 @@ test("titles in lists are translated once they stay on screen", async () => {
   await app.waitUntil(() => app.texts().some((t) => VIEWS.test(t)), LONG);
   await app.waitUntil(() => app.texts().some((t) => /[぀-ヿ]/.test(t)), LONG);
 }, 90_000);
+
+test("chapter names translate from the chapter list", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subtitles & translation]");
+  await app.press("label:Translation target language");
+  await app.press("role:option[Japanese]");
+  await app.type("label:Search YouTube", "3blue1brown but what is a neural network deep learning chapter 1");
+  await app.submit("label:Search YouTube");
+  await app.waitFor("text:But what is a neural network? | Deep learning chapter 1", LONG);
+  await app.press("text:But what is a neural network? | Deep learning chapter 1");
+  await app.waitFor("label:Chapters", LONG);
+  await app.press("label:Chapters");
+  await app.press("role:option[Translate chapter names]");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("·") && /[぀-ヿ一-鿿]/.test(t)), LONG);
+}, 90_000);

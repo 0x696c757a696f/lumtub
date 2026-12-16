@@ -964,7 +964,7 @@ function Playing(props: {
             </Text>
             <If when={props.chapters.length > 0} else={<View style={{ flex: 1 }} />}>
               <View style={{ flex: 1, flexDirection: "row", minWidth: 0 }}>
-                <ChapterMenu chapters={props.chapters} position={position()} onSeek={(s) => (seek(s), showBars())} />
+                <ChapterMenu id={props.id} chapters={props.chapters} position={position()} onSeek={(s) => (seek(s), showBars())} />
               </View>
             </If>
             <Button

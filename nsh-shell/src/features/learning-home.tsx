@@ -7,11 +7,12 @@ import {
   LevelTest,
   LevelVideos,
   type LogEntry,
+  type PackRow,
   type VideoSummary,
 } from 'lumtub-native';
 import {formatAgo} from '../app/ago';
 import {language as interfaceLanguage, tr, trMessage} from '../app/l10n';
-import {learningState, refreshLearning} from '../app/learning';
+import {downloadPack, learningState, refreshLearning} from '../app/learning';
 import {
   intervalLabel,
   keep,
@@ -737,6 +738,34 @@ function RecentLog(props: {entries: LogEntry[]}) {
   );
 }
 
+/** The first step's languages, each downloading its dictionary at a tap
+ * (`_QuickDownload`). */
+function QuickDownload() {
+  return (
+    <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: space.xs}}>
+      <Each of={learningState().packs} key={(p: PackRow) => p.language}>
+        {p => (
+          <Button
+            label={packName(p().language)}
+            accessibilityLabel={
+              p().state === 'failed'
+                ? tr('Failed: {0}', trMessage(p().error))
+                : packName(p().language)
+            }
+            size="sm"
+            busy={p().state === 'downloading' || p().state === 'loading'}
+            onPress={() =>
+              learningState().unlocked
+                ? void downloadPack(p().language)
+                : showLocked()
+            }
+          />
+        )}
+      </Each>
+    </View>
+  );
+}
+
 /** The first steps (`_GettingStarted`): a dictionary, a word looked up, a
  * word saved; closed for good once done or dismissed. */
 function FirstSteps() {
@@ -785,6 +814,9 @@ function FirstSteps() {
           <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
             {tr('Next: {0}', steps()[next()][1])}
           </Text>
+          <If when={next() === 0}>
+            <QuickDownload />
+          </If>
         </If>
       </Panel>
     </If>

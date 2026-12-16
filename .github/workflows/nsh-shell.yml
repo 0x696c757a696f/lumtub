@@ -196,13 +196,26 @@ jobs:
         working-directory: nsh-shell
         run: nsh check
 
+      # The version the package updates itself from, as build.yml makes it.
+      - name: Package version
+        shell: bash
+        run: |
+          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
+          [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
+          echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
+          echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
+
       # The Google sign-in's client is compiled into the package, as the
-      # Flutter build does.
+      # Flutter build does, and so are the version, the commit's time and
+      # the package's name, which the self-updater (updater.rs) asks the
+      # releases for: Lumtub_<version>_nsh-windows-x64.zip.
       - name: Package
         working-directory: nsh-shell
         env:
           LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
           LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_PACKAGE: nsh-windows-x64
         run: nsh package --target windows --out dist
 
       # Pictures need a real window: the platform draws them.
@@ -311,8 +324,25 @@ jobs:
           $env:LUMTUB_NSH_BENCH_VIDEO = Join-Path $env:RUNNER_TEMP 'video/test.mp4'
           nsh test review/watch.test.tsx
 
+      # The zip the self-updater unpacks over the install folder: the
+      # package folder's files at its top, signed and published with a
+      # release like the Flutter app's packages.
+      - name: Update package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP "Lumtub_$($env:LUMTUB_VERSION)_nsh-windows-x64.zip"
+          Compress-Archive -Path (Join-Path $env:LUMTUB_NSH_PACKAGE '*') -DestinationPath $zip
+          "LUMTUB_NSH_ZIP=$zip" | Add-Content -LiteralPath $env:GITHUB_ENV
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Lumtub-nsh-windows-x64
           path: ${{ env.LUMTUB_NSH_PACKAGE }}
+          retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Lumtub-nsh-update-zip
+          path: ${{ env.LUMTUB_NSH_ZIP }}
           retention-days: 14

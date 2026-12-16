@@ -1,0 +1,1001 @@
+//! Lumtub's own updates (lib/app_updater.dart): the latest GitHub release,
+//! the package for this build, its download and the three signatures the
+//! core checks, then the install once Lumtub has closed.
+//!
+//! The NSH build ships as a zip of its package folder, `Lumtub_<version>_
+//! nsh-windows-x64.zip` with its `.sig` beside it, built with
+//! `LUMTUB_PACKAGE=nsh-windows-x64`, `LUMTUB_VERSION` and `LUMTUB_BUILT`
+//! (.github/workflows/nsh-shell.yml). A build made without them is never
+//! offered an update it could install. The zip is unpacked over the
+//! folder by a script that waits for Lumtub to end, as the Flutter app's
+//! portable package is.
+
+use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use lumtub_core::{feed, http, signing, update};
+use nsh_core::prelude::*;
+use serde_json::{Value, json};
+
+use crate::components::{download_verified, safe_tag};
+use crate::youtube::message;
+use crate::ytdlp::app_root;
+
+const REPOSITORY: &str = "0x696c757a696f/lumtub";
+
+/// The package this build is, `nsh-windows-x64`; empty for builds made
+/// outside CI.
+pub(crate) const PACKAGE: &str = match option_env!("LUMTUB_PACKAGE") {
+    Some(package) => package,
+    None => "",
+};
+
+/// The running version, such as `0.2.93-1a2b3c4`; builds made outside CI
+/// have none, so no release is newer than they are.
+pub(crate) const VERSION: &str = match option_env!("LUMTUB_VERSION") {
+    Some(version) => version,
+    None => "dev",
+};
+
+/// When this build's commit was made, from CI.
+const BUILT: Option<&str> = option_env!("LUMTUB_BUILT");
+
+fn user_agent() -> String {
+    format!("Lumtub/{VERSION}")
+}
+
+/// Whether this build can install updates itself.
+fn can_install() -> bool {
+    cfg!(windows) && !PACKAGE.is_empty() && BUILT.is_some_and(|b| update::unix_seconds(b).is_some())
+}
+
+/// A file of a release.
+#[derive(Clone, Debug, PartialEq)]
+struct Asset {
+    name: String,
+    url: String,
+    /// The SHA-256 GitHub lists, when it does.
+    digest: Option<String>,
+}
+
+/// A release newer than the running build.
+#[derive(Clone, Debug, PartialEq)]
+struct Release {
+    version: String,
+    page: String,
+    asset: Option<Asset>,
+    /// The asset's `.sig` file.
+    signature: Option<String>,
+}
+
+#[derive(Default)]
+struct State {
+    checking: bool,
+    available: Option<Release>,
+    /// 0 to 1 while downloading.
+    progress: Option<f64>,
+    /// The verified package, installed when Lumtub closes.
+    ready: Option<PathBuf>,
+    ready_version: Option<String>,
+    downloading: Option<String>,
+    /// The home page's notice the user closed.
+    dismissed: Option<String>,
+    error: String,
+    install_error: String,
+    /// A version whose package failed its signature check; it is not
+    /// downloaded again.
+    rejected: Option<String>,
+    /// GitHub's ETag for the last answer and that answer, so an unchanged
+    /// one (HTTP 304) costs no rate limit.
+    etag: Option<String>,
+    latest: Option<Value>,
+    /// Set when a download was asked for while another one ran.
+    again: bool,
+}
+
+static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| Mutex::new(State::default()));
+
+fn state() -> MutexGuard<'static, State> {
+    STATE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn folder() -> Option<PathBuf> {
+    Some(app_root()?.join("cache").join("updates"))
+}
+
+fn notice_file() -> Option<PathBuf> {
+    Some(app_root()?.join("cache").join("update-notice.txt"))
+}
+
+/// Whether [name], from GitHub's answer, is a plain package file name
+/// that stays inside the update folder.
+fn safe_name(name: &str) -> bool {
+    name.strip_prefix("Lumtub_").is_some_and(|rest| {
+        !rest.is_empty()
+            && !name.contains("..")
+            && rest
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+    })
+}
+
+/// [page] when it is this project's page on GitHub, else its releases.
+fn release_page(page: &str) -> String {
+    let releases = format!("https://github.com/{REPOSITORY}/releases");
+    match reqwest::Url::parse(page) {
+        Ok(url)
+            if url.scheme() == "https"
+                && url.host_str() == Some("github.com")
+                && url.port().is_none()
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.path().starts_with(&format!("/{REPOSITORY}/releases")) =>
+        {
+            url.to_string()
+        }
+        _ => releases,
+    }
+}
+
+/// A release shaped like the API's for [tag], listing the package for
+/// [package] and its `.sig` file by the names releases give them.
+fn release_of_tag(tag: &str, package: &str, published: Option<&str>) -> Value {
+    let version = tag.strip_prefix('v').unwrap_or(tag);
+    let base = format!("https://github.com/{REPOSITORY}/releases/download/{tag}");
+    let file = format!("Lumtub_{version}_{package}.zip");
+    let mut release = json!({
+        "tag_name": tag,
+        "html_url": format!("https://github.com/{REPOSITORY}/releases/tag/{tag}"),
+        "assets": [],
+    });
+    if let Some(published) = published {
+        release["published_at"] = json!(published);
+    }
+    if !package.is_empty() {
+        release["assets"] = json!([
+            {"name": file, "browser_download_url": format!("{base}/{file}")},
+            {"name": format!("{file}.sig"), "browser_download_url": format!("{base}/{file}.sig")},
+        ]);
+    }
+    release
+}
+
+/// The update [release] (GitHub's JSON) offers a build of [current] made
+/// at [built]: newer, with the zip for [package]. The core decides.
+fn offer_of(release: &Value, current: &str, built: Option<i64>, package: &str) -> Option<Release> {
+    let offer = update::offer(release, current, built, package, true)?;
+    let text = |value: &Value, key: &str| value.get(key).and_then(Value::as_str).map(str::to_owned);
+    Some(Release {
+        version: offer.version.to_owned(),
+        page: offer.page.to_owned(),
+        asset: offer.asset.and_then(|asset| {
+            Some(Asset {
+                name: text(asset, "name")?,
+                url: text(asset, "browser_download_url")?,
+                digest: text(asset, "digest")
+                    .and_then(|d| d.strip_prefix("sha256:").map(str::to_ascii_lowercase)),
+            })
+        }),
+        signature: offer
+            .signature
+            .and_then(|s| text(s, "browser_download_url")),
+    })
+}
+
+/// Why the package [file] (listed as [name]) fails its `.sig` file, or
+/// nothing when all three signatures hold. With [version] (the release
+/// offered) the name must carry it and be newer than [current], so a
+/// signed older package cannot be passed off as an update. Reads the
+/// whole package: not on the UI thread.
+fn verify(file: &Path, name: &str, version: &str, current: &str) -> Result<(), String> {
+    let numeric = current.strip_prefix('v').unwrap_or(current);
+    if numeric.split('.').take(3).count() == 3
+        && numeric
+            .split('.')
+            .take(2)
+            .all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    {
+        update::check_package(name, version, current)?;
+    }
+    let signature = format!("{}.sig", file.display());
+    signing::verify_file(&file.to_string_lossy(), name, &signature)
+}
+
+async fn verified(file: PathBuf, name: String, version: String) -> Result<(), String> {
+    http::runtime()
+        .spawn_blocking(move || verify(&file, &name, &version, VERSION))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn discard(file: &Path) {
+    for path in [
+        file.to_owned(),
+        PathBuf::from(format!("{}.sig", file.display())),
+    ] {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+fn name_of(file: &Path) -> String {
+    file.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// The version in a package's file name, `Lumtub_<version>_<package>`.
+fn version_of(name: &str) -> Option<&str> {
+    update::package_version(name)
+}
+
+/// Whether [name] is a package (or its `.sig`) of another version than
+/// the running one, which may still be installed.
+fn waiting(name: &str) -> bool {
+    let package = name.strip_suffix(".sig").unwrap_or(name);
+    version_of(package).is_some_and(|v| {
+        v != VERSION && !package.ends_with(".download") && !package.ends_with(".ps1")
+    })
+}
+
+/// The latest release as the API would describe it, from github.com's
+/// pages: its tag from where `releases/latest` points, its time from the
+/// releases feed, and the package for this build by name.
+async fn release_from_pages() -> Result<Value, String> {
+    let latest = http::client()
+        .get(format!("https://github.com/{REPOSITORY}/releases/latest"))
+        .header("User-Agent", user_agent())
+        .timeout(Duration::from_secs(15))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    let prefix = format!("/{REPOSITORY}/releases/tag/").to_lowercase();
+    let url = latest.url();
+    let path = url.path().to_owned();
+    let tag = (url.host_str() == Some("github.com") && path.to_lowercase().starts_with(&prefix))
+        .then(|| path[prefix.len()..].to_owned())
+        .filter(|tag| safe_tag(tag).is_ok())
+        .ok_or("No latest release redirect")?;
+    let published = async {
+        let atom = http::client()
+            .get(format!("https://github.com/{REPOSITORY}/releases.atom"))
+            .header("User-Agent", user_agent())
+            .timeout(Duration::from_secs(15))
+            .send()
+            .await
+            .ok()?;
+        let atom = atom
+            .status()
+            .is_success()
+            .then_some(atom)?
+            .text()
+            .await
+            .ok()?;
+        feed::release_updated(&atom, &tag)
+    }
+    .await;
+    Ok(release_of_tag(&tag, PACKAGE, published.as_deref()))
+}
+
+/// The latest release from the API; when it limits this address, from
+/// github.com's pages (a package found that way is still checked against
+/// its signatures).
+async fn latest_release() -> Result<Value, String> {
+    let (etag, kept) = {
+        let s = state();
+        (s.etag.clone(), s.latest.clone())
+    };
+    let mut request = http::client()
+        .get(format!(
+            "https://api.github.com/repos/{REPOSITORY}/releases/latest"
+        ))
+        .header("Accept", "application/vnd.github+json")
+        .header("User-Agent", user_agent())
+        .timeout(Duration::from_secs(15));
+    if let (Some(etag), Some(_)) = (&etag, &kept) {
+        request = request.header("If-None-Match", etag);
+    }
+    let response = request.send().await.map_err(|e| e.to_string())?;
+    let status = response.status().as_u16();
+    if status == 304
+        && let Some(kept) = kept
+    {
+        return Ok(kept);
+    }
+    if status == 403 || status == 429 {
+        log::info!("GitHub API answered {status}; reading the latest release from github.com");
+        return release_from_pages().await.map_err(|e| {
+            log::debug!("Could not read the release from github.com: {e}");
+            message(
+                "GitHub is limiting update checks from this network for now (HTTP {0}); try again later or use another proxy",
+                &[&status.to_string()],
+            )
+        });
+    }
+    if status != 200 {
+        return Err(message(
+            "GitHub could not be asked for updates (HTTP {0}); try again later",
+            &[&status.to_string()],
+        ));
+    }
+    let etag = response
+        .headers()
+        .get("etag")
+        .and_then(|e| e.to_str().ok())
+        .map(str::to_owned);
+    let bytes = http::read_capped(response)
+        .await
+        .ok_or("The release was cut off")?;
+    let release: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    if !release.is_object() {
+        return Err("Invalid GitHub release response".into());
+    }
+    let mut s = state();
+    s.latest = Some(release.clone());
+    s.etag = etag;
+    Ok(release)
+}
+
+/// The package for [offer] left in the update folder by an earlier run,
+/// when it still passes its checks: it becomes ready without being
+/// downloaded again.
+async fn adopt(offer: &Release) {
+    let Some(asset) = offer.asset.as_ref().filter(|a| safe_name(&a.name)) else {
+        return;
+    };
+    {
+        let s = state();
+        if s.ready_version.as_deref() == Some(&offer.version)
+            || s.rejected.as_deref() == Some(&offer.version)
+            || s.progress.is_some()
+        {
+            return;
+        }
+    }
+    let Some(file) = folder().map(|f| f.join(&asset.name)) else {
+        return;
+    };
+    let plain = |p: &Path| {
+        std::fs::symlink_metadata(p)
+            .map(|m| m.file_type().is_file())
+            .unwrap_or(false)
+    };
+    // Only plain files: a link could point the check at one file and the
+    // install at another.
+    if !plain(&file) || !plain(Path::new(&format!("{}.sig", file.display()))) {
+        return;
+    }
+    if let Err(error) = verified(file.clone(), asset.name.clone(), offer.version.clone()).await {
+        log::warn!(
+            "The Lumtub {} package kept from before failed its check: {error}",
+            offer.version
+        );
+        discard(&file);
+        return;
+    }
+    let old = {
+        let mut s = state();
+        s.ready_version = Some(offer.version.clone());
+        s.ready.replace(file.clone())
+    };
+    if let Some(old) = old.filter(|o| o != &file) {
+        discard(&old);
+    }
+    log::info!(
+        "Lumtub {} was downloaded before; it installs when Lumtub closes",
+        offer.version
+    );
+}
+
+/// Deletes what the update folder holds besides the ready package and the
+/// package of the release available, with their signatures.
+fn prune() {
+    let Some(folder) = folder() else {
+        return;
+    };
+    let keep: Vec<String> = {
+        let s = state();
+        s.ready
+            .iter()
+            .map(|r| name_of(r))
+            .chain(
+                s.available
+                    .iter()
+                    .filter_map(|a| a.asset.as_ref().map(|a| a.name.clone())),
+            )
+            .collect()
+    };
+    let Ok(entries) = std::fs::read_dir(&folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if !entry.file_type().is_ok_and(|t| t.is_file()) {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let package = name.strip_suffix(".sig").unwrap_or(&name);
+        if keep.iter().any(|k| k == &name || k == package) {
+            continue;
+        }
+        let _ = std::fs::remove_file(entry.path());
+    }
+}
+
+/// Removes the packages of updates already installed, after logging how
+/// the last install went (update.log). A package of another version than
+/// this one, not installed yet, stays with its signature until the first
+/// check says whether it is still the one to install.
+fn clean_up() {
+    let Some(folder) = folder() else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(&folder) else {
+        return;
+    };
+    if let Ok(text) = std::fs::read_to_string(folder.join("update.log")) {
+        let last = text
+            .lines()
+            .rfind(|l| !l.trim().is_empty())
+            .unwrap_or_default();
+        log::info!("Last Lumtub update: {}", last.trim());
+    }
+    for entry in entries.flatten() {
+        if entry.file_type().is_ok_and(|t| t.is_file())
+            && !waiting(&entry.file_name().to_string_lossy())
+        {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+async fn check_now(download: bool) {
+    {
+        let mut s = state();
+        if s.checking {
+            return;
+        }
+        s.checking = true;
+        s.error.clear();
+    }
+    let result = async {
+        let release = latest_release().await?;
+        let built = BUILT.and_then(update::unix_seconds);
+        let offer = offer_of(&release, VERSION, built, PACKAGE);
+        let stale = {
+            let mut s = state();
+            s.available = offer.clone();
+            match offer {
+                None => {
+                    s.ready_version = None;
+                    s.ready.take()
+                }
+                Some(_) => None,
+            }
+        };
+        if let Some(stale) = stale {
+            discard(&stale);
+        }
+        if let Some(offer) = &offer {
+            adopt(offer).await;
+        }
+        if state().progress.is_none() {
+            prune();
+        }
+        match &offer {
+            Some(offer) => log::info!("Lumtub update available: {}", offer.version),
+            None => log::info!("Lumtub is up to date ({VERSION})"),
+        }
+        Ok::<(), String>(())
+    }
+    .await;
+    {
+        let mut s = state();
+        if let Err(error) = result {
+            log::warn!("Could not check Lumtub updates: {error}");
+            s.error = error;
+        }
+        s.checking = false;
+    }
+    if download && state().available.is_some() {
+        download_now().await;
+    }
+}
+
+/// Fetches the package's `.sig` and checks it in the core; deletes the
+/// package when the signatures do not hold.
+async fn verify_signature(file: &Path, release: &Release) -> Result<(), (bool, String)> {
+    let name = name_of(file);
+    let fetched = async {
+        let url = release
+            .signature
+            .as_deref()
+            .and_then(|u| reqwest::Url::parse(u).ok())
+            .filter(|u| u.scheme() == "https" && u.host_str() == Some("github.com"))
+            .ok_or_else(|| "The update has no signature".to_owned())?;
+        let response = http::client()
+            .get(url)
+            .header("User-Agent", user_agent())
+            .timeout(Duration::from_secs(30))
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        if !response.status().is_success() {
+            return Err(format!(
+                "Signature download failed: HTTP {}",
+                response.status().as_u16()
+            ));
+        }
+        let bytes = http::read_capped(response)
+            .await
+            .ok_or("The signature was cut off")?;
+        std::fs::write(format!("{}.sig", file.display()), bytes).map_err(|e| e.to_string())
+    }
+    .await;
+    // A signature that does not hold is final; a failed fetch may be tried
+    // again.
+    let checked = match fetched {
+        Ok(()) => verified(file.to_owned(), name, release.version.clone())
+            .await
+            .map_err(|e| (true, e)),
+        Err(e) => Err((false, e)),
+    };
+    checked.inspect_err(|_| discard(file))
+}
+
+/// Downloads and verifies the available package. While another download
+/// runs, the newest release is downloaded once that one ends.
+async fn download_now() {
+    let release = {
+        let s = state();
+        s.available.clone()
+    };
+    let Some(release) = release else {
+        return;
+    };
+    let Some(asset) = release.asset.clone().filter(|_| can_install()) else {
+        return;
+    };
+    if !safe_name(&asset.name) {
+        log::warn!(
+            "Lumtub {} has a package name that is not allowed: {}",
+            release.version,
+            asset.name
+        );
+        return;
+    }
+    {
+        let mut s = state();
+        if s.progress.is_some() {
+            if s.downloading.as_deref() != Some(&release.version) {
+                s.again = true;
+            }
+            return;
+        }
+        if s.rejected.as_deref() == Some(&release.version)
+            || s.ready_version.as_deref() == Some(&release.version)
+        {
+            return;
+        }
+        s.again = false;
+        s.downloading = Some(release.version.clone());
+        s.progress = Some(0.0);
+        s.error.clear();
+    }
+    let result = async {
+        let into = folder().ok_or("no data folder")?;
+        // Whole percents, at most four a second: each one redraws the page.
+        let shown = Mutex::new((-1i64, Instant::now()));
+        let progress = |received: u64, total: Option<u64>| {
+            let Some(total) = total.filter(|t| *t > 0) else {
+                return;
+            };
+            let percent = (received.saturating_mul(100) / total) as i64;
+            let mut last = shown.lock().unwrap_or_else(PoisonError::into_inner);
+            if percent == last.0 || (percent < 100 && last.1.elapsed() < Duration::from_millis(250))
+            {
+                return;
+            }
+            *last = (percent, Instant::now());
+            state().progress = Some(percent as f64 / 100.0);
+        };
+        let file = download_verified(
+            &asset.url,
+            &asset.name,
+            asset.digest.as_deref(),
+            &into,
+            &progress,
+        )
+        .await?;
+        if let Err((final_, error)) = verify_signature(&file, &release).await {
+            if final_ {
+                state().rejected = Some(release.version.clone());
+            }
+            return Err(error);
+        }
+        Ok::<PathBuf, String>(file)
+    }
+    .await;
+    let old = {
+        let mut s = state();
+        s.progress = None;
+        s.downloading = None;
+        match result {
+            Ok(file) => {
+                s.ready_version = Some(release.version.clone());
+                log::info!(
+                    "Lumtub {} downloaded; it installs when Lumtub closes",
+                    release.version
+                );
+                s.ready.replace(file.clone()).filter(|o| o != &file)
+            }
+            Err(error) => {
+                log::warn!("Could not download the Lumtub update: {error}");
+                s.error = error;
+                None
+            }
+        }
+    };
+    if let Some(old) = old {
+        discard(&old);
+    }
+    let again = {
+        let mut s = state();
+        let again = std::mem::take(&mut s.again);
+        again
+            && s.available
+                .as_ref()
+                .is_some_and(|a| a.version != release.version)
+    };
+    if again {
+        Box::pin(download_now()).await;
+    } else {
+        prune();
+    }
+}
+
+/// Starts the script that unpacks the ready package over Lumtub's folder
+/// once this process has ended, and starts Lumtub again when [relaunch].
+#[cfg(windows)]
+fn launch(package: &Path, relaunch: bool) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    /// DETACHED_PROCESS | CREATE_NO_WINDOW.
+    const DETACHED: u32 = 0x0000_0008 | 0x0800_0000;
+    let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+    let script = update::script(&update::Install {
+        package: package.to_string_lossy().into_owned(),
+        process_id: std::process::id(),
+        executable: executable.to_string_lossy().into_owned(),
+        portable: true,
+        relaunch,
+    });
+    let path = package.with_file_name("install-update.ps1");
+    // Windows PowerShell reads a script without a byte order mark in the
+    // ANSI code page, which garbles a path outside it.
+    let mut bytes = vec![0xef, 0xbb, 0xbf];
+    bytes.extend_from_slice(script.as_bytes());
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    std::process::Command::new(
+        PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"),
+    )
+    .args([
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-WindowStyle",
+        "Hidden",
+        "-File",
+    ])
+    .arg(&path)
+    .creation_flags(DETACHED)
+    .spawn()
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
+#[cfg(not(windows))]
+fn launch(_package: &Path, _relaunch: bool) -> Result<(), String> {
+    Err("Updates install only on Windows".to_owned())
+}
+
+/// Installs the package once more checked, as [Updater::install] does.
+async fn install_now(relaunch: bool) -> bool {
+    let (file, version) = {
+        let s = state();
+        (s.ready.clone(), s.ready_version.clone())
+    };
+    let (Some(file), Some(version)) = (file.filter(|f| f.is_file()), version) else {
+        return false;
+    };
+    // Checked again against the `.sig` saved at download, in case the file
+    // changed on disk since.
+    if let Err(error) = verified(file.clone(), name_of(&file), version.clone()).await {
+        log::warn!("The downloaded Lumtub update failed its check before installing: {error}");
+        discard(&file);
+        let mut s = state();
+        s.rejected = Some(version);
+        s.ready = None;
+        s.ready_version = None;
+        s.install_error = message("see the logs for details", &[]);
+        return false;
+    }
+    match launch(&file, relaunch) {
+        Ok(()) => {
+            log::info!("Installing Lumtub {version} after exit");
+            let mut s = state();
+            s.install_error.clear();
+            s.ready = None;
+            s.ready_version = None;
+            true
+        }
+        Err(error) => {
+            log::warn!("Could not start the Lumtub update: {error}");
+            state().install_error = error;
+            false
+        }
+    }
+}
+
+/// What the settings and the home page show of the updates.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct UpdateStatus {
+    /// The running version; empty for a build made outside CI.
+    pub current: String,
+    /// Whether this build downloads and installs updates itself.
+    pub can_install: bool,
+    pub checking: bool,
+    /// The newer release's version, empty when there is none.
+    pub available: String,
+    /// The release's page on GitHub.
+    pub page: String,
+    /// Whether the release has a package for this build.
+    pub has_package: bool,
+    /// 0 to 1 while downloading; -1 when not.
+    pub progress: f64,
+    pub downloading: String,
+    /// The verified package's version, empty when none is ready.
+    pub ready_version: String,
+    pub error: String,
+    pub install_error: String,
+    /// The available release's package failed its signature check.
+    pub rejected: bool,
+    /// What the home page's notice is about, empty when it has none or the
+    /// user closed it.
+    pub notice: String,
+}
+
+/// Lumtub's own updates.
+#[module]
+pub struct Updater;
+
+#[module]
+impl Updater {
+    /// Where updates stand.
+    pub fn status() -> UpdateStatus {
+        let s = state();
+        let key = match (&s.ready_version, &s.available) {
+            (Some(ready), _) => format!("{ready} ready"),
+            (None, Some(release)) if s.progress.is_none() => {
+                format!("{} available", release.version)
+            }
+            _ => String::new(),
+        };
+        UpdateStatus {
+            current: if PACKAGE.is_empty() {
+                String::new()
+            } else {
+                VERSION.to_owned()
+            },
+            can_install: can_install(),
+            checking: s.checking,
+            available: s
+                .available
+                .as_ref()
+                .map(|a| a.version.clone())
+                .unwrap_or_default(),
+            page: release_page(s.available.as_ref().map_or("", |a| a.page.as_str())),
+            has_package: s.available.as_ref().is_some_and(|a| a.asset.is_some()),
+            progress: s.progress.unwrap_or(-1.0),
+            downloading: s.downloading.clone().unwrap_or_default(),
+            ready_version: s.ready_version.clone().unwrap_or_default(),
+            error: s.error.clone(),
+            install_error: s.install_error.clone(),
+            rejected: s
+                .available
+                .as_ref()
+                .is_some_and(|a| s.rejected.as_deref() == Some(a.version.as_str())),
+            notice: if s.dismissed.as_deref() == Some(key.as_str()) {
+                String::new()
+            } else {
+                key
+            },
+        }
+    }
+
+    /// Reads the closed notice and cleans the update folder, once at the
+    /// start.
+    pub fn start() {
+        if let Some(text) = notice_file().and_then(|f| std::fs::read_to_string(f).ok()) {
+            state().dismissed = Some(text.trim().to_owned());
+        }
+        clean_up();
+    }
+
+    /// Asks GitHub for the latest release and, with [download], fetches
+    /// its package.
+    pub async fn check(download: bool) {
+        let _ = http::runtime().spawn(check_now(download)).await;
+    }
+
+    /// Downloads and verifies the available package.
+    pub async fn download() {
+        let _ = http::runtime().spawn(download_now()).await;
+    }
+
+    /// Hands the ready package to the script that installs it once Lumtub
+    /// has closed; false when it could not start, and Lumtub keeps running.
+    pub async fn install(relaunch: bool) -> bool {
+        http::runtime()
+            .spawn(install_now(relaunch))
+            .await
+            .unwrap_or(false)
+    }
+
+    /// Closes the home page's notice until there is news.
+    pub fn dismiss() {
+        let key = Self::status().notice;
+        if key.is_empty() {
+            return;
+        }
+        state().dismissed = Some(key.clone());
+        if let Some(file) = notice_file() {
+            let _ = std::fs::create_dir_all(file.parent().unwrap_or(&file));
+            let _ = std::fs::write(file, key);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BUILT_AT: i64 = 1_761_393_600;
+
+    #[test]
+    fn package_names_stay_in_the_folder() {
+        assert!(safe_name("Lumtub_0.2.93-abc_nsh-windows-x64.zip"));
+        assert!(!safe_name("Lumtub_../x.zip"));
+        assert!(!safe_name("Other_1.zip"));
+        assert!(!safe_name("Lumtub_a/b.zip"));
+        assert!(!safe_name("Lumtub_a b.zip"));
+    }
+
+    #[test]
+    fn only_this_projects_release_pages_open() {
+        let own = "https://github.com/0x696c757a696f/lumtub/releases/tag/v1";
+        assert_eq!(release_page(own), own);
+        let releases = "https://github.com/0x696c757a696f/lumtub/releases";
+        for other in [
+            "",
+            "http://github.com/0x696c757a696f/lumtub/releases",
+            "https://example.com/0x696c757a696f/lumtub/releases",
+            "https://user@github.com/0x696c757a696f/lumtub/releases",
+            "https://github.com:444/0x696c757a696f/lumtub/releases",
+            "https://github.com/someone/else/releases",
+        ] {
+            assert_eq!(release_page(other), releases, "{other}");
+        }
+    }
+
+    #[test]
+    fn a_release_offers_the_nsh_zip_and_its_signature() {
+        let release = release_of_tag(
+            "v0.2.93-abc1234",
+            "nsh-windows-x64",
+            Some("2026-12-01T00:00:00Z"),
+        );
+        let offer = offer_of(
+            &release,
+            "0.2.92-c57bce2",
+            Some(BUILT_AT),
+            "nsh-windows-x64",
+        )
+        .expect("a newer version is offered");
+        assert_eq!(offer.version, "0.2.93-abc1234");
+        let asset = offer.asset.expect("the package is listed");
+        assert_eq!(asset.name, "Lumtub_0.2.93-abc1234_nsh-windows-x64.zip");
+        assert!(safe_name(&asset.name));
+        assert_eq!(
+            offer.signature.as_deref(),
+            Some(
+                "https://github.com/0x696c757a696f/lumtub/releases/download/v0.2.93-abc1234/Lumtub_0.2.93-abc1234_nsh-windows-x64.zip.sig"
+            )
+        );
+        // The Flutter app's zip is not this build's package.
+        let flutter = json!({
+            "tag_name": "v0.2.93-abc1234",
+            "assets": [{"name": "Lumtub_0.2.93-abc1234_windows-x64.zip", "browser_download_url": "https://github.com/x"}],
+        });
+        assert_eq!(
+            offer_of(
+                &flutter,
+                "0.2.92-c57bce2",
+                Some(BUILT_AT),
+                "nsh-windows-x64"
+            )
+            .and_then(|o| o.asset),
+            None
+        );
+        // Neither an older release nor a dev build is offered anything.
+        assert_eq!(
+            offer_of(
+                &release,
+                "0.2.93-abc1234",
+                Some(BUILT_AT),
+                "nsh-windows-x64"
+            ),
+            None
+        );
+        assert_eq!(offer_of(&release, "dev", None, "nsh-windows-x64"), None);
+    }
+
+    #[test]
+    fn digests_are_taken_from_the_api() {
+        let hash = "AB".repeat(32);
+        let release = json!({
+            "tag_name": "v0.3.0-aaaaaaa",
+            "html_url": "https://github.com/0x696c757a696f/lumtub/releases/tag/v0.3.0-aaaaaaa",
+            "assets": [{
+                "name": "Lumtub_0.3.0-aaaaaaa_nsh-windows-x64.zip",
+                "browser_download_url": "https://github.com/a",
+                "digest": format!("sha256:{hash}"),
+            }],
+        });
+        let offer = offer_of(&release, "0.2.9-bbbbbbb", None, "nsh-windows-x64").unwrap();
+        assert_eq!(offer.asset.unwrap().digest, Some(hash.to_lowercase()));
+        assert_eq!(offer.signature, None);
+    }
+
+    #[test]
+    fn waiting_packages_are_other_versions_only() {
+        assert!(waiting("Lumtub_9.9.9_nsh-windows-x64.zip"));
+        assert!(waiting("Lumtub_9.9.9_nsh-windows-x64.zip.sig"));
+        assert!(!waiting("Lumtub_9.9.9_nsh-windows-x64.zip.download"));
+        assert!(!waiting("install-update.ps1"));
+        assert!(!waiting("update.log"));
+        assert!(!waiting(&format!("Lumtub_{VERSION}_nsh-windows-x64.zip")));
+    }
+
+    #[test]
+    fn a_package_without_a_good_signature_is_refused() {
+        let folder =
+            std::env::temp_dir().join(format!("lumtub-update-test-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("Lumtub_9.9.9_nsh-windows-x64.zip");
+        std::fs::write(&file, b"not a zip").unwrap();
+        // No signature file.
+        assert!(verify(&file, &name_of(&file), "9.9.9", "0.2.92-c57bce2").is_err());
+        std::fs::write(format!("{}.sig", file.display()), vec![0u8; 100]).unwrap();
+        assert!(verify(&file, &name_of(&file), "9.9.9", "0.2.92-c57bce2").is_err());
+        // Another version than the one offered, or not newer.
+        assert!(verify(&file, &name_of(&file), "9.9.8", "0.2.92-c57bce2").is_err());
+        assert!(verify(&file, &name_of(&file), "9.9.9", "9.9.9-abc").is_err());
+        discard(&file);
+        assert!(!file.exists());
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
+    fn the_script_unpacks_the_zip_and_starts_lumtub_again() {
+        let script = update::script(&update::Install {
+            package: r"C:\cache\updates\Lumtub_1.0.0_nsh-windows-x64.zip".into(),
+            process_id: 7,
+            executable: r"D:\Lumtub\Lumtub.exe".into(),
+            portable: true,
+            relaunch: true,
+        });
+        assert!(script.contains("Expand-Archive"));
+        assert!(script.contains("Wait-Process -Id 7"));
+        assert!(script.contains(r"Start-Process -FilePath 'D:\Lumtub\Lumtub.exe'"));
+    }
+}

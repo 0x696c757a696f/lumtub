@@ -543,6 +543,9 @@ export const sponsorCategories = signal<string[]>([
 export const showDislikes = signal(false);
 /** yt-dlp and Deno are checked for newer releases once a day. */
 export const autoCheckUpdates = signal(true);
+/** New versions of Lumtub download in the background and install when it
+ * closes. */
+export const autoUpdateApp = signal(true);
 /** Home shows "For you", "Continue watching", "Recently watched". */
 export const homeFeed = signal(true);
 /** Where "For you" comes from (`FeedSource`); signed out it is always
@@ -854,6 +857,7 @@ interface Kept {
   sponsorCategories?: unknown;
   returnDislike?: boolean;
   autoCheckUpdates?: boolean;
+  autoUpdateApp?: boolean;
   chatView?: string;
   superChatHighlights?: boolean;
   playlistOrder?: string;
@@ -1002,6 +1006,7 @@ function keptNow(): Kept {
     sponsorCategories: sponsorCategories(),
     returnDislike: showDislikes(),
     autoCheckUpdates: autoCheckUpdates(),
+    autoUpdateApp: autoUpdateApp(),
     chatView: chatView(),
     superChatHighlights: superChatHighlights(),
     playlistOrder: playlistOrder(),
@@ -1334,6 +1339,8 @@ function applyKept(kept: Kept): void {
     showDislikes.set(kept.returnDislike);
   if (typeof kept.autoCheckUpdates === 'boolean')
     autoCheckUpdates.set(kept.autoCheckUpdates);
+  if (typeof kept.autoUpdateApp === 'boolean')
+    autoUpdateApp.set(kept.autoUpdateApp);
   danmaku.set(danmakuOf(kept.danmaku));
   if (typeof kept.speakSubtitles === 'boolean')
     speakSubtitles.set(kept.speakSubtitles);

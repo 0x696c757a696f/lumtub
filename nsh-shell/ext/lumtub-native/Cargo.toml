@@ -17,7 +17,7 @@ lumtub_core = { path = "../../../native/lumtub_core", default-features = false }
 ed25519-dalek = { version = "3.0.0", default-features = false }
 base64 = "0.23"
 flate2 = "1.1"
-image = { version = "0.25", default-features = false, features = ["jpeg"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 log = "0.4"
 reqwest = { version = "0.13", default-features = false }
 # The Chromecast's TLS (cast_chromecast.rs); the version and provider the core's HTTPS uses.

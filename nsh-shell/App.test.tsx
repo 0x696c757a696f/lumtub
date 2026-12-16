@@ -1508,6 +1508,28 @@ test('storage shows the cache, the folders and resets nothing until confirmed', 
   await app.press('label:Reset all settings');
 });
 
+test('Lumtub updates itself on request and lists its data packs', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Storage & updates]');
+  await app.waitFor('text:Update Lumtub automatically');
+  await app.press('role:switch[Update Lumtub automatically]');
+  await app.waitUntil(
+    () => JSON.parse(app.storage().preferences ?? '{}').autoUpdateApp === false,
+  );
+  // The signed catalog's page: nothing is installed or offered until one
+  // is downloaded, and nothing is downloaded until asked.
+  await app.press('label:Components & data packs');
+  await app.waitFor('text:Data packs');
+  await app.waitFor('text:No data packs yet');
+  await app.waitFor('text:Check the data pack list');
+  await app.press('role:tab[About]');
+  await app.waitFor('text:Check for updates');
+  await app.waitFor(
+    'text:Checked at startup and every 6 hours; you can also check now.',
+  );
+});
+
 test('a settings backup is merged in: followed channels added, settings taken', async () => {
   const mine = [
     {

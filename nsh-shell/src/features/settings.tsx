@@ -89,6 +89,7 @@ import {
   componentStatus,
   rollBackYtDlp,
 } from '../app/components';
+import {updateStatus} from '../app/updates';
 import {
   cacheUsage,
   clearCache,
@@ -288,6 +289,7 @@ import {
   AI_FILTERS,
   aiFilter,
   autoCheckUpdates,
+  autoUpdateApp,
   feedShorts,
   feedVertical,
   homeAutoRefresh,
@@ -383,6 +385,7 @@ import {
   useGlass,
 } from '../app/glass';
 import {learningEntries} from './learning-settings';
+import {PacksSection, UpdateCheckRow} from './update-settings';
 import {SyncRow} from './learning-sync';
 import {translationEntries} from './translation-settings';
 
@@ -3832,6 +3835,20 @@ function entries(id: string): Entry[] {
           ),
         },
         {
+          title: tr('Update Lumtub automatically'),
+          row: () => (
+            <SwitchRow
+              icon="monitorArrowUp"
+              title={tr('Update Lumtub automatically')}
+              subtitle={tr(
+                'Downloads new versions in the background and installs them when Lumtub closes',
+              )}
+              checked={autoUpdateApp()}
+              onChange={on => useSwitch(autoUpdateApp, on)}
+            />
+          ),
+        },
+        {
           title: tr('Components & data packs'),
           words: tr(
             'libmpv yt-dlp Deno check for updates roll back data packs models shaders',
@@ -3906,7 +3923,7 @@ function entries(id: string): Entry[] {
           title: tr('Current version'),
           words: tr('Current version update'),
           row: () => {
-            const version = appInfo().version ?? '';
+            const version = updateStatus().current || (appInfo().version ?? '');
             return (
               <SettingRow
                 icon="gitCommit"
@@ -3920,6 +3937,11 @@ function entries(id: string): Entry[] {
               </SettingRow>
             );
           },
+        },
+        {
+          title: tr('Check for updates'),
+          words: tr('Release page new version auto update'),
+          row: () => <UpdateCheckRow />,
         },
         {
           title: tr('Support reminder'),
@@ -5301,6 +5323,7 @@ function ComponentsRow() {
               "New libmpv falls back to the built-in version automatically if it fails. If videos won't play after a yt-dlp update, you can roll back to the previous version.",
             )}
           </Text>
+          <PacksSection />
         </View>
       </If>
     </View>

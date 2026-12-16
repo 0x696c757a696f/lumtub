@@ -25,6 +25,7 @@ mod church;
 mod comments;
 mod components;
 mod danmaku;
+mod danmaku_pictures;
 mod details;
 mod diagnostics;
 mod download_choice;
@@ -72,6 +73,7 @@ mod mpris;
 mod mpv;
 mod network;
 mod notes;
+mod packs;
 mod playback;
 mod playback_test;
 #[cfg(any(windows, target_os = "linux"))]
@@ -119,6 +121,7 @@ mod translate_others;
 mod translate_services;
 mod translate_store;
 mod tuning;
+mod updater;
 mod upscale;
 mod volume_balance;
 mod wander;
@@ -180,6 +183,7 @@ pub use crate::learning_video::{
 pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
 pub use crate::notes::{Notes, VideoNote};
+pub use crate::packs::{PackInfo, PackList, Packs};
 pub use crate::playback::Playback;
 pub use crate::playback_test::PlaybackSample;
 pub use crate::relay::{RelayList, RelayServer, Relays};
@@ -201,6 +205,7 @@ pub use crate::translate::{
     PresetRow, ServiceRow, SpeechPresetRow, Translate, TranslationLanguageRow,
 };
 pub use crate::tuning::PlayerTuning;
+pub use crate::updater::{UpdateStatus, Updater};
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::wander_pages::{
     WanderAdded, WanderBuiltIn, WanderCard, WanderCollections, WanderGroup, WanderPool,
@@ -230,6 +235,8 @@ fn native(registry: &mut Registry) {
         .module::<AiFilter>()
         .module::<LocalFiles>()
         .module::<Components>()
+        .module::<Packs>()
+        .module::<Updater>()
         .module::<Chat>()
         .module::<Account>()
         .module::<Cast>()

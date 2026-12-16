@@ -1,10 +1,11 @@
 //! 弹幕: the chat flying over the picture (lib/danmaku.dart
 //! `DanmakuOverlay`), laid out by lumtub_core and drawn by libmpv as an ASS
-//! overlay a few dozen times a second. A replay's messages fly at their
+//! overlay a few dozen times a second, with the emoji pictures of a message
+//! (`danmaku_pictures`) drawn over the gaps its text leaves for them. A replay's messages fly at their
 //! place in the video; a live stream's at the times they were sent, on a
 //! clock that stops while paused.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -13,6 +14,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use lumtub_core::danmaku::{self, Danmaku, HEIGHT, WIDTH};
 use serde_json::Value as JsonValue;
 
+use crate::danmaku_pictures as pictures;
 use crate::mpv::Mpv;
 
 /// The overlay's id among libmpv's OSD overlays.
@@ -27,6 +29,16 @@ const MAX_ADDED: usize = 2_000;
 const LIVE_IDS: usize = 5_000;
 /// How far ahead of the moment shown a replay's messages are laid out.
 const AHEAD_MS: f64 = 30_000.0;
+/// What stands for an emoji picture in a message's text: the Hangul
+/// filler, a blank as wide as a CJK character that the layout does not
+/// trim away as it does spaces; libass keeps the gap open and the picture
+/// is drawn over it.
+const GAP: char = '\u{3164}';
+/// A picture is this many times the text's size, as the Flutter app's.
+const PICTURE_SCALE: f64 = 1.1;
+/// The most pictures drawn at once: each is one overlay (libmpv numbers
+/// them 0 to 63).
+const MOST_PICTURES: usize = 24;
 
 /// When a live message flies (`LiveDanmakuTiming`): at its own time, so a
 /// batch fetched at once keeps the gaps it was sent with. The least
@@ -78,6 +90,21 @@ struct State {
     /// the moment shown comes near.
     waiting: Vec<danmaku::Message>,
     given: usize,
+    /// The messages with emoji pictures, by their picture id.
+    rich: HashMap<u32, Rich>,
+    next_picture: u32,
+    /// Text height at 1080 lines.
+    size: f64,
+}
+
+/// A message with emoji pictures: its text with a gap for each, and where
+/// each picture goes.
+struct Rich {
+    text: String,
+    paid: bool,
+    /// Each picture's address and how far from the text's start its gap
+    /// begins, in text heights.
+    pictures: Vec<(f64, String)>,
 }
 
 impl State {
@@ -90,6 +117,11 @@ impl State {
         while let Some(message) = self.waiting.get(self.given) {
             if message.start_ms > now + AHEAD_MS {
                 break;
+            }
+            if let Some(rich) = message.picture.and_then(|id| self.rich.get(&id)) {
+                rich.pictures
+                    .iter()
+                    .for_each(|(_, url)| pictures::fetch(url));
             }
             layout.add(message.clone());
             self.given += 1;
@@ -107,6 +139,38 @@ fn wall_ms() -> f64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0.0, |d| d.as_secs_f64() * 1000.0)
+}
+
+/// A message's parts as one text with a gap in place of each emoji picture,
+/// and the pictures with where their gaps begin; none when it has no
+/// picture to draw.
+fn rich_of(message: &JsonValue, size: f64) -> Option<(String, Vec<(f64, String)>)> {
+    let parts = message.get("parts")?.as_array()?;
+    let field = |part: &JsonValue, key: &str| {
+        part.get(key)
+            .and_then(JsonValue::as_str)
+            .unwrap_or("")
+            .to_owned()
+    };
+    let mut text = String::new();
+    let mut found = Vec::new();
+    for part in parts {
+        let picture = field(part, "picture");
+        if !pictures::allowed(&picture) {
+            text.push_str(&field(part, "text"));
+        } else {
+            found.push((danmaku::text_width(&text, size) / size, picture));
+            text.push(GAP);
+        }
+    }
+    // The layout trims the message: what came before its first character
+    // is not there.
+    let lead = text.len() - text.trim_start().len();
+    let lead_width = danmaku::text_width(&text[..lead], size) / size;
+    for (offset, _) in &mut found {
+        *offset = (*offset - lead_width).max(0.0);
+    }
+    (!found.is_empty()).then(|| (text.trim().to_owned(), found))
 }
 
 impl Bullets {
@@ -154,6 +218,8 @@ impl Bullets {
             ..danmaku::Settings::default()
         };
         state.duration_ms = settings.duration_ms;
+        state.size = settings.font_size;
+        pictures::set_opacity(settings.opacity);
         state.paid = args
             .get("paid")
             .and_then(JsonValue::as_bool)
@@ -197,24 +263,44 @@ impl Bullets {
             if kind == "system" || (paid && !state.paid) {
                 continue;
             }
+            let rich = rich_of(m, state.size);
             let text = match text_of(m, "text") {
                 t if t.trim().is_empty() => text_of(m, "amount"),
                 t => t,
             };
-            if text.trim().is_empty() {
+            if text.trim().is_empty() && rich.is_none() {
                 continue;
             }
             let start = m.get("offsetMs").and_then(JsonValue::as_f64);
             if !state.live && start.is_none() {
                 continue;
             }
+            // A message with pictures is laid out by its text with a gap
+            // for each, and drawn by `draw` from its picture's id.
+            let (text, picture) = match rich {
+                Some((text, pictures)) => {
+                    let id = state.next_picture;
+                    state.next_picture = id.wrapping_add(1);
+                    let text = danmaku::literal(&text);
+                    state.rich.insert(
+                        id,
+                        Rich {
+                            text: text.clone(),
+                            paid,
+                            pictures,
+                        },
+                    );
+                    (text, Some(id))
+                }
+                None => (text, None),
+            };
             taken.push((
                 sent(m),
                 danmaku::Message {
                     start_ms: start.unwrap_or(0.0),
                     text,
                     paid,
-                    picture: None,
+                    picture,
                     width: None,
                 },
             ));
@@ -228,6 +314,8 @@ impl Bullets {
             added_order,
             waiting,
             given,
+            rich,
+            next_picture,
             ..
         } = &mut *state;
         if *live {
@@ -245,8 +333,16 @@ impl Bullets {
                 })
                 .collect();
             batch.sort_by(|a, b| a.start_ms.total_cmp(&b.start_ms));
+            let kept = *next_picture;
+            rich.retain(|id, _| kept.wrapping_sub(*id) <= LIVE_IDS as u32);
             if let Some(layout) = layout {
                 for message in batch {
+                    if let Some(found) = message.picture.and_then(|id| rich.get(&id)) {
+                        found
+                            .pictures
+                            .iter()
+                            .for_each(|(_, url)| pictures::fetch(url));
+                    }
                     layout.add(message);
                 }
             }
@@ -257,19 +353,115 @@ impl Bullets {
     }
 }
 
+/// Where an emoji picture goes: its message's left edge and lane top at
+/// [HEIGHT], and how far into the text its gap begins, in text heights.
+struct Placement {
+    url: String,
+    x: f64,
+    top: f64,
+    offset: f64,
+}
+
+/// The frame's ASS events, one per line, with each message that has
+/// pictures written as text, and where its pictures go.
+fn arrange(layout: &Danmaku, rich: &HashMap<u32, Rich>, ass: &str) -> (String, Vec<Placement>) {
+    let mut events = Vec::new();
+    let mut placed = Vec::new();
+    for line in ass.lines() {
+        let Some(picture) = line.strip_prefix('!') else {
+            events.push(line.to_owned());
+            continue;
+        };
+        let mut fields = picture.split(' ');
+        let (Some(id), Some(x), Some(top)) = (
+            fields.next().and_then(|f| f.parse::<u32>().ok()),
+            fields.next().and_then(|f| f.parse::<f64>().ok()),
+            fields.next().and_then(|f| f.parse::<f64>().ok()),
+        ) else {
+            continue;
+        };
+        let Some(message) = rich.get(&id) else {
+            continue;
+        };
+        events.push(
+            layout
+                .event(x, top, message.paid, &message.text)
+                .trim_end()
+                .to_owned(),
+        );
+        placed.extend(message.pictures.iter().map(|(offset, url)| Placement {
+            url: url.clone(),
+            x,
+            top,
+            offset: *offset,
+        }));
+    }
+    (events.join("\n"), placed)
+}
+
+/// Puts the pictures that are ready over their gaps, as libmpv overlays
+/// from 0 up, and takes away the ones left over from the frame before
+/// ([shown] of them). The overlays' places are in the OSD's pixels.
+fn draw_pictures(mpv: &Mpv, placed: &[Placement], size: f64, shown: &mut usize) {
+    let osd = |name: &str| mpv.int64(name).filter(|n| *n > 0);
+    let mut count = 0;
+    if let (Some(width), Some(height)) = (osd("osd-width"), osd("osd-height")) {
+        let (across, down) = (width as f64 / WIDTH, height as f64 / HEIGHT);
+        let side = size * PICTURE_SCALE * down;
+        for p in placed {
+            if count == MOST_PICTURES {
+                break;
+            }
+            let side_px = (side.round() as i64).clamp(1, 256) as u32;
+            let Some(bitmap) = pictures::ready(&p.url, side_px) else {
+                continue;
+            };
+            // Centred on its gap, which is one text height wide, and on
+            // the lane.
+            let x = p.x * across + (p.offset * size + (size - size * PICTURE_SCALE) / 2.0) * down;
+            let y = (p.top + size * 1.25 / 2.0) * down - side / 2.0;
+            if x >= width as f64 || x + side <= 0.0 {
+                continue;
+            }
+            let sent = mpv.command(&[
+                "overlay-add",
+                &count.to_string(),
+                &(x.round() as i64).to_string(),
+                &(y.round() as i64).to_string(),
+                // The pixels are read from this address while the command
+                // runs, which the `bitmap` held here outlasts.
+                &format!("&{}", bitmap.as_ptr() as usize),
+                "0",
+                "bgra",
+                &side_px.to_string(),
+                &side_px.to_string(),
+                &(side_px * 4).to_string(),
+            ]);
+            if sent {
+                count += 1;
+            }
+        }
+    }
+    for id in count..*shown {
+        mpv.command(&["overlay-remove", &id.to_string()]);
+    }
+    *shown = count;
+}
+
 /// Draws the bullets on [mpv] until [stop].
 fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
     let mut shown = false;
+    let mut pictures_shown = 0;
     let mut last = Instant::now();
     while !stop.load(Ordering::SeqCst) {
         std::thread::sleep(FRAME);
         let elapsed = last.elapsed().as_secs_f64() * 1000.0;
         last = Instant::now();
-        let frame = {
+        let (frame, size) = {
             let mut state = state.lock().expect("lock poisoned by a panic");
             let live = state.live;
             if state.layout.is_none() {
-                None
+                (None, 0.0)
             } else {
                 let paused = mpv.string("pause", 8).is_none_or(|p| p == "yes");
                 if live && !paused {
@@ -290,30 +482,33 @@ fn draw(mpv: &Mpv, stop: &AtomicBool, state: &Mutex<State>) {
                 } else {
                     state.give_up_to(now);
                 }
-                state.layout.as_mut().map(|layout| layout.frame(now))
+                let frame = state
+                    .layout
+                    .as_ref()
+                    .map(|layout| arrange(layout, &state.rich, &layout.frame(now)));
+                (frame, state.size)
             }
         };
         match frame {
-            Some(ass) => {
-                // Pictures (`!id x y` lines) are the app's to draw; libass
-                // draws only the text.
-                let events: Vec<&str> = ass.lines().filter(|l| !l.starts_with('!')).collect();
+            Some((events, placed)) => {
                 let (w, h) = (WIDTH.to_string(), HEIGHT.to_string());
                 mpv.command(&[
                     "osd-overlay",
                     OVERLAY,
                     "ass-events",
-                    &events.join("\n"),
+                    &events,
                     &w,
                     &h,
                     "0",
                     "no",
                     "no",
                 ]);
+                draw_pictures(mpv, &placed, size, &mut pictures_shown);
                 shown = true;
             }
             None if shown => {
                 mpv.command(&["osd-overlay", OVERLAY, "none", ""]);
+                draw_pictures(mpv, &[], 0.0, &mut pictures_shown);
                 shown = false;
             }
             None => std::thread::sleep(FRAME * 3),
@@ -339,5 +534,125 @@ mod tests {
         let second = timing.start(sent[1], 0.0, wall);
         assert!((second - first - 2000.0).abs() < 1e-6);
         assert!(timing.start(None, 42.0, wall) == 42.0);
+    }
+
+    fn emoji(url: &str) -> JsonValue {
+        serde_json::json!({"text": ":wave:", "picture": url})
+    }
+
+    #[test]
+    fn a_message_with_pictures_has_a_gap_for_each() {
+        let own = "https://yt3.ggpht.com/a=w48-h48";
+        let message = serde_json::json!({"parts": [
+            {"text": "hi ", "picture": ""},
+            emoji(own),
+            {"text": " yo", "picture": ""},
+            emoji(own),
+            emoji("https://example.com/not-youtube.png"),
+        ]});
+        let (text, found) = rich_of(&message, 52.0).expect("it has pictures");
+        // A picture from elsewhere is left as its text.
+        assert_eq!(text, format!("hi {GAP} yo{GAP}:wave:"));
+        let offsets: Vec<f64> = found.iter().map(|(offset, _)| *offset).collect();
+        // "hi " is 0.6 + 0.6 + 0.3 text heights, the gap one more.
+        assert!(
+            (offsets[0] - 1.5).abs() < 1e-9 && (offsets[1] - 4.0).abs() < 1e-9,
+            "{offsets:?}"
+        );
+        assert!(rich_of(&serde_json::json!({"parts": []}), 52.0).is_none());
+        assert!(rich_of(&serde_json::json!({"text": "plain"}), 52.0).is_none());
+        // Spaces the layout trims off do not move a gap.
+        let spaced = serde_json::json!({"parts": [{"text": "  ", "picture": ""}, emoji(own)]});
+        assert_eq!(rich_of(&spaced, 52.0).unwrap().1[0].0, 0.0);
+    }
+
+    #[test]
+    fn a_frame_writes_such_a_message_as_text_and_places_its_pictures() {
+        let mut layout = Danmaku::new(danmaku::Settings::default());
+        let size = danmaku::Settings::default().font_size;
+        let (text, found) = rich_of(
+            &serde_json::json!({"parts": [
+                {"text": "wow ", "picture": ""},
+                emoji("https://yt3.ggpht.com/a"),
+            ]}),
+            size,
+        )
+        .unwrap();
+        let literal = danmaku::literal(&text);
+        let rich = HashMap::from([(
+            5,
+            Rich {
+                text: literal.clone(),
+                paid: false,
+                pictures: found,
+            },
+        )]);
+        layout.add(danmaku::Message {
+            start_ms: 0.0,
+            text: literal.clone(),
+            paid: false,
+            picture: Some(5),
+            width: None,
+        });
+        layout.add(danmaku::Message {
+            start_ms: 0.0,
+            text: "plain".into(),
+            paid: false,
+            picture: None,
+            width: None,
+        });
+        let frame = layout.frame(1000.0);
+        assert!(frame.contains("!5 "), "{frame}");
+        let (events, placed) = arrange(&layout, &rich, &frame);
+        assert!(!events.contains('!'));
+        assert_eq!(events.lines().count(), 2);
+        assert!(events.contains(&format!("}}{literal}")));
+        assert!(events.contains("}plain"));
+        assert_eq!(placed.len(), 1);
+        assert_eq!(placed[0].url, "https://yt3.ggpht.com/a");
+        assert_eq!(placed[0].top, 0.0);
+        assert!(
+            (placed[0].offset - 2.1).abs() < 1e-9,
+            "{}",
+            placed[0].offset
+        );
+        // The text is drawn as the layout draws any message's.
+        let own = layout.event(placed[0].x, 0.0, false, &literal);
+        assert!(events.contains(own.trim_end()), "{own}");
+    }
+
+    #[test]
+    fn libmpv_takes_a_picture_as_an_overlay() {
+        let Some(mpv) = Mpv::new() else {
+            return;
+        };
+        for (name, value) in [
+            ("vo", "null"),
+            ("ao", "null"),
+            ("config", "no"),
+            ("load-scripts", "no"),
+            ("terminal", "no"),
+            ("idle", "yes"),
+        ] {
+            mpv.option(name, value);
+        }
+        assert!(mpv.initialize());
+        let bitmap = vec![255u8; (pictures::SIDE * pictures::SIDE * 4) as usize];
+        let side = pictures::SIDE.to_string();
+        let stride = (pictures::SIDE * 4).to_string();
+        assert!(mpv.command(&[
+            "overlay-add",
+            "0",
+            "10",
+            "20",
+            &format!("&{}", bitmap.as_ptr() as usize),
+            "0",
+            "bgra",
+            &side,
+            &side,
+            &stride,
+        ]));
+        assert!(mpv.command(&["overlay-remove", "0"]));
+        mpv.destroy();
     }
 }

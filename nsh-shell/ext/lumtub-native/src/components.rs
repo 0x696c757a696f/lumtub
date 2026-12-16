@@ -81,7 +81,7 @@ fn deno_package() -> &'static str {
     }
 }
 
-fn safe_tag(tag: &str) -> Result<&str, String> {
+pub(crate) fn safe_tag(tag: &str) -> Result<&str, String> {
     let ok = (1..=100).contains(&tag.len())
         && tag
             .bytes()
@@ -120,9 +120,18 @@ impl Release {
     }
 }
 
-async fn get(url: &str) -> Result<reqwest::Response, String> {
+pub(crate) async fn get(url: &str) -> Result<reqwest::Response, String> {
+    get_from(url, 0).await
+}
+
+/// [get] of the part of [url] from byte [from] on; a server that ignores
+/// the range answers 200 with the whole file.
+pub(crate) async fn get_from(url: &str, from: u64) -> Result<reqwest::Response, String> {
     for wait in RETRY_WAITS.iter().map(Some).chain([None]) {
         let mut request = http::client().get(url).header("User-Agent", USER_AGENT);
+        if from > 0 {
+            request = request.header("Range", format!("bytes={from}-"));
+        }
         if url.starts_with("https://api.github.com/") {
             request = request.header("Accept", "application/vnd.github+json");
         }
@@ -215,23 +224,27 @@ async fn release(repository: &str, sums: &str) -> Result<Release, String> {
 }
 
 /// Downloads [url] into [into] as [name], checked against [sha256].
-async fn download_verified(
+/// `sha256` is checked when given; a caller without one (an update, which
+/// is trusted by its signatures) checks the file itself. [progress] gets
+/// the bytes received and the total, when the server says it.
+pub(crate) async fn download_verified(
     url: &str,
     name: &str,
-    sha256: &str,
+    sha256: Option<&str>,
     into: &Path,
+    progress: &(dyn Fn(u64, Option<u64>) + Sync),
 ) -> Result<PathBuf, String> {
     let parsed = reqwest::Url::parse(url).map_err(|e| e.to_string())?;
     if parsed.scheme() != "https" || parsed.host_str() != Some("github.com") || name.is_empty() {
         return Err("Untrusted GitHub asset URL".into());
     }
-    if sha256.len() != 64 || !sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if sha256.is_some_and(|s| s.len() != 64 || !s.bytes().all(|b| b.is_ascii_hexdigit())) {
         return Err(format!("No trusted SHA-256 digest for {name}"));
     }
     std::fs::create_dir_all(into).map_err(|e| e.to_string())?;
     let file = into.join(name);
     let hash_of = |p: &Path| hashes::file_sha256(&p.to_string_lossy()).ok();
-    if hash_of(&file).as_deref() == Some(sha256) {
+    if sha256.is_some() && hash_of(&file).as_deref() == sha256 {
         return Ok(file);
     }
     let temp = into.join(format!("{name}.download"));
@@ -243,6 +256,8 @@ async fn download_verified(
                 response.status().as_u16()
             ));
         }
+        let total = response.content_length();
+        let mut received = 0u64;
         let mut out = std::fs::File::create(&temp).map_err(|e| e.to_string())?;
         while let Some(chunk) = tokio::time::timeout(Duration::from_secs(90), response.chunk())
             .await
@@ -250,9 +265,11 @@ async fn download_verified(
             .map_err(|e| e.to_string())?
         {
             std::io::Write::write_all(&mut out, &chunk).map_err(|e| e.to_string())?;
+            received += chunk.len() as u64;
+            progress(received, total);
         }
         drop(out);
-        if hash_of(&temp).as_deref() != Some(sha256) {
+        if sha256.is_some() && hash_of(&temp).as_deref() != sha256 {
             return Err("SHA-256 verification failed".to_owned());
         }
         std::fs::rename(&temp, &file).map_err(|e| e.to_string())
@@ -319,7 +336,14 @@ async fn install_ytdlp(components: &Path) -> Result<(), String> {
     let partial = PathBuf::from(format!("{}.partial", dest.display()));
     let _ = std::fs::remove_dir_all(&partial);
     let installed = async {
-        let archive = download_verified(url, asset, &sha256, &components.join("downloads")).await?;
+        let archive = download_verified(
+            url,
+            asset,
+            Some(&sha256),
+            &components.join("downloads"),
+            &|_, _| {},
+        )
+        .await?;
         crate::zip::extract(&archive, &partial)?;
         let _ = std::fs::remove_file(&archive);
         if !cfg!(windows) {
@@ -366,7 +390,14 @@ async fn install_deno(components: &Path) -> Result<(), String> {
     let digest = digest
         .clone()
         .ok_or_else(|| format!("No trusted SHA-256 digest for {package}"))?;
-    let archive = download_verified(url, package, &digest, &components.join("downloads")).await?;
+    let archive = download_verified(
+        url,
+        package,
+        Some(&digest),
+        &components.join("downloads"),
+        &|_, _| {},
+    )
+    .await?;
     let partial = PathBuf::from(format!("{}.partial", dest.display()));
     let _ = std::fs::remove_dir_all(&partial);
     let installed = (|| {

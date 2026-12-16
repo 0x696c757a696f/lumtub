@@ -16,6 +16,10 @@ function bullet(line: ChatLine) {
     amount: line.amount,
     offsetMs: line.offsetMs,
     sentUsec: line.sentUsec,
+    parts: line.parts.map(part => ({
+      text: part.text,
+      picture: part.picture,
+    })),
   };
 }
 

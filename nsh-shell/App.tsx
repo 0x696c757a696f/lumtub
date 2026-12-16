@@ -61,6 +61,8 @@ import {follows, startFollows} from './src/app/follows';
 import {startAccount} from './src/app/account';
 import {startGroups} from './src/app/groups';
 import {startComponents} from './src/app/components';
+import {startUpdates} from './src/app/updates';
+import {UpdateNotice} from './src/features/update-settings';
 import {startPlaylists} from './src/app/playlists';
 import {startNotInterested} from './src/app/not-interested';
 import {startSearches} from './src/app/searches';
@@ -132,6 +134,7 @@ function App() {
   );
   if (!bench) void startLooks();
   if (!bench) startComponents();
+  if (!bench) startUpdates();
   if (!bench) void startAppIcon();
   void startExploreZones();
   if (!bench) startSupportReminder();
@@ -300,6 +303,7 @@ function App() {
               <LibraryTabs />
             </If>
             <If when={is('home')}>
+              <UpdateNotice />
               <HomePage onOpen={open} />
             </If>
             <If when={is('search')}>

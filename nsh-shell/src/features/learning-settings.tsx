@@ -166,7 +166,11 @@ function PackLine(props: {pack: PackRow}) {
           icon={learningState().unlocked ? 'downloadSimple' : 'lock'}
           iconOnly
           variant="ghost"
-          onPress={() => void downloadPack(p().language)}
+          onPress={() =>
+            learningState().unlocked
+              ? void downloadPack(p().language)
+              : showLocked()
+          }
         />
       </If>
     </SettingRow>

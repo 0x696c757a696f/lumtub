@@ -109,7 +109,7 @@ pub fn text_width(text: &str, size: f64) -> f64 {
 
 /// [text] as ASS shows it literally: braces would start override tags and
 /// a backslash an escape, so both are swapped for look-alikes.
-fn literal(text: &str) -> String {
+pub fn literal(text: &str) -> String {
     text.chars()
         .map(|c| match c {
             '{' => '｛',
@@ -192,21 +192,19 @@ impl Danmaku {
         self.placed.drain(..gone);
     }
 
-    /// The messages on screen at [now], one ASS event or picture per line;
-    /// a picture's line is `!id x y`, its top left corner at [HEIGHT], the
-    /// top of its lane.
-    pub fn frame(&self, now: f64) -> String {
-        let duration = self.settings.duration_ms;
-        let first = self.placed.partition_point(|p| p.start + duration <= now);
+    /// The ASS event of a message whose text is [text], its lane's top at
+    /// [top] and its left edge at [x], at [HEIGHT]: the one [Danmaku::frame]
+    /// writes for a message of its own, for an app that draws a message
+    /// with a picture as text here and the picture beside it.
+    pub fn event(&self, x: f64, top: f64, paid: bool, text: &str) -> String {
+        let size = self.settings.font_size;
+        let y = top + (size * 1.25 - size) / 2.0;
         let opacity = self.settings.opacity.clamp(0.0, 1.0);
         let alpha = ((1.0 - opacity) * 255.0).round() as u8;
         // A thin, lighter outline like Bilibili's, so the text reads on a
         // bright picture without a heavy dark edge around it.
         let edge = ((1.0 - opacity * 0.6) * 255.0).round() as u8;
-        let size = self.settings.font_size;
-        let line = size * 1.25;
         let border = (size / 30.0).max(1.0);
-        let mut out = String::new();
         // An override tag ends at '}' and '\\' starts the next one.
         let font: String = self
             .settings
@@ -214,6 +212,20 @@ impl Danmaku {
             .chars()
             .filter(|c| !matches!(c, '{' | '}' | '\\' | '\n' | '\r'))
             .collect();
+        let colour = if paid { "&H38C8FF&" } else { "&HFFFFFF&" };
+        format!(
+            "{{\\an7\\pos({x:.1},{y:.1})\\fn{font}\\b1\\fs{size:.0}\\bord{border:.1}\\shad0\\blur0.6\\1c{colour}\\3c&H000000&\\1a&H{alpha:02X}&\\3a&H{edge:02X}&\\4a&HFF&\\q2}}{text}\n"
+        )
+    }
+
+    /// The messages on screen at [now], one ASS event or picture per line;
+    /// a picture's line is `!id x y`, its top left corner at [HEIGHT], the
+    /// top of its lane.
+    pub fn frame(&self, now: f64) -> String {
+        let duration = self.settings.duration_ms;
+        let first = self.placed.partition_point(|p| p.start + duration <= now);
+        let line = self.settings.font_size * 1.25;
+        let mut out = String::new();
         for p in &self.placed[first..] {
             if p.start > now {
                 break;
@@ -223,12 +235,7 @@ impl Danmaku {
                 out.push_str(&format!("!{id} {x:.1} {:.1}\n", p.lane as f64 * line));
                 continue;
             }
-            let y = p.lane as f64 * line + (line - size) / 2.0;
-            let colour = if p.paid { "&H38C8FF&" } else { "&HFFFFFF&" };
-            out.push_str(&format!(
-                "{{\\an7\\pos({x:.1},{y:.1})\\fn{font}\\b1\\fs{size:.0}\\bord{border:.1}\\shad0\\blur0.6\\1c{colour}\\3c&H000000&\\1a&H{alpha:02X}&\\3a&H{edge:02X}&\\4a&HFF&\\q2}}{}\n",
-                p.text
-            ));
+            out.push_str(&self.event(x, p.lane as f64 * line, p.paid, &p.text));
         }
         out
     }

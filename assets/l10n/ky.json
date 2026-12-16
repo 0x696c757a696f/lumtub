@@ -4829,5 +4829,8 @@
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Браузер аркылуу киргенде коңгуроо YouTube'дагы канча билдирме жаңы экенин көрсөтөт, ар 15 мүнөт сайын суралат. Өчүк болсо, эч нерсе суралбайт жана сан көрүнбөйт; коңгуроо тизмени баары бир ачат",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Латын Америкасы",
-  "Send only the sound, without the picture": "Сүрөтсүз, үндү гана жиберүү"
+  "Send only the sound, without the picture": "Сүрөтсүз, үндү гана жиберүү",
+  "Play on {0} speakers": "{0} динамикте ойнотуу",
+  "All speakers": "Бардык динамиктер",
+  "{0} could not play: {1}": "{0} ойното алган жок: {1}"
 }

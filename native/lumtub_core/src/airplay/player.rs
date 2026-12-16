@@ -6,11 +6,12 @@ use super::bplist::{self, Value, dict};
 use super::conn::{Conn, message_end, parse_head};
 use super::crypto::{Framing, hkdf};
 use super::pairing::{self, Credentials};
+use super::rtp;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 const USER_AGENT: &str = "AirPlay/550.10";
 
@@ -218,8 +219,7 @@ impl Player {
         let timing = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
         let timing_port = timing.local_addr().map_err(|e| e.to_string())?.port();
         let stop = self.stop.clone();
-        let _ = timing.set_read_timeout(Some(Duration::from_millis(500)));
-        std::thread::spawn(move || answer_timing(timing, stop));
+        std::thread::spawn(move || rtp::answer_timing(timing, stop));
         let answer = self.exchange(
             "SETUP",
             &self.uri.clone(),
@@ -248,22 +248,7 @@ impl Player {
             .and_then(|v| v.get("eventPort").and_then(Value::number))
             .unwrap_or(0.0) as u16;
         if port != 0 {
-            let write = hkdf("Events-Salt", "Events-Read-Encryption-Key", shared);
-            let read = hkdf("Events-Salt", "Events-Write-Encryption-Key", shared);
-            let target = SocketAddr::new(address.ip(), port);
-            let mut events = None;
-            for _ in 0..5 {
-                match TcpStream::connect_timeout(&target, Duration::from_secs(3)) {
-                    Ok(s) => {
-                        events = Some(s);
-                        break;
-                    }
-                    Err(_) => std::thread::sleep(Duration::from_secs(1)),
-                }
-            }
-            let events = events.ok_or("could not open the event channel")?;
-            let stop = self.stop.clone();
-            std::thread::spawn(move || answer_events(events, Framing::new(&write, &read), stop));
+            open_events(address, port, shared, self.stop.clone())?;
         }
         let control = self.control.clone();
         let (dacp, remote, stop) = (self.dacp.clone(), self.remote, self.stop.clone());
@@ -358,38 +343,30 @@ impl Drop for Player {
     }
 }
 
-fn ntp_now() -> (u32, u32) {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
-    let seconds = (now.as_secs() + 0x83aa_7e80) as u32;
-    let fraction = ((now.subsec_nanos() as u64) << 32) / 1_000_000_000;
-    (seconds, fraction as u32)
-}
-
-/// Answers NTP-style timing requests: the asker's send time back as the
-/// reference, and now as receive and send time.
-fn answer_timing(socket: UdpSocket, stop: Arc<AtomicBool>) {
-    let mut packet = [0u8; 64];
-    while !stop.load(Ordering::Relaxed) {
-        let Ok((n, from)) = socket.recv_from(&mut packet) else {
-            continue;
-        };
-        if n < 32 {
-            continue;
+/// Connects to the receiver's event channel at `port` and answers what
+/// it sends there until `stop` is set.
+pub(super) fn open_events(
+    address: SocketAddr,
+    port: u16,
+    shared: &[u8],
+    stop: Arc<AtomicBool>,
+) -> Result<(), String> {
+    let write = hkdf("Events-Salt", "Events-Read-Encryption-Key", shared);
+    let read = hkdf("Events-Salt", "Events-Write-Encryption-Key", shared);
+    let target = SocketAddr::new(address.ip(), port);
+    let mut events = None;
+    for _ in 0..5 {
+        match TcpStream::connect_timeout(&target, Duration::from_secs(3)) {
+            Ok(s) => {
+                events = Some(s);
+                break;
+            }
+            Err(_) => std::thread::sleep(Duration::from_secs(1)),
         }
-        let (s, f) = ntp_now();
-        let mut reply = [0u8; 32];
-        reply[0] = packet[0];
-        reply[1] = 0xd3;
-        reply[2..4].copy_from_slice(&7u16.to_be_bytes());
-        reply[8..16].copy_from_slice(&packet[24..32]);
-        reply[16..20].copy_from_slice(&s.to_be_bytes());
-        reply[20..24].copy_from_slice(&f.to_be_bytes());
-        reply[24..28].copy_from_slice(&s.to_be_bytes());
-        reply[28..32].copy_from_slice(&f.to_be_bytes());
-        let _ = socket.send_to(&reply, from);
     }
+    let events = events.ok_or("could not open the event channel")?;
+    std::thread::spawn(move || answer_events(events, Framing::new(&write, &read), stop));
+    Ok(())
 }
 
 /// Answers every request the receiver sends on the event channel with 200.

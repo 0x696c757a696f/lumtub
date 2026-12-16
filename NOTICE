@@ -111,3 +111,10 @@ The Sec-MS-GEC token for Edge's online voices
 (https://github.com/hs-CN/msedge-tts, MIT License, Copyright (c) 2024
 shuai.huang), a port of edge-tts's drm.py; the license text is kept in that
 file. The WebSocket is the tungstenite crate (MIT or Apache-2.0).
+
+The sound sent to AirPlay speakers is decoded in Lumtub's core
+(native/lumtub_core/src/airplay/decode.rs) by Symphonia
+(https://github.com/pdeljanov/Symphonia, the symphonia crates, unmodified),
+Copyright (c) 2019-2026 The Project Symphonia Developers, under the Mozilla
+Public License 2.0 (https://mozilla.org/MPL/2.0/); its source is published
+on crates.io.

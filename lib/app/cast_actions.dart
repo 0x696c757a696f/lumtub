@@ -231,7 +231,9 @@ extension CastActions on AppController {
   /// The sound of [item] alone as `audio/mp4` served by lumtub_core: the
   /// best AAC stream of the yt-dlp extraction, as a music track for the
   /// device. Seeking starts the stream again from the segment holding the
-  /// position, like a joined video.
+  /// position, like a joined video. AirPlay speakers ([AirPlaySpeakers])
+  /// get it through the core too, which decodes it and sends them the
+  /// sound in step.
   Future<CastMedia> _soundCast(
       VideoItem item, CastDevice device, Duration start, String title) async {
     final core = NativeCore.instance;
@@ -314,6 +316,9 @@ extension CastActions on AppController {
           url: 'http://$here:$port$path',
           title: title,
           mime: 'audio/mp4',
+          // AirPlay speakers are sent decoded sound, which the core starts
+          // at the very position; other devices start where the stream does.
+          start: device is AirPlaySpeakers && at > begins ? at - begins : Duration.zero,
           offset: begins,
           duration: duration,
           restart: from,

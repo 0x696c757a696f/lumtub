@@ -4829,5 +4829,8 @@
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Me hyrjen përmes shfletuesit, zilja tregon sa njoftime të YouTube janë të reja, duke pyetur çdo 15 minuta. Kur është çaktivizuar, nuk pyetet asgjë dhe nuk shfaqet numër; zilja e hap ende listën",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Amerika Latine",
-  "Send only the sound, without the picture": "Dërgo vetëm zërin, pa figurën"
+  "Send only the sound, without the picture": "Dërgo vetëm zërin, pa figurën",
+  "Play on {0} speakers": "Luaj në {0} altoparlantë",
+  "All speakers": "Të gjithë altoparlantët",
+  "{0} could not play: {1}": "{0} nuk mundi të luante: {1}"
 }

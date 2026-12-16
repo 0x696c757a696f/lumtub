@@ -4829,5 +4829,8 @@
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Cum ingressu per navigatrum, tintinnabulum ostendit quot notificationes YouTube novae sint, singulis 15 minutis quaesitum. Exstinctum, nihil quaeritur nec numerus ostenditur; tintinnabulum tamen indicem aperit",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "America Latina",
-  "Send only the sound, without the picture": "Sonum solum mitte, sine imagine"
+  "Send only the sound, without the picture": "Sonum solum mitte, sine imagine",
+  "Play on {0} speakers": "Lude in {0} megaphonis",
+  "All speakers": "Omnia megaphona",
+  "{0} could not play: {1}": "{0} ludere non potuit: {1}"
 }

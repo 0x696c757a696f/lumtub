@@ -4829,5 +4829,8 @@
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "బ్రౌజర్ సైన్-ఇన్‌తో గంట YouTube లో ఎన్ని నోటిఫికేషన్‌లు కొత్తవో చూపుతుంది, ప్రతి 15 నిమిషాలకు అడుగుతుంది. ఆఫ్‌లో ఉంటే ఏమీ అడగదు, సంఖ్యా చూపదు; గంట ఇప్పటికీ జాబితాను తెరుస్తుంది",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "లాటిన్ అమెరికా",
-  "Send only the sound, without the picture": "చిత్రం లేకుండా ధ్వనిని మాత్రమే పంపండి"
+  "Send only the sound, without the picture": "చిత్రం లేకుండా ధ్వనిని మాత్రమే పంపండి",
+  "Play on {0} speakers": "{0} స్పీకర్‌లలో ప్లే చేయండి",
+  "All speakers": "అన్ని స్పీకర్‌లు",
+  "{0} could not play: {1}": "{0} ప్లే చేయలేకపోయింది: {1}"
 }

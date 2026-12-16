@@ -4829,5 +4829,8 @@
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "બ્રાઉઝર સાઇન-ઇન સાથે ઘંટડી બતાવે છે કે YouTubeની કેટલી સૂચનાઓ નવી છે, દર 15 મિનિટે પૂછવામાં આવે છે. બંધ હોય ત્યારે કંઈ પૂછાતું નથી અને કોઈ સંખ્યા દેખાતી નથી; ઘંટડી હજી પણ સૂચિ ખોલે છે",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "લેટિન અમેરિકા",
-  "Send only the sound, without the picture": "ચિત્ર વગર ફક્ત અવાજ મોકલો"
+  "Send only the sound, without the picture": "ચિત્ર વગર ફક્ત અવાજ મોકલો",
+  "Play on {0} speakers": "{0} સ્પીકર પર વગાડો",
+  "All speakers": "બધા સ્પીકર",
+  "{0} could not play: {1}": "{0} વગાડી શક્યું નહીં: {1}"
 }

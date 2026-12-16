@@ -208,3 +208,10 @@ path = "fuzz_targets/minidump.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "airplay_audio"
+path = "fuzz_targets/airplay_audio.rs"
+test = false
+doc = false
+bench = false

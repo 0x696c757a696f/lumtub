@@ -96,8 +96,32 @@ pub fn cues(source: &str) -> Vec<Cue> {
 /// [cues], or with `keep_lines` each cue's lines kept as they are, joined by
 /// line breaks, for a file Lumtub wrote such as a bilingual track.
 pub fn cues_in(source: &str, keep_lines: bool) -> Vec<Cue> {
+    read(source, keep_lines).cues
+}
+
+/// Whether [source] rolls up line by line as broadcast captions and
+/// YouTube's automatic captions do: most cues repeat the line before as
+/// their first line, and each new line is only part of a sentence. Such a
+/// track is shown, and translated, in the lines of `caption_lines`, not
+/// cue by cue. One pass over the file.
+pub fn rolls(source: &str) -> bool {
+    let read = read(source, false);
+    read.repeats >= 3 && read.repeats * 2 >= read.blocks
+}
+
+/// A file's cues, with how many cues have text and how many of them start
+/// with the line the cue before ended on.
+struct Read {
+    cues: Vec<Cue>,
+    blocks: usize,
+    repeats: usize,
+}
+
+fn read(source: &str, keep_lines: bool) -> Read {
     let normalized = source.replace("\r\n", "\n").replace('\r', "\n");
     let mut out = Vec::new();
+    let mut blocks = 0;
+    let mut repeats = 0;
     let mut previous: Option<String> = None;
     for block in normalized.split("\n\n") {
         let lines: Vec<&str> = block.split('\n').collect();
@@ -113,7 +137,11 @@ pub fn cues_in(source: &str, keep_lines: bool) -> Vec<Cue> {
             .map(|l| clean(l))
             .filter(|l| !l.is_empty())
             .collect();
+        if !body.is_empty() {
+            blocks += 1;
+        }
         if !keep_lines && previous.is_some() && body.first() == previous.as_ref() {
+            repeats += 1;
             body.remove(0);
             // Roll-up captions scroll the last line up on its own for a
             // moment before the next one comes in: it stays shown, with no
@@ -132,7 +160,11 @@ pub fn cues_in(source: &str, keep_lines: bool) -> Vec<Cue> {
         });
     }
     out.sort_by_key(|c| c.start);
-    out
+    Read {
+        cues: out,
+        blocks,
+        repeats,
+    }
 }
 
 /// Keeps the last cue of [out] on to [end] when a cue repeating only its
@@ -331,6 +363,17 @@ pub unsafe extern "C" fn lumtub_subtitle_cues(source: *const u8, length: usize) 
     give(serde_json::Value::Array(list).to_string())
 }
 
+/// [rolls] for Dart.
+///
+/// # Safety
+/// [source] must point to [length] bytes of UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn lumtub_subtitle_rolls(source: *const u8, length: usize) -> bool {
+    // SAFETY: The caller passes `source` pointing at `length` readable bytes, as this function
+    // requires.
+    rolls(unsafe { text(source, length) })
+}
+
 /// [looks_like] for Dart.
 ///
 /// # Safety
@@ -352,6 +395,22 @@ pub unsafe extern "C" fn lumtub_looks_like(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn roll_up_captions_are_told_from_cues_of_whole_lines() {
+        assert!(rolls(include_str!("../testdata/rollup-captions.vtt")));
+        let asr = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n \nso<00:00:01.500><c> today</c>\n\n\
+            00:00:02.000 --> 00:00:02.010\nso today\n \n\n00:00:02.010 --> 00:00:03.000\nso today\n\
+            we<00:00:02.500><c> talk</c>\n\n00:00:03.000 --> 00:00:03.010\nwe talk\n \n\n\
+            00:00:03.010 --> 00:00:04.000\nwe talk\nabout<00:00:03.500><c> captions</c>\n";
+        assert!(rolls(asr));
+        let uploaded = "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nWhat we have seen\nis a soft bigotry\n\n\
+            00:00:03.000 --> 00:00:05.000\nof low expectations\nin our communities.\n\n\
+            00:00:05.000 --> 00:00:07.000\nOne in which everyone\nshould be outraged.\n\n\
+            00:00:07.000 --> 00:00:09.000\nI follow you\non social media.\n";
+        assert!(!rolls(uploaded));
+        assert!(!rolls(""));
+    }
 
     #[test]
     fn reads_webvtt_and_srt() {

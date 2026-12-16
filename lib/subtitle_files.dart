@@ -171,9 +171,10 @@ class SubtitleFiles {
 
     if (translator != null && source != null) {
       final original = await _get(source.url);
+      final rolling = _isAsr(source.url) || WebVtt.rolls(original);
       try {
         result = await _translate(original, source.target, translator, key, save,
-            asr: _isAsr(source.url), from: source.from);
+            asr: rolling, from: source.from);
       } on TranslationException catch (e) {
         // The service still refuses after its pauses: YouTube's own
         // translation, fragment by fragment, rather than none.
@@ -186,10 +187,13 @@ class SubtitleFiles {
           throw e;
         }
         // In the lines of the original, so the two still go together.
-        result = (text: _isAsr(option.url) ? WebVtt.asLinesOf(original, text) : text, rest: null);
+        result = (text: rolling ? WebVtt.asLinesOf(original, text) : text, rest: null);
         fromYoutube = true;
       }
     } else {
+      // The original of a translation, fetched once and only when needed.
+      Future<String>? originalText;
+      Future<String> original() => originalText ??= _get(source!.url);
       String? text;
       try {
         text = await _get(option.url);
@@ -199,21 +203,38 @@ class SubtitleFiles {
       if (text != null &&
           source != null &&
           (!mayBeWrittenIn(text, source.target) ||
-              !inOtherScript(source.target) && WebVtt.sameWords(text, await _get(source.url)))) {
+              !inOtherScript(source.target) && WebVtt.sameWords(text, await original()))) {
         text = null;
         logWarn(
             'YouTube\'s ${source.target} translation came back untranslated; translating it here');
       }
       if (text != null) {
         // Automatic captions roll on fragment by fragment; they are shown
-        // as sentences, as their translation is.
-        result = (text: _isAsr(option.url) ? WebVtt.asLines(text) : text, rest: null);
+        // as sentences, as their translation is. Broadcast captions roll up
+        // the same way, half a sentence a line: they are shown in the same
+        // lines, and YouTube's translation of them in their original's.
+        final String shown;
+        if (_isAsr(option.url)) {
+          shown = WebVtt.asLines(text);
+        } else if (source == null) {
+          shown = WebVtt.rolls(text) ? WebVtt.asLines(text) : text;
+        } else {
+          String? whole;
+          try {
+            whole = await original();
+          } on _Refused {
+            // Shown as YouTube cut it.
+          }
+          shown = whole != null && WebVtt.rolls(whole) ? WebVtt.asLinesOf(whole, text) : text;
+        }
+        result = (text: shown, rest: null);
         fromYoutube = true;
       } else {
         // YouTube refused, or gave its "translation" back in the original's
         // language: translated here.
-        result = await _translate(await _get(source!.url), source.target, _translator(), key, save,
-            asr: _isAsr(source.url), from: source.from);
+        final whole = await original();
+        result = await _translate(whole, source!.target, _translator(), key, save,
+            asr: _isAsr(source.url) || WebVtt.rolls(whole), from: source.from);
       }
     }
     final text = worded(result.text);
@@ -693,8 +714,27 @@ class WebVtt {
       ];
 
   /// [cues] without the native core.
-  static List<({String timing, String text})> dartCues(String vtt) {
+  static List<({String timing, String text})> dartCues(String vtt) => _dartRead(vtt).cues;
+
+  /// Whether [vtt] rolls up line by line, as broadcast captions and
+  /// YouTube's automatic captions do: most cues repeat the line before as
+  /// their first line, each new line only part of a sentence. Such a track
+  /// is shown, and translated, in the lines of [captionLines].
+  static bool rolls(String vtt) => NativeCore.instance?.subtitleRolls(vtt) ?? dartRolls(vtt);
+
+  /// [rolls] without the native core.
+  static bool dartRolls(String vtt) {
+    final read = _dartRead(vtt);
+    return read.repeats >= 3 && read.repeats * 2 >= read.blocks;
+  }
+
+  /// [dartCues], with how many cues have text and how many of them start
+  /// with the line the cue before ended on.
+  static ({List<({String timing, String text})> cues, int blocks, int repeats}) _dartRead(
+      String vtt) {
     final cues = <({String timing, String text})>[];
+    var withText = 0;
+    var repeats = 0;
     final blocks = vtt.replaceAll('\r\n', '\n').split(RegExp(r'\n{2,}'));
     String? previous;
     for (final block in blocks) {
@@ -706,7 +746,9 @@ class WebVtt {
           if (_unescape(line.replaceAll(_tag, '')).trim() case final clean when clean.isNotEmpty)
             clean,
       ];
+      if (text.isNotEmpty) withText++;
       if (text.isNotEmpty && text.first == previous) {
+        repeats++;
         text = text.sublist(1);
         // Roll-up captions scroll the last line up on its own for a moment
         // before the next one comes in: it stays shown.
@@ -719,7 +761,7 @@ class WebVtt {
       previous = text.last;
       cues.add((timing: lines[at].trim(), text: text.join(' ')));
     }
-    return cues;
+    return (cues: cues, blocks: withText, repeats: repeats);
   }
 
   /// [cue] kept on to the end of [timing] when [timing] starts while it

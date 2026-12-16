@@ -11,7 +11,7 @@ own changes) are listed in $RUNNER_TEMP/upstream-notes.md.
 
 With the argument "daily" only the iOS and Windows libmpv are looked at:
 lumtub-media-builds builds the iOS one once a day from main's recipe and
-zhongfly/mpv-winbuild publishes a Windows one most days, and upstream.yml
+releases a Windows one most days, and upstream.yml
 pins them the same day instead of at the next weekly run, so every release
 ships the newest Windows libmpv. The platforms to build for what changed are
 written to $RUNNER_TEMP/upstream-platforms.txt, one per line.
@@ -157,35 +157,32 @@ def angle_prebuilt(text, changes):
 
 
 def windows_mpv(text, changes):
-    """Windows libmpv from zhongfly/mpv-winbuild (LGPL), pinned by release and checksums."""
+    """Windows libmpv from lumtub-media-builds, pinned by release and checksums."""
     pinned = re.search(r"^WINDOWS_MPV_RELEASE=(\S+)$", text, re.M)
     if not pinned:
         return text
-    for release in get("https://api.github.com/repos/zhongfly/mpv-winbuild/releases?per_page=5"):
-        if release["draft"] or release["prerelease"]:
+    for release in get(f"https://api.github.com/repos/{MEDIA_BUILDS}/releases?per_page=20"):
+        tag = release["tag_name"]
+        if (
+            release["draft"]
+            or release["prerelease"]
+            or not re.fullmatch(r"libmpv-\d{8}-[0-9a-f]+", tag)
+        ):
             continue
-        sums = {}
-        for key, arch in LINUX_MPV.items():
-            pattern = rf"mpv-dev-lgpl-{re.escape(arch)}-[0-9]{{8}}-.+\.7z"
-            for asset in release["assets"]:
-                if re.fullmatch(pattern, asset["name"]) and asset.get("state") == "uploaded":
-                    digest = asset.get("digest") or ""
-                    if re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
-                        sums[key] = digest[7:]
-                    break
-        if len(sums) == len(LINUX_MPV):
+        assets = {a["name"]: a for a in release["assets"] if a.get("state") == "uploaded"}
+        names = {key: f"libmpv-windows-{flavor}-{tag}.7z" for key, flavor in LINUX_MPV.items()}
+        if all(name in assets for name in names.values()):
             break
     else:
-        print("zhongfly/mpv-winbuild has no recent release with every libmpv archive; skipped.")
+        print("lumtub-media-builds has no release with every Windows libmpv; skipped.")
         return text
-    tag = release["tag_name"]
-    if tag == pinned[1] or not re.fullmatch(r"[0-9A-Za-z._-]{1,100}", tag):
+    if tag == pinned[1]:
         return text
     text = text.replace(pinned[0], f"WINDOWS_MPV_RELEASE={tag}")
-    for key, digest in sums.items():
+    for key, name in names.items():
         text = re.sub(
             rf"^(WINDOWS_MPV_SHA256_{key}=)(none|[0-9a-f]{{64}})$",
-            rf"\g<1>{digest}",
+            rf"\g<1>{sha256(assets[name])}",
             text,
             flags=re.M,
         )

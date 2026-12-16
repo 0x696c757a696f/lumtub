@@ -357,6 +357,31 @@ mod tests {
     }
 
     #[test]
+    fn roll_up_captions_show_in_whole_lines() {
+        let cues = cues(include_str!("../testdata/rollup-captions.vtt"));
+        let lines = lines_of(&cues);
+        let texts: Vec<&str> = lines.iter().map(|l| l.text.as_str()).collect();
+        // Not the cues' half-sentence lines, which a translation cut to fit
+        // them could never match.
+        assert_eq!(
+            texts,
+            [
+                "POLICIES THAT WE'VE SEEN SPRING UP THROUGHOUT NEW YORK AND OTHER",
+                "PARTS OF THE COUNTRY.",
+                "WHAT WE REALLY HAVE SEEN IS A SOFT BIGOTRY OF LOW EXPECTATIONS",
+                "IN OUR COMMUNITIES THAT CREATED POLICY FAILURES THAT LED TO THE",
+                "DEATH OF JACKY LIANG.",
+                "ONE IN WHICH EVERYONE SHOULD BE OUTRAGED BY.",
+                ">> Harris: I FOLLOW YOU ON SOCIAL MEDIA.",
+                "YOU U ARE SEEING THE PUSHBACK N AND MEMBERS OF THE BLACK COMMUNITIES YOU ARE TALKING",
+            ]
+        );
+        for w in lines.windows(2) {
+            assert!(w[0].end <= w[1].start);
+        }
+    }
+
+    #[test]
     fn many_fragments_take_one_pass() {
         let cues: Vec<Cue> = (0..200_000u64)
             .map(|i| cue(i * 500, i * 500 + 600, "parola"))

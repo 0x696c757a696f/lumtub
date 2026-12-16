@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "ಹೊಸ ಅಧಿಸೂಚನೆಗಳ ಸಂಖ್ಯೆಯನ್ನು ತೋರಿಸಿ",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ಬ್ರೌಸರ್ ಸೈನ್-ಇನ್ ಇದ್ದಾಗ ಗಂಟೆಯು YouTube ನ ಎಷ್ಟು ಅಧಿಸೂಚನೆಗಳು ಹೊಸದು ಎಂದು ತೋರಿಸುತ್ತದೆ, ಪ್ರತಿ 15 ನಿಮಿಷಕ್ಕೆ ಕೇಳಲಾಗುತ್ತದೆ. ಆಫ್ ಆಗಿದ್ದರೆ ಏನನ್ನೂ ಕೇಳುವುದಿಲ್ಲ ಮತ್ತು ಸಂಖ್ಯೆ ಕಾಣುವುದಿಲ್ಲ; ಗಂಟೆ ಈಗಲೂ ಪಟ್ಟಿಯನ್ನು ತೆರೆಯುತ್ತದೆ",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "ಲ್ಯಾಟಿನ್ ಅಮೆರಿಕ"
+  "Latin America": "ಲ್ಯಾಟಿನ್ ಅಮೆರಿಕ",
+  "Send only the sound, without the picture": "ಚಿತ್ರವಿಲ್ಲದೆ ಕೇವಲ ಧ್ವನಿಯನ್ನು ಕಳುಹಿಸಿ",
+  "Play on {0} speakers": "{0} ಸ್ಪೀಕರ್‌ಗಳಲ್ಲಿ ಪ್ಲೇ ಮಾಡಿ",
+  "All speakers": "ಎಲ್ಲಾ ಸ್ಪೀಕರ್‌ಗಳು",
+  "{0} could not play: {1}": "{0} ಪ್ಲೇ ಮಾಡಲಾಗಲಿಲ್ಲ: {1}"
 }

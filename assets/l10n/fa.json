@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "نمایش تعداد اعلان‌های تازه",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "با ورود از راه مرورگر، زنگوله نشان می‌دهد چند اعلان YouTube تازه است و هر 15 دقیقه پرسیده می‌شود. خاموش: چیزی پرسیده نمی‌شود و عددی نشان داده نمی‌شود؛ زنگوله همچنان فهرست را باز می‌کند",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "آمریکای لاتین"
+  "Latin America": "آمریکای لاتین",
+  "Send only the sound, without the picture": "فقط صدا را بدون تصویر ارسال کن",
+  "Play on {0} speakers": "پخش روی {0} بلندگو",
+  "All speakers": "همه بلندگوها",
+  "{0} could not play: {1}": "{0} نتوانست پخش کند: {1}"
 }

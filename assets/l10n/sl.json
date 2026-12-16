@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "Prikaži število novih obvestil",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "S prijavo prek brskalnika zvonec pokaže, koliko obvestil iz storitve YouTube je novih, preverjeno vsakih 15 minut. Izklopljeno: nič se ne preverja in število se ne prikaže; zvonec še vedno odpre seznam",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Latinska Amerika"
+  "Latin America": "Latinska Amerika",
+  "Send only the sound, without the picture": "Pošlji samo zvok, brez slike",
+  "Play on {0} speakers": "Predvajaj na {0} zvočnikih",
+  "All speakers": "Vsi zvočniki",
+  "{0} could not play: {1}": "{0} ni mogel predvajati: {1}"
 }

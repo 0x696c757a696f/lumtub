@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "แสดงจำนวนการแจ้งเตือนใหม่",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "เมื่อลงชื่อเข้าใช้ผ่านเบราว์เซอร์ กระดิ่งจะแสดงจำนวนการแจ้งเตือน YouTube ที่ยังใหม่ โดยถามทุก 15 นาที เมื่อปิด จะไม่ถามอะไรและไม่แสดงตัวเลข แต่กระดิ่งยังเปิดรายการได้",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "ละตินอเมริกา"
+  "Latin America": "ละตินอเมริกา",
+  "Send only the sound, without the picture": "ส่งเฉพาะเสียง ไม่ส่งภาพ",
+  "Play on {0} speakers": "เล่นบนลำโพง {0} ตัว",
+  "All speakers": "ลำโพงทั้งหมด",
+  "{0} could not play: {1}": "{0} เล่นไม่ได้: {1}"
 }

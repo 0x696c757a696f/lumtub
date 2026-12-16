@@ -79,6 +79,8 @@ class _FakeCastDevice implements CastDevice {
   String get host => '192.168.1.20';
   @override
   int get port => 8080;
+  @override
+  bool get audioOnly => false;
   final calls = <String>[];
   CastStatus? next;
   @override
@@ -326,6 +328,154 @@ void main() {
       expect(collector.services, isEmpty);
       collector.add(Uint8List.fromList([1, 2, 3]));
       expect(collector.services, isEmpty);
+    });
+  });
+
+  group('speakers', () {
+    MdnsService service(Map<String, String> txt) => MdnsService(
+        id: 'x', name: 'Kitchen', host: InternetAddress('192.168.1.9'), port: 8009, txt: txt);
+
+    test('a Cast device without video out is a speaker', () {
+      // Chromecast Audio and Google speakers: audio out only.
+      expect(chromecastAudioOnly({'ca': '4', 'md': 'Chromecast Audio'}), isTrue);
+      expect(chromecastAudioOnly({'ca': '199172', 'md': 'Google Home Mini'}), isTrue);
+      // A Cast group's record carries audio out and the group bit, no video.
+      expect(chromecastAudioOnly({'ca': '2052', 'md': 'Google Cast Group'}), isTrue);
+      // Video out (bit 0) is a screen, whatever else it does.
+      expect(chromecastAudioOnly({'ca': '5', 'md': 'Chromecast'}), isFalse);
+      expect(chromecastAudioOnly({'ca': '201221', 'md': 'Google Nest Hub'}), isFalse);
+      // Without capabilities, a group is told by its model; anything else shows video.
+      expect(chromecastAudioOnly({'md': 'Google Cast Group'}), isTrue);
+      expect(chromecastAudioOnly({'md': 'Chromecast Ultra'}), isFalse);
+      expect(chromecastAudioOnly({'ca': 'x'}), isFalse);
+      expect(chromecastAudioOnly(const {}), isFalse);
+    });
+
+    test('the device found keeps the mark and is not dropped', () {
+      expect(ChromecastDevice.fromService(service({'ca': '4'})).audioOnly, isTrue);
+      expect(ChromecastDevice.fromService(service({'ca': '5'})).audioOnly, isFalse);
+      expect(ChromecastDevice.fromService(service(const {})).audioOnly, isFalse);
+    });
+
+    test('a renderer that lists sound formats and no video is a speaker', () {
+      expect(
+          sinkIsAudioOnly(
+              'http-get:*:audio/mpeg:*,http-get:*:audio/mp4:*,http-get:*:audio/x-flac:*'),
+          isTrue);
+      expect(sinkIsAudioOnly('http-get:*:audio/mpeg:*,http-get:*:video/mp4:*'), isFalse);
+      expect(sinkIsAudioOnly(' http-get:*:Video/MP4:DLNA.ORG_PN=AVC , http-get:*:audio/mp4:*'),
+          isFalse);
+      // Nothing readable says nothing.
+      expect(sinkIsAudioOnly(''), isFalse);
+      expect(sinkIsAudioOnly(null), isFalse);
+      expect(sinkIsAudioOnly('rtsp-rtp-udp:*:audio:*,junk'), isFalse);
+    });
+
+    test('the description names the ConnectionManager that lists what is played', () {
+      final description = parseDeviceDescription(
+          _description.replaceFirst('</serviceList>',
+              '<service><serviceType>urn:schemas-upnp-org:service:ConnectionManager:1</serviceType><controlURL>/upnp/control/CM</controlURL></service></serviceList>'),
+          Uri.parse('http://192.168.1.20:8080/desc.xml'));
+      expect(description.connectionManager?.controlUrl.path, '/upnp/control/CM');
+      expect(
+          parseDeviceDescription(_description, Uri.parse('http://192.168.1.20:8080/desc.xml'))
+              .connectionManager,
+          isNull);
+    });
+
+    test('a music track is announced to Chromecast and DLNA', () {
+      const media = CastMedia(
+          url: 'http://h/a.m4a',
+          title: 'Song',
+          mime: 'audio/mp4',
+          audioOnly: true,
+          artist: 'Singer & Co',
+          image: 'https://i.ytimg.com/vi/x/hqdefault.jpg');
+      expect(castMetadata(media), {
+        'metadataType': 3,
+        'title': 'Song',
+        'artist': 'Singer & Co',
+        'images': [
+          {'url': 'https://i.ytimg.com/vi/x/hqdefault.jpg'}
+        ],
+      });
+      expect(castMetadata(const CastMedia(url: 'u', title: 'Video')),
+          {'metadataType': 0, 'title': 'Video'});
+      final didl = didlLite(
+          title: media.title,
+          url: media.url,
+          mime: media.mime,
+          audio: true,
+          artist: media.artist,
+          image: media.image);
+      expect(didl, contains('<upnp:class>object.item.audioItem.musicTrack</upnp:class>'));
+      expect(didl, contains('<upnp:artist>Singer &amp; Co</upnp:artist>'));
+      expect(didl, contains('<upnp:albumArtURI>https://i.ytimg.com/vi/x/hqdefault.jpg'));
+      expect(didl, contains('protocolInfo="http-get:*:audio/mp4:'));
+      expect(didlLite(title: 'V', url: 'u', mime: 'video/mp4'), contains('object.item.videoItem'));
+    });
+
+    test('the sound of a video is the best main AAC file, renewed by its format', () {
+      Map<String, dynamic> audio(String id,
+              {String codec = 'mp4a.40.2',
+              String ext = 'm4a',
+              num abr = 129,
+              int? language,
+              String? note,
+              String protocol = 'https',
+              Object? fragments}) =>
+          {
+            'format_id': id,
+            'url': 'https://g/$id?expire=1893456000',
+            'vcodec': 'none',
+            'acodec': codec,
+            'ext': ext,
+            'abr': abr,
+            'filesize': 3000000,
+            'language_preference': language,
+            'format_note': note,
+            'protocol': protocol,
+            'fragments': fragments,
+          };
+      final info = {
+        'formats': [
+          audio('139', abr: 49),
+          audio('140-drc', note: 'DRC', language: 10),
+          audio('140', language: 10),
+          audio('140-dub'),
+          audio('251', codec: 'opus', ext: 'webm', abr: 140, language: 10),
+          audio('hls', protocol: 'm3u8_native', language: 10),
+          audio('frag', fragments: <Object>[1], language: 10),
+          audio('141', abr: 256),
+        ],
+      };
+      final sound = castSoundFromYtDlp(info)!;
+      expect((sound.format, sound.size), ('140', 3000000));
+      expect(sound.expires, DateTime.fromMillisecondsSinceEpoch(1893456000 * 1000));
+      final renewed = sound.renewedFrom({
+        'formats': [
+          for (final f in info['formats']!) {...f, 'url': '${f['url']}&n=2'}
+        ]
+      })!;
+      expect(renewed.url, 'https://g/140?expire=1893456000&n=2');
+      expect(sound.renewedFrom({'formats': <Object>[]}), isNull);
+      expect(castSoundFromYtDlp({'formats': <Object>[]}), isNull);
+      // A video only, or sound only in a format that cannot be sent, gives none.
+      expect(
+          castSoundFromYtDlp({
+            'formats': [audio('251', codec: 'opus', ext: 'webm')]
+          }),
+          isNull);
+    });
+
+    test('Audio only is kept and older settings files lack it', () {
+      expect(const AppPreferences().castAudioOnly, isFalse);
+      final saved = AppPreferences.fromJson(
+          jsonDecode(jsonEncode(const AppPreferences(castAudioOnly: true).toJson()))
+              as Map<String, dynamic>);
+      expect(saved.castAudioOnly, isTrue);
+      expect(AppPreferences.fromJson(<String, dynamic>{}).castAudioOnly, isFalse);
+      expect(AppPreferences.fromJson({'castAudioOnly': 'yes'}).castAudioOnly, isFalse);
     });
   });
 

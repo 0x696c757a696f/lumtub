@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "Паказваць колькасць новых апавяшчэнняў",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Пры ўваходзе праз браўзер званок паказвае, колькі новых апавяшчэнняў YouTube, запыт кожныя 15 хвілін. Калі выключана, нічога не запытваецца і лічба не паказваецца; званок усё роўна адкрывае спіс",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Лацінская Амерыка"
+  "Latin America": "Лацінская Амерыка",
+  "Send only the sound, without the picture": "Адпраўляць толькі гук, без відарыса",
+  "Play on {0} speakers": "Прайграць на {0} дынаміках",
+  "All speakers": "Усе дынамікі",
+  "{0} could not play: {1}": "Не ўдалося прайграць на {0}: {1}"
 }

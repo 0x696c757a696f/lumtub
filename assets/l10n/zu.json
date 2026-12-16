@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "Bonisa inani lezaziso ezintsha",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Ngokungena ngesiphequluli, insimbi ikhombisa ukuthi zingaki izaziso ze-YouTube ezintsha, kubuzwa njalo ngemizuzu engu-15. Uma ivaliwe, akukho okubuzwayo futhi akuveli nombolo; insimbi isavula uhlu",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "ILatin America"
+  "Latin America": "ILatin America",
+  "Send only the sound, without the picture": "Thumela umsindo kuphela, ngaphandle komdwebo",
+  "Play on {0} speakers": "Dlala ku-{0} izipikha",
+  "All speakers": "Zonke izipikha",
+  "{0} could not play: {1}": "{0} ayikwazanga ukudlala: {1}"
 }

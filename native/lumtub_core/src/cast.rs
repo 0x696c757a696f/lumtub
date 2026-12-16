@@ -46,6 +46,9 @@ pub enum Kind {
     Hls,
     /// Matroska, which carries any of the pictures and a subtitle track.
     Mkv,
+    /// The sound alone as fragmented MP4 (`audio/mp4`), for a speaker or a
+    /// device the user wants no picture on. Needs AAC.
+    Audio,
 }
 
 /// The subtitle lines to send inside the stream: start and end in
@@ -67,7 +70,9 @@ pub struct Subtitles {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Ask {
-    pub video: Target,
+    /// The picture; none for [Kind::Audio], which streams the sound alone.
+    #[serde(default)]
+    pub video: Option<Target>,
     pub audio: Target,
     #[serde(default)]
     pub start_ms: u64,
@@ -1542,6 +1547,37 @@ fn mp4_head(
     out
 }
 
+/// The start of a fragmented MP4 holding the sound alone, as track 1.
+fn mp4_audio_head(audio: &Track, title: Option<&str>) -> Vec<u8> {
+    let mut out = Vec::new();
+    put_box(&mut out, b"ftyp", |o| {
+        o.extend_from_slice(b"M4A ");
+        o.extend_from_slice(&0u32.to_be_bytes());
+        for brand in [b"M4A ", b"isom", b"iso5", b"iso6", b"mp42"] {
+            o.extend_from_slice(brand);
+        }
+    });
+    put_box(&mut out, b"moov", |o| {
+        let mut mvhd = audio.mvhd.clone();
+        let n = mvhd.len();
+        if n >= 12 {
+            mvhd[n - 4..].copy_from_slice(&2u32.to_be_bytes());
+        }
+        o.extend_from_slice(&mvhd);
+        o.extend_from_slice(&renumbered(&audio.trak, 1));
+        o.extend_from_slice(&mp4_metadata(title, None));
+        put_box(o, b"mvex", |o| {
+            put_box(o, b"trex", |o| {
+                o.extend_from_slice(&[0, 0, 0, 0]);
+                o.extend_from_slice(&1u32.to_be_bytes());
+                o.extend_from_slice(&1u32.to_be_bytes());
+                o.extend_from_slice(&[0; 12]);
+            });
+        });
+    });
+    out
+}
+
 /// One `moof` and `mdat` for `samples` of `fragment`, decode times moved
 /// back by `rebase`.
 fn mp4_fragment(
@@ -1974,8 +2010,17 @@ pub struct Session {
 
 impl Session {
     pub fn new(ask: Ask, fetch: &Arc<dyn Fetch>) -> Result<Session, String> {
+        let Some(video_ask) = ask.video else {
+            if ask.kind != Kind::Audio {
+                return Err("no picture".into());
+            }
+            return Self::sound_only(ask.audio, ask.start_ms, ask.duration_ms, fetch);
+        };
+        if ask.kind == Kind::Audio {
+            return Self::sound_only(ask.audio, ask.start_ms, ask.duration_ms, fetch);
+        }
         let (video, audio) = std::thread::scope(|scope| {
-            let video = scope.spawn(|| fetch_head(fetch, &ask.video));
+            let video = scope.spawn(|| fetch_head(fetch, &video_ask));
             let audio = fetch_head(fetch, &ask.audio);
             (video.join().unwrap_or_else(|_| Err("failed".into())), audio)
         });
@@ -1997,11 +2042,11 @@ impl Session {
             mkv_track(&audio)?;
         }
         let addresses = [
-            Address::new(ask.video.url.clone()),
+            Address::new(video_ask.url.clone()),
             Address::new(ask.audio.url.clone()),
         ];
         Ok(Session {
-            video_target: ask.video,
+            video_target: video_ask,
             audio_target: ask.audio,
             addresses,
             video,
@@ -2010,6 +2055,42 @@ impl Session {
             kind: ask.kind,
             duration: ask.duration_ms as f64 / 1000.0,
             subtitles: ask.subtitles.filter(|s| !s.cues.is_empty()),
+            matroska: false,
+            extras: crate::embed::Extras::default(),
+            cut: Vec::new(),
+            generation: AtomicU64::new(0),
+            made: Mutex::new(VecDeque::new()),
+        })
+    }
+
+    /// A session of the sound alone. Its picture slots hold the sound's own
+    /// track, address and target, so where the stream starts, which address
+    /// expires and what a renewal replaces are read the same way as for a
+    /// video; nothing writes them out.
+    fn sound_only(
+        audio_target: Target,
+        start_ms: u64,
+        duration_ms: u64,
+        fetch: &Arc<dyn Fetch>,
+    ) -> Result<Session, String> {
+        let audio = fetch_head(fetch, &audio_target).map_err(|e| format!("sound: {e}"))?;
+        if audio.video {
+            return Err("tracks swapped".into());
+        }
+        if !matches!(audio.codec, Codec::Aac { .. }) {
+            return Err("only AAC goes into an audio stream".into());
+        }
+        let address = Address::new(audio_target.url.clone());
+        Ok(Session {
+            video_target: audio_target.clone(),
+            audio_target,
+            addresses: [address.clone(), address],
+            video: audio.clone(),
+            audio,
+            start: start_ms as f64 / 1000.0,
+            kind: Kind::Audio,
+            duration: duration_ms as f64 / 1000.0,
+            subtitles: None,
             matroska: false,
             extras: crate::embed::Extras::default(),
             cut: Vec::new(),
@@ -2073,6 +2154,7 @@ impl Session {
             Kind::Mp4 => "mp4",
             Kind::Ts => "ts",
             Kind::Hls => "m3u8",
+            Kind::Audio => "m4a",
             Kind::Mkv
                 if !self.matroska
                     && self.texts().is_empty()
@@ -2099,6 +2181,7 @@ impl Session {
             Kind::Ts => "video/mpeg",
             Kind::Hls => "application/vnd.apple.mpegurl",
             Kind::Mkv => "video/x-matroska",
+            Kind::Audio => "audio/mp4",
         }
     }
 
@@ -2422,6 +2505,49 @@ impl Session {
         renewed
     }
 
+    /// Writes the sound alone as fragmented MP4: one track, from the
+    /// segment holding the start, its times counted from there.
+    fn write_sound<'s>(
+        &'s self,
+        scope: &'s std::thread::Scope<'s, '_>,
+        fetch: &Arc<dyn Fetch>,
+        stop: &Arc<AtomicBool>,
+        into: &mut dyn Write,
+        current: &dyn Fn() -> bool,
+    ) -> Result<Option<Saved>, String> {
+        let first = segment_at(&self.audio, self.start);
+        let offset = self.audio.segments.get(first).map_or(0, |s| s.offset);
+        let reader = Reader::new(
+            fetch.clone(),
+            &self.audio_target,
+            self.addresses[1].clone(),
+            stop.clone(),
+            offset,
+        );
+        let fragments = produce(scope, &self.audio, reader, first);
+        let Some(mut f) = next_fragment(&fragments)? else {
+            return Err("no sound".into());
+        };
+        let Some(origin) = f.samples.first().map(|s| s.time) else {
+            return Err("no sound".into());
+        };
+        let mut out = mp4_audio_head(&self.audio, self.extras.title.as_deref());
+        let mut sequence = 1u32;
+        loop {
+            if !current() {
+                return Ok(None);
+            }
+            mp4_fragment(&mut out, sequence, 1, &f, &f.samples, origin);
+            sequence += 1;
+            into.write_all(&out).map_err(|_| String::new())?;
+            out.clear();
+            match next_fragment(&fragments)? {
+                Some(next) => f = next,
+                None => return Ok(None),
+            }
+        }
+    }
+
     /// Writes the stream; for a Matroska `file`, also its index at the end,
     /// and returns what goes back into its head.
     fn write<'s>(
@@ -2434,6 +2560,9 @@ impl Session {
     ) -> Result<Option<Saved>, String> {
         let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         let current = || self.generation.load(Ordering::SeqCst) == generation;
+        if self.kind == Kind::Audio {
+            return self.write_sound(scope, fetch, stop, into, &current);
+        }
         let first_video = segment_at(&self.video, self.start);
         let reader = |i: usize, target: &Target, track: &Track, first: usize| {
             let offset = track.segments.get(first).map_or(0, |s| s.offset);
@@ -2482,6 +2611,7 @@ impl Session {
         let mut out = Vec::with_capacity(1 << 20);
         match self.kind {
             Kind::Hls => return Err("an HLS session is read segment by segment".into()),
+            Kind::Audio => return Err("a sound session is written by write_sound".into()),
             Kind::Mkv => {
                 let (picture, sound) = (mkv_track(&self.video)?, mkv_track(&self.audio)?);
                 let from = seconds;
@@ -2998,6 +3128,7 @@ impl Server {
                     Kind::Mp4 => "mp4",
                     Kind::Hls => "m3u8",
                     Kind::Mkv => "mkv",
+                    Kind::Audio => "m4a",
                 }
             ),
             start,
@@ -3464,7 +3595,7 @@ mod tests {
             (Kind::Ts, 9_500, "seek.ts"),
         ] {
             let ask = Ask {
-                video: target("v.mp4", v.len()),
+                video: Some(target("v.mp4", v.len())),
                 audio: target("a.mp4", a.len()),
                 start_ms: start,
                 kind,
@@ -3491,7 +3622,7 @@ mod tests {
                 ("a.mp4".to_string(), a.clone()),
             ]));
             let ask = Ask {
-                video: target(picture, p.len()),
+                video: Some(target(picture, p.len())),
                 audio: target("a.mp4", a.len()),
                 start_ms: start,
                 kind: Kind::Mp4,
@@ -3504,7 +3635,7 @@ mod tests {
             std::fs::write(format!("{dir}/{name}"), &out).unwrap();
             assert!(out.len() > 100_000);
             let ask = Ask {
-                video: target(picture, p.len()),
+                video: Some(target(picture, p.len())),
                 audio: target("a.mp4", a.len()),
                 start_ms: 0,
                 kind: Kind::Ts,
@@ -3539,7 +3670,7 @@ mod tests {
                 ("a.mp4".to_string(), a.clone()),
             ]));
             let ask = Ask {
-                video: target(picture, p.len()),
+                video: Some(target(picture, p.len())),
                 audio: target("a.mp4", a.len()),
                 start_ms: start,
                 kind: Kind::Mkv,
@@ -3560,7 +3691,7 @@ mod tests {
             expired: None,
         });
         let ask = Ask {
-            video: target("v.mp4", v.len()),
+            video: Some(target("v.mp4", v.len())),
             audio: target("a.mp4", a.len()),
             start_ms: 0,
             kind: Kind::Mp4,
@@ -3577,7 +3708,7 @@ mod tests {
             expired: Some("old=1"),
         });
         let ask = Ask {
-            video: target("v.mp4", v.len()),
+            video: Some(target("v.mp4", v.len())),
             audio: target("a.mp4", a.len()),
             start_ms: 0,
             kind: Kind::Mp4,
@@ -3604,7 +3735,7 @@ mod tests {
         // address fails at once.
         let started = std::time::Instant::now();
         let ask = Ask {
-            video: target("v.mp4?old=1", v.len()),
+            video: Some(target("v.mp4?old=1", v.len())),
             audio: target("a.mp4", a.len()),
             start_ms: 0,
             kind: Kind::Mp4,
@@ -3617,7 +3748,7 @@ mod tests {
         // The same stream through the server, as a TV reads it.
         let server = Server::start(files.clone()).expect("listen");
         let ask = Ask {
-            video: target("v.mp4", v.len()),
+            video: Some(target("v.mp4", v.len())),
             audio: target("a.mp4", a.len()),
             start_ms: 0,
             kind: Kind::Ts,
@@ -3650,7 +3781,7 @@ mod tests {
             )
         };
         let ask = Ask {
-            video: target("v.mp4", v.len()),
+            video: Some(target("v.mp4", v.len())),
             audio: target("a.mp4", a.len()),
             start_ms: 0,
             kind: Kind::Hls,
@@ -3689,7 +3820,7 @@ mod tests {
         std::fs::write(format!("{dir}/hls-joined.ts"), &joined).unwrap();
         // With subtitles, a master playlist names the picture's and theirs.
         let ask = Ask {
-            video: target("v.mp4", v.len()),
+            video: Some(target("v.mp4", v.len())),
             audio: target("a.mp4", a.len()),
             start_ms: 0,
             kind: Kind::Hls,
@@ -3739,6 +3870,123 @@ mod tests {
         }
     }
 
+    /// A 20 s AAC file made like YouTube's itag 140, or none when ffmpeg is
+    /// not installed.
+    fn aac_sample() -> Option<Vec<u8>> {
+        let dir = std::env::temp_dir().join(format!("lumtub-cast-audio-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).ok()?;
+        let file = dir.join("a.mp4");
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+            .arg("sine=frequency=440:duration=20")
+            .args(["-c:a", "aac", "-b:a", "128k", "-movflags"])
+            .arg("+frag_keyframe+empty_moov+default_base_moof+global_sidx+dash")
+            .args(["-frag_duration", "2000000"])
+            .arg(&file)
+            .status()
+            .ok()?;
+        let data = made.success().then(|| std::fs::read(&file).ok()).flatten();
+        let _ = std::fs::remove_dir_all(&dir);
+        data
+    }
+
+    /// The `hdlr` kinds of the tracks of a fragmented MP4, and how many
+    /// `moof` boxes it holds.
+    fn mp4_shape(data: &[u8]) -> (Vec<String>, usize) {
+        let top = atoms(data, 0, data.len());
+        let moov = top.iter().find(|a| &a.kind == b"moov").expect("moov");
+        let kinds = atoms(data, moov.body, moov.end)
+            .iter()
+            .filter(|a| &a.kind == b"trak")
+            .filter_map(|trak| path(data, *trak, &[b"mdia", b"hdlr"]))
+            .map(|h| String::from_utf8_lossy(&data[h.body + 8..h.body + 12]).to_string())
+            .collect();
+        (kinds, top.iter().filter(|a| &a.kind == b"moof").count())
+    }
+
+    fn sound_ask(a: &[u8], start_ms: u64) -> Ask {
+        Ask {
+            video: None,
+            audio: target("a.mp4", a.len()),
+            start_ms,
+            kind: Kind::Audio,
+            duration_ms: 20_000,
+            subtitles: None,
+        }
+    }
+
+    #[test]
+    fn an_audio_ask_needs_no_picture() {
+        let ask: Ask = serde_json::from_str(
+            r#"{"audio":{"url":"https://x/a","size":10},"kind":"audio","startMs":5000}"#,
+        )
+        .unwrap();
+        assert!(ask.video.is_none() && ask.kind == Kind::Audio);
+        let mut a = Vec::new();
+        put_box(&mut a, b"ftyp", |o| o.extend_from_slice(b"isom"));
+        let fetch = files(HashMap::from([("a.mp4".to_string(), a.clone())]));
+        // Without a picture only the audio kind is a stream.
+        let mut ask = sound_ask(&a, 0);
+        ask.kind = Kind::Mp4;
+        assert_eq!(
+            Session::new(ask, &fetch).err().as_deref(),
+            Some("no picture")
+        );
+        // A file that is no DASH audio is refused with the sound's reason.
+        let refused = Session::new(sound_ask(&a, 0), &fetch).err().unwrap();
+        assert!(refused.starts_with("sound: "), "{refused}");
+    }
+
+    #[test]
+    fn casts_the_sound_alone() {
+        let Some(a) = aac_sample() else { return };
+        let fetch = files(HashMap::from([("a.mp4".to_string(), a.clone())]));
+        let stream = |start_ms: u64| {
+            let session = Session::new(sound_ask(&a, start_ms), &fetch).expect("session");
+            assert_eq!(session.mime(), "audio/mp4");
+            assert_eq!(session.extension(), "m4a");
+            let mut out = Vec::new();
+            session.stream(&fetch, &mut out).expect("stream");
+            (session.starts_at(), out)
+        };
+        let (at, whole) = stream(0);
+        assert_eq!(at, 0.0);
+        assert_eq!(&whole[4..8], b"ftyp");
+        let (kinds, fragments) = mp4_shape(&whole);
+        assert_eq!(kinds, ["soun"]);
+        assert!(fragments >= 8, "{fragments} fragments");
+        // The first fragment starts at time 0.
+        let tfdt = whole.windows(4).position(|w| w == b"tfdt").unwrap();
+        assert_eq!(&whole[tfdt + 8..tfdt + 16], &[0; 8]);
+        // A seek starts at the segment holding it, which then starts at 0.
+        let (at, seek) = stream(9_500);
+        assert!(at > 7.0 && at <= 9.5, "{at}");
+        assert!(seek.len() < whole.len() && seek.len() > whole.len() / 3);
+        let (kinds, fragments_after) = mp4_shape(&seek);
+        assert_eq!(kinds, ["soun"]);
+        assert!(fragments_after < fragments);
+        let tfdt = seek.windows(4).position(|w| w == b"tfdt").unwrap();
+        assert_eq!(&seek[tfdt + 8..tfdt + 16], &[0; 8]);
+        // Through the server, as a speaker reads it, and the address renews.
+        let server = Server::start(fetch.clone()).expect("listen");
+        let (path, start) = server.register(sound_ask(&a, 0)).expect("register");
+        assert!(path.ends_with(".m4a"));
+        assert_eq!(start, 0.0);
+        assert!(!server.expired());
+        assert_eq!(server.renew("a.mp4?x", "a.mp4?y"), 1);
+        let mut client = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        write!(client, "GET {path} HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+        let mut answer = Vec::new();
+        client.read_to_end(&mut answer).unwrap();
+        assert!(answer.starts_with(b"HTTP/1.1 200 OK\r\nContent-Type: audio/mp4"));
+        let body = answer
+            .windows(4)
+            .position(|w| w == b"\r\n\r\n")
+            .map(|at| &answer[at + 4..])
+            .unwrap();
+        assert_eq!(body, whole);
+    }
+
     #[test]
     fn closes_when_idle_and_listens_again() {
         let server =
@@ -3775,7 +4023,7 @@ mod tests {
         let server = Server::start(files(HashMap::from([("v.mp4".to_string(), v.clone())])))
             .expect("listen");
         let ask = Ask {
-            video: target("v.mp4", v.len()),
+            video: Some(target("v.mp4", v.len())),
             audio: target("v.mp4", v.len()),
             start_ms: 0,
             kind: Kind::Mp4,

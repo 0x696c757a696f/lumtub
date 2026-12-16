@@ -14,6 +14,7 @@ import 'cast_parse.dart';
 
 const googleCastService = '_googlecast._tcp.local';
 const airPlayService = '_airplay._tcp.local';
+const raopService = '_raop._tcp.local';
 
 /// A DNS query packet asking for the PTR records of [service].
 Uint8List mdnsQuery(String service) {

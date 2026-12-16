@@ -153,7 +153,7 @@ Combined with two subtitles at once and Explore by spoken language, this turns a
 - Speed and volume remembered per channel; background playback with media keys and a tray icon.
 - 🆕 **Volume balance** (off by default) evens out loudness between videos and within one, using the loudness YouTube measured.
 - The mouse wheel over the video can change the volume or brightness if you want it to (Settings › Controls & shortcuts); otherwise it just scrolls the page. Ctrl + wheel changes the speed.
-- **Cast** to Chromecast and DLNA TVs, and to AirPlay receivers (preview).
+- **Cast** to Chromecast and DLNA TVs, and to AirPlay receivers (preview); the sound alone to AirPlay 2 speakers, several at once in sync (multi-room).
 - **Diagnostics:** a network check of the proxy, exit addresses and each kind of request, and a built-in playback test of H.264, VP9 and AV1 on your computer (processor, memory, dropped frames).
 - 🆕 **Downloads:** pick any format YouTube serves, joined without re-encoding, with subtitles (bilingual too), title and cover inside, sponsor segments cut out if you like, and play it offline in Lumtub. Live streams can be recorded as they air.
 

@@ -18,3 +18,8 @@ of MPVKit's, against the other libraries of the same MPVKit release. That
 libmpv's render API draws with gpu-next and falls back to gpu by itself;
 `TextureHW.swift` passes no renderer, so nothing else changes. A release
 built against another MPVKit release than `mpvkit.lock` names is not used.
+A release that also carries FFmpeg (`lib/libavcodec.a` and the rest, with
+dav1d: the slim LGPL build with the Linux and Windows decoders,
+VideoToolbox and Secure Transport) replaces MPVKit's FFmpeg as well, and
+the libraries only MPVKit's FFmpeg needed (OpenSSL, GnuTLS, MoltenVK,
+shaderc, uavs3d) are no longer linked.

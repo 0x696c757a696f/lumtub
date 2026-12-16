@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "Visa antalet nya aviseringar",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Med webbläsarinloggningen visar klockan hur många YouTube-aviseringar som är nya, kontrollerat var 15:e minut. Av: inget frågas och inget tal visas; klockan öppnar fortfarande listan",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Latinamerika"
+  "Latin America": "Latinamerika",
+  "Send only the sound, without the picture": "Skicka bara ljudet, utan bilden",
+  "Play on {0} speakers": "Spela upp på {0} högtalare",
+  "All speakers": "Alla högtalare",
+  "{0} could not play: {1}": "{0} kunde inte spela upp: {1}"
 }

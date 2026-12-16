@@ -63,8 +63,9 @@ Every package includes an LGPL build of libmpv (https://mpv.io), licensed
 under the GNU Lesser General Public License version 2.1 or later, with an
 LGPL FFmpeg and the other libraries linked into it:
 
-- Windows: the mpv-dev-lgpl build of https://github.com/zhongfly/mpv-winbuild
-  (release named in libmpv-version.txt beside libmpv-2.dll).
+- Windows: built by https://github.com/0x696c757a696f/lumtub-media-builds with
+  mpv's gpl option off (release named in libmpv-version.txt beside
+  libmpv-2.dll; sources, manifest and licences in licenses\libmpv).
 - Linux: built by https://github.com/0x696c757a696f/lumtub-media-builds with
   mpv's gpl option off (release and sources in
   usr/share/doc/libmpv/manifest.txt; licences in usr/share/doc/libmpv/licenses).
@@ -110,3 +111,10 @@ The Sec-MS-GEC token for Edge's online voices
 (https://github.com/hs-CN/msedge-tts, MIT License, Copyright (c) 2024
 shuai.huang), a port of edge-tts's drm.py; the license text is kept in that
 file. The WebSocket is the tungstenite crate (MIT or Apache-2.0).
+
+The sound sent to AirPlay speakers is decoded in Lumtub's core
+(native/lumtub_core/src/airplay/decode.rs) by Symphonia
+(https://github.com/pdeljanov/Symphonia, the symphonia crates, unmodified),
+Copyright (c) 2019-2026 The Project Symphonia Developers, under the Mozilla
+Public License 2.0 (https://mozilla.org/MPL/2.0/); its source is published
+on crates.io.

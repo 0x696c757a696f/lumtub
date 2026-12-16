@@ -12,6 +12,10 @@ extension CastActions on AppController {
       throw CastException(tr('No stream can be cast (a single MP4 address with sound is needed)'));
     }
     final title = details?.title.isNotEmpty ?? false ? details!.title : item.title;
+    // A speaker is sent the sound alone; so is any device the user chose that for.
+    if (device.audioOnly || preferences.castAudioOnly) {
+      return _soundCast(item, device, start, title);
+    }
     // What is shown now goes to the TV too: one subtitle, or two.
     final subtitles = await castSubtitleCues();
     if (subtitles.cues.isNotEmpty) logInfo('Cast: with ${subtitles.cues.length} subtitle lines');
@@ -124,33 +128,8 @@ extension CastActions on AppController {
       }
     }
 
-    _castWatch?.cancel();
-    // The device may take a while to load; the watch ends once it was seen
-    // casting this video and no longer is, or if it never started.
-    var seen = false;
-    var asked = false;
-    _castWatch = Timer.periodic(const Duration(seconds: 5), (timer) {
-      for (final line in (jsonDecode(core.castLog() ?? '[]') as List).cast<String>()) {
-        asked |= line.contains(' asked ');
-        logInfo(line);
-      }
-      if (!asked && timer.tick == 4) {
-        logWarn('Cast: ${device.name} has not asked for the stream in 20 s');
-        _notice(tr(
-            'The TV has not asked Lumtub for the video yet. If it does not start, a firewall on this computer may be blocking Lumtub; allow it on this network.'));
-      }
-      final casting = cast.active && cast.videoId == videoId;
-      seen |= casting;
-      if (!casting && (seen || timer.tick > 12)) {
-        timer.cancel();
-        if (identical(_castWatch, timer)) _castWatch = null;
-        return;
-      }
-      final expires = current.expires;
-      final soon =
-          expires != null && expires.difference(DateTime.now()) < const Duration(minutes: 20);
-      if (!renewing && (soon || core.castExpired())) unawaited(renew());
-    });
+    _watchCast(core, device, videoId,
+        expires: () => current.expires, renew: renew, renewing: () => renewing);
     Future<CastMedia> from(Duration at, {bool again = false}) async {
       final split = current;
       final ask = jsonEncode({
@@ -209,6 +188,143 @@ extension CastActions on AppController {
           duration: duration,
           restart: from,
           subtitles: lines);
+    }
+
+    return from(start);
+  }
+
+  /// While [device] casts [videoId]: logs what the core says, warns when the
+  /// device never asks for the stream, and has [renew] bring new addresses
+  /// when [expires] is near or the core found one refused.
+  void _watchCast(NativeCore core, CastDevice device, String videoId,
+      {required DateTime? Function() expires,
+      required Future<void> Function() renew,
+      required bool Function() renewing}) {
+    _castWatch?.cancel();
+    // The device may take a while to load; the watch ends once it was seen
+    // casting this video and no longer is, or if it never started.
+    var seen = false;
+    var asked = false;
+    _castWatch = Timer.periodic(const Duration(seconds: 5), (timer) {
+      for (final line in (jsonDecode(core.castLog() ?? '[]') as List).cast<String>()) {
+        asked |= line.contains(' asked ');
+        logInfo(line);
+      }
+      if (!asked && timer.tick == 4) {
+        logWarn('Cast: ${device.name} has not asked for the stream in 20 s');
+        _notice(tr(
+            'The TV has not asked Lumtub for the video yet. If it does not start, a firewall on this computer may be blocking Lumtub; allow it on this network.'));
+      }
+      final casting = cast.active && cast.videoId == videoId;
+      seen |= casting;
+      if (!casting && (seen || timer.tick > 12)) {
+        timer.cancel();
+        if (identical(_castWatch, timer)) _castWatch = null;
+        return;
+      }
+      final end = expires();
+      final soon = end != null && end.difference(DateTime.now()) < const Duration(minutes: 20);
+      if (!renewing() && (soon || core.castExpired())) unawaited(renew());
+    });
+  }
+
+  /// The sound of [item] alone as `audio/mp4` served by lumtub_core: the
+  /// best AAC stream of the yt-dlp extraction, as a music track for the
+  /// device. Seeking starts the stream again from the segment holding the
+  /// position, like a joined video. AirPlay speakers ([AirPlaySpeakers])
+  /// get it through the core too, which decodes it and sends them the
+  /// sound in step.
+  Future<CastMedia> _soundCast(
+      VideoItem item, CastDevice device, Duration start, String title) async {
+    final core = NativeCore.instance;
+    final none =
+        CastException(tr('No stream can be cast (a single MP4 address with sound is needed)'));
+    if (core == null || _repository == null) throw none;
+    final Map<String, dynamic> info;
+    try {
+      info = (await _repository!.streams.resolve(item.id, _format, formatSort: _formatSort)).info;
+    } catch (e) {
+      logWarn('Cast: yt-dlp could not resolve the sound: $e');
+      throw none;
+    }
+    var current = castSoundFromYtDlp(info);
+    if (current == null) throw none;
+    final port = core.castStart();
+    if (port == 0) throw StateError('the cast server could not listen');
+    final here = await AppController._addressFacing(device);
+    final agent = info['http_headers'] is Map
+        ? (info['http_headers'] as Map)['User-Agent']?.toString()
+        : null;
+    final duration = info['duration'] is num
+        ? Duration(milliseconds: ((info['duration'] as num) * 1000).round())
+        : null;
+    final artists = details?.music.artists ?? const <String>[];
+    final artist = artists.isNotEmpty ? artists.join(', ') : details?.channel ?? item.channel;
+    var renewing = false;
+    Future<void> renew() async {
+      renewing = true;
+      try {
+        _repository!.streams.forget(item.id);
+        final fresh =
+            (await _repository!.streams.resolve(item.id, _format, formatSort: _formatSort)).info;
+        final next = current!.renewedFrom(fresh);
+        if (next == null) {
+          logWarn('Cast: the new extraction lacks format ${current!.format}');
+          return;
+        }
+        final taken = core.castRenew({current!.url: next.url});
+        logInfo('Cast: renewed the sound address ($taken streams)');
+        current = next;
+      } catch (e) {
+        logWarn('Cast: could not renew the sound address: $e');
+      } finally {
+        renewing = false;
+      }
+    }
+
+    _watchCast(core, device, item.id,
+        expires: () => current?.expires, renew: renew, renewing: () => renewing);
+    Future<CastMedia> from(Duration at, {bool again = false}) async {
+      final sound = current!;
+      final ask = jsonEncode({
+        'audio': {
+          'url': sound.url,
+          'size': sound.size,
+          if (agent != null) 'userAgent': agent,
+          if (proxy.url != null) 'proxy': proxy.url
+        },
+        'startMs': at.inMilliseconds,
+        'kind': 'audio',
+        if (duration != null) 'durationMs': duration.inMilliseconds,
+      });
+      final answer = jsonDecode(await AppController._castRegister(ask)) as Map<String, dynamic>;
+      // An address YouTube refuses at once is asked for anew, once.
+      if (!again &&
+          answer['path'] is! String &&
+          '${answer['error']}'.contains(RegExp(r'answered 4(03|10)'))) {
+        logWarn('Cast: YouTube refused the sound address (${answer['error']}); resolving again');
+        final before = current;
+        await renew();
+        if (!identical(before, current)) return from(at, again: true);
+      }
+      final path = answer['path'];
+      if (path is! String) throw StateError('${answer['error']}');
+      final begins = Duration(milliseconds: (((answer['start'] as num?) ?? 0) * 1000).round());
+      logInfo(
+          'Casting the sound alone (format ${sound.format}) joined by lumtub_core from ${begins.inSeconds} s');
+      return CastMedia(
+          url: 'http://$here:$port$path',
+          title: title,
+          mime: 'audio/mp4',
+          // AirPlay speakers are sent decoded sound, which the core starts
+          // at the very position; other devices start where the stream does.
+          start: device is AirPlaySpeakers && at > begins ? at - begins : Duration.zero,
+          offset: begins,
+          duration: duration,
+          restart: from,
+          audioOnly: true,
+          artist: artist,
+          image: item.thumbnail);
     }
 
     return from(start);

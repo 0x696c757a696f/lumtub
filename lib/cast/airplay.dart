@@ -37,9 +37,22 @@ int airPlayFeatures(String? text) {
   return part(parts[0]) | (parts.length > 1 ? part(parts[1]) << 32 : 0);
 }
 
-/// Thrown when the device wants the PIN it shows before it plays.
+/// Feature bits of receivers lumtub_core can send sound to itself: audio
+/// (bit 9) or buffered audio (40), with AirPlay 2 pairing and encryption
+/// (unified media control 38, HomeKit pairing 46, CoreUtils pairing 48).
+bool airPlayStreamsAudio(int features) =>
+    features & (1 << 9 | 1 << 40) != 0 && features & (1 << 38 | 1 << 46 | 1 << 48) != 0;
+
+int _statusFlags(Map<String, String> txt) =>
+    int.tryParse((txt['sf'] ?? txt['flags'] ?? '0').replaceFirst(RegExp('^0[xX]'), ''),
+        radix: 16) ??
+    0;
+
+/// Thrown when the device wants the PIN it shows before it plays; with
+/// several speakers, [device] is the one that wants it.
 class AirPlayPinNeeded extends CastException {
-  const AirPlayPinNeeded() : super('PIN needed');
+  const AirPlayPinNeeded([this.device]) : super('PIN needed');
+  final AirPlayDevice? device;
 }
 
 /// The keys kept from pairing with each receiver, encrypted on disk.
@@ -70,7 +83,10 @@ class AirPlayPairings {
   }
 }
 
-/// An Apple TV, or a TV with AirPlay, that plays the address it is given.
+/// An Apple TV, or a TV with AirPlay, that plays the address it is given;
+/// or, [audioOnly], an AirPlay 2 speaker (HomePod, AirPort Express 2, a
+/// speaker or receiver with AirPlay 2) that lumtub_core sends the sound to
+/// ([AirPlaySpeakers]).
 class AirPlayDevice implements CastDevice {
   AirPlayDevice(
       {required this.id,
@@ -79,24 +95,47 @@ class AirPlayDevice implements CastDevice {
       required this.port,
       required this.features,
       this.flags = 0,
+      this.audioOnly = false,
       this.pairings});
 
-  /// A receiver found by mDNS, or null for one that plays no video.
+  /// A receiver found by mDNS as `_airplay._tcp`: one that plays video, or
+  /// a speaker the core can send sound to; null for others.
   static AirPlayDevice? fromService(MdnsService service, AirPlayPairings? pairings) {
     final features = airPlayFeatures(service.txt['features'] ?? service.txt['ft']);
-    if (features & 1 == 0 || RegExp(r'^Mac\d+,\d+$').hasMatch(service.txt['model'] ?? '')) {
-      return null;
-    }
+    // Macs take sound, not addresses to play.
+    final video =
+        features & 1 != 0 && !RegExp(r'^Mac\d+,\d+$').hasMatch(service.txt['model'] ?? '');
+    if (!video && !airPlayStreamsAudio(features)) return null;
     return AirPlayDevice(
       id: 'airplay:${service.txt['deviceid'] ?? service.id}',
       name: service.name,
       address: service.host,
       port: service.port,
       features: features,
-      flags: int.tryParse(
-              (service.txt['sf'] ?? service.txt['flags'] ?? '0').replaceFirst(RegExp('^0[xX]'), ''),
-              radix: 16) ??
-          0,
+      flags: _statusFlags(service.txt),
+      audioOnly: !video,
+      pairings: pairings,
+    );
+  }
+
+  /// A speaker found as `_raop._tcp` (named `AABBCCDDEEFF@Name`) that the
+  /// core can send sound to; null for others, such as first-generation
+  /// AirPlay speakers.
+  static AirPlayDevice? fromRaop(MdnsService service, AirPlayPairings? pairings) {
+    final match = RegExp(r'^([0-9A-Fa-f]{12})@(.+)$').firstMatch(service.name);
+    if (match == null) return null;
+    final features = airPlayFeatures(service.txt['ft'] ?? service.txt['features']);
+    if (!airPlayStreamsAudio(features)) return null;
+    final mac = match[1]!.toUpperCase();
+    final deviceId = [for (var i = 0; i < 12; i += 2) mac.substring(i, i + 2)].join(':');
+    return AirPlayDevice(
+      id: 'airplay:$deviceId',
+      name: match[2]!,
+      address: service.host,
+      port: service.port,
+      features: features,
+      flags: _statusFlags(service.txt),
+      audioOnly: true,
       pairings: pairings,
     );
   }
@@ -108,6 +147,8 @@ class AirPlayDevice implements CastDevice {
   final InternetAddress address;
   @override
   final int port;
+  @override
+  final bool audioOnly;
   final int features;
   final int flags;
   final AirPlayPairings? pairings;
@@ -124,6 +165,9 @@ class AirPlayDevice implements CastDevice {
 
   /// Whether the device asks for the PIN it shows.
   bool get needsPin => flags & (0x8 | 0x200) != 0;
+
+  /// Whether lumtub_core can send the sound to it, alone or with others.
+  bool get streamsAudio => airPlayStreamsAudio(features);
 
   String get _target => address.type == InternetAddressType.IPv6
       ? '[${address.address}]:$port'
@@ -218,10 +262,39 @@ class AirPlayDevice implements CastDevice {
   }
 }
 
-/// Searches the LAN for AirPlay receivers that play video.
+/// Searches the LAN for AirPlay receivers that play video and AirPlay 2
+/// speakers. A speaker found only as `_raop._tcp` comes at the end, if no
+/// `_airplay._tcp` answer named it.
 Stream<CastDevice> discoverAirPlay(
-        {Duration timeout = const Duration(seconds: 6), AirPlayPairings? pairings}) =>
-    discoverMdns(service: airPlayService, timeout: timeout)
-        .map((s) => AirPlayDevice.fromService(s, pairings))
-        .where((d) => d != null)
-        .cast<CastDevice>();
+    {Duration timeout = const Duration(seconds: 6), AirPlayPairings? pairings}) {
+  final controller = StreamController<CastDevice>();
+  final subscriptions = <StreamSubscription<MdnsService>>[];
+  final seen = <String>{};
+  final raop = <String, AirPlayDevice>{};
+  controller.onListen = () {
+    var open = 2;
+    void done() {
+      if (--open > 0) return;
+      for (final d in raop.values) {
+        if (!seen.contains(d.id)) controller.add(d);
+      }
+      unawaited(controller.close());
+    }
+
+    subscriptions
+      ..add(discoverMdns(service: airPlayService, timeout: timeout).listen((s) {
+        final d = AirPlayDevice.fromService(s, pairings);
+        if (d != null && seen.add(d.id)) controller.add(d);
+      }, onError: (_) {}, onDone: done))
+      ..add(discoverMdns(service: raopService, timeout: timeout).listen((s) {
+        final d = AirPlayDevice.fromRaop(s, pairings);
+        if (d != null) raop[d.id] = d;
+      }, onError: (_) {}, onDone: done));
+  };
+  controller.onCancel = () async {
+    for (final s in subscriptions) {
+      await s.cancel();
+    }
+  };
+  return controller.stream;
+}

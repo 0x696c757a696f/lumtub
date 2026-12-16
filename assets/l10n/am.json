@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "የአዲስ ማሳወቂያዎችን ብዛት አሳይ",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "በአሳሽ መግቢያ ደወሉ ስንት አዲስ የYouTube ማሳወቂያዎች እንዳሉ ያሳያል፣ በየ15 ደቂቃው ይጠየቃል። ሲጠፋ ምንም አይጠየቅም ቁጥርም አይታይም፤ ደወሉ ዝርዝሩን አሁንም ይከፍታል",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "ላቲን አሜሪካ"
+  "Latin America": "ላቲን አሜሪካ",
+  "Send only the sound, without the picture": "ድምፁን ብቻ ያለ ምስል ላክ",
+  "Play on {0} speakers": "በ{0} ድምጽ ማጉያዎች አጫውት",
+  "All speakers": "ሁሉም ድምጽ ማጉያዎች",
+  "{0} could not play: {1}": "{0} ማጫወት አልቻለም፦ {1}"
 }

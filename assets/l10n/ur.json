@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "نئی اطلاعات کی تعداد دکھائیں",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "براؤزر سائن اِن کے ساتھ گھنٹی دکھاتی ہے کہ YouTube کی کتنی اطلاعات نئی ہیں، ہر 15 منٹ بعد پوچھا جاتا ہے۔ بند ہونے پر کچھ نہیں پوچھا جاتا اور کوئی تعداد نہیں دکھتی؛ گھنٹی پھر بھی فہرست کھولتی ہے",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "لاطینی امریکہ"
+  "Latin America": "لاطینی امریکہ",
+  "Send only the sound, without the picture": "تصویر کے بغیر صرف آواز بھیجیں",
+  "Play on {0} speakers": "{0} اسپیکرز پر چلائیں",
+  "All speakers": "تمام اسپیکرز",
+  "{0} could not play: {1}": "{0} نہیں چلا سکا: {1}"
 }

@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "顯示新通知數量",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "使用瀏覽器登入時，鈴鐺會顯示 YouTube 有幾多則新通知，每 15 分鐘查詢一次。關閉後唔再查詢，亦唔顯示數字；撳鈴鐺仍然可以打開通知清單",
   "{0} ({1})": "{0}（{1}）",
-  "Latin America": "拉丁美洲"
+  "Latin America": "拉丁美洲",
+  "Send only the sound, without the picture": "只傳送聲音，不傳送畫面",
+  "Play on {0} speakers": "在 {0} 部喇叭上播放",
+  "All speakers": "所有喇叭",
+  "{0} could not play: {1}": "{0} 無法播放：{1}"
 }

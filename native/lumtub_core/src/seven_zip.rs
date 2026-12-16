@@ -1,6 +1,6 @@
 //! One file taken out of a 7z archive: `libmpv-2.dll` from the LGPL
-//! libmpv builds the Windows app downloads (zhongfly/mpv-winbuild ships
-//! only 7z). Windows' own `tar.exe` reads 7z only from Windows 11 23H2 on,
+//! libmpv builds the Windows app downloads (lumtub-media-builds ships them
+//! as 7z, as zhongfly/mpv-winbuild, which older versions took, did). Windows' own `tar.exe` reads 7z only from Windows 11 23H2 on,
 //! so the core does it for every Windows version.
 //!
 //! The archive's SHA-256 is checked before it gets here, but it is still
@@ -21,7 +21,8 @@ use crate::taste::{give_json, text};
 /// KiB. libmpv archives use LZMA2 dictionaries of at most 64 MiB.
 const MEMORY_LIMIT_KB: usize = 512 * 1024;
 
-/// Largest file taken out; libmpv-2.dll is about 100 MB.
+/// Largest file taken out; libmpv-2.dll is about 30 MB (zhongfly's was
+/// about 100 MB).
 pub const MOST_BYTES: u64 = 512 * 1024 * 1024;
 
 /// Why nothing was taken out.
@@ -263,7 +264,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// A real zhongfly archive, when LUMTUB_7Z_SAMPLE names one.
+    /// A real libmpv archive, when LUMTUB_7Z_SAMPLE names one.
     #[test]
     fn reads_a_real_libmpv_archive() {
         let Ok(path) = std::env::var("LUMTUB_7Z_SAMPLE") else {

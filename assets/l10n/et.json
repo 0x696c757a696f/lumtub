@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "Näita uute teavituste arvu",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Brauseri sisselogimisega näitab kell, mitu YouTube'i teavitust on uued, küsitakse iga 15 minuti järel. Väljas: midagi ei küsita ja arvu ei näidata; kell avab ikka loendi",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Ladina-Ameerika"
+  "Latin America": "Ladina-Ameerika",
+  "Send only the sound, without the picture": "Saada ainult heli, ilma pildita",
+  "Play on {0} speakers": "Esita {0} kõlaril",
+  "All speakers": "Kõik kõlarid",
+  "{0} could not play: {1}": "{0} ei saanud esitada: {1}"
 }

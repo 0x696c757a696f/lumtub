@@ -135,6 +135,7 @@ class AppPreferences {
       castMaxHeight: const {720, 1080, 1440, 2160, 4320}.contains(raw['castMaxHeight'])
           ? raw['castMaxHeight'] as int
           : d.castMaxHeight,
+      castAudioOnly: raw['castAudioOnly'] == true,
       castFormats: {
         if (raw['castFormats'] case final Map<String, dynamic> formats)
           for (final MapEntry(:key, :value) in formats.entries)
@@ -289,6 +290,7 @@ class AppPreferences {
     this.channelSorts = const {},
     this.feedLength = SearchDuration.any,
     this.castMaxHeight = 1080,
+    this.castAudioOnly = false,
     this.castFormats = const {},
     this.enabledGroups = const [],
     this.allowedEntries = const [],
@@ -461,6 +463,10 @@ class AppPreferences {
   /// 1080 the picture is VP9 or AV1 at up to 60 fps, which only newer TVs
   /// decode.
   final int castMaxHeight;
+
+  /// 仅音频: cast only the sound, whatever the device; a speaker gets it
+  /// alone anyway.
+  final bool castAudioOnly;
 
   /// The stream format chosen for a DLNA renderer, by its id: `ts`, `hls`
   /// or `mp4`; a renderer not here gets the one Lumtub picks.
@@ -904,6 +910,7 @@ class AppPreferences {
     Map<String, ChannelSort>? channelSorts,
     SearchDuration? feedLength,
     int? castMaxHeight,
+    bool? castAudioOnly,
     Map<String, String>? castFormats,
     List<String>? enabledGroups,
     List<String>? allowedEntries,
@@ -1013,6 +1020,7 @@ class AppPreferences {
         channelSorts: channelSorts ?? this.channelSorts,
         feedLength: feedLength ?? this.feedLength,
         castMaxHeight: castMaxHeight ?? this.castMaxHeight,
+        castAudioOnly: castAudioOnly ?? this.castAudioOnly,
         castFormats: castFormats ?? this.castFormats,
         enabledGroups: enabledGroups ?? this.enabledGroups,
         allowedEntries: allowedEntries ?? this.allowedEntries,
@@ -1129,6 +1137,7 @@ class AppPreferences {
         },
         'feedLength': feedLength.name,
         'castMaxHeight': castMaxHeight,
+        'castAudioOnly': castAudioOnly,
         'castFormats': castFormats,
         'enabledGroups': enabledGroups,
         'allowedEntries': allowedEntries,

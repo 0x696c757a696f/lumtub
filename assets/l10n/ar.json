@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "إظهار عدد الإشعارات الجديدة",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "مع تسجيل الدخول عبر المتصفح، يُظهر الجرس عدد إشعارات YouTube الجديدة، ويُسأل عنه كل 15 دقيقة. عند الإيقاف لا يُسأل عن شيء ولا يظهر رقم؛ ويظل الجرس يفتح القائمة",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "أمريكا اللاتينية"
+  "Latin America": "أمريكا اللاتينية",
+  "Send only the sound, without the picture": "إرسال الصوت فقط دون الصورة",
+  "Play on {0} speakers": "تشغيل على {0} مكبرات صوت",
+  "All speakers": "كل مكبرات الصوت",
+  "{0} could not play: {1}": "تعذّر التشغيل على {0}: {1}"
 }

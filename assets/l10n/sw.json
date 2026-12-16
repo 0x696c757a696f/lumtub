@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "Onyesha idadi ya arifa mpya",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Ukiingia kupitia kivinjari, kengele huonyesha arifa ngapi za YouTube ni mpya, ikiulizwa kila dakika 15. Ikizimwa, hakuna kinachoulizwa na hakuna nambari inayoonyeshwa; kengele bado hufungua orodha",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "Amerika ya Kusini"
+  "Latin America": "Amerika ya Kusini",
+  "Send only the sound, without the picture": "Tuma sauti tu, bila picha",
+  "Play on {0} speakers": "Cheza kwenye spika {0}",
+  "All speakers": "Spika zote",
+  "{0} could not play: {1}": "{0} haikuweza kucheza: {1}"
 }

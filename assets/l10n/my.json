@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "အသိပေးချက်အသစ် အရေအတွက်ကို ပြပါ",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ဘရောက်ဇာဖြင့် ဝင်ထားလျှင် ခေါင်းလောင်းက YouTube အသိပေးချက်အသစ် ဘယ်နှစ်ခုရှိသည်ကို ပြပြီး 15 မိနစ်တိုင်း မေးသည်။ ပိတ်ထားလျှင် ဘာမျှမမေးဘဲ နံပါတ်လည်း မပြပါ။ ခေါင်းလောင်းက စာရင်းကို ဆက်ဖွင့်ပေးသည်",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "လက်တင်အမေရိက"
+  "Latin America": "လက်တင်အမေရိက",
+  "Send only the sound, without the picture": "ရုပ်ပုံမပါဘဲ အသံသာ ပို့ပါ",
+  "Play on {0} speakers": "စပီကာ {0} လုံးတွင် ဖွင့်ရန်",
+  "All speakers": "စပီကာအားလုံး",
+  "{0} could not play: {1}": "{0} ဖွင့်၍မရပါ- {1}"
 }

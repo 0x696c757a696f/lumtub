@@ -3,8 +3,13 @@ import 'dart:io';
 
 import 'app_directories.dart';
 
-/// An LGPL libmpv build from zhongfly/mpv-winbuild: its release tag
-/// (a date such as 20261018) and CPU variant.
+/// The GitHub repository whose releases carry Lumtub's Windows libmpv.
+const libmpvRepository = '0x696c757a696f/lumtub-media-builds';
+
+/// An LGPL libmpv build from lumtub-media-builds: its release tag (such as
+/// libmpv-20261215-412645e6e, the build date and mpv commit) and CPU
+/// variant. Older versions took zhongfly/mpv-winbuild's builds, tagged by
+/// date (2026-12-11-afd386480c); those sort before every tag of ours.
 class LibmpvBuild {
   const LibmpvBuild(this.tag, this.variant);
   final String tag;
@@ -16,16 +21,18 @@ class LibmpvBuild {
   bool get isV3 => variant == v3Variant;
   bool get isArm64 => variant == arm64Variant;
   String get folderName => '$tag-$variant';
-  String get label => '$tag (${isArm64 ? 'ARM64' : isV3 ? 'x86-64-v3' : 'x86-64'})';
+  String get label =>
+      '${tag.replaceFirst('libmpv-', '')} (${isArm64 ? 'ARM64' : isV3 ? 'x86-64-v3' : 'x86-64'})';
 
   static const v3Variant = 'x86_64-v3';
   static const baseVariant = 'x86_64';
   static const arm64Variant = 'aarch64';
   static const variants = {v3Variant, baseVariant, arm64Variant};
 
-  /// Parses a folder name written by [folderName].
+  /// Parses a folder name written by [folderName]. Tags hold dashes, so
+  /// the variant is the shortest ending that names one.
   static LibmpvBuild? fromFolderName(String name) {
-    final match = RegExp(r'^([0-9A-Za-z._]{1,40})-(x86_64(?:-v3)?|aarch64)$').firstMatch(name);
+    final match = RegExp(r'^([0-9A-Za-z._-]{1,60}?)-(x86_64(?:-v3)?|aarch64)$').firstMatch(name);
     return match == null ? null : LibmpvBuild(match.group(1)!, match.group(2)!);
   }
 
@@ -53,16 +60,25 @@ class LibmpvBuild {
   int get hashCode => Object.hash(tag, variant);
 }
 
-/// The LGPL development archive (`mpv-dev-lgpl-*`) for [variant] among
-/// [names]; the GPL ones beside it are never taken.
-String? libmpvAssetName(Iterable<String> names, String variant) {
-  final pattern = switch (variant) {
-    LibmpvBuild.v3Variant => RegExp(r'^mpv-dev-lgpl-x86_64-v3-[^/\\]+\.7z$'),
-    LibmpvBuild.arm64Variant => RegExp(r'^mpv-dev-lgpl-aarch64-[^/\\]+\.7z$'),
-    _ => RegExp(r'^mpv-dev-lgpl-x86_64-(?!v3-)[^/\\]+\.7z$'),
-  };
-  for (final name in names) {
-    if (pattern.hasMatch(name)) return name;
+/// Whether [tag] names one of lumtub-media-builds' libmpv releases. The
+/// same repository also releases other things (iOS libmpv, ANGLE, Python).
+bool isLibmpvTag(String tag) => RegExp(r'^libmpv-[0-9]{8}-[0-9a-f]{7,40}$').hasMatch(tag);
+
+/// The Windows archive for [variant] in release [tag] (all LGPL).
+String libmpvAssetName(String tag, String variant) => 'libmpv-windows-$variant-$tag.7z';
+
+/// The newest release among [releases] (GitHub's list, newest first) that
+/// has the archive for [variant], or null.
+Map<String, dynamic>? newestLibmpvRelease(List<Object?> releases, String variant) {
+  for (final release in releases.whereType<Map<String, dynamic>>()) {
+    final tag = release['tag_name']?.toString() ?? '';
+    if (release['draft'] == true || release['prerelease'] == true || !isLibmpvTag(tag)) continue;
+    final asset = libmpvAssetName(tag, variant);
+    final assets = release['assets'];
+    if (assets is List &&
+        assets.whereType<Map<Object?, Object?>>().any((a) => a['name']?.toString() == asset)) {
+      return release;
+    }
   }
   return null;
 }

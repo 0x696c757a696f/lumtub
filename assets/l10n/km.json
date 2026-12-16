@@ -4828,5 +4828,9 @@
   "Show the number of new notifications": "បង្ហាញចំនួនការជូនដំណឹងថ្មី",
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ពេលចូលតាមកម្មវិធីរុករក កណ្ដឹងបង្ហាញថាមានការជូនដំណឹង YouTube ថ្មីប៉ុន្មាន ដោយសួររៀងរាល់ 15 នាទី។ ពេលបិទ មិនសួរអ្វីទេ ហើយមិនបង្ហាញលេខ កណ្ដឹងនៅតែបើកបញ្ជីបាន",
   "{0} ({1})": "{0} ({1})",
-  "Latin America": "អាមេរិកឡាទីន"
+  "Latin America": "អាមេរិកឡាទីន",
+  "Send only the sound, without the picture": "ផ្ញើតែសំឡេង ដោយគ្មានរូបភាព",
+  "Play on {0} speakers": "ចាក់លើឧបករណ៍បំពងសំឡេង {0}",
+  "All speakers": "ឧបករណ៍បំពងសំឡេងទាំងអស់",
+  "{0} could not play: {1}": "{0} មិនអាចចាក់បានទេ៖ {1}"
 }

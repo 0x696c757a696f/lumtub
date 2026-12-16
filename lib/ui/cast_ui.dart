@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../cast/airplay.dart';
+import '../cast/airplay_audio.dart';
 import '../cast/cast_device.dart';
 import '../cast/cast_discovery.dart';
 import '../l10n/l10n.dart';
@@ -15,20 +16,36 @@ import 'theme.dart';
 
 /// Lists the TVs and Chromecasts on the network and casts the playing video
 /// to the one picked.
-Future<void> showCastDialog(BuildContext context, AppController controller) => showPanel<void>(
-    context, (_) => _CastDialog(controller: controller, messenger: ScaffoldMessenger.of(context)));
+///
+/// [search] finds the devices; tests give their own.
+Future<void> showCastDialog(BuildContext context, AppController controller,
+        {Stream<CastDevice> Function()? search}) =>
+    showPanel<void>(
+        context,
+        (_) => _CastDialog(
+            controller: controller, messenger: ScaffoldMessenger.of(context), search: search));
 
 /// Pauses the local player, hands the video to [device] at the current
 /// position and tells what went wrong in a short message. An AirPlay
-/// receiver that wants its PIN is paired first, in a dialog on [navigator].
+/// receiver that wants its PIN is paired first, in a dialog on [navigator];
+/// an AirPlay 2 speaker is sent the sound by lumtub_core, alone or, as
+/// [AirPlaySpeakers], with others.
 Future<void> castTo(AppController controller, CastDevice device, ScaffoldMessengerState messenger,
     {NavigatorState? navigator}) async {
   final player = controller.player;
   if (player == null) return;
-  if (device is AirPlayDevice &&
-      device.needsPin &&
-      await controller.airPlayPairings.of(device.id) == null) {
-    if (navigator == null || !await _pairAirPlay(device, navigator, messenger)) return;
+  if (device is AirPlayDevice && device.audioOnly && device.streamsAudio) {
+    device = AirPlaySpeakers([device], pairings: controller.airPlayPairings);
+  }
+  final receivers = switch (device) {
+    AirPlayDevice d => [d],
+    AirPlaySpeakers g => g.speakers,
+    _ => const <AirPlayDevice>[],
+  };
+  for (final receiver in receivers) {
+    if (receiver.needsPin && await controller.airPlayPairings.of(receiver.id) == null) {
+      if (navigator == null || !await _pairAirPlay(receiver, navigator, messenger)) return;
+    }
   }
   messenger.showSnackBar(SnackBar(content: Text(tr('Casting to {0}…', [device.name]))));
   final wasPlaying = player.state.playing;
@@ -37,17 +54,24 @@ Future<void> castTo(AppController controller, CastDevice device, ScaffoldMesseng
     await player.pause();
     try {
       await controller.cast.start(device, media, videoId: controller.playing?.id);
-    } on AirPlayPinNeeded {
+    } on AirPlayPinNeeded catch (e) {
       messenger.hideCurrentSnackBar();
-      if (device is! AirPlayDevice ||
+      final receiver = e.device ?? (device is AirPlayDevice ? device : null);
+      if (receiver == null ||
           navigator == null ||
-          !await _pairAirPlay(device, navigator, messenger)) {
+          !await _pairAirPlay(receiver, navigator, messenger)) {
         if (wasPlaying) unawaited(player.play());
         return;
       }
       await controller.cast.start(device, media, videoId: controller.playing?.id);
     }
     messenger.hideCurrentSnackBar();
+    if (device is AirPlaySpeakers) {
+      for (final MapEntry(:key, :value) in device.failed.entries) {
+        messenger
+            .showSnackBar(SnackBar(content: Text(tr('{0} could not play: {1}', [key, value]))));
+      }
+    }
   } on CastException catch (e) {
     if (wasPlaying) unawaited(player.play());
     messenger
@@ -149,9 +173,10 @@ Future<void> stopCasting(AppController controller) async {
 }
 
 class _CastDialog extends StatefulWidget {
-  const _CastDialog({required this.controller, required this.messenger});
+  const _CastDialog({required this.controller, required this.messenger, this.search});
   final AppController controller;
   final ScaffoldMessengerState messenger;
+  final Stream<CastDevice> Function()? search;
 
   @override
   State<_CastDialog> createState() => _CastDialogState();
@@ -159,6 +184,9 @@ class _CastDialog extends StatefulWidget {
 
 class _CastDialogState extends State<_CastDialog> {
   final _devices = <CastDevice>[];
+
+  /// The AirPlay speakers ticked to play together, by id.
+  final _chosen = <String, AirPlayDevice>{};
   StreamSubscription<CastDevice>? _search;
   var _searching = false;
 
@@ -178,9 +206,12 @@ class _CastDialogState extends State<_CastDialog> {
     unawaited(_search?.cancel());
     setState(() {
       _devices.clear();
+      _chosen.clear();
       _searching = true;
     });
-    _search = discoverCastDevices(pairings: widget.controller.airPlayPairings).listen(
+    final found =
+        widget.search?.call() ?? discoverCastDevices(pairings: widget.controller.airPlayPairings);
+    _search = found.listen(
       (device) {
         if (mounted) setState(() => _devices.add(device));
       },
@@ -263,6 +294,17 @@ class _CastDialogState extends State<_CastDialog> {
                     },
                   ),
                 ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tr('Audio only')),
+                  subtitle: Text(tr('Send only the sound, without the picture')),
+                  value: widget.controller.preferences.castAudioOnly,
+                  onChanged: (on) async {
+                    await widget.controller
+                        .savePreferences(widget.controller.preferences.copyWith(castAudioOnly: on));
+                    if (mounted) setState(() {});
+                  },
+                ),
                 if (_searching) ...[
                   const LinearProgressIndicator(),
                   Padding(
@@ -296,25 +338,36 @@ class _CastDialogState extends State<_CastDialog> {
                             CastProtocol.airplay: 'AirPlay',
                             CastProtocol.dlna: 'DLNA'
                           }[device.protocol]!,
+                          if (device.audioOnly) tr('Audio only'),
                           if (_formatName(widget.controller.preferences.castFormats[device.id])
                               case final format?)
                             format
                         ].join(' · ')),
                         onTap: () => _pick(device),
-                        trailing: PopupMenuButton<String>(
-                          tooltip: tr('Cast format'),
-                          icon: Icon(AppIcons.dotsThreeVertical),
-                          onSelected: (format) => _setFormat(device, format),
-                          itemBuilder: (context) => [
-                            for (final format in const ['', 'ts', 'hls', 'mp4', 'mkv'])
-                              CheckedPopupMenuItem(
-                                  value: format,
-                                  checked: (widget.controller.preferences.castFormats[device.id] ??
-                                          '') ==
-                                      format,
-                                  child: Text(_formatName(format) ?? tr('Auto'))),
-                          ],
-                        ),
+                        // Speakers are ticked to play together; the format
+                        // of a picture means nothing to them.
+                        trailing: device is AirPlayDevice && device.audioOnly && device.streamsAudio
+                            ? Checkbox(
+                                value: _chosen.containsKey(device.id),
+                                semanticLabel: device.name,
+                                onChanged: (on) => setState(() => (on ?? false)
+                                    ? _chosen[device.id] = device
+                                    : _chosen.remove(device.id)))
+                            : PopupMenuButton<String>(
+                                tooltip: tr('Cast format'),
+                                icon: Icon(AppIcons.dotsThreeVertical),
+                                onSelected: (format) => _setFormat(device, format),
+                                itemBuilder: (context) => [
+                                  for (final format in const ['', 'ts', 'hls', 'mp4', 'mkv'])
+                                    CheckedPopupMenuItem(
+                                        value: format,
+                                        checked:
+                                            (widget.controller.preferences.castFormats[device.id] ??
+                                                    '') ==
+                                                format,
+                                        child: Text(_formatName(format) ?? tr('Auto'))),
+                                ],
+                              ),
                       ),
                   ]),
                 ),
@@ -322,6 +375,12 @@ class _CastDialogState extends State<_CastDialog> {
         ),
       ),
       actions: [
+        if (_chosen.length > 1)
+          FilledButton(
+            onPressed: () => _pick(
+                AirPlaySpeakers([..._chosen.values], pairings: widget.controller.airPlayPairings)),
+            child: Text(tr('Play on {0} speakers', ['${_chosen.length}'])),
+          ),
         TextButton(onPressed: _searching ? null : _startSearch, child: Text(tr('Refresh'))),
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Close'))),
       ],
@@ -376,6 +435,13 @@ class _CastBarState extends State<CastBar> {
                         style:
                             context.text.titleSmall?.copyWith(color: colors.onSecondaryContainer)),
                   ),
+                  if (device case final AirPlaySpeakers speakers)
+                    IconButton(
+                      tooltip: tr('Volume'),
+                      icon: Icon(AppIcons.speakerHigh),
+                      onPressed: () => unawaited(showAppDialog<void>(
+                          context: context, builder: (_) => _SpeakerVolumes(speakers: speakers))),
+                    ),
                   IconButton(
                     tooltip: playing ? tr('Pause') : tr('Play'),
                     icon: Icon(playing ? AppIcons.pauseFill : AppIcons.playFill),
@@ -410,6 +476,53 @@ class _CastBarState extends State<CastBar> {
           ),
         );
       },
+    );
+  }
+}
+
+/// The volume of every speaker playing together, and of all at once.
+class _SpeakerVolumes extends StatefulWidget {
+  const _SpeakerVolumes({required this.speakers});
+  final AirPlaySpeakers speakers;
+
+  @override
+  State<_SpeakerVolumes> createState() => _SpeakerVolumesState();
+}
+
+class _SpeakerVolumesState extends State<_SpeakerVolumes> {
+  Widget _slider(String label, double value, void Function(double) changed, String? speaker) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        Slider(
+          value: value,
+          label: '${(value * 100).round()}',
+          divisions: 20,
+          onChanged: (v) => setState(() => changed(v)),
+          onChangeEnd: (v) => unawaited(widget.speakers
+              .setVolume(v, speaker: speaker)
+              .catchError((Object _) {}, test: (e) => e is CastException)),
+        ),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final group = widget.speakers;
+    return AlertDialog(
+      title: Text(tr('Volume')),
+      content: SizedBox(
+        width: 320,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (group.speakers.length > 1)
+              _slider(tr('All speakers'), group.master, (v) => group.master = v, null),
+            for (final s in group.speakers)
+              _slider(s.name, group.volumes[s.id] ?? 1.0, (v) => group.volumes[s.id] = v, s.id),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Close'))),
+      ],
     );
   }
 }

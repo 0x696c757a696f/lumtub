@@ -118,7 +118,7 @@ sha2 = "0.11.1"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "time", "macros", "sync", "fs"] }
 ml-dsa = { version = "0.1.1", default-features = false }
 # The third signature on updates (signing.rs), resting on hashes alone.
-slh-dsa = { version = "=0.2.0-rc.5", default-features = false }
+slh-dsa = { version = "=0.2.0", default-features = false }
 ed25519-dalek = { version = "3.0.0", default-features = false }
 # Ed448 (RFC 8032), the classic signature of the .sig3 (signing.rs).
 ed448-goldilocks = { version = "=0.14.0-pre.15", default-features = false, features = ["signing"] }
@@ -149,6 +149,9 @@ rquickjs = { version = "0.15", default-features = false, features = ["std"], opt
 xaes-256-gcm = { version = "0.1.0", default-features = false, features = ["zeroize"] }
 # libmpv for Windows comes as 7z (seven_zip.rs); decoding only.
 sevenz-rust2 = { version = "0.27", default-features = false }
+# The sound sent to AirPlay speakers (airplay/decode.rs): AAC in MP4 decoded
+# in the core, as the app ships no ffmpeg. MPL-2.0, listed in NOTICE.
+symphonia = { version = "0.6.1", default-features = false, features = ["aac", "isomp4"] }
 
 [dev-dependencies]
 # seven_zip.rs tests write their own archives.

@@ -8,6 +8,7 @@ import {tr} from '../app/l10n';
 import {incognito} from '../app/preferences';
 import {forgetSearch, rememberSearch, searches} from '../app/searches';
 import {bindShortcuts} from '../app/shortcuts';
+import {BellButton} from '../features/notifications';
 
 /** The bar's height: the Flutter app's top bar. */
 export const TOP_BAR_HEIGHT = 64;
@@ -225,6 +226,7 @@ export function TopBar() {
           iconOnly
           variant="ghost"
         />
+        <BellButton />
         <Button
           label={tr('Settings')}
           icon="gear"

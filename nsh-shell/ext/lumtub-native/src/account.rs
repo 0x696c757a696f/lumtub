@@ -31,8 +31,8 @@ use crate::google_api::{Api, ApiError, RemotePlaylist};
 use crate::google_auth::{self as auth, Client, Tokens};
 use crate::search::VideoSummary;
 use crate::translate_store::{data_file, read_sealed, write_sealed};
-use crate::web_session::{self as session, Event, Status, Unsent};
-use crate::youtube::{message, on_core, plain};
+use crate::web_session::{self as session, Bell, Event, Status, Unsent};
+use crate::youtube::{message, on_core, plain, short_tag};
 
 /// How long the browser is waited for.
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
@@ -50,6 +50,9 @@ pub struct AccountState {
     /// What keeps its cookies shut: `presence`, `hardware`, `keyring`,
     /// `account` or `file`; empty when signed out.
     pub web_guard: String,
+    /// The cookies were opened since the app started, so the system no
+    /// longer asks: the bell's count may be asked.
+    pub web_unlocked: bool,
     /// The browser window is open, or its cookies are being read.
     pub web_waiting: bool,
     pub web_reading: bool,
@@ -133,6 +136,30 @@ pub struct ChatBox {
     pub closed: Option<String>,
 }
 
+/// One of the account's YouTube notifications (`YoutubeNotice`).
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct Notice {
+    pub id: String,
+    pub message: String,
+    /// When it came, as YouTube words it ("2 hours ago").
+    pub sent: String,
+    pub avatar: Option<String>,
+    pub picture: Option<String>,
+    pub read: bool,
+    /// The youtube.com address it opens.
+    pub link: Option<String>,
+    /// What tells YouTube it was opened.
+    pub record: Option<String>,
+}
+
+/// One page of the bell's list.
+#[derive(Debug, Clone, PartialEq, Default, JsObject)]
+pub struct NoticePage {
+    pub notices: Vec<Notice>,
+    /// What asks for the page after this one.
+    pub more: Option<String>,
+}
+
 #[derive(Default)]
 struct Google {
     signing_in: bool,
@@ -200,6 +227,7 @@ impl State {
         AccountState {
             web_signed_in: self.web.signed_in,
             web_guard: self.web.guard.clone(),
+            web_unlocked: self.web.unlocked,
             web_waiting: self.waiting,
             web_reading: self.reading,
             web_browser: self.browser.clone(),
@@ -589,6 +617,166 @@ pub(crate) async fn info(
         }
     }
     Err(error)
+}
+
+/// Whether yt-dlp's [error] is YouTube taking this network for a bot.
+fn refused(error: &str) -> bool {
+    classify(&[plain(error)]).kind == FailureKind::BotCheck
+}
+
+/// Runs [attempt] (a download) with the cookie sign-in's cookies in a file
+/// of their own, wiped as soon as it is done; without them when they
+/// cannot be had (`BlockedSignIn.withCookies`).
+async fn with_cookies<F, Fut>(id: &str, attempt: &F) -> Result<String, String>
+where
+    F: Fn(Option<PathBuf>) -> Fut,
+    Fut: std::future::Future<Output = Result<String, String>>,
+{
+    let Some(dir) = cookie_dir() else {
+        return attempt(None).await;
+    };
+    let _ = std::fs::create_dir_all(&dir);
+    let file = dir.join(format!(
+        "{id}-{}.cookies.txt",
+        COOKIE_FILES.fetch_add(1, Ordering::Relaxed)
+    ));
+    if !session::write_cookies(&file).await {
+        log::warn!("The cookie sign-in could not be opened for {id}");
+        return attempt(None).await;
+    }
+    let result = attempt(Some(file.clone())).await;
+    session::wipe_cookies(&file);
+    result
+}
+
+/// Downloads video [id] with [attempt], which is given the cookies' file
+/// to ask signed in, or none (`DownloadManager`'s signed-in tries). With
+/// "Ask again with my account when blocked" on and the browser sign-in
+/// there, a download starts signed in for 30 minutes after this network
+/// was taken for a bot, and one that is refused is tried once more signed
+/// in; both count against the hour's 20 and fall back to asking without
+/// the account when they fail some other way. An empty error is a stop.
+pub(crate) async fn download<F, Fut>(id: &str, attempt: F) -> Result<String, String>
+where
+    F: Fn(Option<PathBuf>) -> Fut,
+    Fut: std::future::Future<Output = Result<String, String>>,
+{
+    let usable = || SIGN_IN_WHEN_BLOCKED.load(Ordering::Relaxed) && session::status().signed_in;
+    let (mut signed, mut tried) = (false, false);
+    let first = usable() && {
+        let now = Instant::now();
+        let mut blocked = blocks();
+        blocked.recently_blocked(now) && blocked.take(now)
+    };
+    let mut result = if first {
+        log::info!("Download {id} starts signed in: this network was taken for a bot a moment ago");
+        signed = true;
+        tried = true;
+        let result = with_cookies(id, &attempt).await;
+        match &result {
+            Err(e) if !e.is_empty() && !refused(e) => {
+                log::info!("Download {id} failed signed in; trying without the account");
+                signed = false;
+                attempt(None).await
+            }
+            _ => result,
+        }
+    } else {
+        attempt(None).await
+    };
+    match &result {
+        Err(e) if !signed && !e.is_empty() && refused(e) => {
+            blocks().note_blocked(Instant::now());
+            if !tried && usable() && blocks().take(Instant::now()) {
+                log::info!("Download {id} was taken for a bot; trying again signed in");
+                result = with_cookies(id, &attempt).await;
+            }
+        }
+        Ok(_) if !signed => blocks().note_answered(),
+        _ => {}
+    }
+    result
+}
+
+// ---------------------------------------------------------------------
+// The bell and the watch history
+
+/// The most notifications kept from one page, as the core reads at most.
+const MAX_NOTICES: usize = lumtub_core::notifications::MAX_NOTICES;
+
+/// The page in [json], which the core made of YouTube's answer
+/// (`NotificationBell._page`); a notification with no message is left out.
+fn read_page(json: &str) -> NoticePage {
+    let page: Value = serde_json::from_str(json).unwrap_or_default();
+    let text = |item: &Value, key: &str| item[key].as_str().map(str::to_owned);
+    let notices = page["notices"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            let message = text(item, "message").filter(|m| !m.is_empty())?;
+            Some(Notice {
+                id: text(item, "id").unwrap_or_default(),
+                message,
+                sent: text(item, "sent").unwrap_or_default(),
+                avatar: text(item, "avatar"),
+                picture: text(item, "picture"),
+                read: item["read"].as_bool() == Some(true),
+                link: text(item, "link"),
+                record: text(item, "record"),
+            })
+        })
+        .take(MAX_NOTICES)
+        .collect();
+    NoticePage {
+        notices,
+        more: text(&page, "more"),
+    }
+}
+
+/// The count of new notifications in [json].
+fn read_unseen(json: &str) -> Option<u32> {
+    let count = serde_json::from_str::<Value>(json).ok()?["unseen"].as_u64()?;
+    Some(u32::try_from(count).unwrap_or(u32::MAX))
+}
+
+/// The sentence for a bell answer that was not a success.
+fn bell_failure(answer: &Bell) -> String {
+    if answer.status == 429 {
+        message(
+            "Too many requests; YouTube is limiting access for now, try again later",
+            &[],
+        )
+    } else {
+        log::warn!(
+            "Could not read the YouTube notifications: {}",
+            answer.status
+        );
+        message("Couldn't load your notifications. Try again.", &[])
+    }
+}
+
+/// Asks the bell [ask] in [language], with the browser sign-in; the answer
+/// when YouTube gave a 2xx one. After it the sign-in's state is read again,
+/// as it may have been opened by it.
+async fn ask_bell(ask: Value, language: &str, user_asked: bool) -> Result<Bell, String> {
+    if !state().via_web() {
+        return Err(message("Sign in to YouTube to see your notifications", &[]));
+    }
+    let request = session::bell_request(ask, language, user_asked);
+    let answer = session::bell(&request).await;
+    if !state().web.unlocked {
+        let mut s = state();
+        s.web = session::status();
+    }
+    match answer {
+        Ok(answer) if (200..300).contains(&answer.status) => Ok(answer),
+        Ok(answer) => Err(bell_failure(&answer)),
+        Err(Unsent::SignedOut | Unsent::Declined) => {
+            Err(message("Sign in to YouTube to see your notifications", &[]))
+        }
+        Err(Unsent::Broken(why)) => Err(why),
+    }
 }
 
 // ---------------------------------------------------------------------
@@ -1156,6 +1344,89 @@ impl Account {
         on_core(async move { web::feed(id, pages, 60).await }).await
     }
 
+    // The bell.
+
+    /// How many of the account's YouTube notifications are new. Never
+    /// brings up the system's prompt to open the cookies: the page asks only
+    /// once [AccountState::web_unlocked].
+    pub async fn web_unseen(language: String) -> Result<f64, String> {
+        let language = short_tag(language);
+        on_core(async move {
+            let answer = ask_bell(json!({"action": "unseen"}), &language, false).await?;
+            answer
+                .json
+                .as_deref()
+                .and_then(read_unseen)
+                .map(f64::from)
+                .ok_or_else(|| message("Couldn't load your notifications. Try again.", &[]))
+        })
+        .await
+    }
+
+    /// The first page of the bell's list, or the page [more] names. YouTube
+    /// counts the notifications as seen once the first page is read.
+    pub async fn web_notices(more: Option<String>, language: String) -> Result<NoticePage, String> {
+        let language = short_tag(language);
+        on_core(async move {
+            let first = more.is_none();
+            let ask = match more {
+                Some(token) => json!({"action": "inbox", "more": token}),
+                None => json!({"action": "inbox"}),
+            };
+            let answer = ask_bell(ask, &language, first).await?;
+            match answer.json.as_deref() {
+                Some(json) => Ok(read_page(json)),
+                None => Err(message("Couldn't load your notifications. Try again.", &[])),
+            }
+        })
+        .await
+    }
+
+    /// Tells YouTube the notification [record] names was opened.
+    pub async fn web_notice_read(record: String, language: String) -> Result<(), String> {
+        let language = short_tag(language);
+        on_core(async move {
+            ask_bell(
+                json!({"action": "read", "record": record}),
+                &language,
+                false,
+            )
+            .await
+            .map(drop)
+        })
+        .await
+    }
+
+    /// Adds video [video], watched until second [position] of [length], to
+    /// the account's YouTube history with the core's own request
+    /// (`reportWatched`): from the start for the first three minutes, else
+    /// from where it was left; a stay under five seconds is not reported.
+    /// Needs the browser sign-in and never brings up the system's prompt;
+    /// rejects with why it could not.
+    pub async fn web_watched(
+        video: String,
+        position: f64,
+        length: f64,
+        language: String,
+    ) -> Result<(), String> {
+        if !state().via_web() {
+            return Err("signed out".to_owned());
+        }
+        if !crate::search::is_video_id(&video) {
+            return Err("not a video".to_owned());
+        }
+        let Some((from, to)) = session::watched_span(position) else {
+            return Ok(());
+        };
+        let length = if length.is_finite() {
+            length.max(0.0)
+        } else {
+            0.0
+        };
+        let request = session::watched_request(&video, from, to, length, &short_tag(language));
+        on_core(async move { session::watched(&request).await }).await
+    }
+
     // The live chat's box.
 
     /// Whether the account can write in the live chat of [video], and why not.
@@ -1499,5 +1770,86 @@ mod tests {
             id.bytes()
                 .all(|b| b.is_ascii_digit() || b.is_ascii_lowercase())
         );
+    }
+
+    #[test]
+    fn a_page_of_the_bell_keeps_the_notices_with_a_message() {
+        let page = read_page(
+            r#"{"notices": [
+                {"id": "1", "message": "A uploaded: T", "sent": "2 hours ago",
+                 "avatar": "https://a", "picture": "https://p", "read": true,
+                 "link": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "record": "CAEQ"},
+                {"id": "2", "message": ""},
+                {"id": "3"},
+                {"message": "No id"}
+            ], "more": "next%3D"}"#,
+        );
+        assert_eq!(page.notices.len(), 2);
+        assert_eq!(page.notices[0].id, "1");
+        assert!(page.notices[0].read);
+        assert_eq!(page.notices[0].record.as_deref(), Some("CAEQ"));
+        assert_eq!(page.notices[1].id, "");
+        assert!(!page.notices[1].read);
+        assert_eq!(page.more.as_deref(), Some("next%3D"));
+        assert_eq!(read_page("not json"), NoticePage::default());
+    }
+
+    #[test]
+    fn the_count_of_new_notifications_is_read() {
+        assert_eq!(read_unseen(r#"{"unseen": 3}"#), Some(3));
+        assert_eq!(read_unseen(r#"{"unseen": "3"}"#), None);
+        assert_eq!(read_unseen("{}"), None);
+    }
+
+    #[test]
+    fn a_limited_bell_says_so() {
+        let limited = Bell {
+            status: 429,
+            json: None,
+        };
+        assert!(bell_failure(&limited).starts_with("Too many requests"));
+        let other = Bell {
+            status: 500,
+            json: None,
+        };
+        assert!(bell_failure(&other).starts_with("Couldn't load your notifications"));
+    }
+
+    #[test]
+    fn a_bot_check_is_told_from_other_failures() {
+        assert!(refused(
+            "ERROR: [youtube] x: Sign in to confirm you\u{2019}re not a bot"
+        ));
+        assert!(!refused("ERROR: Video unavailable"));
+    }
+
+    #[test]
+    fn a_download_without_the_sign_in_asks_once_and_remembers_a_refusal() {
+        use std::sync::atomic::AtomicUsize;
+        SIGN_IN_WHEN_BLOCKED.store(false, Ordering::Relaxed);
+        let calls = AtomicUsize::new(0);
+        let refusal = "yt-dlp failed: Sign in to confirm you're not a bot";
+        let result = http::runtime().block_on(download("dQw4w9WgXcQ", |cookies| {
+            assert!(cookies.is_none());
+            calls.fetch_add(1, Ordering::Relaxed);
+            async { Err::<String, String>(refusal.to_owned()) }
+        }));
+        assert_eq!(result, Err(refusal.to_owned()));
+        assert_eq!(calls.load(Ordering::Relaxed), 1);
+        assert!(blocks().recently_blocked(Instant::now()));
+        let done =
+            http::runtime().block_on(download("dQw4w9WgXcQ", |_| async { Ok("file".to_owned()) }));
+        assert_eq!(done, Ok("file".to_owned()));
+        assert!(!blocks().recently_blocked(Instant::now()));
+    }
+
+    #[test]
+    fn a_stopped_download_is_not_taken_for_a_refusal() {
+        SIGN_IN_WHEN_BLOCKED.store(false, Ordering::Relaxed);
+        let result = http::runtime().block_on(download("dQw4w9WgXcQ", |_| async {
+            Err::<String, String>(String::new())
+        }));
+        assert_eq!(result, Err(String::new()));
+        assert!(!blocks().recently_blocked(Instant::now()));
     }
 }

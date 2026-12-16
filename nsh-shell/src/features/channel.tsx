@@ -19,11 +19,12 @@ import {
 } from 'lumtub-native';
 import {channelSort, keepChannelSort} from '../app/channel-sorts';
 import {DURATIONS} from '../app/durations';
-import {setSubscribed} from '../app/account';
+import {account, setSubscribed} from '../app/account';
 import {follow, follows, isFollowing, unfollow} from '../app/follows';
 import {groups} from '../app/groups';
 import {language, tr, trMessage} from '../app/l10n';
 import {navigate} from '../app/nav';
+import {syncFollowToYoutube} from '../app/preferences';
 import {
   feedError,
   feedLoading,
@@ -71,14 +72,25 @@ export function FollowButton(props: {
   const status = signal('');
   const picking = signal(false);
   const toggle = () => {
+    // Also on YouTube when signed in and the setting is on
+    // (`AppController.toggleFollow`).
+    const youtube = account().canAct && syncFollowToYoutube();
     if (isFollowing(props.channel.id)) {
       unfollow(props.channel.id);
-      void setSubscribed(props.channel.id, false);
-      status.set(tr('Unfollowed'));
+      if (youtube) void setSubscribed(props.channel.id, false);
+      status.set(
+        youtube
+          ? tr('Unfollowed and unsubscribed on YouTube')
+          : tr('Unfollowed'),
+      );
     } else {
       follow(props.channel);
-      void setSubscribed(props.channel.id, true);
-      status.set(tr('Followed. New videos will appear in "Subscriptions"'));
+      if (youtube) void setSubscribed(props.channel.id, true);
+      status.set(
+        youtube
+          ? tr('Followed and subscribed on YouTube')
+          : tr('Followed. New videos will appear in "Subscriptions"'),
+      );
     }
   };
   return (

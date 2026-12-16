@@ -367,6 +367,119 @@ pub(crate) async fn post(
     }
 }
 
+/// The `hl` YouTube is asked in for interface language [tag]
+/// (`youtubeHl`): titles, dates and notifications come in it.
+pub(crate) fn youtube_hl(tag: &str) -> String {
+    match tag {
+        "zh-Hans" => "zh-CN",
+        "zh-Hant" => "zh-TW",
+        "he" => "iw",
+        // Languages YouTube itself is not offered in.
+        "eo" | "la" | "tk" | "ti" | "" => "en",
+        other => other,
+    }
+    .to_owned()
+}
+
+/// `Accept-Language` to go with [youtube_hl] (`youtubeAcceptLanguage`).
+pub(crate) fn accept_language(tag: &str) -> String {
+    let hl = youtube_hl(tag);
+    match tag {
+        "en" | "" => "en-US,en;q=0.9".to_owned(),
+        _ if tag.starts_with("zh") => format!("{hl},zh;q=0.9,en;q=0.8"),
+        _ => format!(
+            "{tag},{};q=0.9,en;q=0.8",
+            tag.split('-').next().unwrap_or(tag)
+        ),
+    }
+}
+
+/// Where watching a video that stopped at [position] seconds is reported
+/// from and to, as the website does (`_reportWatchedToYoutube`): from the
+/// start for the first three minutes, else where it was left; nothing for
+/// a stay under five seconds.
+pub(crate) fn watched_span(position: f64) -> Option<(f64, f64)> {
+    if !position.is_finite() || position < 5.0 {
+        return None;
+    }
+    Some((if position < 180.0 { 0.0 } else { position }, position))
+}
+
+/// What `lumtub_web_watched` is asked
+/// (`YoutubeWebSignIn.reportWatched`): the video, where watching started
+/// and stopped and the video's length in seconds.
+pub(crate) fn watched_request(video: &str, from: f64, to: f64, length: f64, tag: &str) -> Value {
+    json!({
+        "video_id": video,
+        "from": from,
+        "to": to,
+        "length": length,
+        "hl": youtube_hl(tag),
+        "clientVersion": crate::search::CLIENT_VERSION,
+    })
+}
+
+/// Adds a watched video to the account's YouTube history through the core,
+/// which signs the player request with the signature timestamp the website
+/// sends; it never brings up the system's prompt. Why it could not, if so.
+pub(crate) async fn watched(request: &Value) -> Result<(), String> {
+    let mut port = start(core::lumtub_web_watched, request).ok_or("bad request")?;
+    match port.next().await.as_deref() {
+        Some([Item::Int(1), ..]) => Ok(()),
+        Some([_, Item::Text(why), ..]) => Err(why.clone()),
+        _ => Err("failed".to_owned()),
+    }
+}
+
+/// What `lumtub_web_notifications` is asked
+/// (`YoutubeWebSignIn.bell`): [ask] is `{"action": "inbox"|"unseen"|"read", ...}`;
+/// [user_asked] lets the system's prompt to open the cookies come up.
+pub(crate) fn bell_request(ask: Value, tag: &str, user_asked: bool) -> Value {
+    let mut request = ask;
+    if let Some(fields) = request.as_object_mut() {
+        fields.insert("hl".into(), json!(youtube_hl(tag)));
+        fields.insert("language".into(), json!(accept_language(tag)));
+        fields.insert("clientVersion".into(), json!(crate::search::CLIENT_VERSION));
+        fields.insert("ask".into(), json!(user_asked));
+    }
+    request
+}
+
+/// YouTube's answer about the bell: its status and, for a 2xx answer, the
+/// JSON the core made of it.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Bell {
+    pub status: u16,
+    pub json: Option<String>,
+}
+
+/// What a message of the bell's call says.
+fn bell_reply(items: &[Item]) -> Result<Bell, Unsent> {
+    match items {
+        [Item::Int(-1), ..] => Err(Unsent::SignedOut),
+        [Item::Int(-4), ..] => Err(Unsent::Declined),
+        [Item::Int(-3), Item::Text(why), ..] => Err(Unsent::Broken(why.clone())),
+        [Item::Int(status), rest @ ..] if (100..600).contains(status) => Ok(Bell {
+            status: u16::try_from(*status).unwrap_or(0),
+            json: match rest {
+                [Item::Text(json), ..] => Some(json.clone()),
+                _ => None,
+            },
+        }),
+        _ => Err(Unsent::Broken("no answer".to_owned())),
+    }
+}
+
+/// Asks the core about the account's notifications.
+pub(crate) async fn bell(request: &Value) -> Result<Bell, Unsent> {
+    let mut port = start(
+        lumtub_core::notifications::lumtub_web_notifications,
+        request,
+    )
+    .ok_or_else(|| Unsent::Broken("the request was not taken".to_owned()))?;
+    bell_reply(&port.next().await.unwrap_or_default())
+}
+
 /// Writes the signed-in cookies to [path] for one yt-dlp run; false when
 /// signed out or the user closed the system's prompt. [wipe] it after.
 pub(crate) async fn write_cookies(path: &Path) -> bool {
@@ -407,6 +520,79 @@ mod tests {
             }
         );
         assert_eq!(Status::of(&Value::Null), Status::default());
+    }
+
+    #[test]
+    fn youtube_is_asked_in_the_interface_language() {
+        assert_eq!(youtube_hl("zh-Hans"), "zh-CN");
+        assert_eq!(youtube_hl("zh-Hant"), "zh-TW");
+        assert_eq!(youtube_hl("he"), "iw");
+        assert_eq!(youtube_hl("eo"), "en");
+        assert_eq!(youtube_hl("fr"), "fr");
+        assert_eq!(accept_language("en"), "en-US,en;q=0.9");
+        assert_eq!(accept_language("zh-Hans"), "zh-CN,zh;q=0.9,en;q=0.8");
+        assert_eq!(accept_language("pt-BR"), "pt-BR,pt;q=0.9,en;q=0.8");
+    }
+
+    #[test]
+    fn a_stay_is_reported_from_the_start_for_three_minutes() {
+        assert_eq!(watched_span(4.9), None);
+        assert_eq!(watched_span(f64::NAN), None);
+        assert_eq!(watched_span(5.0), Some((0.0, 5.0)));
+        assert_eq!(watched_span(179.9), Some((0.0, 179.9)));
+        assert_eq!(watched_span(180.0), Some((180.0, 180.0)));
+        assert_eq!(watched_span(900.0), Some((900.0, 900.0)));
+    }
+
+    #[test]
+    fn a_watched_video_is_asked_with_the_cores_field_names() {
+        let request = watched_request("dQw4w9WgXcQ", 0.0, 42.5, 213.0, "zh-Hans");
+        assert_eq!(request["video_id"], "dQw4w9WgXcQ");
+        assert_eq!(request["from"], 0.0);
+        assert_eq!(request["to"], 42.5);
+        assert_eq!(request["length"], 213.0);
+        assert_eq!(request["hl"], "zh-CN");
+        assert_eq!(request["clientVersion"], crate::search::CLIENT_VERSION);
+        // The core reads it as it reads the Flutter app's.
+        assert_eq!(request.as_object().map(|o| o.len()), Some(6));
+    }
+
+    #[test]
+    fn the_bell_is_asked_in_the_users_language_and_only_asks_the_user_for_the_list() {
+        let unseen = bell_request(json!({"action": "unseen"}), "fr", false);
+        assert_eq!(unseen["action"], "unseen");
+        assert_eq!(unseen["hl"], "fr");
+        assert_eq!(unseen["language"], "fr,fr;q=0.9,en;q=0.8");
+        assert_eq!(unseen["ask"], false);
+        assert_eq!(unseen["clientVersion"], crate::search::CLIENT_VERSION);
+        let more = bell_request(json!({"action": "inbox", "more": "abc"}), "en", true);
+        assert_eq!(more["more"], "abc");
+        assert_eq!(more["ask"], true);
+    }
+
+    #[test]
+    fn the_bells_answers_are_read() {
+        assert_eq!(
+            bell_reply(&[Item::Int(200), Item::Text("{}".into())]),
+            Ok(Bell {
+                status: 200,
+                json: Some("{}".into())
+            })
+        );
+        assert_eq!(
+            bell_reply(&[Item::Int(429)]),
+            Ok(Bell {
+                status: 429,
+                json: None
+            })
+        );
+        assert_eq!(bell_reply(&[Item::Int(-1)]), Err(Unsent::SignedOut));
+        assert_eq!(bell_reply(&[Item::Int(-4)]), Err(Unsent::Declined));
+        assert_eq!(
+            bell_reply(&[Item::Int(-3), Item::Text("bad token".into())]),
+            Err(Unsent::Broken("bad token".into()))
+        );
+        assert!(matches!(bell_reply(&[]), Err(Unsent::Broken(_))));
     }
 
     #[test]

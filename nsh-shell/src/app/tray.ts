@@ -4,6 +4,7 @@
 // the icon brings it back, and its menu plays, pauses, skips or exits.
 import {effect, signal} from 'nsh';
 import {Application, Tray, type WindowRef} from 'nsh/desktop';
+import {setBellVisible} from './account';
 import {tr} from './l10n';
 import {closeToTray, minimizeToTray} from './preferences';
 import {appIconImage} from './app-icon';
@@ -17,6 +18,7 @@ const hidden = signal(false);
 export function useTray(win: WindowRef): void {
   const hide = () => {
     hidden.set(true);
+    setBellVisible(false);
     win.hide();
   };
   effect(() => win.set({closeOnPress: !closeToTray()}));
@@ -25,8 +27,10 @@ export function useTray(win: WindowRef): void {
   });
   win.on('modeChange', e => {
     if (e.minimized && minimizeToTray()) hide();
+    else setBellVisible(!e.minimized);
   });
   const show = () => {
+    setBellVisible(true);
     win.show();
     win.focus();
   };

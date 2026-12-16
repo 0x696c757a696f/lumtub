@@ -40,6 +40,7 @@ import {
 import {GalleryPage} from './src/features/gallery';
 import {HomePage} from './src/features/home';
 import {SearchResults} from './src/features/search';
+import {NotificationsDialog} from './src/features/notifications';
 import {WatchPage, type WatchTarget} from './src/features/watch';
 import {BottomBar, LibraryTabs, Rail} from './src/shell/Rail';
 import {StatusBar} from './src/shell/StatusBar';
@@ -394,6 +395,7 @@ function App() {
       <CastDialogHost />
       <NewPlaylistHost />
       <LearningDialogHost />
+      <NotificationsDialog />
     </View>
   );
 }

@@ -142,6 +142,32 @@ test("settings list the app's groups and search finds a setting", async () => {
   await app.waitFor('text:No matching settings');
 });
 
+test('the account switches start as the Flutter app has them and are kept', async () => {
+  const app = await open('./App.tsx', desktop);
+  // No bell without the browser sign-in.
+  expect(app.shows('label:Notifications')).toBe(false);
+  await app.press('label:Settings');
+  await app.press('role:tab[YouTube account]');
+  await app.press(
+    'role:switch[Also subscribe on YouTube when you follow a channel]',
+  );
+  await app.press('role:switch[Sync watch history to YouTube]');
+  await app.press('role:switch[Show the number of new notifications]');
+  let kept = JSON.parse(app.storage().preferences ?? '{}');
+  // Following also subscribes and the bell counts at first; the watch
+  // history is not synced.
+  expect([
+    kept.syncFollowToYoutube,
+    kept.syncHistoryToYoutube,
+    kept.bellCount,
+  ]).toEqual([false, true, false]);
+  await app.press('role:tab[Network]');
+  await app.press('role:switch[Ask again with my account when blocked]');
+  kept = JSON.parse(app.storage().preferences ?? '{}');
+  // Asking again with the account is opt-in.
+  expect(kept.signInWhenBlocked).toBe(true);
+});
+
 test('the account page offers both sign-ins while signed out', async () => {
   const app = await open('./App.tsx', desktop);
   await app.press('label:Account');

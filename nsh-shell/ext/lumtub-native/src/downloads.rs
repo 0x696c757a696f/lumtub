@@ -347,7 +347,7 @@ fn pump(state: &mut State) {
                     )
                     .await
                 } else {
-                    run(&id, &saved, &stop).await
+                    crate::account::download(&id, |cookies| run(&id, &saved, &stop, cookies)).await
                 };
             finished(&id, result);
         });
@@ -489,6 +489,7 @@ fn arguments(
     directory: &str,
     tools: &ytdlp::Tools,
     subtitles: Vec<String>,
+    cookies: Option<&Path>,
 ) -> Vec<String> {
     let mut args: Vec<String> = [
         "--no-warnings",
@@ -533,6 +534,9 @@ fn arguments(
         "never".into(),
     ]);
     args.extend(subtitles);
+    if let Some(cookies) = cookies {
+        args.extend(["--cookies".into(), cookies.to_string_lossy().into_owned()]);
+    }
     args.extend(["--".into(), format!("https://www.youtube.com/watch?v={id}")]);
     args
 }
@@ -544,8 +548,15 @@ fn stem(part: &str) -> Option<&str> {
     (!format.is_empty() && !format.contains(['/', '\\', '.'])).then_some(stem)
 }
 
-/// Downloads one task; the finished file's path, or why it failed.
-async fn run(id: &str, saved: &Map<String, Value>, stop: &AtomicBool) -> Result<String, String> {
+/// Downloads one task, with the browser sign-in's cookies in the file
+/// [cookies] when the download goes signed in past a bot check; the
+/// finished file's path, or why it failed.
+async fn run(
+    id: &str,
+    saved: &Map<String, Value>,
+    stop: &AtomicBool,
+    cookies: Option<PathBuf>,
+) -> Result<String, String> {
     let quality = saved
         .get("quality")
         .and_then(Value::as_str)
@@ -581,7 +592,14 @@ async fn run(id: &str, saved: &Map<String, Value>, stop: &AtomicBool) -> Result<
         .to_owned();
     let mut command = tools.command(route.ytdlp.as_deref());
     command
-        .args(arguments(id, picked, directory, &tools, subtitle_args))
+        .args(arguments(
+            id,
+            picked,
+            directory,
+            &tools,
+            subtitle_args,
+            cookies.as_deref(),
+        ))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

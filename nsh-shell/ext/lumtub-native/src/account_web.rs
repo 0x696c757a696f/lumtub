@@ -308,14 +308,8 @@ pub(crate) async fn create_playlist(title: &str) -> Result<String, String> {
 }
 
 pub(crate) async fn subscribe(channel: &str, on: bool) -> Result<(), String> {
-    let (endpoint, params) = if on {
-        ("subscription/subscribe", SUBSCRIBE_PARAMS)
-    } else {
-        ("subscription/unsubscribe", UNSUBSCRIBE_PARAMS)
-    };
-    send(endpoint, json!({"channelIds": [channel], "params": params}))
-        .await
-        .map(drop)
+    let (endpoint, body) = subscribe_request(channel, on);
+    send(endpoint, body).await.map(drop)
 }
 
 /// Writes [text] in the comment box [params] names: a video's, from its
@@ -323,14 +317,28 @@ pub(crate) async fn subscribe(channel: &str, on: bool) -> Result<(), String> {
 /// `commentText`, as the website sends it; YouTube answers 400 to any other
 /// field name.
 pub(crate) async fn comment(params: &str, text: &str, reply: bool) -> Result<(), String> {
+    let (endpoint, body) = comment_request(params, text, reply);
+    send(endpoint, body).await.map(drop)
+}
+
+/// The endpoint and body that post [text] in the box [params] names.
+fn comment_request(params: &str, text: &str, reply: bool) -> (&'static str, Value) {
     let (endpoint, field) = if reply {
         ("comment/create_comment_reply", "createReplyParams")
     } else {
         ("comment/create_comment", "createCommentParams")
     };
-    send(endpoint, json!({"commentText": text, field: params}))
-        .await
-        .map(drop)
+    (endpoint, json!({"commentText": text, field: params}))
+}
+
+/// The endpoint and body that subscribe to [channel], or unsubscribe.
+fn subscribe_request(channel: &str, on: bool) -> (&'static str, Value) {
+    let (endpoint, params) = if on {
+        ("subscription/subscribe", SUBSCRIBE_PARAMS)
+    } else {
+        ("subscription/unsubscribe", UNSUBSCRIBE_PARAMS)
+    };
+    (endpoint, json!({"channelIds": [channel], "params": params}))
 }
 
 #[cfg(test)]
@@ -350,6 +358,33 @@ mod tests {
         let header = json!({"x": {"activeAccountHeaderRenderer": {"accountName": {"runs": [{"text": "A"}, {"text": "nn"}]}, "accountPhoto": {"thumbnails": [{"url": "http://p"}]}}}});
         assert_eq!(read_me(&header), (Some("Ann".into()), None));
         assert_eq!(read_me(&json!({})), (None, None));
+    }
+
+    #[test]
+    fn a_comment_and_its_reply_both_carry_commenttext() {
+        let (endpoint, body) = comment_request("P1", "hello", false);
+        assert_eq!(endpoint, "comment/create_comment");
+        assert_eq!(
+            body,
+            json!({"commentText": "hello", "createCommentParams": "P1"})
+        );
+        let (endpoint, body) = comment_request("P2", "thanks", true);
+        assert_eq!(endpoint, "comment/create_comment_reply");
+        assert_eq!(
+            body,
+            json!({"commentText": "thanks", "createReplyParams": "P2"})
+        );
+        assert!(body.get("replyText").is_none());
+    }
+
+    #[test]
+    fn a_subscription_is_the_websites_request() {
+        let (endpoint, body) = subscribe_request("UC1", true);
+        assert_eq!(endpoint, "subscription/subscribe");
+        assert_eq!(body, json!({"channelIds": ["UC1"], "params": "EgIIAhgA"}));
+        let (endpoint, body) = subscribe_request("UC1", false);
+        assert_eq!(endpoint, "subscription/unsubscribe");
+        assert_eq!(body["params"], "CgIIAhgA");
     }
 
     #[test]

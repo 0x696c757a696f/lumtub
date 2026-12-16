@@ -92,5 +92,20 @@ export function trMessage(error: unknown): string {
   const [text, ...args] = String(
     error instanceof Error ? error.message : error,
   ).split('\u001f');
-  return tr(text ?? '', ...args);
+  return tr(plainError(text ?? ''), ...args);
+}
+
+/** [text] without the name of the exception that carried it, such as
+ * "Bad state: " or "TypeError: ", which says nothing to a person
+ * (`friendlyError`); a general sentence when nothing is left. */
+export function plainError(text: string): string {
+  if (!text.trim()) return text;
+  const said = text
+    .replace(
+      /^(?:Bad state|Unsupported operation|Invalid argument\(s\)):\s*/i,
+      '',
+    )
+    .replace(/^(?:\w+(?:Exception|Error)|Exception|Error):\s*/, '')
+    .trim();
+  return said || tr('Something went wrong; please try again');
 }

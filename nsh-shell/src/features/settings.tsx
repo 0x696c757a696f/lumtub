@@ -299,6 +299,9 @@ import {
   useRelay,
   useRelayFallback,
   signInWhenBlocked,
+  syncFollowToYoutube,
+  syncHistoryToYoutube,
+  bellCount,
   useSignInWhenBlocked,
 } from '../app/preferences';
 import {
@@ -327,6 +330,7 @@ import {
   SubtitleFontPrompt,
 } from './subtitle-style';
 import {exportFollows, importFollows} from './follow-import';
+import {updateBell} from '../app/account';
 import {AccountSettings} from './account-settings';
 import {PlaybackTestRow} from './playback-test';
 import {ScrobbleSettings} from './scrobble-settings';
@@ -2357,6 +2361,54 @@ function entries(id: string): Entry[] {
             'Browser sign-in, Google sign-in, syncing subscriptions and playlists',
           ),
           row: () => <AccountSettings />,
+        },
+        {
+          title: tr('Subscribe when following'),
+          words: tr('Subscribe when following'),
+          row: () => (
+            <SwitchRow
+              icon="stack"
+              title={tr('Also subscribe on YouTube when you follow a channel')}
+              subtitle={tr(
+                'When signed in, following and unfollowing also subscribes or unsubscribes on your YouTube account',
+              )}
+              checked={syncFollowToYoutube()}
+              onChange={on => useSwitch(syncFollowToYoutube, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Sync watch history to YouTube'),
+          words: tr('Sync watch history to YouTube'),
+          row: () => (
+            <SwitchRow
+              icon="clockCounterClockwise"
+              title={tr('Sync watch history to YouTube')}
+              subtitle={tr(
+                'With the browser sign-in, videos watched in Lumtub are also added to your YouTube watch history, which YouTube uses for recommendations. Off by default; nothing is synced in incognito mode or when local history is off',
+              )}
+              checked={syncHistoryToYoutube()}
+              onChange={on => useSwitch(syncHistoryToYoutube, on)}
+            />
+          ),
+        },
+        {
+          title: tr('Show the number of new notifications'),
+          words: tr('Show the number of new notifications'),
+          row: () => (
+            <SwitchRow
+              icon="bell"
+              title={tr('Show the number of new notifications')}
+              subtitle={tr(
+                'With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list',
+              )}
+              checked={bellCount()}
+              onChange={on => {
+                useSwitch(bellCount, on);
+                updateBell();
+              }}
+            />
+          ),
         },
         {
           title: tr('Scrobble songs to ListenBrainz'),

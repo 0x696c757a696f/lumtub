@@ -410,7 +410,13 @@ export const invidiousServer = signal('');
 /** Whether Piped and Invidious step in when YouTube refuses (`relayFallback`). */
 export const relayFallback = signal(true);
 /** Whether a video YouTube asks a bot check for is asked again with the sign-in (`signInWhenBlocked`). */
-export const signInWhenBlocked = signal(true);
+export const signInWhenBlocked = signal(false);
+/** Following or unfollowing a channel also subscribes or unsubscribes on the signed-in account (`syncFollowToYoutube`). */
+export const syncFollowToYoutube = signal(true);
+/** Videos watched are also added to the account's YouTube watch history, with the browser sign-in (`syncHistoryToYoutube`). */
+export const syncHistoryToYoutube = signal(false);
+/** The bell shows how many YouTube notifications are new (`bellCount`). */
+export const bellCount = signal(true);
 
 /** The mouse over the video (`WheelGesture`, `RightClick`, `MiddleClick`). */
 export const WHEEL_GESTURES = [
@@ -806,6 +812,9 @@ interface Kept {
   invidiousServer?: string;
   relayFallback?: boolean;
   signInWhenBlocked?: boolean;
+  syncFollowToYoutube?: boolean;
+  syncHistoryToYoutube?: boolean;
+  bellCount?: boolean;
   rightClick?: string;
   middleClick?: string;
   progressLine?: string;
@@ -955,6 +964,9 @@ function keptNow(): Kept {
     invidiousServer: invidiousServer(),
     relayFallback: relayFallback(),
     signInWhenBlocked: signInWhenBlocked(),
+    syncFollowToYoutube: syncFollowToYoutube(),
+    syncHistoryToYoutube: syncHistoryToYoutube(),
+    bellCount: bellCount(),
     rightClick: rightClick(),
     middleClick: middleClick(),
     progressLine: progressLine(),
@@ -1235,6 +1247,11 @@ function applyKept(kept: Kept): void {
   if (typeof kept.signInWhenBlocked === 'boolean')
     signInWhenBlocked.set(kept.signInWhenBlocked);
   Account.setSignInWhenBlocked(signInWhenBlocked());
+  if (typeof kept.syncFollowToYoutube === 'boolean')
+    syncFollowToYoutube.set(kept.syncFollowToYoutube);
+  if (typeof kept.syncHistoryToYoutube === 'boolean')
+    syncHistoryToYoutube.set(kept.syncHistoryToYoutube);
+  if (typeof kept.bellCount === 'boolean') bellCount.set(kept.bellCount);
   if (typeof kept.audioDevice === 'string' && AudioOutput.set(kept.audioDevice))
     audioDevice.set(kept.audioDevice);
   if (

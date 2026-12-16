@@ -33,6 +33,7 @@ import {
   type Subtitle,
   type VideoSummary,
 } from 'lumtub-native';
+import {finishWatching, noteWatching} from '../app/account';
 import {language, tr, trMessage} from '../app/l10n';
 import {
   back,
@@ -290,6 +291,7 @@ export function WatchPage(props: {
   });
   let recorded = 0;
   const playedTo = (position: number, duration: number, playing: boolean) => {
+    if ('video' in props.target) noteWatching(id(), position, duration);
     if ('video' in props.target && !incognito())
       Scrobble.observe(
         id(),
@@ -314,6 +316,8 @@ export function WatchPage(props: {
   cleanup(() => {
     flush();
     flushWatchTime();
+    // Leaving the video adds the stay to the account's YouTube history.
+    finishWatching();
   });
   const details = resource(
     () => `${id()} ${language()}`,

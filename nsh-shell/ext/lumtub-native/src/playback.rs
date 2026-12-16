@@ -165,7 +165,10 @@ impl Settings {
     }
 
     /// The mpv options for them.
-    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+    #[cfg_attr(
+        not(any(windows, target_os = "linux", target_os = "android")),
+        allow(dead_code)
+    )]
     pub(crate) fn options(&self) -> Vec<(&'static str, String)> {
         // Interpolation works only when video is timed to the display.
         let sync = if self.interpolation && self.sync == SYNCS[0] {
@@ -193,7 +196,10 @@ impl Settings {
     /// Whether the scaling may be lightened when frames draw slowly: not
     /// when the person chose a kind of scaling or debanding themselves
     /// (lib/app/picture_health.dart).
-    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+    #[cfg_attr(
+        not(any(windows, target_os = "linux", target_os = "android")),
+        allow(dead_code)
+    )]
     pub(crate) fn lightenable(&self) -> bool {
         self.scale == SCALES[0] && !self.deband && !self.interpolation
     }
@@ -205,7 +211,10 @@ fn kept() -> &'static RwLock<Settings> {
 }
 
 /// The settings now.
-#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+#[cfg_attr(
+    not(any(windows, target_os = "linux", target_os = "android")),
+    allow(dead_code)
+)]
 pub(crate) fn settings() -> Settings {
     *kept().read().expect("lock poisoned by a panic")
 }

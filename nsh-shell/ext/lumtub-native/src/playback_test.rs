@@ -75,7 +75,7 @@ fn copying(hwdec: &str) -> String {
 }
 
 /// The memory this process holds in megabytes, 0 where it cannot be read.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 fn resident_mb() -> u64 {
     let pages = std::fs::read_to_string("/proc/self/statm")
         .ok()
@@ -106,7 +106,7 @@ fn resident_mb() -> u64 {
     }
 }
 
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "android", windows)))]
 fn resident_mb() -> u64 {
     0
 }

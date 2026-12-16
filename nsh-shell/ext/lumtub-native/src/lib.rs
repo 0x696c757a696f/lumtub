@@ -70,14 +70,17 @@ mod learning_video;
 mod local_files;
 #[cfg(target_os = "linux")]
 mod mpris;
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 mod mpv;
 mod network;
 mod notes;
 mod packs;
 mod playback;
 mod playback_test;
-#[cfg(any(windows, target_os = "linux"))]
+// Android has no view for the picture yet: its sounds (跟读, word cards,
+// the audio check) use libmpv and the player's options without one.
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
+#[cfg_attr(target_os = "android", allow(dead_code))]
 mod player;
 #[cfg(target_os = "linux")]
 mod player_linux;
@@ -89,7 +92,7 @@ mod proxy;
 mod recording;
 mod relay;
 mod reminder;
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 mod rendering;
 mod screenshots;
 mod scrobble;
@@ -107,7 +110,7 @@ mod speech_service;
 mod stats;
 mod stream;
 mod sub_style;
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "android"))]
 mod subtitle_files;
 mod subtitle_list;
 mod subtitles;
@@ -282,8 +285,8 @@ fn native(registry: &mut Registry) {
         .module::<Bench>();
 }
 
-/// The player on Windows. macOS has no `lumtub.player` yet: the watch page
-/// says so instead of showing an empty box.
+/// The player on Windows. macOS and Android have no `lumtub.player` yet:
+/// the watch page says so instead of showing an empty box.
 #[native_components(windows)]
 fn components(components: &nsh_platform_windows::Components) {
     player_windows::register(components);

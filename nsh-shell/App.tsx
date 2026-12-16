@@ -3,7 +3,16 @@
 // Pages compose the ui layer (`src/ui`); colours come from the skins.
 
 import './src/fonts';
-import {effect, keymap, mount, signal, token, untracked, View} from 'nsh';
+import {
+  effect,
+  keymap,
+  mount,
+  platform,
+  signal,
+  token,
+  untracked,
+  View,
+} from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {MenuSeparator} from 'nsh/base';
 import {
@@ -103,6 +112,9 @@ import {videoMenu} from './src/ui';
 import {followTitleSettings} from './src/app/titles';
 
 function App() {
+  // The line the Android build's start check (ci/android-start.sh) waits
+  // for in the system log.
+  if (platform.os === 'android') console.info('Lumtub started');
   const win = currentWindow();
   if (win) useTray(win);
   const bench = Bench.video();

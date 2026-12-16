@@ -240,7 +240,7 @@ pub(crate) fn today() -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 fn local_offset() -> i64 {
     // SAFETY: `tm` is written by `localtime_r` for a valid time, and read
     // only after it succeeds.
@@ -271,7 +271,7 @@ fn local_offset() -> i64 {
     }
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
 fn local_offset() -> i64 {
     0
 }

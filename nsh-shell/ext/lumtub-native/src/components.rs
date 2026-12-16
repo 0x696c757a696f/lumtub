@@ -3,7 +3,10 @@
 //! with yt-dlp's own OpenPGP signature; Deno's are the digest GitHub lists.
 //! Each version goes in its own folder of `components`, the newest usable
 //! one in use; a rolled back version keeps a marker so it is not installed
-//! again. libmpv comes with the app.
+//! again. libmpv comes with the app. Android has neither yet: it can start
+//! only programs inside the APK (the Flutter app's Python runs yt-dlp
+//! there), so nothing is installed and the core's quick start alone opens
+//! videos.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -470,6 +473,11 @@ impl Components {
     /// when one is missing, else once a day (an hour after a failure).
     /// What happened, to show; empty when nothing was checked.
     pub async fn check(force: bool) -> Result<String, String> {
+        // Android starts only the programs inside the APK: the desktop
+        // builds of yt-dlp and Deno would download and never run.
+        if cfg!(target_os = "android") {
+            return Ok(String::new());
+        }
         on_core(async move {
             let components = app_root().ok_or("no data folder")?.join("components");
             let stamp = components.join("last_update_check.txt");

@@ -186,6 +186,10 @@ fn default_directory() -> String {
 /// else [name] in the home folder (lib/user_folders.dart).
 pub(crate) fn user_folder(kind: &str, name: &str) -> Option<String> {
     let var = |key: &str| std::env::var(key).ok().filter(|v| !v.trim().is_empty());
+    // Android's shared folders are reached through MediaStore, not paths.
+    if cfg!(target_os = "android") {
+        return None;
+    }
     if cfg!(windows) {
         return var("USERPROFILE").map(|home| format!("{home}\\{name}"));
     }
@@ -985,7 +989,13 @@ pub(crate) fn reveal(file: Option<&str>, folder: &str) -> bool {
     command.spawn().is_ok()
 }
 
-#[cfg(not(windows))]
+/// Android has no file manager to show a folder in.
+#[cfg(target_os = "android")]
+pub(crate) fn reveal(_file: Option<&str>, _folder: &str) -> bool {
+    false
+}
+
+#[cfg(not(any(windows, target_os = "android")))]
 pub(crate) fn reveal(file: Option<&str>, folder: &str) -> bool {
     let _ = std::fs::create_dir_all(folder);
     let target = file

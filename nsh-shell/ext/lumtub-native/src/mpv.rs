@@ -1,7 +1,9 @@
 //! libmpv, loaded at run time, with the few client and render API calls the
 //! player uses. On Windows it is `libmpv-2.dll` beside the executable (the
 //! LGPL build Lumtub ships); on Linux `libmpv.so.2` from the package's own
-//! libraries or the system. Every call goes through [Mpv], which owns the
+//! libraries or the system; on Android `libmpv.so` from the APK (the
+//! lumtub-media-builds library the Flutter app ships, which holds FFmpeg),
+//! told the Java VM first for MediaCodec and AudioTrack. Every call goes through [Mpv], which owns the
 //! handle: it is destroyed once, after the event thread that reads it has
 //! stopped (see `player.rs`).
 
@@ -17,7 +19,9 @@ use windows_sys::Win32::System::LibraryLoader::{
 /// The library's file name, as the player's error names it.
 #[cfg(windows)]
 pub(crate) const LIBRARY: &str = "libmpv-2.dll";
-#[cfg(not(windows))]
+#[cfg(target_os = "android")]
+pub(crate) const LIBRARY: &str = "libmpv.so";
+#[cfg(not(any(windows, target_os = "android")))]
 pub(crate) const LIBRARY: &str = "libmpv.so.2";
 
 /// `mpv_format` values used here.
@@ -62,7 +66,7 @@ pub(crate) struct EventEndFile {
     pub(crate) playlist_entry_id: i64,
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 /// `mpv_render_param`: a parameter of the render API.
 #[repr(C)]
 pub(crate) struct RenderParam {
@@ -71,26 +75,26 @@ pub(crate) struct RenderParam {
 }
 
 /// `mpv_render_param_type` values used here.
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 pub(crate) const RENDER_PARAM_INVALID: c_int = 0;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 pub(crate) const RENDER_PARAM_API_TYPE: c_int = 1;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 pub(crate) const RENDER_PARAM_OPENGL_INIT_PARAMS: c_int = 2;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 pub(crate) const RENDER_PARAM_OPENGL_FBO: c_int = 3;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 pub(crate) const RENDER_PARAM_FLIP_Y: c_int = 4;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 pub(crate) const RENDER_PARAM_X11_DISPLAY: c_int = 8;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 pub(crate) const RENDER_PARAM_WL_DISPLAY: c_int = 9;
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 /// The address of OpenGL function `name` for libmpv's render API.
 pub(crate) type GlProcAddress = unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_void;
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 /// `mpv_opengl_init_params`.
 #[repr(C)]
 pub(crate) struct OpenGlInit {
@@ -98,7 +102,7 @@ pub(crate) struct OpenGlInit {
     pub(crate) get_proc_address_ctx: *mut c_void,
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 /// `mpv_opengl_fbo`.
 #[repr(C)]
 pub(crate) struct OpenGlFbo {
@@ -125,17 +129,17 @@ type WaitEventFn = unsafe extern "C" fn(*mut mpv_handle, f64) -> *mut Event;
 type FreeFn = unsafe extern "C" fn(*mut c_void);
 type WakeupFn = unsafe extern "C" fn(*mut mpv_handle);
 type TerminateDestroyFn = unsafe extern "C" fn(*mut mpv_handle);
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 type RenderCreateFn =
     unsafe extern "C" fn(*mut *mut c_void, *mut mpv_handle, *mut RenderParam) -> c_int;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 type RenderSetUpdateCallbackFn =
     unsafe extern "C" fn(*mut c_void, Option<unsafe extern "C" fn(*mut c_void)>, *mut c_void);
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 type RenderRenderFn = unsafe extern "C" fn(*mut c_void, *mut RenderParam) -> c_int;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 type RenderUpdateFn = unsafe extern "C" fn(*mut c_void) -> u64;
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 type RenderFreeFn = unsafe extern "C" fn(*mut c_void);
 
 struct Api {
@@ -150,15 +154,15 @@ struct Api {
     wait_event: WaitEventFn,
     wakeup: WakeupFn,
     terminate_destroy: TerminateDestroyFn,
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     render_create: RenderCreateFn,
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     render_set_update_callback: RenderSetUpdateCallbackFn,
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     render_render: RenderRenderFn,
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     render_update: RenderUpdateFn,
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     render_free: RenderFreeFn,
 }
 
@@ -208,7 +212,9 @@ fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
     // first. A libmpv that names it, or has none, is not affected.
     // SAFETY: NUL-terminated file names; neither library is ever closed.
     // A bare name searches the package's run path and the system's
-    // libraries, never the current folder.
+    // libraries, never the current folder. Android's libmpv carries its
+    // own C++ library.
+    #[cfg(not(target_os = "android"))]
     unsafe {
         libc::dlopen(
             c"libstdc++.so.6".as_ptr(),
@@ -232,12 +238,41 @@ fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
         log::warn!("player: {LIBRARY} could not be loaded: {why}");
         return None;
     }
+    #[cfg(target_os = "android")]
+    java_vm(module);
     let module = module as usize;
     Some(move |name: &[u8]| {
         // SAFETY: a NUL-terminated name in a library that stays loaded.
         let address = unsafe { libc::dlsym(module as *mut c_void, name.as_ptr().cast()) };
         (!address.is_null()).then_some(address as *const c_void)
     })
+}
+
+/// Hands FFmpeg inside [module] (libmpv) the process's Java VM, which its
+/// MediaCodec decoders and mpv's AudioTrack output call into; without it
+/// they fail and mpv falls back to software decoding and OpenSL ES.
+#[cfg(target_os = "android")]
+fn java_vm(module: *mut c_void) {
+    type SetJavaVm = unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int;
+    // SAFETY: a NUL-terminated name in a library that stays loaded.
+    let address = unsafe { libc::dlsym(module, c"av_jni_set_java_vm".as_ptr()) };
+    if address.is_null() {
+        log::warn!("player: {LIBRARY} has no av_jni_set_java_vm");
+        return;
+    }
+    // NSH sets the context before an app's or an extension's code runs.
+    let vm = ndk_context::android_context().vm();
+    if vm.is_null() {
+        log::warn!("player: no Java VM for {LIBRARY}");
+        return;
+    }
+    // SAFETY: FFmpeg's `int av_jni_set_java_vm(void *vm, void *log_ctx)`,
+    // given the process's VM, which lives as long as the process.
+    let set: SetJavaVm = unsafe { std::mem::transmute::<*mut c_void, SetJavaVm>(address) };
+    // SAFETY: as above; a null log context is allowed.
+    if unsafe { set(vm, std::ptr::null_mut()) } < 0 {
+        log::warn!("player: {LIBRARY} refused the Java VM");
+    }
 }
 
 fn load() -> Option<Api> {
@@ -262,18 +297,18 @@ fn load() -> Option<Api> {
         wait_event: symbol!("mpv_wait_event", WaitEventFn),
         wakeup: symbol!("mpv_wakeup", WakeupFn),
         terminate_destroy: symbol!("mpv_terminate_destroy", TerminateDestroyFn),
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
         render_create: symbol!("mpv_render_context_create", RenderCreateFn),
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
         render_set_update_callback: symbol!(
             "mpv_render_context_set_update_callback",
             RenderSetUpdateCallbackFn
         ),
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
         render_render: symbol!("mpv_render_context_render", RenderRenderFn),
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
         render_update: symbol!("mpv_render_context_update", RenderUpdateFn),
-        #[cfg(not(windows))]
+        #[cfg(target_os = "linux")]
         render_free: symbol!("mpv_render_context_free", RenderFreeFn),
     })
 }
@@ -438,7 +473,7 @@ impl Mpv {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 impl Mpv {
     /// libmpv's OpenGL renderer for this player, drawing with the GL
     /// context current on this thread; none when libmpv refuses.
@@ -491,7 +526,7 @@ impl Mpv {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 /// libmpv's OpenGL renderer of one player. Used on the thread that made
 /// it, with its GL context current; freed before the player is destroyed.
 pub(crate) struct Render {
@@ -499,7 +534,7 @@ pub(crate) struct Render {
     context: *mut c_void,
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 impl Render {
     /// Calls [callback] with [data], from any of libmpv's threads, when a
     /// new frame is ready to draw (None: never).

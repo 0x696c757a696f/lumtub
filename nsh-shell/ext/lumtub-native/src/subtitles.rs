@@ -305,7 +305,10 @@ fn pick(languages: &[String], kinds: &[String], want: &str) -> Option<usize> {
 /// Whether every translated subtitle is made by the chosen service: the
 /// setting is on and the service is not one that leaves subtitles to
 /// Google's free endpoint (`byTranslator` in the Flutter app).
-#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+#[cfg_attr(
+    not(any(windows, target_os = "linux", target_os = "android")),
+    allow(dead_code)
+)]
 pub(crate) fn by_service() -> bool {
     BY_SERVICE.load(Ordering::Relaxed) && !crate::translate::subtitles_on_google()
 }

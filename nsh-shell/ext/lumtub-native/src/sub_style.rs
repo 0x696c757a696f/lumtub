@@ -108,7 +108,10 @@ impl Style {
     }
 
     /// The mpv options for it.
-    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+    #[cfg_attr(
+        not(any(windows, target_os = "linux", target_os = "android")),
+        allow(dead_code)
+    )]
     pub(crate) fn options(&self) -> Vec<(&'static str, String)> {
         vec![
             (
@@ -432,7 +435,10 @@ fn kept() -> &'static RwLock<Style> {
 }
 
 /// The style now.
-#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+#[cfg_attr(
+    not(any(windows, target_os = "linux", target_os = "android")),
+    allow(dead_code)
+)]
 pub(crate) fn style() -> Style {
     kept().read().expect("lock poisoned by a panic").clone()
 }

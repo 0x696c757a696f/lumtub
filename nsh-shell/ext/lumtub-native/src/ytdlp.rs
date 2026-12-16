@@ -38,6 +38,9 @@ pub(crate) fn app_root() -> Option<PathBuf> {
     if let Some(home) = var("LUMTUB_HOME") {
         return Some(PathBuf::from(home));
     }
+    if cfg!(target_os = "android") {
+        return android_files();
+    }
     if cfg!(windows) {
         return var("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lumtub"));
     }
@@ -48,6 +51,50 @@ pub(crate) fn app_root() -> Option<PathBuf> {
         return Some(PathBuf::from(data).join("lumtub"));
     }
     var("HOME").map(|h| PathBuf::from(h).join(".local/share/lumtub"))
+}
+
+/// Only Android has one.
+#[cfg(not(target_os = "android"))]
+fn android_files() -> Option<PathBuf> {
+    None
+}
+
+/// The app's files folder (`Context.getFilesDir()`), where the Flutter app
+/// keeps its data on Android (`getApplicationSupportDirectory`); asked once.
+#[cfg(target_os = "android")]
+fn android_files() -> Option<PathBuf> {
+    static FILES: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    if let Some(files) = FILES.get() {
+        return Some(files.clone());
+    }
+    let context = ndk_context::android_context().context();
+    if context.is_null() {
+        return None;
+    }
+    let files = nsh_android::with_env(|env| {
+        // SAFETY: the application's Context, a global reference NSH keeps
+        // for the life of the process; a `JObject` only borrows it (it
+        // deletes nothing when dropped).
+        let context = unsafe { nsh_android::jni::objects::JObject::from_raw(context.cast()) };
+        let dir = env
+            .call_method(&context, "getFilesDir", "()Ljava/io/File;", &[])?
+            .l()?;
+        let path = env
+            .call_method(&dir, "getAbsolutePath", "()Ljava/lang/String;", &[])?
+            .l()?;
+        let path: String = env.get_string(&path.into())?.into();
+        Ok(path)
+    });
+    match files {
+        Ok(path) if Path::new(&path).is_absolute() => {
+            Some(FILES.get_or_init(|| PathBuf::from(path)).clone())
+        }
+        Ok(_) => None,
+        Err(err) => {
+            log::warn!("the app's files folder is unknown: {err}");
+            None
+        }
+    }
 }
 
 /// A version folder's place in lib/version_order.dart's order: its leading
@@ -209,6 +256,9 @@ pub(crate) struct Tools {
 /// The tools the Flutter app installed; a sentence to show when yt-dlp is
 /// not installed.
 pub(crate) fn tools() -> Result<Tools, String> {
+    if cfg!(target_os = "android") {
+        return Err(message("yt-dlp isn't available on Android yet.", &[]));
+    }
     let missing = || {
         message(
             "yt-dlp is not installed. Open Lumtub once to install it.",

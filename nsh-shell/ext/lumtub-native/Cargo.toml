@@ -31,6 +31,13 @@ tokio = { version = "1", default-features = false, features = ["rt-multi-thread"
 nsh-platform-linux = { path = "../../.nsh-src/crates/nsh-platform-linux" }
 libc = "0.2"
 
+# On Android: the Java VM and the app's Context (libmpv's MediaCodec, the
+# app's files folder) through NSH's JNI.
+[target.'cfg(target_os = "android")'.dependencies]
+nsh_android = { package = "nsh-platform-android", path = "../../.nsh-src/crates/nsh-platform-android", default-features = false }
+ndk-context = "0.1.1"
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
   "Foundation",

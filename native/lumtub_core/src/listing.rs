@@ -406,7 +406,14 @@ fn lockup(model: &Value) -> Option<Value> {
         .filter_map(|r| r.get("metadataParts")?.as_array())
         .flatten()
         // A channel's own playlists link "Playlist" or "View full podcast"
-        // to the list itself, which is no channel.
+        // to the list itself, which is no channel; or, since 2026-12, write
+        // "Playlist" linked to the channel, which is no channel's name.
+        .filter(|p| {
+            !matches!(
+                at(p, &["text", "content"]).and_then(Value::as_str),
+                Some("Playlist" | "Podcast")
+            )
+        })
         .find(|p| {
             at(p, &["text", "commandRuns"])
                 .and_then(Value::as_array)
@@ -448,11 +455,33 @@ fn lockup(model: &Value) -> Option<Value> {
                     "image",
                 ],
             );
+            // Its length is the picture's badge ("6 videos", "5 episodes").
+            let count = at(
+                model,
+                &[
+                    "contentImage",
+                    "collectionThumbnailViewModel",
+                    "primaryThumbnail",
+                    "thumbnailViewModel",
+                    "overlays",
+                ],
+            )
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|o| {
+                at(o, &["thumbnailOverlayBadgeViewModel", "thumbnailBadges"])?
+                    .as_array()?
+                    .first()?
+                    .pointer("/thumbnailBadgeViewModel/text")?
+                    .as_str()
+            })
+            .find_map(count);
             return Some(playlist(
                 id,
                 title,
                 channel,
-                None,
+                count,
                 thumbnails(image, "sources"),
             ));
         }
@@ -1743,5 +1772,16 @@ mod tests {
         let read = lockup(&model).unwrap();
         assert_eq!(read["id"], "PLRmlKJWQxo1o");
         assert!(read["channel"].is_null());
+        // Since 2026-12 the word links to the channel; the badge counts.
+        let model = json!({"contentId": "PLRmlKJWQxo1o", "contentType": "LOCKUP_CONTENT_TYPE_PLAYLIST",
+        "contentImage": {"collectionThumbnailViewModel": {"primaryThumbnail": {"thumbnailViewModel": {"overlays": [
+            {"thumbnailOverlayBadgeViewModel": {"thumbnailBadges": [{"thumbnailBadgeViewModel": {"text": "6 videos"}}]}}]}}}},
+        "metadata": {"lockupMetadataViewModel": {"title": {"content": "Retro Tech"},
+            "metadata": {"contentMetadataViewModel": {"metadataRows": [{"metadataParts": [
+                {"text": {"content": "Playlist", "commandRuns": [{"onTap": {"innertubeCommand": {"browseEndpoint": {"browseId": "UCBJycsmduvYEL83R_U4JriQ"}}}}]}}
+            ]}]}}}}});
+        let read = lockup(&model).unwrap();
+        assert!(read["channel"].is_null());
+        assert_eq!(read["playlist_count"], 6);
     }
 }

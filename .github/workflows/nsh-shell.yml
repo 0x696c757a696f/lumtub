@@ -454,6 +454,19 @@ jobs:
       - name: Java for Android
         run: nsh-shell/ci/android-java.sh "$ANDROID_HOME/platforms/${ANDROID_PLATFORM#platforms;}/android.jar"
 
+      # NSH's runtime and every crate below the app build for two ABIs in
+      # release: kept between runs, only what changed is built again.
+      - name: Cache the Android build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/target/aarch64-linux-android
+            nsh-shell/target/x86_64-linux-android
+          key: nsh-android-target-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            nsh-android-target-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/*.patch', 'nsh-shell/ext/lumtub-native/Cargo.lock') }}-
+            nsh-android-target-
+
       - name: Package
         working-directory: nsh-shell
         run: |

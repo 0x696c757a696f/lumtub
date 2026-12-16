@@ -175,3 +175,15 @@ test("bullet chat turns on and is set beside the picture, kept with the preferen
   await app.keyboard.press("shift+d");
   await app.waitFor("label:Turn on bullet chat");
 });
+
+test("theater mode in a wide window keeps what plays next beside the video, folded and unfolded", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Theater mode (T)");
+  await app.press("label:Theater mode (T)");
+  await app.waitFor("label:Collapse");
+  expect(app.shows("role:tab[Up next]")).toBe(true);
+  await app.press("label:Collapse");
+  expect(app.shows("label:Collapse")).toBe(false);
+  await app.press("label:Expand");
+  await app.waitFor("label:Collapse");
+});

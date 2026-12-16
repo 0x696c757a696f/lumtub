@@ -16,6 +16,12 @@ import { titleFor } from "../app/dearrow";
 export const SIDE_PANEL = 400;
 /** The narrowest page that keeps the side panel beside the video. */
 export const WIDE = 1080;
+/** In theater mode a window this wide keeps the chat, what plays next and
+ * the comments in a column beside the video (`_theaterChatWidth`). */
+export const THEATER_BESIDE = 900;
+export const THEATER_PANEL = 360;
+/** That column is open; folded, the player's own button opens it. */
+export const theaterPanelOpen = signal(true);
 /** Lines of the description shown before "Expand". */
 const FOLDED_LINES = 3;
 
@@ -207,6 +213,8 @@ export function WatchPanel(props: {
   chat?: (header: JSX.Element) => JSX.Element;
   /** The chat comes first: a live stream's. */
   chatFirst?: boolean;
+  /** At the end of the tab row. */
+  trailing?: JSX.Element;
 }) {
   type Tab = { id: "next" | "comments" | "chat"; label: string };
   const tab = signal<Tab["id"]>("next");
@@ -241,6 +249,8 @@ export function WatchPanel(props: {
             </BaseButton>
           )}
         </Each>
+        <View style={{ flex: 1 }} />
+        {props.trailing}
       </View>
     </View>
   );

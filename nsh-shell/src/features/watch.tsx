@@ -70,7 +70,7 @@ import { SubtitleListPanel } from "./subtitle-list";
 import { type PlayerFigures, PlayerStats } from "./player-stats";
 import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
-import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
+import { SIDE_PANEL, THEATER_BESIDE, THEATER_PANEL, theaterPanelOpen, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 import { withoutAi } from "../app/ai-filter";
 import { type AudioTrack, DanmakuPanel, MorePanel, type PanelState, SLEEP_AFTER, SLEEP_OFF } from "./player-panel";
 
@@ -175,7 +175,9 @@ export function WatchPage(props: {
   const thumbnail = () => ("video" in props.target ? props.target.video.thumbnail : "");
   const live = () => "video" in props.target && props.target.video.live;
   const wide = () => width() >= WIDE && playerLayout() === "normal";
-  const upNext = (header?: JSX.Element) => (
+  /** Theater mode's column beside the video, open. */
+  const theaterSide = () => playerLayout() === "theater" && width() >= THEATER_BESIDE && theaterPanelOpen();
+  const upNext = (header?: JSX.Element, trailing?: JSX.Element) => (
     <WatchPanel
       id={id()}
       related={withoutAi(details()?.related ?? [])}
@@ -185,12 +187,13 @@ export function WatchPage(props: {
       onRetry={() => details.refetch()}
       header={header}
       chat={details()?.chat ? (top) => <ChatPanel feed={chat} live={live()} header={top} onSeek={(s) => chat.seek.set(s)} /> : undefined}
-      chatFirst={live()}
+      chatFirst={live() || theaterSide()}
+      trailing={trailing}
     />
   );
   const below = () => {
     const info = <VideoDetails title={title()} channel={channel()} details={details()} video={"video" in props.target ? props.target.video : undefined} />;
-    return wide() ? <View style={{ flex: 1 }}>{info}</View> : upNext(info);
+    return wide() || theaterSide() ? <View style={{ flex: 1 }}>{info}</View> : upNext(info);
   };
 
   return (
@@ -252,9 +255,12 @@ export function WatchPage(props: {
           </If>
         </If>
       </View>
-      <If when={!props.mini && wide() && (showRelated() || showComments())}>
-        <View class="border-l border-border" style={{ width: SIDE_PANEL }}>
-          {upNext()}
+      <If when={!props.mini && (wide() || theaterSide()) && (showRelated() || showComments() || details()?.chat)}>
+        <View class="border-l border-border" style={{ width: theaterSide() ? THEATER_PANEL : SIDE_PANEL }}>
+          {upNext(
+            undefined,
+            theaterSide() ? <Button label={tr("Collapse")} icon="caretRight" iconOnly variant="ghost" size="sm" onPress={() => theaterPanelOpen.set(false)} /> : undefined,
+          )}
           <Dark />
         </View>
       </If>
@@ -992,6 +998,9 @@ function Playing(props: {
               onPress={() => (panelOpen.set(!panelOpen()), listOpen.set(false), showBars())}
             />
             <If when={!filling()}>
+              <If when={playerLayout() === "theater" && !theaterPanelOpen() && box().width >= THEATER_BESIDE}>
+                <Button label={tr("Expand")} icon="sidebar" iconOnly variant="video" width={35} iconSize={20} onPress={() => (theaterPanelOpen.set(true), showBars())} />
+              </If>
               <Button
                 label={lightsOff() ? tr("Lights on (B)") : tr("Lights off (B)")}
                 icon="lightbulb"

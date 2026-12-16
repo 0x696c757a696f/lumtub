@@ -183,6 +183,7 @@ mod wander_pages;
 mod warm;
 mod watch_time;
 mod web_session;
+mod windows_video;
 mod youtube;
 mod ytdlp;
 mod zip;

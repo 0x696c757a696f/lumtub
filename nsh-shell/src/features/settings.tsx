@@ -38,6 +38,7 @@ import {
   type NetworkCheck,
   Playback,
   type RelayList,
+  type WindowsVideo,
   Relays,
   Reminder,
   Shortcuts,
@@ -342,7 +343,9 @@ import {AccountSettings} from './account-settings';
 import {PlaybackTestRow} from './playback-test';
 import {ScrobbleSettings} from './scrobble-settings';
 import {LaterPage} from './later';
-import {navigate} from '../app/nav';
+import {decoding, inspect} from '../app/decoding';
+import {navigate, playing} from '../app/nav';
+import type {PlayerFigures} from './player-stats';
 import {PHONE_BELOW, touchFirst} from '../app/form';
 import {say} from '../app/say';
 import {forgetChannels} from '../app/channel-playback';
@@ -1012,23 +1015,79 @@ function AdvancedOptions() {
   );
 }
 
-/** What the GPU decodes in hardware, codec by codec (`_DecoderStatus`). */
+/** What the GPU decodes in hardware, codec by codec, what plays now and
+ * how its range is shown, and on Windows the graphics adapters and the
+ * Store's extensions (`_DecoderStatus`). */
 function DecodingStatus() {
   const open = signal(false);
   const status = formatStatus;
+  const windows = platform.os === 'windows';
+  const store = signal<WindowsVideo | null>(null);
   const label = (height: number) =>
     status().adapter === null
       ? tr('Not verified yet')
       : height > 0
         ? status().decoder
         : tr('Software decoding verified');
+  const now = decoding;
+  const codec = () =>
+    now() === null
+      ? tr('No video played yet')
+      : (now()!.codec?.toLowerCase() ?? tr('Not verified yet'));
+  const method = () => {
+    const hwdec = now()?.hwdec?.trim() ?? '';
+    if (now() === null) return tr('Not verified yet');
+    return hwdec === '' || hwdec === 'no' || hwdec === 'none'
+      ? tr('Software decoding verified')
+      : hwdec;
+  };
+  const caption = (text: string, tone = 'text-foreground') => (
+    <Text class={tone} style={{fontSize: type.caption}}>
+      {text}
+    </Text>
+  );
+  const pair = (left: string, right: JSX.Element) => (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: space.md,
+      }}
+    >
+      {caption(left)}
+      {right}
+    </View>
+  );
+  const extension = (title: string, state: string, address: string) =>
+    pair(
+      title,
+      state === 'missing' ? (
+        <Button
+          label={tr('View in Store')}
+          variant="ghost"
+          size="sm"
+          onPress={() => void openUrl(address)}
+        />
+      ) : state === 'present' ? (
+        caption(tr('Installed'), 'text-primary')
+      ) : (
+        caption(tr('Not verified yet'), 'text-muted-foreground')
+      ),
+    );
+  const toggle = () => {
+    formatStatus.set(Formats.status());
+    if (!open() && windows && store() === null)
+      void Formats.windowsVideo().then(found => store.set(found));
+    open.set(!open());
+  };
   return (
     <View>
       <SettingRow
         icon="gauge"
         title={tr('Decoding status')}
-        subtitle={status().adapter ?? tr('Not detected or unreadable')}
-        onPress={() => (formatStatus.set(Formats.status()), open.set(!open()))}
+        subtitle={tr('Current: {0} · {1}', codec(), method())}
+        onPress={toggle}
       >
         <Icon
           name={open() ? 'caretUp' : 'caretDown'}
@@ -1044,6 +1103,39 @@ function DecodingStatus() {
             gap: space.xs,
           }}
         >
+          <If when={windows}>
+            {pair(
+              'GPU',
+              caption(
+                store()?.gpus.length
+                  ? store()!.gpus.join('\n')
+                  : (status().adapter ?? tr('Not detected or unreadable')),
+                'text-muted-foreground',
+              ),
+            )}
+          </If>
+          {pair(
+            tr('Current decoding method'),
+            <Button
+              label={tr('Detect')}
+              variant="secondary"
+              size="sm"
+              disabled={!playing()}
+              onPress={() => void inspect()}
+            />,
+          )}
+          {caption(
+            tr('Video: {0}\nMethod: {1}', codec(), method()),
+            'text-muted-foreground',
+          )}
+          {caption(tr('Dynamic range'))}
+          {caption(
+            tr(
+              'Video: {0}\nScreen: {1}\nPath: {2}\nShown as: {3}',
+              ...rangeLabels(now()),
+            ),
+            'text-muted-foreground',
+          )}
           <Each
             of={
               [
@@ -1053,35 +1145,87 @@ function DecodingStatus() {
               ] as const
             }
           >
-            {row => (
-              <View
-                style={{flexDirection: 'row', justifyContent: 'space-between'}}
-              >
-                <Text class="text-foreground" style={{fontSize: type.caption}}>
-                  {tr('{0} hardware decoding', row()[0])}
-                </Text>
-                <Text
-                  class={
-                    status().adapter !== null && row()[1] > 0
-                      ? 'text-primary'
-                      : 'text-muted-foreground'
-                  }
-                  style={{fontSize: type.caption}}
-                >
-                  {label(row()[1])}
-                </Text>
-              </View>
-            )}
+            {row =>
+              pair(
+                tr('{0} hardware decoding', row()[0]),
+                caption(
+                  label(row()[1]),
+                  status().adapter !== null && row()[1] > 0
+                    ? 'text-primary'
+                    : 'text-muted-foreground',
+                ),
+              )
+            }
           </Each>
-          <Text class="text-muted-foreground" style={{fontSize: type.caption}}>
-            {tr(
-              'The status updates only after a video in that format has played.',
+          <If
+            when={windows}
+            else={caption(
+              tr(
+                'The status updates only after a video in that format has played.',
+              ),
+              'text-muted-foreground',
             )}
-          </Text>
+          >
+            {extension(
+              'VP9 Video Extensions',
+              store()?.vp9 ?? 'unknown',
+              'https://apps.microsoft.com/detail/9n4d0msmp0pt',
+            )}
+            {extension(
+              'AV1 Video Extension',
+              store()?.av1 ?? 'unknown',
+              'https://apps.microsoft.com/detail/9mvzqvxjbq9v',
+            )}
+            {caption(
+              tr(
+                "Status updates only after a matching codec actually plays. Store extensions are Windows Media Foundation components. Lumtub doesn't need them, and they can't give hardware decoding to unsupported graphics cards.",
+              ),
+              'text-muted-foreground',
+            )}
+          </If>
         </View>
       </If>
     </View>
   );
+}
+
+/** The decoding status's dynamic range lines (lib/dynamic_range.dart):
+ * the video, the screen, the way the picture takes and what is seen,
+ * from the player's figures [f]. HDR shows as HDR only where the renderer
+ * targets PQ or HLG. */
+function rangeLabels(
+  f: PlayerFigures | null,
+): [string, string, string, string] {
+  const transfer = f?.transfer ?? '';
+  if (!transfer) {
+    return [
+      tr('Not verified yet'),
+      tr('Not reported by the system'),
+      tr('Not verified yet'),
+      tr('Not confirmed'),
+    ];
+  }
+  const hdr = (gamma: string) => gamma === 'pq' || gamma === 'hlg';
+  const kind =
+    transfer === 'pq'
+      ? 'HDR10 (PQ)'
+      : transfer === 'hlg'
+        ? 'HLG'
+        : tr('Standard range');
+  const primaries = f?.primaries ?? '';
+  const video = primaries ? `${kind} · ${primaries.toUpperCase()}` : kind;
+  const screen = tr('Not reported by the system');
+  if (!hdr(transfer)) {
+    return [video, screen, tr('Standard range picture'), tr('Standard range')];
+  }
+  return hdr(f?.target ?? '')
+    ? [video, screen, tr('HDR10 layer under the window'), 'HDR']
+    : [
+        video,
+        screen,
+        tr('mpv maps HDR to standard range'),
+        tr('HDR mapped to standard range'),
+      ];
 }
 
 /** Piped servers / Invidious instances (lib/ui/pages/relay_servers_page.dart):

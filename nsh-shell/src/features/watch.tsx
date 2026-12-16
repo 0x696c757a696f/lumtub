@@ -106,6 +106,7 @@ import {ChatPanel} from './chat';
 import {castSession, leaveCast} from '../app/cast';
 import {askCast, CastBar} from './cast';
 import {difficultyRevision, resumeStudy} from '../app/learning-study';
+import {askDecodingWith, decoding} from '../app/decoding';
 import {flush, record, resumeAt, takeMoment} from '../app/progress';
 import {countWatching, flushWatchTime} from '../app/watch-time';
 import {learningState, sleepLearning} from '../app/learning';
@@ -893,6 +894,8 @@ function Playing(props: {
   /** The statistics, asked for each second while they show. */
   const figures = signal<PlayerFigures | null>(null);
   const statsOn = computed(() => panel().stats);
+  askDecodingWith(() => player?.command('stats', {}));
+  cleanup(() => askDecodingWith(undefined));
   effect(() => {
     if (!statsOn()) return;
     player?.command('stats', {});
@@ -1489,8 +1492,13 @@ function Playing(props: {
               }
             }
             state.set(e.state);
-            if (e.state === 'playing' && startedFor() !== props.playable.source)
+            if (
+              e.state === 'playing' &&
+              startedFor() !== props.playable.source
+            ) {
               startedFor.set(props.playable.source);
+              setTimeout(() => player?.command('stats', {}), 500);
+            }
             // Settings' "Lights off while playing".
             if (
               autoLightsOff() &&
@@ -1588,7 +1596,7 @@ function Playing(props: {
           }}
           onSecondText={e => secondText.set(e.text)}
           onLineSound={study.cut}
-          onStats={e => figures.set(e)}
+          onStats={e => (figures.set(e), decoding.set(e))}
           onLoop={e => {
             if (e.a !== null && e.b !== null) change({loopA: e.a, loopB: e.b});
             else if (untracked(panel).loopB !== null)

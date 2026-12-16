@@ -323,6 +323,15 @@ impl Formats {
         automatic(&hardware, 0).iter().map(codec_name).collect()
     }
 
+    /// What Windows says about video here: the graphics adapters and the
+    /// Store's VP9 and AV1 extensions; nothing on other systems.
+    pub async fn windows_video() -> crate::windows_video::WindowsVideo {
+        lumtub_core::http::runtime()
+            .spawn(crate::windows_video::video())
+            .await
+            .unwrap_or_default()
+    }
+
     /// What decides the formats now: the strategy followed (the battery's
     /// on battery), the codecs allowed in order, those turned off, whether
     /// the device has a battery and runs on it, the graphics adapter and

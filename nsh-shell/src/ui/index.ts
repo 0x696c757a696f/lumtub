@@ -27,3 +27,7 @@ export { Chips } from "./Chips";
 export { Dark } from "./Dark";
 export { Modal } from "./Modal";
 export { SideRail } from "./SideRail";
+export { CARD_INK, CARD_QUIET, GlassCard, StateChip, WORD_COLORS } from "./GlassCard";
+export { type Explanation, explanationOf, LineExplanation } from "./LineExplanation";
+export { RubyLine, type RubyLineProps } from "./RubyLine";
+export { WordCard, type WordCardProps } from "./WordCard";

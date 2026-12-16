@@ -54,6 +54,8 @@ import {
   useAdjustment,
   danmaku,
   speakSubtitles,
+  learningMode,
+  pauseEachLine,
   useDanmaku,
 } from "../app/preferences";
 import { type ChatFeed, followChat } from "../app/chat";
@@ -63,6 +65,8 @@ import { castSession, leaveCast } from "../app/cast";
 import { askCast, CastBar } from "./cast";
 import { flush, record, resumeAt } from "../app/progress";
 import { countWatching, flushWatchTime } from "../app/watch-time";
+import { learningState, sleepLearning } from "../app/learning";
+import { LearningLine } from "./learning-line";
 import { warmNow } from "../app/appearance";
 import { channelChoice, channelKey, rememberChannel } from "../app/channel-playback";
 import { lightsOff } from "../app/lights";
@@ -746,9 +750,16 @@ function Playing(props: {
   }
   // Settings' "Subtitles in picture in picture" and "… in the mini player".
   const subtitlesShown = () => (pip() ? pipSubtitles() : props.mini ? miniPlayerSubtitles() : true);
+  // 学习模式: with a dictionary, the app draws the first subtitle line
+  // itself (its words can be pressed) and mpv keeps only the second.
+  const learningLine = () => learningMode() && learningState().anyDictionary && !pip() && !props.mini;
   effect(() => {
     const on = subtitlesShown();
-    untracked(() => player?.command("subtitlesShown", { on }));
+    const main = on && !learningLine();
+    untracked(() => player?.command("subtitlesShown", { on, main }));
+  });
+  effect(() => {
+    if (!learningMode()) sleepLearning();
   });
   /** The picture's height: 16:9 of the page's width, at most most of the
    * window, unless it fills the window. */
@@ -775,7 +786,9 @@ function Playing(props: {
         <Player
           ref={(node) => {
             player = node;
-            if (!untracked(subtitlesShown)) node.command("subtitlesShown", { on: false });
+            const on = untracked(subtitlesShown);
+            const main = on && !untracked(learningLine);
+            if (!on || !main) node.command("subtitlesShown", { on, main });
           }}
           onAspect={(e) => aspect.set(e.aspect)}
           source={props.playable.source}
@@ -847,6 +860,8 @@ function Playing(props: {
           }}
           onTracks={(e) => change({ audioTracks: e.audio })}
           onSubText={(e) => {
+            // Settings' "Pause after each line": the line ended.
+            if (pauseEachLine() && !e.text && untracked(panel).subtitleText && playing()) toggle();
             change({ subtitleText: e.text });
             // Settings' "Read subtitles aloud".
             if (speakSubtitles() && e.text) announce(e.text);
@@ -872,6 +887,20 @@ function Playing(props: {
             accessible={false}
             style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
             onPress={() => (toggle(), showBars())}
+          />
+        </If>
+        <If when={learningLine()}>
+          <LearningLine
+            text={panel().subtitleText}
+            id={props.id}
+            title={props.title}
+            width={box().width}
+            height={pictureHeight()}
+            bars={shown()}
+            playing={playing()}
+            position={position()}
+            volume={volume()}
+            onToggle={toggle}
           />
         </If>
         <If when={state() === "loading" || state() === "buffering"}>

@@ -254,6 +254,7 @@ import {
 } from "../app/looks";
 import { APP_ICONS, appIcon, appIconImage, useAppIcon } from "../app/app-icon";
 import { glassBlur, glassClarity, glassOn, glassState, glassWhole, useGlass } from "../app/glass";
+import { learningEntries } from "./learning-settings";
 import { translationEntries } from "./translation-settings";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
@@ -2316,6 +2317,8 @@ function entries(id: string): Entry[] {
         },
         ...translationEntries(),
       ];
+    case "learning":
+      return learningEntries();
     case "network":
       return [
         {

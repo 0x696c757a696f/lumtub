@@ -19,7 +19,8 @@
 //! `screenshot` (`{path}`, a .png Screenshots.path named), `subSeek`
 //! (`{skip}`: -1 the line before, 1 the next, 0 the line shown again),
 //! `lineLoop` (loops the line shown, or ends a loop), `stats` (the
-//! statistics once, as a `stats` event), `subtitlesShown` (`{on}`).
+//! statistics once, as a `stats` event), `subtitlesShown` (`{on, main?}`: `main` false hides only the
+//! first subtitle, as the app draws that line itself).
 //! Events: `state` (`{state, message?}`) and `progress` (`{position,
 //! duration, buffered, time, length}`, `time` and `length` as clocks,
 //! "1:02", at most four times a second), `tracks` (`{audio: [{id, title,
@@ -561,9 +562,10 @@ impl Running {
                 // Picture in picture and the mini player may hide them; the
                 // tracks chosen stay as they are.
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(true);
-                let value = if on { "yes" } else { "no" };
-                self.mpv.set_property("sub-visibility", value);
-                self.mpv.set_property("secondary-sub-visibility", value);
+                let main = args.get("main").and_then(JsonValue::as_bool).unwrap_or(on);
+                let shown = |on: bool| if on { "yes" } else { "no" };
+                self.mpv.set_property("sub-visibility", shown(main));
+                self.mpv.set_property("secondary-sub-visibility", shown(on));
             }
             "mute" => {
                 let on = args.get("on").and_then(JsonValue::as_bool).unwrap_or(false);

@@ -37,6 +37,13 @@ mod gpu;
 mod home;
 mod ip_family;
 mod languages;
+mod learning;
+mod learning_card;
+mod learning_entries;
+mod learning_japanese;
+mod learning_license;
+mod learning_store;
+mod learning_text;
 mod local_files;
 #[cfg(target_os = "linux")]
 mod mpris;
@@ -122,6 +129,8 @@ pub use crate::glass::{Glass, GlassState};
 pub use crate::google_api::RemotePlaylist;
 pub use crate::gpu::GraphicsCard;
 pub use crate::languages::{LanguageName, Languages};
+pub use crate::learning::{Learning, LearningState, LevelChoice, PackRow};
+pub use crate::learning_card::{CardEntry, WordCard, WordCards, WordView};
 pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
 pub use crate::playback::Playback;
@@ -187,6 +196,8 @@ fn native(registry: &mut Registry) {
         .module::<Speech>()
         .module::<Summary>()
         .module::<Shortcuts>()
+        .module::<Learning>()
+        .module::<WordCards>()
         .module::<Bench>();
 }
 

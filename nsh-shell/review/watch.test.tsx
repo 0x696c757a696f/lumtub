@@ -204,3 +204,10 @@ test("theater mode in a wide window keeps what plays next beside the video, fold
   await app.press("label:Expand");
   await app.waitFor("label:Collapse");
 });
+
+test("a subtitle line is left to the player until a learning dictionary is ready to look its words up", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Play (Space)");
+  await app.nativeEvent("label:Test video >> nth=0", "subText", { text: "你好世界" });
+  expect(app.shows("text:你好世界")).toBe(false);
+});

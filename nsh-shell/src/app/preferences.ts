@@ -547,6 +547,10 @@ export const skipSameLanguage = signal(true);
 export const chineseAsOne = signal(true);
 /** A running screen reader says each new subtitle line. */
 export const speakSubtitles = signal(false);
+/** 学习模式: subtitle words can be tapped for their meanings. */
+export const learningMode = signal(true);
+/** 每句说完暂停: playback pauses as each subtitle line ends. */
+export const pauseEachLine = signal(false);
 /** The described sound track plays where a video has one. */
 export const audioDescription = signal(false);
 
@@ -688,6 +692,8 @@ interface Kept {
   castFormats?: unknown;
   danmaku?: unknown;
   speakSubtitles?: boolean;
+  learningMode?: boolean;
+  pauseEachLine?: boolean;
   audioDescription?: boolean;
   translateLanguage?: string;
   translateLanguageV2?: string;
@@ -822,6 +828,8 @@ function keptNow(): Kept {
     castFormats: castFormats(),
     danmaku: { ...danmaku(), version: 4 },
     speakSubtitles: speakSubtitles(),
+    learningMode: learningMode(),
+    pauseEachLine: pauseEachLine(),
     audioDescription: audioDescription(),
     translateLanguageV2: translateLanguage(),
     translation: translationConfig(),
@@ -987,6 +995,8 @@ function applyKept(kept: Kept): void {
   if (typeof kept.autoCheckUpdates === "boolean") autoCheckUpdates.set(kept.autoCheckUpdates);
   danmaku.set(danmakuOf(kept.danmaku));
   if (typeof kept.speakSubtitles === "boolean") speakSubtitles.set(kept.speakSubtitles);
+  if (typeof kept.learningMode === "boolean") learningMode.set(kept.learningMode);
+  if (typeof kept.pauseEachLine === "boolean") pauseEachLine.set(kept.pauseEachLine);
   if (typeof kept.audioDescription === "boolean") audioDescription.set(kept.audioDescription);
   const codes = Translate.languages().map((l) => l.code);
   // Simplified Chinese was the default before the interface language was
@@ -1042,7 +1052,7 @@ const PLAYER_KEYS: (keyof Kept)[] = [
   "strategy", "batteryStrategy", "disabledCodecs", "audioQuality", "dubbedAudio", "audioDevice", "videoSync", "upscaling", "hdr", "defaultQuality",
   "playOrder", "defaultSpeed", "speeds", "defaultVolume", "volumeMax", "subtitlesOn", "subtitleLanguage", "secondarySubtitleLanguageV2", "subtitleFont",
   "subtitleScale", "subtitleColor", "subtitleOpacity", "subtitlePosition", "subtitleBorder", "subtitleBackground", "subtitleBold", "secondaryScale",
-  "pipSubtitles", "miniPlayerSubtitles", "sponsorBlock", "returnDislike", "deArrowTitles", "deArrowThumbnails", "sponsorCategories", "sponsorNotice",
+  "pipSubtitles", "miniPlayerSubtitles", "learningMode", "pauseEachLine", "sponsorBlock", "returnDislike", "deArrowTitles", "deArrowThumbnails", "sponsorCategories", "sponsorNotice",
   "sponsorCut", "mpvConf", "proxyMode", "proxyAddress", "dnsServer", "certificateRoots", "caRestrict", "caRestrictCustom", "postQuantum", "skipSilence",
   "volumeBalance", "directRendering", "autosync", "audioFilter", "picture", "audioDelayMs", "hwdec", "scale", "deband", "interpolation", "cacheSeconds",
   "cacheMemoryMb", "ipVersion", "cacheMode", "playbackSourceV2", "pipedServer", "invidiousServer", "relayFallback", "signInWhenBlocked",

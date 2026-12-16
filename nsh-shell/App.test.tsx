@@ -1029,6 +1029,31 @@ test("reading subtitles aloud and audio description are kept", async () => {
   expect([kept.speakSubtitles, kept.audioDescription]).toEqual([true, true]);
 });
 
+test("the learning settings are kept, the pack offers its trial and a wrong license code is refused", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Learning]");
+  await app.press("role:switch[Pause after each line]");
+  await app.press("role:switch[Show pinyin and kana above subtitles]");
+  await app.press("role:switch[Show pinyin and kana above subtitles]");
+  expect(JSON.parse(app.storage().preferences ?? "{}").pauseEachLine).toBe(true);
+  await app.press("role:switch[Pause after each line]");
+  await app.press("label:Learning pack");
+  await app.waitFor("text:Download the languages you watch; then everything works offline");
+  await app.press("label:Have a license code? Enter it");
+  await app.type("label:Enter license code >> label:License", "LT1.not-a-code");
+  await app.press("label:OK");
+  await app.waitFor("text:This license code is not valid. Copy the whole code and try again.");
+  await app.press("label:Cancel");
+  await app.waitUntil(() => !app.texts().includes("Enter license code"));
+  await app.press("label:Close");
+  await app.waitUntil(() => !app.texts().includes("Dictionaries"));
+  await app.press("role:switch[Learning mode]");
+  expect(app.texts()).not.toContain("Pause while the mouse is on a subtitle line");
+  await app.press("role:switch[Learning mode]");
+  expect(JSON.parse(app.storage().preferences ?? "{}").learningMode).toBe(true);
+});
+
 test("the translation service, its key and how translations show are chosen and kept", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");

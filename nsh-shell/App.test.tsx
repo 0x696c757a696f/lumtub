@@ -996,3 +996,13 @@ test("a settings backup is merged in: followed channels added, settings taken", 
   await app.waitUntil(() => (JSON.parse(app.storage().follows ?? "[]") as unknown[]).length === 2);
   expect(JSON.parse(app.storage().preferences ?? "{}").sponsorBlock).toBe(true);
 });
+
+test("reading subtitles aloud and audio description are kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subtitles & translation]");
+  await app.press("role:switch[Read subtitles aloud]");
+  await app.press("role:switch[Audio description]");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.speakSubtitles, kept.audioDescription]).toEqual([true, true]);
+});

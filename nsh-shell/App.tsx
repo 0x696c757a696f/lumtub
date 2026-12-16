@@ -12,7 +12,7 @@ import { useTray } from "./src/app/tray";
 import { startAppIcon } from "./src/app/app-icon";
 import { usePageMotion } from "./src/app/page-motion";
 import { remember, startHistory } from "./src/app/history";
-import { aiFilter, dubLanguage, miniPlayer, startPreferences } from "./src/app/preferences";
+import { aiFilter, audioDescription, dubLanguage, miniPlayer, startPreferences } from "./src/app/preferences";
 import { lightsOff } from "./src/app/lights";
 import { language, startLanguage, tr } from "./src/app/l10n";
 import { back, navigate, page, playerLayout, playing, type Page } from "./src/app/nav";
@@ -59,6 +59,7 @@ function App() {
   void startLanguage().then(startAppearance);
   void startPreferences();
   effect(() => void Formats.setDub(dubLanguage(language())));
+  effect(() => Formats.setDescribed(audioDescription()));
   void startHistory();
   void startFollows();
   void startPlaylists();

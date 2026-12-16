@@ -49,8 +49,10 @@ import {
   CODECS,
   DECODERS,
   formatStatus,
+  audioDescription,
   DUBBED_AUDIO,
   dubbedAudio,
+  speakSubtitles,
   restorePlayerDefaults,
   CACHE_MODES,
   cacheMode,
@@ -2271,6 +2273,32 @@ function entries(id: string): Entry[] {
         {
           title: tr("Subtitles in the mini player"),
           row: () => <SwitchRow icon="closedCaptioning" title={tr("Subtitles in the mini player")} checked={miniPlayerSubtitles()} onChange={(on) => useSmallSubtitles({ mini: on })} />,
+        },
+        {
+          title: tr("Read subtitles aloud"),
+          words: tr("screen reader accessibility blind"),
+          row: () => (
+            <SwitchRow
+              icon="speakerHigh"
+              title={tr("Read subtitles aloud")}
+              subtitle={tr("A running screen reader says each new subtitle line; subtitles drawn on the video are pictures it cannot read")}
+              checked={speakSubtitles()}
+              onChange={(on) => useSwitch(speakSubtitles, on)}
+            />
+          ),
+        },
+        {
+          title: tr("Audio description"),
+          words: tr("screen reader accessibility blind"),
+          row: () => (
+            <SwitchRow
+              icon="ear"
+              title={tr("Audio description")}
+              subtitle={tr("Play the described sound track when a video has one, which tells what happens on screen")}
+              checked={audioDescription()}
+              onChange={(on) => useSwitch(audioDescription, on)}
+            />
+          ),
         },
       ];
     case "network":

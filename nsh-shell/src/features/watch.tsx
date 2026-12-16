@@ -1,4 +1,4 @@
-import { cleanup, Clipboard, computed, effect, type JSX, type MouseEvent, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View, type WheelEvent } from "nsh";
+import { announce, cleanup, Clipboard, computed, effect, type JSX, type MouseEvent, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View, type WheelEvent } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
 import { Extras, Languages, Screenshots, Subtitles, YouTube, type Chapter, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
@@ -53,6 +53,7 @@ import {
   showHeatmap,
   useAdjustment,
   danmaku,
+  speakSubtitles,
   useDanmaku,
 } from "../app/preferences";
 import { type ChatFeed, followChat } from "../app/chat";
@@ -828,7 +829,11 @@ function Playing(props: {
             skippedTimer = setTimeout(() => skipped.set(""), SKIPPED_SHOWN);
           }}
           onTracks={(e) => change({ audioTracks: e.audio })}
-          onSubText={(e) => change({ subtitleText: e.text })}
+          onSubText={(e) => {
+            change({ subtitleText: e.text });
+            // Settings' "Read subtitles aloud".
+            if (speakSubtitles() && e.text) announce(e.text);
+          }}
           onStats={(e) => figures.set(e)}
           onLoop={(e) => {
             if (e.a !== null && e.b !== null) change({ loopA: e.a, loopB: e.b });

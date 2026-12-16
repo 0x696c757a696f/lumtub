@@ -501,6 +501,10 @@ export const CHAT_VIEWS = [
   { id: "all", name: "All messages" },
 ] as const;
 export const chatView = signal<string>("top");
+/** A running screen reader says each new subtitle line. */
+export const speakSubtitles = signal(false);
+/** The described sound track plays where a video has one. */
+export const audioDescription = signal(false);
 
 /** 弹幕: the chat flying across the picture (`DanmakuSettings`). */
 export interface DanmakuLook {
@@ -636,6 +640,8 @@ interface Kept {
   autoCheckUpdates?: boolean;
   chatView?: string;
   danmaku?: unknown;
+  speakSubtitles?: boolean;
+  audioDescription?: boolean;
 }
 
 function save(): void {
@@ -752,6 +758,8 @@ function keptNow(): Kept {
     autoCheckUpdates: autoCheckUpdates(),
     chatView: chatView(),
     danmaku: { ...danmaku(), version: 4 },
+    speakSubtitles: speakSubtitles(),
+    audioDescription: audioDescription(),
   };
 }
 
@@ -895,6 +903,8 @@ function applyKept(kept: Kept): void {
   if (typeof kept.returnDislike === "boolean") showDislikes.set(kept.returnDislike);
   if (typeof kept.autoCheckUpdates === "boolean") autoCheckUpdates.set(kept.autoCheckUpdates);
   danmaku.set(danmakuOf(kept.danmaku));
+  if (typeof kept.speakSubtitles === "boolean") speakSubtitles.set(kept.speakSubtitles);
+  if (typeof kept.audioDescription === "boolean") audioDescription.set(kept.audioDescription);
   Network.setSecurity(dnsServer(), certificateRoots(), postQuantum());
   if (typeof kept.caRestrictCustom === "string" && kept.caRestrictCustom.length <= 2000) caRestrictCustom.set(kept.caRestrictCustom);
   if (Network.restrictLevels().includes(kept.caRestrict ?? "")) caRestrict.set(kept.caRestrict!);

@@ -8,6 +8,7 @@ use lumtub_core::format_policy::{Codec, Settings, Strategy};
 use lumtub_core::hw_decode::Decoders;
 use nsh_core::prelude::*;
 use serde_json::json;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{OnceLock, RwLock};
 
 /// The strategies offered (`PlaybackStrategy`), the first the default.
@@ -168,6 +169,45 @@ fn dub() -> &'static RwLock<String> {
     DUB.get_or_init(|| RwLock::new(String::new()))
 }
 
+/// Settings' 音频描述: the described sound track where a video has one.
+static DESCRIBED: AtomicBool = AtomicBool::new(false);
+
+/// Whether the system asks for audio description (Windows' Narrator
+/// setting `SPI_GETAUDIODESCRIPTION`), read once.
+fn system_describes() -> bool {
+    static ASKED: OnceLock<bool> = OnceLock::new();
+    *ASKED.get_or_init(|| {
+        #[cfg(windows)]
+        {
+            #[repr(C)]
+            struct AudioDescription {
+                size: u32,
+                enabled: i32,
+                locale: u32,
+            }
+            const SPI_GETAUDIODESCRIPTION: u32 = 0x0074;
+            let mut asked = AudioDescription {
+                size: std::mem::size_of::<AudioDescription>() as u32,
+                enabled: 0,
+                locale: 0,
+            };
+            // SAFETY: the buffer is an AUDIODESCRIPTION of the size given,
+            // which the call only writes into.
+            let ok = unsafe {
+                windows_sys::Win32::UI::WindowsAndMessaging::SystemParametersInfoW(
+                    SPI_GETAUDIODESCRIPTION,
+                    asked.size,
+                    std::ptr::from_mut(&mut asked).cast(),
+                    0,
+                )
+            };
+            ok != 0 && asked.enabled != 0
+        }
+        #[cfg(not(windows))]
+        false
+    })
+}
+
 /// Whether 画质增强 may run: not with Low resource use first, nor on
 /// battery with Smart auto.
 pub(crate) fn upscaling_allowed() -> bool {
@@ -206,7 +246,13 @@ pub(crate) fn apply(settings: &mut Settings, chosen: u32) {
     };
     settings.audio = read.audio;
     settings.hdr = read.hdr;
-    settings.audio_language = dub().read().expect("lock poisoned by a panic").clone();
+    // Described sound, when wanted, before any dub: yt-dlp falls back to
+    // the usual order for a video without it.
+    settings.audio_language = if DESCRIBED.load(Ordering::Relaxed) || system_describes() {
+        "desc".to_owned()
+    } else {
+        dub().read().expect("lock poisoned by a panic").clone()
+    };
 }
 
 /// What decides the formats now ([Formats::status]).
@@ -264,6 +310,11 @@ impl Formats {
         }
         *dub().write().expect("lock poisoned by a panic") = language;
         true
+    }
+
+    /// Plays the described sound track where a video has one, with [on].
+    pub fn set_described(on: bool) {
+        DESCRIBED.store(on, Ordering::Relaxed);
     }
 
     /// The codecs Lumtub turns off on its own now (`automaticCodecs`).

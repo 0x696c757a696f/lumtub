@@ -124,6 +124,9 @@ export function WordCard(props: WordCardProps) {
         <If when={c().source}>
           <Text style={{ color: CARD_QUIET, fontSize: type.caption - 1 }}>{c().source}</Text>
         </If>
+        <If when={c().heard >= 2}>
+          <Text style={{ color: CARD_QUIET, fontSize: type.caption }}>{tr("Heard in {0} videos", c().heard)}</Text>
+        </If>
         <If when={props.note}>
           <Text style={{ color: WORD_COLORS.hard, fontSize: type.caption }}>{props.note}</Text>
         </If>

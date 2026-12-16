@@ -40,10 +40,10 @@ const ENGLISH_LEVELS: [string, string][] = [
 
 const FIELD = "bg-card border border-input rounded-(--radius) text-foreground placeholder:text-muted-foreground focus:border-ring";
 
-const packName = (code: string) => tr(PACK_NAMES[code]?.[0] ?? code);
+export const packName = (code: string) => tr(PACK_NAMES[code]?.[0] ?? code);
 
 /** A level of English as the learner reads it (`englishLearnerLevel`). */
-const englishName = (index: number) => (language().startsWith("zh") ? tr("{0} (about {1})", ENGLISH_LEVELS[index][1], tr(ENGLISH_LEVELS[index][0])) : ENGLISH_LEVELS[index][1]);
+export const englishName = (index: number) => (language().startsWith("zh") ? tr("{0} (about {1})", ENGLISH_LEVELS[index][1], tr(ENGLISH_LEVELS[index][0])) : ENGLISH_LEVELS[index][1]);
 
 /** What the settings show for the pack in one line (`learningSummary`). */
 function summary(): string {
@@ -61,7 +61,7 @@ function trialLine(): string {
 }
 
 /** Why the pack is stopped on this device (`LearningHome`). */
-function stopped(reason: string): string {
+export function stopped(reason: string): string {
   switch (reason) {
     case "revoked":
       return tr("This code has been revoked because it was shared publicly. If you bought it, write to the author with your order number.");

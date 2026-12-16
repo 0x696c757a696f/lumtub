@@ -3,6 +3,7 @@ import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
+import { DifficultyBadge } from "./DifficultyBadge";
 import { Surface } from "./Surface";
 import { moving, space } from "./tokens";
 import { WithVideoMenu } from "./VideoMenu";
@@ -109,6 +110,9 @@ export function VideoCard(props: {
               <Text style={{ color: "#ffffff", fontSize: 12 }}>{audience(props.video)}</Text>
             </If>
           </View>
+        </If>
+        <If when={!playlist()}>
+          <DifficultyBadge id={props.video.id} />
         </If>
         <If when={badge()}>
           <View

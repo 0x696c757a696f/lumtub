@@ -4,6 +4,7 @@ import { navigate, page, sectionOf, type Section } from "../app/nav";
 import { Chips, Icon, type IconName, moving, space, Surface } from "../ui";
 import { tr } from "../app/l10n";
 import { railIconsOnly } from "../app/looks";
+import { learningMode } from "../app/preferences";
 
 interface RailEntry {
   section: Section;
@@ -19,7 +20,12 @@ export const RAIL_ENTRIES: RailEntry[] = [
   { section: "history", icon: "clockCounterClockwise", label: "History" },
   { section: "playlists", icon: "filmReel", label: "Playlist" },
   { section: "downloads", icon: "arrowCircleDown", label: "Downloads" },
+  { section: "learning", icon: "graduationCap", label: "Learning" },
 ];
+
+/** The entries shown: Learning only while learning mode is on
+ * (`learningOn`). */
+const shown = (entries: RailEntry[]) => entries.filter((e) => e.section !== "learning" || learningMode());
 
 /** The pages under the bottom bar's Library tab (`_library`). */
 const LIBRARY: Section[] = ["history", "playlists", "downloads"];
@@ -79,7 +85,7 @@ export function Rail() {
   return (
     <Surface part="sideBar" style={{ flex: 1 }}>
       <View role="tablist" style={{ width: railIconsOnly() ? NARROW_RAIL_WIDTH : RAIL_WIDTH, paddingTop: space.md, gap: space.sm, alignItems: "center" }}>
-        <Each of={RAIL_ENTRIES}>{(entry) => <Entry entry={entry()} bottom={false} />}</Each>
+        <Each of={shown(RAIL_ENTRIES)}>{(entry) => <Entry entry={entry()} bottom={false} />}</Each>
       </View>
     </Surface>
   );
@@ -90,7 +96,7 @@ export function BottomBar() {
   return (
     <Surface part="sideBar">
       <View role="tablist" style={{ height: 64, flexDirection: "row", alignItems: "center", paddingHorizontal: space.sm }}>
-        <Each of={BOTTOM_ENTRIES}>{(entry) => <Entry entry={entry()} bottom={true} />}</Each>
+        <Each of={shown(BOTTOM_ENTRIES)}>{(entry) => <Entry entry={entry()} bottom={true} />}</Each>
       </View>
     </Surface>
   );

@@ -42,8 +42,12 @@ mod learning_card;
 mod learning_entries;
 mod learning_japanese;
 mod learning_license;
+mod learning_picks;
+mod learning_review;
 mod learning_store;
+mod learning_test;
 mod learning_text;
+mod learning_video;
 mod local_files;
 #[cfg(target_os = "linux")]
 mod mpris;
@@ -131,6 +135,12 @@ pub use crate::gpu::GraphicsCard;
 pub use crate::languages::{LanguageName, Languages};
 pub use crate::learning::{Learning, LearningState, LevelChoice, PackRow};
 pub use crate::learning_card::{CardEntry, WordCard, WordCards, WordView};
+pub use crate::learning_picks::LevelPicks;
+pub use crate::learning_review::{
+    BookCard, BookOverview, DeckRow, ReviewToday, Reviews, SourceRow,
+};
+pub use crate::learning_test::{LevelTest, TestView};
+pub use crate::learning_video::{LearningLog, LogEntry, StudyResume, VideoWords, VideoWordsView};
 pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
 pub use crate::playback::Playback;
@@ -197,6 +207,11 @@ fn native(registry: &mut Registry) {
         .module::<Summary>()
         .module::<Shortcuts>()
         .module::<Learning>()
+        .module::<Reviews>()
+        .module::<LevelPicks>()
+        .module::<LevelTest>()
+        .module::<VideoWords>()
+        .module::<LearningLog>()
         .module::<WordCards>()
         .module::<Bench>();
 }

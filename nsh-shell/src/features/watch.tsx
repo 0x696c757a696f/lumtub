@@ -1,7 +1,7 @@
 import { announce, cleanup, Clipboard, computed, effect, type JSX, type MouseEvent, nativeComponent, type NativeComponentRef, platform, resource, signal, Text, untracked, View, type WheelEvent } from "nsh";
 import { Select, Slider } from "nsh/base";
 import { currentWindow } from "nsh/desktop";
-import { Extras, Languages, Screenshots, Subtitles, YouTube, type Chapter, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
+import { Extras, Languages, Screenshots, SubtitleList, Subtitles, VideoWords, YouTube, type Chapter, type Playable, type Subtitle, type VideoSummary } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { back, navigate, playerLayout, playingAt, type WatchTarget } from "../app/nav";
 import { say } from "../app/say";
@@ -63,7 +63,8 @@ import { flyBullets } from "../app/danmaku";
 import { ChatPanel } from "./chat";
 import { castSession, leaveCast } from "../app/cast";
 import { askCast, CastBar } from "./cast";
-import { flush, record, resumeAt } from "../app/progress";
+import { difficultyRevision } from "../app/learning-study";
+import { flush, record, resumeAt, takeMoment } from "../app/progress";
 import { countWatching, flushWatchTime } from "../app/watch-time";
 import { learningState, sleepLearning } from "../app/learning";
 import { LearningLine } from "./learning-line";
@@ -121,6 +122,8 @@ const SHORTEST_LOOP = 0.5;
 const SKIPPED_SHOWN = 3000;
 /** How often where a video is gets remembered, in milliseconds. */
 const RECORD_EVERY = 5000;
+/** How long after its lines are read a video's difficulty is worked out, in ms. */
+const READ_AFTER = 4000;
 /** The controls' gradient, transparent to 75 % black. */
 const SHADE = "rgba(0, 0, 0, 0.75)";
 /** Where the mini player sits over the page: 320 wide, 16:9, in the
@@ -167,7 +170,7 @@ export function WatchPage(props: {
   // last position"); where it is is remembered every few seconds.
   effect(() => {
     const opened = id();
-    untracked(() => resume.set(resumePlayback() ? resumeAt(opened) : 0));
+    untracked(() => resume.set(takeMoment(opened) ?? (resumePlayback() ? resumeAt(opened) : 0)));
   });
   let recorded = 0;
   const playedTo = (position: number, duration: number) => {
@@ -760,6 +763,18 @@ function Playing(props: {
   });
   effect(() => {
     if (!learningMode()) sleepLearning();
+  });
+  // A moment after the lines are read, how much of the video the learner
+  // knows, for its card in every list (`_rememberDifficulty`).
+  effect(() => {
+    const [video, first] = [props.id, subtitle()];
+    if (!video || first < 0 || props.live || props.mini || !learningMode() || !learningState().unlocked) return;
+    const source = props.playable.source;
+    const timer = setTimeout(async () => {
+      const lines = await SubtitleList.lines(source, first, -1, "first", false).catch(() => []);
+      if (lines.length > 0 && VideoWords.read(video, lines.map((l) => l.text))) difficultyRevision.set(difficultyRevision() + 1);
+    }, READ_AFTER);
+    cleanup(() => clearTimeout(timer));
   });
   /** The picture's height: 16:9 of the page's width, at most most of the
    * window, unless it fills the window. */

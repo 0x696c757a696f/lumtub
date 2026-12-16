@@ -27,6 +27,10 @@ import { menuBarKeys, ResizeEdges, WindowBars } from "./src/shell/WindowBars";
 import { HistoryPage } from "./src/features/history";
 import { SettingsPage } from "./src/features/settings";
 import { SkinsPage } from "./src/features/skins";
+import { LearningHome } from "./src/features/learning-home";
+import { LevelTestPage } from "./src/features/level-test";
+import { ReviewPage } from "./src/features/review";
+import { VocabularyPage } from "./src/features/vocabulary";
 import { WatchStatsPage } from "./src/features/watch-stats";
 import { ChannelView, SubscriptionsPage } from "./src/features/channel";
 import { startFilters } from "./src/app/filters";
@@ -172,6 +176,14 @@ function App() {
     const current = page();
     return current.name === "settings" ? current.category : undefined;
   };
+  const review = () => {
+    const current = page();
+    return current.name === "review" ? { video: current.video } : undefined;
+  };
+  const levelTest = () => {
+    const current = page();
+    return current.name === "levelTest" ? { language: current.language } : undefined;
+  };
   const query = () => {
     const current = page();
     return current.name === "search" ? current.query : "";
@@ -239,6 +251,14 @@ function App() {
           <If when={is("downloads")}>
             <DownloadsPage />
           </If>
+          <If when={is("learning")}>
+            <LearningHome onOpen={open} />
+          </If>
+          <If when={is("vocabulary")}>
+            <VocabularyPage />
+          </If>
+          <If when={review()}>{(r) => <ReviewPage video={r().video} />}</If>
+          <If when={levelTest()}>{(t) => <LevelTestPage language={t().language} />}</If>
           <If when={playing()}>
             {(target) => (
               <WatchPage target={target()} mini={!is("watch")} onOpen={open} onExpand={() => expand(target())} onClose={() => playing.set(undefined)} />

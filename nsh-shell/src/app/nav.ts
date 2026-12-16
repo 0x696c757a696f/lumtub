@@ -14,7 +14,7 @@ export const playing = signal<WatchTarget | undefined>(undefined);
 export const playingAt = signal(0);
 
 /** The rail's pages, in the Flutter app's order. */
-export type Section = "home" | "explore" | "subscriptions" | "history" | "playlists" | "downloads";
+export type Section = "home" | "explore" | "subscriptions" | "history" | "playlists" | "downloads" | "learning";
 
 export type Page =
   | { name: Section }
@@ -26,7 +26,10 @@ export type Page =
   | { name: "youtubePlaylist"; playlist: VideoSummary }
   | { name: "skins" }
   | { name: "watchStats" }
-  | { name: "gallery" };
+  | { name: "gallery" }
+  | { name: "vocabulary" }
+  | { name: "review"; video?: string }
+  | { name: "levelTest"; language?: string };
 
 /** The longest way back kept. */
 const MAX_BACK = 50;
@@ -60,7 +63,12 @@ export function sectionOf(p: Page): Section | null {
     case "history":
     case "playlists":
     case "downloads":
+    case "learning":
       return p.name;
+    case "vocabulary":
+    case "review":
+    case "levelTest":
+      return "learning";
     default:
       return null;
   }

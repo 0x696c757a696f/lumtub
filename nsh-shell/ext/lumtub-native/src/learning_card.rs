@@ -21,7 +21,7 @@ use crate::learning_entries::{
 };
 use crate::learning_japanese::Entry as JapaneseEntry;
 use crate::learning_license::hex;
-use crate::learning_store::{Known, Word, write_atomic};
+use crate::learning_store::{Known, Word, now_ms, write_atomic};
 use crate::learning_text::{
     Token, looks_chinese, looks_cyrillic, looks_japanese, looks_korean, looks_latin,
 };
@@ -330,7 +330,7 @@ fn bases_of(s: &mut State, token: &Token) -> Vec<String> {
 
 /// The level of `token` on its language's scale: from the learner's own
 /// list first; none when no list has it.
-fn level_of_word(s: &State, token: &Token) -> Option<i64> {
+pub(crate) fn level_of_word(s: &State, token: &Token) -> Option<i64> {
     let language = token.language();
     if language == "en" {
         if !s.lexicon("en") {
@@ -361,7 +361,7 @@ fn is_hard(s: &State, token: &Token) -> bool {
     word > mine
 }
 
-fn known_key(token: &Token) -> String {
+pub(crate) fn known_key(token: &Token) -> String {
     Known::key_of(token.language(), token.key())
 }
 
@@ -369,7 +369,7 @@ fn knows_word(s: &State, language: &str, word: &str) -> bool {
     s.known.has(language, word) || s.schedule.knows(language, word)
 }
 
-fn knows(s: &mut State, token: &Token) -> bool {
+pub(crate) fn knows(s: &mut State, token: &Token) -> bool {
     if !token.is_word {
         return true;
     }
@@ -396,7 +396,7 @@ fn saved(s: &State, language: &str, word: &str) -> bool {
 }
 
 /// A word being learnt: saved in the vocabulary book and not known yet.
-fn is_learning(s: &mut State, token: &Token) -> bool {
+pub(crate) fn is_learning(s: &mut State, token: &Token) -> bool {
     if !token.is_word || knows(s, token) {
         return false;
     }
@@ -406,7 +406,7 @@ fn is_learning(s: &mut State, token: &Token) -> bool {
 
 /// Whether a word counts in what the learner has to learn: letters, and
 /// for languages that spell with spaces more than one.
-fn counts(token: &Token) -> bool {
+pub(crate) fn counts(token: &Token) -> bool {
     if !token.text.chars().any(char::is_alphabetic) {
         return false;
     }
@@ -420,7 +420,7 @@ fn counts(token: &Token) -> bool {
 
 /// The chance the learner knows each of `tokens` when reading, or hearing
 /// them, worked out by the core in one call.
-fn chances(s: &mut State, tokens: &[Token], listen: bool) -> Vec<f64> {
+pub(crate) fn chances(s: &mut State, tokens: &[Token], listen: bool) -> Vec<f64> {
     let words: Vec<&Token> = tokens.iter().filter(|t| t.is_word).collect();
     let mut facts = Vec::new();
     for t in &words {
@@ -475,7 +475,7 @@ fn chances(s: &mut State, tokens: &[Token], listen: bool) -> Vec<f64> {
 
 /// A capitalised word inside a sentence in a language that writes only
 /// names that way: Lisboa, Pierre. German capitalises every noun.
-fn looks_like_name(token: &Token) -> bool {
+pub(crate) fn looks_like_name(token: &Token) -> bool {
     let language = token.language();
     if matches!(language, "de" | "zh" | "ja" | "ko") {
         return false;
@@ -576,6 +576,8 @@ pub struct WordCard {
     pub head: String,
     pub draft_reading: String,
     pub draft_meaning: String,
+    /// How many videos the word was heard in.
+    pub heard: f64,
 }
 
 /// Subtitle words as taps and cards, saving them, reading them aloud and
@@ -694,7 +696,21 @@ impl WordCards {
             }
             .into();
             card.marked = s.known.has_key(&known_key(&token));
+            // A saved word opened again while watching was not remembered
+            // after all: it comes back in today's review.
+            let lower = token.key().to_lowercase();
+            for word in [token.text.as_str(), token.key(), lower.as_str()] {
+                if s.book.contains(&language, word) {
+                    if s.schedule
+                        .looked_up_again(&format!("{language}:{word}"), now_ms())
+                    {
+                        let _ = s.schedule.save();
+                    }
+                    break;
+                }
+            }
         }
+        card.heard = crate::learning_video::heard_in(&known_key(&token)) as f64;
         card.kept = saved(&s, &language, &card.head);
         card.can_add = s.unlocked() && (language == "zh" || !card.entries.is_empty());
         card
@@ -830,7 +846,7 @@ impl WordCards {
     }
 }
 
-fn save_learner(s: &State) {
+pub(crate) fn save_learner(s: &State) {
     let (file, text) = (s.learner.file.clone(), s.learner.save_text());
     std::thread::spawn(move || {
         if let Err(e) = write_atomic(&file, &text) {

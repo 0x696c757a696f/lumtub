@@ -2,9 +2,16 @@
 // desktop window. No network: search and playback need YouTube and are
 // checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
 import { expect, open, test } from "nsh/test";
+import { Learning, LevelTest, Reviews, WordCards } from "lumtub-native";
 
 const desktop = { platform: "windows", width: 1100, height: 720 } as const;
-const sections = ["Home", "Explore", "Subscriptions", "History", "Playlist", "Downloads"];
+/** No level kept for any language, so the Learning page asks for one. */
+function forgetLevels() {
+  Learning.start(false);
+  for (const language of LevelTest.languages()) Learning.setLevel(language, language === "en" ? -1 : 0);
+}
+
+const sections = ["Home", "Explore", "Subscriptions", "History", "Playlist", "Downloads", "Learning"];
 
 test("starts on the home page with the top bar and the rail", async () => {
   const app = await open("./App.tsx", desktop);
@@ -1032,7 +1039,7 @@ test("reading subtitles aloud and audio description are kept", async () => {
 test("the learning settings are kept, the pack offers its trial and a wrong license code is refused", async () => {
   const app = await open("./App.tsx", desktop);
   await app.press("label:Settings");
-  await app.press("role:tab[Learning]");
+  await app.press("role:tab[Learning] >> nth=1");
   await app.press("role:switch[Pause after each line]");
   await app.press("role:switch[Show pinyin and kana above subtitles]");
   await app.press("role:switch[Show pinyin and kana above subtitles]");
@@ -1052,6 +1059,104 @@ test("the learning settings are kept, the pack offers its trial and a wrong lice
   expect(app.texts()).not.toContain("Pause while the mouse is on a subtitle line");
   await app.press("role:switch[Learning mode]");
   expect(JSON.parse(app.storage().preferences ?? "{}").learningMode).toBe(true);
+});
+
+test("the Learning page leads with the level invitation, keeps skipping it and goes to the vocabulary book", async () => {
+  forgetLevels();
+  expect(WordCards.add("en", `overview${Date.now()}`, "", "a short account", "An overview of the day.", "", "", "", 0)).toBe(true);
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[Learning]");
+  expect(app.accessibility("role:tab[Learning]")?.selected).toBe(true);
+  await app.waitFor("text:What do you want to hear today?");
+  for (const text of ["Find videos that suit you", "Start the test · 2 min", "Skip for now", "My learning", "Suits me", "Graded listening", "Native videos", "Lessons"]) {
+    expect(app.texts()).toContain(text);
+  }
+  await app.press("label:Skip for now");
+  await app.waitUntil(() => !app.texts().includes("Find videos that suit you"));
+  expect(JSON.parse(app.storage()["learning.picks"] ?? "{}").asked.length).toBe(1);
+  await app.press("label:Learning language");
+  expect(app.texts()).toContain("Start the test");
+  await app.keyboard.press("escape");
+  await app.press("label:Vocabulary book");
+  await app.waitFor("text:Word states");
+  for (const text of ["Today's review", "Study activity", "Where your words come from", "All words"]) {
+    expect(app.texts()).toContain(text);
+  }
+  await app.press("label:Six months");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Past six months")));
+  await app.press("label:Back");
+  await app.waitFor("text:My learning");
+});
+
+test("the level test asks word after word, undoes one and keeps the level it finds", async () => {
+  forgetLevels();
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[Learning]");
+  await app.waitFor("text:Find videos that suit you");
+  await app.press("label:Start the test · 2 min");
+  // The test comes from the learning release, or from the copy kept offline.
+  await app.waitUntil(() => app.texts().includes("About 30 words, 1 to 2 minutes") || app.texts().includes("Try again"), { timeout: 60000 });
+  if (app.texts().includes("Try again")) {
+    expect(app.texts()).toContain("The test could not be downloaded. Check the connection and try again.");
+    return;
+  }
+  await app.press("label:Start the test");
+  await app.waitFor("label:Know it");
+  expect(app.texts()).toContain("Keys: ← or F don't know, → or J know it");
+  await app.press("label:Know it");
+  await app.press("label:Back one word (Backspace)");
+  let asked = 0;
+  while (app.shows("label:Know it") && asked < 200) {
+    await app.press(asked % 5 === 4 ? "label:Don't know" : "label:Know it");
+    asked += 1;
+  }
+  await app.waitFor("text:Your result");
+  expect(app.texts()).toContain("Words you know at each level");
+  await app.press("label:Test again");
+  await app.waitFor("label:Know it");
+  await app.keyboard.press("right");
+  await app.keyboard.press("left");
+  while (app.shows("label:Know it") && asked < 400) {
+    await app.press("label:Don't know");
+    asked += 1;
+  }
+  await app.waitFor("text:Your result");
+  const use = app.texts().find((t) => t.startsWith("Use ") && t.endsWith(" as my level"));
+  expect(use).toBeDefined();
+  await app.press(`label:${use}`);
+  await app.waitFor("label:Done");
+  expect(Learning.state().levels.length + (Learning.state().englishLevel >= 0 ? 1 : 0)).toBe(1);
+  forgetLevels();
+});
+
+test("the review page turns a saved word over, grades it and says when it is done", async () => {
+  const word = `cat${Date.now()}`;
+  Learning.start(false);
+  expect(WordCards.add("en", word, "", "a small pet", `The ${word} sleeps.`, "", "dQw4w9WgXcQ", "A video", 5000)).toBe(true);
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[Learning]");
+  await app.waitFor("text:Today’s review");
+  expect(app.texts()).toContain("To review");
+  await app.press("label:Start review");
+  await app.waitFor("label:Show the answer");
+  expect(app.texts()).toContain("Space shows the answer · 1 2 3 4 grade · R plays the line again · F focus mode");
+  const left = Reviews.today(0, null).queue.length;
+  expect(app.texts()).toContain(`${left} left`);
+  await app.keyboard.press("space");
+  await app.waitFor("text:Remembered");
+  expect(app.texts()).toContain("Forgot");
+  await app.press("label:Focus mode: no numbers (F)");
+  await app.waitFor("label:Leave focus mode (F)");
+  await app.press("label:Leave focus mode (F)");
+  let graded = 0;
+  while (!app.texts().includes("Done for today") && graded < 40) {
+    if (app.shows("label:Show the answer")) await app.keyboard.press("space");
+    await app.keyboard.press("4");
+    graded += 1;
+  }
+  await app.waitFor("text:Done for today");
+  expect(app.texts()).toContain("reviewed now");
+  expect(Reviews.today(0, null).queue.length).toBe(0);
 });
 
 test("the translation service, its key and how translations show are chosen and kept", async () => {

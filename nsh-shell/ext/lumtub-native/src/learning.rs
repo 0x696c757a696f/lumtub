@@ -26,7 +26,8 @@ use crate::wander::core;
 
 /// Where the dictionary packs are published: a release of the app's own
 /// repository that holds data only, never an app version.
-const RELEASE: &str = "https://github.com/0x696c757a696f/lumtub/releases/download/learning";
+pub(crate) const RELEASE: &str =
+    "https://github.com/0x696c757a696f/lumtub/releases/download/learning";
 
 /// Without the pack: the first [TRIAL_TOTAL] word cards free with
 /// everything on, then this many a day with the pack's features off.
@@ -874,7 +875,7 @@ static SUMS: Mutex<Option<(Instant, Arc<SignedSums>)>> = Mutex::new(None);
 
 /// The published SHA256SUMS, checked against its signature. Kept for a few
 /// minutes, as one dictionary's download asks for it several times.
-async fn signed_sums() -> Result<Arc<SignedSums>, String> {
+pub(crate) async fn signed_sums() -> Result<Arc<SignedSums>, String> {
     if let Some((at, sums)) = SUMS.lock().unwrap_or_else(PoisonError::into_inner).as_ref()
         && at.elapsed() < Duration::from_secs(300)
     {
@@ -906,7 +907,7 @@ async fn signed_sums() -> Result<Arc<SignedSums>, String> {
 
 /// Downloads `url` into `file`, checked against `sha256`; progress (0 to
 /// 1) goes to `pack` when given a pack's index through `progress`.
-async fn fetch_to(
+pub(crate) async fn fetch_to(
     url: &str,
     file: &std::path::Path,
     sha256: &str,
@@ -1241,6 +1242,10 @@ pub struct LearningState {
     /// Goes up whenever what subtitle lines show changes.
     pub revision: f64,
     pub words_saved: f64,
+    /// A word card was opened once.
+    pub looked_up: bool,
+    /// The first steps card was closed.
+    pub guide_closed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -1283,7 +1288,7 @@ impl Learning {
                 s.book = Book::open(data.join("vocabulary.json"));
                 s.known = Known::open(data.join("known.json"));
                 s.learner = Learner::open(data.join("learner.json"));
-                s.schedule = Schedule::open(&data.join("review.json"));
+                s.schedule = Schedule::open(&data.join("review.json"), &s.device.clone());
                 for at in 0..PACKS.len() {
                     if s.file_of(at).exists() {
                         s.packs[at].state = PackState::Downloaded;
@@ -1397,6 +1402,8 @@ impl Learning {
             any_dictionary: s.any_dictionary(),
             revision: s.revision,
             words_saved: s.book.word_count() as f64,
+            looked_up: s.looked_up,
+            guide_closed: s.guide_closed,
         }
     }
 
@@ -1414,6 +1421,16 @@ impl Learning {
         }
         s.changed();
         s.save();
+    }
+
+    /// Closes the first steps card for good.
+    pub fn close_guide() {
+        let mut s = state();
+        if !s.guide_closed {
+            s.guide_closed = true;
+            s.changed();
+            s.save();
+        }
     }
 
     /// Which meanings a word card shows where a dictionary has both:

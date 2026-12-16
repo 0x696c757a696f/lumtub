@@ -65,6 +65,21 @@ export function resumeAt(id: string): number {
   return entry[0] >= RESUME_FROM && entry[0] / entry[1] < FINISHED ? entry[0] : 0;
 }
 
+let moment: [string, number] | undefined;
+
+/** Opens video [id] at [seconds] the next time it starts playing, as a
+ * saved word's moment does. */
+export function playFrom(id: string, seconds: number): void {
+  moment = [id, seconds];
+}
+
+/** Where [id] was asked to open at by `playFrom`, once. */
+export function takeMoment(id: string): number | undefined {
+  const at = moment?.[0] === id ? moment[1] : undefined;
+  if (at !== undefined) moment = undefined;
+  return at;
+}
+
 /** Remembers that video [id] of [duration] seconds is at [position];
  * nothing in incognito or with Save playback position off. */
 export function record(id: string, position: number, duration: number): void {

@@ -4,8 +4,10 @@ import { formatAgo } from "../app/ago";
 import { language as interfaceLanguage, tr } from "../app/l10n";
 import { learningState, refreshLearning } from "../app/learning";
 import { intervalLabel, keep, kept, levelIn, levelName, refreshReview, reviewToday, studyLanguage, watchMoment } from "../app/learning-study";
+import { askLearning, showLocked } from "../app/learning-buy";
 import { navigate } from "../app/nav";
 import { Button, Choice, Chips, Icon, type IconName, inkOf, Meter, Panel, space, Spinner, Tap, type, VideoCard } from "../ui";
+import { PackCard } from "./learning-buy";
 import { packName, stopped } from "./learning-settings";
 
 /** Between the home's sections. */
@@ -237,12 +239,24 @@ function ToolsCard() {
         detail={learningState().wordsSaved === 0 ? tr("Tap a word in a video's subtitles to save it.") : tr("{0} words", learningState().wordsSaved)}
         onPress={() => navigate({ name: "vocabulary" })}
       />
+      <ToolRow icon="fileArrowUp" title={tr("Import known words")} detail={tr("Anki, a word list or an exam level")} onPress={() => (learningState().unlocked ? askLearning({ name: "known" }) : showLocked())} />
       <ToolRow
         icon="translate"
         title={tr("Offline dictionaries")}
         detail={ready().length === 0 ? tr("None downloaded yet.") : `${ready().slice(0, 3).map((p) => packName(p.language)).join(" · ")} · ${tr("Installed")}`}
         onPress={() => navigate({ name: "settings", category: "learning" })}
       />
+    </Panel>
+  );
+}
+
+/** Where the data comes from and what activation keeps (`_AboutCard`). */
+function AboutCard() {
+  return (
+    <Panel>
+      <ToolRow icon="sealCheck" title={tr("Orders and refunds")} detail={tr("Getting your code again, devices, refunds, and whom to write to")} onPress={() => askLearning({ name: "orders" })} />
+      <ToolRow icon="info" title={tr("Data sources and licenses")} detail={tr("The dictionaries are open data: who made them and under which license")} onPress={() => askLearning({ name: "sources" })} />
+      <ToolRow icon="shieldWarning" title={tr("Activation and privacy")} detail={tr("What the license server keeps, for how long, and how to have it deleted")} onPress={() => askLearning({ name: "privacy" })} />
     </Panel>
   );
 }
@@ -363,6 +377,8 @@ export function LearningHome(props: { onOpen: (video: VideoSummary) => void }) {
               </If>
               <Picks language={language()} columns={columns()} width={videos()} onOpen={props.onOpen} />
               <If when={bench() === 0}>{workbench()}</If>
+              <PackCard width={inner()} />
+              <AboutCard />
             </View>
             <If when={bench() > 0}>
               <View style={{ width: bench() }}>{workbench()}</View>

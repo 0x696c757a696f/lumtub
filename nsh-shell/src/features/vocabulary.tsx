@@ -1,7 +1,10 @@
 import { Image, List, signal, Text, View } from "nsh";
-import { type BookCard, type BookOverview, Reviews } from "lumtub-native";
+import { type BookCard, type BookOverview, LearningExport, Reviews } from "lumtub-native";
 import { language as interfaceLanguage, tr } from "../app/l10n";
-import { learningState } from "../app/learning";
+import { showLocked } from "../app/learning-buy";
+import { learningState, refreshLearning } from "../app/learning";
+import { say } from "../app/say";
+import { trMessage } from "../app/l10n";
 import { clockOffset, refreshReview, reviewToday, watchMoment } from "../app/learning-study";
 import { navigate } from "../app/nav";
 import { Button, Chips, Icon, inkOf, Meter, Notice, OnOff, PageBar, Panel, SearchField, space, Tap, type } from "../ui";
@@ -306,6 +309,42 @@ function WordRow(props: { card: BookCard; onChange: () => void }) {
   );
 }
 
+/** Send to Anki, Anki and CSV (`_sendToAnki`, `_export`): the words given
+ * out, a pack feature but for the CSV, while the file is being made. */
+function Exports(props: { empty: boolean }) {
+  const working = signal(false);
+  const locked = () => !learningState().unlocked;
+  const run = async (make: () => Promise<string | number> | string | number, paid: boolean, done: (made: string | number) => string) => {
+    if (props.empty || working()) return;
+    if (paid && locked()) return showLocked();
+    working.set(true);
+    try {
+      say(done(await make()));
+    } catch (e) {
+      say(tr("Export failed: {0}", trMessage(e)));
+    } finally {
+      working.set(false);
+      refreshLearning();
+    }
+  };
+  const saved = (made: string | number) => `${tr("Saved. In Anki, choose File › Import and pick this file.")}\n${made}`;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+      <Button
+        label={tr("Send to Anki")}
+        icon={locked() ? "lock" : "paperPlaneRight"}
+        variant="ghost"
+        busy={working()}
+        onPress={() =>
+          void run(() => LearningExport.ankiSend([]), true, (n) => (n === 0 ? tr("Nothing new: these words are in the Lumtub deck already") : tr("{0} words added to the Lumtub deck in Anki", n)))
+        }
+      />
+      <Button label="Anki" icon={locked() ? "lock" : "downloadSimple"} variant="ghost" disabled={working()} onPress={() => void run(() => LearningExport.ankiFile(), true, saved)} />
+      <Button label="CSV" icon="downloadSimple" variant="ghost" disabled={working()} onPress={() => void run(() => LearningExport.csv(), false, (path) => `${tr("Vocabulary exported")}\n${path}`)} />
+    </View>
+  );
+}
+
 /** 生词本 (`_VocabularyPage`): the overview of today's review, the words'
  * states, the days studied and where the words come from, above every
  * word, searched and filtered by language, video, and words or lines. */
@@ -381,7 +420,7 @@ export function VocabularyPage() {
   );
   return (
     <View style={{ flex: 1 }}>
-      <PageBar title={tr("Vocabulary book")} />
+      <PageBar title={tr("Vocabulary book")} trailing={<Exports empty={book().length === 0} />} />
       <If when={book().length > 0} else={<Notice icon="bookOpenText" title={tr("No words yet")} detail={tr("No words yet. Tap a word in a subtitle and choose Add to vocabulary book.")} />}>
         <List
           each={shown()}

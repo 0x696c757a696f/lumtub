@@ -115,13 +115,13 @@ pub(crate) struct State {
     pub english_level: Option<i64>,
     pub my_levels: BTreeMap<String, i64>,
     // The licence.
-    license: Option<License>,
+    pub(crate) license: Option<License>,
     receipt: String,
     receipt_day: Option<i64>,
     entered: Option<i64>,
     blocked: bool,
     stop_reason: String,
-    device: String,
+    pub(crate) device: String,
     // The trial.
     trial_day: String,
     trial_taken: i64,
@@ -131,8 +131,14 @@ pub(crate) struct State {
     last_trial_card: bool,
     looked_up: bool,
     guide_closed: bool,
-    friend_referral: String,
-    share_codes: Vec<String>,
+    pub(crate) friend_referral: String,
+    pub(crate) share_codes: Vec<String>,
+    /// The devices the server last listed for a code, and how many it
+    /// allows (`Learning.devices`, `maxDevices`).
+    devices: Vec<DeviceRow>,
+    max_devices: i64,
+    /// The last refusal was for a refunded order (`Learning.lastRefunded`).
+    pub(crate) last_refunded: bool,
     settings_changed: i64,
     /// The keys of learning.json this version does not know.
     extra: Map<String, Value>,
@@ -187,6 +193,9 @@ impl Default for State {
             guide_closed: false,
             friend_referral: String::new(),
             share_codes: Vec::new(),
+            devices: Vec::new(),
+            max_devices: 5,
+            last_refunded: false,
             settings_changed: 0,
             extra: Map::new(),
             packs: PACKS
@@ -1108,7 +1117,7 @@ async fn update_all() {
 }
 
 /// What the license server said about a code on this device.
-enum Activation {
+pub(crate) enum Activation {
     Ok(String),
     Revoked,
     Devices,
@@ -1117,7 +1126,7 @@ enum Activation {
 
 /// The license server's address, published on the `learning` release so
 /// it can move without an app update.
-async fn server() -> Option<String> {
+pub(crate) async fn server() -> Option<String> {
     let answer = http::client()
         .get(format!("{RELEASE}/license-server.txt"))
         .timeout(Duration::from_secs(20))
@@ -1133,9 +1142,35 @@ async fn server() -> Option<String> {
     (url.scheme() == "https").then(|| url.to_string())
 }
 
+/// Keeps the list of devices and the most the server allows, when an
+/// answer has them (`Learning._takeDevices`).
+pub(crate) fn take_devices(answer: &Value) {
+    let mut s = state();
+    if let Some(list) = answer.get("devices").and_then(Value::as_array) {
+        let text = |d: &Value, name: &str| match &d[name] {
+            Value::Null => String::new(),
+            Value::String(t) => t.clone(),
+            other => other.to_string(),
+        };
+        s.devices = list
+            .iter()
+            .filter(|d| d.is_object())
+            .map(|d| DeviceRow {
+                here: false,
+                id: text(d, "id"),
+                label: text(d, "label"),
+                seen: text(d, "seen"),
+            })
+            .collect();
+    }
+    if let Some(max) = answer.get("max").and_then(Value::as_i64) {
+        s.max_devices = max;
+    }
+}
+
 /// Asks the server to count this device for `license`; the receipt when
 /// it does.
-async fn activate(license: &License) -> Activation {
+pub(crate) async fn activate(license: &License) -> Activation {
     let device = state().device.clone();
     let Some(server) = server().await else {
         return Activation::Offline;
@@ -1158,7 +1193,9 @@ async fn activate(license: &License) -> Activation {
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or(Value::Null);
+    take_devices(&answer);
     if status == 403 && answer.get("error").and_then(Value::as_str) == Some("revoked") {
+        state().last_refunded = answer.get("reason").and_then(Value::as_str) == Some("refunded");
         return Activation::Revoked;
     }
     if status == 409 {
@@ -1177,7 +1214,7 @@ async fn activate(license: &License) -> Activation {
 /// Asks the server again whether the kept code is still good here. Out of
 /// reach changes nothing; revoked, or this device taken off a full code,
 /// stops it here.
-async fn check_in() {
+pub(crate) async fn check_in() {
     let Some(license) = state().license.clone() else {
         return;
     };
@@ -1246,6 +1283,28 @@ pub struct LearningState {
     pub looked_up: bool,
     /// The first steps card was closed.
     pub guide_closed: bool,
+    /// The free word cards with everything on (more for a referred friend).
+    pub trial_free: f64,
+    /// The other codes of a two-person pack bought here.
+    pub share_codes: Vec<String>,
+    /// The devices the server last listed for the code, this one marked.
+    pub devices: Vec<DeviceRow>,
+    pub max_devices: f64,
+    /// The last refusal was for a refunded order.
+    pub last_refunded: bool,
+    /// The code kept, shown whole for the devices list's code id.
+    pub code_id: String,
+    /// Words saved in the last 7 days.
+    pub words_week: f64,
+}
+
+/// A device a code is active on.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct DeviceRow {
+    pub id: String,
+    pub label: String,
+    pub seen: String,
+    pub here: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -1404,6 +1463,32 @@ impl Learning {
             words_saved: s.book.word_count() as f64,
             looked_up: s.looked_up,
             guide_closed: s.guide_closed,
+            trial_free: s.trial_free() as f64,
+            share_codes: s.share_codes.clone(),
+            devices: s
+                .devices
+                .iter()
+                .map(|d| DeviceRow {
+                    here: d.id == s.device,
+                    ..d.clone()
+                })
+                .collect(),
+            max_devices: s.max_devices as f64,
+            last_refunded: s.last_refunded,
+            code_id: s.license.as_ref().map_or_else(String::new, License::id),
+            words_week: {
+                let week = now_ms() / 1000 - 7 * 86_400;
+                s.book
+                    .words()
+                    .iter()
+                    .filter(|w| {
+                        w.get("added")
+                            .and_then(Value::as_str)
+                            .and_then(parse_time)
+                            .is_some_and(|at| at > week)
+                    })
+                    .count() as f64
+            },
         }
     }
 

@@ -292,6 +292,37 @@ impl Known {
         true
     }
 
+    /// Brings `words` in as known, apart from the ones marked by hand;
+    /// how many were new (`importWords`).
+    pub fn import_words(&mut self, language: &str, words: &[String]) -> usize {
+        let now = now_ms();
+        let mut added = 0;
+        for word in words {
+            let key = Known::key_of(language, word);
+            if self.keys.contains_key(&key) || self.imported.contains_key(&key) {
+                continue;
+            }
+            self.imported.insert(key, now);
+            added += 1;
+        }
+        added
+    }
+
+    /// How many words were brought in.
+    pub fn imported_len(&self) -> usize {
+        self.imported.len()
+    }
+
+    /// Takes out every imported word, leaving those marked by hand.
+    pub fn forget_imported(&mut self) -> bool {
+        if self.imported.is_empty() {
+            return false;
+        }
+        self.imported.clear();
+        self.imported_cleared = now_ms();
+        true
+    }
+
     pub fn save(&self) -> std::io::Result<()> {
         let mut doc = json!({"version": 2, "words": self.keys});
         if !self.imported.is_empty() {

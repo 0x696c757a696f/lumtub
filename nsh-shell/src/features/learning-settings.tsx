@@ -1,12 +1,14 @@
 import { type JSX, Scroll, signal, Text, View } from "nsh";
 import { AlertDialog, Input } from "nsh/base";
-import { Learning, type PackRow } from "lumtub-native";
+import { KnownImport, Learning, type PackRow } from "lumtub-native";
 import { DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH } from "../app/learning-notices";
 import { language, tr, trMessage } from "../app/l10n";
 import { followPacks, learningState, refreshLearning } from "../app/learning";
+import { showLocked } from "../app/learning-buy";
 import { learningMode, pauseEachLine, useSwitch } from "../app/preferences";
 import { say } from "../app/say";
 import { Button, Icon, Modal, Picker, space, Spinner, type } from "../ui";
+import { pickWordList } from "./known-import";
 import { type Entry, SettingRow, SwitchRow } from "./settings";
 
 /** The devices a code works on (`Learning.maxDevices`). */
@@ -124,8 +126,22 @@ function PackLine(props: { pack: PackRow }) {
   );
 }
 
+/** Brings an exam word list in as the learner's own levels for
+ * [language] (`_importLevelList`). */
+async function ownList(language: string): Promise<void> {
+  if (!learningState().unlocked) return showLocked();
+  const text = await pickWordList();
+  if (text === undefined) return;
+  try {
+    say(tr("{0} words with their levels brought in", KnownImport.levelsFromList(text, language)));
+  } catch (e) {
+    say(trMessage(e));
+  }
+  refreshLearning();
+}
+
 /** The license code, typed in a dialog (`enterLicenseCode`). */
-function LicenseDialog(props: { open: boolean; onClose: () => void }) {
+export function LicenseDialog(props: { open: boolean; onClose: () => void }) {
   const typed = signal("");
   const problem = signal("");
   const busy = signal(false);
@@ -294,7 +310,7 @@ function FlagRow(props: { icon: "pauseCircle" | "subtitles" | "ear" | "palette";
       subtitle={props.subtitle}
       checked={props.checked}
       onChange={(on) => {
-        if (props.locked && !learningState().unlocked) return say(tr("A learning pack feature"));
+        if (props.locked && !learningState().unlocked) return showLocked();
         Learning.setFlag(props.flag, on);
         refreshLearning();
       }}
@@ -416,6 +432,7 @@ export function learningEntries(): Entry[] {
               const set = () => s().levels.find((l) => l.language === p().language)?.level ?? 0;
               const names = () => levelItems(p().language);
               return (
+                <>
                 <PickRow
                   icon="graduationCap"
                   title={tr("My level in {0}", packName(p().language))}
@@ -424,6 +441,18 @@ export function learningEntries(): Entry[] {
                   value={String(set())}
                   onChange={(v) => (Learning.setLevel(p().language, Number(v)), refreshLearning())}
                 />
+                <If when={(learningState(), KnownImport.ownLevels(p().language)) >= 0}>
+                  <SettingRow
+                    icon="fileArrowUp"
+                    title={tr("Use my own exam word list…")}
+                    subtitle={KnownImport.ownLevels(p().language) > 0 ? tr("Levels come from your own list ({0} words) first, then the estimate.", KnownImport.ownLevels(p().language)) : tr("A text or CSV file: the word, then its level (A1 to C2)")}
+                    onPress={() => void ownList(p().language)}
+                  />
+                  <If when={KnownImport.ownLevels(p().language) > 0}>
+                    <SettingRow icon="trash" title={tr("Remove my word list")} subtitle="" onPress={() => (KnownImport.forgetLevels(p().language), refreshLearning())} />
+                  </If>
+                </If>
+                </>
               );
             }}
           </Each>

@@ -2,7 +2,7 @@
 // desktop window. No network: search and playback need YouTube and are
 // checked by the Windows run in CI (.github/workflows/nsh-shell.yml).
 import { expect, open, test } from "nsh/test";
-import { Learning, LevelTest, Reviews, WordCards } from "lumtub-native";
+import { Learning, LearningLog, LearningSync, LevelTest, Reviews, WordCards } from "lumtub-native";
 
 const desktop = { platform: "windows", width: 1100, height: 720 } as const;
 /** No level kept for any language, so the Learning page asks for one. */
@@ -1086,6 +1086,53 @@ test("the Learning page leads with the level invitation, keeps skipping it and g
   await app.waitUntil(() => app.texts().some((t) => t.startsWith("Past six months")));
   await app.press("label:Back");
   await app.waitFor("text:My learning");
+});
+
+test("the Learning page sells the pack, asks for the order to unlock it and gives the vocabulary book out", async () => {
+  forgetLevels();
+  expect(WordCards.add("en", `export${Date.now()}`, "", "a short account", "An export of the day.", "", "", "", 0)).toBe(true);
+  const app = await open("./App.tsx", desktop);
+  await app.press("role:tab[Learning]");
+  await app.waitFor("text:Everything in the pack");
+  for (const text of ["Learn languages from the videos you love", "Paid once, no subscription", "Tap any word in a subtitle", "Orders and refunds", "I bought it: unlock"]) {
+    expect(app.texts()).toContain(text);
+  }
+  await app.press("label:Orders and refunds");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("Orders, refunds and questions: 7poad30n5@mozmail.com")));
+  await app.press("role:dialog[Orders and refunds] >> label:Close");
+  await app.press("label:I bought it: unlock");
+  await app.waitFor("text:Unlock your purchase");
+  await app.type("label:Unlock your purchase >> label:Ko-fi transaction ID", "order-1");
+  await app.type("label:Unlock your purchase >> label:Email you paid with on Ko-fi", "a@example.com");
+  expect(app.accessibility("label:Unlock")?.disabled).toBe(true);
+  await app.press("role:checkbox");
+  await app.press("label:Unlock");
+  await app.waitFor("text:Could not reach the license server. Check your connection, or ask for your code by message.");
+  await app.press("label:Cancel");
+  await app.press("label:Vocabulary book");
+  await app.waitFor("text:Word states");
+  await app.press("label:CSV");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Vocabulary exported")));
+  expect(LearningLog.entries()[0]?.kind).toBe("csv");
+});
+
+test("sync across devices is set up with a WebDAV address and refuses a short password and an insecure address", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Storage & updates]");
+  await app.press("label:Sync across devices");
+  await app.waitFor("text:Other WebDAV");
+  for (const text of ["Jianguoyun", "Nextcloud", "Koofr", "pCloud", "NAS (Synology, QNAP…)"]) expect(app.texts()).toContain(text);
+  await app.press("label:Other WebDAV");
+  await app.type("label:Sync across devices >> label:WebDAV address", "http://example.com/dav/");
+  await app.type("label:Sync across devices >> label:Sync password", "short");
+  await app.press("label:Connect");
+  await app.waitFor("text:Use a sync password of at least 8 characters");
+  await app.type("label:Sync across devices >> label:Sync password", "long enough password");
+  await app.press("label:Connect");
+  await app.waitFor("text:Check the WebDAV address: it starts with https://, or http:// on your home network");
+  await app.press("label:Cancel");
+  expect(LearningSync.view().on).toBe(false);
 });
 
 test("the level test asks word after word, undoes one and keeps the level it finds", async () => {

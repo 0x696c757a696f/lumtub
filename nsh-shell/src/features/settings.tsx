@@ -255,6 +255,7 @@ import {
 import { APP_ICONS, appIcon, appIconImage, useAppIcon } from "../app/app-icon";
 import { glassBlur, glassClarity, glassOn, glassState, glassWhole, useGlass } from "../app/glass";
 import { learningEntries } from "./learning-settings";
+import { SyncRow } from "./learning-sync";
 import { translationEntries } from "./translation-settings";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
@@ -2096,6 +2097,11 @@ function entries(id: string): Entry[] {
           title: tr("Export settings"),
           words: tr("Backup"),
           row: () => <BackupRow />,
+        },
+        {
+          title: tr("Sync across devices"),
+          words: tr("Subscriptions, favorites, playlists, settings, vocabulary book, other devices, Google Drive, WebDAV, OneDrive, Dropbox"),
+          row: () => <SyncRow />,
         },
         {
           title: tr("Reset all settings"),

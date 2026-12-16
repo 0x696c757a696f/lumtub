@@ -16,6 +16,8 @@ export interface IconProps {
   tone?: IconTone;
   /** Drawn filled: a selected state or a player control. */
   fill?: boolean;
+  /** A colour that means something by itself (a word's state), over the tone. */
+  color?: string;
 }
 
 /** A Phosphor icon in a theme colour, the Flutter app's icon font. A glyph
@@ -36,7 +38,7 @@ export function Icon(props: IconProps) {
         height: size(),
         textAlign: "center",
         pointerEvents: "none",
-        color: props.tone === "on-video" ? ON_VIDEO : token(props.tone ?? "foreground"),
+        color: props.color ?? (props.tone === "on-video" ? ON_VIDEO : token(props.tone ?? "foreground")),
       }}
     >
       {String.fromCodePoint(code())}

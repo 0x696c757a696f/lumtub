@@ -29,6 +29,7 @@ import { SettingsPage } from "./src/features/settings";
 import { SkinsPage } from "./src/features/skins";
 import { LearningHome } from "./src/features/learning-home";
 import { LevelTestPage } from "./src/features/level-test";
+import { LearningDialogHost } from "./src/features/learning-buy";
 import { ReviewPage } from "./src/features/review";
 import { VocabularyPage } from "./src/features/vocabulary";
 import { WatchStatsPage } from "./src/features/watch-stats";
@@ -287,6 +288,7 @@ function App() {
       <ResizeEdges />
       <DownloadDialogHost />
       <CastDialogHost />
+      <LearningDialogHost />
     </View>
   );
 }

@@ -2,11 +2,13 @@ import { cleanup, keymap, signal, Text, View } from "nsh";
 import { Scroll } from "nsh";
 import { type BookCard, Reviews, type ReviewToday } from "lumtub-native";
 import { tr } from "../app/l10n";
+import { buyLearningPack } from "../app/learning-buy";
 import { learningState } from "../app/learning";
 import { clockOffset, intervalLabel, refreshReview, watchMoment } from "../app/learning-study";
 import { back, navigate } from "../app/nav";
 import { Button, Icon, inkOf, Meter, Notice, PageBar, Panel, space, type } from "../ui";
 import type { Ink } from "../ui";
+import { Price } from "./learning-buy";
 
 /** The grades, in the order of their keys: what they are called, the
  * colour that means it, and the key. */
@@ -196,12 +198,13 @@ export function ReviewPage(props: { video?: string }) {
           <If
             when={learningState().unlocked}
             else={
-              <Notice
-                icon="lock"
-                title={tr("Review is part of the learning pack")}
-                detail={tr("Words come back just before you would forget them, each with the line it was said in.")}
-                action={{ label: tr("Buy the learning pack"), onPress: () => navigate({ name: "settings", category: "learning" }) }}
-              />
+              <View style={{ alignItems: "center", gap: space.md, padding: space.xl }}>
+                <Icon name="lock" size={40} tone="muted-foreground" />
+                <Text role="header" class="text-foreground" style={{ fontSize: type.title, fontWeight: "700", textAlign: "center" }}>{tr("Review is part of the learning pack")}</Text>
+                <Text class="text-muted-foreground" style={{ textAlign: "center" }}>{tr("Words come back just before you would forget them, each with the line it was said in.")}</Text>
+                <Price />
+                <Button label={tr("Buy the learning pack")} variant="primary" onPress={() => void buyLearningPack()} />
+              </View>
             }
           >
             <If when={current()} else={<Done done={done()} />}>

@@ -715,7 +715,6 @@ impl WordLevels {
         WordLevels(levels)
     }
 
-    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.0.len()
     }

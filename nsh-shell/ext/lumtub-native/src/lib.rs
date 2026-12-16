@@ -38,13 +38,18 @@ mod home;
 mod ip_family;
 mod languages;
 mod learning;
+mod learning_anki_card;
+mod learning_buy;
 mod learning_card;
 mod learning_entries;
+mod learning_export;
+mod learning_import;
 mod learning_japanese;
 mod learning_license;
 mod learning_picks;
 mod learning_review;
 mod learning_store;
+mod learning_sync;
 mod learning_test;
 mod learning_text;
 mod learning_video;
@@ -133,12 +138,16 @@ pub use crate::glass::{Glass, GlassState};
 pub use crate::google_api::RemotePlaylist;
 pub use crate::gpu::GraphicsCard;
 pub use crate::languages::{LanguageName, Languages};
-pub use crate::learning::{Learning, LearningState, LevelChoice, PackRow};
+pub use crate::learning::{DeviceRow, Learning, LearningState, LevelChoice, PackRow};
+pub use crate::learning_buy::{Claimed, LearningBuy};
 pub use crate::learning_card::{CardEntry, WordCard, WordCards, WordView};
+pub use crate::learning_export::LearningExport;
+pub use crate::learning_import::{Imported, KnownImport};
 pub use crate::learning_picks::LevelPicks;
 pub use crate::learning_review::{
     BookCard, BookOverview, DeckRow, ReviewToday, Reviews, SourceRow,
 };
+pub use crate::learning_sync::{LearningSync, SyncView};
 pub use crate::learning_test::{LevelTest, TestView};
 pub use crate::learning_video::{LearningLog, LogEntry, StudyResume, VideoWords, VideoWordsView};
 pub use crate::local_files::{CacheCleared, LocalFiles};
@@ -207,6 +216,10 @@ fn native(registry: &mut Registry) {
         .module::<Summary>()
         .module::<Shortcuts>()
         .module::<Learning>()
+        .module::<LearningBuy>()
+        .module::<LearningExport>()
+        .module::<KnownImport>()
+        .module::<LearningSync>()
         .module::<Reviews>()
         .module::<LevelPicks>()
         .module::<LevelTest>()

@@ -201,6 +201,8 @@ pub(crate) struct Running {
     silence: Silence,
     /// The statistics are being read.
     stats_reading: Arc<AtomicBool>,
+    /// 弹幕 over the picture.
+    bullets: crate::danmaku::Bullets,
 }
 
 /// 跳过静音's state, shared with the event thread.
@@ -306,7 +308,9 @@ pub(crate) fn start(
             })
             .ok()?
     };
+    let bullets = crate::danmaku::Bullets::start(Arc::clone(&mpv), Arc::clone(&stop));
     Some(Running {
+        bullets,
         mpv,
         stop,
         thread,
@@ -701,6 +705,8 @@ impl Running {
                     self.mpv.command(&["screenshot-to-file", path, "video"]);
                 }
             }
+            "danmaku" => self.bullets.set(args),
+            "danmakuAdd" => self.bullets.add(args),
             _ => log::debug!("player: unknown command {name}"),
         }
     }
@@ -708,8 +714,9 @@ impl Running {
     /// Stops the event thread, drops the media controls, then destroys
     /// libmpv. When the thread is stuck inside libmpv, the handle is left
     /// to it rather than destroyed under it.
-    pub(crate) fn stop(self) {
+    pub(crate) fn stop(mut self) {
         self.stop.store(true, Ordering::SeqCst);
+        self.bullets.join();
         self.mpv.wakeup();
         if self.finished.recv_timeout(STOP_WAIT).is_err() {
             log::warn!("player: the event thread did not stop in time");

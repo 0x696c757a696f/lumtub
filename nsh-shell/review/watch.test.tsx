@@ -159,3 +159,19 @@ test("the wheel over the picture changes the volume and a right click fills the 
   await app.rightClick("id:picture");
   await app.waitUntil(() => !app.shows("role:tab[Home]"));
 });
+
+test("bullet chat turns on and is set beside the picture, kept with the preferences", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.waitFor("label:Turn on bullet chat");
+  await app.press("label:Turn on bullet chat");
+  await app.press("label:Bullet chat settings");
+  await app.waitFor("label:Show bullet chat");
+  await app.press("text:Top quarter");
+  await app.press("label:Show Super Chats and memberships");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.danmaku).toEqual({ enabled: true, opacity: 0.85, size: 52, seconds: 16, area: 0.25, paid: false, comments: true, version: 4 });
+  await app.keyboard.press("escape");
+  expect(app.shows("label:Show bullet chat")).toBe(false);
+  await app.keyboard.press("shift+d");
+  await app.waitFor("label:Turn on bullet chat");
+});

@@ -9,8 +9,10 @@ mod bench;
 mod block_lists;
 mod channel;
 mod channel_order;
+mod chat;
 mod comments;
 mod components;
+mod danmaku;
 mod details;
 mod diagnostics;
 mod download_choice;
@@ -78,6 +80,7 @@ pub use crate::audio_output::AudioOutput;
 pub use crate::bench::Bench;
 pub use crate::block_lists::{BlockEntry, BlockGroup, BlockListVersion, BlockLists};
 pub use crate::channel::{ChannelPage, ChannelSummary};
+pub use crate::chat::{Chat, ChatLine, ChatUpdate};
 pub use crate::comments::{CommentPage, CommentRow};
 pub use crate::components::{ComponentStatus, Components};
 pub use crate::details::WatchDetails;
@@ -130,6 +133,7 @@ fn native(registry: &mut Registry) {
         .module::<AiFilter>()
         .module::<LocalFiles>()
         .module::<Components>()
+        .module::<Chat>()
         .module::<Formats>()
         .module::<GraphicsCard>()
         .module::<Extras>()

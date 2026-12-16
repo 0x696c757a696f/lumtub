@@ -166,3 +166,18 @@ test("with the AI filter on, the videos shown are asked about and the answers ke
   await app.wait(15_000);
   expect(app.texts().some((t) => VIEWS.test(t))).toBe(true);
 });
+
+test("a live stream's chat shows beside it", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.type("label:Search YouTube", "lofi girl lofi hip hop radio beats to relax study to");
+  await app.submit("label:Search YouTube");
+  const stream = (t: string) => t.startsWith("lofi hip hop radio 📚");
+  await app.waitUntil(() => app.texts().some(stream), LONG);
+  await app.press(`text:${app.texts().find(stream)}`);
+  await app.waitFor("role:tab[Chat]", LONG);
+  await app.press("role:tab[Chat]");
+  await app.waitFor("label:Which messages show");
+  await app.waitUntil(() => !app.shows("label:Loading…") || app.texts().some((t) => t.startsWith("Couldn't load")), LONG);
+  expect(app.texts().some((t) => t.startsWith("Couldn't load the chat"))).toBe(false);
+  expect(app.texts().filter((t) => t.startsWith("@")).length).toBeGreaterThan(0);
+});

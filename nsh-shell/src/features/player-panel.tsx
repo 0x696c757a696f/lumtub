@@ -1,8 +1,8 @@
-import { cleanup, type JSX, keymap, Scroll, Text, View } from "nsh";
+import { cleanup, type JSX, keymap, Scroll, signal, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import { tr } from "../app/l10n";
-import { AUDIO_QUALITIES, audioQuality, CODECS, formatStatus, PLAY_ORDERS, type PlayOrder, playOrder, sponsorBlock, STRATEGIES, strategy, useFormats, usePlayOrder, useSwitch } from "../app/preferences";
-import { Button, Choice, Icon, type IconName, space, type } from "../ui";
+import { AUDIO_QUALITIES, audioQuality, CODECS, DANMAKU_AREAS, danmaku, type DanmakuLook, formatStatus, PLAY_ORDERS, type PlayOrder, playOrder, sponsorBlock, STRATEGIES, strategy, useDanmaku, useFormats, usePlayOrder, useSwitch } from "../app/preferences";
+import { Button, Choice, Chips, Icon, type IconName, OnOff, space, type, ValueSlider } from "../ui";
 
 /** How the picture fills its box (lib/ui/player_controls.dart `VideoFit`),
  * by the names the player's `fit` command reads. */
@@ -25,6 +25,8 @@ export const SLEEP_AFTER = 0;
 const SLEEP_MINUTES = [15, 30, 45, 60, 90];
 /** The panel's width, in points. */
 const PANEL_WIDTH = 360;
+/** The bullet chat panel's. */
+const DANMAKU_WIDTH = 380;
 
 /** An audio track of the video playing, as the player's `tracks` event
  * lists them. */
@@ -105,23 +107,12 @@ export function trackName(track: AudioTrack): string {
 export function MorePanel(props: { state: PanelState; actions: PanelActions; onReloadWith: () => void }) {
   const s = () => props.state;
   const a = props.actions;
-  cleanup(keymap.bind({ escape: a.close }));
   const loopLabel = () => (s().loopA !== null && s().loopB !== null ? tr("A-B looping") : s().loopA !== null ? tr("Set point B") : tr("A-B loop"));
   const codecs = () => formatStatus().disabled.map((id) => CODECS.find((c) => c.id === id)?.name ?? id).join(", ");
   const sleepLabel = () => (s().sleep > 0 ? tr("Sleep timer (pauses in {0} min)", s().sleep) : tr("Sleep timer"));
   const sleepValue = () => (s().sleep > 0 ? "minutes" : String(s().sleep));
   return (
-    <View
-      class="bg-popover border-l border-border"
-      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: PANEL_WIDTH, maxWidth: "100%" }}
-      onPress={() => undefined}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: space.lg, paddingRight: space.xs, paddingVertical: space.xs }}>
-        <Text role="header" class="text-popover-foreground" style={{ fontSize: type.title, fontWeight: "600", flex: 1 }}>
-          {tr("More settings")}
-        </Text>
-        <Button label={tr("Close (Esc)")} icon="x" iconOnly variant="ghost" onPress={a.close} />
-      </View>
+    <PlayerPanel title={tr("More settings")} onClose={a.close}>
       <Scroll style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: space.md, paddingBottom: space.lg, gap: space.xs }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingVertical: space.xs }}>
@@ -200,6 +191,28 @@ export function MorePanel(props: { state: PanelState; actions: PanelActions; onR
           <Link icon="keyboard" label={tr("Keyboard shortcuts")} onPress={a.openShortcuts} />
         </View>
       </Scroll>
+    </PlayerPanel>
+  );
+}
+
+/** A panel over the player's right side (lib/ui/player_panel.dart
+ * `showPlayerPanel`): its title and close button over [children]; Esc
+ * closes it too. */
+export function PlayerPanel(props: { title: string; width?: number; onClose: () => void; children: JSX.Element }) {
+  cleanup(keymap.bind({ escape: props.onClose }));
+  return (
+    <View
+      class="bg-popover border-l border-border"
+      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: props.width ?? PANEL_WIDTH, maxWidth: "100%" }}
+      onPress={() => undefined}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: space.lg, paddingRight: space.xs, paddingVertical: space.xs }}>
+        <Text role="header" class="text-popover-foreground" style={{ fontSize: type.title, fontWeight: "600", flex: 1 }}>
+          {props.title}
+        </Text>
+        <Button label={tr("Close (Esc)")} icon="x" iconOnly variant="ghost" onPress={props.onClose} />
+      </View>
+      {props.children}
     </View>
   );
 }
@@ -252,5 +265,76 @@ function Link(props: { icon: IconName; label: string; detail?: string; onPress: 
         </If>
       </View>
     </BaseButton>
+  );
+}
+
+/** 弹幕 on or off and how they look (lib/ui/danmaku_panel.dart), beside
+ * the picture so each change shows while it is made. */
+export function DanmakuPanel(props: { onClose: () => void }) {
+  /** What a slider shows while it moves; saved when it is let go. */
+  const moving = signal<Partial<DanmakuLook>>({});
+  const s = () => ({ ...danmaku(), ...moving() });
+  const save = (change: Partial<DanmakuLook>) => (moving.set({}), useDanmaku(change));
+  const slider = (label: string, value: string, key: "opacity" | "size" | "seconds", min: number, max: number, step: number) => (
+    <View style={{ paddingHorizontal: space.xs, paddingTop: space.sm }}>
+      <View style={{ flexDirection: "row" }}>
+        <Text class="text-popover-foreground" style={{ fontSize: type.body, fontWeight: "500", flex: 1 }}>{label}</Text>
+        <Text class="text-muted-foreground" style={{ fontSize: type.body }}>{value}</Text>
+      </View>
+      <ValueSlider
+        label={label}
+        value={s()[key]}
+        min={min}
+        max={max}
+        step={step}
+        disabled={!s().enabled}
+        onChange={(v) => moving.set({ ...moving(), [key]: v })}
+        onChangeEnd={(v) => save({ [key]: v })}
+      />
+    </View>
+  );
+  const area = () => DANMAKU_AREAS.reduce((a, b) => (Math.abs(a.value - s().area) <= Math.abs(b.value - s().area) ? a : b)).value;
+  return (
+    <PlayerPanel title={tr("Bullet chat")} width={DANMAKU_WIDTH} onClose={props.onClose}>
+      <Scroll style={{ flex: 1 }}>
+        <View style={{ paddingHorizontal: space.md, paddingBottom: space.lg, gap: space.xs }}>
+          <Check label={tr("Show bullet chat")} detail={tr("Live chat, chat replays and comments that name a moment fly across the picture")} on={s().enabled} onChange={(on) => save({ enabled: on })} />
+          {slider(tr("Opacity"), `${Math.round(s().opacity * 100)}%`, "opacity", 0.2, 1, 0.05)}
+          {slider(tr("Font size"), String(Math.round(s().size)), "size", 24, 96, 2)}
+          {slider(tr("Time to cross"), tr("{0} s", Math.round(s().seconds)), "seconds", 4, 20, 1)}
+          <Heading text={tr("Area")} />
+          <Chips
+            items={[...DANMAKU_AREAS]}
+            label={(a) => tr(a.name)}
+            selected={(a) => a.value === area()}
+            disabled={() => !s().enabled}
+            onPick={(a) => save({ area: a.value })}
+          />
+          <Check label={tr("Show Super Chats and memberships")} on={s().paid} disabled={!s().enabled} onChange={(on) => save({ paid: on })} />
+          <Check
+            label={tr("Comments that name a moment")}
+            detail={tr('On videos without a chat, a comment such as "1:23 the best part" flies at 1:23')}
+            on={s().comments}
+            disabled={!s().enabled}
+            onChange={(on) => save({ comments: on })}
+          />
+        </View>
+      </Scroll>
+    </PlayerPanel>
+  );
+}
+
+/** A switch of the panel, with what it does under it. */
+function Check(props: { label: string; detail?: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.xs, paddingVertical: space.sm, opacity: props.disabled ? 0.5 : 1 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text class="text-popover-foreground" style={{ fontSize: type.body }}>{props.label}</Text>
+        <If when={props.detail}>
+          <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{props.detail}</Text>
+        </If>
+      </View>
+      <OnOff label={props.label} checked={props.on} disabled={props.disabled} onChange={props.onChange} />
+    </View>
   );
 }

@@ -495,6 +495,36 @@ export const deArrowTitles = signal(false);
 export const deArrowThumbnails = signal(false);
 /** Watch later loses a video once it played to its end. */
 export const watchLaterAutoRemove = signal(true);
+/** Which messages of a live chat show (`ChatView`). */
+export const CHAT_VIEWS = [
+  { id: "top", name: "Top chat" },
+  { id: "all", name: "All messages" },
+] as const;
+export const chatView = signal<string>("top");
+
+/** 弹幕: the chat flying across the picture (`DanmakuSettings`). */
+export interface DanmakuLook {
+  enabled: boolean;
+  /** 0.2 to 1. */
+  opacity: number;
+  /** Text height for a 1080-line picture, 24 to 96. */
+  size: number;
+  /** How long a message takes to cross, 4 to 20 seconds. */
+  seconds: number;
+  /** The share of the picture from the top, one of [DANMAKU_AREAS]. */
+  area: number;
+  /** Super Chats, stickers and memberships too. */
+  paid: boolean;
+  /** On a video without a chat, comments naming a moment fly then. */
+  comments: boolean;
+}
+export const DANMAKU_AREAS = [
+  { value: 0.25, name: "Top quarter" },
+  { value: 0.5, name: "Top half" },
+  { value: 1, name: "Fullscreen" },
+] as const;
+export const DEFAULT_DANMAKU: DanmakuLook = { enabled: false, opacity: 0.85, size: 52, seconds: 16, area: 0.5, paid: true, comments: true };
+export const danmaku = signal<DanmakuLook>({ ...DEFAULT_DANMAKU });
 
 const KEY = "preferences";
 
@@ -604,6 +634,8 @@ interface Kept {
   sponsorCategories?: unknown;
   returnDislike?: boolean;
   autoCheckUpdates?: boolean;
+  chatView?: string;
+  danmaku?: unknown;
 }
 
 function save(): void {
@@ -718,6 +750,8 @@ function keptNow(): Kept {
     sponsorCategories: sponsorCategories(),
     returnDislike: showDislikes(),
     autoCheckUpdates: autoCheckUpdates(),
+    chatView: chatView(),
+    danmaku: { ...danmaku(), version: 4 },
   };
 }
 
@@ -804,6 +838,7 @@ function applyKept(kept: Kept): void {
     [feedShorts, FEED_LEVELS, kept.feedShorts],
     [feedVertical, FEED_LEVELS, kept.feedVertical],
     [aiFilter, AI_FILTERS, kept.aiFilter],
+    [chatView, CHAT_VIEWS, kept.chatView],
   ] as const) {
     if (ids(list).includes(value ?? "")) setting.set(value!);
   }
@@ -859,6 +894,7 @@ function applyKept(kept: Kept): void {
   }
   if (typeof kept.returnDislike === "boolean") showDislikes.set(kept.returnDislike);
   if (typeof kept.autoCheckUpdates === "boolean") autoCheckUpdates.set(kept.autoCheckUpdates);
+  danmaku.set(danmakuOf(kept.danmaku));
   Network.setSecurity(dnsServer(), certificateRoots(), postQuantum());
   if (typeof kept.caRestrictCustom === "string" && kept.caRestrictCustom.length <= 2000) caRestrictCustom.set(kept.caRestrictCustom);
   if (Network.restrictLevels().includes(kept.caRestrict ?? "")) caRestrict.set(kept.caRestrict!);
@@ -957,6 +993,35 @@ export function resetAdjustments(): void {
   if (!PlayerTuning.adjust(PICTURE_KEYS.map(() => 0), 0)) return;
   picture.set(PICTURE_KEYS.map(() => 0));
   audioDelayMs.set(0);
+  save();
+}
+
+/** The 弹幕 settings kept as [raw], as `DanmakuSettings.fromJson`: out
+ * of range numbers are clamped, and the old too small size and too fast
+ * crossings give way to today's defaults. */
+function danmakuOf(raw: unknown): DanmakuLook {
+  const d = DEFAULT_DANMAKU;
+  if (typeof raw !== "object" || raw === null) return { ...d };
+  const kept = raw as Record<string, unknown>;
+  const number = (key: string, fallback: number, min: number, max: number) => {
+    const value = kept[key];
+    return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  };
+  const version = typeof kept["version"] === "number" ? kept["version"] : 0;
+  return {
+    enabled: typeof kept["enabled"] === "boolean" ? kept["enabled"] : d.enabled,
+    opacity: number("opacity", d.opacity, 0.2, 1),
+    size: version < 3 && kept["size"] === 44 ? d.size : number("size", d.size, 24, 96),
+    seconds: version < 2 || (version < 4 && kept["seconds"] === 12) ? d.seconds : number("seconds", d.seconds, 4, 20),
+    area: number("area", d.area, 0.25, 1),
+    paid: typeof kept["paid"] === "boolean" ? kept["paid"] : d.paid,
+    comments: typeof kept["comments"] === "boolean" ? kept["comments"] : d.comments,
+  };
+}
+
+/** Changes the 弹幕 settings; a playing video takes them at once. */
+export function useDanmaku(change: Partial<DanmakuLook>): void {
+  danmaku.set(danmakuOf({ ...danmaku(), ...change, version: 4 }));
   save();
 }
 

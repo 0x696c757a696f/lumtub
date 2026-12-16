@@ -52,7 +52,12 @@ import {
   progressLine,
   showHeatmap,
   useAdjustment,
+  danmaku,
+  useDanmaku,
 } from "../app/preferences";
+import { type ChatFeed, followChat } from "../app/chat";
+import { flyBullets } from "../app/danmaku";
+import { ChatPanel } from "./chat";
 import { flush, record, resumeAt } from "../app/progress";
 import { countWatching, flushWatchTime } from "../app/watch-time";
 import { warmNow } from "../app/appearance";
@@ -67,7 +72,7 @@ import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
 import { SIDE_PANEL, VideoDetails, WatchPanel, WIDE } from "./watch-details";
 import { withoutAi } from "../app/ai-filter";
-import { type AudioTrack, MorePanel, type PanelState, SLEEP_AFTER, SLEEP_OFF } from "./player-panel";
+import { type AudioTrack, DanmakuPanel, MorePanel, type PanelState, SLEEP_AFTER, SLEEP_OFF } from "./player-panel";
 
 export type { WatchTarget };
 
@@ -162,6 +167,8 @@ export function WatchPage(props: {
     () => `${id()} ${language()}`,
     async () => (id() ? YouTube.details(id(), language()) : undefined),
   );
+  // The live chat or chat replay, beside the video and as 弹幕.
+  const chat = followChat(() => (details()?.chat ? id() : undefined));
   const width = signal(0);
   const title = () => ("video" in props.target ? props.target.video.title : (playable()?.title ?? ""));
   const channel = () => ("video" in props.target ? props.target.video.channel : "");
@@ -177,6 +184,8 @@ export function WatchPage(props: {
       onOpen={props.onOpen}
       onRetry={() => details.refetch()}
       header={header}
+      chat={details()?.chat ? (top) => <ChatPanel feed={chat} live={live()} header={top} onSeek={(s) => chat.seek.set(s)} /> : undefined}
+      chatFirst={live()}
     />
   );
   const below = () => {
@@ -220,6 +229,8 @@ export function WatchPage(props: {
                   resume={resume()}
                   onResumed={() => resume.set(0)}
                   chapters={details()?.chapters ?? []}
+                  chat={chat}
+                  hasChat={details()?.chat ?? false}
                   onQuality={chooseQuality}
                   onProgress={playedTo}
                   onNext={() => {
@@ -281,6 +292,9 @@ function Playing(props: {
   onNext: () => void;
   /** The uploader's chapters, in order; none when the video has none. */
   chapters: Chapter[];
+  /** The video's chat, which flies as 弹幕 when [hasChat]. */
+  chat: ChatFeed;
+  hasChat: boolean;
 }) {
   const win = currentWindow();
   let player: NativeComponentRef | undefined;
@@ -340,6 +354,34 @@ function Playing(props: {
     secondLanguage();
     untracked(() => {
       if (subtitleShownFor === props.playable.source) showSecond();
+    });
+  });
+
+  /** The source the player last started playing, for what is set anew
+   * on each start. */
+  const startedFor = signal<number | null>(null);
+  flyBullets({
+    id: props.id,
+    feed: props.chat,
+    chat: () => props.hasChat,
+    seconds: length,
+    ready: startedFor,
+    command: (name, args) => player?.command(name, args),
+  });
+  const danmakuOpen = signal(false);
+  /** 弹幕 on or off (`PlayerShortcuts.danmaku`), said over the picture. */
+  function toggleDanmaku() {
+    const on = !danmaku().enabled;
+    useDanmaku({ enabled: on });
+    say(on ? tr("Bullet chat on") : tr("Bullet chat off"));
+  }
+  // A replay's message pressed in the chat seeks there.
+  effect(() => {
+    const at = props.chat.seek();
+    if (at === null) return;
+    untracked(() => {
+      seek(at);
+      props.chat.seek.set(null);
     });
   });
 
@@ -663,6 +705,7 @@ function Playing(props: {
       chapterNext: key(() => stepChapter(true)),
       pip: togglePip,
       audioOnly: toggleListenOnly,
+      danmaku: key(toggleDanmaku),
     },
     { when: "notEditing", overFocused: "pointer" },
   );
@@ -727,6 +770,7 @@ function Playing(props: {
               }
             }
             state.set(e.state);
+            if (e.state === "playing" && startedFor() !== props.playable.source) startedFor.set(props.playable.source);
             // Settings' "Lights off while playing".
             if (autoLightsOff() && (e.state === "playing" || e.state === "paused")) lightsOff.set(e.state === "playing");
             if (e.state === "playing" && !started) {
@@ -907,6 +951,28 @@ function Playing(props: {
                 <ChapterMenu chapters={props.chapters} position={position()} onSeek={(s) => (seek(s), showBars())} />
               </View>
             </If>
+            <Button
+                label={danmaku().enabled ? tr("Turn off bullet chat") : tr("Turn on bullet chat")}
+                icon={danmaku().enabled ? "chats" : "chatCircleSlash"}
+                iconOnly
+                fill={danmaku().enabled}
+                variant="video"
+                width={filling() ? 42 : 35}
+                iconSize={22}
+                onPress={() => (useDanmaku({ enabled: !danmaku().enabled }), showBars())}
+              />
+              <If when={danmaku().enabled}>
+                <Button
+                  label={tr("Bullet chat settings")}
+                  icon="slidersHorizontal"
+                  iconOnly
+                  variant="video"
+                  active={danmakuOpen()}
+                  width={filling() ? 42 : 35}
+                  iconSize={20}
+                  onPress={() => (danmakuOpen.set(!danmakuOpen()), panelOpen.set(false), listOpen.set(false), showBars())}
+                />
+              </If>
             <If when={props.playable.subtitles.length > 0}>
               <SubtitleMenu subtitles={props.playable.subtitles} value={subtitle()} onChange={setSubtitle} />
             </If>
@@ -971,6 +1037,9 @@ function Playing(props: {
             onSeek={(s) => seek(s)}
             onClose={() => listOpen.set(false)}
           />
+        </If>
+        <If when={danmakuOpen() && !props.mini && !pip()}>
+          <DanmakuPanel onClose={() => danmakuOpen.set(false)} />
         </If>
         <If when={panelOpen() && !props.mini && !pip()}>
           <MorePanel state={panel()} actions={panelActions} onReloadWith={panelActions.reload} />

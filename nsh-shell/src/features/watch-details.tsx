@@ -202,14 +202,24 @@ export function WatchPanel(props: {
   onOpen: (video: VideoSummary) => void;
   onRetry: () => void;
   header?: JSX.Element;
+  /** The chat panel, given the tab bar to put over it; none without a
+   * chat. */
+  chat?: (header: JSX.Element) => JSX.Element;
+  /** The chat comes first: a live stream's. */
+  chatFirst?: boolean;
 }) {
-  type Tab = { id: "next" | "comments"; label: string };
+  type Tab = { id: "next" | "comments" | "chat"; label: string };
   const tab = signal<Tab["id"]>("next");
   // Focus mode leaves out what plays next, the comments, or both.
-  const tabs = (): Tab[] => [
-    ...(showRelated() ? [{ id: "next" as const, label: tr("Up next") }] : []),
-    ...(props.id && showComments() ? [{ id: "comments" as const, label: tr("Comments") }] : []),
-  ];
+  const tabs = (): Tab[] => {
+    const chat: Tab[] = props.chat ? [{ id: "chat", label: tr("Chat") }] : [];
+    return [
+      ...(props.chatFirst ? chat : []),
+      ...(showRelated() ? [{ id: "next" as const, label: tr("Up next") }] : []),
+      ...(props.id && showComments() ? [{ id: "comments" as const, label: tr("Comments") }] : []),
+      ...(props.chatFirst ? [] : chat),
+    ];
+  };
   const shown = () => (tabs().some((t) => t.id === tab()) ? tab() : tabs()[0]?.id);
   const bar = (
     <View>
@@ -236,8 +246,12 @@ export function WatchPanel(props: {
   );
   return (
     <If when={shown() !== undefined} else={<Scroll style={{ flex: 1 }}>{props.header}</Scroll>}>
-      <If when={shown() === "comments" && props.id} else={<UpNext related={props.related} loading={props.loading} error={props.error} onOpen={props.onOpen} onRetry={props.onRetry} header={bar} />}>
-        <Comments id={props.id} header={bar} />
+      <If when={shown() === "chat" ? props.chat : undefined} else={
+        <If when={shown() === "comments" && props.id} else={<UpNext related={props.related} loading={props.loading} error={props.error} onOpen={props.onOpen} onRetry={props.onRetry} header={bar} />}>
+          <Comments id={props.id} header={bar} />
+        </If>
+      }>
+        {(chat) => chat()(bar)}
       </If>
     </If>
   );

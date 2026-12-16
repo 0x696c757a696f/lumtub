@@ -1,0 +1,192 @@
+import { effect, type JSX, List, type ListRef, signal, Text, untracked, View } from "nsh";
+import { Button as BaseButton } from "nsh/base";
+import type { ChatLine } from "lumtub-native";
+import type { ChatFeed } from "../app/chat";
+import { clock } from "../app/clock";
+import { tr } from "../app/l10n";
+import { CHAT_VIEWS, chatView, useChoice } from "../app/preferences";
+import { Avatar, Button, Choice, Icon, type IconName, Spinner, space, type } from "../ui";
+import { openChannel } from "./channel";
+
+/** Scrolled up further than this from the newest message, a live chat
+ * holds still (`LiveChatListState._scrolled`). */
+const AWAY = 48;
+/** The author's picture, in points. */
+const AVATAR = 24;
+
+/** The live chat or chat replay beside the video (watch_page.dart
+ * `_ReplayChatPanel`): which messages show, who may write, and the
+ * messages, a replay's pressed to seek there. */
+export function ChatPanel(props: { feed: ChatFeed; live: boolean; header?: JSX.Element; onSeek: (seconds: number) => void }) {
+  const f = props.feed;
+  const offered = () => f.views() || f.loading() || f.messages().length === 0;
+  const views = () =>
+    CHAT_VIEWS.map((v) => ({ value: v.id, title: v.id === chatView() && !offered() ? tr("{0} (not offered here)", tr(v.name)) : tr(v.name) }));
+  const top = (
+    <View>
+      {props.header}
+      <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <Text role="header" class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", numberOfLines: 1, flexShrink: 1 }}>
+            {props.live ? tr("Chat") : tr("Chat replay")}
+          </Text>
+          <Choice label={tr("Which messages show")} items={views()} value={chatView()} onChange={(v) => useChoice(chatView, CHAT_VIEWS, v)} />
+        </View>
+        <If when={f.restricted()}>
+          <View class="bg-muted rounded-(--radius)" style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }}>
+            <Icon name="lock" size={16} tone="muted-foreground" />
+            <Text class="text-muted-foreground" style={{ fontSize: type.body, flex: 1 }}>{f.restricted()}</Text>
+          </View>
+        </If>
+        <If when={f.loading()}>
+          <Spinner label={tr("Loading…")} />
+        </If>
+        <If when={f.error()}>
+          <View role="alert" style={{ gap: space.sm, alignItems: "flex-start" }}>
+            <Text class="text-destructive" style={{ fontSize: type.body }}>
+              {tr(props.live ? "Couldn't load the chat: {0}" : "Couldn't load chat replay: {0}", f.error() ?? "")}
+            </Text>
+            <Button label={tr("Retry")} icon="arrowClockwise" variant="secondary" size="sm" onPress={f.retry} />
+          </View>
+        </If>
+        <If when={!f.loading() && !f.error() && f.messages().length === 0}>
+          <Text class="text-muted-foreground" style={{ fontSize: type.body, paddingVertical: space.sm }}>
+            {tr(props.live ? "This live stream has no public chat" : "This live replay has no public chat replay")}
+          </Text>
+        </If>
+      </View>
+    </View>
+  );
+  const row = (line: () => ChatLine) => <ChatRow line={line()} onSeek={props.live ? undefined : props.onSeek} />;
+  return (
+    <If when={props.live} else={<List each={f.messages()} keyExtractor={(m) => m.id} header={top} style={{ flex: 1 }} contentClass="pb-4">{row}</List>}>
+      <View style={{ flex: 1 }}>
+        {top}
+        <LiveList messages={f.messages()}>{row}</LiveList>
+      </View>
+    </If>
+  );
+}
+
+/** A live chat, newest at the bottom, following new messages; scrolled
+ * up to read, it holds still and offers the new ones behind a button
+ * (lib/ui/live_chat_list.dart). */
+function LiveList(props: { messages: ChatLine[]; children: (line: () => ChatLine) => JSX.Element }) {
+  let list: ListRef | undefined;
+  /** The newest message shown while scrolled up; empty while following. */
+  const held = signal("");
+  const shown = () => {
+    if (!held()) return props.messages;
+    const at = props.messages.findLastIndex((m) => m.id === held());
+    return at < 0 ? props.messages : props.messages.slice(0, at + 1);
+  };
+  const waiting = () => props.messages.length - shown().length;
+  effect(() => {
+    props.messages;
+    if (!untracked(held)) list?.scrollToEnd();
+  });
+  return (
+    <View style={{ flex: 1 }}>
+      <List
+        ref={(node) => (list = node)}
+        each={shown()}
+        keyExtractor={(m) => m.id}
+        initialScrollAtEnd
+        style={{ flex: 1 }}
+        onScroll={(e) => {
+          const away = e.contentSize.height - e.offset.y - e.size.height > AWAY;
+          if (away && !held()) held.set(props.messages.at(-1)?.id ?? "");
+          else if (!away && held()) held.set("");
+        }}
+      >
+        {(line) => props.children(line)}
+      </List>
+      <If when={held()}>
+        <View style={{ position: "absolute", left: 0, right: 0, bottom: space.sm, alignItems: "center" }}>
+          <Button
+            label={waiting() > 0 ? tr("{0} new messages", waiting()) : tr("Back to the latest")}
+            icon="caretDown"
+            variant="secondary"
+            size="sm"
+            onPress={() => (held.set(""), list?.scrollToEnd({ animated: true }))}
+          />
+        </View>
+      </If>
+    </View>
+  );
+}
+
+/** Each kind's mark before the author (`ChatMessageRow`). */
+const KIND_ICONS: Record<string, IconName> = { paidMessage: "handHeart", paidSticker: "smileySticker", membership: "medal" };
+
+/** [argb] as a CSS colour. */
+function css(argb: number): string {
+  return `#${(argb & 0xffffff).toString(16).padStart(6, "0")}`;
+}
+
+/** One message: the author's picture and name, which open their channel,
+ * a Super Chat in its tier's colour, and where a replay's was written. */
+function ChatRow(props: { line: ChatLine; onSeek?: (seconds: number) => void }) {
+  const l = () => props.line;
+  const tier = () => (l().color == null ? undefined : css(l().color!));
+  const name = () => l().author || (l().kind === "mode" ? tr("Chat mode") : tr("System message"));
+  const author = () => (l().authorId.startsWith("UC") ? { id: l().authorId, name: l().author.replace(/^@/, ""), avatar: l().avatar, subscribers: "" } : undefined);
+  const seek = () => {
+    if (props.onSeek && l().offsetMs != null) props.onSeek(l().offsetMs! / 1000);
+  };
+  return (
+    <BaseButton
+      accessibilityLabel={`${name()}: ${l().text || l().amount}`}
+      onPress={seek}
+      disabled={!props.onSeek || l().offsetMs == null}
+      class="rounded-(--radius) hover:bg-accent"
+      style={{
+        flexDirection: "row",
+        gap: space.sm,
+        marginHorizontal: space.md,
+        paddingHorizontal: space.xs,
+        paddingVertical: space.sm,
+        ...(tier() ? { backgroundColor: `${tier()}1f`, borderLeftWidth: 3, borderLeftColor: tier() } : {}),
+      }}
+    >
+      <If when={l().kind === "system" || l().kind === "mode"} else={
+        <BaseButton accessibilityLabel={name()} disabled={!author()} onPress={() => author() && openChannel(author()!)} class="rounded-full">
+          <Avatar channel={{ name: name().replace(/^@/, ""), avatar: l().avatar }} size={AVATAR} />
+        </BaseButton>
+      }>
+        <Icon name={l().kind === "mode" ? "hourglassMedium" : "info"} size={20} tone="muted-foreground" />
+      </If>
+      <View style={{ flex: 1, gap: space.xs }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+          <If when={KIND_ICONS[l().kind]}>
+            <Icon name={KIND_ICONS[l().kind]!} size={14} tone="muted-foreground" />
+          </If>
+          <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "600", numberOfLines: 1, flex: 1 }}>{name()}</Text>
+          <If when={l().amount}>
+            <Text
+              class={tier() ? undefined : "text-primary"}
+              style={{ fontSize: type.caption, fontWeight: "700", ...(tier() ? { backgroundColor: tier(), color: onTier(l().color!), borderRadius: 6, paddingHorizontal: 6 } : {}) }}
+            >
+              {l().amount}
+            </Text>
+          </If>
+          <If when={l().offsetMs != null}>
+            <Text class="text-muted-foreground" style={{ fontSize: type.caption, fontVariant: ["tabular-nums"] }}>{clock(l().offsetMs! / 1000)}</Text>
+          </If>
+        </View>
+        <If when={l().text}>
+          <Text class="text-foreground select-text" style={{ fontSize: type.body }}>{l().text}</Text>
+        </If>
+      </View>
+    </BaseButton>
+  );
+}
+
+/** Black on a light tier, white on a dark one (`_onTier`). */
+function onTier(argb: number): string {
+  const channel = (shift: number) => {
+    const c = ((argb >> shift) & 0xff) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0) > 0.4 ? "#000000" : "#ffffff";
+}

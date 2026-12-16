@@ -48,6 +48,8 @@ pub struct WatchDetails {
     pub channel: Option<ChannelSummary>,
     /// The chapters in order of their starts; none unless there are two.
     pub chapters: Vec<Chapter>,
+    /// The video has a public chat or chat replay.
+    pub chat: bool,
 }
 
 /// The `/next` request for video [id] with the interface language [hl].
@@ -171,6 +173,7 @@ pub(crate) fn read(answer: &Value, id: &str, language: &str, now: u64) -> WatchD
         related,
         channel: channel::owner(answer, language),
         chapters: chapters(answer),
+        chat: lumtub_core::live_chat::answer(answer).start.is_some(),
     }
 }
 

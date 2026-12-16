@@ -1,5 +1,5 @@
 import { appInfo, cleanup, openUrl, type Signal, platform, Clipboard, effect, Image, token, type JSX, type KeyEvent, keymap, reduceMotion, Scroll, signal, Text, untracked, View, type ViewRef } from "nsh";
-import { AlertDialog, Button as BaseButton, Input, Switch } from "nsh/base";
+import { AlertDialog, Button as BaseButton, Input } from "nsh/base";
 import { Application } from "nsh/desktop";
 import { AudioOutput, type AudioDevice, type BlockEntry, type BlockGroup, BlockLists, Downloads, LocalFiles, Formats, type FormatStatus, Diagnostics, GraphicsCard, Network, type NetworkCheck, Playback, type RelayList, Relays, Shortcuts, YouTube, Languages, PlayerTuning, type Rejected, Skins, WarmLight } from "lumtub-native";
 import { EYE_CARE, type EyeCare, font, fontChoices, skin, sunLabel, useFont, useWarm, warmChoice } from "../app/appearance";
@@ -200,7 +200,7 @@ import {
   useRelay,
   useRelayFallback,
 } from "../app/preferences";
-import { Button, compact, Modal, Icon, type IconName, minCardWidth, moving, Picker, rowHeight, SearchField, space, Tick, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
+import { Button, compact, Modal, Icon, type IconName, minCardWidth, OnOff, Picker, rowHeight, SearchField, space, Tick, type, VIDEO_LAYOUTS, videoLayout } from "../ui";
 import { BlockedChannelList, KeywordEditor } from "./filters";
 import { exportFollows, importFollows } from "./follow-import";
 import { LaterPage } from "./later";
@@ -1068,14 +1068,7 @@ export function SettingRow(props: { icon: IconName; leading?: JSX.Element; title
 export function SwitchRow(props: { icon: IconName; title: string; subtitle?: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
     <SettingRow icon={props.icon} title={props.title} subtitle={props.subtitle}>
-      <Switch
-        checked={props.checked}
-        disabled={props.disabled}
-        accessibilityLabel={props.title}
-        onChange={(e) => props.onChange(e.checked)}
-        trackClass={`w-10 h-6 rounded-full bg-input checked:bg-primary justify-center px-[2px] ${moving("transition-colors")}`}
-        thumbClass={`w-5 h-5 rounded-full bg-background checked:translate-x-4 ${moving("transition-transform")}`}
-      />
+      <OnOff label={props.title} checked={props.checked} disabled={props.disabled} onChange={props.onChange} />
     </SettingRow>
   );
 }
@@ -3021,40 +3014,60 @@ function SubtitleLanguageRow() {
 /** The actions whose keys can be changed here, as the Flutter app names
  * them (lib/ui/player_shortcuts.dart `shortcutActionLabel`): those this
  * build does. */
+/** Every action, in the Flutter app's order, with where it works. */
+const ACTIONS = Shortcuts.keys("");
+
 function shortcutNames(): { action: string; title: string; page: boolean }[] {
-  const player: [string, string][] = [
-    ["playPause", tr("Play or pause")],
-    ["seekBack", tr("Back {0} s", seekSeconds())],
-    ["seekForward", tr("Forward {0} s", seekSeconds())],
-    ["longSeekBack", tr("Back {0} s", longSeekSeconds())],
-    ["longSeekForward", tr("Forward {0} s", longSeekSeconds())],
-    ["volumeUp", tr("Volume up {0}%", volumeStep())],
-    ["volumeDown", tr("Volume down {0}%", volumeStep())],
-    ["mute", tr("Mute")],
-    ["slower", tr("Slow down playback")],
-    ["faster", tr("Speed up playback")],
-    ["fullscreen", tr("Fullscreen")],
-    ["next", tr("Next video")],
-    ["frameBack", tr("Previous frame")],
-    ["frameForward", tr("Next frame")],
-    ["start", tr("Start")],
-    ["end", tr("End")],
-    ["theater", tr("Theater mode")],
-    ["fillWindow", tr("Fill the window")],
-    ["lightsOff", tr("Lights off")],
-    ["captions", tr("Subtitles on or off")],
-    ["captionsBigger", tr("Larger subtitles")],
-    ["captionsSmaller", tr("Smaller subtitles")],
-  ];
-  const pages: [string, string][] = [
-    ["search", tr("Search")],
-    ["incognito", tr("Incognito mode")],
-    ["back", tr("Go back")],
-  ];
-  return [
-    ...player.map(([action, title]) => ({ action, title, page: false })),
-    ...pages.map(([action, title]) => ({ action, title, page: true })),
-  ];
+  const names: Record<string, string> = {
+    playPause: tr("Play or pause"),
+    seekBack: tr("Back {0} s", seekSeconds()),
+    seekForward: tr("Forward {0} s", seekSeconds()),
+    longSeekBack: tr("Back {0} s", longSeekSeconds()),
+    longSeekForward: tr("Forward {0} s", longSeekSeconds()),
+    volumeUp: tr("Volume up {0}%", volumeStep()),
+    volumeDown: tr("Volume down {0}%", volumeStep()),
+    mute: tr("Mute"),
+    slower: tr("Slow down playback"),
+    faster: tr("Speed up playback"),
+    fullscreen: tr("Fullscreen"),
+    exitFullscreen: tr("Exit fullscreen"),
+    previous: tr("Previous video"),
+    next: tr("Next video"),
+    frameBack: tr("Previous frame"),
+    frameForward: tr("Next frame"),
+    start: tr("Start"),
+    end: tr("End"),
+    lineBack: tr("Previous line"),
+    lineNext: tr("Next line"),
+    lineReplay: tr("Replay this line"),
+    lineLoop: tr("Loop this line on or off"),
+    shadow: tr("Record yourself saying this line"),
+    linePause: tr("Pause after each line on or off"),
+    revealTranslation: tr("Show or hide the translation"),
+    copySubtitle: tr("Copy the current subtitle"),
+    saveNote: tr("Save a note at this moment"),
+    theater: tr("Theater mode"),
+    fillWindow: tr("Fill the window"),
+    lightsOff: tr("Lights off"),
+    screenshot: tr("Screenshot"),
+    stats: tr("Show or hide playback stats"),
+    captions: tr("Subtitles on or off"),
+    captionsBigger: tr("Larger subtitles"),
+    captionsSmaller: tr("Smaller subtitles"),
+    miniPlayer: tr("Mini player"),
+    danmaku: tr("Bullet chat on or off"),
+    chapterBack: tr("Previous chapter"),
+    chapterNext: tr("Next chapter"),
+    search: tr("Search"),
+    incognito: tr("Incognito mode"),
+    back: tr("Go back"),
+    top: tr("Scroll to the top"),
+    bottom: tr("Scroll to the bottom"),
+    pageDown: tr("Scroll down a page"),
+    pageUp: tr("Scroll up a page"),
+    help: tr("Keyboard shortcuts"),
+  };
+  return ACTIONS.map((a) => ({ action: a.action, title: names[a.action] ?? a.action, page: a.page }));
 }
 
 /** One action's keys: each can be removed, a key pressed is added, and

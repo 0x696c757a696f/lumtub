@@ -172,14 +172,18 @@ pub(crate) async fn subscriptions() -> Result<Vec<ChannelSummary>, String> {
         .collect())
 }
 
+/// The most pages the account's playlists are read over: an account can
+/// have hundreds (185 in discussion #465), more than 5 pages hold.
+const PLAYLIST_PAGES: usize = 20;
+
 /// The account's own playlists; Watch Later and Liked videos, whose ids are
 /// too short, are left out.
 pub(crate) async fn playlists() -> Result<Vec<RemotePlaylist>, String> {
-    let rows = match feed(PLAYLISTS, 5, usize::MAX).await {
+    let rows = match feed(PLAYLISTS, PLAYLIST_PAGES, usize::MAX).await {
         Ok(rows) => rows,
         Err(e) => {
             log::info!("{e}; reading the playlists from the You page");
-            feed(LIBRARY, 5, usize::MAX).await?
+            feed(LIBRARY, PLAYLIST_PAGES, usize::MAX).await?
         }
     };
     Ok(rows

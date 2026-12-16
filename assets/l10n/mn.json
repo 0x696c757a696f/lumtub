@@ -4829,5 +4829,8 @@
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Хөтчөөр нэвтэрсэн үед хонх YouTube-ийн хэдэн мэдэгдэл шинэ байгааг харуулж, 15 минут тутамд асууна. Унтраасан үед юу ч асуухгүй, тоо харагдахгүй; хонх жагсаалтыг нээсээр байна",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Латин Америк",
-  "Send only the sound, without the picture": "Зураггүйгээр зөвхөн дууг илгээх"
+  "Send only the sound, without the picture": "Зураггүйгээр зөвхөн дууг илгээх",
+  "Play on {0} speakers": "{0} чанга яригч дээр тоглуулах",
+  "All speakers": "Бүх чанга яригч",
+  "{0} could not play: {1}": "{0} тоглуулж чадсангүй: {1}"
 }

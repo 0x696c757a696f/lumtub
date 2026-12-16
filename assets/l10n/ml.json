@@ -4829,5 +4829,8 @@
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "ബ്രൗസർ സൈൻ-ഇൻ ഉള്ളപ്പോൾ YouTube-ലെ എത്ര അറിയിപ്പുകൾ പുതിയതാണെന്ന് മണി കാണിക്കും, ഓരോ 15 മിനിറ്റിലും ചോദിക്കും. ഓഫാണെങ്കിൽ ഒന്നും ചോദിക്കില്ല, എണ്ണവും കാണിക്കില്ല; മണി ഇപ്പോഴും ലിസ്റ്റ് തുറക്കും",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "ലാറ്റിൻ അമേരിക്ക",
-  "Send only the sound, without the picture": "ചിത്രമില്ലാതെ ശബ്ദം മാത്രം അയയ്ക്കുക"
+  "Send only the sound, without the picture": "ചിത്രമില്ലാതെ ശബ്ദം മാത്രം അയയ്ക്കുക",
+  "Play on {0} speakers": "{0} സ്പീക്കറുകളിൽ പ്ലേ ചെയ്യുക",
+  "All speakers": "എല്ലാ സ്പീക്കറുകളും",
+  "{0} could not play: {1}": "{0} പ്ലേ ചെയ്യാനായില്ല: {1}"
 }

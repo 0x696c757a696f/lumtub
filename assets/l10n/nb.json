@@ -4829,5 +4829,8 @@
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Med nettleserpålogging viser bjellen hvor mange YouTube-varsler som er nye, sjekket hvert 15. minutt. Av: ingenting blir spurt om og ingen tall vises; bjellen åpner fortsatt listen",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Latin-Amerika",
-  "Send only the sound, without the picture": "Send bare lyden, uten bildet"
+  "Send only the sound, without the picture": "Send bare lyden, uten bildet",
+  "Play on {0} speakers": "Spill av på {0} høyttalere",
+  "All speakers": "Alle høyttalere",
+  "{0} could not play: {1}": "{0} kunne ikke spille av: {1}"
 }

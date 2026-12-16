@@ -95,6 +95,68 @@ pub fn exchange(
     })
 }
 
+/// The accessory's side, for the test receivers: its public key `B` for
+/// `pin`, `salt` and private number `private`, and a check of the client's
+/// answer that gives the proof to send back and the shared key.
+#[cfg(test)]
+pub struct Server {
+    n: BigUint,
+    b: BigUint,
+    public: BigUint,
+    verifier: BigUint,
+    salt: Vec<u8>,
+}
+
+#[cfg(test)]
+impl Server {
+    pub fn new(pin: &str, salt: &[u8], private: &[u8]) -> Server {
+        let n = BigUint::parse_bytes(PRIME.as_bytes(), 16).expect("the group's prime");
+        let g = BigUint::from(5u32);
+        let inner = hash(&[format!("{USER}:{pin}").as_bytes()]);
+        let x = BigUint::from_bytes_be(&hash(&[salt, &inner]));
+        let verifier = g.modpow(&x, &n);
+        let k = BigUint::from_bytes_be(&hash(&[&n.to_bytes_be(), &pad(&g)]));
+        let b = BigUint::from_bytes_be(private);
+        let public = (&k * &verifier + g.modpow(&b, &n)) % &n;
+        Server {
+            n,
+            b,
+            public,
+            verifier,
+            salt: salt.to_vec(),
+        }
+    }
+
+    pub fn public(&self) -> Vec<u8> {
+        self.public.to_bytes_be()
+    }
+
+    /// The proof to answer with and the shared key, or None for a wrong
+    /// PIN.
+    pub fn check(&self, client: &[u8], proof: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
+        let a = BigUint::from_bytes_be(client);
+        let u = BigUint::from_bytes_be(&hash(&[&pad(&a), &pad(&self.public)]));
+        let s = (&a * self.verifier.modpow(&u, &self.n)).modpow(&self.b, &self.n);
+        let key = hash(&[&s.to_bytes_be()]);
+        let g = BigUint::from(5u32);
+        let hn = BigUint::from_bytes_be(&hash(&[&self.n.to_bytes_be()]));
+        let hg = BigUint::from_bytes_be(&hash(&[&g.to_bytes_be()]));
+        let xor = (hn ^ hg).to_bytes_be();
+        let expected = hash(&[
+            &xor,
+            &hash(&[USER.as_bytes()]),
+            &self.salt,
+            &a.to_bytes_be(),
+            &self.public.to_bytes_be(),
+            &key,
+        ]);
+        if expected != proof {
+            return None;
+        }
+        Some((hash(&[&a.to_bytes_be(), proof, &key]), key))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,5 +194,16 @@ mod tests {
                 .proof,
             value("M1")
         );
+    }
+
+    #[test]
+    fn client_and_server_agree() {
+        let server = Server::new("3939", b"salt", &[0x42; 32]);
+        let done = exchange("3939", b"salt", &server.public(), &[0x24; 32]).unwrap();
+        let (proof, key) = server.check(&done.public, &done.proof).unwrap();
+        assert_eq!(proof, done.expected);
+        assert_eq!(key, done.key);
+        let wrong = exchange("1111", b"salt", &server.public(), &[0x24; 32]).unwrap();
+        assert!(server.check(&wrong.public, &wrong.proof).is_none());
     }
 }

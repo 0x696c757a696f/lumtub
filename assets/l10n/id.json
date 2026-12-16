@@ -4829,5 +4829,8 @@
   "With the browser sign-in, the bell shows how many YouTube notifications are new, asked every 15 minutes. Off, nothing is asked and no number shows; the bell still opens the list": "Dengan login lewat browser, lonceng menampilkan berapa notifikasi YouTube yang baru, ditanyakan setiap 15 menit. Jika nonaktif, tidak ada yang ditanyakan dan tidak ada angka yang tampil; lonceng tetap membuka daftar",
   "{0} ({1})": "{0} ({1})",
   "Latin America": "Amerika Latin",
-  "Send only the sound, without the picture": "Kirim suara saja, tanpa gambar"
+  "Send only the sound, without the picture": "Kirim suara saja, tanpa gambar",
+  "Play on {0} speakers": "Putar di {0} speaker",
+  "All speakers": "Semua speaker",
+  "{0} could not play: {1}": "{0} tidak dapat memutar: {1}"
 }

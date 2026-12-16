@@ -28,6 +28,7 @@ import '../block_list_updates.dart';
 import '../blocked_groups.dart';
 import '../cache_manager.dart';
 import '../cast/airplay.dart';
+import '../cast/airplay_audio.dart';
 import '../cast/cast_controller.dart';
 import '../cast/cast_device.dart';
 import '../cast/cast_stream.dart';

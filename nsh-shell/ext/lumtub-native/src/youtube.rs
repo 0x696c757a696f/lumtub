@@ -929,12 +929,8 @@ impl YouTube {
     }
 }
 
-/// [id] from YouTube: the core's quick start, else yt-dlp.
-pub(crate) async fn from_youtube(
-    id: &str,
-    settings: &lumtub_core::format_policy::Settings,
-    proxy: Option<&str>,
-) -> Result<(Playable, stream::Addresses), String> {
+/// YouTube's `/player` answer for [id] as the core's quick start asks it.
+pub(crate) async fn player(id: &str) -> Result<Value, String> {
     let headers: Vec<(String, String)> = quick::headers()
         .as_object()
         .map(|h| {
@@ -943,7 +939,16 @@ pub(crate) async fn from_youtube(
                 .collect()
         })
         .unwrap_or_default();
-    match innertube("player", &headers, &quick::request(id)).await {
+    innertube("player", &headers, &quick::request(id)).await
+}
+
+/// [id] from YouTube: the core's quick start, else yt-dlp.
+pub(crate) async fn from_youtube(
+    id: &str,
+    settings: &lumtub_core::format_policy::Settings,
+    proxy: Option<&str>,
+) -> Result<(Playable, stream::Addresses), String> {
+    match player(id).await {
         Ok(player) => {
             if let Some(found) = stream::from_player(&player, settings) {
                 return Ok(found);

@@ -195,13 +195,27 @@ pub(crate) fn request(query: &str, continuation: Option<&str>) -> Value {
 }
 
 pub(crate) fn request_with(query: &str, continuation: Option<&str>, params: Option<&str>) -> Value {
-    let client = json!({
+    request_in(query, continuation, params, "en", None)
+}
+
+/// [request_with] for YouTube's interface language [hl] and country [gl].
+pub(crate) fn request_in(
+    query: &str,
+    continuation: Option<&str>,
+    params: Option<&str>,
+    hl: &str,
+    gl: Option<&str>,
+) -> Value {
+    let mut client = json!({
         "clientName": "WEB",
         "clientVersion": CLIENT_VERSION,
-        "hl": "en",
+        "hl": hl,
         "timeZone": "UTC",
         "utcOffsetMinutes": 0
     });
+    if let Some(gl) = gl {
+        client["gl"] = json!(gl);
+    }
     match continuation {
         Some(token) => json!({"context": {"client": client}, "continuation": token}),
         None => match params {

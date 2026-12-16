@@ -29,6 +29,7 @@ import { SettingsPage } from "./src/features/settings";
 import { SkinsPage } from "./src/features/skins";
 import { LearningHome } from "./src/features/learning-home";
 import { LevelTestPage } from "./src/features/level-test";
+import { LevelVideosPage } from "./src/features/level-videos";
 import { LearningDialogHost } from "./src/features/learning-buy";
 import { ReviewPage } from "./src/features/review";
 import { VocabularyPage } from "./src/features/vocabulary";
@@ -260,6 +261,9 @@ function App() {
           </If>
           <If when={review()}>{(r) => <ReviewPage video={r().video} />}</If>
           <If when={levelTest()}>{(t) => <LevelTestPage language={t().language} />}</If>
+          <If when={is("levelVideos")}>
+            <LevelVideosPage onOpen={open} />
+          </If>
           <If when={playing()}>
             {(target) => (
               <WatchPage target={target()} mini={!is("watch")} onOpen={open} onExpand={() => expand(target())} onClose={() => playing.set(undefined)} />

@@ -213,51 +213,86 @@ impl LevelPicks {
         };
         Some(f64::from(level))
     }
+}
 
-    /// The searches for videos of `kind` (`graded`, `native` or `lessons`) in `language` at `tier`; lessons are explained in Chinese when `chinese`.
-    pub fn queries(language: String, tier: u32, kind: String, chinese: bool) -> Vec<String> {
-        let step = tier.min(2) as usize;
-        let name = english_name(&language);
-        match kind.as_str() {
-            "graded" => {
-                let first = format!(
-                    "{name} comprehensible input {}",
-                    ["beginner", "intermediate", "advanced"][step]
-                );
+/// The searches for videos of `kind` (`graded`, `native` or `lessons`) in
+/// `language` at `tier`, in steps: the next step is searched when the one
+/// before runs out. Lessons are explained in Chinese when `chinese`, and
+/// name the level `tag` where it helps.
+pub(crate) fn searches(
+    language: &str,
+    tier: u32,
+    kind: &str,
+    chinese: bool,
+    tag: Option<&str>,
+) -> Vec<Vec<String>> {
+    let step = tier.min(2) as usize;
+    let name = english_name(language);
+    let tagged = |words: String| match tag {
+        Some(tag) => format!("{words} {tag}"),
+        None => words,
+    };
+    match kind {
+        "graded" => {
+            let first = format!(
+                "{name} comprehensible input {}",
+                ["beginner", "intermediate", "advanced"][step]
+            );
+            vec![
                 std::iter::once(first)
-                    .chain(graded(&language).iter().map(|q| (*q).to_owned()))
-                    .collect()
-            }
-            "native" => {
-                let [everyday, serious] = native(&language);
-                let (first, second) = if tier >= 2 {
-                    (serious, everyday)
-                } else {
-                    (everyday, serious)
-                };
-                first
-                    .iter()
-                    .chain(second)
-                    .map(|q| (*q).to_owned())
-                    .collect()
-            }
-            _ if chinese => {
-                let name = chinese_name(&language);
-                vec![
-                    format!("{name}{} 教程", ["入门", "中级", "高级"][step]),
-                    format!("{name} 语法 讲解"),
-                    format!("{name} 发音"),
-                ]
-            }
-            _ => vec![
-                format!(
-                    "learn {name} {}",
-                    ["for beginners", "intermediate", "advanced"][step]
-                ),
-                format!("{name} grammar lesson"),
-                format!("{name} pronunciation"),
-            ],
+                    .chain(graded(language).iter().map(|q| (*q).to_owned()))
+                    .collect(),
+            ]
         }
+        "native" => {
+            let [everyday, serious] = native(language);
+            let steps = if tier >= 2 {
+                [serious, everyday]
+            } else {
+                [everyday, serious]
+            };
+            steps
+                .iter()
+                .map(|queries| queries.iter().map(|q| (*q).to_owned()).collect())
+                .collect()
+        }
+        _ if chinese => {
+            let name = chinese_name(language);
+            vec![vec![
+                tagged(format!("{name}{} 教程", ["入门", "中级", "高级"][step])),
+                tagged(format!("{name} 语法 讲解")),
+                format!("{name} 发音"),
+            ]]
+        }
+        _ => vec![vec![
+            tagged(format!(
+                "learn {name} {}",
+                ["for beginners", "intermediate", "advanced"][step]
+            )),
+            tagged(format!("{name} grammar lesson")),
+            format!("{name} pronunciation"),
+        ]],
+    }
+}
+
+/// What lessons of `language` at `level` call their level: the exam's own
+/// name where the language has one (N5, HSK 3, TOPIK I), else CEFR; none
+/// without a level.
+pub(crate) fn level_tag(language: &str, level: Option<i64>) -> Option<String> {
+    let level = level?;
+    if language == "en" {
+        return Some(
+            ["A2", "B1", "B1", "B2", "B2", "C1", "C2"][level.clamp(0, 6) as usize].to_owned(),
+        );
+    }
+    match language {
+        "zh" => Some(format!("HSK {}", level.clamp(1, 7))),
+        "ja" => Some(format!("N{}", 6 - level.clamp(1, 5))),
+        "ko" => Some(if level <= 1 { "TOPIK I" } else { "TOPIK II" }.to_owned()),
+        "es" | "fr" | "de" | "it" | "ru" | "pt" => {
+            Some(["A1", "A2", "B1", "B2", "C1", "C2"][level.clamp(1, 6) as usize - 1].to_owned())
+        }
+        _ => None,
     }
 }
 
@@ -284,12 +319,26 @@ mod tests {
 
     #[test]
     fn searches_follow_the_kind() {
-        let graded = LevelPicks::queries("ja".into(), 0, "graded".into(), false);
-        assert_eq!(graded[0], "Japanese comprehensible input beginner");
-        assert_eq!(graded.len(), 5);
-        let advanced = LevelPicks::queries("ja".into(), 2, "native".into(), false);
-        assert_eq!(advanced[0], "ドキュメンタリー");
-        let lessons = LevelPicks::queries("ja".into(), 1, "lessons".into(), true);
-        assert_eq!(lessons[0], "日语中级 教程");
+        let graded = searches("ja", 0, "graded", false, None);
+        assert_eq!(graded[0][0], "Japanese comprehensible input beginner");
+        assert_eq!(graded[0].len(), 5);
+        let advanced = searches("ja", 2, "native", false, None);
+        assert_eq!(advanced[0][0], "ドキュメンタリー");
+        assert_eq!(advanced.len(), 2);
+        let lessons = searches("ja", 1, "lessons", true, Some("N3"));
+        assert_eq!(lessons[0][0], "日语中级 教程 N3");
+        assert_eq!(lessons[0][2], "日语 发音");
+        let english = searches("de", 0, "lessons", false, None);
+        assert_eq!(english[0][0], "learn German for beginners");
+    }
+
+    #[test]
+    fn levels_are_named_as_their_exam_does() {
+        assert_eq!(level_tag("ja", Some(5)).as_deref(), Some("N1"));
+        assert_eq!(level_tag("zh", Some(3)).as_deref(), Some("HSK 3"));
+        assert_eq!(level_tag("ko", Some(2)).as_deref(), Some("TOPIK II"));
+        assert_eq!(level_tag("en", Some(2)).as_deref(), Some("B1"));
+        assert_eq!(level_tag("es", Some(4)).as_deref(), Some("B2"));
+        assert_eq!(level_tag("es", None), None);
     }
 }

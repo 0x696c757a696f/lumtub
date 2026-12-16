@@ -2,6 +2,7 @@ import { Image, signal, Text, token, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 import type { VideoSummary } from "lumtub-native";
 import { Button } from "./Button";
+import { Choice } from "./Choice";
 import { Icon } from "./Icon";
 import { DifficultyBadge } from "./DifficultyBadge";
 import { Surface } from "./Surface";
@@ -70,6 +71,9 @@ export function VideoCard(props: {
   /** When it was watched ("3 days ago"), on a line of its own
    * (`WatchedLine`), in the watch history. */
   watched?: string;
+  /** Hears that the learner found the video too hard (true) or too easy,
+   * from a menu over the picture's corner. */
+  onFelt?: (tooHard: boolean) => void;
 }) {
   const translation = translatedTitle(() => titleFor(props.video));
   const why = () => readReason(props.reason);
@@ -145,6 +149,22 @@ export function VideoCard(props: {
       {(remove) => (
         <View class="opacity-0 group-hover:opacity-100 focus-within:opacity-100" style={{ position: "absolute", top: 6, right: 6, borderRadius: 6, backgroundColor: "rgba(0, 0, 0, 0.6)" }}>
           <Button label={props.removeLabel ?? tr("Remove")} icon="x" iconOnly variant="video" size="sm" onPress={() => remove()(props.video)} />
+        </View>
+      )}
+    </If>
+    <If when={props.onFelt}>
+      {(felt) => (
+        <View class="opacity-0 group-hover:opacity-100 focus-within:opacity-100" style={{ position: "absolute", top: 6, right: 6 }}>
+          <Choice
+            icon="dotsThreeVertical"
+            label={tr("Too hard or too easy?")}
+            items={[
+              { value: "hard", title: tr("Too hard for me") },
+              { value: "easy", title: tr("Too easy for me") },
+            ]}
+            value=""
+            onChange={(value) => felt()(value === "hard")}
+          />
         </View>
       )}
     </If>

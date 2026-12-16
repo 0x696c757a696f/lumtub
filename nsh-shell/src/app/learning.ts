@@ -4,7 +4,8 @@
 // downloading) runs.
 import { signal } from "nsh";
 import { Learning, type LearningState } from "lumtub-native";
-import { language } from "./l10n";
+import { language, trMessage } from "./l10n";
+import { say } from "./say";
 
 /** How often the pack is read again while a dictionary loads or downloads, in ms. */
 const WATCHING = 500;
@@ -49,4 +50,14 @@ export function followPacks(): void {
     clearInterval(watching);
     watching = undefined;
   }, WATCHING);
+}
+
+/** Downloads the dictionary of [language], saying why when it fails. */
+export async function downloadPack(language: string): Promise<void> {
+  const download = Learning.download(language);
+  refreshLearning();
+  followPacks();
+  const problem = await download;
+  refreshLearning();
+  if (problem) say(trMessage(problem));
 }

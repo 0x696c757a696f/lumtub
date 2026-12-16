@@ -245,6 +245,25 @@ pub(crate) fn heard_in(key: &str) -> usize {
         .map_or(0, |(_, v)| v.len())
 }
 
+/// Keeps the share `known` of video `id`'s words that the learner knows,
+/// for its card in every list.
+pub(crate) fn remember(id: &str, known: f64) {
+    if !is_id(id) || !known.is_finite() {
+        return;
+    }
+    let value = (known.clamp(0.0, 1.0) * 1000.0).round() / 1000.0;
+    let mut d = difficulty();
+    if d.known.iter().any(|(v, k)| v == id && *k == value) {
+        return;
+    }
+    d.known.retain(|(v, _)| v != id);
+    d.known.push((id.to_owned(), value));
+    if d.known.len() > VIDEOS_KEPT {
+        d.known.remove(0);
+    }
+    d.save();
+}
+
 /// What a video holds for the learner, and its difficulty.
 #[module]
 pub struct VideoWords;

@@ -3,7 +3,7 @@ import { AlertDialog, Input } from "nsh/base";
 import { KnownImport, Learning, type PackRow } from "lumtub-native";
 import { DATA_NOTICE, PRIVACY_EN, PRIVACY_ZH } from "../app/learning-notices";
 import { language, tr, trMessage } from "../app/l10n";
-import { followPacks, learningState, refreshLearning } from "../app/learning";
+import { downloadPack, learningState, refreshLearning } from "../app/learning";
 import { showLocked } from "../app/learning-buy";
 import { learningMode, pauseEachLine, useSwitch } from "../app/preferences";
 import { say } from "../app/say";
@@ -94,14 +94,6 @@ function PackLine(props: { pack: PackRow }) {
     }
   };
   const busy = () => p().state === "downloading" || p().state === "loading";
-  const get = async () => {
-    const download = Learning.download(p().language);
-    refreshLearning();
-    followPacks();
-    const problem = await download;
-    refreshLearning();
-    if (problem) say(trMessage(problem));
-  };
   return (
     <SettingRow
       icon="translate"
@@ -120,7 +112,7 @@ function PackLine(props: { pack: PackRow }) {
         <Button label={tr("Delete")} icon="trash" iconOnly variant="ghost" onPress={() => (Learning.delete(p().language), refreshLearning())} />
       </If>
       <If when={p().state === "missing" || p().state === "failed"}>
-        <Button label={tr("Download")} icon={learningState().unlocked ? "downloadSimple" : "lock"} iconOnly variant="ghost" onPress={() => void get()} />
+        <Button label={tr("Download")} icon={learningState().unlocked ? "downloadSimple" : "lock"} iconOnly variant="ghost" onPress={() => void downloadPack(p().language)} />
       </If>
     </SettingRow>
   );

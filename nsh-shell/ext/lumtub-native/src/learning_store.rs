@@ -260,6 +260,16 @@ impl Known {
             .collect()
     }
 
+    /// How many words were marked or brought in.
+    pub fn marked(&self) -> usize {
+        self.keys.len()
+            + self
+                .imported
+                .keys()
+                .filter(|k| !self.keys.contains_key(*k))
+                .count()
+    }
+
     pub fn key_of(language: &str, word: &str) -> String {
         format!("{language}:{}", word.to_lowercase())
     }
@@ -544,6 +554,14 @@ impl Schedule {
         self.day_counts.values().filter_map(|d| d.get(day)).sum()
     }
 
+    /// The keys of the words reviewed until they stay.
+    pub fn known_keys(&self) -> impl Iterator<Item = &str> {
+        self.states
+            .iter()
+            .filter(|(_, s)| s.known())
+            .map(|(k, _)| k.as_str())
+    }
+
     /// Words reviewed until they stay, among `keys`.
     pub fn known_count<'a>(&self, keys: impl Iterator<Item = &'a str>) -> usize {
         keys.filter(|k| self.states.get(*k).is_some_and(Review::known))
@@ -739,6 +757,11 @@ impl Learner {
         if e.sign == "lookup" {
             self.last_lookup.insert(e.key.clone(), e.time);
         }
+    }
+
+    /// How many signs are kept.
+    pub fn signs(&self) -> usize {
+        self.events.len()
     }
 
     /// How far the learner's signs moved `key`'s chance of being known.

@@ -234,7 +234,7 @@ pub(crate) fn pack_at(language: &str) -> Option<usize> {
 }
 
 /// The day today is, in the computer's time zone, as `yyyy-mm-dd`.
-fn today() -> String {
+pub(crate) fn today() -> String {
     let seconds = now_ms() / 1000 + local_offset();
     let (y, m, d) = crate::downloads::civil(seconds.div_euclid(86_400));
     format!("{y:04}-{m:02}-{d:02}")

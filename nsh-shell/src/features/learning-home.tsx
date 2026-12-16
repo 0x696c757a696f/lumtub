@@ -1,10 +1,12 @@
 import { resource, Scroll, signal, Text, View } from "nsh";
-import { Learning, LearningLog, LevelPicks, LevelTest, type LogEntry, type VideoSummary, YouTube } from "lumtub-native";
+import { Learning, LearningLog, type LevelVideo, LevelPicks, LevelTest, LevelVideos, type LogEntry, type VideoSummary } from "lumtub-native";
 import { formatAgo } from "../app/ago";
-import { language as interfaceLanguage, tr } from "../app/l10n";
+import { language as interfaceLanguage, tr, trMessage } from "../app/l10n";
 import { learningState, refreshLearning } from "../app/learning";
 import { intervalLabel, keep, kept, levelIn, levelName, refreshReview, reviewToday, studyLanguage, watchMoment } from "../app/learning-study";
 import { askLearning, showLocked } from "../app/learning-buy";
+import { bandName, blockOf, explainedIn, findVideos, type Kind, readingLine, refreshPicks } from "../app/level-videos";
+import { say } from "../app/say";
 import { navigate } from "../app/nav";
 import { Button, Choice, Chips, Icon, type IconName, inkOf, Meter, Panel, space, Spinner, Tap, type, VideoCard } from "../ui";
 import { PackCard } from "./learning-buy";
@@ -13,13 +15,13 @@ import { packName, stopped } from "./learning-settings";
 /** Between the home's sections. */
 const GAP = space.xl;
 
-/** The kinds of video the picks come in; what suits a beginner is made
- * for learners, what suits others is what the language's speakers watch. */
-const KINDS = [
-  { id: "", label: "Suits me" },
-  { id: "graded", label: "Graded listening" },
-  { id: "native", label: "Native videos" },
-  { id: "lessons", label: "Lessons" },
+/** The kinds of video the picks come in: what suits the learner (`null`),
+ * or one kind as the full page has them. */
+const PICK_KINDS = [
+  { kind: null, label: "Suits me" },
+  { kind: "graded", label: "Graded listening" },
+  { kind: "native", label: "Native videos" },
+  { kind: "lessons", label: "Lessons" },
 ] as const;
 
 /** How long a video runs, as the picks are filtered. */
@@ -29,6 +31,9 @@ const LENGTHS = [
   { value: "medium", title: "5–20 min", fits: (s: number | null | undefined) => s != null && s >= 300 && s <= 1200 },
   { value: "long", title: "Over 20 min", fits: (s: number | null | undefined) => s != null && s > 1200 },
 ];
+
+/** How many videos one search of the picks brings at most (a page). */
+const PAGE = 20;
 
 /** When something happened, as the continue card says it (`_whenLabel`). */
 function whenLabel(at: number): string {
@@ -108,56 +113,119 @@ function LevelStart(props: { language: string }) {
   );
 }
 
-/** What to hear today (`_LevelPicks`): videos found for the language and
- * the learner's step, by kind and length, in cards that fill the row. */
+/** What to hear today (`_LevelPicks`): videos measured against what the
+ * learner knows, by kind, difficulty and length, in cards that fill the
+ * row, with the full list one tap away. */
 function Picks(props: { language: string; columns: number; width: number; onOpen: (video: VideoSummary) => void }) {
-  const kind = signal(0);
+  const choice = signal(0);
+  const band = signal(1);
   const length = signal("any");
-  const tier = () => LevelPicks.tierOf(props.language, levelIn(props.language));
+  /** Videos the learner said were too hard or too easy, left out meanwhile. */
+  const answered = signal<string[]>([]);
+  const hasLevel = () => levelIn(props.language) >= 0;
+  const blocked = () => blockOf(props.language);
+  const shown = () => props.columns * 2;
+  /** What is asked for: the one kind picked, else native videos for a
+   * learner with a level that can be measured, else graded listening at the
+   * beginner's step, rather too easy than too hard. */
+  const kind = (): Kind => PICK_KINDS[choice()].kind ?? (hasLevel() && !blocked() ? "native" : "graded");
   const found = resource(
-    () => [props.language, kind(), tier()] as const,
-    async ([language, k, t]) => {
-      const queries = LevelPicks.queries(language, t, KINDS[k].id || (t === 0 ? "graded" : "native"), interfaceLanguage().startsWith("zh"));
-      return (await YouTube.explore(queries.slice(0, 4), "popular", "", null, interfaceLanguage())).videos;
+    () => [props.language, kind(), band(), levelIn(props.language), blocked(), explainedIn(), interfaceLanguage()].join("|"),
+    async () => {
+      answered.set([]);
+      return kind() === "native" && blocked() ? undefined : findVideos(props.language, kind(), band(), 1, PAGE);
     },
   );
-  const shown = () => {
-    const fits = LENGTHS.find((l) => l.value === length())?.fits ?? (() => true);
-    const all = (found() ?? []).filter((v) => v.kind === "video" && fits(v.seconds));
-    const easy = (v: VideoSummary) => v.seconds == null || (v.seconds >= 180 && v.seconds <= 900);
-    return [...all.filter(easy), ...all.filter((v) => !easy(v))].slice(0, props.columns * 3);
+  const fits = (v: LevelVideo) => (LENGTHS.find((l) => l.value === length())?.fits ?? (() => true))(v.video.seconds) && !answered().includes(v.video.id);
+  const measured = () => (found()?.videos ?? []).filter(fits);
+  /** Graded listening fills in once the measured list has ended with too few
+   * to fill the card: it is searched by level, not measured first, so it
+   * nearly always has something. */
+  const filling = () => choice() === 0 && kind() === "native" && !found.loading() && !found.error() && measured().length < shown();
+  const backup = resource(
+    () => (filling() ? `${props.language}|${band()}|${levelIn(props.language)}` : ""),
+    async (asked) => (asked ? findVideos(props.language, "graded", band(), 1, PAGE) : undefined),
+  );
+  const items = () => {
+    const seen = new Set(measured().map((v) => v.video.id));
+    const all = [...measured(), ...(backup()?.videos ?? []).filter((v) => fits(v) && !seen.has(v.video.id))];
+    // Three to fifteen minutes first: an approachable sitting, not an evening.
+    const easy = (v: LevelVideo) => v.video.seconds == null || (v.video.seconds >= 180 && v.video.seconds <= 900);
+    return [...all.filter(easy), ...all.filter((v) => !easy(v))].slice(0, shown());
   };
+  const loading = () => found.loading() || backup.loading();
   const card = () => (props.width - GAP * (props.columns - 1)) / props.columns;
   const rows = () => {
-    const out: VideoSummary[][] = [];
-    for (let i = 0; i < shown().length; i += props.columns) out.push(shown().slice(i, i + props.columns));
+    const out: LevelVideo[][] = [];
+    for (let i = 0; i < items().length; i += props.columns) out.push(items().slice(i, i + props.columns));
     return out;
   };
+  const felt = (video: VideoSummary, tooHard: boolean) => {
+    LevelVideos.feel(props.language, video.id, video.channelId, tooHard);
+    answered.set([...answered(), video.id]);
+    refreshPicks();
+    say(tooHard ? tr("Got it. Picks will lean a little easier.") : tr("Got it. Picks will lean a little harder."));
+  };
+  const bands = [0, 1, 2, 3];
   return (
     <View style={{ gap: space.md }}>
-      <Text role="header" class="text-foreground" style={{ fontSize: type.heading, fontWeight: "700" }}>{tr("What do you want to hear today?")}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Text role="header" class="text-foreground" style={{ flex: 1, fontSize: type.heading, fontWeight: "700" }}>{tr("What do you want to hear today?")}</Text>
+        <If when={items().length > 0}>
+          <Button label={tr("See more")} icon="caretRight" variant="ghost" onPress={() => navigate({ name: "levelVideos" })} />
+        </If>
+      </View>
       <Chips
-        items={KINDS.map((_, i) => i)}
-        label={(i) => tr(KINDS[i].label)}
-        selected={(i) => kind() === i}
-        onPick={(i) => kind.set(i)}
-        trailing={<Choice label={tr("Length")} items={LENGTHS.map((l) => ({ value: l.value, title: tr(l.title) }))} value={length()} onChange={(v) => length.set(v)} />}
+        items={PICK_KINDS.map((_, i) => i)}
+        label={(i) => tr(PICK_KINDS[i].label)}
+        selected={(i) => choice() === i}
+        onPick={(i) => choice.set(i)}
+        trailing={
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+            <If when={hasLevel() && (choice() === 0 || kind() === "native")}>
+              <Choice label={tr("Difficulty")} items={bands.map((b) => ({ value: String(b), title: bandName(b) }))} value={String(band())} onChange={(v) => band.set(Number(v))} />
+            </If>
+            <Choice label={tr("Length")} items={LENGTHS.map((l) => ({ value: l.value, title: tr(l.title) }))} value={length()} onChange={(v) => length.set(v)} />
+          </View>
+        }
       />
-      <If when={!found.loading()} else={<Spinner label={tr("Loading…")} />}>
+      <If when={!loading() || items().length > 0} else={<Spinner label={tr("Loading…")} />}>
         <If
-          when={shown().length > 0}
+          when={items().length > 0}
           else={
-            <Panel>
-              <Text class="text-muted-foreground" style={{ textAlign: "center", padding: space.xl }}>
-                {found.error() ? tr("Couldn't load: {0}", String(found.error())) : tr("No videos found at this difficulty yet. Try another, or see more.")}
-              </Text>
-            </Panel>
+            <If
+              when={kind() === "native" && blocked() && !found.loading()}
+              else={
+                <Panel>
+                  <Text class="text-muted-foreground" style={{ textAlign: "center", padding: space.xl }}>
+                    {found.error() ? tr("Couldn't load: {0}", trMessage(String(found.error()))) : tr("No videos found at this difficulty yet. Try another, or see more.")}
+                  </Text>
+                </Panel>
+              }
+            >
+              <Panel>
+                <ToolRow icon="filmReel" title={tr("Videos at your level")} detail={tr("Real videos sorted by how many of their words you know, and lessons explained in your language")} onPress={() => navigate({ name: "levelVideos" })} />
+              </Panel>
+            </If>
           }
         >
+          <If when={hasLevel() && kind() !== "graded" && kind() !== "lessons" && items().some((v) => v.known != null && v.level !== band())}>
+            <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{tr("Videos from nearby difficulty levels are also shown.")}</Text>
+          </If>
           <Each of={rows()}>
             {(row) => (
               <View style={{ flexDirection: "row", gap: GAP, paddingBottom: space.md }}>
-                <Each of={row()} key={(v: VideoSummary) => v.id}>{(video) => <VideoCard video={video()} width={card()} onOpen={props.onOpen} />}</Each>
+                <Each of={row()} key={(v: LevelVideo) => v.video.id}>
+                  {(found) => (
+                    <VideoCard
+                      video={found().video}
+                      width={card()}
+                      onOpen={props.onOpen}
+                      reason={found().known != null ? readingLine(found()) : undefined}
+                      onFelt={(tooHard) => felt(found().video, tooHard)}
+                    />
+                  )}
+                </Each>
               </View>
             )}
           </Each>

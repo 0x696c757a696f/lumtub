@@ -29,7 +29,8 @@ export type Page =
   | { name: "gallery" }
   | { name: "vocabulary" }
   | { name: "review"; video?: string }
-  | { name: "levelTest"; language?: string };
+  | { name: "levelTest"; language?: string }
+  | { name: "levelVideos" };
 
 /** The longest way back kept. */
 const MAX_BACK = 50;
@@ -68,6 +69,7 @@ export function sectionOf(p: Page): Section | null {
     case "vocabulary":
     case "review":
     case "levelTest":
+    case "levelVideos":
       return "learning";
     default:
       return null;

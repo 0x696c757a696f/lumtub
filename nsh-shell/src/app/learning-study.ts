@@ -1,7 +1,7 @@
 // What the learning pages share: the clock they count days by, the review
 // of today and the languages the pack teaches.
 import { signal, Storage } from "nsh";
-import { LevelTest, Learning, Reviews, type ReviewToday } from "lumtub-native";
+import { LevelTest, Learning, LevelVideos, Reviews, type ReviewToday } from "lumtub-native";
 import { learningState } from "./learning";
 import { tr } from "./l10n";
 import { navigate } from "./nav";
@@ -90,8 +90,11 @@ void Storage.getItem(KEPT)
   .then((raw) => raw && kept.set({ asked: [], ...JSON.parse(raw) }))
   .catch(() => undefined);
 
-/** Keeps [change] of what the learning page remembers. */
+/** Keeps [change] of what the learning page remembers, in the file the
+ * Flutter app keeps it in too (`level-videos.json`). */
 export function keep(change: Partial<Kept>): void {
   kept.set({ ...kept(), ...change });
+  if (change.language) LevelVideos.choose(change.language, null);
+  for (const language of change.asked ?? []) LevelVideos.markLevelAsked(language);
   void Storage.setItem(KEPT, JSON.stringify(kept()));
 }

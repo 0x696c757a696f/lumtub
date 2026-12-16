@@ -45,6 +45,10 @@ mod learning_entries;
 mod learning_export;
 mod learning_import;
 mod learning_japanese;
+mod learning_level;
+mod learning_level_language;
+mod learning_level_listing;
+mod learning_level_videos;
 mod learning_license;
 mod learning_picks;
 mod learning_review;
@@ -143,6 +147,9 @@ pub use crate::learning_buy::{Claimed, LearningBuy};
 pub use crate::learning_card::{CardEntry, WordCard, WordCards, WordView};
 pub use crate::learning_export::LearningExport;
 pub use crate::learning_import::{Imported, KnownImport};
+pub use crate::learning_level_videos::{
+    LevelCheck, LevelFound, LevelVideo, LevelVideos, LevelView,
+};
 pub use crate::learning_picks::LevelPicks;
 pub use crate::learning_review::{
     BookCard, BookOverview, DeckRow, ReviewToday, Reviews, SourceRow,
@@ -222,6 +229,7 @@ fn native(registry: &mut Registry) {
         .module::<LearningSync>()
         .module::<Reviews>()
         .module::<LevelPicks>()
+        .module::<LevelVideos>()
         .module::<LevelTest>()
         .module::<VideoWords>()
         .module::<LearningLog>()

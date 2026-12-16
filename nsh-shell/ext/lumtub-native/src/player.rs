@@ -48,6 +48,7 @@ use serde_json::json;
 use crate::mpv::{self, Mpv};
 use crate::search::clock;
 use crate::stream;
+use crate::subtitle_files;
 
 /// How long stopping the player waits for its event thread.
 const STOP_WAIT: Duration = Duration::from_secs(3);
@@ -431,9 +432,19 @@ impl Running {
         }
     }
 
+    /// The player as the translated subtitles reach it from other threads.
+    fn files(&self) -> subtitle_files::Player {
+        subtitle_files::Player {
+            mpv: Arc::downgrade(&self.mpv),
+            stop: Arc::clone(&self.stop),
+            generation: Arc::clone(&self.generation),
+        }
+    }
+
     /// Shows subtitle [index] of video [source] (`Playable::subtitles`)
     /// in place of the one shown; a negative index hides subtitles.
     fn subtitle(&self, source: Option<f64>, index: Option<f64>) {
+        let ask = subtitle_files::MAIN.ask();
         // A shown subtitle's track number; none when subtitles are hidden.
         if self.mpv.int64("sid").is_some() {
             self.mpv.command(&["sub-remove"]);
@@ -448,9 +459,13 @@ impl Running {
         let url =
             stream::addresses(source as u64).and_then(|a| a.subtitles.get(index as usize).cloned());
         match url {
-            Some(url) => {
-                self.mpv.command(&["sub-add", &url, "select"]);
-            }
+            Some(url) => subtitle_files::add(
+                &self.files(),
+                &url,
+                "select",
+                (&subtitle_files::MAIN, ask),
+                |_| {},
+            ),
             None => log::debug!("player: no subtitle {index} for this video"),
         }
     }
@@ -459,6 +474,7 @@ impl Running {
     /// second subtitle, in place of the one shown; a negative index hides
     /// it.
     fn second(&self, source: Option<f64>, index: Option<f64>) {
+        let ask = subtitle_files::SECOND.ask();
         if let Some(id) = self.mpv.int64("secondary-sid") {
             self.mpv.command(&["sub-remove", &id.to_string()]);
         }
@@ -477,17 +493,22 @@ impl Running {
         };
         // Added without taking the first subtitle's place, then shown as
         // the second: the newest track is the one just added.
-        if !self.mpv.command(&["sub-add", &url, "auto"]) {
-            return;
-        }
-        let added = self
-            .mpv
-            .int64("track-list/count")
-            .and_then(|n| self.mpv.int64(&format!("track-list/{}/id", n - 1)));
-        if let Some(id) = added {
-            self.mpv.set_property("secondary-sid", &id.to_string());
-            place_second(&self.mpv);
-        }
+        let show = |mpv: &Mpv| {
+            let added = mpv
+                .int64("track-list/count")
+                .and_then(|n| mpv.int64(&format!("track-list/{}/id", n - 1)));
+            if let Some(id) = added {
+                mpv.set_property("secondary-sid", &id.to_string());
+                place_second(mpv);
+            }
+        };
+        subtitle_files::add(
+            &self.files(),
+            &url,
+            "auto",
+            (&subtitle_files::SECOND, ask),
+            show,
+        );
     }
 
     /// Runs the component's command [name] with [args].
@@ -734,7 +755,7 @@ impl Running {
 
 /// Moves the second subtitle, when one shows, just above the first one's
 /// lines now.
-fn place_second(mpv: &Mpv) {
+pub(crate) fn place_second(mpv: &Mpv) {
     if mpv.int64("secondary-sid").is_none() {
         return;
     }

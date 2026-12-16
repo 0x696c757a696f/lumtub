@@ -10,6 +10,7 @@
 //! O(n) in the entries read, at most [MAX_TRACKS].
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use nsh_core::prelude::*;
 use serde_json::Value;
@@ -255,12 +256,30 @@ fn spoken(tag: &str) -> String {
     }
 }
 
+/// The setting 字幕由翻译服务生成: translated subtitles are made by the
+/// translation service rather than asked of YouTube.
+static BY_SERVICE: AtomicBool = AtomicBool::new(false);
+
+/// Whether every translated subtitle is made by the chosen service: the
+/// setting is on and the service is not one that leaves subtitles to
+/// Google's free endpoint (`byTranslator` in the Flutter app).
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+pub(crate) fn by_service() -> bool {
+    BY_SERVICE.load(Ordering::Relaxed) && !crate::translate::subtitles_on_google()
+}
+
 /// Subtitle choices for TSX.
 #[module]
 pub struct Subtitles;
 
 #[module]
 impl Subtitles {
+    /// Turns the setting "subtitles by service" on or off for the subtitles
+    /// added from now on.
+    pub fn set_by_service(on: bool) {
+        BY_SERVICE.store(on, Ordering::Relaxed);
+    }
+
     /// The place, in a video's subtitles given by their `languages` and
     /// `kinds` (`Playable.subtitles`), of the one to turn on for `want` (a
     /// language tag): the uploader's before YouTube's captions before a

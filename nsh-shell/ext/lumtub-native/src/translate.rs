@@ -96,7 +96,7 @@ async fn run(
 }
 
 /// What a request translates with.
-struct Job {
+pub(crate) struct Job {
     chains: Chains,
     scope: String,
     target: String,
@@ -104,7 +104,7 @@ struct Job {
 }
 
 impl Job {
-    fn new(target: &str, from: &str) -> Job {
+    pub(crate) fn new(target: &str, from: &str) -> Job {
         let config = config_now();
         let keys = keys_now(&config);
         Job {
@@ -113,6 +113,26 @@ impl Job {
             target: lang::target_of(target).to_owned(),
             from: lang::source_language_of(from),
         }
+    }
+
+    /// How many characters of subtitle text go in one request.
+    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+    pub(crate) fn chunk_length(&self) -> usize {
+        self.chains
+            .subtitles
+            .first()
+            .map_or(0, Engine::chunk_length)
+    }
+
+    /// The subtitle `texts` of one request translated line for line, the
+    /// lines `before` them going along as context for AI.
+    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+    pub(crate) async fn subtitle_lines(
+        &self,
+        texts: &[String],
+        before: &[String],
+    ) -> Done<Vec<String>> {
+        patiently(|| translate_lines_of(self, texts, before.to_vec())).await
     }
 
     /// `text` through `chain`, from the cache when it was translated before.
@@ -298,6 +318,18 @@ async fn translate_lines(
         start = end;
     }
     Ok(out)
+}
+
+/// The settings the translations are made under, which a track translated
+/// under other ones is not kept with.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+pub(crate) fn scope() -> String {
+    config_now().cache_scope()
+}
+
+/// Whether the chosen service leaves subtitles to Google's free endpoint.
+pub(crate) fn subtitles_on_google() -> bool {
+    config_now().service.subtitles_on_google()
 }
 
 /// A list title in `target`, through Google's free endpoint then

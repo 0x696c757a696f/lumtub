@@ -60,6 +60,8 @@ mod smtc;
 mod stats;
 mod stream;
 mod sub_style;
+#[cfg(any(windows, target_os = "linux"))]
+mod subtitle_files;
 mod subtitle_list;
 mod subtitles;
 mod sun;

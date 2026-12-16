@@ -124,15 +124,17 @@ export function Translatable(props: {
       JSON.stringify(translationConfig()),
       ...neverTranslate(),
     ].join('|');
-    const asked = untracked(() => showing() && !byImmersive());
-    round++;
-    translation.set(undefined);
-    showing.set(false);
-    byImmersive.set(false);
-    loading.set(false);
-    error.set('');
-    autoTried = false;
-    if (setup && asked) void toggle();
+    untracked(() => {
+      const asked = showing() && !byImmersive();
+      round++;
+      translation.set(undefined);
+      showing.set(false);
+      byImmersive.set(false);
+      loading.set(false);
+      error.set('');
+      autoTried = false;
+      if (setup && asked) void toggle();
+    });
   });
   effect(() => {
     if (!immersiveTranslation() || autoTried || !props.text.trim()) return;

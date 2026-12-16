@@ -1,7 +1,7 @@
 // Titles in lists translated (Translate titles in lists): each title on
 // screen is handed to the Rust queue, which asks for it once it stays and
 // says when its translation came; only that title's views change.
-import {cleanup, effect, type Signal, signal} from 'nsh';
+import {cleanup, effect, type Signal, signal, untracked} from 'nsh';
 import {Church, Titles, type VideoSummary} from 'lumtub-native';
 import {
   chineseAsOne,
@@ -76,17 +76,20 @@ export function translatedTitle(
     effect(() => {
       const translation = held.translation();
       const of = video?.();
-      value.set(
-        translation && of
-          ? Church.title(
-              translation,
-              immersiveTarget(),
-              title,
-              of.channel,
-              of.channelId,
-              of.id,
-            )
-          : translation,
+      const target = immersiveTarget();
+      untracked(() =>
+        value.set(
+          translation && of
+            ? Church.title(
+                translation,
+                target,
+                title,
+                of.channel,
+                of.channelId,
+                of.id,
+              )
+            : translation,
+        ),
       );
     });
     cleanup(() => {

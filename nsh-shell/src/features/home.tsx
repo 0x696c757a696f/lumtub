@@ -95,7 +95,10 @@ function ForYouFeed(props: {
   const feed = signal<ForYou>({videos: [], reasons: []});
   const reasons = () =>
     new Map(feed().videos.map((v, i) => [v.id, feed().reasons[i] ?? '']));
-  effect(() => heroReasons.set(reasons()));
+  effect(() => {
+    const now = reasons();
+    untracked(() => heroReasons.set(now));
+  });
   const pageOf = (start: number): ForYouPage => {
     const end = start + PAGE;
     return {

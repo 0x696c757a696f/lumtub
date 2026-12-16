@@ -295,7 +295,10 @@ function App() {
     }
     return Phone.toBackground();
   });
-  effect(() => forcedDark.set(is('watch') && darkWatchPage()));
+  effect(() => {
+    const dark = is('watch') && darkWatchPage();
+    untracked(() => forcedDark.set(dark));
+  });
   const pageMotion = usePageMotion();
   const windowWidth = signal(RAIL_MIN_WIDTH);
   /** The rail at the left, or the bottom bar under the pages. */
@@ -303,10 +306,12 @@ function App() {
     navigationStyle() === 'rail' ||
     (navigationStyle() === 'auto' && windowWidth() >= RAIL_MIN_WIDTH);
   effect(() => {
-    if (!is('watch') && untracked(playerLayout) !== 'normal') {
+    if (is('watch')) return;
+    untracked(() => {
+      if (playerLayout() === 'normal') return;
       playerLayout.set('normal');
       if (win.state()?.mode === 'fullScreen') win.setMode('normal');
-    }
+    });
   });
   const channel = () => {
     const current = page();

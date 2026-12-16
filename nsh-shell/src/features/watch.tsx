@@ -750,20 +750,22 @@ function Playing(props: {
       : (sub: Subtitle) => sub.name || sub.language;
   effect(() => {
     if (!tv() || props.mini) return;
-    untracked(() => playerLayout.set('fill'));
-    tvArrows.set(direction => {
-      if (untracked(shown)) {
+    untracked(() => {
+      playerLayout.set('fill');
+      tvArrows.set(direction => {
+        if (untracked(shown)) {
+          showBars();
+          return false;
+        }
         showBars();
-        return false;
-      }
-      showBars();
-      if (direction === 'left' || direction === 'right')
-        seek(
-          untracked(position) +
-            (direction === 'left' ? -seekSeconds() : seekSeconds()),
-        );
-      else focusPlay();
-      return true;
+        if (direction === 'left' || direction === 'right')
+          seek(
+            untracked(position) +
+              (direction === 'left' ? -seekSeconds() : seekSeconds()),
+          );
+        else focusPlay();
+        return true;
+      });
     });
     cleanup(() => tvArrows.set(null));
     effect(() => {

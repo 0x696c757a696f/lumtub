@@ -1,7 +1,7 @@
 // 窗口透明 (docs/specs/window-glass.md): the desktop seen through the
 // window, kept as the Flutter app keeps it (`windowGlass`,
 // `windowGlassClarity`, `windowGlassWhole`, `windowGlassBlur`).
-import {effect, signal, Storage, token} from 'nsh';
+import {effect, signal, Storage, token, untracked} from 'nsh';
 import {currentWindow} from 'nsh/desktop';
 import {Glass, type GlassState} from 'lumtub-native';
 
@@ -89,7 +89,7 @@ export async function startGlass(): Promise<void> {
       Math.round(Math.max(0.25, Math.min(0.9, alpha)) * 255) * 0x1000000 +
       parseInt(token('background').slice(1, 7), 16);
     const state = Glass.apply(on, glassBlur(), tint);
-    glassState.set(state);
+    untracked(() => glassState.set(state));
     win.set({
       transparent: on,
       backdrop: state.system === 'backdrop' ? 'popover' : 'none',

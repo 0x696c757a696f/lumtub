@@ -115,9 +115,11 @@ import {videoMenu} from './src/ui';
 import {followTitleSettings} from './src/app/titles';
 
 function App() {
-  // The line the Android build's start check (ci/android-start.sh) waits
-  // for in the system log.
-  if (platform.os === 'android') console.info('Lumtub started');
+  // The line the Android and iOS builds' start checks
+  // (ci/android-start.sh, ci/ios-start.sh) wait for in the system log.
+  if (platform.os === 'android' || platform.os === 'ios') {
+    console.info('Lumtub started');
+  }
   const win = currentWindow();
   if (win) useTray(win);
   const bench = Bench.video();

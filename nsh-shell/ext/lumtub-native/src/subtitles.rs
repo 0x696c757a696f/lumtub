@@ -306,7 +306,7 @@ fn pick(languages: &[String], kinds: &[String], want: &str) -> Option<usize> {
 /// setting is on and the service is not one that leaves subtitles to
 /// Google's free endpoint (`byTranslator` in the Flutter app).
 #[cfg_attr(
-    not(any(windows, target_os = "linux", target_os = "android")),
+    not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")),
     allow(dead_code)
 )]
 pub(crate) fn by_service() -> bool {

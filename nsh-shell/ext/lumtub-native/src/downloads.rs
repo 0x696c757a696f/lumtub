@@ -190,6 +190,11 @@ pub(crate) fn user_folder(kind: &str, name: &str) -> Option<String> {
     if cfg!(target_os = "android") {
         return None;
     }
+    // iOS: [name] in the app's Documents, which the Files app shows; the
+    // app may write nowhere else in its container that it shows.
+    if cfg!(target_os = "ios") {
+        return var("HOME").map(|home| format!("{home}/Documents/{name}"));
+    }
     if cfg!(windows) {
         return var("USERPROFILE").map(|home| format!("{home}\\{name}"));
     }
@@ -989,13 +994,13 @@ pub(crate) fn reveal(file: Option<&str>, folder: &str) -> bool {
     command.spawn().is_ok()
 }
 
-/// Android has no file manager to show a folder in.
-#[cfg(target_os = "android")]
+/// Android and iOS have no file manager to show a folder in.
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub(crate) fn reveal(_file: Option<&str>, _folder: &str) -> bool {
     false
 }
 
-#[cfg(not(any(windows, target_os = "android")))]
+#[cfg(not(any(windows, target_os = "android", target_os = "ios")))]
 pub(crate) fn reveal(file: Option<&str>, folder: &str) -> bool {
     let _ = std::fs::create_dir_all(folder);
     let target = file

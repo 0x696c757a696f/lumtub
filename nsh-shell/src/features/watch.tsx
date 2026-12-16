@@ -176,9 +176,10 @@ type PlayerState =
 
 /** libmpv as a layer of the window (`ext/lumtub-native/src/player.rs`):
  * what is drawn after it, the controls here, lies over the picture.
- * Windows, Linux and Android for now. On Android `hasNext` puts Next on the
- * media notification, whose Next and Previous come back as `button`, and
- * `pip` tells of the system's picture in picture (`player_android.rs`). */
+ * Windows, Linux, Android, iPhone and iPad for now. On a phone `hasNext`
+ * puts Next on the media notification or in Now Playing, whose Next and
+ * Previous come back as `button`, and `pip` tells of the system's picture
+ * in picture (`player_android.rs`, `player_ios.rs`). */
 const Player = nativeComponent<
   {
     source: number | null;
@@ -228,6 +229,9 @@ const Player = nativeComponent<
 /** Android's player: the system's picture in picture, and only the sound
  * in the background (`player_android.rs`). */
 const ANDROID = platform.os === 'android';
+/** The system's picture in picture, on Android and iOS (`player_ios.rs`
+ * keeps only the sound in the background itself). */
+const SYSTEM_PIP = ANDROID || platform.os === 'ios';
 
 /** How long a screenshot is waited for before it counts as failed, and how
  * often its file is looked for, in milliseconds. */
@@ -450,7 +454,8 @@ export function WatchPage(props: {
           when={
             platform.os === 'windows' ||
             platform.os === 'linux' ||
-            platform.os === 'android'
+            platform.os === 'android' ||
+            platform.os === 'ios'
           }
           else={
             <Notice
@@ -1018,10 +1023,10 @@ function Playing(props: {
     const away = lifecycle() === 'background';
     untracked(() => hidden(away));
   });
-  // Android: going home while the video plays on the watch page enters
-  // picture in picture, when Settings chose it (Flutter's `autoPip`).
+  // Android and iOS: going home while the video plays on the watch page
+  // enters picture in picture, when Settings chose it (Flutter's `autoPip`).
   effect(() => {
-    if (!ANDROID) return;
+    if (!SYSTEM_PIP) return;
     const auto = pipOnLeave() && !props.mini && playing();
     const ratio = Number.isFinite(aspect()) ? aspect() : 0;
     untracked(() => player?.command('pip', {auto, aspect: ratio}));
@@ -1238,14 +1243,14 @@ function Playing(props: {
   const filling = () => playerLayout() === 'fill' || pip();
   usePipWindow(
     win,
-    () => pip() && !ANDROID,
+    () => pip() && !SYSTEM_PIP,
     aspect,
     () => panel().pinned,
   );
-  /** Picture in picture (`setPip`): out of full screen first. Android's is
-   * the system's, which says when it starts (`onPip`). */
+  /** Picture in picture (`setPip`): out of full screen first. Android's and
+   * iOS's is the system's, which says when it starts (`onPip`). */
   function togglePip() {
-    if (ANDROID) {
+    if (SYSTEM_PIP) {
       const ratio = Number.isFinite(aspect()) ? aspect() : 0;
       return player?.command('enterPip', {aspect: ratio});
     }
@@ -1662,7 +1667,7 @@ function Playing(props: {
             />
           </View>
         </If>
-        <If when={pip() && !ANDROID}>
+        <If when={pip() && !SYSTEM_PIP}>
           <PipControls
             shown={shown()}
             title={props.title}

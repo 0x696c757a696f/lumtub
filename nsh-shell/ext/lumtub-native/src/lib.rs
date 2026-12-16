@@ -3,6 +3,10 @@
 //! (`lumtub_core`), the skins as themes, and the libmpv player as a native
 //! component. `App.tsx` imports it as `lumtub-native`.
 
+// macOS is no target of this shell: NSH builds the crate there only to read
+// its modules while packaging for iOS, without a player to use its parts.
+#![cfg_attr(target_os = "macos", allow(dead_code))]
+
 mod accent;
 mod account;
 mod account_web;
@@ -49,6 +53,10 @@ mod google_api;
 mod google_auth;
 mod gpu;
 mod home;
+#[cfg(target_os = "ios")]
+mod ios_media;
+#[cfg(target_os = "ios")]
+mod ios_python;
 mod ip_family;
 mod languages;
 mod learning;
@@ -76,7 +84,13 @@ mod learning_video;
 mod local_files;
 #[cfg(target_os = "linux")]
 mod mpris;
-#[cfg(any(windows, target_os = "linux", target_os = "android"))]
+#[cfg(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios",
+    target_os = "macos"
+))]
 mod mpv;
 mod network;
 mod notes;
@@ -84,10 +98,18 @@ mod packs;
 mod phone;
 mod playback;
 mod playback_test;
-#[cfg(any(windows, target_os = "linux", target_os = "android"))]
+#[cfg(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios",
+    target_os = "macos"
+))]
 mod player;
 #[cfg(target_os = "android")]
 mod player_android;
+#[cfg(target_os = "ios")]
+mod player_ios;
 #[cfg(target_os = "linux")]
 mod player_linux;
 #[cfg(windows)]
@@ -98,7 +120,13 @@ mod proxy;
 mod recording;
 mod relay;
 mod reminder;
-#[cfg(any(windows, target_os = "linux", target_os = "android"))]
+#[cfg(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios",
+    target_os = "macos"
+))]
 mod rendering;
 mod screenshots;
 mod scrobble;
@@ -116,7 +144,13 @@ mod speech_service;
 mod stats;
 mod stream;
 mod sub_style;
-#[cfg(any(windows, target_os = "linux", target_os = "android"))]
+#[cfg(any(
+    windows,
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios",
+    target_os = "macos"
+))]
 mod subtitle_files;
 mod subtitle_list;
 mod subtitles;
@@ -144,6 +178,13 @@ mod ytdlp;
 mod zip;
 
 use nsh_core::prelude::*;
+
+/// The Python that runs yt-dlp on a phone, where no other program may be
+/// started (Android) or none at all (iOS).
+#[cfg(target_os = "android")]
+use android_python as phone_python;
+#[cfg(target_os = "ios")]
+use ios_python as phone_python;
 
 pub use crate::accent::Accent;
 pub use crate::account::{Account, AccountState, ChatBox, RemoteList, SyncResult, WebChannel};
@@ -310,4 +351,10 @@ fn components(components: &nsh_platform_linux::Components) {
 #[native_components(android)]
 fn components(components: &nsh_android::Components) {
     player_android::register(components);
+}
+
+/// The player on iPhone and iPad.
+#[native_components(ios)]
+fn components(components: &nsh_platform_ios::Components) {
+    player_ios::register(components);
 }

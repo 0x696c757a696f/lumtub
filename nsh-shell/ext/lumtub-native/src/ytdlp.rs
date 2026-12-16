@@ -4,7 +4,8 @@
 //! (`--dump-single-json` with the format the playback rules build). Its
 //! answer is yt-dlp's own JSON, which `stream::pick` reads as it reads the
 //! quick start's. On Android it is the zip app, run by the APK's Python
-//! (`android_python.rs`).
+//! (`android_python.rs`); on iOS the same zip app runs inside the app, in
+//! the Python it carries (`ios_python.rs`), which [Command] stands for.
 //!
 //! Each run is in a process tree of its own (`lumtub_core::process_tree`,
 //! a job object on Windows), closed when it ends, is cancelled or times
@@ -41,6 +42,11 @@ pub(crate) fn app_root() -> Option<PathBuf> {
     }
     if cfg!(target_os = "android") {
         return android_files();
+    }
+    // iOS: Application Support in the app's container, where the Flutter
+    // app keeps its data (`getApplicationSupportDirectory`).
+    if cfg!(target_os = "ios") {
+        return var("HOME").map(|h| PathBuf::from(h).join("Library/Application Support"));
     }
     if cfg!(windows) {
         return var("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Lumtub"));
@@ -253,13 +259,20 @@ pub(crate) struct Tools {
     pub(crate) cache: PathBuf,
     temp: PathBuf,
     /// The Python that runs the zip app.
-    #[cfg(target_os = "android")]
-    python: std::sync::Arc<crate::android_python::Python>,
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    python: std::sync::Arc<crate::phone_python::Python>,
 }
+
+/// How yt-dlp is started: a process, or on iOS a run in the app's Python
+/// that is used like one.
+#[cfg(not(target_os = "ios"))]
+pub(crate) type Command = tokio::process::Command;
+#[cfg(target_os = "ios")]
+pub(crate) type Command = crate::ios_python::Command;
 
 /// The tools the Flutter app installed; a sentence to show when yt-dlp is
 /// not installed.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub(crate) async fn tools() -> Result<Tools, String> {
     let missing = || {
         message(
@@ -279,14 +292,14 @@ pub(crate) async fn tools() -> Result<Tools, String> {
     })
 }
 
-/// The APK's Python and the newest yt-dlp, the one inside the APK
+/// The app's Python and the newest yt-dlp, the one inside the app
 /// installed the first time; a sentence to show when it cannot run.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub(crate) async fn tools() -> Result<Tools, String> {
-    let python = crate::android_python::python().await?;
+    let python = crate::phone_python::python().await?;
     let missing = || message("yt-dlp could not be started.", &[]);
     let root = app_root().ok_or_else(missing)?;
-    let program = crate::android_python::ytdlp(&python, &root.join("components"))
+    let program = crate::phone_python::ytdlp(&python, &root.join("components"))
         .await
         .ok_or_else(missing)?;
     Ok(Tools {
@@ -308,12 +321,12 @@ fn temp(root: &Path) -> PathBuf {
 impl Tools {
     /// yt-dlp to run through the proxy chosen ([proxy]), its output UTF-8,
     /// without a console window.
-    pub(crate) fn command(&self, proxy: Option<&str>) -> tokio::process::Command {
+    pub(crate) fn command(&self, proxy: Option<&str>) -> Command {
         let (proxy_args, proxy_env) = proxy::for_ytdlp(proxy);
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let mut command = self.python.command(&self.program);
-        #[cfg(not(target_os = "android"))]
-        let mut command = tokio::process::Command::new(&self.program);
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let mut command = Command::new(&self.program);
         if crate::ip_family::force_ipv4(proxy.is_some()) {
             command.arg("--force-ipv4");
         }
@@ -388,7 +401,7 @@ async fn asked(
 /// in a process tree of its own for at most [timeout]: its status, what it
 /// printed (at most [MAX_ANSWER]) and what it wrote to the error output.
 pub(crate) async fn output(
-    mut command: tokio::process::Command,
+    mut command: Command,
     timeout: Duration,
 ) -> Result<(std::process::ExitStatus, Vec<u8>, Vec<u8>), String> {
     let missing = || message("yt-dlp's answer could not be read.", &[]);

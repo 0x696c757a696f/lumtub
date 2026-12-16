@@ -175,6 +175,7 @@ impl Glass {
         }
         #[cfg(target_os = "macos")]
         {
+            let _ = tint;
             GlassState {
                 shown: on,
                 blurred: on && blur,

@@ -35,7 +35,7 @@ pub(crate) fn local_addresses() -> Vec<Ipv4Addr> {
     found
 }
 
-#[cfg(any(target_os = "linux", target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "ios"))]
 fn interfaces() -> Vec<Ipv4Addr> {
     let mut found = Vec::new();
     let mut list: *mut libc::ifaddrs = std::ptr::null_mut();
@@ -117,7 +117,7 @@ fn interfaces() -> Vec<Ipv4Addr> {
     found
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "android", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "android", target_os = "ios", windows)))]
 fn interfaces() -> Vec<Ipv4Addr> {
     Vec::new()
 }

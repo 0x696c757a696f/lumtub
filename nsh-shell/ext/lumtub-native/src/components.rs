@@ -4,9 +4,10 @@
 //! Each version goes in its own folder of `components`, the newest usable
 //! one in use; a rolled back version keeps a marker so it is not installed
 //! again. libmpv comes with the app. Android starts only programs inside
-//! the APK: its Python runs yt-dlp's zip app (`android_python.rs`), which
-//! is all it installs, and only a version CI checked with the app's own
-//! challenge solver (streams.json `ytDlpPhone`).
+//! the APK and iOS none: the app's Python runs yt-dlp's zip app
+//! (`android_python.rs`, `ios_python.rs`), which is all a phone installs,
+//! and only a version CI checked with the app's own challenge solver
+//! (streams.json `ytDlpPhone`).
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,7 +21,7 @@ use crate::youtube::{message, on_core};
 use crate::ytdlp::{FAILED_MARKER, app_root, versions};
 
 const YTDLP_REPOSITORY: &str = "yt-dlp/yt-dlp-nightly-builds";
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 const DENO_REPOSITORY: &str = "denoland/deno";
 /// How long a good check lasts, and one that failed or left the
 /// single-file yt-dlp in use.
@@ -34,6 +35,8 @@ const USER_AGENT: &str = if cfg!(windows) {
     "Lumtub-macos/0.1"
 } else if cfg!(target_os = "android") {
     "Lumtub-android/0.1"
+} else if cfg!(target_os = "ios") {
+    "Lumtub-ios/0.1"
 } else {
     "Lumtub-linux/0.1"
 };
@@ -50,7 +53,7 @@ fn exe(name: &str) -> String {
 
 /// yt-dlp's unpacked build for this computer: the single-file one unpacks
 /// itself on every start.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn ytdlp_asset() -> &'static str {
     if cfg!(windows) {
         "yt-dlp_win.zip"
@@ -64,7 +67,7 @@ fn ytdlp_asset() -> &'static str {
 }
 
 /// The executable's name in the Linux or macOS archive.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn ytdlp_in_archive() -> &'static str {
     if cfg!(target_os = "macos") {
         "yt-dlp_macos"
@@ -75,7 +78,7 @@ fn ytdlp_in_archive() -> &'static str {
     }
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn deno_package() -> &'static str {
     if cfg!(windows) {
         "deno-x86_64-pc-windows-msvc.zip"
@@ -318,13 +321,13 @@ async fn signed_sha256(tag: &str, asset: &str) -> Result<String, String> {
         .ok_or_else(|| format!("The signed yt-dlp checksums do not list {asset}"))
 }
 
-/// Android's yt-dlp, the zip app its Python runs as it is
+/// A phone's yt-dlp, the zip app its Python runs as it is
 /// (lib/tool_manager.dart `_installYtDlp` with `_zipApp`). Phones answer
 /// YouTube's challenges with the app's own solver, which a new yt-dlp can
 /// break: they take only a yt-dlp CI has checked with it.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 async fn install_zip_app(components: &Path) -> Result<(), String> {
-    let python = crate::android_python::python().await?;
+    let python = crate::phone_python::python().await?;
     let group = components.join("yt-dlp");
     let mut release = release(YTDLP_REPOSITORY, "SHA2-256SUMS", None).await?;
     let limit = lumtub_core::stream_config::current().yt_dlp_phone.clone();
@@ -379,7 +382,7 @@ async fn install_zip_app(components: &Path) -> Result<(), String> {
 }
 
 /// Whether version [a] is newer than [b] (lib/version_order.dart).
-#[cfg(any(target_os = "android", test))]
+#[cfg(any(target_os = "android", target_os = "ios", test))]
 fn newer(a: &str, b: &str) -> bool {
     use crate::ytdlp::version_key;
     match (version_key(a), version_key(b)) {
@@ -389,7 +392,7 @@ fn newer(a: &str, b: &str) -> bool {
 }
 
 /// The name of version folder [path].
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn folder_name(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -410,15 +413,15 @@ fn cleaned<T>(partial: &Path, result: Result<T, String>) -> Result<T, String> {
 }
 
 async fn install_ytdlp(components: &Path) -> Result<(), String> {
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     return install_zip_app(components).await;
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     install_unpacked(components).await
 }
 
 /// The unpacked build for this computer (yt-dlp_win.zip and the like):
 /// the single-file one unpacks itself on every start.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 async fn install_unpacked(components: &Path) -> Result<(), String> {
     let release = release(YTDLP_REPOSITORY, "SHA2-256SUMS", None).await?;
     let tag = safe_tag(&release.tag)?.to_owned();
@@ -495,7 +498,7 @@ fn prune(group: &Path) {
     }
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 async fn install_deno(components: &Path) -> Result<(), String> {
     let package = deno_package();
     let release = release(DENO_REPOSITORY, &format!("{package}.sha256sum"), None).await?;
@@ -532,7 +535,7 @@ async fn install_deno(components: &Path) -> Result<(), String> {
     cleaned(&partial, installed)
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn executable(program: &Path) {
     #[cfg(unix)]
     {
@@ -591,17 +594,18 @@ impl Components {
     /// What happened, to show; empty when nothing was checked.
     pub async fn check(force: bool) -> Result<String, String> {
         on_core(async move {
-            // Android runs yt-dlp only with the APK's Python, and no Deno.
-            #[cfg(target_os = "android")]
-            if crate::android_python::python().await.is_err() {
+            // Phones run yt-dlp only with the app's own Python, and no
+            // Deno.
+            #[cfg(any(target_os = "android", target_os = "ios"))]
+            if crate::phone_python::python().await.is_err() {
                 return Ok(String::new());
             }
-            let android = cfg!(target_os = "android");
+            let phone = cfg!(any(target_os = "android", target_os = "ios"));
             let components = app_root().ok_or("no data folder")?.join("components");
             let stamp = components.join("last_update_check.txt");
             let saved = std::fs::read_to_string(&stamp).unwrap_or_default();
             let failed = saved.contains("failed");
-            let single = !android
+            let single = !phone
                 && versions(&components.join("yt-dlp"))
                     .first()
                     .is_some_and(|v| !unpacked(v));
@@ -615,7 +619,7 @@ impl Components {
                 CHECK_EVERY
             };
             let status = Self::status();
-            let missing = status.yt_dlp.is_none() || (status.deno.is_none() && !android);
+            let missing = status.yt_dlp.is_none() || (status.deno.is_none() && !phone);
             if !force && !missing && age.is_some_and(|a| a < wait) {
                 return Ok(String::new());
             }
@@ -627,7 +631,7 @@ impl Components {
             if let Err(e) = install_ytdlp(&components).await {
                 errors.push(format!("yt-dlp: {e}"));
             }
-            #[cfg(not(target_os = "android"))]
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             if let Err(e) = install_deno(&components).await {
                 errors.push(format!("Deno: {e}"));
             }
@@ -689,6 +693,7 @@ mod tests {
     /// install, verified, and run.
     #[test]
     #[ignore]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     fn installs_ytdlp_and_deno_from_github() {
         let components =
             std::env::temp_dir().join(format!("lumtub-components-{}", std::process::id()));

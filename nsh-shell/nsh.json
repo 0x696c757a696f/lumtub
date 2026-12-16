@@ -9,7 +9,8 @@
     }
   },
   "icon": {
-    "android": "../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+    "android": "../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    "ios": "../ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png"
   },
   "theme": "themes/mint.json",
   "appearance": "system",
@@ -31,6 +32,17 @@
     "application": [
       "<service android:name=\"io.github.lumtub.nsh.PlaybackService\" android:exported=\"false\" android:foregroundServiceType=\"mediaPlayback\" />"
     ]
+  },
+  "ios": {
+    "infoPlist": {
+      "ITSAppUsesNonExemptEncryption": false,
+      "LSSupportsOpeningDocumentsInPlace": true,
+      "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
+      "NSBonjourServices": ["_googlecast._tcp", "_airplay._tcp", "_raop._tcp"],
+      "NSLocalNetworkUsageDescription": "Lumtub looks for TVs and speakers on your network to cast videos to.",
+      "UIBackgroundModes": ["audio"],
+      "UIFileSharingEnabled": true
+    }
   },
   "capabilities": {
     "application": true,

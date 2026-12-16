@@ -54,7 +54,9 @@ pub(crate) const DECODERS: &[&str] = &[
 ];
 #[cfg(target_os = "android")]
 pub(crate) const DECODERS: &[&str] = &["no", "auto-safe", "auto", "mediacodec", "mediacodec-copy"];
-#[cfg(not(any(windows, target_os = "macos", target_os = "android")))]
+#[cfg(target_os = "ios")]
+pub(crate) const DECODERS: &[&str] = &["no", "auto-safe", "videotoolbox", "videotoolbox-copy"];
+#[cfg(not(any(windows, target_os = "macos", target_os = "android", target_os = "ios")))]
 pub(crate) const DECODERS: &[&str] = &[
     "no",
     "auto-safe",
@@ -168,7 +170,7 @@ impl Settings {
 
     /// The mpv options for them.
     #[cfg_attr(
-        not(any(windows, target_os = "linux", target_os = "android")),
+        not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")),
         allow(dead_code)
     )]
     pub(crate) fn options(&self) -> Vec<(&'static str, String)> {
@@ -199,7 +201,7 @@ impl Settings {
     /// when the person chose a kind of scaling or debanding themselves
     /// (lib/app/picture_health.dart).
     #[cfg_attr(
-        not(any(windows, target_os = "linux", target_os = "android")),
+        not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")),
         allow(dead_code)
     )]
     pub(crate) fn lightenable(&self) -> bool {
@@ -214,7 +216,7 @@ fn kept() -> &'static RwLock<Settings> {
 
 /// The settings now.
 #[cfg_attr(
-    not(any(windows, target_os = "linux", target_os = "android")),
+    not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")),
     allow(dead_code)
 )]
 pub(crate) fn settings() -> Settings {

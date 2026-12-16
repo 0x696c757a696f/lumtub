@@ -3,8 +3,9 @@ name: NSH shell
 # The NSH test shell (nsh-shell/, never merged into main): its Rust tests,
 # on Linux a playing video drawn with gpu-next, then on Windows its TypeScript check, its headless app tests, its package,
 # and a measurement against the Flutter app's latest release on the same
-# machine (nsh-shell/ci/measure.ps1); and its Android APK, started on an
-# emulator. Runs only for the test branch.
+# machine (nsh-shell/ci/measure.ps1); its Android APK, started on an
+# emulator; and its iOS IPA, with a simulator build started there. Runs
+# only for the test branch.
 on:
   push:
     branches: [nsh-shell]
@@ -493,4 +494,122 @@ jobs:
         with:
           name: nsh-shell-android-start
           path: ${{ runner.temp }}/start
+          if-no-files-found: ignore
+
+  # The unsigned IPA for iPhone and iPad, as build.yml's iOS job makes the
+  # Flutter app's: its libmpv (nsh-shell/ci/ios-libmpv.sh), Python and
+  # yt-dlp (ios/packaging/python.sh) under the Flutter app's bundle id,
+  # signed ad hoc for SideStore, AltStore and Sideloadly
+  # (nsh-shell/ci/ios-package.sh); then built for the simulator and checked
+  # to start there (nsh-shell/ci/ios-start.sh).
+  ios:
+    name: iOS IPA and start
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    env:
+      APP_ID: io.github.lumtub.lumtub
+      CARGO_INCREMENTAL: '0'
+      IPHONEOS_DEPLOYMENT_TARGET: '15.0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Xcode and Swift
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: NSH source
+        run: nsh-shell/fetch-nsh.sh
+
+      - name: Restore the nsh CLI
+        id: cli
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+
+      - name: Build the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: nsh-shell/fetch-nsh.sh --cli
+
+      - name: Save the nsh CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            nsh-shell/.nsh-src/target/release/nsh
+            nsh-shell/.nsh-src/target/release/.cargo-lock
+          key: nsh-cli-target-macos-x64-${{ hashFiles('nsh-shell/NSH_COMMIT', 'nsh-shell/ci/nsh-picture-in-picture.patch') }}
+
+      # Devices (arm64) and this Mac's simulator (x86_64). bindgen
+      # (QuickJS's bindings) needs each SDK's headers.
+      - name: Rust targets and SDKs
+        run: |
+          rustup target add aarch64-apple-ios x86_64-apple-ios
+          echo "BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios=-isysroot $(xcrun --sdk iphoneos --show-sdk-path)" >> "$GITHUB_ENV"
+          echo "BINDGEN_EXTRA_CLANG_ARGS_x86_64_apple_ios=-isysroot $(xcrun --sdk iphonesimulator --show-sdk-path)" >> "$GITHUB_ENV"
+          echo "$PWD/nsh-shell/.nsh-src/target/release" >> "$GITHUB_PATH"
+
+      - name: Read the pinned downloads
+        run: grep -E '^[A-Z0-9_]+=' .github/pins.env >> "$GITHUB_ENV"
+
+      # Built here only when the recipe has no release yet (build.yml's
+      # cache of it, under the same key).
+      - name: Cache the patched libmpv
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor/media_kit_libs_ios_video/ios/.libmpv
+          key: ios-libmpv-${{ hashFiles('vendor/media_kit_libs_ios_video/ios/mpvkit.lock', 'vendor/media_kit_libs_ios_video/ios/build_libmpv.sh', 'vendor/media_kit_libs_ios_video/ios/patch/*.patch') }}
+
+      - name: libmpv for iOS
+        run: nsh-shell/ci/ios-libmpv.sh "$RUNNER_TEMP/libmpv"
+
+      - name: Type check
+        working-directory: nsh-shell
+        run: nsh check
+
+      # The version and the commit's time, as build.yml makes them; the
+      # package's name says which packs suit it (packs.rs).
+      - name: Package version
+        run: |
+          base=$(sed -n 's/^version: *\([0-9][0-9.]*\).*/\1/p' pubspec.yaml)
+          version="$base-$(git rev-parse --short=7 "HEAD^{tree}")"
+          [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] || { echo "Unexpected version: $version"; exit 1; }
+          echo "LUMTUB_VERSION=$version" >> "$GITHUB_ENV"
+          echo "LUMTUB_BUILT=$(git log -1 --format=%cI)" >> "$GITHUB_ENV"
+
+      - name: Package
+        working-directory: nsh-shell
+        env:
+          LUMTUB_GOOGLE_CLIENT_ID: ${{ secrets.YTPLUS_GOOGLE_CLIENT_ID }}
+          LUMTUB_GOOGLE_CLIENT_SECRET: ${{ secrets.YTPLUS_GOOGLE_CLIENT_SECRET }}
+          LUMTUB_PACKAGE: nsh-ios
+        run: |
+          nsh package --target ios --id "$APP_ID" --out dist
+          ipa="$PWD/dist/Lumtub_${LUMTUB_VERSION}_nsh-ios.ipa"
+          ci/ios-package.sh dist/Lumtub.app "$RUNNER_TEMP/libmpv/Mpv.framework" "$RUNNER_TEMP/python" "$ipa"
+          echo "LUMTUB_IPA=$ipa" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Lumtub-nsh-ios
+          path: ${{ env.LUMTUB_IPA }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Start on a simulator
+        working-directory: nsh-shell
+        run: ci/ios-start.sh "$APP_ID" "$RUNNER_TEMP/start"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nsh-shell-ios-start
+          path: |
+            ${{ runner.temp }}/start
+            !${{ runner.temp }}/start/app
           if-no-files-found: ignore

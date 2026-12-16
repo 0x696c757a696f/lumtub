@@ -3,7 +3,10 @@
 //! LGPL build Lumtub ships); on Linux `libmpv.so.2` from the package's own
 //! libraries or the system; on Android `libmpv.so` from the APK (the
 //! lumtub-media-builds library the Flutter app ships, which holds FFmpeg),
-//! told the Java VM first for MediaCodec and AudioTrack. Every call goes through [Mpv], which owns the
+//! told the Java VM first for MediaCodec and AudioTrack; on iOS
+//! `Frameworks/Mpv.framework` in the app, the Flutter app's libmpv with
+//! the avfoundation video output, linked with FFmpeg and the rest by
+//! vendor/media_kit_libs_ios_video. Every call goes through [Mpv], which owns the
 //! handle: it is destroyed once, after the event thread that reads it has
 //! stopped (see `player.rs`).
 
@@ -21,7 +24,11 @@ use windows_sys::Win32::System::LibraryLoader::{
 pub(crate) const LIBRARY: &str = "libmpv-2.dll";
 #[cfg(target_os = "android")]
 pub(crate) const LIBRARY: &str = "libmpv.so";
-#[cfg(not(any(windows, target_os = "android")))]
+#[cfg(target_os = "ios")]
+pub(crate) const LIBRARY: &str = "Mpv.framework";
+#[cfg(target_os = "macos")]
+pub(crate) const LIBRARY: &str = "libmpv.2.dylib";
+#[cfg(not(any(windows, target_os = "android", target_os = "ios", target_os = "macos")))]
 pub(crate) const LIBRARY: &str = "libmpv.so.2";
 
 /// `mpv_format` values used here.
@@ -205,7 +212,16 @@ fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
 /// The address of exported function [name] (NUL-terminated) of libmpv.
 #[cfg(not(windows))]
 fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
+    #[cfg(not(target_os = "ios"))]
     let name = CString::new(LIBRARY).ok()?;
+    // The framework in the app, by its full path: an iOS app loads code
+    // from its own bundle only.
+    #[cfg(target_os = "ios")]
+    let name = {
+        let app = std::env::current_exe().ok()?;
+        let file = app.parent()?.join("Frameworks/Mpv.framework/Mpv");
+        CString::new(file.to_string_lossy().into_owned()).ok()?
+    };
     // libmpv built from mpv master (lumtub-media-builds) holds libplacebo's
     // C++ parts, which use the C++ library without naming it; the gpu-next
     // renderer needs them, so the C++ library is loaded for every library
@@ -213,8 +229,8 @@ fn library() -> Option<impl Fn(&[u8]) -> Option<*const c_void>> {
     // SAFETY: NUL-terminated file names; neither library is ever closed.
     // A bare name searches the package's run path and the system's
     // libraries, never the current folder. Android's libmpv carries its
-    // own C++ library.
-    #[cfg(not(target_os = "android"))]
+    // own C++ library, and Apple's link the system's.
+    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "macos")))]
     unsafe {
         libc::dlopen(
             c"libstdc++.so.6".as_ptr(),

@@ -137,6 +137,14 @@ export const DECODERS: {id: string; name: string}[] = (() => {
       {id: 'mediacodec-copy', name: 'MediaCodec (copy-back)'},
     ];
   }
+  if (os === 'ios') {
+    return [
+      common[0],
+      common[1],
+      {id: 'videotoolbox', name: 'VideoToolbox (zero-copy)'},
+      {id: 'videotoolbox-copy', name: 'VideoToolbox (copy-back)'},
+    ];
+  }
   if (os === 'windows') {
     return [
       ...common,

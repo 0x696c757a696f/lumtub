@@ -150,7 +150,7 @@ impl Job {
 
     /// How many characters of subtitle text go in one request.
     #[cfg_attr(
-        not(any(windows, target_os = "linux", target_os = "android")),
+        not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")),
         allow(dead_code)
     )]
     pub(crate) fn chunk_length(&self) -> usize {
@@ -163,7 +163,7 @@ impl Job {
     /// The subtitle `texts` of one request translated line for line, the
     /// lines `before` them going along as context for AI.
     #[cfg_attr(
-        not(any(windows, target_os = "linux", target_os = "android")),
+        not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")),
         allow(dead_code)
     )]
     pub(crate) async fn subtitle_lines(
@@ -370,7 +370,7 @@ async fn translate_lines(
 /// The settings the translations are made under, which a track translated
 /// under other ones is not kept with.
 #[cfg_attr(
-    not(any(windows, target_os = "linux", target_os = "android")),
+    not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")),
     allow(dead_code)
 )]
 pub(crate) fn scope() -> String {

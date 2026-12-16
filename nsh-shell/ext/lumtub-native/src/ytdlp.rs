@@ -272,17 +272,31 @@ async fn asked(
     proxy: Option<&str>,
     live: bool,
 ) -> Result<Value, String> {
-    let missing = || message("yt-dlp's answer could not be read.", &[]);
     let tools = tools()?;
     let mut command = tools.command(proxy);
+    command.args(arguments(
+        id,
+        settings,
+        tools.deno.as_deref(),
+        &tools.cache,
+        live,
+    ));
+    let (status, answer, errors) = output(command, TIMEOUT).await?;
+    if !status.success() {
+        return Err(message("yt-dlp failed: {0}", &[&reason(&errors)]));
+    }
+    serde_json::from_slice(&answer).map_err(|_| message("yt-dlp's answer could not be read.", &[]))
+}
+
+/// Runs [command] (yt-dlp's, from [Tools::command], its arguments given)
+/// in a process tree of its own for at most [timeout]: its status, what it
+/// printed (at most [MAX_ANSWER]) and what it wrote to the error output.
+pub(crate) async fn output(
+    mut command: tokio::process::Command,
+    timeout: Duration,
+) -> Result<(std::process::ExitStatus, Vec<u8>, Vec<u8>), String> {
+    let missing = || message("yt-dlp's answer could not be read.", &[]);
     command
-        .args(arguments(
-            id,
-            settings,
-            tools.deno.as_deref(),
-            &tools.cache,
-            live,
-        ))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -303,20 +317,13 @@ async fn asked(
         let mut out = (&mut stdout).take(MAX_ANSWER);
         let mut err = (&mut stderr).take(64 * 1024);
         let (read, _) = tokio::join!(out.read_to_end(&mut answer), err.read_to_end(&mut errors));
-        read.map_err(|_| message("yt-dlp's answer could not be read.", &[]))?;
-        let status = child
-            .wait()
-            .await
-            .map_err(|_| message("yt-dlp's answer could not be read.", &[]))?;
+        read.map_err(|_| missing())?;
+        let status = child.wait().await.map_err(|_| missing())?;
         Ok::<_, String>((status, answer, errors))
     };
-    let (status, answer, errors) = tokio::time::timeout(TIMEOUT, run)
+    tokio::time::timeout(timeout, run)
         .await
-        .map_err(|_| message("yt-dlp took too long.", &[]))??;
-    if !status.success() {
-        return Err(message("yt-dlp failed: {0}", &[&reason(&errors)]));
-    }
-    serde_json::from_slice(&answer).map_err(|_| message("yt-dlp's answer could not be read.", &[]))
+        .map_err(|_| message("yt-dlp took too long.", &[]))?
 }
 
 /// The last `ERROR:` line yt-dlp wrote, without addresses; its last line

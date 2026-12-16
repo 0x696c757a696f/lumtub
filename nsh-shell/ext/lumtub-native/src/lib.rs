@@ -63,6 +63,8 @@ mod skin_theme;
 mod skins;
 #[cfg(windows)]
 mod smtc;
+mod speech;
+mod speech_service;
 mod stats;
 mod stream;
 mod sub_style;
@@ -121,6 +123,7 @@ pub use crate::screenshots::Screenshots;
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::shortcuts::Shortcuts;
 pub use crate::skins::{SkinName, SkinPicture, SkinProblem, Skins, SurfaceEdges};
+pub use crate::speech::Speech;
 pub use crate::stream::{Playable, Quality, Subtitle};
 pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitle_list::SubtitleList;
@@ -128,7 +131,9 @@ pub use crate::subtitles::Subtitles;
 pub use crate::summary::{Overview, OverviewChapter, OverviewQuote, Summary};
 pub use crate::sun::{Sun, SunToday};
 pub use crate::titles::Titles;
-pub use crate::translate::{PresetRow, ServiceRow, Translate, TranslationLanguageRow};
+pub use crate::translate::{
+    PresetRow, ServiceRow, SpeechPresetRow, Translate, TranslationLanguageRow,
+};
 pub use crate::tuning::PlayerTuning;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::warm::WarmLight;
@@ -171,6 +176,7 @@ fn native(registry: &mut Registry) {
         .module::<WatchTime>()
         .module::<Screenshots>()
         .module::<SubtitleList>()
+        .module::<Speech>()
         .module::<Summary>()
         .module::<Shortcuts>()
         .module::<Bench>();

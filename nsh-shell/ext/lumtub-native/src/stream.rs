@@ -58,8 +58,8 @@ pub struct Subtitle {
     pub language: String,
     /// YouTube's name for it, for a language without a name here.
     pub name: String,
-    /// `uploaded`, `automatic` (captions in the language spoken) or
-    /// `translated`.
+    /// `uploaded`, `automatic` (captions in the language spoken),
+    /// `translated` or `speech` (made by 语音识别).
     pub kind: String,
 }
 
@@ -131,6 +131,23 @@ pub(crate) struct Addresses {
     pub(crate) proxy: Option<String>,
     /// The subtitles' addresses, in [Playable::subtitles]' order.
     pub(crate) subtitles: Vec<String>,
+    /// The file of the video's 语音识别 subtitle, the one place after the
+    /// others in the list.
+    pub(crate) speech: Option<String>,
+}
+
+impl Addresses {
+    /// The address of subtitle [index] of [Playable::subtitles].
+    pub(crate) fn subtitle(&self, index: usize) -> Option<String> {
+        self.subtitles
+            .get(index)
+            .or_else(|| {
+                (index == self.subtitles.len())
+                    .then_some(self.speech.as_ref())
+                    .flatten()
+            })
+            .cloned()
+    }
 }
 
 // Read by the player, which is Windows-only so far.
@@ -169,6 +186,17 @@ pub(crate) fn keep(addresses: Addresses) -> u64 {
         addresses,
     });
     number
+}
+
+/// Keeps [path] as the 语音识别 subtitle of the video kept under [number],
+/// the place after the others; false when the video is unknown or too old.
+pub(crate) fn set_speech(number: u64, path: String) -> bool {
+    let mut store = STORE.lock().expect("lock poisoned by a panic");
+    let kept = store
+        .kept
+        .iter_mut()
+        .find(|k| k.number == number && k.made.elapsed() < FRESH);
+    kept.map(|k| k.addresses.speech = Some(path)).is_some()
 }
 
 // Read by the player, which is Windows-only so far.
@@ -254,6 +282,7 @@ pub(crate) fn pick(info: &Value, settings: &Settings) -> Option<(Playable, Addre
         user_agent: user_agent.to_owned(),
         proxy: None,
         subtitles: subtitle_urls,
+        speech: None,
     };
     Some((playable, addresses))
 }
@@ -371,6 +400,7 @@ mod tests {
             user_agent: String::new(),
             proxy: None,
             subtitles: Vec::new(),
+            speech: None,
         });
         for n in 1..=KEPT {
             keep(Addresses {
@@ -379,6 +409,7 @@ mod tests {
                 user_agent: String::new(),
                 proxy: None,
                 subtitles: Vec::new(),
+                speech: None,
             });
         }
         assert!(addresses(first).is_none());

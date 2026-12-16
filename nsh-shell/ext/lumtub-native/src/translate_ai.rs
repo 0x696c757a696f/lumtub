@@ -270,7 +270,7 @@ fn tail(list: &[String], count: usize) -> Vec<String> {
     list[list.len().saturating_sub(count)..].to_vec()
 }
 
-fn is_local_url(url: &str) -> bool {
+pub(crate) fn is_local_url(url: &str) -> bool {
     let host = Url::parse(url)
         .ok()
         .and_then(|u| u.host_str().map(str::to_owned))

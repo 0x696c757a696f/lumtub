@@ -267,7 +267,7 @@ pub(crate) fn speaks(tag: &str, want: &str) -> bool {
 
 /// The place of the video's own subtitle in the language spoken, which
 /// YouTube's captions say: the uploader's in it before the captions; with
-/// no captions, the first the uploader made.
+/// no captions, the first the uploader made, else 语音识别's.
 pub(crate) fn original(languages: &[String], kinds: &[String]) -> Option<usize> {
     let spoken_in = languages
         .iter()
@@ -276,7 +276,10 @@ pub(crate) fn original(languages: &[String], kinds: &[String]) -> Option<usize> 
         .map(|(tag, _)| tag.as_str());
     match spoken_in {
         Some(tag) => pick(languages, kinds, tag),
-        None => kinds.iter().position(|kind| kind == "uploaded"),
+        None => kinds
+            .iter()
+            .position(|kind| kind == "uploaded")
+            .or_else(|| kinds.iter().position(|kind| kind == "speech")),
     }
 }
 
@@ -286,7 +289,8 @@ fn pick(languages: &[String], kinds: &[String], want: &str) -> Option<usize> {
     let rank = |kind: &str| match kind {
         "uploaded" => 0,
         "automatic" => 1,
-        _ => 2,
+        "speech" => 2,
+        _ => 3,
     };
     languages
         .iter()
@@ -371,6 +375,19 @@ mod tests {
         assert_eq!(original(&tags(&["de", "fr"]), &no_captions), Some(0));
         assert_eq!(original(&tags(&["fr"]), &tags(&["translated"])), None);
         assert!(speaks("zh-CN", "zh-Hans") && !speaks("zh-TW", "zh"));
+    }
+
+    #[test]
+    fn speech_recognition_ranks_after_the_captions_and_is_the_original_of_a_silent_video() {
+        let tags = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let kinds = tags(&["translated", "speech", "automatic"]);
+        let languages = tags(&["en", "en", "en"]);
+        assert_eq!(pick(&languages, &kinds, "en"), Some(2));
+        let without = tags(&["translated", "speech"]);
+        assert_eq!(pick(&languages[..2], &without, "en"), Some(1));
+        assert_eq!(original(&languages[..2], &without), Some(1));
+        let uploaded = tags(&["uploaded", "speech"]);
+        assert_eq!(original(&languages[..2], &uploaded), Some(0));
     }
 
     #[test]

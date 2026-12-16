@@ -506,6 +506,9 @@ async fn summarize_description(
 /// The text of the subtitle at [url]; a sentence to show when it cannot be
 /// read.
 async fn read_subtitle(url: &str) -> Done<String> {
+    if let Some(text) = crate::speech::read(url) {
+        return Ok(String::from_utf8_lossy(&text).into_owned());
+    }
     #[cfg(any(windows, target_os = "linux"))]
     let text = crate::subtitle_files::download(url).await;
     #[cfg(not(any(windows, target_os = "linux")))]
@@ -528,7 +531,7 @@ async fn make(
     let url = crate::subtitles::original(&tags, &kinds)
         .or_else(|| tags.iter().position(|t| crate::subtitles::speaks(t, "en")))
         .or_else(|| (!tags.is_empty()).then_some(0))
-        .and_then(|i| stream::addresses(source as u64)?.subtitles.get(i).cloned());
+        .and_then(|i| stream::addresses(source as u64)?.subtitle(i));
     let Some(url) = url else {
         // No subtitles, not even YouTube's automatic ones: the description
         // and chapters are all there is to go on.
@@ -573,7 +576,20 @@ fn remember(id: &str, body: &str) {
     kept.push((id.to_owned(), body.to_owned()));
 }
 
-fn database() -> Option<String> {
+/// Forgets the summaries of video [id] in every language, so the next one
+/// is made again (`forgetSummary`).
+pub(crate) fn forget(id: &str) {
+    KEPT.lock()
+        .expect("lock poisoned by a panic")
+        .retain(|(k, _)| k != id);
+    if let Some(path) = database()
+        && let Err(e) = store_texts::forget_summaries(&path, id)
+    {
+        log::debug!("summary: could not forget a summary: {e:?}");
+    }
+}
+
+pub(crate) fn database() -> Option<String> {
     let path = crate::ytdlp::app_root()?.join("data").join("lumtub.db");
     path.parent().map(std::fs::create_dir_all)?.ok()?;
     Some(path.to_string_lossy().into_owned())

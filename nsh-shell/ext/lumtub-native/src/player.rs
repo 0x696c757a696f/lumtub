@@ -456,8 +456,7 @@ impl Running {
             self.mpv.set_property("sid", "no");
             return;
         }
-        let url =
-            stream::addresses(source as u64).and_then(|a| a.subtitles.get(index as usize).cloned());
+        let url = stream::addresses(source as u64).and_then(|a| a.subtitle(index as usize));
         match url {
             Some(url) => subtitle_files::add(
                 &self.files(),
@@ -485,8 +484,7 @@ impl Running {
             self.mpv.set_property("secondary-sid", "no");
             return;
         }
-        let url =
-            stream::addresses(source as u64).and_then(|a| a.subtitles.get(index as usize).cloned());
+        let url = stream::addresses(source as u64).and_then(|a| a.subtitle(index as usize));
         let Some(url) = url else {
             log::debug!("player: no subtitle {index} for this video");
             return;

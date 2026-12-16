@@ -1,12 +1,14 @@
 import { cleanup, Clipboard, effect, type JSX, resource, Scroll, signal, Text, View } from "nsh";
-import { Summary, type Overview, type Playable, type VideoSummary, type WatchDetails } from "lumtub-native";
+import { Speech, Summary, type Overview, type Playable, type VideoSummary, type WatchDetails } from "lumtub-native";
 import { Button as BaseButton } from "nsh/base";
 import { chaptersByAi, overviewText, summarize } from "../app/summary";
 import { clock } from "../app/clock";
 import { tr, trMessage } from "../app/l10n";
 import { navigate } from "../app/nav";
 import { say } from "../app/say";
+import { recognizeSpeech, speechJob } from "../app/speech";
 import { Button, Icon, Modal, Spinner, space, type } from "../ui";
+import { speechStage } from "./speech-offer";
 
 /** How often the progress through the parts of a long video is read, in
  * milliseconds. */
@@ -118,6 +120,23 @@ export function SummaryDialog(props: {
     const timer = setInterval(() => progress.set(Summary.progress()), PROGRESS_EVERY);
     cleanup(() => clearInterval(timer));
   });
+  const speechError = signal("");
+  /** The video's audio recognized first, then the summary made again from
+   * what was said (`_fromSpeech`). */
+  const fromSpeech = async () => {
+    speechError.set("");
+    try {
+      await recognizeSpeech(props.video.id, props.playable!);
+    } catch (e) {
+      speechError.set(trMessage(String(e)));
+      return;
+    }
+    summary.refetch();
+  };
+  const recognizing = () => {
+    const job = speechJob();
+    return job && job.id === props.video.id ? job : null;
+  };
   const overview = () => {
     const body = summary();
     return body ? Summary.overview(body) : null;
@@ -139,6 +158,10 @@ export function SummaryDialog(props: {
           <If when={!Summary.can()}>
             <Button label={tr("Set up AI service")} variant="ghost" onPress={() => (props.onClose(), navigate({ name: "settings", category: "subtitles" }))} />
           </If>
+          {/* Without subtitles the summary came from the description only. */}
+          <If when={Summary.can() && Speech.can() && props.playable && props.playable.subtitles.length === 0 && !speechJob() && (summary() || summary.error())}>
+            <Button label={tr("Summarize again with speech recognition")} icon="waveform" variant="ghost" onPress={() => void fromSpeech()} />
+          </If>
           <If when={summary()}>
             <Button label={tr("Copy")} variant="ghost" onPress={copy} />
           </If>
@@ -153,44 +176,59 @@ export function SummaryDialog(props: {
         </View>
       </View>
       <Scroll style={{ flexShrink: 1 }}>
+        <If when={speechError()}>
+          <Text role="alert" class="text-destructive select-text" style={{ fontSize: type.body }}>{speechError()}</Text>
+        </If>
         <If
-          when={Summary.can()}
+          when={recognizing()}
           else={
-            <Text class="text-muted-foreground" style={{ fontSize: type.body }}>
-              {tr("AI summary uses the AI interface under Settings › Translation & AI (OpenAI, DeepSeek, Ollama and others). Set up the interface and key, then try again. Only the video title and subtitle text are sent.")}
-            </Text>
-          }
-        >
-          <If
-            when={summary()}
-            else={
+            <If
+              when={Summary.can()}
+              else={
+                <Text class="text-muted-foreground" style={{ fontSize: type.body }}>
+                  {tr("AI summary uses the AI interface under Settings › Translation & AI (OpenAI, DeepSeek, Ollama and others). Set up the interface and key, then try again. Only the video title and subtitle text are sent.")}
+                </Text>
+              }
+            >
               <If
-                when={summary.error()}
+                when={summary()}
                 else={
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
-                    <Spinner />
-                    <Text class="text-muted-foreground" style={{ fontSize: type.body }}>{progressText(progress())}</Text>
-                  </View>
+                  <If
+                    when={summary.error()}
+                    else={
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+                        <Spinner />
+                        <Text class="text-muted-foreground" style={{ fontSize: type.body }}>{progressText(progress())}</Text>
+                      </View>
+                    }
+                  >
+                    {(error) => (
+                      <View style={{ gap: space.sm, alignItems: "flex-start" }}>
+                        <Text role="alert" class="text-destructive select-text" style={{ fontSize: type.body }}>{trMessage(error())}</Text>
+                        <Button label={tr("Retry")} icon="arrowClockwise" variant="secondary" size="sm" onPress={() => summary.refetch()} />
+                      </View>
+                    )}
+                  </If>
                 }
               >
-                {(error) => (
-                  <View style={{ gap: space.sm, alignItems: "flex-start" }}>
-                    <Text role="alert" class="text-destructive select-text" style={{ fontSize: type.body }}>{trMessage(error())}</Text>
-                    <Button label={tr("Retry")} icon="arrowClockwise" variant="secondary" size="sm" onPress={() => summary.refetch()} />
-                  </View>
+                {(body) => (
+                  <If
+                    when={overview()}
+                    else={<Text class="text-foreground select-text" style={{ fontSize: type.body }}>{body()}</Text>}
+                  >
+                    {(parsed) => <OverviewView overview={parsed()} byAi={chaptersByAi(props.video.id, props.details?.chapters ?? [])} onSeek={seek} />}
+                  </If>
                 )}
               </If>
-            }
-          >
-            {(body) => (
-              <If
-                when={overview()}
-                else={<Text class="text-foreground select-text" style={{ fontSize: type.body }}>{body()}</Text>}
-              >
-                {(parsed) => <OverviewView overview={parsed()} byAi={chaptersByAi(props.video.id, props.details?.chapters ?? [])} onSeek={seek} />}
-              </If>
-            )}
-          </If>
+            </If>
+          }
+        >
+          {(job) => (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+              <Spinner />
+              <Text class="text-muted-foreground" style={{ fontSize: type.body }}>{speechStage(job())}</Text>
+            </View>
+          )}
         </If>
       </Scroll>
     </Modal>

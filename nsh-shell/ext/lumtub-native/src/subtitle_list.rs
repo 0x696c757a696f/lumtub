@@ -145,7 +145,7 @@ fn listed(main: Option<&[Cue]>, second: Option<&[Cue]>, mode: &str) -> Vec<Row> 
 async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, String> {
     let unreadable = || message("This subtitle can't be listed", &[]);
     let url = stream::addresses(source as u64)
-        .and_then(|a| a.subtitles.get(index as usize).cloned())
+        .and_then(|a| a.subtitle(index as usize))
         .ok_or_else(unreadable)?;
     if let Some((_, kept)) = READ
         .lock()
@@ -156,18 +156,21 @@ async fn cues(source: f64, index: f64) -> Result<Arc<Vec<Cue>>, String> {
         return Ok(Arc::clone(kept));
     }
     let asked = url.clone();
-    let body = http::runtime()
-        .spawn(async move {
-            let response = http::client().get(&asked).send().await.ok()?;
-            if !response.status().is_success() {
-                return None;
-            }
-            http::read_capped(response).await
-        })
-        .await
-        .ok()
-        .flatten()
-        .ok_or_else(|| message("Couldn't connect. Check your network or proxy.", &[]))?;
+    let body = match crate::speech::read(&url) {
+        Some(local) => local,
+        None => http::runtime()
+            .spawn(async move {
+                let response = http::client().get(&asked).send().await.ok()?;
+                if !response.status().is_success() {
+                    return None;
+                }
+                http::read_capped(response).await
+            })
+            .await
+            .ok()
+            .flatten()
+            .ok_or_else(|| message("Couldn't connect. Check your network or proxy.", &[]))?,
+    };
     let text = String::from_utf8_lossy(&body);
     let lines: Vec<Cue> = lumtub_core::subtitles::cues(&text)
         .into_iter()

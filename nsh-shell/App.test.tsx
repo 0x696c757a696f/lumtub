@@ -1039,3 +1039,30 @@ test("the translation service, its key and how translations show are chosen and 
   await app.press("label:Delete key");
   expect(app.texts().filter((x) => x.startsWith("Set (")).length).toBe(0);
 });
+
+test("the speech recognition service, its address, model and key are chosen and kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subtitles & translation]");
+  await app.press("label:Speech recognition service");
+  await app.press("role:option[Deepgram (Nova-3)]");
+  await app.waitFor("text:https://api.deepgram.com/v1");
+  expect(app.texts()).toContain("nova-3");
+  await app.press("label:Endpoint >> nth=1");
+  await app.type("label:Endpoint >> nth=1", "http://localhost:8000/v1");
+  await app.press("label:Save");
+  await app.waitFor("text:http://localhost:8000/v1");
+  await app.press("label:Model >> nth=1");
+  await app.type("label:Model >> nth=1", "nova-3-medical");
+  await app.press("label:Save");
+  await app.waitFor("text:nova-3-medical");
+  await app.press("label:API key >> nth=2");
+  await app.type("label:Speech recognition API key >> label:API key", "abcdefghijkl");
+  await app.press("label:Speech recognition API key >> label:Save");
+  await app.waitFor("text:Set (abc••••ijkl)");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect([kept.translation.speechPreset, kept.translation.speechBaseUrl, kept.translation.speechModel]).toEqual(["deepgram", "http://localhost:8000/v1", "nova-3-medical"]);
+  await app.press("label:API key >> nth=2");
+  await app.press("label:Delete key");
+  expect(app.texts().filter((x) => x.startsWith("Set (")).length).toBe(0);
+});

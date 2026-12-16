@@ -34,6 +34,7 @@ impl Bench {
             user_agent: String::new(),
             proxy: None,
             subtitles: Vec::new(),
+            speech: None,
         });
         Some(Playable {
             source: source as f64,

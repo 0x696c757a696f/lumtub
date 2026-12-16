@@ -1,11 +1,13 @@
 import { cleanup, Clipboard, effect, keymap, List, type ListRef, resource, signal, Text, View } from "nsh";
 import { Button as BaseButton } from "nsh/base";
-import { type SubtitleLine, SubtitleList } from "lumtub-native";
+import { type Playable, type SubtitleLine, SubtitleList } from "lumtub-native";
 import { clock } from "../app/clock";
+import { navigate } from "../app/nav";
 import { say } from "../app/say";
 import { tr, trMessage } from "../app/l10n";
 import { SUBTITLE_LIST_MODES, type SubtitleListMode, subtitleListMode, useSubtitleListMode } from "../app/preferences";
 import { Button, Choice, Notice, SearchField, Spinner, space, type } from "../ui";
+import { SpeechOffer } from "./speech-offer";
 
 /** The list's width beside the picture (`showSubtitleList`). */
 const WIDTH = 430;
@@ -49,6 +51,9 @@ export function SubtitleListPanel(props: {
   position: number;
   onSeek: (seconds: number) => void;
   onClose: () => void;
+  /** Set for a video without subtitles, to offer 语音识别 in place of the
+   * list; [onDone] gets the place of the subtitle made. */
+  offer?: { playable: Playable; onDone: (index: number) => void };
 }) {
   cleanup(keymap.bind({ escape: props.onClose }));
   const lines = resource(
@@ -151,10 +156,24 @@ export function SubtitleListPanel(props: {
           <If
             when={all().length > 0}
             else={
-              <Notice
-                icon="subtitles"
-                title={lines.error() ? trMessage(String(lines.error())) : props.of.first < 0 && props.of.second < 0 ? tr("Turn on a subtitle first") : tr("This subtitle can't be listed")}
-              />
+              <If
+                when={props.offer}
+                else={
+                  <Notice
+                    icon="subtitles"
+                    title={lines.error() ? trMessage(String(lines.error())) : props.of.first < 0 && props.of.second < 0 ? tr("Turn on a subtitle first") : tr("This subtitle can't be listed")}
+                  />
+                }
+              >
+                {(offer) => (
+                  <SpeechOffer
+                    id={props.of.id}
+                    playable={offer().playable}
+                    onDone={offer().onDone}
+                    onSetUp={() => (props.onClose(), navigate({ name: "settings", category: "subtitles" }))}
+                  />
+                )}
+              </If>
             }
           >
             <List

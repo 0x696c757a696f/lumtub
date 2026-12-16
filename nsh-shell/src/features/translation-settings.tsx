@@ -30,6 +30,7 @@ const SERVICES = Translate.services();
 const AI_PRESETS = Translate.aiPresets();
 const PROMPTS = Translate.promptPresets();
 const TONES = Translate.tones();
+const SPEECH_PRESETS = Translate.speechPresets();
 /** Changes each time a key is saved, for the rows naming them. */
 const keysSaved = signal(0);
 
@@ -40,6 +41,9 @@ const serviceRow = () => SERVICES.find((s) => s.id === service()) ?? SERVICES[0]
 const aiPreset = () => AI_PRESETS.find((p) => p.id === text("aiPreset")) ?? AI_PRESETS[0];
 const aiBaseUrl = () => text("aiBaseUrl") || aiPreset().baseUrl;
 const aiModel = () => text("aiModel") || aiPreset().model;
+const speechPreset = () => SPEECH_PRESETS.find((p) => p.id === text("speechPreset")) ?? SPEECH_PRESETS[0];
+const speechBaseUrl = () => text("speechBaseUrl").trim() || speechPreset().baseUrl;
+const speechModel = () => text("speechModel").trim() || speechPreset().model;
 
 /** 设置 › 翻译与 AI (lib/ui/pages/translation_settings_page.dart): the
  * service behind translation and translated subtitles, the one AI
@@ -108,6 +112,22 @@ export function translationEntries(): Entry[] {
     entry(tr("API key"), () => <KeyRow name="ai" label={tr(aiPreset().label)} optional={aiPreset().id === "ollama" || aiPreset().id === "custom"} />),
     entry(tr("Test AI interface"), () => <TestButton ai />),
     entry(tr("AI translation"), () => <AiTranslationRows />),
+    entry(tr("Speech recognition"), () => (
+      <Note text={tr("When a video has no subtitles, its audio can be sent to a speech recognition service to make timed subtitles for playback and AI summary. The audio is uploaded only when you click “Make subtitles with speech recognition”; the result is kept on this computer and not uploaded again.")} />
+    )),
+    entry(tr("Speech recognition service"), () => (
+      <SettingRow icon="waveform" title={tr("Speech recognition service")} subtitle={tr(speechPreset().label)}>
+        <Picker
+          label={tr("Speech recognition service")}
+          searchLabel={tr("Search")}
+          icon="waveform"
+          items={SPEECH_PRESETS.map((p) => ({ value: p.id, title: tr(p.label) }))}
+          value={speechPreset().id}
+          onChange={(v) => useTranslationConfig({ speechPreset: v, speechBaseUrl: "", speechModel: "" })}
+        />
+      </SettingRow>
+    )),
+    entry(tr("Speech recognition"), () => <SpeechRows />),
     entry(tr("Immersive translation"), () => (
       <SettingRow
         icon="translate"
@@ -239,6 +259,53 @@ function ServiceRows() {
   );
 }
 
+/** 语音识别's endpoint, model and key, and the tips of its service. */
+function SpeechRows() {
+  const preset = speechPreset;
+  return (
+    <View>
+      <TextRow
+        icon="link"
+        title={tr("Endpoint")}
+        value={text("speechBaseUrl")}
+        shown={speechBaseUrl() || tr("Not set")}
+        hint={preset().baseUrl || tr("OpenAI-compatible interface, such as http://localhost:8000/v1")}
+        onSave={(v) => useTranslationConfig({ speechBaseUrl: v })}
+      />
+      <TextRow
+        icon="cpu"
+        title={tr("Model")}
+        value={text("speechModel")}
+        shown={speechModel() || (preset().modelOptional ? tr("Chosen by the service") : tr("Not set"))}
+        hint={preset().model}
+        onSave={(v) => useTranslationConfig({ speechModel: v })}
+      />
+      <KeyRow
+        name="speech"
+        label={tr(preset().label)}
+        optional={preset().id === "custom"}
+        dialog={tr("Speech recognition API key")}
+        shared={() => Translate.speechKeyShared()}
+      />
+      <If when={preset().id === "groq"}>
+        <Note text={tr("Get a free Groq key at console.groq.com; its free tier covers a few hours of audio a day.")} />
+      </If>
+      <If when={preset().id !== "groq" && preset().keysAt}>
+        <Note text={tr("Get a key at {0}.", preset().keysAt)} />
+      </If>
+      <If when={preset().kind === "assemblyai"}>
+        <Note text={tr("Leave the model empty to use the service default, or name models separated by commas, such as universal-3-5-pro,universal-2.")} />
+      </If>
+      <If when={preset().kind === "gemini"}>
+        <Note text={tr("Gemini writes the times itself, so subtitles can be a second or two off; the other services time every word.")} />
+      </If>
+      <If when={preset().kind === "soniox" || preset().kind === "assemblyai"}>
+        <Note text={tr("The audio is uploaded to the service, transcribed there and deleted from it once the subtitles are back.")} />
+      </If>
+    </View>
+  );
+}
+
 /** The AI translation's prompt, style, glossary, temperature and context. */
 function AiTranslationRows() {
   const glossary = () => text("aiGlossary");
@@ -362,11 +429,12 @@ function TextRow(props: { icon: IconName; title: string; value: string; shown: s
 
 /** A key kept encrypted on this computer (`keyItem`, `_KeyDialog`); with
  * [plain], a value shown as it is (MyMemory's email). */
-function KeyRow(props: { name: string; label: string; optional?: boolean; title?: string; hint?: string; plain?: boolean }) {
+function KeyRow(props: { name: string; label: string; optional?: boolean; title?: string; dialog?: string; hint?: string; plain?: boolean; shared?: () => boolean }) {
   const open = signal(false);
   const shownKey = signal(false);
   const typed = signal("");
-  const masked = () => (keysSaved(), Translate.maskedKey(props.name));
+  const masked = () => (keysSaved(), translationConfig(), Translate.maskedKey(props.name));
+  const shared = () => (keysSaved(), translationConfig(), props.shared?.() ?? false);
   const title = () => props.title ?? (props.optional ? tr("API key (optional)") : tr("API key"));
   const save = (key: string) => {
     open.set(false);
@@ -379,10 +447,10 @@ function KeyRow(props: { name: string; label: string; optional?: boolean; title?
   };
   return (
     <>
-      <SettingRow icon="key" title={title()} subtitle={masked() ? tr("Set ({0})", masked()) : tr("Not set")} onPress={() => (typed.set(""), shownKey.set(Boolean(props.plain)), open.set(true))} />
+      <SettingRow icon="key" title={title()} subtitle={masked() ? tr("Set ({0})", masked()) : shared() ? tr("Uses the AI interface key") : tr("Not set")} onPress={() => (typed.set(""), shownKey.set(Boolean(props.plain)), open.set(true))} />
       <Modal
         open={open()}
-        title={props.title ?? tr("API key for {0}", props.label)}
+        title={props.dialog ?? props.title ?? tr("API key for {0}", props.label)}
         onClose={() => open.set(false)}
         actions={
           <>

@@ -71,6 +71,7 @@ import { clock } from "../app/clock";
 import { barChapters } from "../app/summary";
 import { ChapterMenu, chapterStep } from "./chapters";
 import { SubtitleListPanel } from "./subtitle-list";
+import { useSavedSpeech, withSpeech } from "../app/speech";
 import { type PlayerFigures, PlayerStats } from "./player-stats";
 import { contains, remove, WATCH_LATER } from "../app/playlists";
 import { Button, Dark, Icon, Notice, moving, Spinner, space, type, VideoSeekBar } from "../ui";
@@ -142,14 +143,20 @@ export function WatchPage(props: {
   const resume = signal(0);
   const playable = resource(
     () => [props.target, maxHeight()] as const,
-    async ([target, height]): Promise<Playable> =>
-      "playable" in target ? target.playable : YouTube.resolve(target.video.id, height, untracked(subtitlesOn)),
+    async ([target, height]): Promise<Playable> => {
+      if ("playable" in target) return target.playable;
+      const resolved = await YouTube.resolve(target.video.id, height, untracked(subtitlesOn));
+      useSavedSpeech(target.video.id, resolved);
+      return resolved;
+    },
   );
   const chooseQuality = (height: number, at: number) => {
     resume.set(at);
     maxHeight.set(height);
   };
   const id = () => ("video" in props.target ? props.target.video.id : "");
+  /** [ready] with the subtitles 语音识别 made for the video. */
+  const withSpeechOf = (ready: Playable | undefined) => ready && withSpeech(id(), ready);
   // Playing another video ends the cast of this one.
   effect(() => leaveCast(id()));
   // An unfinished video opens where it stopped (Settings' "Resume from
@@ -198,7 +205,7 @@ export function WatchPage(props: {
     />
   );
   const below = () => {
-    const info = <VideoDetails title={title()} channel={channel()} details={details()} video={"video" in props.target ? props.target.video : undefined} playable={playable()} onSeek={(s) => chat.seek.set(s)} />;
+    const info = <VideoDetails title={title()} channel={channel()} details={details()} video={"video" in props.target ? props.target.video : undefined} playable={withSpeechOf(playable())} onSeek={(s) => chat.seek.set(s)} />;
     return wide() || theaterSide() ? <View style={{ flex: 1 }}>{info}</View> : upNext(info);
   };
 
@@ -229,7 +236,7 @@ export function WatchPage(props: {
               {(ready) => (
                 <Playing
                   id={id()}
-                  playable={ready()}
+                  playable={withSpeech(id(), ready())}
                   title={title()}
                   channel={channel()}
                   channelKey={"video" in props.target ? channelKey(props.target.video.channelId, props.target.video.channel) : ""}
@@ -1070,6 +1077,7 @@ function Playing(props: {
             position={position()}
             onSeek={(s) => seek(s)}
             onClose={() => listOpen.set(false)}
+            offer={props.playable.subtitles.length === 0 && props.id ? { playable: props.playable, onDone: (index) => subtitlesOn() && setSubtitle(index) } : undefined}
           />
         </If>
         <If when={danmakuOpen() && !props.mini && !pip()}>
@@ -1180,6 +1188,7 @@ function SubtitleMenu(props: { subtitles: Subtitle[]; value: number; onChange: (
     const name = names()?.[i] || s.name || s.language;
     if (s.kind === "automatic") return tr("{0} (auto-generated)", name);
     if (s.kind === "translated") return tr("{0} (auto-translated)", name);
+    if (s.kind === "speech") return tr("{0} (speech recognition)", name);
     return name;
   };
   return (

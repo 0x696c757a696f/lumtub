@@ -701,6 +701,7 @@ fn playable(found: Found, settings: &Settings) -> Option<(Playable, Addresses)> 
             user_agent: String::new(),
             proxy: None,
             subtitles: Vec::new(),
+            speech: None,
         },
     ))
 }

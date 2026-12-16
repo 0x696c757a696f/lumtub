@@ -11,9 +11,12 @@ use std::time::Duration;
 use nsh_core::prelude::*;
 use serde_json::Value;
 
+use crate::speech_service::{Kind, Recognizer};
+use crate::translate_ai::is_local_url;
 use crate::translate_ai::{AI_PRESETS, TONES, prompt_presets};
 use crate::translate_config::{
-    Config, Service, ai_key_for, ai_service_for, engine_for, key_name, masked, migrate_key_hosts,
+    Config, SPEECH_PRESETS, Service, ai_key_for, ai_service_for, engine_for, key_name, masked,
+    migrate_key_hosts, speech_key_for, speech_key_name, speech_preset,
 };
 use crate::translate_lang as lang;
 use crate::translate_services::{Boxed, Done, Engine, Failure};
@@ -38,6 +41,25 @@ fn keys_now(config: &Config) -> HashMap<String, String> {
 pub(crate) fn ai_now() -> Option<crate::translate_ai::Ai> {
     let config = config_now();
     ai_service_for(&config, &keys_now(&config))
+}
+
+/// The 语音识别 service set up, none until it has its address, model and
+/// key (`speechReady`).
+pub(crate) fn speech_now() -> Option<Recognizer> {
+    let config = config_now();
+    let key = speech_key_for(&config, &keys_now(&config));
+    let base_url = config.effective_speech_base_url();
+    let model = config.effective_speech_model();
+    let preset = speech_preset(&config.speech_preset);
+    let ready = !base_url.is_empty()
+        && (!model.is_empty() || preset.model_optional())
+        && (!key.is_empty() || is_local_url(&base_url));
+    ready.then(|| Recognizer {
+        base_url,
+        key,
+        model,
+        kind: Kind::named(preset.kind),
+    })
 }
 
 fn microsoft_free() -> Engine {
@@ -398,6 +420,25 @@ pub struct PresetRow {
     pub text: String,
 }
 
+/// A 语音识别 service for the settings page.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct SpeechPresetRow {
+    pub id: String,
+    /// In English, as its key in the translations.
+    pub label: String,
+    pub base_url: String,
+    pub model: String,
+    /// How it is asked: `whisper`, `mistral`, `soniox`, `deepgram`,
+    /// `assemblyai`, `elevenlabs` or `gemini`.
+    pub kind: String,
+    /// The AI interface preset whose key works here too; empty for none.
+    pub same_key_as: String,
+    /// Where a key is made; empty for none.
+    pub keys_at: String,
+    /// The service picks a model itself when none is named.
+    pub model_optional: bool,
+}
+
 /// Translating text through the service chosen under 翻译服务.
 #[module]
 pub struct Translate;
@@ -474,6 +515,23 @@ impl Translate {
             .collect()
     }
 
+    /// The 语音识别 services.
+    pub fn speech_presets() -> Vec<SpeechPresetRow> {
+        SPEECH_PRESETS
+            .iter()
+            .map(|p| SpeechPresetRow {
+                id: p.id.to_owned(),
+                label: p.label.to_owned(),
+                base_url: p.base_url.to_owned(),
+                model: p.model.to_owned(),
+                kind: p.kind.to_owned(),
+                same_key_as: p.same_key_as.unwrap_or_default().to_owned(),
+                keys_at: p.keys_at.to_owned(),
+                model_optional: p.model_optional(),
+            })
+            .collect()
+    }
+
     /// The ready-made system prompts.
     pub fn prompt_presets() -> Vec<PresetRow> {
         prompt_presets()
@@ -517,6 +575,17 @@ impl Translate {
             keys.insert(name, key.trim().to_owned());
         }
         store::save_keys(keys)
+    }
+
+    /// Whether 语音识别 has no key of its own but uses the AI interface's
+    /// for the same host.
+    pub fn speech_key_shared() -> bool {
+        let config = config_now();
+        let keys = keys_now(&config);
+        let own = keys
+            .get(&speech_key_name(&config))
+            .is_none_or(|k| k.trim().is_empty());
+        own && !speech_key_for(&config, &keys).is_empty()
     }
 
     /// The key masked as the settings page does, empty when unset.

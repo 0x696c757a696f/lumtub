@@ -125,52 +125,116 @@ impl Service {
     }
 }
 
-/// A 语音识别 service's address and model, which its keys are named by.
-struct SpeechPreset {
-    id: &'static str,
-    base_url: &'static str,
+/// A 语音识别 service (`SpeechPreset`): how it is asked (`kind`, a
+/// [crate::speech_service::Kind] name), where and with what model.
+pub(crate) struct SpeechPreset {
+    pub id: &'static str,
+    /// In English, as its key in the translations.
+    pub label: &'static str,
+    pub base_url: &'static str,
+    pub model: &'static str,
+    pub kind: &'static str,
+    /// The AI interface preset whose key works here too.
+    pub same_key_as: Option<&'static str>,
+    /// Where a key is made.
+    pub keys_at: &'static str,
 }
 
-const SPEECH_PRESETS: &[SpeechPreset] = &[
+impl SpeechPreset {
+    /// Whether the service picks a model itself when none is named.
+    pub fn model_optional(&self) -> bool {
+        self.kind == "assemblyai"
+    }
+}
+
+const fn speech(
+    id: &'static str,
+    label: &'static str,
+    (base_url, model): (&'static str, &'static str),
+    kind: &'static str,
+    (same_key_as, keys_at): (Option<&'static str>, &'static str),
+) -> SpeechPreset {
     SpeechPreset {
-        id: "groq",
-        base_url: "https://api.groq.com/openai/v1",
-    },
-    SpeechPreset {
-        id: "openai",
-        base_url: "https://api.openai.com/v1",
-    },
-    SpeechPreset {
-        id: "soniox",
-        base_url: "https://api.soniox.com/v1",
-    },
-    SpeechPreset {
-        id: "deepgram",
-        base_url: "https://api.deepgram.com/v1",
-    },
-    SpeechPreset {
-        id: "assemblyai",
-        base_url: "https://api.assemblyai.com/v2",
-    },
-    SpeechPreset {
-        id: "elevenlabs",
-        base_url: "https://api.elevenlabs.io/v1",
-    },
-    SpeechPreset {
-        id: "mistral",
-        base_url: "https://api.mistral.ai/v1",
-    },
-    SpeechPreset {
-        id: "gemini",
-        base_url: "https://generativelanguage.googleapis.com/v1beta",
-    },
-    SpeechPreset {
-        id: "custom",
-        base_url: "",
-    },
+        id,
+        label,
+        base_url,
+        model,
+        kind,
+        same_key_as,
+        keys_at,
+    }
+}
+
+pub(crate) const SPEECH_PRESETS: &[SpeechPreset] = &[
+    speech(
+        "groq",
+        "Groq (Whisper, free tier)",
+        ("https://api.groq.com/openai/v1", "whisper-large-v3-turbo"),
+        "whisper",
+        (None, "console.groq.com"),
+    ),
+    speech(
+        "openai",
+        "OpenAI (Whisper)",
+        ("https://api.openai.com/v1", "whisper-1"),
+        "whisper",
+        (Some("openai"), "platform.openai.com"),
+    ),
+    speech(
+        "soniox",
+        "Soniox",
+        ("https://api.soniox.com/v1", "stt-async-v6"),
+        "soniox",
+        (None, "console.soniox.com"),
+    ),
+    speech(
+        "deepgram",
+        "Deepgram (Nova-3)",
+        ("https://api.deepgram.com/v1", "nova-3"),
+        "deepgram",
+        (None, "console.deepgram.com"),
+    ),
+    speech(
+        "assemblyai",
+        "AssemblyAI",
+        ("https://api.assemblyai.com/v2", ""),
+        "assemblyai",
+        (None, "assemblyai.com/dashboard"),
+    ),
+    speech(
+        "elevenlabs",
+        "ElevenLabs (Scribe)",
+        ("https://api.elevenlabs.io/v1", "scribe_v2"),
+        "elevenlabs",
+        (None, "elevenlabs.io/app/settings/api-keys"),
+    ),
+    speech(
+        "mistral",
+        "Mistral (Voxtral)",
+        ("https://api.mistral.ai/v1", "voxtral-mini-latest"),
+        "mistral",
+        (None, "console.mistral.ai"),
+    ),
+    speech(
+        "gemini",
+        "Google Gemini",
+        (
+            "https://generativelanguage.googleapis.com/v1beta",
+            "gemini-flash-latest",
+        ),
+        "gemini",
+        (Some("gemini"), "aistudio.google.com/apikey"),
+    ),
+    speech(
+        "custom",
+        "Custom (OpenAI-compatible)",
+        ("", "whisper-1"),
+        "whisper",
+        (None, ""),
+    ),
 ];
 
-fn speech_preset(id: &str) -> &'static SpeechPreset {
+pub(crate) fn speech_preset(id: &str) -> &'static SpeechPreset {
     SPEECH_PRESETS
         .iter()
         .find(|p| p.id == id)
@@ -337,6 +401,15 @@ impl Config {
         }
     }
 
+    pub fn effective_speech_model(&self) -> String {
+        let typed = self.speech_model.trim();
+        if typed.is_empty() {
+            speech_preset(&self.speech_preset).model.to_owned()
+        } else {
+            typed.to_owned()
+        }
+    }
+
     pub fn effective_prompt(&self) -> String {
         if self.prompt_preset == "custom" && !self.custom_prompt.trim().is_empty() {
             return self.custom_prompt.clone();
@@ -415,6 +488,22 @@ pub(crate) fn ai_key_for(config: &Config, keys: &HashMap<String, String>) -> Str
     let name = ai_key_name(config);
     keys.get(&name)
         .map_or_else(String::new, |k| k.trim().to_owned())
+}
+
+/// The key 语音识别 uses: its own for its host, else the AI interface's
+/// key for that same host.
+pub(crate) fn speech_key_for(config: &Config, keys: &HashMap<String, String>) -> String {
+    let host = key_host_of(&config.effective_speech_base_url());
+    if host.is_empty() {
+        return host;
+    }
+    let trimmed = |name: String| keys.get(&name).map_or("", |k| k.trim()).to_owned();
+    let own = trimmed(format!("speech@{host}"));
+    if own.is_empty() {
+        trimmed(format!("ai@{host}"))
+    } else {
+        own
+    }
 }
 
 /// `keys` with the single AI and 语音识别 keys older versions kept moved to
@@ -669,6 +758,39 @@ mod tests {
         assert_eq!(migrate_key_hosts(&config, same.clone()), same);
         assert_eq!(ai_key_for(&config, &moved), "k1");
     }
+    #[test]
+    fn speech_uses_its_own_key_else_the_ai_key_of_its_host() {
+        let mut config = Config {
+            speech_preset: "openai".into(),
+            ..Config::default()
+        };
+        assert_eq!(config.effective_speech_model(), "whisper-1");
+        assert_eq!(speech_key_for(&config, &HashMap::new()), "");
+        let ai = HashMap::from([("ai@api.openai.com".to_owned(), " ai ".to_owned())]);
+        assert_eq!(speech_key_for(&config, &ai), "ai");
+        let both = HashMap::from([
+            ("ai@api.openai.com".to_owned(), "ai".to_owned()),
+            ("speech@api.openai.com".to_owned(), " own ".to_owned()),
+        ]);
+        assert_eq!(speech_key_for(&config, &both), "own");
+        config.speech_base_url = "nothing".into();
+        assert_eq!(speech_key_for(&config, &both), "");
+        config.speech_model = " typed ".into();
+        assert_eq!(config.effective_speech_model(), "typed");
+    }
+
+    #[test]
+    fn each_speech_preset_names_a_kind_the_recognizer_knows() {
+        use crate::speech_service::Kind;
+        for preset in SPEECH_PRESETS {
+            let known = preset.kind == "whisper" || Kind::named(preset.kind) != Kind::Whisper;
+            assert!(known, "{}", preset.id);
+        }
+        assert!(speech_preset("assemblyai").model_optional());
+        assert!(!speech_preset("groq").model_optional());
+        assert_eq!(speech_preset("nope").id, "groq");
+    }
+
     #[test]
     fn keys_show_masked() {
         assert_eq!(masked("sk-abcdefghijkl"), "sk-••••ijkl");

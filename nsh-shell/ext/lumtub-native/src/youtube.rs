@@ -892,41 +892,50 @@ impl YouTube {
             0
         };
         let settings = stream::settings(width, height, chosen);
-        let (mut playable, addresses) = on_core(async move {
-            let route = proxy::route().await;
-            let first = relay::order(false, subtitles);
-            if let Some((playable, mut addresses)) =
-                relay::resolve(first.clone(), &id, &settings).await
-            {
-                addresses.proxy = route.mpv;
-                return Ok((playable, addresses));
-            }
-            let found = match from_youtube(&id, &settings, route.ytdlp.as_deref()).await {
-                Ok(found) => found,
-                Err(e) => {
-                    use lumtub_core::failure::{FailureKind::*, classify};
-                    if !matches!(
-                        classify(&[e.as_str()]).kind,
-                        RateLimited | BotCheck | Challenge | Forbidden | Unknown
-                    ) {
-                        return Err(e);
-                    }
-                    let rest: Vec<_> = relay::order(true, subtitles)
-                        .into_iter()
-                        .filter(|k| !first.contains(k))
-                        .collect();
-                    log::warn!("YouTube would not play {id}; trying Piped and Invidious");
-                    relay::resolve(rest, &id, &settings).await.ok_or(e)?
-                }
-            };
-            let (playable, mut addresses) = found;
-            addresses.proxy = route.mpv;
-            Ok((playable, addresses))
-        })
-        .await?;
+        let (mut playable, addresses) = found(id, settings, subtitles).await?;
         playable.source = stream::keep(addresses) as f64;
         Ok(playable)
     }
+}
+
+/// The addresses of video [id] under [settings], from the relay or YouTube
+/// as Settings allow, with the subtitles tried first when [subtitles].
+pub(crate) async fn found(
+    id: String,
+    settings: lumtub_core::format_policy::Settings,
+    subtitles: bool,
+) -> Result<(Playable, stream::Addresses), String> {
+    on_core(async move {
+        let route = proxy::route().await;
+        let first = relay::order(false, subtitles);
+        if let Some((playable, mut addresses)) = relay::resolve(first.clone(), &id, &settings).await
+        {
+            addresses.proxy = route.mpv;
+            return Ok((playable, addresses));
+        }
+        let found = match from_youtube(&id, &settings, route.ytdlp.as_deref()).await {
+            Ok(found) => found,
+            Err(e) => {
+                use lumtub_core::failure::{FailureKind::*, classify};
+                if !matches!(
+                    classify(&[e.as_str()]).kind,
+                    RateLimited | BotCheck | Challenge | Forbidden | Unknown
+                ) {
+                    return Err(e);
+                }
+                let rest: Vec<_> = relay::order(true, subtitles)
+                    .into_iter()
+                    .filter(|k| !first.contains(k))
+                    .collect();
+                log::warn!("YouTube would not play {id}; trying Piped and Invidious");
+                relay::resolve(rest, &id, &settings).await.ok_or(e)?
+            }
+        };
+        let (playable, mut addresses) = found;
+        addresses.proxy = route.mpv;
+        Ok((playable, addresses))
+    })
+    .await
 }
 
 /// YouTube's `/player` answer for [id] as the core's quick start asks it.

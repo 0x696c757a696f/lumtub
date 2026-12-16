@@ -326,6 +326,8 @@ import {
 } from './subtitle-style';
 import {exportFollows, importFollows} from './follow-import';
 import {AccountSettings} from './account-settings';
+import {PlaybackTestRow} from './playback-test';
+import {ScrobbleSettings} from './scrobble-settings';
 import {LaterPage} from './later';
 import {navigate} from '../app/nav';
 import {say} from '../app/say';
@@ -2353,6 +2355,11 @@ function entries(id: string): Entry[] {
           ),
           row: () => <AccountSettings />,
         },
+        {
+          title: tr('Scrobble songs to ListenBrainz'),
+          words: tr('Listening history, scrobbling, music'),
+          row: () => <ScrobbleSettings />,
+        },
       ];
     case 'play':
       return [
@@ -4174,6 +4181,11 @@ function entries(id: string): Entry[] {
           title: tr('Decoding status'),
           words: tr('GPU current decoding mode VP9 AV1 video extensions'),
           row: () => <DecodingStatus />,
+        },
+        {
+          title: tr('Playback test'),
+          words: tr('benchmark performance CPU hardware decoding diagnostics'),
+          row: () => <PlaybackTestRow />,
         },
         ...(platform.os === 'windows'
           ? [

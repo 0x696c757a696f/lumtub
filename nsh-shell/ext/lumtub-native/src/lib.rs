@@ -3,6 +3,7 @@
 //! (`lumtub_core`), the skins as themes, and the libmpv player as a native
 //! component. `App.tsx` imports it as `lumtub-native`.
 
+mod accent;
 mod account;
 mod account_web;
 mod ai_filter;
@@ -69,6 +70,7 @@ mod mpv;
 mod network;
 mod notes;
 mod playback;
+mod playback_test;
 #[cfg(any(windows, target_os = "linux"))]
 mod player;
 #[cfg(target_os = "linux")]
@@ -84,6 +86,7 @@ mod reminder;
 #[cfg(any(windows, target_os = "linux"))]
 mod rendering;
 mod screenshots;
+mod scrobble;
 mod search;
 mod shortcuts;
 mod silence;
@@ -116,6 +119,7 @@ mod tuning;
 mod upscale;
 mod volume_balance;
 mod wander;
+mod wander_pages;
 mod warm;
 mod watch_time;
 mod web_session;
@@ -125,6 +129,7 @@ mod zip;
 
 use nsh_core::prelude::*;
 
+pub use crate::accent::Accent;
 pub use crate::account::{Account, AccountState, ChatBox, RemoteList, SyncResult, WebChannel};
 pub use crate::ai_filter::AiFilter;
 pub use crate::audio_output::AudioOutput;
@@ -171,9 +176,11 @@ pub use crate::local_files::{CacheCleared, LocalFiles};
 pub use crate::network::Network;
 pub use crate::notes::{Notes, VideoNote};
 pub use crate::playback::Playback;
+pub use crate::playback_test::PlaybackSample;
 pub use crate::relay::{RelayList, RelayServer, Relays};
 pub use crate::reminder::Reminder;
 pub use crate::screenshots::Screenshots;
+pub use crate::scrobble::{Scrobble, ScrobbleStatus};
 pub use crate::search::{SearchPage, VideoSummary};
 pub use crate::shortcuts::Shortcuts;
 pub use crate::skins::{SkinName, SkinPicture, SkinProblem, Skins, SurfaceEdges};
@@ -190,6 +197,10 @@ pub use crate::translate::{
 };
 pub use crate::tuning::PlayerTuning;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
+pub use crate::wander_pages::{
+    WanderAdded, WanderBuiltIn, WanderCollections, WanderGroup, WanderPool, WanderPreview,
+    WanderRefreshed, WanderRelated, WanderShare,
+};
 pub use crate::warm::WarmLight;
 pub use crate::watch_time::{ChannelWatched, DayWatched, WatchStats, WatchTime};
 pub use crate::youtube::YouTube;
@@ -230,7 +241,9 @@ fn native(registry: &mut Registry) {
         .module::<WarmLight>()
         .module::<Sun>()
         .module::<WatchTime>()
+        .module::<Accent>()
         .module::<Screenshots>()
+        .module::<Scrobble>()
         .module::<SubtitleList>()
         .module::<Speech>()
         .module::<Summary>()

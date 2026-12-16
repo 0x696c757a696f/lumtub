@@ -8,10 +8,10 @@ import {
   Storage,
   untracked,
 } from 'nsh';
-import {Skins, Sun, type SunToday, WarmLight} from 'lumtub-native';
+import {Accent, Skins, Sun, type SunToday, WarmLight} from 'lumtub-native';
 import {language, tr} from './l10n';
 import {forgetSkinDrawings, skinRevision} from '../ui';
-import {pureBlack} from './looks';
+import {pureBlack, useLookSwitch} from './looks';
 
 /** The skin the app starts in; its theme is also the build's (`nsh.json`). */
 export const START_SKIN = 'mint';
@@ -19,6 +19,7 @@ const SKIN_KEY = 'skin';
 const FONT_KEY = 'font';
 const WARM_KEY = 'warmLight';
 const DARK_KEY = 'themeMode';
+const ACCENT_KEY = 'accent';
 /** How often a schedule is looked at again, in milliseconds. */
 const WARM_CHECK_EVERY = 60_000;
 /** How often the user's skins folder is looked at for saved changes. */
@@ -209,6 +210,156 @@ export function useWarm(change: Partial<WarmChoice>): void {
   void Storage.setItem(WARM_KEY, JSON.stringify(warmChoice()));
 }
 
+/** Seed colours offered in Settings (`accentChoices`); names go through
+ * `tr`. */
+export const ACCENTS: {name: string; rgb: number}[] = [
+  {name: 'YouTube red', rgb: 0xe53935},
+  {name: 'Cyan green', rgb: 0x26a69a},
+  {name: 'Sky blue', rgb: 0x1e88e5},
+  {name: 'Violet', rgb: 0x7e57c2},
+  {name: 'Amber', rgb: 0xffb300},
+  {name: 'Pink', rgb: 0xec407a},
+  {name: 'Default green', rgb: 0x5cb67b},
+  {name: 'Orange', rgb: 0xff9800},
+  {name: 'Yellow', rgb: 0xffeb3b},
+  {name: 'Lime', rgb: 0xcddc39},
+  {name: 'Light green', rgb: 0x8bc34a},
+  {name: 'Cyan', rgb: 0x009688},
+  {name: 'Teal', rgb: 0x00bcd4},
+  {name: 'Light blue', rgb: 0x03a9f4},
+  {name: 'Indigo', rgb: 0x3f51b5},
+  {name: 'Deep purple', rgb: 0x673ab7},
+  {name: 'Blue gray', rgb: 0x607d8b},
+  {name: 'Brown', rgb: 0x795548},
+  {name: 'Gray', rgb: 0x9e9e9e},
+];
+
+/** Material's palette styles (`schemeVariantNames`). */
+export const ACCENT_STYLES = [
+  {id: 'tonalSpot', name: 'Default (Tonal Spot)'},
+  {id: 'fidelity', name: 'Fidelity'},
+  {id: 'content', name: 'Content'},
+  {id: 'vibrant', name: 'Vibrant'},
+  {id: 'expressive', name: 'Expressive'},
+  {id: 'neutral', name: 'Neutral'},
+  {id: 'monochrome', name: 'Monochrome'},
+  {id: 'rainbow', name: 'Rainbow'},
+  {id: 'fruitSalad', name: 'Fruit Salad'},
+] as const;
+
+/** Ready-made looks (`themePresets`): a seed colour and palette style,
+ * and whether dark pages are black. */
+export const PRESETS = [
+  {name: 'Classic red', seed: 0xe53935, style: 'tonalSpot', black: false},
+  {name: 'Bay blue', seed: 0x1e88e5, style: 'fidelity', black: false},
+  {name: 'Forest green', seed: 0x2e7d32, style: 'tonalSpot', black: false},
+  {name: 'Celadon', seed: 0x26a69a, style: 'content', black: false},
+  {name: 'Lavender', seed: 0x7e57c2, style: 'tonalSpot', black: false},
+  {name: 'Sakura', seed: 0xec407a, style: 'tonalSpot', black: false},
+  {name: 'Sunset', seed: 0xf4511e, style: 'vibrant', black: false},
+  {name: 'Graphite', seed: 0x607d8b, style: 'neutral', black: false},
+  {name: 'OLED black', seed: 0x9e9e9e, style: 'monochrome', black: true},
+] as const;
+
+/** The accent chosen (`accentIndex`, `customAccent`, `schemeVariant`,
+ * `systemAccent`): while [on], it replaces the skin's own accent; choosing
+ * a skin turns it off. [index] is into [ACCENTS], or -1 for [custom]. */
+export interface AccentChoice {
+  on: boolean;
+  index: number;
+  custom: number;
+  variant: string;
+  system: boolean;
+}
+export const DEFAULT_ACCENT: AccentChoice = {
+  on: false,
+  index: 0,
+  custom: 0xe53935,
+  variant: 'tonalSpot',
+  system: false,
+};
+export const accent = signal<AccentChoice>({...DEFAULT_ACCENT});
+/** The accent Windows is set to, or -1 (`windowsAccent`). */
+export const systemAccent = signal(-1);
+
+/** The seed of the accent now, 0xRRGGBB, whether or not it is on. */
+export function accentSeed(): number {
+  const choice = accent();
+  if (choice.system && systemAccent() >= 0) return systemAccent();
+  return choice.index < 0
+    ? choice.custom
+    : (ACCENTS[choice.index]?.rgb ?? choice.custom);
+}
+
+/** What the accent is called (`accentLabel`). */
+export function accentLabel(): string {
+  const choice = accent();
+  if (choice.system) return tr('Follow Windows accent color');
+  return choice.index < 0
+    ? tr('Custom')
+    : tr(ACCENTS[choice.index]?.name ?? 'Custom');
+}
+
+/** Whether preset [index] is the look now (`ThemePreset.isApplied`). */
+export function presetApplied(index: number): boolean {
+  const preset = PRESETS[index]!;
+  const choice = accent();
+  return (
+    choice.on &&
+    !choice.system &&
+    choice.index < 0 &&
+    choice.custom === preset.seed &&
+    choice.variant === preset.style &&
+    pureBlack() === preset.black
+  );
+}
+
+/** Uses the accent [change] from now on, and keeps it. */
+export function useAccent(change: Partial<AccentChoice>): void {
+  accent.set({...accent(), ...change});
+  void Storage.setItem(ACCENT_KEY, JSON.stringify(accent()));
+}
+
+/** Uses preset [index] (`ThemePreset.applyTo`). */
+export function usePreset(index: number): void {
+  const preset = PRESETS[index]!;
+  useAccent({
+    on: true,
+    system: false,
+    index: -1,
+    custom: preset.seed,
+    variant: preset.style,
+  });
+  useLookSwitch(pureBlack, preset.black);
+}
+
+/** A kept accent, or none when it is not one. */
+function readAccent(raw: string | null): AccentChoice | null {
+  if (!raw) return null;
+  try {
+    const kept = JSON.parse(raw) as Partial<AccentChoice>;
+    if (
+      typeof kept.on !== 'boolean' ||
+      typeof kept.system !== 'boolean' ||
+      !Number.isInteger(kept.index) ||
+      kept.index! < -1 ||
+      kept.index! >= ACCENTS.length ||
+      !Number.isInteger(kept.custom) ||
+      !ACCENT_STYLES.some(s => s.id === kept.variant)
+    )
+      return null;
+    return {
+      on: kept.on,
+      system: kept.system,
+      index: kept.index!,
+      custom: kept.custom! & 0xffffff,
+      variant: kept.variant!,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** The fonts Settings offers (lib/appearance_settings.dart `fontChoices`). */
 export function fontChoices(): {value: string; title: string}[] {
   return [
@@ -229,18 +380,23 @@ export function fontChoices(): {value: string; title: string}[] {
 /** Reads the kept skin and font, then keeps the theme in step with them
  * and the language. */
 export async function startAppearance(): Promise<void> {
-  const [keptSkin, keptFont, keptWarm, keptDark] = await Promise.all([
-    Storage.getItem(SKIN_KEY).catch(() => null),
-    Storage.getItem(FONT_KEY).catch(() => null),
-    Storage.getItem(WARM_KEY).catch(() => null),
-    Storage.getItem(DARK_KEY).catch(() => null),
-  ]);
+  const [keptSkin, keptFont, keptWarm, keptDark, keptAccent] =
+    await Promise.all([
+      Storage.getItem(SKIN_KEY).catch(() => null),
+      Storage.getItem(FONT_KEY).catch(() => null),
+      Storage.getItem(WARM_KEY).catch(() => null),
+      Storage.getItem(DARK_KEY).catch(() => null),
+      Storage.getItem(ACCENT_KEY).catch(() => null),
+    ]);
   if (keptSkin) skin.set(keptSkin);
   if (keptFont) font.set(keptFont);
   const warm = readWarm(keptWarm);
   if (warm) warmChoice.set(warm);
   const dark = readDark(keptDark);
   if (dark) darkChoice.set(dark);
+  const kept = readAccent(keptAccent);
+  if (kept) accent.set(kept);
+  systemAccent.set(Accent.system());
   applyDark();
   applyWarm();
   // A schedule moves the light and the theme on its own; checked once a
@@ -259,10 +415,19 @@ export async function startAppearance(): Promise<void> {
   setInterval(() => {
     if (skinsPageOpen() || ownSkins().includes(skin())) reloadSkins();
   }, SKIN_CHECK_EVERY);
+  let accented = '';
   effect(() => {
     warmNow();
     skinRevision();
     const id = skin();
+    const seed = accent().on ? accentSeed() : -1;
+    Accent.choose(seed, accent().variant);
+    // The skin's drawings are made again in a new accent, once.
+    const now = `${seed} ${accent().variant}`;
+    if (now !== accented) {
+      accented = now;
+      untracked(forgetSkinDrawings);
+    }
     try {
       setTheme(JSON.parse(Skins.theme(id, font(), language(), pureBlack())));
     } catch (error) {
@@ -272,6 +437,7 @@ export async function startAppearance(): Promise<void> {
 }
 
 export function useSkin(id: string): void {
+  if (accent().on) useAccent({on: false});
   skin.set(id);
   void Storage.setItem(SKIN_KEY, id);
 }

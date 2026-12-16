@@ -1,5 +1,6 @@
 //! 网络检查 (lib/app/diagnostics.dart `runNetworkCheck`): each kind of
-//! request tried on its own, with the way it went and where it came out.
+//! request tried on its own, with the way it went and where it came out;
+//! and the playback test (playback_test.rs).
 //! Names, routes and details are messages for the TSX side's `trMessage`.
 
 use std::time::{Duration, Instant};
@@ -7,6 +8,7 @@ use std::time::{Duration, Instant};
 use lumtub_core::{dns, http, quick};
 use nsh_core::prelude::*;
 
+use crate::playback_test::PlaybackSample;
 use crate::youtube::{message, on_core};
 use crate::{proxy, stream, ytdlp};
 
@@ -441,6 +443,13 @@ impl Diagnostics {
     /// Tries each kind of request in turn.
     pub async fn network() -> Result<Vec<NetworkCheck>, String> {
         on_core(async { Ok(run().await) }).await
+    }
+
+    /// Plays the test video as [codec] (`h264`, `vp9` or `av1`) for
+    /// [seconds], muted and unseen, and measures the processor, memory and
+    /// dropped frames.
+    pub async fn playback(codec: String, seconds: f64) -> PlaybackSample {
+        crate::playback_test::sample(codec, seconds.clamp(1.0, 60.0) as u64).await
     }
 }
 

@@ -16,6 +16,7 @@ import {
   type WanderPick,
 } from 'lumtub-native';
 import {language, tr} from '../app/l10n';
+import {CollectionsPage, PoolPage} from './wander-collections';
 import {
   Button,
   Icon,
@@ -114,10 +115,11 @@ const TOPICS: Record<string, string> = {
   none: 'No topic',
 };
 
-const topicLabel = (slug: string) => (TOPICS[slug] ? tr(TOPICS[slug]!) : slug);
+export const topicLabel = (slug: string) =>
+  TOPICS[slug] ? tr(TOPICS[slug]!) : slug;
 
 /** The user's local date, YYYY-MM-DD: the day's picks change at local midnight. */
-function today(): string {
+export function today(): string {
   const now = new Date();
   const two = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
@@ -377,6 +379,9 @@ export function WanderView(props: {
     () => 'wander',
     () => Wander.open(),
   );
+  void Wander.follow();
+  /** The page over this one: the collections, or the pool and rules. */
+  const inner = signal<'' | 'collections' | 'pool'>('');
   const way = signal<Way>('surprise');
   const topic = signal('');
   const lang = signal('');
@@ -404,6 +409,7 @@ export function WanderView(props: {
     close();
     changed.set(false);
     state.set({name: 'loading'});
+    void Wander.follow();
     const fixedSource =
       way() === 'window' || way() === 'radio' || way() === 'bottles';
     const begun = await Wander.begin(
@@ -541,7 +547,7 @@ export function WanderView(props: {
     }
   };
 
-  return (
+  const wanderPage = () => (
     <Scroll
       style={{flex: 1}}
       contentStyle={{paddingHorizontal: space.xl, paddingBottom: space.xxl}}
@@ -600,6 +606,27 @@ export function WanderView(props: {
               );
             }}
           </Each>
+          <View
+            class="border-t border-border"
+            style={{
+              paddingTop: space.md,
+              gap: space.xs,
+              alignItems: 'flex-start',
+            }}
+          >
+            <Button
+              label={tr('Manage my collections')}
+              icon="stack"
+              variant="ghost"
+              onPress={() => inner.set('collections')}
+            />
+            <Button
+              label={tr('Pool and rules')}
+              icon="chartBar"
+              variant="ghost"
+              onPress={() => inner.set('pool')}
+            />
+          </View>
           <Text
             class="text-muted-foreground"
             style={{fontSize: type.caption, paddingTop: space.md}}
@@ -707,5 +734,25 @@ export function WanderView(props: {
         </View>
       </View>
     </Scroll>
+  );
+
+  return (
+    <View style={{flex: 1}}>
+      <If when={inner() === 'collections'}>
+        <CollectionsPage onBack={() => inner.set('')} />
+      </If>
+      <If when={inner() === 'pool'}>
+        <PoolPage
+          choices={{
+            way: way(),
+            topic: topic(),
+            language: lang(),
+            source: source(),
+          }}
+          onBack={() => inner.set('')}
+        />
+      </If>
+      <If when={!inner()}>{wanderPage()}</If>
+    </View>
   );
 }

@@ -792,7 +792,7 @@ pub(crate) fn place_second(mpv: &Mpv) {
 
 /// [value] as one value of an mpv option list: `%length%` quoting keeps
 /// commas and equals signs in addresses from splitting it.
-fn quoted(value: &str) -> String {
+pub(crate) fn quoted(value: &str) -> String {
     format!("%{}%{value}", value.len())
 }
 

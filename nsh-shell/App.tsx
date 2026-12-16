@@ -10,6 +10,7 @@ import {
   AiFilter,
   Bench,
   Formats,
+  Scrobble,
   Subtitles,
   type VideoSummary,
 } from 'lumtub-native';
@@ -114,6 +115,8 @@ function App() {
   void startGroups();
   startAccount();
   void startPlaylists();
+  // Sends the listens that were waiting for ListenBrainz.
+  Scrobble.status();
   void startNotInterested();
   void startSearches();
   void startGlass();

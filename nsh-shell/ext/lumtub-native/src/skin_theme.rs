@@ -797,6 +797,7 @@ pub(crate) fn theme(
     let side_of = |mode: &str| {
         let mode = fixed.unwrap_or(mode);
         let mut side = skin_tsx::side(&skin, "desktop", mode);
+        crate::accent::apply(&mut side, mode == "dark");
         // 纯黑主题: a dark page is black (`paletteScheme` `pureBlack`).
         if pure_black
             && mode == "dark"

@@ -12,7 +12,13 @@ import {
 import {Button as BaseButton} from 'nsh/base';
 import {type SkinName, Skins} from 'lumtub-native';
 import {
+  ACCENT_STYLES,
+  accent,
+  accentLabel,
+  accentSeed,
   darkChoice,
+  PRESETS,
+  presetApplied,
   reloadSkins,
   skin,
   skinsPageOpen,
@@ -20,6 +26,7 @@ import {
   THEME_MODES,
   type ThemeMode,
   useDark,
+  usePreset,
   useSkin,
 } from '../app/appearance';
 import {glassOn, glassState} from '../app/glass';
@@ -38,8 +45,10 @@ import {
   skinGlass,
   skinRevision,
   space,
+  Swatch,
   type,
 } from '../ui';
+import {ColorSelect, shown} from './accent';
 import {GlassRows, hoursLabel, SettingRow, SwitchRow} from './settings';
 
 const GUIDE =
@@ -317,6 +326,12 @@ export function SkinsPage() {
     return Skins.problems();
   };
   const dark = () => colorScheme() === 'dark';
+  const choosing = signal(false);
+  /** The colour scheme in use, none once an accent was chosen over it. */
+  const schemeName = () =>
+    accent().on
+      ? undefined
+      : skins().find(s => s.scheme && s.id === skin())?.name;
   const desktopShown = () => glassOn() && glassState().shown;
   const newSkin = () => {
     try {
@@ -404,6 +419,48 @@ export function SkinsPage() {
         <GlassRows />
         <Header text={tr('Color schemes')} />
         <Grid skins={skins().filter(s => s.scheme)} />
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: space.md,
+            paddingHorizontal: space.md,
+            paddingTop: space.md,
+          }}
+        >
+          <Each of={PRESETS}>
+            {(preset, i) => (
+              <Swatch
+                rgb={shown(preset().seed, preset().style)}
+                label={tr(preset().name)}
+                selected={presetApplied(i())}
+                onPress={() => usePreset(i())}
+              />
+            )}
+          </Each>
+        </View>
+        <SettingRow
+          icon="eyedropper"
+          title={tr('Custom color')}
+          subtitle={
+            schemeName()
+              ? tr('Set by the {0} color scheme', schemeName() ?? '')
+              : tr(
+                  'Current: {0} · {1}',
+                  accentLabel(),
+                  tr(
+                    ACCENT_STYLES.find(s => s.id === accent().variant)?.name ??
+                      '',
+                  ),
+                )
+          }
+          onPress={() => choosing.set(true)}
+        >
+          <Swatch rgb={accentSeed()} label={accentLabel()} size={24} />
+        </SettingRow>
+        <If when={choosing()}>
+          <ColorSelect onClose={() => choosing.set(false)} />
+        </If>
         <Tip
           text={tr(
             "These follow light and dark mode and keep Lumtub's own shapes; the colors change, and the title bar and menu bar take the same colors.",

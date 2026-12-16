@@ -13,9 +13,10 @@ use std::ffi::{CStr, c_char};
 use std::sync::Mutex;
 
 use crate::search::VideoSummary;
+use crate::wander_pages::{self, WanderCollections, WanderPool, WanderPreview, WanderRefreshed};
 
 /// The collections built into Lumtub, under `wander/` in the repository.
-const BUILT_IN: [(&str, &str); 8] = [
+pub(crate) const BUILT_IN: [(&str, &str); 8] = [
     (
         "daily-life",
         include_str!("../../../../wander/daily-life.json"),
@@ -32,7 +33,7 @@ const BUILT_IN: [(&str, &str); 8] = [
     ("bottles", include_str!("../../../../wander/bottles.json")),
 ];
 /// The ways to set out (wander_store `Way`).
-const WAYS: [&str; 7] = [
+pub(crate) const WAYS: [&str; 7] = [
     "surprise",
     "daily",
     "time_capsule",
@@ -70,7 +71,7 @@ pub(crate) fn core(call: CoreCall, ask: &Value) -> Value {
 /// Whether the store was opened, so it is read from disk once.
 static OPENED: Mutex<bool> = Mutex::new(false);
 
-fn open() -> Value {
+pub(crate) fn open() -> Value {
     let mut opened = OPENED.lock().expect("lock poisoned by a panic");
     if *opened {
         return core(wander_store::lumtub_wander_view, &Value::Null);
@@ -89,7 +90,7 @@ fn open() -> Value {
     view
 }
 
-fn strings(value: Option<&Value>) -> Vec<String> {
+pub(crate) fn strings(value: Option<&Value>) -> Vec<String> {
     value
         .and_then(Value::as_array)
         .map(|items| {
@@ -103,7 +104,7 @@ fn strings(value: Option<&Value>) -> Vec<String> {
 }
 
 /// The videos of the enabled collections the list filters hide.
-fn hidden() -> Vec<String> {
+pub(crate) fn hidden() -> Vec<String> {
     let answer = core(wander_store::lumtub_wander_videos, &Value::Null);
     let Some(videos) = answer.get("videos").and_then(Value::as_array) else {
         return Vec::new();
@@ -142,9 +143,28 @@ fn summary(entry: &Value) -> VideoSummary {
 }
 
 /// A choice from the page: none when empty, cut to [MAX_CHOICE].
-fn choice(text: String) -> Option<String> {
+pub(crate) fn choice(text: String) -> Option<String> {
     let text = text.trim();
     (!text.is_empty()).then(|| text.chars().take(MAX_CHOICE).collect())
+}
+
+/// The choices of the page as the core reads them, with what the list
+/// filters hide left out.
+pub(crate) fn choices(
+    way: &str,
+    topic: String,
+    language: String,
+    source: String,
+    today: &str,
+) -> Value {
+    json!({
+        "way": way,
+        "topic": choice(topic),
+        "language": choice(language),
+        "source": choice(source),
+        "today": today,
+        "exclude": hidden(),
+    })
 }
 
 /// What the Wander page shows about the collections.
@@ -279,7 +299,9 @@ fn pick(answer: &Value) -> WanderPick {
     }
 }
 
-async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+pub(crate) async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
     lumtub_core::http::runtime().spawn_blocking(work).await.ok()
 }
 
@@ -317,14 +339,7 @@ impl Wander {
                     ..WanderStart::default()
                 };
             }
-            let choices = json!({
-                "way": way,
-                "topic": choice(topic),
-                "language": choice(language),
-                "source": choice(source),
-                "today": today,
-                "exclude": hidden(),
-            });
+            let choices = choices(&way, topic, language, source, &today);
             let answer = core(
                 wander_store::lumtub_wander_begin,
                 &json!({ "choices": choices }),
@@ -356,6 +371,93 @@ impl Wander {
             );
         }
         picked
+    }
+
+    /// The collections, for the collections page.
+    pub async fn collections() -> Result<WanderCollections, String> {
+        wander_pages::list().await
+    }
+
+    /// Fetches the collection at [url] to look at before it is added.
+    pub async fn look(url: String) -> WanderPreview {
+        wander_pages::look(url).await
+    }
+
+    /// Checks [text], a collection's file named [origin], to look at before
+    /// it is added.
+    pub async fn check(text: String, origin: String) -> WanderPreview {
+        wander_pages::check(text, origin).await
+    }
+
+    /// Adds [preview], a collection looked at; an address already
+    /// subscribed is updated instead.
+    pub async fn add(
+        text: String,
+        url: String,
+        origin: String,
+        etag: String,
+        last_modified: String,
+    ) -> Result<WanderCollections, String> {
+        wander_pages::add(WanderPreview {
+            text,
+            url,
+            origin,
+            etag,
+            last_modified,
+            ..WanderPreview::default()
+        })
+        .await
+    }
+
+    /// Removes the collection [id] the user added.
+    pub async fn remove(id: String) -> Result<WanderCollections, String> {
+        wander_pages::change(wander_store::lumtub_wander_remove, json!({ "id": id })).await
+    }
+
+    /// Turns the collection [id], built-in or added, on or off.
+    pub async fn enable(id: String, enabled: bool) -> Result<WanderCollections, String> {
+        wander_pages::change(
+            wander_store::lumtub_wander_enable,
+            json!({ "id": id, "enabled": enabled }),
+        )
+        .await
+    }
+
+    /// Asks the servers of the collections [ids] once for newer versions; a
+    /// failed update keeps the last good one.
+    pub async fn refresh(ids: Vec<String>) -> Result<WanderRefreshed, String> {
+        wander_pages::refresh(ids).await
+    }
+
+    /// Reads the public feeds of the channels the collections follow, when
+    /// they are due; how many were read.
+    pub async fn follow() -> f64 {
+        wander_pages::follow().await
+    }
+
+    /// Writes [videos], a JSON list of `{id, title, channel, channelId}`, as
+    /// a collection to share into the download folder; its path. [today] is
+    /// `YYYYMMDD`.
+    pub async fn export(
+        title: String,
+        author: String,
+        description: String,
+        videos: String,
+        today: String,
+    ) -> Result<String, String> {
+        wander_pages::export(title, author, description, videos, today).await
+    }
+
+    /// What the pool under the choices of the Wander page holds, and the
+    /// chance of each group at the next pick.
+    pub async fn pool(
+        way: String,
+        topic: String,
+        language: String,
+        source: String,
+        today: String,
+    ) -> Result<WanderPool, String> {
+        wander_pages::spread(way, topic, language, source, today).await
     }
 
     /// Ends [session].

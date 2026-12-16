@@ -4,9 +4,13 @@ import {back} from '../app/nav';
 import {Button} from './Button';
 import {space, type} from './tokens';
 
-/** The top of a page reached from another: a way back, the page's [title]
- * and what goes [trailing] it. */
-export function PageBar(props: {title: string; trailing?: JSX.Element}) {
+/** The top of a page reached from another: a way back (the page before, or
+ * [onBack]), the page's [title] and what goes [trailing] it. */
+export function PageBar(props: {
+  title: string;
+  trailing?: JSX.Element;
+  onBack?: () => void;
+}) {
   return (
     <View
       style={{
@@ -21,7 +25,7 @@ export function PageBar(props: {title: string; trailing?: JSX.Element}) {
         icon="arrowLeft"
         iconOnly
         variant="ghost"
-        onPress={() => back()}
+        onPress={() => (props.onBack ?? back)()}
       />
       <Text
         role="header"

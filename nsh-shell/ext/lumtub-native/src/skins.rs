@@ -44,7 +44,9 @@ fn read_side(id: &str, dark: bool) -> Option<Value> {
         _ if dark => "dark",
         _ => "light",
     };
-    Some(skin_tsx::side(&skin, "desktop", mode))
+    let mut side = skin_tsx::side(&skin, "desktop", mode);
+    crate::accent::apply(&mut side, mode == "dark");
+    Some(side)
 }
 
 /// A picture skin `id` keeps in its folder: a user's skin's from its
@@ -184,10 +186,15 @@ fn refresh_user() -> bool {
     user.revision = revision;
     *kept = Some(user);
     drop(kept);
+    forget_side();
+    true
+}
+
+/// Reads the side kept again at the next request, as the colours changed.
+pub(crate) fn forget_side() {
     *SIDE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
-    true
 }
 
 fn with_user<T>(f: impl FnOnce(&UserSkins) -> T) -> T {

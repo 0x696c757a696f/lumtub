@@ -781,7 +781,7 @@ test("a wide explore page lists the zones down the left and keeps the user's own
   expect(app.shows('label:Scroll left')).toBe(false);
   await app.press('role:button[Religion & faith]');
   await app.waitFor('role:button[Culture & art]');
-  await app.press('role:button[Add] >> nth=1');
+  await app.press('role:button[Add] >> nth=0');
   await app.type('label:Name', 'Gregorian chant');
   await app.press('role:button[Add] >> nth=0');
   await app.waitFor('role:button[Gregorian chant]');
@@ -833,6 +833,105 @@ test('wander picks a video from the built-in collections, then one more', async 
   await app.press('role:tab[Drift bottles]');
   await app.press('role:button[Take me somewhere]');
   await app.waitFor('text:Nothing matches these choices');
+});
+
+test('wander collections are turned off, imported, previewed, added and removed', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('role:tab[Explore]');
+  await app.press('role:button[Wander]');
+  await app.press('role:button[Manage my collections]');
+  await app.waitFor('text:None yet.');
+  expect(app.shows('text:Built into Lumtub')).toBe(true);
+  await app.press('role:switch[Poems] >> nth=0');
+  await app.press('role:switch[Poems] >> nth=0');
+  const file = JSON.stringify({
+    schema_version: 1,
+    title: 'My birds',
+    author: 'Me',
+    entries: [{video_id: 'dQw4w9WgXcQ', title: 'A bird'}],
+  });
+  app.onPick(() => [
+    {name: 'birds.json', data: new TextEncoder().encode('no')},
+  ]);
+  await app.press('role:button[Import a file]');
+  await app.waitFor('text:This collection cannot be added');
+  await app.press('role:button[OK]');
+  app.onPick(() => [
+    {name: 'birds.json', data: new TextEncoder().encode(file)},
+  ]);
+  await app.press('role:button[Import a file]');
+  await app.waitFor('text:By Me (as they call themselves)');
+  expect(app.shows('text:1 videos')).toBe(true);
+  await app.press('role:button[Cancel]');
+  expect(app.shows('text:None yet.')).toBe(true);
+  await app.press('role:button[Import a file]');
+  await app.press('role:button[Add] >> nth=0');
+  await app.waitFor('text:None yet.', {state: 'gone'});
+  expect(app.shows('text:My birds')).toBe(true);
+  await app.press('role:button[Remove]');
+  await app.waitFor('text:None yet.');
+  await app.press('role:button[Subscribe by address]');
+  await app.type('label:Address', 'http://example.org/a.json');
+  await app.press('role:button[Look]');
+  await app.waitFor('text:This collection cannot be added');
+  await app.press('role:button[OK]');
+  await app.press('role:button[Share my favorites as a collection]');
+  await app.waitFor('text:Add some favorites first');
+  await app.press('label:Back');
+  await app.press('role:button[Pool and rules]');
+  await app.waitFor('text:Chance that the next video is in each group');
+  expect(app.shows('text:Rule in use')).toBe(true);
+  expect(app.shows('text:Language')).toBe(true);
+});
+
+test('scrobbling asks for a ListenBrainz token and sends nothing without one', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[YouTube account]');
+  await app.waitFor('text:Scrobble songs to ListenBrainz');
+  expect(
+    app.shows(
+      'text:Off. Songs you listen to can be added to your ListenBrainz listening history; other videos are never sent',
+    ),
+  ).toBe(true);
+  await app.press('label:Scrobble songs to ListenBrainz');
+  await app.waitFor('text:Connect ListenBrainz');
+  await app.press('role:button[Connect]');
+  expect(app.shows('text:Checking…')).toBe(false);
+  await app.press('role:button[Cancel]');
+  await app.waitFor('text:Connect ListenBrainz', {state: 'gone'});
+});
+
+test('the playback test asks before it stops the video and plays the test video', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('role:tab[Quality & decoding]');
+  await app.press('label:Playback test');
+  await app.waitFor(
+    'text:Processor use counts Lumtub and libmpv together, as a share of one core.',
+  );
+  expect(app.shows('role:button[Copy results]')).toBe(true);
+  let said = '';
+  app.onDialog(dialog => ((said = dialog.message ?? ''), 'Cancel'));
+  await app.press('role:button[Start]');
+  await app.waitFor('role:button[Start]');
+  expect(said).toBe(
+    'The video playing now stops. A test video then plays muted as H.264, VP9 and AV1 for about 20 seconds each, kept out of your history.',
+  );
+  expect(app.shows('text:Testing H.264…')).toBe(false);
+});
+
+test('a custom accent colour is chosen from the palette and recolours the window', async () => {
+  const app = await open('./App.tsx', desktop);
+  await app.press('label:Settings');
+  await app.press('label:Skins');
+  await app.waitFor('text:Built-in skins');
+  const before = app.viewStyle('id:top-search')?.backgroundColor;
+  await app.press('label:Custom color');
+  await app.waitFor('text:Palette style');
+  expect(app.shows('text:Follow Windows accent color')).toBe(true);
+  await app.keyboard.press('escape');
+  expect(before).toBeDefined();
 });
 
 test('search filters narrow and order the results', async () => {

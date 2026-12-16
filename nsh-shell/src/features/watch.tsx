@@ -22,6 +22,7 @@ import {
   Extras,
   Languages,
   Screenshots,
+  Scrobble,
   SubtitleList,
   Subtitles,
   VideoWords,
@@ -93,6 +94,7 @@ import {
   learningMode,
   pauseEachLine,
   useDanmaku,
+  incognito,
 } from '../app/preferences';
 import {type ChatFeed, followChat} from '../app/chat';
 import {flyBullets} from '../app/danmaku';
@@ -286,7 +288,19 @@ export function WatchPage(props: {
     );
   });
   let recorded = 0;
-  const playedTo = (position: number, duration: number) => {
+  const playedTo = (position: number, duration: number, playing: boolean) => {
+    if ('video' in props.target && !incognito())
+      Scrobble.observe(
+        id(),
+        title(),
+        channel(),
+        details()?.description ?? '',
+        live(),
+        duration,
+        position,
+        playing,
+      );
+    if (!playing) return;
     if ('video' in props.target)
       countWatching(
         channelKey(props.target.video.channelId, props.target.video.channel),
@@ -532,8 +546,8 @@ function Playing(props: {
   resume: number;
   onResumed: () => void;
   onQuality: (height: number, at: number) => void;
-  /** The video is at [position] of [duration] seconds. */
-  onProgress: (position: number, duration: number) => void;
+  /** The video is at [position] of [duration] seconds, [playing] or not. */
+  onProgress: (position: number, duration: number, playing: boolean) => void;
   /** The video, [duration] seconds long, played to its end. */
   onEnded: (duration: number) => void;
   /** Opens what plays next. */
@@ -1354,8 +1368,8 @@ function Playing(props: {
             playingAt.set(e.position);
             buffered.set(e.buffered);
             if (e.duration > 0) length.set(e.duration);
-            if (e.duration > 0 && state() === 'playing')
-              props.onProgress(e.position, e.duration);
+            if (e.duration > 0)
+              props.onProgress(e.position, e.duration, state() === 'playing');
             time.set(e.time);
             total.set(e.length);
             study.tick(e.position);

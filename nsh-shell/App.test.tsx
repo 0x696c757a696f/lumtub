@@ -1006,3 +1006,23 @@ test("reading subtitles aloud and audio description are kept", async () => {
   const kept = JSON.parse(app.storage().preferences ?? "{}");
   expect([kept.speakSubtitles, kept.audioDescription]).toEqual([true, true]);
 });
+
+test("the translation service, its key and how translations show are chosen and kept", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subtitles & translation]");
+  await app.press("label:Translation service");
+  await app.press("role:option[DeepL]");
+  await app.press("label:API key >> nth=0");
+  await app.type("label:API key for DeepL >> label:API key", "abcdefghijkl:fx");
+  await app.press("label:API key for DeepL >> label:Save");
+  await app.waitFor("text:Set (abc••••l:fx)");
+  await app.press("label:Translation layout");
+  await app.press("role:option[Translation replaces the original]");
+  const kept = JSON.parse(app.storage().preferences ?? "{}");
+  expect(kept.translation.service).toBe("deepl");
+  expect([kept.bilingualTranslation, kept.translationFirst]).toEqual([false, false]);
+  await app.press("label:API key >> nth=0");
+  await app.press("label:Delete key");
+  expect(app.texts().filter((x) => x.startsWith("Set (")).length).toBe(0);
+});

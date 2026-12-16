@@ -251,6 +251,7 @@ import {
 } from "../app/looks";
 import { APP_ICONS, appIcon, appIconImage, useAppIcon } from "../app/app-icon";
 import { glassBlur, glassClarity, glassOn, glassState, glassWhole, useGlass } from "../app/glass";
+import { translationEntries } from "./translation-settings";
 
 /** The Flutter app's settings groups, in its order (lib/ui/pages/settings_sections.dart
  * `SettingsCategory`): what each is called, what it holds, its icon. */
@@ -279,7 +280,7 @@ const CATEGORIES: { id: string; title: string; subtitle: string; icon: IconName 
 const WIDE = 720;
 
 /** One setting: its name, for the search, and its row. */
-interface Entry {
+export interface Entry {
   title: string;
   /** Other words it is found by. */
   words?: string;
@@ -2300,6 +2301,7 @@ function entries(id: string): Entry[] {
             />
           ),
         },
+        ...translationEntries(),
       ];
     case "network":
       return [

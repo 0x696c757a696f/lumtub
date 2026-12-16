@@ -63,6 +63,13 @@ mod sub_style;
 mod subtitle_list;
 mod subtitles;
 mod sun;
+mod translate;
+mod translate_ai;
+mod translate_config;
+mod translate_lang;
+mod translate_others;
+mod translate_services;
+mod translate_store;
 mod tuning;
 mod upscale;
 mod volume_balance;
@@ -108,6 +115,7 @@ pub use crate::sub_style::SubtitleStyle;
 pub use crate::subtitle_list::SubtitleList;
 pub use crate::subtitles::Subtitles;
 pub use crate::sun::{Sun, SunToday};
+pub use crate::translate::{PresetRow, ServiceRow, Translate, TranslationLanguageRow};
 pub use crate::tuning::PlayerTuning;
 pub use crate::wander::{Wander, WanderPick, WanderSource, WanderStart, WanderView};
 pub use crate::warm::WarmLight;
@@ -134,6 +142,7 @@ fn native(registry: &mut Registry) {
         .module::<LocalFiles>()
         .module::<Components>()
         .module::<Chat>()
+        .module::<Translate>()
         .module::<Formats>()
         .module::<GraphicsCard>()
         .module::<Extras>()

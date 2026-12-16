@@ -181,3 +181,13 @@ test("a live stream's chat shows beside it", async () => {
   expect(app.texts().some((t) => t.startsWith("Couldn't load the chat"))).toBe(false);
   expect(app.texts().filter((t) => t.startsWith("@")).length).toBeGreaterThan(0);
 });
+
+test("the translation test puts a sentence through Google Translate", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subtitles & translation]");
+  await app.press("label:Translation target language");
+  await app.press("role:option[Japanese]");
+  await app.press("label:Test translation");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("字幕")), LONG);
+});

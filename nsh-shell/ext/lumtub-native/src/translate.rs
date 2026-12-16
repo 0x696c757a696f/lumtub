@@ -1,0 +1,609 @@
+//! Text translation (lib/translation.dart, lib/translation_services.dart,
+//! lib/translation_cache.dart): the services a person can pick, their
+//! settings as the Flutter app saves them (`preferences.translation`), the
+//! API keys kept encrypted apart from them, and the cache of translations
+//! already made. The services themselves are in `translate_services` and
+//! `translate_ai`, what is kept on disk in `translate_store`.
+
+use std::collections::HashMap;
+use std::time::Duration;
+
+use nsh_core::prelude::*;
+use serde_json::Value;
+
+use crate::translate_ai::{AI_PRESETS, TONES, prompt_presets};
+use crate::translate_config::{
+    Config, Service, ai_key_for, ai_service_for, engine_for, key_name, masked, migrate_key_hosts,
+};
+use crate::translate_lang as lang;
+use crate::translate_services::{Boxed, Done, Engine, Failure};
+use crate::translate_store as store;
+use crate::youtube::{message, on_core};
+
+static CONFIG: std::sync::RwLock<Option<Config>> = std::sync::RwLock::new(None);
+
+fn config_now() -> Config {
+    CONFIG
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+        .unwrap_or_default()
+}
+
+fn keys_now(config: &Config) -> HashMap<String, String> {
+    migrate_key_hosts(config, store::keys())
+}
+
+fn microsoft_free() -> Engine {
+    Engine::Microsoft {
+        key: String::new(),
+        region: String::new(),
+    }
+}
+
+/// Where each text goes: the services in turn, the next one only when the
+/// one before fails, so one refusing (or out of reach) does not leave the
+/// text untranslated.
+struct Chains {
+    /// Behind comments, descriptions, titles and the 翻译 buttons.
+    text: Vec<Engine>,
+    /// Behind translated subtitles.
+    subtitles: Vec<Engine>,
+}
+
+fn chains(config: &Config, keys: &HashMap<String, String>) -> Chains {
+    let chosen = engine_for(config, keys);
+    let google_first = vec![Engine::Google, microsoft_free()];
+    let my_memory = || Engine::MyMemory {
+        email: keys.get("mymemory").cloned().unwrap_or_default(),
+    };
+    let text = match config.service {
+        // Microsoft's free endpoint takes a text only while Google refuses
+        // or fails, then MyMemory; Google is asked again on the next.
+        Service::Google => vec![Engine::Google, microsoft_free(), my_memory()],
+        Service::MyMemory => vec![chosen.clone(), Engine::Google, microsoft_free()],
+        _ => vec![chosen.clone()],
+    };
+    // The chosen service, and Google's free endpoint for a stretch it fails
+    // or refuses (Tencent Hunyuan refuses some topics), so the subtitle goes
+    // on rather than stopping there.
+    let subtitles = if config.service.subtitles_on_google() {
+        google_first
+    } else {
+        [vec![chosen], google_first].concat()
+    };
+    Chains { text, subtitles }
+}
+
+async fn run(
+    chain: &[Engine],
+    text: &str,
+    target: &str,
+    from: Option<&str>,
+    scope: &str,
+) -> Done<String> {
+    let mut last = None;
+    for engine in chain {
+        match engine.translate(text, target, from, scope).await {
+            Ok(done) => return Ok(done),
+            Err(e) => {
+                log::debug!("a translation service passed on: {}", e.message);
+                last = Some(e);
+            }
+        }
+    }
+    Err(last.unwrap_or_else(Failure::unrecognized))
+}
+
+/// What a request translates with.
+struct Job {
+    chains: Chains,
+    scope: String,
+    target: String,
+    from: Option<String>,
+}
+
+impl Job {
+    fn new(target: &str, from: &str) -> Job {
+        let config = config_now();
+        let keys = keys_now(&config);
+        Job {
+            chains: chains(&config, &keys),
+            scope: config.cache_scope(),
+            target: lang::target_of(target).to_owned(),
+            from: lang::source_language_of(from),
+        }
+    }
+
+    /// `text` through `chain`, from the cache when it was translated before.
+    async fn cached(&self, chain: &[Engine], text: &str, from: Option<&str>) -> Done<String> {
+        if text.trim().is_empty() {
+            return Ok(text.to_owned());
+        }
+        if let Some(hit) = store::cached(&self.scope, &self.target, text) {
+            return Ok(hit);
+        }
+        let result = run(chain, text, &self.target, from, &self.scope).await?;
+        store::keep(&self.scope, &self.target, text, &result);
+        Ok(result)
+    }
+}
+
+/// `text` in the job's target, translating only the lines not already in it,
+/// so a comment written in two languages gets its foreign half translated
+/// instead of coming back unchanged (`translateForeignLines`).
+async fn translate_text(job: &Job, text: &str) -> Done<String> {
+    let from_of = |t: &str| job.from.clone().or_else(|| lang::sure_language_of(t));
+    let lines: Vec<&str> = text.split('\n').collect();
+    let filled = lines.iter().filter(|l| !l.trim().is_empty()).count();
+    let foreign: Vec<usize> = (0..lines.len())
+        .filter(|&i| !lines[i].trim().is_empty() && !lang::looks_like(lines[i], &job.target))
+        .collect();
+    if foreign.is_empty() || foreign.len() == filled {
+        return job
+            .cached(&job.chains.text, text, from_of(text).as_deref())
+            .await;
+    }
+    let asked = foreign
+        .iter()
+        .map(|&i| lines[i])
+        .collect::<Vec<_>>()
+        .join("\n");
+    let translated: Vec<String> = job
+        .cached(&job.chains.text, &asked, from_of(&asked).as_deref())
+        .await?
+        .split('\n')
+        .map(str::to_owned)
+        .collect();
+    let mut out: Vec<String> = lines.iter().map(|l| (*l).to_owned()).collect();
+    if translated.len() == foreign.len() {
+        for (k, &i) in foreign.iter().enumerate() {
+            out[i] = translated[k].clone();
+        }
+    } else {
+        // The service joined or split lines: its text stands where the first
+        // foreign line was.
+        out[foreign[0]] = translated.join("\n");
+        for &i in foreign.iter().skip(1).rev() {
+            out.remove(i);
+        }
+    }
+    Ok(out.join("\n"))
+}
+
+/// Pauses before asking a service again that answered it had too many
+/// requests; free services refuse a burst for a short while.
+const BUSY_PAUSES: [Duration; 2] = [Duration::from_secs(2), Duration::from_secs(5)];
+
+async fn patiently<T, F, Fut>(ask: F) -> Done<T>
+where
+    F: Fn() -> Fut,
+    Fut: std::future::Future<Output = Done<T>>,
+{
+    for pause in BUSY_PAUSES {
+        match ask().await {
+            Err(e) if e.busy => {
+                log::debug!("Translation service busy; asking again soon");
+                tokio::time::sleep(pause).await;
+            }
+            done => return done,
+        }
+    }
+    ask().await
+}
+
+/// The most earlier lines kept to hand AI as context; it reads as many as
+/// its settings say.
+const MOST_CONTEXT: usize = 20;
+
+/// `texts` translated line for line. A reply with more or fewer lines (machine
+/// translation joins short caption fragments) is asked again in halves, down
+/// to single lines.
+fn translate_lines_of<'a>(
+    job: &'a Job,
+    texts: &'a [String],
+    before: Vec<String>,
+) -> Boxed<'a, Done<Vec<String>>> {
+    Box::pin(async move {
+        let text = texts.join("\n");
+        let from = job.from.as_deref();
+        let chain = &job.chains.subtitles;
+        let ai = chain.first().and_then(Engine::ai_with_context);
+        let reply = match ai {
+            Some(ai) if !before.is_empty() => {
+                match ai
+                    .translate_in_context(&text, &job.target, &before, from)
+                    .await
+                {
+                    Ok(reply) => reply,
+                    // Lines it could not keep apart, or a reply it refused:
+                    // asked the usual way, which another service stands in for.
+                    Err(e) if e.busy => return Err(e),
+                    Err(_) => job.cached(chain, &text, from).await?,
+                }
+            }
+            _ => job.cached(chain, &text, from).await?,
+        };
+        let reply = reply.trim().to_owned();
+        if texts.len() == 1 {
+            return Ok(vec![reply.replace('\n', " ")]);
+        }
+        let mut lines: Vec<String> = reply.split('\n').map(str::to_owned).collect();
+        if lines.len() == texts.len() {
+            // A line left empty (its words moved to a neighbour) is asked
+            // alone, so no line goes without its translation.
+            for i in 0..lines.len() {
+                if lines[i].trim().is_empty() && !texts[i].trim().is_empty() {
+                    let context = [before.clone(), texts[..i].to_vec()].concat();
+                    let one = translate_lines_of(job, &texts[i..=i], context).await?;
+                    lines[i] = one.into_iter().next().unwrap_or_default();
+                }
+            }
+            return Ok(lines);
+        }
+        let half = texts.len() / 2;
+        // Both halves at once: the second reads the first's originals before
+        // it, not its translation, so it need not wait.
+        let later = [before.clone(), texts[..half].to_vec()].concat();
+        let (head, tail) = tokio::join!(
+            translate_lines_of(job, &texts[..half], before),
+            translate_lines_of(job, &texts[half..], later)
+        );
+        Ok([head?, tail?].concat())
+    })
+}
+
+async fn translate_lines(
+    lines: Vec<String>,
+    target: String,
+    from: String,
+    before: Vec<String>,
+) -> Done<Vec<String>> {
+    let job = Job::new(&target, &from);
+    let filled: Vec<usize> = (0..lines.len())
+        .filter(|&i| !lines[i].trim().is_empty())
+        .collect();
+    let texts: Vec<String> = filled
+        .iter()
+        .map(|&i| lines[i].replace("\r\n", " ").replace(['\r', '\n'], " "))
+        .collect();
+    let mut out = lines;
+    let limit = job.chains.subtitles.first().map_or(0, Engine::chunk_length);
+    let mut start = 0;
+    while start < texts.len() {
+        // As many lines as the service takes at a time; the lines before go
+        // along as context for AI.
+        let mut end = start;
+        let mut length = 0;
+        while end < texts.len() && (end == start || length + texts[end].chars().count() < limit) {
+            length += texts[end].chars().count() + 1;
+            end += 1;
+        }
+        let context = [before.clone(), texts[..start].to_vec()].concat();
+        let context = context[context.len().saturating_sub(MOST_CONTEXT)..].to_vec();
+        let part = &texts[start..end];
+        let done = patiently(|| translate_lines_of(&job, part, context.clone())).await?;
+        for (&i, line) in filled[start..end].iter().zip(done) {
+            out[i] = line;
+        }
+        start = end;
+    }
+    Ok(out)
+}
+
+/// A language text can be translated into.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct TranslationLanguageRow {
+    /// Google's code, which `translate` takes.
+    pub code: String,
+    /// The tag YouTube's auto-translated captions use.
+    pub youtube: String,
+    pub english_name: String,
+}
+
+/// A translation service for the settings page.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct ServiceRow {
+    /// The name the settings are saved under (`preferences.translation`).
+    pub id: String,
+    /// The label, in English, as its key in the translations.
+    pub label: String,
+    pub needs_key: bool,
+    /// What kind of interface it is, in English; empty when the page says it.
+    pub kind: String,
+    /// The name the subtitle panel shows for who translates a track.
+    pub subtitle_name: String,
+    /// Whether subtitles stay with Google's free endpoint when it is chosen.
+    pub subtitles_on_google: bool,
+}
+
+/// A ready-made AI endpoint, prompt or tone.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct PresetRow {
+    pub id: String,
+    /// In English, as its key in the translations.
+    pub label: String,
+    pub base_url: String,
+    pub model: String,
+    /// A prompt's text, or a tone's instruction; empty for an endpoint.
+    pub text: String,
+}
+
+/// Translating text through the service chosen under 翻译服务.
+#[module]
+pub struct Translate;
+
+#[module]
+impl Translate {
+    /// Uses this configuration from now on (TranslationConfig's JSON as the
+    /// Flutter app saves it under preferences.translation); false when it is
+    /// no JSON object, and the earlier one stays.
+    pub fn configure(config_json: String) -> bool {
+        match serde_json::from_str::<Value>(&config_json) {
+            Ok(json) if json.is_object() => {
+                let config = Config::from_json(&json);
+                *CONFIG
+                    .write()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(config);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// The configuration as JSON with defaults filled (TranslationConfig.toJson).
+    pub fn config() -> String {
+        config_now().to_json().to_string()
+    }
+
+    /// The target language's code a language tag (the interface's, a
+    /// subtitle's) names, English when none does
+    /// (`interfaceTranslationLanguage`).
+    pub fn of_tag(tag: String) -> String {
+        lang::of_tag(&tag).map_or("en", |l| l.code).to_owned()
+    }
+
+    /// Every target language: code (Google's), youtube tag, English name.
+    pub fn languages() -> Vec<TranslationLanguageRow> {
+        lang::ALL
+            .iter()
+            .map(|l| TranslationLanguageRow {
+                code: l.code.to_owned(),
+                youtube: l.youtube.to_owned(),
+                english_name: l.english.to_owned(),
+            })
+            .collect()
+    }
+
+    /// The services with label (English l10n key), needs_key, kind text,
+    /// subtitle_name.
+    pub fn services() -> Vec<ServiceRow> {
+        Service::ALL
+            .into_iter()
+            .map(|s| ServiceRow {
+                id: s.name().to_owned(),
+                label: s.label().to_owned(),
+                needs_key: s.needs_key(),
+                kind: s.kind().to_owned(),
+                subtitle_name: s.subtitle_name().to_owned(),
+                subtitles_on_google: s.subtitles_on_google(),
+            })
+            .collect()
+    }
+
+    /// The ready-made AI endpoints.
+    pub fn ai_presets() -> Vec<PresetRow> {
+        AI_PRESETS
+            .iter()
+            .map(|p| PresetRow {
+                id: p.id.to_owned(),
+                label: p.label.to_owned(),
+                base_url: p.base_url.to_owned(),
+                model: p.model.to_owned(),
+                text: String::new(),
+            })
+            .collect()
+    }
+
+    /// The ready-made system prompts.
+    pub fn prompt_presets() -> Vec<PresetRow> {
+        prompt_presets()
+            .into_iter()
+            .map(|p| PresetRow {
+                id: p.id.to_owned(),
+                label: p.label.to_owned(),
+                base_url: String::new(),
+                model: String::new(),
+                text: p.text,
+            })
+            .collect()
+    }
+
+    /// The styles the AI can be asked to write in.
+    pub fn tones() -> Vec<PresetRow> {
+        TONES
+            .iter()
+            .map(|t| PresetRow {
+                id: t.id.to_owned(),
+                label: t.label.to_owned(),
+                base_url: String::new(),
+                model: String::new(),
+                text: t.instruction.to_owned(),
+            })
+            .collect()
+    }
+
+    /// Saves or (empty key) removes API key `name` (a service name, `ai` or
+    /// `speech` for the one of the host the settings point to now, or a name
+    /// already made of a host such as `ai@api.openai.com`), encrypted on disk.
+    pub fn save_key(name: String, key: String) -> Result<(), String> {
+        let config = config_now();
+        let name = key_name(&config, &name);
+        if name.is_empty() {
+            return Ok(());
+        }
+        let mut keys = keys_now(&config);
+        keys.remove(&name);
+        if !key.trim().is_empty() {
+            keys.insert(name, key.trim().to_owned());
+        }
+        store::save_keys(keys)
+    }
+
+    /// The key masked as the settings page does, empty when unset.
+    pub fn masked_key(name: String) -> String {
+        let config = config_now();
+        let keys = keys_now(&config);
+        match keys.get(&key_name(&config, &name)).map(|k| k.trim()) {
+            Some(key) if !key.is_empty() => masked(key),
+            _ => String::new(),
+        }
+    }
+
+    /// `text` in `target` (a code from languages(); empty = the default,
+    /// zh-CN); `from` = BCP 47 tag of the text when known, empty otherwise.
+    pub async fn translate(text: String, target: String, from: String) -> Result<String, String> {
+        on_core(async move {
+            if text.trim().is_empty() {
+                return Ok(text);
+            }
+            let job = Job::new(&target, &from);
+            translate_text(&job, &text).await.map_err(|e| e.message)
+        })
+        .await
+    }
+
+    /// Several lines at once, same count back, through the configured
+    /// service (AI keeps the line rule; subtitle context lines given as
+    /// `before`).
+    pub async fn translate_lines(
+        lines: Vec<String>,
+        target: String,
+        from: String,
+        before: Vec<String>,
+    ) -> Result<Vec<String>, String> {
+        on_core(async move {
+            translate_lines(lines, target, from, before)
+                .await
+                .map_err(|e| e.message)
+        })
+        .await
+    }
+
+    /// The models an AI endpoint lists; the configured endpoint and its key
+    /// where `base_url` or `key` is empty.
+    pub async fn list_models(base_url: String, key: String) -> Result<Vec<String>, String> {
+        on_core(async move {
+            let config = config_now();
+            let keys = keys_now(&config);
+            let base_url = if base_url.trim().is_empty() {
+                config.effective_ai_base_url()
+            } else {
+                base_url
+            };
+            let key = if key.trim().is_empty() {
+                ai_key_for(&config, &keys)
+            } else {
+                key
+            };
+            crate::translate_services::ai_models(&base_url, &key)
+                .await
+                .map_err(|e| e.message)
+        })
+        .await
+    }
+
+    /// One chat completion on the configured AI interface
+    /// (AiTranslator.complete), for summaries.
+    pub async fn complete(
+        system: String,
+        user: String,
+        temperature: f64,
+    ) -> Result<String, String> {
+        on_core(async move {
+            let config = config_now();
+            let keys = keys_now(&config);
+            let Some(ai) = ai_service_for(&config, &keys) else {
+                return Err(message(
+                    "Fill in the AI interface address, model and key first",
+                    &[],
+                ));
+            };
+            let temperature = if temperature.is_finite() {
+                temperature.clamp(0.0, 2.0)
+            } else {
+                0.3
+            };
+            ai.complete(&system, &user, temperature)
+                .await
+                .map_err(|e| e.message)
+        })
+        .await
+    }
+
+    /// Forgets the cached translations (the file in the cache folder).
+    pub fn clear_cache() {
+        crate::translate_services::forget();
+        store::clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn subtitles_fall_back_to_google() {
+        let mut config = Config::default();
+        let keys = HashMap::new();
+        assert_eq!(chains(&config, &keys).text.len(), 3);
+        assert_eq!(chains(&config, &keys).subtitles.len(), 2);
+        config.service = Service::Hunyuan;
+        assert_eq!(chains(&config, &keys).text.len(), 1);
+        assert_eq!(chains(&config, &keys).subtitles.len(), 3);
+        config.service = Service::MyMemory;
+        let chain = chains(&config, &keys);
+        assert!(matches!(chain.text[0], Engine::MyMemory { .. }));
+        assert_eq!(chain.subtitles.len(), 2);
+    }
+    #[test]
+    fn services_and_presets_are_listed() {
+        let services = Translate::services();
+        assert_eq!(services.len(), 9);
+        assert_eq!(services[0].id, "google");
+        assert!(services.iter().filter(|s| s.needs_key).count() == 3);
+        assert_eq!(services[8].subtitle_name, "Google Translate");
+        assert_eq!(Translate::languages().len(), lang::ALL.len());
+        assert_eq!(Translate::ai_presets().len(), 17);
+        assert_eq!(Translate::prompt_presets().len(), 3);
+        assert_eq!(Translate::tones().len(), 10);
+        assert!(!Translate::prompt_presets()[0].text.is_empty());
+    }
+    #[test]
+    fn configuring_takes_json_objects_only() {
+        assert!(!Translate::configure("nope".into()));
+        assert!(!Translate::configure("[1]".into()));
+        assert!(Translate::configure(
+            "{\"service\":\"deepl\",\"aiContext\":4}".into()
+        ));
+        let back: Value = serde_json::from_str(&Translate::config()).unwrap_or_default();
+        assert_eq!(back["service"], "deepl");
+        assert_eq!(back["aiContext"], 4);
+        assert!(Translate::configure("{}".into()));
+        let back: Value = serde_json::from_str(&Translate::config()).unwrap_or_default();
+        assert_eq!(back["service"], "google");
+    }
+
+    /// Google's free endpoint, the one service reachable without a key.
+    #[test]
+    #[ignore = "needs the network"]
+    fn google_translates_a_sentence_into_japanese() {
+        Translate::configure("{}".into());
+        let done = lumtub_core::http::runtime().block_on(async {
+            let job = Job::new("ja", "");
+            translate_text(&job, "Subtitles and comments can be translated here.").await
+        });
+        let text = done.unwrap_or_else(|e| panic!("{e}"));
+        assert!(text.contains("字幕"), "{text}");
+    }
+}

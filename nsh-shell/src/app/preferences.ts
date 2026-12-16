@@ -4,7 +4,7 @@
 // is handed to the Rust side (Network.setProxy) at start and on each change.
 import { platform, type Signal, signal, Storage } from "nsh";
 import { loadShortcuts, resetShortcut, savedShortcuts, setShortcut } from "./shortcuts";
-import { AudioOutput, type ConfCheck, Filters, Formats, type FormatStatus, Network, Playback, PlayerTuning, Relays, SubtitleStyle } from "lumtub-native";
+import { AudioOutput, type ConfCheck, Filters, Formats, type FormatStatus, Network, Playback, PlayerTuning, Relays, SubtitleStyle, Translate } from "lumtub-native";
 
 /** The speeds offered at first (lib/player_settings.dart `defaultSpeeds`). */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3];
@@ -501,6 +501,42 @@ export const CHAT_VIEWS = [
   { id: "all", name: "All messages" },
 ] as const;
 export const chatView = signal<string>("top");
+/** 翻译: the target language's code, "" for the interface language's. */
+export const translateLanguage = signal("");
+/** The service's settings as the Flutter app keeps them
+ * (`TranslationConfig`), defaults filled by the Rust side. */
+export const translationConfig = signal<Record<string, unknown>>(JSON.parse(Translate.config()) as Record<string, unknown>);
+/** Translated subtitles come from the chosen service, not YouTube's. */
+export const subtitlesByService = signal(false);
+/** Comments, posts and live chat in other languages are translated. */
+export const immersiveTranslation = signal(false);
+/** Into which language, "" for the target language. */
+export const immersiveLanguage = signal("");
+/** How titles in lists are translated (`TitleTranslation`). */
+export const TITLE_TRANSLATIONS = [
+  { id: "off", name: "Close" },
+  { id: "replace", name: "Translation replaces the title" },
+  { id: "translationFirst", name: "Translation above, original below" },
+  { id: "originalFirst", name: "Original above, translation below" },
+] as const;
+export const titleTranslation = signal<string>("replace");
+/** The languages left untranslated besides the target. */
+export const neverTranslate = signal<string[]>([]);
+/** The translation shows with its original, under it unless first. */
+export const bilingualTranslation = signal(true);
+export const translationFirst = signal(false);
+/** How a translation under its original looks (`TranslationStyle`). */
+export const TRANSLATION_STYLES = [
+  { id: "quote", name: "Quote bar" },
+  { id: "plain", name: "Plain" },
+  { id: "highlight", name: "Highlighted" },
+  { id: "underline", name: "Dashed underline" },
+  { id: "box", name: "Dashed box" },
+  { id: "blur", name: "Blurred (hover to reveal)" },
+] as const;
+export const translationStyle = signal<string>("quote");
+export const skipSameLanguage = signal(true);
+export const chineseAsOne = signal(true);
 /** A running screen reader says each new subtitle line. */
 export const speakSubtitles = signal(false);
 /** The described sound track plays where a video has one. */
@@ -642,6 +678,19 @@ interface Kept {
   danmaku?: unknown;
   speakSubtitles?: boolean;
   audioDescription?: boolean;
+  translateLanguage?: string;
+  translateLanguageV2?: string;
+  translation?: unknown;
+  subtitlesByService?: boolean;
+  immersiveTranslation?: boolean;
+  immersiveLanguage?: string;
+  titleTranslation?: string;
+  neverTranslate?: unknown;
+  bilingualTranslation?: boolean;
+  translationFirst?: boolean;
+  translationStyle?: string;
+  skipSameLanguage?: boolean;
+  chineseAsOne?: boolean;
 }
 
 function save(): void {
@@ -760,6 +809,18 @@ function keptNow(): Kept {
     danmaku: { ...danmaku(), version: 4 },
     speakSubtitles: speakSubtitles(),
     audioDescription: audioDescription(),
+    translateLanguageV2: translateLanguage(),
+    translation: translationConfig(),
+    subtitlesByService: subtitlesByService(),
+    immersiveTranslation: immersiveTranslation(),
+    immersiveLanguage: immersiveLanguage(),
+    titleTranslation: titleTranslation(),
+    neverTranslate: neverTranslate(),
+    bilingualTranslation: bilingualTranslation(),
+    translationFirst: translationFirst(),
+    translationStyle: translationStyle(),
+    skipSameLanguage: skipSameLanguage(),
+    chineseAsOne: chineseAsOne(),
   };
 }
 
@@ -847,6 +908,8 @@ function applyKept(kept: Kept): void {
     [feedVertical, FEED_LEVELS, kept.feedVertical],
     [aiFilter, AI_FILTERS, kept.aiFilter],
     [chatView, CHAT_VIEWS, kept.chatView],
+    [titleTranslation, TITLE_TRANSLATIONS, kept.titleTranslation],
+    [translationStyle, TRANSLATION_STYLES, kept.translationStyle],
   ] as const) {
     if (ids(list).includes(value ?? "")) setting.set(value!);
   }
@@ -905,6 +968,25 @@ function applyKept(kept: Kept): void {
   danmaku.set(danmakuOf(kept.danmaku));
   if (typeof kept.speakSubtitles === "boolean") speakSubtitles.set(kept.speakSubtitles);
   if (typeof kept.audioDescription === "boolean") audioDescription.set(kept.audioDescription);
+  const codes = Translate.languages().map((l) => l.code);
+  // Simplified Chinese was the default before the interface language was
+  // followed, so a value saved then follows it too.
+  const target = "translateLanguageV2" in kept ? kept.translateLanguageV2 : kept.translateLanguage === "zh-CN" ? "" : kept.translateLanguage;
+  translateLanguage.set(codes.includes(target ?? "") ? target! : "");
+  immersiveLanguage.set(codes.includes(kept.immersiveLanguage ?? "") ? kept.immersiveLanguage! : "");
+  if (Array.isArray(kept.neverTranslate)) neverTranslate.set(kept.neverTranslate.filter((c): c is string => typeof c === "string" && codes.includes(c)));
+  if (typeof kept.translation === "object" && kept.translation !== null) Translate.configure(JSON.stringify(kept.translation));
+  translationConfig.set(JSON.parse(Translate.config()) as Record<string, unknown>);
+  for (const [setting, value] of [
+    [subtitlesByService, kept.subtitlesByService],
+    [immersiveTranslation, kept.immersiveTranslation],
+    [bilingualTranslation, kept.bilingualTranslation],
+    [translationFirst, kept.translationFirst],
+    [skipSameLanguage, kept.skipSameLanguage],
+    [chineseAsOne, kept.chineseAsOne],
+  ] as const) {
+    if (typeof value === "boolean") setting.set(value);
+  }
   Network.setSecurity(dnsServer(), certificateRoots(), postQuantum());
   if (typeof kept.caRestrictCustom === "string" && kept.caRestrictCustom.length <= 2000) caRestrictCustom.set(kept.caRestrictCustom);
   if (Network.restrictLevels().includes(kept.caRestrict ?? "")) caRestrict.set(kept.caRestrict!);
@@ -1027,6 +1109,24 @@ function danmakuOf(raw: unknown): DanmakuLook {
     paid: typeof kept["paid"] === "boolean" ? kept["paid"] : d.paid,
     comments: typeof kept["comments"] === "boolean" ? kept["comments"] : d.comments,
   };
+}
+
+/** Changes the translation service's settings (`TranslationConfig`). */
+export function useTranslationConfig(change: Record<string, unknown>): void {
+  if (!Translate.configure(JSON.stringify({ ...translationConfig(), ...change }))) return;
+  translationConfig.set(JSON.parse(Translate.config()) as Record<string, unknown>);
+  save();
+}
+
+/** Sets one of the translation choices kept as text or a list. */
+export function useTranslationChoice(change: { target?: string; immersive?: string; never?: string[] }): void {
+  if (change.target !== undefined) translateLanguage.set(change.target);
+  if (change.immersive !== undefined) {
+    immersiveTranslation.set(change.immersive !== "off");
+    if (change.immersive !== "off") immersiveLanguage.set(change.immersive);
+  }
+  if (change.never !== undefined) neverTranslate.set(change.never);
+  save();
 }
 
 /** Changes the 弹幕 settings; a playing video takes them at once. */

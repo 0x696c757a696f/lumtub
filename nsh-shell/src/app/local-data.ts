@@ -2,7 +2,7 @@
 // (lib/app/settings_actions.dart `clearLocalData`, `resetSettings`).
 import { Storage } from "nsh";
 import { Application } from "nsh/desktop";
-import { LocalFiles, WatchTime } from "lumtub-native";
+import { LocalFiles, Translate, WatchTime } from "lumtub-native";
 import { forgetChannels } from "./channel-playback";
 import { forgetBrandings } from "./dearrow";
 import { forgetAll } from "./history";
@@ -45,6 +45,7 @@ export async function cacheUsage(): Promise<string> {
 export async function clearCache(lookups = false): Promise<string> {
   if (playing()) return tr("The cache can't be cleared during playback. Go back to the list first.");
   try {
+    Translate.clearCache();
     const done = await LocalFiles.clearCache(lookups);
     if (lookups) forgetBrandings();
     const freed = formatBytes(done.freed);

@@ -7,6 +7,7 @@ import { tr } from "../app/l10n";
 import { CHAT_VIEWS, chatView, useChoice } from "../app/preferences";
 import { Avatar, Button, Choice, Icon, type IconName, Spinner, space, type } from "../ui";
 import { openChannel } from "./channel";
+import { ChatTranslation, chatMessageAsked, ImmersiveSwitch } from "./translatable";
 
 /** Scrolled up further than this from the newest message, a live chat
  * holds still (`LiveChatListState._scrolled`). */
@@ -30,7 +31,10 @@ export function ChatPanel(props: { feed: ChatFeed; live: boolean; header?: JSX.E
           <Text role="header" class="text-foreground" style={{ fontSize: type.title, fontWeight: "600", numberOfLines: 1, flexShrink: 1 }}>
             {props.live ? tr("Chat") : tr("Chat replay")}
           </Text>
-          <Choice label={tr("Which messages show")} items={views()} value={chatView()} onChange={(v) => useChoice(chatView, CHAT_VIEWS, v)} />
+          <View style={{ flex: 1, flexDirection: "row" }}>
+            <Choice label={tr("Which messages show")} items={views()} value={chatView()} onChange={(v) => useChoice(chatView, CHAT_VIEWS, v)} />
+          </View>
+          <ImmersiveSwitch />
         </View>
         <If when={f.restricted()}>
           <View class="bg-muted rounded-(--radius)" style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }}>
@@ -131,6 +135,7 @@ function ChatRow(props: { line: ChatLine; onSeek?: (seconds: number) => void }) 
   const tier = () => (l().color == null ? undefined : css(l().color!));
   const name = () => l().author || (l().kind === "mode" ? tr("Chat mode") : tr("System message"));
   const author = () => (l().authorId.startsWith("UC") ? { id: l().authorId, name: l().author.replace(/^@/, ""), avatar: l().avatar, subscribers: "" } : undefined);
+  const asked = chatMessageAsked(props.line.id);
   const seek = () => {
     if (props.onSeek && l().offsetMs != null) props.onSeek(l().offsetMs! / 1000);
   };
@@ -139,7 +144,7 @@ function ChatRow(props: { line: ChatLine; onSeek?: (seconds: number) => void }) 
       accessibilityLabel={`${name()}: ${l().text || l().amount}`}
       onPress={seek}
       disabled={!props.onSeek || l().offsetMs == null}
-      class="rounded-(--radius) hover:bg-accent"
+      class="group rounded-(--radius) hover:bg-accent"
       style={{
         flexDirection: "row",
         gap: space.sm,
@@ -175,9 +180,22 @@ function ChatRow(props: { line: ChatLine; onSeek?: (seconds: number) => void }) 
           </If>
         </View>
         <If when={l().text}>
-          <Text class="text-foreground select-text" style={{ fontSize: type.body }}>{l().text}</Text>
+          <ChatTranslation
+            id={l().id}
+            text={l().text}
+            render={(text, look) => (
+              <Text class={`${look || "text-foreground"} select-text`} style={{ fontSize: type.body }}>
+                {text}
+              </Text>
+            )}
+          />
         </If>
       </View>
+      <If when={l().text.trim()}>
+        <View class="opacity-0 group-hover:opacity-100 focus-within:opacity-100" style={{ position: "absolute", top: space.xs, right: space.xs }}>
+          <Button label={asked() ? tr("Show original") : tr("Translation")} icon="translate" iconOnly variant="secondary" size="sm" onPress={() => asked.set(!asked())} />
+        </View>
+      </If>
     </BaseButton>
   );
 }

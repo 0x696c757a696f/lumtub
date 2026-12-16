@@ -133,11 +133,20 @@ impl Job {
 /// so a comment written in two languages gets its foreign half translated
 /// instead of coming back unchanged (`translateForeignLines`).
 async fn translate_text(job: &Job, text: &str) -> Done<String> {
+    translate_foreign_lines(job, text, |line| lang::looks_like(line, &job.target)).await
+}
+
+/// [translate_text] leaving alone the lines `is_target` takes as read.
+async fn translate_foreign_lines(
+    job: &Job,
+    text: &str,
+    is_target: impl Fn(&str) -> bool,
+) -> Done<String> {
     let from_of = |t: &str| job.from.clone().or_else(|| lang::sure_language_of(t));
     let lines: Vec<&str> = text.split('\n').collect();
     let filled = lines.iter().filter(|l| !l.trim().is_empty()).count();
     let foreign: Vec<usize> = (0..lines.len())
-        .filter(|&i| !lines[i].trim().is_empty() && !lang::looks_like(lines[i], &job.target))
+        .filter(|&i| !lines[i].trim().is_empty() && !is_target(lines[i]))
         .collect();
     if foreign.is_empty() || foreign.len() == filled {
         return job
@@ -469,6 +478,49 @@ impl Translate {
             }
             let job = Job::new(&target, &from);
             translate_text(&job, &text).await.map_err(|e| e.message)
+        })
+        .await
+    }
+
+    /// Whether some line of `text` is in none of the `kept` languages, so
+    /// 沉浸式翻译 translates it (`needsTranslation`).
+    pub fn needs(text: String, kept: Vec<String>, chinese_as_one: bool) -> bool {
+        text.split('\n').any(|line| {
+            lang::has_letters(line) && !kept.iter().any(|k| lang::reads_as(line, k, chinese_as_one))
+        })
+    }
+
+    /// `text` translated into `target` for a 翻译 button, leaving alone the
+    /// lines in one of the `kept` languages (and lines without words); an
+    /// empty answer when the text is in one already: the service gave it
+    /// back as it was, or `skip_same` finds it is.
+    pub async fn translate_foreign(
+        text: String,
+        target: String,
+        kept: Vec<String>,
+        chinese_as_one: bool,
+        skip_same: bool,
+    ) -> Result<String, String> {
+        on_core(async move {
+            let reads = |line: &str| kept.iter().any(|k| lang::reads_as(line, k, chinese_as_one));
+            let read = |line: &str| reads(line) || !lang::has_letters(line);
+            if text.trim().is_empty()
+                || skip_same
+                    && reads(&text)
+                    && text.split('\n').all(|l| l.trim().is_empty() || read(l))
+            {
+                return Ok(String::new());
+            }
+            let job = Job::new(&target, "");
+            let translated = translate_foreign_lines(&job, &text, read)
+                .await
+                .map_err(|e| e.message)?;
+            let flat = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+            Ok(if flat(&translated) == flat(&text) {
+                String::new()
+            } else {
+                translated
+            })
         })
         .await
     }

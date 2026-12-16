@@ -208,11 +208,16 @@ export function WatchPage(props: {
           <If
             when={!playable.error()}
             else={
-              <Notice
-                icon="warningCircle"
-                title={tr("Playback failed: {0}", trMessage(playable.error()))}
-                action={{ label: tr("Retry"), icon: "arrowClockwise", onPress: () => playable.refetch() }}
-              />
+              <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minHeight: 240 }}>
+                  <Notice
+                    icon="warningCircle"
+                    title={tr("Playback failed: {0}", trMessage(playable.error()))}
+                    action={{ label: tr("Retry"), icon: "arrowClockwise", onPress: () => playable.refetch() }}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>{below()}</View>
+              </View>
             }
           >
             <If when={playable()} else={<View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Spinner label={tr("Loading…")} /></View>}>

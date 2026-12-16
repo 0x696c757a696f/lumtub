@@ -291,6 +291,31 @@ pub(crate) fn looks_like(text: &str, target: &str) -> bool {
     lumtub_core::subtitles::looks_like(&without_links(text), target)
 }
 
+/// [looks_like], with Simplified and Traditional Chinese taken as one
+/// language when `chinese_as_one`: a reader of either reads both.
+pub(crate) fn reads_as(text: &str, target: &str, chinese_as_one: bool) -> bool {
+    if chinese_as_one && (target == "zh-CN" || target == "zh-TW") {
+        return looks_like(text, "zh-CN") || looks_like(text, "zh-TW");
+    }
+    looks_like(text, target)
+}
+
+/// Whether `line` has a word in it, not just emoji, digits or a link.
+pub(crate) fn has_letters(line: &str) -> bool {
+    line.split_whitespace()
+        .map(|w| {
+            let link = [w.find("http://"), w.find("https://")];
+            &w[..link.into_iter().flatten().min().unwrap_or(w.len())]
+        })
+        .any(|w| {
+            let mut run = 0;
+            w.chars().any(|c| {
+                run = if c.is_alphabetic() { run + 1 } else { 0 };
+                run >= 2
+            })
+        })
+}
+
 /// Mostly Latin letters, as English is written.
 pub(crate) fn latin(text: &str) -> bool {
     let letters = text.chars().filter(|c| c.is_alphabetic()).count();
@@ -368,6 +393,16 @@ mod tests {
         assert_eq!(target_of("ja"), "ja");
         assert_eq!(target_of("zh-Hant"), "zh-TW");
         assert_eq!(target_of(""), DEFAULT_CODE);
+    }
+
+    #[test]
+    fn words_are_letters_outside_links() {
+        assert!(has_letters("ok 👍"));
+        assert!(!has_letters("12:30 👍 https://example.com/watch"));
+        assert!(!has_letters("a 1 b"));
+        assert!(has_letters("你好"));
+        assert!(reads_as("這是一個繁體中文的句子", "zh-CN", true));
+        assert!(!reads_as("這是一個繁體中文的句子", "zh-CN", false));
     }
 
     #[test]

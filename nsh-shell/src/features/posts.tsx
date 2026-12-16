@@ -5,6 +5,7 @@ import { tr } from "../app/l10n";
 import { Avatar, Button, Icon, VideoRow, space, type } from "../ui";
 import { Comments } from "./comments";
 import type { ListOf } from "./feed";
+import { ImmersiveSwitch, Translatable } from "./translatable";
 
 /** The widest a post is shown, in points. */
 const POST_WIDTH = 760;
@@ -41,9 +42,14 @@ function PostCard(props: {
         </Text>
       </View>
       <If when={props.post.text}>
-        <Text class="text-foreground select-text" style={{ fontSize: type.body, lineHeight: 21 }}>
-          {props.post.text}
-        </Text>
+        <Translatable
+          text={props.post.text}
+          render={(text, look) => (
+            <Text class={`${look || "text-foreground"} select-text`} style={{ fontSize: type.body, lineHeight: 21 }}>
+              {text}
+            </Text>
+          )}
+        />
       </If>
       <If when={props.post.images.length > 0}>
         <Scroll horizontal style={{ height: PICTURE }}>
@@ -84,7 +90,19 @@ export function postList(
   onComments: (post: PostSummary) => void,
 ): ListOf<PostSummary> {
   return (posts, onEnd, header, footer) => (
-    <List each={posts()} keyExtractor={(p) => p.id} onLoadMore={onEnd} header={header} footer={footer} style={{ flex: 1 }} contentClass="px-6 pb-6">
+    <List each={posts()} keyExtractor={(p) => p.id} onLoadMore={onEnd}
+      header={
+        <View>
+          {header}
+          <View style={{ flexDirection: "row", paddingBottom: space.md }}>
+            <ImmersiveSwitch />
+          </View>
+        </View>
+      }
+      footer={footer}
+      style={{ flex: 1 }}
+      contentClass="px-6 pb-6"
+    >
       {(post) => <PostCard post={post()} channel={channel()} selected={open()?.id === post().id} onOpen={onOpen} onComments={onComments} />}
     </List>
   );

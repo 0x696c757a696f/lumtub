@@ -191,3 +191,27 @@ test("the translation test puts a sentence through Google Translate", async () =
   await app.press("label:Test translation");
   await app.waitUntil(() => app.texts().some((t) => t.includes("字幕")), LONG);
 });
+
+test("a video's title and comments translate on a press and by immersive translation", async () => {
+  const app = await open("../App.tsx", desktop);
+  await app.press("label:Settings");
+  await app.press("role:tab[Subtitles & translation]");
+  await app.press("label:Translation target language");
+  await app.press("role:option[Japanese]");
+  await app.type("label:Search YouTube", "gregorian chant");
+  await app.submit("label:Search YouTube");
+  await app.waitUntil(() => app.texts().some((t) => VIEWS.test(t)), LONG);
+  const texts = app.texts();
+  await app.press(`text:${texts[texts.findIndex((t) => VIEWS.test(t)) - 1]}`);
+  await app.waitFor("role:tab[Up next]", LONG);
+  const kana = /[぀-ヿ一-鿿]/;
+  await app.waitFor("label:Translation", LONG);
+  const before = app.texts().filter((t) => kana.test(t)).length;
+  await app.press("label:Translation >> nth=0");
+  await app.waitUntil(() => app.texts().filter((t) => kana.test(t)).length > before, LONG);
+  await app.waitFor("label:Hide translation", LONG);
+  await app.press("role:tab[Comments]");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("@")), LONG);
+  await app.press("label:Immersive translation");
+  await app.waitUntil(() => app.count("label:Hide translation") > 1, LONG);
+}, 120_000);

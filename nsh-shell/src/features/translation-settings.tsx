@@ -23,7 +23,7 @@ import {
   useTranslationConfig,
 } from "../app/preferences";
 import { languageLabel, languageLabels, translateTarget, TRANSLATION_LANGUAGES } from "../app/translation";
-import { Button, Icon, type IconName, Modal, Picker, space, Tick, type } from "../ui";
+import { Button, Icon, type IconName, Modal, Picker, space, Tick, TranslationView, translationText, type } from "../ui";
 import { type Entry, SettingRow, SwitchRow } from "./settings";
 
 const SERVICES = Translate.services();
@@ -180,6 +180,7 @@ export function translationEntries(): Entry[] {
         onChange={(on) => useSwitch(chineseAsOne, on)}
       />
     )),
+    entry(tr("Translation look"), () => <StylePreview />),
     entry(tr("Translation & AI"), () => (
       <Note
         text={
@@ -560,5 +561,29 @@ function NeverTranslateRow() {
         </View>
       </Modal>
     </>
+  );
+}
+
+/** The original and its translation, as Translation shows them. */
+function StylePreview() {
+  const sample = "This video explains how the new engine works.";
+  const line = (text: string, look: string) => (
+    <Text class={look || "text-foreground"} style={{ fontSize: type.body }}>
+      {text}
+    </Text>
+  );
+  const translation = () => (
+    <TranslationView style={translationStyle()} label={tr("Translation")}>
+      {line(tr(sample), translationText(translationStyle()))}
+    </TranslationView>
+  );
+  return (
+    <View class="bg-muted rounded-(--radius-lg)" style={{ padding: space.md, gap: space.xs, marginHorizontal: space.lg, marginTop: space.sm }}>
+      <If when={bilingualTranslation()} else={line(tr(sample), "")}>
+        <If when={translationFirst()}>{translation()}</If>
+        {line(sample, "")}
+        <If when={!translationFirst()}>{translation()}</If>
+      </If>
+    </View>
   );
 }

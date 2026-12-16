@@ -13,6 +13,7 @@ import { WIDE_LAYOUT } from "./explore";
 import { exportFollows, importFollows } from "./follow-import";
 import { Feed, PagedList } from "./feed";
 import { PostComments, postList } from "./posts";
+import { Translatable } from "./translatable";
 
 /** Below this width a post's comments take the posts' place instead of
  * opening beside them, and the panel's width (`_sideBySide`, `_panelWidth`). */
@@ -187,9 +188,23 @@ export function ChannelView(props: { channel: ChannelSummary; onOpen: (video: Vi
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
         <Avatar channel={known()} size={AVATAR} />
         <View style={{ flex: 1, gap: space.xs }}>
-          <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 1 }}>
-            {known().name || tr("YouTube")}
-          </Text>
+          <If
+            when={known().name}
+            else={
+              <Text role="header" class="text-foreground font-display" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 1 }}>
+                {tr("YouTube")}
+              </Text>
+            }
+          >
+            <Translatable
+              text={known().name}
+              render={(text, look) => (
+                <Text role="header" class={`${look || "text-foreground"} font-display`} style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 1 }}>
+                  {text}
+                </Text>
+              )}
+            />
+          </If>
           <If when={known().subscribers}>
             <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>
               {tr("{0} subscribers", known().subscribers)}

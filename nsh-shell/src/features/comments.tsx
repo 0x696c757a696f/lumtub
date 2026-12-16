@@ -3,6 +3,7 @@ import { Button as BaseButton } from "nsh/base";
 import { YouTube, type CommentPage, type CommentRow } from "lumtub-native";
 import { language, tr, trMessage } from "../app/l10n";
 import { Button, Spinner, space, type } from "../ui";
+import { ImmersiveSwitch, Translatable } from "./translatable";
 
 /** The avatar's size beside a comment, in points. */
 const AVATAR = 36;
@@ -59,6 +60,7 @@ export function Comments(props: { id: string; post?: boolean; header?: JSX.Eleme
         <Text class="text-foreground" role="header" style={{ fontSize: type.title, fontWeight: "600", flex: 1 }}>
           {heading()}
         </Text>
+        <ImmersiveSwitch />
         <Button label={tr("Popular")} variant="ghost" size="sm" active={!newest()} onPress={() => newest.set(false)} />
         <Button label={tr("Latest")} variant="ghost" size="sm" active={newest()} onPress={() => newest.set(true)} />
       </View>
@@ -140,7 +142,14 @@ function CommentView(props: { comment: CommentRow; post: boolean; reply?: boolea
           </Text>
           <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{props.comment.published}</Text>
         </View>
-        <Text class="text-foreground select-text" style={{ fontSize: type.body }}>{props.comment.text}</Text>
+        <Translatable
+          text={props.comment.text}
+          render={(text, look) => (
+            <Text class={`${look || "text-foreground"} select-text`} style={{ fontSize: type.body }}>
+              {text}
+            </Text>
+          )}
+        />
         <If when={props.comment.likes}>
           <Text class="text-muted-foreground" style={{ fontSize: type.caption }}>{`${tr("Like")} ${props.comment.likes}`}</Text>
         </If>

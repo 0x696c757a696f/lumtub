@@ -10,6 +10,7 @@ import { recordLive } from "./downloads";
 import { FollowButton, openChannel } from "./channel";
 import { Comments } from "./comments";
 import { titleFor } from "../app/dearrow";
+import { Translatable } from "./translatable";
 
 /** The side panel's width beside the video in a wide window
  * (lib/ui/pages/watch_page.dart `_sidePanelWidth`). */
@@ -53,9 +54,14 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
   const description = () => props.details?.description ?? "";
   return (
     <View style={{ padding: space.lg, gap: space.sm }}>
-      <Text class="text-foreground font-display select-text" style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 2 }}>
-        {title()}
-      </Text>
+      <Translatable
+        text={title()}
+        render={(text, look) => (
+          <Text class={`${look || "text-foreground"} font-display select-text`} style={{ fontSize: type.heading, fontWeight: "700", numberOfLines: 2 }}>
+            {text}
+          </Text>
+        )}
+      />
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <If
           when={props.details?.channel}
@@ -147,9 +153,14 @@ export function VideoDetails(props: { title: string; channel: string; details?: 
             <Text class="text-foreground" style={{ fontSize: type.body, fontWeight: "600" }}>{facts()}</Text>
           </If>
           <If when={description()}>
-            <Text class="text-foreground select-text" style={open() ? { fontSize: type.body } : { fontSize: type.body, numberOfLines: FOLDED_LINES }}>
-              {description()}
-            </Text>
+            <Translatable
+              text={description()}
+              render={(text, look) => (
+                <Text class={`${look || "text-foreground"} select-text`} style={open() ? { fontSize: type.body } : { fontSize: type.body, numberOfLines: FOLDED_LINES }}>
+                  {text}
+                </Text>
+              )}
+            />
             <View style={{ flexDirection: "row" }}>
               <Button label={open() ? tr("Collapse") : tr("Expand")} variant="ghost" size="sm" onPress={() => open.set(!open())} />
             </View>
